@@ -1,0 +1,239 @@
+# Task 233 — Le REJEU d'une carte : un concept que le dériveur ne voit pas, sur trois routes (main, trash, deck)
+
+**Cadrée le 2026-10-14** (Raulnet, le soir du dépôt du 38e deck : « *il faut une task d'étude, ce n'est pas juste sur
+cette carte, mais ce concept global que le moteur doit pouvoir identifier avec cette carte et d'autres* » ; puis : « *il
+y a remise en main d'une carte, mais aussi une chaîne comme flow, jouer une carte puis rejouer/piocher cette carte dans la
+trash* »), sur le fait publié au commit `ec2b0a32` : `riftbound:playbook:derive` ne dérive **aucune chaîne** pour
+`ziggs_full_control`, alors que son guide (Léo et Bryan, 710 lignes, `.local/DeckGuide/ziggs_full_controll.txt`, non
+suivi) décrit son plan en toutes lettres. **Task d'ÉTUDE** (couche `Ast/Index/` et `Service/Playbook/`, zéro `Game/`,
+zéro JS), affectée à `opus-moteur` en worktree, **en file après la 232** (plan 34) — un seul agent à la fois. Numérotation
+**RUP5** partout (relue au `grep -nE "^NNN\."` dans `document/sections/`). Numéros libres : **ADR 0156** ; l'index
+d'interactions passe de **1.0 à 1.1** (des clefs d'une famille nouvelle — `InteractionIndexBuilder::SCHEMA_VERSION`) ;
+**CardAst inchangé** (tout ce que l'étude lit est déjà dans les artefacts : `fromZone`, `toZone`, `trigger.subject`,
+`trigger.alternatives`) ; **aucun schéma d'état**.
+
+Règles des plans 29 à 34 inchangées : code générique (écrit pour un CONCEPT, jamais pour Pack of Wonders ni pour Fizz),
+relevé d'entrée refait au lancement, un chiffre qui bouge est le résultat et non un défaut, ADR 0065 tenu, aucune note ni
+poids choisi (`docs/PROJECT_GUIDELINES.md` : un plafond et une position, jamais un score).
+
+<a id="concept-233"></a>
+## Le concept — une carte dont l'effet SE REFAIT parce que la carte reçoit un second jeu
+
+Le dériveur apparie deux cartes sur une **clef commune** de l'index inversé (étape 12) : A produit `event:X`, B écoute
+`event:X`. Une chaîne de **rejeu** n'a pas de clef commune, parce que son lien passe par un **geste du joueur** — rejouer
+la carte — qu'aucune clef ne représente : A ne produit pas l'événement que B écoute, A redonne à B l'occasion de le
+produire **elle-même**. C'est un concept, pas une carte, et il a **trois routes** dans le corpus :
+
+| Route | Ce que A fait | Ce qui se refait | Fournisseurs (corpus) | Ce qui est rejoué |
+|---|---|---|---|---|
+| **main** | rend un permanent AMI en main (`return`, `toZone: hand`, filtre `controller: friendly`) | la déclenchée d'entrée de B (« *when you play me* ») | **10 impressions / 8 noms** : Pack of Wonders, Star-Crossed, Retreat, Mesmerize, Beast Below, Bloodharbor Ripper, Grim Apothecary, Transpositionist | une unité ou un gear à effet d'entrée — **198 cartes** écoutent `card_played` avec pour sujet leur propre entrée |
+| **trash** | joue une carte DEPUIS la trash (`play`, `fromZone: trash` — **19 impressions**, Fizz, Forbidden Technique, Remember the Fallen…) ou la remonte en main (`return`, `fromZone: trash`, `toZone: hand` — **10 impressions**) | l'EFFET ENTIER d'un sort (351.2 : un sort résolu va à la trash, donc tout sort joué est un candidat), ou l'entrée d'une unité tuée | les cartes que le FILTRE du rejoueur accepte (Fizz : un sort d'Energy ≤ 3) | n'importe quelle carte du deck qui passe par la trash et entre dans le filtre |
+| **deck** | bannit le dessus du deck et autorise à le jouer (Runeblade Anvil : « *banish the top card … you may play that card* ») | l'effet de la carte tirée, sans qu'on la connaisse | **0 détecté par `fromZone`** : l'artefact de Runeblade Anvil représente le geste autrement (`banish` + permission) — **à relever en tranche 0** | une carte inconnue d'avance : un **plafond** sans assemblage, à publier comme tel |
+
+Et les routes se **composent** : le guide de Ziggs dit mot pour mot « *remonter son Fizz pour le rejouer et rejouer un
+autre sort* » — route main sur Fizz, puis route trash sur Star-Crossed. Un rejeu n'est donc pas une paire : c'est une
+chaîne au sens de l'étape 12, où le maillon du milieu est un geste.
+
+**Pourquoi c'est du trigger-enabling par COMPOSITION et pas une sixième nature — à trancher, [⚖️ n°1](#arbitrages-233).**
+`PROJECT_GUIDELINES.md` §5.2 définit cinq natures ; « *l'effet de A produit un événement que le trigger de B écoute* »
+est bien ce qui se passe sur la route main, à un geste près : A rend B en main, B rejouée devient un **nouvel objet** (124)
+et sa déclenchée d'entrée se déclenche à nouveau. Sur la route trash, le rejeu d'un **sort** ne déclenche rien : il
+**exécute** l'effet de B une seconde fois (359.3.d) — ce que les cinq natures ne nomment pas.
+
+<a id="regle-233"></a>
+## La règle (par numéro)
+
+- **124** — « *A Game Object that changes zones to or from a Non-Board Zone becomes a new object* » : une carte rendue en
+  main puis rejouée est un nouvel objet, donc « *when you play me* » se déclenche à nouveau ; **124.1** : ses
+  modifications temporaires cessent (un Buff, un Stun — ce que la remise en main efface, et que le guide exploite).
+- **351.2** et **359.3.d** — un sort exécuté est placé dans la **Trash** de son propriétaire : tout sort joué est, par
+  règle et non par effet, un candidat de la route trash. Aucune clef `provides` n'a à le dire : c'est le lecteur de deck
+  qui sait qu'un sort finit en trash.
+- **420.3** — jouer une carte **par un effet** (« *play a spell from your trash* », « *you may play that card* ») est le
+  Process of Play, aux coûts près que l'effet remet ou non (Fizz : « *ignoring its Energy cost … You must still pay its
+  Power cost* » — le rendement de la chaîne doit lire ce coût repayé, `ChainYield`).
+- **383.2.c.3** — « *a Triggered Ability whose condition is the Game Object leaving the board* » : rendre un gear en
+  main est **le faire quitter le plateau**. Treasure Trove et Runeblade Anvil écoutent `left_board` ; aujourd'hui **aucune
+  carte du corpus ne le fournit** (index : 1 demandeur, 0 fournisseur), parce que `EffectEventMap.json` fait produire
+  `returned` au `return`, `permanent_killed` au `kill`, `banish` au `banish` — et `left_board` à rien.
+- **108.7** — la Main, la zone où un `return` dépose.
+
+<a id="fait-233"></a>
+## Le fait, relu (main `ec2b0a32`, index du 2026-10-14)
+
+**Ziggs Full Control, `riftbound:playbook:derive --candidates`** : une seule candidate `trigger_enabling`,
+`event:card_played`, fournisseurs Fizz et Runeblade Anvil (2/15 copies, plafond ≤ 1), écartée `practically_inert` —
+Fizz rejoue un **sort** et les écouteurs attendent leur **propre** entrée. Six chaînes de coût écartées, dont
+`zone:self:hand` (9/3) qui EST le lien Pack of Wonders ↔ unités d'entrée, mais sous une nature que le bornage du
+2026-08-15 écarte des plans, à raison : « tout le monde a une main ». Résultat : **aucun playbook**, le même état qu'Ornn
+depuis la task-110 — pour une cause inverse (Ornn : un plan faux ; Ziggs : un plan invisible).
+
+**Le corpus** (1 409 artefacts, relevé par parcours des nœuds, à refaire au lancement et à publier dans ce dossier) :
+
+| Mesure | Compte |
+|---|---|
+| `return` vers la main, toute cible | 41 impressions (OGN 12, UNL 10, SFD 8, RAD 5, VEN 5, OGS 1) |
+| … dont cible **amie** (`controller: friendly`) — les fournisseurs de la route main | **10** (UNL 5, OGN 2, RAD 1, SFD 1, VEN 1) |
+| … dont cible sans contrôleur (`either`, Gust : « *a unit at a battlefield with 3 [M] or less* ») | 31 — [⚖️ n°2](#arbitrages-233) |
+| écouteurs de `card_played` avec `subject.object: self` | **198 cartes** (OGN 46, RAD 41, UNL 40, SFD 38, VEN 31, OGS 2) |
+| `play` depuis la trash | **19** (OGN 6, SFD 5, UNL 4, RAD 3, VEN 1) |
+| `return` depuis la trash vers la main | **10** (OGN 5, SFD 2, OGS 1, UNL 1, VEN 1) |
+| déclencheurs à **`alternatives`** (« *when X or when Y* ») | **32 impressions / ~20 noms** — Teemo Strategist, Jayce Brilliant Inventor, Gentle Gemdragon (`card_played` en alternative), Sett, Illaoi, Ornn Blacksmith, Kennen, Mordekaiser, Seraphine, Runeblade Anvil (`left_board`)… |
+| écouteurs de `left_board` | 2 (Treasure Trove en événement principal, Runeblade Anvil en alternative) — **fournisseurs : 0** |
+
+**Les 38 decks qui portent les deux bouts de la route main** (un `return` ami ET au moins un écouteur de sa propre
+entrée) : `ziggs_full_control` (Pack of Wonders + Star-Crossed, 12 écouteurs), `kennen_draft` (Star-Crossed, 11),
+`zed_lex_1` (6), `kennen_miracle_yt` (5), `endless_jinx` (4), `lux_infinite_1` (Retreat, 4), `lux_infinite_combo`
+(Retreat, 3), `zed_look_at_the_moves` (3), `vex_spiderlings` (1) — **neuf decks**, donc neuf plans susceptibles de bouger,
+dont `kennen_miracle_yt` qui a aujourd'hui un **accord** avec son guide (`limits.md#derivation-contre-guide-accord`) : la
+remesure dit si le rejeu y gagne sur la chaîne actuelle, et ce serait un **second** écart à instruire, pas un progrès.
+
+**Deux pertes annexes, trouvées en route et vérifiables sur l'index** :
+
+1. **`return` ne produit pas `left_board`** (voir 383.2.c.3 ci-dessus) : Pack of Wonders ↔ Treasure Trove / Runeblade
+   Anvil est une chaîne `trigger_enabling` ORDINAIRE, sur une clef qui existe déjà, que la table des événements ne voit
+   pas. Un `kill` et un `banish` d'un permanent le font quitter le plateau tout autant.
+2. **`InteractionIndexBuilder::trigger()` ne lit que `trigger.events`**, jamais `trigger.alternatives` : les 32
+   impressions ci-dessus n'ont qu'une moitié de leurs `requires`. Runeblade Anvil est indexé sur `card_played` seul ;
+   Teemo, Jayce et Gentle Gemdragon n'apparaissent pas comme écouteurs de `card_played`.
+
+**Ce qui rend la mesure POSSIBLE sans rien ajouter aux artefacts** : le filtre de cible de Pack of Wonders dit déjà
+`controller: friendly`, `cardTypeIds: [gear, unit]`, `toZone: hand` ; celui de Fizz dit `fromZone: trash`, `cardTypeIds:
+[spell]`, `statComparisons` Energy ≤ 3 ; `TriggerNode.subject` (2.150) dit `self`. Tout est écrit, rien n'est lu
+ensemble.
+
+<a id="existe-233"></a>
+## Ce qui existe, `fichier:ligne`
+
+- `Ast/Index/InteractionIndexBuilder.php` — `indexCard()` :116 (les `provides` par nœud via `EffectEventMap` /
+  `EffectZoneMap`, les `requires` via `trigger()` :383 — **`events` seuls**), `fromZone()` :312 (« *un `fromZone` écrit
+  sur le nœud REMPLACE ce que la table dit du verbe* » — le précédent exact d'une lecture par nœud, `#fromzone`) ;
+  `SCHEMA_VERSION = '1.0'` :64.
+- `Ast/Index/InteractionIndex.php` — `NATURES` :43 (préfixe → nature : `event:` → `trigger_enabling`, `zone:` /
+  `resource:` → `cost_enabling`, `keyword:`), `natureOf()` :98.
+- `Ast/Index/ChainLink.php` — `between()` :103, `confront()` :212 : confronte ce qu'un fournisseur produit au
+  `subject` d'un écouteur, trois niveaux (`practical` / `nominal` / `indeterminate`), `#pas-de-score`.
+- `Ast/Index/ChainCeiling.php` — `producingNodes()` :89 (« *qu'est-ce qui produit cet événement ? doit avoir UNE
+  réponse* »), `forEvent()` :112 (direct + inherent + refunded) ; `ChainYield.php` — `forTrigger()` :66 (gains et
+  coûts par occurrence, `unpriced` quand il ne sait pas).
+- `Resources/Knowledge/EffectEventMap.json` — `links[]` : `return → returned` (108.7, 457, 458), `kill →
+  permanent_killed` (429.1.a.1.b, 429.5.d), `banish → banish` (428.1, 428.3.a) ; **aucun lien vers `left_board`** ;
+  `EventDictionary.json` :984 porte `left_board` (« *Leave the Board* », type OBJECT).
+- `Service/DeckAnalyse/RiftboundDeckInteractions.php` — `derive()` :77 (intersection des deux listes de l'index avec le
+  deck, par clef), `ceilingFor()` :151, `yieldFor()` :187, `linkFor()` :262 (`#par-extremite`).
+- `Service/DeckAnalyse/RiftboundRecursionProfiler.php` — **lit déjà la forme `return` + `fromZone: trash` + `toZone:
+  hand`** pour la borne d'usage (KPI, `usage-bound.md`) : la route trash a un lecteur, qui ne parle pas à l'index.
+- `Service/Playbook/RiftboundChainCandidates.php` :64-109, `ChainCandidate.php` — `unplannableReason()` :394 (cinq
+  motifs : `practically_inert`, `inert_in_hand`, `out_of_hand`, `degenerate`…), `RiftboundPlaybookDeriver.php` —
+  `planCandidatesOf()` :199 (le bornage à `trigger_enabling`, roadmap étape 13 §1).
+- `Command/RiftboundDerivePlaybookCommand.php` :199-204 (libellés de `--candidates`),
+  `Command/RiftboundDeckInteractionsCommand.php` (`riftbound:deck:interactions`), `RiftboundBuildInteractionIndexCommand`.
+- Tests : `tests/Plugin/Riftbound/Ast/InteractionIndexTest.php` (l'invariant « *tout fournisseur a un plafond ≥ 1* »),
+  `Ast/ChainLinkTest.php`, `Service/DeckAnalyse/RiftboundDeckInteractionsTest.php`,
+  `RiftboundChainDerivationTest.php`, `Service/Playbook/ChainCandidateTest.php`, `RiftboundPlaybookDeriverTest.php`.
+- Doctrine : `document/deck-analyse/roadmap.md` étapes 12 (`#etape-12`), 13 (le bornage), 14 (`#etape-14-1` le lien
+  pratique) ; `limits.md#derivation-contre-guide` / `-azir` / `-ornn` (les trois confrontations, le contrat « *un écart
+  à instruire, pas à écraser* ») ; `.agent/plan-de-deck.md` « Ce qui reste à écrire » (« *Recursion ≈ les clefs
+  `zone:self:trash` de l'étape 12* » — la phrase que cette task précise).
+
+<a id="tranches-233"></a>
+## Tranches — chacune avec son avant/après sur les 38 decks
+
+**T0 — le relevé, publié avant d'écrire.** Une commande ou un test instrumenté rend, sur tout le corpus : les trois
+routes avec leurs fournisseurs par Set, les écouteurs par route (`card_played` sujet self ; les filtres des rejoueurs de
+trash), les déclencheurs à `alternatives` et les événements qu'ils perdent, la forme exacte de Runeblade Anvil (route
+deck). Puis `riftbound:deck:interactions` et `playbook:derive --candidates` sur les 38 decks, **conservés tels quels** :
+c'est l'avant de tout ce qui suit. Les chiffres du § « Le fait » sont ceux de Fable au cadrage, à refaire.
+
+**T1 — les deux pertes annexes, sans concept nouveau.** (a) `EffectEventMap.json` : `return`, `kill`, `banish` d'un
+permanent produisent aussi `left_board` (383.2.c.3), avec leurs numéros ; le `return` d'une carte qui n'est pas sur le
+plateau (`fromZone: trash`) ne le produit pas — c'est la précédence `fromZone` de `#fromzone`, déjà écrite. (b)
+`InteractionIndexBuilder::trigger()` lit les `alternatives` comme des `requires` (un « *when X or when Y* » écoute X et Y).
+Mesure : `left_board` passe de 0 fournisseur à N ; les 32 impressions gagnent leurs clefs ; `--candidates` sur 38 decks,
+**chaque plan qui change est nommé avec sa cause**. Index 1.1 ne bouge pas encore (aucune clef neuve, des listes plus
+longues).
+
+**T2 — la route MAIN : le fournisseur par rejeu.** Dans le builder, par nœud (jamais par carte) : un `return` vers la main
+dont le filtre de cible accepte un permanent ami **fournit** une clef de la famille `replay:` — son nom exact est le
+[⚖️ n°1](#arbitrages-233) — à laquelle **demande** toute carte unit/gear dont une déclenchée écoute `card_played`
+sujet self. `ChainLink` confronte l'objet rendu (types, contrôleur) au `subject` de l'écouteur, inchangé ; `ChainCeiling`
+rend le plafond du fournisseur (Pack of Wonders : un `exhaust`, remboursable par un `ready`, ce que `forEvent()` sait
+déjà) ; `ChainYield` compte le coût **repayé** de la carte rejouée (420.3) — c'est ce qui rend lisible le choix du guide
+(des entrées à 2 et 3). `natureOf()` rattache le préfixe. Un `return` sans contrôleur (`either`) suit le
+[⚖️ n°2](#arbitrages-233). Index **1.1**. Test : l'invariant « *tout fournisseur a un plafond* » étendu à la famille ;
+Pack of Wonders ↔ Bewitching Spirit `practical`, Pack of Wonders ↔ un sort `nominal` (un sort ne se rend pas en main par
+ce filtre), Gust ↔ unité amie selon le ⚖️ n°2.
+
+**T3 — la route TRASH : le rejeu TYPÉ.** Un `play` ou un `return` depuis la trash **demande** une clef `replay:` typée
+par son filtre (sort, Energy ≤ 3 ; unité ; « *a card* »), et **fournissent** les cartes du deck que ce filtre accepte et
+qui passent par la trash par règle (351.2 / 359.3.d : tout sort ; une unité : seulement si le deck la tue ou la voit
+mourir — **hors périmètre**, voir plus bas). C'est le `zone:self:trash` de l'étape 12 **restreint par le filtre du
+demandeur** — ce qui lève l'objection « trop large » du bornage de 2026-08-15 : pour Ziggs, 7 sorts et non « la trash ».
+Le rendement est l'effet du sort, repayé en Power seulement (Fizz). Composition main → trash (Fizz rendu par Pack) :
+**publiée comme deux chaînes**, jamais fusionnée en une — un score de synergie est interdit, et la composition se LIT
+dans le tiroir, elle ne se chiffre pas.
+
+**T4 — la confrontation, quatrième du contrat.** `limits.md`, ancre `derivation-contre-guide-ziggs` (à créer) : le plan du guide (Bombs +
+Pack of Wonders + rejeu des entrées, puis Fizz → sorts) contre ce que T1-T3 dérivent, écart par écart, ce qui est
+recopié du guide étant cité. Puis la mesure que les trois précédentes ont rendue : `playbook:derive` sur 38 decks
+(écrits / retirés / inchangés, chaque changement nommé — `kennen_miracle_yt` en particulier), `app:deck:baseline`
+immobile (les chaînes n'y sont pas), `make deck-remeasure`, `make kpi-coverage`, **et 30 parties CPU contre CPU** Ziggs
+Full Control / Zed Champion Deck, graines 1..30 (`php -d memory_limit=4G`, trouvaille de la 105) : `decided_by` du siège
+Ziggs avant (`unplayable_first_turn`) et après (`keeps_for:chain_distance:replay:…`), l'issue publiée telle quelle — y
+compris si le moteur ne **joue** pas la boucle, ce qui serait un écart de moteur à consigner, pas à corriger ici.
+Lux/Garen identique graine par graine.
+
+**T5 — documentation.** Ce dossier (`## Mesures`, `## Journal des .agent`) ; **ADR 0156** (le concept, les routes, la
+nature retenue, mot pour mot) ; `roadmap.md` **étape 15** (le rejeu, `#etape-15`) ; `limits.md` (T4) ;
+`.agent/plan-de-deck.md` — la ligne « *Recursion ≈ les clefs `zone:self:trash`* » **remplacée** au présent (une phrase,
+un lien) ; `PROJECT_GUIDELINES.md` §5.2 si le ⚖️ n°1 ajoute une nature (une ligne de table, avec sa règle) ;
+`src/Plugin/Riftbound/.agent/database.md` si un champ de l'API `/api/decks/{id}/chains` change ; `make measures-index`,
+`make docs-check`, `make rules-check`.
+
+<a id="arbitrages-233"></a>
+## ⚖️ — à trancher au lancement
+
+**⚖️ n°1 — une SIXIÈME nature, ou deux familles sous les cinq.** **A** — une nature `replay` à part, préfixe `replay:`,
+qui porte les trois routes sous un seul concept (`replay:hand`, `replay:trash:{type}`, `replay:deck`), éligible comme plan
+au même titre que `trigger_enabling` ; `PROJECT_GUIDELINES.md` §5.2 gagne une sixième ligne, ancrée sur 124 et 359.3.d.
+**B** — la route main sous `trigger_enabling` (c'est un déclenchement, obtenu par composition) et la route trash comme
+clef `cost_enabling` **typée** rendue éligible au plan quand elle l'est. **Recommandation A** : Raulnet a nommé un
+concept, pas deux ; B range la même chose à deux endroits selon que ce qui se refait est une déclenchée ou un effet, et
+le lecteur de l'écran ne verrait jamais que c'est le même geste. Le prix de A est honnête : une ligne de doctrine dans
+les guidelines, qui le dit.
+
+**⚖️ n°2 — un `return` SANS contrôleur (Gust, 31 impressions) fournit-il la route main ?** **A** — non comme plan :
+l'index publie la clef côté `either` (la discipline de `fills:return:either`, « *jamais `self` par défaut* ») et le
+dériveur ne retient que `self` — Gust ↔ unité amie se lit dans le tiroir, ne fait pas un plan. **B** — oui, avec le lien
+`indeterminate` (« *restreint mais inconfrontable sans plateau* »). **Recommandation A** : le guide lui-même joue Gust sur
+l'adversaire ; faire d'un `either` un plan relierait des sièges, ce que l'étape 12 interdit nommément.
+
+**⚖️ n°3 — la route TRASH compte-t-elle les UNITÉS ?** **A** — non : seuls les sorts passent par la trash par **règle**
+(351.2) ; une unité n'y va que si elle meurt, et « le deck la fera mourir » est un plan de plateau que la couche statique
+ne lit pas (Remember the Fallen, Heedless Resurrection restent publiés avec un fournisseur vide, aveu et non manque).
+**B** — oui, avec les unités que le deck tue lui-même (Acceptable Losses, Detonate). **Recommandation A** : B invente une
+intention ; le KPI d'usage (`RiftboundRecursionProfiler`) chiffre déjà « *peut ramener* » sans dire « *ramènera* ».
+
+**⚖️ n°4 — la route DECK (Runeblade Anvil).** **A** — publiée comme **plafond sans assemblage** (on ne sait pas quelle
+carte), jamais comme plan. **B** — hors périmètre, nommée au relevé seulement. **Recommandation A** si T0 montre que la
+forme de l'artefact se lit sans grammaire nouvelle ; sinon B, avec son coût nommé.
+
+<a id="sortie-233"></a>
+## Sortie attendue
+
+Le relevé T0 publié ; `left_board` fourni ; les `alternatives` indexées ; la famille `replay:` dans l'index 1.1 avec ses
+tests ; `ziggs_full_control` dérive un plan **ou** refuse pour un motif nommé — les deux sont une sortie, « sans chaîne »
+n'en est plus une ; les 38 decks avant/après, chaque plan qui bouge nommé avec sa cause ; la confrontation
+`#derivation-contre-guide-ziggs` écrite ; Ziggs/Zed 30 parties avec `decided_by` avant/après ; Lux/Garen identique ;
+ADR 0156 ; étape 15 ; `make test`, `stan`, `cs-check`, `test-suites-check`, `docs-check`, `rules-check` verts.
+
+## Hors périmètre — nommé
+
+- **Le moteur** : si les 30 parties montrent que le CPU ne joue pas la boucle (Pack of Wonders exhaust → rejeu), c'est
+  un écart de politique (`Game/Decision/`, ADR 0065) à consigner dans `limits.md`, et une task à part.
+- **Le critère de mulligan qui CHASSE une chaîne** (`--criterion` sur l'oracle, politique résolue depuis le playbook) —
+  la moitié manquante du temps 2, inchangée depuis `#derivation-contre-guide-ornn-mesure`.
+- **Les combos comme cycles orientés** (`card_combos`, `.agent/plan-de-deck.md`) : la composition main → trash en est
+  un cas, et cette task la publie comme deux chaînes, pas comme un cycle.
+- **Un rejeu par copie** (« *play a copy* », tokens, Mirror Image) : une copie n'est pas la carte ; rien ici.
+- **Les unités dans la trash** (⚖️ n°3 A), **Neeko** (221), **les trois tasks du plan 34** (230-232), qui passent avant.
