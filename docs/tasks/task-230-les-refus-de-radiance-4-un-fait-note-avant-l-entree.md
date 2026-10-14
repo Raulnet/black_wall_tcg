@@ -6,7 +6,7 @@
 `grep -nE "^NNN\."` dans `document/sections/`). Les numéros libres : **ADR 0153, schéma d'état 1.106, CardAst 2.192** — cette
 task attend un **CardAst 2.192** (un sujet relatif « *units you play to battlefields you control* » devant « *enter ready* » ;
 un montant lié à l'objet d'un coût additionnel payé) et **aucun schéma d'état** : tout ce qu'elle relit existe déjà dans l'item
-de Chain (`#schema-230`) ; l'ADR 0153 porte la décision. **⚖️ n°1 tranché B précisé** (Raulnet, 2026-10-14), **n°2 à trancher au lancement** (`#arbitrages-230`).
+de Chain (`#schema-230`) ; l'ADR 0153 porte la décision. **⚖️ n°1 tranché B précisé, n°2 tranché A** (Raulnet, 2026-10-14, `#arbitrages-230`).
 
 Règles des plans 29 à 33 inchangées : code générique (écrit pour X, jamais pour la carte imprimée), relevé d'entrée refait au
 lancement, une carte qui n'entre pas garde un refus nommé avec sa raison et son coût, ADR 0065 tenu, zéro ligne de JS (une
@@ -205,7 +205,7 @@ qui pourrait monter (1.106), et elle ne monte pas sans l'avoir dit.
   artefacts (les quatre cartes), `Guardian Angel` et consorts inchangés.
 
 <a id="arbitrages-230"></a>
-## ⚖️ — n°1 tranché, n°2 à trancher au lancement
+## ⚖️ — les deux tranchés (Raulnet, 2026-10-14)
 
 **⚖️ n°1 — « *Units you play* » : un token créé entre-t-il prêt ?** **A** — non : « *play* » est le Process of Play (420) et un
 token est CRÉÉ (440, 174.2.b distingue « *played* » de « *Created* ») ; `CreateToken::forSeat` ne passe pas par la passive. **B** —
@@ -223,6 +223,9 @@ Spirit of the Forge entre épuisé sans bonus, l'aveu se lit au journal. **B** �
 faible coût imprimé s'il y en a un. **Recommandation A** : une task de mécanique livre le MÉCANISME ; rendre un gear pour +X
 est un calcul de plan, que les simulations trancheront. À confirmer au relevé d'entrée : ce que cette politique fait
 aujourd'hui (le nom de `decided_by`).
+**Tranché A** (Raulnet, 2026-10-14, au lancement) : la politique existante des coûts additionnels optionnels s'applique telle
+quelle, aucune politique neuve pour Spirit of the Forge ; quand elle décline, l'unité entre épuisée sans bonus et le journal
+porte le `decided_by` de cette politique — rendre un gear pour +X est un calcul de plan, que les simulations trancheront.
 
 ## Sortie attendue
 
