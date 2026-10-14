@@ -180,3 +180,37 @@ schéma 1.107 s'il monte ; couverture et Lux / Garen publiés ; **RAD à 4 refus
 - Une disjonction de filtres à TROIS alternatives, ou mêlée à une relation (`anyOfRelations`) : nommée si le corpus n'en
   porte aucune.
 - La 451.2 (trois joueurs) : hors du Duel 1v1 que ce moteur joue.
+
+<a id="mesures"></a>
+## Mesures
+
+<a id="releve-dentree-231"></a>
+### Le relevé d'entrée — `75a050b9`
+
+`make effects-coverage` : **267 / 1 135 / 7** ; `var/set-coverage.php` : **RAD 34 · 178 · 7**, les cinq autres Sets à 0
+refusée (OGN 84·269, OGS 9·15, SFD 45·243, UNL 54·234, VEN 41·196) — le relevé attendu. Les trois de cette task, refus mot
+pour mot : `rad-124-167` Burn Away `unparsed_context` · `banish` ; `rad-135-167` Remember the Fallen `unparsed_context` ·
+`play` ; `rad-113-167` Angler Wyrm `unsupported_node` · `unresolved`. Les quatre autres sont ceux du plan 34 (Seraphine ×2,
+Seraphic Wyvern → 232 ; Neeko → 221), inchangés.
+
+Ce que le relevé du cadrage disait, relu sur le code :
+
+- **Burn Away** — confirmé : la borne « *with 3 [M] or less* » est lue par `TargetPhraseParser` (`statComparisons`), puis
+  « *or a gear* » reste en `_unparsedContext` ; `TargetRelationShape::read()` refuse toute entrée d'`anyOfFilters` qui n'est
+  pas une relation. **Fading Memories** jette sa Location quand un second type suit (`TargetPhraseParser`, la branche « *a
+  unit AT A BATTLEFIELD or a gear* ») : `["unit","gear"]` sans zone, plus que la carte.
+- **Remember the Fallen** — confirmé pour la grammaire (le postnominal « *, each with … and Power cost …* » bloque « *ignoring
+  their costs* »). Une précision : `PlayEffectShape::withDefaultOrigin()` ne lit `determiner: a` que pour poser la MAIN par
+  défaut, et cette carte nomme son Trash — le compilateur n'a donc rien à apprendre pour `up_to 3`, la contrainte porte déjà
+  `maximum: 3` et `TargetCostBound`. Le manque est au MOTEUR : `limitedPlay()` ne joue que `$targets[$rang]`, la PREMIÈRE
+  désignation (`EffectExecutor::cardToPlay()`).
+- **Angler Wyrm** — confirmé : `SequenceEffectParser::parseWithPossiblePronounSubject()` passe « *must* » au parseur d'action,
+  qui ne reconnaît aucun verbe ; `chosenOpponentMovesInto()` exige une destination liée à un rang.
+
+<a id="schema-231-nomme"></a>
+**Aucun schéma d'état ne monte (1.107 reste libre), nommé ici avant d'écrire.** La file « *les cartes restant à jouer de
+ce pas* » (`#schema-231`) survit au snapshot par trois formes qui existent : les désignations `target:{rang}:{ordinal}`
+(355.13, l'ordre où le contrôleur les a choisies), et les deux clefs de travail de `PlayCard` `#chaque-carte-bannie` (schéma
+1.74) — `banished_played:{rang}:{instance}` (cette carte de ce rang est jouée) et `banished_playing:{rang}` (la carte dont la
+case est demandée). Leur forme dit « la carte qu'un rang joue », et une carte désignée au Trash y entre comme une carte
+bannie ; le nom de leur préfixe garde celui de son premier occupant — écart nommé, pas de clef neuve.
