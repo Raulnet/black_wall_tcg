@@ -18,14 +18,14 @@
 | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md) | 28 Ko | ~6996 | 27 |
 | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md) | 34 Ko | ~8430 | 35 |
 | [`06-sieges-cpu-et-offre.md`](moteur/06-sieges-cpu-et-offre.md) | 10 Ko | ~2402 | 8 |
-| [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md) | 51 Ko | ~12809 | 53 |
+| [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md) | 53 Ko | ~13209 | 55 |
 | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md) | 14 Ko | ~3436 | 10 |
 | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md) | 23 Ko | ~5770 | 19 |
 | [`10-ciblage.md`](moteur/10-ciblage.md) | 47 Ko | ~11649 | 60 |
 | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md) | 35 Ko | ~8706 | 42 |
 | [`12-montants-derives.md`](moteur/12-montants-derives.md) | 29 Ko | ~7136 | 33 |
 | [`13-permissions.md`](moteur/13-permissions.md) | 34 Ko | ~8630 | 32 |
-| [`14-couts-additionnels.md`](moteur/14-couts-additionnels.md) | 24 Ko | ~6044 | 19 |
+| [`14-couts-additionnels.md`](moteur/14-couts-additionnels.md) | 25 Ko | ~6304 | 20 |
 | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md) | 33 Ko | ~8208 | 35 |
 | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md) | 30 Ko | ~7559 | 28 |
 | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md) | 35 Ko | ~8742 | 38 |
@@ -216,6 +216,8 @@
 | `#une-capacite-accordee-par-une-retardee` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#une-capacite-accordee-par-une-retardee) | UNE CAPACITÉ ACCORDÉE PAR L'EFFET D'UNE RETARDÉE A UNE ADRESSE | 479.3, 391 |
 | `#le-compte-note` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#le-compte-note) | — | 391, 359.3.e, 440.2.b |
 | `#un-replacement-paye-par-un-kill` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#un-replacement-paye-par-un-kill) | — | 371, 371.2, 204 |
+| `#les-faits-de-litem-a-lentree` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#les-faits-de-litem-a-lentree) | « *I ENTER READY IF YOU SHOWED OFF* » : CE QUE LA FINALISATION A NOTÉ SE LIT À L'ENTRÉE | 832.1.d, 369, 370.1 |
+| `#la-destination-de-lentree` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#la-destination-de-lentree) | « *UNITS YOU PLAY TO BATTLEFIELDS YOU CONTROL ENTER READY* » : LA CASE EST RELUE À L'INSTANT DE L'ENTRÉE | 174, 190.4, 190, 370.1, 337.2 |
 | `#cacher-une-carte` | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md#cacher-une-carte) | CACHER UNE CARTE (422) EST ÉCRIT, ET CE N'EST NI JOUER NI DÉPLACER | 422, 811.1.c.1, 811.1.c.2, 430.2, 107.3.a, 811.1.b, 403.3, 310, 422.2.a, 107.3.c, 107.3.b, 811.5 (+11) |
 | `#jouer-depuis-la-face-cachee` | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md#jouer-depuis-la-face-cachee) | ET LA SECONDE MOITIÉ EST ÉCRITE : ON JOUE DEPUIS LA FACE CACHÉE | 811.1, 107.3.c, 420.1.a, 356.1, 420.3, 356.3, 809.1.c, 811.1.d.1, 811.1.d.1.a, 822.1.b, 054.1, 359.3.d (+2) |
 | `#reaction-le-tour-suivant` | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md#reaction-le-tour-suivant) | Le `[Reaction]` de la 811.6 se DÉRIVE de l'état et de sa date | 811.6, 811.6.a, 338.1, 347.1, 813.1, 422.4, 425, 127.1 |
@@ -431,6 +433,7 @@
 | `#la-borne-mighty` | [`14-couts-additionnels.md`](moteur/14-couts-additionnels.md#la-borne-mighty) | « *KILL A FRIENDLY [MIGHTY] UNIT* » EST UNE BORNE DE MIGHT | — |
 | `#le-lieu-du-tue` | [`14-couts-additionnels.md`](moteur/14-couts-additionnels.md#le-lieu-du-tue) | « *YOU MAY PLAY ME TO ITS BATTLEFIELD* » GARDE LA LOCATION DE L'OBJET TUÉ POUR PAYER | 355.2, 822.3, 822.1.b |
 | `#le-cout-de-lobjet-tue` | [`14-couts-additionnels.md`](moteur/14-couts-additionnels.md#le-cout-de-lobjet-tue) | UNE REMISE LUE SUR LE COÛT IMPRIMÉ DE L'OBJET TUÉ | 356.4 |
+| `#lobjet-rendu-relu-par-la-pose` | [`14-couts-additionnels.md`](moteur/14-couts-additionnels.md#lobjet-rendu-relu-par-la-pose) | — | 356.2, 355.10, 356.1, 420.4, 356.1.c |
 | `#les-poches-flechees` — ### Le Rune Pool porte des POCHES FLÉCHÉES (377.2.b, 430.1, 002 — schéma 1.45) | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md#les-poches-flechees) | aucune règle numérotée | 166, 002, 377.2.b, 308, 353, 400, 383.3, 054, 316.3, 163.2 |
 | `#luniversel-du-pool` — ### Le Rune Pool porte une colonne UNIVERSELLE (163.2.b, schéma 1.47) | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md#luniversel-du-pool) | Il paie EN DERNIER, et aucune question n'est posée | 163.2.a, 163.2.b, 054, 809.1.c.1, 357.1.a, 135.2.e.5 |
 | `#le-power-bi-domaine` — ### Le Power d'une carte BI-DOMAINE se paie dans l'un OU l'autre (135.2.e.6.c, 103.2.b.4, 357.1.a) | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md#le-power-bi-domaine) | Les trois lecteurs du Total Cost suivent | 135.2.e.6.c, 103.2.b.4, 357.1.a |

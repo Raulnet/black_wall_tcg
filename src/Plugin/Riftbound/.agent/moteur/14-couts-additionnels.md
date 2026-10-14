@@ -276,3 +276,13 @@ L'offre n'est pas étendue : Ambush offre déjà la case tant que l'objet désig
 composante, liées au Kill du coût, deviennent UN `CardAdditionalCost::$reducesByKilledCost` ; le Total Cost multiplie
 chaque composante par l'Energy et le Power imprimés de l'objet que l'item a inscrit à sa mort (`ChainItem`
 `#tues-pour-payer`). Sans item, la forme déclarée se chiffre au prix nu — moins que la carte. Mesure : [task-185](../../../../../docs/tasks/task-185-unl-rangs-164-a-177-de-safety-inspector-a-ivern-friend-to-all.md#mesures).
+
+<a id="lobjet-rendu-relu-par-la-pose"></a>
+**« *IF YOU PAID THE ADDITIONAL COST, … EQUAL TO THE ENERGY COST OF THE GEAR YOU RETURNED* » : L'OBJET DU COÛT ATTEINT LA
+DÉCLENCHÉE DE POSE** (356.2.b, 355.10.c, 356.1.c, 420.4.a, task-230 — `Spirit of the Forge`). `PlayCard::returnForCost()`
+note le gear rendu comme un Kill ou un Exhaust (`ChainItem` `#lobjet-du-cout`) ; le cri `card_played` d'un permanent dont
+le play paie un coût qui désigne part une fois l'objet désigné (`PlayCard` `#le-cri-attend-lobjet-du-cout`) et porte le
+fait `paid_designation` (schéma 1.106, ADR 0153), que l'item de la déclenchée relit comme son objet de coût
+(`ChainItem::paidDesignation()`) sous le rang `StepBinding::PAID_COST` (`RiftboundEffectCompiler`
+`#lobjet-du-cout-relu-par-la-pose`). Le coût lu est l'IMPRIMÉ (356.1.c) ; un gear token rendu cesse d'exister et ne donne
+rien. Le CPU décline (⚖️ n°2 en A : la forme nue en tête). Mesure : [task-230](../../../../../docs/tasks/task-230-les-refus-de-radiance-4-un-fait-note-avant-l-entree.md#mesures).

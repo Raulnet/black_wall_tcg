@@ -289,3 +289,100 @@ JEU. L'offre de la phase principale porte la forme nue PUIS une forme par coût 
 « *`null` en tête* »), et le défaut de `deck_plan`, `first_play_then_first_move`, prend la première action `Play` — la
 forme nue. Le CPU déclinera donc le coût de Spirit of the Forge : l'unité entre épuisée, sans bonus, et le journal porte
 le `decided_by` de la politique de phase principale. Aucune ligne de politique n'est écrite (⚖️ n°2 en A).
+
+<a id="ecarts-230"></a>
+### Les écarts au cadrage, nommés
+
+1. **Le schéma d'état monte à 1.106**, nommé au relevé d'entrée avant d'écrire (`#schema-230-nomme`) : le fait
+   `paid_designation` d'`EventFacts`. `PAID_DESIGNATION` portait l'objet pour l'item du PLAY ; la déclenchée de pose est un
+   autre item, qui ne relit que la charge utile de son cri (337.2). La clef de l'item ne change pas de forme.
+2. **Le cri `card_played` d'un permanent attend l'objet de son coût** (`PlayCard` `#le-cri-attend-lobjet-du-cout`), ce que
+   le cadrage ne disait pas : le cri d'un permanent partait à la POSE, avant l'étape 4 où le gear est rendu, donc aucun fait
+   posé au paiement ne pouvait l'atteindre. Le modèle est celui de `[Show Off]` (`#le-cri-attend-le-montre`, task-224) :
+   le cri part quand l'objet est désigné (420.4.a, le play se complète à la finalisation). Il touche tout permanent dont le
+   play PAIE un coût de carte qui désigne (`return`, `kill`, `exhaust`, obligatoire ou déclaré) — `Legion Quartermaster`
+   au corpus ; son test et la remesure Lux / Garen sont inchangés.
+3. **Le diff de corpus est 3 artefacts, pas 4** : `rad-066-167`, `rad-149-167`, `rad-173-167`. L'artefact d'`Incorrigible
+   Construct` était déjà complet (« *La grammaire a tout lu* », `#incorrigible-construct`) ; son refus venait du
+   compilateur seul. `Wuju Master`, `Magma Wurm`, `Confront`, `Firebrand Raider` : identiques au byte (liaisons canonisées).
+4. **« *Le contrôle perdu entre la finalisation et l'entrée (une réponse qui tue le dernier occupant) → épuisé* »** n'est
+   pas constructible : un permanent RÉSOUT à sa finalisation (337.2), aucune réponse ne s'intercale entre le choix de la
+   case et l'entrée — et la 190.4.c ne retire le contrôle d'une case vide qu'à l'état Open. Le test tient la lecture à
+   l'instant de l'entrée au résolveur (contrôleur retiré, contrôlé par l'autre siège, contesté par l'entrant) et en partie
+   intégrée (une case conquise avant le jeu fait entrer prêt).
+5. **« *contesté* »** se lit par la 190.5 (« *Control is a constant state* ») : une case contestée par le siège qui joue
+   n'est pas à lui (elle est sans contrôleur ou à l'autre siège) et l'unité entre épuisée ; une case que le siège contrôle
+   et que l'ADVERSAIRE conteste reste la sienne et l'unité entre prête. La lecture est celle de
+   `ThisBattlefieldIsControlled` `#la-case-de-la-source`.
+6. **Le test « *le Mech montré quitte la main avant la résolution* » se construit sur l'item** : un permanent résout à sa
+   finalisation, et le pool ne peut pas baisser au milieu d'un choix (337.1 lève). L'item noté à l'étape 2 est relu d'un
+   snapshot (`ChainItem::fromArray()`), le Mech parti, et ses faits passés au lecteur d'entrée ; les chemins joués
+   (montré de la main, montré du Board, décliné) sont intégrés.
+7. **La clause d'ORIGINE est écrite et lue, et ne filtre rien à l'exécution** : `entry_origin: played` (CardAst 2.192) est
+   exigée par le compilateur avec la destination (`EntryStateShape` `#une-condition-sur-lentrant`), mais ⚖️ n°1 en B fait
+   couvrir à « *you play* » les DEUX sites d'entrée qui interrogent la passive (le play, la création). Un troisième site
+   d'entrée devrait dire ce qu'il est.
+8. **« *the Energy|Power cost of <objet>* » est lu pour X** (`ModifierGrantParser::matchTheCostOf()`), avec ou sans
+   « *you <verbe de coût>* » : aucune autre carte du corpus ne l'écrit sous un grant, le diff le dit.
+9. **⚖️ n°2 en A, mesuré au code et non en partie** : aucune des deux listes Lux / Garen ne porte Spirit of the Forge ; la
+   politique qui déclinera est `first_play_then_first_move` (la forme nue en tête de l'offre, `#releve-dentree-230`).
+
+<a id="couverture-230"></a>
+### La couverture — `riftbound:effects:coverage` et `var/set-coverage.php`
+
+| | avant (`de95d555`) | après |
+|---|---|---|
+| Global (avec effet / sans effet / refusées) | 267 / 1 131 / 11 | **267 / 1 135 / 7** |
+| RAD | 34 · 174 · 11 | **34 · 178 · 7** |
+| OGN · OGS · SFD · UNL · VEN | 0 refusée | **0 refusée** (inchangés) |
+
+Les quatre entrent « exécutables sans effet » (une unité à passive d'entrée, une Legend, une unité à déclenchée de pose ;
+la colonne des capacités). **Relevé de sortie, RAD à 7 refusées**, chacune avec son refus courant : `Angler Wyrm`
+(rad-113-167) `unsupported_node` · `unresolved`, `Burn Away` (rad-124-167) `unparsed_context` · `banish`, `Remember the
+Fallen` (rad-135-167) `unparsed_context` · `play` → task-231 ; `Seraphine, Inspiring` (rad-065-167, rad-065a-167)
+`unsupported_ability` · `unresolved`, `Seraphic Wyvern` (rad-092-167) `unsupported_ability` · `unresolved` → task-232 ;
+`Neeko, Blending In` (rad-167-167) `unsupported_ability` · `static:condition:unresolved` → task-221.
+
+<a id="ast-230"></a>
+### La grammaire — rapports et diff de corpus
+
+`report-unresolved` **13 → 11** diagnostics (The Exile ×2), `report-unparsed` **3 → 2** cartes (Spirit of the Forge),
+`report-gaps` **20 → 17** cas (5 catégories). Diff de corpus contre `de95d555` (liaisons canonisées, schéma ignoré) :
+**3 artefacts** — rad-066-167, rad-149-167, rad-173-167.
+
+<a id="cpu-230"></a>
+### Les paires CPU — `riftbound:game:measure --no-debug --runs=30`, `deck_plan`, graines 1..30, `-d memory_limit=2G`
+
+L'« avant » est rejoué sur l'arbre `de95d555` + le relevé (aucune ligne de `src/` touchée), l'« après » sur `c99f800e`, la
+même base jetable (`black_wall_tcg_measure`, reconstruite avant chacun).
+
+| Paire | avant `de95d555` (V / D, pas, cartes jouées) | après | Graines déplacées |
+|---|---|---|---|
+| Lux Proving Grounds / Garen Proving Grounds | 12-18, 21 614, 1 284 | **12-18, 21 614, 1 284** | aucune — `21,25,28,18,20,25,23,29,29,33,27,21,22,22,22,19,31,33,19,29,19,20,23,29,19,23,22,33,25,23` |
+
+**L'écart est nul**, graine par graine, et la sortie est identique ligne à ligne hors durée (396,7 s avant, 378,6 s
+après). **0 gel** (« Terminées 30/30 », « sans gagnant : 0 »). Aucune des deux listes ne porte les quatre impressions ;
+les faits passés au lecteur d'entrée, la destination, le cri différé d'un permanent qui paie un coût désignant et
+le fait `paid_designation` ne déplacent rien.
+
+<a id="gardes-230"></a>
+### Les gardes d'avant de rendre
+
+`make test` **4 573 tests** (4 561 sur `de95d555`, +12 : `RadianceEntryFactsTest`), vert — 3 *PHPUnit Notices*, celles
+d'avant ; quatre listes de garde suivent les cartes entrées (`RiftboundPlayableCardsTest` ×2 : rad-011 et rad-066 jouables ;
+`TriggerSubjectTest` : la restriction `entry_origin` ; `RiftboundRecursionProfilerTest` : 112 `role: self`, Spirit of the
+Forge se lit). `make test-suites-check` (3 619 + 297 + 523 + 134) ; `make stan` sans erreur, `phpstan-baseline.neon`
+inchangé ; `make cs-check` ; `make js-test` (287) ; `make docs-check` ; `make rules-check` (recensement régénéré en
+dernier). `riftbound:playbook:derive` : 37 decks, 0 écrit, 25 inchangés, 12 sans chaîne, 0 refusé.
+
+<a id="journal-des-agent"></a>
+## Journal des .agent
+
+- `src/Plugin/Riftbound/.agent/moteur/07-etat-dentree-replacement-retardees.md` — `#les-faits-de-litem-a-lentree`,
+  `#la-destination-de-lentree`.
+- `src/Plugin/Riftbound/.agent/moteur/14-couts-additionnels.md` — `#lobjet-rendu-relu-par-la-pose`.
+- `src/Plugin/Riftbound/.agent/plateau.md` — `#un-gear-rendu-a-la-pose`, `#une-legende-qui-fait-entrer-pret` (zéro JS).
+- `src/Plugin/Riftbound/.agent/database.md` — la ligne **1.106** de la table des versions.
+- `docs/CARDAST.md` — `#un-fait-note-avant-lentree` (2.192).
+- `docs/adr/0153-schema-1-106-et-cardast-2-192-un-fait-note-avant-lentree.md`, et les index régénérés (`make adr-index`,
+  `make moteur-index`, `make measures-index`).

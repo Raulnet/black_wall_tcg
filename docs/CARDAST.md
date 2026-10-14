@@ -196,6 +196,18 @@ lu par `CostClauseParser` (« *kill a friendly unit* » : un `kill`) et le corps
 à la place de `cost` — une entrée par symbole —, et « *must pay <symboles> to move one or more units to this battlefield* »
 écrit `perUnitBeyondFirst: false` et `simultaneous: false` (`StaticAbilityParser::tryParseAppliedMoveCost()`).
 
+<a id="un-fait-note-avant-lentree"></a>
+### Une origine d'entrée, et l'objet d'un coût nommé par une autre capacité (2.192)
+
+Deux lectures, une version ([task-230](tasks/task-230-les-refus-de-radiance-4-un-fait-note-avant-l-entree.md#ecarts-230)) :
+« *<units> you PLAY to battlefields you control enter ready* » est un `replacement` sur `entered_board` dont le sujet porte
+`location: controlled_battlefield` et la restriction neuve `entry_origin: played` (420), la population devenant `friendly`
+(`ReplacementAbilityParser::tryParsePlayedToControlledBattlefieldsEnter()`) ; « *equal to the Energy cost of the gear you
+RETURNED* » est un `stat_ref` dont l'`of` vise le `cost_binding` du coût additionnel de même verbe — un marqueur
+`TargetPhraseParser::PAID_COST_PREFIX` posé par `ModifierGrantParser::matchTheCostOf()` et résolu une fois toutes les
+capacités construites (`AstAssembler::paidCostReferences()`, `#lobjet-du-cout-paye`). Le diff de corpus ne bouge que les
+trois artefacts visés.
+
 <a id="les-gardes-dentree"></a>
 ### Les DEUX gardes d'entrée du vocabulaire — un set qui arrive, et rien qui l'annonce
 

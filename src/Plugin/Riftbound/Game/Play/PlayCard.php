@@ -3180,6 +3180,10 @@ final readonly class PlayCard
      * Le jumeau de {@see self::exhaustForCost()} : même arrêt, même garde de siège, et la Game Action
      * est le point de passage unique du *bounce* ({@see ReturnToHand}), qui crie `returned`.
      *
+     * **L'objet rendu est NOTÉ** (task-230) comme un objet épuisé ou tué pour payer (`ChainItem` `#lobjet-du-cout`,
+     * le troisième genre) : « *the Energy cost of the gear you returned* » (`Spirit of the Forge`) le relit depuis la
+     * déclenchée de pose, par le cri qui attend cet objet (`#le-cri-attend-lobjet-du-cout`).
+     *
      * @throws TurnRuleViolationException 417.3 / 124 — rien n'attend, pas ce siège, ou pas cet objet
      */
     public function returnForCost(Boardgame $game, int $seatIndex, string $instanceId): CardInstance

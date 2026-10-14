@@ -568,3 +568,20 @@ jamais la source (`ReplacementCost` `#tuer-une-unite-amie`, ⚖️ n°1 en A) ; 
 `#lunite-tuee`, schéma 1.105), l'unité meurt par une Kill Instruction (ses Deathknells partent) et l'usage s'inscrit au
 registre du tour quand le Replacement s'applique (`#une-fois-par-tour`). Un siège CPU tue l'unité amie la plus faible
 (`kills_weakest_friendly_unit`, ⚖️ n°4 en B). Mesure : [task-229](../../../../../docs/tasks/task-229-les-refus-de-radiance-3-deux-couts-hors-chain.md#mesures).
+
+<a id="les-faits-de-litem-a-lentree"></a>
+**« *I ENTER READY IF YOU SHOWED OFF* » : CE QUE LA FINALISATION A NOTÉ SE LIT À L'ENTRÉE** (832.1.d.1, 369.3, 370.1.c,
+task-230 — `Incorrigible Construct`). `EntryStateResolver::writtenFor()` reçoit les faits de l'item qui fait entrer
+(`ChainItem::playFacts()`, `#les-faits-de-litem`) — le chemin de `Crescent Guardian` écrit pour toute condition d'entrée ;
+une création passe `EventFacts::none()`. La condition nommée `showed_off` est lue par `ShowedOffShape`
+(`EntryStateShape` `#un-fait-de-la-finalisation`), toute autre condition nommée garde son refus.
+Mesure : [task-230](../../../../../docs/tasks/task-230-les-refus-de-radiance-4-un-fait-note-avant-l-entree.md#mesures).
+
+<a id="la-destination-de-lentree"></a>
+**« *UNITS YOU PLAY TO BATTLEFIELDS YOU CONTROL ENTER READY* » : LA CASE EST RELUE À L'INSTANT DE L'ENTRÉE** (174.6,
+190.4.a, 190.5, 370.1.c, task-230 — `The Exile`). Les deux sites d'entrée passent leur Location (`#la-destination`) ;
+`FriendlyEntryState::$toControlledBattlefield` exige un Battlefield que le contrôleur de la SOURCE contrôle
+(`Battlefield::controllerIndex()`), donc la Base, un Battlefield sans contrôleur ou tenu par l'autre siège ne font pas
+entrer prêt. ⚖️ n°1 en B : un token UNIT créé à la case contrôlée entre prêt comme une carte jouée, un token gear reste
+dehors par le type. Un permanent résout à sa finalisation (337.2) : aucune réponse ne s'intercale entre le choix de la case
+et l'entrée. Mesure : [task-230](../../../../../docs/tasks/task-230-les-refus-de-radiance-4-un-fait-note-avant-l-entree.md#mesures).

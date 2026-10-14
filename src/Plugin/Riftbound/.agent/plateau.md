@@ -999,3 +999,18 @@ Battlefield taxé arrête le pas et sert au PAYEUR (le siège qui cause le Move)
 la rend comme une question de Replacement de mort : rien ne dit que c'est une taxe, ni qu'un refus fait seulement
 tomber le Move ([task-229](../../../../docs/tasks/task-229-les-refus-de-radiance-3-deux-couts-hors-chain.md#ecarts-229)).
 Remontée consignée, zéro ligne de JS.
+
+<a id="un-gear-rendu-a-la-pose"></a>
+**Un gear RENDU en coût de pose** (356.2.b / 355.10.c — task-230) : « *You may return a friendly gear to its owner's hand
+as an additional cost to play me* » (`Spirit of the Forge`) sert la forme `additional` puis l'arrêt du coût (le même que
+`Legion Quartermaster`) ; le gear retourne en main, et le bonus de la déclenchée (« *+[M] equal to the Energy cost of the
+gear you returned* ») se lit sur un objet qui n'est plus au Board. Rien à l'écran ne dit QUEL gear a payé, ni d'où vient le
++X [M] ([task-230](../../../../docs/tasks/task-230-les-refus-de-radiance-4-un-fait-note-avant-l-entree.md#ecarts-230)).
+Remontée consignée, zéro ligne de JS.
+
+<a id="une-legende-qui-fait-entrer-pret"></a>
+**Une Legend dont la passive fait entrer prêt** (174.6 / 369.3 — task-230) : « *Units you play to battlefields you control
+enter ready* » (`The Exile`) change l'état d'une unité selon la CASE où elle est jouée ; le choix de Location ne dit pas
+qu'une case contrôlée fait entrer prête et la Base non, et l'unité prête n'est rattachée à aucune source à l'écran
+([task-230](../../../../docs/tasks/task-230-les-refus-de-radiance-4-un-fait-note-avant-l-entree.md#ecarts-230)).
+Remontée consignée, zéro ligne de JS.
