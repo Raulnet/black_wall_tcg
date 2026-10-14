@@ -46,6 +46,12 @@ tag-matching plat », §5.3 « indexer, jamais comparer ») :
    un `name` (`EffectDictionary.json` : « Draw », « Return » ; `EventDictionary.json` : « Leave the Board » ; le
    dictionnaire des mots-clefs).
 
+**La facette est RIFTBOUND, et seulement Riftbound** (Raulnet, 2026-10-14 : « *ces category/logic doivent être reliées à
+Riftbound, aucun intérêt de les avoir pour Cyberpunk ou autre* ») : son vocabulaire est le dictionnaire d'effets du plugin,
+sa donnée vit dans `Resources/Knowledge/` du plugin, son lecteur dans `src/Plugin/Riftbound/`. Le Core ne gagne ni enum, ni
+table, ni vocabulaire — au plus un contrat de passage opaque pour l'écran `/cards`, et seulement si le [⚖️ n°2](#arbitrages-234)
+le retient. Un second jeu qui voudrait une facette écrirait la sienne, avec son dictionnaire (ADR 0064).
+
 **Ce que ce n'est PAS, et c'est la frontière de la task :** un étiquetage à la main. Une catégorie saisie sur une carte
 serait réécrite au prochain import (`.agent/database.md` : seuls `banned` et `card_legality` sont saisis ; tout le reste
 est dérivé et rejoué). La facette se **dérive** de l'AST au même moment que l'index, se reconstruit à chaque
@@ -144,9 +150,12 @@ l'intersection faite à la requête (ci-dessus). **B** — une clef composée pa
 une liste par clef. **Recommandation A** : B rend le sélecteur impossible (une clef par combinaison, des centaines
 d'options) et retombe sur le tag plat que §5.2 refuse ; A est ce que `domain[]` fait déjà avec un tableau.
 
-**⚖️ n°2 — les deux écrans, ou le deck builder seul.** **A** — les deux, le deck builder d'abord (T2 puis T3). **B** —
-le deck builder seul, `/cards` en task à part. **Recommandation A** : le contrat de T3 est celui de `DeckChainsInterface`
-recopié, et c'est `/cards` que Fable ouvrira pour un relevé — celui de la 235 et des suivantes.
+**⚖️ n°2 — les deux écrans, ou le deck builder seul.** **A** — les deux, le deck builder d'abord (T2 puis T3), `/cards`
+par un contrat de passage opaque (`supports(Game)`, des chaînes que le Core ne lit pas — `DeckChainsInterface` recopié).
+**B** — le deck builder et l'API Riftbound seuls ; `/cards` en task à part, ou jamais. **Recommandation B, depuis la
+consigne de Raulnet du 2026-10-14** (« *reliées à Riftbound, aucun intérêt pour Cyberpunk ou autre* ») : le deck builder
+est l'écran qui construit, et c'est l'API Riftbound que Fable interrogera pour un relevé ; T3 ne se joue que si Raulnet le
+demande au lancement, et alors sans un mot de vocabulaire côté Core.
 
 **⚖️ n°3 — la dimension `as` distingue-t-elle coût ADDITIONNEL et coût d'ACTIVATION ?** **A** — non : `cost` couvre les
 deux, le lecteur veut « cette carte me demande de rendre une unité » (Raulnet construit un deck, pas un moteur). **B** —
