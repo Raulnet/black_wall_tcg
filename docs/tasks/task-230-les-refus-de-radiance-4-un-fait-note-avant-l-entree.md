@@ -242,3 +242,50 @@ courant.
 - Une entrée conditionnelle à une condition nommée AUTRE que `showed_off` : refusée par le nom, comme aujourd'hui.
 - Un coût à FORMES (827.1.c.3, `CardCost::$alternatives`) dont une forme rend un objet : noté si `PAID_DESIGNATION` le porte
   sans ambiguïté, nommé sinon (`#schema-230`).
+
+<a id="mesures"></a>
+## Mesures
+
+<a id="releve-dentree-230"></a>
+### Le relevé d'entrée — `de95d555`
+
+`make effects-coverage` : **267 / 1 131 / 11** ; `var/set-coverage.php` : **RAD 34 · 174 · 11**, les cinq autres Sets à 0
+refusée (OGN 84·269, OGS 9·15, SFD 45·243, UNL 54·234, VEN 41·196). Les quatre de cette task, refus mot pour mot :
+`rad-011-167` Incorrigible Construct `unsupported_ability` · `replacement:entered_board:condition:named` ; `rad-149-167` et
+`rad-173-167` The Exile `unsupported_ability` · `unresolved` ; `rad-066-167` Spirit of the Forge `unparsed_context` ·
+`ready`. Les sept autres sont ceux du plan 34 (231, 232, 221), inchangés.
+
+Ce que le relevé du cadrage disait, relu sur le code :
+
+- **Incorrigible Construct** — confirmé : `EntryStateShape::predicateOf()` n'appelle pas `ShowedOffShape`, et
+  `EntryStateResolver::ownEntryState()` évalue la condition à `EventFacts::none()`. Le filtre de la condition est vide
+  (`of.filter: {}`), lisible par `ShowedOffShape` ; l'objet du Show Off porte `tags: ["Mech"]`, que `showOffRequirement()`
+  lit par le lecteur de cibles commun (à vérifier au premier passage, le refus courant le masque).
+- **The Exile** — confirmé : `ReplacementAbilityParser::parse()` lit le sujet « *units* » puis bute sur `you` (`$verbOk`
+  faux). Le vocabulaire du sujet porte déjà `location: controlled_battlefield` (2.165) ; ce qui manque est la clause
+  d'ORIGINE (« *you play* »), qu'aucune restriction ne dit — d'où le **CardAst 2.192** annoncé. `PlayCard::enterTheBoard()`
+  calcule `$location` avant l'état d'entrée et ne la transmet pas ; `CreateToken::forSeat()` reçoit sa case et ne la
+  transmet pas non plus.
+- **Spirit of the Forge** — confirmé, avec deux précisions. La grammaire bute DEUX fois : « *the Energy cost of the gear
+  you returned* » n'a aucune forme dans `ModifierGrantParser::matchEqualToPossessedStat()` (seul le génitif « *that spell's
+  Energy cost* » y est lu), et la durée imprimée AVANT « *equal to* » n'y est pas sautée. Le moteur : `returnForCost()`
+  n'appelle pas `recordPaidDesignation()`, et la déclenchée de pose est un AUTRE item que le play — l'objet du coût ne
+  l'atteint que par le cri `card_played`.
+
+<a id="schema-230-nomme"></a>
+**Un schéma d'état monte, nommé ici avant d'écrire : 1.106.** `#schema-230` prévoyait que `PAID_DESIGNATION` suffise ;
+il suffit pour l'ITEM du play, pas pour la déclenchée de pose, qui ne relit que la charge utile de son cri (`EventFacts`
+`#voyage`, 337.2 — la règle qui a fait porter `shown_off` au cri en 1.102). Le seul chemin qui ne relise pas un autre
+item de la Chain est un **fait** de plus sur le cri : `EventFact::PaidDesignation` (`paid_designation`, l'instance que le
+coût a désignée), dérivé par `ChainItem::playFacts()` de la clef existante, et relu par la déclenchée comme son propre
+`paidDesignation()`. Une valeur qu'un payload peut désormais PORTER (`EventFacts` d'un `PendingTrigger`, d'un `ChainItem`,
+du registre du tour) est une montée de version (`.agent/database.md`, première règle), et la relecture d'une clef
+inconnue LÈVE déjà (`EventFacts::__construct()`). `PAID_DESIGNATION` elle-même ne change pas de forme : un coût
+additionnel de la carte ne désigne qu'un objet au corpus (le `return` de Spirit of the Forge, le `kill` de Heedless
+Resurrection), et un coût à FORMES dont une forme rend un objet n'a aucun occupant (hors périmètre, inchangé).
+
+**⚖️ n°2, ce que la politique fait aujourd'hui** : aucune politique n'est dédiée aux coûts additionnels optionnels d'un
+JEU. L'offre de la phase principale porte la forme nue PUIS une forme par coût déclarable (`RiftboundTurnActions`,
+« *`null` en tête* »), et le défaut de `deck_plan`, `first_play_then_first_move`, prend la première action `Play` — la
+forme nue. Le CPU déclinera donc le coût de Spirit of the Forge : l'unité entre épuisée, sans bonus, et le journal porte
+le `decided_by` de la politique de phase principale. Aucune ligne de politique n'est écrite (⚖️ n°2 en A).
