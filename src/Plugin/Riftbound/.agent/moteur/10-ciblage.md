@@ -251,6 +251,14 @@ N en disjonction (`TargetRequirement` `#une-des-relations`, `TargetRelationShape
 vue des cibles les tient sur le plateau (`RiftboundTargetView` `#une-relation-tient`) : en Combat contre une unité de
 l'autre désignation au même Battlefield, ou désignée par un sort de la Chain. Mesure : [task-208](../../../../../docs/tasks/task-208-bone-skewer-decree-of-focus-et-deceiver-le-jeu-par-l-autre-et-les-couts-composes.md#mesures).
 
+<a id="une-des-clauses"></a>
+**« *A UNIT WITH 3 [M] OR LESS OR A GEAR* » : UNE DISJONCTION DE FILTRES** (355.9.b, 710, 758.1, task-231 — `Burn Away`,
+`Fading Memories`, CardAst 2.193). Une alternative est une classification et ce que la carte dit d'elle seule — une borne de
+Might constante ou « *at a battlefield* » (`TargetClause`) ; la clause en porte N en disjonction (`TargetRequirement`
+`#une-des-clauses`, `TargetClauseShape` `#une-disjonction-de-filtres`), la vue des cibles en exige une (`RiftboundTargetView`
+`#une-clause-tient`) et la résolution la relit (758.1). `Fading Memories` ne vise plus une unité à la Base. Mesure :
+[task-231](../../../../../docs/tasks/task-231-les-refus-de-radiance-5-trois-grammaires-sur-des-mecaniques-pretes.md#ecarts-231).
+
 <a id="ready-me-lit-la-source"></a>
 **« *READY ME* » ET « *BUFF ME* » LISENT LA SOURCE** (355.10.d, task-151). Les deux handlers lisaient
 la table des cibles seule (`onBoard()`), donc un pas `onSource` résolvait sans rien faire, en silence

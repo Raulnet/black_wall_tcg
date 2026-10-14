@@ -14,14 +14,14 @@
 |---|---|---|---|
 | [`01-cycle-de-vie-et-contrat-detat.md`](moteur/01-cycle-de-vie-et-contrat-detat.md) | 9 Ko | ~2178 | 4 |
 | [`02-couts-non-standard-et-origines.md`](moteur/02-couts-non-standard-et-origines.md) | 21 Ko | ~5218 | 17 |
-| [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md) | 36 Ko | ~8986 | 32 |
+| [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md) | 37 Ko | ~9152 | 33 |
 | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md) | 28 Ko | ~6996 | 27 |
 | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md) | 34 Ko | ~8430 | 35 |
 | [`06-sieges-cpu-et-offre.md`](moteur/06-sieges-cpu-et-offre.md) | 10 Ko | ~2402 | 8 |
 | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md) | 53 Ko | ~13209 | 55 |
 | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md) | 14 Ko | ~3436 | 10 |
 | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md) | 23 Ko | ~5770 | 19 |
-| [`10-ciblage.md`](moteur/10-ciblage.md) | 47 Ko | ~11649 | 60 |
+| [`10-ciblage.md`](moteur/10-ciblage.md) | 47 Ko | ~11841 | 61 |
 | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md) | 35 Ko | ~8706 | 42 |
 | [`12-montants-derives.md`](moteur/12-montants-derives.md) | 29 Ko | ~7136 | 33 |
 | [`13-permissions.md`](moteur/13-permissions.md) | 34 Ko | ~8630 | 32 |
@@ -30,7 +30,7 @@
 | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md) | 30 Ko | ~7559 | 28 |
 | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md) | 35 Ko | ~8742 | 38 |
 | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md) | 23 Ko | ~5697 | 13 |
-| [`19-play-en-resolution.md`](moteur/19-play-en-resolution.md) | 17 Ko | ~4255 | 13 |
+| [`19-play-en-resolution.md`](moteur/19-play-en-resolution.md) | 18 Ko | ~4448 | 14 |
 | [`20-chain-cleanup-et-masquage.md`](moteur/20-chain-cleanup-et-masquage.md) | 12 Ko | ~3093 | 2 |
 
 ## Ancres et titres
@@ -81,6 +81,7 @@
 | `#les-autres-choisissent` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#les-autres-choisissent) | — | 412, 355.10, 303.2, 740.1 |
 | `#chaque-siege-peut-rendre` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#chaque-siege-peut-rendre) | « *EACH PLAYER MAY RETURN A UNIT* » EST LE MÊME ARRÊT, AVEC UN REFUS OFFERT | 412, 355.10, 740.1.a |
 | `#un-siege-deplace-le-sien` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#un-siege-deplace-le-sien) | « *CHOOSE AN OPPONENT. THEY MOVE A UNIT THEY CONTROL TO THE SAME BATTLEFIELD* » EST LE MÊME ARRÊT, POUR UN MO… | 412, 355.10, 355.4 |
+| `#vers-la-case-de-la-source` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#vers-la-case-de-la-source) | — | 412, 355.10, 359.3.f, 359.3.e |
 | `#dans-son-trash` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#dans-son-trash) | « *RECYCLE 3 FROM YOUR TRASH* » : L'ARRÊT `trash_choice` | 417, 108.2.d, 423.1.a |
 | `#le-you-may-dune-branche` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#le-you-may-dune-branche) | UN « *YOU MAY* » QUI EST TOUTE UNE BRANCHE SE POSE AU RANG DU CONDITIONAL | 383.3.a |
 | `#un-pas-rejoue` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#un-pas-rejoue) | UNE QUESTION POSÉE AU MILIEU D'UN CLEANUP REJOUE LE PAS AU LIEU DE LE REPRENDRE | 371.2, 370.1 |
@@ -260,6 +261,7 @@
 | `#letat-dun-objet` | [`10-ciblage.md`](moteur/10-ciblage.md#letat-dun-objet) | UN ÉTAT BINAIRE DU PLATEAU EST UN CRITÈRE, sur une cible comme sur une existence | 424.1.a, 415.1, 416, 704, 442.2, 466.2.c.3, 323, 323.2, 479, 809.1.c, 185.1, 124.1 (+4) |
 | `#en-combat` | [`10-ciblage.md`](moteur/10-ciblage.md#en-combat) | « *IN COMBAT* » EST UN CRITÈRE DE POPULATION, PAS UN ÉTAT | 466.2.c, 344.1, 323.2, 359.3.e.6 |
 | `#une-des-relations` | [`10-ciblage.md`](moteur/10-ciblage.md#une-des-relations) | — | 355.9, 466.2.c, 355 |
+| `#une-des-clauses` | [`10-ciblage.md`](moteur/10-ciblage.md#une-des-clauses) | « *A UNIT WITH 3 [M] OR LESS OR A GEAR* » : UNE DISJONCTION DE FILTRES | 355.9, 758, 758.1 |
 | `#ready-me-lit-la-source` | [`10-ciblage.md`](moteur/10-ciblage.md#ready-me-lit-la-source) | « *READY ME* » ET « *BUFF ME* » LISENT LA SOURCE | 355.10 |
 | `#trois-lectures-de-plus` | [`10-ciblage.md`](moteur/10-ciblage.md#trois-lectures-de-plus) | TROIS LECTURES DE CIBLE DE PLUS | 142.2, 416, 355.9, 355.9.a.4 |
 | `#une-carte-face-cachee-ciblee` | [`10-ciblage.md`](moteur/10-ciblage.md#une-carte-face-cachee-ciblee) | UNE CARTE FACE CACHÉE SE DÉSIGNE PAR SON MOT-CLEF IMPRIMÉ | 811, 107, 422 |
@@ -563,6 +565,7 @@
 | `#joue-par-ladversaire` | [`19-play-en-resolution.md`](moteur/19-play-en-resolution.md#joue-par-ladversaire) | — | 420, 412, 425.3, 355.2, 355 |
 | `#accordee-par-un-effet` | [`19-play-en-resolution.md`](moteur/19-play-en-resolution.md#accordee-par-un-effet) | « *THIS TURN, … GIVE IT "[A][A]: READY ME."* » : UNE ACTIVÉE ACCORDÉE PAR UN EFFET | 479.3 |
 | `#un-sort-qui-se-rejoue` | [`19-play-en-resolution.md`](moteur/19-play-en-resolution.md#un-sort-qui-se-rejoue) | « *YOU MAY PLAY THIS FROM YOUR TRASH* » SUR UN SORT QUI RÉSOUT EST INERTE | 359.3, 420.1, 420.3, 359.3.e |
+| `#chaque-carte-designee` | [`19-play-en-resolution.md`](moteur/19-play-en-resolution.md#chaque-carte-designee) | — | 355, 420.3, 356.1.b, 356.1 |
 | ### Ce que la Chain attend encore de ses producteurs | [`20-chain-cleanup-et-masquage.md`](moteur/20-chain-cleanup-et-masquage.md) | L'ordre est lu et jamais recalculé | 329, 330.1, 310, 311, 313.2, 313.5, 337, 340, 328, 340.1, 337.2, 430.2 (+19) |
 | ### Ce que le Cleanup constate, et ce qu'il ne décide jamais | [`20-chain-cleanup-et-masquage.md`](moteur/20-chain-cleanup-et-masquage.md) | — | 323, 323.2, 466.2.c.3.a, 323.5, 190.4.c, 323.6, 149.3, 323.7, 323.8, 323.9, 323.7.a, 323.10 (+12) |
 | `#pas-la-might` | [`20-chain-cleanup-et-masquage.md`](moteur/20-chain-cleanup-et-masquage.md#pas-la-might) | UN AVEU EST SÛR LÀ OÙ IL EST LU, ET PAS EN SOI | 323.4, 323.6, 432.3.c.1, 474, 321, 432.3.c |

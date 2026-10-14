@@ -335,6 +335,13 @@ résolution parmi les siennes (`onlyOpponentsDesignate`, un seul adversaire en D
 n'est pas offerte (`PlayCard::eachSeatViewpoint()`, `awayFrom`), et le Move va là où est l'objet du rang lié — la case
 où le premier Move vient d'arriver (`EffectExecutor` `#un-siege-deplace-le-sien`). Mesure : [task-192](../../../../../docs/tasks/task-192-le-reliquat-d-unl-2-le-lieu-choisi-le-choix-et-les-arrets.md#mesures).
 
+<a id="vers-la-case-de-la-source"></a>
+**« *CHOOSE AN OPPONENT. THEY MUST MOVE A UNIT THEY CONTROL TO MY BATTLEFIELD* » : LE MÊME ARRÊT, VERS LA CASE DE LA
+SOURCE** (412.1, 355.10.e, 359.3.f.1, 359.3.e.6, 452, task-231 — `Angler Wyrm`). La destination est la Location de la
+source, relue à l'exécution (`EffectExecutor::moveDesignatedToTheSource()`) ; une unité déjà là n'est pas offerte. Source
+hors de tout Battlefield : l'activée reste offerte, l'instruction est ignorée et l'adversaire n'est pas interrogé (⚖️ n°3
+en A). Mesure : [task-231](../../../../../docs/tasks/task-231-les-refus-de-radiance-5-trois-grammaires-sur-des-mecaniques-pretes.md#ecarts-231).
+
 <a id="dans-son-trash"></a>
 **« *RECYCLE 3 FROM YOUR TRASH* » : L'ARRÊT `trash_choice`** (417.6, schéma 1.64,
 [ADR 0095](../../../../../docs/adr/0095-schema-1-64-les-objets-tues-pour-payer.md), task-156 — `Dr. Mundo,

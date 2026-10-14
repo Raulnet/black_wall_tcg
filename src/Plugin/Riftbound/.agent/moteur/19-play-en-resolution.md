@@ -212,3 +212,11 @@ task-203 — `Death from Below`, `Dancing Grenade`). La carte est sur la Chain q
 le « *you may* » et la porte de coût qu'il emporte ; rien ne s'offre ni ne se rejoue, `effects:coverage` la nomme et le
 journal de la résolution porte `detail.inert_instruction`. Décision : [ADR 0129](../../../../../docs/adr/0129-la-lecture-litterale-d-un-sort-rejoue-depuis-la-chain.md) ;
 mesure : [task-203](../../../../../docs/tasks/task-203-death-from-below-et-dancing-grenade-la-lecture-litterale.md#mesures).
+
+<a id="chaque-carte-designee"></a>
+**« *PLAY UP TO 3 UNITS AND/OR GEAR FROM YOUR TRASH, EACH WITH …, IGNORING THEIR COSTS* » : UNE DÉSIGNATION, PUIS CHAQUE
+JEU À SON TOUR** (355.13, 420.3.b, 356.1.b.1, 356.1.c, 420.3.c, task-231 — `Remember the Fallen`). Les cartes sont désignées
+« jusqu'à N » à la finalisation (zéro permis, les deux plafonds lus sur le coût imprimé) ; à la résolution chacune est jouée
+dans l'ordre de sa désignation, au même rang, sa case demandée au moment de SON jeu (`PlayCard` `#chaque-carte-designee`) ;
+une carte partie du Trash est passée. La file vit dans les clefs de `#chaque-carte-bannie` (schéma 1.74). Mesure :
+[task-231](../../../../../docs/tasks/task-231-les-refus-de-radiance-5-trois-grammaires-sur-des-mecaniques-pretes.md#ecarts-231).

@@ -214,3 +214,96 @@ ce pas* » (`#schema-231`) survit au snapshot par trois formes qui existent : le
 1.74) — `banished_played:{rang}:{instance}` (cette carte de ce rang est jouée) et `banished_playing:{rang}` (la carte dont la
 case est demandée). Leur forme dit « la carte qu'un rang joue », et une carte désignée au Trash y entre comme une carte
 bannie ; le nom de leur préfixe garde celui de son premier occupant — écart nommé, pas de clef neuve.
+
+<a id="ecarts-231"></a>
+### Ce qui est livré, et les écarts au cadrage nommés
+
+- **T1 — Burn Away et Fading Memories.** `anyOfFilters` porte une disjonction de FILTRES (CardAst 2.193) : `[unit ∧ might ≤
+  3] ∨ [gear]` pour Burn Away, `[unit ∧ is_at_battlefield] ∨ [gear]` pour Fading Memories (⚖️ n°1 en A). Le compilateur la
+  lit en `TargetClause` (`TargetClauseShape` `#une-disjonction-de-filtres`) posée sur `TargetRequirement::$anyOfClauses`
+  (`#une-des-clauses`), la vue des cibles en exige une (`RiftboundTargetView` `#une-clause-tient`), et la résolution la relit
+  (758.1, `EffectExecutor::stillWithinItsBound()`). **Écart nommé** : le cadrage prévoyait « `admitsMight()` sur une
+  alternative sans borne répond vrai » — `admitsMight()` n'est pas touché : la borne vit dans l'alternative, et
+  `$mightBound` de la contrainte reste `null`, donc la question ne se pose plus à ce niveau.
+- **T2 — Remember the Fallen.** Grammaire : « *, each with … and Power cost no more than [A]* » puis « *ignoring their
+  costs* » (`ActionEffectParser` `#chacune-avec`). **Écart nommé** : le compilateur n'avait RIEN à apprendre —
+  `withDefaultOrigin()` ne lit `determiner: a` que pour poser la main par défaut, et cette clause nomme son Trash ; la
+  contrainte porte déjà `maximum: 3` et `TargetCostBound(3, 1)` (`PlayEffectShape` `#jusqua-n`). Le moteur joue chaque
+  désignation à son tour (`PlayCard` `#chaque-carte-designee`, ⚖️ n°2 en A), sa case demandée à son jeu ; aucun schéma
+  (`#schema-231-nomme`). La question CPU : la désignation « jusqu'à 3 » passe par la politique de cible du profil
+  (`first_legal_target` sous `deck_plan`), les cases par `first_location` — aucune ligne de politique écrite (ADR 0065).
+- **T3 — Angler Wyrm.** Grammaire : « *They MUST move …* » est le nœud de « *They move …* » (`SequenceEffectParser`
+  `#ils-doivent`) ; compilateur : `chosenOpponentMovesInto()` accepte la destination `self` (`derivesLocationFromSource` à
+  côté de `eachSeatDesignates`) ; moteur : `EffectExecutor::moveDesignatedToTheSource()`, une unité déjà là non offerte
+  (`PlayCard::eachSeatViewpoint()`), et à la Base l'instruction ignorée sans interroger personne (⚖️ n°3 en A). **Écart
+  nommé** : la taxe de Gravity Field (204.4) n'est pas exercée par un test — le Move est causé par le contrôleur d'Angler
+  Wyrm (`causedBy`), la stance de Call to Battle, et `StandardMove::byInstruction()` est le seul chemin ; la question du
+  payeur reste celle de la 229 ⚖️ n°2. Deflect (809) : vérifié présent à l'artefact, non rejoué (aucune ligne n'y touche).
+- **T4** — docblocks (`TargetRequirement` `#une-des-clauses`, `TargetPhraseParser` — l'élargissement de Fading Memories
+  retiré et dit —, `PlayEffectShape` `#jusqua-n`, `EffectExecutor` `#un-siege-deplace-le-sien`) ; deux remontées
+  d'écran dans `plateau.md`, zéro ligne de JS.
+- **Tests** : `RadianceThreeGrammarsTest` (10 tests) — une unité à 3 [M] ciblable, à 4 non, un gear quel que soit son coût,
+  un « *unit gear* » au-delà de la borne admis par sa clause gear (sur `TargetClause` : le seul « *unit gear* » du corpus,
+  `Patched Porobot`, imprime 2 [M]) ; Fading Memories ne vise plus une unité à la Base ; trois cartes désignées jouées, une
+  unité à sa case et un gear à la Base, une carte à [4] et une à [A][A] non offertes, zéro → rien, une seule → une seule,
+  relu après un snapshot entre deux jeux, quatre cris `card_played` ; Fizz garde sa lecture ; l'adversaire désigne,
+  l'unité arrive, Contested ; à la Base, offerte et ignorée.
+
+<a id="couverture-231"></a>
+### La couverture — `make effects-coverage` et `var/set-coverage.php`
+
+| | entrée `75a050b9` | sortie |
+|---|---|---|
+| corpus (jouables avec effet / exécutables sans effet / refusées) | 267 / 1 135 / 7 | **269 / 1 136 / 4** |
+| RAD | 34 · 178 · 7 | **36 · 179 · 4** |
+| OGN, OGS, SFD, UNL, VEN | 84·269·0, 9·15·0, 45·243·0, 54·234·0, 41·196·0 | inchangés |
+
+Les deux sorts entrent « avec effet » (Burn Away, Remember the Fallen), l'unité « sans effet » (Angler Wyrm : son activée
+n'est pas un effet de carte au sens de la mesure) — d'où **+2 / +1** et non le « 34 · 181 » du message de lancement.
+Restent refusées : `rad-065-167` et `rad-065a-167` Seraphine, `rad-092-167` Seraphic Wyvern (→ 232), `rad-167-167` Neeko
+(→ 221). Les déclencheurs neutralisés (4) et les instructions inertes (2) sont inchangés.
+
+<a id="ast-231"></a>
+### Le diff de corpus — CardAst 2.193
+
+`riftbound:ast:generate` sur tout le corpus, comparé à la copie d'avant, identifiants de binding canonisés : **4 artefacts
+sur 1 409**, exactement les attendus — `rad-124-167`, `rad-135-167`, `rad-113-167`, `ogn-180-298` (⚖️ n°1 en A). Aucun autre
+ne bouge.
+
+`PlayCard::playsEachDesignated()` n'a qu'**un occupant au corpus**, Remember the Fallen (balayage de toutes les capacités
+compilées) : aucune autre carte ne change de chemin de jeu.
+
+<a id="cpu-231"></a>
+### Les paires CPU — `riftbound:game:measure --no-debug --runs=30`, `deck_plan`, graines 1..30, `-d memory_limit=2G`
+
+L'« avant » est la référence publiée par la [task-230](task-230-les-refus-de-radiance-4-un-fait-note-avant-l-entree.md#cpu-230)
+sur `c99f800e` (main inchangé en `src/` jusqu'à `75a050b9`), l'« après » est rejoué sur l'arbre de cette task, base jetable
+`black_wall_tcg_measure` reconstruite puis supprimée.
+
+| Paire | avant (V / D, pas, cartes jouées) | après | Graines déplacées |
+|---|---|---|---|
+| Lux Proving Grounds / Garen Proving Grounds | 12-18, 21 614, 1 284 | **12-18, 21 614, 1 284** | aucune — `21,25,28,18,20,25,23,29,29,33,27,21,22,22,22,19,31,33,19,29,19,20,23,29,19,23,22,33,25,23` |
+
+**L'écart est nul**, graine par graine (364,2 s). **0 gel** (« Terminées 30/30 », « sans gagnant : 0 »). Aucune des deux
+listes ne porte les trois impressions ni Fading Memories.
+
+<a id="gardes-231"></a>
+### Les gardes d'avant de rendre
+
+`make test` **4 583 tests** (4 573 sur `75a050b9`, +10 : `RadianceThreeGrammarsTest`), vert — 3 *PHPUnit Notices*, celles
+d'avant ; une liste de garde suit la carte entrée (`RiftboundPlayableCardsTest` ×2 : rad-113 jouable). `make
+test-suites-check` (3 629 + 297 + 523 + 134) ; `make stan` sans erreur, `phpstan-baseline.neon` inchangé ; `make cs-check` ;
+`make js-test` (287) ; `make docs-check` ; `make rules-check` (recensement régénéré en dernier).
+`riftbound:playbook:derive` : 38 decks, 0 écrit, 25 inchangés, 13 sans chaîne, 0 refusé.
+
+<a id="journal-des-agent"></a>
+## Journal des .agent
+
+- `src/Plugin/Riftbound/.agent/moteur/10-ciblage.md` — `#une-des-clauses`.
+- `src/Plugin/Riftbound/.agent/moteur/19-play-en-resolution.md` — `#chaque-carte-designee`.
+- `src/Plugin/Riftbound/.agent/moteur/03-fenetres-continuations-et-regards.md` — `#vers-la-case-de-la-source`.
+- `src/Plugin/Riftbound/.agent/plateau.md` — `#jusqua-trois-dans-le-trash`, `#une-question-a-ladversaire-en-activee` (zéro JS).
+- `docs/CARDAST.md` — `#trois-grammaires-sur-des-mecaniques-pretes` (2.193).
+- `docs/adr/0154-cardast-2-193-trois-grammaires-sur-des-mecaniques-pretes.md`, et les index régénérés (`make adr-index`,
+  `make moteur-index`, `make measures-index`). Aucune ligne dans `src/Plugin/Riftbound/.agent/database.md` : aucun schéma
+  d'état ne monte (`#schema-231-nomme`).

@@ -1014,3 +1014,15 @@ enter ready* » (`The Exile`) change l'état d'une unité selon la CASE où elle
 qu'une case contrôlée fait entrer prête et la Base non, et l'unité prête n'est rattachée à aucune source à l'écran
 ([task-230](../../../../docs/tasks/task-230-les-refus-de-radiance-4-un-fait-note-avant-l-entree.md#ecarts-230)).
 Remontée consignée, zéro ligne de JS.
+
+<a id="jusqua-trois-dans-le-trash"></a>
+**Une désignation « jusqu'à 3 » dans le Trash** (355.13 / 420.3.b — task-231) : `Remember the Fallen` fait désigner jusqu'à
+trois cartes du Trash, puis demande la case de chaque unité l'une après l'autre. Le tiroir du Trash sert une désignation
+à la fois et un `done` ; rien ne dit combien restent à désigner, ni, à la résolution, quelle carte attend sa case
+([task-231](../../../../docs/tasks/task-231-les-refus-de-radiance-5-trois-grammaires-sur-des-mecaniques-pretes.md#ecarts-231)). Remontée consignée, zéro ligne de JS.
+
+<a id="une-question-a-ladversaire-en-activee"></a>
+**Une question posée à l'ADVERSAIRE pendant la résolution d'une activée** (412.1 / 355.10.e — task-231) : `Angler Wyrm`
+arrête sa résolution sur une désignation par l'autre siège (« *They must move a unit they control to my battlefield* ») ;
+le panneau la sert comme un choix de main, sans dire que la question vient d'une capacité adverse ni où l'unité ira
+([task-231](../../../../docs/tasks/task-231-les-refus-de-radiance-5-trois-grammaires-sur-des-mecaniques-pretes.md#ecarts-231)). Remontée consignée, zéro ligne de JS.

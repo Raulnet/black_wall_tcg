@@ -208,6 +208,18 @@ RETURNED* » est un `stat_ref` dont l'`of` vise le `cost_binding` du coût addit
 capacités construites (`AstAssembler::paidCostReferences()`, `#lobjet-du-cout-paye`). Le diff de corpus ne bouge que les
 trois artefacts visés.
 
+<a id="trois-grammaires-sur-des-mecaniques-pretes"></a>
+### Une disjonction de filtres, deux plafonds distributifs, et le « *must* » d'un joueur choisi (2.193)
+
+Trois lectures, une version ([task-231](tasks/task-231-les-refus-de-radiance-5-trois-grammaires-sur-des-mecaniques-pretes.md#ecarts-231)) :
+`SelectorFilterNode.anyOfFilters` porte aussi une disjonction de FILTRES — une classification par alternative, avec au plus
+une borne de Might constante ou `is_at_battlefield`, le filtre englobant listant l'union des types : « *a unit with 3 [M]
+or less OR A GEAR* » (`Burn Away`) et « *a unit at a battlefield or a gear* » (`Fading Memories`, qui cesse de jeter sa
+Location, `TargetPhraseParser` `#une-alternative-de-filtres`) ; « *, EACH WITH Energy cost no more than [3] AND POWER COST
+no more than [A]* » sur un `play` (`ActionEffectParser` `#chacune-avec`) ; « *They MUST <verbe>* » après un joueur choisi est
+le nœud de « *They <verbe>* » (`SequenceEffectParser` `#ils-doivent`). Le diff de corpus ne bouge que les quatre artefacts
+visés.
+
 <a id="les-gardes-dentree"></a>
 ### Les DEUX gardes d'entrée du vocabulaire — un set qui arrive, et rien qui l'annonce
 
