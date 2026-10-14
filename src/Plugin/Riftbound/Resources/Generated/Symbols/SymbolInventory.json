@@ -1,12 +1,12 @@
 {
     "schemaVersion": "1.0",
     "gameId": "riftbound",
-    "generatedAt": "2026-10-10T23:55:42+00:00",
+    "generatedAt": "2026-10-14T18:35:21+00:00",
     "tokenPattern": "/:rb_[a-z0-9_]+:/i",
     "summary": {
-        "cardsScanned": 1382,
-        "cardsWithTokens": 865,
-        "totalOccurrences": 1635,
+        "cardsScanned": 1409,
+        "cardsWithTokens": 884,
+        "totalOccurrences": 1669,
         "uniqueTokens": 19,
         "knownTokens": 19,
         "unknownTokens": 0
@@ -14,8 +14,8 @@
     "tokens": [
         {
             "token": ":rb_energy_0:",
-            "occurrences": 48,
-            "cardCount": 48,
+            "occurrences": 49,
+            "cardCount": 49,
             "known": true,
             "detectedFamily": "energy",
             "encodedValue": 0,
@@ -90,8 +90,8 @@
         },
         {
             "token": ":rb_energy_1:",
-            "occurrences": 209,
-            "cardCount": 185,
+            "occurrences": 213,
+            "cardCount": 188,
             "known": true,
             "detectedFamily": "energy",
             "encodedValue": 1,
@@ -140,8 +140,8 @@
         },
         {
             "token": ":rb_energy_2:",
-            "occurrences": 82,
-            "cardCount": 72,
+            "occurrences": 83,
+            "cardCount": 73,
             "known": true,
             "detectedFamily": "energy",
             "encodedValue": 2,
@@ -190,8 +190,8 @@
         },
         {
             "token": ":rb_energy_3:",
-            "occurrences": 41,
-            "cardCount": 31,
+            "occurrences": 42,
+            "cardCount": 32,
             "known": true,
             "detectedFamily": "energy",
             "encodedValue": 3,
@@ -390,8 +390,8 @@
         },
         {
             "token": ":rb_energy_7:",
-            "occurrences": 10,
-            "cardCount": 9,
+            "occurrences": 11,
+            "cardCount": 10,
             "known": true,
             "detectedFamily": "energy",
             "encodedValue": 7,
@@ -474,8 +474,8 @@
         },
         {
             "token": ":rb_exhaust:",
-            "occurrences": 172,
-            "cardCount": 157,
+            "occurrences": 178,
+            "cardCount": 160,
             "known": true,
             "detectedFamily": "exhaust",
             "encodedValue": null,
@@ -524,8 +524,8 @@
         },
         {
             "token": ":rb_might:",
-            "occurrences": 499,
-            "cardCount": 452,
+            "occurrences": 511,
+            "cardCount": 463,
             "known": true,
             "detectedFamily": "might",
             "encodedValue": null,
@@ -724,8 +724,8 @@
         },
         {
             "token": ":rb_rune_fury:",
-            "occurrences": 58,
-            "cardCount": 49,
+            "occurrences": 61,
+            "cardCount": 51,
             "known": true,
             "detectedFamily": "rune",
             "encodedValue": "fury",
@@ -874,8 +874,8 @@
         },
         {
             "token": ":rb_rune_rainbow:",
-            "occurrences": 274,
-            "cardCount": 221,
+            "occurrences": 279,
+            "cardCount": 225,
             "known": true,
             "detectedFamily": "rune",
             "encodedValue": "rainbow",

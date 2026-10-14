@@ -269,7 +269,9 @@ final class RiftboundActivationWindowsTest extends TestCase
         }
 
         // **66 le 2026-10-08 : deux des 29 cartes Radiance révélées après la 188 portent une activée à permission.**
-        self::assertCount(66, $carriers, 'les cartes du corpus dont une capacité activée porte une permission');
+        // **67 le 2026-10-14 : `rad-177-167` (Ekko, « [Action][>] Discard 1, … : Banish me, then play me to your base »),
+        // parmi les 27 cartes qui complètent la galerie de Radiance.**
+        self::assertCount(67, $carriers, 'les cartes du corpus dont une capacité activée porte une permission');
 
         // task-51 tranche 1 — 430.2 : celles-ci n'ADDent que des ressources et résolvent
         // IMMÉDIATEMENT à leur finalisation (337.2), donc elles n'ouvrent ni la 338.1.a ni la
@@ -396,6 +398,7 @@ final class RiftboundActivationWindowsTest extends TestCase
                 // 377.2.b (task-165) — `Azir, Ascendant` ×2, `[Action]` et un échange : une fenêtre ouverte.
                 'rad-021-167', // task-210 — Ekko, Revolutionary : « [Action][>] … Banish me, then play me to your base »
                 'rad-021a-167', // task-210 — sa réimpression
+                'rad-177-167', // corpus 2026-10-14 — Ekko (la galerie complète de Radiance) : la même « [Action][>] … Banish me, then play me to your base » que rad-021
                 'rad-180-167', // task-188 — Ezreal, Dashing (Radiance), réimpression qui atteint les fenêtres
                 'sfd-050-221',
                 'sfd-050a-221',

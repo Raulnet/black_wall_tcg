@@ -121,10 +121,11 @@ final class EffectTextSectionTest extends TestCase
         }
 
         // **42 depuis la task-188 : Radiance (RAD, Set partiel) et les dix cartes VEN/SFD entrées le 2026-10-06.**
-        self::assertSame(42, $withMightBonus, 'Les 42 Equipment du corpus (150.2), ni plus ni moins.');
+        // **43 le 2026-10-14 : `rad-123-167` (Protector's Shield, [Quick-Draw] + [Equip]), parmi les 27 cartes qui complètent la galerie de Radiance.**
+        self::assertSame(43, $withMightBonus, 'Les 43 Equipment du corpus (150.2), ni plus ni moins.');
         self::assertSame(7, $zeroBonus, 'Les six +0 de la 137.2, qui ne doivent jamais devenir null.');
         // **33 depuis la task-188** (Radiance).
-        self::assertSame(33, $withEffectText, '34 `effect` dans la source, moins celui qui vaut « 1 ».');
+        self::assertSame(34, $withEffectText, '35 `effect` dans la source, moins celui qui vaut « 1 ».');
     }
 
     /**

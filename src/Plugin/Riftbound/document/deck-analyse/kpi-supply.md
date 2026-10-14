@@ -108,8 +108,8 @@ l'écart entre « ce deck peut piocher 28 cartes » et « ce deck a pioché 28 c
 ## KPI 27 — les ressources que le deck s'ajoute
 
 Le miroir du KPI 13, sur la monnaie que rien ne mesurait. `runesChannelled()` vaut 2 par tour
-(315.3.b) plafonné par le rune deck, et **47 cartes du corpus ajoutent des ressources
-par-dessus** (42 avant l'entrée de Radiance, task-188) (166.1, 168) : `Seal of Focus` s'épuise pour une rune Calm, `Honeyfruit` pour
+(315.3.b) plafonné par le rune deck, et **49 cartes du corpus ajoutent des ressources
+par-dessus** (42 avant l'entrée de Radiance, task-188 ; 49 depuis la galerie complète du 2026-10-14) (166.1, 168) : `Seal of Focus` s'épuise pour une rune Calm, `Honeyfruit` pour
 n'importe quelle couleur, le Legend d'Ornn pour une fléchée sur le gear.
 
 Un deck qui en tient neuf se lisait **exactement comme un deck qui n'en tient aucune**, et tout

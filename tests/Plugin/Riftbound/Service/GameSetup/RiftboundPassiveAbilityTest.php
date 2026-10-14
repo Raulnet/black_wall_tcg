@@ -559,7 +559,9 @@ final class RiftboundPassiveAbilityTest extends TestCase
         // **57 le 2026-10-07 : `rad-063-167` (Kai'Sa), révélée après la 188 et entrée par le runbook.**
         // **60 le 2026-10-10 (task-216) : `deploy` et `disarm` DÉCLARÉS, trois grants se lisent — `Clanging Sentry`
         // (« *Your Mechs have [Disarm]* ») et `Jarvan IV, Martial Paragon` ×2 (« *… with [Deploy] have [Action]* »).**
-        self::assertSame(60, $total, 'rule 479.3 : la population totale');
+        // **61 le 2026-10-14 : `rad-044-167` (Hunting Blind, « *Friendly units here have [Shield 2]* »), parmi les 27 cartes
+        // qui complètent la galerie de Radiance.**
+        self::assertSame(61, $total, 'rule 479.3 : la population totale');
         // **12 depuis la task-200 : « *While I'm [Empowered] three times* » (`Kayle` ×2) est un compte (442.1.c.1).**
         self::assertSame(12, $dependent, 'rule 828 : routées vers `EmpoweredAbility`');
         // **14 le 2026-10-07 : la passive conditionnelle de `Kai'Sa, Rebel` (« While I'm in a showdown, your
@@ -569,7 +571,8 @@ final class RiftboundPassiveAbilityTest extends TestCase
         // la famille Empowered et porte une comparaison.**
         self::assertSame(17, $conditionNonNull, '⚖️ n°1 : hors du prédicat `null` seul');
         // **31 le 2026-10-10 (task-216) : les trois grants de `[Disarm]` et de `[Action]` ci-dessus, sans condition.**
-        self::assertSame(31, $conditionNull, 'ce que cette famille a réellement à lire');
+        // **32 le 2026-10-14 : le grant de `Hunting Blind` ci-dessus, sans condition.**
+        self::assertSame(32, $conditionNull, 'ce que cette famille a réellement à lire');
     }
 
     /**

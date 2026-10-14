@@ -1,7 +1,7 @@
 {
     "schemaVersion": "1.0",
     "gameId": "riftbound",
-    "generatedAt": "2026-10-10T23:55:42+00:00",
+    "generatedAt": "2026-10-14T18:35:21+00:00",
     "tokens": {
         ":rb_energy_0:": [
             {
@@ -387,6 +387,14 @@
                 "startOffset": 65,
                 "endOffset": 78,
                 "context": "en] (Hide now for :rb_rune_rainbow: to react with later for :rb_energy_0:.)\nChoose a friendly unit, then choose one —\nMove it to an o"
+            },
+            {
+                "cardId": "rad-103-167",
+                "cardName": "Gutter Guardian",
+                "occurrenceIndex": 1,
+                "startOffset": 65,
+                "endOffset": 78,
+                "context": "en] (Hide now for :rb_rune_rainbow: to react with later for :rb_energy_0:.)\n[Show Off] a card with [Hidden]. (As you play me, you may"
             }
         ],
         ":rb_energy_12:": [
@@ -2079,6 +2087,38 @@
                 "startOffset": 0,
                 "endOffset": 13,
                 "context": ":rb_energy_1:, :rb_exhaust:: Play a Bomb gear token to a battlefield. (It"
+            },
+            {
+                "cardId": "rad-177-167",
+                "cardName": "Ekko, Revolutionary",
+                "occurrenceIndex": 0,
+                "startOffset": 48,
+                "endOffset": 61,
+                "context": "I enter ready.\n[Assault]\n[Action][>] Discard 1, :rb_energy_1::rb_rune_fury:: Banish me, then play me to your base, ignori"
+            },
+            {
+                "cardId": "rad-010-167",
+                "cardName": "Forbidden Technique",
+                "occurrenceIndex": 1,
+                "startOffset": 113,
+                "endOffset": 126,
+                "context": "rb_energy_7: or more, you may play this from your trash for :rb_energy_1::rb_rune_fury::rb_rune_fury:. Banish this."
+            },
+            {
+                "cardId": "rad-123-167",
+                "cardName": "Protector's Shield",
+                "occurrenceIndex": 0,
+                "startOffset": 95,
+                "endOffset": 108,
+                "context": "When you play it, attach it to a unit you control.)\n[Equip] :rb_energy_1: (:rb_energy_1:: Attach this to a unit you control.)"
+            },
+            {
+                "cardId": "rad-123-167",
+                "cardName": "Protector's Shield",
+                "occurrenceIndex": 1,
+                "startOffset": 110,
+                "endOffset": 123,
+                "context": "t, attach it to a unit you control.)\n[Equip] :rb_energy_1: (:rb_energy_1:: Attach this to a unit you control.)"
             }
         ],
         ":rb_energy_2:": [
@@ -2737,6 +2777,14 @@
                 "startOffset": 103,
                 "endOffset": 116,
                 "context": "'s hand as an additional cost to play me. If you do, I cost :rb_energy_2: less.\n[Deflect] (Opponents must pay :rb_rune_rainbow: to ch"
+            },
+            {
+                "cardId": "rad-080-167",
+                "cardName": "Bloodscent Swarm",
+                "occurrenceIndex": 0,
+                "startOffset": 7,
+                "endOffset": 20,
+                "context": "I cost :rb_energy_2: less for each battlefield you've conquered this turn."
             }
         ],
         ":rb_energy_3:": [
@@ -3067,6 +3115,14 @@
                 "startOffset": 137,
                 "endOffset": 150,
                 "context": "rom among them a unit or gear with Energy cost no more than :rb_energy_3: and with Power cost no more than :rb_rune_rainbow: and draw"
+            },
+            {
+                "cardId": "rad-135-167",
+                "cardName": "Remember the Fallen",
+                "occurrenceIndex": 0,
+                "startOffset": 83,
+                "endOffset": 96,
+                "context": "or gear from your trash, each with Energy cost no more than :rb_energy_3: and Power cost no more than :rb_rune_rainbow:, ignoring the"
             }
         ],
         ":rb_energy_4:": [
@@ -3499,6 +3555,14 @@
                 "startOffset": 38,
                 "endOffset": 51,
                 "context": "When you play a card with Energy cost :rb_energy_7: or more, ready me."
+            },
+            {
+                "cardId": "rad-010-167",
+                "cardName": "Forbidden Technique",
+                "occurrenceIndex": 0,
+                "startOffset": 52,
+                "endOffset": 65,
+                "context": "Ready a unit.\nWhen you play a card with Energy cost :rb_energy_7: or more, you may play this from your trash for :rb_energy_1"
             }
         ],
         ":rb_energy_8:": [
@@ -4903,6 +4967,54 @@
                 "startOffset": 15,
                 "endOffset": 27,
                 "context": ":rb_energy_1:, :rb_exhaust:: Play a Bomb gear token to a battlefield. (It has [Deploy]."
+            },
+            {
+                "cardId": "rad-113-167",
+                "cardName": "Angler Wyrm",
+                "occurrenceIndex": 1,
+                "startOffset": 87,
+                "endOffset": 99,
+                "context": "ay :rb_rune_rainbow: to choose me with a spell or ability.)\n:rb_exhaust:: Choose an opponent. They must move a unit they control to "
+            },
+            {
+                "cardId": "rad-104-167",
+                "cardName": "Pitiless Stalker",
+                "occurrenceIndex": 0,
+                "startOffset": 0,
+                "endOffset": 12,
+                "context": ":rb_exhaust:: [Stun] an enemy unit. (It doesn't deal combat damage this "
+            },
+            {
+                "cardId": "rad-022-167",
+                "cardName": "Whirling Twirligig",
+                "occurrenceIndex": 0,
+                "startOffset": 0,
+                "endOffset": 12,
+                "context": ":rb_exhaust:: Play a Gold gear token exhausted. (It has \"[Reaction][>] K"
+            },
+            {
+                "cardId": "rad-022-167",
+                "cardName": "Whirling Twirligig",
+                "occurrenceIndex": 1,
+                "startOffset": 82,
+                "endOffset": 94,
+                "context": "old gear token exhausted. (It has \"[Reaction][>] Kill this, :rb_exhaust:: [Add] :rb_rune_rainbow:.\")\nKill a friendly gear, :rb_exhau"
+            },
+            {
+                "cardId": "rad-022-167",
+                "cardName": "Whirling Twirligig",
+                "occurrenceIndex": 3,
+                "startOffset": 145,
+                "endOffset": 157,
+                "context": "_exhaust:: [Add] :rb_rune_rainbow:.\")\nKill a friendly gear, :rb_exhaust:: Play a 1 :rb_might: Recruit unit token.\nKill a friendly un"
+            },
+            {
+                "cardId": "rad-022-167",
+                "cardName": "Whirling Twirligig",
+                "occurrenceIndex": 5,
+                "startOffset": 221,
+                "endOffset": 233,
+                "context": "ay a 1 :rb_might: Recruit unit token.\nKill a friendly unit, :rb_exhaust:: Play a 3 :rb_might: Mech unit token."
             }
         ],
         ":rb_might:": [
@@ -8897,6 +9009,102 @@
                 "startOffset": 219,
                 "endOffset": 229,
                 "context": ")\nWhen I defend, you may kill a friendly gear to give me +2 :rb_might: this turn."
+            },
+            {
+                "cardId": "rad-078-167",
+                "cardName": "Armored Tusker",
+                "occurrenceIndex": 0,
+                "startOffset": 15,
+                "endOffset": 25,
+                "context": "[Shield 3] (+3 :rb_might: while I'm a defender.)\n[Tank] (I must be assigned combat da"
+            },
+            {
+                "cardId": "rad-032-167",
+                "cardName": "Battle Preparations",
+                "occurrenceIndex": 0,
+                "startOffset": 181,
+                "endOffset": 191,
+                "context": "l a gear from hand or pick a friendly gear.)\nGive a unit +2 :rb_might: this turn. If you showed off, ready up to 2 runes."
+            },
+            {
+                "cardId": "rad-124-167",
+                "cardName": "Burn Away",
+                "occurrenceIndex": 0,
+                "startOffset": 21,
+                "endOffset": 31,
+                "context": "Banish a unit with 3 :rb_might: or less or a gear. [Burn 2]. (Put the top 2 cards of your M"
+            },
+            {
+                "cardId": "rad-044-167",
+                "cardName": "Hunting Blind",
+                "occurrenceIndex": 0,
+                "startOffset": 193,
+                "endOffset": 203,
+                "context": " this battlefield.\nFriendly units here have [Shield 2]. (+2 :rb_might: while they're defenders.)"
+            },
+            {
+                "cardId": "rad-042-167",
+                "cardName": "Orianna, Exquisite",
+                "occurrenceIndex": 0,
+                "startOffset": 13,
+                "endOffset": 23,
+                "context": "[Shield] (+1 :rb_might: while I'm a defender.)\nI don't deal combat damage unless th"
+            },
+            {
+                "cardId": "rad-134-167",
+                "cardName": "Raucous Anthem",
+                "occurrenceIndex": 0,
+                "startOffset": 34,
+                "endOffset": 44,
+                "context": "Ready your units and give them +3 :rb_might: this turn."
+            },
+            {
+                "cardId": "rad-065-167",
+                "cardName": "Seraphine, Inspiring",
+                "occurrenceIndex": 0,
+                "startOffset": 54,
+                "endOffset": 64,
+                "context": "[Disarm 2] (When I attack, give an enemy unit here -2 :rb_might: this turn.)\nOnce each turn, when you exhaust three or more "
+            },
+            {
+                "cardId": "rad-066-167",
+                "cardName": "Spirit of the Forge",
+                "occurrenceIndex": 0,
+                "startOffset": 158,
+                "endOffset": 168,
+                "context": " me, if you paid the additional cost, ready me and give me +:rb_might: this turn equal to the Energy cost of the gear you returned"
+            },
+            {
+                "cardId": "rad-031-167",
+                "cardName": "Stoic Ferryman",
+                "occurrenceIndex": 0,
+                "startOffset": 15,
+                "endOffset": 25,
+                "context": "[Shield 3] (+3 :rb_might: while I'm a defender.)\nWhen you play me to a battlefield, y"
+            },
+            {
+                "cardId": "rad-054-167",
+                "cardName": "Trinket Peddler",
+                "occurrenceIndex": 0,
+                "startOffset": 52,
+                "endOffset": 62,
+                "context": "[Disarm] (When I attack, give an enemy unit here -1 :rb_might: this turn.)"
+            },
+            {
+                "cardId": "rad-022-167",
+                "cardName": "Whirling Twirligig",
+                "occurrenceIndex": 4,
+                "startOffset": 168,
+                "endOffset": 178,
+                "context": "ne_rainbow:.\")\nKill a friendly gear, :rb_exhaust:: Play a 1 :rb_might: Recruit unit token.\nKill a friendly unit, :rb_exhaust:: Pla"
+            },
+            {
+                "cardId": "rad-022-167",
+                "cardName": "Whirling Twirligig",
+                "occurrenceIndex": 6,
+                "startOffset": 244,
+                "endOffset": 254,
+                "context": "it unit token.\nKill a friendly unit, :rb_exhaust:: Play a 3 :rb_might: Mech unit token."
             }
         ],
         ":rb_rune_body:": [
@@ -10297,6 +10505,30 @@
                 "startOffset": 39,
                 "endOffset": 53,
                 "context": "[Accelerate] (You may pay :rb_energy_1::rb_rune_fury: as an additional cost to have me enter ready.)\n[Assault 3] "
+            },
+            {
+                "cardId": "rad-177-167",
+                "cardName": "Ekko, Revolutionary",
+                "occurrenceIndex": 1,
+                "startOffset": 61,
+                "endOffset": 75,
+                "context": " enter ready.\n[Assault]\n[Action][>] Discard 1, :rb_energy_1::rb_rune_fury:: Banish me, then play me to your base, ignoring my cost."
+            },
+            {
+                "cardId": "rad-010-167",
+                "cardName": "Forbidden Technique",
+                "occurrenceIndex": 2,
+                "startOffset": 126,
+                "endOffset": 140,
+                "context": "or more, you may play this from your trash for :rb_energy_1::rb_rune_fury::rb_rune_fury:. Banish this."
+            },
+            {
+                "cardId": "rad-010-167",
+                "cardName": "Forbidden Technique",
+                "occurrenceIndex": 3,
+                "startOffset": 140,
+                "endOffset": 154,
+                "context": "ay play this from your trash for :rb_energy_1::rb_rune_fury::rb_rune_fury:. Banish this."
             }
         ],
         ":rb_rune_mind:": [
@@ -13119,6 +13351,46 @@
                 "startOffset": 230,
                 "endOffset": 247,
                 "context": "sted. (It has \"[Reaction][>] Kill this, :rb_exhaust:: [Add] :rb_rune_rainbow:.\")"
+            },
+            {
+                "cardId": "rad-113-167",
+                "cardName": "Angler Wyrm",
+                "occurrenceIndex": 0,
+                "startOffset": 30,
+                "endOffset": 47,
+                "context": "[Deflect] (Opponents must pay :rb_rune_rainbow: to choose me with a spell or ability.)\n:rb_exhaust:: Choose"
+            },
+            {
+                "cardId": "rad-103-167",
+                "cardName": "Gutter Guardian",
+                "occurrenceIndex": 0,
+                "startOffset": 23,
+                "endOffset": 40,
+                "context": "[Hidden] (Hide now for :rb_rune_rainbow: to react with later for :rb_energy_0:.)\n[Show Off] a card w"
+            },
+            {
+                "cardId": "rad-103-167",
+                "cardName": "Gutter Guardian",
+                "occurrenceIndex": 2,
+                "startOffset": 255,
+                "endOffset": 272,
+                "context": "e on the board.)\nWhen you play me, if you showed off, [Add] :rb_rune_rainbow:."
+            },
+            {
+                "cardId": "rad-135-167",
+                "cardName": "Remember the Fallen",
+                "occurrenceIndex": 1,
+                "startOffset": 125,
+                "endOffset": 142,
+                "context": "cost no more than :rb_energy_3: and Power cost no more than :rb_rune_rainbow:, ignoring their costs."
+            },
+            {
+                "cardId": "rad-022-167",
+                "cardName": "Whirling Twirligig",
+                "occurrenceIndex": 2,
+                "startOffset": 102,
+                "endOffset": 119,
+                "context": "sted. (It has \"[Reaction][>] Kill this, :rb_exhaust:: [Add] :rb_rune_rainbow:.\")\nKill a friendly gear, :rb_exhaust:: Play a 1 :rb_might: "
             }
         ]
     }

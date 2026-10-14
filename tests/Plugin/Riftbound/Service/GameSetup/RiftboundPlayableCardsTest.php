@@ -926,13 +926,18 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'rad-026-167', // task-210 : Radiance au vocabulaire connu, rangs 6-34
         'rad-027-167', // task-210 : Radiance au vocabulaire connu, rangs 6-34
         'rad-030-167', // corpus 2026-10-11 : 15 cartes Radiance révélées après la 223
+        'rad-031-167', // corpus 2026-10-14 : 27 cartes Radiance, la galerie complète
         'rad-035-167', // task-191 : `Invigorating Bloom` (RAD), l'Exhaust désignant d'une activée (415.4)
         'rad-036-167', // task-188 : entrée avec le Set
+        'rad-042-167', // corpus 2026-10-14 : 27 cartes Radiance, la galerie complète
+        'rad-042a-167', // corpus 2026-10-14 : 27 cartes Radiance, la galerie complète
         'rad-043-167', // task-211 : Radiance au vocabulaire connu, rangs 37-69
         'rad-043a-167', // task-211 : Radiance au vocabulaire connu, rangs 37-69
         'rad-047-167', // task-211 : Radiance au vocabulaire connu, rangs 37-69
         'rad-049-167', // task-188 : entrée avec le Set
         'rad-050-167', // task-223 : [Disarm]
+        'rad-053-167', // corpus 2026-10-14 : 27 cartes Radiance, la galerie complète
+        'rad-054-167', // corpus 2026-10-14 : 27 cartes Radiance, la galerie complète
         'rad-055-167', // task-223 : [Disarm]
         'rad-057-167', // task-211 : Radiance au vocabulaire connu, rangs 37-69
         'rad-058-167', // task-188 : entrée avec le Set
@@ -954,10 +959,12 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'rad-086a-167', // task-188 : entrée avec le Set
         'rad-089-167', // task-212 : Radiance au vocabulaire connu, rangs 70-107
         'rad-093-167', // task-223 : [Disarm]
+        'rad-094-167', // corpus 2026-10-14 : 27 cartes Radiance, la galerie complète
         'rad-095-167', // task-212 : Radiance au vocabulaire connu, rangs 70-107
         'rad-097-167', // task-223 : [Disarm]
         'rad-099-167', // task-212 : Radiance au vocabulaire connu, rangs 70-107
         'rad-100-167', // task-212 : Radiance au vocabulaire connu, rangs 70-107
+        'rad-103-167', // corpus 2026-10-14 : 27 cartes Radiance, la galerie complète
         'rad-105-167', // task-212 : Radiance au vocabulaire connu, rangs 70-107
         'rad-107-167', // task-212 : Radiance au vocabulaire connu, rangs 70-107
         'rad-110-167', // task-211 : Radiance au vocabulaire connu, rangs 37-69
@@ -1676,6 +1683,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'rad-003-167', // task-188 : entrée avec le Set
         'rad-005-167', // task-188 : entrée avec le Set
         'rad-008-167', // corpus 2026-10-08 : Radiance, 29 cartes révélées après la 188
+        'rad-010-167', // corpus 2026-10-14 : 27 cartes Radiance, la galerie complète
         'rad-012-167', // task-210 : Radiance au vocabulaire connu, rangs 6-34
         'rad-014-167', // task-188 : entrée avec le Set
         'rad-016-167', // task-210 : Radiance au vocabulaire connu, rangs 6-34
@@ -1686,9 +1694,13 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'rad-028-167', // corpus 2026-10-08 : Radiance, 29 cartes révélées après la 188
         'rad-029-167', // corpus 2026-10-08 : Radiance, 29 cartes révélées après la 188
         'rad-030-167', // corpus 2026-10-11 : 15 cartes Radiance révélées après la 223
+        'rad-031-167', // corpus 2026-10-14 : 27 cartes Radiance, la galerie complète
+        'rad-032-167', // corpus 2026-10-14 : 27 cartes Radiance, la galerie complète
         'rad-034-167', // task-210 : Radiance au vocabulaire connu, rangs 6-34
         'rad-035-167', // task-191 : `Invigorating Bloom` (RAD), l'Exhaust désignant d'une activée (415.4)
         'rad-036-167', // task-188 : entrée avec le Set
+        'rad-042-167', // corpus 2026-10-14 : 27 cartes Radiance, la galerie complète
+        'rad-042a-167', // corpus 2026-10-14 : 27 cartes Radiance, la galerie complète
         'rad-043-167', // task-211 : Radiance au vocabulaire connu, rangs 37-69
         'rad-043a-167', // task-211 : Radiance au vocabulaire connu, rangs 37-69
         'rad-047-167', // task-211 : Radiance au vocabulaire connu, rangs 37-69
@@ -1697,6 +1709,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'rad-050-167', // task-223 : [Disarm]
         'rad-051-167', // corpus 2026-10-08 : Radiance, 29 cartes révélées après la 188
         'rad-052-167', // task-227 : « if you control this battlefield » (190.4.a), un gear [Deploy]
+        'rad-053-167', // corpus 2026-10-14 : 27 cartes Radiance, la galerie complète
+        'rad-054-167', // corpus 2026-10-14 : 27 cartes Radiance, la galerie complète
         'rad-055-167', // task-223 : [Disarm]
         'rad-057-167', // task-211 : Radiance au vocabulaire connu, rangs 37-69
         'rad-058-167', // task-188 : entrée avec le Set
@@ -1723,11 +1737,13 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'rad-087-167', // task-222 : `[Deploy]` (830) et le jeton Bomb (187.12)
         'rad-089-167', // task-212 : Radiance au vocabulaire connu, rangs 70-107
         'rad-093-167', // task-223 : [Disarm]
+        'rad-094-167', // corpus 2026-10-14 : 27 cartes Radiance, la galerie complète
         'rad-095-167', // task-212 : Radiance au vocabulaire connu, rangs 70-107
         'rad-097-167', // task-223 : [Disarm]
         'rad-099-167', // task-212 : Radiance au vocabulaire connu, rangs 70-107
         'rad-100-167', // task-212 : Radiance au vocabulaire connu, rangs 70-107
         'rad-102-167', // task-227 : une désignation suivie de modes, un mode gardé (355.3)
+        'rad-103-167', // corpus 2026-10-14 : 27 cartes Radiance, la galerie complète
         'rad-105-167', // task-212 : Radiance au vocabulaire connu, rangs 70-107
         'rad-107-167', // task-212 : Radiance au vocabulaire connu, rangs 70-107
         'rad-108-167', // task-227 : une cachée de plus sous condition (107.3.b.1), un gear [Deploy]
@@ -2247,9 +2263,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // CIBLENT l'unité qu'elles protègent (355.8), donc elles n'entrent que dans cette liste.
         'ogs-020-024',
         'ogs-022-024',   // Final Spark — `deal_damage`
+        'rad-010-167', // corpus 2026-10-14 — `Forbidden Technique` : « *Ready a unit* », sa cible (355.8)
         'rad-025-167', // task-188 : entrée avec le Set
         'rad-028-167', // corpus 2026-10-08 : Radiance, 29 cartes révélées après la 188 — un coût additionnel qui exhauste / rend une unité amie
         'rad-029-167', // corpus 2026-10-08 : Radiance, 29 cartes révélées après la 188 — un coût additionnel qui exhauste / rend une unité amie
+        'rad-032-167', // corpus 2026-10-14 — `Battle Preparations` : « *Give a unit +2 [M] this turn* », sa cible (355.8)
         'rad-034-167', // task-210 — `Hunker Down` : « *Ready a friendly unit. It can't move this turn* », sa cible amie (355.8)
         'rad-048-167', // task-211 — `High Note` : « *Give a unit –[M] this turn equal to …* », sa cible (355.8)
         'rad-051-167', // corpus 2026-10-08 : Radiance, 29 cartes révélées après la 188 — un coût additionnel qui exhauste / rend une unité amie

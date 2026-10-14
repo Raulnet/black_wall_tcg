@@ -268,6 +268,7 @@ final class RiftboundRecursionProfilerTest extends TestCase
             // AND NO MORE THAN [Rainbow] from your trash" used to strand its
             // own "from your trash", so the profiler saw no trash play at all.
             'ogn-226-298' => ['unit'],   // Spectral Matron
+            'rad-135-167' => ['unit', 'gear'], // corpus 2026-10-14 : Remember the Fallen (RAD) — « up to 3 units and/or gear »
             'sfd-026-221' => [],         // Rumble, Hotheaded — filters on the Mech tag
             'sfd-026a-221' => [],        // Rumble, alternate art
             'sfd-140-221' => ['spell'],  // Fizz, Trickster
@@ -277,6 +278,7 @@ final class RiftboundRecursionProfilerTest extends TestCase
         ];
         $selfPlaying = ['ogn-037-298', 'unl-025-219', 'unl-186-219',
             'rad-120-167', // corpus 2026-10-08 : Meticulous Restorationist (RAD) — « play me from your trash »
+            'rad-010-167', // corpus 2026-10-14 : Forbidden Technique (RAD) — « you may play this from your trash »
         ];
         $blanket = ['ven-022-166'];      // Endless Riches
 
@@ -536,8 +538,10 @@ final class RiftboundRecursionProfilerTest extends TestCase
 
         // **48 le 2026-10-08 : `rad-076-167` (Sneaky Zeebles, « When I conquer, [Add] [A] »), parmi les 29 cartes
         // Radiance révélées après la 188.**
+        // **49 le 2026-10-14 : `rad-103-167` (Gutter Guardian, « When you play me, if you showed off, [Add] [Rainbow] »), parmi
+        // les 27 cartes qui complètent la galerie de Radiance.**
         self::assertCount(
-            48,
+            49,
             $found,
             'The corpus resource sources changed — update src/Plugin/Riftbound/document/deck-analyse/kpi-supply.md#kpi-27.',
         );
