@@ -3,11 +3,12 @@
 **Cadrée le 2026-10-14** avec la [task-230](task-230-les-refus-de-radiance-4-un-fait-note-avant-l-entree.md#plan-34) (troisième
 et dernière du **plan 34**), sur le relevé de l'import `93ceb72e` (**267 / 1131 / 11**, **RAD 34 · 174 · 11**) ; **le relevé
 d'entrée se refait au lancement**, sur ce que la 231 aura rendu (attendu : RAD à 4 refusées). Numérotation **RUP5** partout. Les
-numéros libres après la 231 : **ADR 0155, schéma d'état 1.106 ou 1.107, CardAst 2.194** — cette task attend un **CardAst 2.194**
+numéros libres après la 231 : **ADR 0155, schéma d'état 1.107 si la 231 ne l'a pas pris, sinon 1.108 (la 230 a pris 1.106), CardAst 2.194** — cette task attend un **CardAst 2.194**
 (un verbe actif d'épuisement en déclencheur avec un seuil d'acte ; un `would_instead` sur le Channel à montant relatif et
 état mixte) et, **au plus**, un schéma à UNE clef (`#schema-232` : une action de Move à plusieurs instances, si le ⚖️ n°1
-est en A et qu'aucune forme d'identifiant d'action ne la porte) ; l'ADR 0155 les porte. **Les ⚖️ sont à trancher au
-lancement** (`#arbitrages-232`) — et le n°1 décide de la TAILLE de la task.
+est en A et qu'aucune forme d'identifiant d'action ne la porte) ; l'ADR 0155 les porte. **Les trois ⚖️ sont TRANCHÉS**
+(Raulnet, 2026-10-15, pendant la 231 — `#arbitrages-232`) : n°1 **A** (la 144.3 s'écrit ICI, la task peut doubler), n°2 **C
+précisé** (accepter, sauf si la pioche ferait un Burn Out), n°3 **A**.
 
 Règles des plans 29 à 34 inchangées (code générique, relevé d'entrée, refus nommés, ADR 0065, zéro JS, Lux / Garen graine par
 graine, playbooks en dernière tranche, aucun schéma non nommé d'avance).
@@ -157,7 +158,7 @@ au relevé d'entrée. Le Channel remplacé se dérive de l'artefact (363), rien 
   corpus attendu : les trois cartes, plus les cartes à « *N or more* » si la forme générique d'acte bouge leur artefact (à nommer).
 
 <a id="arbitrages-232"></a>
-## ⚖️ à trancher au lancement
+## ⚖️ — les trois tranchés (Raulnet, 2026-10-15)
 
 **⚖️ n°1 — écrire la 144.3 (le Standard Move simultané) dans cette task ?** **A** — oui : c'est ce qui fait exister Seraphine en
 jeu (l'attaque groupée épuise trois unités en un acte, 144.3.c), le chantier que `StandardMove` `#ecarte` nomme depuis la
@@ -168,10 +169,20 @@ que par eux — moins que la carte, nommé ; la 144.3 reste dans `#ecarte` avec 
 règle du plan est de dépiler chaque carte sans en écarter une parce que moins rentable, et B livre une Seraphine qui ne pioche
 presque jamais ; mais c'est la plus grosse pièce du plan 34, et Raulnet décide si elle tient ici ou dans une task à part
 (« 232 bis »), auquel cas la 232 livre T1, T3, T4 et nomme B.
+**Tranché A** (Raulnet, 2026-10-15) : la 144.3 s'écrit dans cette task, qui peut doubler ; pas de « 232 bis ».
 
 **⚖️ n°2 — ce que le CPU répond au « *you may draw 1* » (ADR 0065).** **A** — il accepte toujours : un Draw sans coût ne se pèse
 pas (414), et c'est la forme de `AppliesOptionalEntryStatePolicy` (« appliquer, toujours »). **B** — il décline toujours (l'aveu
 nu). **Recommandation A** : la seule qui fasse jouer la carte, et aucun calcul n'est engagé.
+**Tranché C, précisé** (Raulnet, 2026-10-15 : « *il peut accepter sauf si ça déclenche un burnout et qu'il peut jouer une
+carte qui recycle* », puis, sur le cas du deck vide sans recycleur : « *il décline* ») : le CPU **accepte, sauf si la pioche
+ferait un Burn Out** — le Main Deck est vide au moment de la réponse (414.4.b, 432 : un point à l'adversaire, la trash
+recyclée, puis la pioche se termine). Un point donné contre une carte n'est jamais accepté en silence. La carte qui recycle
+(`fills:recycle:self`, 55 au corpus) n'est **pas** une condition du refus : c'est ce que le CPU joue ensuite pour remplir
+son deck, et cela relève de sa politique de jeu, pas de cette réponse. Politique nommée (`decided_by`), générique à tout
+« *you may draw N* » optionnel, pas à Seraphine : son nom et son site se nomment au relevé d'entrée, à côté de
+`AppliesOptionalEntryStatePolicy`. Mécanisme et décision découplés (ADR 0065) : la 232 livre le point d'interception et la
+politique ; ce qu'un plan en fait vient des simulations.
 
 **⚖️ n°3 — Seraphic Wyvern : tout Channel, et la rune épuisée quand le deck est court.** **A** — le Replacement vaut pour la
 Channel Phase ET les effets qui font channeler le contrôleur (431.4.a, 431.4.b : « *If you would channel* » ne nomme aucune
@@ -179,12 +190,13 @@ phase) ; quand 431.3 tronque le lot, la rune épuisée est la DERNIÈRE channel�
 il manque en premier). **B** — la seule Channel Phase (ce que `ReplacedProcedure::ChannelRunes` sait faire), moins que la
 carte, nommé ; et au deck court, la première rune épuisée. **Recommandation A** sur les deux : le texte ne distingue pas la
 phase, et l'ordre « les N d'abord, la +1 ensuite » est le seul que la phrase écrit.
+**Tranché A** (Raulnet, 2026-10-15) sur les deux.
 
 ## Sortie attendue
 
 Les trois impressions nommées avec leur test ; un acte d'épuisement compté à son site, un « once each turn » optionnel inscrit à
-l'acceptation, un Channel remplacé en un point, et — si ⚖️ n°1 en A — le Standard Move simultané (144.3) offert et payé en un
-acte ; CardAst 2.194, ADR 0155, schéma s'il monte ; couverture et Lux / Garen publiés ; **RAD à une refusée** (`Neeko`, task-221)
+l'acceptation et répondu par le CPU « accepter sauf Burn Out » (⚖️ n°2), un Channel remplacé en un point, et le Standard Move
+simultané (144.3) offert et payé en un acte (⚖️ n°1 en A) ; CardAst 2.194, ADR 0155, schéma s'il monte ; couverture et Lux / Garen publiés ; **RAD à une refusée** (`Neeko`, task-221)
 sur l'arbre livré, et `Mageseeker Investigator` publié s'il entre.
 
 ## Hors périmètre

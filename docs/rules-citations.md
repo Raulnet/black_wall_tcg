@@ -8,14 +8,14 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 
 | Mesure | Valeur |
 |---|---|
-| Citations retenues | 59 476 |
+| Citations retenues | 59 479 |
 | — structurelles | 6 408 |
 | — documentaires | 37 929 |
-| — historiques | 15 139 |
+| — historiques | 15 142 |
 | Règles distinctes citées | 1 967 |
 | Fichiers citants | 1 507 |
-| Citations vers un numéro **inexistant** | 2 536 |
-| Candidats que la grammaire ne classe pas | 10 946 |
+| Citations vers un numéro **inexistant** | 2 540 |
+| Candidats que la grammaire ne classe pas | 10 947 |
 
 ## Par racine
 
@@ -23,21 +23,21 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 |---|---|
 | .agent | 61 |
 | CLAUDE.md | 7 |
-| docs | 17 355 |
+| docs | 17 358 |
 | src/Plugin/Riftbound | 28 910 |
 | tests/Api | 1 755 |
 | tests/Plugin/Riftbound | 11 388 |
 
 ## Ce que la grammaire écarte, et sous quel nom
 
-Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 59 476.
+Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 59 479.
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
 | carte | 27 020 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
 | tableau-de-mesure | 4 770 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| date | 3 812 | une date `AAAA-MM-JJ` |
-| pas-un-numero-du-reglement | 3 390 | un nombre hors de toute plage du règlement, sans preuve |
+| date | 3 817 | une date `AAAA-MM-JJ` |
+| pas-un-numero-du-reglement | 3 391 | un nombre hors de toute plage du règlement, sans preuve |
 | millier | 3 268 | un séparateur de milliers (« 1 072 cartes ») |
 | unite | 101 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 60 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
@@ -300,7 +300,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 144.1.b | — | 3 | 1 | 2 | 0 | `tests/Plugin/Riftbound/Game/Action/StandardMoveTest.php`, `src/Plugin/Riftbound/Game/Action/StandardMove.php` |
 | 144.1.c | — | 17 | 0 | 12 | 5 | `src/Plugin/Riftbound/Game/Action/StandardMove.php`, `src/Plugin/Riftbound/Ast/Grammar/InEffectConditionParser.php`,… |
 | 144.2 | Exhausting | 50 | 2 | 33 | 15 | `src/Plugin/Riftbound/Game/Action/StandardMove.php`, `tests/Plugin/Riftbound/Game/Action/StandardMoveTest.php`,… |
-| 144.3 | — | 49 | 3 | 14 | 32 | `docs/tasks/task-232-les-refus-de-radiance-6-deux-gestes-interceptes-a-leur-site.md`,… |
+| 144.3 | — | 51 | 3 | 14 | 34 | `docs/tasks/task-232-les-refus-de-radiance-6-deux-gestes-interceptes-a-leur-site.md`,… |
 | 144.3.a | — | 2 | 0 | 0 | 2 | `docs/tasks/task-232-les-refus-de-radiance-6-deux-gestes-interceptes-a-leur-site.md` |
 | 144.3.b | — | 2 | 0 | 0 | 2 | `docs/tasks/task-232-les-refus-de-radiance-6-deux-gestes-interceptes-a-leur-site.md` |
 | 144.3.c | — | 5 | 0 | 0 | 5 | `docs/tasks/task-232-les-refus-de-radiance-6-deux-gestes-interceptes-a-leur-site.md`,… |
@@ -1073,7 +1073,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 414.3 | — | 1 | 0 | 1 | 0 | `docs/rules-diff-2026-10-09.md` |
 | 414.4 | — | 29 | 0 | 19 | 10 | `src/Plugin/Riftbound/Game/Action/TurnDraw.php`,… |
 | 414.4.a | — | 3 | 0 | 3 | 0 | `docs/rules-diff-2026-10-09.md`, `src/Plugin/Riftbound/Game/Action/TurnDraw.php` |
-| 414.4.b | — | 3 | 0 | 2 | 1 | `docs/rules-diff-2026-10-09.md`, `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md`, `src/Plugin/Riftbound/Game/Action/TurnDraw.php` |
+| 414.4.b | — | 4 | 0 | 2 | 2 | `docs/rules-diff-2026-10-09.md`, `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md`,… |
 | 414.4.c | — | 4 | 1 | 3 | 0 | `docs/rules-diff-2026-10-09.md`, `src/Plugin/Riftbound/Game/Action/TurnDraw.php`, `tests/Plugin/Riftbound/Game/Effect/EffectExecutorTest.php` |
 | 415 | Exhaust | 80 | 24 | 24 | 32 | `docs/tasks/task-60-emetteurs-de-phase.md`,… |
 | 415.1 | Exhausting | 71 | 11 | 49 | 11 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`, `src/Plugin/Riftbound/Game/Play/TargetState.php`,… |
@@ -3922,8 +3922,12 @@ Une par ligne, avec son fichier : c'est la seule section de ce rapport où le nu
 | 230 | historique | `docs/tasks/task-231-les-refus-de-radiance-5-trois-grammaires-sur-des-mecaniques-pretes.md` | 9 | si elle doit survivre à un snapshot) ; l'ADR 0154 les porte. **Les trois ⚖️… |
 | 228 | historique | `docs/tasks/task-231-les-refus-de-radiance-5-trois-grammaires-sur-des-mecaniques-pretes.md` | 110 | de la 228, la file des jeux limités de `limitedPlayEachBanished()`), rien ne… |
 | 231 | historique | `docs/tasks/task-232-les-refus-de-radiance-6-deux-gestes-interceptes-a-leur-site.md` | 5 | d'entrée se refait au lancement**, sur ce que la 231 aura rendu (attendu : RAD… |
-| 231 | historique | `docs/tasks/task-232-les-refus-de-radiance-6-deux-gestes-interceptes-a-leur-site.md` | 6 | numéros libres après la 231 : **ADR 0155, schéma d'état 1.106 ou 1.107, CardAst… |
-| 232 | historique | `docs/tasks/task-232-les-refus-de-radiance-6-deux-gestes-interceptes-a-leur-site.md` | 170 | (« 232 bis »), auquel cas la 232 livre T1, T3, T4 et nomme B. |
+| 231 | historique | `docs/tasks/task-232-les-refus-de-radiance-6-deux-gestes-interceptes-a-leur-site.md` | 6 | numéros libres après la 231 : **ADR 0155, schéma d'état 1.107 si la 231 ne l'a… |
+| 231 | historique | `docs/tasks/task-232-les-refus-de-radiance-6-deux-gestes-interceptes-a-leur-site.md` | 6 | numéros libres après la 231 : **ADR 0155, schéma d'état 1.107 si la 231 ne l'a… |
+| 230 | historique | `docs/tasks/task-232-les-refus-de-radiance-6-deux-gestes-interceptes-a-leur-site.md` | 6 | numéros libres après la 231 : **ADR 0155, schéma d'état 1.107 si la 231 ne l'a… |
+| 231 | historique | `docs/tasks/task-232-les-refus-de-radiance-6-deux-gestes-interceptes-a-leur-site.md` | 10 | (Raulnet, 2026-10-15, pendant la 231 — `#arbitrages-232`) : n°1 **A** (la 144.3… |
+| 232 | historique | `docs/tasks/task-232-les-refus-de-radiance-6-deux-gestes-interceptes-a-leur-site.md` | 171 | (« 232 bis »), auquel cas la 232 livre T1, T3, T4 et nomme B. |
+| 232 | historique | `docs/tasks/task-232-les-refus-de-radiance-6-deux-gestes-interceptes-a-leur-site.md` | 184 | `AppliesOptionalEntryStatePolicy`. Mécanisme et décision découplés (ADR 0065) :… |
 | 232 | historique | `docs/tasks/task-233-le-rejeu-d-une-carte-ce-que-le-deriveur-ne-voit-pas.md` | 12 | zéro JS), affectée à `opus-moteur` en worktree, **en file après la 232** (plan… |
 | 233 | historique | `docs/tasks/task-234-le-filtre-par-mecanique-l-index-servi-au-navigateur-et-au-deck-builder.md` | 3 | **Cadrée le 2026-10-14** (Raulnet, le soir même du cadrage de la 233 : « *la… |
 | 233 | historique | `docs/tasks/task-234-le-filtre-par-mecanique-l-index-servi-au-navigateur-et-au-deck-builder.md` | 8 | de filtre, un écran), affectée à `opus-moteur` en worktree, **en file APRÈS la… |
