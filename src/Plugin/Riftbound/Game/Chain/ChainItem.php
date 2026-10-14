@@ -207,9 +207,16 @@ final class ChainItem implements \JsonSerializable
      * <a id="lobjet-du-cout"></a>
      * **357.2 / 355.10.c — l'objet qu'un coût d'activation ou additionnel a DÉSIGNÉ en se payant**
      * (task-191, schéma 1.84, `Forgotten Signpost` : « *the unit you exhausted to pay for this
-     * ability* »). Une clef (`paid_designation` → `instanceId`), écrite au premier objet épuisé ou tué
-     * pour payer, et relue par la liaison de pas ({@see \App\Plugin\Riftbound\Game\Effect\StepBinding}
-     * `#le-rang-du-cout`). Ce n'est pas une cible (355.10.c), donc pas une clef `target:`.
+     * ability* »). Une clef (`paid_designation` → `instanceId`), écrite au premier objet épuisé, tué
+     * ou — depuis la task-230 — rendu à la main pour payer (les TROIS genres d'objet qu'un coût désigne,
+     * `PlayCard` `#rendre-pour-payer`), et relue par la liaison de pas
+     * ({@see \App\Plugin\Riftbound\Game\Effect\StepBinding} `#le-rang-du-cout`). Ce n'est pas une cible
+     * (355.10.c), donc pas une clef `target:`.
+     *
+     * **Elle voyage jusqu'à la déclenchée de pose** (task-230, schéma 1.106) : `playFacts()` la porte sur le cri
+     * `card_played` en `EventFact::PaidDesignation`, et l'item de la déclenchée la relit par
+     * {@see self::paidDesignation()} quand il n'en a aucune à lui — « *the gear you returned* » (`Spirit of the
+     * Forge`) est l'objet du coût du PLAY, relu par un autre item.
      */
     public const PAID_DESIGNATION = 'paid_designation';
 
@@ -316,13 +323,18 @@ final class ChainItem implements \JsonSerializable
             }
         }
 
+        // 355.10.c (task-230) — `#lobjet-du-cout` : l'objet que le coût du play a désigné, porté au cri.
+        $facts = $this->paidDesignationOfThePlay() === null
+            ? $this->facts
+            : $this->facts->with(EventFact::PaidDesignation, $this->paidDesignationOfThePlay());
+
         if (!$decided) {
-            return $this->facts;
+            return $facts;
         }
 
         ksort($notes);
 
-        return $this->facts->with(
+        return $facts->with(
             EventFact::ShownOff,
             $notes === [] ? false : (string) json_encode((object) $notes, JSON_THROW_ON_ERROR),
         );
@@ -358,8 +370,17 @@ final class ChainItem implements \JsonSerializable
         }
     }
 
-    /** `#lobjet-du-cout`, ou `null` quand aucun coût n'a rien désigné. */
+    /**
+     * `#lobjet-du-cout`, ou `null` quand aucun coût n'a rien désigné : la clef de CET item, sinon l'objet que le coût
+     * du play a désigné et que le cri `card_played` a porté jusqu'ici (task-230, `EventFact` `#lobjet-du-cout-paye`).
+     */
     public function paidDesignation(): ?string
+    {
+        return $this->paidDesignationOfThePlay() ?? $this->facts->paidDesignation();
+    }
+
+    /** `#lobjet-du-cout` — la clef écrite sur CET item par son propre paiement. */
+    private function paidDesignationOfThePlay(): ?string
     {
         $paid = $this->choices[self::PAID_DESIGNATION] ?? null;
 

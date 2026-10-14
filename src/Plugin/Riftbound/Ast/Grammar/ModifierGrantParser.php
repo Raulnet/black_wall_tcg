@@ -1164,6 +1164,11 @@ final class ModifierGrantParser
             array_pop($phrase);
         }
 
+        $periphrastic = $this->matchTheCostOf($phrase);
+        if ($periphrastic !== null) {
+            return $periphrastic;
+        }
+
         $stat = null;
         if (end($phrase) === 'cost' && in_array(prev($phrase), ['energy', 'power'], true)) {
             $stat = current($phrase) . '_cost';
@@ -1180,6 +1185,56 @@ final class ModifierGrantParser
         $phrase[$last] = preg_replace("/(?:'s|’s)$/u", '', $phrase[$last]) ?? $phrase[$last];
         $match = $this->targetParser->parse($phrase);
         if ($match === null || $match['consumed'] !== count($phrase)) {
+            return null;
+        }
+
+        return ['kind' => 'stat_ref', 'stat' => $stat, 'of' => $match['target'], 'aggregation' => null];
+    }
+
+    /**
+     * "equal to THE ENERGY COST OF the gear you returned" (Spirit of the Forge rad-066-167, task-230) - the
+     * periphrastic twin of the genitive above ("that spell's Energy cost"): the stat first, then its possessor.
+     *
+     * A possessor ending in "you <verb>" for a COST verb ("the gear you RETURNED", "the unit you KILLED") names the
+     * object an additional cost of the same card designated in being paid (rule 355.10.c: it is not a target). No
+     * clause of this ability introduces it - the cost is another ability of the card - so the reference is left as
+     * the marker {@see TargetPhraseParser::PAID_COST_PREFIX}<verb>, resolved by the assembler once every ability is
+     * built (`AstAssembler::paidCostReferences()`), and left dangling when the card pays no such cost.
+     *
+     * @param list<string> $phrase the canonicals after "equal to", any trailing window removed
+     *
+     * @return array<string, mixed>|null a StatRefValueNode, or null if this is not that phrase
+     */
+    private function matchTheCostOf(array $phrase): ?array
+    {
+        if (($phrase[0] ?? null) !== 'the' || !in_array($phrase[1] ?? null, ['energy', 'power'], true)
+            || ($phrase[2] ?? null) !== 'cost' || ($phrase[3] ?? null) !== 'of'
+        ) {
+            return null;
+        }
+
+        $stat = $phrase[1] . '_cost';
+        $possessor = array_slice($phrase, 4);
+        $count = count($possessor);
+        $verb = $possessor[$count - 1] ?? null;
+
+        if ($count >= 3 && ($possessor[$count - 2] ?? null) === 'you'
+            && in_array($verb, TargetPhraseParser::PAID_COST_VERBS, true)
+        ) {
+            $match = $this->targetParser->parse(array_slice($possessor, 0, $count - 2));
+            if ($match === null || $match['consumed'] !== $count - 2) {
+                return null;
+            }
+
+            $of = $match['target'];
+            $of['determiner'] = 'self';
+            $of['reference'] = ['role' => 'target_binding', 'targetBindingId' => TargetPhraseParser::PAID_COST_PREFIX . $verb];
+
+            return ['kind' => 'stat_ref', 'stat' => $stat, 'of' => $of, 'aggregation' => null];
+        }
+
+        $match = $this->targetParser->parse($possessor);
+        if ($match === null || $match['consumed'] !== $count) {
             return null;
         }
 

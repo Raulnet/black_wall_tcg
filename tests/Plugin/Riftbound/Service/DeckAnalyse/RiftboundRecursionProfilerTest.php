@@ -650,7 +650,9 @@ final class RiftboundRecursionProfilerTest extends TestCase
         // or more, give me +1 [M] this turn* ») se lisent.**
         // **111 depuis l'import du 2026-10-11 : les deux `Ziggs, Explosive` (rad-112, « *When I defend, you may kill a
         // friendly gear to give me +2 [M] this turn* ») se lisent.**
-        self::assertCount(111, $bearers['self'], 'Les vrais `role: self` — inchangés par la task-34.');
+        // **112 depuis la task-230 : `Spirit of the Forge` (« *ready me and give me +[M] this turn equal to the Energy
+        // cost of the gear you returned* ») se lit.**
+        self::assertCount(112, $bearers['self'], 'Les vrais `role: self` — inchangés par la task-34.');
         self::assertCount(
             15,
             array_intersect($references, $bearers['target']),

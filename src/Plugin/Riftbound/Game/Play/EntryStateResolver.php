@@ -51,6 +51,38 @@ use App\Plugin\Riftbound\Game\Trigger\EventFacts;
  * ⚖️ n°1 (poser un `ActiveEffect`) aurait demandé ce chemin de retrait, qu'aucune règle n'écrit.
  *
  * **Aucun schéma ne monte** : ce qui est stocké est ce qui l'était déjà, `CardInstance::$exhausted`.
+ *
+ * <a id="les-faits-de-litem"></a>
+ * ## Les faits de l'item ATTEIGNENT l'entrée (task-230)
+ *
+ * ```
+ * 832.1.d.1. The information referenced in this way is checked when the card/s in question are shown off
+ *            during finalization. Any later changes to the shown off objects will not be considered.
+ * 369.3.     Replacement Effects that apply to a unit as it enters the Board …
+ * 370.1.c.   Replacement Effects are applied before any qualifying event has actually occurred.
+ * ```
+ *
+ * « *I enter ready if you showed off* » (`Incorrigible Construct`) relit un fait que la FINALISATION a noté, pas le
+ * plateau : la condition de la carte s'évalue donc sur les faits de l'item qui la fait entrer
+ * (`ChainItem::playFacts()`), passés par l'appelant — le chemin de `Crescent Guardian` (un coût payé relu sur
+ * l'item) écrit pour toute condition d'entrée. **Une entrée par effet** (`CreateToken::forSeat()`) n'a pas d'item de
+ * jeu à elle et passe `EventFacts::none()` : aucune finalisation n'a rien noté pour l'objet créé, et une condition
+ * qui lirait un fait répond `false` (`EventFacts` `#absente`).
+ *
+ * <a id="la-destination"></a>
+ * ## La DESTINATION est lue à l'instant de l'entrée (task-230)
+ *
+ * ```
+ * 190.4.a. If a player controls Units at a Battlefield, outside of Combat, they maintain Control of that
+ *          Battlefield for as long as they have Units at that Battlefield.
+ * 190.5.   Control is a constant state.
+ * ```
+ *
+ * « *Units you play to battlefields you control enter ready* » (`The Exile`, une Legend : 174.6) demande OÙ l'objet
+ * entre. Les deux appelants la connaissent avant de la passer — la Location figée à l'étape 2 (`PlayCard`
+ * `#ou-il-entre`), la case de la création (440.2) — et le contrôle de la case est relu ICI, à l'instant de l'entrée
+ * (370.1.c), sur le contrôleur de la SOURCE de la passive : un contrôle perdu entre la finalisation et l'entrée fait
+ * entrer l'objet épuisé, un contrôle gardé (190.4.c : aucune perte tant que l'état n'est pas Open) le fait entrer prêt.
  */
 final readonly class EntryStateResolver
 {
@@ -73,14 +105,23 @@ final readonly class EntryStateResolver
      * corpus — mesuré à la task-85, zéro occupant — et un désaccord **LÈVE** plutôt que de
      * trancher : ce serait la 370.2 et l'ordre de la 478, où le contrôleur choisit.
      *
-     * @param int  $seatIndex le CONTRÔLEUR de l'objet qui entre — c'est lui que « *friendly* »
-     *                        désigne (740.1.a), et c'est lui que la condition interroge
-     * @param bool $isToken   179 — « *your tokens* » : seul `CreateToken` en pose un
+     * @param int          $seatIndex   le CONTRÔLEUR de l'objet qui entre — c'est lui que « *friendly* »
+     *                                  désigne (740.1.a), et c'est lui que la condition interroge
+     * @param bool         $isToken     179 — « *your tokens* » : seul `CreateToken` en pose un
+     * @param EventFacts   $facts       `#les-faits-de-litem` — ce que la finalisation a noté, `none()` pour une création
+     * @param PlayLocation|null $destination `#la-destination` — la Location où l'objet entre ; `null` (un lecteur
+     *                                      hors des deux sites d'entrée) n'est aucun Battlefield
      */
-    public function writtenFor(Boardgame $game, int $seatIndex, CardInstance $card, bool $isToken): ?bool
-    {
-        $written = $this->ownEntryState($game, $seatIndex, $card);
-        $granted = $this->grantedEntryState($game, $seatIndex, $card, $isToken)
+    public function writtenFor(
+        Boardgame $game,
+        int $seatIndex,
+        CardInstance $card,
+        bool $isToken,
+        EventFacts $facts = new EventFacts(),
+        ?PlayLocation $destination = null,
+    ): ?bool {
+        $written = $this->ownEntryState($game, $seatIndex, $card, $facts);
+        $granted = $this->grantedEntryState($game, $seatIndex, $card, $isToken, $destination)
             ?? $this->windowEntryState($game, $seatIndex, $card);
 
         if ($written !== null && $granted !== null && $written !== $granted) {
@@ -102,7 +143,7 @@ final readonly class EntryStateResolver
      * ready if …* » ne dit rien de l'entrée quand le « *if* » ne tient pas, donc c'est le défaut de
      * la règle qui reprend la main.
      */
-    private function ownEntryState(Boardgame $game, int $seatIndex, CardInstance $card): ?bool
+    private function ownEntryState(Boardgame $game, int $seatIndex, CardInstance $card, EventFacts $facts): ?bool
     {
         $written = $this->printed->entryStateOf($card);
 
@@ -111,7 +152,8 @@ final readonly class EntryStateResolver
         }
 
         if ($written->condition !== null
-            && !$written->condition->isSatisfiedBy($game, $seatIndex, $card->instanceId, EventFacts::none())
+            // `#les-faits-de-litem` — 832.1.d.1 : un fait de la finalisation se lit sur l'item, jamais au plateau.
+            && !$written->condition->isSatisfiedBy($game, $seatIndex, $card->instanceId, $facts)
         ) {
             return null;
         }
@@ -169,8 +211,13 @@ final readonly class EntryStateResolver
      * `forSeat()` ne l'ont posé quand la question est posée —, donc « *Other* » est vrai par
      * construction ; le prédicat le double plutôt que d'en dépendre.
      */
-    private function grantedEntryState(Boardgame $game, int $seatIndex, CardInstance $card, bool $isToken): ?bool
-    {
+    private function grantedEntryState(
+        Boardgame $game,
+        int $seatIndex,
+        CardInstance $card,
+        bool $isToken,
+        ?PlayLocation $destination,
+    ): ?bool {
         $granted = null;
 
         foreach ($this->boardObjects($game) as $source) {
@@ -181,7 +228,9 @@ final readonly class EntryStateResolver
                     continue;
                 }
 
-                if (!$this->reaches($game, $grant, $source, $card, $isToken)) {
+                if (!$this->reaches($game, $grant, $source, $card, $isToken)
+                    || !$this->entersWhereTheGrantSays($game, $grant, $source, $destination)
+                ) {
                     continue;
                 }
 
@@ -320,6 +369,30 @@ final readonly class EntryStateResolver
         }
 
         return !$grant->unitsOnly || $this->printed->mightOf($card) !== null;
+    }
+
+    /**
+     * `#la-destination` — 190.4.a / 190.5 : la case où l'objet entre est-elle un Battlefield que le contrôleur de la
+     * SOURCE contrôle, à cet instant ? Rien à vérifier pour une passive qui ne nomme aucune destination.
+     *
+     * Le contrôle est la valeur constante de la 190.5 (`Battlefield::controllerIndex()`), la lecture de
+     * {@see \App\Plugin\Riftbound\Game\Effect\Condition\ThisBattlefieldIsControlled} `#la-case-de-la-source` : un
+     * Battlefield sans contrôleur, ou contrôlé par l'autre siège — le cas où l'objet qui entre y appliquerait
+     * Contested (190.3.a.1) —, ne l'est pas. La Base n'est pas un Battlefield (141.1.a.1).
+     */
+    private function entersWhereTheGrantSays(
+        Boardgame $game,
+        FriendlyEntryState $grant,
+        CardInstance $source,
+        ?PlayLocation $destination,
+    ): bool {
+        if (!$grant->toControlledBattlefield) {
+            return true;
+        }
+
+        $index = $destination?->battlefieldIndex();
+
+        return $index !== null && $game->battlefieldAt($index)->controllerIndex() === $source->controllerIndex();
     }
 
     /**

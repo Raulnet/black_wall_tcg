@@ -328,6 +328,9 @@ final readonly class PlayCard
         ?int $chosenAmount = null,
         // 832.1.c.2 (task-224) — la carte a `[Show Off]` : le cri d'un PERMANENT attend la décision (`#le-cri-attend-le-montre`).
         bool $carriesShowOff = false,
+        // 355.10.c / 420.4.a (task-230) — le play paiera un coût de carte qui DÉSIGNE un objet : le cri d'un PERMANENT
+        // attend cet objet (`#le-cri-attend-lobjet-du-cout`).
+        bool $criesAfterItsCostObject = false,
     ): ChainItem {
         [$card, $origin] = $this->fromOrigin(
             $game,
@@ -497,7 +500,13 @@ final readonly class PlayCard
         // d'un permanent part donc quand la décision est prise ({@see self::announcePermanentPlayed()}), pour porter
         // le fait `shown_off` que sa déclenchée de pose relit. Rien d'autre ne bouge : aucun autre fait ne naît
         // entre la pose et la réponse, et une reprise (445.2.a) avant la réponse ne crie rien — personne n'a joué.
-        if ($kind->resolvesOnFinalize() && !$carriesShowOff) {
+        // <a id="le-cri-attend-lobjet-du-cout"></a>
+        // 355.10.c / 420.4.a (task-230) — de même, un permanent dont le play PAIE un coût de carte qui désigne un objet
+        // (« *return a friendly gear* », `Spirit of the Forge`, `Legion Quartermaster`) ne crie qu'une fois l'objet
+        // désigné à l'étape 4 ({@see self::cryOnceTheCostObjectIsDesignated()}) : le cri porte alors le fait
+        // `paid_designation` que la déclenchée de pose relit (`EventFact` `#lobjet-du-cout-paye`). Le play se complète
+        // à la finalisation (420.4.a), donc rien n'avance qu'on aurait crié trop tôt.
+        if ($kind->resolvesOnFinalize() && !$carriesShowOff && !$criesAfterItsCostObject) {
             $this->announcePermanentPlayed($game, $item);
         }
 
@@ -3073,9 +3082,10 @@ final readonly class PlayCard
 
         // 357.2 / 355.10.c (task-191) — `ChainItem` `#lobjet-du-cout` : l'objet désigné pour payer, que
         // la liaison de pas relira ({@see \App\Plugin\Riftbound\Game\Effect\StepBinding}).
-        $game->chain()->oldestPending()?->recordPaidDesignation($instanceId);
+        $first = $this->recordsTheFirstCostObject($game, $instanceId);
 
         $this->kill->byInstruction($game, $card);
+        $this->cryOnceTheCostObjectIsDesignated($game, $first);
         $game->answerSuspendedResolution();
 
         return $card;
@@ -3152,9 +3162,10 @@ final readonly class PlayCard
         }
 
         // 357.2 / 355.10.c (task-191) — `ChainItem` `#lobjet-du-cout`.
-        $game->chain()->oldestPending()?->recordPaidDesignation($instanceId);
+        $first = $this->recordsTheFirstCostObject($game, $instanceId);
         // 415.3.a / 415.4 (task-211) — un coût d'Exhaust, crié par le point de passage (`Exhaust`).
         Exhaust::apply($game, $card);
+        $this->cryOnceTheCostObjectIsDesignated($game, $first);
         $this->cleanup->becomesOutstanding($game, CleanupTrigger::StatusChanged);
         $game->answerSuspendedResolution();
 
@@ -3187,11 +3198,47 @@ final readonly class PlayCard
             );
         }
 
+        // 357.2 / 355.10.c (task-230) — `ChainItem` `#lobjet-du-cout` : le gear rendu est noté AVANT de quitter le
+        // Board, comme l'objet épuisé ou tué pour payer — « *the gear you returned* » (`Spirit of the Forge`).
+        $first = $this->recordsTheFirstCostObject($game, $instanceId);
         (new ReturnToHand(new ZoneTransfer()))->perform($game, $card);
+        $this->cryOnceTheCostObjectIsDesignated($game, $first);
         $this->cleanup->becomesOutstanding($game, CleanupTrigger::StatusChanged);
         $game->answerSuspendedResolution();
 
         return $card;
+    }
+
+    /**
+     * `ChainItem` `#lobjet-du-cout` — note l'objet désigné pour payer sur l'item en finalisation, et rend cet item
+     * quand c'est le PREMIER objet que son paiement désigne (la clef n'est écrite qu'une fois), `null` sinon.
+     */
+    private function recordsTheFirstCostObject(Boardgame $game, string $instanceId): ?ChainItem
+    {
+        $item = $game->chain()->oldestPending();
+
+        if ($item === null) {
+            return null;
+        }
+
+        $first = $item->choice(ChainItem::PAID_DESIGNATION) === null;
+        $item->recordPaidDesignation($instanceId);
+
+        return $first ? $item : null;
+    }
+
+    /**
+     * `#le-cri-attend-lobjet-du-cout` (task-230) — le cri `card_played` d'un PERMANENT dont le play a désigné son
+     * premier objet de coût, avec le fait `paid_designation` (`ChainItem::playFacts()`). Une capacité activée n'est
+     * pas un play (420), et une carte à `[Show Off]` a déjà crié à sa décision (`#le-cri-attend-le-montre`).
+     */
+    private function cryOnceTheCostObjectIsDesignated(Boardgame $game, ?ChainItem $item): void
+    {
+        if ($item === null || !$item->kind->resolvesOnFinalize() || $item->hasDecidedShowOff(0)) {
+            return;
+        }
+
+        $this->announcePermanentPlayed($game, $item);
     }
 
     /**
@@ -6221,7 +6268,9 @@ final readonly class PlayCard
 
         // 369.3 (task-183) — « *If you do, I enter ready* » : le remplacement qu'un coût de CARTE payé
         // arme, la forme d'`[Accelerate]` (805.6) écrite par la carte ({@see CardAdditionalCost} `#entrer-pret`).
-        $card->setExhausted(!$paidToEnterReady && !$this->entersReady($game, $seatIndex, $card, $item, $isNonUnitGear));
+        $card->setExhausted(
+            !$paidToEnterReady && !$this->entersReady($game, $seatIndex, $card, $item, $isNonUnitGear, $location),
+        );
 
         if ($location->battlefieldIndex === null) {
             $card->moveTo(ZoneId::Base);
@@ -6329,6 +6378,12 @@ final readonly class PlayCard
      * task-85 —, donc trancher sans occupant écrirait une règle que rien n'exerce : l'exception
      * dit ce qui manquerait le jour où une carte l'écrira.
      *
+     * <a id="les-faits-et-la-case"></a>
+     * **Les faits de l'item et la case voyagent jusqu'au lecteur** (task-230, `EntryStateResolver`
+     * `#les-faits-de-litem`, `#la-destination`) : ce que la finalisation a noté (832.1.d.1, « *if you showed off* »)
+     * et la Location où la carte entre (« *to battlefields you control* ») sont connus ici avant la pose, et nulle
+     * part ailleurs.
+     *
      * @param bool $isNonUnitGear 359.2.d — la seule sorte que la règle fasse entrer prête
      */
     private function entersReady(
@@ -6337,6 +6392,7 @@ final readonly class PlayCard
         CardInstance $card,
         ChainItem $item,
         bool $isNonUnitGear,
+        PlayLocation $location,
     ): bool {
         // 805 — le remplacement que la déclaration de l'étape 2 a armé (`#entre-pret`). Un COÛT et
         // non un état écrit : c'est le joueur qui l'a décidé en payant.
@@ -6349,7 +6405,14 @@ final readonly class PlayCard
         // 359.2.c/d remplacée par ce que le JEU écrit — le texte de la carte (sa condition relue
         // ICI, à l'instant de l'entrée) et les passives amies, lus par le seul service que
         // `CreateToken` partage ({@see EntryStateResolver} `#deux-sites-un-service`).
-        $written = $this->entryStates->writtenFor($game, $seatIndex, $card, isToken: false);
+        $written = $this->entryStates->writtenFor(
+            $game,
+            $seatIndex,
+            $card,
+            isToken: false,
+            facts: $item->playFacts(),
+            destination: $location,
+        );
 
         if ($written === null) {
             // 359.2.c / 359.2.d — le défaut de la règle, lu sur la sorte de Chain Item.

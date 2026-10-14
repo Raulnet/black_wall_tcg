@@ -37,6 +37,16 @@ final class TargetPhraseParser
     public const KILLED_UNIT = '__killed_unit';
 
     /**
+     * Schema 2.192 (task-230) - "the gear you RETURNED": the prefix of the marker naming the object an
+     * additional cost of the card designated in being paid, by the cost's verb (`return`, `kill`, `exhaust` - the
+     * canonicals the Lexer gives the participles). `AstAssembler::paidCostReferences()` resolves it.
+     */
+    public const PAID_COST_PREFIX = '__paid_cost:';
+
+    /** The cost verbs a "<object> you <verb>" possessor may name (CostClauseParser's designating choices). */
+    public const PAID_COST_VERBS = ['return', 'kill', 'exhaust'];
+
+    /**
      * The zone nouns a "in your/the <zone>" trailer may name. Hoisted to a constant when the
      * trailer gained a second call site; the list itself is unchanged, and being named once is
      * what keeps the two sites from drifting apart.

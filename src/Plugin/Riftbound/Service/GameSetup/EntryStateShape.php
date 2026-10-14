@@ -87,6 +87,12 @@ final class EntryStateShape
     /** 179 — « *your tokens* », le seul `namedCondition` de cette famille. */
     private const IS_TOKEN = 'is_token';
 
+    /** 190.2.b / 740.1.a — « *to battlefields you control* » (CardAst 2.165, task-230 `#une-condition-sur-lentrant`). */
+    private const CONTROLLED_BATTLEFIELD = 'controlled_battlefield';
+
+    /** 420 — « *units you PLAY* » (CardAst 2.192, task-230 `#une-condition-sur-lentrant`). */
+    private const PLAYED = ['kind' => 'entry_origin', 'origin' => 'played'];
+
     /**
      * Les champs de l'`action` de remplacement qui doivent être **vides** : un état d'entrée ne
      * porte ni montant, ni zone, ni ressource. Un champ non vide décrirait un autre effet, et
@@ -203,10 +209,27 @@ final class EntryStateShape
      * de **n'importe quel** objet (`subject.object: any`) et la filtrent par un `matches_filter`
      * sur l'objet de l'événement — la forme que la grammaire écrit pour « qui est concerné ».
      *
-     * Trois clauses entrent ({@see FriendlyEntryState} `#trois-predicats`) et tout le reste refuse
-     * par son nom, y compris une CONDITION : une passive d'entrée conditionnelle n'a aucun occupant
-     * au corpus, et la lire demanderait de dire relativement à QUI la condition s'évalue — la
-     * source ou l'entrant —, ce qu'aucune carte ne tranche.
+     * Quatre clauses entrent ({@see FriendlyEntryState} `#trois-predicats`) et tout le reste refuse
+     * par son nom.
+     *
+     * <a id="une-condition-sur-lentrant"></a>
+     * **Ce qu'une passive d'entrée peut demander, et relativement à QUI** (récrit à la task-230). Deux questions ont
+     * un occupant et une réponse écrite par la règle, et rien d'autre n'entre :
+     *
+     * - **une condition sur la SOURCE** — le seuil d'un `[Level N]` (`#sous-un-niveau`, 824.1.c), relu sur le
+     *   contrôleur de la source ;
+     * - **la DESTINATION de l'entrant** — « *Units you play to battlefields you control* » (`The Exile`) : la case
+     *   où l'objet entre est un Battlefield que le contrôleur de la SOURCE contrôle (190.4.a, 740.1.a — « *you* » est
+     *   celui de la passive), relue à l'instant de l'entrée (370.1.c, `EntryStateResolver` `#la-destination`). La
+     *   grammaire l'écrit `subject.location: controlled_battlefield`, avec l'ORIGINE « *you play* »
+     *   (`restrictions: [{entry_origin: played}]`, 420). **⚖️ n°1 de la task-230 tranché B** : « *units you play* »
+     *   couvre ce qui entre sous mon contrôle à cette case, la carte jouée ET le token UNIT créé là — les deux sites
+     *   d'entrée qui interrogent cette passive ; un token gear en reste dehors par le TYPE (« *units* »), jamais par
+     *   le verbe.
+     *
+     * Toute autre condition — un lieu, un sens, une circonstance du sujet, un `namedCondition` qui n'est pas
+     * `is_token` — garde un refus par son nom : aucune carte ne l'écrit, et la lire demanderait de dire si elle
+     * s'évalue sur la source ou sur l'entrant.
      *
      * @param array<string, mixed> $ability
      *
@@ -221,7 +244,13 @@ final class EntryStateShape
             throw self::refuse('subject:'.(is_string($subject['object'] ?? null) ? $subject['object'] : 'none'));
         }
 
-        self::assertSubjectIsBare($subject);
+        // `#une-condition-sur-lentrant` — « *units you play to battlefields you control* » : la destination et
+        // l'origine sont lues ensemble, et tout autre sujet qualifié garde le refus de `assertSubjectIsBare()`.
+        $toControlledBattlefield = self::readsAPlayToAControlledBattlefield($subject);
+
+        if (!$toControlledBattlefield) {
+            self::assertSubjectIsBare($subject);
+        }
 
         if (($ability['useRestriction'] ?? null) !== null) {
             throw self::refuse('use_restriction');
@@ -249,14 +278,31 @@ final class EntryStateShape
 
         $grant = self::grantIn(is_array($filters[0]) ? $filters[0] : [], $entersReady);
 
-        return $level === null ? $grant : new FriendlyEntryState(
+        return $level === null && !$toControlledBattlefield ? $grant : new FriendlyEntryState(
             $grant->entersReady,
             $grant->unitsOnly,
             $grant->tokensOnly,
             $grant->excludesSource,
             $level,
             $grant->anyController,
+            $toControlledBattlefield,
         );
+    }
+
+    /**
+     * `#une-condition-sur-lentrant` — le sujet dit-il « *units you play to battlefields you control* » ?
+     *
+     * Les DEUX clauses ensemble, et elles seules : la destination sans l'origine, ou l'origine sans la destination,
+     * n'ont aucun occupant et gardent le refus du sujet qualifié.
+     *
+     * @param array<string, mixed> $subject
+     */
+    private static function readsAPlayToAControlledBattlefield(array $subject): bool
+    {
+        return ($subject['location'] ?? null) === self::CONTROLLED_BATTLEFIELD
+            && ($subject['filter'] ?? null) === null
+            && ($subject['direction'] ?? null) === null
+            && ($subject['restrictions'] ?? null) === [self::PLAYED];
     }
 
     /**
@@ -466,6 +512,14 @@ final class EntryStateShape
 
             if (SourceConditionShape::reads($node)) {
                 return SourceConditionShape::read($node ?? []);
+            }
+
+            // <a id="un-fait-de-la-finalisation"></a> 832.1.d.1 / 369.3 — « *I enter ready if you showed off* »
+            // (`Incorrigible Construct`, task-230) : un fait que la FINALISATION a noté, lu par le lecteur unique de
+            // la condition ({@see ShowedOffShape} `#absente-repond-non`) et relu à l'entrée sur les faits de l'item
+            // (`EntryStateResolver` `#les-faits-de-litem`). Toute autre condition NOMMÉE garde son refus par le nom.
+            if (ShowedOffShape::reads($node)) {
+                return ShowedOffShape::read($node ?? []);
             }
 
             // 471.1 — « *If an opponent's score is within 3 points of the Victory Score, I enter

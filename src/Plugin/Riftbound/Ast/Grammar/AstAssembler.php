@@ -125,7 +125,12 @@ final class AstAssembler
     // 2.191 (task-229) — `WouldInsteadEffectNode.useRestriction` (« *Once each turn, if I would die, you may kill a
     // friendly unit to … instead* », 371.1, `Mordekaiser, Twice Slain`) et `AppliedCostNode.costs`, une LISTE à la
     // place de `cost` (« *must pay [1][A] to move one or more units to this battlefield* », `Gravity Field`).
-    private const SCHEMA_VERSION = '2.191';
+    // 2.192 (task-230) — la restriction de sujet `entry_origin: played` (« *Units YOU PLAY to battlefields you control
+    // enter ready* », 420, `The Exile`), lue avec `location: controlled_battlefield` ; et la référence à l'objet d'un
+    // coût additionnel PAYÉ depuis une autre capacité de la carte (« *the Energy cost of the gear you returned* »,
+    // 355.10.c, `Spirit of the Forge`, `#lobjet-du-cout-paye`) — sans nouveau champ, une `target_binding` vers le
+    // `cost_binding` du coût.
+    private const SCHEMA_VERSION = '2.192';
 
     /**
      * The two lists an artifact carries, and the value `DiagnosticNode.section` takes for each.
@@ -215,7 +220,7 @@ final class AstAssembler
         bool $isSpell,
         ?string $effectText = null,
     ): array {
-        $abilities = self::shownOffReferences($this->parseSection($rulesText, $isSpell));
+        $abilities = self::paidCostReferences(self::shownOffReferences($this->parseSection($rulesText, $isSpell)));
         // **Jamais `isSpell` pour l'Effect Text**, quelle que soit la carte qui le porte, et c'est
         // une lecture de règle et non un raccourci : la 136.2.c ajoute ces capacités au Rules Text
         // de la carte à laquelle l'Equipment est ATTACHÉ, et la 716/818 n'attachent un Equipment
@@ -279,6 +284,58 @@ final class AstAssembler
         };
 
         return array_map(static fn (array $ability): array => $walk($ability, false), $abilities);
+    }
+
+    /**
+     * <a id="lobjet-du-cout-paye"></a>
+     * **355.10.c / 356.2.b (task-230, schéma 2.192) — « *… equal to the Energy cost of THE GEAR YOU RETURNED* »**
+     * (`Spirit of the Forge`) : l'objet qu'un coût additionnel de la carte a désigné en se payant, nommé par une
+     * AUTRE capacité que celle du coût — la déclenchée de pose. Aucune passe d'antécédent d'une capacité ne voit le
+     * coût, donc le marqueur {@see TargetPhraseParser::PAID_COST_PREFIX} posé par le lecteur du montant est résolu ICI,
+     * une fois toutes les capacités construites : il prend la liaison du choix de coût de MÊME verbe (`return`,
+     * `kill`, `exhaust`), et reste pendant (`targetBindingId: null`, visible à `report-gaps`) quand la carte n'en paie
+     * aucun.
+     *
+     * @param list<array<string, mixed>> $abilities
+     *
+     * @return list<array<string, mixed>>
+     */
+    private static function paidCostReferences(array $abilities): array
+    {
+        if (!str_contains((string) json_encode($abilities), TargetPhraseParser::PAID_COST_PREFIX)) {
+            return $abilities;
+        }
+
+        $bindings = [];
+        foreach ($abilities as $ability) {
+            $cost = ($ability['kind'] ?? null) === 'additional_cost' ? $ability : ($ability['additionalCost'] ?? null);
+            foreach (is_array($cost) && is_array($cost['costChoices'] ?? null) ? $cost['costChoices'] : [] as $choice) {
+                if (is_array($choice) && is_string($choice['kind'] ?? null) && is_string($choice['target']['bindingId'] ?? null)) {
+                    $bindings[TargetPhraseParser::PAID_COST_PREFIX . $choice['kind']] = $choice['target']['bindingId'];
+                }
+            }
+        }
+
+        $walk = static function (mixed $node) use (&$walk, $bindings): mixed {
+            if (!is_array($node)) {
+                return $node;
+            }
+
+            $marker = $node['targetBindingId'] ?? null;
+            if (is_string($marker) && str_starts_with($marker, TargetPhraseParser::PAID_COST_PREFIX)) {
+                $node['targetBindingId'] = $bindings[$marker] ?? null;
+
+                return $node;
+            }
+
+            foreach ($node as $key => $value) {
+                $node[$key] = $walk($value);
+            }
+
+            return $node;
+        };
+
+        return array_map(static fn (array $ability): array => $walk($ability), $abilities);
     }
 
     /**

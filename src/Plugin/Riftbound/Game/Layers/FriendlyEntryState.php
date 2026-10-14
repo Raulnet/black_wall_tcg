@@ -40,13 +40,14 @@ use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
  * second endroit où « *your tokens* » peut cesser de vouloir dire la même chose.
  *
  * <a id="trois-predicats"></a>
- * ## Trois booléens, et chacun est une clause du corpus
+ * ## Quatre booléens, et chacun est une clause du corpus
  *
  * | Champ | La clause | Ce que le corpus écrit |
  * |---|---|---|
  * | `unitsOnly` | 141.1 — « *units* » | `filter.cardTypeIds: ["unit"]` |
  * | `tokensOnly` | 179 — « *your **tokens*** » | `filter.namedConditions: ["is_token"]` |
  * | `excludesSource` | « *Other* » | `filter.excludes.role: "self"` |
+ * | `toControlledBattlefield` | « *to battlefields you control* » (task-230) | `subject.location: "controlled_battlefield"` |
  *
  * Tout autre champ du filtre **refuse** la capacité par son nom : un champ ignoré ferait entrer
  * prête une carte que la passive ne vise pas, le sens NON SÛR que ce dossier refuse partout.
@@ -85,6 +86,16 @@ final readonly class FriendlyEntryState
          * `#la-passive-amie`). `false` partout ailleurs : « *friendly* », la lecture de `#option-a`.
          */
         public bool $anyController = false,
+        /**
+         * <a id="la-destination"></a>
+         * **355.2 / 190.4.a — « *Units you play TO BATTLEFIELDS YOU CONTROL enter ready* »** (`The Exile`, task-230) :
+         * la passive ne vise que l'objet qui entre à un Battlefield que le contrôleur de la SOURCE contrôle, relu à
+         * l'instant de l'entrée ({@see \App\Plugin\Riftbound\Game\Play\EntryStateResolver} `#la-destination`).
+         * « *you play* » (420) couvre les DEUX sites d'entrée, la carte jouée et le token UNIT créé à cette case
+         * (⚖️ n°1 de la task-230 tranché B, `EntryStateShape` `#une-condition-sur-lentrant`) ; un token gear en reste
+         * dehors par le TYPE (`unitsOnly`). `false` partout ailleurs : aucune destination n'est écrite.
+         */
+        public bool $toControlledBattlefield = false,
     ) {
     }
 }

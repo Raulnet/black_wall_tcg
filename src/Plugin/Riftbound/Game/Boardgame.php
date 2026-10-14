@@ -1505,8 +1505,16 @@ final class Boardgame implements \JsonSerializable
      * par effet, `#le-site-dune-taxe`). Un payload 1.104 se lit « ***aucune décision ne nommait une unité, aucun Move
      * n'avait payé de taxe, aucune taxe n'attendait*** », lecture EXACTE : le compilateur refusait `unresolved` sur les
      * deux cartes. La relecture **LÈVE** sur une décision malformée, un fait ou un site inconnu.
+     *
+     * **1.106** (task-230, [ADR 0153](../../../../docs/adr/0153-schema-1-106-et-cardast-2-192-un-fait-note-avant-lentree.md)) —
+     * le fait **`paid_designation`** d'`EventFacts` (355.10.c : l'objet que le coût additionnel du play a désigné en se
+     * payant, porté par le cri `card_played` jusqu'à la déclenchée de pose, `Spirit of the Forge`, `EventFact`
+     * `#lobjet-du-cout-paye`). Un payload 1.105 se lit « ***aucun cri ne portait l'objet d'un coût*** », lecture EXACTE :
+     * la déclenchée qui le relit était refusée (`unparsed_context`), et la clef `paid_designation` de l'item du play,
+     * écrite depuis la 1.84, n'a pas changé de forme — un renvoi en main la pose désormais comme un Kill ou un Exhaust.
+     * La relecture **LÈVE** sur un fait inconnu (`EventFact::from()`).
      */
-    public const SCHEMA_VERSION = '1.105';
+    public const SCHEMA_VERSION = '1.106';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 485.1: modes range 2-4 players per GameStructure.json). */
     private array $players;

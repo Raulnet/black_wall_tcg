@@ -1492,7 +1492,14 @@ final readonly class RiftboundEffectCompiler
             // `filter:namedConditions:{prédicat}`… exactement comme pour une carte. Une capacité
             // déclenchée et une carte compilent donc la même chose depuis la même méthode, et la
             // branche `activated` cesse d'être « *la seule ligne où les deux branches diffèrent* ».
-            $steps = $this->flatten($effectNode, $this->looksBack($verdict), $choices, $mode);
+            $steps = $this->flatten(
+                $effectNode,
+                $this->looksBack($verdict),
+                $choices,
+                $mode,
+                // 355.10.c / 356.2.b (task-230) — `#lobjet-du-cout-relu-par-la-pose`.
+                self::paidBindingsOfAPlayTrigger($abilities, $ability),
+            );
 
             // 389.1 / 404.1.b — la branche réflexe relit la capacité qui l'a créée : ni coût de base
             // ni « you may » de tête ne doivent s'y relire (`#la-branche-reflexe`).
@@ -2419,7 +2426,12 @@ final readonly class RiftboundEffectCompiler
                 // carte serait jouable (`fromAbilities()` accepte) et son déclenchement muet — le
                 // silence exact que `#tout-ou-rien` refuse.
                 [, , $effectNode] = $this->triggeredBaseCost($this->triggeredEffectOf($node));
-                $this->flatten($effectNode, $this->looksBack($listener));
+                $this->flatten(
+                    $effectNode,
+                    $this->looksBack($listener),
+                    // 355.10.c (task-230) — `#lobjet-du-cout-relu-par-la-pose`.
+                    paidBindings: self::paidBindingsOfAPlayTrigger($abilities, $node),
+                );
             } catch (EffectNotCompilable) {
                 // Voir `#ecoute` : une capacité à moitié comprise n'écoute pas. Le refus est déjà
                 // nommé et compté ailleurs (`riftbound:effects:coverage`), inutile de le relever ici.
@@ -2477,7 +2489,15 @@ final readonly class RiftboundEffectCompiler
         $abilities = ShownOffBranchShape::rewrite($abilities, $choices);
 
         foreach ($abilities as $index => $ability) {
-            $steps = [...$steps, ...$this->assertOneAbility($ability, (int) $index, $choices, $mode, $inert)];
+            $steps = [...$steps, ...$this->assertOneAbility(
+                $ability,
+                (int) $index,
+                $choices,
+                $mode,
+                $inert,
+                // 355.10.c (task-230) — `#lobjet-du-cout-relu-par-la-pose`.
+                is_array($ability) ? self::paidBindingsOfAPlayTrigger($abilities, $ability) : [],
+            )];
         }
 
         // 820.1.d — un `[Repeat]` PAYÉ à l'étape 2 fait exécuter les instructions une fois de
@@ -2652,7 +2672,14 @@ final readonly class RiftboundEffectCompiler
 
             // `$abilities` est déjà réécrit par `fromAbilities()` ; seule la réécriture qui lit les choix se rejoue.
             foreach (ShownOffBranchShape::rewrite(ChosenAmountShape::rewrite(PaidCostChoiceShape::rewrite($abilities, $again), $again), $again) as $index => $ability) {
-                $added = [...$added, ...$this->assertOneAbility($ability, (int) $index, $again, $question, $inert)];
+                $added = [...$added, ...$this->assertOneAbility(
+                    $ability,
+                    (int) $index,
+                    $again,
+                    $question,
+                    $inert,
+                    is_array($ability) ? self::paidBindingsOfAPlayTrigger($abilities, $ability) : [],
+                )];
             }
 
             if ($question !== null) {
@@ -2758,6 +2785,7 @@ final readonly class RiftboundEffectCompiler
      *
      * @param array<string, mixed> $choices
      * @param list<InertTrigger>   $inert
+     * @param array<string, int>   $paidBindings
      *
      * @return list<EffectStep> ce que cette capacité ajoute à ce que la CARTE exécute — vide pour
      *                          tout ce qui n'est pas un `spell_effect`, dont les pas ne rejoignent
@@ -2771,6 +2799,9 @@ final readonly class RiftboundEffectCompiler
         array $choices,
         ?ModeQuestion &$mode,
         array &$inert,
+        // 355.10.c (task-230) — les liaisons du coût additionnel de la carte qu'une déclenchée de pose relit
+        // (`#lobjet-du-cout-relu-par-la-pose`), `[]` partout ailleurs.
+        array $paidBindings = [],
     ): array {
         if (!is_array($ability)) {
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedAbility, 'malformed');
@@ -2822,7 +2853,7 @@ final readonly class RiftboundEffectCompiler
             // (`#cout-de-base`). Le coût lui-même n'est pas gardé ici : la JOUABILITÉ de la
             // carte ne dépend que de savoir qu'il est payable un jour, ce que le refus dit.
             [, , $effectNode] = $this->triggeredBaseCost($this->triggeredEffectOf($ability));
-            $this->flatten($effectNode, $this->looksBack($verdict));
+            $this->flatten($effectNode, $this->looksBack($verdict), paidBindings: $paidBindings);
 
             return [];
         }
@@ -9362,7 +9393,8 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * `StepBinding` `#le-rang-du-cout` — les liaisons qu'un coût ADDITIONNEL pose (task-191) : l'objet
-     * qu'un Kill ou un Exhaust désigne en se payant, rangé avant le premier pas.
+     * qu'un Kill, un Exhaust ou — depuis la task-230 — un renvoi en main (124, `Spirit of the Forge`) désigne en se
+     * payant, rangé avant le premier pas. Les trois genres sont notés au paiement (`ChainItem` `#lobjet-du-cout`).
      *
      * @return array<string, int>
      */
@@ -9373,8 +9405,45 @@ final readonly class RiftboundEffectCompiler
         foreach (is_array($node) && is_array($node['costChoices'] ?? null) ? $node['costChoices'] : [] as $choice) {
             $binding = is_array($choice) ? ($choice['target']['bindingId'] ?? null) : null;
 
-            if (is_string($binding) && in_array($choice['kind'] ?? null, ['exhaust', 'kill'], true)) {
+            if (is_string($binding) && in_array($choice['kind'] ?? null, ['exhaust', 'kill', 'return'], true)) {
                 $bindings[$binding] = StepBinding::PAID_COST;
+            }
+        }
+
+        return $bindings;
+    }
+
+    /**
+     * <a id="lobjet-du-cout-relu-par-la-pose"></a>
+     * **355.10.c / 356.2.b / 383.4.a (task-230) — « *When you play me, if you paid the additional cost, … equal to the
+     * Energy cost of the gear you returned* »** (`Spirit of the Forge`) : la déclenchée de POSE de la carte relit
+     * l'objet que le coût additionnel de la MÊME carte a désigné, sous le rang du coût
+     * ({@see StepBinding} `#le-rang-du-cout`). Le coût est une autre capacité (`additional_cost`), et l'objet atteint
+     * l'item de la déclenchée par le fait du cri `card_played` (`EventFact::PaidDesignation`, `ChainItem::paidDesignation()`).
+     *
+     * Une déclenchée qui n'est pas la pose de SA carte (383.4.a.4 : « *another object is played* ») ne relit rien : le
+     * coût d'une autre carte ne la regarde pas, et `[]` laisse ses liaisons pendantes refuser par leur nom.
+     *
+     * @param array<mixed>         $abilities
+     * @param array<string, mixed> $ability
+     *
+     * @return array<string, int>
+     */
+    private static function paidBindingsOfAPlayTrigger(array $abilities, array $ability): array
+    {
+        $trigger = is_array($ability['trigger'] ?? null) ? $ability['trigger'] : [];
+
+        if (($trigger['events'] ?? null) !== [GameEvent::CardPlayed->value]
+            || ($trigger['subject']['object'] ?? null) !== 'self'
+        ) {
+            return [];
+        }
+
+        $bindings = [];
+
+        foreach ($abilities as $other) {
+            if (is_array($other) && ($other['kind'] ?? null) === 'additional_cost') {
+                $bindings += self::paidBindingsOfAdditionalCost($other);
             }
         }
 

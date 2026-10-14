@@ -16,7 +16,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.191"
+                "2.192"
             ]
         },
         "cardId": {
@@ -4944,6 +4944,26 @@
                         }
                     },
                     "$comment": "Where the played card came FROM - 419.1.a's origin, read on the event rather than on the play. 'from [Hidden]' (Ravenous Flock ogn-167-298) and 'from face down' (Gold Rush sfd-121-221) are printed differently and are the same zone (811), kept apart because the corpus keeps them apart and collapsing two printings into one value would lose the ability to measure which idiom a Set uses. 'not_hand' is the negative one ('from anywhere other than your hand', ven-155-166), and it is not the union of the other two: the Trash (829) and the Champion Zone satisfy it too."
+                },
+                {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "kind",
+                        "origin"
+                    ],
+                    "properties": {
+                        "kind": {
+                            "const": "entry_origin"
+                        },
+                        "origin": {
+                            "type": "string",
+                            "enum": [
+                                "played"
+                            ]
+                        }
+                    },
+                    "$comment": "Schema 2.192 (task-230). 'Units YOU PLAY to battlefields you control enter ready' (The Exile rad-149-167, rad-173-167): HOW the watched object enters the board - 'played' is rule 420's Process of Play, as opposed to a token Created by an effect (440, 174.2.b separates the two verbs). Read on an `entered_board` subject alongside its location. The engine's reading is a decision and not this node's: task-230's arbitration n.1 has 'units you play' cover what enters under the controller's control at that place, played card AND created unit token alike; the node records the printed verb only."
                 },
                 {
                     "type": "object",

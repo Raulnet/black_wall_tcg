@@ -920,6 +920,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'rad-003-167', // task-188 : entrée avec le Set
         'rad-005-167', // task-188 : entrée avec le Set
         'rad-008-167', // corpus 2026-10-08 : Radiance, 29 cartes révélées après la 188
+        'rad-011-167', // task-230 : « I enter ready if you showed off » (832.1.d.1)
         'rad-012-167', // task-210 : Radiance au vocabulaire connu, rangs 6-34
         'rad-014-167', // task-188 : entrée avec le Set
         'rad-016-167', // task-210 : Radiance au vocabulaire connu, rangs 6-34
@@ -944,6 +945,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'rad-060-167', // task-224 : [Show Off]
         'rad-063-167', // task-223 : [Disarm]
         'rad-064-167', // task-228 : « They guess a card type » (760), un gear à capacité activée
+        'rad-066-167', // task-230 : l'objet rendu en coût relu par la déclenchée de pose (355.10.c)
         'rad-068-167', // task-219 : le reliquat de RAD (2/3), la forme remisée (356.4.a)
         'rad-068a-167', // task-219 : le reliquat de RAD (2/3), la forme remisée (356.4.a)
         'rad-069-167', // task-218 : le reliquat de RAD (1/3), l'acte de pioche (414.1)
@@ -1684,6 +1686,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'rad-005-167', // task-188 : entrée avec le Set
         'rad-008-167', // corpus 2026-10-08 : Radiance, 29 cartes révélées après la 188
         'rad-010-167', // corpus 2026-10-14 : 27 cartes Radiance, la galerie complète
+        'rad-011-167', // task-230 : « I enter ready if you showed off » (832.1.d.1)
         'rad-012-167', // task-210 : Radiance au vocabulaire connu, rangs 6-34
         'rad-014-167', // task-188 : entrée avec le Set
         'rad-016-167', // task-210 : Radiance au vocabulaire connu, rangs 6-34
@@ -1719,6 +1722,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'rad-061a-167', // task-188 : entrée avec le Set
         'rad-063-167', // task-223 : [Disarm]
         'rad-064-167', // task-228 : « They guess a card type » (760), un gear à capacité activée
+        'rad-066-167', // task-230 : l'objet rendu en coût relu par la déclenchée de pose (355.10.c)
         'rad-068-167', // task-219 : le reliquat de RAD (2/3), la forme remisée (356.4.a)
         'rad-068a-167', // task-219 : le reliquat de RAD (2/3), la forme remisée (356.4.a)
         'rad-069-167', // task-218 : le reliquat de RAD (1/3), l'acte de pioche (414.1)

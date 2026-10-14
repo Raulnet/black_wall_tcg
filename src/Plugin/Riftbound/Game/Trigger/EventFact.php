@@ -254,6 +254,17 @@ enum EventFact: string
      */
     case AppliedCostPaid = 'applied_cost_paid';
 
+    /**
+     * <a id="lobjet-du-cout-paye"></a>
+     * **355.10.c / 357.2 — l'objet qu'un coût additionnel du play a DÉSIGNÉ en se payant** (schéma 1.106, task-230,
+     * `Spirit of the Forge` : « *… equal to the Energy cost of the gear you returned* »), son `instanceId`. Dérivé par
+     * `ChainItem::playFacts()` de la clef `paid_designation` de l'item (`ChainItem` `#lobjet-du-cout`) et porté par le
+     * cri `card_played` : la déclenchée de pose est un AUTRE item, qui ne relit que la charge utile de son cri
+     * (`#lobjet-montre`, 337.2), et le relit comme son propre objet de coût (`ChainItem::paidDesignation()`).
+     * ABSENTE quand le play n'a rien désigné pour payer.
+     */
+    case PaidDesignation = 'paid_designation';
+
     /** `#lobjet-montre` — une table `{rang: note}` non vide, chaque note lisible. */
     private static function readsAsShownOffNotes(string $value): bool
     {
@@ -305,6 +316,7 @@ enum EventFact: string
             self::ReducedBy => '479.4',
             self::ShownOff => '832.1.d.1',
             self::AppliedCostPaid => '204.4.b',
+            self::PaidDesignation => '355.10.c',
         };
     }
 
@@ -330,6 +342,8 @@ enum EventFact: string
             self::ShownOff => $value === false || (is_string($value) && self::readsAsShownOffNotes($value)),
             // 811.1.d.2 — un Battlefield, jamais une Base : une carte ne se cache qu'à un Battlefield.
             self::HiddenAt, self::AppliedCostPaid => is_string($value) && preg_match('/^battlefield:\d+$/', $value) === 1,
+            // 355.10.c — un objet, par son identifiant d'instance.
+            self::PaidDesignation => is_string($value) && $value !== '',
         };
     }
 }

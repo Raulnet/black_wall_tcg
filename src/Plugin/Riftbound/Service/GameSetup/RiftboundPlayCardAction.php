@@ -22,6 +22,7 @@ use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
 use App\Plugin\Riftbound\Game\Play\ActivationCostComponent;
 use App\Plugin\Riftbound\Game\Play\ActivationCosts;
 use App\Plugin\Riftbound\Game\Play\AdditionalCost;
+use App\Plugin\Riftbound\Game\Play\CardAdditionalCost;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\FormProvenance;
 use App\Plugin\Riftbound\Game\Play\NewChoicesSettlement;
@@ -1044,6 +1045,9 @@ final readonly class RiftboundPlayCardAction
             chosenAmount: $additionalCost === null ? null : AdditionalCost::amountOfForm($additionalCost),
             // 832.1.c.2 (task-224) — le cri d'un permanent attend la décision (`PlayCard` `#le-cri-attend-le-montre`).
             carriesShowOff: $this->showOffs->instancesOf($playable->cardId) !== [],
+            // 355.10.c / 420.4.a (task-230) — le cri attend l'objet du coût (`PlayCard` `#le-cri-attend-lobjet-du-cout`).
+            criesAfterItsCostObject: $this->showOffs->instancesOf($playable->cardId) === []
+                && self::paysACostThatDesignates($playable->cardAdditional, $declared),
         );
 
         // <a id="show-off-avant-tout"></a>
@@ -3766,5 +3770,19 @@ final readonly class RiftboundPlayCardAction
                 ...($declared === null ? [] : ['additionalCosts' => [$declared->value]]),
             ],
         );
+    }
+
+    /**
+     * `PlayCard` `#le-cri-attend-lobjet-du-cout` (task-230) — ce play PAIERA-t-il un coût de carte qui désigne un objet
+     * (un Kill, un Exhaust, un renvoi en main, 355.10.c) ? Obligatoire (356.2.a.1) ou déclaré (356.2.b.1) : un coût
+     * optionnel que l'étape 2 n'a pas déclaré ne désigne rien.
+     */
+    private static function paysACostThatDesignates(?CardAdditionalCost $cost, ?AdditionalCost $declared): bool
+    {
+        if ($cost === null || ($cost->optional && $declared !== AdditionalCost::Card)) {
+            return false;
+        }
+
+        return $cost->costs->kill !== null || $cost->costs->exhaust !== null || $cost->costs->returned !== null;
     }
 }

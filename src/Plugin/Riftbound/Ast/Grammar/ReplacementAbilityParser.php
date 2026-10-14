@@ -68,6 +68,11 @@ final class ReplacementAbilityParser
             return $mayEnter;
         }
 
+        $playedTo = $this->tryParsePlayedToControlledBattlefieldsEnter($tokens);
+        if ($playedTo !== null) {
+            return $playedTo;
+        }
+
         $wouldDieSwap = $this->tryParseBuffedWouldDieCostGatedRecall($tokens);
         if ($wouldDieSwap !== null) {
             return $wouldDieSwap;
@@ -216,6 +221,76 @@ final class ReplacementAbilityParser
                 'kind' => 'action',
                 'effectId' => $effectId,
                 'target' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object)[], 'zone' => null, 'reference' => $reference],
+                'amount' => null, 'source' => null, 'fromZone' => null, 'toZone' => null,
+                'resource' => null, 'domain' => null, 'attribute' => null, 'attributeB' => null, 'enterExhausted' => null,
+                'ignoresCost' => null, 'costReduction' => null,
+            ],
+            'useRestriction' => null,
+        ];
+    }
+
+    /**
+     * Schema 2.192 (task-230) - "<units> YOU PLAY TO BATTLEFIELDS YOU CONTROL enter ready." (The Exile,
+     * rad-149-167 / rad-173-167): the generic entry path below reads a subject then expects the verb, and the
+     * relative clause between them made it fall through to `unresolved`. The clause carries two facts the
+     * subject node can already hold apart from the population:
+     *
+     * - the DESTINATION, "to battlefields you control" - the `controlled_battlefield` location of schema 2.165,
+     *   read relatively to the controller of the ability (740.1.a, rule 355.2's "Location" of a play);
+     * - the ORIGIN, "you PLAY" - rule 420's Process of Play, a new restriction kind `entry_origin: played`.
+     *
+     * "you play" also makes the population friendly (740.1.a: the units the controller of the ability plays are
+     * its own), so a subject that names no controller gets `friendly`. Written for X: any population the target
+     * parser reads in full in front of "you play", and either entry state.
+     *
+     * @param array<int, LexicalToken> $tokens
+     *
+     * @return array<string, mixed>|null
+     */
+    private function tryParsePlayedToControlledBattlefieldsEnter(array $tokens): ?array
+    {
+        $words = array_values(array_filter($tokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
+        $tail = ['you', 'play', 'to', 'battlefield', 'you', 'control', 'entered_board'];
+        $split = count($canon) - count($tail) - 1;
+
+        if ($split < 1 || array_slice($canon, $split, count($tail)) !== $tail
+            || !in_array($canon[count($canon) - 1], ['ready', 'exhaust'], true)
+        ) {
+            return null;
+        }
+
+        $subjectWords = array_slice($canon, 0, $split);
+        $subjectMatch = $this->targetParser->parse($subjectWords);
+        if ($subjectMatch === null || $subjectMatch['consumed'] !== count($subjectWords)) {
+            return null;
+        }
+
+        $filter = $subjectMatch['target']['filter'];
+        if (is_array($filter) && ($filter['controller'] ?? null) === null) {
+            $filter['controller'] = 'friendly';
+        }
+
+        $reference = ['role' => 'event_param'];
+
+        return [
+            'kind' => 'replacement',
+            'watchedEvent' => [
+                'events' => ['entered_board'],
+                'logic' => null,
+                'reference' => $reference,
+                'subject' => TriggerSubject::fromReference(
+                    $reference,
+                    TriggerSubject::LOCATION_CONTROLLED_BATTLEFIELD,
+                    null,
+                    [['kind' => 'entry_origin', 'origin' => 'played']],
+                ),
+                'filters' => [['kind' => 'matches_filter', 'of' => $reference, 'filter' => $filter]],
+            ],
+            'replacement' => [
+                'kind' => 'action',
+                'effectId' => $canon[count($canon) - 1],
+                'target' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => $reference],
                 'amount' => null, 'source' => null, 'fromZone' => null, 'toZone' => null,
                 'resource' => null, 'domain' => null, 'attribute' => null, 'attributeB' => null, 'enterExhausted' => null,
                 'ignoresCost' => null, 'costReduction' => null,

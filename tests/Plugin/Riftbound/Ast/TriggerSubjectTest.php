@@ -632,6 +632,8 @@ final class TriggerSubjectTest extends TestCase
             'act' => ['atLeast', 'kind'],
             // CardAst 2.187 (task-223) — « *by 1 or more* » après « *reduce the Might of* » (`Ahri, Confident`).
             'reduced_by' => ['atLeast', 'kind'],
+            // CardAst 2.192 (task-230) — « *Units you PLAY to battlefields you control enter ready* » (`The Exile`).
+            'entry_origin' => ['kind', 'origin'],
         ];
 
         $seen = [];

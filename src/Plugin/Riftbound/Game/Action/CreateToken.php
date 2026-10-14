@@ -17,6 +17,7 @@ use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\Replacement\ReplacementChoiceRequired;
 use App\Plugin\Riftbound\Game\Replacement\ReplacementSite;
 use App\Plugin\Riftbound\Game\Replacement\TokenCopyReplacement;
+use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 use App\Plugin\Riftbound\Game\ZoneId;
 
 /**
@@ -293,7 +294,17 @@ final readonly class CreateToken
         // 363 / 740.1.a — la passive amie l'emporte sur le défaut de l'EFFET (184.1) quand elle
         // vise ce token, et la question se pose AVANT la pose : le token n'est pas encore à la
         // Base, donc il ne peut pas être sa propre source (`#la-passive-amie`).
-        $written = $this->entryStates->writtenFor($game, $seatIndex, $card, isToken: true);
+        // task-230 — `EntryStateResolver` `#les-faits-de-litem` : une création n'a aucun fait de finalisation
+        // (`none()`) ; `#la-destination` : la case de la création, que « *units you play to battlefields you control* »
+        // lit pour un token UNIT comme pour une carte jouée (⚖️ n°1 tranché B).
+        $written = $this->entryStates->writtenFor(
+            $game,
+            $seatIndex,
+            $card,
+            isToken: true,
+            facts: EventFacts::none(),
+            destination: $location,
+        );
 
         if ($written !== null) {
             $card->setExhausted(!$written);

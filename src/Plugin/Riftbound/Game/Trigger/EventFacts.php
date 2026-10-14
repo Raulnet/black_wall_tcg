@@ -136,6 +136,14 @@ final readonly class EventFacts implements \JsonSerializable
         return is_string($value) ? $value : null;
     }
 
+    /** 355.10.c (task-230) — l'objet que le coût additionnel du play a désigné (`EventFact` `#lobjet-du-cout-paye`). */
+    public function paidDesignation(): ?string
+    {
+        $value = $this->values[EventFact::PaidDesignation->value] ?? null;
+
+        return is_string($value) ? $value : null;
+    }
+
     /** 383.4.a (task-181) — la Location de l'objet du fait au moment du fait (`EventFact` `#la-ou-le-fait-est-arrive`). */
     public function at(): ?string
     {
