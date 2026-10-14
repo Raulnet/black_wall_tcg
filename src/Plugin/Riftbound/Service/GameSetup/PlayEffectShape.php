@@ -60,6 +60,13 @@ use App\Plugin\Riftbound\Game\ZoneId;
  */
 final class PlayEffectShape
 {
+    // <a id="jusqua-n"></a>
+    // 355.13 / 420.3.b (task-231) — « *Play UP TO 3 units and/or gear from your trash, each with …, ignoring their costs* »
+    // (`Remember the Fallen`) : rien de plus à lire ICI. La clause nomme sa zone, donc `withDefaultOrigin()` ne la
+    // touche pas ; la contrainte de cible porte `maximum: 3` et les deux plafonds (`TargetCostBound`), et les termes
+    // (`ignoring their costs`, `BaseCostWaiver::All`) sont ceux d'une carte. Ce qui change est au moteur : chaque carte
+    // désignée est jouée à son tour (`PlayCard` `#chaque-carte-designee`).
+
     /** Le préfixe que `riftbound:effects:coverage` groupe — l'`effectId` du nœud, comme partout. */
     private const PREFIX = 'play';
 

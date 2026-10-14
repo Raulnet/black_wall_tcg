@@ -813,9 +813,24 @@ final class ActionEffectParser
             }
 
             if ($effectId === 'play' && $costLimit === null) {
-                $costLimit = $this->matchCostLimit($canonicalWords, $words, $pos);
+                // <a id="chacune-avec"></a>
+                // "Play up to 3 units and/or gear from your trash, EACH WITH Energy cost no more than [3] AND Power
+                // cost no more than [Rainbow], ignoring their costs." (Remember the Fallen rad-135-167, task-231,
+                // schema 2.193) - the distributive "each" in front of the limit says it applies per card (a
+                // SelectorFilterNode tests one candidate at a time, the reading "each with 5 [M] or less" already
+                // gets in TargetPhraseParser), and the SECOND limit names its own resource without repeating
+                // "with" (206 / 163.2: two components, two ceilings - Trifarian Captain's pair).
+                $limitAt = array_slice($canonicalWords, $pos, 2) === ['each', 'with'] ? $pos + 1 : $pos;
+                $costLimit = $this->matchCostLimit($canonicalWords, $words, $limitAt);
                 if ($costLimit !== null) {
                     $pos = $costLimit['pos'];
+                    $secondLimit = ($canonicalWords[$pos] ?? null) === 'and'
+                        ? $this->matchCostLimit($canonicalWords, $words, $pos + 1, true)
+                        : null;
+                    if ($secondLimit !== null) {
+                        $costLimit['comparisons'] = [...$costLimit['comparisons'], ...$secondLimit['comparisons']];
+                        $pos = $secondLimit['pos'];
+                    }
                 }
             }
 
@@ -2687,10 +2702,20 @@ final class ActionEffectParser
      *
      * @return array{comparisons: list<array<string, mixed>>, pos: int}|null
      */
-    private function matchCostLimit(array $canonicalWords, array $words, int $pos): ?array
+    private function matchCostLimit(array $canonicalWords, array $words, int $pos, bool $bareResource = false): ?array
     {
         $stated = null;
-        if (($canonicalWords[$pos] ?? null) === 'with') {
+        if ($bareResource) {
+            // `#chacune-avec` (task-231) - "… AND POWER COST no more than [Rainbow]": a second limit that names its
+            // resource without its own "with". Only ever probed right after a first limit and its "and".
+            if (!in_array($canonicalWords[$pos] ?? null, ['energy', 'power'], true)
+                || ($canonicalWords[$pos + 1] ?? null) !== 'cost'
+            ) {
+                return null;
+            }
+            $stated = $canonicalWords[$pos];
+            $pos += 2;
+        } elseif (($canonicalWords[$pos] ?? null) === 'with') {
             ++$pos;
             if (in_array($canonicalWords[$pos] ?? null, ['energy', 'power'], true)) {
                 $stated = $canonicalWords[$pos];

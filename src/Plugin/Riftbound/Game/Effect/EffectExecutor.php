@@ -58,6 +58,7 @@ use App\Plugin\Riftbound\Game\Play\PlayDestinations;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\Play\ResourcePurpose;
 use App\Plugin\Riftbound\Game\Play\SuspensionStage;
+use App\Plugin\Riftbound\Game\Play\TargetClause;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 use App\Plugin\Riftbound\Game\Play\TargetZone;
 use App\Plugin\Riftbound\Game\Replacement\LookBeforeReveal;
@@ -3993,6 +3994,9 @@ final readonly class EffectExecutor
      * battlefield* »** (`Call to Battle`, task-192) : l'objet qu'un AUTRE siège a désigné en résolution
      * va là où est l'objet désigné au rang `$designated` (`#la-ou-est-lobjet-designe`) — la case où le
      * premier Move vient de l'envoyer. Le même `byInstruction()` que tout Move par instruction.
+     *
+     * **La case de la SOURCE** (« *to my battlefield* », `Angler Wyrm`, task-231) est l'autre destination de ce geste,
+     * lue par `moveDesignatedToTheSource()` : le pas porte `derivesLocationFromSource` au lieu d'un rang.
      */
     public function moveDesignatedByASeat(Boardgame $game, CardInstance $card, ?string $designated, ?int $causedBy = null): void
     {
@@ -4003,6 +4007,27 @@ final readonly class EffectExecutor
         }
 
         $this->standardMove->byInstruction($game, $card, self::playLocationOf($there), causedBy: $causedBy);
+    }
+
+    /**
+     * **359.3.f.1 (task-231) — « *Choose an opponent. They must move a unit they control TO MY BATTLEFIELD* »**
+     * (`Angler Wyrm`) : le jumeau de `moveDesignatedByASeat()` dont la destination est la Location de la SOURCE, relue
+     * maintenant (`#un-siege-deplace-le-sien`). Une source qui n'est sur aucun Battlefield — à la Base, ou partie —
+     * rend l'instruction IGNORÉE (359.3.e.6, ⚖️ n°3 en A : l'information est indisponible), et une unité déjà là n'a
+     * aucun Move à faire (448.1). Le Move est causé par le contrôleur de la capacité (`$causedBy`), comme pour `Call to
+     * Battle` : Contested (452) et le cri `move_completed` suivent `byInstruction()`.
+     */
+    public function moveDesignatedToTheSource(Boardgame $game, CardInstance $card, ?string $sourceInstanceId, ?int $causedBy = null): void
+    {
+        $there = $sourceInstanceId === null ? null : $game->locationOf($sourceInstanceId);
+
+        if ($there === null || !str_starts_with($there, ZoneId::Battlefield->value . ':')
+            || $game->locationOf($card->instanceId) === null || $game->locationOf($card->instanceId) === $there
+        ) {
+            return;
+        }
+
+        $this->standardMove->byInstruction($game, $card, PlayLocation::fromId($there), causedBy: $causedBy);
     }
 
     /**
@@ -5306,6 +5331,22 @@ final readonly class EffectExecutor
     ): bool {
         $requirement = $step->requirement;
         $bound = $requirement?->mightBound;
+
+        // 355.9.b / 758.1 (task-231) — `TargetRequirement` `#une-des-clauses` : une alternative doit ENCORE admettre la
+        // cible, sa Might relue maintenant (710) ; un « *unit gear* » sorti de sa borne tient par sa clause gear.
+        if ($requirement !== null && $requirement->anyOfClauses !== []) {
+            $target = $this->onBoard($game, $step, $chosen);
+            $types = $target === null ? null : $this->printed?->cardTypesOf($target);
+
+            return $target === null || $types === null || array_filter(
+                $requirement->anyOfClauses,
+                fn (TargetClause $clause): bool => $clause->admits(
+                    $types,
+                    $this->might->of($game, $target),
+                    $target->zone() === ZoneId::Battlefield,
+                ),
+            ) !== [];
+        }
 
         if ($requirement === null || $bound === null) {
             return true;

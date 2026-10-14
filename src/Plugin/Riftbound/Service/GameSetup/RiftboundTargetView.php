@@ -21,6 +21,7 @@ use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 use App\Plugin\Riftbound\Game\Play\DeflectBudget;
 use App\Plugin\Riftbound\Game\Play\PlayerTarget;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
+use App\Plugin\Riftbound\Game\Play\TargetClause;
 use App\Plugin\Riftbound\Game\Play\TargetController;
 use App\Plugin\Riftbound\Game\Play\TargetRelation;
 use App\Plugin\Riftbound\Game\Play\TargetRelationKind;
@@ -1464,6 +1465,24 @@ final readonly class RiftboundTargetView implements AffectedObjects
             && !$this->holdsARelation($board, $requirement->anyOfRelations, $instance, $chooserIndex)
         ) {
             return false;
+        }
+
+        // <a id="une-clause-tient"></a>
+        // 355.9.b (task-231) — `TargetRequirement` `#une-des-clauses` : au moins une alternative admet la candidate, sa
+        // Might COURANTE (710) lue seulement quand une alternative en borne une.
+        if ($requirement->anyOfClauses !== []) {
+            $types = array_values(array_map(strval(...), $card['types'] ?? []));
+            $bounds = array_filter($requirement->anyOfClauses, static fn (TargetClause $clause): bool => $clause->mightBound !== null);
+            $might = $bounds === [] ? null : $this->might->of($board, $instance);
+            $atABattlefield = $instance->zone() === ZoneId::Battlefield;
+            $admitted = array_filter(
+                $requirement->anyOfClauses,
+                static fn (TargetClause $clause): bool => $clause->admits($types, $might, $atABattlefield),
+            );
+
+            if ($admitted === []) {
+                return false;
+            }
         }
 
         // Le mot-clef IMPRIMÉ ({@see TargetRequirement} `#le-dixieme`), derrière son test pour la

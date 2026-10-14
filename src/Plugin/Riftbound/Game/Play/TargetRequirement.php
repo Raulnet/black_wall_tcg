@@ -630,6 +630,19 @@ final readonly class TargetRequirement
          * stocké ici — la stance de `#la-ou-le-fait-a-eu-lieu`. Un objet arrivé APRÈS l'acte n'en est pas (⚖️ n°3 en A).
          */
         public bool $amongEventLot = false,
+        /**
+         * <a id="une-des-clauses"></a>
+         * **355.9.b (task-231) — « *a unit with 3 [M] or less OR A GEAR* »** (`Burn Away`), « *a unit at a battlefield
+         * or a gear* » (`Fading Memories`) : les ALTERNATIVES de la clause ({@see TargetClause}), en DISJONCTION — au
+         * moins une doit admettre la candidate, chacune lue sur SA classification (un « *unit gear* » passe par celle
+         * des deux qui l'admet). `$cardTypeIds` porte l'union de leurs types, donc tout lecteur qui ne connaît que le
+         * type voit la population entière ; la borne et la Location d'une alternative ne valent que pour elle, et
+         * `$mightBound` reste `null`. Lues par `RiftboundTargetView` `#une-clause-tient` et relues à la résolution
+         * (`EffectExecutor` `#la-borne-est-relue-pourquoi`). Vide n'écarte personne.
+         *
+         * @var list<TargetClause>
+         */
+        public array $anyOfClauses = [],
     ) {
         if ($onePerLocation && $maximum === null) {
             throw new \LogicException('Rule 355.13: one object per Location is a designation of several objects.');
@@ -720,8 +733,8 @@ final readonly class TargetRequirement
                 || $excludes !== null || $maximum !== null || $minimum !== null
                 // 466.2.c.3 / 718 — deux critères d'OBJET de plus (task-150).
                 || $inCombat || $attachedToSource || $equipped
-                // 355.9.b (task-208) — une relation est un critère d'OBJET.
-                || $anyOfRelations !== []
+                // 355.9.b (task-208, task-231) — une relation, une alternative sont des critères d'OBJET.
+                || $anyOfRelations !== [] || $anyOfClauses !== []
             ) {
                 throw new \LogicException('Rule 355.9.a: a player target carries no object criterion.');
             }
@@ -1217,7 +1230,7 @@ final readonly class TargetRequirement
     /**
      * Ce que la contrainte demande, dans une forme qu'un journal et un écran peuvent lire.
      *
-     * @return array{cardTypeIds: list<string>, controller: string|null, atBattlefield: bool, atSourceLocation: bool, tag: string|null, onChain: bool, state: string|null, zone: string|null, costBound: array{maxEnergy: int|null, maxPower: int|null, energyBelowChooserPoints?: true}|null, playerRole: string|null, mightBound: string|null, keyword: string|null, excludes: string|null, maximum: int|null, sameLocation: bool, minimum: int|null, inCombat: bool, attachedToSource: bool, lacksCardTypeIds: list<string>, alternativeKeyword: string|null, everyOwner?: true, atLocationOfStep?: int, colocated?: array<string, mixed>, atBase?: string, atEventLocations?: true, anyNumber?: true, totalMightAtMost?: int, controllerOfStep?: int, includesAbilities?: true, chooses?: array<string, mixed>, attachedToStep?: int, equipped?: true, lacksTags?: list<string>, inShowdown?: true, anyOfRelations?: list<string>, movedThisTurn?: true, amongEventLot?: true}
+     * @return array{cardTypeIds: list<string>, controller: string|null, atBattlefield: bool, atSourceLocation: bool, tag: string|null, onChain: bool, state: string|null, zone: string|null, costBound: array{maxEnergy: int|null, maxPower: int|null, energyBelowChooserPoints?: true}|null, playerRole: string|null, mightBound: string|null, keyword: string|null, excludes: string|null, maximum: int|null, sameLocation: bool, minimum: int|null, inCombat: bool, attachedToSource: bool, lacksCardTypeIds: list<string>, alternativeKeyword: string|null, everyOwner?: true, atLocationOfStep?: int, colocated?: array<string, mixed>, atBase?: string, atEventLocations?: true, anyNumber?: true, totalMightAtMost?: int, controllerOfStep?: int, includesAbilities?: true, chooses?: array<string, mixed>, attachedToStep?: int, equipped?: true, lacksTags?: list<string>, inShowdown?: true, anyOfRelations?: list<string>, anyOfClauses?: list<string>, movedThisTurn?: true, amongEventLot?: true}
      */
     public function describe(): array
     {
@@ -1344,6 +1357,11 @@ final readonly class TargetRequirement
         // 355.9.b (task-208) — `#une-des-relations`, absente sauf posée.
         if ($this->anyOfRelations !== []) {
             $shape['anyOfRelations'] = array_map(static fn (TargetRelation $relation): string => $relation->describe(), $this->anyOfRelations);
+        }
+
+        // 355.9.b (task-231) — `#une-des-clauses`, absente sauf posée.
+        if ($this->anyOfClauses !== []) {
+            $shape['anyOfClauses'] = array_map(static fn (TargetClause $clause): string => $clause->describe(), $this->anyOfClauses);
         }
 
         // 479.3.a (task-185) — `#sans-ce-mot-clef`, absente sauf posée.

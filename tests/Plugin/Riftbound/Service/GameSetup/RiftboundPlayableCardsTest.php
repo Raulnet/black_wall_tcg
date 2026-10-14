@@ -972,6 +972,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'rad-110-167', // task-211 : Radiance au vocabulaire connu, rangs 37-69
         'rad-112-167', // corpus 2026-10-11 : 15 cartes Radiance révélées après la 223
         'rad-112a-167', // corpus 2026-10-11 : 15 cartes Radiance révélées après la 223
+        'rad-113-167', // task-231 : Angler Wyrm, « *They must move a unit they control to my battlefield* »
         'rad-115-167', // task-218 : le reliquat de RAD (1/3), la Might notée (711)
         'rad-118-167', // task-188 : entrée avec le Set
         'rad-119-167', // task-188 : entrée avec le Set
@@ -1754,6 +1755,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'rad-110-167', // task-211 : Radiance au vocabulaire connu, rangs 37-69
         'rad-112-167', // corpus 2026-10-11 : 15 cartes Radiance révélées après la 223
         'rad-112a-167', // corpus 2026-10-11 : 15 cartes Radiance révélées après la 223
+        'rad-113-167', // task-231 : Angler Wyrm, « *They must move a unit they control to my battlefield* »
         'rad-115-167', // task-218 : le reliquat de RAD (1/3), la Might notée (711)
         'rad-116-167', // task-222 : `[Deploy]` (830) et le jeton Bomb (187.12)
         'rad-118-167', // task-188 : entrée avec le Set

@@ -4007,6 +4007,14 @@ final readonly class PlayCard
             ?? throw new \LogicException('Rule 412.1: no reader of what each player may designate.');
         $order = $this->seatsInTurnOrder($game, $this->firstOfEachSeat($game, $item, $step));
 
+        // 359.3.e.6 (task-231, ⚖️ n°3 en A) — « *to my battlefield* » quand la source n'est sur AUCUN Battlefield (à la
+        // Base, ou partie) : l'information est indisponible, l'instruction est IGNORÉE, et personne n'est interrogé.
+        if ($step->effect === ExecutableEffect::Move && $step->derivesLocationFromSource
+            && !str_starts_with((string) $game->locationOf($item->sourceInstanceId()), ZoneId::Battlefield->value . ':')
+        ) {
+            return false;
+        }
+
         // `EffectStep` `#les-autres-choisissent` (task-161) — « *each OTHER player* » : le contrôleur
         // ne désigne rien.
         // `EffectStep` `#les-adversaires-designent` (task-185) — « *each OPPONENT* », « *the defender* » ;
@@ -4067,6 +4075,13 @@ final readonly class PlayCard
             }
 
             if ($card === null || $game->locationOf($card->instanceId) === null) {
+                continue;
+            }
+
+            // 359.3.f.1 (task-231) — « *They must move a unit they control to my battlefield* » (`Angler Wyrm`).
+            if ($step->effect === ExecutableEffect::Move && $step->derivesLocationFromSource) {
+                $this->effects->moveDesignatedToTheSource($game, $card, $item->sourceInstanceId(), $item->controllerIndex);
+
                 continue;
             }
 
@@ -4365,6 +4380,12 @@ final readonly class PlayCard
             ? null
             : $item->choice(ChainItem::TARGET_CHOICE_PREFIX . ':' . $step->movesToLocationOfStep);
         $awayFrom = is_string($there) ? $game?->locationOfDesignated($there) : null;
+
+        // 359.3.f.1 (task-231) — « *to my battlefield* » (`Angler Wyrm`) : une unité déjà à la case de la SOURCE n'a pas
+        // de Move légal (448.1), la stance de « *the same battlefield* ».
+        if ($step->effect === ExecutableEffect::Move && $step->eachSeatDesignates !== null && $step->derivesLocationFromSource) {
+            $awayFrom = $game?->locationOf($item->sourceInstanceId());
+        }
 
         return $step->othersChooseForTheController
             ? [
@@ -5122,8 +5143,8 @@ final readonly class PlayCard
             $targets[$played->boundToStep] = (string) $item->choice(PoolSelection::heldKey($played->boundToStep, $seatIndex));
         }
 
-        if ($played?->play?->eachBanishedWithTheSource === true) {
-            // `#chaque-carte-bannie` — la carte dont la case est demandée est celle que le rang joue.
+        if ($played?->play?->eachBanishedWithTheSource === true || ($played !== null && self::playsEachDesignated($played))) {
+            // `#chaque-carte-bannie`, `#chaque-carte-designee` — la carte dont la case est demandée est celle que le rang joue.
             $targets[$suspended->stepIndex] = (string) $item->choice(self::banishedPlayingKey($suspended->stepIndex));
         }
 
@@ -5161,6 +5182,17 @@ final readonly class PlayCard
                 $this->playByEffect($game, $item, $effect, $suspended->stepIndex, $targets, $destination);
 
                 if (!$this->limitedPlayEachBanished($game, $item, $effect, $suspended->stepIndex, $targets)) {
+                    $game->answerSuspendedResolution();
+                }
+
+                return;
+            }
+
+            if (self::playsEachDesignated($step)) {
+                // `#chaque-carte-designee` — la question passe ensuite à la désignation suivante, au même rang.
+                $this->playByEffect($game, $item, $effect, $suspended->stepIndex, $targets, $destination);
+
+                if (!$this->limitedPlayEachDesignated($game, $item, $effect, $suspended->stepIndex, $targets)) {
                     $game->answerSuspendedResolution();
                 }
 
@@ -5425,6 +5457,81 @@ final readonly class PlayCard
     }
 
     /**
+     * <a id="chaque-carte-designee"></a>
+     * **420.3 / 355.13 — « *Play UP TO 3 units and/or gear from your trash, each with …, ignoring their costs* »**
+     * (`Remember the Fallen`, task-231, ⚖️ n°2 en A) : UNE désignation « jusqu'à N » à la finalisation (355.13, zéro
+     * permis ; le sous-ensemble légal de la 355.11.b.1), puis chaque carte désignée jouée à son tour, dans l'ordre de
+     * ses ordinaux — l'ordre où le contrôleur l'a désignée —, au MÊME rang, par le Process of Play limité (420.3.b).
+     * La case de chacune est demandée au moment de SON jeu (355.2.a) : un gear joué entre deux unités peut changer ce
+     * qui est légal. C'est la boucle de `#chaque-carte-bannie` posée sur les désignations.
+     *
+     * **La file survit au snapshot par les clefs de `#chaque-carte-bannie`** (`banished_played:{rang}:{instance}`,
+     * `banished_playing:{rang}`, schéma 1.74) : leur forme dit « la carte qu'un rang joue », et une carte du Trash y
+     * entre aussi bien qu'une carte bannie — aucun schéma ne monte (`#schema-231`). Écart nommé : le préfixe garde le
+     * nom de son premier occupant.
+     *
+     * Une carte désignée qui a quitté le Trash entre-temps est passée (359.3.e.6 / 420.3.c), une carte sans case
+     * aussi ; une carte à une seule case entre sans question (355.10.d.2).
+     *
+     * @param array<int, string> $targets
+     *
+     * @return bool `true` quand une carte a une case à nommer
+     */
+    private function limitedPlayEachDesignated(
+        Boardgame $game,
+        ChainItem $item,
+        CompiledEffect $effect,
+        int $stepIndex,
+        array $targets,
+    ): bool {
+        foreach (self::designationsAt($item, $stepIndex) as $instanceId) {
+            $played = self::banishedPlayedKey($stepIndex, $instanceId);
+
+            if (array_key_exists($played, $item->choices()) || $game->findCard($instanceId)?->zone() !== ZoneId::Trash) {
+                continue;
+            }
+
+            $item->replaceWorkingChoice($played, true);
+            $item->replaceWorkingChoice(self::banishedPlayingKey($stepIndex), $instanceId);
+            $targets[$stepIndex] = $instanceId;
+            $destinations = $this->effects->destinationsForStep($game, $effect, $stepIndex, $targets, $item->instanceId, $item->controllerIndex);
+
+            if ($destinations === []) {
+                continue;
+            }
+
+            if (count($destinations) === 1) {
+                $this->playByEffect($game, $item, $effect, $stepIndex, $targets, $destinations[0]);
+
+                continue;
+            }
+
+            $game->clearSuspendedResolution();
+            $game->suspendResolution(new SuspendedResolution(
+                $item->sourceInstanceId(),
+                $item->controllerIndex,
+                $stepIndex,
+                1,
+                SuspensionStage::Location,
+            ));
+
+            return true;
+        }
+
+        return false;
+    }
+
+    /** `#chaque-carte-designee` — ce rang joue-t-il CHACUNE de plusieurs cartes désignées dans une zone ? */
+    public static function playsEachDesignated(?EffectStep $step): bool
+    {
+        $requirement = $step?->requirement;
+
+        return $step !== null && $requirement !== null && $step->play !== null && !$step->byEachSeat
+            && $step->fromPool === null && $step->play->eachBanishedWithTheSource !== true
+            && $requirement->maximum !== null && $requirement->maximum > 1 && $requirement->zone !== null;
+    }
+
+    /**
      * <a id="la-limited-action"></a>
      * **420.3 — le pas JOUE une carte : ou bien il le fait, ou bien il demande la case.**
      *
@@ -5471,6 +5578,10 @@ final readonly class PlayCard
 
         if (($effect->steps[$stepIndex] ?? null)?->play?->eachBanishedWithTheSource === true) {
             return $this->limitedPlayEachBanished($game, $item, $effect, $stepIndex, $targets);
+        }
+
+        if (self::playsEachDesignated($effect->steps[$stepIndex] ?? null)) {
+            return $this->limitedPlayEachDesignated($game, $item, $effect, $stepIndex, $targets);
         }
 
         // 359.3 (task-161) — un SORT n'entre sur aucune case : il est posé sur la Chain et la

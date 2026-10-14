@@ -685,7 +685,8 @@ final readonly class EffectStep
 
         // 421.1 (task-192) — un Move qu'un autre siège accomplit va là où est l'objet d'un rang
         // (`EffectExecutor` `#un-siege-deplace-le-sien`), jamais vers une case qu'il nommerait.
-        $designatedMove = $effect === ExecutableEffect::Move && $movesToLocationOfStep !== null;
+        // 359.3.f.1 (task-231) — ou vers la Location de la SOURCE (« *to my battlefield* », `Angler Wyrm`).
+        $designatedMove = $effect === ExecutableEffect::Move && ($movesToLocationOfStep !== null || $derivesLocationFromSource);
 
         if ($eachSeatDesignates !== null
             // 423.1.a (task-198) — « *Each player discards 1* » : une défausse désignée dans la main du siège.

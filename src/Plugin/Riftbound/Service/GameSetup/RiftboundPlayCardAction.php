@@ -771,7 +771,7 @@ final readonly class RiftboundPlayCardAction
         // `PlayCard` `#chaque-carte-bannie` (task-220) — la carte dont la case est demandée est celle que le rang joue,
         // la lecture que `PlayCard` fait déjà pour vérifier la réponse : sans elle, la question n'avait aucune case à
         // servir dès qu'une carte bannie en offrait plusieurs (`Chronobreak`, « *the same location or their base* »).
-        if ($played?->play?->eachBanishedWithTheSource === true) {
+        if ($played?->play?->eachBanishedWithTheSource === true || PlayCard::playsEachDesignated($played)) {
             $targets[$suspended->stepIndex] = (string) $item->choice(PlayCard::banishedPlayingKey($suspended->stepIndex));
         }
 

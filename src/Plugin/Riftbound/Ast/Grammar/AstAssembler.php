@@ -130,7 +130,12 @@ final class AstAssembler
     // coût additionnel PAYÉ depuis une autre capacité de la carte (« *the Energy cost of the gear you returned* »,
     // 355.10.c, `Spirit of the Forge`, `#lobjet-du-cout-paye`) — sans nouveau champ, une `target_binding` vers le
     // `cost_binding` du coût.
-    private const SCHEMA_VERSION = '2.192';
+    // 2.193 (task-231, ADR 0154) — `SelectorFilterNode.anyOfFilters` porte aussi une disjonction de FILTRES (type, borne de
+    // Might, `is_at_battlefield`) : « *a unit with 3 [M] or less OR A GEAR* » (`Burn Away`) et « *a unit at a battlefield
+    // or a gear* » (`Fading Memories`, qui cesse de jeter sa Location) ; « *, each with Energy cost no more than [3] AND
+    // POWER COST no more than [A]* » sur un `play` « *up to N* » (`Remember the Fallen`) ; « *They MUST move …* » après un
+    // joueur choisi est le même nœud que « *They move …* » (`Angler Wyrm`, `Call to Battle`). Sans nouveau champ.
+    private const SCHEMA_VERSION = '2.193';
 
     /**
      * The two lists an artifact carries, and the value `DiagnosticNode.section` takes for each.

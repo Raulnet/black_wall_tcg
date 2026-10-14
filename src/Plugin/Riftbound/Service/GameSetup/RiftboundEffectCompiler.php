@@ -5382,11 +5382,16 @@ final readonly class RiftboundEffectCompiler
         );
         $there = $this->referencedBinding($move['toZone']['location']['reference'] ?? null, self::TARGET_BINDING_ROLE);
         $rank = $there === null ? null : ($bindings[$there] ?? null);
+        // 359.3.f.1 (task-231) — « *They must move a unit they control TO MY BATTLEFIELD* » (`Angler Wyrm`) : la
+        // destination est la Location de la SOURCE, relue à l'exécution (`EffectExecutor` `#un-siege-deplace-le-sien`).
+        $toSource = ($move['toZone']['zoneId'] ?? null) === 'battlefield'
+            && ($move['toZone']['location']['determiner'] ?? null) === 'self'
+            && ($move['toZone']['location']['reference']['role'] ?? null) === 'self';
 
         if (($filter['cardTypeIds'] ?? null) !== ['unit'] || $rest !== []
             || $this->referencedBinding($filter['controllerRef'] ?? null, self::TARGET_BINDING_ROLE) !== $player
             || ($target['determiner'] ?? null) !== self::SUPPORTED_DETERMINER || ($target['reference'] ?? null) !== null
-            || $rank === null || ($move['_unparsedContext'] ?? []) !== []
+            || ($rank === null && !$toSource) || ($move['_unparsedContext'] ?? []) !== []
         ) {
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedField, 'move.source:player:designates');
         }
@@ -5394,6 +5399,7 @@ final readonly class RiftboundEffectCompiler
         $this->flattenInto($choose, $steps, $bindings, $looksBack);
         $steps[] = new EffectStep(
             ExecutableEffect::Move,
+            derivesLocationFromSource: $toSource,
             eachSeatDesignates: new TargetRequirement(['unit'], TargetController::Friendly),
             onlyOpponentsDesignate: true,
             movesToLocationOfStep: $rank,
@@ -22730,6 +22736,10 @@ final readonly class RiftboundEffectCompiler
 
         $mightBound = $boundsItsPrintedCost ? null : $this->targetMightBound($target, $effectId, $bindings);
 
+        // 355.9.b (task-231) — « *a unit with 3 [M] or less OR A GEAR* » (`TargetClauseShape`
+        // `#une-disjonction-de-filtres`, `TargetRequirement` `#une-des-clauses`) : `[]` sur une disjonction de relations.
+        $anyOfClauses = TargetClauseShape::read($target['filter']['anyOfFilters'] ?? null, $effectId);
+
         // <a id="la-might-notee-dun-designe"></a>
         // 711 / 808.1.d.3 (task-218) — « *You may play a unit with less Might than THAT UNIT HAD* » (`Transpositionist`) :
         // une carte en ZONE, comparée par sa Might imprimée (711) à la Might NOTÉE d'un objet qu'un rang antérieur a
@@ -22982,7 +22992,7 @@ final readonly class RiftboundEffectCompiler
             anyDomains: $this->targetDomains($target, $effectId),
             // 355.9.b (task-208) — « *in combat with … or being chosen by …* » (`TargetRelationShape`
             // `#une-disjonction-de-relations`).
-            anyOfRelations: TargetRelationShape::read($target['filter']['anyOfFilters'] ?? null, $effectId),
+            anyOfRelations: $anyOfClauses === [] ? TargetRelationShape::read($target['filter']['anyOfFilters'] ?? null, $effectId) : [],
             // 108.3.e / 127.1 (task-160) — `TargetRequirement` `#la-zone-ou-le-board`, `#que-tu-possedes`.
             alsoOnBoard: $alsoOnBoard,
             ownedByChooser: $this->targetOwnedByChooser($target, $effectId),
@@ -23020,6 +23030,7 @@ final readonly class RiftboundEffectCompiler
             ),
             // 383.4.e.2.a (task-227) — `#un-des-objets-du-fait`.
             amongEventLot: $amongEventLot,
+            anyOfClauses: $anyOfClauses,
         );
     }
 

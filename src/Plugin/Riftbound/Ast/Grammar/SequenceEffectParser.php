@@ -5079,6 +5079,20 @@ final class SequenceEffectParser
         // PermissionModifierParser with the subject wrapped as a
         // TargetNode carrying the resolved reference (same trick
         // TargetPhraseParser's own pronoun handling already uses).
+        // <a id="ils-doivent"></a>
+        // "Choose an opponent. They MUST move a unit they control to my battlefield." (Angler Wyrm rad-113-167,
+        // task-231, schema 2.193) - the modal in front of a chosen player's instruction adds nothing the instruction
+        // does not already say: an instruction is followed (359.3), "must" or not, which is why Call to Battle's
+        // "They move a unit they control to the same battlefield" and this card write the same node. Stripped only
+        // after the bare pronoun subject and before an Action verb; "each player must <verb> one of their …" keeps
+        // its own branch (`tryParsePlayersMustActOnOneOfTheirs`), whose subject is not a pronoun.
+        if (($subjectMatch['reference']['role'] ?? null) === 'target_binding' && ($restCanon[0] ?? null) === 'must'
+            && ($rest[1] ?? null)?->type === LexicalTokenType::Action
+        ) {
+            $rest = array_slice($rest, 1);
+            $restCanon = array_slice($restCanon, 1);
+        }
+
         $wrappedSubjectTarget = [
             'bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null,
             'reference' => $subjectMatch['reference'],

@@ -16,7 +16,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.192"
+                "2.193"
             ]
         },
         "cardId": {
@@ -734,7 +734,7 @@
                     "items": {
                         "$ref": "#/$defs/SelectorFilterNode"
                     },
-                    "$comment": "Added (schema 2.178, task-208) for Decree of Focus (ven-040-166): 'Choose a friendly unit THAT'S IN COMBAT WITH an enemy Fury unit OR THAT'S BEING CHOSEN BY an enemy Fury spell.' A DISJUNCTION of targeting restrictions (rule 355.9.b): the candidate is admitted when it satisfies AT LEAST ONE of these nested filters, on top of every other field of the enclosing filter. Each nested filter carries one relation (inCombatWith, chosenBy). Key omitted entirely everywhere else."
+                    "$comment": "Added (schema 2.178, task-208) for Decree of Focus (ven-040-166): 'Choose a friendly unit THAT'S IN COMBAT WITH an enemy Fury unit OR THAT'S BEING CHOSEN BY an enemy Fury spell.' A DISJUNCTION of targeting restrictions (rule 355.9.b): the candidate is admitted when it satisfies AT LEAST ONE of these nested filters, on top of every other field of the enclosing filter. Each nested filter carries one relation (inCombatWith, chosenBy). Extended (schema 2.193, task-231) to a disjunction of FILTERS: each nested filter is a type (cardTypeIds, one) with an optional constant Might bound (statComparisons) or is_at_battlefield (namedConditions) - Burn Away rad-124-167 'a unit with 3 [M] or less or a gear', Fading Memories ogn-180-298 'a unit at a battlefield or a gear'; the enclosing cardTypeIds then lists every alternative's type. Relations and filters are never mixed in one disjunction. Key omitted entirely everywhere else."
                 },
                 "inCombatWith": {
                     "anyOf": [

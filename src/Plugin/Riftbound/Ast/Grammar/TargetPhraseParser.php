@@ -174,6 +174,9 @@ final class TargetPhraseParser
             return null;
         }
 
+        // Schema 2.193 (task-231) - a disjunction of filters, set by `#une-alternative-de-filtres`.
+        $anyOfFilters = null;
+
         // "recycle ALL YOUR runes" (Coalesced Energy rad-016-167, task-210) - "all" in front of the
         // possessive restates the group "your runes" already names: the same determiner 'each'
         // ("ready your runes", Ekko, Recurrent). Read as that phrase, one word later.
@@ -1813,24 +1816,18 @@ final class TargetPhraseParser
         // 152.2 settles that this is not a quibble - non-unit gear "cannot
         // normally become located at a Battlefield", so keeping the zone over
         // the merged pair would say "a unit or gear at a battlefield" and
-        // select the gear branch away entirely. The zone is therefore dropped
-        // when a second type joins, leaving the strictly WIDER "a unit or a
-        // gear": it over-includes units at base, but it keeps both
-        // alternatives the card actually offers.
+        // select the gear branch away entirely.
         //
-        // Widening rather than narrowing is the choice, not an accident.
-        // SelectorFilterNode is a conjunction with no union of differently
-        // filtered alternatives, so neither reading is faithful; of the two
-        // available errors, over-inclusion leaves every legal choice reachable
-        // while under-inclusion deletes one outright.
+        // Schema 2.193 (task-231, ADR 0154): the union of differently filtered
+        // alternatives this comment used to say SelectorFilterNode lacked is
+        // `anyOfFilters`, so the qualifier is now WRITTEN on the first
+        // alternative (`#une-alternative-de-filtres` below) instead of being
+        // dropped - until then the zone was dropped and the selection widened
+        // to "a unit or a gear", units at base included (more than the card).
+        // The widening survives only for a zone shape the alternative does
+        // not read (an owner, a reference, the plural), which no corpus card
+        // writes after a type alternative.
         //
-        // Not journaled as a silent discard, unlike the version before it:
-        // that one recorded "the location qualifier is not carried onto either
-        // type" while in fact carrying it onto BOTH, which is how the gear
-        // branch went missing under a note claiming the opposite. Nothing is
-        // consumed here without being represented - the qualifier is
-        // deliberately generalised, in the open, for a reason a numbered rule
-        // supplies.
         // Conditioned on a location qualifier HAVING been consumed just above ($zone), which
         // is the situation the whole branch is named for. Without that test it also fired on
         // "Choose A BATTLEFIELD you control AND A UNIT you control at a different location"
@@ -1846,6 +1843,21 @@ final class TargetPhraseParser
             }
             $afterConnectorWord = $afterConnectorPos < $count ? rtrim($canonicalWords[$afterConnectorPos], 's') : null;
             if ($zone !== null && $afterConnectorWord !== null && in_array($afterConnectorWord, self::OBJECT_TYPE_WORDS, true)) {
+                // <a id="une-alternative-de-filtres"></a>
+                // Schema 2.193 (task-231, ADR 0154): the qualifier is no longer dropped. A plain
+                // singular "at a battlefield" on a single type becomes the FIRST alternative of
+                // an `anyOfFilters` disjunction ([unit ∧ is_at_battlefield] ∨ [gear]), the very
+                // union the comment above said SelectorFilterNode lacked; the outer cardTypeIds
+                // keeps both types so every type-reading consumer still sees the population.
+                // Any other zone shape (an owner, a reference, the plural) keeps the old widening.
+                $plainBattlefield = $zone['zoneId'] === 'battlefield' && ($zone['owner'] ?? null) === null
+                    && ($zone['location'] ?? null) === null && !isset($zone['allLocations']);
+                if ($plainBattlefield && count($cardTypeIds) === 1 && !in_array($afterConnectorWord, $cardTypeIds, true)) {
+                    $anyOfFilters = [
+                        ['cardTypeIds' => $cardTypeIds, 'namedConditions' => ['is_at_battlefield']],
+                        ['cardTypeIds' => [$afterConnectorWord]],
+                    ];
+                }
                 $cardTypeIds[] = $afterConnectorWord;
                 $zone = null;
                 $pos = $afterConnectorPos + 1;
@@ -2208,6 +2220,35 @@ final class TargetPhraseParser
             }
         }
 
+        // "Banish a unit WITH 3 [M] OR LESS OR A GEAR." (Burn Away rad-124-167, task-231, schema
+        // 2.193, ADR 0154) - a second TYPE alternative after a constant Might bound. The bound
+        // governs the first alternative only (a gear has no Might to bound, rule 143 gives Might to
+        // units), so the clause is a disjunction of FILTERS - [unit ∧ might ≤ 3] ∨ [gear] - written
+        // in `anyOfFilters`; the outer filter keeps both types and drops the comparison, which
+        // now lives in the first alternative. Same shape as Fading Memories just above
+        // (`#une-alternative-de-filtres`); a third alternative is not written by the corpus.
+        if ($anyOfFilters === null && count($statComparisons) === 1 && count($cardTypeIds) === 1
+            && $statComparisons[0]['right']['kind'] === 'constant'
+            && ($canonicalWords[$pos] ?? null) === 'or'
+        ) {
+            $alternativeAt = $pos + 1;
+            if (in_array($canonicalWords[$alternativeAt] ?? null, ['a', 'an'], true)) {
+                $alternativeAt++;
+            }
+            $alternative = $canonicalWords[$alternativeAt] ?? null;
+            if ($alternative !== null && in_array($alternative, self::OBJECT_TYPE_WORDS, true)
+                && !in_array($alternative, $cardTypeIds, true)
+            ) {
+                $anyOfFilters = [
+                    ['cardTypeIds' => $cardTypeIds, 'statComparisons' => $statComparisons],
+                    ['cardTypeIds' => [$alternative]],
+                ];
+                $cardTypeIds[] = $alternative;
+                $statComparisons = [];
+                $pos = $alternativeAt + 1;
+            }
+        }
+
         // "a unit WITH THE NAMED TAG" (The List, unl-138-219, the only
         // corpus card with this shape) - see SelectorFilterNode.hasNamedTag's
         // own $comment (schema 2.108, no rule citation available).
@@ -2458,6 +2499,9 @@ final class TargetPhraseParser
         }
         if ($lacksTargetsFilter !== null) {
             $filter['lacksTargetsFilter'] = $lacksTargetsFilter;
+        }
+        if ($anyOfFilters !== null) {
+            $filter['anyOfFilters'] = $anyOfFilters;
         }
 
         $target = [
