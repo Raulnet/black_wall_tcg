@@ -3,10 +3,10 @@
 **Cadrée le 2026-10-14** avec la [task-230](task-230-les-refus-de-radiance-4-un-fait-note-avant-l-entree.md#plan-34) (deuxième
 du **plan 34**), sur le relevé de l'import `93ceb72e` (**267 / 1131 / 11**, **RAD 34 · 174 · 11**) ; **le relevé d'entrée se
 refait au lancement**, sur ce que la 230 aura rendu (attendu : RAD à 7 refusées). Numérotation **RUP5** partout. Les numéros
-libres après la 230 : **ADR 0154, schéma d'état 1.106 (si la 230 ne l'a pas pris), CardAst 2.193** — cette task attend un
+libres après la 230 (mergée `cd7649ba`, 2026-10-14, qui a pris le schéma 1.106) : **ADR 0154, schéma d'état 1.107, CardAst 2.193** — cette task attend un
 **CardAst 2.193** (une disjonction de FILTRES de cible ; un postnominal « *, each with <coût> and <coût>* » sur un jeu
 limité ; le modal « *they must* ») et, **au plus**, un schéma à UNE clef (`#schema-231` : la file des jeux limités qui restent,
-si elle doit survivre à un snapshot) ; l'ADR 0154 les porte. **Les ⚖️ sont à trancher au lancement** (`#arbitrages-231`).
+si elle doit survivre à un snapshot) ; l'ADR 0154 les porte. **Les trois ⚖️ sont TRANCHÉS A** (Raulnet, 2026-10-14, au merge de la 230 — `#arbitrages-231`).
 
 Règles des plans 29 à 34 inchangées (code générique, relevé d'entrée, refus nommés, ADR 0065, zéro JS, Lux / Garen graine par
 graine, playbooks en dernière tranche, aucun schéma non nommé d'avance).
@@ -104,7 +104,7 @@ source » pour un Move désigné par l'autre siège. Aucune des trois ne stocke 
 (`#schema-231`).
 
 <a id="schema-231"></a>
-**Le schéma 1.106, nommé d'avance — une clef au plus.** Jouer « *up to 3* » cartes depuis le Trash, chacune par le Process of Play
+**Le schéma 1.107, nommé d'avance — une clef au plus.** Jouer « *up to 3* » cartes depuis le Trash, chacune par le Process of Play
 avec sa destination, est une résolution qui peut POSER une question (la case d'une unité, 355.2) entre deux jeux ; ce qui reste
 à jouer doit alors survivre au snapshot. Si une forme existante porte la liste (les `choices` de l'adresse, `noted_count:{rang}`
 de la 228, la file des jeux limités de `limitedPlayEachBanished()`), rien ne monte ; sinon, UNE clef (« les cartes restant à
@@ -142,11 +142,11 @@ disjonction se compile de l'artefact, la destination d'Angler Wyrm se lit sur le
   à l'ADVERSAIRE pendant la résolution d'une activée. Zéro ligne de JS.
 - **T5 — mesure et documentation** : batterie habituelle, couverture attendue **RAD à 4 refusées** si les trois entrent
   (Seraphine ×2, Seraphic Wyvern → 232 ; Neeko → 221), Lux / Garen graine par graine, playbooks, CardAst 2.193, ADR 0154, schéma
-  1.106 s'il monte (ligne de `database.md`, `Boardgame::SCHEMA_VERSION`), ancres moteur, les trois index. Diff de corpus attendu :
+  1.107 s'il monte (ligne de `database.md`, `Boardgame::SCHEMA_VERSION`), ancres moteur, les trois index. Diff de corpus attendu :
   les trois cartes + `Fading Memories` (⚖️ n°1 en A).
 
 <a id="arbitrages-231"></a>
-## ⚖️ à trancher au lancement
+## ⚖️ — les trois tranchés A (Raulnet, 2026-10-14)
 
 **⚖️ n°1 — Burn Away : une vraie disjonction, ou l'élargissement de Fading Memories ?** **A** — une alternative de FILTRES
 (`[unit ∧ might ≤ 3] ∨ [gear]`), générique, qui corrige `Fading Memories` au passage (« *a unit at a battlefield or a gear* » ne
@@ -172,7 +172,7 @@ servir un autre déclencheur ; l'aveu n°1 de Mordekaiser portait sur une RÉPON
 
 Les trois impressions nommées avec leur test ; une alternative de clauses de cible, une file de jeux limités « jusqu'à N », une
 destination « la case de la source » pour un Move désigné par l'autre siège — chacune écrite pour X ; CardAst 2.193, ADR 0154,
-schéma 1.106 s'il monte ; couverture et Lux / Garen publiés ; **RAD à 4 refusées** sur l'arbre livré.
+schéma 1.107 s'il monte ; couverture et Lux / Garen publiés ; **RAD à 4 refusées** sur l'arbre livré.
 
 ## Hors périmètre
 

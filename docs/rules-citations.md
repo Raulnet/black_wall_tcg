@@ -36,7 +36,7 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 |---|---|---|
 | carte | 27 020 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
 | tableau-de-mesure | 4 770 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| date | 3 809 | une date `AAAA-MM-JJ` |
+| date | 3 812 | une date `AAAA-MM-JJ` |
 | pas-un-numero-du-reglement | 3 390 | un nombre hors de toute plage du règlement, sans preuve |
 | millier | 3 268 | un séparateur de milliers (« 1 072 cartes ») |
 | unite | 101 | une unité collée (`px`, `ms`, `Mo`…) |
@@ -3918,8 +3918,8 @@ Une par ligne, avec son fichier : c'est la seule section de ce rapport où le nu
 | 228 | historique | `docs/tasks/task-230-les-refus-de-radiance-4-un-fait-note-avant-l-entree.md` | 200 | colonnes « avec effet » / « sans effet » se lisent au relevé, comme la 228 et… |
 | 229 | historique | `docs/tasks/task-230-les-refus-de-radiance-4-un-fait-note-avant-l-entree.md` | 200 | colonnes « avec effet » / « sans effet » se lisent au relevé, comme la 228 et… |
 | 230 | historique | `docs/tasks/task-231-les-refus-de-radiance-5-trois-grammaires-sur-des-mecaniques-pretes.md` | 5 | refait au lancement**, sur ce que la 230 aura rendu (attendu : RAD à 7… |
-| 230 | historique | `docs/tasks/task-231-les-refus-de-radiance-5-trois-grammaires-sur-des-mecaniques-pretes.md` | 6 | libres après la 230 : **ADR 0154, schéma d'état 1.106 (si la 230 ne l'a pas… |
-| 230 | historique | `docs/tasks/task-231-les-refus-de-radiance-5-trois-grammaires-sur-des-mecaniques-pretes.md` | 6 | libres après la 230 : **ADR 0154, schéma d'état 1.106 (si la 230 ne l'a pas… |
+| 230 | historique | `docs/tasks/task-231-les-refus-de-radiance-5-trois-grammaires-sur-des-mecaniques-pretes.md` | 6 | libres après la 230 (mergée `cd7649ba`, 2026-10-14, qui a pris le schéma 1.106)… |
+| 230 | historique | `docs/tasks/task-231-les-refus-de-radiance-5-trois-grammaires-sur-des-mecaniques-pretes.md` | 9 | si elle doit survivre à un snapshot) ; l'ADR 0154 les porte. **Les trois ⚖️… |
 | 228 | historique | `docs/tasks/task-231-les-refus-de-radiance-5-trois-grammaires-sur-des-mecaniques-pretes.md` | 110 | de la 228, la file des jeux limités de `limitedPlayEachBanished()`), rien ne… |
 | 231 | historique | `docs/tasks/task-232-les-refus-de-radiance-6-deux-gestes-interceptes-a-leur-site.md` | 5 | d'entrée se refait au lancement**, sur ce que la 231 aura rendu (attendu : RAD… |
 | 231 | historique | `docs/tasks/task-232-les-refus-de-radiance-6-deux-gestes-interceptes-a-leur-site.md` | 6 | numéros libres après la 231 : **ADR 0155, schéma d'état 1.106 ou 1.107, CardAst… |
