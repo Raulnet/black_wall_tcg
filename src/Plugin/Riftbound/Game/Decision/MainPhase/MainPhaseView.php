@@ -127,6 +127,12 @@ final readonly class MainPhaseView
                 continue;
             }
 
+            // 144.3 (task-232) — **un Move SIMULTANÉ non plus** ({@see MainPhaseActionKind::MoveGroup}
+            // `#le-cpu-ne-le-choisit-pas`), et pour la même raison : aucune lecture n'en est écrite.
+            if ($offered->kind === MainPhaseActionKind::MoveGroup) {
+                continue;
+            }
+
             $candidates[] = new ScoredCandidate($offered->id, $offered->features);
         }
 

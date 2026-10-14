@@ -329,16 +329,21 @@ unité du même siège, au même Battlefield, porte la passive ; rien n'est stoc
 <a id="n-fois-par-tour"></a>
 **« *ONCE EACH TURN, WHEN …* » BORNE LES DÉPARTS D'UNE DÉCLENCHÉE** (383.3.e.1, task-184 — `Pyke, Returned`) : le
 compilateur pose `TriggerListener::$perTurn` et le détecteur compte au registre du tour, sous la clef des activées bornées
-de la 377.2.b (`TurnLedger` `#les-capacites-utilisees`), en notant la capacité à son DÉPART. Un « *you may* » en tête garde
-un refus nommé (`use_restriction:optional`, 383.3.e.2) ; une cible qui manquerait (383.3.a.2) ferait moins que la carte,
-zéro occupant. Mesure : [task-184](../../../../../docs/tasks/task-184-unl-rangs-144-a-163-de-maduli-a-mageseeker-investigator.md#mesures).
+de la 377.2.b (`TurnLedger` `#les-capacites-utilisees`), en notant la capacité à son DÉPART. Un « *you may* » en tête
+(383.3.e.2, `Seraphine, Inspiring`) s'inscrit à l'ACCEPTATION : l'oreille compte sans noter (`TriggerListener`
+`#a-lacceptation`), l'effet compilé porte `usesTheTurnOnAcceptance` et le geste qui accepte l'écrit (`PlayCard`
+`#lusage-a-lacceptation`) ; un refus n'écrit rien (383.3.e.2.b). Une cible qui manquerait (383.3.a.2) ferait moins que la
+carte, zéro occupant. Mesures : [task-184](../../../../../docs/tasks/task-184-unl-rangs-144-a-163-de-maduli-a-mageseeker-investigator.md#mesures),
+[task-232](../../../../../docs/tasks/task-232-les-refus-de-radiance-6-deux-gestes-interceptes-a-leur-site.md#ecarts-232).
 
 <a id="un-cout-applique-jamais-du"></a>
-**UN COÛT APPLIQUÉ À UNE ACTION QUE CE MOTEUR N'OFFRE PAS N'EST JAMAIS DÛ** (204.4, 144.3, task-184 — `Mageseeker
-Investigator`) : le coût est lié à son action (204.4.a), et le Move SIMULTANÉ est écarté (`StandardMove` `#ecarte`), donc
-« *Opponents must pay [A] for each unit beyond the first* » n'a aucune occasion d'être payé — le cas 1 de `#grain-action`
-pour un coût. `AppliedCostShape` `#une-action-que-le-moteur-noffre-pas` ; tout autre coût appliqué garde son refus
-(`static:applied_cost:{action}`). Mesure : [task-184](../../../../../docs/tasks/task-184-unl-rangs-144-a-163-de-maduli-a-mageseeker-investigator.md#mesures).
+**UN COÛT APPLIQUÉ N'EST DÛ QUE PAR L'ACTION À LAQUELLE IL EST LIÉ** (204.4, 204.4.a, 144.3 — `Mageseeker Investigator`) :
+« *Opponents must pay [A] for each unit beyond the first to move multiple units … at the same time* » n'est dû que par le
+Move SIMULTANÉ (`StandardMove` `#le-move-simultane`), une fois par unité au-delà de la première (`AppliedMoveCost`
+`#par-unite-au-dela-de-la-premiere`), et jamais par un Move d'une unité ni par plusieurs Moves par effet (451, nommé).
+`AppliedCostShape` `#une-action-que-le-moteur-noffre-pas` ; tout autre coût appliqué garde son refus
+(`static:applied_cost:{action}`). Mesures : [task-184](../../../../../docs/tasks/task-184-unl-rangs-144-a-163-de-maduli-a-mageseeker-investigator.md#mesures),
+[task-232](../../../../../docs/tasks/task-232-les-refus-de-radiance-6-deux-gestes-interceptes-a-leur-site.md#ecarts-232).
 
 <a id="pendant-ta-phase"></a>
 **« *THE FIRST TIME … DURING YOUR BEGINNING PHASE EACH TURN* » BORNE LE RANG À UNE PHASE** (383.1, 315, task-185 —
@@ -364,3 +369,12 @@ voyage à côté comme prédicat (`RiftboundActivation` `#deux-conditions`) ; le
 d'activée (la `[exhaust]` du Rostrum fait partir sa propre capacité), le Standard Move, un coût désigné, un Replacement,
 l'instruction `exhaust`. Une carte qui entre épuisée ne crie rien, et un `[Add]` non plus : son paiement peut être défait
 (445.2.a, `Exhaust` `#pas-un-add`). Schéma 1.96, ADR 0138. Mesure : [task-211](../../../../../docs/tasks/task-211-rad-rangs-37-a-69-de-watchful-curator-a-zero-point-inflection.md#mesures).
+
+<a id="un-acte-depuisement"></a>
+**« *WHEN YOU EXHAUST THREE OR MORE FRIENDLY UNITS AT THE SAME TIME* » COMPTE UN ACTE** (144.3.c, 370.1.a.2, 412.1 —
+`Seraphine, Inspiring`) : un site qui épuise plusieurs objets en une Game Action passe par `Exhaust::act()` — le Move
+simultané, une instruction `each` (`Unchecked Power`), la remise de `Starry-Eyed Songstress` (ses désignations sans taille,
+sa source la dernière) — et le DERNIER cri de l'acte porte sa taille (`EventFact::ActSize`, `Exhaust` `#un-acte`) ; un
+épuisement seul est un acte de 1. La taille n'est posée que pour les objets du siège QUI AGIT (`#le-siege-qui-agit`) : un
+épuisement accompli par l'adversaire crie sans taille, et « *you exhaust* » n'y part pas. La restriction `act` sur
+`unit_exhausted` devient `ActOfAtLeast` (CardAst 2.194). Mesure : [task-232](../../../../../docs/tasks/task-232-les-refus-de-radiance-6-deux-gestes-interceptes-a-leur-site.md#ecarts-232).

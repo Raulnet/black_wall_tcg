@@ -220,6 +220,19 @@ no more than [A]* » sur un `play` (`ActionEffectParser` `#chacune-avec`) ; « *
 le nœud de « *They <verbe>* » (`SequenceEffectParser` `#ils-doivent`). Le diff de corpus ne bouge que les quatre artefacts
 visés.
 
+<a id="un-acte-et-un-channel-remplace"></a>
+### Un acte d'épuisement et un Channel remplacé (2.194)
+
+Deux lectures, une version ([task-232](tasks/task-232-les-refus-de-radiance-6-deux-gestes-interceptes-a-leur-site.md#ecarts-232)) :
+« *when YOU EXHAUST three or more friendly units AT THE SAME TIME* » est le verbe actif `exhaust` → `unit_exhausted`
+(`TriggerVerbMap`, le pendant de « *become exhausted* ») et la restriction `act` de la pioche élargie à l'épuisement — son
+seuil, un mot-nombre compris, et « *at the same time* » consommés par `TriggerClauseParser::exhaustAct()` (144.3.c,
+370.1.a.2), le sujet portant `at_least N` comme « *one or more* » (2.189) ; « *If you would channel runes, channel THAT MANY
+runes plus 1 exhausted rune instead* » est un `replacement` sur `channel` du contrôleur dont le remplacement est la
+séquence des deux `channel` dans l'ordre imprimé — `replaced_amount` (la nouvelle `ReplacedAmountValueNode`, « *that
+many* », 370.1.b) puis 1 rune `enterExhausted` (`ReplacementAbilityParser` `#channeler-plus`). Le diff de corpus ne bouge
+que les trois artefacts visés.
+
 <a id="les-gardes-dentree"></a>
 ### Les DEUX gardes d'entrée du vocabulaire — un set qui arrive, et rien qui l'annonce
 

@@ -112,6 +112,45 @@ final readonly class RiftboundMoveView
     }
 
     /**
+     * <a id="le-move-simultane"></a>
+     * **144.3 — les Moves SIMULTANÉS de ce siège** (task-232), un par destination : le groupe que `StandardMove`
+     * `#le-move-simultane` compose, parmi les unités que `of()` a déjà retenues (`#unite-seulement`) — `$moves` est sa
+     * réponse, passée par l'appelant pour ne pas reposer la question de corpus. Une unité sans Move seul n'en a pas de
+     * groupé non plus : épuisée ou interdite, elle n'a aucune destination ; taxée hors de portée, le groupe paie au
+     * moins autant qu'elle (`AppliedMoveCosts` `#un-move-groupe`).
+     *
+     * @param list<array{instanceId: string}>|null $moves la réponse de `of()`, `null` pour la recalculer
+     *
+     * @return list<array{instanceIds: list<string>, destination: string}>
+     */
+    public function simultaneous(Boardgame $board, int $seatIndex, ?array $moves = null): array
+    {
+        $moves ??= $this->of($board, $seatIndex);
+
+        if (count($moves) < 2) {
+            return [];
+        }
+
+        $units = [];
+
+        foreach ($moves as $move) {
+            $unit = $board->findCard($move['instanceId']);
+
+            if ($unit !== null) {
+                $units[] = $unit;
+            }
+        }
+
+        return array_map(
+            static fn (array $group): array => [
+                'instanceIds' => array_map(static fn (CardInstance $unit): string => $unit->instanceId, $group['units']),
+                'destination' => $group['destination']->id(),
+            ],
+            $this->move->simultaneous($board, $seatIndex, $units),
+        );
+    }
+
+    /**
      * <a id="une-destination-qui-porte-un-prix"></a>
      * **204.4 (task-229) — le prix d'une destination TAXÉE** (`StandardMove` `#la-taxe`), par identifiant de
      * destination ; la clef `costs` est ABSENTE quand aucune ne l'est — « *rien à payer* » ne se fabrique pas.

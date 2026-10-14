@@ -11,6 +11,8 @@ use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Play\PlayCard;
+use App\Plugin\Riftbound\Game\Trigger\EventFact;
+use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundActivation;
@@ -207,6 +209,16 @@ final class RadianceRemainderOfferedFormsTest extends KernelTestCase
         }
         self::assertSame($energy, $board->player(0)->energy(), 'rule 356.4.f : [2] moins [2]');
         self::assertTrue($board->chain()->oldestPending() === null, 'rule 359 : le sort est finalisé');
+
+        // 144.3.c / 370.1.a.2 (task-232) — « exhaust me AND three friendly units » est UN acte : les trois désignations
+        // ne portent pas de taille, la source épuisée la dernière porte celle des quatre (`Exhaust` `#un-acte`).
+        $sizes = [];
+        foreach ($board->pendingEvents() as $event) {
+            if ($event->event === GameEvent::UnitExhausted) {
+                $sizes[(string) $event->sourceInstanceId] = $event->facts->count(EventFact::ActSize);
+            }
+        }
+        self::assertSame(['p0:u0' => null, 'p0:u1' => null, 'p0:u2' => null, 'p0:song' => 4], $sizes);
     }
 
     private function songstressBoard(int $readyUnits): Boardgame

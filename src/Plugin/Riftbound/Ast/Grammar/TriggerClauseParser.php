@@ -233,6 +233,15 @@ final class TriggerClauseParser
             [$unparsedCanonical, $unparsedWords] = [[], []];
         }
 
+        // "when you exhaust THREE OR MORE friendly units AT THE SAME TIME" (Seraphine, Inspiring rad-065-167, task-232) - see
+        // `exhaustAct()`. The object between the threshold and "at the same time" stays in the leftover the classifier reads.
+        $exhaustAct = $alternatives === [] && $eventIds === ['unit_exhausted'] ? self::exhaustAct($unparsedCanonical) : null;
+        if ($exhaustAct !== null) {
+            $act = ['restriction' => $exhaustAct, 'filters' => []];
+            $unparsedCanonical = array_slice($unparsedCanonical, 3, -4);
+            $unparsedWords = array_slice($unparsedWords, 3, -4);
+        }
+
         // "When you reduce the Might of an enemy unit here BY 1 OR MORE" (Ahri, Confident rad-038-167, task-223) - see
         // `reducedBy()`.
         $reducedBy = $alternatives === [] && $eventIds === ['might_reduced'] ? self::reducedBy($unparsedCanonical) : null;
@@ -241,16 +250,25 @@ final class TriggerClauseParser
             $unparsedWords = array_slice($unparsedWords, 0, -4);
         }
 
+        $classified = $this->subjectClassifier->classify(
+            $subject,
+            $unparsedCanonical,
+            $unparsedWords,
+            $act === null ? ($reducedBy === null ? [] : [$reducedBy]) : [$act['restriction']],
+        );
+
+        // `exhaustAct()` - "THREE OR MORE friendly units": the plural reads `each`, the threshold is a quantity, the
+        // schema 2.189 form of "one or more X" (`at_least`), its amount the act's own minimum.
+        if ($exhaustAct !== null && is_array($classified['filter'] ?? null)) {
+            $classified['filter']['determiner'] = 'at_least';
+            $classified['filter']['quantity'] = ['kind' => 'constant', 'amount' => $exhaustAct['atLeast']];
+        }
+
         $triggerNode = [
             'events' => $eventIds,
             'logic' => count($eventIds) > 1 ? 'or' : null,
             'reference' => $subject['value'],
-            'subject' => $this->subjectClassifier->classify(
-                $subject,
-                $unparsedCanonical,
-                $unparsedWords,
-                $act === null ? ($reducedBy === null ? [] : [$reducedBy]) : [$act['restriction']],
-            ),
+            'subject' => $classified,
             'filters' => [],
             // Extra context words not yet consumed (e.g. "here", "with a spell")
             // are intentionally NOT discarded - surfaced for the next stage
@@ -303,6 +321,36 @@ final class TriggerClauseParser
         }
 
         return ['kind' => 'reduced_by', 'atLeast' => (int) $tail[1]];
+    }
+
+    /** Rule 144.3 / 370.1.a.2 - the number words a threshold of units is printed with ("THREE or more"). */
+    private const ACT_NUMBER_WORDS = ['two' => 2, 'three' => 3, 'four' => 4, 'five' => 5];
+
+    /**
+     * **144.3.c / 370.1.a.2 - "N or more <objects> at the same time"** after "you exhaust" (Seraphine, Inspiring, task-232).
+     *
+     * 370.1.a.2: "An event can occur simultaneously with other events only when those events are all the result of the
+     * same Game Action" - the units of a simultaneous Standard Move (144.3) are exhausted together, their Costs paid
+     * simultaneously (144.3.c). "AT THE SAME TIME" therefore counts the ACT, exactly as "1 or more cards" does for a
+     * draw (`drawAct()`): the same restriction `act` with its minimum (schema 2.194 widens it to `unit_exhausted`).
+     * Null unless the leftover is exactly "<N|number word> or more <object> at the same time"; the caller keeps the
+     * object for the classifier and drops the threshold and the closing four words.
+     *
+     * @param list<string> $words the canonical leftover after the verb
+     *
+     * @return array{kind: string, atLeast: int}|null
+     */
+    private static function exhaustAct(array $words): ?array
+    {
+        $amount = ctype_digit($words[0] ?? '') ? (int) $words[0] : (self::ACT_NUMBER_WORDS[$words[0] ?? ''] ?? null);
+
+        if ($amount === null || $amount < 1 || count($words) < 8 || array_slice($words, 1, 2) !== ['or', 'more']
+            || array_slice($words, -4) !== ['at', 'the', 'same', 'time']
+        ) {
+            return null;
+        }
+
+        return ['kind' => 'act', 'atLeast' => $amount];
     }
 
     /**

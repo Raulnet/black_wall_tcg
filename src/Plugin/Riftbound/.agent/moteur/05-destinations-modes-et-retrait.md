@@ -382,5 +382,16 @@ pool la couvre et `perform()` la paie (`StandardMove` `#la-taxe`, `moves[].costs
 unique `byInstruction()` abandonne le pas et pose la question au payeur (`ReplacementSite` `#le-site-dune-taxe`, ses taps
 445.2.c), un refus fait tomber le Move et le reste du pas continue (`#la-taxe-par-effet`). Un paiement par cause : le
 déclencheur du Move payé est couvert vers ce même Battlefield (`EventFact` `#la-taxe-payee`, `#un-paiement-par-cause`).
-Deux Moves paient deux fois (la 144.3 reste écartée, ⚖️ n°3 en A). Un siège CPU tape puis paie ce qu'il couvre
-(`pays_applied_cost_it_covers`). Mesure : [task-229](../../../../../docs/tasks/task-229-les-refus-de-radiance-3-deux-couts-hors-chain.md#mesures).
+Deux Moves séparés paient deux fois ; un Move SIMULTANÉ (144.3) est une action et paie une fois (`AppliedMoveCosts`
+`#un-move-groupe`). Un siège CPU tape puis paie ce qu'il couvre (`pays_applied_cost_it_covers`). Mesures : [task-229](../../../../../docs/tasks/task-229-les-refus-de-radiance-3-deux-couts-hors-chain.md#mesures),
+[task-232](../../../../../docs/tasks/task-232-les-refus-de-radiance-6-deux-gestes-interceptes-a-leur-site.md#ecarts-232).
+
+<a id="le-move-simultane"></a>
+**LE STANDARD MOVE DE PLUSIEURS UNITÉS EST UNE ACTION** (144.3, 144.3.a, 144.3.b, 144.3.c, 455 — `Seraphine, Inspiring`,
+`Gravity Field`, `Mageseeker Investigator`) : par destination, le groupe MAXIMAL des unités prêtes qui peuvent y aller par
+leur propre Standard Move, d'où qu'elles partent, offert si le pool couvre la taxe de l'action entière
+(`StandardMove` `#le-move-simultane`, `RiftboundMoveView::simultaneous()`, identifiant `moves:{id},{id}…:{location}` —
+`RiftboundTurnActions` `#moves`). L'action épuise les unités en UN acte (`#un-acte-depuisement`), paie la taxe une fois,
+fait arriver et crier chaque unité, puis UN Cleanup. Un sous-groupe se compose par des Moves seuls ; aucun siège CPU ne
+la choisit (`MainPhaseActionKind::MoveGroup` `#le-cpu-ne-le-choisit-pas`, ni en regardant plus loin) ; l'écran ne sait pas
+la composer (`plateau.md` `#un-move-groupe`). Mesure : [task-232](../../../../../docs/tasks/task-232-les-refus-de-radiance-6-deux-gestes-interceptes-a-leur-site.md#ecarts-232).

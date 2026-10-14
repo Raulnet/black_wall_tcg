@@ -135,7 +135,11 @@ final class AstAssembler
     // or a gear* » (`Fading Memories`, qui cesse de jeter sa Location) ; « *, each with Energy cost no more than [3] AND
     // POWER COST no more than [A]* » sur un `play` « *up to N* » (`Remember the Fallen`) ; « *They MUST move …* » après un
     // joueur choisi est le même nœud que « *They move …* » (`Angler Wyrm`, `Call to Battle`). Sans nouveau champ.
-    private const SCHEMA_VERSION = '2.193';
+    // 2.194 (task-232, ADR 0155) — la restriction `act` vaut aussi pour `unit_exhausted` : « *when you EXHAUST three or
+    // more friendly units AT THE SAME TIME* » (`Seraphine, Inspiring`, 144.3.c, 370.1.a.2), le sujet à `at_least N` ; et
+    // `ReplacedAmountValueNode` (`replaced_amount`, « *that many* », 370.1.b) dans le remplacement de « *If you would
+    // channel runes, channel that many runes plus 1 exhausted rune instead* » (`Seraphic Wyvern`, 431).
+    private const SCHEMA_VERSION = '2.194';
 
     /**
      * The two lists an artifact carries, and the value `DiagnosticNode.section` takes for each.

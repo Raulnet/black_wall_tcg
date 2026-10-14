@@ -945,6 +945,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'rad-060-167', // task-224 : [Show Off]
         'rad-063-167', // task-223 : [Disarm]
         'rad-064-167', // task-228 : « They guess a card type » (760), un gear à capacité activée
+        'rad-065-167', // task-232 : l'acte d'épuisement (144.3.c), « you may » inscrit à l'acceptation (383.3.e.2.a)
+        'rad-065a-167', // task-232 : l'acte d'épuisement (144.3.c), « you may » inscrit à l'acceptation (383.3.e.2.a)
         'rad-066-167', // task-230 : l'objet rendu en coût relu par la déclenchée de pose (355.10.c)
         'rad-068-167', // task-219 : le reliquat de RAD (2/3), la forme remisée (356.4.a)
         'rad-068a-167', // task-219 : le reliquat de RAD (2/3), la forme remisée (356.4.a)
@@ -960,6 +962,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'rad-086-167', // task-188 : entrée avec le Set
         'rad-086a-167', // task-188 : entrée avec le Set
         'rad-089-167', // task-212 : Radiance au vocabulaire connu, rangs 70-107
+        'rad-092-167', // task-232 : tout Channel du contrôleur remplacé en un point (431, 370.1.b)
         'rad-093-167', // task-223 : [Disarm]
         'rad-094-167', // corpus 2026-10-14 : 27 cartes Radiance, la galerie complète
         'rad-095-167', // task-212 : Radiance au vocabulaire connu, rangs 70-107
@@ -1723,6 +1726,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'rad-061a-167', // task-188 : entrée avec le Set
         'rad-063-167', // task-223 : [Disarm]
         'rad-064-167', // task-228 : « They guess a card type » (760), un gear à capacité activée
+        'rad-065-167', // task-232 : l'acte d'épuisement (144.3.c), « you may » inscrit à l'acceptation (383.3.e.2.a)
+        'rad-065a-167', // task-232 : l'acte d'épuisement (144.3.c), « you may » inscrit à l'acceptation (383.3.e.2.a)
         'rad-066-167', // task-230 : l'objet rendu en coût relu par la déclenchée de pose (355.10.c)
         'rad-068-167', // task-219 : le reliquat de RAD (2/3), la forme remisée (356.4.a)
         'rad-068a-167', // task-219 : le reliquat de RAD (2/3), la forme remisée (356.4.a)
@@ -1741,6 +1746,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'rad-086a-167', // task-188 : entrée avec le Set
         'rad-087-167', // task-222 : `[Deploy]` (830) et le jeton Bomb (187.12)
         'rad-089-167', // task-212 : Radiance au vocabulaire connu, rangs 70-107
+        'rad-092-167', // task-232 : tout Channel du contrôleur remplacé en un point (431, 370.1.b)
         'rad-093-167', // task-223 : [Disarm]
         'rad-094-167', // corpus 2026-10-14 : 27 cartes Radiance, la galerie complète
         'rad-095-167', // task-212 : Radiance au vocabulaire connu, rangs 70-107

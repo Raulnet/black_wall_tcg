@@ -40,6 +40,7 @@ use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
  * | `play:{id}:{location}` | 353 + 355.2 — jouer une **unité**, à la Location nommée |
  * | `play:{id}:{location}:{coût}` | 356.2.b.1 — la même, en **déclarant** un coût additionnel optionnel |
  * | `move:{id}:{location}` | 144 — le Standard Move d'une unité vers une Location |
+ * | `moves:{id},{id}…:{location}` | 144.3 — le Standard Move SIMULTANÉ de plusieurs unités vers une même Location |
  * | `hide:{id}:battlefield:{n}` | 422 — CACHER une carte face cachée à un Battlefield qu'on contrôle |
  * | `unplay:{id}` | 445.2.a — renoncer à payer, donc **défaire** l'acte de jouer la carte (358.5) |
  * | `basecost:pay:{id}` | 383.3.a — accepter le coût optionnel d'une capacité déclenchée |
@@ -157,6 +158,19 @@ final readonly class RiftboundTurnActions
     public const MOVE = 'move';
 
     /**
+     * <a id="moves"></a>
+     * **144.3 — le préfixe du Standard Move SIMULTANÉ** (task-232) : « *treated as one game action performed on
+     * multiple Units* », donc UN identifiant qui porte les instances, séparées par `,` (aucun identifiant d'instance
+     * n'en contient), et la destination commune (144.3.a). Distinct de `move:` parce que la règle en fait une seule
+     * action et non N : le préfixe dit le genre ({@see \App\Plugin\Riftbound\Game\Decision\MainPhase\MainPhaseActionKind::MoveGroup}),
+     * et `parseMove()` ne le lit jamais comme un Move d'une unité (`moves:` ne commence pas par `move:`).
+     */
+    public const MOVES = 'moves';
+
+    /** `#moves` — le séparateur des instances d'un Move simultané. */
+    private const INSTANCE_SEPARATOR = ',';
+
+    /**
      * Le préfixe de « **activer** cette capacité » (377, 402.1).
      *
      * <a id="activate"></a>
@@ -268,8 +282,9 @@ final readonly class RiftboundTurnActions
      * @param list<array{instanceId: string, cardId: string, name: string, origin: string, destinations: list<string>}> $moves 144 — les unités qui peuvent bouger, et vers où
      * @param list<RiftboundActivation> $activations 377/381 — les capacités activées du Board dont un paiement existe
      * @param list<array{instanceId: string, cardId: string, battlefieldIndex: int}> $hides 422 — les cartes `[Hidden]` cachables, et où
+     * @param list<array{instanceIds: list<string>, destination: string}> $simultaneous 144.3 — les Moves simultanés, par destination
      *
-     * @return list<array{id: string, type: string, rule: string, instanceId?: string, cardId?: string, destination?: string, abilityIndex?: int}>
+     * @return list<array{id: string, type: string, rule: string, instanceId?: string, cardId?: string, destination?: string, abilityIndex?: int, instanceIds?: list<string>}>
      */
     public function forMainPhase(
         array $base = self::NOTHING,
@@ -277,6 +292,7 @@ final readonly class RiftboundTurnActions
         array $moves = [],
         array $activations = [],
         array $hides = [],
+        array $simultaneous = [],
     ): array {
         $actions = [[
             'id' => RiftboundTurnEngine::PASS,
@@ -315,6 +331,17 @@ final readonly class RiftboundTurnActions
                     'destination' => $destination,
                 ];
             }
+        }
+
+        // 144.3 (task-232) — **une action par destination**, le groupe que `StandardMove` `#le-move-simultane` offre.
+        foreach ($simultaneous as $group) {
+            $actions[] = [
+                'id' => self::simultaneousMoveActionId($group['instanceIds'], $group['destination']),
+                'type' => self::TYPE,
+                'rule' => '144.3',
+                'instanceIds' => $group['instanceIds'],
+                'destination' => $group['destination'],
+            ];
         }
 
         // 377 / 381 — voir `#un-seul-emetteur-activate`. En dernier, avec `play:` et `move:`,
@@ -1130,6 +1157,48 @@ final readonly class RiftboundTurnActions
     }
 
     /**
+     * `#moves` — l'identifiant d'un Move simultané (144.3).
+     *
+     * @param list<string> $instanceIds
+     */
+    public static function simultaneousMoveActionId(array $instanceIds, string $destination): string
+    {
+        foreach ($instanceIds as $instanceId) {
+            if (str_contains($instanceId, self::INSTANCE_SEPARATOR)) {
+                throw new \LogicException(sprintf('Rule 144.3: instance "%s" cannot be named in a simultaneous Move.', $instanceId));
+            }
+        }
+
+        return sprintf('%s:%s:%s', self::MOVES, implode(self::INSTANCE_SEPARATOR, $instanceIds), $destination);
+    }
+
+    /**
+     * `#moves` — les unités et la destination qu'un `moves:` désigne, ou `null` si ce n'en est pas un. La découpe est
+     * celle de `parseMove()` (`#decoupe`), par la droite.
+     *
+     * @return array{instanceIds: list<string>, destination: string}|null
+     */
+    public static function parseSimultaneousMove(string $actionId): ?array
+    {
+        $prefix = self::MOVES.':';
+
+        if (!str_starts_with($actionId, $prefix)) {
+            return null;
+        }
+
+        $single = self::parseMove(self::MOVE.':'.substr($actionId, strlen($prefix)));
+
+        if ($single === null || $single['instanceId'] === '') {
+            return null;
+        }
+
+        return [
+            'instanceIds' => explode(self::INSTANCE_SEPARATOR, $single['instanceId']),
+            'destination' => $single['destination'],
+        ];
+    }
+
+    /**
      * **422 / 811.1.b — l'identifiant d'un Hide**, une carte et le Battlefield qui la recevra.
      *
      * La destination est **toujours** un `battlefield:{n}` (`#hide`) : la 107.3.a n'associe de
@@ -1527,6 +1596,7 @@ final readonly class RiftboundTurnActions
      * @param list<array{instanceId: string, cardId: string, name: string, origin: string, destinations: list<string>}> $moves
      * @param list<RiftboundActivation> $activations
      * @param list<array{instanceId: string, cardId: string, battlefieldIndex: int}> $hides
+     * @param list<array{instanceIds: list<string>, destination: string}> $simultaneous
      *
      * @throws SessionActionRefusedException
      */
@@ -1537,8 +1607,9 @@ final readonly class RiftboundTurnActions
         array $moves = [],
         array $activations = [],
         array $hides = [],
+        array $simultaneous = [],
     ): void {
-        foreach ($this->forMainPhase($base, $plays, $moves, $activations, $hides) as $action) {
+        foreach ($this->forMainPhase($base, $plays, $moves, $activations, $hides, $simultaneous) as $action) {
             if ($action['id'] === $actionId) {
                 return;
             }

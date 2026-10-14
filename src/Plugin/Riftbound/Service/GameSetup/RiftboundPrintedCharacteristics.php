@@ -674,9 +674,7 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
                 break;
             }
 
-            if ($read !== null) {
-                $costs[] = $read;
-            }
+            $costs[] = $read;
         }
 
         return $this->appliedMoveCostCache[$cardId] = $costs;

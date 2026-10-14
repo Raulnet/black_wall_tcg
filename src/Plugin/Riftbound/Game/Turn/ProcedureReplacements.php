@@ -46,6 +46,30 @@ final class ProcedureReplacements
     }
 
     /**
+     * <a id="channeler-plus"></a>
+     * **431 / 370.1.b remplacée — combien de runes ÉPUISÉES s'ajoutent à un Channel de ce siège** (task-232, `Seraphic
+     * Wyvern` : « *If you would channel runes, channel that many runes plus 1 exhausted rune instead* »), `0` sans
+     * Replacement. TOUT Channel du contrôleur de la source — la Channel Phase (431.4.a) comme un effet (431.4.b), ⚖️ n°3
+     * en A —, jamais celui d'un adversaire (« *you* », `controllerOnly`). Lu par le point d'interception unique du
+     * Channel (`Channel` `#le-point-dinterception`), APRÈS `#channeler-moins` à la Channel Phase : un Replacement qui
+     * retranche (`Sandstone Chimera`) et un qui ajoute s'appliquent chacun une fois (370.2), dans cet ordre-là — un
+     * ordre que la 372.1 laisse au joueur et que ce moteur fixe, nommé (Chimera puis Wyvern : 2 → 1 → 1 + 1 épuisée).
+     * Deux sources s'additionnent : chacune remplace l'événement que l'autre a déjà remplacé, et « *that many* »
+     * compte alors les runes de l'autre — deux `Seraphic Wyvern` donnent N + 2, une lecture nommée et non mesurée
+     * (aucun deck n'en joue deux).
+     */
+    public function channelExtraExhausted(Boardgame $game, int $seatIndex): int
+    {
+        $extra = 0;
+
+        foreach ($this->active($game, ReplacedProcedure::Channel, $seatIndex) as $replacement) {
+            $extra += $replacement->amount;
+        }
+
+        return $extra;
+    }
+
+    /**
      * <a id="piocher-au-lieu-de-scorer"></a>
      * **473.1 remplacé — « *If a player would score 1 point from conquering or holding …, they draw 1
      * instead* »** (« *score 1 point* » est le Gain de la 470.2, pas le Scoring : celui-ci a lieu, 470.1) :

@@ -284,6 +284,14 @@ final readonly class RiftboundDiscretionaryAction
             return $this->moveAction->perform($board, $seat, $move['instanceId'], $move['destination']);
         }
 
+        // 144.3 (task-232) — le Move SIMULTANÉ, lu APRÈS l'appartenance comme le Move d'une unité
+        // (`RiftboundTurnActions` `#moves`).
+        $simultaneous = RiftboundTurnActions::parseSimultaneousMove($actionId);
+
+        if ($simultaneous !== null) {
+            return $this->moveAction->performSimultaneous($board, $seat, $simultaneous['instanceIds'], $simultaneous['destination']);
+        }
+
         // 422 / 811.1.b — la CINQUIÈME forme de cette Main Phase, lue APRÈS l'appartenance comme le
         // Move : `assertLegal()` a déjà refusé ce qui n'était pas offert, et la Game Action reposera
         // les cinq prérequis pour qui contournerait la liste ({@see \App\Plugin\Riftbound\Game\

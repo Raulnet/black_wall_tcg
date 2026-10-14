@@ -405,7 +405,7 @@ restriction `reduced_by` devenue `ReducedByAtLeast` sur l'oreille. Mesure : [tas
 **« *WHEN ONE OR MORE FRIENDLY UNITS ATTACK HERE, GIVE ONE OF THEM +2 [M]* » PART UNE FOIS PAR ACTE, ET DÉSIGNE DANS LE LOT**
 (383.4.e, 383.4.e.2.a, 355.5, task-227 — `Demacian Standard`, schéma 1.103) : un sujet `at_least 1` fait un écouteur de
 GROUPE (`TriggerListener` `#un-sujet-de-groupe`), qui part une fois pour les objets d'un même ACTE (`EmittedEvent`
-`#un-acte` — aujourd'hui la seule passe de désignations du Cleanup en déclare un) ; l'item porte le LOT (`EventIdentity`
+`#un-acte` — la passe de désignations du Cleanup et un acte d'épuisement, `Exhaust` `#un-acte`, en déclarent un) ; l'item porte le LOT (`EventIdentity`
 `#le-lot`, clef `eventLot` à partir de deux), et « *one of them* » désigne parmi lui (`TargetRequirement`
 `#parmi-les-objets-du-fait`) — une unité arrivée par une autre action n'en est pas (⚖️ n°3 en A). Un fait sans acte est
 le sien : « *one or more* » de discard, recycle, stun ou mort part comme avant, une fois par fait. « *Here* » sur une

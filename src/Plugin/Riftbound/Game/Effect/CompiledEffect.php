@@ -49,12 +49,19 @@ final readonly class CompiledEffect
      * son instruction), et le compilateur la lit au seul endroit qui tienne l'artefact de la
      * capacité entière. Un champ par pas aurait demandé de la recopier sur chacun.
      *
+     * <a id="lusage-a-lacceptation"></a>
+     * **`$usesTheTurnOnAcceptance` — 383.3.e.2.a (task-232)** : la capacité est bornée par tour (« *Once each turn* ») et
+     * s'ouvre sur un « *you may* » ; son usage s'inscrit au registre du tour quand son contrôleur ACCEPTE, jamais à son
+     * départ ni sur un refus (383.3.e.2.b). Comme `$purpose`, c'est une phrase de la CAPACITÉ, donc elle vit ici ; le
+     * geste qui accepte (`PlayCard` `#lusage-a-lacceptation`) la lit.
+     *
      * @param list<EffectStep> $steps dans l'ordre du texte (`#ordre`)
      */
     public function __construct(
         public array $steps,
         public ?EffectAddress $address = null,
         public ?ResourcePurpose $purpose = null,
+        public bool $usesTheTurnOnAcceptance = false,
     ) {
         if ($steps === []) {
             // Un sort sans instruction n'existe pas : le compilateur rend `null` quand il ne sait

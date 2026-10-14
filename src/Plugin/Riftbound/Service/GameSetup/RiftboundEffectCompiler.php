@@ -20,6 +20,7 @@ use App\Plugin\Riftbound\Game\Effect\ActivatedTriggersInstruction;
 use App\Plugin\Riftbound\Game\Effect\BanishFromDeckTopInstruction;
 use App\Plugin\Riftbound\Game\Effect\CardPlacement;
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
+use App\Plugin\Riftbound\Game\Effect\Condition\ActOfAtLeast;
 use App\Plugin\Riftbound\Game\Effect\Condition\AdditionalCostWasPaid;
 use App\Plugin\Riftbound\Game\Effect\Condition\AllOf;
 use App\Plugin\Riftbound\Game\Effect\Condition\AnyOf;
@@ -33,7 +34,6 @@ use App\Plugin\Riftbound\Game\Effect\Condition\BoundObjectIsEquipped;
 use App\Plugin\Riftbound\Game\Effect\Condition\BoundObjectMatches;
 use App\Plugin\Riftbound\Game\Effect\Condition\ChampionZoneIsEmpty;
 use App\Plugin\Riftbound\Game\Effect\Condition\CountComparison;
-use App\Plugin\Riftbound\Game\Effect\Condition\DrawActOfAtLeast;
 use App\Plugin\Riftbound\Game\Effect\Condition\EventLocatedPredicate;
 use App\Plugin\Riftbound\Game\Effect\Condition\HandSizeIs;
 use App\Plugin\Riftbound\Game\Effect\Condition\ItemWasPlayedFromFacedown;
@@ -1519,7 +1519,12 @@ final readonly class RiftboundEffectCompiler
         }
 
         return EffectCompilation::executable(
-            $steps === [] ? null : new CompiledEffect($steps, new EffectAddress($cardId, $section, $abilityIndex, $choices)),
+            $steps === [] ? null : new CompiledEffect(
+                $steps,
+                new EffectAddress($cardId, $section, $abilityIndex, $choices),
+                // 383.3.e.2.a (task-232) — `#une-fois-par-tour`.
+                usesTheTurnOnAcceptance: self::usesTheTurnOnAcceptance($ability),
+            ),
             [],
             $baseCost,
             $optionalBaseCost,
@@ -3462,9 +3467,9 @@ final readonly class RiftboundEffectCompiler
                 return null;
             }
 
-            // 204.4 / 144.3 (task-184) — un coût appliqué au Move SIMULTANÉ, que ce moteur n'offre pas, n'est jamais dû
-            // ({@see AppliedCostShape} `#une-action-que-le-moteur-noffre-pas`) ; au Move SIMPLE (task-229), `StandardMove`
-            // le paie (`#le-move-simple-taxe`). Rendu à son site par `appliedMoveCosts()`, jamais ici.
+            // 204.4 / 144.3 — un coût appliqué au Move SIMPLE (task-229) ou SIMULTANÉ (task-232, par unité au-delà de la
+            // première), que `StandardMove` paie à son site ({@see AppliedCostShape} `#le-move-simple-taxe`,
+            // `#une-action-que-le-moteur-noffre-pas`). Rendu à son site par `appliedMoveCosts()`, jamais ici.
             if (AppliedCostShape::isAppliedCost($ability)) {
                 AppliedCostShape::assertReadable($ability);
 
@@ -3704,6 +3709,11 @@ final readonly class RiftboundEffectCompiler
             $listener = $listener->withPerTurn($perTurn);
         }
 
+        // 383.3.e.2 (task-232) — un « *you may* » en tête : l'usage s'inscrit à l'ACCEPTATION (`#une-fois-par-tour`).
+        if ($perTurn !== null && self::usesTheTurnOnAcceptance($ability)) {
+            $listener = $listener->countedOnAcceptance();
+        }
+
         // 383.2.a — la condition porte sur la Condition ENTIÈRE, clauses comprises, donc elle est
         // posée après elles et jamais dans l'une d'elles ({@see TriggerListener} `#la-condition`).
         $listener = $condition === null ? $listener : $listener->withCondition($condition);
@@ -3730,9 +3740,12 @@ final readonly class RiftboundEffectCompiler
      * elles ne sont pas traitées pareil :
      *
      * - un « *you may* » EN TÊTE (383.3.e.2) : décliner fait qu'elle n'a pas été accomplie, et un
-     *   second fait du même tour doit pouvoir la redemander — la noter au départ ferait MOINS que la
-     *   carte sur une question que le corpus pose réellement, donc c'est refusé par son nom
-     *   (`use_restriction:optional`), la stance de la 383.3.e.2.b ;
+     *   second fait du même tour doit pouvoir la redemander. **Depuis la task-232** (`Seraphine, Inspiring`),
+     *   l'usage ne s'inscrit plus au départ mais à l'ACCEPTATION (383.3.e.2.a) — l'oreille compte sans noter
+     *   ({@see TriggerListener} `#a-lacceptation`), l'effet compilé porte la note
+     *   ({@see CompiledEffect::$usesTheTurnOnAcceptance}) et le geste qui accepte l'écrit (`PlayCard`
+     *   `#lusage-a-lacceptation`) ; décliner n'écrit rien (383.3.e.2.b). Le « *you may* » nu n'a qu'un pas
+     *   (`EffectStep::isOptional()`), donc « accepter » désigne une seule réponse ;
      * - une cible qui manque (383.3.a.2) : la capacité est retirée « *to have not triggered* » et la
      *   note la tient quand même pour partie — c'est MOINS que la carte, jamais plus, et aucune
      *   déclenchée bornée du corpus ne cible (zéro occupant, mesuré).
@@ -3758,13 +3771,22 @@ final readonly class RiftboundEffectCompiler
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTrigger, 'use_restriction:shape');
         }
 
+        return 1;
+    }
+
+    /**
+     * `#une-fois-par-tour` — la capacité bornée par tour s'ouvre-t-elle sur un « *you may* » (383.3.e.2) ? Son usage
+     * s'inscrit alors à l'acceptation et non au départ. Lu par l'oreille ET par l'effet compilé, d'un seul endroit.
+     *
+     * @param array<string, mixed> $ability
+     */
+    private static function usesTheTurnOnAcceptance(array $ability): bool
+    {
+        $restriction = $ability['useRestriction'] ?? null;
         $effect = $ability['effect'] ?? null;
 
-        if (is_array($effect) && ($effect['kind'] ?? null) === 'optional') {
-            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTrigger, 'use_restriction:optional');
-        }
-
-        return 1;
+        return is_array($restriction) && ($restriction['frequency'] ?? null) === 'once_per_turn'
+            && is_array($effect) && ($effect['kind'] ?? null) === 'optional';
     }
 
     /**
@@ -3859,11 +3881,15 @@ final readonly class RiftboundEffectCompiler
     /**
      * <a id="lacte-de-pioche"></a>
      * **414.1 / 383.2.a.1 — « *When you draw 1 OR MORE cards with 9 or more OTHER cards in your hand* »** (`Zero Point
-     * Inflection`, task-218) : la restriction `act` du sujet devient {@see DrawActOfAtLeast} — le dernier cri d'un acte
+     * Inflection`, task-218) : la restriction `act` du sujet devient {@see ActOfAtLeast} — le dernier cri d'un acte
      * de pioche, une fois par acte — et la comparaison de main qui ne compte pas les cartes de l'acte
      * (`excludes: event_cards`) devient {@see HandSizeIs} `#hors-de-lacte`. Les deux sont RETIRÉES du déclencheur, et
-     * rendues comme une condition de l'oreille (383.2.a.1 : la clause fait partie de la Trigger Condition). Seul
-     * l'événement `draw` porte un acte ; toute autre forme refuse par son nom.
+     * rendues comme une condition de l'oreille (383.2.a.1 : la clause fait partie de la Trigger Condition).
+     *
+     * **144.3.c / 370.1.a.2 (task-232) — et l'acte d'ÉPUISEMENT** : « *when you exhaust three or more friendly units AT
+     * THE SAME TIME* » (`Seraphine, Inspiring`) lit la même restriction sur `unit_exhausted`, dont le dernier cri d'un
+     * acte porte la taille (`Exhaust` `#un-acte`). Seuls `draw` et `unit_exhausted` portent un acte ; toute autre forme
+     * refuse par son nom.
      *
      * @param array<string, mixed> $trigger
      *
@@ -3894,12 +3920,30 @@ final readonly class RiftboundEffectCompiler
                 continue;
             }
 
-            if (($trigger['events'] ?? null) !== ['draw'] || !is_int($restriction['atLeast'] ?? null)) {
+            $acted = match ($trigger['events'] ?? null) {
+                ['draw'] => GameEvent::Draw,
+                ['unit_exhausted'] => GameEvent::UnitExhausted,
+                default => null,
+            };
+
+            if ($acted === null || !is_int($restriction['atLeast'] ?? null)) {
                 throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTriggerRestriction, 'act');
             }
 
-            $predicates[] = new DrawActOfAtLeast($restriction['atLeast']);
+            $predicates[] = new ActOfAtLeast($restriction['atLeast'], $acted);
             unset($trigger['subject']['restrictions'][$at]);
+
+            // 144.3.c / 370.1.a.2 (task-232) — « *THREE OR MORE friendly units at the same time* » : le seuil du sujet EST
+            // celui de l'acte, que le prédicat compte ; ce que le sujet décrit encore est UN objet de l'acte.
+            $filter = $trigger['subject']['filter'] ?? null;
+
+            if (is_array($filter) && ($filter['determiner'] ?? null) === 'at_least') {
+                if (($filter['quantity'] ?? null) !== ['kind' => 'constant', 'amount' => $restriction['atLeast']]) {
+                    throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTriggerRestriction, 'act:quantity');
+                }
+
+                $trigger['subject']['filter'] = ['determiner' => 'a', 'quantity' => null] + $filter;
+            }
         }
 
         foreach (is_array($trigger['filters'] ?? null) ? $trigger['filters'] : [] as $at => $filter) {

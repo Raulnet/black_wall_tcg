@@ -580,7 +580,8 @@ final readonly class RiftboundTurnEngine
             // 431.3 lets it be fewer than asked when the Rune Deck is short.
             'channeled' => array_map(
                 static fn (CardInstance $rune): string => $rune->cardId,
-                $this->channel->fromRuneDeck($game->player($seatIndex), $count),
+                // 431.4.a / 370.1.b (task-232) — par le point d'interception du Channel (`Channel` `#le-point-dinterception`).
+                $this->channel->forSeat($game, $seatIndex, $count),
             ),
             'extra' => $count > $perTurn,
         ];

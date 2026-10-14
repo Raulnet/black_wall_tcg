@@ -14,7 +14,8 @@ namespace App\Plugin\Riftbound\Game\Layers;
  *
  * Une valeur par procédure dont le moteur possède le site, et pas une de plus : la tâche de la Channel Phase
  * (315.3.b, `RiftboundTurnEngine`), le Gain d'un Conquer ou d'un Hold (470.1 / 473.1, `ScoreHolds` et
- * `CombatProcess`) et la Draw Phase sautée (315.4 / 444, `RiftboundTurnEngine`, task-202). Une autre procédure remplacée garde le refus de sa carte, sous le nom de l'événement
+ * `CombatProcess`), la Draw Phase sautée (315.4 / 444, `RiftboundTurnEngine`, task-202) et tout Channel du contrôleur
+ * (431, `Channel`, task-232). Une autre procédure remplacée garde le refus de sa carte, sous le nom de l'événement
  * qu'elle regarde.
  */
 enum ReplacedProcedure: string
@@ -36,12 +37,21 @@ enum ReplacedProcedure: string
      */
     case DrawPhase = 'draw_phase';
 
+    /**
+     * <a id="channeler-plus"></a>
+     * 431 / 370.1.b (task-232) — TOUT Channel du contrôleur de la source (431.4.a la phase, 431.4.b un effet) : « *channel
+     * that many runes plus N exhausted rune(s) instead* » (`Seraphic Wyvern`). `$amount` vaut N, les runes de plus qui
+     * entrent épuisées (431.2) APRÈS celles du Channel remplacé (`Channel` `#le-point-dinterception`).
+     */
+    case Channel = 'channel';
+
     public function rule(): string
     {
         return match ($this) {
             self::ChannelRunes => '315.3.b',
             self::ScoreFromConquerOrHold => '470.1',
             self::DrawPhase => '444.2',
+            self::Channel => '431.1',
         };
     }
 }

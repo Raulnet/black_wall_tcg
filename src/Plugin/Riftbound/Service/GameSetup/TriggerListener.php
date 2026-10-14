@@ -283,7 +283,23 @@ final readonly class TriggerListener
          * est son propre acte, donc un sujet de groupe y part comme avant, une fois par fait.
          */
         public bool $group = false,
+        /**
+         * <a id="a-lacceptation"></a>
+         * **383.3.e.2.a — l'usage du tour s'inscrit à l'ACCEPTATION, jamais au départ** (task-232, `Seraphine,
+         * Inspiring` : « *Once each turn, when …, YOU MAY draw 1* »). Le détecteur compte toujours au registre
+         * (`#n-fois-par-tour`) mais n'y note rien : c'est le geste qui accepte le « *you may* » qui l'écrit (`PlayCard`
+         * `#lusage-a-lacceptation`), et un refus le laisse vide (383.3.e.2.b). Deux faits du même drain avant toute
+         * réponse font partir deux items ; le second accepté est alors un second usage — nommé, aucun site du corpus
+         * n'épuise deux actes de trois unités sans qu'une Chain ne résolve entre eux.
+         */
+        public bool $countedOnAcceptance = false,
     ) {
+    }
+
+    /** `#a-lacceptation` — la même oreille, dont l'usage s'inscrit quand son contrôleur accepte. */
+    public function countedOnAcceptance(): self
+    {
+        return new self(...[...get_object_vars($this), 'countedOnAcceptance' => true]);
     }
 
     /** `#un-sujet-de-groupe` — la même oreille, qui part une fois par acte. */
@@ -347,6 +363,7 @@ final readonly class TriggerListener
             ownedByController: $this->ownedByController,
             keyword: $this->keyword,
             group: $this->group,
+            countedOnAcceptance: $this->countedOnAcceptance,
         );
     }
 
@@ -455,6 +472,7 @@ final readonly class TriggerListener
             ownedByController: $this->ownedByController,
             keyword: $this->keyword,
             group: $this->group,
+            countedOnAcceptance: $this->countedOnAcceptance,
         );
     }
 
@@ -505,6 +523,7 @@ final readonly class TriggerListener
             ownedByController: $this->ownedByController,
             keyword: $this->keyword,
             group: $this->group,
+            countedOnAcceptance: $this->countedOnAcceptance,
         );
     }
 
@@ -732,6 +751,7 @@ final readonly class TriggerListener
             ownedByController: $this->ownedByController,
             keyword: $this->keyword,
             group: $this->group,
+            countedOnAcceptance: $this->countedOnAcceptance,
         );
     }
 
@@ -807,6 +827,7 @@ final readonly class TriggerListener
             ownedByController: $this->ownedByController,
             keyword: $this->keyword,
             group: $this->group,
+            countedOnAcceptance: $this->countedOnAcceptance,
         );
     }
 
@@ -867,6 +888,7 @@ final readonly class TriggerListener
             ownedByController: $this->ownedByController,
             keyword: $this->keyword,
             group: $this->group,
+            countedOnAcceptance: $this->countedOnAcceptance,
         );
     }
 

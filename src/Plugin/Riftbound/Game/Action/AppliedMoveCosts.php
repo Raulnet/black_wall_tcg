@@ -39,13 +39,18 @@ final readonly class AppliedMoveCosts
     }
 
     /**
-     * **Ce que `$payerSeat` doit payer pour déplacer vers `$destination`**, ou `null` quand rien ne taxe ce Move — la
-     * somme des taxes des sources adverses à ce Battlefield (deux `Gravity Field` taxent deux fois), et la première
-     * source, que la question montre.
+     * **Ce que `$payerSeat` doit payer pour déplacer `$units` unités vers `$destination` en UNE action**, ou `null` quand
+     * rien ne taxe ce Move — la somme des taxes des sources adverses à ce Battlefield (deux `Gravity Field` taxent deux
+     * fois), et la première source, que la question montre.
+     *
+     * <a id="un-move-groupe"></a>
+     * **144.3 (task-232) — un Move SIMULTANÉ est UNE action** : « *one or more units* » (`Gravity Field`) le taxe une
+     * fois, « *for each unit beyond the first* » (`Mageseeker Investigator`, `AppliedMoveCost`
+     * `#par-unite-au-dela-de-la-premiere`) `$units - 1` fois — donc rien pour un Move d'une seule unité.
      *
      * @return array{cost: CardCost, source: CardInstance}|null
      */
-    public function taxOn(Boardgame $game, int $payerSeat, PlayLocation $destination): ?array
+    public function taxOn(Boardgame $game, int $payerSeat, PlayLocation $destination, int $units = 1): ?array
     {
         $index = $destination->battlefieldIndex;
 
@@ -63,9 +68,11 @@ final readonly class AppliedMoveCosts
             }
 
             foreach ($this->printed->appliedMoveCosts($source->cardId) as $applied) {
-                $tax = $tax === null
-                    ? ['cost' => $applied->cost, 'source' => $source]
-                    : ['cost' => $tax['cost']->plus($applied->cost), 'source' => $tax['source']];
+                for ($due = $applied->perUnitBeyondFirst ? $units - 1 : 1; $due > 0; $due--) {
+                    $tax = $tax === null
+                        ? ['cost' => $applied->cost, 'source' => $source]
+                        : ['cost' => $tax['cost']->plus($applied->cost), 'source' => $tax['source']];
+                }
             }
         }
 

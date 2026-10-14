@@ -29,14 +29,15 @@ use App\Plugin\Riftbound\Game\Play\CardCost;
  * | `RiftboundPrintedCharacteristics::appliedMoveCosts()` | rend le coût au registre, à chaque Move ({@see self::read()}) |
  *
  * <a id="une-action-que-le-moteur-noffre-pas"></a>
- * ## Un coût appliqué à une action que ce moteur n'offre pas ne se paie jamais
+ * ## Le Move SIMULTANÉ est offert depuis la task-232, et son coût se paie à son site
  *
  * Le coût est LIÉ à son action (204.4.a) : il n'est dû que lorsque cette action est accomplie. Le **Move SIMULTANÉ**
- * de la 144.3 (`Mageseeker Investigator`, « *for each unit beyond the first … at the same time* ») est une action que
- * `StandardMove` écarte nommément (`#ecarte`) : chaque unité bouge par sa propre action, ce qui est moins que la
- * règle et jamais faux, et ce coût n'a jamais d'occasion d'être dû — la stance du cas 1 de `#grain-action`. Le jour
- * où la 144.3 aura un identifiant d'action à plusieurs instances, ce lecteur devra le rendre à son site au lieu de le
- * taire, et c'est sa garde qui rougira.
+ * de la 144.3 (`Mageseeker Investigator`, « *for each unit beyond the first … at the same time* ») est offert par
+ * `StandardMove` (`#le-move-simultane`) depuis la task-232 : ce lecteur rend un {@see AppliedMoveCost} à
+ * `perUnitBeyondFirst`, dû une fois par unité au-delà de la première d'un Move groupé, et rien pour un Move d'une seule
+ * unité. Ce qu'il ne voit toujours pas : un Move de plusieurs unités causé par un EFFET (451, « *move any number of
+ * your units* », `Bard, Mercurial`) déplace chaque unité par sa propre instruction (`StandardMove`
+ * `#la-meme-machinerie`), donc ce coût n'y est jamais dû — moins que la carte, nommé.
  *
  * <a id="le-move-simple-taxe"></a>
  * ## Le Move SIMPLE, lui, ce moteur l'offre — et depuis la task-229 il le TAXE
@@ -76,14 +77,14 @@ final class AppliedCostShape
     }
 
     /**
-     * **Le coût d'un Move SIMPLE taxé** (`#le-move-simple-taxe`), `null` pour le Move simultané inerte
-     * (`#une-action-que-le-moteur-noffre-pas`), ou un refus nommé.
+     * **Le coût d'un Move taxé** — simple (`#le-move-simple-taxe`) ou simultané, par unité au-delà de la première
+     * (`#une-action-que-le-moteur-noffre-pas`) —, ou un refus nommé.
      *
      * @param array<string, mixed> $ability
      *
      * @throws EffectNotCompilable
      */
-    public static function read(array $ability): ?AppliedMoveCost
+    public static function read(array $ability): AppliedMoveCost
     {
         $modifier = is_array($ability['modifier'] ?? null) ? $ability['modifier'] : [];
         $action = is_array($modifier['action'] ?? null) ? $modifier['action'] : [];
@@ -97,12 +98,14 @@ final class AppliedCostShape
             throw self::refuse('condition');
         }
 
-        if (($action['simultaneous'] ?? null) === true) {
-            return null;
-        }
+        // 144.3 (task-232) — « *to move multiple units … at the same time* » : par unité au-delà de la première, et
+        // seulement elle ; un coût par unité sur un Move simple, ou un coût simultané qui ne compte pas les unités,
+        // garde son refus nommé.
+        $simultaneous = ($action['simultaneous'] ?? null) === true;
+        $perUnit = $modifier['perUnitBeyondFirst'] ?? null;
 
-        if (($modifier['perUnitBeyondFirst'] ?? null) !== false) {
-            throw self::refuse('move:single:per_unit');
+        if ($perUnit !== $simultaneous) {
+            throw self::refuse($simultaneous ? 'move:simultaneous:shape' : 'move:single:per_unit');
         }
 
         $payer = is_array($modifier['payer'] ?? null) ? ($modifier['payer']['role'] ?? null) : null;
@@ -120,7 +123,7 @@ final class AppliedCostShape
             throw self::refuse('move:destination');
         }
 
-        return new AppliedMoveCost(self::costOf($modifier['costs'] ?? null));
+        return new AppliedMoveCost(self::costOf($modifier['costs'] ?? null), $simultaneous);
     }
 
     /**

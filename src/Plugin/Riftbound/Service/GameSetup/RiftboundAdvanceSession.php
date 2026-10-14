@@ -21,6 +21,7 @@ use App\Plugin\Riftbound\Game\Combat\CombatTaskId;
 use App\Plugin\Riftbound\Game\Decision\MainPhase\TakesOfferedDiscount;
 use App\Plugin\Riftbound\Game\Decision\Mode\ModeView;
 use App\Plugin\Riftbound\Game\Decision\NamedPolicy;
+use App\Plugin\Riftbound\Game\Decision\OptionalCost\DrawsUnlessItBurnsOutPolicy;
 use App\Plugin\Riftbound\Game\Decision\OrderTriggers\OfferedOrder;
 use App\Plugin\Riftbound\Game\Decision\OrderTriggers\OrderTriggersView;
 use App\Plugin\Riftbound\Game\Decision\Replacement\AppliesOptionalEntryStatePolicy;
@@ -1718,11 +1719,23 @@ final readonly class RiftboundAdvanceSession
         // `cost` est ABSENT (task-83). La politique répond aux deux, sous le même nom.
         $cost = $this->playCard->resolutionCostOf($board);
         $accepts = $cost === null ? $policy->performs() : $policy->pays($cost);
+        $decidedBy = $policy->name();
+
+        // <a id="une-pioche-optionnelle"></a>
+        // 383.3.a.3 / 414.4.b (task-232, ⚖️ n°2 en C précisé, ADR 0158) — un « *you may draw N* » NU : accepter, sauf
+        // si la pioche ferait un Burn Out (`DrawsUnlessItBurnsOutPolicy` `#le-premier-cas-de-ladr-0158`). Le DÉFAUT de
+        // tout profil, avant l'aveu du coût optionnel ; un profil qui regarde plus loin le remplace plus bas.
+        $draw = $cost === null ? $this->playCard->optionalDrawOf($board) : null;
+
+        if ($draw !== null) {
+            $drawing = new DrawsUnlessItBurnsOutPolicy();
+            $accepts = $drawing->draws($draw);
+            $decidedBy = $drawing->name();
+        }
 
         $actionId = $offered && $accepts
             ? $acceptId
             : RiftboundResolutionCost::declineActionId($instanceId);
-        $decidedBy = $policy->name();
 
         // <a id="payer-tout-ce-quil-peut"></a>
         // 204.3.a (task-158, ⚖️ n°1 en A) — « *Pay any amount of [A]* » : le siège CPU paie le
@@ -2051,7 +2064,10 @@ final readonly class RiftboundAdvanceSession
 
         $ids = [];
         foreach ($alternatives as $alternative) {
-            if (is_string($alternative['id'] ?? null)) {
+            // 144.3 (task-232) — un Move SIMULTANÉ n'est jamais joué par un siège CPU, même en regardant plus loin
+            // (`MainPhaseActionKind::MoveGroup` `#le-cpu-ne-le-choisit-pas`, ADR 0065) : il reste une alternative du
+            // journal, jamais une copie jouée.
+            if (is_string($alternative['id'] ?? null) && RiftboundTurnActions::parseSimultaneousMove($alternative['id']) === null) {
                 $ids[] = $alternative['id'];
             }
         }

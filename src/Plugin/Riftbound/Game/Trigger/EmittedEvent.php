@@ -156,7 +156,8 @@ final readonly class EmittedEvent
          * <a id="un-acte"></a>
          * **383.4.e.2.a — l'ACTE dont ce fait fait partie** (task-227), ou `null` : les faits qu'un même geste du moteur
          * produit ensemble — les désignations d'Attacker qu'une passe de Cleanup pose sur les unités arrivées par une même
-         * action (`Cleanup` `#elle-crie-la-transition`). Un écouteur de groupe part une fois par acte
+         * action (`Cleanup` `#elle-crie-la-transition`), les épuisements d'une même Game Action (`Exhaust` `#un-acte`,
+         * task-232). Un écouteur de groupe part une fois par acte
          * (`RiftboundTriggerDetector` `#un-acte`) ; un fait sans acte est le sien. **TRANSITOIRE** comme `playedFrom` :
          * seul le détecteur le compare, dans le même drain ({@see \App\Plugin\Riftbound\Game\Boardgame::newAct()}).
          */

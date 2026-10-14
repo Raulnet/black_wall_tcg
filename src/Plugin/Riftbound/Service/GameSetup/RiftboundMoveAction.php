@@ -86,6 +86,48 @@ final readonly class RiftboundMoveAction
     }
 
     /**
+     * **144.3 — le Move SIMULTANÉ** (task-232, `StandardMove` `#le-move-simultane`), la même traduction mince.
+     *
+     * @param list<string> $instanceIds
+     *
+     * @throws TurnRuleViolationException
+     */
+    public function performSimultaneous(Boardgame $board, int $seatIndex, array $instanceIds, string $destination): TurnTaskOutcome
+    {
+        $phase = $board->currentPhase();
+        $step = $board->currentStep();
+        $location = $this->location($destination);
+        $moved = $this->move->performSimultaneous($board, $seatIndex, $instanceIds, $location);
+
+        return new TurnTaskOutcome(
+            actionId: RiftboundTurnActions::simultaneousMoveActionId($instanceIds, $destination),
+            rule: '144.3',
+            seatIndex: $seatIndex,
+            phase: $phase,
+            step: $step,
+            detail: [
+                'moved' => $moved,
+                'destination' => $destination,
+                'contested' => $this->contestedAfter($board, $location),
+            ],
+        );
+    }
+
+    /** 355.2 — une Location écrite, ou le refus de qui n'en nomme aucune. */
+    private function location(string $destination): PlayLocation
+    {
+        try {
+            return PlayLocation::fromId($destination);
+        } catch (\InvalidArgumentException) {
+            throw new TurnRuleViolationException(
+                sprintf('"%s" names no Location a Unit could Move to.', $destination),
+                '355.2',
+                RefusalCode::IllegalLocation,
+            );
+        }
+    }
+
+    /**
      * 452 — le Battlefield d'arrivée est-il Contested, et par qui ?
      *
      * `null` pour un retour à la Base (144.4.b), qui ne conteste rien : la 190.3.a ne parle que

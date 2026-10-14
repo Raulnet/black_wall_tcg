@@ -425,6 +425,15 @@ point qui serait scoré). Lue pour CHAQUE joueur, quel que soit le contrôleur d
 le GAIN du point (470.2, 473.1) et jamais le Scoring (470.1 : « *a distinct process* ») : le Hold et le Conquer ont
 lieu et crient, donc « *when you hold* » part quand même ([task-225](../../../../../docs/tasks/task-225-les-textes-changes-de-rup5-six-relectures.md#t5-scorer)). Mesure : [task-195](../../../../../docs/tasks/task-195-ven-rangs-34-a-55-de-resonating-strike-a-applied-researchers.md#mesures).
 
+<a id="channeler-plus"></a>
+**« *IF YOU WOULD CHANNEL RUNES, CHANNEL THAT MANY RUNES PLUS 1 EXHAUSTED RUNE INSTEAD* » REMPLACE TOUT CHANNEL DE SON
+CONTRÔLEUR** (431, 431.2, 431.3, 431.4.a, 431.4.b, 370.1.b, 370.1.c, 370.2 — `Seraphic Wyvern`) : `ReplacedProcedure::Channel`,
+montant N, `controllerOnly` ; la Channel Phase et un effet traversent le même point, `Channel::forSeat()`
+(`#le-point-dinterception`), qui channele `count + N` runes et met les N DERNIÈRES du lot effectivement channelé épuisées
+— au Rune Deck court, la dernière rune est l'épuisée (⚖️ n°3 en A). Sandstone Chimera s'applique d'abord à la Channel
+Phase (`ProcedureReplacements` `#channeler-moins`), puis la Wyvern ajoute : un ordre que la 372.1 laisse au joueur, fixé
+et nommé (`#channeler-plus`). Mesure : [task-232](../../../../../docs/tasks/task-232-les-refus-de-radiance-6-deux-gestes-interceptes-a-leur-site.md#ecarts-232).
+
 <a id="sauter-la-pioche"></a>
 **« *SKIP YOUR DRAW PHASE* » EST UNE PROCÉDURE REMPLACÉE PAR RIEN** (444.1, 444.2, 444.2.a, 315.4.b, task-202 —
 `Endless Riches`). `ReplacedProcedure::DrawPhase`, montant 0, `controllerOnly` (« *YOUR* ») : `ProcedureReplacementShape`

@@ -425,7 +425,11 @@ final readonly class RiftboundTriggerDetector
                 return [];
             }
 
-            $board->turnLedger()->recordAbilityUse($source['instanceId'], $listener->abilityIndex);
+            // 383.3.e.2.a (task-232) — un « *you may* » en tête s'inscrit à l'acceptation (`TriggerListener`
+            // `#a-lacceptation`).
+            if (!$listener->countedOnAcceptance) {
+                $board->turnLedger()->recordAbilityUse($source['instanceId'], $listener->abilityIndex);
+            }
         }
 
         $trigger = new PendingTrigger(

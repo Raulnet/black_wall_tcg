@@ -28,6 +28,14 @@ final readonly class AppliedMoveCost
     public function __construct(
         /** 445.1 — les ressources que le payeur retire de son Rune Pool. */
         public CardCost $cost,
+        /**
+         * <a id="par-unite-au-dela-de-la-premiere"></a>
+         * **144.3 — « *for each unit beyond the first to move multiple units … at the same time* »** (`Mageseeker
+         * Investigator`, task-232) : le coût n'est dû que par un Move SIMULTANÉ, une fois par unité au-delà de la
+         * première ({@see AppliedMoveCosts::taxOn()}). `false` : une fois par Move, quel que soit le nombre d'unités
+         * (« *one or more units* », `Gravity Field`).
+         */
+        public bool $perUnitBeyondFirst = false,
     ) {
     }
 }

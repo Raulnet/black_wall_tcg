@@ -1546,6 +1546,17 @@ final readonly class EffectExecutor
             ));
         }
 
+        // 370.1.a.2 / 415 (task-232) — « *Exhaust ALL friendly units* » (`Unchecked Power`) : UNE instruction, donc UN
+        // acte d'épuisement, compté sur son dernier cri pour le siège qui agit (`Exhaust` `#un-acte`).
+        if ($step->effect === ExecutableEffect::Exhaust) {
+            Exhaust::act($game, array_values(array_filter(
+                $affected,
+                static fn (CardInstance $card): bool => $card->zone()->isOnBoard(),
+            )), $seatIndex);
+
+            return;
+        }
+
         foreach ($affected as $card) {
             $applied = $step;
 
@@ -1655,8 +1666,10 @@ final readonly class EffectExecutor
             // le Rune Deck porte. Le siège est celui qui ACCOMPLIT l'action (412.1) : le contrôleur
             // par défaut, le PROPRIÉTAIRE de l'unité rendue pour « *its owner channels* » —
             // `perform()` a résolu lequel.
-            ExecutableEffect::Channel => $this->channel->fromRuneDeck(
-                $game->player($seatIndex),
+            // 431.4.b / 370.1.b (task-232) — par le point d'interception du Channel (`Channel` `#le-point-dinterception`).
+            ExecutableEffect::Channel => $this->channel->forSeat(
+                $game,
+                $seatIndex,
                 (int) $step->amount,
                 $step->entersExhausted,
             ),
@@ -1698,7 +1711,7 @@ final readonly class EffectExecutor
                 'Rule 437.1: predict suspends the resolution, it is never performed by the loop.',
             ),
 
-            ExecutableEffect::Exhaust => $this->setExhausted($game, $step, $chosen, true),
+            ExecutableEffect::Exhaust => $this->setExhausted($game, $step, $chosen, true, $seatIndex),
             ExecutableEffect::Ready => $this->readyTarget($game, $step, $chosen, $sourceInstanceId),
             ExecutableEffect::DealDamage => $this->dealDamage($game, $seatIndex, $step, $chosen, $sourceInstanceId),
             ExecutableEffect::Heal => $this->heal($game, $step, $chosen),
@@ -3194,13 +3207,14 @@ final readonly class EffectExecutor
      *
      * Déjà dans l'état demandé : rien à faire, et c'est la 359.3.e.6 (`#ignorees`), pas un oubli.
      */
-    private function setExhausted(Boardgame $game, EffectStep $step, ?string $chosen, bool $exhausted): void
+    private function setExhausted(Boardgame $game, EffectStep $step, ?string $chosen, bool $exhausted, ?int $by = null): void
     {
         $card = $this->onBoard($game, $step, $chosen);
 
         if ($card !== null && $exhausted) {
-            // 415 (task-211) — l'instruction `exhaust` d'une carte crie par le point de passage ({@see Exhaust}).
-            Exhaust::apply($game, $card);
+            // 415 (task-211) — l'instruction `exhaust` d'une carte crie par le point de passage ({@see Exhaust}) ; le
+            // siège qui accomplit est celui de l'item (412.1, `Exhaust` `#le-siege-qui-agit`, task-232).
+            Exhaust::apply($game, $card, $by);
 
             return;
         }

@@ -219,7 +219,10 @@ enum EventFact: string
      * La pioche crie par carte (`GameEvent::Draw` `#un-cri-par-carte`) ; « *When you draw 1 or more cards* »
      * (`Zero Point Inflection`) compte l'ACTE — un « *Draw 2* » est un acte de deux cartes. Le dernier cri de
      * l'acte porte sa taille, et lui seul : une écoute par acte part sur ce cri-là, une fois, et « *9 or more
-     * OTHER cards* » se compte hors de ces cartes-là (383.2.a.1). ABSENTE sur tout autre cri et tout autre fait.
+     * OTHER cards* » se compte hors de ces cartes-là (383.2.a.1). **Et l'acte d'ÉPUISEMENT** (task-232, 144.3.c / 370.1.a.2,
+     * `Exhaust` `#un-acte`) : le dernier cri `unit_exhausted` d'une Game Action porte le nombre d'objets que le siège qui agit
+     * y a épuisés, absent quand un autre siège a agi (`Exhaust` `#le-siege-qui-agit`). ABSENTE sur tout autre cri et tout
+     * autre fait.
      */
     case ActSize = 'act_size';
 

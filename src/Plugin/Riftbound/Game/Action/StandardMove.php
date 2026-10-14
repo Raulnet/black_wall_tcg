@@ -106,17 +106,14 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * <a id="ecarte"></a>
  * ## Écarté nommément
  *
- * - **144.3 — le Move simultané de plusieurs Units.** « *Players may perform multiple Units'
- *   standard move simultaneously. This is treated as one game action performed on multiple
- *   Units.* » Une unité par action ici, ce qui est **moins** que la règle et jamais faux : chaque
- *   Move séparé est légal, il coûte simplement un Cleanup de plus. La différence devient
- *   observable le jour où un déclenchement compte les Moves, ou quand la 467.2 fera d'une arrivée
- *   groupée un Combat plutôt que deux — ce qui le débloque est un identifiant d'action portant
- *   plusieurs instances, pas une règle qui manque. **Ce qu'elle coûte à `Gravity Field`** (task-229,
- *   ⚖️ n°3 en A) : « *must pay [1][A] to move one or more units* » taxe chaque action, donc deux
- *   unités l'une après l'autre paient deux fois là où un Move groupé ne paierait qu'une — une option
- *   absente et moins chère, jamais un prix faux sur un geste offert (`#la-taxe`). Elle débloquerait
- *   aussi `Mageseeker Investigator` (`AppliedCostShape` `#une-action-que-le-moteur-noffre-pas`) ;
+ * - ~~**144.3 — le Move simultané de plusieurs Units.**~~ — **écrit (task-232, ⚖️ n°1 en A)**, et l'entrée disait vrai :
+ *   ce qui manquait était un identifiant d'action portant plusieurs instances (`moves:` de `RiftboundTurnActions`),
+ *   pas une règle. Voir `#le-move-simultane`. Ce qu'il avait coûté depuis la task-02 : `Seraphine, Inspiring` (trois
+ *   unités épuisées en un acte, 144.3.c), l'option groupée moins chère de `Gravity Field` (une taxe pour l'action
+ *   entière) et `Mageseeker Investigator` (« *for each unit beyond the first* »). **Ce qui reste écarté** : seul le
+ *   groupe MAXIMAL par destination est offert (un sous-groupe se compose par des Moves seuls), le CPU ne le choisit
+ *   jamais (aucune politique ne nomme `MainPhaseActionKind::MoveGroup`, ADR 0065), et l'écran ne sait pas encore
+ *   sélectionner plusieurs unités (`plateau.md`) ;
  * - **204.4.b — la couverture d'un Move payé ne suit que le FAIT de ce Move** (task-229,
  *   `#un-paiement-par-cause`) : un déclencheur sur un autre fait que ce Move a provoqué (« *When I
  *   attack* », `Jarvan IV, Royal Heir`, après le Move qui a ouvert le Combat) ne voit pas le paiement
@@ -198,6 +195,18 @@ final class StandardMove
      */
     public function destinations(Boardgame $game, int $seatIndex, CardInstance $unit): array
     {
+        return $this->affordable($game, $seatIndex, $this->reachable($game, $seatIndex, $unit));
+    }
+
+    /**
+     * **144.4 avant la taxe** — les destinations de cette unité, sans demander si le Rune Pool couvre un coût appliqué :
+     * le prix d'un Move SIMULTANÉ (144.3) ne se lit qu'avec le nombre d'unités du groupe (`#le-move-simultane`), donc
+     * l'affordabilité se demande à l'action et non à l'unité. {@see self::destinations()} y ajoute celle d'un Move seul.
+     *
+     * @return list<PlayLocation>
+     */
+    private function reachable(Boardgame $game, int $seatIndex, CardInstance $unit): array
+    {
         // 144.1 — le moment fait partie de la question, et il est demandé ICI plutôt que seulement
         // chez l'appelant : `RiftboundMoveView` le demande aussi, mais pour s'épargner une requête
         // de corpus. Deux gardes dont une seule serait la règle laisserait un troisième appelant
@@ -247,9 +256,7 @@ final class StandardMove
             // retirent la Base de la liste, et RIEN d'autre — une unité interdite de rentrer garde
             // ses destinations de Ganking. La liste vide qui en résulte parfois retire le geste de
             // l'offre, comme pour une unité interdite de Move (`#interdite-de-base`).
-            return $this->affordable($game, $seatIndex, $this->forbiddenToBase($game, $unit)
-                ? $ganking
-                : [PlayLocation::base(), ...$ganking]);
+            return $this->forbiddenToBase($game, $unit) ? $ganking : [PlayLocation::base(), ...$ganking];
         }
 
         // 144.4.a — de sa Base vers n'importe quel Battlefield. Une case ouverte par `Baron Pit`
@@ -262,7 +269,123 @@ final class StandardMove
             }
         }
 
-        return $this->affordable($game, $seatIndex, $destinations);
+        return $destinations;
+    }
+
+    /**
+     * <a id="le-move-simultane"></a>
+     * **144.3 — le Standard Move SIMULTANÉ de plusieurs unités** (task-232, ⚖️ n°1 en A), offert par destination.
+     *
+     * ```
+     * 144.3.   Players may perform multiple Units' standard move simultaneously. This is treated as one game action
+     *          performed on multiple Units.
+     * 144.3.a. When a Move like this is declared by a player, the units' Destination must be the same.
+     * 144.3.b. When a Move like this is declared by a player, the Origins do not need to be the same.
+     * 144.3.c. The Costs of Exhausting the Units are also paid Simultaneously.
+     * ```
+     *
+     * Pour chaque destination (144.3.a), le groupe de TOUTES les unités prêtes de ce siège qui peuvent y aller par leur
+     * propre Standard Move (144.4), d'où qu'elles partent (144.3.b), s'il en compte au moins deux et si le Rune Pool
+     * couvre la taxe de l'action entière (`AppliedMoveCosts` `#un-move-groupe` : `Gravity Field` une fois, `Mageseeker
+     * Investigator` par unité au-delà de la première). **Seul le groupe MAXIMAL est offert** : un sous-groupe se compose
+     * en déplaçant d'abord, par un Move seul, les unités qu'on ne veut pas emmener — moins que la règle, jamais faux,
+     * et une offre qui énumérerait les 2^n sous-ensembles noierait la liste d'actions (nommé, `#ecarte`).
+     *
+     * @param list<CardInstance> $units les unités du siège, dans l'ordre de l'offre
+     *
+     * @return list<array{destination: PlayLocation, units: list<CardInstance>, tax: CardCost|null}>
+     */
+    public function simultaneous(Boardgame $game, int $seatIndex, array $units): array
+    {
+        $groups = [];
+
+        foreach ($units as $unit) {
+            foreach ($this->reachable($game, $seatIndex, $unit) as $destination) {
+                $groups[$destination->id()] ??= ['destination' => $destination, 'units' => []];
+                $groups[$destination->id()]['units'][] = $unit;
+            }
+        }
+
+        $offered = [];
+
+        foreach ($groups as $group) {
+            if (count($group['units']) < 2) {
+                continue;
+            }
+
+            $tax = $this->taxOf($game, $seatIndex, $group['destination'], count($group['units']));
+
+            if ($tax === null || $this->covers($game, $seatIndex, $tax)) {
+                $offered[] = [...$group, 'tax' => $tax];
+            }
+        }
+
+        return $offered;
+    }
+
+    /**
+     * **144.3 — effectue le Move SIMULTANÉ** (`#le-move-simultane`) : UNE Game Action — les épuisements payés ensemble
+     * en un acte (144.3.c, `Exhaust` `#un-acte`), la taxe de l'action une fois (204.4.b), puis chaque unité arrive
+     * (449, 452), crie son `move_completed` (455), et UN Cleanup suit (455, 319.8).
+     *
+     * @param list<string> $instanceIds
+     *
+     * @return list<string> les instanceId déplacés, dans l'ordre donné
+     *
+     * @throws TurnRuleViolationException
+     */
+    public function performSimultaneous(Boardgame $game, int $seatIndex, array $instanceIds, PlayLocation $destination): array
+    {
+        if (!$this->isLegallyTimed($game, $seatIndex)) {
+            throw new TurnRuleViolationException(
+                sprintf('Seat %d cannot perform a Standard Move right now.', $seatIndex),
+                '144.1',
+                RefusalCode::WrongTurnPosition,
+            );
+        }
+
+        $units = [];
+
+        foreach (array_values(array_unique($instanceIds)) as $instanceId) {
+            $unit = $game->findCard($instanceId);
+
+            // 144.3.a — une destination commune : chaque unité doit pouvoir y aller par son propre Standard Move.
+            if ($unit === null || !$this->offers($this->reachable($game, $seatIndex, $unit), $destination)) {
+                throw new TurnRuleViolationException(
+                    sprintf('"%s" cannot join a simultaneous Move to "%s".', $instanceId, $destination->id()),
+                    '144.3.a',
+                    RefusalCode::IllegalLocation,
+                );
+            }
+
+            $units[] = $unit;
+        }
+
+        if (count($units) < 2) {
+            throw new TurnRuleViolationException('Rule 144.3: a simultaneous Move is performed on multiple Units.', '144.3', RefusalCode::ActionNotOffered);
+        }
+
+        $tax = $this->taxOf($game, $seatIndex, $destination, count($units));
+
+        if ($tax !== null && !$this->covers($game, $seatIndex, $tax)) {
+            throw new TurnRuleViolationException('Rule 204.4.c: the Applied Cost of this Move is not paid.', '204.4.c', RefusalCode::ActionNotOffered);
+        }
+
+        // 144.3.c — les Coûts d'épuisement payés SIMULTANÉMENT : un acte, compté sur son dernier cri (370.1.a.2).
+        Exhaust::act($game, $units);
+
+        if ($tax !== null) {
+            $this->pay($game, $seatIndex, $tax);
+        }
+
+        foreach ($units as $unit) {
+            $this->arrive($game, $seatIndex, $unit, $destination, paidAt: $tax === null ? null : $destination->id());
+        }
+
+        // 455 / 319.8 — UNE action, UN Cleanup (`#tout-arrive-au-cleanup`).
+        $this->cleanup->becomesOutstanding($game, CleanupTrigger::MoveCompleted);
+
+        return array_map(static fn (CardInstance $unit): string => $unit->instanceId, $units);
     }
 
     /**
@@ -286,10 +409,13 @@ final class StandardMove
         ));
     }
 
-    /** 204.4 — la taxe que `$seatIndex` doit pour déplacer vers `$destination`, ou `null` (`#la-taxe`). */
-    public function taxOf(Boardgame $game, int $seatIndex, PlayLocation $destination): ?CardCost
+    /**
+     * 204.4 — la taxe que `$seatIndex` doit pour déplacer `$units` unités vers `$destination` en une action, ou `null`
+     * (`#la-taxe`, `AppliedMoveCosts` `#un-move-groupe`).
+     */
+    public function taxOf(Boardgame $game, int $seatIndex, PlayLocation $destination, int $units = 1): ?CardCost
     {
-        return $this->taxes?->taxOn($game, $seatIndex, $destination)['cost'] ?? null;
+        return $this->taxes?->taxOn($game, $seatIndex, $destination, $units)['cost'] ?? null;
     }
 
     /** 445.1 — le Rune Pool de ce siège couvre-t-il MAINTENANT ce coût ? */
@@ -391,9 +517,8 @@ final class StandardMove
      * otherwise becomes present there* »). L'inverse contesterait un battlefield au nom d'une unité
      * qui n'y est pas encore.
      *
-     * @return list<string> les instanceId déplacés — un seul aujourd'hui (`#ecarte`, 144.3), mais
-     *                      rendu en liste parce que c'est ce que la règle décrit et ce qu'un
-     *                      journal doit pouvoir porter sans changer de forme. **Un gear porté par
+     * @return list<string> les instanceId déplacés — un seul ici, plusieurs pour le Move simultané
+     *                      (`#le-move-simultane`, 144.3), la forme qu'un journal porte sans changer. **Un gear porté par
      *                      la 719.3.a n'y figure PAS** : il change de Location sans avoir fait de
      *                      Move — la 718.5.c dit qu'il « *cannot be moved separately* » et la
      *                      435.4.a rappelle qu'un changement de location d'attache « *is not a
@@ -679,6 +804,28 @@ final class StandardMove
         // `#la-taxe-payee`), `null` sans taxe.
         ?string $paidAt = null,
     ): array {
+        $moved = $this->arrive($game, $seatIndex, $unit, $destination, $baseSeat, $paidAt);
+
+        // 455 / 319.8 — et c'est lui qui fait tout le reste (`#tout-arrive-au-cleanup`).
+        $this->cleanup->becomesOutstanding($game, CleanupTrigger::MoveCompleted);
+
+        return $moved;
+    }
+
+    /**
+     * **449 → 452 → le cri de la 455**, sans le Cleanup : ce qu'une unité fait en arrivant, que le Move soit seul
+     * ({@see self::complete()}) ou simultané (`#le-move-simultane`, un seul Cleanup pour l'action entière).
+     *
+     * @return list<string>
+     */
+    private function arrive(
+        Boardgame $game,
+        int $seatIndex,
+        CardInstance $unit,
+        PlayLocation $destination,
+        ?int $baseSeat = null,
+        ?string $paidAt = null,
+    ): array {
         // 421.1 — la Location QUITTÉE, lue avant que `relocate()` ne l'efface du plateau
         // (`EventFact` `#dou-part-le-move`). `null` pour une unité qui n'était à aucune Location,
         // ce que `origin()` a déjà refusé en amont : le fait reste alors sans charge utile.
@@ -714,9 +861,6 @@ final class StandardMove
             $unit->instanceId,
             facts: $this->movedFacts($from, $paidAt),
         ));
-
-        // 455 / 319.8 — et c'est lui qui fait tout le reste (`#tout-arrive-au-cleanup`).
-        $this->cleanup->becomesOutstanding($game, CleanupTrigger::MoveCompleted);
 
         return [$unit->instanceId];
     }

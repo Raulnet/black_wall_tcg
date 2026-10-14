@@ -113,7 +113,8 @@ final class CleanupTimingTest extends TestCase
         // c'est ce que la 448.3 garantit : un Move est instantané et ne passe pas par la Chain, donc
         // il n'a qu'un moment où il s'achève.
         'src/Plugin/Riftbound/Game/Action/StandardMove.php' => [
-            'MoveCompleted',      // 319.8
+            'MoveCompleted',      // 319.8 — le Move simultané (144.3, task-232) : UNE action, UN Cleanup
+            'MoveCompleted',      // 319.8 — un Move d'une unité
         ],
         // 319.1 — un Showdown qui se ferme (348) et un Combat qui se termine (468.7) font tous deux
         // repasser le tour d'un Showdown State à un Neutral State. **Le Combat Cleanup de la 468.1

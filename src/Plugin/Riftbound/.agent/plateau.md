@@ -1026,3 +1026,15 @@ trois cartes du Trash, puis demande la case de chaque unité l'une après l'autr
 arrête sa résolution sur une désignation par l'autre siège (« *They must move a unit they control to my battlefield* ») ;
 le panneau la sert comme un choix de main, sans dire que la question vient d'une capacité adverse ni où l'unité ira
 ([task-231](../../../../docs/tasks/task-231-les-refus-de-radiance-5-trois-grammaires-sur-des-mecaniques-pretes.md#ecarts-231)). Remontée consignée, zéro ligne de JS.
+
+<a id="un-move-groupe"></a>
+**Un Standard Move de PLUSIEURS unités** (144.3 — task-232) : l'offre porte `moves:{id},{id}…:{location}`, une action par
+destination, et `POST /action` l'accepte ; l'écran ne sait sélectionner qu'une unité pour un Move, donc un joueur ne peut
+pas composer le Move simultané qui paie `Gravity Field` une fois ou fait piocher `Seraphine, Inspiring`
+([task-232](../../../../docs/tasks/task-232-les-refus-de-radiance-6-deux-gestes-interceptes-a-leur-site.md#ecarts-232)). Remontée consignée, zéro ligne de JS.
+
+<a id="une-rune-qui-entre-epuisee"></a>
+**Une rune qui entre ÉPUISÉE pendant la Channel Phase** (431.2 / 370.1.b — task-232) : sous `Seraphic Wyvern`, la phase
+channele trois runes dont la dernière épuisée ; le Rune Deck et la Base l'affichent comme toute rune épuisée, mais rien ne
+dit au joueur que la troisième vient d'un Replacement
+([task-232](../../../../docs/tasks/task-232-les-refus-de-radiance-6-deux-gestes-interceptes-a-leur-site.md#ecarts-232)). Remontée consignée, zéro ligne de JS.

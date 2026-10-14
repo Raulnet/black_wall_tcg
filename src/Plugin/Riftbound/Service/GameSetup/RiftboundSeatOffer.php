@@ -106,7 +106,7 @@ final readonly class RiftboundSeatOffer
      * l'appartenance), et trois calculs séparés finiraient par diverger sur exactement la question
      * qu'un joueur remarque — une reprise offerte à l'écran et refusée par le serveur.
      *
-     * @return array{base: array{runes: list<array<string, mixed>>, permanents: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>}, plays: list<RiftboundPlayableCard>, unplayable: list<UnplayableHandCard>, moves: list<array{instanceId: string, cardId: string, name: string, origin: string, destinations: list<string>}>, activations: list<RiftboundActivation>, restricted: list<RiftboundActivation>, restrictedMoves: list<string>, pending: ChainItem|null, optionalCost: PendingOptionalCost|null, hides: list<array{instanceId: string, cardId: string, battlefieldIndex: int}>}
+     * @return array{base: array{runes: list<array<string, mixed>>, permanents: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>}, plays: list<RiftboundPlayableCard>, unplayable: list<UnplayableHandCard>, moves: list<array{instanceId: string, cardId: string, name: string, origin: string, destinations: list<string>}>, activations: list<RiftboundActivation>, restricted: list<RiftboundActivation>, restrictedMoves: list<string>, pending: ChainItem|null, optionalCost: PendingOptionalCost|null, hides: list<array{instanceId: string, cardId: string, battlefieldIndex: int}>, simultaneousMoves: list<array{instanceIds: list<string>, destination: string}>}
      */
     public function of(Boardgame $board, int $seatIndex): array
     {
@@ -116,12 +116,13 @@ final readonly class RiftboundSeatOffer
         // (`RiftboundActivations::onBoard()`), pour la raison qui a fait naître cette classe : deux
         // appels résoudraient deux fois le même paiement par capacité.
         $activations = $this->activations->onBoard($board, $seatIndex, $base);
+        $moves = $this->moves->of($board, $seatIndex);
 
         return [
             'base' => $base,
             'plays' => $verdicts['plays'],
             'unplayable' => $verdicts['unplayable'],
-            'moves' => $this->moves->of($board, $seatIndex),
+            'moves' => $moves,
             // La SIXIÈME clef, et le second geste de ce fait unique à porter un coût : les
             // capacités du Board que ce siège peut déclarer.
             'activations' => $activations['offered'],
@@ -150,6 +151,10 @@ final readonly class RiftboundSeatOffer
             // ou sans pool qui couvre — une offre doit être vraie
             // ({@see RiftboundHideView} `#une-offre-doit-etre-vraie`).
             'hides' => $this->hides->of($board, $seatIndex),
+            // 144.3 (task-232) — la DIXIÈME clef : les Moves SIMULTANÉS, un par destination (`StandardMove`
+            // `#le-move-simultane`). Elle ne nourrit que `POST /action` et le journal : ni `gestures` ni l'écran
+            // (`plateau.md`, l'écran ne sait pas encore sélectionner plusieurs unités).
+            'simultaneousMoves' => $this->moves->simultaneous($board, $seatIndex, $moves),
         ];
     }
 
@@ -238,9 +243,9 @@ final readonly class RiftboundSeatOffer
     }
 
     /**
-     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>, moves?: list<array<string, mixed>>, activations?: list<RiftboundActivation>, hides?: list<array{instanceId: string, cardId: string, battlefieldIndex: int}>} $offer
+     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>, moves?: list<array<string, mixed>>, activations?: list<RiftboundActivation>, hides?: list<array{instanceId: string, cardId: string, battlefieldIndex: int}>, simultaneousMoves?: list<array{instanceIds: list<string>, destination: string}>} $offer
      *
-     * @return list<array{id: string, type: string, rule: string, instanceId?: string, cardId?: string, destination?: string}>
+     * @return list<array{id: string, type: string, rule: string, instanceId?: string, cardId?: string, destination?: string, instanceIds?: list<string>}>
      */
     public function legalActions(array $offer): array
     {
@@ -252,12 +257,14 @@ final readonly class RiftboundSeatOffer
         $activations = $offer['activations'] ?? [];
         /** @var list<array{instanceId: string, cardId: string, battlefieldIndex: int}> $hides */
         $hides = $offer['hides'] ?? [];
+        /** @var list<array{instanceIds: list<string>, destination: string}> $simultaneous */
+        $simultaneous = $offer['simultaneousMoves'] ?? [];
 
-        return $this->actions->forMainPhase($base, $offer['plays'], $moves, $activations, $hides);
+        return $this->actions->forMainPhase($base, $offer['plays'], $moves, $activations, $hides, $simultaneous);
     }
 
     /**
-     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>, moves?: list<array<string, mixed>>, activations?: list<RiftboundActivation>, hides?: list<array{instanceId: string, cardId: string, battlefieldIndex: int}>} $offer
+     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>, moves?: list<array<string, mixed>>, activations?: list<RiftboundActivation>, hides?: list<array{instanceId: string, cardId: string, battlefieldIndex: int}>, simultaneousMoves?: list<array{instanceIds: list<string>, destination: string}>} $offer
      *
      * @throws SessionActionRefusedException
      */
@@ -271,8 +278,10 @@ final readonly class RiftboundSeatOffer
         $activations = $offer['activations'] ?? [];
         /** @var list<array{instanceId: string, cardId: string, battlefieldIndex: int}> $hides */
         $hides = $offer['hides'] ?? [];
+        /** @var list<array{instanceIds: list<string>, destination: string}> $simultaneous */
+        $simultaneous = $offer['simultaneousMoves'] ?? [];
 
-        $this->actions->assertLegal($actionId, $base, $offer['plays'], $moves, $activations, $hides);
+        $this->actions->assertLegal($actionId, $base, $offer['plays'], $moves, $activations, $hides, $simultaneous);
     }
 
     /**

@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Game\Action;
 
+use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Player;
+use App\Plugin\Riftbound\Game\Turn\ProcedureReplacements;
 use App\Plugin\Riftbound\Game\ZoneId;
 
 /**
@@ -35,6 +37,41 @@ use App\Plugin\Riftbound\Game\ZoneId;
  */
 final class Channel
 {
+    public function __construct(
+        // 370.1.b (task-232) — les Replacements d'un Channel (`#le-point-dinterception`). `null` : aucun, la lecture
+        // d'un plateau monté à la main.
+        private readonly ?ProcedureReplacements $replacements = null,
+    ) {
+    }
+
+    /**
+     * <a id="le-point-dinterception"></a>
+     * **431 — le Channel d'un SIÈGE, relu par ses Replacements avant le geste** (370.1.c, task-232) : le point unique
+     * que la Channel Phase (431.4.a, `RiftboundTurnEngine`) et un effet (431.4.b, `EffectExecutor`) traversent, la
+     * stance de `ZoneTransfer::into()` `#vers-le-trash` — un Replacement se lit en UN endroit, pas à chaque site.
+     *
+     * « *Channel that many runes plus 1 exhausted rune instead* » (`Seraphic Wyvern`, `ProcedureReplacements`
+     * `#channeler-plus`) : le lot remplacé est `$count` runes dans l'état que l'instruction stipule (431.2), PUIS les
+     * runes de plus, épuisées. 431.3 tronque le LOT ENTIER à ce que le Rune Deck porte, et les runes épuisées sont les
+     * DERNIÈRES du lot effectivement channelé (⚖️ n°3 en A) : une seule rune au Rune Deck entre donc épuisée. Un
+     * Channel de zéro rune n'est pas un Channel (431.1, « *one or more* ») et n'est pas remplacé. Une fois par Channel
+     * (370.2).
+     *
+     * @return list<CardInstance> dans l'ordre channelé
+     */
+    public function forSeat(Boardgame $game, int $seatIndex, int $count, bool $exhausted = false): array
+    {
+        $extra = $count > 0 ? ($this->replacements?->channelExtraExhausted($game, $seatIndex) ?? 0) : 0;
+        $channeled = $this->fromRuneDeck($game->player($seatIndex), $count + $extra, $exhausted);
+
+        // 431.2 — les `$extra` dernières runes du lot channelé entrent épuisées (431.3 a pu le raccourcir).
+        foreach (array_slice($channeled, max(0, count($channeled) - $extra)) as $rune) {
+            $rune->setExhausted(true);
+        }
+
+        return $channeled;
+    }
+
     /**
      * Rule 431.3 — "If there aren't sufficient runes in the Rune Deck, channel as many as
      * possible." Running short is a legal outcome and not an error, so the caller learns it from

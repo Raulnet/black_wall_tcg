@@ -927,9 +927,11 @@ final readonly class CostResolver
      * 383.3.e / 420.4.b (task-219) — la remise que cet item a DÉCLARÉE a servi : son usage du tour est noté au
      * registre (`TurnLedger` `#les-capacites-utilisees`) à la FINALISATION, jamais à la déclaration ni à l'offre —
      * une pose reprise (358.5) ne dépense rien. Appelée par le seul chemin qui paie, qui épuise ensuite les sources
-     * que la remise fait payer d'elles-mêmes (`CostModifier` `#une-remise-qui-se-paie`) : elles sont RENDUES.
+     * que la remise fait payer d'elles-mêmes (`CostModifier` `#une-remise-qui-se-paie`) : elles sont RENDUES, chacune
+     * avec la taille de l'acte d'épuisement dont elle est le dernier cri (elle-même et ce qu'elle a fait désigner,
+     * `Exhaust` `#un-acte`, task-232).
      *
-     * @return list<CardInstance>
+     * @return list<array{0: CardInstance, 1: int}>
      */
     public function recordDeclaredDiscount(Boardgame $game, ChainItem $item): array
     {
@@ -951,13 +953,33 @@ final readonly class CostResolver
                     $game->turnLedger()->recordAbilityUse($source->instanceId, $modifier->abilityIndex);
                 }
 
-                if ($modifier->offered && $modifier->exhaustsItsSource && !in_array($source, $exhausted, true)) {
-                    $exhausted[] = $source;
+                if ($modifier->offered && $modifier->exhaustsItsSource && !in_array($source, array_column($exhausted, 0), true)) {
+                    // 144.3.c / 370.1.a.2 (task-232) — la source s'épuise AVEC les objets désignés : un acte, compté sur elle.
+                    $exhausted[] = [$source, 1 + $modifier->paidByExhausting];
                 }
             }
         }
 
         return $exhausted;
+    }
+
+    /**
+     * 144.3.c / 370.1.a.2 (task-232) — la remise que cet item a DÉCLARÉE épuise-t-elle sa source avec les objets qu'elle
+     * fait désigner ? Lu sans rien noter (`PlayCard` `#lacte-du-cout`).
+     */
+    public function declaredDiscountExhaustsItsSource(Boardgame $game, ChainItem $item): bool
+    {
+        foreach ($item->provenances as $provenance) {
+            $source = $provenance->sourceInstanceId === null ? null : $game->findCard($provenance->sourceInstanceId);
+
+            foreach ($source === null ? [] : $this->printed->costModifiers($source) as $modifier) {
+                if ($modifier->offered && $modifier->exhaustsItsSource && $modifier->paidByExhausting > 0) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     /**

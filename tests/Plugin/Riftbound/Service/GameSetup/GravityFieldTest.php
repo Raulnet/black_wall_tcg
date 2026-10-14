@@ -96,7 +96,7 @@ final class GravityFieldTest extends KernelTestCase
         self::assertContains('battlefield:0', $this->destinations($board, 1, $two), 'le pool couvre encore');
         $this->move()->perform($board, 1, 'p1:two', PlayLocation::battlefield(0));
 
-        self::assertSame(0, $board->player(1)->energy(), '⚖️ n°3 en A : deux actions, deux taxes (144.3 écartée)');
+        self::assertSame(0, $board->player(1)->energy(), '⚖️ n°3 en A : deux actions séparées, deux taxes (le Move simultané, lui, paie une fois — task-232)');
         self::assertSame(0, $board->player(1)->powerAvailable('fury'));
     }
 

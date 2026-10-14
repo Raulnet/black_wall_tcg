@@ -115,6 +115,11 @@ final class TriggerVerbMap
         'discard' => ['card_discarded'],
         'draw' => ['draw'],
         'stun' => ['unit_stunned'],
+        // "Once each turn, when YOU EXHAUST three or more friendly units at the same time" (Seraphine, Inspiring
+        // rad-065-167/rad-065a-167, task-232) - the Exhaust ACTION performed by the controller (rule 415.1), the
+        // active-voice sibling of the 'become exhaust' / 'is exhaust' phrases above: the same 'unit_exhausted'
+        // transition, only the voice differs (who did it vs what happened), the pairing 'empower' already has.
+        'exhaust' => ['unit_exhausted'],
         'choose' => ['chosen'],
         'chosen' => ['chosen'],
         'attach' => ['attach'],

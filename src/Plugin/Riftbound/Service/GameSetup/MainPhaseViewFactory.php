@@ -96,6 +96,8 @@ final readonly class MainPhaseViewFactory
         return match (true) {
             RiftboundTurnActions::parsePlay($actionId) !== null => MainPhaseActionKind::Play,
             RiftboundTurnActions::parseMove($actionId) !== null => MainPhaseActionKind::Move,
+            // 144.3 (task-232) — AVANT `add:` et le `default` pour la raison de `hide:` ci-dessous.
+            RiftboundTurnActions::parseSimultaneousMove($actionId) !== null => MainPhaseActionKind::MoveGroup,
             // 377 — AVANT `add:`, comme dans `RiftboundDiscretionaryAction::perform()` : deux
             // ordres différents finiraient par classer une action d'un côté et l'exécuter de
             // l'autre, ce que le docblock `#lordre` de cette classe-là exige déjà.

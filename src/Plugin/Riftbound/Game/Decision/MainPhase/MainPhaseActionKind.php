@@ -64,6 +64,20 @@ enum MainPhaseActionKind: string
     case Move = 'move';
 
     /**
+     * 144.3 — le Standard Move SIMULTANÉ de plusieurs unités vers une même Location (task-232).
+     *
+     * <a id="le-cpu-ne-le-choisit-pas"></a>
+     * **Aucune politique ne le nomme, et c'est l'aveu de la task-232 (ADR 0065)** : les ordres de
+     * `OrderedMainPhasePolicy` et de `FirstPlayThenFirstMovePolicy` ne nomment que `Move`, et
+     * {@see MainPhaseView::candidates()} le retire de ce qu'un scoreur classe — la stance de `Hide`
+     * (`#aucune-politique-ne-la-nomme`). Un siège CPU déplace donc ses unités une par une ; quand grouper vaut la
+     * peine (une taxe payée une fois, `Seraphine, Inspiring`) est une décision du plan et des simulations, pas de ce
+     * mécanisme. L'offre le porte, le journal le consigne dans ses `alternatives`, un humain y accède par
+     * `POST /action`.
+     */
+    case MoveGroup = 'move_group';
+
+    /**
      * 377 / 381 — activer une capacité d'une carte du Board, qui pose son propre item (402.1).
      *
      * **Distincte d'`Add`, et c'est une frontière de règle et non de vocabulaire** : la 430.2 fait

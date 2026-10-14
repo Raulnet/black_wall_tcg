@@ -15,6 +15,7 @@ use App\Plugin\Riftbound\Game\Chain\ChainProcess;
 use App\Plugin\Riftbound\Game\Decision\Choice\ChoiceView;
 use App\Plugin\Riftbound\Game\Decision\Location\LocationView;
 use App\Plugin\Riftbound\Game\Decision\Naming\NamingView;
+use App\Plugin\Riftbound\Game\Decision\OptionalCost\OptionalDrawView;
 use App\Plugin\Riftbound\Game\Decision\Split\SplitView;
 use App\Plugin\Riftbound\Game\Decision\Target\TargetView;
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
@@ -598,6 +599,33 @@ final readonly class RiftboundPlayCardAction
     public function resolutionCostOf(Boardgame $board): ?ActivationCosts
     {
         return $this->resolutionCostChoice($board)['cost'] ?? null;
+    }
+
+    /**
+     * <a id="une-pioche-optionnelle"></a>
+     * **383.3.a.3 / 414 — la question ouverte est-elle un « *you may draw N* » NU du siège qui répond ?** (task-232) La
+     * vue que `DrawsUnlessItBurnsOutPolicy` lit — la pioche et le Main Deck de ce siège maintenant —, ou `null` pour
+     * toute autre question (un coût à payer, une autre instruction, un pas accompli par un autre siège).
+     */
+    public function optionalDrawOf(Boardgame $board): ?OptionalDrawView
+    {
+        $outstanding = $this->resolutionCostChoice($board);
+
+        if ($outstanding === null || $outstanding['cost'] !== null || isset($outstanding['member'])) {
+            return null;
+        }
+
+        $suspended = $outstanding['suspended'];
+        [, , $compilation] = $this->resolving($board);
+        $step = $compilation->effect?->steps[$suspended->stepIndex] ?? null;
+
+        if ($step === null || $step->effect !== ExecutableEffect::Draw || !$step->isOptional()
+            || $step->performedByAnotherSeat() || $step->byEachSeat || $step->amount === null || $step->amount < 1
+        ) {
+            return null;
+        }
+
+        return new OptionalDrawView($step->amount, $board->player($suspended->seatIndex)->mainDeck->count());
     }
 
     /**

@@ -848,8 +848,12 @@ final readonly class PlayCard
         // ici, au chemin qui paie (`CostResolver` `#la-remise-declaree`).
         // 415.4 (task-219) — et la source que la remise fait payer d'elle-même s'épuise (`CostModifier`
         // `#une-remise-qui-se-paie`), criée par le point de passage (`Exhaust`).
-        foreach ($this->costs->recordDeclaredDiscount($game, $item) as $source) {
-            Exhaust::apply($game, $source);
+        // <a id="la-remise-qui-se-paie"></a>
+        // 144.3.c / 370.1.a.2 (task-232) — « *exhaust me AND three friendly units* » est UN coût : les trois désignations
+        // n'ont pas crié de taille (`#lacte-du-cout`), la source épuisée la dernière porte celle des quatre (`Exhaust`
+        // `#un-acte`).
+        foreach ($this->costs->recordDeclaredDiscount($game, $item) as [$source, $actSize]) {
+            Exhaust::apply($game, $source, actSize: $actSize);
             $this->cleanup->becomesOutstanding($game, CleanupTrigger::StatusChanged);
         }
         // 713 / 391.4 — et la fenêtre qui accorde du BONUS DAMAGE a servi elle aussi, au même
@@ -1658,6 +1662,15 @@ final readonly class PlayCard
         ?ActivationCosts $cost,
     ): void {
         [$item, $suspended] = $this->assertResolutionCostIsOpen($game, $seatIndex);
+
+        // <a id="lusage-a-lacceptation"></a>
+        // 383.3.e.2.a (task-232) — « *Once each turn, when …, you MAY …* » : la capacité est ACCOMPLIE quand son
+        // contrôleur accepte, donc son usage du tour s'inscrit ici, au registre que l'oreille compte
+        // (`TriggerListener` `#a-lacceptation`) ; décliner n'inscrit rien (383.3.e.2.b), et un second fait du même tour
+        // repose la question.
+        if ($effect->usesTheTurnOnAcceptance && $item->instanceId !== null && $item->sourceAbilityIndex !== null) {
+            $game->turnLedger()->recordAbilityUse($item->instanceId, $item->sourceAbilityIndex);
+        }
 
         $gate = ($effect->steps[$suspended->stepIndex] ?? null)?->effect;
 
@@ -3164,7 +3177,12 @@ final readonly class PlayCard
         // 357.2 / 355.10.c (task-191) — `ChainItem` `#lobjet-du-cout`.
         $first = $this->recordsTheFirstCostObject($game, $instanceId);
         // 415.3.a / 415.4 (task-211) — un coût d'Exhaust, crié par le point de passage (`Exhaust`).
-        Exhaust::apply($game, $card);
+        // <a id="lacte-du-cout"></a>
+        // 144.3.c / 370.1.a.2 (task-232) — une désignation de la remise DÉCLARÉE qui épuise aussi sa source n'est pas la
+        // fin de l'acte : la source, épuisée à la finalisation, en porte la taille (`#la-remise-qui-se-paie`). Toute
+        // autre désignation est un acte de 1 — aucun coût du corpus ne fait désigner plus d'une unité à épuiser hors
+        // de cette remise (`rad-150`, `rad-035`, `unl-045`, `rad-114` : « *exhaust A …* »).
+        Exhaust::apply($game, $card, endsAct: !$this->exhaustsWithItsDiscountSource($game));
         $this->cryOnceTheCostObjectIsDesignated($game, $first);
         $this->cleanup->becomesOutstanding($game, CleanupTrigger::StatusChanged);
         $game->answerSuspendedResolution();
@@ -3217,6 +3235,16 @@ final readonly class PlayCard
      * `ChainItem` `#lobjet-du-cout` — note l'objet désigné pour payer sur l'item en finalisation, et rend cet item
      * quand c'est le PREMIER objet que son paiement désigne (la clef n'est écrite qu'une fois), `null` sinon.
      */
+    /** `#lacte-du-cout` — l'item qui paie a-t-il DÉCLARÉ une remise (356.2.b.1) dont la source s'épuise avec lui ? */
+    private function exhaustsWithItsDiscountSource(Boardgame $game): bool
+    {
+        $item = $game->chain()->oldestPending();
+
+        return $item !== null && $item->sourceAbilityIndex === null
+            && $item->choice(AdditionalCost::Discount->value) === true
+            && $this->costs->declaredDiscountExhaustsItsSource($game, $item);
+    }
+
     private function recordsTheFirstCostObject(Boardgame $game, string $instanceId): ?ChainItem
     {
         $item = $game->chain()->oldestPending();

@@ -88,6 +88,11 @@ final class ReplacementAbilityParser
             return $wouldEnterTrash;
         }
 
+        $wouldChannel = $this->tryParseWouldChannelThatManyPlusExhaustedInstead($tokens);
+        if ($wouldChannel !== null) {
+            return $wouldChannel;
+        }
+
         $wouldScoreEarly = $this->tryParseWouldScoreEarlyTurnsDrawInstead($tokens);
         if ($wouldScoreEarly !== null) {
             return $wouldScoreEarly;
@@ -878,6 +883,60 @@ final class ReplacementAbilityParser
             ],
             'useRestriction' => null,
             'duration' => ['kind' => 'until_turn', 'condition' => null, 'ordinal' => 3],
+        ];
+    }
+
+    /**
+     * <a id="channeler-plus"></a>
+     * **431 / 370.1.b - "If you would channel runes, channel that many runes plus N exhausted rune(s) instead."**
+     * (Seraphic Wyvern rad-092-167, task-232, schema 2.194).
+     *
+     * A Replacement on the controller's Channel action (431.1) - any Channel: 431.4.a (the Channel Phase) and 431.4.b
+     * (a Game Effect) alike, the text naming no phase. Encoded on Otterpus' model (a `replacement` ability whose
+     * watchedEvent is the action, 'controller' for "you"), the replacement being the two instructions the card writes,
+     * in the order it writes them: "that many runes" - the replaced event's own amount, the new ValueNode
+     * `replaced_amount`, in the state the replaced instruction stipulates (431.2) - THEN "plus N exhausted rune(s)"
+     * (431.2: a stipulated entry state, `enterExhausted`). The order carries the ⚖️ n°3 of task-232: when 431.3
+     * truncates the lot, the exhausted rune is the LAST one channeled.
+     *
+     * @param array<LexicalToken> $tokens
+     * @return array<string, mixed>|null
+     */
+    private function tryParseWouldChannelThatManyPlusExhaustedInstead(array $tokens): ?array
+    {
+        $words = array_values(array_filter($tokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
+
+        if (count($canon) !== 14 || !ctype_digit($canon[10]) || (int) $canon[10] < 1
+            || array_slice($canon, 0, 10) !== ['if', 'you', 'would', 'channel', 'rune', 'channel', 'that', 'many', 'rune', 'plus']
+            || array_slice($canon, 11) !== ['exhaust', 'rune', 'instead']
+        ) {
+            return null;
+        }
+
+        $channel = static fn (array $amount, ?bool $exhausted): array => [
+            'kind' => 'action', 'effectId' => 'channel',
+            'amount' => $amount,
+            'target' => null, 'source' => ['role' => 'controller'],
+            'fromZone' => null, 'toZone' => null, 'resource' => null, 'domain' => null,
+            'attribute' => null, 'attributeB' => null, 'enterExhausted' => $exhausted,
+            'ignoresCost' => null, 'costReduction' => null,
+        ];
+
+        return [
+            'kind' => 'replacement',
+            'watchedEvent' => [
+                'events' => ['channel'],
+                'logic' => null,
+                'subject' => TriggerSubject::any(),
+                'reference' => ['role' => 'controller'],
+                'filters' => [],
+            ],
+            'replacement' => ['kind' => 'sequence', 'steps' => [
+                $channel(['kind' => 'replaced_amount'], null),
+                $channel(['kind' => 'constant', 'amount' => (int) $canon[10]], true),
+            ]],
+            'useRestriction' => null,
         ];
     }
 

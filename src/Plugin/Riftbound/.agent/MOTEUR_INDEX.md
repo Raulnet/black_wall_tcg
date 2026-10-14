@@ -16,9 +16,9 @@
 | [`02-couts-non-standard-et-origines.md`](moteur/02-couts-non-standard-et-origines.md) | 21 Ko | ~5218 | 17 |
 | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md) | 37 Ko | ~9152 | 33 |
 | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md) | 28 Ko | ~6996 | 27 |
-| [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md) | 34 Ko | ~8430 | 35 |
+| [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md) | 35 Ko | ~8738 | 36 |
 | [`06-sieges-cpu-et-offre.md`](moteur/06-sieges-cpu-et-offre.md) | 10 Ko | ~2402 | 8 |
-| [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md) | 53 Ko | ~13209 | 55 |
+| [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md) | 54 Ko | ~13435 | 56 |
 | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md) | 14 Ko | ~3436 | 10 |
 | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md) | 23 Ko | ~5770 | 19 |
 | [`10-ciblage.md`](moteur/10-ciblage.md) | 47 Ko | ~11841 | 61 |
@@ -27,8 +27,8 @@
 | [`13-permissions.md`](moteur/13-permissions.md) | 34 Ko | ~8630 | 32 |
 | [`14-couts-additionnels.md`](moteur/14-couts-additionnels.md) | 25 Ko | ~6304 | 20 |
 | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md) | 33 Ko | ~8208 | 35 |
-| [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md) | 30 Ko | ~7559 | 28 |
-| [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md) | 35 Ko | ~8742 | 38 |
+| [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md) | 32 Ko | ~7938 | 29 |
+| [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md) | 35 Ko | ~8750 | 38 |
 | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md) | 23 Ko | ~5697 | 13 |
 | [`19-play-en-resolution.md`](moteur/19-play-en-resolution.md) | 18 Ko | ~4448 | 14 |
 | [`20-chain-cleanup-et-masquage.md`](moteur/20-chain-cleanup-et-masquage.md) | 12 Ko | ~3093 | 2 |
@@ -155,6 +155,7 @@
 | `#show-off-a-letape-2` | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md#show-off-a-letape-2) | `[SHOW OFF]` EST UN ARRÊT DE L'ÉTAPE 2, POSÉ AVANT LES MODES ET LES CIBLES | 832.1, 832.1.c, 355, 832.2, 355.7, 108.7 |
 | `#un-mode-garde` | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md#un-mode-garde) | UN MODE DONT LA CONDITION EST FAUSSE RESTE SERVI, NON SÉLECTIONNABLE | 355, 355.3 |
 | `#la-taxe-dun-move` | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md#la-taxe-dun-move) | « *OPPONENTS MUST PAY [1][A] TO MOVE ONE OR MORE UNITS TO THIS BATTLEFIELD* » EST UN COÛT APPLIQUÉ QUE LE MOT… | 204.4, 445, 740.1, 830.1.b, 445.2.c, 144.3 |
+| `#le-move-simultane` | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md#le-move-simultane) | LE STANDARD MOVE DE PLUSIEURS UNITÉS EST UNE ACTION | 144, 144.3, 455 |
 | `#un-siege-qui-joue-dans-un-showdown` | [`06-sieges-cpu-et-offre.md`](moteur/06-sieges-cpu-et-offre.md#un-siege-qui-joue-dans-un-showdown) | ET IL JOUE DANS UN SHOWDOWN, PAR LE MÊME CHEMIN | 338.1, 347.2, 347.1.a, 355, 355.8, 445, 347 |
 | `#un-siege-qui-repond` | [`06-sieges-cpu-et-offre.md`](moteur/06-sieges-cpu-et-offre.md#un-siege-qui-repond) | UN SIÈGE CPU RÉPOND DANS LA FENÊTRE, ET IL JOUE PAR LE CHEMIN DE L'HUMAIN. | 338.1.a.4, 355.8, 445, 813.1.c.1, 336, 310.2, 426, 355.9.a, 355.9.c, 330.1 |
 | ### Ce que l'OFFRE porte, et ce qu'elle refuse | [`06-sieges-cpu-et-offre.md`](moteur/06-sieges-cpu-et-offre.md) | exécuter | 353, 340 |
@@ -198,6 +199,7 @@
 | `#ignorer-un-mot-clef-a-lassignation` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#ignorer-un-mot-clef-a-lassignation) | « *YOU IGNORE [TANK] WHILE ASSIGNING COMBAT DAMAGE HERE* » RETIRE UNE CONTRAINTE D'ASSIGNATION | 815.1, 826, 467.2.c |
 | `#la-remise-jusqua-son-usage` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#la-remise-jusqua-son-usage) | « *YOUR NEXT CARD COSTS [2][A][A] LESS* » DURE JUSQU'À SON USAGE | 391, 383.2.a, 317.2.c |
 | `#une-procedure-remplacee` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#une-procedure-remplacee) | UNE PASSIVE DU BOARD PEUT REMPLACER UNE PROCÉDURE DU JEU | 369, 370.1, 315.3, 470, 473, 115.1, 487.7, 473.1, 470.1 |
+| `#channeler-plus` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#channeler-plus) | — | 431, 431.4, 370.1, 370.2, 372.1 |
 | `#sauter-la-pioche` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#sauter-la-pioche) | « *SKIP YOUR DRAW PHASE* » EST UNE PROCÉDURE REMPLACÉE PAR RIEN | 444, 444.2, 315.4, 315.4.b |
 | `#le-trash-remplace` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#le-trash-remplace) | « *IF A CARD WOULD GO TO YOUR TRASH …, BANISH IT INSTEAD* » SE LIT AU POINT DE PASSAGE DE TOUTE ARRIVÉE AU TR… | 369, 370.1, 370, 428, 127, 370.4, 428.3 |
 | `#une-condition-niee` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#une-condition-niee) | « *IF YOUR SCORE IS NOT WITHIN 3 POINTS OF THE VICTORY SCORE, I ENTER READY* » EST UNE CONDITION NIÉE | 369, 194, 485 |
@@ -494,12 +496,13 @@
 | `#repeter-le-play-effect` | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md#repeter-le-play-effect) | « *REPEAT THIS GEAR'S PLAY EFFECT* » REND L'EFFET DE LA PLAY EFFECT, PAR SON RANG | 383.4, 383.4.g.1 |
 | `#une-copie` | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md#une-copie) | UN OBJET DEVENU COPIE PORTE LE `cardId` DE CE QU'IL COPIE | 479, 479.1.b.1 |
 | `#un-declenchement-retire` | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md#un-declenchement-retire) | « *YOUR [TEMPORARY] EFFECTS AT MY BATTLEFIELD DON'T TRIGGER* » RETIRE LA 816.1.c À UN LIEU | 816.1.c, 816.1, 359.3.f |
-| `#n-fois-par-tour` | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md#n-fois-par-tour) | « *ONCE EACH TURN, WHEN …* » BORNE LES DÉPARTS D'UNE DÉCLENCHÉE | 383.3.e, 377.2.b, 383.3.e.2, 383.3.a.2 |
-| `#un-cout-applique-jamais-du` | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md#un-cout-applique-jamais-du) | UN COÛT APPLIQUÉ À UNE ACTION QUE CE MOTEUR N'OFFRE PAS N'EST JAMAIS DÛ | 204, 144 |
+| `#n-fois-par-tour` | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md#n-fois-par-tour) | « *ONCE EACH TURN, WHEN …* » BORNE LES DÉPARTS D'UNE DÉCLENCHÉE | 383.3.e, 377.2.b, 383.3.e.2.b, 383.3.a.2 |
+| `#un-cout-applique-jamais-du` | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md#un-cout-applique-jamais-du) | UN COÛT APPLIQUÉ N'EST DÛ QUE PAR L'ACTION À LAQUELLE IL EST LIÉ | 204, 204.4, 144.3 |
 | `#pendant-ta-phase` | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md#pendant-ta-phase) | « *THE FIRST TIME … DURING YOUR BEGINNING PHASE EACH TURN* » BORNE LE RANG À UNE PHASE | 383 |
 | `#pendant-un-paiement` | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md#pendant-un-paiement) | CE QUI PART PENDANT QU'UNE CARTE EST JOUÉE ATTEND SA FINALISATION | 383, 383.3.d |
 | `#deux-conditions-dusage` | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md#deux-conditions-dusage) | « *USE ONLY IF YOU'VE CHOSEN AN ENEMY UNIT THIS TURN AND ONLY ONCE EACH TURN* » SONT DEUX CONDITIONS D'USAGE | 377.2, 383.3 |
 | `#lepuisement-crie` | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md#lepuisement-crie) | « *WHEN I BECOME EXHAUSTED* » ÉCOUTE UN FAIT CRIÉ PAR UN SEUL POINT DE PASSAGE | 415, 415.3, 415.1.c, 445.2 |
+| `#un-acte-depuisement` | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md#un-acte-depuisement) | « *WHEN YOU EXHAUST THREE OR MORE FRIENDLY UNITS AT THE SAME TIME* » COMPTE UN ACTE | 144.3, 370.1.a, 412.1 |
 | `#le-sujet-est-un-objet` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#le-sujet-est-un-objet) | LE SUJET EST UN OBJET FILTRÉ, ET SON CONTRÔLEUR SE LIT SUR LUI | 740.1.a, 705, 124.1, 189, 709 |
 | `#un-etat-note-par-le-fait` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#un-etat-note-par-le-fait) | UN ÉTAT QUI TOMBE AVEC LA ZONE PEUT ÊTRE NOTÉ PAR LE FAIT | 424.1, 359.3.e, 124.1, 429.1.a |
 | `#un-fait-de-nimporte-quel-siege` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#un-fait-de-nimporte-quel-siege) | `role: any_player` NE COMPARE AUCUN SIÈGE, ET L'ITEM PORTE DÉSORMAIS L'IDENTITÉ DE SON FAIT | 383, 412, 412.1, 190.2, 383.3.d, 383.4.a, 359.3.e.6, 383.3.a, 383.1 |

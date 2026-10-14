@@ -16,7 +16,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.193"
+                "2.194"
             ]
         },
         "cardId": {
@@ -874,6 +874,9 @@
                     "$ref": "#/$defs/ConstantValueNode"
                 },
                 {
+                    "$ref": "#/$defs/ReplacedAmountValueNode"
+                },
+                {
                     "$ref": "#/$defs/StatRefValueNode"
                 },
                 {
@@ -951,6 +954,19 @@
                 }
             },
             "$comment": "Schema 2.135. Damage currently MARKED on an object - 'deal damage equal to THE DAMAGE MARKED ON IT' (Morgana, Vindictive ven-017-166/ven-186-166). Rule 465 tracks damage marked on a unit until it is removed; it is neither a stat (nothing prints it) nor a count of objects, so none of the existing ValueNode kinds fits. Sibling to ExcessDamageValueNode, which is also a damage quantity read at resolution time rather than a printed value. 'of' is a TargetNode rather than a ReferenceNode for the same reason KeywordValueNode's is: the corpus writes 'it' today, but the shape admits a filtered selection without needing a second node."
+        },
+        "ReplacedAmountValueNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind"
+            ],
+            "properties": {
+                "kind": {
+                    "const": "replaced_amount"
+                }
+            },
+            "$comment": "Schema 2.194 (task-232). 'If you would channel runes, channel THAT MANY runes plus 1 exhausted rune instead.' (Seraphic Wyvern rad-092-167): the amount of the event a Replacement Effect replaces (rule 370.1.b), read when the replaced instruction would be executed (370.1.c) - 2 for the Channel Phase (431.4.a), what the card says for a Game Effect (431.4.b). Only meaningful inside ReplacementAbilityNode.replacement; it carries no reference because the replaced event is the only one in scope."
         },
         "ChosenAmountValueNode": {
             "type": "object",
@@ -4854,7 +4870,7 @@
                         "kind": {"const": "act"},
                         "atLeast": {"type": "integer", "minimum": 1}
                     },
-                    "$comment": "Schema 2.185 (task-218). 'When you draw 1 OR MORE CARDS' (Zero Point Inflection rad-069-167): rule 414.1 makes a draw 'a single card', so the event is cried once per card, and this restriction counts the ACT instead - the trigger fires once per act of at least `atLeast` cards, however many it took."
+                    "$comment": "Schema 2.185 (task-218). 'When you draw 1 OR MORE CARDS' (Zero Point Inflection rad-069-167): rule 414.1 makes a draw 'a single card', so the event is cried once per card, and this restriction counts the ACT instead - the trigger fires once per act of at least `atLeast` cards, however many it took. Schema 2.194 (task-232) widens it to `unit_exhausted`: 'when you exhaust THREE OR MORE friendly units AT THE SAME TIME' (Seraphine, Inspiring rad-065-167) - events occur simultaneously only as the result of one Game Action (370.1.a.2), such as a simultaneous Standard Move whose exhaustion Costs are paid together (144.3.c)."
                 },
                 {
                     "type": "object",

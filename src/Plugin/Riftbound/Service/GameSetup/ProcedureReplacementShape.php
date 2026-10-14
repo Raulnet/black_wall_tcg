@@ -18,6 +18,7 @@ use App\Plugin\Riftbound\Game\Layers\ReplacedProcedure;
  * | une passive (`static`, condition de source) dont le `modifier` remplace `channel_phase_started` par un `channel` de N | 315.3.b | `Sandstone Chimera` |
  * | un `replacement` sur `conquered` / `held` de tout joueur, remplacé par une pioche de N, `until_turn` | 470.1 / 473.2 | `Otterpus` |
  * | un `replacement` sur `draw_phase_started` du contrôleur, remplacé par `no_effect` (« *Skip your Draw Phase* ») | 315.4 / 444.2 | `Endless Riches` (task-202) |
+ * | un `replacement` sur `channel` du contrôleur, remplacé par « *that many* » puis N runes épuisées (`#channeler-plus`) | 431 / 370.1.b | `Seraphic Wyvern` (task-232) |
  *
  * Le lecteur est PARTAGÉ par le compilateur (qui accepte la carte) et par
  * `RiftboundPrintedCharacteristics::procedureReplacements()` (qui la rend au site) — `#jamais-deux-listes`.
@@ -64,6 +65,17 @@ final class ProcedureReplacementShape
             }
 
             return new ProcedureReplacement($procedure, 0, controllerOnly: true);
+        }
+
+        // 431 / 370.1.b (task-232) — `#channeler-plus` : N runes de plus, épuisées, au contrôleur de la source.
+        if ($procedure === ReplacedProcedure::Channel) {
+            if (($ability['condition'] ?? null) !== null || ($ability['useRestriction'] ?? null) !== null
+                || ($ability['duration'] ?? null) !== null
+            ) {
+                throw self::refuse('channel:condition');
+            }
+
+            return new ProcedureReplacement($procedure, (int) self::channeledPlus($ability), controllerOnly: true);
         }
 
         $node = self::replacementNode($ability);
@@ -119,6 +131,10 @@ final class ProcedureReplacementShape
             return $skipped;
         }
 
+        if (self::channeledPlus($ability) !== null) {
+            return ReplacedProcedure::Channel;
+        }
+
         $watched = is_array($node['watchedEvent'] ?? null) ? $node['watchedEvent'] : [];
         $events = is_array($watched['events'] ?? null) ? array_values($watched['events']) : [];
         $role = is_array($watched['reference'] ?? null) ? ($watched['reference']['role'] ?? null) : null;
@@ -167,6 +183,46 @@ final class ProcedureReplacementShape
         }
 
         return self::SKIPPABLE[$events[0]] ?? null;
+    }
+
+    /**
+     * <a id="channeler-plus"></a>
+     * **431 / 370.1.b — « *If you would channel runes, channel that many runes plus N exhausted rune(s) instead* »**
+     * (`Seraphic Wyvern`, task-232) : un `replacement` sur `channel` du contrôleur, remplacé par une séquence de deux
+     * `channel` — `replaced_amount` dans l'état que l'instruction remplacée stipule (431.2), PUIS N runes épuisées. Rend
+     * N, ou `null` pour toute autre forme.
+     *
+     * @param array<string, mixed> $ability
+     */
+    private static function channeledPlus(array $ability): ?int
+    {
+        if (($ability['kind'] ?? null) !== 'replacement') {
+            return null;
+        }
+
+        $watched = is_array($ability['watchedEvent'] ?? null) ? $ability['watchedEvent'] : [];
+        $replacement = is_array($ability['replacement'] ?? null) ? $ability['replacement'] : [];
+        $steps = ($replacement['kind'] ?? null) === 'sequence' && is_array($replacement['steps'] ?? null)
+            ? array_values($replacement['steps'])
+            : [];
+
+        if (($watched['events'] ?? null) !== ['channel'] || ($watched['reference']['role'] ?? null) !== 'controller'
+            || count($steps) !== 2
+        ) {
+            return null;
+        }
+
+        [$same, $more] = $steps;
+
+        if (!is_array($same) || !is_array($more) || ($same['effectId'] ?? null) !== 'channel' || ($more['effectId'] ?? null) !== 'channel'
+            || ($same['amount']['kind'] ?? null) !== 'replaced_amount' || ($same['enterExhausted'] ?? null) !== null
+            || ($more['enterExhausted'] ?? null) !== true || ($more['amount']['kind'] ?? null) !== 'constant'
+            || !is_int($more['amount']['amount'] ?? null) || $more['amount']['amount'] < 1
+        ) {
+            return null;
+        }
+
+        return $more['amount']['amount'];
     }
 
     /**

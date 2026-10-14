@@ -82,6 +82,13 @@ final class RefusalCodeTest extends TestCase
         // simplement aucune destination (`StandardMove::destinations()`), ce qui la retire de
         // l'offre plutôt que de la refuser après coup.
         'src/Plugin/Riftbound/Game/Action/StandardMove.php' => [
+            // 144.3 (task-232) — le Move SIMULTANÉ, `performSimultaneous()` : le moment, une unité qui ne peut pas
+            // rejoindre la destination commune (144.3.a), moins de deux unités, une taxe que le pool ne couvre pas
+            // (204.4.c). L'offre ne les sert pas ; ces refus gardent qui contournerait la liste.
+            'WrongTurnPosition',      // 144.1
+            'IllegalLocation',        // 144.3.a
+            'ActionNotOffered',       // 144.3
+            'ActionNotOffered',       // 204.4.c
             'WrongTurnPosition',      // 144.1
             'CardNotOnBoard',         // 448.1
             'IllegalLocation',        // 144.4
@@ -396,6 +403,8 @@ final class RefusalCodeTest extends TestCase
             // 355.2 — une Location qui n'appartient à aucun vocabulaire. Distinct du refus de la
             // 144.4 plus haut, qui refuse une Location parfaitement écrite mais interdite à CETTE
             // unité.
+            'IllegalLocation',
+            // 355.2 — la même, pour le Move simultané (144.3, task-232).
             'IllegalLocation',
         ],
         'src/Plugin/Riftbound/Service/GameSetup/RiftboundMulliganActions.php' => [
