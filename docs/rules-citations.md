@@ -14,7 +14,7 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 | — historiques | 15 139 |
 | Règles distinctes citées | 1 967 |
 | Fichiers citants | 1 507 |
-| Citations vers un numéro **inexistant** | 2 537 |
+| Citations vers un numéro **inexistant** | 2 536 |
 | Candidats que la grammaire ne classe pas | 10 946 |
 
 ## Par racine
@@ -34,9 +34,9 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 27 019 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| carte | 27 020 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
 | tableau-de-mesure | 4 770 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| date | 3 807 | une date `AAAA-MM-JJ` |
+| date | 3 809 | une date `AAAA-MM-JJ` |
 | pas-un-numero-du-reglement | 3 390 | un nombre hors de toute plage du règlement, sans preuve |
 | millier | 3 268 | un séparateur de milliers (« 1 072 cartes ») |
 | unite | 101 | une unité collée (`px`, `ms`, `Mo`…) |
@@ -3931,13 +3931,12 @@ Une par ligne, avec son fichier : c'est la seule section de ce rapport où le nu
 | 233 | historique | `docs/tasks/task-234-le-filtre-par-mecanique-l-index-servi-au-navigateur-et-au-deck-builder.md` | 10 | la facette expose alors aussi la famille `replay:` et les `alternatives` que la… |
 | 233 | historique | `docs/tasks/task-234-le-filtre-par-mecanique-l-index-servi-au-navigateur-et-au-deck-builder.md` | 12 | inchangé** ; **aucun schéma d'état**. La 233 garde **ADR 0156** et l'index… |
 | 233 | historique | `docs/tasks/task-234-le-filtre-par-mecanique-l-index-servi-au-navigateur-et-au-deck-builder.md` | 14 | Le fait qui la fonde est arrivé deux fois le même soir : le relevé de la 233,… |
-| 233 | historique | `docs/tasks/task-234-le-filtre-par-mecanique-l-index-servi-au-navigateur-et-au-deck-builder.md` | 112 | Anvil → `listen:left_board` (les `alternatives`, que la 233 a mises dans… |
-| 233 | historique | `docs/tasks/task-234-le-filtre-par-mecanique-l-index-servi-au-navigateur-et-au-deck-builder.md` | 113 | Wonders → `verb:replay` sur la route main, tel que la 233 l'a écrit (la famille… |
-| 233 | historique | `docs/tasks/task-234-le-filtre-par-mecanique-l-index-servi-au-navigateur-et-au-deck-builder.md` | 131 | `fills:` (égalité attendue verbe par verbe, un écart nommé) ; le relevé que la… |
-| 233 | historique | `docs/tasks/task-234-le-filtre-par-mecanique-l-index-servi-au-navigateur-et-au-deck-builder.md` | 133 | et les comptes de `replay:` tels que la 233 les a livrés) ; |
-| 235 | historique | `docs/tasks/task-234-le-filtre-par-mecanique-l-index-servi-au-navigateur-et-au-deck-builder.md` | 149 | recopié, et c'est `/cards` que Fable ouvrira pour un relevé — celui de la 235… |
-| 233 | historique | `docs/tasks/task-234-le-filtre-par-mecanique-l-index-servi-au-navigateur-et-au-deck-builder.md` | 154 | l'index inversé) pour que la 233 puisse le lire si elle en a besoin. |
-| 233 | historique | `docs/tasks/task-234-le-filtre-par-mecanique-l-index-servi-au-navigateur-et-au-deck-builder.md` | 160 | mécanique, libellée ; le relevé publié par la 233 reproduit par le filtre,… |
+| 233 | historique | `docs/tasks/task-234-le-filtre-par-mecanique-l-index-servi-au-navigateur-et-au-deck-builder.md` | 118 | Anvil → `listen:left_board` (les `alternatives`, que la 233 a mises dans… |
+| 233 | historique | `docs/tasks/task-234-le-filtre-par-mecanique-l-index-servi-au-navigateur-et-au-deck-builder.md` | 119 | Wonders → `verb:replay` sur la route main, tel que la 233 l'a écrit (la famille… |
+| 233 | historique | `docs/tasks/task-234-le-filtre-par-mecanique-l-index-servi-au-navigateur-et-au-deck-builder.md` | 137 | `fills:` (égalité attendue verbe par verbe, un écart nommé) ; le relevé que la… |
+| 233 | historique | `docs/tasks/task-234-le-filtre-par-mecanique-l-index-servi-au-navigateur-et-au-deck-builder.md` | 139 | et les comptes de `replay:` tels que la 233 les a livrés) ; |
+| 233 | historique | `docs/tasks/task-234-le-filtre-par-mecanique-l-index-servi-au-navigateur-et-au-deck-builder.md` | 163 | l'index inversé) pour que la 233 puisse le lire si elle en a besoin. |
+| 233 | historique | `docs/tasks/task-234-le-filtre-par-mecanique-l-index-servi-au-navigateur-et-au-deck-builder.md` | 169 | mécanique, libellée ; le relevé publié par la 233 reproduit par le filtre,… |
 | 464.2.c.1.a | historique | `docs/tasks/task-24-smart-pass-showdown.md` | 53 | - 463-466 (les Steps de Combat ; 464.2.c.1.a / 464.2.d le Focus de l'Attaquant)… |
 | 464.2.d | historique | `docs/tasks/task-24-smart-pass-showdown.md` | 53 | - 463-466 (les Steps de Combat ; 464.2.c.1.a / 464.2.d le Focus de l'Attaquant)… |
 | 464.2.d | historique | `docs/tasks/task-24-smart-pass-showdown.md` | 158 | donné à l'Attaquant (464.2.d) puis tourne entre deux tâches imposées. |
