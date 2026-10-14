@@ -204,3 +204,130 @@ sur l'arbre livré, et `Mageseeker Investigator` publié s'il entre.
 - `Neeko, Blending In` (task-221, trois ⚖️ à poser).
 - Le Move simultané au CPU (une politique de plan, ADR 0065) et à l'écran (`plateau.md`).
 - Un Replacement de Channel qui RETRANCHE (Sandstone Chimera) reste ce qu'il est ; leur ordre (372) est testé, pas récrit.
+
+## Mesures
+
+<a id="releve-dentree-232"></a>
+### Le relevé d'entrée — `d7094555`
+
+`make effects-coverage` : **269 / 1 136 / 4** ; `var/set-coverage.php` : **RAD 36 · 179 · 4**, les cinq autres Sets à 0
+refusée (OGN 84·269, OGS 9·15, SFD 45·243, UNL 54·234, VEN 41·196) — le relevé attendu. Les quatre refus, mot pour mot :
+`rad-065-167` et `rad-065a-167` Seraphine `unsupported_ability` · `unresolved` ; `rad-092-167` Seraphic Wyvern
+`unsupported_ability` · `unresolved` ; `rad-167-167` Neeko `unsupported_ability` · `static:condition:unresolved` (→ 221).
+`Mageseeker Investigator` (`unl-163-219`) : exécutable sans effet, son coût appliqué INERTE (le Move simultané n'existait pas).
+
+<a id="schema-232-nomme"></a>
+**Aucun schéma d'état ne monte (1.107 reste libre), nommé ici avant d'écrire.** Le Move simultané est UNE action dont
+l'identifiant (`moves:{id},{id}…:{location}`) est un contrat de l'offre, composé par elle et renvoyé par le siège — rien
+dans le payload ; la taille d'acte voyage dans `EventFact::ActSize`, clef déjà acceptée sur tout fait (1.98) ; l'usage à
+l'acceptation s'écrit dans `usedAbilities` (1.69). La question « *you may draw 1* » ne mémorise rien de l'acte qui l'a
+fait partir. Le Channel remplacé se dérive de l'artefact (363). La politique CPU du ⚖️ n°2 s'appelle
+`draws_unless_burn_out` (`Game/Decision/OptionalCost/DrawsUnlessItBurnsOutPolicy`), son site est
+`RiftboundAdvanceSession::decideResolutionCost()` `#une-pioche-optionnelle`, à côté de l'aveu du coût optionnel.
+
+<a id="ecarts-232"></a>
+### Ce qui est livré, et les écarts au cadrage nommés
+
+- **T1 — l'acte d'épuisement.** `Exhaust::act()` (`#un-acte`) épuise en une Game Action, partage un acte et pose
+  `ActSize` sur le DERNIER cri ; `Exhaust::apply()` est un acte de 1. Sites : le Move simultané, l'instruction `each`
+  (`Unchecked Power`), la remise de `Starry-Eyed Songstress` (trois désignations sans taille, la source épuisée la
+  dernière porte 4). La taille ne vaut que pour les objets du siège QUI AGIT (`#le-siege-qui-agit`, 412.1) : un épuisement
+  par l'adversaire crie sans taille, et Seraphine ne part pas. `DrawActOfAtLeast` devient `ActOfAtLeast` (draw ou
+  `unit_exhausted`). Grammaire : `exhaust` actif, `exhaustAct()` (seuil, mot-nombre compris, « *at the same time* »), sujet
+  `at_least N`. **Écarts nommés** : le cadrage prévoyait `namesAGroup()` élargi à `at_least N` — inutile : le seuil du
+  sujet EST celui de l'acte, que `ActOfAtLeast` compte ; le compilateur lit le sujet comme UN objet de l'acte et refuse un
+  seuil différent (`act:quantity`). Un coût d'activée qui ferait désigner PLUSIEURS unités à épuiser hors de la remise
+  crierait N actes de 1 — aucun occupant au corpus (`rad-150`, `rad-035`, `unl-045`, `rad-114` : « *exhaust A …* »).
+- **T2 — le Move simultané (⚖️ n°1 en A).** `StandardMove::simultaneous()` / `performSimultaneous()` (`#le-move-simultane`) :
+  par destination, le groupe MAXIMAL des unités prêtes qui y vont par leur propre Move, offert si le pool couvre la taxe
+  de l'action ; un acte d'épuisement, la taxe une fois, un cri `move_completed` par unité, UN Cleanup. `Gravity Field` taxe
+  l'action une fois, `Mageseeker Investigator` `(n − 1) × [A]` (`AppliedMoveCosts` `#un-move-groupe`), un Move d'une unité
+  vers lui ne doit rien. Offre `simultaneousMoves`, action `moves:`, genre `MainPhaseActionKind::MoveGroup` qu'aucune
+  politique ne nomme, retiré des candidats notés ET du regard en avant (`plays_everything`). **Écarts nommés** : seul le
+  groupe maximal est offert (un sous-groupe se compose par des Moves seuls) ; un Move de plusieurs unités par EFFET reste
+  N instructions, et « *at the same time* » n'y est jamais dû.
+- **T3 — l'usage à l'acceptation.** `use_restriction:optional` n'est plus un refus : `TriggerListener::countedOnAcceptance`
+  (`#a-lacceptation`) compte sans noter, `CompiledEffect::$usesTheTurnOnAcceptance`, `PlayCard` `#lusage-a-lacceptation`
+  écrit à l'acceptation ; décliner n'écrit rien. CPU : `draws_unless_burn_out` (⚖️ n°2, ADR 0158) pour tout « *you may
+  draw N* » nu — trois artefacts au corpus (`rad-065-167`, `rad-065a-167`, `sfd-091-221`). **Écart nommé** : la question
+  est posée à la résolution (le « *you may* » nu de la 383.3.a.3), pas à la finalisation que la 383.3.e.2.a écrit — entre
+  les deux, rien de cette capacité ne bouge ; deux actes du même drain avant toute réponse feraient deux items.
+- **T4 — le Channel remplacé (⚖️ n°3 en A).** `ReplacedProcedure::Channel`, lu par `ProcedureReplacementShape`
+  (`#channeler-plus`), relu par `ProcedureReplacements::channelExtraExhausted()` ; `Channel::forSeat()`
+  (`#le-point-dinterception`) est le point unique que la Channel Phase et l'effet traversent, les N dernières runes du lot
+  channelé épuisées. Chimera puis Wyvern : 2 → 1 → 1 + 1 épuisée, l'ordre de la 372.1 fixé. **Écart nommé** : deux Wyvern
+  s'additionnent (N + 2), lecture non mesurée ; un « *If you couldn't channel N runes this way* » (431.5) compte le lot
+  remplacé.
+- **T5** — docblocks (`Exhaust` `#un-acte`, `StandardMove` `#ecarte` récrit, `ProcedureReplacements` `#channeler-plus`,
+  `Channel` `#le-point-dinterception`, `AppliedCostShape`) ; deux remontées dans `plateau.md`, zéro ligne de JS.
+- **Tests** : `RadianceTwoGesturesTest` (14) — acte de 3 sur son dernier cri, deux actes de 1, l'acte de l'adversaire sans
+  taille, `Unchecked Power` un acte ; le groupe par destination sans l'unité épuisée, l'identifiant, le genre non noté ;
+  trois unités → trois Moves, un acte de 3, Seraphine part une fois ; deux unités → rien ; Gravity Field une fois,
+  Mageseeker deux `[A]` pour trois unités et rien pour une, Contested ; décliner n'inscrit rien, accepter pioche et
+  inscrit, un second acte du tour ne repart pas ; la politique Burn Out ; Wyvern en phase, en effet, au Rune Deck court,
+  pas pour l'adversaire, sans Wyvern, avec Chimera. `RadianceRemainderOfferedFormsTest` : la remise de Songstress, un acte
+  de 4 sur la source.
+
+<a id="couverture-232"></a>
+### La couverture — `make effects-coverage` et `var/set-coverage.php`
+
+| | entrée `d7094555` | sortie |
+|---|---|---|
+| corpus (jouables avec effet / exécutables sans effet / refusées) | 269 / 1 136 / 4 | **269 / 1 139 / 1** |
+| RAD | 36 · 179 · 4 | **36 · 182 · 1** |
+| OGN, OGS, SFD, UNL, VEN | 84·269·0, 9·15·0, 45·243·0, 54·234·0, 41·196·0 | inchangés |
+
+Les trois unités entrent « sans effet ». Reste refusée : `rad-167-167` Neeko (→ 221). **`Mageseeker Investigator` ne
+change pas de colonne** (exécutable sans effet avant comme après) ; ce qui change est que son coût, inerte jusqu'ici, est
+désormais PAYÉ par le Move simultané. Les déclencheurs neutralisés (4) et les instructions inertes (2) sont inchangés.
+
+<a id="ast-232"></a>
+### Le diff de corpus — CardAst 2.194
+
+`riftbound:ast:generate` sur tout le corpus, comparé à la copie d'avant, `schemaVersion` et identifiants de binding
+canonisés : **3 artefacts sur 1 409**, exactement les attendus — `rad-065-167`, `rad-065a-167`, `rad-092-167`. Aucune carte
+« *N or more* » ne bouge (la seule autre restriction `act` est `rad-069-167`, intacte).
+
+<a id="cpu-232"></a>
+### La paire CPU — `riftbound:game:measure --no-debug --runs=30`, `deck_plan`, graines 1..30, `-d memory_limit=2G`
+
+L'« avant » est la référence publiée par la [task-231](task-231-les-refus-de-radiance-5-trois-grammaires-sur-des-mecaniques-pretes.md#cpu-231)
+(inchangée en `src/` jusqu'à `d7094555`), l'« après » est rejoué sur l'arbre de cette task (`f95109fd`), base jetable
+`black_wall_tcg_measure` reconstruite puis supprimée.
+
+| Paire | avant (V / D, pas, cartes jouées) | après | Graines déplacées |
+|---|---|---|---|
+| Lux Proving Grounds / Garen Proving Grounds | 12-18, 21 614, 1 284 | **12-18, 21 614, 1 284** | aucune — `21,25,28,18,20,25,23,29,29,33,27,21,22,22,22,19,31,33,19,29,19,20,23,29,19,23,22,33,25,23` |
+
+**L'écart est nul**, graine par graine (373,7 s). **0 gel** (« Terminées 30/30 », « sans gagnant : 0 »), 0 Burn Out. Le
+Move simultané est offert à chaque Main Phase où deux unités partagent une destination, et aucun siège ne le prend
+(`MoveGroup`, ADR 0065) : seules les `alternatives` du journal le portent. Aucune des deux listes ne porte un « *you may
+draw N* » nu, Seraphine ni Seraphic Wyvern, donc `draws_unless_burn_out` ne répond jamais ici.
+
+<a id="gardes-232"></a>
+### Les gardes d'avant de rendre
+
+`make test` **4 597 tests** (4 583 sur `d7094555`, +14 : `RadianceTwoGesturesTest`), vert — 3 *PHPUnit Notices*, celles
+d'avant ; quatre recensements suivent la mécanique (`RiftboundPlayableCardsTest` ×2 : les trois impressions jouables ;
+`CleanupTimingTest` : le second site de Cleanup de `StandardMove` ; `RefusalCodeTest` : les refus de `performSimultaneous()`
+et de `RiftboundMoveAction`). `make test-suites-check` (3 643 + 297 + 523 + 134) ; `make stan` sans erreur,
+`phpstan-baseline.neon` inchangé ; `make cs-check` ; `make js-test` (287) ; `make docs-check` ; `make moteur-check
+GAME=riftbound` ; `make rules-check` (recensement régénéré en dernier). `riftbound:playbook:derive` : 38 decks, 0 écrit,
+25 inchangés, 13 sans chaîne, 0 refusé. **`PlaysEverythingTest` dure ≈ 4 min** (le match regardant plus loin) : le Move
+simultané en a été retiré du regard en avant (`RiftboundAdvanceSession::lookAhead()`) : au premier passage de la suite,
+avant ce retrait, chaque copie pouvait le jouer et le passage a été interrompu après plus de cinq minutes sur ce test —
+non mesuré plus loin, et la durée de ce test sur `d7094555` n'a pas été relevée (écart nommé).
+
+## Journal des .agent
+
+- `src/Plugin/Riftbound/.agent/moteur/16-grain-du-refus-et-declenchements.md` — `#n-fois-par-tour` (l'acceptation),
+  `#un-cout-applique-jamais-du` récrit, `#un-acte-depuisement` neuve.
+- `src/Plugin/Riftbound/.agent/moteur/05-destinations-modes-et-retrait.md` — `#la-taxe-dun-move` (une action, une taxe),
+  `#le-move-simultane` neuve.
+- `src/Plugin/Riftbound/.agent/moteur/07-etat-dentree-replacement-retardees.md` — `#channeler-plus` neuve.
+- `src/Plugin/Riftbound/.agent/moteur/17-sujet-des-declenchements.md` — `#les-objets-du-fait` (qui déclare un acte).
+- `src/Plugin/Riftbound/.agent/database.md` — la valeur `draws_unless_burn_out` de `decided_by`.
+- `src/Plugin/Riftbound/.agent/plateau.md` — `#un-move-groupe`, `#une-rune-qui-entre-epuisee` (zéro JS).
+- `docs/CARDAST.md` — `#un-acte-et-un-channel-remplace` (2.194).
+- `docs/adr/0155-cardast-2-194-un-acte-d-epuisement-le-move-simultane-et-le-channel-remplace.md`, et les index régénérés
+  (`make adr-index`, `make moteur-index`, `make measures-index`).
