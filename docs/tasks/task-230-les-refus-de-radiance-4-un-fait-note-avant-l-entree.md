@@ -6,7 +6,7 @@
 `grep -nE "^NNN\."` dans `document/sections/`). Les numéros libres : **ADR 0153, schéma d'état 1.106, CardAst 2.192** — cette
 task attend un **CardAst 2.192** (un sujet relatif « *units you play to battlefields you control* » devant « *enter ready* » ;
 un montant lié à l'objet d'un coût additionnel payé) et **aucun schéma d'état** : tout ce qu'elle relit existe déjà dans l'item
-de Chain (`#schema-230`) ; l'ADR 0153 porte la décision. **Les ⚖️ sont à trancher au lancement** (`#arbitrages-230`).
+de Chain (`#schema-230`) ; l'ADR 0153 porte la décision. **⚖️ n°1 tranché B précisé** (Raulnet, 2026-10-14), **n°2 à trancher au lancement** (`#arbitrages-230`).
 
 Règles des plans 29 à 33 inchangées : code générique (écrit pour X, jamais pour la carte imprimée), relevé d'entrée refait au
 lancement, une carte qui n'entre pas garde un refus nommé avec sa raison et son coût, ADR 0065 tenu, zéro ligne de JS (une
@@ -118,7 +118,7 @@ le contrôleur contrôle » (`filter:namedConditions` refuse tout sauf `is_token
 principe, docblock l.206-210 — c'est cette doctrine qu'il faut récrire, pas contourner) ; le moteur — `writtenFor()` ne reçoit
 pas la destination, alors que `PlayCard::enterTheBoard()` calcule `$location` AVANT `setExhausted(... entersReady(...))` : elle
 est disponible et pas transmise. Il faut un prédicat « la case de destination est contrôlée par le siège » (190.4, 190.4.a),
-lu à l'entrée, et distinguer la carte jouée (`PlayCard::enterTheBoard`) du token créé (`CreateToken::forSeat`, `isToken`).
+lu à l'entrée, et faire passer le token créé (`CreateToken::forSeat`, `isToken`) par la même passive que la carte jouée (`PlayCard::enterTheBoard`), ⚖️ n°1 en B.
 
 <a id="spirit-of-the-forge"></a>
 **`Spirit of the Forge` (rad-066-167)** — `unparsed_context` · `ready`. « *You may return a friendly gear to its owner's hand as an
@@ -171,14 +171,14 @@ qui pourrait monter (1.106), et elle ne monte pas sans l'avoir dit.
   montré quitte la main avant la résolution → entre prêt quand même (832.1.d.1) ; `Gutter Guardian` identique ; relu après
   un snapshot pris entre l'étape 2 et l'entrée.
 - **T2 — The Exile : la grammaire et le lecteur de population.** Grammaire : « *Units you play to battlefields you control enter
-  ready* » → `FriendlyEntryState` à population « jouée » (⚖️ n°1) et destination contrôlée (CardAst 2.192 ; Wuju Master,
+  ready* » → `FriendlyEntryState` à population « jouée ou token unit créé » (⚖️ n°1 en B) et destination contrôlée (CardAst 2.192 ; Wuju Master,
   Magma Wurm, Confront compilent à l'identique — diff de corpus). Compilateur : `readFriendly()` / `grantIn()` lisent une
-  clause de DESTINATION (« *to battlefields you control* ») et une clause d'ORIGINE (jouée / créée) ; le docblock
+  clause de DESTINATION (« *to battlefields you control* ») et une clause d'ORIGINE (jouée ou token créé, ⚖️ n°1 en B) ; le docblock
   « *une condition sur l'entrant est refusée par principe* » est récrit — il dit désormais ce qu'il accepte et pourquoi.
   Moteur : `enterTheBoard()` transmet `$location` à `writtenFor()` ; un prédicat « la case de destination est contrôlée par
   le siège » (190.4.a, lu à l'instant de l'entrée, 370.1.c) ; `grantedEntryState()` l'applique depuis la Legend Zone
   (174.6). Tests : joué à un Battlefield contrôlé → prêt ; à un Battlefield non contrôlé ou contesté → épuisé ; à la Base →
-  épuisé ; un token créé à une case contrôlée → épuisé (⚖️ n°1 en A) ; le contrôle perdu entre la finalisation et l'entrée
+  épuisé ; un token UNIT créé à une case contrôlée → prêt, un token gear → inchangé (⚖️ n°1 en B précisé) ; le contrôle perdu entre la finalisation et l'entrée
   (une réponse qui tue le dernier occupant) → épuisé ; les deux impressions ; Lux / Garen identique (aucun deck ne joue
   The Exile ; `Wuju Master` et `Magma Wurm` relus à l'identique).
 - **T3 — Spirit of the Forge : l'objet rendu, noté puis relu.** Grammaire : le second verbe, un `modifier might increase
@@ -205,13 +205,17 @@ qui pourrait monter (1.106), et elle ne monte pas sans l'avoir dit.
   artefacts (les quatre cartes), `Guardian Angel` et consorts inchangés.
 
 <a id="arbitrages-230"></a>
-## ⚖️ à trancher au lancement
+## ⚖️ — n°1 tranché, n°2 à trancher au lancement
 
 **⚖️ n°1 — « *Units you play* » : un token créé entre-t-il prêt ?** **A** — non : « *play* » est le Process of Play (420) et un
 token est CRÉÉ (440, 174.2.b distingue « *played* » de « *Created* ») ; `CreateToken::forSeat` ne passe pas par la passive. **B** —
 oui : lire « *units you play* » comme « *units that enter under your control* », plus que la carte. **Recommandation A** : le
 règlement sépare les deux verbes et le moteur aussi (`isToken`) ; Explosimian joue ses Bombs (« *play three Bomb gear tokens* »,
 420.3) — ceux-là sont JOUÉS et des gears, pas des unités : hors population par le type, pas par le verbe.
+**Tranché B, précisé** (Raulnet, 2026-10-14 : « *Oui pour un Token Unit* ») : un token UNIT créé sous le contrôle du siège à un
+Battlefield qu'il contrôle entre prêt comme une unité jouée — « *units you play* » couvre ce qui entre sous mon contrôle à cette
+case, carte ou token ; un token GEAR (les Bombs) reste hors population par le TYPE, jamais par le verbe. `CreateToken::forSeat`
+passe donc par la même passive que `PlayCard::enterTheBoard()`, avec sa destination ; le docblock le dit.
 
 **⚖️ n°2 — ce que le CPU fait du coût optionnel de Spirit of the Forge (ADR 0065).** **A** — la politique existante des coûts
 additionnels optionnels s'applique telle quelle (celle d'Atakhan / Bard / Akshan), aucune politique neuve : si elle décline,
