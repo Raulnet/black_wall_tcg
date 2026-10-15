@@ -31,6 +31,10 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * php bin/console riftbound:index:build --show-keys=12   # les clefs les plus peuplées
  * ```
  *
+ * **Les comptes par verbe de la facette sont publiés à chaque passage** (task-234, `MechanicFacet#facette`), avec en
+ * regard l'union des clefs `fills:{verbe}:*` quand le verbe en a : l'invariant de non-perte se LIT ici, verbe par
+ * verbe, avant d'être tenu par `InteractionIndexTest`.
+ *
  * Le câblage est fait à la main ici, comme `GenerateCardAstCommand` : la chaîne hors ligne
  * reste portable, sans dépendre d'un conteneur de services.
  */
@@ -88,9 +92,34 @@ final class RiftboundBuildInteractionIndexCommand extends Command
         ));
         $io->comment(sprintf('Index écrit dans %s', $path));
 
+        $this->showVerbs($io, $index);
         $this->showKeys($io, $index, (int) $input->getOption('show-keys'));
 
         return Command::SUCCESS;
+    }
+
+    /**
+     * Le compte de cartes par verbe de la facette, et celui des clefs `fills:` du même verbe — l'égalité est attendue.
+     *
+     * @param array{provides: array<string, list<string>>, mechanics: array<string, mixed>} $index
+     */
+    private function showVerbs(SymfonyStyle $io, array $index): void
+    {
+        $fills = [];
+        foreach ($index['provides'] as $key => $cards) {
+            if (str_starts_with($key, 'fills:')) {
+                $verb = explode(':', $key)[1];
+                $fills[$verb] = array_unique([...$fills[$verb] ?? [], ...$cards]);
+            }
+        }
+
+        $rows = [];
+        foreach ($index['mechanics']['byVerb'] ?? [] as $verb => $cards) {
+            $rows[] = [$verb, (string) \count($cards), isset($fills[$verb]) ? (string) \count($fills[$verb]) : '—'];
+        }
+
+        $io->section(sprintf('Facette de mécanique — %d verbes', \count($rows)));
+        $io->table(['Verbe', 'Cartes', 'fills:{verbe}:*'], $rows);
     }
 
     /**

@@ -66,6 +66,9 @@ final readonly class InteractionIndex
     /** @var array<string, list<array{route: string, gesture: string, cost: bool}>> */
     private array $selfReplays;
 
+    /** @var array<string, mixed> la section `mechanics` de l'index 1.2 — vide sur un index 1.1 */
+    private array $mechanics;
+
     public function __construct(private string $path)
     {
         $payload = json_decode((string) @file_get_contents($this->path), true);
@@ -74,6 +77,7 @@ final readonly class InteractionIndex
         $this->provides = \is_array($payload['provides'] ?? null) ? $payload['provides'] : [];
         $this->requires = \is_array($payload['requires'] ?? null) ? $payload['requires'] : [];
         $this->selfReplays = \is_array($payload['selfReplays'] ?? null) ? $payload['selfReplays'] : [];
+        $this->mechanics = \is_array($payload['mechanics'] ?? null) ? $payload['mechanics'] : [];
     }
 
     /**
@@ -130,5 +134,83 @@ final readonly class InteractionIndex
         }
 
         return null;
+    }
+
+    /**
+     * **La liste blanche de la facette** (`MechanicFacet#facette`) : par dimension, les valeurs qu'au moins une carte
+     * porte — ce que l'index publie, et rien d'autre. Vide sur un index 1.1 ou absent : un filtre n'a alors rien à
+     * offrir, et l'appelant le dit.
+     *
+     * @return array<string, list<string>>
+     */
+    public function mechanicValues(): array
+    {
+        $values = [];
+        foreach (InteractionIndexBuilder::MECHANIC_INDEXES as $dimension => $index) {
+            $bucket = \is_array($this->mechanics[$index] ?? null) ? $this->mechanics[$index] : [];
+            $values[$dimension] = array_map(strval(...), array_keys($bucket));
+        }
+
+        return $values;
+    }
+
+    /**
+     * **Les cartes qui portent une entrée satisfaisant TOUS les critères** — une valeur par dimension (⚖️ n°1 A).
+     *
+     * L'intersection des index inversés donne les candidates ; l'entrée les tranche : « *remet en main une unité
+     * amie* » ne rend pas la carte qui rend une unité ADVERSE et pioche pour son contrôleur, ce que l'intersection
+     * seule, par carte, aurait rendu. Une liste vide est une réponse (aucune carte), jamais « tout ».
+     *
+     * @param array<string, string> $criteria dimension => valeur
+     *
+     * @return list<string>
+     */
+    public function cardsWithMechanic(array $criteria): array
+    {
+        $candidates = null;
+        foreach ($criteria as $dimension => $value) {
+            $index = InteractionIndexBuilder::MECHANIC_INDEXES[$dimension] ?? null;
+            $cards = $index === null ? [] : ($this->mechanics[$index][$value] ?? []);
+            $candidates = $candidates === null ? $cards : array_values(array_intersect($candidates, $cards));
+        }
+
+        return array_values(array_filter(
+            $candidates ?? [],
+            fn (string $cardId): bool => $this->carries($cardId, $criteria),
+        ));
+    }
+
+    /**
+     * Les entrées de mécanique d'une carte, une par nœud porteur d'un verbe — vide pour une carte sans facette.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function mechanicsOf(string $cardId): array
+    {
+        $entries = $this->mechanics['entries'][$cardId] ?? [];
+
+        return \is_array($entries) ? array_values($entries) : [];
+    }
+
+    /** @param array<string, string> $criteria */
+    private function carries(string $cardId, array $criteria): bool
+    {
+        foreach ($this->mechanicsOf($cardId) as $entry) {
+            $matches = true;
+            foreach ($criteria as $dimension => $value) {
+                $actual = $entry[$dimension] ?? null;
+                if (\is_array($actual) ? !\in_array($value, $actual, true) : $actual !== $value) {
+                    $matches = false;
+
+                    break;
+                }
+            }
+
+            if ($matches) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

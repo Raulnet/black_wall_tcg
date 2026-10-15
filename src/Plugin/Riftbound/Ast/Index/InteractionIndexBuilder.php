@@ -64,11 +64,26 @@ final readonly class InteractionIndexBuilder
     /**
      * **1.1 depuis la task-233** : la famille `replay:` (`ReplayRoute#trajectoire`, la sixième nature) et le champ
      * `selfReplays` — une clef d'une famille nouvelle et un champ nouveau, rien de retiré ni de renommé.
+     *
+     * **1.2 depuis la task-234** : la section `mechanics` (`MechanicFacet#facette`) — une entrée par nœud et un index
+     * inversé par dimension, À CÔTÉ de `provides` / `requires` / `selfReplays`, qui ne bougent pas d'une ligne.
      */
-    public const SCHEMA_VERSION = '1.1';
+    public const SCHEMA_VERSION = '1.2';
 
     /** Le côté d'une zone quand rien ne permet de trancher — jamais `self` par défaut. */
     public const SIDE_EITHER = 'either';
+
+    /** Les dimensions de la facette et le nom de leur index inversé dans la section `mechanics`. */
+    public const MECHANIC_INDEXES = [
+        'verb' => 'byVerb',
+        'as' => 'byAs',
+        'whose' => 'byWhose',
+        'what' => 'byWhat',
+        'from' => 'byFrom',
+        'to' => 'byTo',
+    ];
+
+    private MechanicFacet $facet;
 
     public function __construct(
         private string $cardAstDir,
@@ -78,6 +93,9 @@ final readonly class InteractionIndexBuilder
         private CardTypes $cardTypes,
         private ReplayRoute $replay,
     ) {
+        // Construite ici et non injectée : elle ne lit que les trois tables que l'index a déjà, et la signature du
+        // constructeur reste celle que la commande et les tests appellent.
+        $this->facet = new MechanicFacet($zones, $nodeEffect, $replay);
     }
 
     /**
@@ -88,6 +106,7 @@ final readonly class InteractionIndexBuilder
      *     provides: array<string, list<string>>,
      *     requires: array<string, list<string>>,
      *     selfReplays: array<string, list<array{route: string, gesture: string, cost: bool}>>,
+     *     mechanics: array<string, mixed>,
      * }
      */
     public function build(): array
@@ -95,6 +114,7 @@ final readonly class InteractionIndexBuilder
         $provides = [];
         $requires = [];
         $selfReplays = [];
+        $entries = [];
         $cards = 0;
 
         foreach (glob($this->cardAstDir . '/*.json') ?: [] as $path) {
@@ -112,9 +132,15 @@ final readonly class InteractionIndexBuilder
             if ($facts !== []) {
                 $selfReplays[$artifact['cardId']] = $facts;
             }
+
+            $facet = $this->facet->entriesOf($artifact, $this->cardTypes->of($artifact['cardId']));
+            if ($facet !== []) {
+                $entries[$artifact['cardId']] = $facet;
+            }
         }
 
         ksort($selfReplays);
+        ksort($entries);
 
         return [
             'schemaVersion' => self::SCHEMA_VERSION,
@@ -123,7 +149,37 @@ final readonly class InteractionIndexBuilder
             'provides' => $this->sorted($provides),
             'requires' => $this->sorted($requires),
             'selfReplays' => $selfReplays,
+            'mechanics' => ['entries' => $entries, ...$this->mechanicIndexes($entries)],
         ];
+    }
+
+    /**
+     * Un index inversé par dimension et par valeur (⚖️ n°1 A) : `byVerb[return]`, `byWhose[friendly]`… L'intersection
+     * se fait à la requête (`InteractionIndex::cardsWithMechanic()`), jamais une clef composée. Une zone `null` n'a
+     * pas de liste : « aucune zone » n'est pas une valeur qu'on filtre.
+     *
+     * @param array<string, list<array<string, mixed>>> $entries
+     *
+     * @return array<string, array<string, list<string>>>
+     */
+    private function mechanicIndexes(array $entries): array
+    {
+        $buckets = array_fill_keys(array_values(self::MECHANIC_INDEXES), []);
+
+        foreach ($entries as $cardId => $cardEntries) {
+            foreach ($cardEntries as $entry) {
+                foreach (self::MECHANIC_INDEXES as $dimension => $index) {
+                    $values = \is_array($entry[$dimension]) ? $entry[$dimension] : [$entry[$dimension]];
+                    foreach ($values as $value) {
+                        if (\is_string($value)) {
+                            $buckets[$index][$value][$cardId] = true;
+                        }
+                    }
+                }
+            }
+        }
+
+        return array_map($this->sorted(...), $buckets);
     }
 
     /**
