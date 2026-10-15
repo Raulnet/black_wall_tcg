@@ -19,8 +19,8 @@ Le RÉCIT des dérivations et des confrontations vit dans le dossier de la task 
 
 ### Le plan d'un deck (`deck_plan`, comportement CPU par défaut)
 
-`riftbound:playbook:derive` produit les `.playbook.json`, et **25 decks sur 37** en portent un. Les
-12 restants n'ont aucune chaîne `trigger_enabling` retenue et n'obtiennent donc pas de plan — **un
+`riftbound:playbook:derive` produit les `.playbook.json`, et **28 decks sur 38** en portent un. Les
+10 restants n'ont aucune chaîne `trigger_enabling` retenue et n'obtiennent donc pas de plan — **un
 aveu nommé, pas un plan par défaut** —, donc `deck_plan` s'y replie sur une politique nommée. Le repli se
 lit dans la **partie** et non dans la colonne : `session_decisions.decided_by` porte
 `keeps_for:{critère}` quand un plan a réellement décidé, `unplayable_first_turn` quand il n'y en
@@ -124,7 +124,7 @@ catégorie saisie, aucun synonyme libre — un verbe que le dictionnaire ne nomm
 - [ ] **`against` — le plan qu'on CROIT affronter.** Il reste `null` : la couche d'inférence en
       partie n'existe pas, et lire le playbook d'en face serait regarder la liste de l'adversaire.
 - [ ] **Un `slug` en colonne sur `Deck`.** Il se redérive du nom aujourd'hui
-      (`RiftboundDeckListParser::deckSlugFromName()`), ce qui est exact sur les 37 listes actuelles
+      (`RiftboundDeckListParser::deckSlugFromName()`), ce qui est exact sur les 38 listes actuelles
       — toutes en `_` — et cesserait de l'être au premier fichier nommé avec un tiret, en rendant
       « pas de playbook » : une réponse plausible et fausse.
 
