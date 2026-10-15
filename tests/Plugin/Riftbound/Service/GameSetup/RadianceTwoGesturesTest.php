@@ -146,7 +146,7 @@ final class RadianceTwoGesturesTest extends KernelTestCase
         self::assertSame(['instanceIds' => ['p0:a', 'p0:b', 'p0:c'], 'destination' => 'battlefield:0'], RiftboundTurnActions::parseSimultaneousMove($group));
         self::assertNull(RiftboundTurnActions::parseMove($group), '`moves:` n’est pas un `move:`');
 
-        $view = $this->service(MainPhaseViewFactory::class)->build(0, [['id' => $group, 'rule' => '144.3']]);
+        $view = $this->service(MainPhaseViewFactory::class)->build(0, [['id' => $group, 'type' => RiftboundTurnActions::TYPE, 'rule' => '144.3']]);
         self::assertSame(MainPhaseActionKind::MoveGroup, $view->actions[0]->kind);
         self::assertSame([], $view->candidates(), 'le CPU ne la choisit pas (ADR 0065)');
     }
