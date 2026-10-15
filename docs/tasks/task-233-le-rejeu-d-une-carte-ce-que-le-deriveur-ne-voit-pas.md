@@ -9,7 +9,8 @@ suivi) décrit son plan en toutes lettres. **Second deck de contrôle, nommé pa
 proche du deck Lux Combo* ») : `lux_infinite_combo`, dont la boucle est décrite depuis le 2026-08-02 dans
 `limits.md#boucles-de-ressources` et dont le dériveur retient `event:permanent_killed` — **la moitié visible** de la boucle.
 **Task d'ÉTUDE** (couche `Ast/Index/` et `Service/Playbook/`, zéro `Game/`,
-zéro JS), affectée à `opus-moteur` en worktree, **en file après la 232** (plan 34) — un seul agent à la fois. Numérotation
+zéro JS), affectée à `opus-moteur` en worktree, **lancée au merge de la 232** (plan 34 terminé, Radiance à une refusée) —
+**les cinq ⚖️ sont TRANCHÉS** (Raulnet, 2026-10-15, `#arbitrages-233` : n°1 A, n°2 A, n°3 C précisé, n°4 A, n°5 C). Numérotation
 **RUP5** partout (relue au `grep -nE "^NNN\."` dans `document/sections/`). Numéros libres : **ADR 0156** ; l'index
 d'interactions passe de **1.0 à 1.1** (des clefs d'une famille nouvelle — `InteractionIndexBuilder::SCHEMA_VERSION`) ;
 **CardAst inchangé** (tout ce que l'étude lit est déjà dans les artefacts : `fromZone`, `toZone`, `trigger.subject`,
@@ -234,7 +235,7 @@ un lien) ; `PROJECT_GUIDELINES.md` §5.2 si le ⚖️ n°1 ajoute une nature (un
 `make docs-check`, `make rules-check`.
 
 <a id="arbitrages-233"></a>
-## ⚖️ — à trancher au lancement
+## ⚖️ — les cinq tranchés (Raulnet, 2026-10-15, au merge de la 232)
 
 **⚖️ n°1 — une SIXIÈME nature, ou deux familles sous les cinq.** **A** — une nature `replay` à part, préfixe `replay:`,
 qui porte les trois routes sous un seul concept (`replay:hand`, `replay:trash:{type}`, `replay:deck`), éligible comme plan
@@ -244,22 +245,32 @@ clef `cost_enabling` **typée** rendue éligible au plan quand elle l'est. **Rec
 concept, pas deux ; B range la même chose à deux endroits selon que ce qui se refait est une déclenchée ou un effet, et
 le lecteur de l'écran ne verrait jamais que c'est le même geste. Le prix de A est honnête : une ligne de doctrine dans
 les guidelines, qui le dit.
+**Tranché A** (Raulnet, 2026-10-15).
 
 **⚖️ n°2 — un `return` SANS contrôleur (Gust, 31 impressions) fournit-il la route main ?** **A** — non comme plan :
 l'index publie la clef côté `either` (la discipline de `fills:return:either`, « *jamais `self` par défaut* ») et le
 dériveur ne retient que `self` — Gust ↔ unité amie se lit dans le tiroir, ne fait pas un plan. **B** — oui, avec le lien
 `indeterminate` (« *restreint mais inconfrontable sans plateau* »). **Recommandation A** : le guide lui-même joue Gust sur
 l'adversaire ; faire d'un `either` un plan relierait des sièges, ce que l'étape 12 interdit nommément.
+**Tranché A** (Raulnet, 2026-10-15).
 
 **⚖️ n°3 — la route TRASH compte-t-elle les UNITÉS ?** **A** — non : seuls les sorts passent par la trash par **règle**
 (351.2) ; une unité n'y va que si elle meurt, et « le deck la fera mourir » est un plan de plateau que la couche statique
 ne lit pas (Remember the Fallen, Heedless Resurrection restent publiés avec un fournisseur vide, aveu et non manque).
 **B** — oui, avec les unités que le deck tue lui-même (Acceptable Losses, Detonate). **Recommandation A** : B invente une
 intention ; le KPI d'usage (`RiftboundRecursionProfiler`) chiffre déjà « *peut ramener* » sans dire « *ramènera* ».
+**Tranché C, précisé** (Raulnet, 2026-10-15 : « *une unité peut être discard depuis la main, ou kill depuis le board, ou
+Burn depuis le deck* ») : la route trash compte les unités (et les gears), mais **par les chemins que le deck écrit** — les
+clefs que l'index porte déjà, `fills:discard:self` (la main → la trash), `fills:kill:self` / `either` (le plateau → la
+trash), `fills:burn:self` (le deck → la trash, le mot-clef Burn de VEN, 441) —, jamais par une intention. Un sort y va par
+règle (351.2) ; une unité y va par un de ces trois gestes, et c'est le deck qui le fournit ou non : Remember the Fallen
+dans un deck sans discard, sans kill ami ni Burn a une route trash à fournisseur vide, aveu et non manque. Trois producteurs
+ne sont pas un producteur (`InteractionIndexBuilder`) : la clef de rejeu porte le chemin (`replay:trash:unit:discard`, …).
 
 **⚖️ n°4 — la route DECK (Runeblade Anvil).** **A** — publiée comme **plafond sans assemblage** (on ne sait pas quelle
 carte), jamais comme plan. **B** — hors périmètre, nommée au relevé seulement. **Recommandation A** si T0 montre que la
 forme de l'artefact se lit sans grammaire nouvelle ; sinon B, avec son coût nommé.
+**Tranché A** (Raulnet, 2026-10-15).
 
 **⚖️ n°5 — le rejeu PAR SOI-MÊME (Ekko, Recurrent : « *Recycle me* »).** **A** — publié sur la route deck comme un
 plafond à **une** extrémité (le fournisseur est le demandeur, le plafond est le sien, aucun assemblage), avec un libellé
@@ -267,6 +278,14 @@ plafond à **une** extrémité (le fournisseur est le demandeur, le plafond est 
 A** : le plan de Lux Infinite Combo EST ce rejeu ; le motif `degenerate` a été écrit pour le KPI 6 qui ne sait pas chiffrer deux
 extrémités identiques — ici il n'y a rien à chiffrer, donc rien que le motif protège. B garderait le deck à « un plan à
 moitié vu », ce que la 110 a appris à ne pas laisser passer.
+**Tranché C** (Raulnet, 2026-10-15 : « *normalement, cette carte devrait être une entité du deck, donc seule sa position
+change, du board puis vers le deck puis repiochée vers la main — c'est juste sa position qui change* ») : un rejeu de soi
+**n'est pas une chaîne**, ni à deux bouts ni à un seul — c'est **une entité qui change de zone** et revient. Il se publie
+comme un FAIT DE LA CARTE (la carte se renvoie elle-même : d'où, vers où, par quel geste — la lecture que
+`RiftboundRecursionProfiler` fait déjà pour la borne d'usage), jamais comme un appariement, et le dériveur de chaînes ne
+le touche pas : `degenerate` n'a plus à se poser, puisqu'aucune chaîne n'est tentée. Ce qu'un deck ASSEMBLE autour d'une
+telle carte (Ekko + ce qui repioche) est une autre question, celle des clefs `zone:self:main_deck` et de la route deck par
+recyclage, et c'est la confrontation de Lux Infinite Combo (T4) qui dit ce que le deck en fait, sans inventer une paire.
 
 <a id="sortie-233"></a>
 ## Sortie attendue
