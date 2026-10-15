@@ -21,7 +21,19 @@ relevé d'entrée refait au lancement, un chiffre qui bouge est le résultat et 
 poids choisi (`docs/PROJECT_GUIDELINES.md` : un plafond et une position, jamais un score).
 
 <a id="concept-233"></a>
-## Le concept — une carte dont l'effet SE REFAIT parce que la carte reçoit un second jeu
+## Le concept — UNE carte change de zone et redevient jouable
+
+**Précisé par Raulnet au lancement (2026-10-15 : « *ici on a toujours la même carte, qui change de zone* »)** : le
+concept est une **trajectoire d'entité** — une carte quitte une zone jouable (la main, ou le plateau après son jeu) et y
+revient, donc son effet se refait. Scuttle Crab remonte en main ; Bewitching Spirit remonte en main ; un sort revient de
+la trash par Fizz ; Ekko part au fond du deck (417.1) et revient en main par la pioche. Ce qui varie n'est pas le
+concept, c'est **qui la déplace** : une AUTRE carte (Ekko Ingenious déplace Scuttle, Pack of Wonders déplace Bewitching
+Spirit, Fizz déplace le sort, Forge of the Future déplace quatre cartes) ou **elle-même** (Ekko, Recurrent se recycle).
+Le dériveur ne pose qu'une question — « *quelles cartes faut-il tenir ensemble pour que ça arrive ?* » — donc **il
+n'assemble que quand le déplaceur est une autre carte** (deux cartes, une chaîne au sens de l'étape 12) ; quand la
+carte se déplace elle-même il n'y a rien à assembler, le fait tient sur la carte seule (⚖️ n°5). Les trois « routes »
+ci-dessous sont les trois zones par lesquelles la trajectoire passe, pas trois concepts.
+
 
 Le dériveur apparie deux cartes sur une **clef commune** de l'index inversé (étape 12) : A produit `event:X`, B écoute
 `event:X`. Une chaîne de **rejeu** n'a pas de clef commune, parce que son lien passe par un **geste du joueur** — rejouer
@@ -279,8 +291,10 @@ A** : le plan de Lux Infinite Combo EST ce rejeu ; le motif `degenerate` a été
 extrémités identiques — ici il n'y a rien à chiffrer, donc rien que le motif protège. B garderait le deck à « un plan à
 moitié vu », ce que la 110 a appris à ne pas laisser passer.
 **Tranché C** (Raulnet, 2026-10-15 : « *normalement, cette carte devrait être une entité du deck, donc seule sa position
-change, du board puis vers le deck puis repiochée vers la main — c'est juste sa position qui change* ») : un rejeu de soi
-**n'est pas une chaîne**, ni à deux bouts ni à un seul — c'est **une entité qui change de zone** et revient. Il se publie
+change, du board puis vers le deck puis repiochée vers la main — c'est juste sa position qui change* », puis « *ici on a
+toujours la même carte, qui change de zone* ») : le rejeu de soi est le MÊME fait que tout rejeu — une entité qui change
+de zone et revient (`#concept-233`) — avec un déplaceur qui est la carte elle-même ; il n'y a donc **rien à assembler**,
+et c'est seulement en ce sens qu'il n'est pas une chaîne. Il se publie
 comme un FAIT DE LA CARTE (la carte se renvoie elle-même : d'où, vers où, par quel geste — la lecture que
 `RiftboundRecursionProfiler` fait déjà pour la borne d'usage), jamais comme un appariement, et le dériveur de chaînes ne
 le touche pas : `degenerate` n'a plus à se poser, puisqu'aucune chaîne n'est tentée. Ce qu'un deck ASSEMBLE autour d'une

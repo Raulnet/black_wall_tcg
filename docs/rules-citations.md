@@ -8,10 +8,10 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 
 | Mesure | Valeur |
 |---|---|
-| Citations retenues | 59 831 |
+| Citations retenues | 59 832 |
 | — structurelles | 6 468 |
 | — documentaires | 38 210 |
-| — historiques | 15 153 |
+| — historiques | 15 154 |
 | Règles distinctes citées | 1 967 |
 | Fichiers citants | 1 516 |
 | Citations vers un numéro **inexistant** | 2 543 |
@@ -23,20 +23,20 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 |---|---|
 | .agent | 61 |
 | CLAUDE.md | 7 |
-| docs | 17 390 |
+| docs | 17 391 |
 | src/Plugin/Riftbound | 29 151 |
 | tests/Api | 1 755 |
 | tests/Plugin/Riftbound | 11 467 |
 
 ## Ce que la grammaire écarte, et sous quel nom
 
-Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 59 831.
+Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 59 832.
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
 | carte | 27 226 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
 | tableau-de-mesure | 4 770 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| date | 3 835 | une date `AAAA-MM-JJ` |
+| date | 3 836 | une date `AAAA-MM-JJ` |
 | pas-un-numero-du-reglement | 3 425 | un nombre hors de toute plage du règlement, sans preuve |
 | millier | 3 290 | un séparateur de milliers (« 1 072 cartes ») |
 | unite | 101 | une unité collée (`px`, `ms`, `Mo`…) |
@@ -1094,7 +1094,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 416.3.a | — | 36 | 6 | 30 | 0 | `src/Plugin/Riftbound/Game/Action/Ready.php`, `tests/Plugin/Riftbound/Game/Action/ReadyAllTest.php`,… |
 | 416.3.b | — | 3 | 0 | 3 | 0 | `docs/rules-diff-2026-10-09.md`, `src/Plugin/Riftbound/Ast/Grammar/PermissionModifierParser.php`,… |
 | 417 | Recycle | 84 | 23 | 53 | 8 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`, `tests/Plugin/Riftbound/Game/Play/PlayCardTest.php`,… |
-| 417.1 | Recycling | 87 | 22 | 55 | 10 | `src/Plugin/Riftbound/Game/Effect/EffectExecutor.php`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`,… |
+| 417.1 | Recycling | 88 | 22 | 55 | 11 | `src/Plugin/Riftbound/Game/Effect/EffectExecutor.php`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`,… |
 | 417.1.a | Main Deck | 19 | 4 | 11 | 4 | `docs/tasks/task-213-rad-rangs-111-a-144-de-mechanical-bandit-a-realm-of-death.md`, `src/Plugin/Riftbound/Game/Effect/EffectExecutor.php`,… |
 | 417.1.b | Runes | 81 | 9 | 66 | 6 | `src/Plugin/Riftbound/Game/Action/AddAbilities.php`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`,… |
 | 417.1.c | — | 62 | 12 | 40 | 10 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`, `src/Plugin/Riftbound/Game/Effect/EffectExecutor.php`,… |
@@ -3931,7 +3931,7 @@ Une par ligne, avec son fichier : c'est la seule section de ce rapport où le nu
 | 232 | historique | `docs/tasks/task-232-les-refus-de-radiance-6-deux-gestes-interceptes-a-leur-site.md` | 171 | (« 232 bis »), auquel cas la 232 livre T1, T3, T4 et nomme B. |
 | 232 | historique | `docs/tasks/task-232-les-refus-de-radiance-6-deux-gestes-interceptes-a-leur-site.md` | 184 | `AppliesOptionalEntryStatePolicy`. Mécanisme et décision découplés (ADR 0065) :… |
 | 232 | historique | `docs/tasks/task-233-le-rejeu-d-une-carte-ce-que-le-deriveur-ne-voit-pas.md` | 12 | zéro JS), affectée à `opus-moteur` en worktree, **lancée au merge de la 232**… |
-| 232 | historique | `docs/tasks/task-233-le-rejeu-d-une-carte-ce-que-le-deriveur-ne-voit-pas.md` | 238 | ## ⚖️ — les cinq tranchés (Raulnet, 2026-10-15, au merge de la 232) |
+| 232 | historique | `docs/tasks/task-233-le-rejeu-d-une-carte-ce-que-le-deriveur-ne-voit-pas.md` | 250 | ## ⚖️ — les cinq tranchés (Raulnet, 2026-10-15, au merge de la 232) |
 | 233 | historique | `docs/tasks/task-234-le-filtre-par-mecanique-l-index-servi-au-navigateur-et-au-deck-builder.md` | 3 | **Cadrée le 2026-10-14** (Raulnet, le soir même du cadrage de la 233 : « *la… |
 | 233 | historique | `docs/tasks/task-234-le-filtre-par-mecanique-l-index-servi-au-navigateur-et-au-deck-builder.md` | 8 | de filtre, un écran), affectée à `opus-moteur` en worktree, **en file APRÈS la… |
 | 233 | historique | `docs/tasks/task-234-le-filtre-par-mecanique-l-index-servi-au-navigateur-et-au-deck-builder.md` | 9 | premier « avant » : le relevé de la 233 est fait, et l'outil est plus complet… |
