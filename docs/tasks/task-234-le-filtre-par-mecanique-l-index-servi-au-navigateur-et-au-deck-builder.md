@@ -22,7 +22,8 @@ perd des cartes**, que ce soit un script de Fable ou Raulnet relisant des textes
 
 **La donnée existe.** `Resources/Knowledge/InteractionIndex.json`, construit par `riftbound:index:build`
 (`Ast/Index/InteractionIndexBuilder.php`) à partir des artefacts CardAst et des deux tables de règles (`EffectEventMap`,
-`EffectZoneMap`) : **71 clefs `provides`, 54 `requires`**, vocabulaire fermé, une liste de cartes par clef. C'est déjà « la
+`EffectZoneMap`) : **82 clefs `provides`, 64 `requires`** depuis la 233 (index **1.1**, livré le 2026-10-15 — 71 / 54 au
+cadrage), plus le champ `selfReplays` (29 cartes qui se déplacent elles-mêmes, ⚖️ n°5 de la 233), vocabulaire fermé, une liste de cartes par clef. C'est déjà « la
 carte reliée à une logique », avec la discipline du dépôt (`PROJECT_GUIDELINES.md` §5.2 « détection typée, pas de
 tag-matching plat », §5.3 « indexer, jamais comparer ») :
 
@@ -71,8 +72,8 @@ Le builder émet, pour chaque nœud porteur d'un verbe, une **entrée de mécani
 | `from` / `to` | une zone du vocabulaire (`hand`, `trash`, `main_deck`, `board`, `banishment`…) ou `null` | `fromZone`, `toZone`, la table des zones sinon |
 
 Puis **un index inversé par dimension et par valeur** (`mechanics.byVerb[draw] = [cartes]`, `byAs[cost]`, `byWhose[friendly]`,
-`byWhat[unit]`, `byFrom[trash]`, `byTo[hand]`), dans la section `mechanics` d'`InteractionIndex.json` 1.1, **à côté** des
-clefs `provides` / `requires` qui ne bougent pas d'une ligne (les chaînes les lisent). Un filtre est une **intersection** de
+`byWhat[unit]`, `byFrom[trash]`, `byTo[hand]`), dans la section `mechanics` d'`InteractionIndex.json` **1.2**, **à côté** des
+clefs `provides` / `requires` et de `selfReplays`, qui ne bougent pas d'une ligne (les chaînes les lisent). Un filtre est une **intersection** de
 valeurs, une par dimension : « remet en main une unité amie » = `verb:return ∧ whose:friendly ∧ what:unit ∧ to:hand` ;
 « fournit de la pioche » = `verb:draw`. Deux verbes ne se composent pas en une clef : « remet en main ET pioche » est deux
 critères posés à la suite, l'intersection des deux listes — jamais une mécanique composée inventée.
@@ -83,6 +84,10 @@ dictionnaire ne nomme pas n'a pas de facette — c'est `riftbound:keywords:disco
 
 <a id="fichiers-234"></a>
 ## Ce qui existe, `fichier:ligne`
+
+**Lignes relevées au cadrage, AVANT la 233** : `InteractionIndexBuilder` a gagné `indexReplay()` et `ReplayRoute` /
+`ReplayChain` / `TriggerListening` / `CardCosts` existent depuis (`7afe31ee`) — relire les numéros, et lire les
+`alternatives` par `TriggerListening::events()`, jamais par un second parcours de `trigger.events`.
 
 - `Ast/Index/InteractionIndexBuilder.php` — `build()` :79 (le fichier, `SCHEMA_VERSION` :64), `indexCard()` :116 (le
   parcours par nœud : `trigger()` :383, `effectOf()`, `fromZone()` :312, `side()`), `walk()` :393 (tous les nœuds en
@@ -115,7 +120,9 @@ dictionnaire ne nomme pas n'a pas de facette — c'est `riftbound:keywords:disco
 `InteractionIndex` les lit ; `riftbound:index:build` publie les comptes par verbe. Tests : **Ekko, Ingenious** →
 `return · cost · friendly · unit · to:hand` ; Pack of Wonders → `return · effect · friendly · unit|gear · to:hand` ; Scuttle
 Crab → `draw · effect` et `listen:card_played · trigger · self` ; Fizz → `play · effect · from:trash · spell` ; Runeblade
-Anvil → `listen:left_board` (les `alternatives`, que la 233 a mises dans `requires` — la facette lit le même nœud) ; Pack of
+Anvil → `listen:left_board` (les `alternatives`, que la 233 a mises dans `requires` par `TriggerListening` — la facette lit
+le même nœud) ; Ekko, Recurrent → la facette porte aussi ce que `selfReplays` dit (un `recycle · cost · self`), sans quoi
+l'invariant de non-perte le manquerait ; Pack of
 Wonders → `verb:replay` sur la route main, tel que la 233 l'a écrit (la famille `replay:` est un verbe de la facette, pas une
 dimension de plus) ;
 **l'invariant de non-perte** : toute carte sous `fills:{verbe}:{côté}` est sous `byVerb[{verbe}]`, et tout nœud à `effectId`
@@ -128,7 +135,8 @@ intersecte les listes de l'index et pose `c.originId IN (:ids)` (une liste vide 
 dictionnaire, et les quatre affinements qui n'apparaissent que si un verbe est choisi ; le module existant envoie les
 critères comme les autres — **aucun module JS neuf**, et le JS ne décide rien (`.agent/frontend.md`).
 
-**T3 — `/cards`, tous jeux.** Un contrat optionnel taggé `CardMechanicsInterface` (`supports(Game)`, `vocabulary(Game)`,
+**T3 — `/cards`, tous jeux — NE SE JOUE PAS (⚖️ n°2 tranché B)**, gardée ici pour la forme du contrat si Raulnet la
+rouvre au retour. Un contrat optionnel taggé `CardMechanicsInterface` (`supports(Game)`, `vocabulary(Game)`,
 `cardOriginIdsOf(Game, array $criteria)`), implémenté par Riftbound sur l'index, résolu par un service Core ; `CardListFilter`
 porte les critères comme des chaînes opaques ; le `dropdown` « Mechanic » n'est rendu que si le jeu courant `supports()`,
 et une puce par critère. Magic et Cyberpunk n'ont pas la section, et **ce n'est pas une section vide**.
@@ -136,14 +144,20 @@ et une puce par critère. Magic et Cyberpunk n'ont pas la section, et **ce n'est
 **T4 — mesure et documentation.** Les comptes par verbe publiés dans ce dossier (`## Mesures`) et comparés aux clefs
 `fills:` (égalité attendue verbe par verbe, un écart nommé) ; le relevé que la 233 a publié **rejoué par le filtre** (17/14 attendu
 pour `return · friendly · to:hand`, 198 pour `listen:card_played · self`, 19 pour `play · from:trash`, 55 pour `recycle`,
-et les comptes de `replay:` tels que la 233 les a livrés) ;
+et les comptes de `replay:` tels que la 233 les a livrés : `replay:hand:self` 16 fournisseurs / 202 demandeurs,
+`replay:hand:either` 14, `replay:trash:spell` 271 / 9, `replay:deck` 17 / 1 155, `selfReplays` 29) ;
 `make js-test` ; `riftbound:index:build` idempotent (deux passages, un diff vide hors `generatedAt`). ADR 0157 ;
-`.agent/plugin.md` (une ligne dans la table des contrats optionnels), `.agent/routing.md` (une phrase : les critères de
+`.agent/plugin.md` (une ligne dans la table des contrats optionnels — seulement si T3 se joue), `.agent/routing.md` (une phrase : les critères de
 mécanique, leur forme), `src/Plugin/Riftbound/.agent/` (où la facette vit et ce qu'elle ne fait pas), `roadmap.md` étape 12
 (une phrase : l'index est servi, un lien) ; `make docs-check`, `make rules-check`.
 
 <a id="arbitrages-234"></a>
-## ⚖️ — à trancher au lancement
+## ⚖️ — tranchés d'AVANCE au lancement (2026-10-15, au merge de la 233)
+
+**Tranchés sur les recommandations du dossier, Raulnet n'étant pas là au lancement** (règle d'enchaînement : la
+suivante part au merge de la précédente) : **n°1 A**, **n°2 B** (le deck builder et l'API Riftbound seuls ; T3 ne se joue
+pas, le Core ne gagne rien), **n°3 A**. Raulnet peut rouvrir l'un des trois au retour de l'agent ; un ⚖️ rouvert se
+rejoue en tranche, il ne se devine pas en cours de route.
 
 **⚖️ n°1 — des DIMENSIONS ou une clef composée.** **A** — cinq dimensions fermées et un index inversé par valeur,
 l'intersection faite à la requête (ci-dessus). **B** — une clef composée par nœud (`return:cost:friendly:unit:to:hand`) et
@@ -165,8 +179,8 @@ l'index inversé) pour que la 233 puisse le lire si elle en a besoin.
 <a id="sortie-234"></a>
 ## Sortie attendue
 
-L'index 1.1 avec sa section `mechanics`, ses tests et l'invariant de non-perte ; le deck builder et `/cards` filtrent par
-mécanique, libellée ; le relevé publié par la 233 reproduit par le filtre, chiffre par chiffre ; ADR 0157 ; `make test`, `stan`,
+L'index 1.2 avec sa section `mechanics`, ses tests et l'invariant de non-perte ; le deck builder filtre par mécanique,
+libellée (`/cards` seulement si le ⚖️ n°2 est rouvert) ; le relevé publié par la 233 reproduit par le filtre, chiffre par chiffre ; ADR 0157 ; `make test`, `stan`,
 `cs-check`, `test-suites-check`, `js-test`, `docs-check`, `rules-check` verts.
 
 ## Hors périmètre — nommé
