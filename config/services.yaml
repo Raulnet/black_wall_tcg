@@ -197,6 +197,12 @@ services:
         arguments:
             $path: '%kernel.project_dir%/src/Plugin/Riftbound/Resources/Knowledge/InteractionIndex.json'
 
+    # Les libellés du sélecteur « Mechanic » du deck builder (task-234) : les `name` des trois dictionnaires fermés du
+    # plugin, à côté de l'index dont il offre les valeurs. Versionnés, eux : ils ne dérivent de rien.
+    App\Plugin\Riftbound\Query\RiftboundMechanicVocabulary:
+        arguments:
+            $knowledgeDir: '%kernel.project_dir%/src/Plugin/Riftbound/Resources/Knowledge'
+
     # Les deux tables de règles de l'étape 12, versionnées celles-là : elles ne dérivent de rien
     # et chaque ligne porte son numéro de règle.
     App\Plugin\Riftbound\Ast\Index\EffectEventMap:

@@ -10,6 +10,9 @@ import { cloneTemplate, clear, debounce } from './dom.js';
 /** Les listes multi-valuées ; tout le reste est scalaire. */
 const LISTS = ['domain', 'type', 'cost'];
 
+/** Les critères de mécanique (task-234) : des identifiants opaques que le serveur valide contre l'index. */
+const MECHANICS = ['mechanic', 'as', 'whose', 'what', 'from', 'to'];
+
 /** Libellés des puces, par critère. Le serveur n'a pas à connaître notre vocabulaire d'écran. */
 const CHIP_KEYS = {
     q: 'Search',
@@ -19,6 +22,12 @@ const CHIP_KEYS = {
     set: 'Set',
     legal: 'Legality',
     sort: 'Sort',
+    mechanic: 'Mechanic',
+    as: 'Paid as',
+    whose: 'Whose',
+    what: 'What',
+    from: 'Zone',
+    to: 'Zone',
 };
 
 /**
@@ -38,7 +47,7 @@ export function fromLocation() {
         }
     });
 
-    ['q', 'set', 'sort', 'per'].forEach((key) => {
+    ['q', 'set', 'sort', 'per', ...MECHANICS].forEach((key) => {
         const value = params.get(key);
         if (value) {
             filters[key] = value;
@@ -200,6 +209,12 @@ export function syncControls(root, filters) {
 
     root.querySelectorAll('input[type="checkbox"][data-filter]').forEach((box) => {
         box.checked = filters[box.dataset.filter] === true;
+    });
+
+    // Un groupe de contrôles n'apparaît que si l'un des critères qu'il nomme est posé — les affinements de la
+    // mécanique. Un rendu de l'état, jamais une décision : le serveur valide et filtre seul.
+    root.querySelectorAll('[data-shown-with]').forEach((group) => {
+        group.hidden = !group.dataset.shownWith.split(' ').some((key) => filters[key]);
     });
 
     const search = root.querySelector('input[type="search"][data-filter="q"]');

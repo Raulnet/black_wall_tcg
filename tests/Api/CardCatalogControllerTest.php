@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Api;
 
+use App\Plugin\Riftbound\Ast\Index\InteractionIndex;
 use App\Repository\GameRepository;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -135,6 +136,64 @@ final class CardCatalogControllerTest extends WebTestCase
 
         self::assertFalse($body['success']);
         self::assertSame('UNSUPPORTED_GAME', $body['error']['code']);
+    }
+
+    /**
+     * **Le filtre par mécanique** (task-234) : l'index répond par des identifiants de carte, la requête garde ces
+     * lignes, et `meta.filter` rend les critères validés — « remet en main une unité amie, en coût additionnel »
+     * rend `Ekko, Ingenious`, que le relevé fait à la main avait perdu.
+     */
+    public function test_a_mechanic_narrows_the_catalogue_to_what_the_index_answers(): void
+    {
+        $client = $this->clientWithIndex();
+
+        $client->request('GET', '/api/riftbound/cards?per=120&mechanic=return&as=cost&whose=friendly&to=hand');
+        $body = $this->successBody($client);
+        $cardIds = array_column($body['data']['items'], 'cardId');
+
+        self::assertContains('rad-061-167', $cardIds);
+        self::assertSame(\count($cardIds), $body['data']['filtered']);
+        self::assertSame(
+            ['mechanic' => 'return', 'as' => 'cost', 'whose' => 'friendly', 'to' => 'hand', 'per' => 120],
+            $body['meta']['filter'],
+        );
+    }
+
+    /** Une combinaison que la liste blanche accepte et qu'aucune carte ne porte rend ZÉRO carte, jamais tout. */
+    public function test_a_mechanic_no_card_carries_is_zero_cards_and_never_every_card(): void
+    {
+        $client = $this->clientWithIndex();
+
+        $client->request('GET', '/api/riftbound/cards?mechanic=draw&from=banishment');
+        $body = $this->successBody($client);
+
+        self::assertSame(0, $body['data']['filtered']);
+        self::assertSame(['mechanic' => 'draw', 'from' => 'banishment'], $body['meta']['filter']);
+    }
+
+    /** Un verbe qu'aucune carte ne porte n'est pas un critère : il est retiré, comme un tri inconnu. */
+    public function test_an_unknown_mechanic_is_dropped_from_the_criteria(): void
+    {
+        $client = $this->clientWithIndex();
+
+        $client->request('GET', '/api/riftbound/cards?mechanic=teleport');
+        $body = $this->successBody($client);
+
+        self::assertSame([], $body['meta']['filter']);
+        self::assertSame($body['data']['total'], $body['data']['filtered']);
+    }
+
+    private function clientWithIndex(): KernelBrowser
+    {
+        $client = $this->clientWithCorpus();
+        $index = static::getContainer()->get(InteractionIndex::class);
+        self::assertInstanceOf(InteractionIndex::class, $index);
+
+        if ($index->mechanicValues()['verb'] === []) {
+            self::markTestSkipped('No interaction index 1.2 — run `riftbound:index:build` first.');
+        }
+
+        return $client;
     }
 
     private function clientWithCorpus(): KernelBrowser

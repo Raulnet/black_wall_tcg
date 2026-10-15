@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Api;
 
+use App\Plugin\Riftbound\Ast\Index\InteractionIndex;
 use App\Plugin\Riftbound\Query\RiftboundCardCatalog;
 use App\Plugin\Riftbound\Query\RiftboundCatalogFilter;
 use App\Plugin\Riftbound\Query\RiftboundCatalogSerializer;
@@ -15,7 +16,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
- * The deck builder catalogue — `GET /api/riftbound/cards?domain[]=6&cost[]=2&page=2`.
+ * The deck builder catalogue — `GET /api/riftbound/cards?domain[]=6&cost[]=2&page=2`, or by mechanic:
+ * `?mechanic=return&whose=friendly&to=hand`.
  *
  * Keyed by **game slug** like `/api/rules/{gameSlug}/{index}`, and for the same reason: a
  * caller knows the game it is building for, never the row id. Only Riftbound answers today,
@@ -40,6 +42,7 @@ final class CardCatalogController extends AbstractController
         GameRepository $gameRepository,
         RiftboundCardCatalog $catalog,
         RiftboundCatalogSerializer $serializer,
+        InteractionIndex $index,
     ): JsonResponse {
         if ($gameSlug !== self::SUPPORTED) {
             return $this->error(
@@ -53,7 +56,9 @@ final class CardCatalogController extends AbstractController
             return $this->error('UNKNOWN_GAME', sprintf('No game with slug "%s".', $gameSlug));
         }
 
-        $filter = RiftboundCatalogFilter::fromQuery($request->query->all());
+        // The mechanic criteria (`mechanic`, `as`, `whose`, `what`, `from`, `to`) are checked against the values the
+        // interaction index publishes — task-234, `Ast/Index/MechanicFacet#facette`.
+        $filter = RiftboundCatalogFilter::fromQuery($request->query->all(), $index->mechanicValues());
         $page = $catalog->search($game, $filter);
 
         return $this->json([

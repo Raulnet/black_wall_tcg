@@ -14,6 +14,7 @@ use App\Core\Game\Context\CurrentGame;
 use App\Core\Game\Entity\Classification;
 use App\Plugin\Riftbound\Query\Kpi\RiftboundKpiPage;
 use App\Plugin\Riftbound\Query\RiftboundCatalogFilter;
+use App\Plugin\Riftbound\Query\RiftboundMechanicVocabulary;
 use App\Repository\CardSetRepository;
 use App\Repository\ClassificationRepository;
 use App\Repository\DeckAnalyseRepository;
@@ -207,6 +208,7 @@ final class DeckController extends AbstractController
         DomainRepository $domainRepository,
         ClassificationRepository $classificationRepository,
         CurrentGame $currentGame,
+        RiftboundMechanicVocabulary $mechanicVocabulary,
     ): Response {
         $game = $deck->getGame();
 
@@ -230,6 +232,9 @@ final class DeckController extends AbstractController
             'cardTypes' => $classifications[Classification::CATEGORY_CARD_TYPE] ?? [],
             'cardSets' => $cardSetRepository->findBy(['game' => $game], ['name' => 'ASC']),
             'costCeiling' => RiftboundCatalogFilter::COST_CEILING,
+            // Les valeurs que l'index d'interactions publie, libellées par les dictionnaires du plugin (task-234) :
+            // vides sur un clone frais, et l'écran ne rend alors pas le sélecteur.
+            'mechanics' => $mechanicVocabulary->options(),
         ]);
     }
 

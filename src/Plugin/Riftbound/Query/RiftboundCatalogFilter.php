@@ -65,6 +65,7 @@ final readonly class RiftboundCatalogFilter
      * @param list<int>    $classificationIds card types, super types and tags share this vocabulary
      * @param list<int>    $costs            converted costs; `COST_CEILING` means "that value or more"
      * @param int[]        $identityDomainIds Domain Identity of the chosen Legend (103.2.b), or empty
+     * @param RiftboundMechanicCriteria $mechanics the facet criteria (task-234), validated against the index
      */
     public function __construct(
         public ?string $search = null,
@@ -77,6 +78,7 @@ final readonly class RiftboundCatalogFilter
         public string $sort = self::DEFAULT_SORT,
         public int $page = 1,
         public int $perPage = self::DEFAULT_PER_PAGE,
+        public RiftboundMechanicCriteria $mechanics = new RiftboundMechanicCriteria(),
     ) {
     }
 
@@ -85,9 +87,13 @@ final readonly class RiftboundCatalogFilter
      * than raising. A catalogue must never 500 on a hand-edited url — it is a url people
      * bookmark and paste.
      *
-     * @param array<string, mixed> $query
+     * The mechanic whitelist is the interaction index's (`InteractionIndex::mechanicValues()`): without it, no
+     * mechanic criterion survives — an index that was never built offers nothing to filter on.
+     *
+     * @param array<string, mixed>        $query
+     * @param array<string, list<string>> $mechanicWhitelist
      */
-    public static function fromQuery(array $query): self
+    public static function fromQuery(array $query, array $mechanicWhitelist = []): self
     {
         $search = isset($query['q']) && is_string($query['q']) ? trim($query['q']) : '';
         $sort = $query['sort'] ?? null;
@@ -104,6 +110,7 @@ final readonly class RiftboundCatalogFilter
             is_string($sort) && isset(self::SORTS[$sort]) ? $sort : self::DEFAULT_SORT,
             max(1, isset($query['page']) && is_numeric($query['page']) ? (int) $query['page'] : 1),
             in_array($perPage, self::PER_PAGES, true) ? $perPage : self::DEFAULT_PER_PAGE,
+            RiftboundMechanicCriteria::fromQuery($query, $mechanicWhitelist),
         );
     }
 
@@ -116,6 +123,7 @@ final readonly class RiftboundCatalogFilter
             || $this->costs !== []
             || $this->cardSetId !== null
             || $this->legalOnly
+            || $this->mechanics->isActive()
             || $this->sort !== self::DEFAULT_SORT
             || $this->perPage !== self::DEFAULT_PER_PAGE;
     }
@@ -140,6 +148,7 @@ final readonly class RiftboundCatalogFilter
             'cost' => $this->costs === [] ? null : $this->costs,
             'set' => $this->cardSetId,
             'legal' => $this->legalOnly ? '1' : null,
+            ...$this->mechanics->toQuery(),
             'sort' => $this->sort === self::DEFAULT_SORT ? null : $this->sort,
             'per' => $this->perPage === self::DEFAULT_PER_PAGE ? null : $this->perPage,
         ];
@@ -161,6 +170,7 @@ final readonly class RiftboundCatalogFilter
             $this->sort,
             max(1, $page),
             $this->perPage,
+            $this->mechanics,
         );
     }
 
@@ -182,6 +192,7 @@ final readonly class RiftboundCatalogFilter
             $this->sort,
             $this->page,
             $this->perPage,
+            $this->mechanics,
         );
     }
 

@@ -7,6 +7,7 @@ namespace App\Plugin\Riftbound\Query;
 use App\Core\Card\Query\CardPage;
 use App\Core\Game\Entity\Domain;
 use App\Core\Game\Entity\Game;
+use App\Plugin\Riftbound\Ast\Index\InteractionIndex;
 use App\Plugin\Riftbound\Entity\CardRiftbound;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
@@ -45,8 +46,10 @@ final readonly class RiftboundCardCatalog
      */
     private const COLORLESS = 'colorless';
 
-    public function __construct(private EntityManagerInterface $entityManager)
-    {
+    public function __construct(
+        private EntityManagerInterface $entityManager,
+        private InteractionIndex $index,
+    ) {
     }
 
     /** Every Riftbound card, ignoring the filter — the "of TOTAL" half of the counter. */
@@ -135,6 +138,28 @@ final readonly class RiftboundCardCatalog
         if ($filter->identityDomainIds !== []) {
             $this->applyIdentity($qb, $filter->identityDomainIds);
         }
+
+        if ($filter->mechanics->isActive()) {
+            $this->applyMechanics($qb, $filter->mechanics);
+        }
+    }
+
+    /**
+     * The mechanic facet (task-234): the interaction index answers with card ids, the query keeps those rows.
+     *
+     * **An empty answer is an answer** — zero cards, never "every card": `IN ()` is not valid SQL, and dropping the
+     * clause instead would show the whole corpus under a filter that matched nothing.
+     */
+    private function applyMechanics(QueryBuilder $qb, RiftboundMechanicCriteria $mechanics): void
+    {
+        $cardIds = $this->index->cardsWithMechanic($mechanics->values);
+        if ($cardIds === []) {
+            $qb->andWhere('1 = 0');
+
+            return;
+        }
+
+        $qb->andWhere('c.originId IN (:mechanicCardIds)')->setParameter('mechanicCardIds', $cardIds);
     }
 
     /**

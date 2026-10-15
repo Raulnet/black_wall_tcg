@@ -147,4 +147,38 @@ final class RiftboundCatalogFilterTest extends TestCase
         self::assertSame([6], $filter->domainIds);
         self::assertSame('yasuo', $filter->search);
     }
+
+    /**
+     * **Les critères de mécanique ne survivent que dans la liste blanche que l'index publie** (task-234) : une valeur
+     * qu'aucune carte ne porte est retirée, pas renvoyée — et sans index, aucune ne survit.
+     */
+    public function test_a_mechanic_criterion_survives_only_inside_the_index_whitelist(): void
+    {
+        $whitelist = ['verb' => ['draw', 'return'], 'as' => ['cost', 'effect'], 'whose' => ['friendly'], 'what' => [],
+            'from' => [], 'to' => ['hand']];
+
+        $filter = RiftboundCatalogFilter::fromQuery(
+            ['mechanic' => 'return', 'as' => 'cost', 'whose' => 'friendly', 'what' => 'unit', 'to' => ['hand']],
+            $whitelist,
+        );
+
+        // `what` n'est pas publié, `to` n'est pas une chaîne : les deux tombent, le reste tient.
+        self::assertSame(['verb' => 'return', 'as' => 'cost', 'whose' => 'friendly'], $filter->mechanics->values);
+        self::assertTrue($filter->isActive());
+        self::assertSame(
+            ['mechanic' => 'return', 'as' => 'cost', 'whose' => 'friendly'],
+            array_intersect_key($filter->toQuery(), array_flip(['mechanic', 'as', 'whose', 'what', 'from', 'to'])),
+        );
+
+        self::assertFalse(RiftboundCatalogFilter::fromQuery(['mechanic' => 'return'])->mechanics->isActive());
+        self::assertFalse(RiftboundCatalogFilter::fromQuery(['mechanic' => 'teleport'], $whitelist)->isActive());
+    }
+
+    public function test_paging_and_identity_keep_the_mechanic_criteria(): void
+    {
+        $filter = RiftboundCatalogFilter::fromQuery(['mechanic' => 'draw'], ['verb' => ['draw']]);
+
+        self::assertSame(['verb' => 'draw'], $filter->onPage(3)->mechanics->values);
+        self::assertSame(['verb' => 'draw'], $filter->withIdentity([6])->mechanics->values);
+    }
 }

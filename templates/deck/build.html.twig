@@ -226,6 +226,43 @@
                         </div>
                     </div>
 
+                    {#
+                        La MÉCANIQUE (task-234) : les valeurs que l'index d'interactions publie, libellées par
+                        les dictionnaires du plugin — `Ast/Index/MechanicFacet#facette`. Un `select` et non des
+                        boutons : une centaine de verbes ne sont pas un groupe de valeurs fermées à basculer.
+                        Les quatre affinements n'apparaissent qu'une fois un critère de mécanique posé
+                        (`data-shown-with`) ; c'est un rendu de l'état, le serveur seul valide et filtre.
+                        Absent sur un clone frais, où l'index n'a pas été construit.
+                    #}
+                    {% if mechanics.verbs is not empty %}
+                        <div class="rb-filterbar__row" role="group" aria-label="Mechanic">
+                            <label class="rb-label" for="catalog-mechanic">Mechanic</label>
+                            <select class="form-select form-select-sm w-auto" id="catalog-mechanic" data-filter="mechanic">
+                                <option value="">Every mechanic</option>
+                                {% for group, options in mechanics.verbs %}
+                                    <optgroup label="{{ group }}">
+                                        {% for value, label in options %}
+                                            <option value="{{ value }}">{{ label }}</option>
+                                        {% endfor %}
+                                    </optgroup>
+                                {% endfor %}
+                            </select>
+
+                            <div class="rb-filterbar__row" data-shown-with="mechanic as whose what from to" hidden>
+                                {% for dimension, any in { as: 'Effect or cost', whose: 'Anyone\'s', what: 'Any card', from: 'From anywhere', to: 'To anywhere' } %}
+                                    <label class="visually-hidden" for="catalog-mechanic-{{ dimension }}">{{ any }}</label>
+                                    <select class="form-select form-select-sm w-auto" id="catalog-mechanic-{{ dimension }}"
+                                            data-filter="{{ dimension }}">
+                                        <option value="">{{ any }}</option>
+                                        {% for value, label in mechanics.refinements[dimension] %}
+                                            <option value="{{ value }}">{{ dimension in ['from', 'to'] ? dimension|capitalize ~ ' ' ~ label|lower : label }}</option>
+                                        {% endfor %}
+                                    </select>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    {% endif %}
+
                     {# Les puces des critères actifs : la seule chose qui explique une liste courte. #}
                     <div class="rb-filterbar__row" data-chips></div>
                 </div>
