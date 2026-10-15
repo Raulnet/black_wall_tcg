@@ -85,6 +85,18 @@ Le playbook dit *ce qu'on cherche*, jamais *quand mulliganer*. Deux profils lisa
 doivent pouvoir décider différemment sur la même main, sans quoi le seuil serait écrit dans le plan
 et le profil ne servirait à rien.
 
+<a id="la-facette-de-mecanique"></a>
+### Chercher une carte par ce qu'elle fait — la facette de mécanique
+
+L'index d'interactions porte, à côté des clefs que les chaînes lisent, **une entrée par nœud porteur d'un verbe** de
+chaque carte (`InteractionIndex.json` section `mechanics`, `Ast/Index/MechanicFacet#facette`) : ce qu'elle fait, joue
+ou paie, à qui, quoi, depuis et vers quelle zone. C'est l'accès à « *les cartes qui remettent une unité amie en main* »
+— le deck builder et `GET /api/riftbound/cards?mechanic=…` le servent
+([routing](routing.md#le-filtre-par-mecanique)) — et toute recherche de mécanique passe par lui : un relevé fait à la
+main sur les artefacts a déjà perdu six cartes payées en coût. **Elle ne fait pas** : aucun score ni rang, aucune
+catégorie saisie, aucun synonyme libre — un verbe que le dictionnaire ne nomme pas n'a pas de facette
+([ADR 0157](../../../../docs/adr/0157-le-filtre-par-mecanique-une-facette-de-l-index.md)).
+
 ### Ce qui reste à écrire
 
 - [ ] **La boucle de confrontation, temps 2 et 3.** Le temps 2 n'est outillé qu'**à MOITIÉ** :

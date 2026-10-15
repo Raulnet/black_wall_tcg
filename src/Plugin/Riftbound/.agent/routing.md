@@ -330,3 +330,26 @@ sont des **projections dérivées** (aucun schéma), un seul est adossé au sch�
 | `seats[i].conditions[{id, rule, source}]` | 473.1, 356.1.b.2, 820.1.c, 422.2.a, 438 | les deux | ce qui pèse sur ce joueur tant que ça dure : `score_points` (une passive lui retire le Score), et les fenêtres du tour que ses effets retardés lui ouvrent. Un identifiant, jamais une phrase ; `[]` quand rien ne pèse (`#les-conditions`) |
 | `seats[i].banishment`, `banishmentCount` | 108.6.e | les deux | décrit comme `trash` ; 108.6.d — la zone n'est pas ordonnée |
 | `shown[{kind, seat, rule, cards[]}]` | 425.1, 428, 108.6.c | les deux | ce que le pas qui a ÉCRIT ce snapshot a montré (schéma 1.71), `[]` sinon ; relire l'état suivant ne le reporte jamais (`#ce-que-le-pas-a-montre`) |
+
+<a id="le-filtre-par-mecanique"></a>
+#### `GET /api/riftbound/cards` — le filtre par mécanique (task-234)
+
+Le catalogue du deck builder lit six critères de plus, **un par dimension de la facette de l'index d'interactions**
+(`Ast/Index/MechanicFacet#facette`) : `mechanic` (le verbe — un effet du dictionnaire, `listen:{événement}`,
+`keyword:{mot-clef}` ou une clef `replay:`), `as` (`effect` · `cost` · `trigger` · `keyword`), `whose` (`self` ·
+`friendly` · `enemy` · `any`), `what` (un type de carte, `card`, `any`), `from` et `to` (une zone). Chacun est une
+**chaîne scalaire** validée contre `InteractionIndex::mechanicValues()` — une valeur qu'aucune carte ne porte est
+retirée, jamais renvoyée — et `meta.filter` rend les critères retenus, comme les autres.
+
+```
+GET /api/riftbound/cards?mechanic=return&as=cost&whose=friendly&to=hand
+→ meta.filter = {"mechanic": "return", "as": "cost", "whose": "friendly", "to": "hand"}
+```
+
+**L'intersection se tranche sur l'ENTRÉE** : la carte doit porter UNE entrée qui satisfait tous les critères, pas une
+entrée par critère. **Une réponse vide est zéro carte** (`1 = 0`), jamais le corpus entier. L'écran offre le verbe dans
+un `select` groupé (effets, déclencheurs, mots-clefs, rejeux), libellé par les `name` des trois dictionnaires du plugin
+(`RiftboundMechanicVocabulary`) ; les cinq affinements n'apparaissent qu'une fois un critère de mécanique posé. **Ce
+qu'il ne fait pas** : aucun score, aucun tri par mécanique, aucun synonyme ; `/cards` (Core) ne le lit pas
+([ADR 0157](../../../../docs/adr/0157-le-filtre-par-mecanique-une-facette-de-l-index.md)).
+

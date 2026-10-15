@@ -173,9 +173,7 @@ final readonly class MechanicFacet
         $target = \is_array($node['target'] ?? null) ? $node['target'] : null;
         $filter = \is_array($target['filter'] ?? null) ? $target['filter'] : [];
 
-        // « *Exhaust me* », « *Recycle me* » : le déterminant `self` suffit à `whose` — `ReplayRoute::movesItself()`
-        // exige en plus la référence, parce qu'un DÉPLACEMENT de soi doit être démontré, pas seulement nommé.
-        if (ReplayRoute::movesItself($node) || ($target['determiner'] ?? null) === 'self') {
+        if (ReplayRoute::movesItself($node) || $this->namesItself($target)) {
             $whose = 'self';
             $what = $types;
         } else {
@@ -248,6 +246,18 @@ final readonly class MechanicFacet
         }
 
         return $entry;
+    }
+
+    /**
+     * « *Exhaust me* » : un déterminant `self` SANS référence désigne la carte qui porte le nœud — le coût
+     * `:rb_exhaust:` s'écrit ainsi. Avec une référence à un binding (« *recycle them* », les cartes révélées de
+     * Teemo), le même déterminant désigne autre chose, et seul `ReplayRoute::movesItself()` tranche alors.
+     *
+     * @param array<string, mixed>|null $target
+     */
+    private function namesItself(?array $target): bool
+    {
+        return $target !== null && ($target['determiner'] ?? null) === 'self' && ($target['reference'] ?? null) === null;
     }
 
     /** @param array<string, mixed> $filter */

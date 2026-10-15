@@ -2152,6 +2152,9 @@ main faute d'inventaire à lire. Elle a donc été [mise en pause](#etape-10-pau
 existe depuis que cette étape est livrée — ce qu'elle avait produit (deux critères nommés, le vocabulaire
 d'archétypes, la règle d'information) reste valable, c'est la **source** du contenu qui change.
 
+**L'index est servi au deck builder** : sa section `mechanics` (index 1.2) filtre le catalogue par mécanique —
+[ADR 0157](../../../../../docs/adr/0157-le-filtre-par-mecanique-une-facette-de-l-index.md).
+
 <a id="etape-12-specifie"></a>
 ### Ce n'est pas une idée neuve : le dossier la spécifie depuis le début
 

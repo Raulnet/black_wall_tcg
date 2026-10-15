@@ -43,6 +43,9 @@ une puce par domaine, listés dans l'ordre que le jeu énumère (`domain.positio
 toutes sections comprises, une fois chacune —
 [task-103](../docs/tasks/task-103-filtrer-les-cartes-par-deck.md#journal-des-agent).
 
+**Le catalogue d'un plugin peut filtrer par MÉCANIQUE**, des chaînes opaques validées contre la liste blanche que le
+plugin publie — [Riftbound](../src/Plugin/Riftbound/.agent/routing.md#le-filtre-par-mecanique).
+
 ### Le jeu courant est en session, tout le reste est dans l'URL
 
 `App\Core\Game\Context\CurrentGame` porte le jeu sélectionné dans la navbar
