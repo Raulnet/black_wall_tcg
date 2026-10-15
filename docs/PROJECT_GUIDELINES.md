@@ -147,6 +147,7 @@ par une simple intersection de tags :
 | Target-enabling | `effect` de A crée un objet qui entre dans `targetType` de B |
 | Cost-enabling | `effect` de A remplit une ressource/zone que `cost` de B consomme |
 | Keyword-composition | `effect` de A accorde un keyword qui change la fenêtre de jeu de B |
+| Replay | `effect` (ou `cost`) de A fait revenir B dans une zone jouable, donc l'effet de B se refait : rejouée, B est un nouvel objet (124) ; un sort rejoué s'exécute une seconde fois (359.3.d) — [ADR 0156](adr/0156-le-rejeu-d-une-carte-une-trajectoire-d-entite.md) |
 
 ### 5.3 Indexation (obligatoire au-delà de quelques dizaines de cartes)
 

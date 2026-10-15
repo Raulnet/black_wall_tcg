@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Service\Playbook;
 
 use App\Core\Deck\Entity\Deck;
+use App\Plugin\Riftbound\Ast\Index\InteractionIndex;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\ChainDistanceCriterion;
 use App\Plugin\Riftbound\Game\Decision\Playbook\DeckPlan;
 use App\Plugin\Riftbound\Service\DeckImport\RiftboundDeckListParser;
@@ -39,6 +40,20 @@ final readonly class RiftboundPlaybookDeriver
      * champs existants (`archetype`, `entries[]`) et n'en ajoute qu'un, la provenance.
      */
     public const FORMAT_VERSION = 1;
+
+    /**
+     * <a id="rejeu"></a>
+     * **La provenance d'un plan de REJEU** (task-233, ADR 0156). Le texte des plans `trigger_enabling` reste mot pour
+     * mot celui d'avant, délibérément : le réécrire déplacerait la `contentFingerprint` des plans dont rien n'a bougé,
+     * donc périmerait le `detail.plan.version` de toutes les parties déjà jouées (task-15). Un plan de rejeu, lui, dit
+     * ce qui le fonde — sa nature, son plafond, et ce que la nature n'a pas de commun avec un déclenchement.
+     */
+    private const REPLAY_DERIVATION = 'Chaîne de REJEU retenue par le PLAFOND — combien de fois le déplaceur peut '
+        . 'faire revenir une carte dans une zone jouable (ReplayChain#plafond) —, départagé par la probabilité '
+        . 'd\'assemblage du KPI 6 en cas d\'égalité. Le rejeu est la sixième nature de §5.2 (⚖️ n°1 A de la task-233, '
+        . 'Raulnet 2026-10-15) : une carte change de zone et redevient jouable, donc son effet se refait (124, 359.3.d). '
+        . 'Candidates bornées aux natures trigger_enabling et replay, au lien non démontré inerte ; la route deck '
+        . '(no_assembly, 417.5) et un return sans contrôleur (either_side) ne fondent jamais un plan.';
 
     public function __construct(
         private RiftboundChainCandidates $candidates,
@@ -173,7 +188,9 @@ final readonly class RiftboundPlaybookDeriver
      * Les chaînes de ce deck qu'une **main** peut approcher — les seules dont un plan de mulligan
      * puisse parler.
      *
-     * Quatre exclusions, et **aucune n'est un seuil** — toutes quatre sont des impossibilités :
+     * Les exclusions ne sont **pas des seuils** — ce sont des impossibilités, ou un arbitrage nommé. Depuis la task-233,
+     * deux motifs de plus portent sur le rejeu : `either_side` (⚖️ n°2 A — un `return` sans contrôleur relierait deux
+     * sièges) et `no_assembly` (⚖️ n°4 A — la route deck n'a pas de forme close, 417.5). Les quatre d'avant :
      *
      * - `practically_inert` — la mesure de lien de 14.1 **démontre** qu'aucun couple (fournisseur,
      *   écouteur) de cette chaîne ne se déclenche. Un plan bâti dessus creuserait vers deux cartes
@@ -283,7 +300,7 @@ final readonly class RiftboundPlaybookDeriver
                 // joue sans dire pourquoi celle-là, ce qui est la définition d'un verdict.
                 'entries[0].chains[0]' => [
                     'measure' => 'interaction-index:chain-ceiling',
-                    'derivation' => 'Chaîne retenue par le PLAFOND de l\'étape 12 — combien de fois '
+                    'derivation' => $chain->nature === InteractionIndex::REPLAY ? self::REPLAY_DERIVATION : 'Chaîne retenue par le PLAFOND de l\'étape 12 — combien de fois '
                         . 'son événement peut survenir au plus avec les fournisseurs de ce deck — '
                         . 'départagé par la probabilité d\'assemblage du KPI 6 en cas d\'égalité. '
                         . 'Candidates bornées à la nature trigger_enabling, qui est ce que les '

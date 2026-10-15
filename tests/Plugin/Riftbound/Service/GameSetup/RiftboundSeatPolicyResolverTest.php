@@ -6,6 +6,7 @@ namespace App\Tests\Plugin\Riftbound\Service\GameSetup;
 
 use App\Core\Deck\Entity\Deck;
 use App\Core\Deck\Entity\DeckCard;
+use App\Plugin\Riftbound\Ast\Index\CardCosts;
 use App\Plugin\Riftbound\Ast\Index\CardTypes;
 use App\Plugin\Riftbound\Ast\Index\ChainCeiling;
 use App\Plugin\Riftbound\Ast\Index\ChainLink;
@@ -13,6 +14,8 @@ use App\Plugin\Riftbound\Ast\Index\ChainYield;
 use App\Plugin\Riftbound\Ast\Index\EffectEventMap;
 use App\Plugin\Riftbound\Ast\Index\InteractionIndex;
 use App\Plugin\Riftbound\Ast\Index\NodeEffect;
+use App\Plugin\Riftbound\Ast\Index\ReplayChain;
+use App\Plugin\Riftbound\Ast\Index\ReplayRoute;
 use App\Plugin\Riftbound\Entity\CardRiftbound;
 use App\Plugin\Riftbound\Exception\MulliganPolicyViolationException;
 use App\Plugin\Riftbound\Game\Decision\MainPhase\FirstPlayThenFirstMovePolicy;
@@ -401,6 +404,7 @@ final class RiftboundSeatPolicyResolverTest extends TestCase
                 new ChainYield(),
                 new RiftboundCardAstReader($this->playbookDir),
                 new ChainLink(new ChainCeiling(new EffectEventMap(self::KNOWLEDGE.'/EffectEventMap.json'), new NodeEffect()), new CardTypes(self::KNOWLEDGE.'/../Cards/cards.normalized.json')),
+                new ReplayChain(new ReplayRoute(new NodeEffect()), new CardTypes(self::KNOWLEDGE.'/../Cards/cards.normalized.json'), new CardCosts(self::KNOWLEDGE.'/../Cards/cards.normalized.json'), new ChainYield()),
             )),
             new MulliganPolicyCatalog(),
             new RiftboundDeckListParser(),

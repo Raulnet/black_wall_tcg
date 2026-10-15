@@ -15,8 +15,8 @@
         }
     ],
     "derivedFrom": {
-        "derivedAt": "2026-09-13",
-        "contentFingerprint": "sha256:2ff0346d32f4e4981c8d4ab3dc6ac2678e29aa0bd83c61e9f622a793d38f1023",
+        "derivedAt": "2026-10-15",
+        "contentFingerprint": "sha256:a433553b60e1e61aca67243f3949c46f59a4548c8e1c7c1d6af68e6e9bc158b8",
         "deriver": "riftbound:playbook:derive",
         "list": {
             "slug": "annie_proving_grounds",
@@ -51,7 +51,7 @@
                         "practical": 2
                     }
                 },
-                "contestedBy": 1,
+                "contestedBy": 3,
                 "tieBrokenByAssembly": false
             },
             "entries[0].criterion": {

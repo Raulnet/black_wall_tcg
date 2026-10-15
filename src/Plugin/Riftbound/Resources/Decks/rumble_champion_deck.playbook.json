@@ -4,19 +4,19 @@
     "archetype": "underived",
     "entries": [
         {
-            "name": "event:card_played",
+            "name": "replay:trash:spell",
             "against": null,
             "onThePlay": null,
-            "criterion": "chain_distance:event:card_played:d0",
+            "criterion": "chain_distance:replay:trash:spell:d0",
             "combos": [],
             "chains": [
-                "event:card_played"
+                "replay:trash:spell"
             ]
         }
     ],
     "derivedFrom": {
-        "derivedAt": "2026-08-15",
-        "contentFingerprint": "sha256:1a90263d69515686b6a19d86bc7637c211f909afc34ca14afb3af4b9f5e41976",
+        "derivedAt": "2026-10-15",
+        "contentFingerprint": "sha256:fa298c462825f1a4ec121a66bcbe8d808c41cd6ce892898543af854e445509c0",
         "deriver": "riftbound:playbook:derive",
         "list": {
             "slug": "rumble_champion_deck",
@@ -33,15 +33,20 @@
             },
             "entries[0].chains[0]": {
                 "measure": "interaction-index:chain-ceiling",
-                "derivation": "Chaîne retenue par le PLAFOND de l'étape 12 — combien de fois son événement peut survenir au plus avec les fournisseurs de ce deck — départagé par la probabilité d'assemblage du KPI 6 en cas d'égalité. Candidates bornées à la nature trigger_enabling, qui est ce que les étapes 10 et 12 appellent une chaîne (⚖️ n°1, Raulnet 2026-08-15), ET au lien non démontré inerte : une chaîne dont TOUS les couples sont nominaux ne se déclenche jamais, donc elle ne peut pas être un plan (⚖️ n°1 amendé, Raulnet 2026-08-16, étape 14.1). Les chaînes indeterminate restent éligibles — un trou de grammaire ne décide pas d'un plan.",
-                "nature": "trigger_enabling",
+                "derivation": "Chaîne de REJEU retenue par le PLAFOND — combien de fois le déplaceur peut faire revenir une carte dans une zone jouable (ReplayChain#plafond) —, départagé par la probabilité d'assemblage du KPI 6 en cas d'égalité. Le rejeu est la sixième nature de §5.2 (⚖️ n°1 A de la task-233, Raulnet 2026-10-15) : une carte change de zone et redevient jouable, donc son effet se refait (124, 359.3.d). Candidates bornées aux natures trigger_enabling et replay, au lien non démontré inerte ; la route deck (no_assembly, 417.5) et un return sans contrôleur (either_side) ne fondent jamais un plan.",
+                "nature": "replay",
                 "providers": [
-                    "sfd-026-221"
+                    "ogn-024-298",
+                    "ogn-083-298",
+                    "ogn-095-298",
+                    "ogn-105-298",
+                    "sfd-066-221",
+                    "sfd-070-221",
+                    "sfd-076-221",
+                    "sfd-182-221"
                 ],
                 "consumers": [
-                    "ogn-016-298",
-                    "sfd-007-221",
-                    "sfd-062-221"
+                    "sfd-026-221"
                 ],
                 "ceiling": 1,
                 "link": {
@@ -49,17 +54,17 @@
                     "pairs": {
                         "nominal": 0,
                         "indeterminate": 0,
-                        "practical": 3
+                        "practical": 8
                     }
                 },
-                "contestedBy": 1,
-                "tieBrokenByAssembly": false
+                "contestedBy": 2,
+                "tieBrokenByAssembly": true
             },
             "entries[0].criterion": {
                 "measure": "kpi-6:combo-probability",
                 "derivation": "ChainDistanceCriterion au point d0 : une chaîne se tient par ses deux bouts, et l'étape 10 a mesuré que se tromper de point de la courbe coûte quatre fois plus cher que de ne pas jouer le plan (roadmap.md#etape-10-tableau).",
-                "criterion": "chain_distance:event:card_played:d0",
-                "assemblyAtOpening": 0.666813,
+                "criterion": "chain_distance:replay:trash:spell:d0",
+                "assemblyAtOpening": 0.892342,
                 "bottleneckCopies": 1
             },
             "entries[0].combos": {

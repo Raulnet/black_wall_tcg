@@ -13,9 +13,10 @@ namespace App\Plugin\Riftbound\Ast\Index;
  * il interroge des clefs, ce qui est la différence entre le principe 6 et une comparaison
  * exhaustive déguisée.
  *
- * Les cinq **natures** de §5.2 sont dérivées du préfixe de la clef, jamais stockées dans
- * l'index : une clef `event:move_completed` est un appariement Trigger-enabling par ce qu'elle
- * est, pas par une étiquette qu'on lui aurait collée. Deux des cinq n'ont aucune clef
+ * Les six **natures** de §5.2 (la sixième, `replay`, depuis la task-233) sont dérivées du préfixe
+ * de la clef, jamais stockées dans l'index : une clef `event:move_completed` est un appariement
+ * Trigger-enabling par ce qu'elle
+ * est, pas par une étiquette qu'on lui aurait collée. Deux des six n'ont aucune clef
  * aujourd'hui, et elles sont déclarées ici plutôt que tues — voir `NATURES`.
  */
 final readonly class InteractionIndex
@@ -31,7 +32,14 @@ final readonly class InteractionIndex
     public const KEYWORD_COMPOSITION = 'keyword_composition';
 
     /**
-     * Les cinq colonnes de §5.2, et **ce que l'index sait en remplir**.
+     * **La sixième nature** (task-233, ⚖️ n°1 A, `PROJECT_GUIDELINES.md` §5.2) : une carte change de zone et redevient
+     * jouable, donc son effet se refait — `ReplayRoute#trajectoire`. Éligible comme plan au même titre que
+     * `trigger_enabling`.
+     */
+    public const REPLAY = 'replay';
+
+    /**
+     * Les six colonnes de §5.2, et **ce que l'index sait en remplir**.
      *
      * `target_enabling` et `condition_enabling` n'ont aucun préfixe : rien ne les indexe
      * encore. Elles restent listées parce qu'une colonne vide et une colonne absente ne disent
@@ -46,6 +54,7 @@ final readonly class InteractionIndex
         self::TARGET_ENABLING => [],
         self::CONDITION_ENABLING => [],
         self::KEYWORD_COMPOSITION => ['keyword:'],
+        self::REPLAY => [ReplayRoute::PREFIX],
     ];
 
     /** @var array<string, list<string>> */
@@ -54,6 +63,9 @@ final readonly class InteractionIndex
     /** @var array<string, list<string>> */
     private array $requires;
 
+    /** @var array<string, list<array{route: string, gesture: string, cost: bool}>> */
+    private array $selfReplays;
+
     public function __construct(private string $path)
     {
         $payload = json_decode((string) @file_get_contents($this->path), true);
@@ -61,6 +73,7 @@ final readonly class InteractionIndex
 
         $this->provides = \is_array($payload['provides'] ?? null) ? $payload['provides'] : [];
         $this->requires = \is_array($payload['requires'] ?? null) ? $payload['requires'] : [];
+        $this->selfReplays = \is_array($payload['selfReplays'] ?? null) ? $payload['selfReplays'] : [];
     }
 
     /**
@@ -83,6 +96,17 @@ final readonly class InteractionIndex
     public function providersOf(string $key): array
     {
         return $this->provides[$key] ?? [];
+    }
+
+    /**
+     * Comment cette carte se déplace ELLE-MÊME et redevient jouable — un fait de la carte, jamais une chaîne
+     * (⚖️ n°5 C, `ReplayRoute#rejeu-de-soi`). Vide pour une carte qui ne le fait pas, et pour un index 1.0.
+     *
+     * @return list<array{route: string, gesture: string, cost: bool}>
+     */
+    public function selfReplaysOf(string $cardId): array
+    {
+        return $this->selfReplays[$cardId] ?? [];
     }
 
     /** @return list<string> */

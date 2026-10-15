@@ -202,6 +202,8 @@ final class RiftboundDerivePlaybookCommand extends Command
                         'inert_in_hand' => '<comment>inerte en main</comment>',
                         'out_of_hand' => '<comment>hors main</comment>',
                         'degenerate' => '<comment>un seul bout</comment>',
+                        'either_side' => '<comment>côté indécis</comment>',
+                        'no_assembly' => '<comment>plafond sans assemblage</comment>',
                         default => '',
                     },
                 ];

@@ -15,8 +15,8 @@
         }
     ],
     "derivedFrom": {
-        "derivedAt": "2026-08-17",
-        "contentFingerprint": "sha256:f52bb3ed119682eadf63e0411e79c225281366a5db82b32ab114959ac66e799b",
+        "derivedAt": "2026-10-15",
+        "contentFingerprint": "sha256:7bfdf0b7734c9b0d284e148e10cb80d7431e28b018e8d603e5e641f70142781f",
         "deriver": "riftbound:playbook:derive",
         "list": {
             "slug": "endless_jinx",
@@ -54,7 +54,7 @@
                         "practical": 3
                     }
                 },
-                "contestedBy": 2,
+                "contestedBy": 8,
                 "tieBrokenByAssembly": false
             },
             "entries[0].criterion": {

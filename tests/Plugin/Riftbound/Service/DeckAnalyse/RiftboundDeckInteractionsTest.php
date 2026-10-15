@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\Riftbound\Service\DeckAnalyse;
 
+use App\Plugin\Riftbound\Ast\Index\CardCosts;
 use App\Plugin\Riftbound\Ast\Index\CardTypes;
 use App\Plugin\Riftbound\Ast\Index\ChainCeiling;
 use App\Plugin\Riftbound\Ast\Index\ChainLink;
@@ -11,6 +12,8 @@ use App\Plugin\Riftbound\Ast\Index\ChainYield;
 use App\Plugin\Riftbound\Ast\Index\EffectEventMap;
 use App\Plugin\Riftbound\Ast\Index\InteractionIndex;
 use App\Plugin\Riftbound\Ast\Index\NodeEffect;
+use App\Plugin\Riftbound\Ast\Index\ReplayChain;
+use App\Plugin\Riftbound\Ast\Index\ReplayRoute;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckInteractions;
 use PHPUnit\Framework\TestCase;
@@ -107,10 +110,11 @@ final class RiftboundDeckInteractionsTest extends TestCase
     }
 
     /**
-     * Les cinq colonnes de §5.2 sont toujours là, y compris celles que rien n'alimente : une
-     * colonne vide est un chantier nommé, une colonne absente est un oubli invisible.
+     * Les six colonnes de §5.2 sont toujours là, y compris celles que rien n'alimente : une
+     * colonne vide est un chantier nommé, une colonne absente est un oubli invisible. La
+     * sixième — le rejeu, task-233 (⚖️ n°1 A) — est une colonne de plus, jamais une somme.
      */
-    public function test_the_five_natures_are_five_columns_and_never_a_score(): void
+    public function test_the_six_natures_are_six_columns_and_never_a_score(): void
     {
         $result = $this->derive(
             ['zone:self:trash' => ['filler']],
@@ -125,6 +129,7 @@ final class RiftboundDeckInteractionsTest extends TestCase
                 InteractionIndex::TARGET_ENABLING => 0,
                 InteractionIndex::CONDITION_ENABLING => 0,
                 InteractionIndex::KEYWORD_COMPOSITION => 0,
+                InteractionIndex::REPLAY => 0,
             ],
             $result['byNature'],
         );
@@ -168,6 +173,7 @@ final class RiftboundDeckInteractionsTest extends TestCase
             new ChainYield(),
             new RiftboundCardAstReader($this->emptyArtifactDir),
             new ChainLink(new ChainCeiling(new EffectEventMap(self::KNOWLEDGE . '/EffectEventMap.json'), new NodeEffect()), new CardTypes(self::KNOWLEDGE . '/../Cards/cards.normalized.json')),
+            new ReplayChain(new ReplayRoute(new NodeEffect()), new CardTypes(self::KNOWLEDGE . '/../Cards/cards.normalized.json'), new CardCosts(self::KNOWLEDGE . '/../Cards/cards.normalized.json'), new ChainYield()),
         ))->derive($deck);
     }
 }

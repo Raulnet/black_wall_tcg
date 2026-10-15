@@ -15,8 +15,8 @@
         }
     ],
     "derivedFrom": {
-        "derivedAt": "2026-10-06",
-        "contentFingerprint": "sha256:1b06f81fa0a5928b30976aeed1f417bd5b81aa952bbf4ef7323ce18bac7ccfd1",
+        "derivedAt": "2026-10-15",
+        "contentFingerprint": "sha256:be3b7a2129ac4ebd5416b5c381bbcfcab45ebeef9aa35d22e28ff9e810ece16f",
         "deriver": "riftbound:playbook:derive",
         "list": {
             "slug": "baron_do_mf_things",
@@ -54,7 +54,7 @@
                         "practical": 8
                     }
                 },
-                "contestedBy": 1,
+                "contestedBy": 3,
                 "tieBrokenByAssembly": false
             },
             "entries[0].criterion": {

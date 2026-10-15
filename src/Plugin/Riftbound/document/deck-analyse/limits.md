@@ -2110,3 +2110,34 @@ appelle « extrêmement forte » n'est ni dans l'index ni dans le moteur.
   valeurs et 0 écart, aucun dictionnaire n'a été complété, aucun playbook n'a été écrit à la main,
   `ChainLink` n'a pas bougé d'une ligne. Quatre causes plus une lecture manquante sont nommées et
   tarifées ; c'est ce qui les rend reprenables.
+
+<a id="derivation-contre-guide-ziggs"></a>
+## La dérivation confrontée au guide d'un deck, quatrième fois — `ziggs_full_control` (2026-10-15)
+
+Le même contrat que [les trois précédentes](#derivation-contre-guide-ornn) — « *si la dérivation ne retrouve pas le
+plan que le guide décrit, c'est un écart à instruire, pas à écraser* » —, exercé sur le 38e deck (guide de Léo et
+Bryan, 710 lignes, `.local/DeckGuide/ziggs_full_controll.txt`, non suivi ; ce qui engage est recopié ici). Avant la
+task-233 l'issue était un **silence** : aucune chaîne dérivée, alors que le plan est écrit en toutes lettres. Le lien
+de ce plan passe par un **geste** — rejouer une carte — qu'aucune clef ne représentait ; c'est le
+[rejeu](../../Ast/Index/ReplayRoute.php) (ADR 0156) qui le rend visible.
+
+<a id="derivation-contre-guide-ziggs-plan"></a>
+### Le plan que le guide décrit
+
+| Pièce | Ce que le guide dit | Ce que la dérivation en voit |
+|---|---|---|
+| **Pack of Wonders** — « *la carte principale de cette decklist* » | « *on va pouvoir retourner dans nos mains pour pouvoir ensuite les rejouer et refaire leur effet d'arrivée* » ; Bewitching Spirit : « *avec le pack, on va pouvoir le rejouer en boucle* » | `replay:hand:self` — **le plan retenu** : Pack of Wonders et Star-Crossed fournissent (4 exemplaires), 17 écouteurs de leur propre entrée, plafond ≤ 2, lien `practical` 17/20, assemblage T0 0,3634 |
+| **Runeblade Anvil** + Pack | « *vous voyez la top carte, vous le remontez avec le pack, il quitte le plateau de jeu, donc vous* [rebannissez] » | `event:left_board` (T1, 383.2.c.3) **et** `replay:hand:self` (Anvil écoute sa propre entrée) — la première est écartée `degenerate` : Anvil et Treasure Trove se tuent eux-mêmes, donc FOURNISSENT aussi la clef, et le KPI 6 vide le groupe consommateur. **Écart nommé**, hors du ⚖️ n°5 |
+| **Fizz** → un sort | « *quand vous le jouez, vous pouvez rejouer un sort depuis votre défausse qui coûte trois ou moins … comme Star-Crossed* » | `replay:trash:spell` — 14 sorts / Fizz ×2, plafond ≤ 1, `practical` 9/10 (un sort au-delà de 3 Energy est `nominal`) ; le rendement est l'effet des sorts, Fizz remettant l'Energy (Power seul repayé) |
+| **Pack → Fizz → un autre sort** | « *on peut remonter son Fiz pour pouvoir le rejouer et rejouer un autre sort. Par exemple, ride the wind* » | deux chaînes publiées, **jamais fusionnées** : Fizz est écouteur de `replay:hand:self` ET demandeur de `replay:trash:spell` — la composition se lit dans le tiroir, un score de synergie est interdit |
+| **Veiled Temple** | « *repréparer le pack pour pouvoir reprendre une unité … la rejouer qui refait un effet* » | non vu : un `ready` d'un gear ne rembourse pas le plafond d'un `return` (`ChainCeiling` ne rembourse que `move_completed`) — écart nommé |
+| **Les bombes** (Ziggs, Acceptable Losses, Hexplosive Minefield) | le plan de victoire : « *on va mettre donc beaucoup de bombes sur les champs de bataille* » | non vu comme chaîne : des tokens créés et tués, une mécanique de plateau que la couche statique ne lit pas |
+
+<a id="derivation-contre-guide-ziggs-issue"></a>
+### L'issue — un ACCORD sur la pièce centrale
+
+La quatrième issue du contrat, après l'accord de `kennen_miracle_yt`, le refus d'`azir` et le plan faux d'`ornn` : la
+dérivation retient **la carte que le guide appelle « principale »** et le geste qu'il décrit, sans qu'on le lui
+souffle. Ce qu'elle ne retient pas — les bombes, le Ready du Temple, la boucle d'Anvil — est nommé ci-dessus, cause par
+cause. Le plan dérivé est `chain_distance:replay:hand:self:d0` : tenir en main un déplaceur (Pack ou Star-Crossed) ET
+une carte d'entrée.

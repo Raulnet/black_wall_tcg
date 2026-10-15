@@ -61,7 +61,11 @@ namespace App\Plugin\Riftbound\Ast\Index;
  */
 final readonly class InteractionIndexBuilder
 {
-    public const SCHEMA_VERSION = '1.0';
+    /**
+     * **1.1 depuis la task-233** : la famille `replay:` (`ReplayRoute#trajectoire`, la sixième nature) et le champ
+     * `selfReplays` — une clef d'une famille nouvelle et un champ nouveau, rien de retiré ni de renommé.
+     */
+    public const SCHEMA_VERSION = '1.1';
 
     /** Le côté d'une zone quand rien ne permet de trancher — jamais `self` par défaut. */
     public const SIDE_EITHER = 'either';
@@ -71,6 +75,8 @@ final readonly class InteractionIndexBuilder
         private EffectEventMap $events,
         private EffectZoneMap $zones,
         private NodeEffect $nodeEffect,
+        private CardTypes $cardTypes,
+        private ReplayRoute $replay,
     ) {
     }
 
@@ -81,12 +87,14 @@ final readonly class InteractionIndexBuilder
      *     cards: int,
      *     provides: array<string, list<string>>,
      *     requires: array<string, list<string>>,
+     *     selfReplays: array<string, list<array{route: string, gesture: string, cost: bool}>>,
      * }
      */
     public function build(): array
     {
         $provides = [];
         $requires = [];
+        $selfReplays = [];
         $cards = 0;
 
         foreach (glob($this->cardAstDir . '/*.json') ?: [] as $path) {
@@ -97,7 +105,16 @@ final readonly class InteractionIndexBuilder
 
             ++$cards;
             $this->indexCard($artifact, $artifact['cardId'], $provides, $requires);
+            $this->indexReplay($artifact, $artifact['cardId'], $provides, $requires);
+
+            // ⚖️ n°5 C : la carte qui se déplace ELLE-MÊME est un fait de la carte, rangé à part, jamais une clef.
+            $facts = $this->replay->selfReplaysOf($artifact);
+            if ($facts !== []) {
+                $selfReplays[$artifact['cardId']] = $facts;
+            }
         }
+
+        ksort($selfReplays);
 
         return [
             'schemaVersion' => self::SCHEMA_VERSION,
@@ -105,7 +122,37 @@ final readonly class InteractionIndexBuilder
             'cards' => $cards,
             'provides' => $this->sorted($provides),
             'requires' => $this->sorted($requires),
+            'selfReplays' => $selfReplays,
         ];
+    }
+
+    /**
+     * La famille `replay:` d'une carte — ce qu'elle EST (un sort passe par la trash, un permanent qui écoute son
+     * entrée se rejoue) et ce qu'elle FAIT (chaque geste de déplacement), lus par `ReplayRoute`, la seule réponse à
+     * « *qui déplace quoi ?* » que le plafond et le lien relisent.
+     *
+     * @param array<string, mixed>              $artifact
+     * @param array<string, array<string, true>> $provides
+     * @param array<string, array<string, true>> $requires
+     */
+    private function indexReplay(array $artifact, string $cardId, array &$provides, array &$requires): void
+    {
+        $byNature = $this->replay->cardKeys($artifact, $this->cardTypes->of($cardId));
+        foreach ($byNature['provides'] as $key) {
+            $provides[$key][$cardId] = true;
+        }
+
+        foreach ($byNature['requires'] as $key) {
+            $requires[$key][$cardId] = true;
+        }
+
+        foreach ($this->replay->movesOf($artifact) as $move) {
+            if ($move['side'] === ReplayRoute::MOVER_PROVIDES) {
+                $provides[$move['key']][$cardId] = true;
+            } else {
+                $requires[$move['key']][$cardId] = true;
+            }
+        }
     }
 
     /**
@@ -191,6 +238,12 @@ final readonly class InteractionIndexBuilder
                 // La clef d'effet à côté de la clef de zone : la pile sans le prix payé
                 // dirait qu'un deck « alimente sa trash » sans dire ce qu'il y laisse.
                 $provides['fills:' . $effectId . ':' . $side][$cardId] = true;
+
+                // ⚖️ n°3 C : un permanent arrive à la trash par un CHEMIN que le deck écrit — ces clefs-ci, et
+                // aucune intention. La route trash d'une unité porte donc le chemin (`replay:trash:unit:kill`).
+                foreach ($this->replay->pathKeys($effectId, $side, $node) as $key) {
+                    $provides[$key][$cardId] = true;
+                }
             }
 
             // Un `fromZone` écrit sur le nœud REMPLACE ce que la table dit du verbe, il ne s'y

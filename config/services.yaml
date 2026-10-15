@@ -215,6 +215,12 @@ services:
         arguments:
             $path: '%kernel.project_dir%/src/Plugin/Riftbound/Resources/Cards/cards.normalized.json'
 
+    # Le coût IMPRIMÉ d'une carte, pour le lien et le rendement du rejeu (task-233) : « Energy cost no more than 3 »
+    # se tranche sur lui, et une carte rejouée le repaie (420.3). Même source et même raison que `CardTypes`.
+    App\Plugin\Riftbound\Ast\Index\CardCosts:
+        arguments:
+            $path: '%kernel.project_dir%/src/Plugin/Riftbound/Resources/Cards/cards.normalized.json'
+
     App\Plugin\Riftbound\Service\KpiCoverageHealth:
         arguments:
             $journalPath: '%kernel.project_dir%/var/kpi-coverage-run.json'

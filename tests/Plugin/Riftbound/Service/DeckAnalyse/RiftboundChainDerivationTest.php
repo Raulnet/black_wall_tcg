@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\Riftbound\Service\DeckAnalyse;
 
+use App\Plugin\Riftbound\Ast\Index\CardCosts;
 use App\Plugin\Riftbound\Ast\Index\CardTypes;
 use App\Plugin\Riftbound\Ast\Index\ChainCeiling;
 use App\Plugin\Riftbound\Ast\Index\ChainLink;
@@ -13,6 +14,8 @@ use App\Plugin\Riftbound\Ast\Index\EffectZoneMap;
 use App\Plugin\Riftbound\Ast\Index\InteractionIndex;
 use App\Plugin\Riftbound\Ast\Index\InteractionIndexBuilder;
 use App\Plugin\Riftbound\Ast\Index\NodeEffect;
+use App\Plugin\Riftbound\Ast\Index\ReplayChain;
+use App\Plugin\Riftbound\Ast\Index\ReplayRoute;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckInteractions;
 use PHPUnit\Framework\TestCase;
@@ -47,6 +50,27 @@ final class RiftboundChainDerivationTest extends TestCase
     /** `Tideturner` — échange sa place avec une unité amie : deux mouvements, aucun `ready`. */
     private const SECOND_MOVER = 'ogn-199-298';
 
+    /** `Scuttle Crab` (unl-053-219, 2 Energy) — « *When you play me, draw 1* ». */
+    private const SCUTTLE_CRAB = 'unl-053-219';
+
+    /** `Ekko, Ingenious` (rad-061-167) — « *As an additional cost to play me, return a friendly unit …* ». */
+    private const EKKO_INGENIOUS = 'rad-061-167';
+
+    /** `Pack of Wonders` (ogn-181-298) — « *Exhaust: Return another friendly gear, unit, or [Hidden] card …* ». */
+    private const PACK_OF_WONDERS = 'ogn-181-298';
+
+    /** `Bewitching Spirit` (unl-121-219) — une unité qui écoute sa propre entrée. */
+    private const BEWITCHING_SPIRIT = 'unl-121-219';
+
+    /** `Gust` (ogn-169-298, 1 Energy) — « *Return a unit at a battlefield …* » : un sort, et un `return` sans contrôleur. */
+    private const GUST = 'ogn-169-298';
+
+    /** `Fizz, Trickster` (sfd-140-221) — « *play a spell from your trash with Energy cost no more than 3* ». */
+    private const FIZZ = 'sfd-140-221';
+
+    /** `Falling Comet` (ogn-085-298, 5 Energy) — un sort hors de la portée de Fizz. */
+    private const FALLING_COMET = 'ogn-085-298';
+
     private static string $indexPath;
 
     public static function setUpBeforeClass(): void
@@ -60,6 +84,8 @@ final class RiftboundChainDerivationTest extends TestCase
             new EffectEventMap(self::KNOWLEDGE . '/EffectEventMap.json'),
             new EffectZoneMap(self::KNOWLEDGE . '/EffectZoneMap.json'),
             new NodeEffect(),
+            new CardTypes(self::KNOWLEDGE . '/../Cards/cards.normalized.json'),
+            new ReplayRoute(new NodeEffect()),
         ))->build();
 
         self::$indexPath = sys_get_temp_dir() . '/chain-derivation-' . uniqid() . '.json';
@@ -129,11 +155,121 @@ final class RiftboundChainDerivationTest extends TestCase
     }
 
     /**
+     * **L'exemple canonique de Raulnet (2026-10-14), le premier test de la route main** (task-233, T2) : « *je joue
+     * Scuttle Crab, THEN je joue Ekko, Ingenious et remonte le Scuttle en main, puis je le rejoue une deuxième fois,
+     * ce qui me permet de piocher 2 fois* ». Aucun des 38 decks ne porte les deux : la liste est synthétique.
+     *
+     * Ekko paie son coût additionnel en rendant une unité amie (un `return` payé en COÛT, 1 par jeu) ; Scuttle,
+     * rejouée, est un nouvel objet (124) et sa déclenchée d'entrée repart : **+1 pioche**, contre les **2 Energy**
+     * de Scuttle repayées (420.3) — deux colonnes, jamais un net.
+     */
+    public function test_ekko_ingenious_replays_scuttle_crab_for_one_more_draw(): void
+    {
+        $pairing = $this->pairingOn(ReplayRoute::HAND_SELF, [self::SCUTTLE_CRAB, self::EKKO_INGENIOUS]);
+
+        self::assertSame(InteractionIndex::REPLAY, $pairing['nature']);
+        self::assertSame([self::EKKO_INGENIOUS], $pairing['providers']);
+        self::assertSame([self::SCUTTLE_CRAB], $pairing['consumers']);
+        self::assertSame(1, $pairing['ceiling']);
+        self::assertSame('practical', $pairing['link']['level'] ?? null);
+        self::assertSame(['draw' => 1], $pairing['yield']['gains']);
+        self::assertSame(['resource:energy' => 2], $pairing['yield']['costs']);
+    }
+
+    /**
+     * `Pack of Wonders` rend « *gear, unit* » : Bewitching Spirit (une unité) est à sa portée, un sort ne l'est
+     * jamais — le lien le DÉMONTRE (`nominal`), il ne le suppose pas.
+     */
+    public function test_pack_of_wonders_reaches_a_unit_and_never_a_spell(): void
+    {
+        $chain = $this->replayChain();
+        $pack = $this->artifact(self::PACK_OF_WONDERS);
+
+        self::assertSame('practical', $chain->between(
+            $pack,
+            self::PACK_OF_WONDERS,
+            $this->artifact(self::BEWITCHING_SPIRIT),
+            self::BEWITCHING_SPIRIT,
+            ReplayRoute::HAND_SELF,
+        ));
+        self::assertSame('nominal', $chain->between(
+            $pack,
+            self::PACK_OF_WONDERS,
+            $this->artifact(self::GUST),
+            self::GUST,
+            ReplayRoute::HAND_SELF,
+        ));
+    }
+
+    /**
+     * **⚖️ n°2 A** : `Gust` rend une unité sans dire de qui — la clef `either` est publiée, jamais `self`.
+     */
+    public function test_a_return_without_a_controller_is_published_either(): void
+    {
+        $keys = array_column($this->derive([self::GUST, self::BEWITCHING_SPIRIT])['pairings'], 'key');
+
+        self::assertContains(ReplayRoute::HAND_EITHER, $keys);
+        self::assertNotContains(ReplayRoute::HAND_SELF, $keys);
+    }
+
+    /**
+     * **La route trash d'un sort** (T3) : tout sort y passe par règle (351.2) et FOURNIT ; Fizz le réclame dans les
+     * bornes qu'il écrit — Gust (1 Energy) `practical`, Falling Comet (5 Energy) `nominal`. Le rendement est l'effet
+     * du sort, et Fizz remettant l'Energy (« *ignoring its Energy cost* »), aucune Energy n'est repayée.
+     */
+    public function test_fizz_replays_a_spell_within_its_energy_bound(): void
+    {
+        $pairing = $this->pairingOn(ReplayRoute::TRASH_SPELL, [self::FIZZ, self::GUST, self::FALLING_COMET]);
+
+        self::assertSame([self::FIZZ], $pairing['consumers']);
+        self::assertSame(1, $pairing['ceiling']);
+        self::assertSame('practical', $pairing['link']['byProvider'][self::GUST] ?? null);
+        self::assertSame('nominal', $pairing['link']['byProvider'][self::FALLING_COMET] ?? null);
+        self::assertArrayNotHasKey('resource:energy', $pairing['yield']['costs']);
+        self::assertArrayHasKey('return', $pairing['yield']['gains']);
+    }
+
+    /**
+     * **⚖️ n°5 C** : `Ekko, Recurrent` se recycle lui-même — un FAIT de la carte, jamais un appariement.
+     */
+    public function test_a_card_that_moves_itself_is_a_fact_of_the_card(): void
+    {
+        $derived = $this->derive(['ogn-110-298']);
+
+        self::assertSame([], array_filter(
+            $derived['pairings'],
+            static fn (array $pairing): bool => ReplayRoute::isReplayKey($pairing['key']),
+        ));
+        self::assertSame(
+            [['card' => 'ogn-110-298', 'route' => 'deck', 'gesture' => 'recycle', 'cost' => true]],
+            $derived['selfReplays'],
+        );
+    }
+
+    private function replayChain(): ReplayChain
+    {
+        $corpus = self::KNOWLEDGE . '/../Cards/cards.normalized.json';
+
+        return new ReplayChain(new ReplayRoute(new NodeEffect()), new CardTypes($corpus), new CardCosts($corpus), new ChainYield());
+    }
+
+    /** @return array<string, mixed> */
+    private function artifact(string $cardId): array
+    {
+        $artifact = (new RiftboundCardAstReader(self::KNOWLEDGE . '/CardAst'))->read($cardId);
+        self::assertIsArray($artifact);
+
+        return $artifact;
+    }
+
+    /**
      * @param list<string> $cardIds
      *
      * @return array{key: string, nature: ?string, providers: list<string>, consumers: list<string>,
      *                ceiling: ?int, yield: array{gains: array<string, int>, costs: array<string, int>,
-     *                                             unpriced: array<string, int>}}
+     *                                             unpriced: array<string, int>},
+     *                link: array{level: string, pairs: array<string, int>, byProvider: array<string, string>,
+     *                            byConsumer: array<string, string>}|null}
      */
     private function pairingOn(string $key, array $cardIds): array
     {
@@ -157,8 +293,12 @@ final class RiftboundChainDerivationTest extends TestCase
      *     pairings: list<array{key: string, nature: ?string, providers: list<string>,
      *                           consumers: list<string>, ceiling: ?int,
      *                           yield: array{gains: array<string, int>, costs: array<string, int>,
-     *                                         unpriced: array<string, int>}|null}>,
+     *                                         unpriced: array<string, int>}|null,
+     *                           link: array{level: string, pairs: array<string, int>,
+     *                                       byProvider: array<string, string>,
+     *                                       byConsumer: array<string, string>}|null}>,
      *     selfPairings: list<array{key: string, nature: ?string, cards: list<string>}>,
+     *     selfReplays: list<array{card: string, route: string, gesture: string, cost: bool}>,
      *     byNature: array<string, int>,
      *     unindexed: list<string>,
      * }
@@ -171,6 +311,7 @@ final class RiftboundChainDerivationTest extends TestCase
             new ChainYield(),
             new RiftboundCardAstReader(self::KNOWLEDGE . '/CardAst'),
             new ChainLink(new ChainCeiling(new EffectEventMap(self::KNOWLEDGE . '/EffectEventMap.json'), new NodeEffect()), new CardTypes(self::KNOWLEDGE . '/../Cards/cards.normalized.json')),
+            new ReplayChain(new ReplayRoute(new NodeEffect()), new CardTypes(self::KNOWLEDGE . '/../Cards/cards.normalized.json'), new CardCosts(self::KNOWLEDGE . '/../Cards/cards.normalized.json'), new ChainYield()),
         ))->derive($cardIds);
     }
 }

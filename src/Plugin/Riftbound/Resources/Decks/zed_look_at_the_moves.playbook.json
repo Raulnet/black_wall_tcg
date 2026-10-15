@@ -15,8 +15,8 @@
         }
     ],
     "derivedFrom": {
-        "derivedAt": "2026-10-06",
-        "contentFingerprint": "sha256:5198ad1f238e86bb607d8ad4150df70daafa2f16433e5c72694d3c9013a67e1c",
+        "derivedAt": "2026-10-15",
+        "contentFingerprint": "sha256:3842d6794f0bb9e68305464a6686e0eb5657444c7136ede6781c8025719d7eac",
         "deriver": "riftbound:playbook:derive",
         "list": {
             "slug": "zed_look_at_the_moves",
@@ -53,7 +53,7 @@
                         "practical": 6
                     }
                 },
-                "contestedBy": 2,
+                "contestedBy": 6,
                 "tieBrokenByAssembly": false
             },
             "entries[0].criterion": {

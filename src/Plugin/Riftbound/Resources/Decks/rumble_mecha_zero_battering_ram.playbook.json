@@ -15,8 +15,8 @@
         }
     ],
     "derivedFrom": {
-        "derivedAt": "2026-08-15",
-        "contentFingerprint": "sha256:65a5a07bcbfa61099863de567e48d4cc3b72345ada57ed61313c5271bd595744",
+        "derivedAt": "2026-10-15",
+        "contentFingerprint": "sha256:d91f6ddf4d34f343c43ef1d5290d1af21c05d5cae3dcbeeaed49a0bb1c416e0c",
         "deriver": "riftbound:playbook:derive",
         "list": {
             "slug": "rumble_mecha_zero_battering_ram",
@@ -54,7 +54,7 @@
                         "practical": 7
                     }
                 },
-                "contestedBy": 1,
+                "contestedBy": 2,
                 "tieBrokenByAssembly": false
             },
             "entries[0].criterion": {

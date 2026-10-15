@@ -1,0 +1,87 @@
+{
+    "formatVersion": 1,
+    "deck": "Ziggs Full Control",
+    "archetype": "underived",
+    "entries": [
+        {
+            "name": "replay:hand:self",
+            "against": null,
+            "onThePlay": null,
+            "criterion": "chain_distance:replay:hand:self:d0",
+            "combos": [],
+            "chains": [
+                "replay:hand:self"
+            ]
+        }
+    ],
+    "derivedFrom": {
+        "derivedAt": "2026-10-15",
+        "contentFingerprint": "sha256:be153921ffd53c95f311d10fca03e0d362d7533f9322ab2251a706a033035517",
+        "deriver": "riftbound:playbook:derive",
+        "list": {
+            "slug": "ziggs_full_control",
+            "fingerprint": "sha256:7660033f222d10943e9c4731bbaeaadb235a783abe7e241f8379730e973a07c3"
+        },
+        "values": {
+            "archetype": {
+                "measure": "none",
+                "derivation": "Aveu : cette dérivation ne fonde aucun archétype. L'axe réel viendra de l'étude qui sait le fonder (DeckProfile / CardKnowledge)."
+            },
+            "entries[0].name": {
+                "measure": "interaction-index:pairing-key",
+                "derivation": "La clef que l'index inversé de l'étape 12 écrit pour cet appariement — le nom EST l'identité de la chaîne, rien n'est inventé."
+            },
+            "entries[0].chains[0]": {
+                "measure": "interaction-index:chain-ceiling",
+                "derivation": "Chaîne de REJEU retenue par le PLAFOND — combien de fois le déplaceur peut faire revenir une carte dans une zone jouable (ReplayChain#plafond) —, départagé par la probabilité d'assemblage du KPI 6 en cas d'égalité. Le rejeu est la sixième nature de §5.2 (⚖️ n°1 A de la task-233, Raulnet 2026-10-15) : une carte change de zone et redevient jouable, donc son effet se refait (124, 359.3.d). Candidates bornées aux natures trigger_enabling et replay, au lien non démontré inerte ; la route deck (no_assembly, 417.5) et un return sans contrôleur (either_side) ne fondent jamais un plan.",
+                "nature": "replay",
+                "providers": [
+                    "ogn-181-298",
+                    "unl-128-219"
+                ],
+                "consumers": [
+                    "ogn-192-298",
+                    "rad-001-167",
+                    "rad-003-167",
+                    "rad-012-167",
+                    "rad-023-167",
+                    "rad-106-167",
+                    "sfd-140-221",
+                    "unl-028-219",
+                    "unl-121-219",
+                    "unl-138-219"
+                ],
+                "ceiling": 2,
+                "link": {
+                    "level": "practical",
+                    "pairs": {
+                        "nominal": 3,
+                        "indeterminate": 0,
+                        "practical": 17
+                    }
+                },
+                "contestedBy": 2,
+                "tieBrokenByAssembly": false
+            },
+            "entries[0].criterion": {
+                "measure": "kpi-6:combo-probability",
+                "derivation": "ChainDistanceCriterion au point d0 : une chaîne se tient par ses deux bouts, et l'étape 10 a mesuré que se tromper de point de la courbe coûte quatre fois plus cher que de ne pas jouer le plan (roadmap.md#etape-10-tableau).",
+                "criterion": "chain_distance:replay:hand:self:d0",
+                "assemblyAtOpening": 0.363412,
+                "bottleneckCopies": 4
+            },
+            "entries[0].combos": {
+                "measure": "none",
+                "derivation": "La v1 dérive une chaîne, jamais une combo : le critère de combo a son propre KPI et son propre plan."
+            },
+            "entries[0].against": {
+                "measure": "none",
+                "derivation": "Le plan adverse n'est pas connaissable — son main deck reste privé, et lire son playbook serait regarder sa liste."
+            },
+            "entries[0].onThePlay": {
+                "measure": "roadmap:etape-10-trouve",
+                "derivation": "Le critère de chaîne est aveugle au côté : il ignore les ressources, donc il rend le même nombre en premier et en second. Une entrée par côté publierait deux fois le même plan."
+            }
+        }
+    }
+}

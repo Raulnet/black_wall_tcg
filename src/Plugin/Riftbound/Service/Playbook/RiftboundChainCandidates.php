@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Service\Playbook;
 
 use App\Core\Deck\Entity\Deck;
+use App\Plugin\Riftbound\Ast\Index\ReplayRoute;
 use App\Plugin\Riftbound\Kpi\RiftboundAnalysisWindow;
 use App\Plugin\Riftbound\Kpi\RiftboundComboKpi;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckAnalyse;
@@ -187,6 +188,12 @@ final readonly class RiftboundChainCandidates
     ): RiftboundAnalysisWindow {
         $combos = [];
         foreach ($pairings as $pairing) {
+            // La route deck du rejeu n'a pas d'assemblage (⚖️ n°4 A de la task-233, 417.5) : la déclarer au KPI 6
+            // publierait une probabilité de main pour une carte revenue à un rang que rien ne donne.
+            if ($pairing['key'] === ReplayRoute::DECK) {
+                continue;
+            }
+
             $combos[] = [
                 'name' => $pairing['key'],
                 'groups' => [$pairing['providers'], $pairing['consumers']],

@@ -15,8 +15,8 @@
         }
     ],
     "derivedFrom": {
-        "derivedAt": "2026-10-06",
-        "contentFingerprint": "sha256:c5fbff66386af300fdd3d13e8166fc6fd685db806882bc93cb91656e1a7d61d4",
+        "derivedAt": "2026-10-15",
+        "contentFingerprint": "sha256:ba22eea86c2bd02b237308ae4e69662f03ab716e34720f0c2a68ef20bc1c6a1f",
         "deriver": "riftbound:playbook:derive",
         "list": {
             "slug": "lux_infinite_combo",
@@ -55,7 +55,7 @@
                         "practical": 9
                     }
                 },
-                "contestedBy": 2,
+                "contestedBy": 3,
                 "tieBrokenByAssembly": false
             },
             "entries[0].criterion": {

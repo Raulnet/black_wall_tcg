@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\Riftbound\Ast;
 
+use App\Plugin\Riftbound\Ast\Index\CardTypes;
 use App\Plugin\Riftbound\Ast\Index\ChainCeiling;
 use App\Plugin\Riftbound\Ast\Index\ChainYield;
 use App\Plugin\Riftbound\Ast\Index\EffectEventMap;
 use App\Plugin\Riftbound\Ast\Index\EffectZoneMap;
 use App\Plugin\Riftbound\Ast\Index\InteractionIndexBuilder;
 use App\Plugin\Riftbound\Ast\Index\NodeEffect;
+use App\Plugin\Riftbound\Ast\Index\ReplayRoute;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -31,7 +33,7 @@ final class InteractionIndexTest extends TestCase
 {
     private const KNOWLEDGE = __DIR__ . '/../../../../src/Plugin/Riftbound/Resources/Knowledge';
 
-    /** @var array{cards: int, provides: array<string, list<string>>, requires: array<string, list<string>>} */
+    /** @var array{cards: int, provides: array<string, list<string>>, requires: array<string, list<string>>, selfReplays: array<string, list<array{route: string, gesture: string, cost: bool}>>} */
     private static array $index;
 
     public static function setUpBeforeClass(): void
@@ -45,6 +47,8 @@ final class InteractionIndexTest extends TestCase
             new EffectEventMap(self::KNOWLEDGE . '/EffectEventMap.json'),
             new EffectZoneMap(self::KNOWLEDGE . '/EffectZoneMap.json'),
             new NodeEffect(),
+            new CardTypes(self::KNOWLEDGE . '/../Cards/cards.normalized.json'),
+            new ReplayRoute(new NodeEffect()),
         ))->build();
     }
 
@@ -473,6 +477,101 @@ final class InteractionIndexTest extends TestCase
      * **Un « *when X or when Y* » écoute X et Y** (task-233, T1, `TriggerListening#alternatives`) : `Teemo,
      * Strategist` écoute `card_played` par son alternative, `Runeblade Anvil` `left_board`.
      */
+    /**
+     * **La route main du rejeu** (task-233, T2) : un `return` d'un permanent ami vers la main FOURNIT — en effet
+     * (`Pack of Wonders`) comme en coût (`Ekko, Ingenious`) —, l'unité qui écoute sa propre entrée DEMANDE
+     * (`Scuttle Crab`), et un `return` sans contrôleur reste `either` (`Gust`, ⚖️ n°2 A).
+     */
+    public function test_the_hand_route_meets_on_a_replay_key(): void
+    {
+        self::assertContains('ogn-181-298', self::$index['provides'][ReplayRoute::HAND_SELF] ?? []);
+        self::assertContains('rad-061-167', self::$index['provides'][ReplayRoute::HAND_SELF]);
+        self::assertContains('unl-053-219', self::$index['requires'][ReplayRoute::HAND_SELF] ?? []);
+        self::assertContains('ogn-169-298', self::$index['provides'][ReplayRoute::HAND_EITHER] ?? []);
+        self::assertNotContains('ogn-169-298', self::$index['provides'][ReplayRoute::HAND_SELF]);
+    }
+
+    /**
+     * **La route trash, typée par le filtre du rejoueur** (T3) : un sort y FOURNIT par règle (351.2) ; Fizz ne réclame
+     * que des sorts ; `Remember the Fallen` réclame unités et gears, une clef par chemin (⚖️ n°3 C).
+     */
+    public function test_the_trash_route_is_typed_by_the_replayer_filter(): void
+    {
+        self::assertContains('ogn-169-298', self::$index['provides'][ReplayRoute::TRASH_SPELL] ?? []);
+        self::assertContains('sfd-140-221', self::$index['requires'][ReplayRoute::TRASH_SPELL] ?? []);
+        self::assertNotContains('sfd-140-221', self::$index['requires']['replay:trash:unit:kill'] ?? []);
+
+        foreach ([...ReplayRoute::trashPermanentKeys('unit'), ...ReplayRoute::trashPermanentKeys('gear')] as $key) {
+            self::assertContains('rad-135-167', self::$index['requires'][$key] ?? [], $key);
+        }
+    }
+
+    /**
+     * **⚖️ n°3 C — un permanent arrive à la trash par un CHEMIN que le deck écrit, jamais par une intention** : tout
+     * fournisseur d'une clef `replay:trash:{unit,gear}:{chemin}` est un fournisseur de la clef `fills:` du même chemin.
+     */
+    public function test_a_permanent_reaches_the_trash_only_by_a_path_the_index_already_carries(): void
+    {
+        foreach (ReplayRoute::PATHS as $path) {
+            $fills = [
+                ...(self::$index['provides']['fills:' . $path . ':self'] ?? []),
+                ...($path === 'kill' ? (self::$index['provides']['fills:kill:either'] ?? []) : []),
+            ];
+
+            foreach (['unit', 'gear'] as $type) {
+                $key = 'replay:trash:' . $type . ':' . $path;
+                self::assertNotSame([], self::$index['provides'][$key] ?? [], $key);
+                self::assertSame([], array_values(array_diff(self::$index['provides'][$key], $fills)), $key);
+            }
+        }
+    }
+
+    /**
+     * **La route deck** (T3 bis) : `Forge of the Future` recycle depuis la trash, `Runeblade Anvil` bannit le dessus
+     * du deck et autorise à le jouer (⚖️ n°4 A) ; `Ekko, Recurrent` se recycle LUI-MÊME — un fait de la carte, pas une
+     * clef (⚖️ n°5 C).
+     */
+    public function test_the_deck_route_and_the_card_that_moves_itself(): void
+    {
+        self::assertContains('ogn-212-298', self::$index['provides'][ReplayRoute::DECK] ?? []);
+        self::assertContains('rad-012-167', self::$index['provides'][ReplayRoute::DECK]);
+        self::assertNotContains('ogn-110-298', self::$index['provides'][ReplayRoute::DECK]);
+        self::assertSame(
+            [['route' => 'deck', 'gesture' => 'recycle', 'cost' => true]],
+            self::$index['selfReplays']['ogn-110-298'] ?? [],
+        );
+    }
+
+    /**
+     * **L'invariant « tout fournisseur a un plafond », étendu à la famille** : chaque carte que l'index range du côté
+     * du DÉPLACEUR d'une clef de rejeu porte au moins un geste de cette clef — l'index et le plafond lisent la même
+     * réponse ({@see ReplayRoute::movesOf()}), et ce test le tient sur tout le pool.
+     */
+    public function test_every_replay_mover_has_a_move_of_its_key(): void
+    {
+        $route = new ReplayRoute(new NodeEffect());
+        $checked = 0;
+
+        foreach (['provides', 'requires'] as $side) {
+            foreach (self::$index[$side] as $key => $cardIds) {
+                if (!ReplayRoute::isReplayKey($key) || ReplayRoute::moverSide($key) !== $side) {
+                    continue;
+                }
+
+                foreach ($cardIds as $cardId) {
+                    $raw = json_decode((string) file_get_contents(self::KNOWLEDGE . '/CardAst/' . $cardId . '.json'), true);
+                    self::assertIsArray($raw);
+                    /** @var array<string, mixed> $raw */
+                    $moves = array_filter($route->movesOf($raw), static fn (array $m): bool => $m['key'] === $key);
+                    self::assertNotSame([], $moves, sprintf('%s est déplaceur de %s sans un geste.', $cardId, $key));
+                    ++$checked;
+                }
+            }
+        }
+
+        self::assertGreaterThan(30, $checked);
+    }
+
     public function test_an_alternative_trigger_is_a_requirement_too(): void
     {
         self::assertContains('ogn-121-298', self::$index['requires']['event:card_played'] ?? []);

@@ -8,6 +8,8 @@ use App\Plugin\Riftbound\Ast\Index\ChainCeiling;
 use App\Plugin\Riftbound\Ast\Index\ChainLink;
 use App\Plugin\Riftbound\Ast\Index\ChainYield;
 use App\Plugin\Riftbound\Ast\Index\InteractionIndex;
+use App\Plugin\Riftbound\Ast\Index\ReplayChain;
+use App\Plugin\Riftbound\Ast\Index\ReplayRoute;
 
 /**
  * Les appariements qu'un deck porte **en propre**, dérivés par lookup dans l'index inversé
@@ -53,6 +55,7 @@ final readonly class RiftboundDeckInteractions
         private ChainYield $yield,
         private RiftboundCardAstReader $astReader,
         private ChainLink $link,
+        private ReplayChain $replay,
     ) {
     }
 
@@ -70,6 +73,7 @@ final readonly class RiftboundDeckInteractions
      *                                         byProvider: array<string, string>,
      *                                         byConsumer: array<string, string>}|null}>,
      *     selfPairings: list<array{key: string, nature: ?string, cards: list<string>}>,
+     *     selfReplays: list<array{card: string, route: string, gesture: string, cost: bool}>,
      *     byNature: array<string, int>,
      *     unindexed: list<string>,
      * }
@@ -110,7 +114,7 @@ final readonly class RiftboundDeckInteractions
             }
 
             $listed = $across === [] ? $consumers : $across;
-            $ceiling = $this->ceilingFor($key, $providers);
+            $ceiling = $this->ceilingFor($key, $providers, $consumers);
 
             $pairings[] = [
                 'key' => $key,
@@ -118,7 +122,7 @@ final readonly class RiftboundDeckInteractions
                 'providers' => $providers,
                 'consumers' => $listed,
                 'ceiling' => $ceiling,
-                'yield' => $this->yieldFor($key, $listed, $ceiling),
+                'yield' => $this->yieldFor($key, $listed, $ceiling, $providers),
                 'link' => $this->linkFor($key, $providers, $listed),
             ];
 
@@ -130,6 +134,7 @@ final readonly class RiftboundDeckInteractions
         return [
             'pairings' => $pairings,
             'selfPairings' => $selfPairings,
+            'selfReplays' => $this->selfReplays(array_keys($deck)),
             'byNature' => $byNature,
             'unindexed' => $this->unindexed($pairings),
         ];
@@ -146,10 +151,18 @@ final readonly class RiftboundDeckInteractions
      * Additionner deux clefs produirait le score de synergie que le dossier interdit, et cette
      * méthode n'en offre pas le moyen : elle est appelée une fois par appariement.
      *
+     * **Une clef de rejeu a un plafond** (task-233) : combien de fois la carte peut revenir, compté sur les gestes
+     * du DÉPLACEUR (`ReplayChain#plafond`) — c'est ce qui la fait concourir comme plan à côté des événements.
+     *
      * @param list<string> $providers
+     * @param list<string> $consumers
      */
-    private function ceilingFor(string $key, array $providers): ?int
+    private function ceilingFor(string $key, array $providers, array $consumers = []): ?int
     {
+        if (ReplayRoute::isReplayKey($key)) {
+            return $this->replay->ceiling($key, $this->artifacts($providers), $this->artifacts($consumers));
+        }
+
         if (!str_starts_with($key, 'event:')) {
             return null;
         }
@@ -180,14 +193,25 @@ final readonly class RiftboundDeckInteractions
      * ressource n'a pas de rendement par déclenchement, et rendre `[]` se lirait « rien ».
      *
      * @param list<string> $consumers
+     * @param list<string> $providers les fournisseurs — lus par le seul rendement d'un REJEU (`ReplayChain#rendement`)
      *
      * @return array{gains: array<string, int>, costs: array<string, int>,
      *                unpriced: array<string, int>}|null
      */
-    private function yieldFor(string $key, array $consumers, ?int $ceiling): ?array
+    private function yieldFor(string $key, array $consumers, ?int $ceiling, array $providers = []): ?array
     {
         if ($ceiling === null) {
             return null;
+        }
+
+        if (ReplayRoute::isReplayKey($key)) {
+            return $this->replay->yieldFor(
+                $key,
+                $providers,
+                $consumers,
+                $this->artifacts([...$providers, ...$consumers]),
+                $ceiling,
+            );
         }
 
         $eventId = substr($key, \strlen('event:'));
@@ -261,7 +285,8 @@ final readonly class RiftboundDeckInteractions
      */
     private function linkFor(string $key, array $providers, array $consumers): ?array
     {
-        if (!str_starts_with($key, 'event:')) {
+        $replay = ReplayRoute::isReplayKey($key);
+        if (!$replay && !str_starts_with($key, 'event:')) {
             return null;
         }
 
@@ -283,7 +308,10 @@ final readonly class RiftboundDeckInteractions
                     continue;
                 }
 
-                $pair = $this->link->between($provider, $providerId, $consumer, $consumerId, $eventId);
+                // Une clef de rejeu se confronte par le lien de la famille (`ReplayChain#lien`), mêmes trois issues.
+                $pair = $replay
+                    ? $this->replay->between($provider, $providerId, $consumer, $consumerId, $key)
+                    : $this->link->between($provider, $providerId, $consumer, $consumerId, $eventId);
                 ++$pairs[$pair];
                 $level = $this->link->strongest($level, $pair);
                 $byProvider[$providerId] = $this->raise($byProvider, $providerId, $pair);
@@ -352,6 +380,44 @@ final readonly class RiftboundDeckInteractions
         }
 
         return $keys;
+    }
+
+    /**
+     * Les cartes du deck qui se déplacent ELLES-MÊMES — un fait de la carte, publié à côté des appariements et
+     * jamais parmi eux (⚖️ n°5 C) : aucune chaîne n'est tentée, aucun compteur ne le lit.
+     *
+     * @param list<string> $cardIds
+     *
+     * @return list<array{card: string, route: string, gesture: string, cost: bool}>
+     */
+    private function selfReplays(array $cardIds): array
+    {
+        $facts = [];
+        foreach ($cardIds as $cardId) {
+            foreach ($this->index->selfReplaysOf((string) $cardId) as $fact) {
+                $facts[] = ['card' => (string) $cardId, ...$fact];
+            }
+        }
+
+        return $facts;
+    }
+
+    /**
+     * @param list<string> $cardIds
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    private function artifacts(array $cardIds): array
+    {
+        $artifacts = [];
+        foreach ($cardIds as $cardId) {
+            $artifact = $this->astReader->read($cardId);
+            if ($artifact !== null) {
+                $artifacts[$cardId] = $artifact;
+            }
+        }
+
+        return $artifacts;
     }
 
     /**

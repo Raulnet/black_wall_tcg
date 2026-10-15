@@ -15,8 +15,8 @@
         }
     ],
     "derivedFrom": {
-        "derivedAt": "2026-10-06",
-        "contentFingerprint": "sha256:e10ba0be240ec43406c333c6e633e4d0fd7b2643b692493e983688db5a060eb7",
+        "derivedAt": "2026-10-15",
+        "contentFingerprint": "sha256:5a0c8ad2ca4875873c502b2d98532c683f41020054afc05a6c598a3de7df91cb",
         "deriver": "riftbound:playbook:derive",
         "list": {
             "slug": "kennen_draft",
@@ -61,7 +61,7 @@
                         "practical": 10
                     }
                 },
-                "contestedBy": 1,
+                "contestedBy": 3,
                 "tieBrokenByAssembly": false
             },
             "entries[0].criterion": {

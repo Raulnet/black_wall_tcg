@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Command;
 
+use App\Plugin\Riftbound\Ast\Index\CardTypes;
 use App\Plugin\Riftbound\Ast\Index\EffectEventMap;
 use App\Plugin\Riftbound\Ast\Index\EffectZoneMap;
 use App\Plugin\Riftbound\Ast\Index\InteractionIndexBuilder;
 use App\Plugin\Riftbound\Ast\Index\NodeEffect;
+use App\Plugin\Riftbound\Ast\Index\ReplayRoute;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -60,6 +62,8 @@ final class RiftboundBuildInteractionIndexCommand extends Command
             new EffectEventMap($knowledge . '/EffectEventMap.json'),
             new EffectZoneMap($knowledge . '/EffectZoneMap.json'),
             new NodeEffect(),
+            new CardTypes($knowledge . '/../Cards/cards.normalized.json'),
+            new ReplayRoute(new NodeEffect()),
         );
 
         $index = $builder->build();

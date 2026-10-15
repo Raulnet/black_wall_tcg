@@ -15,8 +15,8 @@
         }
     ],
     "derivedFrom": {
-        "derivedAt": "2026-08-15",
-        "contentFingerprint": "sha256:83fc4f982a53b1f4920b46f0709c41ed1d69fe7e788a9d97908d8a4cbe2d1558",
+        "derivedAt": "2026-10-15",
+        "contentFingerprint": "sha256:12b8b22ba6e458a0b8a016cea250e471a881040341898622e6bbfac995c5cd39",
         "deriver": "riftbound:playbook:derive",
         "list": {
             "slug": "leblanc_tempo_primer",
@@ -61,7 +61,7 @@
                         "practical": 36
                     }
                 },
-                "contestedBy": 2,
+                "contestedBy": 3,
                 "tieBrokenByAssembly": false
             },
             "entries[0].criterion": {

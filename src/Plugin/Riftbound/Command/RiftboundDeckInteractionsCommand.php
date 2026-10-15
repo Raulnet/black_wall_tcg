@@ -86,7 +86,7 @@ final class RiftboundDeckInteractionsCommand extends Command
             $rows[] = array_merge(
                 [(string) $deck->getName()],
                 array_map(static fn (string $n): string => (string) $result['byNature'][$n], $natures),
-                [(string) \count($result['selfPairings'])],
+                [(string) \count($result['selfPairings']), (string) \count($result['selfReplays'])],
             );
 
             foreach ($natures as $nature) {
@@ -110,7 +110,8 @@ final class RiftboundDeckInteractionsCommand extends Command
         }
 
         $io->table(
-            array_merge(['Deck'], array_map(self::short(...), $natures), ['self']),
+            // `soi` : les rejeux DE SOI (⚖️ n°5 C de la task-233) — un fait de la carte, jamais un appariement.
+            array_merge(['Deck'], array_map(self::short(...), $natures), ['self', 'soi']),
             $rows,
         );
 
@@ -153,7 +154,8 @@ final class RiftboundDeckInteractionsCommand extends Command
      *                                                  costs: array<string, int>,
      *                                                  unpriced: array<string, int>}|null,
      *                                    link: array{level: string, pairs: array<string, int>}|null}>,
-     *              selfPairings: list<array{key: string, cards: list<string>}>} $result
+     *              selfPairings: list<array{key: string, cards: list<string>}>,
+     *              selfReplays: list<array{card: string, route: string, gesture: string, cost: bool}>} $result
      */
     private function detail(SymfonyStyle $io, string $name, array $result): void
     {
@@ -178,6 +180,17 @@ final class RiftboundDeckInteractionsCommand extends Command
 
         foreach ($result['selfPairings'] as $pairing) {
             $io->writeln(sprintf('  %-30s <comment>self</comment>  %s', $pairing['key'], implode(', ', $pairing['cards'])));
+        }
+
+        // La carte qui se déplace ELLE-MÊME et redevient jouable (`ReplayRoute#rejeu-de-soi`) : d'où, par quel geste.
+        foreach ($result['selfReplays'] as $fact) {
+            $io->writeln(sprintf(
+                '  %-30s <comment>rejeu de soi</comment>  %s par %s%s',
+                'replay:' . $fact['route'],
+                $fact['card'],
+                $fact['gesture'],
+                $fact['cost'] ? ' (coût)' : '',
+            ));
         }
     }
 

@@ -6,6 +6,7 @@ namespace App\Plugin\Riftbound\Service\Playbook;
 
 use App\Plugin\Riftbound\Ast\Index\ChainLink;
 use App\Plugin\Riftbound\Ast\Index\InteractionIndex;
+use App\Plugin\Riftbound\Ast\Index\ReplayRoute;
 
 /**
  * Une chaîne qu'un deck porte, **avec ce qui permettrait de la comparer aux autres** — et rien
@@ -261,10 +262,17 @@ final readonly class ChainCandidate
      *
      * Conséquence assumée : **9 decks du corpus n'ont plus aucune chaîne** et n'obtiennent donc pas
      * de playbook — un aveu nommé, pas un plan par défaut.
+     *
+     * <a id="rejeu"></a>
+     * **Et depuis la task-233, une SECONDE nature est une chaîne : le rejeu** (⚖️ n°1 A, Raulnet 2026-10-15,
+     * `ReplayRoute#trajectoire`). Une carte qu'une autre déplace et qui redevient jouable refait son effet — deux
+     * cartes à tenir ensemble, exactement la question qu'un plan pose. Le nom de la méthode est resté, pour ne pas
+     * déplacer le motif `not_a_trigger_chain` que l'écran et l'API servent : il dit désormais « *ni un
+     * déclenchement, ni un rejeu* ».
      */
     public function isATriggerChain(): bool
     {
-        return $this->nature === InteractionIndex::TRIGGER_ENABLING;
+        return \in_array($this->nature, [InteractionIndex::TRIGGER_ENABLING, InteractionIndex::REPLAY], true);
     }
 
     /**
@@ -375,8 +383,10 @@ final readonly class ChainCandidate
     /**
      * Pourquoi cette chaîne ne peut pas fonder un plan de mulligan, ou `null` quand elle le peut.
      *
-     * Cinq motifs et non un, parce qu'ils ne se corrigent pas de la même façon :
-     * `not_a_trigger_chain` est un appariement d'une autre nature, `practically_inert` une chaîne
+     * Sept motifs et non un, parce qu'ils ne se corrigent pas de la même façon :
+     * `not_a_trigger_chain` est un appariement d'une autre nature (ni déclenchement ni rejeu),
+     * `either_side` un rejeu dont le déplaceur ne dit pas de quel côté il prend (⚖️ n°2 A, task-233),
+     * `no_assembly` la route deck du rejeu, un plafond sans assemblage (⚖️ n°4 A), `practically_inert` une chaîne
      * dont la mesure démontre qu'aucune carte n'en déclenche une autre, `inert_in_hand` une chaîne
      * qui fonctionne par des cartes qu'aucune main ne tire, `out_of_hand` une chaîne dont un bout
      * n'est jamais tirable, `degenerate` une chaîne dont les deux bouts sont la même carte. Les
@@ -395,6 +405,18 @@ final readonly class ChainCandidate
     {
         if (!$this->isATriggerChain()) {
             return 'not_a_trigger_chain';
+        }
+
+        // ⚖️ n°2 A de la task-233 : un `return` SANS contrôleur rejoue peut-être une carte adverse — la clef est
+        // publiée (`ReplayRoute#either`) pour que le tiroir la montre, jamais comme plan : elle relierait deux sièges.
+        if ($this->key === ReplayRoute::HAND_EITHER) {
+            return 'either_side';
+        }
+
+        // ⚖️ n°4 A de la task-233 : la route deck rend un PLAFOND sans assemblage — une carte recyclée revient au fond,
+        // en ordre aléatoire (417.5), à un rang qu'aucune forme close ne donne. Ni KPI 6, ni plan.
+        if ($this->key === ReplayRoute::DECK) {
+            return 'no_assembly';
         }
 
         // ⚖️ n°1 amendé par Raulnet le 2026-08-16, sur la colonne que 14.1 a rendue visible : une

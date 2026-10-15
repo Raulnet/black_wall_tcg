@@ -65,7 +65,6 @@ final readonly class ChainYield
      */
     public function forTrigger(array $artifact, string $eventId, int $occurrences): array
     {
-        $tally = ['gains' => [], 'costs' => [], 'unpriced' => []];
         // LES DEUX sections (schéma 2.151) : un écouteur d'Effect Text (136) est un écouteur.
         // `InteractionIndexBuilder` parcourt l'artefact en entier et voyait donc la section 136
         // sans qu'on la lui donne ; c'est ce rendement-ci, qui nomme `abilities`, qui restait en
@@ -76,8 +75,86 @@ final readonly class ChainYield
             ...$this->watchers($artifact['effectTextAbilities'] ?? null, $eventId),
         ];
 
-        foreach ($watchers as $watcher) {
-            $this->effect($watcher['effect'] ?? null, 1, $tally);
+        return $this->render(array_map(static fn (array $watcher): mixed => $watcher['effect'] ?? null, $watchers), $occurrences);
+    }
+
+    /**
+     * <a id="rejeu"></a>
+     * **Ce qu'une carte REJOUÉE refait par sa déclenchée d'entrée** — la route main du rejeu (task-233,
+     * `ReplayRoute#trajectoire`) : rendue en main puis rejouée, elle est un nouvel objet (124) et ses seules capacités
+     * qui repartent sont celles qui écoutent **sa propre** entrée (`card_played`, sujet `self`). Les écoutes de
+     * l'entrée d'une AUTRE carte ne repartent pas pour elle, d'où ce filtre que `forTrigger()` n'a pas. Le Rules Text
+     * seul : un Effect Text (136) écoute l'entrée de son porteur, pas celle de la carte.
+     *
+     * @param array<string, mixed> $artifact
+     *
+     * @return array{
+     *     watchers: int,
+     *     occurrences: int,
+     *     perOccurrence: array{gains: array<string, int>, costs: array<string, int>},
+     *     total: array{gains: array<string, int>, costs: array<string, int>},
+     *     unpriced: array<string, int>,
+     * }
+     */
+    public function forOwnEntry(array $artifact, int $occurrences): array
+    {
+        $effects = [];
+        foreach ($this->watchers($artifact['abilities'] ?? null, 'card_played') as $watcher) {
+            foreach (TriggerListening::subjectsFor($watcher['trigger'] ?? null, 'card_played') as $subject) {
+                if (($subject['object'] ?? null) === 'self') {
+                    $effects[] = $watcher['effect'] ?? null;
+                    break;
+                }
+            }
+        }
+
+        return $this->render($effects, $occurrences);
+    }
+
+    /**
+     * **Ce qu'un sort refait quand on le rejoue** — son effet entier, exécuté une seconde fois (359.3.d) : la route
+     * trash du rejeu (task-233). Les capacités `spell_effect` de l'artefact, rien d'autre.
+     *
+     * @param array<string, mixed> $artifact
+     *
+     * @return array{
+     *     watchers: int,
+     *     occurrences: int,
+     *     perOccurrence: array{gains: array<string, int>, costs: array<string, int>},
+     *     total: array{gains: array<string, int>, costs: array<string, int>},
+     *     unpriced: array<string, int>,
+     * }
+     */
+    public function forSpell(array $artifact, int $occurrences): array
+    {
+        $effects = [];
+        foreach (\is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [] as $ability) {
+            if (\is_array($ability) && ($ability['kind'] ?? null) === 'spell_effect') {
+                $effects[] = $ability['effect'] ?? null;
+            }
+        }
+
+        return $this->render($effects, $occurrences);
+    }
+
+    /**
+     * Le tally de quelques effets, à la hauteur d'un plafond — la forme commune des trois lectures publiques.
+     *
+     * @param list<mixed> $effects
+     *
+     * @return array{
+     *     watchers: int,
+     *     occurrences: int,
+     *     perOccurrence: array{gains: array<string, int>, costs: array<string, int>},
+     *     total: array{gains: array<string, int>, costs: array<string, int>},
+     *     unpriced: array<string, int>,
+     * }
+     */
+    private function render(array $effects, int $occurrences): array
+    {
+        $tally = ['gains' => [], 'costs' => [], 'unpriced' => []];
+        foreach ($effects as $effect) {
+            $this->effect($effect, 1, $tally);
         }
 
         foreach (['gains', 'costs', 'unpriced'] as $column) {
@@ -90,7 +167,7 @@ final readonly class ChainYield
             // de comptable, ou une capacité que cette couche n'a pas vue — et que seul ce
             // nombre les sépare. Sans lui, le balayage de corpus devrait **redériver** la
             // règle de repérage pour se vérifier, c'est-à-dire refaire l'erreur qu'il traque.
-            'watchers' => \count($watchers),
+            'watchers' => \count($effects),
             'occurrences' => $occurrences,
             'perOccurrence' => ['gains' => $tally['gains'], 'costs' => $tally['costs']],
             'total' => [

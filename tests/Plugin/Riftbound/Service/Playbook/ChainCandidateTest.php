@@ -6,6 +6,7 @@ namespace App\Tests\Plugin\Riftbound\Service\Playbook;
 
 use App\Plugin\Riftbound\Ast\Index\ChainLink;
 use App\Plugin\Riftbound\Ast\Index\InteractionIndex;
+use App\Plugin\Riftbound\Ast\Index\ReplayRoute;
 use App\Plugin\Riftbound\Service\Playbook\ChainCandidate;
 use PHPUnit\Framework\TestCase;
 
@@ -255,6 +256,33 @@ final class ChainCandidateTest extends TestCase
 
         self::assertFalse($candidate->linkIsInertOnDrawnCards());
         self::assertSame('not_a_trigger_chain', $candidate->unplannableReason());
+    }
+
+    /**
+     * **Le rejeu est une chaîne** (task-233, ⚖️ n°1 A) : la sixième nature est éligible comme plan, au même titre
+     * que `trigger_enabling`.
+     */
+    public function test_a_replay_chain_can_found_a_plan(): void
+    {
+        $candidate = self::chain(null, nature: InteractionIndex::REPLAY, key: ReplayRoute::HAND_SELF);
+
+        self::assertNull($candidate->unplannableReason());
+    }
+
+    /**
+     * **⚖️ n°2 A et n°4 A** : un `return` sans contrôleur ne fait pas un plan (`either_side`), la route deck non plus
+     * (`no_assembly`, 417.5) — publiées, nommées, jamais retenues.
+     */
+    public function test_two_replay_keys_are_published_and_never_planned(): void
+    {
+        self::assertSame(
+            'either_side',
+            self::chain(null, nature: InteractionIndex::REPLAY, key: ReplayRoute::HAND_EITHER)->unplannableReason(),
+        );
+        self::assertSame(
+            'no_assembly',
+            self::chain(null, nature: InteractionIndex::REPLAY, key: ReplayRoute::DECK)->unplannableReason(),
+        );
     }
 
     /**

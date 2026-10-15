@@ -15,8 +15,8 @@
         }
     ],
     "derivedFrom": {
-        "derivedAt": "2026-09-13",
-        "contentFingerprint": "sha256:a79df44b7c8d6d41d08c6c861ab194c7405554c0335559650381d85028906aee",
+        "derivedAt": "2026-10-15",
+        "contentFingerprint": "sha256:49dc442a012d116fcdf1d7a5c6252b47b132b4061a5378e2420587fdfa18c6e8",
         "deriver": "riftbound:playbook:derive",
         "list": {
             "slug": "jinx_champion_deck_origin",
@@ -57,7 +57,7 @@
                         "practical": 14
                     }
                 },
-                "contestedBy": 2,
+                "contestedBy": 3,
                 "tieBrokenByAssembly": false
             },
             "entries[0].criterion": {

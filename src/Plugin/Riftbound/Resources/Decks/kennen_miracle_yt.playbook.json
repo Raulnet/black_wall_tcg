@@ -15,8 +15,8 @@
         }
     ],
     "derivedFrom": {
-        "derivedAt": "2026-08-15",
-        "contentFingerprint": "sha256:720cac75e6e966046ef5a152d2faab74452fbbd12f998c6dd17a1b0edc10a6be",
+        "derivedAt": "2026-10-15",
+        "contentFingerprint": "sha256:9ac07064270f65e711f06e7df1da43e041dbaff3214f263dfd08fbe3285197d2",
         "deriver": "riftbound:playbook:derive",
         "list": {
             "slug": "kennen_miracle_yt",
@@ -53,7 +53,7 @@
                         "practical": 6
                     }
                 },
-                "contestedBy": 2,
+                "contestedBy": 5,
                 "tieBrokenByAssembly": false
             },
             "entries[0].criterion": {
