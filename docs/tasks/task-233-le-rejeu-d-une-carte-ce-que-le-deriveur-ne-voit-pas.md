@@ -320,3 +320,79 @@ ADR 0156 ; étape 15 ; `make test`, `stan`, `cs-check`, `test-suites-check`, `do
   un cas, et cette task la publie comme deux chaînes, pas comme un cycle.
 - **Un rejeu par copie** (« *play a copy* », tokens, Mirror Image) : une copie n'est pas la carte ; rien ici.
 - **Les unités dans la trash** (⚖️ n°3 A), **Neeko** (221), **les trois tasks du plan 34** (230-232), qui passent avant.
+
+## Mesures
+
+<a id="releve-dentree-233"></a>
+### T0 — le relevé d'entrée, lu dans l'INDEX (main `47340691`, 2026-10-15)
+
+Publié **avant** d'écrire une ligne de `src/`. Index **1.0** reconstruit au lancement (`riftbound:ast:generate` puis
+`riftbound:index:build` : 1 409 cartes, 71 clefs `provides`, 54 `requires`) ; `make effects-coverage` : **269 jouables
+/ 1 139 sans effet / 1 refusée** (4 déclencheurs inertes, 2 instructions inertes) — la couverture ne doit pas bouger,
+aucun `Game/` n'est touché. Les chiffres viennent de l'index (`provides` / `requires`, par clef) ; les artefacts ne sont
+lus que pour la FORME d'un nœud, jamais pour compter ce que l'index compte.
+
+| Mesure (index 1.0) | Compte | Par Set |
+|---|---|---|
+| `fills:return:self` — les fournisseurs de la route main | **17 impressions / 14 noms** | OGN 3, RAD 6, SFD 2, UNL 5, VEN 1 |
+| `fills:return:either` (⚖️ n°2) | **29** | OGN 10, OGS 1, RAD 3, SFD 7, UNL 5, VEN 3 |
+| `fills:return:opponent` | 4 | RAD 1, SFD 1, UNL 1, VEN 1 |
+| `fills:recycle:self` = `event:recycle` fournisseurs | **55** ; `event:recycle` demandé par **5** | OGN 19, RAD 9, SFD 17, UNL 7, VEN 3 |
+| `zone:self:main_deck` | 55 fournisseurs / **212** demandeurs | — |
+| `event:card_played` | 69 fournisseurs / **260** demandeurs | — |
+| `event:left_board` | **0 fournisseur** / 1 demandeur (Treasure Trove) | — |
+| `event:returned` | 48 fournisseurs / 1 demandeur | — |
+| chemins vers la trash (⚖️ n°3 C) : `fills:discard:self` / `fills:kill:self` / `fills:kill:either` / `fills:burn:self` | **52 / 25 / 53 / 11** | burn : VEN 9, RAD 1, SFD 1 |
+
+Les 14 noms de `fills:return:self` : Beast Below, Bloodharbor Ripper, Ekko Ingenious, Grim Apothecary, Hallowed Tomb,
+Legion Quartermaster, Mesmerize, Pack of Wonders, Parallel Convergence, Retreat, Skystrike Squadron, Spirit of the Forge,
+Star-Crossed, Transpositionist.
+
+**La forme des nœuds** (parcours des artefacts, pour savoir QUOI lire — jamais pour compter à la place de l'index) :
+
+| Forme | Impressions | Par Set |
+|---|---|---|
+| `return` → main, contrôleur `friendly`, en effet | 10 | OGN 2, RAD 1, SFD 1, UNL 5, VEN 1 |
+| `return` contrôleur `friendly` payé en **coût** (`costChoices[].kind: return`, sans `toZone` : « *to its owner's hand* » est implicite) | 6 | RAD 5, SFD 1 |
+| `return` → main, sans contrôleur (`either`) | 20 | OGN 6, RAD 3, SFD 5, UNL 4, VEN 2 |
+| `return` → main, `enemy` | 4 | — |
+| `return` depuis la trash → main | **9** | OGN 4, OGS 1, SFD 2, UNL 1, VEN 1 |
+| `return` depuis la trash → `champion_zone` (Hallowed Tomb) | 1 | OGN 1 |
+| `play` depuis la trash | **19** | OGN 6, RAD 3, SFD 5, UNL 4, VEN 1 |
+| `recycle` (nœuds, toutes cibles) | 55 | dont **2 sur SOI** : Ekko Recurrent (coût de son Deathknell), Elnuk Herd (effet) |
+| écouteurs `card_played` sujet `self` (Rules Text) | **198 cartes** | OGN 46, OGS 2, RAD 41, SFD 38, UNL 40, VEN 31 |
+| déclencheurs à `alternatives` | **32 impressions** | OGN 4, RAD 9, SFD 6, UNL 3, VEN 10 |
+
+**Ce que les `alternatives` font perdre à l'index 1.0** (événements portés par une alternative et absents de
+`trigger.events`) : `card_played` 4 impressions (Teemo Strategist ×4 — **pas** Jayce ni Gentle Gemdragon, dont
+l'alternative répète `card_played` et ne perd donc rien), `conquered` 9 (Sett, Illaoi, Pillaged Armory, Concert Poster),
+`held` 7 (Clocktower Guardian, Illaoi, Ivern Nurturer, Ornn Blacksmith), `gains_attacker_designation` 4 (Kennen Keeper,
+Mordekaiser Dominating), `ability_activated` 3 (Curator of the Sands), `unit_exhausted` 3 (Seraphine Not Alone),
+`left_board` 1 (Runeblade Anvil).
+
+**Runeblade Anvil (route deck, ⚖️ n°4)** : l'artefact se lit **sans grammaire nouvelle** — une `sequence` qui `banish`
+la cible `target.zone: {main_deck, owner controller, position top}` (binding `banish_target_1`), puis un `modifier`
+`grant_permission` `be_played` dont la référence est ce binding, durée `until_next_ending_phase`. Aucun `fromZone` : c'est
+pourquoi un relevé « par `fromZone` » n'en voyait aucun. Son déclencheur : `card_played` sujet self, alternative
+`left_board` sujet self ; son activée `kill` soi.
+
+**Les decks qui portent les DEUX bouts de la route main** (un fournisseur `fills:return:self` de l'index ET une
+unité/gear qui écoute sa propre entrée), lus sur les listes : **dix**, pas neuf — `ornn_poro_attack_force` (Legion
+Quartermaster, un `return` payé en COÛT, 7 écouteurs) est celui qu'un parcours des seuls `action` ne voyait pas.
+
+| Deck | Fournisseur(s) | Écouteurs d'entrée (noms) |
+|---|---|---|
+| `ziggs_full_control` | Pack of Wonders, Star-Crossed | 10 |
+| `kennen_draft` | Star-Crossed | 8 |
+| `ornn_poro_attack_force` | Legion Quartermaster | 7 |
+| `kennen_miracle_yt` | Star-Crossed | 4 |
+| `zed_lex_1` | Star-Crossed | 4 |
+| `endless_jinx` | Star-Crossed | 3 |
+| `lux_infinite_1` | Retreat | 3 |
+| `lux_infinite_combo` | Retreat | 3 |
+| `zed_look_at_the_moves` | Star-Crossed | 3 |
+| `vex_spiderlings` | Star-Crossed | 1 |
+
+**L'avant du dériveur**, conservé tel quel (`var/t233/candidates-before.txt`, `derive-before.txt`,
+`interactions-before.txt`, non suivis) : `riftbound:playbook:derive` — **38 decks, 25 inchangés, 13 sans chaîne à
+dériver, 0 refusé**, aucun diff sur les 25 playbooks suivis.
