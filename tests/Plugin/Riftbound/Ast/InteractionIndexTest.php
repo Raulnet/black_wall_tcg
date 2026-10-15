@@ -439,4 +439,44 @@ final class InteractionIndexTest extends TestCase
 
         self::assertSame([], array_values($keys));
     }
+
+    /**
+     * **383.2.c.3 — quitter le plateau est un événement que trois verbes produisent** (task-233, T1).
+     *
+     * L'index 1.0 rendait `left_board` à zéro fournisseur : la table faisait produire `returned` au `return`,
+     * `permanent_killed` au `kill`, `banish` au `banish`, et rien ne quittait jamais le plateau. `Pack of Wonders`
+     * (rendre un gear ami en main) ↔ `Treasure Trove` (« *when this leaves the board* ») est la chaîne qu'il ne
+     * voyait pas.
+     */
+    public function test_a_permanent_that_is_returned_killed_or_banished_leaves_the_board(): void
+    {
+        self::assertContains('ogn-181-298', self::$index['provides']['event:left_board'] ?? []);
+        self::assertContains('ogn-186-298', self::$index['requires']['event:left_board'] ?? []);
+    }
+
+    /**
+     * **L'origine écrite décide, pas le verbe** : un `return` depuis la trash, un `banish` du dessus du Main Deck
+     * ne font quitter le plateau à rien — `EffectEventMap#origine`, la précédence `#fromzone` portée aux événements.
+     */
+    public function test_an_object_that_was_never_on_the_board_does_not_leave_it(): void
+    {
+        $map = new EffectEventMap(self::KNOWLEDGE . '/EffectEventMap.json');
+
+        self::assertContains('left_board', $map->producedBy('return', ['target' => ['zone' => null]]));
+        self::assertContains('left_board', $map->producedBy('return', ['target' => ['zone' => ['zoneId' => 'battlefield']]]));
+        self::assertNotContains('left_board', $map->producedBy('return', ['fromZone' => ['zoneId' => 'trash']]));
+        self::assertSame(['banish'], $map->producedBy('banish', ['target' => ['zone' => ['zoneId' => 'main_deck']]]));
+        self::assertContains('returned', $map->producedBy('return', ['fromZone' => ['zoneId' => 'trash']]));
+    }
+
+    /**
+     * **Un « *when X or when Y* » écoute X et Y** (task-233, T1, `TriggerListening#alternatives`) : `Teemo,
+     * Strategist` écoute `card_played` par son alternative, `Runeblade Anvil` `left_board`.
+     */
+    public function test_an_alternative_trigger_is_a_requirement_too(): void
+    {
+        self::assertContains('ogn-121-298', self::$index['requires']['event:card_played'] ?? []);
+        self::assertContains('rad-012-167', self::$index['requires']['event:left_board'] ?? []);
+        self::assertContains('sfd-232-221', self::$index['requires']['event:conquered'] ?? []);
+    }
 }

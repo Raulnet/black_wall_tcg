@@ -15,8 +15,8 @@
         }
     ],
     "derivedFrom": {
-        "derivedAt": "2026-10-06",
-        "contentFingerprint": "sha256:551367cb480bf033327c7c2aa77050b8a580b19c14a98ad04be0e1a42262e0b8",
+        "derivedAt": "2026-10-15",
+        "contentFingerprint": "sha256:0f3f7c9d2cf967971c5765a5e9ce2f8c0198826bb79830caf26bc1c0223e6187",
         "deriver": "riftbound:playbook:derive",
         "list": {
             "slug": "teemo_turbo_tempo",
@@ -43,6 +43,7 @@
                 ],
                 "consumers": [
                     "ogn-116-298",
+                    "ogn-121-298",
                     "ogn-167-298",
                     "ogn-197-298",
                     "ogn-199-298",
@@ -55,7 +56,7 @@
                     "level": "practical",
                     "pairs": {
                         "nominal": 12,
-                        "indeterminate": 4,
+                        "indeterminate": 8,
                         "practical": 12
                     }
                 },
@@ -66,7 +67,7 @@
                 "measure": "kpi-6:combo-probability",
                 "derivation": "ChainDistanceCriterion au point d0 : une chaîne se tient par ses deux bouts, et l'étape 10 a mesuré que se tromper de point de la courbe coûte quatre fois plus cher que de ne pas jouer le plan (roadmap.md#etape-10-tableau).",
                 "criterion": "chain_distance:event:card_played:d0",
-                "assemblyAtOpening": 0.472894,
+                "assemblyAtOpening": 0.617451,
                 "bottleneckCopies": 8
             },
             "entries[0].combos": {

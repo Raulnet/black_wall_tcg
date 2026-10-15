@@ -396,3 +396,33 @@ Quartermaster, un `return` payé en COÛT, 7 écouteurs) est celui qu'un parcour
 **L'avant du dériveur**, conservé tel quel (`var/t233/candidates-before.txt`, `derive-before.txt`,
 `interactions-before.txt`, non suivis) : `riftbound:playbook:derive` — **38 decks, 25 inchangés, 13 sans chaîne à
 dériver, 0 refusé**, aucun diff sur les 25 playbooks suivis.
+
+<a id="mesures-t1-233"></a>
+### T1 — les deux pertes annexes, avant/après (index 1.0, aucune clef neuve)
+
+**(a) `left_board` (383.2.c.3).** Trois lignes de `EffectEventMap.json` — `kill`, `banish`, `return` produisent AUSSI
+`left_board`, chacune avec `origin: board` ; `EffectEventMap::producedBy()` (`#origine`) les retire quand l'origine
+écrite du nœud (`fromZone`, sinon `target.zone`) est hors plateau, et l'index comme le plafond lisent cette méthode — une
+seule réponse à « *qu'est-ce qui produit cet événement ?* ». **(b) les `alternatives`** : `TriggerListening`
+(`#alternatives`), lu par l'index, `ChainYield` et `ChainLink` (chaque alternative avec SON sujet).
+
+| Clef de l'index | Avant | Après |
+|---|---|---|
+| `provides event:left_board` | **0** | **148** |
+| `requires event:left_board` | 1 | 2 (+ Runeblade Anvil) |
+| `requires event:card_played` | 260 | 264 (+ Teemo Strategist ×4) |
+| `requires event:conquered` | 84 | 93 |
+| `requires event:held` | 67 | 74 |
+| `requires event:gains_attacker_designation` | 67 | 71 |
+| `requires event:unit_exhausted` | 9 | 12 |
+| `requires event:ability_activated` | 1 | 4 |
+| clefs `provides` / `requires` | 71 / 54 | 72 / 54 |
+
+**Sur les 38 decks** (`playbook:derive --candidates`, puis `playbook:derive`) : **un plan bouge, et il ne change pas de
+chaîne** — `teemo_turbo_tempo` garde `event:card_played`, Teemo Strategist (`ogn-121-298`) en devient écouteur par son
+alternative : consommateurs 13 → 15 exemplaires, couples `indeterminate` 4 → 8, assemblage T0 **0,4729 → 0,6175**,
+donc `contentFingerprint` neuf. Une candidate apparaît : `ziggs_full_control` / `event:left_board` **19/4, plafond ≤ 11,
+« un seul bout »** (`degenerate`) — ses deux écouteurs, Runeblade Anvil et Treasure Trove, se tuent eux-mêmes (une
+activée `kill` soi), donc ils FOURNISSENT aussi la clef, le groupe consommateur du KPI 6 se vide et le motif `degenerate`
+part. La chaîne Pack of Wonders → Anvil / Trove existe pourtant ; c'est le motif de 2026-08-15 qui la refuse, et le ⚖️ n°5
+ne le rouvre pas (il ne porte que sur le rejeu de SOI) — **écart nommé, pas corrigé**. Écartées : 131 → 132.

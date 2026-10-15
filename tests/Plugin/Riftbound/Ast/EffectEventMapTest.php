@@ -145,12 +145,17 @@ final class EffectEventMapTest extends TestCase
      * Un même effet ne peut pas produire deux fois : la paire (effet, relation) est unique.
      * `deal_damage` apparaît bien deux fois dans la table — une fois produit, une fois
      * supprimé par `prevent_damage` — mais ce sont deux effets différents.
+     *
+     * **Une seule exception, et elle porte son champ** (task-233) : `kill`, `banish` et `return` produisent AUSSI
+     * `left_board` (383.2.c.3), un second événement qui ne vaut que pour un objet sur le plateau — la ligne le dit
+     * par `origin: board`. La paire unique devient donc (effet, relation, origine) : une seconde ligne sans origine
+     * reste un doublon.
      */
     public function test_no_effect_answers_twice_with_the_same_relation(): void
     {
         $seen = [];
         foreach (self::$map['links'] as $link) {
-            $key = $link['effectId'] . '|' . $link['relation'];
+            $key = $link['effectId'] . '|' . $link['relation'] . '|' . ($link['origin'] ?? '');
             self::assertArrayNotHasKey($key, $seen, sprintf('Doublon : %s.', $key));
             $seen[$key] = true;
         }

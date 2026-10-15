@@ -179,7 +179,9 @@ final readonly class InteractionIndexBuilder
                 $provides['resource:' . $resource][$cardId] = true;
             }
 
-            foreach ($this->events->produces($effectId) as $eventId) {
+            // Par NŒUD et non par verbe depuis la task-233 : `left_board` dépend de l'origine de l'objet
+            // (`EffectEventMap#origine`, 383.2.c.3), et le plafond lit la même méthode.
+            foreach ($this->events->producedBy($effectId, $node) as $eventId) {
                 $provides['event:' . $eventId][$cardId] = true;
             }
 
@@ -374,7 +376,8 @@ final readonly class InteractionIndexBuilder
     }
 
     /**
-     * Les événements qu'un nœud de déclenchement surveille.
+     * Les événements qu'un nœud de déclenchement surveille — **ses `alternatives` comprises** depuis la task-233
+     * (`TriggerListening#alternatives` : un « *when X or when Y* » écoute X et Y).
      *
      * @param array<string, mixed> $node
      *
@@ -382,12 +385,7 @@ final readonly class InteractionIndexBuilder
      */
     private function trigger(array $node): array
     {
-        $trigger = $node['trigger'] ?? null;
-        if (!\is_array($trigger) || !\is_array($trigger['events'] ?? null)) {
-            return [];
-        }
-
-        return array_values(array_filter($trigger['events'], is_string(...)));
+        return TriggerListening::events($node['trigger'] ?? null);
     }
 
     /**

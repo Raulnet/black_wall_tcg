@@ -4,7 +4,8 @@
     "relations": {
         "produces": "l'effet fait survenir l'événement, et une capacité peut s'y déclencher",
         "suppresses": "l'effet EMPÊCHE l'événement d'un autre effet de survenir",
-        "none": "aucun événement déclenchable — une réponse, pas un trou : `eventId` est null et la règle dit pourquoi"
+        "none": "aucun événement déclenchable — une réponse, pas un trou : `eventId` est null et la règle dit pourquoi",
+        "origin": "champ facultatif d'un lien `produces` : `board` dit que l'événement ne survient que si l'objet touché est SUR le plateau ; un nœud dont l'origine écrite (`fromZone`, sinon `target.zone`) est une zone hors plateau ne le produit pas (task-233, 383.2.c.3)"
     },
     "links": [
         {
@@ -56,6 +57,17 @@
                 "429.5.d"
             ],
             "condition": "Une capacité qui se déclenche sur sa PROPRE mort (Deathknell) est ajoutée à la Chain avant que l'instruction de Kill soit complétée : son emplacement et ses attributs sont notés à ce moment-là (429.1.a.1.b). L'attribution du Kill vaut pour la source ET pour la capacité qui en émane (429.5.d)."
+        },
+        {
+            "effectId": "kill",
+            "eventId": "left_board",
+            "relation": "produces",
+            "origin": "board",
+            "rules": [
+                "383.2.c.3",
+                "429.1"
+            ],
+            "condition": "Une capacité dont la condition est que l'objet QUITTE LE PLATEAU (383.2.c.3) part quand on le tue : le Kill le met à la trash (429.1), donc hors du plateau. Ne vaut que pour un objet SUR le plateau — un nœud dont l'origine écrite est une autre zone ne produit pas cet événement (`origin: board`, lu par `EffectEventMap::producedBy()`)."
         },
         {
             "effectId": "move",
@@ -245,6 +257,17 @@
             "condition": "Envoie la carte en Banishment (428.1). Deux effets de bannissement distincts ne se référencent pas l'un l'autre, même issus de cartes homonymes (428.3.a) — d'où un événement par instance, jamais un cumul. Déclaré `triggerable: false`."
         },
         {
+            "effectId": "banish",
+            "eventId": "left_board",
+            "relation": "produces",
+            "origin": "board",
+            "rules": [
+                "383.2.c.3",
+                "428.1"
+            ],
+            "condition": "Bannir un objet du plateau le fait quitter le plateau (383.2.c.3, 428.1). Ne vaut que pour un objet SUR le plateau : `Runeblade Anvil` bannit le dessus du Main Deck (`target.zone: main_deck`), qui n'a jamais été sur le plateau — d'où `origin: board`, lu par `EffectEventMap::producedBy()`."
+        },
+        {
             "effectId": "channel",
             "eventId": "channel",
             "relation": "produces",
@@ -399,6 +422,17 @@
                 "458"
             ],
             "condition": "Renvoie une carte vers la Main (108.7). AUCUNE règle numérotée ne définit « Return » comme action de jeu — les actions sont 414 à 445 et il n'y figure pas : c'est une tournure du corpus, et `returned` a été ajouté pour elle. Les règles citées sont celles qui le BORNENT : un retour en main n'est pas un Recall, lequel va toujours vers la Base (457) et n'est pas un Move (458)."
+        },
+        {
+            "effectId": "return",
+            "eventId": "left_board",
+            "relation": "produces",
+            "origin": "board",
+            "rules": [
+                "383.2.c.3",
+                "108.7"
+            ],
+            "condition": "Renvoyer un permanent en main le fait quitter le plateau (383.2.c.3, 108.7) — `Pack of Wonders` ↔ `Treasure Trove` / `Runeblade Anvil` en est la chaîne. Ne vaut que pour un objet SUR le plateau : un `return` depuis la trash (`fromZone: trash`) ne le produit pas — la précédence `fromZone` de `InteractionIndexBuilder#fromzone`, lue ici par `origin: board` (`EffectEventMap::producedBy()`)."
         },
         {
             "effectId": "take_additional_turn",

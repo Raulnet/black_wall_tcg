@@ -402,17 +402,10 @@ final readonly class ChainLink
             $list = \is_array($artifact[$key] ?? null) ? $artifact[$key] : [];
 
             foreach ($this->walk($list) as $node) {
-                $trigger = $node['trigger'] ?? null;
-                if (!\is_array($trigger) || !\is_array($trigger['events'] ?? null)) {
-                    continue;
-                }
-
-                if (!\in_array($eventId, $trigger['events'], true)) {
-                    continue;
-                }
-
-                if (\is_array($trigger['subject'] ?? null)) {
-                    $subjects[] = ['subject' => $trigger['subject'], 'section' => $section];
+                // Chaque clause qui écoute l'événement, l'alternative avec SON sujet (task-233,
+                // `TriggerListening#alternatives`) : `Runeblade Anvil` écoute `left_board` « *when this leaves* ».
+                foreach (TriggerListening::subjectsFor($node['trigger'] ?? null, $eventId) as $subject) {
+                    $subjects[] = ['subject' => $subject, 'section' => $section];
                 }
             }
         }

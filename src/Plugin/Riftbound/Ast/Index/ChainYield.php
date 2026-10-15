@@ -128,9 +128,8 @@ final readonly class ChainYield
             return [];
         }
 
-        $trigger = $node['trigger'] ?? null;
-        $events = \is_array($trigger) ? ($trigger['events'] ?? null) : null;
-        if (\is_array($events) && \in_array($eventId, $events, true)) {
+        // Les `alternatives` comprises (task-233) : la lecture de l'index, et elle seule (`TriggerListening`).
+        if (\in_array($eventId, TriggerListening::events($node['trigger'] ?? null), true)) {
             /** @var array<string, mixed> $node */
             return [$node];
         }

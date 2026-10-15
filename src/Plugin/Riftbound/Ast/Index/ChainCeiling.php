@@ -197,7 +197,7 @@ final readonly class ChainCeiling
     {
         $effectId = $this->nodeEffect->of($node);
 
-        return $effectId !== null && \in_array($eventId, $this->events->produces($effectId), true);
+        return $effectId !== null && \in_array($eventId, $this->events->producedBy($effectId, $node), true);
     }
 
     /**
