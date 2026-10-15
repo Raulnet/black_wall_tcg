@@ -2142,3 +2142,47 @@ dérivation retient **la carte que le guide appelle « principale »** et le ges
 souffle. Ce qu'elle ne retient pas — les bombes, le Ready du Temple, la boucle d'Anvil — est nommé ci-dessus, cause par
 cause. Le plan dérivé est `chain_distance:replay:hand:self:d0` : tenir en main un déplaceur (Pack ou Star-Crossed) ET
 une carte d'entrée.
+
+<a id="derivation-contre-guide-ziggs-cpu"></a>
+### Et le moteur — 30 parties CPU contre CPU, le plan suivi, l'issue inchangée
+
+`riftbound:game:measure --deck1="Ziggs Full Control" --deck2="Zed Champion Deck"`, graines 1..30 une par une (base
+jetable, `APP_DEBUG=0`, `php -d memory_limit=4G`), avant (main `47340691`) et après la task-233 :
+
+| | Avant | Après |
+|---|---|---|
+| `decided_by` du mulligan, siège Ziggs | `unplayable_first_turn` ×30 (aucun playbook) | `keeps_for:chain_distance:replay:hand:self:d0` ×30 |
+| Issue | **0-30**, 0 sans gagnant | **0-30**, 0 sans gagnant |
+| Pas / cartes jouées | 22 886 / 1 286 | 23 081 / 1 286 |
+| `return` résolus / `play` (depuis un effet) | 239 / 18 | 274 / 28 |
+
+Le plan dérivé est SUIVI — le mulligan garde des mains qui tiennent un déplaceur et une carte d'entrée, et les `return`
+et rejeux montent (+35, +10) — et **l'issue ne bouge pas** : le moteur ne JOUE pas la boucle du guide comme le guide la
+joue (Pack of Wonders épuisé pour rendre une carte d'entrée, puis la rejouer). C'est un écart de **politique**
+(`Game/Decision/`, ADR 0065), consigné ici et hors du périmètre de la task-233 — une task à part.
+
+<a id="derivation-contre-guide-lux-combo"></a>
+## La dérivation confrontée au guide d'un deck, cinquième fois — `lux_infinite_combo` (2026-10-15)
+
+La boucle de [`#boucles-de-ressources`](#boucles-de-ressources) (transcription du pilote, `.local/transcript_youtube.txt`,
+non suivie : « *you are going to kill Ekko, which says that on the deathknell you can recycle this unit to ready all of
+your runes* » ; « *Forge of the Future to recycle the cards that you need to basically stack your deck for the last
+three or four cards* ») contre ce que la dérivation en voit :
+
+| Pièce de la boucle | La dérivation |
+|---|---|
+| Sacrifice / Cull the Weak tuent Ekko, ses Deathknells répondent | `event:permanent_killed` — **le plan retenu, inchangé** (≤ 4, `practical` 9/12, T0 0,3373) |
+| Ekko se recycle (« *Recycle me* ») | **un rejeu de soi** (`selfReplays` : `deck`, `recycle`, en coût) — un fait de la carte, publié par `riftbound:deck:interactions` (colonne `soi`), jamais une chaîne (⚖️ n°5 C) |
+| Forge of the Future empile le fond du deck | `replay:deck` — Forge → 36 cartes dont Ekko, plafond ≤ 4 (« *up to 4* »), **`plafond sans assemblage`** (⚖️ n°4 A, 417.5) |
+| on repioche, on rejoue Ekko | `zone:self:main_deck` 7/22 (`cost_enabling`), inchangé — la pioche reste une clef de coût |
+| Retreat rend une unité | `replay:hand:self` (Retreat → Lecturing Yordle, Ashe ; ≤ 1) — éligible, battu au plafond par `permanent_killed` |
+
+**L'issue : la boucle est vue ENTIÈRE, et le plan ne change pas.** La mort (la chaîne retenue) et le retour par le deck
+(le fait d'Ekko, la route deck de Forge) sont publiés ensemble ; aucun n'est fusionné en un score, et la route deck ne
+fonde pas de plan. Ce que la confrontation décide pour `#boucles-de-ressources` : la boucle rend bien une carte
+exécutable plus souvent — Ekko — par la route deck, et c'est un fait de la carte.
+
+**Le moteur, Lux Infinite Combo / Garen Proving Grounds, 30 parties** : **identique graine par graine** avant et après —
+0-30, 22 976 pas, 1 671 cartes jouées, `decided_by` `keeps_for:chain_distance:event:permanent_killed:d0` ×30 (le plan n'a
+changé que de `contestedBy`, donc de version). La référence de la task-171 (22 127 pas) n'est plus celle de main : entre
+elle et `47340691`, d'autres tasks ont déplacé le compte de pas — l'écart est antérieur à la 233, nommé, non instruit ici.

@@ -468,3 +468,88 @@ second écart. **`lux_infinite_combo` garde `event:permanent_killed`** (≤ 4) e
 `app:deck:baseline` **immobile** : régénérée avec le code de main (`47340691`) puis avec celui de la branche, les deux
 fichiers sont identiques hors `generatedAt` (les chaînes n'y sont pas). Le fichier suivi n'est pas réécrit : il date de
 37 decks (`ziggs_full_control` a été importé après lui), un écart antérieur à cette task — nommé, pas corrigé ici.
+
+<a id="mesures-t4-233"></a>
+### T4 — deux confrontations, et la remesure CPU contre CPU
+
+Les deux confrontations sont écrites dans `limits.md` : [`#derivation-contre-guide-ziggs`](../../src/Plugin/Riftbound/document/deck-analyse/limits.md#derivation-contre-guide-ziggs)
+(un **accord** sur la pièce centrale — Pack of Wonders —, les bombes, le Ready du Temple et la boucle d'Anvil nommés
+comme non vus) et [`#derivation-contre-guide-lux-combo`](../../src/Plugin/Riftbound/document/deck-analyse/limits.md#derivation-contre-guide-lux-combo)
+(la boucle vue entière, le plan inchangé) ; `#boucles-de-ressources` dit au présent qu'Ekko est exécuté plus souvent,
+par la route deck.
+
+`riftbound:game:measure`, graines 1..30 **une par une**, base jetable `black_wall_tcg_measure` (supprimée après),
+`APP_DEBUG=0`, `php -d memory_limit=4G` ; « avant » = main `47340691` (index 1.0), « après » = la branche (index 1.1) :
+
+| Paire | Issue avant | Issue après | Pas avant → après | `decided_by` du mulligan (siège 0) |
+|---|---|---|---|---|
+| Ziggs Full Control / Zed Champion Deck | 0-30, 0 sans gagnant | **0-30**, 0 sans gagnant | 22 886 → 23 081 (cartes jouées 1 286 → 1 286) | `unplayable_first_turn` ×30 → `keeps_for:chain_distance:replay:hand:self:d0` ×30 |
+| Lux Infinite Combo / Garen Proving Grounds | 0-30, 0 sans gagnant | **0-30**, 0 sans gagnant | 22 976 → 22 976, **identique graine par graine** | `keeps_for:chain_distance:event:permanent_killed:d0` ×30, inchangé |
+
+Ziggs : `return` résolus 239 → 274, `play` 18 → 28, `banish:deck_top:playable` 93 → 87, `discard` 70 → 85 — le plan est
+suivi au mulligan, la boucle du guide n'est pas jouée et l'issue ne bouge pas : un écart de **politique**
+(`Game/Decision/`, ADR 0065), consigné dans `limits.md#derivation-contre-guide-ziggs-cpu`, hors périmètre. Lux/Garen : la
+référence de la task-171 (0-30 / 22 127) n'est plus celle de main, qui rend 22 976 pas avant la 233 — un écart antérieur,
+nommé et non instruit ici.
+
+<a id="ecarts-233"></a>
+### Ce qui est livré, et les écarts au cadrage nommés
+
+- **T0 a trouvé DIX decks, pas neuf** : `ornn_poro_attack_force` porte Legion Quartermaster, un `return` payé en coût,
+  que le parcours du cadrage ne voyait pas (le fait fondateur de la 234). Les chiffres du cadrage ont été refaits
+  depuis l'index : `fills:return:either` vaut 29 et non 31, les `return` trash → main 9 (+ Hallowed Tomb vers la
+  Champion Zone), et les `alternatives` ne font perdre `card_played` qu'à Teemo Strategist (Jayce et Gentle Gemdragon
+  répètent `card_played` dans leur alternative).
+- **Hallowed Tomb change de route** : `fills:return:self` le comptait dans la route main ; il rend depuis la TRASH vers
+  la Champion Zone, donc il est un rejoueur de la route trash (`replay:trash:unit:*`).
+- **Runeblade Anvil est sur la route deck** (⚖️ n°4 A) sans grammaire nouvelle : la `sequence` `banish` du dessus du
+  Main Deck + `grant_permission be_played` sur son binding. C'est le seul fournisseur de la route deck qui ne recycle
+  pas : la carte qu'il rend jouable n'a jamais été jouée — « *on ne sait pas quelle carte* », le mot du ⚖️.
+- **La route deck a pour demandeur TOUTE carte jouable** (1 155 impressions) : un `recycle` « *cards from trashes* »
+  peut ramener n'importe laquelle, et le ⚖️ n°4 A la publie sans assemblage — `no_assembly`, exclue du KPI 6.
+- **Le rendement est `null` sur la route trash d'un permanent et sur la route deck** : la carte rejouée n'y est pas
+  nommée, donc son effet ne se chiffre pas. Sur la route main et la route trash d'un sort, il suit la doctrine de
+  l'étape 12 — chaque écouteur (ou chaque sort) à la hauteur du plafond, sommé unité par unité, un plafond et non une
+  promesse.
+- **`event:left_board` sur Ziggs reste `degenerate`** : Pack of Wonders → Runeblade Anvil / Treasure Trove existe, mais
+  les deux écouteurs se tuent eux-mêmes (activée `kill` soi), donc fournissent aussi la clef ; le motif de 2026-08-15 la
+  refuse, et le ⚖️ n°5 ne porte que sur le rejeu de soi.
+- **Le texte de provenance des plans `trigger_enabling` n'est pas réécrit** (il dit encore « bornées à la nature
+  trigger_enabling ») : le réécrire changerait la version de plans dont rien n'a bougé. Un plan de rejeu porte son
+  propre texte (`RiftboundPlaybookDeriver#rejeu`).
+- **Onze plans changent de version sans changer de chaîne** : `contestedBy` compte les candidates éligibles, et le
+  rejeu en ajoute.
+- **`ChainCandidate::isATriggerChain()` garde son nom et le motif `not_a_trigger_chain` le sien** : les renommer
+  déplaçait l'API et l'écran ; le docblock dit qu'ils signifient « ni déclenchement, ni rejeu ».
+- **Deux motifs neufs** servis par l'API (`either_side`, `no_assembly`) : l'écran (`public/js/chain-reading.js`) ne
+  les traduit pas encore et affiche le code brut — **zéro JS dans cette task**, c'est une remontée design.
+- **Le lien et le rendement du rejeu lisent les artefacts à la demande** (`ReplayChain#lecture-paresseuse`) et gardent
+  les gestes de chaque carte lue : la route deck a tout le deck pour demandeur, et lire ses artefacts pour un lien qui
+  ne regarde que les types était du travail perdu.
+- **`PlaysEverythingTest::test_a_copy_pays_a_main_phase_play_the_way_the_seat_does` relève sa limite de 1 Go à
+  1,5 Go**, mesuré : Teemo Strategist devenu écouteur (T1) change le mulligan de `Teemo Turbo Tempo`, la graine 14 joue
+  une autre partie (827 → 858 Mo pour ce test seul), et `make test` complet, qui culminait à 961 Mo sur main, franchissait
+  le 1 Go au test suivant ; avec la levée, il passe (4 612 tests, pointe 1,01 Go). Même forme que la levée de la task-182 dans le même test.
+- **`app:deck:baseline` immobile, mais le fichier suivi est en retard d'un deck** (37 listes, `ziggs_full_control`
+  importé après lui) : antérieur à la task, nommé, non réécrit.
+
+## Journal des .agent
+
+- `src/Plugin/Riftbound/.agent/plan-de-deck.md` — la ligne « *Recursion ≈ les clefs `zone:self:trash`* » remplacée au
+  présent par la nature `replay` et un lien vers l'ADR 0156 (une phrase).
+- `docs/PROJECT_GUIDELINES.md` §5.2 — la sixième ligne de la table, `Replay`, ancrée sur 124 et 359.3.d.
+- `src/Plugin/Riftbound/document/deck-analyse/roadmap.md` — `#etape-15`.
+- `src/Plugin/Riftbound/document/deck-analyse/limits.md` — `#derivation-contre-guide-ziggs` (`-plan`, `-issue`,
+  `-cpu`), `#derivation-contre-guide-lux-combo`, et une phrase de `#boucles-de-ressources` réécrite au présent.
+- `docs/adr/0156-le-rejeu-d-une-carte-une-trajectoire-d-entite.md`, et les index régénérés (`make adr-index`,
+  `make measures-index`, `make rules-index GAME=riftbound`).
+- `src/Plugin/Riftbound/.agent/database.md` **inchangé** : l'API `/api/decks/{id}/chains` ne gagne aucun champ (deux
+  valeurs de `unplannableReason` et la nature `replay`, que le vocabulaire déjà servi transporte) ; les rejeux de soi ne
+  sont servis que par `riftbound:deck:interactions`.
+
+<a id="gardes-233"></a>
+**Les gardes, rejoués sur la branche** : `make test` **4 612 tests verts** (3 notices PHPUnit, les mêmes que main —
+4 597 tests, pointe 961 Mo ; branche 1,01 Go), `make stan` propre, `make cs-check` 0 fichier, `make test-suites-check`
+4 612, `make deck-remeasure` **429 valeurs, 0 écart**, `make kpi-coverage` vert, 89 mécaniques écartées (la
+branche seule : aucun payload de KPI ne lit l'index, non remesuré sur main), `make effects-coverage` **269 / 1 139 / 1** (inchangé), `make js-test` vert, `app:deck:baseline`
+immobile (ci-dessus).

@@ -90,7 +90,14 @@ final class PlaysEverythingTest extends KernelTestCase
         // Storm`, la graine 14 passe de 677 à 849 pas, et le noyau de TEST (debug) garde la trace de
         // chaque requête de carte (`profiling_collect_backtrace`) — 155 Mo de pointe à la base, 590 Mo
         // après, 50 Mo sans debug. Une limite d'environnement, levée pour cette partie seule.
-        ini_set('memory_limit', '1G');
+        //
+        // **Relevée à 1,5 Go par la task-233, mesuré** : `Teemo, Strategist` écoute désormais `card_played` par son
+        // alternative (`TriggerListening#alternatives`), donc les rôles du plan de `Teemo Turbo Tempo` changent, son
+        // mulligan aussi, et la graine 14 joue une autre partie — 827 Mo de pointe pour ce test seul sur main
+        // (`47340691`), 858 Mo après ; la classe entière 808-853 Mo contre 882-927 Mo, et `make test` complet, qui
+        // culminait à 961 Mo sur main, franchissait le 1 Go au test suivant. La limite reste levée pour le
+        // processus, comme avant.
+        ini_set('memory_limit', '1536M');
         $game = $this->game();
         $entityManager = $this->entityManager();
         $entityManager->beginTransaction();

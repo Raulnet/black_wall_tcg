@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**157 ADR.**
+**158 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -162,4 +162,5 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0153](0153-schema-1-106-et-cardast-2-192-un-fait-note-avant-lentree.md) | 2026-10-14 | acceptée | Schéma 1.106 et CardAst 2.192 — un fait noté avant l'entrée, que le lecteur reçoit |
 | [0154](0154-cardast-2-193-trois-grammaires-sur-des-mecaniques-pretes.md) | 2026-10-15 | acceptée | CardAst 2.193 — trois grammaires sur des mécaniques prêtes, sans schéma d'état |
 | [0155](0155-cardast-2-194-un-acte-d-epuisement-le-move-simultane-et-le-channel-remplace.md) | 2026-10-15 | acceptée | CardAst 2.194 — un acte d'épuisement, le Move simultané et le Channel remplacé, sans schéma d'état |
+| [0156](0156-le-rejeu-d-une-carte-une-trajectoire-d-entite.md) | 2026-10-15 | acceptée | Le rejeu d'une carte : une trajectoire d'entité, la sixième nature, index 1.1 |
 | [0158](0158-le-cpu-refuse-par-defaut-une-reponse-optionnelle-au-resultat-negatif.md) | 2026-10-15 | acceptée | Le CPU refuse par défaut, s'il le peut, une action au résultat négatif |
