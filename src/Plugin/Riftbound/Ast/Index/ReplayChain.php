@@ -34,27 +34,42 @@ namespace App\Plugin\Riftbound\Ast\Index;
  * « *ignoring its Energy cost* » — le Power seul). Route trash d'un permanent et route deck : **`null`**, l'aveu que
  * l'objet rejoué n'est pas nommé — on ne chiffre pas l'effet d'une carte qu'on ne sait pas désigner.
  */
-final readonly class ReplayChain
+final class ReplayChain
 {
+    /**
+     * Les gestes de chaque carte déjà lue, par identifiant — une carte se confronte à toutes celles d'en face, et
+     * redescendre son artefact à chaque couple coûtait autant que la confrontation elle-même.
+     *
+     * @var array<string, list<array{key: string, side: string, quantity: int, node: array<string, mixed>}>>
+     */
+    private array $moves = [];
+
     public function __construct(
-        private ReplayRoute $route,
-        private CardTypes $cardTypes,
-        private CardCosts $costs,
-        private ChainYield $yield,
+        private readonly ReplayRoute $route,
+        private readonly CardTypes $cardTypes,
+        private readonly CardCosts $costs,
+        private readonly ChainYield $yield,
     ) {
     }
 
     /**
-     * @param array<string, array<string, mixed>> $providers artefacts des fournisseurs, par identifiant
-     * @param array<string, array<string, mixed>> $consumers artefacts des demandeurs, par identifiant
+     * <a id="lecture-paresseuse"></a>
+     * **Les artefacts sont demandés, jamais fournis en bloc** (`$artifactOf`) : la route deck a pour demandeur toute
+     * carte jouable du deck, et lire trente-cinq artefacts pour un lien qui ne regarde que leurs TYPES (`CardTypes`)
+     * gonflait la mémoire d'un processus qui dérive deck après deck — mesuré sur `PlaysEverythingTest`. Chaque
+     * lecture ne demande que le bout dont elle a besoin.
+     *
+     * @param list<string> $providers
+     * @param list<string> $consumers
+     * @param \Closure(string): (array<string, mixed>|null) $artifactOf
      */
-    public function ceiling(string $key, array $providers, array $consumers): int
+    public function ceiling(string $key, array $providers, array $consumers, \Closure $artifactOf): int
     {
         $movers = ReplayRoute::moverSide($key) === ReplayRoute::MOVER_PROVIDES ? $providers : $consumers;
 
         $total = 0;
-        foreach ($movers as $artifact) {
-            foreach ($this->movesFor($artifact, $key) as $move) {
+        foreach ($movers as $cardId) {
+            foreach ($this->movesFor($cardId, $artifactOf, $key) as $move) {
                 $total += $move['quantity'];
             }
         }
@@ -63,19 +78,23 @@ final readonly class ReplayChain
     }
 
     /**
-     * @param array<string, mixed> $provider
-     * @param array<string, mixed> $consumer
+     * @param \Closure(string): (array<string, mixed>|null) $artifactOf
      */
-    public function between(array $provider, string $providerId, array $consumer, string $consumerId, string $key): string
+    public function between(\Closure $artifactOf, string $providerId, string $consumerId, string $key): string
     {
         if (str_starts_with($key, ReplayRoute::PREFIX . 'trash:')) {
             return $key === ReplayRoute::TRASH_SPELL
-                ? $this->spellWithinReach($consumer, $providerId)
+                ? $this->spellWithinReach($consumerId, $artifactOf, $providerId)
                 : ChainLink::PRACTICAL;
         }
 
-        $moves = $this->movesFor($provider, $key);
+        $moves = $this->movesFor($providerId, $artifactOf, $key);
         if ($moves === []) {
+            return ChainLink::INDETERMINATE;
+        }
+
+        $consumer = $key === ReplayRoute::DECK ? [] : $artifactOf($consumerId);
+        if ($consumer === null) {
             return ChainLink::INDETERMINATE;
         }
 
@@ -95,20 +114,26 @@ final readonly class ReplayChain
     }
 
     /**
-     * @param list<string>                         $providerIds
-     * @param list<string>                         $consumerIds
-     * @param array<string, array<string, mixed>> $artifacts   par identifiant
+     * @param list<string> $providerIds
+     * @param list<string> $consumerIds
+     * @param \Closure(string): (array<string, mixed>|null) $artifactOf
      *
      * @return array{gains: array<string, int>, costs: array<string, int>, unpriced: array<string, int>}|null
      */
-    public function yieldFor(string $key, array $providerIds, array $consumerIds, array $artifacts, int $ceiling): ?array
-    {
+    public function yieldFor(
+        string $key,
+        array $providerIds,
+        array $consumerIds,
+        \Closure $artifactOf,
+        int $ceiling,
+    ): ?array {
         $totals = ['gains' => [], 'costs' => [], 'unpriced' => []];
 
         if ($key === ReplayRoute::HAND_SELF || $key === ReplayRoute::HAND_EITHER) {
             foreach ($consumerIds as $cardId) {
-                if (isset($artifacts[$cardId])) {
-                    $totals = $this->add($totals, $this->yield->forOwnEntry($artifacts[$cardId], $ceiling));
+                $artifact = $artifactOf($cardId);
+                if ($artifact !== null) {
+                    $totals = $this->add($totals, $this->yield->forOwnEntry($artifact, $ceiling));
                     $totals['costs'] = $this->repaid($totals['costs'], $cardId, ['energy', 'power'], $ceiling);
                 }
             }
@@ -120,10 +145,11 @@ final readonly class ReplayChain
             return null;
         }
 
-        $repaid = $this->repaidResources($consumerIds, $artifacts);
+        $repaid = $this->repaidResources($consumerIds, $artifactOf);
         foreach ($providerIds as $cardId) {
-            if (isset($artifacts[$cardId])) {
-                $totals = $this->add($totals, $this->yield->forSpell($artifacts[$cardId], $ceiling));
+            $artifact = $artifactOf($cardId);
+            if ($artifact !== null) {
+                $totals = $this->add($totals, $this->yield->forSpell($artifact, $ceiling));
                 $totals['costs'] = $this->repaid($totals['costs'], $cardId, $repaid, $ceiling);
             }
         }
@@ -132,14 +158,19 @@ final readonly class ReplayChain
     }
 
     /**
-     * @param array<string, mixed> $artifact
+     * @param \Closure(string): (array<string, mixed>|null) $artifactOf
      *
      * @return list<array{key: string, side: string, quantity: int, node: array<string, mixed>}>
      */
-    private function movesFor(array $artifact, string $key): array
+    private function movesFor(string $cardId, \Closure $artifactOf, string $key): array
     {
+        if (!isset($this->moves[$cardId])) {
+            $artifact = $artifactOf($cardId);
+            $this->moves[$cardId] = $artifact === null ? [] : $this->route->movesOf($artifact);
+        }
+
         return array_values(array_filter(
-            $this->route->movesOf($artifact),
+            $this->moves[$cardId],
             static fn (array $move): bool => $move['key'] === $key,
         ));
     }
@@ -147,14 +178,14 @@ final readonly class ReplayChain
     /**
      * Le sort est-il à la portée du rejoueur — son coût imprimé contre les bornes que le filtre écrit ?
      *
-     * @param array<string, mixed> $replayer
+     * @param \Closure(string): (array<string, mixed>|null) $artifactOf
      */
-    private function spellWithinReach(array $replayer, string $spellId): string
+    private function spellWithinReach(string $replayerId, \Closure $artifactOf, string $spellId): string
     {
         $printed = $this->costs->of($spellId);
         $best = ChainLink::NOMINAL;
 
-        foreach ($this->movesFor($replayer, ReplayRoute::TRASH_SPELL) as $move) {
+        foreach ($this->movesFor($replayerId, $artifactOf, ReplayRoute::TRASH_SPELL) as $move) {
             $level = ChainLink::PRACTICAL;
             foreach ($this->bounds($move['node']) as $stat => $bound) {
                 $cost = $printed[$stat] ?? null;
@@ -256,16 +287,16 @@ final readonly class ReplayChain
     /**
      * Les ressources que le rejoueur fait repayer : celles qu'AUCUN de ses gestes ne remet (`ignoresCost`).
      *
-     * @param list<string>                         $consumerIds
-     * @param array<string, array<string, mixed>> $artifacts
+     * @param list<string> $consumerIds
+     * @param \Closure(string): (array<string, mixed>|null) $artifactOf
      *
      * @return list<string>
      */
-    private function repaidResources(array $consumerIds, array $artifacts): array
+    private function repaidResources(array $consumerIds, \Closure $artifactOf): array
     {
         $repaid = [];
         foreach ($consumerIds as $cardId) {
-            foreach ($this->movesFor($artifacts[$cardId] ?? [], ReplayRoute::TRASH_SPELL) as $move) {
+            foreach ($this->movesFor($cardId, $artifactOf, ReplayRoute::TRASH_SPELL) as $move) {
                 $waived = $move['node']['ignoresCost'] ?? null;
                 foreach (['energy', 'power'] as $resource) {
                     if ($waived !== 'all' && $waived !== $resource) {

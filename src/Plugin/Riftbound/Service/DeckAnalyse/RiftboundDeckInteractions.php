@@ -160,7 +160,7 @@ final readonly class RiftboundDeckInteractions
     private function ceilingFor(string $key, array $providers, array $consumers = []): ?int
     {
         if (ReplayRoute::isReplayKey($key)) {
-            return $this->replay->ceiling($key, $this->artifacts($providers), $this->artifacts($consumers));
+            return $this->replay->ceiling($key, $providers, $consumers, $this->astReader->read(...));
         }
 
         if (!str_starts_with($key, 'event:')) {
@@ -205,13 +205,7 @@ final readonly class RiftboundDeckInteractions
         }
 
         if (ReplayRoute::isReplayKey($key)) {
-            return $this->replay->yieldFor(
-                $key,
-                $providers,
-                $consumers,
-                $this->artifacts([...$providers, ...$consumers]),
-                $ceiling,
-            );
+            return $this->replay->yieldFor($key, $providers, $consumers, $this->astReader->read(...), $ceiling);
         }
 
         $eventId = substr($key, \strlen('event:'));
@@ -296,6 +290,22 @@ final readonly class RiftboundDeckInteractions
         $byProvider = [];
         $byConsumer = [];
 
+        // Une clef de rejeu se confronte par le lien de la famille (`ReplayChain#lien`), mêmes trois issues — et
+        // lit les artefacts à la demande, seulement le bout dont elle a besoin (`ReplayChain#lecture-paresseuse`).
+        if ($replay) {
+            foreach ($providers as $providerId) {
+                foreach ($consumers as $consumerId) {
+                    $pair = $this->replay->between($this->astReader->read(...), $providerId, $consumerId, $key);
+                    ++$pairs[$pair];
+                    $level = $this->link->strongest($level, $pair);
+                    $byProvider[$providerId] = $this->raise($byProvider, $providerId, $pair);
+                    $byConsumer[$consumerId] = $this->raise($byConsumer, $consumerId, $pair);
+                }
+            }
+
+            return ['level' => $level, 'pairs' => $pairs, 'byProvider' => $byProvider, 'byConsumer' => $byConsumer];
+        }
+
         foreach ($providers as $providerId) {
             $provider = $this->astReader->read($providerId);
             if ($provider === null) {
@@ -308,10 +318,7 @@ final readonly class RiftboundDeckInteractions
                     continue;
                 }
 
-                // Une clef de rejeu se confronte par le lien de la famille (`ReplayChain#lien`), mêmes trois issues.
-                $pair = $replay
-                    ? $this->replay->between($provider, $providerId, $consumer, $consumerId, $key)
-                    : $this->link->between($provider, $providerId, $consumer, $consumerId, $eventId);
+                $pair = $this->link->between($provider, $providerId, $consumer, $consumerId, $eventId);
                 ++$pairs[$pair];
                 $level = $this->link->strongest($level, $pair);
                 $byProvider[$providerId] = $this->raise($byProvider, $providerId, $pair);
@@ -400,24 +407,6 @@ final readonly class RiftboundDeckInteractions
         }
 
         return $facts;
-    }
-
-    /**
-     * @param list<string> $cardIds
-     *
-     * @return array<string, array<string, mixed>>
-     */
-    private function artifacts(array $cardIds): array
-    {
-        $artifacts = [];
-        foreach ($cardIds as $cardId) {
-            $artifact = $this->astReader->read($cardId);
-            if ($artifact !== null) {
-                $artifacts[$cardId] = $artifact;
-            }
-        }
-
-        return $artifacts;
     }
 
     /**

@@ -426,3 +426,45 @@ donc `contentFingerprint` neuf. Une candidate apparaît : `ziggs_full_control` /
 activée `kill` soi), donc ils FOURNISSENT aussi la clef, le groupe consommateur du KPI 6 se vide et le motif `degenerate`
 part. La chaîne Pack of Wonders → Anvil / Trove existe pourtant ; c'est le motif de 2026-08-15 qui la refuse, et le ⚖️ n°5
 ne le rouvre pas (il ne porte que sur le rejeu de SOI) — **écart nommé, pas corrigé**. Écartées : 131 → 132.
+
+<a id="mesures-t2-233"></a>
+### T2 à T3 bis — la famille `replay:`, index 1.1 (avant/après sur l'index et les 38 decks)
+
+`riftbound:index:build` : **82 clefs `provides`, 64 `requires`** (72 / 54 après T1), `schemaVersion` **1.1**, et le
+champ `selfReplays` (**29 cartes**). Les clefs de la famille, telles que l'index les porte :
+
+| Clef | Fournisseurs | Demandeurs | Ce qui la porte |
+|---|---|---|---|
+| `replay:hand:self` | **16** (Pack of Wonders, Star-Crossed, Retreat, Ekko Ingenious, Legion Quartermaster… — les 17 `fills:return:self` moins Hallowed Tomb, qui rend depuis la TRASH vers la Champion Zone et passe sur la route trash) | 202 (unités / gears qui écoutent leur propre entrée) | déplaceur → carte rendue |
+| `replay:hand:either` (⚖️ n°2 A) | 14 (Gust, Rebuke, Whirlwind…) | 202 | publié, jamais un plan (`either_side`) |
+| `replay:trash:spell` | **271** (tout sort, 351.2) | **9** (Fizz, Kai'Sa Evolutionary, Annie Stubborn, Rumble Hotheaded…) | carte qui passe → rejoueur |
+| `replay:trash:unit:{discard,kill,burn}` (⚖️ n°3 C) | 51 / 58 / 11 | 18 chacune (Remember the Fallen, Hallowed Tomb, Heedless Resurrection…) | chemin → rejoueur |
+| `replay:trash:gear:{discard,kill,burn}` | 52 / 50 / 11 | 8 chacune (Aspiring Engineer, Remember the Fallen…) | chemin → rejoueur |
+| `replay:deck` (⚖️ n°4 A) | **17** (Forge of the Future, Fizz, Runeblade Anvil, Vi Destructive, Garbage Grabber…) | 1 155 (toute carte jouable) | publié, jamais un plan (`no_assembly`) |
+
+**Les rejeux DE SOI** (⚖️ n°5 C, `selfReplays`, 29 cartes) : 15 `[Flow]` (trash, coût), 6 `return` de soi vers la main
+(Vayne Hunter, The Good Stuff…), 5 `play` de soi depuis la trash (Undying Legion, Forbidden Technique, Immortal
+Phoenix…), 1 `return` de soi depuis la trash (Super Mega Death Rocket!), **2 `recycle` de soi** (Ekko Recurrent en coût,
+Elnuk Herd en effet). Aucun ne fait une clef.
+
+**Sur les 38 decks** (`playbook:derive`, contre les playbooks suivis après T1) : **28 plans écrits au lieu de 25,
+10 decks sans chaîne au lieu de 13, 0 refusé** ; distribution des chaînes utilisables : 10 sans / 11 à une seule / 17 à
+plusieurs (13 / 15 / 10 avant), 175 écartées (132 avant).
+
+| Deck | Avant | Après | Cause |
+|---|---|---|---|
+| `ziggs_full_control` | **aucun playbook** | `replay:hand:self` (≤ 2, `practical`, T0 0,3634) | la route main : Pack of Wonders + Star-Crossed → 17 écouteurs d'entrée |
+| `endless_riches_jinx` | aucun playbook | `replay:trash:spell` (≤ 1, T0 0,2274, égalité de plafond départagée sur 4) | Endless Riches rejoue un sort de sa trash |
+| `ornn_fire_below_the_mountain` | aucun playbook | `replay:trash:gear:kill` (≤ 1, T0 0,0447) | Aspiring Engineer rend un gear de la trash, un `kill` du deck l'y met — la « cascade » du guide (`#derivation-contre-guide-ornn-plan`), vue par son bout le plus mince |
+| `rumble_champion_deck` | `event:card_played` (≤ 1, T0 0,6668) | `replay:trash:spell` (≤ 1, T0 0,8923 *) | **un plan qui change de chaîne** : plafonds égaux, l'assemblage départage ; le rejoueur est Rumble Hotheaded, le Chosen Champion (rôle garanti, `*`) |
+| 11 decks | même chaîne | même chaîne, `contestedBy` monte | `annie_proving_grounds` 1→3, `baron_do_mf_things` 1→3, `endless_jinx` 2→8, `jinx_champion_deck_origin` 2→3, `kennen_draft` 1→3, **`kennen_miracle_yt` 2→5**, `leblanc_tempo_primer` 2→3, `lux_infinite_combo` 2→3, `rumble_mecha_zero_battering_ram` 1→2, `zed_lex_1` 2→6, `zed_look_at_the_moves` 2→6 — la `contentFingerprint` suit, aucune chaîne ni aucun assemblage ne bouge |
+
+**`kennen_miracle_yt` garde `event:move_completed`** (≤ 6) : son accord avec le guide (`limits.md#derivation-contre-guide-accord`)
+tient, le rejeu y ajoute trois candidates éligibles (route main par Star-Crossed, route trash) au plafond ≤ 1 — pas un
+second écart. **`lux_infinite_combo` garde `event:permanent_killed`** (≤ 4) et voit le reste de sa boucle : `replay:deck`
+(Forge of the Future → 36 cartes dont Ekko, plafond ≤ 4, `plafond sans assemblage`) et le fait d'Ekko Recurrent
+(`replay:deck`, `recycle` de soi en coût) — `limits.md#derivation-contre-guide-lux-combo`.
+
+`app:deck:baseline` **immobile** : régénérée avec le code de main (`47340691`) puis avec celui de la branche, les deux
+fichiers sont identiques hors `generatedAt` (les chaînes n'y sont pas). Le fichier suivi n'est pas réécrit : il date de
+37 decks (`ziggs_full_control` a été importé après lui), un écart antérieur à cette task — nommé, pas corrigé ici.

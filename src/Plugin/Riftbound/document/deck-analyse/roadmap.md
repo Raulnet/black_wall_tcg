@@ -3398,3 +3398,23 @@ identiques au caractère près avec et sans `--chain1`. C'est le `--criterion` m
 dit par une mesure et non par une absence. Le détail, les artefacts cités et les 30 parties CPU
 contre CPU (22-8, 0 sans gagnant, 352 `attach` et 128 `ready` résolus — le moteur JOUE la boucle que
 l'index ne voit pas) : [`limits.md#derivation-contre-guide-ornn`](limits.md#derivation-contre-guide-ornn).
+
+<a id="etape-15"></a>
+## Étape 15 — le REJEU d'une carte, la sixième nature — **livrée** (2026-10-15)
+
+L'[étape 12](#etape-12) apparie deux cartes sur une clef commune ; une chaîne de rejeu n'en avait pas, parce que son lien
+passe par un geste — rejouer la carte. Le concept, précisé par Raulnet au lancement de la task-233 : « *ici on a toujours
+la même carte, qui change de zone* » — une **trajectoire d'entité**, une carte quitte une zone jouable et y revient, donc
+son effet se refait (124, 359.3.d). Ce qui varie est **qui la déplace** : une autre carte (le dériveur assemble, une clef
+`replay:`), ou elle-même (un fait de la carte, `selfReplays`, aucune chaîne tentée). Les trois routes — main, trash, deck —
+sont trois zones de passage de la trajectoire, pas trois concepts.
+
+Ce qui est livré : la nature `replay` (§5.2, éligible comme plan), l'index **1.1** (`replay:hand:{self|either}`,
+`replay:trash:spell`, `replay:trash:{unit|gear}:{discard|kill|burn}`, `replay:deck`, `selfReplays`), son plafond, son lien
+et son rendement (`Ast/Index/ReplayChain`), et deux pertes annexes réparées d'abord — `left_board` fourni (383.2.c.3),
+les `alternatives` d'un déclencheur indexées. Deux clefs se publient sans jamais fonder un plan : `either` (⚖️ n°2 A) et
+la route deck (⚖️ n°4 A, 417.5). Le détail, les mesures sur les 38 decks et la quatrième confrontation :
+[ADR 0156](../../../../../docs/adr/0156-le-rejeu-d-une-carte-une-trajectoire-d-entite.md),
+[`limits.md#derivation-contre-guide-ziggs`](limits.md#derivation-contre-guide-ziggs),
+[`limits.md#derivation-contre-guide-lux-combo`](limits.md#derivation-contre-guide-lux-combo), et le dossier de la
+[task-233](../../../../../docs/tasks/task-233-le-rejeu-d-une-carte-ce-que-le-deriveur-ne-voit-pas.md#mesures).

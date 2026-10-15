@@ -183,22 +183,13 @@ final class RiftboundChainDerivationTest extends TestCase
     public function test_pack_of_wonders_reaches_a_unit_and_never_a_spell(): void
     {
         $chain = $this->replayChain();
-        $pack = $this->artifact(self::PACK_OF_WONDERS);
+        $read = (new RiftboundCardAstReader(self::KNOWLEDGE . '/CardAst'))->read(...);
 
-        self::assertSame('practical', $chain->between(
-            $pack,
-            self::PACK_OF_WONDERS,
-            $this->artifact(self::BEWITCHING_SPIRIT),
-            self::BEWITCHING_SPIRIT,
-            ReplayRoute::HAND_SELF,
-        ));
-        self::assertSame('nominal', $chain->between(
-            $pack,
-            self::PACK_OF_WONDERS,
-            $this->artifact(self::GUST),
-            self::GUST,
-            ReplayRoute::HAND_SELF,
-        ));
+        self::assertSame(
+            'practical',
+            $chain->between($read, self::PACK_OF_WONDERS, self::BEWITCHING_SPIRIT, ReplayRoute::HAND_SELF),
+        );
+        self::assertSame('nominal', $chain->between($read, self::PACK_OF_WONDERS, self::GUST, ReplayRoute::HAND_SELF));
     }
 
     /**
@@ -251,15 +242,6 @@ final class RiftboundChainDerivationTest extends TestCase
         $corpus = self::KNOWLEDGE . '/../Cards/cards.normalized.json';
 
         return new ReplayChain(new ReplayRoute(new NodeEffect()), new CardTypes($corpus), new CardCosts($corpus), new ChainYield());
-    }
-
-    /** @return array<string, mixed> */
-    private function artifact(string $cardId): array
-    {
-        $artifact = (new RiftboundCardAstReader(self::KNOWLEDGE . '/CardAst'))->read($cardId);
-        self::assertIsArray($artifact);
-
-        return $artifact;
     }
 
     /**

@@ -194,7 +194,8 @@ corpus** (`deck-baseline` : un rang et son dénominateur, jamais une note).
 - [ ] **La correspondance stratégie ↔ données existantes**, première étape dérivable : Engine ≈ un
       plan de chaîne `trigger_enabling` (les 25 playbooks d'hier — l'étude confirme le critère :
       avantage **incrémental**, là où Combo est un événement **discret**, c'est-à-dire un cycle de
-      `card_combos`) ; Recursion ≈ les clefs `zone:self:trash` de l'étape 12 ; Mill/Burn ≈ le
+      `card_combos`) ; Recursion ≈ la nature `replay`, une carte qui change de zone et redevient jouable
+      ([ADR 0156](../../../../docs/adr/0156-le-rejeu-d-une-carte-une-trajectoire-d-entite.md)) ; Mill/Burn ≈ le
       keyword officiel Burn (VEN) qui alimente la trash — **faux ami à ne jamais reperdre : dans
       Riftbound, Burn n'est PAS des dégâts directs** (pas de total de vie), le dictionnaire
       d'effets du corpus est déjà du bon côté (rule 441).

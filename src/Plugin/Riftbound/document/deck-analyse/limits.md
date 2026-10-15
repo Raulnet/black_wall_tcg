@@ -930,7 +930,8 @@ c'est la mauvaise couche.
 
 Le moteur est `Ekko, Recurrent` — « [Deathknell] — **Recycle me to ready your runes** ». Ce
 que la boucle produit, ce sont des **ressources** : des runes redressées, donc du budget pour
-rejouer. Elle ne rend aucune carte donnée exécutable plus souvent.
+rejouer — et elle rend UNE carte exécutable plus souvent : Ekko lui-même, recyclé puis repioché, un rejeu de soi
+que l'index publie comme un fait de la carte ([`#derivation-contre-guide-lux-combo`](#derivation-contre-guide-lux-combo)).
 
 **Le bilan d'une itération**, d'après la description du pilote de la liste (19ᵉ sur 640 à
 Tanzhin ; transcription dans `.local/transcript_youtube.txt`) :
