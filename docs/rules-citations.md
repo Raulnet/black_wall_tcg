@@ -8,14 +8,14 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 
 | Mesure | Valeur |
 |---|---|
-| Citations retenues | 59 905 |
+| Citations retenues | 59 907 |
 | — structurelles | 6 484 |
-| — documentaires | 38 264 |
-| — historiques | 15 157 |
+| — documentaires | 38 265 |
+| — historiques | 15 158 |
 | Règles distinctes citées | 1 967 |
-| Fichiers citants | 1 522 |
-| Citations vers un numéro **inexistant** | 2 547 |
-| Candidats que la grammaire ne classe pas | 10 999 |
+| Fichiers citants | 1 524 |
+| Citations vers un numéro **inexistant** | 2 563 |
+| Candidats que la grammaire ne classe pas | 11 024 |
 
 ## Par racine
 
@@ -23,22 +23,22 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 |---|---|
 | .agent | 61 |
 | CLAUDE.md | 7 |
-| docs | 17 407 |
+| docs | 17 408 |
 | src/Plugin/Riftbound | 29 201 |
 | tests/Api | 1 755 |
-| tests/Plugin/Riftbound | 11 474 |
+| tests/Plugin/Riftbound | 11 475 |
 
 ## Ce que la grammaire écarte, et sous quel nom
 
-Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 59 905.
+Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 59 907.
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 27 296 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
-| tableau-de-mesure | 4 770 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| date | 3 850 | une date `AAAA-MM-JJ` |
-| pas-un-numero-du-reglement | 3 436 | un nombre hors de toute plage du règlement, sans preuve |
-| millier | 3 314 | un séparateur de milliers (« 1 072 cartes ») |
+| carte | 27 357 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| tableau-de-mesure | 4 803 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
+| date | 3 859 | une date `AAAA-MM-JJ` |
+| pas-un-numero-du-reglement | 3 456 | un nombre hors de toute plage du règlement, sans preuve |
+| millier | 3 321 | un séparateur de milliers (« 1 072 cartes ») |
 | unite | 107 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 60 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 46 | un pourcentage |
@@ -712,7 +712,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 350.2 | — | 2 | 0 | 2 | 0 | `src/Plugin/Riftbound/.agent/moteur/07-etat-dentree-replacement-retardees.md`, `src/Plugin/Riftbound/Game/Effect/DelayedInstruction.php` |
 | 351 | — | 10 | 1 | 9 | 0 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundPlayableCards.php`, `src/Plugin/Riftbound/Service/GameSetup/UnplayableReason.php`,… |
 | 351.1 | Permanents | 45 | 17 | 14 | 14 | `src/Plugin/Riftbound/Resources/Knowledge/EffectZoneMap.json`, `src/Plugin/Riftbound/Resources/Knowledge/EffectEventMap.json`,… |
-| 351.2 | Spells | 50 | 2 | 27 | 21 | `docs/tasks/task-233-le-rejeu-d-une-carte-ce-que-le-deriveur-ne-voit-pas.md`, `src/Plugin/Riftbound/Ast/Index/ReplayRoute.php`,… |
+| 351.2 | Spells | 51 | 2 | 27 | 22 | `docs/tasks/task-233-le-rejeu-d-une-carte-ce-que-le-deriveur-ne-voit-pas.md`, `src/Plugin/Riftbound/Ast/Index/ReplayRoute.php`,… |
 | 353 | The Process of Play | 119 | 30 | 66 | 23 | `tests/Plugin/Riftbound/Game/Decision/Scoring/BestScorePolicyTest.php`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundPlayCardAction.php`,… |
 | 354 | — | 54 | 11 | 31 | 12 | `tests/Plugin/Riftbound/Game/Play/PlayCardTest.php`, `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md`,… |
 | 354.1 | — | 35 | 7 | 16 | 12 | `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md`, `tests/Api/GameSessionPlayCardTest.php`,… |
@@ -2004,7 +2004,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 828.1.b.1 | — | 107 | 4 | 86 | 17 | `src/Plugin/Riftbound/Service/GameSetup/EmpoweredAbility.php`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`,… |
 | 828.1.c | — | 77 | 6 | 57 | 14 | `src/Plugin/Riftbound/Service/GameSetup/EmpoweredAbility.php`, `src/Plugin/Riftbound/Game/Layers/LayersResolver.php`,… |
 | 828.1.d | — | 34 | 1 | 20 | 13 | `docs/tasks/task-41-empower.md`, `src/Plugin/Riftbound/Service/GameSetup/EmpoweredAbility.php`,… |
-| 829 | Flow | 55 | 5 | 35 | 15 | `src/Plugin/Riftbound/Game/Layers/AlternateCostKeyword.php`, `docs/tasks/task-200-ven-rangs-134-a-156-de-kayle-a-lightning-rush.md`,… |
+| 829 | Flow | 56 | 5 | 36 | 15 | `src/Plugin/Riftbound/Game/Layers/AlternateCostKeyword.php`, `docs/tasks/task-200-ven-rangs-134-a-156-de-kayle-a-lightning-rush.md`,… |
 | 829.1 | Flow | 5 | 0 | 4 | 1 | `src/Plugin/Riftbound/Service/GameSetup/FlowShape.php`, `docs/tasks/task-65-flow-et-le-trash-comme-origine.md`,… |
 | 829.1.a | Flow | 5 | 0 | 4 | 1 | `docs/tasks/task-65-flow-et-le-trash-comme-origine.md`, `src/Plugin/Riftbound/Kpi/RiftboundResourceKpi.php`,… |
 | 829.1.b | — | 80 | 7 | 60 | 13 | `src/Plugin/Riftbound/document/deck-analyse/usage-bound.md`, `docs/tasks/task-197-ven-rangs-82-a-98-de-profiteer-a-stargazer.md`,… |
@@ -2290,6 +2290,10 @@ Une par ligne, avec son fichier : c'est la seule section de ce rapport où le nu
 | 217 | documentaire | `docs/adr/0147-schema-1-102-et-cardast-2-188-show-off-la-note-de-lobjet-montre.md` | 5 | **Décideur** : la task-224 (la troisième des trois tasks de mot-clef de la… |
 | 230 | documentaire | `docs/adr/0154-cardast-2-193-trois-grammaires-sur-des-mecaniques-pretes.md` | 5 | **Décideur** : la task-231 (deuxième du plan 34), sur trois ⚖️ tranchés A par… |
 | 232 | documentaire | `docs/adr/0156-le-rejeu-d-une-carte-une-trajectoire-d-entite.md` | 5 | **Décideur** : Raulnet — les cinq ⚖️ de la task-233 tranchés le 2026-10-15 au… |
+| 233 | documentaire | `docs/adr/0157-le-filtre-par-mecanique-une-facette-de-l-index.md` | 7 | de la task-234 tranchés d'avance au merge de la 233 sur les recommandations du… |
+| 233 | documentaire | `docs/adr/0157-le-filtre-par-mecanique-une-facette-de-l-index.md` | 12 | Le relevé de la 233, fait en parcourant les artefacts à la main, comptait 10… |
+| 233 | documentaire | `docs/adr/0157-le-filtre-par-mecanique-une-facette-de-l-index.md` | 63 | ## ⚖️ — tranchés d'AVANCE au lancement (2026-10-15, au merge de la 233) |
+| 233 | documentaire | `docs/adr/0157-le-filtre-par-mecanique-une-facette-de-l-index.md` | 85 | l'index inversé) pour que la 233 puisse le lire si elle en a besoin. |
 | 390.2 | documentaire | `docs/adr/README.md` | 62 | \| [0053](0053-schema-2-158-le-instead-d-un-retarde.md) \| 2026-09-07 \|… |
 | 390.3 | documentaire | `docs/adr/README.md` | 62 | \| [0053](0053-schema-2-158-le-instead-d-un-retarde.md) \| 2026-09-07 \|… |
 | 390.2 | documentaire | `docs/adr/README.md` | 63 | \| [0054](0054-schema-1-39-un-chain-item-sans-source.md) \| 2026-09-07 \|… |
@@ -3941,12 +3945,21 @@ Une par ligne, avec son fichier : c'est la seule section de ce rapport où le nu
 | 233 | historique | `docs/tasks/task-234-le-filtre-par-mecanique-l-index-servi-au-navigateur-et-au-deck-builder.md` | 10 | la facette expose alors aussi la famille `replay:` et les `alternatives` que la… |
 | 233 | historique | `docs/tasks/task-234-le-filtre-par-mecanique-l-index-servi-au-navigateur-et-au-deck-builder.md` | 12 | inchangé** ; **aucun schéma d'état**. La 233 garde **ADR 0156** et l'index… |
 | 233 | historique | `docs/tasks/task-234-le-filtre-par-mecanique-l-index-servi-au-navigateur-et-au-deck-builder.md` | 14 | Le fait qui la fonde est arrivé deux fois le même soir : le relevé de la 233,… |
-| 233 | historique | `docs/tasks/task-234-le-filtre-par-mecanique-l-index-servi-au-navigateur-et-au-deck-builder.md` | 118 | Anvil → `listen:left_board` (les `alternatives`, que la 233 a mises dans… |
-| 233 | historique | `docs/tasks/task-234-le-filtre-par-mecanique-l-index-servi-au-navigateur-et-au-deck-builder.md` | 119 | Wonders → `verb:replay` sur la route main, tel que la 233 l'a écrit (la famille… |
-| 233 | historique | `docs/tasks/task-234-le-filtre-par-mecanique-l-index-servi-au-navigateur-et-au-deck-builder.md` | 137 | `fills:` (égalité attendue verbe par verbe, un écart nommé) ; le relevé que la… |
-| 233 | historique | `docs/tasks/task-234-le-filtre-par-mecanique-l-index-servi-au-navigateur-et-au-deck-builder.md` | 139 | et les comptes de `replay:` tels que la 233 les a livrés) ; |
-| 233 | historique | `docs/tasks/task-234-le-filtre-par-mecanique-l-index-servi-au-navigateur-et-au-deck-builder.md` | 163 | l'index inversé) pour que la 233 puisse le lire si elle en a besoin. |
-| 233 | historique | `docs/tasks/task-234-le-filtre-par-mecanique-l-index-servi-au-navigateur-et-au-deck-builder.md` | 169 | mécanique, libellée ; le relevé publié par la 233 reproduit par le filtre,… |
+| 233 | historique | `docs/tasks/task-234-le-filtre-par-mecanique-l-index-servi-au-navigateur-et-au-deck-builder.md` | 25 | `EffectZoneMap`) : **82 clefs `provides`, 64 `requires`** depuis la 233 (index… |
+| 233 | historique | `docs/tasks/task-234-le-filtre-par-mecanique-l-index-servi-au-navigateur-et-au-deck-builder.md` | 26 | cadrage), plus le champ `selfReplays` (29 cartes qui se déplacent elles-mêmes,… |
+| 233 | historique | `docs/tasks/task-234-le-filtre-par-mecanique-l-index-servi-au-navigateur-et-au-deck-builder.md` | 88 | **Lignes relevées au cadrage, AVANT la 233** : `InteractionIndexBuilder` a… |
+| 233 | historique | `docs/tasks/task-234-le-filtre-par-mecanique-l-index-servi-au-navigateur-et-au-deck-builder.md` | 123 | Anvil → `listen:left_board` (les `alternatives`, que la 233 a mises dans… |
+| 233 | historique | `docs/tasks/task-234-le-filtre-par-mecanique-l-index-servi-au-navigateur-et-au-deck-builder.md` | 126 | Wonders → `verb:replay` sur la route main, tel que la 233 l'a écrit (la famille… |
+| 233 | historique | `docs/tasks/task-234-le-filtre-par-mecanique-l-index-servi-au-navigateur-et-au-deck-builder.md` | 145 | `fills:` (égalité attendue verbe par verbe, un écart nommé) ; le relevé que la… |
+| 233 | historique | `docs/tasks/task-234-le-filtre-par-mecanique-l-index-servi-au-navigateur-et-au-deck-builder.md` | 147 | et les comptes de `replay:` tels que la 233 les a livrés : `replay:hand:self`… |
+| 233 | historique | `docs/tasks/task-234-le-filtre-par-mecanique-l-index-servi-au-navigateur-et-au-deck-builder.md` | 155 | ## ⚖️ — tranchés d'AVANCE au lancement (2026-10-15, au merge de la 233) |
+| 233 | historique | `docs/tasks/task-234-le-filtre-par-mecanique-l-index-servi-au-navigateur-et-au-deck-builder.md` | 177 | l'index inversé) pour que la 233 puisse le lire si elle en a besoin. |
+| 233 | historique | `docs/tasks/task-234-le-filtre-par-mecanique-l-index-servi-au-navigateur-et-au-deck-builder.md` | 183 | libellée (`/cards` seulement si le ⚖️ n°2 est rouvert) ; le relevé publié par… |
+| 233 | historique | `docs/tasks/task-234-le-filtre-par-mecanique-l-index-servi-au-navigateur-et-au-deck-builder.md` | 334 | ### T4 — le relevé de la 233 rejoué PAR LE FILTRE |
+| 233 | historique | `docs/tasks/task-234-le-filtre-par-mecanique-l-index-servi-au-navigateur-et-au-deck-builder.md` | 342 | \| Relevé de la 233 \| Critères \| Le filtre (impressions / noms) \|… |
+| 233 | historique | `docs/tasks/task-234-le-filtre-par-mecanique-l-index-servi-au-navigateur-et-au-deck-builder.md` | 357 | **Lu contre le relevé de la 233 (`#releve-dentree-233`)** : |
+| 233 | historique | `docs/tasks/task-234-le-filtre-par-mecanique-l-index-servi-au-navigateur-et-au-deck-builder.md` | 365 | `card_played` est une `alternative` (« *or I'm played from [Hidden]* ») que la… |
+| 233 | historique | `docs/tasks/task-234-le-filtre-par-mecanique-l-index-servi-au-navigateur-et-au-deck-builder.md` | 369 | Herd en effet), égal au « *dont 2 sur SOI* » de la 233. |
 | 464.2.c.1.a | historique | `docs/tasks/task-24-smart-pass-showdown.md` | 53 | - 463-466 (les Steps de Combat ; 464.2.c.1.a / 464.2.d le Focus de l'Attaquant)… |
 | 464.2.d | historique | `docs/tasks/task-24-smart-pass-showdown.md` | 53 | - 463-466 (les Steps de Combat ; 464.2.c.1.a / 464.2.d le Focus de l'Attaquant)… |
 | 464.2.d | historique | `docs/tasks/task-24-smart-pass-showdown.md` | 158 | donné à l'Attaquant (464.2.d) puis tourne entre deux tâches imposées. |
@@ -4581,6 +4594,9 @@ Une par ligne, avec son fichier : c'est la seule section de ce rapport où le nu
 | 464.1.b | documentaire | `tests/Plugin/Riftbound/Ast/DictionaryRulebookAnchorTest.php` | 113 | // « *Changes an object's controller … rule 464.1.b for battlefields* ». La 466… |
 | 464.1.b | structurelle | `tests/Plugin/Riftbound/Ast/DictionaryRulebookAnchorTest.php` | 116 | 'gain_control' => ['464.1.b'], |
 | 464.1.b | documentaire | `tests/Plugin/Riftbound/Ast/DictionaryRulebookAnchorTest.php` | 299 | * Un desserrage nommé se garde des deux côtés : le jour où une révision recrée… |
+| 233 | documentaire | `tests/Plugin/Riftbound/Ast/MechanicFacetTest.php` | 19 | * Deux familles de tests, et la seconde est celle qui fonde la task : le relevé… |
+| 233 | documentaire | `tests/Plugin/Riftbound/Ast/MechanicFacetTest.php` | 78 | // La famille `replay:` est un VERBE de la facette, tel que la 233 l'a écrit —… |
+| 233 | documentaire | `tests/Plugin/Riftbound/Ast/MechanicFacetTest.php` | 101 | /** Les `alternatives` d'un déclencheur, lues par `TriggerListening` comme… |
 | 131.4 | documentaire | `tests/Plugin/Riftbound/Game/Play/CostResolverTest.php` | 193 | * **131.4 — la condition de la passive est relue à CHAQUE calcul, sur sa… |
 | 118.1.a | documentaire | `tests/Plugin/Riftbound/Kpi/RiftboundDrawablePopulationTest.php` | 120 | // the mulligan of KPI 11 digs into what the hand left behind (rule 118.1.a),… |
 | 131.4 | structurelle | `tests/Plugin/Riftbound/Service/GameSetup/RadianceRemainderOfferedFormsTest.php` | 73 | self::assertSame([],… |
@@ -4617,23 +4633,23 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 | 422 | 138 | `.agent/database.md` — tout identifiant hors de la liste fermée est refusé en `422` |
 | 100 | 132 | `docs/CLAUDE_CODE_HANDOFF.md` — 100+) ressort comme "différent", noyant les vrais changements sémantiques. Si… |
 | 136 | 125 | `.agent/mesures.md` — <a id="une-seule-ecoute"></a>**`#une-seule-ecoute`** (—) →… |
-| 101 | 122 | `CLAUDE.md` — make test-suites-check # chaque test dans exactement une suite (2 091 = 1274+217+499+101) |
+| 101 | 123 | `CLAUDE.md` — make test-suites-check # chaque test dans exactement une suite (2 091 = 1274+217+499+101) |
 | 144 | 103 | `.agent/mesures.md` — <a id="return-et-move-remesure"></a>**`#return-et-move-remesure`** (2026-08-31) →… |
 | 710 | 102 | `docs/adr/0100-schema-1-69-la-note-prise-au-depart.md` — 710. Units on the board are evaluated according to… |
 | 124 | 101 | `.agent/mesures.md` — <a id="static-arithmetic-remesure"></a>**`#static-arithmetic-remesure`** (2026-08-30) →… |
 | 115 | 93 | `docs/getdesign.md` — \| 115 \| Ordre du tour \| **Aléatoire** \| Modale de révélation \| |
-| 103 | 91 | `.agent/mesures.md` — <a id="cible-declenchee-remesure"></a>**`#cible-declenchee-remesure`** (2026-08-27) →… |
+| 103 | 92 | `.agent/mesures.md` — <a id="cible-declenchee-remesure"></a>**`#cible-declenchee-remesure`** (2026-08-27) →… |
 | 102 | 89 | `docs/CARDAST.md` — « here » **postnominal** (102 artefacts), et que le moteur lit depuis la task-40 tranche… |
 | 119 | 87 | `docs/adr/0030-schema-1-28-istoken-et-tokenscreated.md` — **Décideur** : tranché par les règles 180.1, 186.1… |
 | 195 | 86 | `docs/adr/0007-la-472-n-est-pas-la-seule-fin-de-partie.md` — **Décideur** : tranché par la règle — 431.3.c.1… |
 | 179 | 84 | `docs/adr/0073-schema-1-52-lidentite-du-fait.md` — 179), et la 359.3.e.14.a en fait une instruction… |
 | 189 | 79 | `docs/adr/0077-schema-1-54-un-droit-retire-a-un-joueur.md` — (`controller_of_binding`, 189) —, traité par son… |
+| 114 | 77 | `docs/adr/0125-cardast-2-174-la-population-dun-lieu-et-le-do-this.md` — **Décideur** : la task-199 (plan 30,… |
 | 108 | 76 | `docs/CLAUDE_CODE_HANDOFF.md` — **Traité cette session : les 3 mots-clés Vendetta** (108 des 239 diagnostics,… |
-| 114 | 76 | `docs/adr/0125-cardast-2-174-la-population-dun-lieu-et-le-do-this.md` — **Décideur** : la task-199 (plan 30,… |
 | 196 | 76 | `docs/tasks/task-102-ce-qui-manque-aux-capacites-activees.md` — \| **(a) `disempower` en COÛT** \|… |
-| 182 | 75 | `docs/tasks/task-166-tianna-crownguard-bubble-bot-frostcoat-cub-et-les-sept-suivantes-de-sfd.md` — est un oui… |
+| 182 | 76 | `docs/tasks/task-166-tianna-crownguard-bubble-bot-frostcoat-cub-et-les-sept-suivantes-de-sfd.md` — est un oui… |
+| 107 | 74 | `docs/adr/0074-les-chantiers-se-depilent-dans-lordre-des-sets.md` — Les 146 refus d'OGS + OGN (125 textes… |
 | 165 | 73 | `.agent/mesures.md` — <a id="create-token-remesure"></a>**`#create-token-remesure`** (2026-08-31) →… |
-| 107 | 73 | `docs/adr/0074-les-chantiers-se-depilent-dans-lordre-des-sets.md` — Les 146 refus d'OGS + OGN (125 textes… |
 | 180 | 73 | `docs/getdesign.md` — > rotation de 180°, c'est le même bord physique des deux côtés) et un libellé en toutes… |
 | 191 | 71 | `docs/tasks/task-101-les-nombres-derives.md` — cibles désignées passent de 191 à 191 et les kills de 21 à 21… |
 
