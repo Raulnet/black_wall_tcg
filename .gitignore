@@ -61,3 +61,7 @@ __pycache__/
 
 # Dépôt temporaire du PDF et du Markdown brut d'une révision du règlement (runbook de la 46) : jamais commité
 src/Plugin/Riftbound/document/tmp/
+
+# Texte intégral d'un livre protégé (© Mateo Ferreira) : source et sections restent en local ; README, outils et index (BOOK_INDEX.md) restent versionnés
+docs/books/mathematics-of-winning-positions/document/*
+!docs/books/mathematics-of-winning-positions/document/BOOK_INDEX.md
