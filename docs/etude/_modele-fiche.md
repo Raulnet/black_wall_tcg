@@ -39,14 +39,23 @@
 **Ce qui ferait changer la décision** (condition de renversement : observation, test, règle, résultat) :
 - …
 
-## 5. Ce que ça change au modèle
+## 5. Variables isolées
+
+Les grandeurs que ce concept fait apparaître, à reporter dans `../variables.md` (une ligne par variable). *Aucune* si le concept est purement qualitatif — le dire.
+
+| Variable | Origine (public / main / inféré / état complet / deck / contexte) | Rôle possible dans le Playbook (condition / paramètre / poids / aucun) |
+|---|---|---|
+| | | |
+
+## 6. Ce que ça change au modèle
 
 - **Confirme :**
 - **Contredit :**
 - **Questions ouvertes touchées** (numéros du doc de réflexion) :
 
-## 6. Suites
+## 7. Suites
 
 - Ligne du dictionnaire créée / mise à jour : oui / non
+- Variables reportées dans `../variables.md` : oui / non / sans objet
 - À tester sur : (position, snapshot, cas d'Utrecht…)
 - Fiches liées :

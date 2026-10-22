@@ -9,6 +9,8 @@
 | `README.md` | ce plan : règles, ordre, concepts à étudier, critères de sortie |
 | `dictionnaire-termes.md` | vocabulaire (livre + projet), construit au fil de l'étude |
 | `_modele-fiche.md` | modèle d'une fiche d'étude (décision, pourquoi, ce qui la renverserait) |
+| `variables.md` | catalogue des variables isolées par l'étude ; point de départ du schéma du Playbook |
+| `notes/` | Notes de conception hors fiches du livre (décisions issues de discussions, en attente de validation) |
 | `fiches/` | une fiche par concept, avec son index (`fiches/README.md`) |
 
 Livre étudié : *The Mathematics of Winning Positions* (M. Ferreira, 2026). Copie de travail découpée : [`../books/mathematics-of-winning-positions/`](../books/mathematics-of-winning-positions/README.md) (le texte intégral y est ignoré par git ; l'index, le README et les scripts sont versionnés). Les numéros « unité » ci-dessous sont ceux de [`BOOK_INDEX.md`](../books/mathematics-of-winning-positions/document/BOOK_INDEX.md).
