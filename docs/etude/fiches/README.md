@@ -18,6 +18,18 @@ Une fiche par **concept** (ou par chapitre pour le bilan), écrite avec le modè
 | [`02-9-notation-v-d`](02-9-notation-v-d.md) | 02 | **validé** (signature complète ; `A(S)` à confirmer au ch. 5) | 2026-10-21 |
 | [`16-109-limites`](16-109-limites.md) | 16 | **validé** (engagements du coach) | 2026-10-21 |
 | [`02-16-bilan-cadrage`](02-16-bilan-cadrage.md) | 02 + 16 | bilan, **validé** | 2026-10-21 |
+| [`03-1-1-plateau-et-partie`](03-1-1-plateau-et-partie.md) | 03 | proposée : deux lectures d'état (base, champ de bataille) à la place de `on_board` ; conquérir et tenir = deux options — en attente | 2026-10-31 |
+| [`03-1-2-etat-strategique`](03-1-2-etat-strategique.md) | 03 | proposée : état stratégique = composite jamais stocké (vue + Connaissance + termes dérivés) ; `best_after` = formule tronquée au premier pas — en attente | 2026-10-31 |
+| [`03-1-3-etats-plutot-que-coups`](03-1-3-etats-plutot-que-coups.md) | 03 | proposée : unité évaluée = état d'arrivée puis distribution de futurs en classes ; porte 5 de l'arbitrage ; lecture double de `D(S)` — en attente | 2026-10-31 |
+| [`03-bilan`](03-bilan.md) | 03 | bilan du chapitre 1 (Q40) | 2026-10-31 |
+| [`04-2-1-fonction-objectif-du-deck`](04-2-1-fonction-objectif-du-deck.md) | 04 | proposée : fonction objectif dérivée puis confrontée ; lectures et termes dérivés séparés ; qualité de main définie — en attente | 2026-10-31 |
+| [`04-2-2-decisions-locales-plans-globaux`](04-2-2-decisions-locales-plans-globaux.md) | 04 | proposée : budget = vecteur de réservations des étapes ; phase par la position (Q6) — en attente | 2026-10-31 |
+| [`04-bilan`](04-bilan.md) | 04 | bilan du chapitre 2 (Q41) | 2026-10-31 |
+| [`05-3-1-ressources-comme-potentiel`](05-3-1-ressources-comme-potentiel.md) | 05 | proposée : dimensions de ressources = celles du coût ; carte active / latente / morte en partie, contrefactuel en revue — en attente | 2026-10-31 |
+| [`05-3-2-moteur-de-conversion`](05-3-2-moteur-de-conversion.md) | 05 | proposée : la conversion n'est pas un terme (déjà dérivée : index, chaînes, playbook) ; développement = progression de plan — en attente | 2026-10-31 |
+| [`05-3-3-efficacite-stocks-et-flux`](05-3-3-efficacite-stocks-et-flux.md) | 05 | proposée : dominance confirmée ; flux = lectures dérivées de l'historique ; limite du look-ahead à un pas nommée — en attente | 2026-10-31 |
+| [`05-3-4-avantages-realises-et-non-realises`](05-3-4-avantages-realises-et-non-realises.md) | 05 | proposée : classe de réalisation + convertibilité (sûre / probable / fragile / hors horloge), deux colonnes, jamais une somme — en attente | 2026-10-31 |
+| [`05-bilan`](05-bilan.md) | 05 | bilan du chapitre 3 (Q42) | 2026-10-31 |
 | [`06-4-1-valeur-information`](06-4-1-valeur-information.md) | 06 | validée : critère « l'observation change-t-elle le choix ? » | 2026-10-22 |
 | [`06-4-3-plage-de-continuations`](06-4-3-plage-de-continuations.md) | 06 | validée : plage = lignes (Plays adverses) avec plausibilité relative | 2026-10-22 |
 | [`06-4-4-ligne-normale-et-degat`](06-4-4-ligne-normale-et-degat.md) | 06 | validée : ligne normale = donnée d'un Play ; dégât qualitatif en partie | 2026-10-22 |

@@ -96,3 +96,4 @@ Ce que cela change :
 - Avec une limite de temps, **l'écart de points compte en lui-même**, pas seulement la distance au Victory Score. Le tempo de points prend alors une valeur de **gestion du temps** : mener de 2 points « verrouille » la partie si le temps tombe.
 - Variable candidate : **règle de fin de temps du mode** (présente ou non ; seuil d'écart ; temps restant). Elle concerne le jeu en présentiel ou chronométré ; **à décider** si l'application a une horloge de partie (sinon la variable reste inutilisée, y compris pour l'IA).
 - Question ouverte : l'IA doit-elle connaître le temps restant, et la décision change-t-elle quand il est court (jouer pour l'écart plutôt que pour la victoire) ?
+  **Tranché le 2026-10-31 (Q6, `04-2-2` §8)** : oui, l'application porte une horloge de mode ; l'overtime est une phase à part entière (horizon deux tours, objectif = écart).

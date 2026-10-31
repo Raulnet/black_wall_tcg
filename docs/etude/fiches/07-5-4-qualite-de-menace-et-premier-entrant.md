@@ -72,3 +72,17 @@ Comment évaluer une menace sans la mesurer à sa taille ? Que faire du « minim
 
 - Dictionnaire : « Threat quality », « First-in » (colonne moteur).
 - À tester sur : un scénario scripté où la même unité est menace réelle contre un deck et illusoire contre un autre ; une position de passivité mutuelle (matchup combat).
+
+## 8. Réponse à Q28 (2026-10-31, Raulnet)
+
+**Tranché : l'attitude face au risque est d'abord une classe de l'archétype du deck ; le profil d'IA ne fait que départager.**
+
+1. Le livre fixe deux attitudes : la **menace au pire cas**, le **premier entrant à l'espérance** (point 7). Elles restent les lectures par défaut.
+2. Ce qui peut les déplacer (un combo qui refuse tout risque, un agro qui joue à l'espérance partout) est une **classe d'importance de l'archétype** (fonction objectif du deck, `04-2-1`, `11-9-4`), dérivée puis confrontée comme le reste du Playbook ; pas un réglage de personnalité.
+3. Le **profil d'IA** (`heuristic_weights`) n'a pas le droit de changer l'attitude : il départage entre les options que le deck juge équivalentes. C'est la composition tranchée en Q41 (`04-2-1` §8), appliquée au risque.
+
+**Pourquoi :** un réglage « prudent / optimiste » posé sur le profil ferait jouer un combo à l'espérance quand la personnalité est optimiste, c'est-à-dire contre son propre plan ; la règle « le deck définit le plan, le profil départage » l'interdit.
+
+**Alternatives écartées :** *le profil seul* (proposition initiale de cette fiche, point 7) ; *fixé par le livre sans réglage* (le cas Lux du chapitre 2 montre qu'un deck change légitimement l'attitude) ; *reporter*.
+
+**Ce qui la renverserait :** si, en confrontation, deux decks du même archétype demandent des attitudes opposées, l'attitude descend de l'archétype au Play (déclarée par chaque Play), toujours pas au profil.
