@@ -69,3 +69,42 @@ Quelle est la forme de la plage (liste, distribution, autre) ? D'où viennent le
 - Dictionnaire : « Plage de continuations », « Observation », « Plausibilité d'une ligne ».
 - Catalogue : plage de continuations, ligne, `ε`.
 - À tester sur : scénarios scriptés (même observation, plage qui se réduit sans s'effondrer).
+
+## 8. Réponse à Q23 (2026-11-01, Raulnet)
+
+**Tranché : trois familles génériques de lignes en repli, remplacées par le catalogue de la légende dès qu'il existe.**
+
+1. Quand la légende adverse n'a aucun catalogue de Plays, la plage de continuations porte **trois lignes toujours disponibles** : *pression sur les champs de bataille*, *qualité de ressources à long terme*, *combo différé*. Ce sont les familles nommées comme repli au point « alternatives » ; elles deviennent la **règle de départ**, pas une exception.
+2. **La croyance ne reste jamais vide.** Une plage vide ferait tourner l'arbitrage sans adversaire représenté ; trois familles donnent au moins une référence contre laquelle lire les écarts (`06-4-5`) et les non-événements.
+3. Dès qu'un **catalogue de Plays** existe pour la légende (magasin des Plays, Q22), il **remplace** les familles : on ne mélange pas des lignes d'un catalogue avec des familles génériques dans une même plage, la plausibilité relative ne serait pas comparable.
+4. Les trois familles sont des **Plays génériques du magasin**, écrits en données comme les autres, avec une ligne normale et des tours clés grossiers : c'est ce qui permet au coach de les nommer (« il joue une ligne de pression de champ ») sans vocabulaire à part.
+
+**Alternatives écartées :** *dériver les lignes du deck adverse observé* (sans carte vue, aucune ligne : la croyance resterait vide au premier tour, là où elle sert le plus) ; *familles d'abord puis dérivation* (non refusé sur le fond, mais c'est une seconde source de lignes qui demande sa propre fiche ; à rouvrir quand l'index d'interactions saura produire un Play depuis des cartes vues) ; *plage vide assumée*.
+
+**Ce qui la renverserait :** si les trois familles ne séparent jamais deux adversaires en confrontation (tout le monde lu « pression de champ »), le jeu de familles s'affine (par domaine de runes, par exemple) avant de passer à la dérivation.
+
+## 9. Réponse à Q24 (2026-11-01, Raulnet)
+
+**Tranché : les lignes d'une plage sont compatibles.** L'adversaire peut en représenter plusieurs à la fois (menacer le champ de bataille et préparer un combo).
+
+1. **Chaque ligne porte sa propre plausibilité**, mise à jour indépendamment par les classes signées de `06-4-6` : une observation qui renforce une ligne **n'affaiblit pas mécaniquement** les autres. Les plausibilités ne forment pas une distribution qui somme à un.
+2. **La largeur de plage** (`06-4-6`) garde tout son sens : elle compte les lignes au-dessus de `ε`, et une partie où l'adversaire représente trois lignes est bien plus incertaine qu'une où il n'en représente qu'une.
+3. **La ligne normale** (`06-4-4`) se lit **par ligne** : chaque Play adverse a la sienne, et un écart s'interprète contre la ligne qu'il concerne. Aucune ligne « dominante » n'est désignée par la croyance ; si l'arbitrage a besoin d'un pire cas, il le prend sur l'ensemble des lignes au-dessus de `ε` (`07-5-4`).
+
+**Pourquoi :** c'est la forme compatible avec le portefeuille de plans de notre propre côté (plusieurs Plays viables en même temps) ; des lignes exclusives décriraient l'adversaire autrement que nous-mêmes. Et la plausibilité reste qualitative : une somme à un demanderait des vraisemblances calibrées que le dépôt refuse.
+
+**Alternatives écartées :** *exclusives* (faux pour un deck à deux plans, et une mise à jour qui déplacerait de la masse d'une ligne à l'autre réintroduirait le calcul bayésien calibré) ; *compatibles avec un plan dominant* (la désignation d'une dominante est une décision de l'arbitrage, pas un état de la croyance ; la croyance expose les plausibilités, l'évaluateur en tire ce qu'il veut).
+
+**Ce qui la renverserait :** si, en revue, les relecteurs lisent presque toujours l'adversaire sur une seule ligne et que la plage reste large sans raison, un mécanisme d'affaiblissement des lignes non confirmées (décroissance par non-événement, `06-4-5`) se règle **par ligne**, sans les rendre exclusives.
+
+## 10. Réponse à Q25 (2026-11-01, Raulnet)
+
+**Tranché : `ε` est un seuil absolu, une frontière de bande sur l'échelle de plausibilité.**
+
+1. L'échelle de plausibilité est en **classes** (`06-4-6`) ; `ε` est la frontière entre deux d'entre elles (par exemple entre « écartée » et « possible »). Une ligne est dans la plage si sa classe est au-dessus de cette frontière, **seule**, sans regarder les autres lignes.
+2. C'est la **même forme que `θ`** sur l'échelle de valeur des options (`07-5-1`) : deux seuils, deux échelles, une seule manière de les écrire. Comme `θ`, `ε` est une **donnée du deck** (Playbook), versionnée, constante en première version.
+3. Cohérent avec Q24 : des lignes compatibles passent ou non le seuil chacune pour elle-même ; un seuil relatif aurait besoin d'une ligne dominante que la croyance ne désigne pas.
+
+**Alternatives écartées :** *relatif à la ligne la plus plausible* (demande une distance entre classes et un point d'appui retiré par Q24) ; *pas de seuil* (toutes les lignes restent avec leur classe : non refusé comme représentation, « écartée » est bien une classe, mais la **largeur de plage** de `06-4-6` a besoin d'une frontière pour compter ; `ε` est cette frontière, et l'évaluateur peut toujours lire les lignes écartées s'il le veut).
+
+**Ce qui la renverserait :** si la frontière constante laisse la plage vide (toutes les lignes écartées) sur des positions où un relecteur voit encore un adversaire, le repli est de **ne jamais vider la plage** (les familles génériques de Q23 restent au-dessus de `ε` par construction), pas de rendre `ε` relatif.

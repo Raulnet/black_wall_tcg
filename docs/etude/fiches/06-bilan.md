@@ -28,9 +28,9 @@ Rien dans les décisions posées.
 
 ## Nouvelles questions ouvertes
 
-- **Q23** — Source des lignes adverses quand une légende n'a pas de catalogue : familles génériques (pression sur les champs de bataille, qualité de ressources à long terme, combo différé) ?
-- **Q24** — Les lignes d'une plage sont-elles exclusives (une seule vraie) ou compatibles (l'adversaire peut en représenter plusieurs) ? Le livre parle de lignes plausibles sans trancher.
-- **Q25** — Forme de `ε` : seuil absolu de plausibilité ou relatif à la ligne dominante ?
+- **Q23 — tranchée (2026-11-01, Raulnet)** : trois familles génériques en repli (pression sur les champs de bataille, qualité de ressources à long terme, combo différé), Plays génériques du magasin, remplacées par le catalogue de la légende dès qu'il existe ; la croyance n'est jamais vide. Voir `06-4-3` §8.
+- **Q24 — tranchée (2026-11-01, Raulnet)** : lignes **compatibles**, chacune avec sa plausibilité mise à jour indépendamment, pas de somme à un ni de dominante désignée par la croyance ; la ligne normale se lit par ligne. Voir `06-4-3` §9.
+- **Q25 — tranchée (2026-11-01, Raulnet)** : `ε` est un seuil **absolu**, frontière de bande sur l'échelle de plausibilité, donnée du deck comme `θ`. Voir `06-4-3` §10.
 
 ## Vérifications
 

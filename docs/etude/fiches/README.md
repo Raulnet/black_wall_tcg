@@ -36,7 +36,7 @@ Une fiche par **concept** (ou par chapitre pour le bilan), écrite avec le modè
 | [`06-4-5-reference-et-conflit-de-modele`](06-4-5-reference-et-conflit-de-modele.md) | 06 | validée : classes d'écart et trois hypothèses concurrentes | 2026-10-22 |
 | [`06-4-6-asymetrie-inference`](06-4-6-asymetrie-inference.md) | 06 | validée : mise à jour par classes signées | 2026-10-22 |
 | [`06-4-7-sequences-et-couts`](06-4-7-sequences-et-couts.md) | 06 | validée : coût de séquence en vecteur ; plage représentée | 2026-10-22 |
-| [`06-bilan`](06-bilan.md) | 06 | bilan | 2026-10-21 |
+| [`06-bilan`](06-bilan.md) | 06 | bilan ; Q23, Q24, Q25 tranchées | 2026-11-01 |
 | [`07-5-1-espace-de-decision`](07-5-1-espace-de-decision.md) | 07 | proposée : `A(S)` possibles, `D(S)` options au-dessus d'un seuil absolu, `θ` constant — en attente | 2026-10-22 |
 | [`07-5-2-pression-et-initiative`](07-5-2-pression-et-initiative.md) | 07 | proposée : indicateurs qualitatifs sur la plage adverse — en attente | 2026-10-22 |
 | [`07-5-3-tempo-et-tempo-de-points`](07-5-3-tempo-et-tempo-de-points.md) | 07 | proposée : tempo en tours ; tempo de points paramétré par le mode — en attente | 2026-10-22 |
