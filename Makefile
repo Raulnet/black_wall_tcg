@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails rules-import rules-import-all rules-index rules-check docs-check tasks-index tasks-check checklist context-size context-check check-anchors rules-diff rules-impact rules-convert moteur-index moteur-check decks-import test test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-baseline deck-position kpi-coverage effects-coverage mechanics-backlog game-measure game-simulate ai-optimize keywords-discover keywords-long-forms js js-install js-check js-test js-e2e js-e2e-full e2e-server e2e-server-stop
+.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails rules-import rules-import-all rules-index rules-check docs-check tasks-index tasks-check checklist context-size context-check check-anchors rules-diff rules-impact rules-convert moteur-index moteur-check decks-import test test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-analyse deck-baseline deck-position kpi-coverage effects-coverage mechanics-backlog game-measure game-simulate ai-optimize keywords-discover keywords-long-forms js js-install js-check js-test js-e2e js-e2e-full e2e-server e2e-server-stop
 
 GAME ?= riftbound
 # Les quatre domaines de `phpunit.dist.xml`, listés ici parce que `test-suites-check` les
@@ -44,6 +44,7 @@ db: ## Drop, recreate the database, run all Doctrine migrations and load fixture
 	$(MAKE) rules-import GAME=$(GAME)
 	$(MAKE) rules-import-all
 	$(MAKE) decks-import GAME=$(GAME)
+	$(MAKE) deck-analyse GAME=$(GAME)
 	$(MAKE) ai-profiles-import GAME=$(GAME)
 
 ## db-reset: Reset the database (schema + fixtures + cards + decks)
@@ -323,6 +324,12 @@ game-simulate: ## Run N CPU vs CPU matches without writing anything, and report 
 ai-optimize: ## Tune a weight vector and write a `measured` profile (NAME=... ARGS=--seeds=8)
 	@test -n "$(NAME)" || { echo "REFUS : NAME= est requis — c'est le nom du profil produit."; exit 1; }
 	docker compose exec php php bin/console riftbound:ai:optimize --name=$(NAME) $(ARGS)
+
+## deck-analyse: Analyse every deck of a game and store one analysis version per deck
+# Derived like the rules and the AI profiles, so `db` replays it after `decks-import` (ADR 0162);
+# `db-test` and `db-e2e` deliberately do not.
+deck-analyse: ## Analyse every deck of a game, one stored version per deck (GAME=riftbound)
+	docker compose exec php php bin/console app:deck:analyse --game=$(GAME) --no-debug
 
 ## deck-baseline: Regenerate the corpus baseline — the distribution of every KPI field
 # Writes the tracked file `resources/deck-baseline/$(GAME).json`. Review its diff: a

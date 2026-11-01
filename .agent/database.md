@@ -80,6 +80,9 @@ Deux règlements sont chargés par `make db` :
 | Riftbound | 4 | 45 | 2 445 | 211 (1 cassé) | `en_EN` | 2026-10-09 |
 | Magic | 9 | 147 | 3 153 | 1 033 | `en_EN` | June 19, 2026 |
 
+**Les analyses de deck sont dérivées comme le règlement** : `make db` les rejoue après l'import des listes, une version
+par deck importé ([ADR 0162](../docs/adr/0162-make-db-analyse-les-decks-qu-il-importe.md)).
+
 **Cyberpunk TCG n'est pas importé** : sa numérotation officielle n'est pas celle que le parseur lit, et le plugin
 est « Règlement seul » ([ADR 0086](../docs/adr/0086-cyberpunk-tcg-n-est-plus-importe.md)).
 
