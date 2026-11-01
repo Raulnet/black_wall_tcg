@@ -2,6 +2,16 @@
 
 Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `make tasks-check` le vérifie dans `make docs-check`. La forme est dans [`.claude/DECOUPAGE.md`](../../.claude/DECOUPAGE.md) : d'une task, seul son en-tête d'une ligne est lu.
 
+## ecrans
+
+| Étape | Objectif | Tasks | README |
+|---|---|---|---|
+| E1 | Toutes les vues collection du site (`/cards`, `/sessions`, `/decks`) sont paginées de la même façon : pagination classique, pas de défilement infini, `N–M sur T` toujours affiché, les critères rejoués d'une page à l'autre. | 0/1 | [README](ecrans/E1-listes-paginees/README.md) |
+
+### Écrans — E1 : Les vues collection paginées
+
+- [ ] [task-237](task-237-la-pagination-de-la-liste-des-decks.md) — La pagination de `/decks`, sur le modèle de `/cards` et de `/sessions` · V5
+
 ## phase-3
 
 | Étape | Objectif | Tasks | README |
