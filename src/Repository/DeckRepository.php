@@ -6,6 +6,7 @@ namespace App\Repository;
 
 use App\Core\Deck\Entity\Deck;
 use App\Core\Deck\Query\DeckListFilter;
+use App\Core\Deck\Query\DeckPage;
 use App\Core\Game\Entity\Game;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\QueryBuilder;
@@ -22,9 +23,16 @@ class DeckRepository extends ServiceEntityRepository
     }
 
     /**
-     * The decks collection view, in one query: game and owner are join-fetched (both are
+     * One page of the decks collection view: game and owner are join-fetched (both are
      * displayed on every row) and the total number of copies is aggregated as a HIDDEN
      * field so it can be sorted on without being selected.
+     *
+     * **No Doctrine `Paginator` here, unlike `CardRepository::search()`**, and the reason is
+     * the shape of the query: `deckCards` is joined for the aggregate and never selected, so
+     * one SQL row is one deck and `setMaxResults()` / `setFirstResult()` slice exactly. The
+     * total is a second `COUNT(DISTINCT d.id)` built by the same `criteria()` — the count and
+     * the page cannot disagree on what matches. It is counted **before** offsetting, so a
+     * stale `?page=99` is clamped to the last page instead of reading as an empty result.
      *
      * Cross-game listing is intentional here — this is the collection view, and
      * `.agent/database.md`'s "filter by game first" rule applies to game-scoped queries,
@@ -36,18 +44,22 @@ class DeckRepository extends ServiceEntityRepository
      *                                  means no such criterion; an **empty array** means the
      *                                  criterion matched nothing, which is a result, not an
      *                                  absence of one
-     *
-     * @return Deck[]
      */
-    public function search(DeckListFilter $filter, ?array $restrictToIds = null): array
+    public function search(DeckListFilter $filter, ?array $restrictToIds = null): DeckPage
     {
         if ($restrictToIds === []) {
-            return [];
+            return new DeckPage([], 0, 1, $filter->perPage);
         }
+
+        $total = (int) $this->criteria($this->createQueryBuilder('d'), $filter, $restrictToIds)
+            ->select('COUNT(DISTINCT d.id)')
+            ->getQuery()
+            ->getSingleScalarResult()
+        ;
+        $page = min($filter->page, max(1, (int) ceil($total / $filter->perPage)));
 
         $qb = $this->createQueryBuilder('d')
             ->addSelect('g', 'o')
-            ->innerJoin('d.game', 'g')
             ->leftJoin('d.owner', 'o')
             ->leftJoin('d.deckCards', 'dc')
             ->addSelect('COALESCE(SUM(dc.quantity), 0) AS HIDDEN copies')
@@ -55,6 +67,28 @@ class DeckRepository extends ServiceEntityRepository
             ->addGroupBy('g.id')
             ->addGroupBy('o.id')
         ;
+
+        /** @var list<Deck> $decks */
+        $decks = $this->applySort($this->criteria($qb, $filter, $restrictToIds), $filter->sort)
+            ->setFirstResult(($page - 1) * $filter->perPage)
+            ->setMaxResults($filter->perPage)
+            ->getQuery()
+            ->getResult()
+        ;
+
+        return new DeckPage($decks, $total, $page, $filter->perPage);
+    }
+
+    /**
+     * The criteria, shared by the count and the page: one set of `andWhere`, so the total can
+     * never describe another list than the one shown. It joins the game (`g`) itself, since
+     * both queries filter on it.
+     *
+     * @param int[]|null $restrictToIds see `search()`
+     */
+    private function criteria(QueryBuilder $qb, DeckListFilter $filter, ?array $restrictToIds): QueryBuilder
+    {
+        $qb->innerJoin('d.game', 'g');
 
         if ($filter->gameId !== null) {
             $qb->andWhere('g.id = :gameId')->setParameter('gameId', $filter->gameId);
@@ -75,21 +109,25 @@ class DeckRepository extends ServiceEntityRepository
             $qb->andWhere('d.owner IS NOT NULL');
         }
 
-        return $this->applySort($qb, $filter->sort)->getQuery()->getResult();
+        return $qb;
     }
 
     /**
      * Sort keys are whitelisted by `DeckListFilter::SORTS`, so the match arm below is
      * exhaustive by construction; the name fallback covers an unknown key anyway.
+     *
+     * Every order ends on `d.id`: a page is a slice, and a slice of an order with ties is not
+     * reproducible — two decks named alike could swap between page 1 and page 2 from one
+     * request to the next, one shown twice and the other never.
      */
     private function applySort(QueryBuilder $qb, string $sort): QueryBuilder
     {
         return match ($sort) {
-            'name_desc' => $qb->orderBy('d.name', 'DESC'),
-            'cards_desc' => $qb->orderBy('copies', 'DESC')->addOrderBy('d.name', 'ASC'),
-            'cards' => $qb->orderBy('copies', 'ASC')->addOrderBy('d.name', 'ASC'),
+            'name_desc' => $qb->orderBy('d.name', 'DESC')->addOrderBy('d.id', 'ASC'),
+            'cards_desc' => $qb->orderBy('copies', 'DESC')->addOrderBy('d.name', 'ASC')->addOrderBy('d.id', 'ASC'),
+            'cards' => $qb->orderBy('copies', 'ASC')->addOrderBy('d.name', 'ASC')->addOrderBy('d.id', 'ASC'),
             'recent' => $qb->orderBy('d.id', 'DESC'),
-            default => $qb->orderBy('d.name', 'ASC'),
+            default => $qb->orderBy('d.name', 'ASC')->addOrderBy('d.id', 'ASC'),
         };
     }
 

@@ -66,7 +66,7 @@ final class DeckController extends AbstractController
 
         // Le relevé n'est fait que s'il est demandé : il coûte deux requêtes de plus, pour un
         // critère qui n'est actif que quand on arrive depuis la ligne de santé de l'accueil.
-        $decks = $deckRepository->search($filter, $this->deckIdsMatching($filter, $freshness));
+        $decks = $deckRepository->search($filter, $this->deckIdsMatching($filter, $freshness))->items;
 
         return $this->render('deck/index.html.twig', [
             'decks' => $decks,
