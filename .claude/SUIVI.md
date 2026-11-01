@@ -14,7 +14,7 @@ Aucun `CLAUDE.md` n'importe ce fichier.
 | Task en cours | aucune — la prochaine est la task A de E1, à cadrer quand Raulnet a validé `docs/tasks/phase-3/E1-etage-information/CADRAGE.md` |
 | Dernier ADR | [0165](../docs/adr/0165-profondeur-1-par-defaut.md) |
 | Dernier commit `main` | `8a92b762` (239) + index et recensement |
-| `make test` du dernier merge | 4 672 attendus (merge de la 237 et de la 239) — passage complet et `js-e2e` en cours, résultat à reporter ici |
+| `make test` du dernier merge | 4 672 tests, 73 542 assertions, OK (3 notices préexistantes) — `main` après la 237 et la 239 ; `js-e2e` court 97/98 : `session-drag` « les marques retombent » rouge deux fois de suite (le tap clavier d'une rune ne s'applique pas), aucun fichier front touché depuis le dernier vert — à instruire avec le rouge intermittent de `GameSessionControllerTest` |
 
 ## Journal
 
@@ -25,6 +25,7 @@ Une entrée par session, datée, dix lignes au plus, la plus récente en haut.
 - 237 (pagination `/decks`) mergée `c813d925` : 4 672 tests dans le worktree, page 2 vérifiée sur la pile dev (« 26–46 of 46 ») ; ADR 0162 câblé (`make db` → `deck-analyse`).
 - 239 mergée `8a92b762` : ADR 0163, 0164, 0165 ; `.agent/ai.md` réécrit (la chaîne à quatre étages, zéro `ÉTAT —`), `PROJECT_GUIDELINES.md` §6-8 au présent (sources de hasard intactes), `architecture.md`, `plugin.md`, `CLAUDE.md` balayés ; grep des quatre mots 11 → 2 lignes (les deux voulues).
 - **E0 fermée : 4/4.** E1 : découpage proposé (`CADRAGE.md`, cinq tasks A → E, six ⚖️) à valider par Raulnet ; Utrecht : gabarit de position et chap. 12 en FR dans `.local/utrecht/`.
+- `make test` 4 672 OK sur `main` ; `js-e2e` 97/98, `session-drag` rouge ×2 (flake connu, mais deux fois de suite).
 - À instruire hors task : rouge intermittent `GameSessionControllerTest` (« Card ogn-007-298 is in hand but not in the Main Deck composition ») quand les 46 listes sont en base de test.
 
 ### 2026-11-01 — 236 et 238 livrées, 237 cadrée, ADR 0161
