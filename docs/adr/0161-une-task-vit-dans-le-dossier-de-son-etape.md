@@ -3,7 +3,7 @@
 **Date** : 2026-11-01
 **Statut** : acceptée
 **Décideur** : Raulnet (« *il faut mettre les tasks dans leur folder, exemple les tasks de la phase 3 dans chacun de leur répertoire `phase-3/E*-*`, de manière à retrouver plus facilement à quelle étape correspond la task* », le soir même de la livraison de la 235)
-**Task** : `docs/tasks/task-238-les-tasks-dans-le-dossier-de-leur-etape.md` (le déplacement et l'outillage ; sa propre T2 la déplace dans `phase-3/E0-prealables/`)
+**Task** : `docs/tasks/phase-3/E0-prealables/task-238-les-tasks-dans-le-dossier-de-leur-etape.md` (le déplacement et l'outillage ; sa propre T2 la déplace dans `phase-3/E0-prealables/`)
 
 ## Contexte
 

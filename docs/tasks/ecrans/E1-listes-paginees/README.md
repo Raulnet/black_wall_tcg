@@ -20,7 +20,7 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 
 | Task | Titre | Vague |
 |---|---|---|
-| [task-237](../../task-237-la-pagination-de-la-liste-des-decks.md) | La pagination de `/decks`, sur le modèle de `/cards` et de `/sessions` | V5 |
+| [task-237](task-237-la-pagination-de-la-liste-des-decks.md) | La pagination de `/decks`, sur le modèle de `/cards` et de `/sessions` | V5 |
 
 `/cards` et `/sessions` ont été paginés avant la forme des chantiers, sans task d'étape ; ils comptent comme faits et ne reçoivent pas de task rétroactive.
 

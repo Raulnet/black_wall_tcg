@@ -5,7 +5,7 @@
 **Cadrée le 2026-11-01** (Raulnet, pendant la 236 : « *Et rajouter une pagination dans la vue /decks* »). **Task
 d'ÉCRAN**, Core et Twig, zéro plugin, zéro JS (la pagination est une navigation GET, comme le tri de la même page) ;
 affectée à `opus-moteur` en worktree, **en file après la 236** (un seul agent à la fois). Première task du chantier
-`ecrans`, étape [E1 — les vues collection paginées](ecrans/E1-listes-paginees/README.md). Aucun ADR : la décision
+`ecrans`, étape [E1 — les vues collection paginées](README.md). Aucun ADR : la décision
 « pagination classique, pas de défilement infini, `N–M sur T` toujours affiché » est écrite dans le design
 (`.local/design/getdesign.md` §10.5) et `/cards` l'applique déjà.
 

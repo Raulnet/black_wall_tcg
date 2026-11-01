@@ -4,7 +4,7 @@
 
 **Cadrée le 2026-11-01** (Raulnet, au merge de la 235 : « *Cadre la 236, le convertisseur riftbound.gg* »). **Première task
 de l'étape E0** à prendre la forme de la 235 : en-tête ligne 3, README d'étape
-[`docs/tasks/phase-3/E0-prealables/README.md`](phase-3/E0-prealables/README.md), index régénéré. La guideline la
+[`docs/tasks/phase-3/E0-prealables/README.md`](README.md), index régénéré. La guideline la
 commande en toutes lettres (§9.4, décision Raulnet 2026-11-01) : « *Il faut donc un service de conversion et d'import du
 format riftbound.gg vers le format de `RiftboundDeckListParser` : résolution par `publicCode`, section déduite du type de
 la carte, champion choisi = l'unité du deck principal qui porte le tag de champion de la légende.* » Affectée à

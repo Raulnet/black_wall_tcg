@@ -4,7 +4,7 @@
 `.agent/*.md` dit comment le CODE est fait. Il n'est importé par aucun `CLAUDE.md`. Il est tenu par Fable, sur décision
 Raulnet, et chaque changement de règle passe par un ADR —
 [ADR 0160](../docs/adr/0160-le-decoupage-d-une-feature-suit-etape-task-tranche.md), cadré par la
-[task-235](../docs/tasks/task-235-le-workflow-de-la-phase-3-etapes-index-genere-validation-a-la-main.md#forme-235).
+[task-235](../docs/tasks/phase-3/E0-prealables/task-235-le-workflow-de-la-phase-3-etapes-index-genere-validation-a-la-main.md#forme-235).
 
 <a id="niveaux"></a>
 ## Les quatre niveaux

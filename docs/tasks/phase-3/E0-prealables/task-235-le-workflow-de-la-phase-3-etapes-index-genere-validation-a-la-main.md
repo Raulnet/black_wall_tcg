@@ -283,7 +283,7 @@ case d'exemple, `git diff --stat` = 1 fichier, 1 ligne ; décochée, le diff ret
 
 ## Journal des .agent
 
-- `.agent/roadmap.md`, phase 3 : chaque case gagne une ligne `→ [README de l'étape](…)`, six lignes, aucun récit.
+- `.agent/roadmap.md`, phase 3 : chaque case gagne une ligne `→ [README de l'étape](../../…)`, six lignes, aucun récit.
 - `CLAUDE.md` racine : section « Pilotage et suivi », trois puces (`.claude/SUIVI.md`, `.claude/DECOUPAGE.md`,
   `docs/tasks/INDEX.md`), sans import.
 - `.claude/agents/opus-moteur.md` : deux puces en tête de la discipline — lire le README de l'étape avant la task ; ne

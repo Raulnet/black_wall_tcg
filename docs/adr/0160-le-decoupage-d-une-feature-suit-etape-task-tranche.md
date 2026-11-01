@@ -3,7 +3,7 @@
 **Date** : 2026-11-01
 **Statut** : acceptée — son point « les tasks restent plates » est remplacé par [ADR 0161](0161-une-task-vit-dans-le-dossier-de-son-etape.md)
 **Décideur** : Raulnet (six ⚖️ de la task-235 confirmés le 2026-11-01, chacun sur sa recommandation)
-**Task** : `docs/tasks/task-235-le-workflow-de-la-phase-3-etapes-index-genere-validation-a-la-main.md`
+**Task** : `docs/tasks/phase-3/E0-prealables/task-235-le-workflow-de-la-phase-3-etapes-index-genere-validation-a-la-main.md`
 
 ## Contexte
 
@@ -33,7 +33,7 @@ README, le corps d'une task s'écrit à la main.
 
 ## Corps
 
-`docs/tasks/task-235-le-workflow-de-la-phase-3-etapes-index-genere-validation-a-la-main.md`, commit `23c9363b`, section
+`docs/tasks/phase-3/E0-prealables/task-235-le-workflow-de-la-phase-3-etapes-index-genere-validation-a-la-main.md`, commit `23c9363b`, section
 « La forme retenue », mot pour mot :
 
 <a id="forme-235"></a>
@@ -85,4 +85,4 @@ l'ADR 0065 sépare déjà (`Game/` applique des valeurs, `Game/Decision/` lit de
 8. **Mécanique et décision découplées** (ADR 0065) : une task de politique livre le mécanisme ; la valeur vient du plan
    ou des simulations. C'est la règle que Galactic Citizen n'a pas et que ce dépôt ne peut pas omettre.
 
-**Origine** : `docs/tasks/task-235-le-workflow-de-la-phase-3-etapes-index-genere-validation-a-la-main.md#forme-235`, commit `23c9363b` ; les six ⚖️ confirmés par Raulnet le 2026-11-01, consignés ici le jour même.
+**Origine** : `docs/tasks/phase-3/E0-prealables/task-235-le-workflow-de-la-phase-3-etapes-index-genere-validation-a-la-main.md#forme-235`, commit `23c9363b` ; les six ⚖️ confirmés par Raulnet le 2026-11-01, consignés ici le jour même.
