@@ -5,7 +5,7 @@
 | **Concept** | Tempo `T(a)` ; tempo de points `PT` ; levier (*leverage*) |
 | **Source** | Unité `07`, §5.3 p. 52-54 — [`07-chapter-5-pressure.md`](../../books/mathematics-of-winning-positions/document/sections/07-chapter-5-pressure.md) ; levier aussi en `04` §2.2 p. 23 ; règlement : Victory Score 194.3, 485.3, 487.3 ; Battlefield Count 485.4, 487.4 ; Scoring 470-473 |
 | **Date / auteur** | 2026-10-22 — brouillon Claude, à valider par Raulnet |
-| **Décision** | **proposée : tempo mesuré en tours ; tempo de points paramétré par le mode ; levier = exposition d'une option à la réponse attendue** — *en attente de validation* |
+| **Décision** | **validée (2026-11-01, Raulnet) : tempo mesuré en tours ; tempo de points paramétré par le mode ; levier = exposition d'une option à la réponse attendue** — questions ouvertes tranchées en §8 et suivants |
 
 ## 1. L'idée
 

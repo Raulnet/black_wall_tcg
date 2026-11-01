@@ -5,7 +5,7 @@
 | **Concept** | Ressources = potentiel, pas possession ; valeur marginale `MV_D(r\|S) = V_D(S + r) − V_D(S)` ; « finir la partie avec dix cartes en main » |
 | **Source** | Unité `05`, §3.1 p. 24-25 — [`05-chapter-3-resource-conversion.md`](../../books/mathematics-of-winning-positions/document/sections/05-chapter-3-resource-conversion.md) ; rappel en `11` §9.7 (`11-9-5`). **Formules dégradées : le PDF fait foi.** |
 | **Date / auteur** | 2026-10-31 — brouillon Claude, à valider par Raulnet |
-| **Décision** | **proposée : les dimensions de ressources sont celles du vecteur de coût, déclarées par le plugin ; en partie, la valeur marginale d'une carte est une classe (active / latente / morte) dérivée des Plays viables et de l'horloge ; en revue, un contrefactuel** — *en attente de validation* |
+| **Décision** | **validée (2026-11-01, Raulnet) : les dimensions de ressources sont celles du vecteur de coût, déclarées par le plugin ; en partie, la valeur marginale d'une carte est une classe (active / latente / morte) dérivée des Plays viables et de l'horloge ; en revue, un contrefactuel** — relecture par Raulnet, aucune question propre restée ouverte |
 
 ## 1. L'idée
 

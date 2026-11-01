@@ -5,7 +5,7 @@
 | **Concept** | État stratégique (*Strategic State*) : composantes visibles, cachées et de système ; « un état est plus fort s'il ouvre un meilleur ensemble de positions futures » ; valeur = immédiat + continuation pondérée |
 | **Source** | Unité `03`, §1.2 p. 12-13 — [`03-chapter-1-strategic-states.md`](../../books/mathematics-of-winning-positions/document/sections/03-chapter-1-strategic-states.md) ; notation complète p. 9 (`02-9-notation-v-d`). **Formules dégradées dans l'extraction : le PDF fait foi.** |
 | **Date / auteur** | 2026-10-31 — brouillon Claude, à valider par Raulnet |
-| **Décision** | **proposée : l'état stratégique est un composite jamais stocké comme tel (vue du jeu + Snapshot de l'IA + termes dérivés à la demande) ; la politique actuelle est la formule du livre tronquée au premier pas** — *en attente de validation* |
+| **Décision** | **validée (2026-11-01, Raulnet) : l'état stratégique est un composite jamais stocké comme tel (vue du jeu + Snapshot de l'IA + termes dérivés à la demande) ; la politique actuelle est la formule du livre tronquée au premier pas** — relecture par Raulnet, aucune question propre restée ouverte |
 
 ## 1. L'idée
 

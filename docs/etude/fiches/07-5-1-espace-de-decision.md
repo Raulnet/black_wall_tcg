@@ -5,7 +5,7 @@
 | **Concept** | Espace de décision `D(S)` ; seuil de pertinence `θ` ; ensemble des actions possibles `A(S)` |
 | **Source** | Unité `07`, §5.1 p. 49-50 — [`07-chapter-5-pressure.md`](../../books/mathematics-of-winning-positions/document/sections/07-chapter-5-pressure.md) ; seuil rappelé en `11` §9.9 p. 93 ; notation en `02` p. 9 |
 | **Date / auteur** | 2026-10-22 — brouillon Claude, à valider par Raulnet |
-| **Décision** | **proposée : `A(S)` = actions possibles ; `D(S)` = options au-dessus d'un seuil absolu ; `θ` constant par deck en première version** — *en attente de validation* |
+| **Décision** | **validée (2026-11-01, Raulnet) : `A(S)` = actions possibles ; `D(S)` = options au-dessus d'un seuil absolu ; `θ` constant par deck en première version** — questions ouvertes tranchées en §8 et suivants |
 
 ## 1. L'idée
 

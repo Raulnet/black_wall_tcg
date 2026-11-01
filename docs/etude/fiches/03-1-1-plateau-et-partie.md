@@ -5,7 +5,7 @@
 | **Concept** | Le plateau n'est pas la partie ; *board presence* (plateau entier) contre *battlefield presence* (lieux de score) ; conquérir contre tenir ; l'unité de sonde |
 | **Source** | Unité `03`, §1.1 p. 11-12 — [`03-chapter-1-strategic-states.md`](../../books/mathematics-of-winning-positions/document/sections/03-chapter-1-strategic-states.md) |
 | **Date / auteur** | 2026-10-31 — brouillon Claude, à valider par Raulnet |
-| **Décision** | **proposée : deux lectures d'état distinctes (présence en base, présence par champ de bataille) à la place de l'agrégat `on_board` ; conquérir et tenir sont deux options à coûts différents, jamais deux valeurs d'une même lecture** — *en attente de validation* |
+| **Décision** | **validée (2026-11-01, Raulnet) : deux lectures d'état distinctes (présence en base, présence par champ de bataille) à la place de l'agrégat `on_board` ; conquérir et tenir sont deux options à coûts différents, jamais deux valeurs d'une même lecture** — questions ouvertes tranchées en §8 et suivants |
 
 ## 1. L'idée
 

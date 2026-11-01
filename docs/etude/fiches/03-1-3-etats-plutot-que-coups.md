@@ -5,7 +5,7 @@
 | **Concept** | Premier principe : un coup n'a pas de valeur hors de l'état qu'il crée ; espace d'états et transitions ; espérance sur les futurs (moyenne pondérée, pas meilleur futur) ; « quels problèmes chacun devra-t-il résoudre ? » ; cas « gagner le présent, perdre le futur » ; scénario Diana / Irelia |
 | **Source** | Unité `03`, §1.3 p. 14-17 — [`03-chapter-1-strategic-states.md`](../../books/mathematics-of-winning-positions/document/sections/03-chapter-1-strategic-states.md). **Formules dégradées : le PDF fait foi.** |
 | **Date / auteur** | 2026-10-31 — brouillon Claude, à valider par Raulnet |
-| **Décision** | **proposée : l'unité évaluée est l'état d'arrivée, puis la distribution de ses futurs en classes ; le principe du chapitre est la cinquième porte de l'arbitrage, jamais une porte antérieure ; les « deux questions » deviennent une lecture double de `D(S)`** — *en attente de validation* |
+| **Décision** | **validée (2026-11-01, Raulnet) : l'unité évaluée est l'état d'arrivée, puis la distribution de ses futurs en classes ; le principe du chapitre est la cinquième porte de l'arbitrage, jamais une porte antérieure ; les « deux questions » deviennent une lecture double de `D(S)`** — relecture par Raulnet, aucune question propre restée ouverte |
 
 ## 1. L'idée
 

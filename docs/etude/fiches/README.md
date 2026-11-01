@@ -18,17 +18,17 @@ Une fiche par **concept** (ou par chapitre pour le bilan), écrite avec le modè
 | [`02-9-notation-v-d`](02-9-notation-v-d.md) | 02 | **validé** (signature complète ; `A(S)` à confirmer au ch. 5) | 2026-10-21 |
 | [`16-109-limites`](16-109-limites.md) | 16 | **validé** (engagements du coach) | 2026-10-21 |
 | [`02-16-bilan-cadrage`](02-16-bilan-cadrage.md) | 02 + 16 | bilan, **validé** | 2026-10-21 |
-| [`03-1-1-plateau-et-partie`](03-1-1-plateau-et-partie.md) | 03 | proposée : deux lectures d'état (base, champ de bataille) à la place de `on_board` ; conquérir et tenir = deux options — en attente | 2026-10-31 |
-| [`03-1-2-etat-strategique`](03-1-2-etat-strategique.md) | 03 | proposée : état stratégique = composite jamais stocké (vue + Connaissance + termes dérivés) ; `best_after` = formule tronquée au premier pas — en attente | 2026-10-31 |
-| [`03-1-3-etats-plutot-que-coups`](03-1-3-etats-plutot-que-coups.md) | 03 | proposée : unité évaluée = état d'arrivée puis distribution de futurs en classes ; porte 5 de l'arbitrage ; lecture double de `D(S)` — en attente | 2026-10-31 |
+| [`03-1-1-plateau-et-partie`](03-1-1-plateau-et-partie.md) | 03 | validée : deux lectures d'état (base, champ de bataille) à la place de `on_board` ; conquérir et tenir = deux options | 2026-11-01 |
+| [`03-1-2-etat-strategique`](03-1-2-etat-strategique.md) | 03 | validée : état stratégique = composite jamais stocké (vue + Connaissance + termes dérivés) ; `best_after` = formule tronquée au premier pas | 2026-11-01 |
+| [`03-1-3-etats-plutot-que-coups`](03-1-3-etats-plutot-que-coups.md) | 03 | validée : unité évaluée = état d'arrivée puis distribution de futurs en classes ; porte 5 de l'arbitrage ; lecture double de `D(S)` | 2026-11-01 |
 | [`03-bilan`](03-bilan.md) | 03 | bilan du chapitre 1 (Q40) | 2026-10-31 |
-| [`04-2-1-fonction-objectif-du-deck`](04-2-1-fonction-objectif-du-deck.md) | 04 | proposée : fonction objectif dérivée puis confrontée ; lectures et termes dérivés séparés ; qualité de main définie — en attente | 2026-10-31 |
-| [`04-2-2-decisions-locales-plans-globaux`](04-2-2-decisions-locales-plans-globaux.md) | 04 | proposée : budget = vecteur de réservations des étapes ; phase par la position (Q6) — en attente | 2026-10-31 |
+| [`04-2-1-fonction-objectif-du-deck`](04-2-1-fonction-objectif-du-deck.md) | 04 | validée : fonction objectif dérivée puis confrontée ; lectures et termes dérivés séparés ; qualité de main définie | 2026-11-01 |
+| [`04-2-2-decisions-locales-plans-globaux`](04-2-2-decisions-locales-plans-globaux.md) | 04 | validée : budget = vecteur de réservations des étapes ; phase par la position (Q6) | 2026-11-01 |
 | [`04-bilan`](04-bilan.md) | 04 | bilan du chapitre 2 (Q41) | 2026-10-31 |
-| [`05-3-1-ressources-comme-potentiel`](05-3-1-ressources-comme-potentiel.md) | 05 | proposée : dimensions de ressources = celles du coût ; carte active / latente / morte en partie, contrefactuel en revue — en attente | 2026-10-31 |
-| [`05-3-2-moteur-de-conversion`](05-3-2-moteur-de-conversion.md) | 05 | proposée : la conversion n'est pas un terme (déjà dérivée : index, chaînes, playbook) ; développement = progression de plan — en attente | 2026-10-31 |
-| [`05-3-3-efficacite-stocks-et-flux`](05-3-3-efficacite-stocks-et-flux.md) | 05 | proposée : dominance confirmée ; flux = lectures dérivées de l'historique ; limite du look-ahead à un pas nommée — en attente | 2026-10-31 |
-| [`05-3-4-avantages-realises-et-non-realises`](05-3-4-avantages-realises-et-non-realises.md) | 05 | proposée : classe de réalisation + convertibilité (sûre / probable / fragile / hors horloge), deux colonnes, jamais une somme — en attente | 2026-10-31 |
+| [`05-3-1-ressources-comme-potentiel`](05-3-1-ressources-comme-potentiel.md) | 05 | validée : dimensions de ressources = celles du coût ; carte active / latente / morte en partie, contrefactuel en revue | 2026-11-01 |
+| [`05-3-2-moteur-de-conversion`](05-3-2-moteur-de-conversion.md) | 05 | validée : la conversion n'est pas un terme (déjà dérivée : index, chaînes, playbook) ; développement = progression de plan | 2026-11-01 |
+| [`05-3-3-efficacite-stocks-et-flux`](05-3-3-efficacite-stocks-et-flux.md) | 05 | validée : dominance confirmée ; flux = lectures dérivées de l'historique ; limite du look-ahead à un pas nommée | 2026-11-01 |
+| [`05-3-4-avantages-realises-et-non-realises`](05-3-4-avantages-realises-et-non-realises.md) | 05 | validée : classe de réalisation + convertibilité (sûre / probable / fragile / hors horloge), deux colonnes, jamais une somme | 2026-11-01 |
 | [`05-bilan`](05-bilan.md) | 05 | bilan du chapitre 3 (Q42) | 2026-10-31 |
 | [`06-4-1-valeur-information`](06-4-1-valeur-information.md) | 06 | validée : critère « l'observation change-t-elle le choix ? » | 2026-10-22 |
 | [`06-4-3-plage-de-continuations`](06-4-3-plage-de-continuations.md) | 06 | validée : plage = lignes (Plays adverses) avec plausibilité relative | 2026-10-22 |
@@ -37,10 +37,10 @@ Une fiche par **concept** (ou par chapitre pour le bilan), écrite avec le modè
 | [`06-4-6-asymetrie-inference`](06-4-6-asymetrie-inference.md) | 06 | validée : mise à jour par classes signées | 2026-10-22 |
 | [`06-4-7-sequences-et-couts`](06-4-7-sequences-et-couts.md) | 06 | validée : coût de séquence en vecteur ; plage représentée | 2026-10-22 |
 | [`06-bilan`](06-bilan.md) | 06 | bilan ; Q23, Q24, Q25 tranchées | 2026-11-01 |
-| [`07-5-1-espace-de-decision`](07-5-1-espace-de-decision.md) | 07 | proposée : `A(S)` possibles, `D(S)` options au-dessus d'un seuil absolu, `θ` constant — en attente | 2026-10-22 |
-| [`07-5-2-pression-et-initiative`](07-5-2-pression-et-initiative.md) | 07 | proposée : indicateurs qualitatifs sur la plage adverse — en attente | 2026-10-22 |
-| [`07-5-3-tempo-et-tempo-de-points`](07-5-3-tempo-et-tempo-de-points.md) | 07 | proposée : tempo en tours ; tempo de points paramétré par le mode — en attente | 2026-10-22 |
-| [`07-5-4-qualite-de-menace-et-premier-entrant`](07-5-4-qualite-de-menace-et-premier-entrant.md) | 07 | proposée : pire cas + test contre le coût ; premier entrant lié à l'information — en attente | 2026-10-22 |
+| [`07-5-1-espace-de-decision`](07-5-1-espace-de-decision.md) | 07 | validée : `A(S)` possibles, `D(S)` options au-dessus d'un seuil absolu, `θ` constant | 2026-11-01 |
+| [`07-5-2-pression-et-initiative`](07-5-2-pression-et-initiative.md) | 07 | validée : indicateurs qualitatifs sur la plage adverse | 2026-11-01 |
+| [`07-5-3-tempo-et-tempo-de-points`](07-5-3-tempo-et-tempo-de-points.md) | 07 | validée : tempo en tours ; tempo de points paramétré par le mode | 2026-11-01 |
+| [`07-5-4-qualite-de-menace-et-premier-entrant`](07-5-4-qualite-de-menace-et-premier-entrant.md) | 07 | validée : pire cas + test contre le coût ; premier entrant lié à l'information | 2026-11-01 |
 | [`07-bilan`](07-bilan.md) | 07 | bilan du chapitre 5 ; Q14, Q15, Q18, Q26, Q27, Q28, Q29, Q30 tranchées | 2026-11-01 |
 | [`08-6-1-postures-et-inevitabilite`](08-6-1-postures-et-inevitabilite.md) | 08 | proposée : objectif = résultat d'une évaluation d'état ; inévitabilité en classes — en attente | 2026-10-22 |
 | [`08-6-2-efficacite-de-sequence`](08-6-2-efficacite-de-sequence.md) | 08 | proposée : comparer des lignes par dominance, sans somme normalisée — en attente | 2026-10-22 |

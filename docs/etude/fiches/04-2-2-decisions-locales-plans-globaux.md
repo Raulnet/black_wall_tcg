@@ -5,7 +5,7 @@
 | **Concept** | La valeur d'un tour vient de la séquence ; optimisation = objectif + contraintes ; forme contrainte « coût stratégique normalisé `C(a\|S)` ≤ budget `B(S)` » ; « quel problème suis-je en train de résoudre ? » |
 | **Source** | Unité `04`, §2.2 p. 21-22 — [`04-chapter-2-optimization.md`](../../books/mathematics-of-winning-positions/document/sections/04-chapter-2-optimization.md). **Formules dégradées : le PDF fait foi.** |
 | **Date / auteur** | 2026-10-31 — brouillon Claude, à valider par Raulnet |
-| **Décision** | **proposée : le budget est le vecteur des réservations des étapes à venir du jeu actif (et des plans viables), comparé dimension par dimension au vecteur de coût ; une action qui consomme une ressource réservée est « inabordable » sauf changement de plan ; la phase se définit par la position, jamais par le numéro de tour** — *en attente de validation* |
+| **Décision** | **validée (2026-11-01, Raulnet) : le budget est le vecteur des réservations des étapes à venir du jeu actif (et des plans viables), comparé dimension par dimension au vecteur de coût ; une action qui consomme une ressource réservée est « inabordable » sauf changement de plan ; la phase se définit par la position, jamais par le numéro de tour** — questions ouvertes tranchées en §8 et suivants |
 
 ## 1. L'idée
 

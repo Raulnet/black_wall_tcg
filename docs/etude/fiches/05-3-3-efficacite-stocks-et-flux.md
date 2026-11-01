@@ -5,7 +5,7 @@
 | **Concept** | Efficacité `η_D(a\|S) = (V_D(S_a) − V_D(S)) / R(a)` : valeur créée par unité de ressource investie ; les meilleurs gaspillent le moins ; stocks contre flux |
 | **Source** | Unité `05`, §3.3 p. 27-28 — [`05-chapter-3-resource-conversion.md`](../../books/mathematics-of-winning-positions/document/sections/05-chapter-3-resource-conversion.md) ; reprise en `08` §6.2 (`08-6-2`) et `11` §9.7 (`11-9-5`). **Formules dégradées : le PDF fait foi.** |
 | **Date / auteur** | 2026-10-31 — brouillon Claude, à valider par Raulnet |
-| **Décision** | **proposée : l'efficacité reste la comparaison par dominance déjà décidée ; les flux (revenu de runes, cartes par tour, points par tour) deviennent des lectures dérivées de l'historique, en classes, et nomment la limite du look-ahead à un pas** — *en attente de validation* |
+| **Décision** | **validée (2026-11-01, Raulnet) : l'efficacité reste la comparaison par dominance déjà décidée ; les flux (revenu de runes, cartes par tour, points par tour) deviennent des lectures dérivées de l'historique, en classes, et nomment la limite du look-ahead à un pas** — questions ouvertes tranchées en §8 et suivants |
 
 ## 1. L'idée
 

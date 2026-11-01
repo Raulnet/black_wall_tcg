@@ -5,7 +5,7 @@
 | **Concept** | Pression `P(a\|S)` ; initiative ; avantage d'espace de décision |
 | **Source** | Unité `07`, §5.2 p. 50-52 et scénario Viktor p. 57 — [`07-chapter-5-pressure.md`](../../books/mathematics-of-winning-positions/document/sections/07-chapter-5-pressure.md) ; reprise en `11` §9.9 p. 93 |
 | **Date / auteur** | 2026-10-22 — brouillon Claude, à valider par Raulnet |
-| **Décision** | **proposée : pression et initiative = indicateurs dérivés qualitatifs, calculés sur la plage de lignes adverses** — *en attente de validation* |
+| **Décision** | **validée (2026-11-01, Raulnet) : pression et initiative = indicateurs dérivés qualitatifs, calculés sur la plage de lignes adverses** — relecture par Raulnet, aucune question propre restée ouverte |
 
 ## 1. L'idée
 

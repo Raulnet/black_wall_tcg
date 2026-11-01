@@ -5,7 +5,7 @@
 | **Concept** | Avantage réalisé (déjà dans l'état) contre non réalisé (demande encore du temps, des runes, des actions) ; « avantage effectif = réalisé + non réalisé pondéré » (heuristique, pas calcul en partie) ; scénario Master Yi, Sabotage et choix d'avant-Showdown |
 | **Source** | Unité `05`, §3.4 p. 29-30 — [`05-chapter-3-resource-conversion.md`](../../books/mathematics-of-winning-positions/document/sections/05-chapter-3-resource-conversion.md) |
 | **Date / auteur** | 2026-10-31 — brouillon Claude, à valider par Raulnet |
-| **Décision** | **proposée : chaque avantage porte une classe de réalisation (réalisé / non réalisé) et, s'il n'est pas réalisé, une classe de convertibilité (sûre / probable / fragile / hors horloge) ; affichage en deux colonnes, jamais une somme ; le test de réalisation d'une pression est « change-t-elle déjà les décisions adverses ? »** — *en attente de validation* |
+| **Décision** | **validée (2026-11-01, Raulnet) : chaque avantage porte une classe de réalisation (réalisé / non réalisé) et, s'il n'est pas réalisé, une classe de convertibilité (sûre / probable / fragile / hors horloge) ; affichage en deux colonnes, jamais une somme ; le test de réalisation d'une pression est « change-t-elle déjà les décisions adverses ? »** — relecture par Raulnet, aucune question propre restée ouverte |
 
 ## 1. L'idée
 

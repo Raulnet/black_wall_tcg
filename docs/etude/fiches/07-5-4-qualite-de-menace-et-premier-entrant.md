@@ -5,7 +5,7 @@
 | **Concept** | Qualité de menace `Q_D(x)` ; risque du premier entrant `FI_D(a\|S)` |
 | **Source** | Unité `07`, §5.4 p. 55-56 et scénario Viktor p. 57 — [`07-chapter-5-pressure.md`](../../books/mathematics-of-winning-positions/document/sections/07-chapter-5-pressure.md) |
 | **Date / auteur** | 2026-10-22 — brouillon Claude, à valider par Raulnet |
-| **Décision** | **proposée : menace = pire cas sur la plage adverse comparé au coût par un test ; premier entrant = classe sur l'option, liée au coût d'information** — *en attente de validation* |
+| **Décision** | **validée (2026-11-01, Raulnet) : menace = pire cas sur la plage adverse comparé au coût par un test ; premier entrant = classe sur l'option, liée au coût d'information** — questions ouvertes tranchées en §8 et suivants |
 
 ## 1. L'idée
 

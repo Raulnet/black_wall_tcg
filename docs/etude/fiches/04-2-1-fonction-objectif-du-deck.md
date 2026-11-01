@@ -5,7 +5,7 @@
 | **Concept** | Chaque archétype définit le succès autrement ; fonction objectif `U_D(S) = w_D · φ(S)` (approximation linéaire de caractéristiques pondérées) ; cas « Lux ne ressemble pas à Riftbound » ; scénario Lux contre pression précoce |
 | **Source** | Unité `04`, §2.1 p. 19-20 et scénario p. 23 — [`04-chapter-2-optimization.md`](../../books/mathematics-of-winning-positions/document/sections/04-chapter-2-optimization.md) ; reprise en `11` §9.6 (`11-9-4`). **Formules dégradées : le PDF fait foi.** |
 | **Date / auteur** | 2026-10-31 — brouillon Claude, à valider par Raulnet |
-| **Décision** | **proposée : la fonction objectif d'un deck est une donnée de Playbook dérivée de l'étude du deck puis confrontée, jamais une étiquette déclarée que le moteur croit ; ses caractéristiques sont de deux natures (lectures d'état, termes dérivés) et le deck les pèse par classes d'importance** — *en attente de validation* |
+| **Décision** | **validée (2026-11-01, Raulnet) : la fonction objectif d'un deck est une donnée de Playbook dérivée de l'étude du deck puis confrontée, jamais une étiquette déclarée que le moteur croit ; ses caractéristiques sont de deux natures (lectures d'état, termes dérivés) et le deck les pèse par classes d'importance** — questions ouvertes tranchées en §8 et suivants |
 
 ## 1. L'idée
 

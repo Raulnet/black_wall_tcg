@@ -5,7 +5,7 @@
 | **Concept** | Tout deck est un moteur de conversion (ressources → états → victoire) ; le combo convertit le présent en inévitabilité ; « le développement ne ressemble pas toujours au développement » |
 | **Source** | Unité `05`, §3.2 p. 26 — [`05-chapter-3-resource-conversion.md`](../../books/mathematics-of-winning-positions/document/sections/05-chapter-3-resource-conversion.md) |
 | **Date / auteur** | 2026-10-31 — brouillon Claude, à valider par Raulnet |
-| **Décision** | **proposée : le moteur de conversion d'un deck est une donnée déjà dérivée (index d'interactions, chaînes, playbook dérivé), pas un terme de l'évaluateur ; le développement se lit comme progression d'un plan, dont le développement de plateau n'est qu'un cas** — *en attente de validation* |
+| **Décision** | **validée (2026-11-01, Raulnet) : le moteur de conversion d'un deck est une donnée déjà dérivée (index d'interactions, chaînes, playbook dérivé), pas un terme de l'évaluateur ; le développement se lit comme progression d'un plan, dont le développement de plateau n'est qu'un cas** — relecture par Raulnet, aucune question propre restée ouverte |
 
 ## 1. L'idée
 
