@@ -5,7 +5,7 @@
 | **Concept** | Efficacité d'une ligne `η_D(L)` ; le matchup comme systèmes concurrents ; historique de jeu en forme extensive |
 | **Source** | Unité `08`, §6.2 p. 61-62 et perspective mathématique p. 64 — [`08-chapter-6-matchups.md`](../../books/mathematics-of-winning-positions/document/sections/08-chapter-6-matchups.md) |
 | **Date / auteur** | 2026-10-22 — brouillon Claude, à valider par Raulnet |
-| **Décision** | **proposée : comparer des séquences par gain d'état et vecteur de coût, sans normalisation en un seul nombre** — *en attente de validation* |
+| **Décision** | **validée (2026-11-01, Raulnet) : comparer des séquences par gain d'état et vecteur de coût, sans normalisation en un seul nombre** — questions ouvertes tranchées en §8 |
 
 ## 1. L'idée
 
@@ -62,3 +62,30 @@ La formule divise un gain par un **coût total normalisé** (somme de runes, car
 
 - Dictionnaire : « Sequence efficiency » (colonne moteur ; nouveau terme si absent).
 - À tester sur : deux séquences à gain voisin et coûts croisés (cartes contre tempo) → « non comparable ».
+
+## 8. Réponse à Q34 (2026-11-01, Raulnet) — quand la dominance ne tranche pas
+
+**Tranché : cinq étages, puis un tirage à graine.** Chaque étage ne parle que si le précédent est muet :
+
+| Étage | Qui tranche | Ce qu'il compare |
+|---|---|---|
+| 1 | **dominance** (point 3) | gain au moins égal, coût supérieur sur aucune dimension |
+| 2 | **alignement** (§3.8, étape 3 de Q13) | la ligne qui sert l'étape suivante du Play actif ou un plan viable du portefeuille ; une ligne qui sert aussi un second plan viable vaut davantage (*Flexibilité*) |
+| 3 | **priorité des dimensions de coût du deck**, en **filet** | un rang des dimensions du vecteur (runes, cartes, tempo, flexibilité, engagement, développement perdu), donné par l'archétype (agro protège son tempo, contrôle protège ses cartes) ; jamais des poids ; ne s'active que si les scénarios montrent qu'il est nécessaire |
+| 4 | **profil de l'IA** | départage entre options que le deck juge équivalentes (Q41, Q28) |
+| 5 | **mémoire du deck** | parmi des options à égalité, celle qui a le mieux marché dans des situations semblables |
+| recours | **tirage à graine** | calculé depuis (graine de la partie, numéro de décision / index du Snapshot), jamais pris dans un flux aléatoire partagé ; « première option » d'un ordre d'énumération stable **seulement** si aucune graine n'est disponible |
+
+**Pourquoi cet ordre :** les étages 1 à 3 sont le **deck** (sa règle de valeur), le 4 le **profil**, c'est la composition tranchée en Q41 ; l'alignement passe avant toute opinion de coût parce que deux lignes égales se départagent d'abord par ce qu'elles servent (Raulnet, 2026-10-23). Le tirage à graine est préféré à la première option parce qu'il **diversifie** ce qu'une mémoire apprise par simulation explorerait (la première option ferait explorer toujours le même choix à 10 000 parties) tout en restant **rejouable** ; la graine est enregistrée avec la partie et le Snapshot.
+
+**La mémoire du deck, cadrée en bloc :**
+- (a) une **donnée de l'index par deck** (Q31), produite hors partie par un simulateur, **figée et versionnée** avec la version du deck et celle de la classification des cartes ;
+- (b) indexée par une **signature de situation** (objectif de position, étape du Play, famille d'option), jamais par l'état complet, sinon aucun cas ne se répète ;
+- (c) **départage seul** : une taille d'échantillon minimale est exigée, sous laquelle elle reste muette ; elle n'entre jamais dans une évaluation ;
+- (d) le **coach le dit** : « à égalité, ce deck a mieux réussi avec… », un historique et non un raisonnement ;
+- (e) **v1 : mémoire vide**, la chaîne s'arrête au tirage à graine ; la mémoire demande un simulateur et l'index par deck, elle vient après ;
+- l'**étiquette du jeu d'adversaires** utilisé pour la simulation est enregistrée avec la mémoire, parce qu'une mémoire apprise contre des adversaires qui ne ressemblent pas aux vrais apprend un biais.
+
+**Alternatives écartées :** *retirer l'étage 3* (gardé en filet précisément parce qu'il est une opinion : il ne s'active que si mesuré nécessaire) ; *profil avant alignement* (contredit Q41) ; *première option en dernier recours* (biais d'énumération) ; *mémoire par état complet haché* (muette) ; *pas de mémoire du tout* (c'est un départage et non un seuil : elle ne change aucune évaluation, seulement le choix entre égaux).
+
+**Ce qui la renverserait :** si l'étage 3 s'active souvent dans les scénarios, c'est que l'alignement ne départage pas assez, et la définition d'un plan viable est à revoir avant d'ajouter des rangs.

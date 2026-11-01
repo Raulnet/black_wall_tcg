@@ -5,7 +5,7 @@
 | **Concept** | Moteur de conquête ; puissance remplaçable (*replaceable might*) ; surengagement ; coût d'interaction d'un champ de bataille ; efficacité de conquête `η_conquête(L)` |
 | **Source** | Unité `08`, §6.3 p. 62-63 — [`08-chapter-6-matchups.md`](../../books/mathematics-of-winning-positions/document/sections/08-chapter-6-matchups.md) ; reprise en `11` §8.2 / §9.10 (mauvaise victoire) |
 | **Date / auteur** | 2026-10-22 — brouillon Claude, à valider par Raulnet |
-| **Décision** | **proposée : juger une conquête sur la continuation qu'elle ouvre ; puissance remplaçable et coût d'interaction comme propriétés dérivées des cartes** — *en attente de validation* |
+| **Décision** | **validée (2026-11-01, Raulnet) : juger une conquête sur la continuation qu'elle ouvre ; puissance remplaçable et coût d'interaction comme propriétés dérivées des cartes** — relecture par Raulnet, aucune question propre restée ouverte |
 
 ## 1. L'idée
 

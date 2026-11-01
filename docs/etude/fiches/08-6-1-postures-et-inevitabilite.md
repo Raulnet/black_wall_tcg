@@ -5,7 +5,7 @@
 | **Concept** | Rôle dynamique (pousser ou tenir) ; inévitabilité `I_D(S)` ; « si aucun de nous n'agit, qui est content ? » |
 | **Source** | Unité `08`, §6.1 p. 59-60 et scénario des miroirs midrange p. 66 — [`08-chapter-6-matchups.md`](../../books/mathematics-of-winning-positions/document/sections/08-chapter-6-matchups.md) ; reprise en `11` §9.5 p. 91 et §9.12 p. 95 |
 | **Date / auteur** | 2026-10-22 — brouillon Claude, à valider par Raulnet |
-| **Décision** | **proposée : « posture » (pousser / tenir) = résultat d'une évaluation d'état ; inévitabilité = classe qualitative en partie, contrefactuel en revue** — *en attente de validation* |
+| **Décision** | **validée (2026-11-01, Raulnet) : « posture » (pousser / tenir) = résultat d'une évaluation d'état ; inévitabilité = classe qualitative en partie, contrefactuel en revue** — questions ouvertes tranchées en §8 |
 
 ## 1. L'idée
 
@@ -64,3 +64,11 @@ Comment calculer l'état « calme » sans simuler toute la partie ? Où vit le t
 
 - Dictionnaire : « Role (dynamic) » → posture, « Inevitability » (colonne moteur).
 - À tester sur : un scénario scripté « quand rien ne se passe, qui est content ? » (deux decks, la même position calme, deux sens du temps).
+
+## 8. Réponse à Q33 (2026-10-23 « neutre », lecture confirmée le 2026-11-01, Raulnet)
+
+**Tranché : l'état calme est l'état neutre, où chacun continue sans forcer.** Les deux joueurs canalisent leurs runes, piochent, posent en base ce qu'ils ont ; **aucune action de pression ni d'échange** (pas de conquête, pas de combat, pas de retrait). Seule la **différence de trajectoire** des deux decks (revenu, pioche, Might accumulée en base, Plays qui deviennent disponibles) fait le contrefactuel : c'est exactement ce que l'inévitabilité veut lire, « si personne n'agit, qui est content ? ».
+
+**Alternatives écartées :** *les deux passent* (l'état reste figé, un deck de ramp et un deck agro ont la même trajectoire, l'inévitabilité ne voit rien) ; *chacun joue sa ligne normale* (plus riche, mais une ligne normale peut contenir une conquête, ce n'est plus un état calme ; c'est le contrefactuel de `06-4-4`, pas celui-ci).
+
+**Pour le calcul :** en partie, la classe (le temps me favorise / neutre / le favorise) se lit sur les indices publics du point 3, sans simuler ; en revue, le contrefactuel se simule sur N tours de « continuer sans forcer », et ses paramètres (N, ce qui compte comme « poser sans forcer ») sont des données du plugin, pas du Core.

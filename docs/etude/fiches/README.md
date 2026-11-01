@@ -42,11 +42,11 @@ Une fiche par **concept** (ou par chapitre pour le bilan), écrite avec le modè
 | [`07-5-3-tempo-et-tempo-de-points`](07-5-3-tempo-et-tempo-de-points.md) | 07 | validée : tempo en tours ; tempo de points paramétré par le mode | 2026-11-01 |
 | [`07-5-4-qualite-de-menace-et-premier-entrant`](07-5-4-qualite-de-menace-et-premier-entrant.md) | 07 | validée : pire cas + test contre le coût ; premier entrant lié à l'information | 2026-11-01 |
 | [`07-bilan`](07-bilan.md) | 07 | bilan du chapitre 5 ; Q14, Q15, Q18, Q26, Q27, Q28, Q29, Q30 tranchées | 2026-11-01 |
-| [`08-6-1-postures-et-inevitabilite`](08-6-1-postures-et-inevitabilite.md) | 08 | proposée : objectif = résultat d'une évaluation d'état ; inévitabilité en classes — en attente | 2026-10-22 |
-| [`08-6-2-efficacite-de-sequence`](08-6-2-efficacite-de-sequence.md) | 08 | proposée : comparer des lignes par dominance, sans somme normalisée — en attente | 2026-10-22 |
-| [`08-6-3-moteurs-de-conquete-et-puissance-remplacable`](08-6-3-moteurs-de-conquete-et-puissance-remplacable.md) | 08 | proposée : conquête jugée sur la continuation — en attente | 2026-10-22 |
-| [`08-6-4-sequences-recurrentes-et-reponses`](08-6-4-sequences-recurrentes-et-reponses.md) | 08 | proposée : trois familles = graines du catalogue de Plays — en attente | 2026-10-22 |
-| [`08-bilan`](08-bilan.md) | 08 | bilan du chapitre 6 (Q32-Q34) | 2026-10-22 |
+| [`08-6-1-postures-et-inevitabilite`](08-6-1-postures-et-inevitabilite.md) | 08 | validée : objectif = résultat d'une évaluation d'état ; inévitabilité en classes | 2026-11-01 |
+| [`08-6-2-efficacite-de-sequence`](08-6-2-efficacite-de-sequence.md) | 08 | validée : comparer des lignes par dominance, sans somme normalisée | 2026-11-01 |
+| [`08-6-3-moteurs-de-conquete-et-puissance-remplacable`](08-6-3-moteurs-de-conquete-et-puissance-remplacable.md) | 08 | validée : conquête jugée sur la continuation | 2026-11-01 |
+| [`08-6-4-sequences-recurrentes-et-reponses`](08-6-4-sequences-recurrentes-et-reponses.md) | 08 | validée : trois familles = graines du catalogue de Plays | 2026-11-01 |
+| [`08-bilan`](08-bilan.md) | 08 | bilan du chapitre 6 ; Q32, Q33, Q34 tranchées | 2026-11-01 |
 | [`09-7-1-experience-et-motifs`](09-7-1-experience-et-motifs.md) | 09 | proposée : le coach explique en problèmes récurrents et guide l'attention en revue — en attente | 2026-10-23 |
 | [`09-7-2-communication-des-ressources`](09-7-2-communication-des-ressources.md) | 09 | proposée : vecteur de coût étendu (induites, préservées, retour) ; revue en deux colonnes — en attente | 2026-10-23 |
 | [`09-7-3-grammaire-et-traduction`](09-7-3-grammaire-et-traduction.md) | 09 | proposée : grammaire = Playbook par phase ; écart ≠ erreur ; lentilles qui préservent l'ordre — en attente | 2026-10-23 |

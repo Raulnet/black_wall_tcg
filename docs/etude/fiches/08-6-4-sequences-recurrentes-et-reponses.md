@@ -5,7 +5,7 @@
 | **Concept** | Familles de séquences récurrentes ; ligne normale avec trois réponses (propre, gênée, punitive) ; progression d'apprentissage |
 | **Source** | Unité `08`, §6.4 p. 65 — [`08-chapter-6-matchups.md`](../../books/mathematics-of-winning-positions/document/sections/08-chapter-6-matchups.md) ; types de réponse déjà vus en `06` §4.4 et §4.7 |
 | **Date / auteur** | 2026-10-22 — brouillon Claude, à valider par Raulnet |
-| **Décision** | **proposée : les trois familles du livre sont les premières graines du catalogue de Plays ; chaque famille se teste par un triplet de scénarios** — *en attente de validation* |
+| **Décision** | **validée (2026-11-01, Raulnet) : les trois familles du livre sont les premières graines du catalogue de Plays ; chaque famille se teste par un triplet de scénarios** — relecture par Raulnet, aucune question propre restée ouverte |
 
 ## 1. L'idée
 
