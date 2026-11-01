@@ -1,6 +1,6 @@
 # Task 235 — Le workflow de la phase 3 : des dossiers d'étape, un index généré, une validation à la main, le suivi dans le dépôt
 
-**Étape :** phase-3/E0 · **Statut :** en cours · **Dépend de :** — · **Vague :** V0
+**Étape :** phase-3/E0 · **Statut :** livrée · **Dépend de :** — · **Vague :** V0
 
 **Cadrée le 2026-11-01** (Raulnet, le jour de l'ADR 0159 : « *dans le projet galactic_citizen, on a mis en place un
 workflow pour le suivi et le découpage des tasks. Peut-on appliquer le même workflow ou l'adapter ? Cadre la task de
@@ -244,11 +244,51 @@ c'est le point de la T4.
 
 ## Mesures
 
-*À remplir par la livraison : `make context-size` racine et `docs/tasks/` avant/après ; `unittest discover -s tools/docs`
-0 → N ; `make docs-check` durée avant/après (trois gardes → quatre) ; nombre de tasks avec en-tête (1) et sans (234) ;
-`git status` des extensions de code = 0.*
+<a id="mesures-235"></a>
+Mesuré le 2026-11-01 dans le worktree de l'agent, contre `main` `23c9363b`, sur l'hôte (Python 3, stdlib).
+
+| Mesure | Avant | Après | Écart |
+|---|---|---|---|
+| `make context-size`, racine (`.`) | 61 619 o / 15 405 tok | 62 018 o / 15 504 tok | +399 o — la section « Pilotage et suivi » de `CLAUDE.md` (T4) |
+| `make context-size`, `docs/tasks` | 71 555 o / 17 889 tok | 72 417 o / 18 104 tok | +862 o — les six liens de la roadmap (+463 o, T1) et les trois lignes de `CLAUDE.md` (+399 o) |
+| `make context-size`, pire répertoire | `Game/Decision` 107 011 | `Game/Decision` 107 410 | +399 o, limite 150 000 |
+| `python3 -m unittest discover -s tools/docs` | 0 test | 51 tests, OK | +51 : 10 `test_tasks_index.py`, 41 `test_checklist.py` (40 rapatriés, 1 ajouté) |
+| `make docs-check`, trois passages | 1,41 · 1,41 · 1,68 s | 1,48 · 1,48 · 1,49 s | ≈ +0,07 s ; deux gardes → trois (`tasks-check` après `check-anchors`) |
+| `check-anchors` | 3 021 références, 0 cassée | 3 046, 0 cassée | +25, toutes résolues |
+| tasks avec / sans en-tête | 0 / 235 | 1 / 234 | la 235 seule |
+| fichiers `.php` `.js` `.twig` `.json` `.yaml` modifiés | — | 0 | `git diff --name-only 23c9363b HEAD` |
+
+Vérifications rejouées : `make tasks-index` deux fois, même empreinte (`md5sum`) ; un en-tête cassé à la main
+(`**Vague :** W0`) fait rougir `make docs-check` (code 2, « en-tête malformé ligne 3 »), rétabli il repasse au vert ;
+`make checklist` sur un port libre : le menu liste `phase-3/VALIDATION.md` et pas `INDEX.md`, un `POST /toggle` coche la
+case d'exemple, `git diff --stat` = 1 fichier, 1 ligne ; décochée, le diff retombe à zéro.
+
+**Écarts au cadrage, nommés :**
+
+- **« deux gardes → trois », pas « trois → quatre »** : `docs-check` appelait `context-check` et `check-anchors` ; il
+  appelle maintenant `tasks-check` en troisième.
+- **Trois ⚖️ de la guideline tombent à l'étape 0, pas quatre** (n° 3, 4, 5) ; le n° 7 couvre E1 à E3 et figure dans
+  leurs trois README, le n° 9 (« après l'étape 5 ») figure dans E5 avec cette mention ; E4 n'en a aucun, et le dit.
+- **`.local/last_task_reporting.md` fait 852 lignes**, pas 846 : la copie est identique octet pour octet (`cmp`).
+- **`tasks_index.py` lit DEUX lignes d'une task**, le titre (ligne 1) et l'en-tête (ligne 3) : l'index doit afficher un
+  titre. Le statut `abandonnée` porte sa raison dans l'en-tête même (`abandonnée — {raison}`), pour que la règle 7 se
+  lise sans ouvrir le corps.
+- **Le test `grep -rn "INDEX.md" CLAUDE.md docs/tasks/CLAUDE.md` n'est pas vide** : `CLAUDE.md` nommait déjà
+  `RULES_INDEX.md` et `MOTEUR_INDEX.md`, et la T4 y ajoute `docs/tasks/INDEX.md` par demande du cadrage. Ce qui est tenu
+  est l'absence d'import : `grep -rn "@.*INDEX.md\|@.*SUIVI\|@.*DECOUPAGE" CLAUDE.md docs/tasks/CLAUDE.md` est vide.
+- **`checklist.py` perd le rejeu `make validation STEP=`** (le tag `validation:` d'un bloc de code et son test) : hors
+  périmètre nommé de cette task.
+- **`tasks_index.py` ne recoupe pas la table `## Tasks` d'un README avec les en-têtes** : une task listée dans un README
+  sans en-tête, ou l'inverse, ne fait pas rougir. À ouvrir si la dérive se voit.
 
 ## Journal des .agent
 
-*À remplir par la livraison : `.agent/roadmap.md` (six liens, une ligne par case), `CLAUDE.md` racine (trois lignes),
-`.claude/agents/opus-moteur.md` (deux puces), `docs/tasks/README.md` (un paragraphe).*
+- `.agent/roadmap.md`, phase 3 : chaque case gagne une ligne `→ [README de l'étape](…)`, six lignes, aucun récit.
+- `CLAUDE.md` racine : section « Pilotage et suivi », trois puces (`.claude/SUIVI.md`, `.claude/DECOUPAGE.md`,
+  `docs/tasks/INDEX.md`), sans import.
+- `.claude/agents/opus-moteur.md` : deux puces en tête de la discipline — lire le README de l'étape avant la task ; ne
+  toucher ni `SUIVI.md`, ni `INDEX.md`, ni les README d'étape.
+- `docs/tasks/README.md` : un paragraphe « Étapes et chantiers », dix lignes et ses liens.
+- `docs/tasks/CLAUDE.md` : inchangé.
+- Nouveaux, non importés : `.claude/DECOUPAGE.md`, `.claude/SUIVI.md`, `docs/tasks/INDEX.md` (généré),
+  `docs/tasks/journal-plans-24-a-34.md` (clos), `docs/tasks/phase-3/` (six README, `VALIDATION.md`), ADR 0160.
