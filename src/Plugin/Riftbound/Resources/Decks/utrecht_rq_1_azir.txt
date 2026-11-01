@@ -1,0 +1,38 @@
+Legend:
+1 Azir, Emperor of the Sands
+
+Champion:
+1 Azir, Sovereign
+
+MainDeck:
+3 Eye of the Herald
+1 Scuttle Crab
+2 Back Off
+3 Soul Sword
+3 Arise!
+3 Deathgrip
+3 B.F. Sword
+2 Guards!
+3 Brutalizer
+3 Doran's Shield
+1 Vi, Peacekeeper
+3 Hidden Blade
+3 Discipline
+3 En Garde
+3 Defy
+
+Battlefields:
+1 Seat of Power
+1 Hall of Legends
+1 Trifarian War Camp
+
+Runes:
+5 Order Rune
+7 Calm Rune
+
+Sideboard:
+1 Vi, Peacekeeper
+2 Ashe, Focused
+1 Disarming Rake
+2 Salvage
+2 Charm

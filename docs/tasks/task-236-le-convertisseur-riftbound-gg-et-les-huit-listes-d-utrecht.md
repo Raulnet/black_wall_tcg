@@ -1,6 +1,6 @@
 # Task 236 — Le convertisseur riftbound.gg → format du dépôt, et les huit listes d'Utrecht dans le corpus
 
-**Étape :** phase-3/E0 · **Statut :** cadrée · **Dépend de :** task-235 · **Vague :** V2
+**Étape :** phase-3/E0 · **Statut :** livrée · **Dépend de :** task-235 · **Vague :** V2
 
 **Cadrée le 2026-11-01** (Raulnet, au merge de la 235 : « *Cadre la 236, le convertisseur riftbound.gg* »). **Première task
 de l'étape E0** à prendre la forme de la 235 : en-tête ligne 3, README d'étape
@@ -122,6 +122,8 @@ graine** à avant (rien de cette task ne touche une partie), et **une première 
 vainqueur contre le finaliste, Azir contre Viktor, `--runs=30`, `deck_plan` des deux côtés — publiée **sans verdict** :
 c'est la ligne zéro des positions de référence, pas une évaluation de l'IA.
 
+*Amendement Raulnet 2026-11-01 : T4 analyse aussi* (`app:deck:analyse --game=riftbound` après `make db`, avant la ligne de base).
+
 **Ordre** : T1 → T2 → T3 → T4. Les fichiers `.local/deck_utchect/*.txt` sont lus depuis l'arbre principal (le worktree
 n'a pas de `.local/`) et **ne sont ni déplacés ni supprimés** : la source reste là où Raulnet l'a déposée.
 
@@ -179,12 +181,180 @@ pourquoi quand elle refuse ; la ligne de base et les chiffres publiés disent 46
 
 ## Mesures
 
-*À remplir par la livraison : la mesure d'entrée rejouée par les tests de T1/T2 ; `decks:import --dry-run` 38 → 46 decks,
-0 non résolu, impressions changées ; `make test` avant/après (total, suite `deck`) ; playbooks dérivés `N/8` ;
-`make deck-baseline` diff par champ ; `make deck-remeasure` dérives et corrections ; `game:measure` Lux/Garen graine par
-graine ; `game:measure` Azir/Viktor 30 parties ; `make stan`, `make cs-check`, `make docs-check`.*
+Toutes rejouées dans la stack du worktree (projet compose `agent-a93498cd9357de8cc`, base de dev et base de test à
+lui), sur `main` = `b5633372` pour l'« avant » et sur le code des quatre tranches pour l'« après ».
+
+<a id="mesure-entree-rejouee-236"></a>
+### La mesure d'entrée, rejouée par les tests
+
+| Fait | Au cadrage | Rejoué |
+|---|---|---|
+| Copies hors sideboard, runes à part | 44 partout | **44** sur Viktor et Annie (`RiftboundGgDeckListReaderTest`), puis 1/1/39/3/12 sur les huit fichiers convertis (même test, fournisseur de données) |
+| Runes | 12 partout | **12** |
+| Sideboard | 8 sur sept, Annie 0 | **8** sur sept, **0** et pas de section `Sideboard:` pour Annie |
+| Codes non résolus | 0 | **0** sur les huit (`riftbound:decks:convert`, aucun refus) |
+| Candidats champion | 1 partout | **1** partout : Azir, Sovereign · Viktor, Leader · Diana, Lunari · Sett, Kingpin · Annie, Stubborn · Darius, Trifarian · Master Yi, Tempered · Rek'Sai, Breacher |
+| Préfixe partagé par deux noms | 0 (`OGN-189`, même nom) | **0** — `resolveByCode()` lève sur deux noms, le test l'insère et le voit refuser |
+
+**Notes de conversion (impression résolue par code ≠ impression du nom) : 16 sur les huit listes, toutes des runes
+de base** — un code `OGN-0xx` de rune se résout par son nom vers l'impression Vendetta (`ven-r0x`), la préférence
+`RiftboundDeckCardResolver#une-impression-par-nom`, celle des 38 autres listes. Information, pas défaut : l'import garde
+l'impression du nom. Aucune autre carte n'a de note.
+
+<a id="import-236"></a>
+### `riftbound:decks:import --dry-run`
+
+| | avant | après |
+|---|---|---|
+| Listes | 38 | **46** |
+| Decks créés / mis à jour | 0 / 38 | **8 / 38** |
+| Lignes créées / mises à jour / retirées | 0 / 1 059 / 0 | **225 / 1 059 / 0** |
+| Non résolues | 0 | **0** |
+| Impressions changées | 0 | **0** |
+
+`make db` rejoué ensuite (code 0) : les 46 listes en base.
+
+<a id="analyse-236"></a>
+### `app:deck:analyse --game=riftbound` — amendement Raulnet 2026-11-01
+
+Après `make db`, avant la ligne de base, en `--no-debug` : **46 decks analysés, 0 refus**, ≈ 2 s de mur (19:20:20 →
+19:20:22). Aucune ligne `error` / `refus` dans la sortie. Les champs de tête que la commande imprime, pour les huit :
+
+| Deck | Version | Algorithme | Cartes |
+|---|---|---|---|
+| Utrecht Rq 1 Azir | 1 | 3.4 | 64 |
+| Utrecht Rq 2 Viktor | 1 | 3.4 | 64 |
+| Utrecht Rq Top4 Diana | 1 | 3.4 | 64 |
+| Utrecht Rq Top4 Sett | 1 | 3.4 | 64 |
+| Utrecht Rq Top8 Annie | 1 | 3.4 | 56 |
+| Utrecht Rq Top8 Darius | 1 | 3.4 | 64 |
+| Utrecht Rq Top8 Master Yi | 1 | 3.4 | 64 |
+| Utrecht Rq Top8 Rek Sai | 1 | 3.4 | 64 |
+
+`Cartes` compte les copies stockées, sideboard compris : 56 + 8 = 64, Annie sans sideboard 56. `app:deck:baseline` ne lit
+pas ces versions (`DeckAnalyseService::compute()`, rien de persisté) : régénérée après l'analyse, la ligne de base est
+**identique hors `generatedAt`**.
+
+<a id="playbooks-236"></a>
+### `riftbound:playbook:derive`
+
+| | avant (`--dry-run`) | après |
+|---|---|---|
+| Decks | 38 | **46** |
+| Écrits / inchangés | 28 / 0 | **6 / 28** |
+| Sans chaîne à dériver | 10 | **12** |
+| Refusés | 0 | **0** |
+
+**Utrecht : 6/8 reçoivent un playbook** — Azir, Viktor, Diana, Annie, Darius, Rek'Sai ; **Sett et Master Yi n'ont
+aucune chaîne `trigger_enabling` retenue** (l'aveu nommé, `deck_plan` s'y replie). Les 28 playbooks existants sont
+inchangés octet pour octet. Corpus : **34 decks sur 46** portent un playbook (« 28 sur 38 » corrigé, voir le journal).
+
+<a id="baseline-236"></a>
+### `make deck-baseline` — 38 → 46, diff par champ
+
+`corpus.deckCount` 38 → 46, les huit noms `Utrecht Rq …` ajoutés à `corpus.decks`, algorithme 3.4 inchangé.
+
+| Mesure | Valeur |
+|---|---|
+| Distributions | 717 → **718** — une nouvelle : `runePotential.byDomain.order` (`count` 1, valeur 2) |
+| `count` en hausse / inchangé | **607** / 110 (358 passent de 38 à 46 ; les autres sont des champs que seuls certains decks portent) |
+| Gagnent au moins une valeur distincte | **174** |
+| `min` ou `max` déplacé | **89** |
+| Au moins un quartile déplacé | **220** — `q1` 82, `median` 92, `q3` 137 |
+| Cinq nombres (`min`, `q1`, `median`, `q3`, `max`) inchangés | **477** |
+| `undefined` | 708 à 0 → 0 ; 8 de 38 → 46 ; 1 de 18 → 22 |
+
+Quartiles déplacés par famille : `roleDensity` 35, `combatModifiers` 29, `domainBalance` 24, `interactionSpeed` 23,
+`costCurve` 22, `boardPressure` 19, `removalDensity` 18, `runeConsistencyByTurn` 14, `runeEconomy` 9, `screwRisk` 9,
+`tokenPressure` 7, `powerBalance` 5, `openingHandKeep` 3, `drawPotential`, `pointScoring`, `runePotential` 1 chacun.
+
+<a id="remeasure-236"></a>
+### `make deck-remeasure` (`--fail-on-drift`)
+
+| | avant | après |
+|---|---|---|
+| Valeurs mesurées | 429 conformes, 0 écart | **429 conformes, 0 écart** |
+| Decks introuvables / champs disparus | 0 / 0 | **0 / 0** |
+| Couverture | 47/66 colonnes, 16 tableaux | **identique** |
+
+**Aucune dérive à traiter** : les valeurs que la documentation publie sont clefées par deck nommé, et aucun des 38 decks
+existants ne bouge. Les seuls chiffres publiés que l'entrée des huit rend faux sont les dénominateurs de playbooks, que
+`deck-remeasure` ne mesure pas : corrigés à la main (journal).
+
+<a id="game-measure-236"></a>
+### `riftbound:game:measure --no-debug --runs=30` (`-d memory_limit=2G`)
+
+| Paire | avant (V / D, pas, cartes jouées) | après | Graines déplacées |
+|---|---|---|---|
+| Lux Proving Grounds / Garen Proving Grounds | 12-18, 21 614, 1 284 | **12-18, 21 614, 1 284** | aucune — `21,25,28,18,20,25,23,29,29,33,27,21,22,22,22,19,31,33,19,29,19,20,23,29,19,23,22,33,25,23` |
+
+**L'écart est nul**, sortie identique ligne à ligne hors durée (326,1 s avant, 355,9 s après), 30/30 terminées, 0 sans
+gagnant.
+
+**La ligne zéro des positions de référence — Utrecht Rq 1 Azir / Utrecht Rq 2 Viktor, `deck_plan` des deux côtés,
+graines 1..30, publiée sans verdict** :
+
+| Terminées | Victoires (Azir / Viktor) | Demi-tours (min / max / moy. / σ) | Pas | Cartes jouées | Taps | Choix de cible | Choix (423.1.a) | Résolutions | Burn Out |
+|---|---|---|---|---|---|---|---|---|---|
+| 30/30 | 0 / 30 (sans gagnant : 0) | 16 / 25 / 19,9 / 2,0 | 17 372 | 1 068 | 3 538 | 231 | 95 | 1 391 | 0 |
+
+Par graine : `21,18,21,19,20,18,21,20,18,18,18,23,22,20,16,21,18,20,21,17,25,20,21,21,19,17,22,18,23,22`. Effets résolus les
+plus fréquents : `create_object` 480, `draw` 305, `kill` 303, `attach` 137. Durée 299,6 s. La mesure dit ce que le moteur
+fait de ces deux listes aujourd'hui ; l'évaluation appartient aux étapes E3 et E5.
+
+<a id="gardes-236"></a>
+### Les gardes d'avant de rendre
+
+| Garde | avant | après |
+|---|---|---|
+| `make test` | 4 632 sur `main` (SUIVI) ; **4 649** avec T1-T3 (+17), 1 erreur d'environnement : `HomeConsoleTest` lit `var/effects-coverage-run.json`, absent d'un worktree neuf — vert après `make effects-coverage` | **4 657** (+8 : le fournisseur de données des huit listes), vert — 3 *PHPUnit Notices*, celles d’avant |
+| `make test SUITE=deck` | 543 avec T1-T3 (530 sur `main`, +13) | **551** (+8) |
+| `make test-suites-check` | — | OK, 4 657 = somme des suites |
+| `make effects-coverage` | 269 jouables / 1 139 sans effet / 1 refusée (4 déclencheurs inertes, 2 instructions inertes) | **identique**, sortie octet pour octet |
+| `make stan` | — | sans erreur, `phpstan-baseline.neon` inchangé |
+| `make cs` | — | 0 fichier corrigé |
+| `make docs-check` | — | `context-check` vert (pire répertoire `Game/Decision` 107 410 / 150 000), `check-anchors` 3 047 références, 0 cassée ; **`tasks-check` rouge sur deux lignes d'`INDEX.md` seules** — E0 `1/2` → `2/2` et `[ ]` → `[x]` pour la 236 (écart 8) |
+
+<a id="ecarts-236"></a>
+### Écarts au cadrage, nommés
+
+1. **`read()` rend aussi `line`** — `list<array{line, quantity, name, code, side}>` : c'est le numéro qu'un refus de T2
+   cite (« ligne + raison »).
+2. **`championTags()` n'existe pas** : le cadrage la nomme, `RiftboundGroupResolver` a `tags()`, qui rend les **slugs**
+   (`rek-sai`). La comparaison champion ↔ légende se fait sur eux ; l'écriture `<tag>, <titre>` lit le **libellé**
+   (`Rek'Sai`) sur la classification, sinon `Rek-sai, Void Burrower` ne se relirait pas.
+3. **Un token est refusé deux fois plus tôt qu'annoncé.** Les codes de token du corpus (`UNL-T04`, `UNL-T08`) ne passent
+   pas la regex du cadrage : le **lecteur** les refuse (« Malformed riftbound.gg line »). La branche `deduce() === null`
+   n'est atteignable que par une carte sans type sous un code numérique, que le test insère. Et elle est vérifiée
+   **avant** le `Side Board:` : un token en sideboard est refusé aussi — le cadrage disait `side: true → sideboard`
+   « quelle que soit la déduction », ce qui aurait laissé passer une carte dont aucun deck ne se construit.
+4. **La commande** : `--from` n'a pas de défaut (requis, une seule valeur) ; `--out` est requis hors `--dry-run` ;
+   `--champion` comme `--name` ne s'appliquent qu'à un fichier d'entrée unique. `--champion` ne choisit que **parmi** les
+   candidats (unités champion du deck principal au tag de la légende) — nommer une autre carte reste un refus.
+5. **Une légende dont aucun tag ne se relit** (`resolve("<tag>, <titre>")` ne rendant pas la carte) s'écrirait sous son
+   nom de corpus exact, qui se résout de front. Jamais arrivé sur les huit, nommé parce que c'est un repli.
+6. **Les sources ont été COPIÉES dans `var/utrecht-src/`** (ignoré par git) : le conteneur du worktree monte le worktree,
+   pas l'arbre principal, donc `.local/deck_utchect/` lui est invisible. Les originaux ne sont ni déplacés ni modifiés ; les
+   huit `.txt` de `Resources/Decks/` sont écrits par `riftbound:decks:convert --name=…`, un appel par liste.
+7. **La stack du worktree** occupe des ports éphémères (surcharge non suivie `var/compose.ports.yaml`, `!override`) : la
+   stack principale tient 8000 et 5432, et `make start` brut échoue sur `Bind for 0.0.0.0:5432`. Et `game:measure` en
+   environnement `dev` meurt à 512 Mo (monolog) : la mesure tourne en `--no-debug -d memory_limit=2G`, la forme des tasks
+   précédentes.
+8. **`INDEX.md` n'est pas régénéré**, sur consigne : l'en-tête passe à `livrée`, donc `tasks_index.py --check` rougit
+   tant que Fable n'a pas lancé `make tasks-index`. Régénéré sur une copie (`--root var/tasks-copy`), le diff est
+   exactement les deux lignes ci-dessus, rien d'autre.
+9. **Le recensement des citations (`docs/rules-citations.md`) n'est pas régénéré** : il est déjà en retard sur `main`
+   (`b5633372`) — dérivé dans le worktree, il gagne `docs/etude/`, `docs/guideline-ia-coach.md`, la task-235, le README
+   de E0, et perd deux fichiers PHP renommés, en plus des sept fichiers de cette task (1 524 → 1 551 fichiers citants).
+   Le régénérer ici emporterait la dérive des autres ; `make rules-check` reste donc rouge sur lui, avant comme après.
 
 ## Journal des .agent
 
-*À remplir par la livraison : les deux phrases « 28 sur 38 » (`src/Plugin/Riftbound/.agent/plan-de-deck.md`,
-`src/Plugin/Riftbound/.agent/database.md`), `Resources/Decks/CLAUDE.md` si une ligne y va, le README de E0.*
+- `src/Plugin/Riftbound/.agent/plan-de-deck.md` — « **28 decks sur 38** en portent un. Les 10 restants » → « **34 decks sur
+  46** … Les 12 restants » ; et « exact sur les 38 listes actuelles » → « 46 » (les huit noms n'ont que des `_`, la
+  réciproque de `deckSlugFromName()` reste exacte).
+- `src/Plugin/Riftbound/.agent/database.md` — les deux phrases « 28 decks sur 38 portent un playbook » → « 34 decks sur
+  46 », et « Les 10 restants » → « Les 12 restants ».
+- `Resources/Decks/CLAUDE.md` : rien — la convention de nom de fichier ne change pas, et la commande se décrit dans son
+  docblock.
+- Le README de E0, `docs/tasks/INDEX.md` et `.claude/SUIVI.md` ne sont pas touchés : ils sont à Fable.

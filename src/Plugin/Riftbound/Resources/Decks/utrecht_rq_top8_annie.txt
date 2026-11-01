@@ -1,0 +1,32 @@
+Legend:
+1 Annie, Dark Child
+
+Champion:
+1 Annie, Stubborn
+
+MainDeck:
+2 Vex, Apathetic
+1 Abandon
+2 Star-Crossed
+2 Grim Apothecary
+3 Inferna
+1 Hard Bargain
+2 Overzealous Fan
+3 Rengar, Pouncing
+3 Long Sword
+3 Ferrous Forerunner
+2 Cleave
+3 Flash
+3 Traveling Merchant
+3 Stacked Deck
+3 Kai'Sa, Survivor
+3 Noxus Hopeful
+
+Battlefields:
+1 Seat of Power
+1 Zaun Warrens
+1 The Arena's Greatest
+
+Runes:
+5 Chaos Rune
+7 Fury Rune

@@ -1,0 +1,81 @@
+{
+    "formatVersion": 1,
+    "deck": "Utrecht Rq Top4 Diana",
+    "archetype": "underived",
+    "entries": [
+        {
+            "name": "event:move_completed",
+            "against": null,
+            "onThePlay": null,
+            "criterion": "chain_distance:event:move_completed:d0",
+            "combos": [],
+            "chains": [
+                "event:move_completed"
+            ]
+        }
+    ],
+    "derivedFrom": {
+        "derivedAt": "2026-11-01",
+        "contentFingerprint": "sha256:617c9dbd1c9e564c9eb28fff97b224cc6192e97d6b5ae07950ea5e11720101e7",
+        "deriver": "riftbound:playbook:derive",
+        "list": {
+            "slug": "utrecht_rq_top4_diana",
+            "fingerprint": "sha256:9072d1cbd3a13c4bb7fe2cf79cb48edade878d9f832dcf99dc0c516c5e71710c"
+        },
+        "values": {
+            "archetype": {
+                "measure": "none",
+                "derivation": "Aveu : cette dérivation ne fonde aucun archétype. L'axe réel viendra de l'étude qui sait le fonder (DeckProfile / CardKnowledge)."
+            },
+            "entries[0].name": {
+                "measure": "interaction-index:pairing-key",
+                "derivation": "La clef que l'index inversé de l'étape 12 écrit pour cet appariement — le nom EST l'identité de la chaîne, rien n'est inventé."
+            },
+            "entries[0].chains[0]": {
+                "measure": "interaction-index:chain-ceiling",
+                "derivation": "Chaîne retenue par le PLAFOND de l'étape 12 — combien de fois son événement peut survenir au plus avec les fournisseurs de ce deck — départagé par la probabilité d'assemblage du KPI 6 en cas d'égalité. Candidates bornées à la nature trigger_enabling, qui est ce que les étapes 10 et 12 appellent une chaîne (⚖️ n°1, Raulnet 2026-08-15), ET au lien non démontré inerte : une chaîne dont TOUS les couples sont nominaux ne se déclenche jamais, donc elle ne peut pas être un plan (⚖️ n°1 amendé, Raulnet 2026-08-16, étape 14.1). Les chaînes indeterminate restent éligibles — un trou de grammaire ne décide pas d'un plan.",
+                "nature": "trigger_enabling",
+                "providers": [
+                    "ogn-173-298",
+                    "ogn-199-298",
+                    "ogs-011-024",
+                    "unl-198-219"
+                ],
+                "consumers": [
+                    "ogn-185-298",
+                    "unl-080-219"
+                ],
+                "ceiling": 7,
+                "link": {
+                    "level": "practical",
+                    "pairs": {
+                        "nominal": 2,
+                        "indeterminate": 0,
+                        "practical": 6
+                    }
+                },
+                "contestedBy": 5,
+                "tieBrokenByAssembly": false
+            },
+            "entries[0].criterion": {
+                "measure": "kpi-6:combo-probability",
+                "derivation": "ChainDistanceCriterion au point d0 : une chaîne se tient par ses deux bouts, et l'étape 10 a mesuré que se tromper de point de la courbe coûte quatre fois plus cher que de ne pas jouer le plan (roadmap.md#etape-10-tableau).",
+                "criterion": "chain_distance:event:move_completed:d0",
+                "assemblyAtOpening": 0.256775,
+                "bottleneckCopies": 5
+            },
+            "entries[0].combos": {
+                "measure": "none",
+                "derivation": "La v1 dérive une chaîne, jamais une combo : le critère de combo a son propre KPI et son propre plan."
+            },
+            "entries[0].against": {
+                "measure": "none",
+                "derivation": "Le plan adverse n'est pas connaissable — son main deck reste privé, et lire son playbook serait regarder sa liste."
+            },
+            "entries[0].onThePlay": {
+                "measure": "roadmap:etape-10-trouve",
+                "derivation": "Le critère de chaîne est aveugle au côté : il ignore les ressources, donc il rend le même nombre en premier et en second. Une entrée par côté publierait deux fois le même plan."
+            }
+        }
+    }
+}
