@@ -24,12 +24,13 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 |---|---|---|
 | [task-235](../../task-235-le-workflow-de-la-phase-3-etapes-index-genere-validation-a-la-main.md) | Le workflow de la phase 3 : des dossiers d'étape, un index généré, une validation à la main, le suivi dans le dépôt | V0 |
 | [task-236](../../task-236-le-convertisseur-riftbound-gg-et-les-huit-listes-d-utrecht.md) | Le convertisseur riftbound.gg → format du dépôt, et les huit listes d'Utrecht dans le corpus | V2 |
+| [task-238](../../task-238-les-tasks-dans-le-dossier-de-leur-etape.md) | Les tasks dans le dossier de leur étape : le déplacement, l'index qui le vérifie, les liens réécrits | V0 |
 
-La 235 donne la forme et ne cadre aucune task de l'étape ; la 236 est la première à la prendre.
+La 235 donne la forme et ne cadre aucune task de l'étape ; la 236 est la première à la prendre. La 238 corrige un point de la 235 (ADR 0161) et passe entre la 236 et la 237.
 
 ## Vagues
 
-- **V0** décisions — task-235
+- **V0** décisions — task-235, task-238
 - **V1** contrats — rien de cadré
 - **V2** noyau pur — task-236 (le lecteur et le convertisseur ; sa commande est V4, ses listes et sa mesure V4)
 - **V3** lecture de l'état — rien de cadré

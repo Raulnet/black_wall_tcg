@@ -1,7 +1,7 @@
 # ADR 0160 — Le découpage d'une feature suit étape → task → tranche, l'index se génère, la fiche s'écrit
 
 **Date** : 2026-11-01
-**Statut** : acceptée
+**Statut** : acceptée — son point « les tasks restent plates » est remplacé par [ADR 0161](0161-une-task-vit-dans-le-dossier-de-son-etape.md)
 **Décideur** : Raulnet (six ⚖️ de la task-235 confirmés le 2026-11-01, chacun sur sa recommandation)
 **Task** : `docs/tasks/task-235-le-workflow-de-la-phase-3-etapes-index-genere-validation-a-la-main.md`
 

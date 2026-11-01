@@ -12,12 +12,13 @@ Raulnet, et chaque changement de règle passe par un ADR —
 ```
 phase        .agent/roadmap.md                             une section, des cases [ ]
   étape      docs/tasks/{chantier}/E{n}-{slug}/README.md   objectif, critère de sortie, table des tasks, vagues
-    task     docs/tasks/task-NNN-*.md                      plat, numéroté, stable — porte un EN-TÊTE d'une ligne
+    task     docs/tasks/{chantier}/E{n}-{slug}/task-NNN-*.md   dans le dossier de son étape, numérotée, stable — porte un EN-TÊTE d'une ligne
       tranche  « ## Tranches » de la task                   T1, T2… ; T2.1 s'insère, jamais ne renumérote
 ```
 
-- **Les tasks restent plates et numérotées** : l'appartenance d'une task à une étape est sa ligne d'en-tête, jamais
-  son chemin — les liens par ancre vers les tasks ne bougent pas.
+- **Une task à en-tête vit dans le dossier de son étape** ([ADR 0161](../docs/adr/0161-une-task-vit-dans-le-dossier-de-son-etape.md)) :
+  son chemin et sa ligne d'en-tête disent la même étape, et `make tasks-index` refuse qu'ils divergent. La numérotation
+  `task-NNN` reste unique sur tout `docs/tasks/`. Les tasks d'avant la forme restent à plat, sans en-tête.
 - **`{chantier}`** nomme ce qui regroupe des étapes : `phase-3` ; un Set (`set-xxx`), un chantier d'écran ou un plugin
   en a un autre. **Une feature = une étape dans un chantier**, cadrée par le même README.
 - **Ce qui se génère est l'INDEX** (`docs/tasks/INDEX.md`, `make tasks-index`), jamais une fiche : le corps d'une task
@@ -81,7 +82,7 @@ Posées sur les couches que l'ADR 0065 sépare déjà (`Game/` applique des vale
 ## La procédure de cadrage
 
 1. Ouvrir le `README.md` de l'étape : objectif, critère de sortie, ⚖️ qui y tombent.
-2. Écrire `docs/tasks/task-NNN-*.md` (grille de `docs/tasks/README.md` § « Comment lire une tâche »), avec son en-tête
+2. Écrire `docs/tasks/{chantier}/E{n}-{slug}/task-NNN-*.md`, dans le dossier de l'étape (grille de `docs/tasks/README.md` § « Comment lire une tâche »), avec son en-tête
    ligne 3 au statut `cadrée`, ses tranches, sa mesure de fin, son hors périmètre.
 3. Poser chaque ⚖️ **avec une recommandation** ; Raulnet confirme ou tranche autrement.
 4. Ajouter la task à la table `## Tasks` du README et à sa vague ; `make tasks-index`.
