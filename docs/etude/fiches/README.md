@@ -53,12 +53,12 @@ Une fiche par **concept** (ou par chapitre pour le bilan), écrite avec le modè
 | [`09-7-4-modele-adverse-et-ecart-delibere`](09-7-4-modele-adverse-et-ecart-delibere.md) | 09 | validée : hypothèses adverses avec engagements ; déviation délibérée hors v1 | 2026-11-01 |
 | [`09-7-5-profondeur-epistemique-et-levier`](09-7-5-profondeur-epistemique-et-levier.md) | 09 | validée : profondeur 1 par défaut, règle d'arrêt, levier en dernier | 2026-11-01 |
 | [`09-bilan`](09-bilan.md) | 09 | bilan du chapitre 7 ; Q35, Q36 tranchées | 2026-11-01 |
-| [`10-8-1-checklist-strategique`](10-8-1-checklist-strategique.md) | 10 | proposée : les huit questions = gabarit de la trace, chacune calculée par un terme existant — en attente | 2026-10-23 |
-| [`10-8-2-mauvaise-victoire-et-seuils-de-score`](10-8-2-mauvaise-victoire-et-seuils-de-score.md) | 10 | proposée : test par classes ; valeur d'un point par N(s) — en attente | 2026-10-23 |
-| [`10-8-3-decisions-et-matchups-travailles`](10-8-3-decisions-et-matchups-travailles.md) | 10 | proposée : trois scénarios scriptés ; l'objet évalué est le futur créé — en attente | 2026-10-23 |
-| [`10-8-4-revue-et-classes-d-erreur`](10-8-4-revue-et-classes-d-erreur.md) | 10 | proposée : tour de rétrécissement en premier ; six classes d'erreur ; décision jugée, pas résultat — en attente | 2026-10-23 |
-| [`10-8-5-refuser-l-echange-prepare`](10-8-5-refuser-l-echange-prepare.md) | 10 | proposée : « ne pas offrir le déclencheur » est une option ; sort des ressources préservées — en attente | 2026-10-23 |
-| [`10-bilan`](10-bilan.md) | 10 | bilan du chapitre 8 (Q37) | 2026-10-23 |
+| [`10-8-1-checklist-strategique`](10-8-1-checklist-strategique.md) | 10 | validée : les huit questions = gabarit de la trace, chacune calculée par un terme existant | 2026-11-01 |
+| [`10-8-2-mauvaise-victoire-et-seuils-de-score`](10-8-2-mauvaise-victoire-et-seuils-de-score.md) | 10 | validée : test par classes ; valeur d'un point par N(s) | 2026-11-01 |
+| [`10-8-3-decisions-et-matchups-travailles`](10-8-3-decisions-et-matchups-travailles.md) | 10 | validée : trois scénarios scriptés ; l'objet évalué est le futur créé | 2026-11-01 |
+| [`10-8-4-revue-et-classes-d-erreur`](10-8-4-revue-et-classes-d-erreur.md) | 10 | validée : tour de rétrécissement en premier ; six classes d'erreur ; décision jugée, pas résultat | 2026-11-01 |
+| [`10-8-5-refuser-l-echange-prepare`](10-8-5-refuser-l-echange-prepare.md) | 10 | validée : « ne pas offrir le déclencheur » est une option ; sort des ressources préservées | 2026-11-01 |
+| [`10-bilan`](10-bilan.md) | 10 | bilan du chapitre 8 ; Q37 tranchée | 2026-11-01 |
 | [`11-9-1-boucle-de-revue-en-deux-passes`](11-9-1-boucle-de-revue-en-deux-passes.md) | 11 | proposée : cinq lignes par défaut, détail technique sur demande — en attente | 2026-10-23 |
 | [`11-9-2-distributions-de-futurs`](11-9-2-distributions-de-futurs.md) | 11 | proposée : sortie = triplet propre / gênée / punitive + valeur attendue et pire cas — en attente | 2026-10-23 |
 | [`11-9-3-profil-de-qualite-strategique`](11-9-3-profil-de-qualite-strategique.md) | 11 | proposée : sept composantes en classes, quatre sorties, aucune somme ; le profil explique, la chaîne décide — en attente | 2026-10-23 |

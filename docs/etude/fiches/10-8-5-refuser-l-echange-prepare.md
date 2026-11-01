@@ -5,7 +5,7 @@
 | **Concept** | Scénario « la passe à cinq runes » ; pression qui n'est pas sur le champ de bataille ; faire expirer une ressource préservée |
 | **Source** | Unité `10`, scénario p. 84 — [`10-chapter-8-using-the-framework.md`](../../books/mathematics-of-winning-positions/document/sections/10-chapter-8-using-the-framework.md) |
 | **Date / auteur** | 2026-10-23 — brouillon Claude, à valider par Raulnet |
-| **Décision** | **proposée : « ne pas lui offrir le déclencheur » est une option valide du moteur ; la valeur d'une ressource préservée dépend de l'échange qu'on lui offre** — *en attente de validation* |
+| **Décision** | **validée (2026-11-01, Raulnet) : « ne pas lui offrir le déclencheur » est une option valide du moteur ; la valeur d'une ressource préservée dépend de l'échange qu'on lui offre** — relecture par Raulnet, aucune question propre restée ouverte |
 
 ## 1. L'idée
 

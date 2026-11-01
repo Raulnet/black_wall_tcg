@@ -5,7 +5,7 @@
 | **Concept** | « Le score évident » ; « même coup, sens différent » ; « la séquence qui compte » dans un matchup |
 | **Source** | Unité `10`, §8.3-8.4 p. 80-82 — [`10-chapter-8-using-the-framework.md`](../../books/mathematics-of-winning-positions/document/sections/10-chapter-8-using-the-framework.md) |
 | **Date / auteur** | 2026-10-23 — brouillon Claude, à valider par Raulnet |
-| **Décision** | **proposée : les trois cas du livre deviennent des scénarios de test scriptés ; l'objet évalué est le futur créé, pas le point** — *en attente de validation* |
+| **Décision** | **validée (2026-11-01, Raulnet) : les trois cas du livre deviennent des scénarios de test scriptés ; l'objet évalué est le futur créé, pas le point** — relecture par Raulnet, aucune question propre restée ouverte |
 
 ## 1. L'idée
 

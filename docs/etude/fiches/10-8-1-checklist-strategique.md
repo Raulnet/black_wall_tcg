@@ -5,7 +5,7 @@
 | **Concept** | Checklist stratégique (8 questions) ; synthèse « améliore ma position, restreint ses continuations, ne piège pas mon prochain tour » |
 | **Source** | Unité `10`, intro et §8.1 p. 76-78 — [`10-chapter-8-using-the-framework.md`](../../books/mathematics-of-winning-positions/document/sections/10-chapter-8-using-the-framework.md) |
 | **Date / auteur** | 2026-10-23 — brouillon Claude, à valider par Raulnet |
-| **Décision** | **proposée : les huit questions sont le gabarit de la trace de décision et de l'affichage niveau 1-2 ; chacune est calculée par un terme existant, aucune formule nouvelle** — *en attente de validation* |
+| **Décision** | **validée (2026-11-01, Raulnet) : les huit questions sont le gabarit de la trace de décision et de l'affichage niveau 1-2 ; chacune est calculée par un terme existant, aucune formule nouvelle** — relecture par Raulnet, aucune question propre restée ouverte |
 
 ## 1. L'idée
 

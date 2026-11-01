@@ -35,7 +35,7 @@ Le chapitre n'ajoute presque rien de nouveau : il **met le cadre en habitude**. 
 
 ## Nouvelle question
 
-- **Q37** : calibrer le « tour de rétrécissement » (combien d'états de suite, quelle différence de `|Ω|` ou `|D|`). À régler sur des parties réelles ou simulées.
+- **Q37 — tranchée (2026-11-01, Raulnet)** : écart en **classes** (plus étroit / comparable / plus large), « durable » = deux décisions consécutives du joueur (minimum d'une tendance, pas une calibration) ; la distance au tour de la défaite est ensuite une **mesure** publiée en revue, qui corrige la lecture de `|D|` et jamais le « deux ». Voir `10-8-4` §8.
 
 ## Suite
 

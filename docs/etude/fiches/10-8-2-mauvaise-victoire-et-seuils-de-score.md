@@ -5,7 +5,7 @@
 | **Concept** | Mauvaise victoire (*bad win*) `BW_p(L)=P(P|O,L)·C_p(P,L)−G_p(L)` ; seuils de score ; valeur d'un point par le nombre de tours qu'il change |
 | **Source** | Unité `10`, §8.2 p. 79-80 — [`10-chapter-8-using-the-framework.md`](../../books/mathematics-of-winning-positions/document/sections/10-chapter-8-using-the-framework.md) ; déjà croisée avec `08-6-3` (conquête) |
 | **Date / auteur** | 2026-10-23 — brouillon Claude, à valider par Raulnet |
-| **Décision** | **proposée : test de mauvaise victoire par classes (plausibilité de la punition × coût, contre gain), pas par formule chiffrée ; la valeur d'un point suit `N(s)`** — *en attente de validation* |
+| **Décision** | **validée (2026-11-01, Raulnet) : test de mauvaise victoire par classes (plausibilité de la punition × coût, contre gain), pas par formule chiffrée ; la valeur d'un point suit `N(s)`** — relecture par Raulnet, aucune question propre restée ouverte |
 
 ## 1. L'idée
 

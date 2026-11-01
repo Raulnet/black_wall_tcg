@@ -5,7 +5,7 @@
 | **Concept** | Revue avec le cadre ; premier tour où l'avenir devient plus étroit que celui de l'adversaire ; six classes d'erreur ; boucle « objectif → action → réponse → mise à jour » |
 | **Source** | Unité `10`, §8.5 p. 82-83 — [`10-chapter-8-using-the-framework.md`](../../books/mathematics-of-winning-positions/document/sections/10-chapter-8-using-the-framework.md) ; reprise en `11` |
 | **Date / auteur** | 2026-10-23 — brouillon Claude, à valider par Raulnet |
-| **Décision** | **proposée : le coach propose en premier le « tour de rétrécissement » ; chaque erreur reçoit une classe parmi six, reliée à un terme du moteur** — *en attente de validation* |
+| **Décision** | **validée (2026-11-01, Raulnet) : le coach propose en premier le « tour de rétrécissement » ; chaque erreur reçoit une classe parmi six, reliée à un terme du moteur** — questions ouvertes tranchées en §8 |
 
 ## 1. L'idée
 
@@ -72,3 +72,15 @@ Comment trouver ce tour dans le Snapshot, et comment classer l'erreur sans jugem
 
 - Dictionnaire : « Mistake classes » à créer si absent.
 - À tester sur : une partie figée avec un rétrécissement qui précède la défaite de deux tours.
+
+## 8. Réponse à Q37 (2026-11-01, Raulnet)
+
+**Tranché : classes et deux décisions, puis mesure ; aucun seuil chiffré.**
+
+1. **L'écart se lit en classes**, jamais en nombre : `|D(S)|` du joueur contre celui de l'adversaire donne *plus étroit / comparable / plus large* (les classes de `07-5-2`). Aucune différence de `|D|` n'est choisie.
+2. **« Durable » = tenu sur deux décisions consécutives du joueur**, pas deux événements : c'est le **minimum** qui distingue une tendance d'un creux, une propriété de la définition et non une calibration (un seul état est un instant ; deux sont la première tendance lisible). Même raison que l'hystérésis de Q18 : on ne se déclenche pas sur un passage.
+3. **Puis on mesure**, en revue : si le tour trouvé tombe trop souvent sur le tour de la défaite, c'est la **lecture de `|D|`** (le regroupement des options, Q26, ou `θ`, Q14) qu'on corrige, pas le « deux ». Le coach note à chaque revue la distance entre le tour de rétrécissement et le tour de la défaite ; cette distance est une **mesure publiée**, jamais un réglage.
+
+**Alternatives écartées :** *plusieurs candidats au choix du joueur* (plus honnête mais moins guidé ; gardé comme affichage de niveau 3 : le premier état plus étroit reste visible sous le tour retenu) ; *calibrer par simulation avant publication* (une valeur mesurée serait figée avec sa provenance, c'est admis ailleurs ; mais ici la variable à régler n'est pas un nombre, c'est une lecture en classes, et la simulation servira à corriger cette lecture).
+
+**Ce qui la renverserait :** si deux decks relus par des joueurs donnent des tournants que la règle ne retrouve jamais, la définition du rétrécissement (par `|D|`) est à revoir, pas sa durée.
