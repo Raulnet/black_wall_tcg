@@ -86,21 +86,11 @@ tcg-engine/
 │   │   │   │   └── HeuristicWeight.php
 │   │   │   ├── Repository/
 │   │   │   │   └── HeuristicWeightRepository.php
-│   │   │   ├── BehaviorTree/
-│   │   │   │   ├── Node/
-│   │   │   │   │   ├── NodeInterface.php
-│   │   │   │   │   ├── SelectorNode.php
-│   │   │   │   │   ├── SequenceNode.php
-│   │   │   │   │   ├── ConditionNode.php
-│   │   │   │   │   └── ActionNode.php
-│   │   │   │   └── BehaviorTreeRunner.php
 │   │   │   ├── Scoring/
-│   │   │   │   ├── CardScorer.php
-│   │   │   │   └── ActionEvaluator.php
-│   │   │   ├── Decision/
-│   │   │   │   └── DecisionLogger.php
-│   │   │   └── Service/
-│   │   │       └── AiEngine.php
+│   │   │   │   └── LinearFeatureScorer.php  # l'étage 4 de la comparaison (guideline §7.3)
+│   │   │   └── WeightProvenance.php         # neutral / design / measured
+│   │   │   # la chaîne à quatre étages est une politique de phase principale du plugin
+│   │   │   # (Game/Decision/MainPhase/), résolue par RiftboundSeatPolicyResolver (guideline §7.5)
 │   │   │
 │   │   ├── Optimizer/
 │   │   │   ├── Entity/
@@ -223,7 +213,7 @@ tcg-engine/
 2. Le joueur sélectionne un deck pour jouer → le `DeckProfile` existant est simplement lu en base
 3. `GameSession` est créée avec le profil IA sélectionné et le `DeckProfile` déjà calculé
 4. À chaque tour, `StateSerializer` prend un `GameSnapshot`
-5. `AiEngine` consulte le `BehaviorTree`, le `CardScorer` et le `DecisionLogger`
+5. Le siège CPU décide par la chaîne à quatre étages (`.agent/ai.md`, [ADR 0163](../docs/adr/0163-la-decision-du-cpu-est-une-chaine-a-quatre-etages-pas-un-arbre.md))
 6. L'action choisie est résolue par `GameRulesInterface` (implémentée par le plugin)
 7. Les effets de cartes sont exécutés via Lua ou PHP selon le cas
 

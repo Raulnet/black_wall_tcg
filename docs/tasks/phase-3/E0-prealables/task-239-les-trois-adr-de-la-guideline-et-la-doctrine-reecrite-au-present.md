@@ -1,6 +1,6 @@
 # Task 239 — Les trois ADR de la guideline §11.2, et la doctrine écrite réécrite au présent
 
-**Étape :** phase-3/E0 · **Statut :** cadrée · **Dépend de :** — · **Vague :** V0
+**Étape :** phase-3/E0 · **Statut :** livrée · **Dépend de :** — · **Vague :** V0
 
 **Cadrée le 2026-11-01** (Raulnet : « *Cadre la 239, les trois ADR de la guideline* »). **Task DOCUMENTAIRE**, la
 dernière de l'étape E0 : zéro `src/`, zéro Docker, zéro test PHP ; trois ADR, quatre fichiers de doctrine réécrits,
@@ -152,11 +152,77 @@ fichier importé ne nomme un `BehaviorTree` sauf l'aveu de `database.md` ; `docs
 
 ## Mesures
 
-*À remplir par la livraison : `make context-size` racine avant/après (octets, tokens) ; le `grep` des quatre mots dans les
-fichiers importés avant/après (compte de lignes) ; `make docs-check`, `make rules-check` (le recensement sur
-`PROJECT_GUIDELINES.md` : mêmes règles citées avant et après) ; `make adr-index` 162 → 165.*
+<a id="mesures-239"></a>
+Rejouées dans le worktree, sur `main` = `b0bc2129` pour l'« avant » et après chacune des quatre tranches. Aucune
+mesure de moteur : la task ne touche ni `src/` ni une donnée, donc `riftbound:game:measure` n'a rien à remesurer.
+
+<a id="context-size-239"></a>
+**`make context-size`** (octets / tokens approx.) :
+
+| Répertoire | avant | après T1 | après T4 | écart |
+|---|---|---|---|---|
+| `.` (racine, `TOTAL importé par CLAUDE.md`) | 62 231 / 15 558 | 62 231 / 15 558 | 62 304 / 15 577 | **+73 / +19** |
+| `src/Core/AI` (charge `.agent/ai.md`) | 71 407 / 17 852 | 71 103 / 17 776 | 71 176 / 17 794 | −231 / −58 |
+| `src/Plugin/Riftbound/Game/Decision` | 107 623 / 26 906 | 107 319 / 26 830 | 107 392 / 26 848 | −231 / −58 |
+| `.agent/ai.md` seul | 9 314 | 8 992 | 8 992 | −322 |
+
+La racine **monte** de 73 octets : `.agent/ai.md` n'est pas dans le bloc de la racine (il se charge dans `src/Core/AI/`,
+`src/Core/Optimizer/` et `Game/Decision/`, [ADR 0092](../../../adr/0092-le-contexte-se-charge-par-domaine-de-travail.md)),
+donc sa baisse se lit sur ces trois répertoires ; à la racine, `.agent/architecture.md` baisse (8 221 → 8 158) et
+`.agent/plugin.md` monte (4 811 → 4 937, le lien vers l'ADR 0163), `CLAUDE.md` +10 (24 077 → 24 087).
+
+<a id="grep-239"></a>
+**`grep -rn "BehaviorTree\|Expectiminimax\|Maxn\|PIMC" CLAUDE.md .agent/ src/Plugin/Riftbound/.agent/`** : **11 lignes
+avant, 2 après** — `.agent/database.md:220` (l'aveu, gardé) et `.agent/roadmap.md:33` (« ne sont **pas construits** »,
+déjà au présent, laissé comme le cadrage le dit). Les neuf retirées : `CLAUDE.md:15`, `:339`, `:340`, `.agent/ai.md:22`,
+`:87`, `.agent/architecture.md:89`, `:96`, `:226`, `.agent/plugin.md:45`.
+
+`grep -n "BehaviorTree\|produit\|numéro de tour" .agent/ai.md` : **2 lignes**, aucune dans un passage réécrit — `:16`
+« *un produit du plan de jeu* » (le paragraphe ADR 0065, gardé tel quel) et `:129` « *que personne ne produit* »
+(l'optimiseur) ; le produit de modificateurs et le numéro de tour ont disparu. `grep -c "ÉTAT" .agent/ai.md` : 4 → 0.
+
+`grep -n "profil de poids\|matrice\|interpol" docs/PROJECT_GUIDELINES.md` : **3 lignes**, aucune dans §6 ni dans les
+deux points remplacés de §8 — `:65` (table des couches, « profil de poids associé », hors §6-8), `:288` (« la matrice
+complète de win-rate entre versions », §8 population gelée, gardée mot pour mot) et `:366` (§10, la même matrice de
+win-rate). `grep -n "Maxn\|Expectiminimax\|PIMC" docs/PROJECT_GUIDELINES.md` : **2 lignes**, `:346` et `:382`, toutes
+deux hors §7 (le `SearchEngine` de §11-12).
+
+<a id="recensement-239"></a>
+**Le recensement des citations** (`tools/rules/riftbound/cite-rulebook.py --format json`, par fichier) :
+
+| Fichier | avant | après T3 | après T4 |
+|---|---|---|---|
+| `docs/PROJECT_GUIDELINES.md` | 22 règles (`115`, `116`, `124`, `187`, `312.2.d`, `340.1`, `359.3.d`, `409`, `417.5`, `445`, `469`, `470`, `475`, `476`, `477`, `479.2`, `479.4.b`, `480`, `481`, `482`, `483`, `707`), 1 inexistant (`480.5`) | identique | identique |
+| `.agent/ai.md` | 9 (les neuf lectures) | identique | identique |
+| `CLAUDE.md` (`rootClaude`) | 7 | 7 | 7 |
+
+**Zéro règle de `PROJECT_GUIDELINES.md` perdue** : les quatre de l'inventaire (`116`, `480.5`, `115`, `417.5`) sont
+toujours citées. Totaux : `docs/rules-citations.md` suivi portait 60 966 citations ; le recomptage au départ en rendait
+déjà **60 960** (le fichier suivi avait 6 citations d'avance sur `main`) ; après T3 **60 980** = 60 960 + 20, les
+citations recopiées par les trois ADR (15 + 2 + 3, des fiches qui citent `473.1.b`, `491.8.g`, `408.2`…). Toujours
+1 970 règles. `make rules-index GAME=riftbound` puis `make rules-check` : vert (94 tests).
+
+<a id="adr-index-239"></a>
+**`make adr-index`** : 163 → **166 ADR** (0000 à 0165 ; le cadrage écrivait « 162 → 165 » en comptant sans l'ADR 0000).
+**`make docs-check`** : vert à chaque tranche, 3 051 → 3 067 références `.md#ancre`, 0 cassée ; pire répertoire
+`Game/Decision` 107 392 / 150 000. Au dernier commit, son `tasks-check` rougit **sur le seul `docs/tasks/INDEX.md`** :
+l'en-tête passé à `livrée` le change, et l'index est régénéré par Fable (`make tasks-index`), pas par la task.
 
 ## Journal des .agent
 
-*À remplir par la livraison : `.agent/ai.md` (réécrit), `.agent/architecture.md` (sous-arbre `AI/`, flux étape 5),
-`.agent/plugin.md` (une ligne), `CLAUDE.md` racine (deux mentions) — chacun avec son ADR en lien.*
+- **`.agent/ai.md`** (T1, [ADR 0163](../../../adr/0163-la-decision-du-cpu-est-une-chaine-a-quatre-etages-pas-un-arbre.md)) — « 1. BehaviorTree » devient « 1. La décision — une chaîne à quatre
+  étages », un étage par ligne avec ses liens à la guideline §7 ; « 2. CardScorer » devient « 2. Le scorer — l'étage 4
+  de la comparaison », la formule en produit retirée et ce que disait son `ÉTAT` devenu la phrase principale ; « 3.
+  DecisionLogger » devient « 3. Le journal des décisions (`session_decisions`) » ; la table des profils est réintroduite
+  comme la source des deux poids `design`, `preferred_phase` marqué « ne règle rien » ; « Valeur dynamique des cartes »
+  lit la phase sur la position et l'horloge (§6.3), et la note datée « Tenu depuis le … » est réécrite au présent ;
+  l'optimiseur dit au présent qu'il est synchrone, sans Messenger. Aucun `ÉTAT —` ne reste (4 → 0).
+- **`docs/PROJECT_GUIDELINES.md`** §6 et §8 (T2, [ADR 0164](../../../adr/0164-le-plan-d-un-deck-est-une-hypothese-avec-plausibilite.md)) ; §7.1 et §7.2 (T3, [ADR 0165](../../../adr/0165-profondeur-1-par-defaut.md)). Le champ
+  `Legend Zone.visibility` de `GameStructure.json` **vaut déjà** `"Public Information"` : le « point de correction » de
+  §6 n'était plus vrai et dit maintenant ce que le champ fonde.
+- **`.agent/architecture.md`** (T4, ADR 0163) — le sous-arbre `AI/` suit la guideline §7.5 en cinq lignes
+  (`LinearFeatureScorer`, `WeightProvenance`, et où la chaîne vit), l'étape 5 du flux d'une partie en une ligne.
+- **`.agent/plugin.md`** (T4, ADR 0163) — une ligne : l'IA d'un plugin fournit ses lectures, ses portes et ses plans.
+- **`CLAUDE.md`** racine (T4) — les deux mentions du moteur de recherche deviennent « a depth-1 decision chain
+  (guideline §7) », sans numéro de règle (`rootClaude` 7 → 7).
+- **`.agent/database.md:220`** et **`.agent/roadmap.md:33`** — inchangés, vrais.

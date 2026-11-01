@@ -12,7 +12,7 @@ explainability, not raw performance.
 The core idea: card rules text is never interpreted at runtime. It's compiled once,
 offline, through a pipeline into structured JSON knowledge (`CardAst`), which will later
 feed a deterministic AI (explicitly **not** an LLM at runtime) via `CardKnowledge` →
-`DeckKnowledge` → `GamePlan` → a Maxn/Expectiminimax search engine. See `README.md` for
+`DeckKnowledge` → `GamePlan` → a depth-1 decision chain (guideline §7). See `README.md` for
 the full architecture diagram and `docs/PROJECT_GUIDELINES.md` for the non-negotiable
 design principles (determinism, closed vocabularies, rule-grounded schema changes,
 offline/runtime separation, indexing over exhaustive comparison).
@@ -336,8 +336,8 @@ working in that directory).
 
 Per `docs/PROJECT_GUIDELINES.md`, the intended stack above CardAst is: `CardKnowledge`
 (offline per-card metrics + synergy graph) → deck/game-plan analysis → a runtime decision
-engine (`LayersResolver`, `EffectExecutor`, `FeatureExtractor`, Maxn/Expectiminimax +
-PIMC search) → matchup/self-play → snapshot/replay. **Two of those five now exist**:
+engine (`LayersResolver`, `EffectExecutor`, `FeatureExtractor`, a depth-1 decision chain
+(guideline §7)) → matchup/self-play → snapshot/replay. **Two of those five now exist**:
 `EffectExecutor` (task-04, rule 340.1 — it resolves a Chain Item's instructions and, since
 task-19's slice 7b, can stop mid-resolution to ask) and `LayersResolver` (task-23, rules
 475-482 — an object's current Might, recomputed on every read from printed characteristics,
