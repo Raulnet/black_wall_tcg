@@ -146,6 +146,12 @@ Note : `.agent/lua.md` décrit une couche runtime pas encore implémentée (exé
 logique des effets de cartes), distincte du pipeline CardAst ci-dessous qui, lui, sert au
 calcul des coups par l'IA (offline).
 
+## Pilotage et suivi
+
+- `.claude/SUIVI.md` — l'état courant et le journal des sessions, tenus par Fable ; non importé.
+- `.claude/DECOUPAGE.md` — comment une feature se découpe en étapes, tasks et tranches ([ADR 0160](docs/adr/0160-le-decoupage-d-une-feature-suit-etape-task-tranche.md)).
+- `docs/tasks/INDEX.md` — l'avancement par chantier et par étape, généré (`make tasks-index`) ; non importé.
+
 ## Commands
 
 ```bash

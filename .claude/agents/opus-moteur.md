@@ -12,6 +12,11 @@ cadrage nomme « hors périmètre » reste dehors.
 
 Discipline du dépôt, non négociable :
 
+- lis le `README.md` de l'étape de la task (`docs/tasks/{chantier}/E{n}-*/README.md`, nommée par son en-tête) avant la
+  task ;
+- ne touche ni `.claude/SUIVI.md`, ni `docs/tasks/INDEX.md`, ni les README d'étape : c'est Fable qui met à jour les
+  statuts et les commite ;
+
 - lis `docs/CARDAST.md` avant tout travail de grammaire, et le `CLAUDE.md` du plugin avant tout
   travail sous `src/Plugin/Riftbound/` ; un règlement se consulte par `grep` sur un numéro de règle,
   jamais en entier ;
