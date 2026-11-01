@@ -10,15 +10,22 @@ Aucun `CLAUDE.md` n'importe ce fichier.
 | | |
 |---|---|
 | Chantier | `phase-3` |
-| Étape | E0 — Préalables (phase-3, 3/4 livrées) · E1 — vues paginées (ecrans, 0/1) |
-| Task en cours | [task-237](../docs/tasks/ecrans/E1-listes-paginees/task-237-la-pagination-de-la-liste-des-decks.md) — à lancer ; la 236 et la 238 sont livrées et mergées |
-| Dernier ADR | [0162](../docs/adr/0162-make-db-analyse-les-decks-qu-il-importe.md) |
-| Dernier commit `main` | `f105750e` (ADR 0162) |
-| `make test` du dernier merge | 4 657 tests, 73 465 assertions, OK (3 notices PHPUnit préexistantes) — merge de la 236 et de la 238, `24bb2825` ; base de dev reconstruite : 46 decks, 46 analyses |
+| Étape | E0 — Préalables **fermée** (phase-3, 4/4) · E1 — étage information (phase-3, découpage proposé dans `CADRAGE.md`) · ecrans/E1 — vues paginées (1/1) |
+| Task en cours | aucune — la prochaine est la task A de E1, à cadrer quand Raulnet a validé `docs/tasks/phase-3/E1-etage-information/CADRAGE.md` |
+| Dernier ADR | [0165](../docs/adr/0165-profondeur-1-par-defaut.md) |
+| Dernier commit `main` | `8a92b762` (239) + index et recensement |
+| `make test` du dernier merge | 4 672 attendus (merge de la 237 et de la 239) — passage complet et `js-e2e` en cours, résultat à reporter ici |
 
 ## Journal
 
 Une entrée par session, datée, dix lignes au plus, la plus récente en haut.
+
+### 2026-11-02 — 237 et 239 livrées, E0 fermée
+
+- 237 (pagination `/decks`) mergée `c813d925` : 4 672 tests dans le worktree, page 2 vérifiée sur la pile dev (« 26–46 of 46 ») ; ADR 0162 câblé (`make db` → `deck-analyse`).
+- 239 mergée `8a92b762` : ADR 0163, 0164, 0165 ; `.agent/ai.md` réécrit (la chaîne à quatre étages, zéro `ÉTAT —`), `PROJECT_GUIDELINES.md` §6-8 au présent (sources de hasard intactes), `architecture.md`, `plugin.md`, `CLAUDE.md` balayés ; grep des quatre mots 11 → 2 lignes (les deux voulues).
+- **E0 fermée : 4/4.** E1 : découpage proposé (`CADRAGE.md`, cinq tasks A → E, six ⚖️) à valider par Raulnet ; Utrecht : gabarit de position et chap. 12 en FR dans `.local/utrecht/`.
+- À instruire hors task : rouge intermittent `GameSessionControllerTest` (« Card ogn-007-298 is in hand but not in the Main Deck composition ») quand les 46 listes sont en base de test.
 
 ### 2026-11-01 — 236 et 238 livrées, 237 cadrée, ADR 0161
 
