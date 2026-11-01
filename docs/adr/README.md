@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**162 ADR.**
+**163 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -168,3 +168,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0159](0159-la-phase-3-suit-la-guideline-ia-et-coach.md) | 2026-11-01 | acceptée | La phase 3 de la roadmap suit la guideline de l'IA et du coach ; le BehaviorTree n'est pas construit |
 | [0160](0160-le-decoupage-d-une-feature-suit-etape-task-tranche.md) | 2026-11-01 | acceptée — son point « les tasks restent plates » est remplacé par [ADR 0161](0161-une-task-vit-dans-le-dossier-de-son-etape.md) | Le découpage d'une feature suit étape → task → tranche, l'index se génère, la fiche s'écrit |
 | [0161](0161-une-task-vit-dans-le-dossier-de-son-etape.md) | 2026-11-01 | acceptée | Une task qui porte un en-tête vit dans le dossier de son étape |
+| [0162](0162-make-db-analyse-les-decks-qu-il-importe.md) | 2026-11-01 | acceptée | `make db` analyse les decks qu'il importe |
