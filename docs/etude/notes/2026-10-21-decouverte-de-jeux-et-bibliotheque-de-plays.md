@@ -1,6 +1,6 @@
 # Découverte de jeux et bibliothèque de Plays — note de conception
 
-*2026-10-21 — **proposé, en attente de validation**. Issu de la discussion avec Raulnet (Q7, Q8, Q10, Q11 et nouvelle Q22). Complète `2026-10-21-snapshot-ia-portefeuille-de-plans.md`. Vocabulaire : « Play » / « jeu » = une séquence d'étapes du Playbook.*
+*2026-10-21 — **validée le 2026-11-01 par Raulnet** (relecture §7). Issu de la discussion avec Raulnet (Q7, Q8, Q10, Q11 et nouvelle Q22). Complète `2026-10-21-snapshot-ia-portefeuille-de-plans.md`. Vocabulaire : « Play » / « jeu » = une séquence d'étapes du Playbook.*
 
 ## 1. Point de départ
 
@@ -54,3 +54,16 @@ Garde-fous pour la simulation :
 ## 6. Question ouverte
 
 **Q22 — Magasin des Plays** : forme du Play (étapes, préconditions, liaison abstraite → cartes du deck, portée), statuts et validation, versions et épinglage, passage « dédié → commun », lien avec les scénarios scripté. Elle prolonge Q16 (forme d'une entrée de Playbook).
+
+## 7. Relecture du 2026-11-01 (Raulnet)
+
+**Vérifications au règlement, les deux positives :**
+- *La légende adverse est publique* : la zone des légendes est listée parmi les zones publiques (355.10.a.1 ; 107.4, 174). L'a priori de niveau 1 sur les plans adverses à partir du catalogue de la légende est donc fondé.
+- *Que contient la decklist* : règle 103 : une **Légende championne** (103.2), un **deck principal d'au moins 40 cartes** dont le **champion choisi** (103.3), un **deck de 12 runes** (103.4), les **champs de bataille** que le mode impose (103.5). En Bo1, l'univers des cartes possibles dans les zones cachées est le deck principal et le deck de runes.
+
+**Validé en bloc :**
+1. **Les trois objets et le cycle de vie** (§2, §3) : Play avec portée commune ou dédiée, Playbook par deck qui référence des Plays épinglés par version, Magasin des Plays côté plugin ; découvert → candidat → validé → intégré, ou écarté ; l'IA propose, le concepteur valide ; un Play commun s'appuie sur des préconditions génériques, jamais sur des cartes communes.
+2. **Les trois chemins de découverte et leurs quatre garde-fous** (§4) : le marqueur en partie ne calcule rien ; la simulation hors partie ne voit que la croyance ; un candidat est une hypothèse avec son contexte ; l'abstraction séquence → Play est humaine au début.
+3. **Les décisions du jour** (§5) : Q10 (Bo1, decklist = règle 103), Q7, Q8, Q11, « le coach propose, le joueur compare », légende adverse publique.
+
+**Q22 fermée** : la forme d'un Play est le **schéma accumulé par les fiches** : étapes et préconditions ; **réservations** par étape (`04-2-2`) ; **liens** d'exclusion et d'habilitation (Q30) ; **horizon** en tours (Q6) ; **ligne normale**, **tours clés** et **réponses classées** propre / gênée / punitive (`06-4-4`, `08-6-4`) ; condition d'abandon ; portée, statut, version. Sa forme concrète (JSON, validation à la compilation contre les cases d'information, `variables.md` règle 3) est un travail de **guideline**, plus une question d'étude.

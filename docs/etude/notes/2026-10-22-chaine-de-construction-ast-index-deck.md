@@ -1,6 +1,6 @@
 # Chaîne de construction : AST, index des cartes, decks, index du deck
 
-*Note de conception du 2026-10-22, issue d'une proposition de Raulnet (23:24). Phase de réflexion : rien ici n'est à implémenter tel quel. Tout est **proposé, en attente de validation**.*
+*Note de conception du 2026-10-22, issue d'une proposition de Raulnet (23:24). Phase de réflexion : rien ici n'est à implémenter tel quel. **Validée le 2026-11-01 par Raulnet** (relecture §6).*
 
 ## 1. Le flux proposé
 
@@ -47,3 +47,16 @@ flowchart LR
 ## 5. Lien avec les schémas de référence
 
 Comme les schémas du chapitre 4, ce flux peut devenir un **schéma de référence** servant à structurer le code (un service par étape, entrées et sorties de chaque flèche). Un rendu en image reste à produire si Raulnet le souhaite.
+
+## 6. Relecture du 2026-11-01 (Raulnet)
+
+**Ce qui existe déjà dans le dépôt :** `riftbound:ast:generate` (étape 1), `riftbound:index:build` qui écrit `Resources/Knowledge/InteractionIndex.json` (une partie de l'étape 2 : les interactions, pas encore les sources de ressources ni la restriction d'usage de Q31), et `riftbound:playbook:derive` qui écrit `Resources/Decks/{slug}.playbook.json`, suivi dans git (étape 5). L'index général élargi et l'index du deck n'existent pas.
+
+**Les cinq points du §4, tranchés :**
+1. **L'analyse du deck est automatique dès la v1.** Le dériveur écrit le Playbook seul, comme `playbook:derive` le fait aujourd'hui ; la validation est la **confrontation** (simulation, snapshots, guides), règle du dépôt depuis le 2026-08-14. Ce n'est pas la règle du magasin des Plays (note du 2026-10-21 §3, « l'IA propose, le concepteur valide ») et les deux ne se contredisent pas : la **dérivation** part de l'étude du deck, un calcul reproductible que la confrontation corrige ; la **découverte** part d'une partie, une hypothèse née d'un contexte, qu'un humain abstrait en Play avant qu'elle n'entre au catalogue.
+2. **L'index du deck est le Playbook compilé**, fichier dérivé **suivi dans git à côté du playbook** (`Resources/Decks/{slug}.index.json`), construit par commande à partir de l'index général et du Playbook, régénérable ; le diff est le garde, comme pour le playbook et la baseline de corpus. Le Playbook reste la source qu'un humain lit et édite ; l'index est ce que la décision lit en partie, jamais le Playbook ni l'AST. *Écartés :* lire directement (retraduction par carte à chaque état) ; compiler en `var/` sans suivi (une classification qui bouge en silence).
+3. **Le Playbook est donc compilé** : la question non numérotée est fermée par le point 2.
+4. **Un usage candidat** = la référence à un **Play** et à l'**étape** qu'il sert, plus ses **préconditions** écrites dans le vocabulaire du catalogue des variables (`variables.md`), validées à la compilation contre les cases d'information (règle 3 du catalogue). *Charm* a deux usages parce qu'il sert deux Plays, pas parce qu'on lui a écrit deux rôles. Cohérent avec Q22 fermée (schéma du Play) et Q26 (regroupement par étape de Play).
+5. **Tests : les deux.** Scénarios scriptés sur l'index du deck (premier cas : *Charm* sous un deck d'attaque et un deck de contrôle, deux usages attendus) ; et la régénération des index au build, dont le **diff** est le test de non-régression de la classification.
+
+**Pour la guideline :** le flux du §1 devient le schéma de référence de la chaîne offline (un service par étape, entrées et sorties de chaque flèche) ; la version de la classification des cartes s'ajoute aux versions enregistrées avec chaque décision et chaque Snapshot de l'IA (§3).
