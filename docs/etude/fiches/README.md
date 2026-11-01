@@ -17,6 +17,7 @@ Une fiche par **concept** (ou par chapitre pour le bilan), écrite avec le modè
 | [`02-9-valeur-comparative`](02-9-valeur-comparative.md) | 02 | **validé** : niveau absolu par option, ancré par bandes (0-10 provisoire) | 2026-10-21 |
 | [`02-9-notation-v-d`](02-9-notation-v-d.md) | 02 | **validé** (signature complète ; `A(S)` à confirmer au ch. 5) | 2026-10-21 |
 | [`16-109-limites`](16-109-limites.md) | 16 | **validé** (engagements du coach) | 2026-10-21 |
+| [`14-15-controle-glossaire-fiche-de-revue-matrice`](14-15-controle-glossaire-fiche-de-revue-matrice.md) | 14 + 15 + §9.15 | **validée** : 40/40 termes couverts ; passe de statuts du dictionnaire faite ; sept composantes gardées ; la matrice n'est pas un fichier | 2026-11-01 |
 | [`02-16-bilan-cadrage`](02-16-bilan-cadrage.md) | 02 + 16 | bilan, **validé** | 2026-10-21 |
 | [`03-1-1-plateau-et-partie`](03-1-1-plateau-et-partie.md) | 03 | validée : deux lectures d'état (base, champ de bataille) à la place de `on_board` ; conquérir et tenir = deux options | 2026-11-01 |
 | [`03-1-2-etat-strategique`](03-1-2-etat-strategique.md) | 03 | validée : état stratégique = composite jamais stocké (vue + Connaissance + termes dérivés) ; `best_after` = formule tronquée au premier pas | 2026-11-01 |
