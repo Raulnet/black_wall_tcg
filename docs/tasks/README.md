@@ -24,6 +24,18 @@ Chaque fichier suit la même grille :
 | Critères d'acceptation | Ce qu'un test doit prouver pour fermer la tranche |
 | Hors périmètre | Ce que la tâche ne couvre volontairement pas |
 
+## Étapes et chantiers
+
+Depuis la task-235, une feature se découpe en **chantier → étape → task → tranche**. Un chantier (`phase-3`, un Set,
+un écran) est un dossier `docs/tasks/{chantier}/` ; chacune de ses étapes y a un `E{n}-{slug}/README.md` (objectif et
+critère de sortie recopiés de leur source, table des tasks, six vagues `V0`–`V5`, ⚖️ à trancher), et le chantier une
+fiche `VALIDATION.md` que Raulnet coche (`make checklist`). Les tasks restent ici, plates et numérotées : leur
+appartenance à une étape est l'**en-tête d'une ligne** sous leur titre, que lit `make tasks-index` pour écrire
+[`INDEX.md`](INDEX.md) — généré, jamais tenu à la main, vérifié par `make docs-check`. Les tasks d'avant la forme n'ont
+pas d'en-tête et l'index les compte sans les lister. La méthode, les règles et les gabarits sont dans
+[`.claude/DECOUPAGE.md`](../../.claude/DECOUPAGE.md) ; la décision dans
+[ADR 0160](../adr/0160-le-decoupage-d-une-feature-suit-etape-task-tranche.md).
+
 ## Les tâches et leur ordre
 
 ```

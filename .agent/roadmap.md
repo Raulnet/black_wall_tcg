@@ -42,18 +42,24 @@ et chaque task rejoue `riftbound:game:measure` et publie l'écart, même nul.
 - [ ] **0. Préalables** — le convertisseur riftbound.gg → format du dépôt et l'import des huit listes d'Utrecht
       (§9.4 ; ⚖️ champion choisi, ⚖️ `Resources/Decks/` ou dossier de test) ; les trois ADR de §11.2 et la réécriture au
       présent de `.agent/ai.md` et de `docs/PROJECT_GUIDELINES.md` §6-8
+      → [README de l'étape](../docs/tasks/phase-3/E0-prealables/README.md)
 - [ ] **1. Étage information** — `PlayGame` / `AnalyseGame`, les cases, le service de croyance et ses trois familles
       génériques, la source de pioche et la politique déclarée d'actions (graine `null`, tests seulement), le test
       d'invariance, Utrecht-A et Utrecht-B en scénarios (§2, §3.1, §9)
+      → [README de l'étape](../docs/tasks/phase-3/E1-etage-information/README.md)
 - [ ] **2. Chaîne offline** — l'index général élargi, le schéma du Play et du Playbook v2, l'index du deck suivi dans
       git, les versions de classification (§4, §5)
+      → [README de l'étape](../docs/tasks/phase-3/E2-chaine-offline/README.md)
 - [ ] **3. Évaluateur** — lectures par lieu (scission d'`on_board`), flux, termes de système, horloge du mode et
       paramètres du mode, phase ; portes et `D(S)` ; comparaison en cinq étages et tirage à graine (§6, §7).
       **Q17** se tranche ici, avant le test d'accord sur les bandes : les positions de référence au-delà d'Utrecht
+      → [README de l'étape](../docs/tasks/phase-3/E3-evaluateur/README.md)
 - [ ] **4. Plans** — portefeuille, réservations, liens et horizon, frein à l'oscillation, composition du tour (§3.3, §5)
+      → [README de l'étape](../docs/tasks/phase-3/E4-plans/README.md)
 - [ ] **5. Snapshot de l'IA et coach** — Projection conservée, modèle adverse, bluff en deux formes, gabarit de sortie
       et profil de qualité, revue, cas d'étude ; magasin des Plays et découverte ; mémoire du deck en dernier (§3, §8).
       **Q12** se tranche ici : durée de conservation du modèle d'un adversaire humain et données personnelles
+      → [README de l'étape](../docs/tasks/phase-3/E5-snapshot-et-coach/README.md)
 
 **Ce qui n'entre pas en v1, nommé** : la profondeur épistémique 2 (après la confrontation, §15), la déviation
 délibérée en jeu (`09-7-4`), la calibration par auto-jeu (`02-9`), le Bo3 (§2.2).
