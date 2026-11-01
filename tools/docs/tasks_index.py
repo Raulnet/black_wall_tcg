@@ -2,7 +2,9 @@
 """Régénère `docs/tasks/INDEX.md` — jamais tenu à la main (la stance de
 `tools/docs/adr_index.py` et de `tools/docs/measures_index.py`).
 
-Balaie `docs/tasks/task-*.md` et n'en lit que deux lignes : le titre (ligne 1)
+Balaie `docs/tasks/task-*.md` (les tasks d'avant la forme, à plat) et
+`docs/tasks/{chantier}/E{n}-{slug}/task-*.md` (une task à en-tête vit dans le
+dossier de son étape, ADR 0161), et n'en lit que deux lignes : le titre (ligne 1)
 et l'EN-TÊTE d'une ligne (ligne 3), par regex et rien d'autre —
 
     **Étape :** phase-3/E1 · **Statut :** cadrée · **Dépend de :** task-236 · **Vague :** V2
@@ -18,6 +20,10 @@ La génération ÉCHOUE (code 2, message sur stderr) quand :
 
 - une ligne 3 commence par `**Étape :**` sans respecter la forme ;
 - un en-tête nomme une étape qui n'a pas de README ;
+- une task à en-tête est restée à plat sous `docs/tasks/` (ADR 0161) ;
+- le dossier d'une task et son en-tête nomment deux étapes différentes ;
+- une task sans en-tête est posée dans un dossier d'étape ;
+- deux fichiers portent le même numéro de task (règle 7) ;
 - un README s'écarte du gabarit ;
 - une dépendance nomme une task qui n'existe pas ;
 - une dépendance va vers l'arrière (règle 2) : une task de `E1` qui dépend
@@ -25,7 +31,7 @@ La génération ÉCHOUE (code 2, message sur stderr) quand :
 
 Usage: tools/docs/tasks_index.py [--check] [--root docs/tasks]
 `--check` n'écrit rien et rend 1 si `INDEX.md` diffère de ce qu'il générerait
-(la stance de `make rules-check`). Task-235.
+(la stance de `make rules-check`). Task-235 ; les dossiers d'étape, task-238.
 """
 import argparse
 import os
@@ -61,8 +67,9 @@ class IndexError_(Exception):
     """Une donnée que la génération refuse : le message dit laquelle et où."""
 
 
-def parse_task(path):
+def parse_task(path, label=None):
     """(numéro, titre, en-tête ou None) ; lève sur un en-tête malformé."""
+    label = label or path.name
     num = int(TASK_FILE_RE.match(path.name).group("num"))
     lines = path.read_text(encoding="utf-8").split("\n")
     tm = TITLE_RE.match(lines[0]) if lines else None
@@ -72,7 +79,7 @@ def parse_task(path):
         return num, title, None
     hm = HEADER_RE.match(line3)
     if not hm:
-        raise IndexError_(f"{path.name} : en-tête malformé ligne 3 — la forme est dans .claude/DECOUPAGE.md#en-tete")
+        raise IndexError_(f"{label} : en-tête malformé ligne 3 — la forme est dans .claude/DECOUPAGE.md#en-tete")
     statut = hm.group("statut")
     header = {
         "chantier": hm.group("chantier"),
@@ -125,11 +132,13 @@ def collect(tasks_dir):
         steps[key] = {"title": title, "objectif": objectif,
                       "readme": readme.relative_to(tasks_dir).as_posix(), "tasks": []}
     tasks, without = {}, 0
-    for path in sorted(tasks_dir.glob("task-*.md")):
-        if not TASK_FILE_RE.match(path.name) or not path.is_file():
-            continue
-        num, title, header = parse_task(path)
-        tasks[num] = {"num": num, "title": title, "file": path.name, "header": header}
+    for path in task_files(tasks_dir):
+        rel = path.relative_to(tasks_dir).as_posix()
+        num, title, header = parse_task(path, rel)
+        check_location(rel, path, header)
+        if num in tasks:
+            raise IndexError_(f"règle 7 — task-{num} est portée par deux fichiers : {tasks[num]['file']} et {rel}")
+        tasks[num] = {"num": num, "title": title, "file": rel, "header": header}
         if header is None:
             without += 1
     for task in tasks.values():
@@ -142,6 +151,31 @@ def collect(tasks_dir):
         steps[key]["tasks"].append(task)
         check_deps(task, tasks)
     return steps, without
+
+
+def task_files(tasks_dir):
+    """Les tasks à plat, puis celles des dossiers d'étape (`{chantier}/E{n}-{slug}/`)."""
+    found = list(tasks_dir.glob("task-*.md"))
+    found += [p for p in tasks_dir.glob("*/E*/task-*.md") if STEP_DIR_RE.match(p.parent.name)]
+    return sorted((p for p in found if p.is_file() and TASK_FILE_RE.match(p.name)),
+                  key=lambda p: p.relative_to(tasks_dir).as_posix())
+
+
+def check_location(rel, path, header):
+    """ADR 0161 : le dossier d'une task et son en-tête disent la même étape — ou aucune."""
+    folder = None
+    if "/" in rel:
+        folder = f"{path.parent.parent.name}/E{int(STEP_DIR_RE.match(path.parent.name).group('n'))}"
+    named = f"{header['chantier']}/E{header['etape']}" if header else None
+    if named == folder:
+        return
+    if folder is None:
+        raise IndexError_(f"{rel} : l'en-tête nomme l'étape {named}, mais la task est à plat (aucune étape) — "
+                          f"sa place est le dossier de {named} (ADR 0161)")
+    if named is None:
+        raise IndexError_(f"{rel} : posée dans le dossier de l'étape {folder}, mais sans en-tête (aucune étape) — "
+                          "une task d'étape porte un en-tête (.claude/DECOUPAGE.md#en-tete)")
+    raise IndexError_(f"{rel} : le dossier dit l'étape {folder}, l'en-tête dit {named} (ADR 0161)")
 
 
 def check_deps(task, tasks):

@@ -2,6 +2,7 @@
 
 Lancement depuis la racine du dépôt : python3 -m unittest discover -s tools/docs
 """
+import re
 import sys
 import tempfile
 import unittest
@@ -53,9 +54,20 @@ class Fixture:
             d.mkdir(parents=True)
             (d / "README.md").write_text(README.format(n=n), encoding="utf-8")
 
-    def task(self, num, head=None, title="Titre"):
+    def task(self, num, head=None, title="Titre", where=None):
+        """Écrit la task là où l'ADR 0161 la range : le dossier de l'étape de son en-tête, à plat sans en-tête.
+
+        `where` force un autre dossier (relatif à la racine, "" = à plat) ; l'ancien fichier du numéro est retiré.
+        """
+        for old in self.root.glob(f"**/task-{num}-slug.md"):
+            old.unlink()
+        if where is None:
+            m = re.match(r"^\*\*Étape :\*\* ([^/ ]+)/E(\d+)", head or "")
+            where = f"{m.group(1)}/E{m.group(2)}-nom" if m else ""
+        folder = self.root / where
+        folder.mkdir(parents=True, exist_ok=True)
         body = f"# Task {num} — {title}\n\n" + (head + "\n" if head else "Pas d'en-tête.\n") + "\nCorps.\n"
-        (self.root / f"task-{num}-slug.md").write_text(body, encoding="utf-8")
+        (folder / f"task-{num}-slug.md").write_text(body, encoding="utf-8")
 
     def close(self):
         self.tmp.cleanup()
@@ -73,9 +85,9 @@ class TasksIndexTest(unittest.TestCase):
         self.fx.task(11, header(1, "en cours", deps="task-10"), "Une en cours")
         self.fx.task(12, header(0, "abandonnée — doublon de la 10"), "Une abandonnée")
         text = tasks_index.build(self.fx.root)
-        self.assertIn("- [x] [task-10](task-10-slug.md) — Une livrée · V2", text)
-        self.assertIn("- [ ] [task-11](task-11-slug.md) — Une en cours · V1 *(en cours)*", text)
-        self.assertIn("- [x] ~~[task-12](task-12-slug.md) — Une abandonnée~~ · V1 — abandonnée : doublon de la 10",
+        self.assertIn("- [x] [task-10](ch/E1-nom/task-10-slug.md) — Une livrée · V2", text)
+        self.assertIn("- [ ] [task-11](ch/E1-nom/task-11-slug.md) — Une en cours · V1 *(en cours)*", text)
+        self.assertIn("- [x] ~~[task-12](ch/E0-nom/task-12-slug.md) — Une abandonnée~~ · V1 — abandonnée : doublon de la 10",
                       text)
         self.assertIn("| E1 | **1. Nom** — l'objectif \\| avec une barre | 1/2 | [README](ch/E1-nom/README.md) |", text)
         self.assertIn("### Chantier — E2 : Nom\n\n*Aucune task cadrée.*", text)
@@ -88,13 +100,13 @@ class TasksIndexTest(unittest.TestCase):
         text = tasks_index.build(self.fx.root)
         self.assertIn("**2 tasks sans en-tête**", text)
         self.assertNotIn("task-1-slug.md", text)
-        self.assertIn("task-3-slug.md", text)
+        self.assertIn("(ch/E0-nom/task-3-slug.md)", text)
 
     def test_malformed_header_fails(self):
         for bad in (header(1, "livree"), header(1, vague="W2"), header(1, "abandonnée"),
                     header(1).replace(" · ", " - ", 1), "**Étape :** ch/E1"):
             self.fx.task(5, bad)
-            with self.assertRaisesRegex(tasks_index.IndexError_, "task-5-slug.md : en-tête malformé"):
+            with self.assertRaisesRegex(tasks_index.IndexError_, "ch/E1-nom/task-5-slug.md : en-tête malformé"):
                 tasks_index.build(self.fx.root)
 
     def test_backward_dependency_refused(self):
@@ -136,6 +148,61 @@ class TasksIndexTest(unittest.TestCase):
         self.assertEqual(tasks_index.main(["--root", str(self.fx.root), "--check"]), 2)
 
 
+class StepFolderTest(unittest.TestCase):
+    """ADR 0161 : une task à en-tête vit dans le dossier de son étape, et le chemin concorde avec l'en-tête."""
+
+    def setUp(self):
+        self.fx = Fixture()
+
+    def tearDown(self):
+        self.fx.close()
+
+    def test_task_in_step_folder_is_read_and_linked_from_the_index(self):
+        self.fx.task(1)
+        self.fx.task(30, header(2, deps="task-1"), "Rangée")
+        text = tasks_index.build(self.fx.root)
+        self.assertIn("- [ ] [task-30](ch/E2-nom/task-30-slug.md) — Rangée · V1", text)
+        self.assertIn("**1 tasks sans en-tête**", text)
+
+    def test_header_task_left_flat_is_refused(self):
+        self.fx.task(31, header(1), where="")
+        with self.assertRaisesRegex(tasks_index.IndexError_,
+                                    r"^task-31-slug.md : l'en-tête nomme l'étape ch/E1, mais la task est à plat"):
+            tasks_index.build(self.fx.root)
+
+    def test_folder_and_header_naming_two_steps_is_refused(self):
+        self.fx.task(32, header(1), where="ch/E2-nom")
+        with self.assertRaisesRegex(tasks_index.IndexError_,
+                                    r"^ch/E2-nom/task-32-slug.md : le dossier dit l'étape ch/E2, l'en-tête dit ch/E1"):
+            tasks_index.build(self.fx.root)
+
+    def test_task_without_header_in_step_folder_is_refused(self):
+        self.fx.task(33, where="ch/E0-nom")
+        with self.assertRaisesRegex(tasks_index.IndexError_,
+                                    r"^ch/E0-nom/task-33-slug.md : posée dans le dossier de l'étape ch/E0, "
+                                    r"mais sans en-tête"):
+            tasks_index.build(self.fx.root)
+
+    def test_same_number_in_two_files_is_refused(self):
+        self.fx.task(34, header(1))
+        (self.fx.root / "ch" / "E2-nom" / "task-34-autre.md").write_text(
+            f"# Task 34 — Doublon\n\n{header(2)}\n", encoding="utf-8")
+        with self.assertRaisesRegex(tasks_index.IndexError_, r"règle 7 — task-34 est portée par deux fichiers"):
+            tasks_index.build(self.fx.root)
+
+    def test_move_into_the_right_folder_is_idempotent(self):
+        self.fx.task(1)
+        self.fx.task(35, header(1), where="")
+        self.assertEqual(tasks_index.main(["--root", str(self.fx.root)]), 2)
+        self.fx.task(35, header(1))
+        self.assertEqual(tasks_index.main(["--root", str(self.fx.root)]), 0)
+        first = (self.fx.root / "INDEX.md").read_text(encoding="utf-8")
+        self.assertEqual(tasks_index.main(["--root", str(self.fx.root)]), 0)
+        self.assertEqual((self.fx.root / "INDEX.md").read_text(encoding="utf-8"), first)
+        self.assertEqual(tasks_index.main(["--root", str(self.fx.root), "--check"]), 0)
+        self.assertIn("(ch/E1-nom/task-35-slug.md)", first)
+
+
 class RepositoryTest(unittest.TestCase):
     """Le dépôt tel qu'il est : ses README d'étape au gabarit, son INDEX.md à jour."""
 
@@ -146,6 +213,11 @@ class RepositoryTest(unittest.TestCase):
             with self.subTest(readme=readme.relative_to(tasks_index.TASKS_DIR).as_posix()):
                 self.assertEqual(tasks_index.headings(readme.read_text(encoding="utf-8"), 2),
                                  tasks_index.README_SECTIONS)
+
+    def test_no_task_with_a_header_is_left_flat(self):
+        for path in sorted(tasks_index.TASKS_DIR.glob("task-*.md")):
+            with self.subTest(task=path.name):
+                self.assertIsNone(tasks_index.parse_task(path)[2])
 
     def test_repository_index_is_up_to_date(self):
         current = (tasks_index.TASKS_DIR / "INDEX.md").read_text(encoding="utf-8")
