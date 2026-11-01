@@ -197,11 +197,13 @@ d'être simulées — jamais de source de valeur en soi.
 - Le **Legend** (la 41ᵉ carte) sert de **prior précoce** sur l'archétype adverse, avant
   toute carte jouée — à dériver offline (table Legend → distribution d'archétypes
   typiques dans le méta courant), affiné en direct ensuite.
-- Le "game plan" qui sort de cette analyse est un **profil de poids** concret pour la
-  fonction d'évaluation runtime — pas du texte descriptif.
-- **Point de correction identifié** : `GameStructure.json` a un champ
-  `Legend Zone.visibility` vide (`""`). Il doit être `"Public Information"` — sans ça,
-  l'inférence par Legend n'a pas de fondement légal dans le modèle de zones.
+- Le deck **filtre** par ses classes d'importance, le profil de l'IA **départage**
+  ([guideline §7.3](guideline-ia-coach.md#73-etage-3--la-comparaison-des-lignes)) ; ce qui sort de
+  cette analyse est un ensemble d'**hypothèses de plans** avec leur plausibilité
+  ([guideline §4](guideline-ia-coach.md#4-la-chaine-de-construction-offline),
+  [§5](guideline-ia-coach.md#5-play-playbook-magasin-des-plays)) — [ADR 0164](adr/0164-le-plan-d-un-deck-est-une-hypothese-avec-plausibilite.md).
+- `GameStructure.json` déclare `Legend Zone.visibility` en `"Public Information"` : c'est ce
+  qui donne à l'inférence par Legend son fondement légal dans le modèle de zones.
 
 ## 7. Couche 3 — Moteur de décision runtime
 
@@ -271,11 +273,11 @@ les données brutes, sous peine de sous-évaluer toute unité modifiée.
 
 ## 8. Couche 4 — Matchup & meta
 
-- Le profil de poids devient une **matrice** `profil[mon_archétype][archétype adverse]`,
-  pas un vecteur unique par deck.
-- L'archétype adverse est inféré en direct (prior via Legend, affiné par les cartes
-  révélées) comme une distribution de probabilité, pas une étiquette dure — le profil de
-  poids utilisé est une interpolation pondérée par cette distribution.
+- L'archétype adverse est un **modèle adverse à hypothèses pondérées** : une plage de lignes
+  avec leur plausibilité en classes, a priori par la Legend puis affinée par les cartes
+  révélées ([guideline §3.2](guideline-ia-coach.md#32-le-snapshot-de-lia)) — [ADR 0164](adr/0164-le-plan-d-un-deck-est-une-hypothese-avec-plausibilite.md).
+- Il ne choisit **aucun jeu de poids** : le profil de l'IA départage entre les options que le
+  deck juge équivalentes, quel que soit l'adversaire.
 - **Sideboard (40+8)** : entre les parties d'un même match, décision d'optimisation
   combinatoire à faible échelle (8 cartes max) — exhaustif ou glouton, toujours
   déterministe. Réutilise les cartes étiquetées "contre" tel archétype dans le graphe de

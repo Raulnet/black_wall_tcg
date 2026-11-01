@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**164 ADR.**
+**165 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -170,3 +170,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0161](0161-une-task-vit-dans-le-dossier-de-son-etape.md) | 2026-11-01 | acceptée | Une task qui porte un en-tête vit dans le dossier de son étape |
 | [0162](0162-make-db-analyse-les-decks-qu-il-importe.md) | 2026-11-01 | acceptée | `make db` analyse les decks qu'il importe |
 | [0163](0163-la-decision-du-cpu-est-une-chaine-a-quatre-etages-pas-un-arbre.md) | 2026-11-01 | acceptée | La décision du CPU est une chaîne à quatre étages, pas un arbre de comportement |
+| [0164](0164-le-plan-d-un-deck-est-une-hypothese-avec-plausibilite.md) | 2026-11-01 | acceptée | Le plan d'un deck est une hypothèse avec plausibilité, pas un profil de poids ni une matrice interpolée |
