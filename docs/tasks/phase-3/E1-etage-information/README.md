@@ -22,6 +22,8 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 
 *Aucune task cadrée : l'étape se cadre avec Raulnet au moment de la démarrer.*
 
+Le découpage est **proposé** dans [`CADRAGE.md`](CADRAGE.md) (2026-11-01) : cinq tasks A → E, deux ⚖️ de la guideline et quatre de plus, à valider par Raulnet avant que la première soit cadrée.
+
 ## Vagues
 
 - **V0** décisions — rien de cadré
