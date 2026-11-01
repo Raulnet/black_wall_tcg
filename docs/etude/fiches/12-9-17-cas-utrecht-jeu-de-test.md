@@ -5,7 +5,7 @@
 | **Concept** | Cas reproductible (finale d'un qualifier régional, partie 1) comme banc d'essai : listes ouvertes, position figée, verdicts conditionnels des deux joueurs, conditions de renversement |
 | **Source** | Unités `12` et `13`, p. 98-105 — [`12-section-9-17-terminal-state-priority-utrecht-case-study.md`](../../books/mathematics-of-winning-positions/document/sections/12-section-9-17-terminal-state-priority-utrecht-case-study.md) et [`13-case-study-decklists.md`](../../books/mathematics-of-winning-positions/document/sections/13-case-study-decklists.md) |
 | **Date / auteur** | 2026-10-23 — brouillon Claude, à valider par Raulnet |
-| **Décision** | **validée (2026-11-01, Raulnet) : le cas devient le scénario de référence n° 1, en deux décisions (le placement d'Azir, la ligne de Viktor) avec verdicts attendus et conditions de renversement ; vérifier la présence des cartes dans notre base** — validée comme scénario ; **ne se joue pas avant le set** qui porte les légendes (Q39, §8) |
+| **Décision** | **validée (2026-11-01, Raulnet) : le cas devient le scénario de référence n° 1, en deux décisions (le placement d'Azir, la ligne de Viktor) avec verdicts attendus et conditions de renversement ; vérifier la présence des cartes dans notre base** — validée comme scénario ; les deux légendes sont dans le corpus sous leur titre seul, le cas **se joue** (Q39, §9) |
 
 ## 1. L'idée
 
@@ -79,3 +79,16 @@ Le plan le décrit comme le **premier jeu de test** : position figée → verdic
 Les légendes du livre (« Emperor of the Sands », « Herald of the Arcane ») viennent donc soit d'un set non importé, soit de la stylisation du livre.
 
 **Décision (Raulnet) : attendre le set qui les porte.** Le cas d'Utrecht reste **en attente** tant que les deux légendes ne sont pas dans le corpus ; on vérifie la galerie officielle au prochain import de set (la galerie complète de Radiance a été importée le 2026-10-14, ces noms n'y sont pas). *Écartées pour l'instant :* des légendes de remplacement (le cas teste les portes et le placement, mais une légende est un revenu public dès le début de partie, `07-bilan` Q27, et la remplacer change le cas) ; jouer sans légende (règle de tournoi 602.4.a.5.b, une pioche de compensation ; fidèle mais retire le revenu que le cas suppose). Si un import futur ne les apporte pas, la question se rouvre entre ces deux options.
+
+## 9. Correction de Q39 (2026-11-01, plus tard dans la journée)
+
+**Les deux légendes sont dans le corpus.** La vérification du §8 cherchait « Azir » et « Viktor » dans la colonne *nom* ; or une carte **Légende** porte son **titre seul**, le champion n'étant que dans `classification.tags`. Trouvées en cherchant le titre :
+
+| Impression | Nom | Classification | Domaines | AST |
+|---|---|---|---|---|
+| `sfd-197-221`, `sfd-247-221` | Emperor of the Sands | Legend, tag Azir | Calm, Order | présent |
+| `ogn-265-298`, `ogn-308-298`, `ogn-308-star-298` | Herald of the Arcane | Legend, tag Viktor | Mind, Order | présent |
+
+Le livre nomme les légendes « Azir, Emperor of the Sands » et « Viktor, Herald of the Arcane » en accolant le champion au titre, ce que le corpus ne fait pas. Les deux listes du cas sont donc **complètes** dans le corpus, AST compris.
+
+**Conséquence :** la décision du §8 (« attendre le set ») tombe, son motif ayant disparu ; **le cas d'Utrecht se joue** : Utrecht-A et Utrecht-B entrent dans le jeu de test sans remplacement ni règle 602.4. Leçon pour la chaîne de construction : chercher une **légende par son tag de champion**, jamais par son nom ; c'est une propriété que l'index général (Q31) doit exposer.

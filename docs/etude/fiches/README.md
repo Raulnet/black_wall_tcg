@@ -68,8 +68,8 @@ Une fiche par **concept** (ou par chapitre pour le bilan), écrite avec le modè
 | [`11-9-6-protocole-de-test-et-matrice`](11-9-6-protocole-de-test-et-matrice.md) | 11 | validée : protocole = format de scénario, test verdict + explication, prédictions révisées conservées | 2026-11-01 |
 | [`11-bilan`](11-bilan.md) | 11 | bilan du chapitre 9 ; relu, aucune question neuve | 2026-11-01 |
 | [`12-9-17-priorite-a-l-etat-terminal`](12-9-17-priorite-a-l-etat-terminal.md) | 12 | validée : cinq portes ordonnées, balayage terminal par `N(s)`, audit de réponse sur ressources prêtes | 2026-11-01 |
-| [`12-9-17-cas-utrecht-jeu-de-test`](12-9-17-cas-utrecht-jeu-de-test.md) | 12-13 | validée : deux scénarios de référence (placement, ligne terminale) ; **en attente du set** qui porte les légendes Azir et Viktor (Q39) | 2026-11-01 |
-| [`12-bilan`](12-bilan.md) | 12-13 | bilan du cas d'Utrecht ; Q38 tranchée, Q39 en attente du set | 2026-11-01 |
+| [`12-9-17-cas-utrecht-jeu-de-test`](12-9-17-cas-utrecht-jeu-de-test.md) | 12-13 | validée : deux scénarios de référence (placement, ligne terminale) ; les deux légendes retrouvées dans le corpus sous leur titre, le cas se joue (Q39 close) | 2026-11-01 |
+| [`12-bilan`](12-bilan.md) | 12-13 | bilan du cas d'Utrecht ; Q38 tranchée, Q39 close (légendes retrouvées) | 2026-11-01 |
 
 **Schémas de référence.** Les schémas qui illustrent une fiche sont rangés ici, à côté d'elle (`NN-S-schema-slug.png`) et inclus dans la fiche. Leur source Mermaid est dans `../schemas/`. En cas de désaccord, la fiche fait foi.
 
