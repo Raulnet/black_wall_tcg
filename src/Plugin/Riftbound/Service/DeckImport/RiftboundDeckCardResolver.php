@@ -7,6 +7,7 @@ namespace App\Plugin\Riftbound\Service\DeckImport;
 use App\Core\Game\Entity\Classification;
 use App\Core\Game\Entity\Game;
 use App\Plugin\Riftbound\Entity\CardRiftbound;
+use App\Plugin\Riftbound\Exception\InvalidDeckListException;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -54,6 +55,9 @@ final class RiftboundDeckCardResolver
     /** @var array<string, list<CardRiftbound>> lowercased tag label => cards */
     private array $byTag = [];
 
+    /** @var array<string, list<CardRiftbound>> `publicCode` before `/`, uppercased => printings */
+    private array $byCode = [];
+
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
     ) {
@@ -68,6 +72,7 @@ final class RiftboundDeckCardResolver
     {
         $this->byName = [];
         $this->byTag = [];
+        $this->byCode = [];
 
         $cards = $this->entityManager->createQueryBuilder()
             ->select('c', 'cl')
@@ -80,6 +85,7 @@ final class RiftboundDeckCardResolver
 
         foreach ($cards as $card) {
             $this->byName[$this->key((string) $card->getName())][] = $card;
+            $this->byCode[$this->codeKey((string) $card->getPublicCode())][] = $card;
 
             foreach ($card->getClassifications() as $classification) {
                 if ($classification->getCategory() === Classification::CATEGORY_TAG) {
@@ -100,6 +106,44 @@ final class RiftboundDeckCardResolver
         }
 
         return $this->resolveByChampion($name);
+    }
+
+    /**
+     * <a id="resolution-par-code"></a>
+     * A card by the code a riftbound.gg list prints — `OGN-265` for `OGN-265/298` (task-236, T2).
+     *
+     * The key is the `publicCode` before its `/`, variant suffix and star kept as printed, so
+     * `OGN-119a` and `OGN-066*` name their own printing. Several printings may share a prefix
+     * (`OGN-189`, `/000` and `/298`): they must then carry **one name** — by 132.1 a name is a
+     * card, so the same name is the same card and `preferred()` picks its printing as `resolve()`
+     * would. Two names under one code is a refusal, never a pick: the code would then not say
+     * which card the list meant. Never seen on the corpus; the test pins it all the same.
+     *
+     * @return CardRiftbound|null null when no imported printing carries the code
+     *
+     * @throws InvalidDeckListException when the printings sharing the code carry different names
+     */
+    public function resolveByCode(string $code): ?CardRiftbound
+    {
+        $printings = $this->byCode[$this->codeKey($code)] ?? [];
+        if ($printings === []) {
+            return null;
+        }
+
+        $names = array_values(array_unique(array_map(
+            static fn (CardRiftbound $card): string => (string) $card->getName(),
+            $printings,
+        )));
+        if (count($names) > 1) {
+            throw new InvalidDeckListException(sprintf(
+                'Code "%s" is printed on %d different cards (%s) — it names no single card',
+                $code,
+                count($names),
+                implode(', ', $names),
+            ));
+        }
+
+        return $this->preferred($printings);
     }
 
     /**
@@ -218,6 +262,12 @@ final class RiftboundDeckCardResolver
         $parts = explode(', ', $name, 2);
 
         return $this->key(count($parts) === 2 ? $parts[1] : $name);
+    }
+
+    /** `OGN-265/298` and `ogn-265` both key as `OGN-265`; a code with no `/` keys whole. */
+    private function codeKey(string $code): string
+    {
+        return strtoupper(trim(explode('/', $code, 2)[0]));
     }
 
     private function key(string $value): string
