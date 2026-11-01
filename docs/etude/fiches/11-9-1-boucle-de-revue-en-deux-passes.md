@@ -5,7 +5,7 @@
 | **Concept** | Méthode en deux passes (cinq questions, puis outils techniques seulement en cas de désaccord) ; usage solo et en équipe ; boucle `État → Objectif → Ligne → Conversion → Information → Restriction → Verdict` |
 | **Source** | Unité `11`, ouverture, « How to Read Chapter 9 » et §9.1 p. 85-88 — [`11-chapter-9-practical-review-framework.md`](../../books/mathematics-of-winning-positions/document/sections/11-chapter-9-practical-review-framework.md) |
 | **Date / auteur** | 2026-10-23 — brouillon Claude, à valider par Raulnet |
-| **Décision** | **proposée : le coach sort d'abord le résumé « cinq questions » (niveau 1-2) ; le détail de calcul (niveau 3) n'apparaît que sur demande ou en cas de désaccord entre deux lignes** — *en attente de validation* |
+| **Décision** | **validée (2026-11-01, Raulnet) : le coach sort d'abord le résumé « cinq questions » (niveau 1-2) ; le détail de calcul (niveau 3) n'apparaît que sur demande ou en cas de désaccord entre deux lignes** — relecture par Raulnet, aucune question propre restée ouverte |
 
 ## 1. L'idée
 

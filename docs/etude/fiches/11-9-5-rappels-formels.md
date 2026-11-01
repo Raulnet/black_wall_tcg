@@ -5,7 +5,7 @@
 | **Concept** | Valeur marginale d'une ressource `MV(r|S)` et efficacité de conversion `η` ; mouvement de la plage (exemple d'une inférence paresseuse contre une sur-inférence) ; pression comme réduction des choix significatifs ; dégât au plan `PD` ; mauvaise victoire ; communication des ressources |
 | **Source** | Unité `11`, §9.7-9.11 p. 92-94 — [`11-chapter-9-practical-review-framework.md`](../../books/mathematics-of-winning-positions/document/sections/11-chapter-9-practical-review-framework.md) |
 | **Date / auteur** | 2026-10-23 — brouillon Claude, à valider par Raulnet |
-| **Décision** | **proposée : rien de nouveau à trancher ; trois précisions de vocabulaire et de test** — *en attente de validation* |
+| **Décision** | **validée (2026-11-01, Raulnet) : rien de nouveau à trancher ; trois précisions de vocabulaire et de test** — relecture par Raulnet, aucune question propre restée ouverte |
 
 ## 1. L'idée
 

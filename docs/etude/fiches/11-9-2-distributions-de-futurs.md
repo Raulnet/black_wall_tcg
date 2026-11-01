@@ -5,7 +5,7 @@
 | **Concept** | Évaluer une ligne par la distribution des futurs qu'elle rend probables (propre / gênée / punitive), pas par sa meilleure branche ; `E[V(S_a)]=Σ P(S'|S,a)·V(S')` |
 | **Source** | Unité `11`, §9.2 p. 88 — [`11-chapter-9-practical-review-framework.md`](../../books/mathematics-of-winning-positions/document/sections/11-chapter-9-practical-review-framework.md) |
 | **Date / auteur** | 2026-10-23 — brouillon Claude, à valider par Raulnet |
-| **Décision** | **proposée : la sortie du calcul d'une option est une petite distribution de classes avec plausibilité, résumée par une valeur attendue et un pire cas ; jamais la meilleure branche** — *en attente de validation* |
+| **Décision** | **validée (2026-11-01, Raulnet) : la sortie du calcul d'une option est une petite distribution de classes avec plausibilité, résumée par une valeur attendue et un pire cas ; jamais la meilleure branche** — relecture par Raulnet, aucune question propre restée ouverte |
 
 ## 1. L'idée
 

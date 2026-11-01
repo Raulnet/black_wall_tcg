@@ -5,7 +5,7 @@
 | **Concept** | Cas reproductible (finale d'un qualifier régional, partie 1) comme banc d'essai : listes ouvertes, position figée, verdicts conditionnels des deux joueurs, conditions de renversement |
 | **Source** | Unités `12` et `13`, p. 98-105 — [`12-section-9-17-terminal-state-priority-utrecht-case-study.md`](../../books/mathematics-of-winning-positions/document/sections/12-section-9-17-terminal-state-priority-utrecht-case-study.md) et [`13-case-study-decklists.md`](../../books/mathematics-of-winning-positions/document/sections/13-case-study-decklists.md) |
 | **Date / auteur** | 2026-10-23 — brouillon Claude, à valider par Raulnet |
-| **Décision** | **proposée : le cas devient le scénario de référence n° 1, en deux décisions (le placement d'Azir, la ligne de Viktor) avec verdicts attendus et conditions de renversement ; vérifier la présence des cartes dans notre base** — *en attente de validation* |
+| **Décision** | **validée (2026-11-01, Raulnet) : le cas devient le scénario de référence n° 1, en deux décisions (le placement d'Azir, la ligne de Viktor) avec verdicts attendus et conditions de renversement ; vérifier la présence des cartes dans notre base** — validée comme scénario ; **ne se joue pas avant le set** qui porte les légendes (Q39, §8) |
 
 ## 1. L'idée
 
@@ -64,3 +64,18 @@ Le plan le décrit comme le **premier jeu de test** : position figée → verdic
 - Dictionnaire : pas de nouveau terme.
 - **À vérifier** : légendes absentes du fichier de cartes ; règle du dernier point dans la simulation.
 - À tester sur : Utrecht-A et Utrecht-B, puis leurs variantes de renversement.
+
+## 8. Q39 — vérification du 2026-11-01 et décision de Raulnet
+
+**Vérifié dans le corpus** (`Resources/Cards/cards.normalized.json`, 1 409 impressions) : aucune carte **Légende** Azir ni Viktor. Les seuls Azir et Viktor présents sont des **unités champion** (une Might), toutes avec leur AST :
+
+| Impression | Nom | Set | Might |
+|---|---|---|---|
+| `sfd-050-221` | Azir, Ascendant | Spiritforged | 6 |
+| `sfd-177-221` | Azir, Sovereign | Spiritforged | 4 |
+| `ogn-117-298`, `ven-176-166` | Viktor, Innovator | Origins, Vendetta | 3 |
+| `ogn-246-298` | Viktor, Leader | Origins | 4 |
+
+Les légendes du livre (« Emperor of the Sands », « Herald of the Arcane ») viennent donc soit d'un set non importé, soit de la stylisation du livre.
+
+**Décision (Raulnet) : attendre le set qui les porte.** Le cas d'Utrecht reste **en attente** tant que les deux légendes ne sont pas dans le corpus ; on vérifie la galerie officielle au prochain import de set (la galerie complète de Radiance a été importée le 2026-10-14, ces noms n'y sont pas). *Écartées pour l'instant :* des légendes de remplacement (le cas teste les portes et le placement, mais une légende est un revenu public dès le début de partie, `07-bilan` Q27, et la remplacer change le cas) ; jouer sans légende (règle de tournoi 602.4.a.5.b, une pioche de compensation ; fidèle mais retire le revenu que le cas suppose). Si un import futur ne les apporte pas, la question se rouvre entre ces deux options.

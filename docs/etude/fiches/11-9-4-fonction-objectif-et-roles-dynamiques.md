@@ -5,7 +5,7 @@
 | **Concept** | Fonction objectif `U_D(S)=Σ w_i·φ_i(S)` : les decks sont des systèmes de poids sur les caractéristiques d'une position ; rôle dynamique `Rôle_D(S)=signe(E[V(S_pousser)]−E[V(S_tenir)])` ; questions de profil propres à chaque deck |
 | **Source** | Unité `11`, §9.6 p. 92 et §9.12 p. 95 — [`11-chapter-9-practical-review-framework.md`](../../books/mathematics-of-winning-positions/document/sections/11-chapter-9-practical-review-framework.md) |
 | **Date / auteur** | 2026-10-23 — brouillon Claude, à valider par Raulnet |
-| **Décision** | **proposée : les poids sont des classes d'importance d'un jeu de caractéristiques, tenues par (archétype, objectif) dans le Playbook ; chaque archétype déclare ses composantes primaires du profil** — *en attente de validation* |
+| **Décision** | **validée (2026-11-01, Raulnet) : les poids sont des classes d'importance d'un jeu de caractéristiques, tenues par (archétype, objectif) dans le Playbook ; chaque archétype déclare ses composantes primaires du profil** — relecture par Raulnet, aucune question propre restée ouverte |
 
 ## 1. L'idée
 

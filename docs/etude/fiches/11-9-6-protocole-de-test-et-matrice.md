@@ -5,7 +5,7 @@
 | **Concept** | Protocole de test en cinq étapes ; prédictions échouées conservées ; norme minimale d'un cas d'étude ; matrice de référence ; compression finale et verdict transparent |
 | **Source** | Unité `11`, §9.13-9.16 p. 95-97 — [`11-chapter-9-practical-review-framework.md`](../../books/mathematics-of-winning-positions/document/sections/11-chapter-9-practical-review-framework.md) |
 | **Date / auteur** | 2026-10-23 — brouillon Claude, à valider par Raulnet |
-| **Décision** | **proposée : le protocole devient notre format de scénario de non-régression ; on conserve l'historique des prédictions révisées ; le verdict suit le gabarit « préférer A parce que… ; confiance… ; renverser si… »** — *en attente de validation* |
+| **Décision** | **validée (2026-11-01, Raulnet) : le protocole devient notre format de scénario de non-régression ; on conserve l'historique des prédictions révisées ; le verdict suit le gabarit « préférer A parce que… ; confiance… ; renverser si… »** — relecture par Raulnet, aucune question propre restée ouverte |
 
 ## 1. L'idée
 

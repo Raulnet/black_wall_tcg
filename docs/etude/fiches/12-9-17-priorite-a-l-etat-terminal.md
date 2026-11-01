@@ -5,7 +5,7 @@
 | **Concept** | Priorité à l'état terminal (*Terminal-State Priority*) ; balayage terminal ; erreur de hiérarchie ; ordre des portes avant la comparaison des futurs |
 | **Source** | Unité `12`, §9.17 p. 98 et p. 101-103 — [`12-section-9-17-terminal-state-priority-utrecht-case-study.md`](../../books/mathematics-of-winning-positions/document/sections/12-section-9-17-terminal-state-priority-utrecht-case-study.md) |
 | **Date / auteur** | 2026-10-23 — brouillon Claude, à valider par Raulnet |
-| **Décision** | **proposée : cinq portes ordonnées avant toute comparaison de futurs ; balayage terminal déclenché par la distance au score ; l'audit de réponse s'appuie sur les ressources publiques de l'adversaire** — *en attente de validation* |
+| **Décision** | **validée (2026-11-01, Raulnet) : cinq portes ordonnées avant toute comparaison de futurs ; balayage terminal déclenché par la distance au score ; l'audit de réponse s'appuie sur les ressources publiques de l'adversaire** — questions ouvertes tranchées en §8 |
 
 ## 1. L'idée
 
@@ -66,3 +66,17 @@ C'est le candidat (a) de Q13 (arbitrage étagé). Comment calculer le balayage t
 - Dictionnaire : « Terminal-State Priority », « Terminal scan », « Hierarchy error » (créer / colonne moteur).
 - Variables reportées dans `../variables.md` : oui.
 - À tester sur : le cas d'Utrecht (`12-9-17-cas-utrecht`).
+
+## 8. Réponse à Q38 (2026-11-01, Raulnet)
+
+**(a) Bornes du balayage terminal : le but et le budget du tour, aucun nombre de nœuds choisi.**
+1. La recherche ne regarde que le **tour courant** (porte 1) ou le prochain tour adverse (porte 2) ; jamais au-delà.
+2. Elle ne génère que les actions qui **rapprochent du but** : marquer un champ de bataille, retirer ou déplacer ce qui l'empêche, libérer les ressources qui le permettent. Une action qui ne touche ni à un lieu de score ni aux ressources du tour n'entre pas dans l'arbre : c'est l'**élagage par but**.
+3. Chaque branche s'arrête quand le **vecteur de réservations du tour** (`04-2-2`) est épuisé : runes, cartes, actions disponibles. Le budget du tour est la borne ; il est fini par règle, donc le balayage termine sans plafond artificiel.
+4. La porte répond *trouvé* (avec la séquence) ou *non trouvé* ; elle ne répond jamais « interrompu ».
+
+*Écartées :* un plafond de nœuds mesuré (figé avec sa provenance, admissible ailleurs, mais une porte 1 qui s'arrête avant d'avoir fini contredit « aucune valeur ne bat un état terminal ») ; l'exhaustif sans élagage (temps non borné sur les mains larges, pour des séquences qui ne peuvent pas marquer).
+
+**(b) L'audit de réponse (porte 4) gagne la classe « incertain »**, à côté des trois degrés du point 5 (*aucune réponse possible* / *réponse possible mais limitée* / *réponse ouverte*) : les trois degrés disent **combien** l'adversaire peut répondre, « incertain » dit qu'on **ne sait pas s'il peut** ; ce n'est pas un degré de plus mais un aveu. « Incertain » quand l'adversaire n'a **aucune rune prête** mais que sa plage de lignes (`06-4-3`) contient des cartes à coût nul lisibles dans l'index général (Q31), ou que **notre propre séquence déclenche** un de ses effets publics (unités, gear, légende). La porte **ne bloque pas** sur incertain : la victoire forcée est jouée, et le coach dit « sous réserve d'une réponse gratuite », avec les cartes candidates au niveau 2. *Écartées :* pas de classe incertain (les cartes gratuites comptées en « réponse limitée » bloqueraient des victoires réelles) ; incertain bloquant (on redescendrait à la comparaison de futurs devant une victoire presque sûre, l'erreur de hiérarchie que le cas dénonce).
+
+**Ce qui la renverserait :** si, sur les scénarios, des victoires annoncées « sous réserve » sont contrées souvent par des réponses gratuites, la classe incertain gagne une lecture de plausibilité (par la plage), toujours sans bloquer.

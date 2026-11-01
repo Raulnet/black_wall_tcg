@@ -5,7 +5,7 @@
 | **Concept** | Profil de qualité stratégique `SQP_D(S|M)` : sept composantes, verdict comparatif, vérification d'hypothèse, confiance ; pas de score agrégé ; formes de profil |
 | **Source** | Unité `11`, p. 87 et §9.3-9.5 p. 89-91 — [`11-chapter-9-practical-review-framework.md`](../../books/mathematics-of-winning-positions/document/sections/11-chapter-9-practical-review-framework.md) |
 | **Date / auteur** | 2026-10-23 — brouillon Claude, à valider par Raulnet |
-| **Décision** | **proposée : le profil est la forme de sortie du coach (candidat (c) de Q13) ; sept composantes en classes, quatre sorties obligatoires, aucune somme** — *en attente de validation* |
+| **Décision** | **validée (2026-11-01, Raulnet) : le profil est la forme de sortie du coach (candidat (c) de Q13) ; sept composantes en classes, quatre sorties obligatoires, aucune somme** — relecture par Raulnet, aucune question propre restée ouverte |
 
 ## 1. L'idée
 

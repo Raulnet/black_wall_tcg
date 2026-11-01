@@ -20,8 +20,8 @@ Le cas montre le **mode de défaillance du cadre lui-même** : à force de raiso
 
 ## Nouvelles questions
 
-- **Q38** : coût et bornes du balayage terminal (séquences d'actions dans un tour, profondeur, nombre de noeuds, élagage par but) ; classe « incertain » à ajouter à l'audit de réponse ?
-- **Q39** : où sont les légendes (autre fichier, autre nom) et leurs AST existent-ils ? Sans elles, le cas d'Utrecht ne se joue pas.
+- **Q38 — tranchée (2026-11-01, Raulnet)** : balayage borné par le **but** (seules les actions qui rapprochent d'un point) et le **budget du tour** (réservations épuisées), jamais par un nombre de nœuds ; l'audit de réponse gagne la classe **« incertain »** à côté de ses trois degrés (aucune / limitée / ouverte) : un aveu, pas un degré ; incertain ne bloque pas et se dit. Voir `12-9-17-priorite-a-l-etat-terminal` §8.
+- **Q39 — vérifiée le 2026-11-01, en attente (Raulnet)** : aucune Légende Azir ni Viktor dans le corpus (seules des unités champion, avec AST) ; décision : **attendre le set qui les porte**, le cas d'Utrecht reste en attente ; remplacement ou jeu sans légende (602.4) ne se rouvrent que si un import futur ne les apporte pas. Voir `12-9-17-cas-utrecht-jeu-de-test` §8.
 
 ## Vérifications à faire dans le code
 

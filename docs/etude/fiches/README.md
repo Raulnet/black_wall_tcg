@@ -59,16 +59,16 @@ Une fiche par **concept** (ou par chapitre pour le bilan), écrite avec le modè
 | [`10-8-4-revue-et-classes-d-erreur`](10-8-4-revue-et-classes-d-erreur.md) | 10 | validée : tour de rétrécissement en premier ; six classes d'erreur ; décision jugée, pas résultat | 2026-11-01 |
 | [`10-8-5-refuser-l-echange-prepare`](10-8-5-refuser-l-echange-prepare.md) | 10 | validée : « ne pas offrir le déclencheur » est une option ; sort des ressources préservées | 2026-11-01 |
 | [`10-bilan`](10-bilan.md) | 10 | bilan du chapitre 8 ; Q37 tranchée | 2026-11-01 |
-| [`11-9-1-boucle-de-revue-en-deux-passes`](11-9-1-boucle-de-revue-en-deux-passes.md) | 11 | proposée : cinq lignes par défaut, détail technique sur demande — en attente | 2026-10-23 |
-| [`11-9-2-distributions-de-futurs`](11-9-2-distributions-de-futurs.md) | 11 | proposée : sortie = triplet propre / gênée / punitive + valeur attendue et pire cas — en attente | 2026-10-23 |
-| [`11-9-3-profil-de-qualite-strategique`](11-9-3-profil-de-qualite-strategique.md) | 11 | proposée : sept composantes en classes, quatre sorties, aucune somme ; le profil explique, la chaîne décide — en attente | 2026-10-23 |
-| [`11-9-4-fonction-objectif-et-roles-dynamiques`](11-9-4-fonction-objectif-et-roles-dynamiques.md) | 11 | proposée : poids = classes d'importance par (archétype, objectif) — en attente | 2026-10-23 |
-| [`11-9-5-rappels-formels`](11-9-5-rappels-formels.md) | 11 | proposée : rien ne contredit les chapitres 2-6 ; test « une non-action ne supprime pas une branche » — en attente | 2026-10-23 |
-| [`11-9-6-protocole-de-test-et-matrice`](11-9-6-protocole-de-test-et-matrice.md) | 11 | proposée : protocole = format de scénario, test verdict + explication, prédictions révisées conservées — en attente | 2026-10-23 |
-| [`11-bilan`](11-bilan.md) | 11 | bilan du chapitre 9 | 2026-10-23 |
-| [`12-9-17-priorite-a-l-etat-terminal`](12-9-17-priorite-a-l-etat-terminal.md) | 12 | proposée : cinq portes ordonnées, balayage terminal par `N(s)`, audit de réponse sur ressources prêtes — en attente | 2026-10-23 |
-| [`12-9-17-cas-utrecht-jeu-de-test`](12-9-17-cas-utrecht-jeu-de-test.md) | 12-13 | proposée : deux scénarios de référence (placement, ligne terminale) — en attente | 2026-10-23 |
-| [`12-bilan`](12-bilan.md) | 12-13 | bilan du cas d'Utrecht (Q38-Q39) | 2026-10-23 |
+| [`11-9-1-boucle-de-revue-en-deux-passes`](11-9-1-boucle-de-revue-en-deux-passes.md) | 11 | validée : cinq lignes par défaut, détail technique sur demande | 2026-11-01 |
+| [`11-9-2-distributions-de-futurs`](11-9-2-distributions-de-futurs.md) | 11 | validée : sortie = triplet propre / gênée / punitive + valeur attendue et pire cas | 2026-11-01 |
+| [`11-9-3-profil-de-qualite-strategique`](11-9-3-profil-de-qualite-strategique.md) | 11 | validée : sept composantes en classes, quatre sorties, aucune somme ; le profil explique, la chaîne décide | 2026-11-01 |
+| [`11-9-4-fonction-objectif-et-roles-dynamiques`](11-9-4-fonction-objectif-et-roles-dynamiques.md) | 11 | validée : poids = classes d'importance par (archétype, objectif) | 2026-11-01 |
+| [`11-9-5-rappels-formels`](11-9-5-rappels-formels.md) | 11 | validée : rien ne contredit les chapitres 2-6 ; test « une non-action ne supprime pas une branche » | 2026-11-01 |
+| [`11-9-6-protocole-de-test-et-matrice`](11-9-6-protocole-de-test-et-matrice.md) | 11 | validée : protocole = format de scénario, test verdict + explication, prédictions révisées conservées | 2026-11-01 |
+| [`11-bilan`](11-bilan.md) | 11 | bilan du chapitre 9 ; relu, aucune question neuve | 2026-11-01 |
+| [`12-9-17-priorite-a-l-etat-terminal`](12-9-17-priorite-a-l-etat-terminal.md) | 12 | validée : cinq portes ordonnées, balayage terminal par `N(s)`, audit de réponse sur ressources prêtes | 2026-11-01 |
+| [`12-9-17-cas-utrecht-jeu-de-test`](12-9-17-cas-utrecht-jeu-de-test.md) | 12-13 | validée : deux scénarios de référence (placement, ligne terminale) ; **en attente du set** qui porte les légendes Azir et Viktor (Q39) | 2026-11-01 |
+| [`12-bilan`](12-bilan.md) | 12-13 | bilan du cas d'Utrecht ; Q38 tranchée, Q39 en attente du set | 2026-11-01 |
 
 **Schémas de référence.** Les schémas qui illustrent une fiche sont rangés ici, à côté d'elle (`NN-S-schema-slug.png`) et inclus dans la fiche. Leur source Mermaid est dans `../schemas/`. En cas de désaccord, la fiche fait foi.
 
