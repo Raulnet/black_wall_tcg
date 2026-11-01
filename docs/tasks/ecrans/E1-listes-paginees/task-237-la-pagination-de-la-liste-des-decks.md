@@ -1,6 +1,6 @@
 # Task 237 — La pagination de `/decks`, sur le modèle de `/cards` et de `/sessions`
 
-**Étape :** ecrans/E1 · **Statut :** cadrée · **Dépend de :** — · **Vague :** V5
+**Étape :** ecrans/E1 · **Statut :** livrée · **Dépend de :** — · **Vague :** V5
 
 **Cadrée le 2026-11-01** (Raulnet, pendant la 236 : « *Et rajouter une pagination dans la vue /decks* »). **Task
 d'ÉCRAN**, Core et Twig, zéro plugin, zéro JS (la pagination est une navigation GET, comme le tri de la même page) ;
@@ -114,10 +114,89 @@ reste identique à aujourd'hui tant que N ≤ 50, à la ligne de plage près.
 
 ## Mesures
 
-*À remplir par la livraison : `make test` avant/après (total, suite `core`) ; nombre de requêtes SQL de `/decks` avant/après
-(profiler : la page paginée appelle `summarizeDecks` sur moins de lignes) ; `make stan`, `make cs-check`, `make docs-check`.*
+Rejouées le 2026-11-01 dans la stack du worktree (projet compose `agent-a32077b3aa9e9f182`, ports éphémères, base de
+dev et base de test à lui), « avant » = `main` `4f425da7`, « après » = les trois tranches. La base de test a reçu
+`riftbound:decks:import` en `APP_ENV=test` (46 listes) : `make db-test` n'importe aucune liste, et sans elles les tests
+de pagination **sautent** au lieu de garder.
+
+<a id="tests-237"></a>
+### `make test`
+
+| | avant | après |
+|---|---|---|
+| total (`--list-tests`) | 4 658 (déduit : après − 14) | **4 672** (+14) |
+| `deck` (où vivent `tests/Core/Deck/` et `tests/Controller/Deck*`) | 551 (déduit) | **565** (+14) |
+| `core` | 137 | **137** (0 : aucun des tests de la task n'y est rangé) |
+| `engine` / `cardast` | 3 644 / 326 | 3 644 / 326 |
+| passage complet | 4 657 exécutés, 3 rouges (voir dessous) | **vert**, 4 672 tests, 1 sauté (corrigé ensuite, voir dessous) |
+
+**Le passage « avant » n'est pas propre** : il a tourné pendant que T1-T2 s'écrivaient dans l'arbre, d'où un de ses
+trois rouges (`HomeConsoleTest`, `summarizeDecks(null)` sur un contrôleur à moitié édité) et le total « avant » déduit
+plutôt que relu. Après le dernier changement de test, `make test SUITE=deck` a été rejoué (565, vert, 0 sauté) ;
+le passage complet ne l'a pas été une seconde fois.
+
+Les +14 : 4 dans `DeckListFilterTest` (lecture, valeurs forgées, `toQuery`, `isActive`), 5 dans
+`DeckListPaginationTest` (repository), 5 dans `DeckListPageTest` (gabarit). `make test-suites-check` : chaque test dans
+exactement une suite.
+
+**Deux écarts vus pendant la mesure, aucun dû à la task.** (1) Le passage « avant » a rendu
+`GameSessionControllerTest::test_the_journal_names_the_policy_a_cpu_seat_actually_used` et
+`…test_creation_stops_at_setup_and_a_cpu_seat_decides_on_the_next_step` rouges (« *Card "ogn-007-298" is in hand but
+not in the Main Deck composition it was drawn from* », `MulliganViewFactory:84`) **avec les 46 listes en base de
+test** ; base reconstruite sans listes, le fichier passe deux fois de suite (16/16), et le passage « après », listes
+en base, est vert — un rouge intermittent que la présence des listes rend possible, à instruire hors de cette task.
+(2) Le passage complet laisse en base de test des decks créés par d'autres tests (**56** decks après un passage, pour
+46 importés) : le test « page unique » sautait au défaut de 50 ; il lit désormais la page de 100.
+
+<a id="requetes-237"></a>
+### Requêtes SQL de `/decks` (profiler Doctrine, base de test, 46 decks)
+
+| URL | avant | après |
+|---|---|---|
+| `/decks?game=0` | 3 requêtes, 46 lignes | **4** requêtes, 46 lignes |
+| `/decks?game=0&per=25&sort=cards_desc&page=2` | 3 requêtes, 46 lignes (paramètres ignorés) | **4** requêtes, **21** lignes (rangs 26-46) |
+
+La requête de plus est le `COUNT(DISTINCT d.id)` ; `summarizeDecks` reste **une** requête mais sur les ids de la page
+seule (21 au lieu de 46 en page 2).
+
+<a id="paginator-237"></a>
+### ⚖️ n°2 rejoué contre `Paginator`
+
+`DeckListPaginationTest` (dont « `cards_desc`, page 2 = tranche 11-20 de la liste entière ») **passe aussi** avec un
+`Doctrine\ORM\Tools\Pagination\Paginator(fetchJoinCollection: true)` substitué à `setFirstResult`/`setMaxResults`
+(5/5, essai jetable, non commité). La raison donnée en T2 ne se vérifie donc pas sur ce corpus ; la livraison reste sans
+`Paginator`, comme tranché — c'est à Fable de dire si la recommandation tombe.
+
+<a id="outils-237"></a>
+### Outils
+
+`make stan` : aucune erreur, `phpstan-baseline.neon` inchangé. `make cs-check` : 0 fichier à corriger. `make docs-check`
+: vert sur les trois tranches et le commit de l'ADR 0162 (3 051 ancres, 0 cassée ; `INDEX.md` à jour) ; **rouge sur
+`tasks-check` seul une fois cet en-tête passé à `livrée`**, parce que `INDEX.md` compte alors E1 à 1/1 et non 0/1 —
+`make tasks-index` ne change que cette cellule, et l'index est tenu par Fable. `make effects-coverage` (préalable du worktree, inchangé par la
+task, qui ne touche aucun moteur) : 1 409 cartes, 269 jouables avec effet, 1 139 exécutables sans effet, 1 refusée.
+
+<a id="adr-0162-237"></a>
+### Le commit séparé de l'ADR 0162
+
+`make deck-analyse` : « *46 decks analysed* » (base de dev). `make context-size`, répertoire racine : 62 018 →
+**62 231** octets (15 504 → **15 558** tokens), la phrase ajoutée à `.agent/database.md`.
 
 ## Journal des .agent
 
-*Aucun fichier importé n'est attendu : `.agent/routing.md` dit déjà ce que la task rend vrai. Le README de E1 est tenu par
-Fable.*
+Aucun fichier importé n'a changé pour la task : `.agent/routing.md` disait déjà que la pagination de `/decks` rejoue
+les critères, c'est désormais vrai. Le seul `.agent/` touché sur la branche l'est par le commit séparé de
+l'[ADR 0162](../../../adr/0162-make-db-analyse-les-decks-qu-il-importe.md) (`.agent/database.md`, une phrase).
+
+Livré :
+
+- **T1** — `DeckListFilter` lit `page` / `per` (`PER_PAGES = [25, 50, 100]`, `DEFAULT_PER_PAGE = 50`) ; `toQuery()`
+  porte `per` hors défaut et jamais `page` ; `isActive()` compte un `per` non défaut ; `DeckPage extends
+  ResultPage<Deck>`, vide.
+- **T2** — `DeckRepository::search()` rend une `DeckPage` : `COUNT(DISTINCT d.id)` puis tranche, par un `criteria()`
+  partagé ; la page est bornée avant le décalage ; `restrictToIds === []` rend une page vide à total 0. **Écart nommé :
+  chaque tri finit sur `d.id`** (le cadrage ne le demandait pas) — une tranche d'un ordre à égalités n'est pas
+  reproductible, deux decks de même nom pourraient changer de page d'une requête à l'autre.
+- **T3** — `/decks` : compteur d'en-tête au total, ligne `N–M of T` toujours affichée (`data-deck-range`), paginateur
+  `label: 'Deck'`, sélecteur `per` dans le formulaire, aucun champ `page`. Le libellé suit `/cards` et `/sessions`
+  (« of », la page est en anglais), là où le cadrage écrit « sur ».

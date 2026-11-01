@@ -26,12 +26,15 @@ final class DeckListPageTest extends WebTestCase
     {
         $client = static::createClient();
         $total = $this->total();
+        // La plus grande page : la suite complète laisse en base des decks que d'autres tests
+        // créent, de sorte que le total dépasse vite la page par défaut.
+        $per = max(DeckListFilter::PER_PAGES);
 
-        if ($total > DeckListFilter::DEFAULT_PER_PAGE) {
-            self::markTestSkipped(sprintf('%d decks : plus d’une page au défaut.', $total));
+        if ($total > $per) {
+            self::markTestSkipped(sprintf('%d decks : plus d’une page de %d.', $total, $per));
         }
 
-        $crawler = $client->request('GET', '/decks?game=0');
+        $crawler = $client->request('GET', sprintf('/decks?game=0&per=%d', $per));
         self::assertResponseIsSuccessful();
 
         self::assertSame(
