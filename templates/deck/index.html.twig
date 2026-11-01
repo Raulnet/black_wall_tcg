@@ -12,7 +12,8 @@
         {# En-tête de page §8.3 : titre, compteur, actions — même ordre partout. #}
         <div class="rb-pagehead">
             <h1 class="rb-pagehead__title">Decks</h1>
-            <span class="rb-pagehead__count">{{ decks|length }}</span>
+            {# Le total de la liste filtrée, toutes pages comprises — jamais la taille de la page. #}
+            <span class="rb-pagehead__count">{{ decks.total }}</span>
             {#
                 Un formulaire et non un lien : la route crée une ligne en base, et un `GET`
                 qui écrit se déclenche au préchargement du navigateur. L'action reste cachée
@@ -89,6 +90,22 @@
                             {% endfor %}
                         </select>
                     </div>
+                    {#
+                        La taille de page est un critère du formulaire ; `page`, délibérément, n'en
+                        est pas un champ : soumettre le formulaire doit ramener en page 1, comme sur
+                        `/cards`.
+                    #}
+                    <div class="col-12 col-sm-6 col-md-2">
+                        <label class="form-label" for="filter-per">Per page</label>
+                        <select class="form-select" id="filter-per" name="per">
+                            {% for size in constant('App\\Core\\Deck\\Query\\DeckListFilter::PER_PAGES') %}
+                                <option value="{{ size }}"
+                                        {{ filter.perPage == size ? 'selected' : '' }}>
+                                    {{ size }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
                     <div class="col-12 d-flex gap-2">
                         <button type="submit" class="btn btn-primary">Apply filters</button>
                         {% if filter.isActive %}
@@ -151,7 +168,7 @@
                     </tr>
                 </thead>
                 <tbody>
-                    {% for deck in decks %}
+                    {% for deck in decks.items %}
                         {% set summary = summaries[deck.id]|default({ copies: 0, lines: 0, sections: {} }) %}
                         <tr>
                             <td>
@@ -232,6 +249,19 @@
             </table>
         </div>
 
+        {#
+            §10.5 : `N–M sur T` TOUJOURS affiché, page unique et liste vide comprises — sans le
+            total, on ne sait pas si on a tout vu. Le paginateur, lui, ne se dessine que s'il y
+            a plus d'une page ; il rejoue les critères (`filter.toQuery`) et pose `page` seul.
+        #}
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mt-4">
+            <span class="rb-pagination-range" data-deck-range>
+                {{ decks.firstRank }}–{{ decks.lastRank }} of {{ decks.total }}
+            </span>
+            {{ include('_pagination.html.twig', {
+                pager: decks, route: 'app_deck_index', params: filter.toQuery, label: 'Deck'
+            }) }}
+        </div>
     </main>
 
     <footer class="container border-top py-4">

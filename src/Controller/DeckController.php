@@ -62,15 +62,18 @@ final class DeckController extends AbstractController
             $request->query->get('ownership'),
             $request->query->get('sort'),
             $request->query->get('analysis'),
+            $request->query->get('page'),
+            $request->query->get('per'),
         );
 
         // Le relevé n'est fait que s'il est demandé : il coûte deux requêtes de plus, pour un
         // critère qui n'est actif que quand on arrive depuis la ligne de santé de l'accueil.
-        $decks = $deckRepository->search($filter, $this->deckIdsMatching($filter, $freshness))->items;
+        $decks = $deckRepository->search($filter, $this->deckIdsMatching($filter, $freshness));
 
         return $this->render('deck/index.html.twig', [
             'decks' => $decks,
-            'summaries' => $deckCardRepository->summarizeDecks($decks),
+            // Les sections de la page affichée seulement, jamais de toute la liste.
+            'summaries' => $deckCardRepository->summarizeDecks($decks->items),
             'games' => $gameRepository->findAllOrderedByName(),
             'filter' => $filter,
             // Null on a cross-game list — a state this page legitimately has, and the one the
