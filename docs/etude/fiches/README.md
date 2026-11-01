@@ -41,7 +41,7 @@ Une fiche par **concept** (ou par chapitre pour le bilan), écrite avec le modè
 | [`07-5-2-pression-et-initiative`](07-5-2-pression-et-initiative.md) | 07 | proposée : indicateurs qualitatifs sur la plage adverse — en attente | 2026-10-22 |
 | [`07-5-3-tempo-et-tempo-de-points`](07-5-3-tempo-et-tempo-de-points.md) | 07 | proposée : tempo en tours ; tempo de points paramétré par le mode — en attente | 2026-10-22 |
 | [`07-5-4-qualite-de-menace-et-premier-entrant`](07-5-4-qualite-de-menace-et-premier-entrant.md) | 07 | proposée : pire cas + test contre le coût ; premier entrant lié à l'information — en attente | 2026-10-22 |
-| [`07-bilan`](07-bilan.md) | 07 | bilan du chapitre 5 (Q26-Q28) | 2026-10-22 |
+| [`07-bilan`](07-bilan.md) | 07 | bilan du chapitre 5 ; Q14, Q15, Q18, Q26, Q27, Q28, Q29, Q30 tranchées | 2026-11-01 |
 | [`08-6-1-postures-et-inevitabilite`](08-6-1-postures-et-inevitabilite.md) | 08 | proposée : objectif = résultat d'une évaluation d'état ; inévitabilité en classes — en attente | 2026-10-22 |
 | [`08-6-2-efficacite-de-sequence`](08-6-2-efficacite-de-sequence.md) | 08 | proposée : comparer des lignes par dominance, sans somme normalisée — en attente | 2026-10-22 |
 | [`08-6-3-moteurs-de-conquete-et-puissance-remplacable`](08-6-3-moteurs-de-conquete-et-puissance-remplacable.md) | 08 | proposée : conquête jugée sur la continuation — en attente | 2026-10-22 |

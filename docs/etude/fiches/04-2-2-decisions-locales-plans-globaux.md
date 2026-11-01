@@ -82,6 +82,6 @@ Comment exprimer le budget `B(S)` avec un coût en vecteur et sans calibration ?
 
 **Conséquence pour le Playbook :** chaque Play déclare l'**horizon** dont il a besoin (nombre de tours entre sa condition d'entrée et son gain) : c'est ce qui permet de filtrer le portefeuille à l'overtime sans rien recalculer. À ajouter au schéma d'un Play (Q16), à côté des réservations d'étapes.
 
-**Alternatives écartées :** *une contrainte d'horizon sans phase nommée* (même effet mécanique, mais le coach ne pourrait pas la dire) ; *reporter faute de règle écrite* (la règle de fin de temps n'est pas dans le règlement du dépôt, mais son effet sur le plan est indépendant de ses paramètres exacts ; ceux-ci, nombre de tours accordés et seuil d'écart, restent des **paramètres du mode** à renseigner).
+**Alternatives écartées :** *une contrainte d'horizon sans phase nommée* (même effet mécanique, mais le coach ne pourrait pas la dire) ; *reporter faute de règle écrite* (la règle de fin de temps est dans le règlement de **tournoi** du plugin (408.2, trouvé le 2026-11-01, `07-5-3` §9) : trois tours supplémentaires après le tour en cours, victoire à 2 points d'écart, sinon nulle ; ces valeurs restent des **paramètres du mode**, lues et jamais codées).
 
 **Ce qui la renverserait :** si le mode joué par l'application n'est jamais chronométré, l'horloge reste déclarée mais inerte, et l'overtime n'existe qu'en revue de parties réelles.

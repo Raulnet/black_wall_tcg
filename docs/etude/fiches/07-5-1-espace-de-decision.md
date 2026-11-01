@@ -71,3 +71,13 @@ Qui produit `A(S)` et qui produit `D(S)` ? Que compte-t-on exactement : des acti
 - Dictionnaire : « Decision Space », « Pressure » (colonne moteur).
 - À tester sur : un scénario scripté où le même plateau a deux decks aux `θ` différents ; Utrecht (D réduit à l'option forcée).
 - Code : le plugin sait-il énumérer `A(S)` à coût raisonnable (nécessaire pour calculer `D` à chaque état en revue) ?
+
+## 8. Réponses à Q15 et Q14 (2026-11-01, Raulnet)
+
+**Q15 — validé :** `A(S)` = **toutes** les actions légales, générées par le plugin depuis le règlement, sans aucun jugement ; `D(S)` = le sous-ensemble dont la valeur atteint `θ`. Un seul filtre, au seul endroit où un seuil intervient. La lecture de la page 9 (un `A(S)` déjà « significatif ») est écartée : deux filtres rendraient `|D|` dépendant d'un tri que personne n'a écrit.
+
+**Q14 — validé, `θ` constant en première version :** `θ` est une **frontière de bande** sur l'échelle de pertinence, la même forme que `ε` sur l'échelle de plausibilité (`06-4-3` §10) ; c'est une **donnée du deck**, écrite dans le Playbook et versionnée ; **constante** pour un deck en v1. Le livre dit que le seuil varie avec l'état mais n'en donne pas la règle : on mesure d'abord, sur les scénarios scriptés, si un `θ` constant laisse `D(S)` vide ou plein là où un relecteur voit autre chose, avant d'écrire une variation.
+
+**Alternatives écartées :** *`θ` par phase dès la v1* (l'overtime, Q6, réduit déjà l'horizon des Plays viables, ce qui vide `D(S)` sans toucher au seuil : la variation par phase serait un double effet) ; *`θ` dans le profil d'IA* (ce qu'on daigne considérer dépend de ce que le deck sait faire, pas d'une personnalité ; et le profil ne départage qu'entre options déjà dans `D(S)`, Q41).
+
+**Ce qui la renverserait :** si, sur les scénarios mesurés, `D(S)` reste plein en fin de partie alors qu'un seul coup compte, `θ` devient une donnée **par phase** du Playbook, toujours constante dans une phase.

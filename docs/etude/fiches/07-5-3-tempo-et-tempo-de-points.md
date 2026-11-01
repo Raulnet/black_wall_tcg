@@ -97,3 +97,20 @@ Ce que cela change :
 - Variable candidate : **règle de fin de temps du mode** (présente ou non ; seuil d'écart ; temps restant). Elle concerne le jeu en présentiel ou chronométré ; **à décider** si l'application a une horloge de partie (sinon la variable reste inutilisée, y compris pour l'IA).
 - Question ouverte : l'IA doit-elle connaître le temps restant, et la décision change-t-elle quand il est court (jouer pour l'écart plutôt que pour la victoire) ?
   **Tranché le 2026-10-31 (Q6, `04-2-2` §8)** : oui, l'application porte une horloge de mode ; l'overtime est une phase à part entière (horizon deux tours, objectif = écart).
+
+## 9. Réponse à Q29 (2026-11-01, Raulnet) — l'horloge est globale, et la règle d'overtime est dans le dépôt
+
+**Trouvée dans le règlement de tournoi du plugin** (`document/RiftboundTournamentRules_en_EN.md`, 408.2), que la révision du 2026-10-22 n'avait pas cherché : seul le règlement de jeu avait été fouillé.
+
+- **408.2** : si le temps de la ronde est atteint sans vainqueur, le joueur dont c'est le tour **finit son tour**.
+- **408.2.a** : puis **trois tours supplémentaires** sont joués, et la partie s'arrête : deux tours par joueur, le tour en cours compris (J1 atteint le temps → J2 → J1 → J2).
+- **408.2.b** : si la partie n'est pas finie, le joueur qui a **au moins 2 points d'avance** gagne ; sinon la partie est **nulle**.
+- **408.2.c** : les tours supplémentaires ne sont pas chronométrés.
+- **408.4** : variante pour l'élimination directe (le plus de points gagne, égalité tranchée par le prochain point marqué, cinq tours si une nouvelle partie commence) : un **second jeu de paramètres** du mode, pas une autre mécanique.
+
+**Tranché :**
+1. **L'horloge du mode est globale à la partie** : un seul temps imparti pour la ronde, l'overtime se déclenche pour les deux joueurs au même moment. Une seule variable d'état (temps restant, puis tours d'overtime restants). *Écartées :* par joueur (une pendule d'échecs ferait du temps une ressource consommée en réfléchissant, ce que la règle ne dit pas) ; une limite par décision (hors règle).
+2. **La phase overtime (Q6) a maintenant ses paramètres** : horizon = le tour en cours plus trois tours ; objectif = écart de 2 points ; issue sans écart = **nulle**. Un joueur mené d'un point en overtime joue donc pour **l'égalité** autant que pour la remontée, et un joueur qui mène de 2 joue pour **tenir l'écart** : c'est ce que le tempo de points doit lire.
+3. Les paramètres (tours accordés, seuil d'écart, issue, variante 408.4) sont des **données du mode**, lues et jamais codées : le mode « tournoi standard » et le mode « élimination directe » diffèrent par ces valeurs.
+
+**Corrige** `04-2-2` §8 et la ligne « Overtime » du dictionnaire, qui disaient la règle absente du dépôt.
