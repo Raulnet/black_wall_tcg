@@ -209,19 +209,20 @@ d'être simulées — jamais de source de valeur en soi.
 
 ### 7.1 Pipeline
 
-`Inputs (AST + état de jeu)` → `Features` → `Evaluation (score pondéré)` →
-`Search engine (action + trace)`.
+`Inputs (AST + état de jeu)` → `portes` → `espace de décision D(S)` → `comparaison des lignes en cinq
+étages, puis tirage à graine` → `profil de qualité (action + trace)` — la chaîne de la
+[guideline §7](guideline-ia-coach.md#7-la-decision--une-chaine-a-quatre-etages), [ADR 0165](adr/0165-profondeur-1-par-defaut.md).
 
-### 7.2 Choix de l'algorithme de recherche
+### 7.2 Ce que la décision parcourt
 
 - Fonction d'évaluation = somme pondérée de features lisibles, jamais une boîte noire.
-- Riftbound est **2 à 4 joueurs** → Minimax classique ne s'applique pas directement ;
-  utiliser **Maxn** (chaque joueur maximise son propre vecteur de score).
-- Riftbound a de **l'information cachée** (ordre du Main/Rune Deck, main adverse) →
-  Minimax/Maxn seuls supposent l'information parfaite ; utiliser une **détermination**
-  (PIMC — échantillonner une configuration plausible de l'information cachée, résoudre en
-  info parfaite, répéter, agréger). Reste déterministe/reproductible si la seed
-  d'échantillonnage est fixée.
+- La décision regarde à **profondeur 1** par défaut : elle compare les lignes du tour, et seul le
+  **balayage terminal** des portes descend dans un arbre, quand le score est à portée — borné par
+  le but et par le budget du tour, jamais par un nombre de nœuds
+  ([guideline §7.1](guideline-ia-coach.md#71-etage-1--les-portes)). Entre options égales, le recours est un tirage
+  à graine (graine de la partie, numéro de décision). La profondeur 2 n'entre qu'après la
+  confrontation et par une fiche ([guideline §15](guideline-ia-coach.md#15-ce-qui-reste-a-trancher)) —
+  [ADR 0165](adr/0165-profondeur-1-par-defaut.md).
 - Le jeu a des composantes RNG explicites, **toutes liées au mélange/ordre, jamais à un
   choix de résultat** (vérifié contre le texte des ~950 cartes du corpus : aucune carte
   n'introduit de hasard dans son propre effet) :
@@ -234,8 +235,9 @@ d'être simulées — jamais de source de valeur en soi.
        elles vont au fond du Main Deck dans un ordre aléatoire *entre elles* (pas un
        mélange complet du deck).
 
-  Utiliser **Expectiminimax** aux nœuds concernés, identifiés via le flag
-  `isDeterministic()` posé sur les nœuds AST dès la conception initiale.
+  Les nœuds concernés sont identifiés via le flag `isDeterministic()` posé sur les nœuds
+  AST dès la conception initiale : c'est ce que le replay (§9) lit pour savoir où le hasard
+  a tranché.
 
   **`rngSeed`** : la graine de départ d'un générateur pseudo-aléatoire (PRNG) — un nombre
   qui détermine entièrement la suite de tirages qu'il produira. Même seed → même séquence,
