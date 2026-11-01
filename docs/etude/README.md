@@ -1,6 +1,6 @@
 # Étude du livre *The Mathematics of Winning Positions* — plan
 
-*Établi le 2026-10-20. Phase de **réflexion** : pas de code, pas de tâches. Ce dossier prépare la suite **Guideline → Roadmap → Tasks** ; il ne la remplace pas. Il complète le document de réflexion `ia-coach-reflexion.md` (décisions et questions ouvertes, dans le Project « TCG-engine ») et contient le dictionnaire (`dictionnaire-termes.md`), construit au fil de l'étude.*
+*Établi le 2026-10-20, **clos le 2026-11-01** : les douze unités, les 45 fiches et les quatre notes sont validées, 40 des 42 questions sont tranchées (restent Q12 et Q17). Phase de **réflexion** : pas de code, pas de tâches. Ce dossier a préparé la suite **Guideline → Roadmap → Tasks** ; la guideline est écrite dans le dépôt, [`../guideline-ia-coach.md`](../guideline-ia-coach.md), et c'est elle que la roadmap et les tasks lisent. Il complète le document de réflexion `ia-coach-reflexion.md` (décisions et questions ouvertes, dans le Project « TCG-engine ») et contient le dictionnaire (`dictionnaire-termes.md`), construit au fil de l'étude.*
 
 **Contenu du dossier**
 
