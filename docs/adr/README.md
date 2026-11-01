@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**159 ADR.**
+**160 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -165,3 +165,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0156](0156-le-rejeu-d-une-carte-une-trajectoire-d-entite.md) | 2026-10-15 | acceptée | Le rejeu d'une carte : une trajectoire d'entité, la sixième nature, index 1.1 |
 | [0157](0157-le-filtre-par-mecanique-une-facette-de-l-index.md) | 2026-10-15 | acceptée | Le filtre par mécanique : une facette de l'index, des dimensions fermées, le deck builder seul |
 | [0158](0158-le-cpu-refuse-par-defaut-une-reponse-optionnelle-au-resultat-negatif.md) | 2026-10-15 | acceptée | Le CPU refuse par défaut, s'il le peut, une action au résultat négatif |
+| [0159](0159-la-phase-3-suit-la-guideline-ia-et-coach.md) | 2026-11-01 | acceptée | La phase 3 de la roadmap suit la guideline de l'IA et du coach ; le BehaviorTree n'est pas construit |

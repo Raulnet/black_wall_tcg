@@ -29,16 +29,43 @@ d'origine : [task-152](../docs/tasks/task-152-second-allegement-du-contexte-auto
 
 ## Phase 3 — IA Riftbound
 
-**Partiellement écrite** : `AiProfile` et `HeuristicWeight` avec leur provenance, le scoring
-(`FeatureScorerInterface`) et le journal des décisions (`session_decisions`) existent — `.agent/ai.md` ; le
-`BehaviorTree`, un `AiEngine` et le scripting Lua (`.agent/lua.md`) n'existent pas. Liste d'origine : [task-152](../docs/tasks/task-152-second-allegement-du-contexte-auto-charge.md#journal-des-agent).
+**Suit la guideline `docs/guideline-ia-coach.md`** (2026-11-01, [ADR 0159](../docs/adr/0159-la-phase-3-suit-la-guideline-ia-et-coach.md)) : le
+`BehaviorTree`, l'`AiEngine` et le scripting Lua de la liste d'origine ne sont **pas construits** ; la décision est une
+chaîne à quatre étages (guideline §7) et le coach est le même code que la décision (§0). Ce qui existe — `AiProfile`,
+`HeuristicWeight` et leur provenance, le scorer linéaire, le journal des décisions, le dériveur de playbook v1 —
+**reste** et devient l'étage 4 de la comparaison et le `formatVersion: 1` que la v2 englobe (§13). Liste d'origine :
+[task-152](../docs/tasks/task-152-second-allegement-du-contexte-auto-charge.md#journal-des-agent).
+
+Six étapes, dans l'ordre des dépendances (§14) ; chaque étape se cadre en tasks avec Raulnet au moment de la démarrer,
+et chaque task rejoue `riftbound:game:measure` et publie l'écart, même nul.
+
+- [ ] **0. Préalables** — le convertisseur riftbound.gg → format du dépôt et l'import des huit listes d'Utrecht
+      (§9.4 ; ⚖️ champion choisi, ⚖️ `Resources/Decks/` ou dossier de test) ; les trois ADR de §11.2 et la réécriture au
+      présent de `.agent/ai.md` et de `docs/PROJECT_GUIDELINES.md` §6-8
+- [ ] **1. Étage information** — `PlayGame` / `AnalyseGame`, les cases, le service de croyance et ses trois familles
+      génériques, la source de pioche et la politique déclarée d'actions (graine `null`, tests seulement), le test
+      d'invariance, Utrecht-A et Utrecht-B en scénarios (§2, §3.1, §9)
+- [ ] **2. Chaîne offline** — l'index général élargi, le schéma du Play et du Playbook v2, l'index du deck suivi dans
+      git, les versions de classification (§4, §5)
+- [ ] **3. Évaluateur** — lectures par lieu (scission d'`on_board`), flux, termes de système, horloge du mode et
+      paramètres du mode, phase ; portes et `D(S)` ; comparaison en cinq étages et tirage à graine (§6, §7).
+      **Q17** se tranche ici, avant le test d'accord sur les bandes : les positions de référence au-delà d'Utrecht
+- [ ] **4. Plans** — portefeuille, réservations, liens et horizon, frein à l'oscillation, composition du tour (§3.3, §5)
+- [ ] **5. Snapshot de l'IA et coach** — Projection conservée, modèle adverse, bluff en deux formes, gabarit de sortie
+      et profil de qualité, revue, cas d'étude ; magasin des Plays et découverte ; mémoire du deck en dernier (§3, §8).
+      **Q12** se tranche ici : durée de conservation du modèle d'un adversaire humain et données personnelles
+
+**Ce qui n'entre pas en v1, nommé** : la profondeur épistémique 2 (après la confrontation, §15), la déviation
+délibérée en jeu (`09-7-4`), la calibration par auto-jeu (`02-9`), le Bo3 (§2.2).
 
 ---
 
 ## Phase 4 — Replay et analyse
 
 **Partiellement écrite** : relire un état (`?sequence=N`), reprendre plus tôt (`/rollback`) et lire le journal des
-décisions (`/journal`) existent — `.agent/routing.md` ; `ReplayEngine` et le what-if n'existent pas. Liste
+décisions (`/journal`) existent — `.agent/routing.md` ; `ReplayEngine` et le what-if n'existent pas. La **revue du
+coach** n'est pas une phase à part : c'est l'étape 5 de la phase 3, le même code relisant les snapshots
+(`docs/guideline-ia-coach.md` §8). Liste
 d'origine : [task-152](../docs/tasks/task-152-second-allegement-du-contexte-auto-charge.md#journal-des-agent).
 
 ---
