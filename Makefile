@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails rules-import rules-import-all rules-index rules-check docs-check context-size context-check check-anchors rules-diff rules-impact rules-convert moteur-index moteur-check decks-import test test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-baseline deck-position kpi-coverage effects-coverage mechanics-backlog game-measure game-simulate ai-optimize keywords-discover keywords-long-forms js js-install js-check js-test js-e2e js-e2e-full e2e-server e2e-server-stop
+.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails rules-import rules-import-all rules-index rules-check docs-check tasks-index tasks-check context-size context-check check-anchors rules-diff rules-impact rules-convert moteur-index moteur-check decks-import test test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-baseline deck-position kpi-coverage effects-coverage mechanics-backlog game-measure game-simulate ai-optimize keywords-discover keywords-long-forms js js-install js-check js-test js-e2e js-e2e-full e2e-server e2e-server-stop
 
 GAME ?= riftbound
 # Les quatre domaines de `phpunit.dist.xml`, listés ici parce que `test-suites-check` les
@@ -118,9 +118,16 @@ adr-index: ## Regenerate docs/adr/README.md from the ADR files (task-62, never h
 measures-index: ## Regenerate .agent/mesures.md as an index (task-62, never hand-edited)
 	@python3 tools/docs/measures_index.py
 
-docs-check: ## The documentation gate: context-check + check-anchors (task-153), called by rules-check
+tasks-index: ## Regenerate docs/tasks/INDEX.md from task headers and step READMEs (task-235, never hand-edited)
+	@python3 tools/docs/tasks_index.py
+
+tasks-check: ## Fail if docs/tasks/INDEX.md differs from what tasks_index.py generates, or a header is malformed (task-235)
+	@python3 tools/docs/tasks_index.py --check
+
+docs-check: ## The documentation gate: context-check + check-anchors + tasks-check (task-153/235), called by rules-check
 	@$(MAKE) --no-print-directory context-check
 	@$(MAKE) --no-print-directory check-anchors
+	@$(MAKE) --no-print-directory tasks-check
 
 ## rules-index / rules-check: the rulebook tooling, resolved by GAME — the root carries the CONTRACT
 #

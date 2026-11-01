@@ -1,6 +1,6 @@
 # Task 235 — Le workflow de la phase 3 : des dossiers d'étape, un index généré, une validation à la main, le suivi dans le dépôt
 
-**Étape :** phase-3/E0 · **Statut :** cadrée · **Dépend de :** — · **Vague :** V0
+**Étape :** phase-3/E0 · **Statut :** en cours · **Dépend de :** — · **Vague :** V0
 
 **Cadrée le 2026-11-01** (Raulnet, le jour de l'ADR 0159 : « *dans le projet galactic_citizen, on a mis en place un
 workflow pour le suivi et le découpage des tasks. Peut-on appliquer le même workflow ou l'adapter ? Cadre la task de
