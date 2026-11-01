@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails rules-import rules-import-all rules-index rules-check docs-check tasks-index tasks-check context-size context-check check-anchors rules-diff rules-impact rules-convert moteur-index moteur-check decks-import test test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-baseline deck-position kpi-coverage effects-coverage mechanics-backlog game-measure game-simulate ai-optimize keywords-discover keywords-long-forms js js-install js-check js-test js-e2e js-e2e-full e2e-server e2e-server-stop
+.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails rules-import rules-import-all rules-index rules-check docs-check tasks-index tasks-check checklist context-size context-check check-anchors rules-diff rules-impact rules-convert moteur-index moteur-check decks-import test test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-baseline deck-position kpi-coverage effects-coverage mechanics-backlog game-measure game-simulate ai-optimize keywords-discover keywords-long-forms js js-install js-check js-test js-e2e js-e2e-full e2e-server e2e-server-stop
 
 GAME ?= riftbound
 # Les quatre domaines de `phpunit.dist.xml`, listés ici parce que `test-suites-check` les
@@ -123,6 +123,14 @@ tasks-index: ## Regenerate docs/tasks/INDEX.md from task headers and step README
 
 tasks-check: ## Fail if docs/tasks/INDEX.md differs from what tasks_index.py generates, or a header is malformed (task-235)
 	@python3 tools/docs/tasks_index.py --check
+
+# The validation sheets are ticked by hand, in the browser: a local server on 127.0.0.1 that rewrites only the ticked
+# line. Host Python, stdlib only, like the rest of tools/docs/. Task-235 (copied from Galactic Citizen, ADR 0160).
+CHECKLIST_PORT ?= 8765
+CHECKLIST_OPEN ?=
+
+checklist: ## Serve docs/tasks/*/VALIDATION.md on http://127.0.0.1:8765/ to tick them by hand (CHECKLIST_OPEN=1 opens it)
+	@python3 tools/docs/checklist.py --port $(CHECKLIST_PORT) --root docs/tasks $(if $(CHECKLIST_OPEN),--open,)
 
 docs-check: ## The documentation gate: context-check + check-anchors + tasks-check (task-153/235), called by rules-check
 	@$(MAKE) --no-print-directory context-check
