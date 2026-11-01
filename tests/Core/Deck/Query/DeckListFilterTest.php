@@ -65,4 +65,50 @@ final class DeckListFilterTest extends TestCase
         self::assertSame(DeckListFilter::ANALYSIS_ALL, $filter->analysis);
         self::assertFalse($filter->needsFreshnessSurvey());
     }
+
+    /**
+     * La page et sa taille se lisent de `page` / `per` ; une valeur forgée retombe sur le défaut
+     * au lieu de lever — une URL modifiée à la main ne fait jamais un 500.
+     */
+    public function test_page_and_page_size_are_read_from_the_query(): void
+    {
+        $filter = DeckListFilter::fromQuery(null, '', null, null, null, '3', '25');
+
+        self::assertSame(3, $filter->page);
+        self::assertSame(25, $filter->perPage);
+    }
+
+    public function test_a_forged_page_or_page_size_falls_back_to_the_default(): void
+    {
+        foreach ([['abc', '7'], ['0', '-50'], ['-4', 'many'], [null, null]] as [$page, $per]) {
+            $filter = DeckListFilter::fromQuery(null, '', null, null, null, $page, $per);
+
+            self::assertSame(1, $filter->page, sprintf('page=%s', var_export($page, true)));
+            self::assertSame(DeckListFilter::DEFAULT_PER_PAGE, $filter->perPage);
+        }
+
+        self::assertContains(DeckListFilter::DEFAULT_PER_PAGE, DeckListFilter::PER_PAGES);
+    }
+
+    /**
+     * `per` voyage dans l'URL hors défaut, `page` jamais : un lien de tri ou un formulaire soumis
+     * repart en page 1, et le paginateur pose lui-même le numéro — deux `page` dans un lien
+     * seraient l'un écrasant l'autre.
+     */
+    public function test_the_page_size_travels_in_the_query_and_the_page_never_does(): void
+    {
+        $filter = DeckListFilter::fromQuery(null, '', null, 'cards_desc', null, '2', '25');
+
+        self::assertSame(['sort' => 'cards_desc', 'per' => 25], $filter->toQuery());
+
+        $default = DeckListFilter::fromQuery(null, '', null, null, null, '2', '50');
+        self::assertSame([], $default->toQuery());
+    }
+
+    /** Une taille de page choisie est un critère : elle allume « Reset » ; une page seule, non. */
+    public function test_a_non_default_page_size_makes_the_filter_active_and_a_page_alone_does_not(): void
+    {
+        self::assertTrue(DeckListFilter::fromQuery(null, '', null, null, null, null, '100')->isActive());
+        self::assertFalse(DeckListFilter::fromQuery(null, '', null, null, null, '4', null)->isActive());
+    }
 }

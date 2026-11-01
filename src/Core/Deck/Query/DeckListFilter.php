@@ -56,18 +56,34 @@ final readonly class DeckListFilter
         'recent' => 'Recently added',
     ];
 
+    /**
+     * Page sizes offered by the form; the middle one is the default.
+     *
+     * 50 is the design's figure for a table (`getdesign.md` §10.5) — the cards grid uses
+     * multiples of 36 because it has twelve columns, a table has rows and no such constraint.
+     * 25 is there for a short page, 100 for a long scan.
+     */
+    public const PER_PAGES = [25, 50, 100];
+
+    /** The page size applied when the url asks for none — kept out of `toQuery()` for that reason. */
+    public const DEFAULT_PER_PAGE = 50;
+
     public function __construct(
         public ?int $gameId = null,
         public ?string $search = null,
         public string $ownership = self::OWNERSHIP_ALL,
         public string $sort = 'name',
         public string $analysis = self::ANALYSIS_ALL,
+        public int $page = 1,
+        public int $perPage = self::DEFAULT_PER_PAGE,
     ) {
     }
 
     /**
      * Sanitizes raw query-string values: anything unknown falls back to the default
-     * instead of raising, a filter form must never 500 on a hand-edited url.
+     * instead of raising, a filter form must never 500 on a hand-edited url — a `?page=abc`
+     * is page 1 and a `?per=7` is the default size. A page past the last one is not clamped
+     * here: only the repository knows the total (`DeckRepository::search()`).
      */
     public static function fromQuery(
         mixed $gameId,
@@ -75,9 +91,12 @@ final readonly class DeckListFilter
         mixed $ownership,
         mixed $sort,
         mixed $analysis = null,
+        mixed $page = null,
+        mixed $perPage = null,
     ): self {
         $gameId = is_numeric($gameId) ? (int) $gameId : null;
         $search = is_string($search) ? trim($search) : '';
+        $perPage = is_numeric($perPage) ? (int) $perPage : 0;
 
         return new self(
             $gameId !== null && $gameId > 0 ? $gameId : null,
@@ -87,6 +106,8 @@ final readonly class DeckListFilter
                 : self::OWNERSHIP_ALL,
             is_string($sort) && isset(self::SORTS[$sort]) ? $sort : 'name',
             is_string($analysis) && isset(self::ANALYSES[$analysis]) ? $analysis : self::ANALYSIS_ALL,
+            max(1, is_numeric($page) ? (int) $page : 1),
+            in_array($perPage, self::PER_PAGES, true) ? $perPage : self::DEFAULT_PER_PAGE,
         );
     }
 
@@ -112,6 +133,10 @@ final readonly class DeckListFilter
      * changed, so they need the other criteria to carry over — a sort that silently drops
      * the game filter is a sort that changes the result set.
      *
+     * `page` is deliberately absent: the paginator always sets it, and a sort link or a
+     * submitted form must land on page 1 — the page 2 of one order is not the page 2 of
+     * another.
+     *
      * @return array<string, int|string>
      */
     public function toQuery(): array
@@ -122,6 +147,7 @@ final readonly class DeckListFilter
             'ownership' => $this->ownership === self::OWNERSHIP_ALL ? null : $this->ownership,
             'sort' => $this->sort === 'name' ? null : $this->sort,
             'analysis' => $this->analysis === self::ANALYSIS_ALL ? null : $this->analysis,
+            'per' => $this->perPage === self::DEFAULT_PER_PAGE ? null : $this->perPage,
         ];
 
         return array_filter($parameters, static fn (int|string|null $value): bool => $value !== null);
@@ -134,6 +160,7 @@ final readonly class DeckListFilter
             || $this->search !== null
             || $this->ownership !== self::OWNERSHIP_ALL
             || $this->sort !== 'name'
-            || $this->analysis !== self::ANALYSIS_ALL;
+            || $this->analysis !== self::ANALYSIS_ALL
+            || $this->perPage !== self::DEFAULT_PER_PAGE;
     }
 }
