@@ -14,7 +14,7 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 | — historiques | 16 055 |
 | Règles distinctes citées | 1 970 |
 | Fichiers citants | 1 555 |
-| Citations vers un numéro **inexistant** | 2 738 |
+| Citations vers un numéro **inexistant** | 2 740 |
 | Candidats que la grammaire ne classe pas | 12 464 |
 
 ## Par racine
@@ -37,8 +37,8 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 | carte | 28 372 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
 | tableau-de-mesure | 4 860 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
 | date | 4 555 | une date `AAAA-MM-JJ` |
-| pas-un-numero-du-reglement | 4 222 | un nombre hors de toute plage du règlement, sans preuve |
-| millier | 4 213 | un séparateur de milliers (« 1 072 cartes ») |
+| pas-un-numero-du-reglement | 4 229 | un nombre hors de toute plage du règlement, sans preuve |
+| millier | 4 219 | un séparateur de milliers (« 1 072 cartes ») |
 | unite | 111 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 60 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 51 | un pourcentage |
@@ -92,7 +92,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 054.2 | — | 52 | 6 | 32 | 14 | `src/Plugin/Riftbound/Game/Play/PlayPermissions.php`, `tests/Plugin/Riftbound/Service/GameSetup/RiftboundPassiveRestrictionTest.php`,… |
 | 056 | — | 2 | 0 | 1 | 1 | `docs/tasks/task-168-temptation-ancient-warmonger-beast-below-et-les-sept-suivantes-de-sfd.md`,… |
 | 056.2 | — | 26 | 4 | 10 | 12 | `docs/tasks/task-213-rad-rangs-111-a-144-de-mechanical-bandit-a-realm-of-death.md`,… |
-| 100 | Game Concepts | 12 | 0 | 0 | 12 | `docs/tasks/journal-plans-24-a-34.md`, `docs/tasks/task-101-les-nombres-derives.md`, `docs/tasks/task-10-ux-contrat-front.md` |
+| 100 | Game Concepts | 12 | 0 | 0 | 12 | `docs/tasks/journal-plans-24-a-34.md`, `docs/tasks/task-101-les-nombres-derives.md`,… |
 | 101 | Deck Construction | 46 | 1 | 4 | 41 | `docs/tasks/task-100-les-droits-retires-seconde-moitie.md`, `docs/tasks/task-119-double-et-chaque-unite-a-un-battlefield.md`,… |
 | 102 | — | 27 | 0 | 3 | 24 | `docs/tasks/task-112-le-power-universel.md`, `docs/tasks/task-114-la-defausse-comme-cout-dactivation.md`, `docs/tasks/journal-plans-24-a-34.md` |
 | 103 | — | 11 | 3 | 6 | 2 | `docs/etude/notes/2026-10-21-decouverte-de-jeux-et-bibliotheque-de-plays.md`, `docs/tasks/journal-plans-24-a-34.md`,… |
@@ -205,7 +205,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 120 | — | 15 | 0 | 0 | 15 | `docs/tasks/task-124-la-pile-de-continuations.md`, `docs/tasks/task-123-un-token-sans-carte-de-corpus.md`,… |
 | 121 | — | 18 | 1 | 1 | 16 | `docs/tasks/task-197-ven-rangs-82-a-98-de-profiteer-a-stargazer.md`, `docs/tasks/task-186-unl-rangs-181-a-200-de-virtuoso-a-mirror-image.md`,… |
 | 122 | — | 4 | 0 | 0 | 4 | `docs/tasks/task-149-gemcraft-seer-mushroom-pouch-ava-achiever-convergent-mutation-dr-mundo-ekko-heimerdinger-et-malzahar.md`,… |
-| 123 | Game Objects | 6 | 0 | 0 | 6 | `docs/tasks/task-140-un-sort-remise-son-propre-cout.md`, `docs/tasks/task-126-un-cout-optionnel-composite.md`,… |
+| 123 | Game Objects | 6 | 0 | 0 | 6 | `docs/tasks/task-140-un-sort-remise-son-propre-cout.md`,… |
 | 124 | — | 114 | 26 | 75 | 13 | `src/Plugin/Riftbound/Game/Play/PlayCard.php`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`,… |
 | 124.1 | — | 260 | 13 | 181 | 66 | `src/Plugin/Riftbound/Game/CardInstance.php`, `src/Plugin/Riftbound/Game/Cleanup/Cleanup.php`,… |
 | 124.2 | — | 13 | 0 | 12 | 1 | `src/Plugin/Riftbound/Game/CardInstance.php`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundBattlefieldView.php`,… |
@@ -1425,7 +1425,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 446.2 | Copy Effects | 1 | 0 | 1 | 0 | `docs/rules-diff-2026-10-09.md` |
 | 446.3 | — | 4 | 0 | 0 | 4 | `docs/tasks/task-165-lonely-poro-royal-entourage-emperors-divide-et-les-sept-suivantes-de-sfd.md`, `docs/tasks/task-06-move-combat-showdown.md` |
 | 447 | Movement | 8 | 0 | 4 | 4 | `src/Plugin/Riftbound/Command/RiftboundLongFormKeywordsCommand.php`, `docs/CARDAST.md`, `docs/tasks/journal-plans-24-a-34.md` |
-| 448 | Moving | 8 | 1 | 3 | 4 | `docs/adr/0046-schema-1-34-location-en-resolution.md`, `docs/tasks/task-128-les-plateaux-pre-montes-perimes.md`,… |
+| 448 | Moving | 8 | 1 | 3 | 4 | `docs/adr/0046-schema-1-34-location-en-resolution.md`,… |
 | 448.1 | — | 128 | 21 | 105 | 2 | `src/Plugin/Riftbound/Game/Effect/EffectExecutor.php`, `src/Plugin/Riftbound/Game/Play/PlayCard.php`,… |
 | 448.2 | — | 7 | 5 | 2 | 0 | `src/Plugin/Riftbound/Resources/Knowledge/EffectEventMap.json`, `src/Plugin/Riftbound/Resources/Knowledge/EffectZoneMap.json`,… |
 | 448.3 | Moving | 5 | 0 | 5 | 0 | `src/Plugin/Riftbound/Game/Action/StandardMove.php`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`,… |
@@ -2584,6 +2584,11 @@ Une par ligne, avec son fichier : c'est la seule section de ce rapport où le nu
 | 439.2.b.2 | documentaire | `docs/rules-diff-2026-10-09.md` | 517 | \| 439.2.b.2 \| — \| Spells will be Created on the Chain. \| |
 | 103.2.d | documentaire | `docs/rules-diff-2026-10-09.md` | 740 | \| 133.7.b \| 103.2.d \| |
 | 237 | historique | `docs/tasks/ecrans/E1-listes-paginees/README.md` | 38 | Aucun ⚖️ d'étape : la source est une spec déjà tranchée. Les ⚖️ de la 237… |
+| 236 | historique | `docs/tasks/ecrans/E1-listes-paginees/task-237-la-pagination-de-la-liste-des-decks.md` | 5 | **Cadrée le 2026-11-01** (Raulnet, pendant la 236 : « *Et rajouter une… |
+| 236 | historique | `docs/tasks/ecrans/E1-listes-paginees/task-237-la-pagination-de-la-liste-des-decks.md` | 7 | affectée à `opus-moteur` en worktree, **en file après la 236** (un seul agent à… |
+| 236 | historique | `docs/tasks/ecrans/E1-listes-paginees/task-237-la-pagination-de-la-liste-des-decks.md` | 12 | Le fait qui la fonde : `/decks` rend **toute** la liste en une page — 38 decks… |
+| 237 | historique | `docs/tasks/ecrans/E1-listes-paginees/task-237-la-pagination-de-la-liste-des-decks.md` | 95 | dit l'état des trois vues), ou la 237 reste sans en-tête, comptée.… |
+| 235 | historique | `docs/tasks/ecrans/E1-listes-paginees/task-237-la-pagination-de-la-liste-des-decks.md` | 96 | chantier hors phase 3, et la forme de la 235 vaut d'être exercée sur une… |
 | 390.2 | historique | `docs/tasks/journal-plans-24-a-34.md` | 6 | ## Reporting — tenu à jour à chaque livraison (dernière mise à jour :… |
 | 390.2 | historique | `docs/tasks/journal-plans-24-a-34.md` | 59 | **Mesuré — task-86 (2026-09-06)** : couverture 51/299/830 → **53/301/826**,… |
 | 390.3 | historique | `docs/tasks/journal-plans-24-a-34.md` | 59 | **Mesuré — task-86 (2026-09-06)** : couverture 51/299/830 → **53/301/826**,… |
@@ -2707,6 +2712,31 @@ Une par ligne, avec son fichier : c'est la seule section de ce rapport où le nu
 | 235 | historique | `docs/tasks/phase-3/E0-prealables/README.md` | 29 | La 235 donne la forme et ne cadre aucune task de l'étape ; la 236 est la… |
 | 236 | historique | `docs/tasks/phase-3/E0-prealables/README.md` | 29 | La 235 donne la forme et ne cadre aucune task de l'étape ; la 236 est la… |
 | 237 | historique | `docs/tasks/phase-3/E0-prealables/README.md` | 29 | La 235 donne la forme et ne cadre aucune task de l'étape ; la 236 est la… |
+| 235 | historique | `docs/tasks/phase-3/E0-prealables/task-235-le-workflow-de-la-phase-3-etapes-index-genere-validation-a-la-main.md` | 129 | roadmap et de la guideline §14, table des tasks vide sauf `E0` qui porte la… |
+| 235 | historique | `docs/tasks/phase-3/E0-prealables/task-235-le-workflow-de-la-phase-3-etapes-index-genere-validation-a-la-main.md` | 148 | L'en-tête est posé sur **la 235 elle-même**, seule task à en porter un à la… |
+| 235 | historique | `docs/tasks/phase-3/E0-prealables/task-235-le-workflow-de-la-phase-3-etapes-index-genere-validation-a-la-main.md` | 235 | de la guideline §11.2. La 235 donne la forme ; la 236 sera la première à la… |
+| 236 | historique | `docs/tasks/phase-3/E0-prealables/task-235-le-workflow-de-la-phase-3-etapes-index-genere-validation-a-la-main.md` | 235 | de la guideline §11.2. La 235 donne la forme ; la 236 sera la première à la… |
+| 235 | historique | `docs/tasks/phase-3/E0-prealables/task-235-le-workflow-de-la-phase-3-etapes-index-genere-validation-a-la-main.md` | 258 | \| tasks avec / sans en-tête \| 0 / 235 \| 1 / 234 \| la 235 seule \| |
+| 235 | historique | `docs/tasks/phase-3/E0-prealables/task-236-le-convertisseur-riftbound-gg-et-les-huit-listes-d-utrecht.md` | 5 | **Cadrée le 2026-11-01** (Raulnet, au merge de la 235 : « *Cadre la 236, le… |
+| 236 | historique | `docs/tasks/phase-3/E0-prealables/task-236-le-convertisseur-riftbound-gg-et-les-huit-listes-d-utrecht.md` | 5 | **Cadrée le 2026-11-01** (Raulnet, au merge de la 235 : « *Cadre la 236, le… |
+| 235 | historique | `docs/tasks/phase-3/E0-prealables/task-236-le-convertisseur-riftbound-gg-et-les-huit-listes-d-utrecht.md` | 6 | de l'étape E0** à prendre la forme de la 235 : en-tête ligne 3, README d'étape |
+| 236 | historique | `docs/tasks/phase-3/E0-prealables/task-236-le-convertisseur-riftbound-gg-et-les-huit-listes-d-utrecht.md` | 316 | \| `make docs-check` \| — \| `context-check` vert (pire répertoire… |
+| 235 | historique | `docs/tasks/phase-3/E0-prealables/task-238-les-tasks-dans-le-dossier-de-leur-etape.md` | 5 | **Cadrée le 2026-11-01** (Raulnet, le soir de la livraison de la 235 : « *il… |
+| 235 | historique | `docs/tasks/phase-3/E0-prealables/task-238-les-tasks-dans-le-dossier-de-leur-etape.md` | 8 | d'OUTILLAGE DOCUMENTAIRE**, sœur de la 235 : zéro `src/`, zéro Docker,… |
+| 236 | historique | `docs/tasks/phase-3/E0-prealables/task-238-les-tasks-dans-le-dossier-de-leur-etape.md` | 9 | **à passer ENTRE la 236 et la 237** : après le merge de la 236, pour déplacer… |
+| 237 | historique | `docs/tasks/phase-3/E0-prealables/task-238-les-tasks-dans-le-dossier-de-leur-etape.md` | 9 | **à passer ENTRE la 236 et la 237** : après le merge de la 236, pour déplacer… |
+| 236 | historique | `docs/tasks/phase-3/E0-prealables/task-238-les-tasks-dans-le-dossier-de-leur-etape.md` | 9 | **à passer ENTRE la 236 et la 237** : après le merge de la 236, pour déplacer… |
+| 237 | historique | `docs/tasks/phase-3/E0-prealables/task-238-les-tasks-dans-le-dossier-de-leur-etape.md` | 10 | l'agent qui l'écrit ; avant la 237, pour que celle-ci naisse au bon endroit et… |
+| 235 | historique | `docs/tasks/phase-3/E0-prealables/task-238-les-tasks-dans-le-dossier-de-leur-etape.md` | 13 | Le fait qui la fonde est dans l'ADR : la 235 avait laissé les tasks à plat pour… |
+| 238 | historique | `docs/tasks/phase-3/E0-prealables/task-238-les-tasks-dans-le-dossier-de-leur-etape.md` | 31 | cette 238 elle-même → `phase-3/E0-prealables/`. Liens entrants :… |
+| 236 | historique | `docs/tasks/phase-3/E0-prealables/task-238-les-tasks-dans-le-dossier-de-leur-etape.md` | 33 | renvois entre les tasks elles-mêmes (la 236 cite la 235, la 237 cite la 235). |
+| 235 | historique | `docs/tasks/phase-3/E0-prealables/task-238-les-tasks-dans-le-dossier-de-leur-etape.md` | 33 | renvois entre les tasks elles-mêmes (la 236 cite la 235, la 237 cite la 235). |
+| 237 | historique | `docs/tasks/phase-3/E0-prealables/task-238-les-tasks-dans-le-dossier-de-leur-etape.md` | 33 | renvois entre les tasks elles-mêmes (la 236 cite la 235, la 237 cite la 235). |
+| 235 | historique | `docs/tasks/phase-3/E0-prealables/task-238-les-tasks-dans-le-dossier-de-leur-etape.md` | 33 | renvois entre les tasks elles-mêmes (la 236 cite la 235, la 237 cite la 235). |
+| 236 | historique | `docs/tasks/phase-3/E0-prealables/task-238-les-tasks-dans-le-dossier-de-leur-etape.md` | 60 | **Ordre** : T1 → T2, deux commits. **Prérequis matériel** : la 236 est mergée… |
+| 237 | historique | `docs/tasks/phase-3/E0-prealables/task-238-les-tasks-dans-le-dossier-de-leur-etape.md` | 72 | montre `README.md` et la 237 ; `make tasks-check` refuse une task posée dans le… |
+| 237 | historique | `docs/tasks/phase-3/E0-prealables/task-238-les-tasks-dans-le-dossier-de-leur-etape.md` | 95 | \| `make tasks-check`, la 237 déplacée à la main dans `phase-3/E0-prealables/`… |
+| 236 | historique | `docs/tasks/phase-3/E0-prealables/task-238-les-tasks-dans-le-dossier-de-leur-etape.md` | 108 | - **`.claude/SUIVI.md:14`** garde son lien vers l'ancien chemin de la 236 : le… |
 | 400.2 | historique | `docs/tasks/task-02-chain-priority-focus.md` | 21 | 400.2, 429.2 (ce qui NE passe PAS par la Chain). |
 | 428.1.a.1 | historique | `docs/tasks/task-02-chain-priority-focus.md` | 191 | dépendances sont tombées avec la task-16** — le handler `kill` (428.1.a.1) et… |
 | 422.1.a | historique | `docs/tasks/task-02-chain-priority-focus.md` | 201 | > s'ARRÊTER : une instruction qui fait choisir dans une main (422.1.a) rend son… |
@@ -4110,34 +4140,6 @@ Une par ligne, avec son fichier : c'est la seule section de ce rapport où le nu
 | 233 | historique | `docs/tasks/task-234-le-filtre-par-mecanique-l-index-servi-au-navigateur-et-au-deck-builder.md` | 357 | **Lu contre le relevé de la 233 (`#releve-dentree-233`)** : |
 | 233 | historique | `docs/tasks/task-234-le-filtre-par-mecanique-l-index-servi-au-navigateur-et-au-deck-builder.md` | 365 | `card_played` est une `alternative` (« *or I'm played from [Hidden]* ») que la… |
 | 233 | historique | `docs/tasks/task-234-le-filtre-par-mecanique-l-index-servi-au-navigateur-et-au-deck-builder.md` | 369 | Herd en effet), égal au « *dont 2 sur SOI* » de la 233. |
-| 235 | historique | `docs/tasks/task-235-le-workflow-de-la-phase-3-etapes-index-genere-validation-a-la-main.md` | 129 | roadmap et de la guideline §14, table des tasks vide sauf `E0` qui porte la… |
-| 235 | historique | `docs/tasks/task-235-le-workflow-de-la-phase-3-etapes-index-genere-validation-a-la-main.md` | 148 | L'en-tête est posé sur **la 235 elle-même**, seule task à en porter un à la… |
-| 235 | historique | `docs/tasks/task-235-le-workflow-de-la-phase-3-etapes-index-genere-validation-a-la-main.md` | 235 | de la guideline §11.2. La 235 donne la forme ; la 236 sera la première à la… |
-| 236 | historique | `docs/tasks/task-235-le-workflow-de-la-phase-3-etapes-index-genere-validation-a-la-main.md` | 235 | de la guideline §11.2. La 235 donne la forme ; la 236 sera la première à la… |
-| 235 | historique | `docs/tasks/task-235-le-workflow-de-la-phase-3-etapes-index-genere-validation-a-la-main.md` | 258 | \| tasks avec / sans en-tête \| 0 / 235 \| 1 / 234 \| la 235 seule \| |
-| 235 | historique | `docs/tasks/task-236-le-convertisseur-riftbound-gg-et-les-huit-listes-d-utrecht.md` | 5 | **Cadrée le 2026-11-01** (Raulnet, au merge de la 235 : « *Cadre la 236, le… |
-| 236 | historique | `docs/tasks/task-236-le-convertisseur-riftbound-gg-et-les-huit-listes-d-utrecht.md` | 5 | **Cadrée le 2026-11-01** (Raulnet, au merge de la 235 : « *Cadre la 236, le… |
-| 235 | historique | `docs/tasks/task-236-le-convertisseur-riftbound-gg-et-les-huit-listes-d-utrecht.md` | 6 | de l'étape E0** à prendre la forme de la 235 : en-tête ligne 3, README d'étape |
-| 236 | historique | `docs/tasks/task-236-le-convertisseur-riftbound-gg-et-les-huit-listes-d-utrecht.md` | 316 | \| `make docs-check` \| — \| `context-check` vert (pire répertoire… |
-| 236 | historique | `docs/tasks/task-237-la-pagination-de-la-liste-des-decks.md` | 5 | **Cadrée le 2026-11-01** (Raulnet, pendant la 236 : « *Et rajouter une… |
-| 236 | historique | `docs/tasks/task-237-la-pagination-de-la-liste-des-decks.md` | 7 | affectée à `opus-moteur` en worktree, **en file après la 236** (un seul agent à… |
-| 236 | historique | `docs/tasks/task-237-la-pagination-de-la-liste-des-decks.md` | 12 | Le fait qui la fonde : `/decks` rend **toute** la liste en une page — 38 decks… |
-| 237 | historique | `docs/tasks/task-237-la-pagination-de-la-liste-des-decks.md` | 95 | dit l'état des trois vues), ou la 237 reste sans en-tête, comptée.… |
-| 235 | historique | `docs/tasks/task-237-la-pagination-de-la-liste-des-decks.md` | 96 | chantier hors phase 3, et la forme de la 235 vaut d'être exercée sur une… |
-| 235 | historique | `docs/tasks/task-238-les-tasks-dans-le-dossier-de-leur-etape.md` | 5 | **Cadrée le 2026-11-01** (Raulnet, le soir de la livraison de la 235 : « *il… |
-| 235 | historique | `docs/tasks/task-238-les-tasks-dans-le-dossier-de-leur-etape.md` | 8 | d'OUTILLAGE DOCUMENTAIRE**, sœur de la 235 : zéro `src/`, zéro Docker,… |
-| 236 | historique | `docs/tasks/task-238-les-tasks-dans-le-dossier-de-leur-etape.md` | 9 | **à passer ENTRE la 236 et la 237** : après le merge de la 236, pour déplacer… |
-| 237 | historique | `docs/tasks/task-238-les-tasks-dans-le-dossier-de-leur-etape.md` | 9 | **à passer ENTRE la 236 et la 237** : après le merge de la 236, pour déplacer… |
-| 236 | historique | `docs/tasks/task-238-les-tasks-dans-le-dossier-de-leur-etape.md` | 9 | **à passer ENTRE la 236 et la 237** : après le merge de la 236, pour déplacer… |
-| 237 | historique | `docs/tasks/task-238-les-tasks-dans-le-dossier-de-leur-etape.md` | 10 | l'agent qui l'écrit ; avant la 237, pour que celle-ci naisse au bon endroit et… |
-| 235 | historique | `docs/tasks/task-238-les-tasks-dans-le-dossier-de-leur-etape.md` | 13 | Le fait qui la fonde est dans l'ADR : la 235 avait laissé les tasks à plat pour… |
-| 238 | historique | `docs/tasks/task-238-les-tasks-dans-le-dossier-de-leur-etape.md` | 31 | cette 238 elle-même → `phase-3/E0-prealables/`. Liens entrants :… |
-| 236 | historique | `docs/tasks/task-238-les-tasks-dans-le-dossier-de-leur-etape.md` | 33 | renvois entre les tasks elles-mêmes (la 236 cite la 235, la 237 cite la 235). |
-| 235 | historique | `docs/tasks/task-238-les-tasks-dans-le-dossier-de-leur-etape.md` | 33 | renvois entre les tasks elles-mêmes (la 236 cite la 235, la 237 cite la 235). |
-| 237 | historique | `docs/tasks/task-238-les-tasks-dans-le-dossier-de-leur-etape.md` | 33 | renvois entre les tasks elles-mêmes (la 236 cite la 235, la 237 cite la 235). |
-| 235 | historique | `docs/tasks/task-238-les-tasks-dans-le-dossier-de-leur-etape.md` | 33 | renvois entre les tasks elles-mêmes (la 236 cite la 235, la 237 cite la 235). |
-| 236 | historique | `docs/tasks/task-238-les-tasks-dans-le-dossier-de-leur-etape.md` | 60 | **Ordre** : T1 → T2, deux commits. **Prérequis matériel** : la 236 est mergée… |
-| 237 | historique | `docs/tasks/task-238-les-tasks-dans-le-dossier-de-leur-etape.md` | 72 | montre `README.md` et la 237 ; `make tasks-check` refuse une task posée dans le… |
 | 464.2.c.1.a | historique | `docs/tasks/task-24-smart-pass-showdown.md` | 53 | - 463-466 (les Steps de Combat ; 464.2.c.1.a / 464.2.d le Focus de l'Attaquant)… |
 | 464.2.d | historique | `docs/tasks/task-24-smart-pass-showdown.md` | 53 | - 463-466 (les Steps de Combat ; 464.2.c.1.a / 464.2.d le Focus de l'Attaquant)… |
 | 464.2.d | historique | `docs/tasks/task-24-smart-pass-showdown.md` | 158 | donné à l'Attaquant (464.2.d) puis tourne entre deux tâches imposées. |

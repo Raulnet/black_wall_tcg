@@ -10,15 +10,23 @@ Aucun `CLAUDE.md` n'importe ce fichier.
 | | |
 |---|---|
 | Chantier | `phase-3` |
-| Étape | E0 — Préalables |
-| Task en cours | [task-236](../docs/tasks/task-236-le-convertisseur-riftbound-gg-et-les-huit-listes-d-utrecht.md) — cadrée, sept ⚖️ en attente de confirmation ; la 235 est livrée et mergée |
-| Dernier ADR | [0160](../docs/adr/0160-le-decoupage-d-une-feature-suit-etape-task-tranche.md) |
-| Dernier commit `main` | `6fcb54ff` |
+| Étape | E0 — Préalables (phase-3, 3/4 livrées) · E1 — vues paginées (ecrans, 0/1) |
+| Task en cours | [task-237](../docs/tasks/ecrans/E1-listes-paginees/task-237-la-pagination-de-la-liste-des-decks.md) — à lancer ; la 236 et la 238 sont livrées et mergées |
+| Dernier ADR | [0161](../docs/adr/0161-une-task-vit-dans-le-dossier-de-son-etape.md) |
+| Dernier commit `main` | `24bb2825` (238) |
 | `make test` du dernier merge | 4 632 tests, 73 311 assertions, OK (3 notices PHPUnit préexistantes) — merge de la 235, `22ec86a9` |
 
 ## Journal
 
 Une entrée par session, datée, dix lignes au plus, la plus récente en haut.
+
+### 2026-11-01 — 236 et 238 livrées, 237 cadrée, ADR 0161
+
+- 236 (convertisseur riftbound.gg, huit listes d'Utrecht) mergée `d49ca4e8` : 46 decks, 0 non résolu, baseline 38 → 46, remesure 429/429, Lux/Garen identique, Azir/Viktor 0-30 sans verdict ; 46 analyses en base de dev.
+- Décision Raulnet : une task à en-tête vit dans le dossier de son étape (ADR 0161) ; 238 cadrée et livrée le soir même, quatre tasks déplacées, l'index refuse un dossier qui contredit l'en-tête.
+- 237 (pagination `/decks`, chantier `ecrans`) cadrée, trois ⚖️ confirmés, lancée au merge de la 238.
+- ⚖️ ouvert pour Raulnet : câbler `app:deck:analyse --game=riftbound` dans `make db` (recommandation : oui).
+- Suivante à cadrer : 239, les trois ADR de la guideline §11.2 (E0) ; puis E1 avec Raulnet.
 
 ### 2026-11-01 — task-235, le workflow de la phase 3
 
