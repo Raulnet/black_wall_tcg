@@ -5,7 +5,7 @@
 | **Concept** | Le jeu comme conversation ; contexte `C_t=(S_t,H_t,φ)` ; grammaire `G_φ` ; normalité révisable (`⊢N`) ; langages stratégiques et traduction `τ_ℓ` |
 | **Source** | Unité `09`, §7.3 à §7.3.2 p. 71-72 — [`09-chapter-7-building-better-models.md`](../../books/mathematics-of-winning-positions/document/sections/09-chapter-7-building-better-models.md) |
 | **Date / auteur** | 2026-10-23 — brouillon Claude, à valider par Raulnet |
-| **Décision** | **proposée : la ligne normale d'un Play est la grammaire du moteur ; un écart n'est jamais une erreur par défaut ; les « langages » sont des lentilles d'affichage qui doivent préserver l'ordre des options** — *en attente de validation* |
+| **Décision** | **validée (2026-11-01, Raulnet) : la ligne normale d'un Play est la grammaire du moteur ; un écart n'est jamais une erreur par défaut ; les « langages » sont des lentilles d'affichage qui doivent préserver l'ordre des options** — questions ouvertes tranchées en §8 |
 
 ## 1. L'idée
 
@@ -68,3 +68,11 @@ Que devient la « grammaire » dans notre architecture, et que fait-on d'une act
 - Dictionnaire : « Strategic grammar », « Strategic fluency » (colonne moteur).
 - Variables reportées dans `../variables.md` : oui.
 - À tester sur : un scénario où la même passe d'une rune est protection dans un état et invitation dans un autre.
+
+## 8. Réponse à Q36 (2026-11-01, Raulnet)
+
+**Tranché : Q36 est absorbée par Q6.** La phase `φ` qui découpe la grammaire (le catalogue de Plays par phase) est la **phase de `04-2-2` §8** : dérivée de la position (classe de `N(s)`, revenu de runes contre tours clés, état du portefeuille) **et** de l'horloge du mode ; l'**overtime** est une phase de grammaire comme les autres, avec son propre catalogue (les Plays dont l'horizon tient en deux tours). Le découpage *preboard / postboard* du livre est un découpage de match avec réserve ; en Bo1 (Q10) il n'a pas d'équivalent et n'en a pas besoin.
+
+**Alternatives écartées :** *une phase d'ouverture* définie par le mulligan et les deux premiers tours (c'est déjà une classe de la position : portefeuille à l'état initial, revenu au plancher ; la nommer à part réintroduirait un numéro de tour) ; *un découpage par matchup* (connaître l'archétype adverse change les **branches** du Playbook, `08-bilan`, pas sa phase : ce sont deux axes, et les confondre ferait croître le catalogue en produit).
+
+**Ce qui la renverserait :** si la relecture des parties montre que les Plays d'ouverture ne se laissent pas décrire par les conditions de position (le même état initial appelle des Plays différents selon qu'on joue en premier ou en second), la phase gagne une condition « ordre de jeu », toujours lue dans l'état et jamais un numéro de tour.

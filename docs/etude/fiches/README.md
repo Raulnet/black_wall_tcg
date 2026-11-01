@@ -47,12 +47,12 @@ Une fiche par **concept** (ou par chapitre pour le bilan), écrite avec le modè
 | [`08-6-3-moteurs-de-conquete-et-puissance-remplacable`](08-6-3-moteurs-de-conquete-et-puissance-remplacable.md) | 08 | validée : conquête jugée sur la continuation | 2026-11-01 |
 | [`08-6-4-sequences-recurrentes-et-reponses`](08-6-4-sequences-recurrentes-et-reponses.md) | 08 | validée : trois familles = graines du catalogue de Plays | 2026-11-01 |
 | [`08-bilan`](08-bilan.md) | 08 | bilan du chapitre 6 ; Q32, Q33, Q34 tranchées | 2026-11-01 |
-| [`09-7-1-experience-et-motifs`](09-7-1-experience-et-motifs.md) | 09 | proposée : le coach explique en problèmes récurrents et guide l'attention en revue — en attente | 2026-10-23 |
-| [`09-7-2-communication-des-ressources`](09-7-2-communication-des-ressources.md) | 09 | proposée : vecteur de coût étendu (induites, préservées, retour) ; revue en deux colonnes — en attente | 2026-10-23 |
-| [`09-7-3-grammaire-et-traduction`](09-7-3-grammaire-et-traduction.md) | 09 | proposée : grammaire = Playbook par phase ; écart ≠ erreur ; lentilles qui préservent l'ordre — en attente | 2026-10-23 |
-| [`09-7-4-modele-adverse-et-ecart-delibere`](09-7-4-modele-adverse-et-ecart-delibere.md) | 09 | proposée : hypothèses adverses avec engagements ; déviation délibérée hors v1 — en attente | 2026-10-23 |
-| [`09-7-5-profondeur-epistemique-et-levier`](09-7-5-profondeur-epistemique-et-levier.md) | 09 | proposée : profondeur 1 par défaut, règle d'arrêt, levier en dernier — en attente | 2026-10-23 |
-| [`09-bilan`](09-bilan.md) | 09 | bilan du chapitre 7 (Q35-Q36) | 2026-10-23 |
+| [`09-7-1-experience-et-motifs`](09-7-1-experience-et-motifs.md) | 09 | validée : le coach explique en problèmes récurrents et guide l'attention en revue | 2026-11-01 |
+| [`09-7-2-communication-des-ressources`](09-7-2-communication-des-ressources.md) | 09 | validée : vecteur de coût étendu (induites, préservées, retour) ; revue en deux colonnes | 2026-11-01 |
+| [`09-7-3-grammaire-et-traduction`](09-7-3-grammaire-et-traduction.md) | 09 | validée : grammaire = Playbook par phase ; écart ≠ erreur ; lentilles qui préservent l'ordre | 2026-11-01 |
+| [`09-7-4-modele-adverse-et-ecart-delibere`](09-7-4-modele-adverse-et-ecart-delibere.md) | 09 | validée : hypothèses adverses avec engagements ; déviation délibérée hors v1 | 2026-11-01 |
+| [`09-7-5-profondeur-epistemique-et-levier`](09-7-5-profondeur-epistemique-et-levier.md) | 09 | validée : profondeur 1 par défaut, règle d'arrêt, levier en dernier | 2026-11-01 |
+| [`09-bilan`](09-bilan.md) | 09 | bilan du chapitre 7 ; Q35, Q36 tranchées | 2026-11-01 |
 | [`10-8-1-checklist-strategique`](10-8-1-checklist-strategique.md) | 10 | proposée : les huit questions = gabarit de la trace, chacune calculée par un terme existant — en attente | 2026-10-23 |
 | [`10-8-2-mauvaise-victoire-et-seuils-de-score`](10-8-2-mauvaise-victoire-et-seuils-de-score.md) | 10 | proposée : test par classes ; valeur d'un point par N(s) — en attente | 2026-10-23 |
 | [`10-8-3-decisions-et-matchups-travailles`](10-8-3-decisions-et-matchups-travailles.md) | 10 | proposée : trois scénarios scriptés ; l'objet évalué est le futur créé — en attente | 2026-10-23 |

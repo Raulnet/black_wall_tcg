@@ -5,7 +5,7 @@
 | **Concept** | Expérience contre raffinement ; compression de modèle ; reconnaître le *problème* plutôt que le plateau |
 | **Source** | Unité `09`, §7.1-7.2 p. 67-69 — [`09-chapter-7-building-better-models.md`](../../books/mathematics-of-winning-positions/document/sections/09-chapter-7-building-better-models.md) |
 | **Date / auteur** | 2026-10-23 — brouillon Claude, à valider par Raulnet |
-| **Décision** | **proposée : le coach explique en « problèmes récurrents » (conversion, information, pression, objectif) et guide l'attention en revue ; l'apprentissage ne se mesure pas au nombre de parties** — *en attente de validation* |
+| **Décision** | **validée (2026-11-01, Raulnet) : le coach explique en « problèmes récurrents » (conversion, information, pression, objectif) et guide l'attention en revue ; l'apprentissage ne se mesure pas au nombre de parties** — relecture par Raulnet, aucune question propre restée ouverte |
 
 ## 1. L'idée
 

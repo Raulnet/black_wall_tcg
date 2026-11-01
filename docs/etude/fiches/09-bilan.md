@@ -33,8 +33,8 @@ Le chapitre déplace le regard de la décision vers le **modèle** : progresser,
 
 ## Nouvelles questions
 
-- **Q35** : Bluff. L'IA peut-elle choisir une ligne dont la valeur vient de la croyance adverse (profondeur 2) ? *Proposition :* en v1, seulement si elle est déjà la meilleure à la profondeur 1.
-- **Q36** : Comment définir la phase `φ` en Bo1 (sans *preboard/postboard*) ? Lien avec Q6.
+- **Q35 — tranchée (2026-11-01, Raulnet)** : en v1, une ligne de bluff n'est choisie que si elle est **déjà la meilleure à profondeur 1** ; le bluff est une couche attachée (Q20), gain gratuit, jamais la raison du choix ; le pari de profondeur 2 attend la confrontation. Voir `09-7-5` §8.
+- **Q36 — tranchée (2026-11-01, Raulnet)** : absorbée par Q6, la phase de la grammaire est la phase par la position et l'horloge du mode (`04-2-2` §8), l'overtime comprise ; ni phase d'ouverture à part, ni découpage par matchup (ce sont les branches du Playbook). Voir `09-7-3` §8.
 
 ## Vérifications à faire dans le code (pas encore faites)
 

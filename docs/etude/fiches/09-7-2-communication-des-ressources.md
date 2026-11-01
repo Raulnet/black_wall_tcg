@@ -5,7 +5,7 @@
 | **Concept** | Coût élargi d'une ligne `C(L)` ; « message » de ressources ; revue en deux temps (résultat visible / message de ressources) |
 | **Source** | Unité `09`, scénario p. 70 — [`09-chapter-7-building-better-models.md`](../../books/mathematics-of-winning-positions/document/sections/09-chapter-7-building-better-models.md) ; reprise en `11` §9.11 |
 | **Date / auteur** | 2026-10-23 — brouillon Claude, à valider par Raulnet |
-| **Décision** | **proposée : étendre le vecteur de coût avec les dimensions « ressources adverses induites / préservées », « information révélée » et « force du retour » ; revue en deux temps** — *en attente de validation* |
+| **Décision** | **validée (2026-11-01, Raulnet) : étendre le vecteur de coût avec les dimensions « ressources adverses induites / préservées », « information révélée » et « force du retour » ; revue en deux temps** — relecture par Raulnet, aucune question propre restée ouverte |
 
 ## 1. L'idée
 

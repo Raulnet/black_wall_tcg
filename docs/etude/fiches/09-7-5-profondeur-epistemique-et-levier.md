@@ -5,7 +5,7 @@
 | **Concept** | `K_i` / `B_i` / `B_i[B_j]` ; erreur de modèle et asymétrie d'interprétation ; profondeur épistémique et règle d'arrêt ; transition `(S,B,Ω)` ; levier d'interprétation ; ordre « technique → comparaison → levier » |
 | **Source** | Unité `09`, §7.3.5-7.3.6 p. 74-75 — [`09-chapter-7-building-better-models.md`](../../books/mathematics-of-winning-positions/document/sections/09-chapter-7-building-better-models.md) |
 | **Date / auteur** | 2026-10-23 — brouillon Claude, à valider par Raulnet |
-| **Décision** | **proposée : profondeur 1 par défaut, profondeur 2 seulement quand elle change l'option préférée ; le levier d'interprétation est la dernière composante, jamais un sauvetage** — *en attente de validation* |
+| **Décision** | **validée (2026-11-01, Raulnet) : profondeur 1 par défaut, profondeur 2 seulement quand elle change l'option préférée ; le levier d'interprétation est la dernière composante, jamais un sauvetage** — questions ouvertes tranchées en §8 |
 
 ## 1. L'idée
 
@@ -69,3 +69,16 @@ Jusqu'où l'IA raisonne-t-elle sur ce que l'adversaire croit, et où vit le bluf
 - Dictionnaire : « Epistemic depth », « Interpretive asymmetry », « Interpretive leverage » (colonne moteur).
 - Variables reportées dans `../variables.md` : oui.
 - À tester sur : la passe d'une rune comme protection / patience / invitation, avec profondeur 1 puis 2 et vérification de la règle d'arrêt.
+
+## 8. Réponse à Q35 (2026-11-01, Raulnet)
+
+**Tranché : en première version, l'IA ne choisit une ligne de bluff que si elle est déjà la meilleure à la profondeur 1.**
+
+1. La **valeur de croyance** (ce que l'adversaire croira que je représente, profondeur 2) n'est **jamais la raison du choix** en v1 : la ligne est retenue par la chaîne de comparaison ordinaire (`08-6-2` §8), à profondeur 1.
+2. Le bluff est alors une **couche attachée** à la ligne retenue (Q20 : statut, confiance), un **gain gratuit** et non un pari : si l'adversaire y croit, tant mieux ; s'il n'y croit pas, la ligne valait déjà d'être jouée.
+3. Le **coach le nomme** : « cette ligne représente aussi X », en jeu comme en revue ; et en revue il reconnaît les bluffs du joueur et de l'adversaire, y compris ceux qui n'étaient pas la meilleure ligne à profondeur 1 (classe d'erreur ou coup délibéré, `09-7-4`).
+4. Le **pari de profondeur 2** (choisir une ligne moins bonne à profondeur 1 pour sa valeur de croyance) attend la confrontation : il demande que la plage adverse et la plage représentée (`06-4-7`) existent dans le code et qu'on mesure si la règle d'arrêt justifie jamais la profondeur 2 sur des positions réelles.
+
+**Alternatives écartées :** *profondeur 2 autorisée sous règle d'arrêt dès la v1* (un pari sur une croyance non calibrée, avant toute mesure) ; *jamais en jeu* (priverait la v1 d'un gain gratuit que la couche Q20 sait déjà porter) ; *reporter* (la règle v1 ne dépend de rien qui n'existe pas).
+
+**Ce qui la renverserait :** si, en confrontation, des positions réelles montrent des bluffs gagnants que la règle v1 interdit, et que la plage représentée les lit de façon stable, la profondeur 2 s'ouvre sous la règle d'arrêt de la section 4, avec son aveu dans le journal des décisions.

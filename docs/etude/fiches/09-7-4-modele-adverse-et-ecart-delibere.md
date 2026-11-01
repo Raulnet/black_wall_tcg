@@ -5,7 +5,7 @@
 | **Concept** | Modèle stratégique `M_i=(O_i,R_i,Γ_i)` ; engagement stratégique ; reconstruction de modèle ; grammaire de matchup partagée `G*_φ` ; déviation délibérée ; retard d'interprétation ; dépendance au chemin |
 | **Source** | Unité `09`, §7.3.3-7.3.4 p. 72-74 — [`09-chapter-7-building-better-models.md`](../../books/mathematics-of-winning-positions/document/sections/09-chapter-7-building-better-models.md) |
 | **Date / auteur** | 2026-10-23 — brouillon Claude, à valider par Raulnet |
-| **Décision** | **proposée : le modèle d'un joueur = objectif + relations + plan du portefeuille ; le modèle adverse = quelques hypothèses, chacune avec ses engagements prédits ; la déviation délibérée est notée mais hors v1 en jeu** — *en attente de validation* |
+| **Décision** | **validée (2026-11-01, Raulnet) : le modèle d'un joueur = objectif + relations + plan du portefeuille ; le modèle adverse = quelques hypothèses, chacune avec ses engagements prédits ; la déviation délibérée est notée mais hors v1 en jeu** — relecture par Raulnet, aucune question propre restée ouverte |
 
 ## 1. L'idée
 
