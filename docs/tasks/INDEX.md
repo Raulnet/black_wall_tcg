@@ -17,7 +17,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | Étape | Objectif | Tasks | README |
 |---|---|---|---|
 | E0 | **0. Préalables** — le convertisseur riftbound.gg → format du dépôt et l'import des huit listes d'Utrecht (§9.4 ; ⚖️ champion choisi, ⚖️ `Resources/Decks/` ou dossier de test) ; les trois ADR de §11.2 et la réécriture au présent de `.agent/ai.md` et de `docs/PROJECT_GUIDELINES.md` §6-8 | 4/4 | [README](phase-3/E0-prealables/README.md) |
-| E1 | **1. Étage information** — `PlayGame` / `AnalyseGame`, les cases, le service de croyance et ses trois familles génériques, la source de pioche et la politique déclarée d'actions (graine `null`, tests seulement), le test d'invariance, Utrecht-A et Utrecht-B en scénarios (§2, §3.1, §9) | 0/14 | [README](phase-3/E1-etage-information/README.md) |
+| E1 | **1. Étage information** — `PlayGame` / `AnalyseGame`, les cases, le service de croyance et ses trois familles génériques, la source de pioche et la politique déclarée d'actions (graine `null`, tests seulement), le test d'invariance, Utrecht-A et Utrecht-B en scénarios (§2, §3.1, §9) | 1/41 | [README](phase-3/E1-etage-information/README.md) |
 | E2 | **2. Chaîne offline** — l'index général élargi, le schéma du Play et du Playbook v2, l'index du deck suivi dans git, les versions de classification (§4, §5) | 0/0 | [README](phase-3/E2-chaine-offline/README.md) |
 | E3 | **3. Évaluateur** — lectures par lieu (scission d'`on_board`), flux, termes de système, horloge du mode et paramètres du mode, phase ; portes et `D(S)` ; comparaison en cinq étages et tirage à graine (§6, §7). **Q17** se tranche ici, avant le test d'accord sur les bandes : les positions de référence au-delà d'Utrecht | 0/0 | [README](phase-3/E3-evaluateur/README.md) |
 | E4 | **4. Plans** — portefeuille, réservations, liens et horizon, frein à l'oscillation, composition du tour (§3.3, §5) | 0/0 | [README](phase-3/E4-plans/README.md) |
@@ -32,7 +32,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 
 ### Phase 3 — E1 : Étage information
 
-- [ ] [0.1](phase-3/E1-etage-information/0.1-l-index-lit-la-numerotation-par-vague.md) — L'index des tasks lit la numérotation par vague · V0
+- [x] [0.1](phase-3/E1-etage-information/0.1-l-index-lit-la-numerotation-par-vague.md) — L'index des tasks lit la numérotation par vague · V0
 - [ ] [1.1](phase-3/E1-etage-information/1.1-term-l-enveloppe-de-resultat-core.md) — `Term`, l'enveloppe de résultat Core · V1
 - [ ] [1.2](phase-3/E1-etage-information/1.2-playgameinterface.md) — `PlayGameInterface`, le contrat du contexte de jeu · V1
 - [ ] [1.3](phase-3/E1-etage-information/1.3-analysegameinterface.md) — `AnalyseGameInterface`, le contrat du contexte d'analyse · V1
@@ -40,12 +40,39 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [ ] [1.5](phase-3/E1-etage-information/1.5-informationboxes-l-ensemble-valide.md) — `InformationBoxes`, l'ensemble coché validé · V1
 - [ ] [1.6](phase-3/E1-etage-information/1.6-playgamecontext.md) — `PlayGameContext`, avec `Knowledge` et `Projection` vides · V1
 - [ ] [1.7](phase-3/E1-etage-information/1.7-le-test-de-frontiere-rft-ia-001.md) — Le test de frontière RFT-IA-001 · V1
+- [ ] [1.8](phase-3/E1-etage-information/1.8-randomoperations-le-contrat-des-operations-aleatoires.md) — `RandomOperations`, le contrat des opérations aléatoires du moteur · V1
+- [ ] [1.9](phase-3/E1-etage-information/1.9-declaredanswers-les-reponses-declarees-nommees-par-leur-contenu.md) — `DeclaredAnswers`, les réponses déclarées d'un siège, nommées par leur contenu · V1
+- [ ] [1.10](phase-3/E1-etage-information/1.10-scenario-schema-json.md) — `Scenario.schema.json`, le format d'un scénario scripté · V1
+- [ ] [1.11](phase-3/E1-etage-information/1.11-scenario-l-objet-valeur.md) — `Scenario`, l'objet valeur d'un scénario lu · V1
+- [ ] [1.12](phase-3/E1-etage-information/1.12-knowledge-le-contenu-des-niveaux-1-et-2.md) — `Knowledge`, le contenu de la Connaissance aux niveaux 1 et 2 · V1
+- [ ] [1.13](phase-3/E1-etage-information/1.13-planhypothesis-et-les-trois-familles-generiques.md) — `PlanHypothesis` et `OpponentPlanFamily`, les trois familles génériques du plan adverse · V1
+- [ ] [1.14](phase-3/E1-etage-information/1.14-publichistory-l-historique-public-d-un-siege.md) — `PublicHistory`, l'historique public tel qu'un siège l'a vu · V1
 - [ ] [2.1](phase-3/E1-etage-information/2.1-playgameservice.md) — `PlayGameService`, le résolveur du contexte de jeu · V2
 - [ ] [2.2](phase-3/E1-etage-information/2.2-analysegameservice.md) — `AnalyseGameService`, le résolveur du contexte d'analyse · V2
+- [ ] [2.3](phase-3/E1-etage-information/2.3-seededrandomoperations.md) — `SeededRandomOperations`, le hasard d'aujourd'hui derrière le contrat · V2
+- [ ] [2.4](phase-3/E1-etage-information/2.4-declaredrandomoperations.md) — `DeclaredRandomOperations`, la source de pioche déclarée · V2
+- [ ] [2.5](phase-3/E1-etage-information/2.5-declareddiscretionarypolicy.md) — `DeclaredMainPhasePolicy`, la politique déclarée pour la Main Phase (411.1) · V2
+- [ ] [2.6](phase-3/E1-etage-information/2.6-declaredpaymentpolicy.md) — `DeclaredPaymentPolicy`, la politique déclarée pour le paiement (445) · V2
+- [ ] [2.7](phase-3/E1-etage-information/2.7-declaredreactionpolicy.md) — `DeclaredReactionPolicy`, la politique déclarée pour la Reaction (359.3.c) · V2
+- [ ] [2.8](phase-3/E1-etage-information/2.8-declaredshowdownpolicy.md) — `DeclaredShowdownPolicy`, la politique déclarée pour le Showdown · V2
+- [ ] [2.9](phase-3/E1-etage-information/2.9-declaredtargetpolicy.md) — `DeclaredTargetPolicy`, la politique déclarée pour le ciblage · V2
+- [ ] [2.10](phase-3/E1-etage-information/2.10-declaredchoicepolicy.md) — `DeclaredChoicePolicy`, la politique déclarée pour le choix (355, 423.1.a) · V2
+- [ ] [2.11](phase-3/E1-etage-information/2.11-declaredordertriggerspolicy.md) — `DeclaredOrderTriggersPolicy`, la politique déclarée pour l'ordre des déclenchées · V2
+- [ ] [2.12](phase-3/E1-etage-information/2.12-scenarioreader.md) — `ScenarioReader`, le lecteur qui valide un fichier de scénario · V2
+- [ ] [2.13](phase-3/E1-etage-information/2.13-seencardscounter.md) — `SeenCardsCounter`, le comptage des cartes adverses vues · V2
+- [ ] [2.14](phase-3/E1-etage-information/2.14-drawprobabilitycalculator.md) — `DrawProbabilityCalculator`, les probabilités de pioche par `Hypergeometric` · V2
 - [ ] [3.1](phase-3/E1-etage-information/3.1-playgamecontextfactory.md) — `PlayGameContextFactory`, le contexte d'un siège depuis un snapshot · V3
 - [ ] [3.2](phase-3/E1-etage-information/3.2-riftboundplaygame.md) — `RiftboundPlayGame`, l'implémentation du contrat de jeu · V3
 - [ ] [3.3](phase-3/E1-etage-information/3.3-analysegamecontext.md) — `AnalyseGameContext`, l'état complet et la vue de siège par composition · V3
 - [ ] [3.4](phase-3/E1-etage-information/3.4-riftboundanalysegame.md) — `RiftboundAnalyseGame`, l'implémentation du contrat d'analyse · V3
+- [ ] [3.5](phase-3/E1-etage-information/3.5-boardgame-delegue-ses-operations-aleatoires.md) — `Boardgame` et la mise en place délèguent leurs opérations aléatoires au contrat · V3
+- [ ] [3.6](phase-3/E1-etage-information/3.6-la-graine-nulle-refusee-hors-test.md) — La graine `null` : exigée déclarée, refusée hors test et sur le chemin de session · V3
+- [ ] [3.7](phase-3/E1-etage-information/3.7-publichistoryfactory.md) — `PublicHistoryFactory`, l'historique public d'un siège depuis une session · V3
+- [ ] [3.8](phase-3/E1-etage-information/3.8-beliefservice-extend-et-rebuild.md) — `BeliefService`, la Connaissance par `extend` et `rebuild`, et leur égalité · V3
+- [ ] [3.9](phase-3/E1-etage-information/3.9-playgamecontextfactory-porte-la-connaissance.md) — `PlayGameContextFactory` porte la Connaissance · V3
+- [ ] [3.10](phase-3/E1-etage-information/3.10-scenariorunner-verdict-et-explication.md) — `ScenarioRunner`, le coureur à deux niveaux : verdict et explication · V3
+- [ ] [5.1](phase-3/E1-etage-information/5.1-les-scenarios-joues-par-phpunit-et-le-premier-fichier.md) — Les scénarios joués par PHPUnit, et le premier fichier · V5
+- [ ] [5.2](phase-3/E1-etage-information/5.2-le-test-d-invariance.md) — Le test d'invariance : mêmes faits publics, mains cachées différentes, même décision · V5
 
 ### Phase 3 — E2 : Chaîne offline
 
