@@ -11,14 +11,21 @@ Aucun `CLAUDE.md` n'importe ce fichier.
 |---|---|
 | Chantier | `phase-3` |
 | Étape | E0 — Préalables **fermée** (phase-3, 4/4) · E1 — étage information (phase-3, découpage **validé** A → D, ADR 0166, Utrecht en pause) · ecrans/E1 — vues paginées (1/1) |
-| Task en cours | **240** (E1, task A : `PlayGame` / `AnalyseGame`, `Term`, les cases) — cadrée, quatre ⚖️ confirmés, **à lancer** (`opus-moteur`, worktree) |
-| Dernier ADR | [0166](../docs/adr/0166-le-decoupage-de-e1-est-valide-utrecht-en-pause.md) |
+| Task en cours | **E1/0.1** (l'index lit la numérotation par vague) — cadrée, **à lancer** ; puis `1.1` → `3.4` (la task A, treize fiches cadrées) dans l'ordre des dépendances |
+| Dernier ADR | [0167](../docs/adr/0167-une-task-est-un-service-numerote-dans-sa-vague.md) |
 | Dernier commit `main` | `8a92b762` (239) + index et recensement |
 | `make test` du dernier merge | 4 672 tests, 73 542 assertions, OK (3 notices préexistantes) — `main` après la 237 et la 239 ; `js-e2e` court 97/98 : `session-drag` « les marques retombent » rouge deux fois de suite (le tap clavier d'une rune ne s'applique pas), aucun fichier front touché depuis le dernier vert — à instruire avec le rouge intermittent de `GameSessionControllerTest` |
 
 ## Journal
 
 Une entrée par session, datée, dix lignes au plus, la plus récente en haut.
+
+### 2026-11-07 — le découpage redéfini (ADR 0167), la 240 abandonnée, la 0.1 cadrée
+
+- Raulnet : la 240 à sept tranches est trop grande ; le modèle est celui de Galactic Citizen — **une task = un contrat ou un service avec sa logique**, numérotée dans sa vague par étape (`0.1`, `1.1`, `2.4.1`…), V0 décisions · V1 contrats · V2 services logiques · V3 services métier · V4 exposants · V5 consommateurs. Quatre points fixés sur recommandation (fichier `E1/1.1-slug.md`, anciennes tasks gardent `task-NNN`, outillage en 0.1, dépendances `1.2` / `E0/0.3`).
+- ADR 0167 écrit (ses six messages mot pour mot) ; `DECOUPAGE.md` réécrit (niveaux, en-tête, vagues, règles 1, 2, 7, procédure, gabarit) ; statuts des 0160 et 0161 amendés.
+- task-240 **supprimée** (jamais commencée, décision Raulnet) ; **0.1 cadrée** (l'index lit les deux formes, refuse l'arrière, trie par tuple) — à lancer ; **les treize tasks de la task A (`1.1` → `3.4`) cadrées** le même jour, lues par l'index à la livraison de la 0.1.
+- Les quatre ⚖️ du 2026-11-06 (domaine `Core/Evaluation/`, terme `no_evaluator`, accesseur qui refuse, niveau du siège par D) restent tranchés et se répartissent dans ces treize.
 
 ### 2026-11-06 — E1 validée A → D, Utrecht en pause (ADR 0166)
 

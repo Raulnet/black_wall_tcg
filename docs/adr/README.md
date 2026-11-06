@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**167 ADR.**
+**168 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -166,10 +166,11 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0157](0157-le-filtre-par-mecanique-une-facette-de-l-index.md) | 2026-10-15 | acceptée | Le filtre par mécanique : une facette de l'index, des dimensions fermées, le deck builder seul |
 | [0158](0158-le-cpu-refuse-par-defaut-une-reponse-optionnelle-au-resultat-negatif.md) | 2026-10-15 | acceptée | Le CPU refuse par défaut, s'il le peut, une action au résultat négatif |
 | [0159](0159-la-phase-3-suit-la-guideline-ia-et-coach.md) | 2026-11-01 | acceptée | La phase 3 de la roadmap suit la guideline de l'IA et du coach ; le BehaviorTree n'est pas construit |
-| [0160](0160-le-decoupage-d-une-feature-suit-etape-task-tranche.md) | 2026-11-01 | acceptée — son point « les tasks restent plates » est remplacé par [ADR 0161](0161-une-task-vit-dans-le-dossier-de-son-etape.md) | Le découpage d'une feature suit étape → task → tranche, l'index se génère, la fiche s'écrit |
-| [0161](0161-une-task-vit-dans-le-dossier-de-son-etape.md) | 2026-11-01 | acceptée | Une task qui porte un en-tête vit dans le dossier de son étape |
+| [0160](0160-le-decoupage-d-une-feature-suit-etape-task-tranche.md) | 2026-11-01 | acceptée — son point « les tasks restent plates » est remplacé par [ADR 0161](0161-une-task-vit-dans-le-dossier-de-son-etape.md) ; ses ⚖️ n°1 (« un livrable sans *et* » sur la tranche) et n°5 (le contenu des vagues) sont remplacés par [ADR 0167](0167-une-task-est-un-service-numerote-dans-sa-vague.md) | Le découpage d'une feature suit étape → task → tranche, l'index se génère, la fiche s'écrit |
+| [0161](0161-une-task-vit-dans-le-dossier-de-son-etape.md) | 2026-11-01 | acceptée — la numérotation `task-NNN` des tasks cadrées après le 2026-11-07 est remplacée par [ADR 0167](0167-une-task-est-un-service-numerote-dans-sa-vague.md) (`{vague}.{position}` dans l'étape) | Une task qui porte un en-tête vit dans le dossier de son étape |
 | [0162](0162-make-db-analyse-les-decks-qu-il-importe.md) | 2026-11-01 | acceptée | `make db` analyse les decks qu'il importe |
 | [0163](0163-la-decision-du-cpu-est-une-chaine-a-quatre-etages-pas-un-arbre.md) | 2026-11-01 | acceptée | La décision du CPU est une chaîne à quatre étages, pas un arbre de comportement |
 | [0164](0164-le-plan-d-un-deck-est-une-hypothese-avec-plausibilite.md) | 2026-11-01 | acceptée | Le plan d'un deck est une hypothèse avec plausibilité, pas un profil de poids ni une matrice interpolée |
 | [0165](0165-profondeur-1-par-defaut.md) | 2026-11-01 | acceptée | Profondeur 1 par défaut ; une recherche plus profonde n'entre qu'après la confrontation et par une fiche |
 | [0166](0166-le-decoupage-de-e1-est-valide-utrecht-en-pause.md) | 2026-11-06 | acceptée | Le découpage de E1 est validé A → D sur ses recommandations, Utrecht-A et Utrecht-B sont en pause |
+| [0167](0167-une-task-est-un-service-numerote-dans-sa-vague.md) | 2026-11-07 | acceptée — remplace les ⚖️ n°1 (« un livrable sans *et* » sur la tranche) et n°5 (le contenu des vagues) de l'[ADR 0160](0160-le-decoupage-d-une-feature-suit-etape-task-tranche.md), et le point « la numérotation `task-NNN` reste unique » de l'[ADR 0161](0161-une-task-vit-dans-le-dossier-de-son-etape.md) pour les tasks cadrées après ce jour | Une task est un contrat ou un service avec sa logique, numérotée dans sa vague ; les vagues disent la composition |

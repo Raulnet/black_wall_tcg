@@ -1,7 +1,7 @@
 # ADR 0161 — Une task qui porte un en-tête vit dans le dossier de son étape
 
 **Date** : 2026-11-01
-**Statut** : acceptée
+**Statut** : acceptée — la numérotation `task-NNN` des tasks cadrées après le 2026-11-07 est remplacée par [ADR 0167](0167-une-task-est-un-service-numerote-dans-sa-vague.md) (`{vague}.{position}` dans l'étape)
 **Décideur** : Raulnet (« *il faut mettre les tasks dans leur folder, exemple les tasks de la phase 3 dans chacun de leur répertoire `phase-3/E*-*`, de manière à retrouver plus facilement à quelle étape correspond la task* », le soir même de la livraison de la 235)
 **Task** : `docs/tasks/phase-3/E0-prealables/task-238-les-tasks-dans-le-dossier-de-leur-etape.md` (le déplacement et l'outillage ; sa propre T2 la déplace dans `phase-3/E0-prealables/`)
 

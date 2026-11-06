@@ -22,18 +22,31 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 
 | Task | Titre | Vague |
 |---|---|---|
-| [task-240](task-240-les-deux-contextes-d-evaluation-et-les-cases-d-information.md) | Les deux contextes d'évaluation (`PlayGame` / `AnalyseGame`), l'enveloppe `Term` et les cases d'information — la task **A** | V1 |
+| [0.1](0.1-l-index-lit-la-numerotation-par-vague.md) | L'index des tasks lit la numérotation par vague | V0 |
+| [1.1](1.1-term-l-enveloppe-de-resultat-core.md) | `Term`, l'enveloppe de résultat Core | V1 |
+| [1.2](1.2-playgameinterface.md) | `PlayGameInterface`, le contrat du contexte de jeu | V1 |
+| [1.3](1.3-analysegameinterface.md) | `AnalyseGameInterface`, le contrat du contexte d'analyse | V1 |
+| [1.4](1.4-informationbox-et-informationlevel.md) | `InformationBox` et `InformationLevel`, le vocabulaire des cases et ses préréglages | V1 |
+| [1.5](1.5-informationboxes-l-ensemble-valide.md) | `InformationBoxes`, l'ensemble coché validé | V1 |
+| [1.6](1.6-playgamecontext.md) | `PlayGameContext`, avec `Knowledge` et `Projection` vides | V1 |
+| [1.7](1.7-le-test-de-frontiere-rft-ia-001.md) | Le test de frontière RFT-IA-001 | V1 |
+| [2.1](2.1-playgameservice.md) | `PlayGameService`, le résolveur du contexte de jeu | V2 |
+| [2.2](2.2-analysegameservice.md) | `AnalyseGameService`, le résolveur du contexte d'analyse | V2 |
+| [3.1](3.1-playgamecontextfactory.md) | `PlayGameContextFactory`, le contexte d'un siège depuis un snapshot | V3 |
+| [3.2](3.2-riftboundplaygame.md) | `RiftboundPlayGame`, l'implémentation du contrat de jeu | V3 |
+| [3.3](3.3-analysegamecontext.md) | `AnalyseGameContext`, l'état complet et la vue de siège par composition | V3 |
+| [3.4](3.4-riftboundanalysegame.md) | `RiftboundAnalyseGame`, l'implémentation du contrat d'analyse | V3 |
 
-Le découpage de [`CADRAGE.md`](CADRAGE.md) est **validé** le 2026-11-06 ([ADR 0166](../../../adr/0166-le-decoupage-de-e1-est-valide-utrecht-en-pause.md)) : quatre tasks A → B → C → D, les ⚖️ n°6 à n°10 tranchés sur leur recommandation. **La task E (Utrecht-A et Utrecht-B en scénarios) est en pause** : reconstruire une position précise depuis la VOD coûte trop, l'étape se ferme sur D et ce point de l'objectif est livré en partie.
+La task **A** du CADRAGE est treize tasks d'un service chacune (`1.1` → `3.4`, [ADR 0167](../../../adr/0167-une-task-est-un-service-numerote-dans-sa-vague.md)), cadrées le 2026-11-07, lues par l'index à la livraison de la `0.1`. Le découpage de [`CADRAGE.md`](CADRAGE.md) est **validé** le 2026-11-06 ([ADR 0166](../../../adr/0166-le-decoupage-de-e1-est-valide-utrecht-en-pause.md)) : quatre tasks A → B → C → D, les ⚖️ n°6 à n°10 tranchés sur leur recommandation. **La task E (Utrecht-A et Utrecht-B en scénarios) est en pause** : reconstruire une position précise depuis la VOD coûte trop, l'étape se ferme sur D et ce point de l'objectif est livré en partie.
 
 ## Vagues
 
-- **V0** décisions — rien de cadré
-- **V1** contrats — task-240 (A) ; puis C (scénarios) à cadrer
-- **V2** noyau pur — rien de cadré
-- **V3** lecture de l'état — rien de cadré
-- **V4** exposition — rien de cadré
-- **V5** écran et scénario — rien de cadré
+- **V0** questions ouvertes et décisions — 0.1 (l'outil d'index lit la forme de l'ADR 0167)
+- **V1** contrats — `1.1` → `1.7` (la task A : `Term`, les deux interfaces, les cases, l'ensemble validé, `PlayGameContext`, le test de frontière)
+- **V2** services logiques — `2.1`, `2.2` (les deux résolveurs)
+- **V3** services métier — `3.1` → `3.4` (la fabrique, `RiftboundPlayGame`, `AnalyseGameContext`, `RiftboundAnalyseGame`)
+- **V4** exposants — rien de cadré
+- **V5** consommateurs — rien de cadré
 
 ## ⚖️ à trancher au cadrage de l'étape
 

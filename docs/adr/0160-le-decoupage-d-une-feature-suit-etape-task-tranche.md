@@ -1,7 +1,7 @@
 # ADR 0160 — Le découpage d'une feature suit étape → task → tranche, l'index se génère, la fiche s'écrit
 
 **Date** : 2026-11-01
-**Statut** : acceptée — son point « les tasks restent plates » est remplacé par [ADR 0161](0161-une-task-vit-dans-le-dossier-de-son-etape.md)
+**Statut** : acceptée — son point « les tasks restent plates » est remplacé par [ADR 0161](0161-une-task-vit-dans-le-dossier-de-son-etape.md) ; ses ⚖️ n°1 (« un livrable sans *et* » sur la tranche) et n°5 (le contenu des vagues) sont remplacés par [ADR 0167](0167-une-task-est-un-service-numerote-dans-sa-vague.md)
 **Décideur** : Raulnet (six ⚖️ de la task-235 confirmés le 2026-11-01, chacun sur sa recommandation)
 **Task** : `docs/tasks/phase-3/E0-prealables/task-235-le-workflow-de-la-phase-3-etapes-index-genere-validation-a-la-main.md`
 
