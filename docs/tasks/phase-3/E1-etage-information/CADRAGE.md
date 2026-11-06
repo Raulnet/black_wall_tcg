@@ -6,6 +6,8 @@ la valide ou la corrige, après quoi chaque ligne devient une task cadrée dans 
 périme le jour où la dernière task de E1 est cadrée — on le remplace alors par une ligne du README qui dit « découpée
 le … ».*
 
+> **Validé le 2026-11-06** ([ADR 0166](../../../adr/0166-le-decoupage-de-e1-est-valide-utrecht-en-pause.md)) : le découpage et les ⚖️ n°6 à n°10 sur leur recommandation ; la task E est **en pause** (⚖️ n°11, décision Raulnet), E1 se ferme sur D. Le texte ci-dessous est celui de la proposition, inchangé.
+
 <a id="ce-que-e1-doit-livrer"></a>
 ## Ce que E1 doit livrer, mot pour mot
 

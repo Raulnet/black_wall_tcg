@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**166 ADR.**
+**167 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -172,3 +172,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0163](0163-la-decision-du-cpu-est-une-chaine-a-quatre-etages-pas-un-arbre.md) | 2026-11-01 | acceptée | La décision du CPU est une chaîne à quatre étages, pas un arbre de comportement |
 | [0164](0164-le-plan-d-un-deck-est-une-hypothese-avec-plausibilite.md) | 2026-11-01 | acceptée | Le plan d'un deck est une hypothèse avec plausibilité, pas un profil de poids ni une matrice interpolée |
 | [0165](0165-profondeur-1-par-defaut.md) | 2026-11-01 | acceptée | Profondeur 1 par défaut ; une recherche plus profonde n'entre qu'après la confrontation et par une fiche |
+| [0166](0166-le-decoupage-de-e1-est-valide-utrecht-en-pause.md) | 2026-11-06 | acceptée | Le découpage de E1 est validé A → D sur ses recommandations, Utrecht-A et Utrecht-B sont en pause |

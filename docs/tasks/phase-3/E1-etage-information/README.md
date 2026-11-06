@@ -20,14 +20,16 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 
 ## Tasks
 
-*Aucune task cadrée : l'étape se cadre avec Raulnet au moment de la démarrer.*
+| Task | Titre | Vague |
+|---|---|---|
+| [task-240](task-240-les-deux-contextes-d-evaluation-et-les-cases-d-information.md) | Les deux contextes d'évaluation (`PlayGame` / `AnalyseGame`), l'enveloppe `Term` et les cases d'information — la task **A** | V1 |
 
-Le découpage est **proposé** dans [`CADRAGE.md`](CADRAGE.md) (2026-11-01) : cinq tasks A → E, deux ⚖️ de la guideline et quatre de plus, à valider par Raulnet avant que la première soit cadrée.
+Le découpage de [`CADRAGE.md`](CADRAGE.md) est **validé** le 2026-11-06 ([ADR 0166](../../../adr/0166-le-decoupage-de-e1-est-valide-utrecht-en-pause.md)) : quatre tasks A → B → C → D, les ⚖️ n°6 à n°10 tranchés sur leur recommandation. **La task E (Utrecht-A et Utrecht-B en scénarios) est en pause** : reconstruire une position précise depuis la VOD coûte trop, l'étape se ferme sur D et ce point de l'objectif est livré en partie.
 
 ## Vagues
 
 - **V0** décisions — rien de cadré
-- **V1** contrats — rien de cadré
+- **V1** contrats — task-240 (A) ; puis C (scénarios) à cadrer
 - **V2** noyau pur — rien de cadré
 - **V3** lecture de l'état — rien de cadré
 - **V4** exposition — rien de cadré

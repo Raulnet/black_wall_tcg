@@ -10,15 +10,23 @@ Aucun `CLAUDE.md` n'importe ce fichier.
 | | |
 |---|---|
 | Chantier | `phase-3` |
-| Étape | E0 — Préalables **fermée** (phase-3, 4/4) · E1 — étage information (phase-3, découpage proposé dans `CADRAGE.md`) · ecrans/E1 — vues paginées (1/1) |
-| Task en cours | aucune — la prochaine est la task A de E1, à cadrer quand Raulnet a validé `docs/tasks/phase-3/E1-etage-information/CADRAGE.md` |
-| Dernier ADR | [0165](../docs/adr/0165-profondeur-1-par-defaut.md) |
+| Étape | E0 — Préalables **fermée** (phase-3, 4/4) · E1 — étage information (phase-3, découpage **validé** A → D, ADR 0166, Utrecht en pause) · ecrans/E1 — vues paginées (1/1) |
+| Task en cours | **240** (E1, task A : `PlayGame` / `AnalyseGame`, `Term`, les cases) — cadrée, quatre ⚖️ confirmés, **à lancer** (`opus-moteur`, worktree) |
+| Dernier ADR | [0166](../docs/adr/0166-le-decoupage-de-e1-est-valide-utrecht-en-pause.md) |
 | Dernier commit `main` | `8a92b762` (239) + index et recensement |
 | `make test` du dernier merge | 4 672 tests, 73 542 assertions, OK (3 notices préexistantes) — `main` après la 237 et la 239 ; `js-e2e` court 97/98 : `session-drag` « les marques retombent » rouge deux fois de suite (le tap clavier d'une rune ne s'applique pas), aucun fichier front touché depuis le dernier vert — à instruire avec le rouge intermittent de `GameSessionControllerTest` |
 
 ## Journal
 
 Une entrée par session, datée, dix lignes au plus, la plus récente en haut.
+
+### 2026-11-06 — E1 validée A → D, Utrecht en pause (ADR 0166)
+
+- Les sept validations de `CADRAGE.md` prises une par une : découpage A → B → C → D → E et ⚖️ n°6 à n°10 sur leur recommandation.
+- ⚖️ n°11 : Raulnet met **Utrecht en pause** (« compliqué de récupérer des choses précises de la VOD ») ; la task E n'est pas cadrée, E1 se ferme sur D, `.local/utrecht/` reste en l'état.
+- ADR 0166 écrit (corps = les deux sections du cadrage, mot pour mot) ; README de E1 et `CADRAGE.md` annotés ; index ADR et tasks régénérés.
+- **240 cadrée** le même jour (task A, V1, sept tranches T1 → T7) ; ses quatre ⚖️ propres (domaine `Core/Evaluation/`, terme `no_evaluator`, accesseur qui refuse, niveau du siège câblé par D) confirmés sur recommandation. À lancer.
+- Toujours à instruire hors task : `session-drag` (js-e2e) et le rouge intermittent `GameSessionControllerTest`.
 
 ### 2026-11-02 — 237 et 239 livrées, E0 fermée
 
