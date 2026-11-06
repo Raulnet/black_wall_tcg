@@ -45,6 +45,11 @@ def header(etape, statut="cadrée", deps="—", vague="V1", chantier="ch"):
             f" · **Vague :** {vague}")
 
 
+def new_header(etape, task, statut="cadrée", deps="—", chantier="ch"):
+    return (f"**Étape :** {chantier}/E{etape} · **Task :** {task} · **Statut :** {statut}"
+            f" · **Dépend de :** {deps}")
+
+
 class Fixture:
     def __init__(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -68,6 +73,14 @@ class Fixture:
         folder.mkdir(parents=True, exist_ok=True)
         body = f"# Task {num} — {title}\n\n" + (head + "\n" if head else "Pas d'en-tête.\n") + "\nCorps.\n"
         (folder / f"task-{num}-slug.md").write_text(body, encoding="utf-8")
+
+    def newtask(self, num, head=None, title="Titre", where="ch/E1-nom", slug="slug"):
+        """Écrit une task de la forme de l'ADR 0167 : `{num}-{slug}.md` dans `where` ("" = à plat)."""
+        folder = self.root / where
+        folder.mkdir(parents=True, exist_ok=True)
+        head = new_header(1, num) if head is None else head
+        body = f"# {num} — {title}\n\n" + (head + "\n" if head else "Pas d'en-tête.\n") + "\nCorps.\n"
+        (folder / f"{num}-{slug}.md").write_text(body, encoding="utf-8")
 
     def close(self):
         self.tmp.cleanup()
@@ -203,6 +216,184 @@ class StepFolderTest(unittest.TestCase):
         self.assertIn("(ch/E1-nom/task-35-slug.md)", first)
 
 
+class WaveFormTest(unittest.TestCase):
+    """T1 de E1/0.1 : la forme de l'ADR 0167, `{vague}.{position}[.{insertion}…]-{slug}.md`, à côté de `task-NNN`."""
+
+    def setUp(self):
+        self.fx = Fixture()
+
+    def tearDown(self):
+        self.fx.close()
+
+    def test_new_form_read_and_rendered_with_its_wave(self):
+        self.fx.newtask("0.1", new_header(1, "0.1", "livrée"), "L'outil")
+        self.fx.newtask("2.4.1", new_header(1, "2.4.1", "en cours", deps="0.1"), "Insérée")
+        self.fx.newtask("3.1", new_header(1, "3.1", "abandonnée — doublon de la 2.4.1"), "Abandonnée")
+        text = tasks_index.build(self.fx.root)
+        self.assertIn("- [x] [0.1](ch/E1-nom/0.1-slug.md) — L'outil · V0", text)
+        self.assertIn("- [ ] [2.4.1](ch/E1-nom/2.4.1-slug.md) — Insérée · V2 *(en cours)*", text)
+        self.assertIn("- [x] ~~[3.1](ch/E1-nom/3.1-slug.md) — Abandonnée~~ · V3 — abandonnée : doublon de la 2.4.1",
+                      text)
+        self.assertIn("**0 tasks sans en-tête**", text)
+
+    def test_file_number_differs_from_task_field_refused(self):
+        self.fx.newtask("1.1", new_header(1, "1.2"))
+        with self.assertRaisesRegex(tasks_index.IndexError_,
+                                    r"^ch/E1-nom/1.1-slug.md : le fichier porte le numéro 1.1, "
+                                    r"l'en-tête dit \*\*Task :\*\* 1.2$"):
+            tasks_index.build(self.fx.root)
+        self.assertEqual(tasks_index.main(["--root", str(self.fx.root), "--check"]), 2)
+
+    def test_wave_out_of_range_refused(self):
+        self.fx.newtask("6.1", new_header(1, "6.1"))
+        with self.assertRaisesRegex(tasks_index.IndexError_, r"^ch/E1-nom/6.1-slug.md : vague 6 hors de 0-5"):
+            tasks_index.build(self.fx.root)
+
+    def test_same_number_twice_in_one_step_refused(self):
+        self.fx.newtask("1.2", slug="a")
+        self.fx.newtask("1.2", slug="b")
+        with self.assertRaisesRegex(tasks_index.IndexError_,
+                                    r"règle 7 — ch/E1/1.2 est portée par deux fichiers : "
+                                    r"ch/E1-nom/1.2-a.md et ch/E1-nom/1.2-b.md"):
+            tasks_index.build(self.fx.root)
+
+    def test_same_number_in_two_steps_accepted(self):
+        self.fx.newtask("1.2")
+        self.fx.newtask("1.2", new_header(2, "1.2"), where="ch/E2-nom")
+        text = tasks_index.build(self.fx.root)
+        self.assertIn("(ch/E1-nom/1.2-slug.md)", text)
+        self.assertIn("(ch/E2-nom/1.2-slug.md)", text)
+
+    def test_malformed_line_3_refused(self):
+        old_form = header(1)
+        for bad in (old_form, new_header(1, "1.1", "livree"), new_header(1, "1.1", deps="task-20"),
+                    new_header(1, "1.1", deps="E0/1"), new_header(1, "1.1") + " · **Vague :** V1",
+                    new_header(1, "1.1").replace(" · ", " - ", 1), "**Étape :** ch/E1"):
+            with self.subTest(line3=bad):
+                self.fx.newtask("1.1", bad)
+                with self.assertRaisesRegex(tasks_index.IndexError_, r"^ch/E1-nom/1.1-slug.md : en-tête malformé"):
+                    tasks_index.build(self.fx.root)
+
+    def test_new_header_on_an_old_file_refused(self):
+        self.fx.task(40, new_header(1, "1.1"))
+        with self.assertRaisesRegex(tasks_index.IndexError_, r"ch/E1-nom/task-40-slug.md : en-tête malformé"):
+            tasks_index.build(self.fx.root)
+
+    def test_new_form_without_header_refused(self):
+        self.fx.newtask("1.1", "")
+        with self.assertRaisesRegex(tasks_index.IndexError_, r"^ch/E1-nom/1.1-slug.md : .* porte son en-tête ligne 3"):
+            tasks_index.build(self.fx.root)
+
+    def test_new_form_left_flat_refused(self):
+        self.fx.newtask("1.1", where="")
+        with self.assertRaisesRegex(tasks_index.IndexError_, r"^1.1-slug.md : l'en-tête nomme l'étape ch/E1, mais"):
+            tasks_index.build(self.fx.root)
+
+    def test_new_form_in_the_wrong_step_folder_refused(self):
+        self.fx.newtask("1.1", where="ch/E2-nom")
+        with self.assertRaisesRegex(tasks_index.IndexError_, r"le dossier dit l'étape ch/E2, l'en-tête dit ch/E1"):
+            tasks_index.build(self.fx.root)
+
+
+class WaveDependencyTest(unittest.TestCase):
+    """T2 de E1/0.1 : `1.2`, `E0/0.3`, `E0/task-236` ; règle 2 par vague dans l'étape, par étape dans le chantier."""
+
+    def setUp(self):
+        self.fx = Fixture()
+
+    def tearDown(self):
+        self.fx.close()
+
+    def test_every_notation_accepted_forward(self):
+        self.fx.task(236, header(0))
+        self.fx.newtask("0.3", new_header(0, "0.3"), where="ch/E0-nom")
+        self.fx.newtask("1.1")
+        self.fx.newtask("1.2", new_header(1, "1.2", deps="1.1"))
+        self.fx.newtask("2.1", new_header(1, "2.1", deps="1.2, E0/0.3, E0/task-236, E1/1.1"))
+        self.fx.newtask("1.1", new_header(2, "1.1", deps="E1/2.1, E0/task-236"), where="ch/E2-nom")
+        tasks_index.build(self.fx.root)
+
+    def test_same_wave_accepted(self):
+        self.fx.newtask("1.1", new_header(1, "1.1", deps="1.2"))
+        self.fx.newtask("1.2")
+        tasks_index.build(self.fx.root)
+
+    def test_missing_short_dependency_refused(self):
+        self.fx.newtask("2.1", new_header(1, "2.1", deps="1.9"))
+        with self.assertRaisesRegex(tasks_index.IndexError_, r"^ch/E1/2.1 dépend de 1.9, qui n'existe pas dans ch/E1$"):
+            tasks_index.build(self.fx.root)
+
+    def test_missing_qualified_dependencies_refused(self):
+        self.fx.task(236, header(2))
+        for deps, where in (("E0/0.3", "ch/E0"), ("E0/task-236", "ch/E0"), ("E0/task-999", "ch/E0")):
+            with self.subTest(deps=deps):
+                self.fx.newtask("2.1", new_header(1, "2.1", deps=deps))
+                with self.assertRaisesRegex(tasks_index.IndexError_,
+                                            rf"^ch/E1/2.1 dépend de {deps}, qui n'existe pas dans {where}$"):
+                    tasks_index.build(self.fx.root)
+
+    def test_backward_wave_in_the_step_refused(self):
+        self.fx.newtask("2.1")
+        self.fx.newtask("1.3", new_header(1, "1.3", deps="2.1"))
+        with self.assertRaisesRegex(tasks_index.IndexError_,
+                                    r"règle 2 — dépendance vers l'arrière : ch/E1/1.3 \(vague 1\) "
+                                    r"dépend de ch/E1/2.1 \(vague 2\), dans l'étape ch/E1"):
+            tasks_index.build(self.fx.root)
+
+    def test_backward_step_in_the_chantier_refused(self):
+        self.fx.newtask("0.1", new_header(2, "0.1"), where="ch/E2-nom")
+        self.fx.newtask("3.1", new_header(1, "3.1", deps="E2/0.1"))
+        with self.assertRaisesRegex(tasks_index.IndexError_,
+                                    r"règle 2 — dépendance vers l'arrière : ch/E1/3.1 \(ch/E1\) "
+                                    r"dépend de ch/E2/0.1 \(ch/E2\)"):
+            tasks_index.build(self.fx.root)
+
+    def test_backward_step_to_an_old_task_refused(self):
+        self.fx.task(50, header(2))
+        self.fx.newtask("1.1", new_header(1, "1.1", deps="E2/task-50"))
+        with self.assertRaisesRegex(tasks_index.IndexError_,
+                                    r"règle 2 — dépendance vers l'arrière : ch/E1/1.1 \(ch/E1\) "
+                                    r"dépend de task-50 \(ch/E2\)"):
+            tasks_index.build(self.fx.root)
+
+
+class WaveRenderTest(unittest.TestCase):
+    """T3 de E1/0.1 : l'ordre par tuple, les `task-NNN` après, le compte qui additionne les deux formes."""
+
+    def setUp(self):
+        self.fx = Fixture()
+
+    def tearDown(self):
+        self.fx.close()
+
+    def test_order_is_by_tuple_then_old_tasks_by_number(self):
+        self.fx.task(9, header(1, "livrée"))
+        self.fx.task(10, header(1))
+        for num in ("2.5", "2.4.1", "2.4", "0.1", "2.10"):
+            self.fx.newtask(num, new_header(1, num))
+        self.fx.newtask("2.4.1.1", new_header(1, "2.4.1.1", "livrée"))
+        text = tasks_index.build(self.fx.root)
+        section = text.split("### Chantier — E1 : Nom\n\n")[1].split("\n\n")[0]
+        labels = [line.split("](")[0].split("[")[-1] for line in section.split("\n")]
+        self.assertEqual(labels, ["0.1", "2.4", "2.4.1", "2.4.1.1", "2.5", "2.10", "task-9", "task-10"])
+
+    def test_count_adds_both_forms(self):
+        self.fx.task(9, header(1, "livrée"))
+        self.fx.task(10, header(1))
+        self.fx.newtask("0.1", new_header(1, "0.1", "livrée"))
+        self.fx.newtask("1.1")
+        text = tasks_index.build(self.fx.root)
+        self.assertIn("| E1 | **1. Nom** — l'objectif \\| avec une barre | 2/4 | [README](ch/E1-nom/README.md) |", text)
+
+    def test_idempotent_and_check_with_both_forms(self):
+        self.fx.task(10, header(1))
+        self.fx.newtask("1.1")
+        self.assertEqual(tasks_index.main(["--root", str(self.fx.root)]), 0)
+        self.assertEqual(tasks_index.main(["--root", str(self.fx.root), "--check"]), 0)
+        self.fx.newtask("1.2")
+        self.assertEqual(tasks_index.main(["--root", str(self.fx.root), "--check"]), 1)
+
+
 class RepositoryTest(unittest.TestCase):
     """Le dépôt tel qu'il est : ses README d'étape au gabarit, son INDEX.md à jour."""
 
@@ -218,6 +409,14 @@ class RepositoryTest(unittest.TestCase):
         for path in sorted(tasks_index.TASKS_DIR.glob("task-*.md")):
             with self.subTest(task=path.name):
                 self.assertIsNone(tasks_index.parse_task(path)[2])
+
+    def test_wave_tasks_of_e1_are_listed_first_in_tuple_order(self):
+        text = tasks_index.build(tasks_index.TASKS_DIR)
+        section = text.split("### Phase 3 — E1 : Étage information\n\n")[1].split("\n\n")[0]
+        labels = [line.split("](")[0].split("[")[-1] for line in section.split("\n")]
+        self.assertEqual(labels[0], "0.1")
+        self.assertEqual(labels, sorted(labels, key=tasks_index.number_tuple))
+        self.assertGreaterEqual(len(labels), 14)
 
     def test_repository_index_is_up_to_date(self):
         current = (tasks_index.TASKS_DIR / "INDEX.md").read_text(encoding="utf-8")
