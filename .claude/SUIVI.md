@@ -11,9 +11,9 @@ Aucun `CLAUDE.md` n'importe ce fichier.
 |---|---|
 | Chantier | `phase-3` |
 | Étape | E0 — Préalables **fermée** (phase-3, 4/4) · E1 — étage information (phase-3, découpage **validé** A → D, ADR 0166, Utrecht en pause) · ecrans/E1 — vues paginées (1/1) |
-| Task en cours | **E1/1.4** (`InformationBox`, `InformationLevel`, mesure vue × cases) — lancée au merge de la 1.3 ; E1 : 41 tasks (`0.1` → `5.2`), 4 livrées (0.1, 1.1 → 1.3), tous les ⚖️ tranchés, Raulnet a autorisé l'enchaînement complet ; e2e à la fermeture de l'étape seulement |
+| Task en cours | **E1/1.5** (`InformationBoxes`) — lancée au merge de la 1.4 ; E1 : 41 tasks (`0.1` → `5.2`), 5 livrées (0.1, 1.1 → 1.4), tous les ⚖️ tranchés, Raulnet a autorisé l'enchaînement complet ; e2e à la fermeture de l'étape seulement |
 | Dernier ADR | [0167](../docs/adr/0167-une-task-est-un-service-numerote-dans-sa-vague.md) |
-| Dernier commit `main` | `a466541e` (E1/1.3, `AnalyseGameInterface`) |
+| Dernier commit `main` | `67c4690d` (E1/1.4, les cases et les niveaux) |
 | `make test` du dernier merge | 4 672 tests, 73 542 assertions, OK (3 notices préexistantes) — `main` après la 237 et la 239 ; `js-e2e` court 97/98 : `session-drag` « les marques retombent » rouge deux fois de suite (le tap clavier d'une rune ne s'applique pas), aucun fichier front touché depuis le dernier vert — à instruire avec le rouge intermittent de `GameSessionControllerTest` |
 
 ## Journal
@@ -33,6 +33,7 @@ Une entrée par session, datée, dix lignes au plus, la plus récente en haut.
 - **1.1 livrée** (`16a444e6`, rebasée puis ff) : `Term` + `TermStatus`, core 137 → 145 tests, stan/cs/docs verts, `game:measure` Lux/Garen identique (391 s) ; écarts nommés : nom vide refusé en plus, `measured()` accepte `null` pour le refuser ; rouge d'environnement `HomeConsoleTest` sans `var/effects-coverage-run.json`. 1.2 lancée.
 - **1.2 livrée** (`96858fe0`, ff) : `PlayGameInterface` taguée, ligne dans `.agent/plugin.md` ; aucun test ajouté, core 145 inchangé, stan/cs/docs verts, `game:measure` identique (371 s). Astuce d'environnement à garder : la stack principale tenant les ports 8000/5432, l'agent monte la sienne sans ports (`var/compose.ports.yaml`, `COMPOSE_FILE=compose.yaml:compose.override.yaml:var/compose.ports.yaml`). 1.3 lancée.
 - **1.3 livrée** (`a466541e`, ff) : `AnalyseGameInterface` taguée, ligne dans `.agent/plugin.md`, core 145 inchangé, stan/cs/docs verts, `game:measure` identique (388 s). 1.4 lancée.
+- **1.4 livrée** (`67c4690d`, ff) : `InformationBox` (7 cas, 2 familles, 19 règles vérifiées), `InformationLevel`, `InformationFamily` (écart nommé), 7 tests ; `game:measure` identique. **Découverte** : 12 fabriques de vue, niveau 1 confirmé partout **sauf `plays_everything`**, dont le lookahead joue sur une copie de l'état complet (ordre secret des decks) — publié, non retiré ; la fiche 5.2 l'attend rouge comme mesure, le masquage du lookahead sera une task après D. 1.5 lancée.
 - Disque 96 % → 81 % : Docker nettoyé sur accord Raulnet (cache de build 47,8 Go, 251 volumes anonymes, images orphelines) ; `card_labs_db_data` et `black_wall_tcg_js_node_modules` épargnés.
 
 ### 2026-11-06 — E1 validée A → D, Utrecht en pause (ADR 0166)
