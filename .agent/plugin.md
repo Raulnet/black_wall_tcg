@@ -70,6 +70,7 @@ quoi répondre**. Ils suivent tous la même forme, celle de `DeckChainsInterface
 | `DeckChainsInterface` | les chaînes d'un deck | `DeckChainsService` |
 | `MechanicsBacklogInterface` | ce que le moteur d'un jeu ne sait pas encore faire, ordonné par ce que chaque chantier débloquerait | `MechanicsBacklogService` |
 | `PlayGameInterface` | les termes qu'un siège peut évaluer de ce qu'il voit | `PlayGameService` (2.1) |
+| `AnalyseGameInterface` | les termes de l'état complet | `AnalyseGameService` (2.2) |
 
 **Ne pas les implémenter est une réponse, jamais un manque** : Magic et Cyberpunk n'ont ni corpus
 ni compilateur, donc ils n'ont ni chaînes ni backlog — et l'appelant demande `supports()` avant
