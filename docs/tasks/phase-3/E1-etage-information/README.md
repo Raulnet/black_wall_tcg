@@ -69,7 +69,7 @@ Les tasks **A, B, C et D** du CADRAGE sont **quarante tasks** d'un contrat ou d'
 ## Vagues
 
 - **V0** questions ouvertes et décisions — 0.1 **livrée** (`780bc5ab`)
-- **V1** contrats — `1.1` → `1.7` (A), `1.8`, `1.9` (B), `1.10`, `1.11` (C), `1.12` → `1.14` (D)
+- **V1** contrats — `1.1` → `1.7` (A), `1.8`, `1.9` (B), `1.10`, `1.11` (C), `1.12` → `1.14` (D) — **toutes livrées** le 2026-11-08
 - **V2** services logiques — `2.1`, `2.2` (A), `2.3` → `2.11` (B), `2.12` (C), `2.13`, `2.14` (D)
 - **V3** services métier — `3.1` → `3.4` (A), `3.5`, `3.6` (B), `3.7` → `3.9` (D), `3.10` (C)
 - **V4** exposants — rien à livrer : le coureur de scénario est un test, pas une commande (CADRAGE, task C)
