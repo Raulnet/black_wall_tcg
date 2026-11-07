@@ -11,9 +11,9 @@ Aucun `CLAUDE.md` n'importe ce fichier.
 |---|---|
 | Chantier | `phase-3` |
 | Étape | E0 — Préalables **fermée** (phase-3, 4/4) · E1 — étage information (phase-3, découpage **validé** A → D, ADR 0166, Utrecht en pause) · ecrans/E1 — vues paginées (1/1) |
-| Task en cours | **E1/1.6** (`PlayGameContext`, `Knowledge` et `Projection` vides) — lancée au merge de la 1.5 ; E1 : 41 tasks (`0.1` → `5.2`), 6 livrées (0.1, 1.1 → 1.5), tous les ⚖️ tranchés, Raulnet a autorisé l'enchaînement complet ; e2e à la fermeture de l'étape seulement |
+| Task en cours | **E1/1.7** (le test de frontière RFT-IA-001) — lancée au merge de la 1.6 ; E1 : 41 tasks (`0.1` → `5.2`), 7 livrées (0.1, 1.1 → 1.6), tous les ⚖️ tranchés, Raulnet a autorisé l'enchaînement complet ; e2e à la fermeture de l'étape seulement |
 | Dernier ADR | [0167](../docs/adr/0167-une-task-est-un-service-numerote-dans-sa-vague.md) |
-| Dernier commit `main` | `e1755570` (E1/1.5, `InformationBoxes`) |
+| Dernier commit `main` | `f9450b18` (E1/1.6, `PlayGameContext`) |
 | `make test` du dernier merge | 4 672 tests, 73 542 assertions, OK (3 notices préexistantes) — `main` après la 237 et la 239 ; `js-e2e` court 97/98 : `session-drag` « les marques retombent » rouge deux fois de suite (le tap clavier d'une rune ne s'applique pas), aucun fichier front touché depuis le dernier vert — à instruire avec le rouge intermittent de `GameSessionControllerTest` |
 
 ## Journal
@@ -35,6 +35,7 @@ Une entrée par session, datée, dix lignes au plus, la plus récente en haut.
 - **1.3 livrée** (`a466541e`, ff) : `AnalyseGameInterface` taguée, ligne dans `.agent/plugin.md`, core 145 inchangé, stan/cs/docs verts, `game:measure` identique (388 s). 1.4 lancée.
 - **1.4 livrée** (`67c4690d`, ff) : `InformationBox` (7 cas, 2 familles, 19 règles vérifiées), `InformationLevel`, `InformationFamily` (écart nommé), 7 tests ; `game:measure` identique. **Découverte** : 12 fabriques de vue, niveau 1 confirmé partout **sauf `plays_everything`**, dont le lookahead joue sur une copie de l'état complet (ordre secret des decks) — publié, non retiré ; la fiche 5.2 l'attend rouge comme mesure, le masquage du lookahead sera une task après D. 1.5 lancée.
 - **1.5 livrée** (`e1755570`, rebasée puis ff) : `InformationBoxes` + `InformationBoxesException` (dans `Exception/`, écart nommé), 10 tests, engine 3 651 → 3 661, `game:measure` identique. Écart à tenir par la 1.6 : l'ensemble ne retient pas s'il vient de `forPlay` ou `forAnalysis`, c'est le contexte qui choisit la fabrique. 1.6 lancée.
+- **1.6 livrée** (`f9450b18`, ff) : `PlayGameContext` (refuse `full_state`, decklist adverse par accesseur qui refuse, propriété privée nullable), `InformationNotChecked`, `Knowledge::empty()`, `Projection::none()`, 8 tests, engine 3 661 → 3 669, `game:measure` identique. Écart nommé : `ownDecklist` toujours portée sans garde sur la case `own_decklist` (à revoir si RFT-IA-003 le demande). 1.7 lancée.
 - Disque 96 % → 81 % : Docker nettoyé sur accord Raulnet (cache de build 47,8 Go, 251 volumes anonymes, images orphelines) ; `card_labs_db_data` et `black_wall_tcg_js_node_modules` épargnés.
 
 ### 2026-11-06 — E1 validée A → D, Utrecht en pause (ADR 0166)
