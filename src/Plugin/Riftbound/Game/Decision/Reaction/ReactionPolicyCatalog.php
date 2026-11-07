@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Game\Decision\Reaction;
 
+use App\Plugin\Riftbound\Game\AwaitingKind;
+use App\Plugin\Riftbound\Game\Decision\Declared\DeclaredAnswers;
+use App\Plugin\Riftbound\Game\Decision\Declared\DeclaredReactionPolicy;
+use InvalidArgumentException;
+
 /**
  * Ce qu'un nom de politique de Reaction **veut dire** — et la seule classe qui le décide.
  *
@@ -23,6 +28,13 @@ namespace App\Plugin\Riftbound\Game\Decision\Reaction;
  * **Le défaut d'aujourd'hui y figure sous son nom**, `pass_always` : c'est ce qui permet de l'écrire
  * en toutes lettres comme `deck_plan:pass_always` et de le mesurer contre son voisin sans qu'il
  * devienne un cas particulier de la mesure.
+ *
+ * <a id="la-forme-declaree"></a>
+ * **`declared:…` est une FORME, pas un nom** — celle de `MainPhasePolicyCatalog` `#la-forme-declaree`,
+ * recopiée : `declared:play:…,chain:pass_priority` (ou `declared:none`) se résout en
+ * {@see DeclaredReactionPolicy}, pour que le nom qu'elle se donne et que `decided_by` consigne revienne à la
+ * même politique (fiche 2.7). Elle n'est **pas** dans `names()` : c'est ce qu'un scénario écrit, pas un
+ * comportement qu'un client choisit, et la création continue de la refuser en `422`.
  */
 final class ReactionPolicyCatalog
 {
@@ -35,6 +47,10 @@ final class ReactionPolicyCatalog
      */
     public function fromName(string $name): ?ReactionPolicy
     {
+        if (str_starts_with($name, DeclaredAnswers::NAME . ':')) {
+            return $this->declared(substr($name, strlen(DeclaredAnswers::NAME . ':')));
+        }
+
         return match ($name) {
             PassAlwaysPolicy::NAME => new PassAlwaysPolicy(),
             FirstReactionPolicy::NAME => new FirstReactionPolicy(),
@@ -53,5 +69,23 @@ final class ReactionPolicyCatalog
             PassAlwaysPolicy::NAME,
             FirstReactionPolicy::NAME,
         ];
+    }
+
+    /**
+     * La politique déclarée que ce contenu écrit, ou `null` quand il n'en écrit aucune (`#la-forme-declaree`).
+     *
+     * Le contenu se lit comme `DeclaredAnswers::nameFor()` l'écrit — identifiants joints par `,`, `none` pour
+     * une déclaration vide ; un identifiant vide est refusé par `DeclaredAnswers`, et ce refus devient ici le
+     * `null` de `fromName()`.
+     */
+    private function declared(string $content): ?DeclaredReactionPolicy
+    {
+        $ids = $content === DeclaredAnswers::NONE ? [] : explode(',', $content);
+
+        try {
+            return new DeclaredReactionPolicy(new DeclaredAnswers([AwaitingKind::Reaction->value => $ids]));
+        } catch (InvalidArgumentException) {
+            return null;
+        }
     }
 }
