@@ -110,6 +110,7 @@
             <directory>tests/Core/Game</directory>
             <directory>tests/Core/Rule</directory>
             <directory>tests/Core/Mechanics</directory>
+            <directory>tests/Core/Evaluation</directory>
             <directory>tests/Twig</directory>
             <!--
                 Les deux parseurs de règlement vivent dans le plugin de leur jeu depuis l'ADR

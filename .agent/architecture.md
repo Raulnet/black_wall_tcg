@@ -246,6 +246,8 @@ n'y a qu'un service de résolution (`MechanicsBacklogService`), parce que ce qu'
 une **mesure** et non une donnée — un backlog se dérive du corpus d'un jeu à chaque passage, donc
 il ne se stocke pas. C'est la stance de `DeckChainsService`, qui vit dans `Core/Deck/` parce que
 ce domaine existait déjà ; « mécaniques » n'en avait aucun.
+**`Core/Evaluation/` est le second domaine sans entité ni table, à côté de `Core/Mechanics/`** : il porte
+l'enveloppe de résultat `Term`, que le Core transporte sans lire ([ADR 0166](../docs/adr/0166-le-decoupage-de-e1-est-valide-utrecht-en-pause.md)).
 
 `deck-baseline/` porte la **ligne de base de corpus** de l'analyse de deck : la distribution de
 chaque champ de KPI sur tout le corpus d'un jeu, produite par `app:deck:baseline`. Elle est
