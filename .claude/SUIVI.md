@@ -11,9 +11,9 @@ Aucun `CLAUDE.md` n'importe ce fichier.
 |---|---|
 | Chantier | `phase-3` |
 | Étape | E0 — Préalables **fermée** (phase-3, 4/4) · E1 — étage information (phase-3, découpage **validé** A → D, ADR 0166, Utrecht en pause) · ecrans/E1 — vues paginées (1/1) |
-| Task en cours | **E1/1.13** (`PlanHypothesis` et les trois familles génériques) — lancée au merge de la 1.12 ; E1 : 41 tasks (`0.1` → `5.2`), 13 livrées (0.1, 1.1 → 1.12), tous les ⚖️ tranchés, Raulnet a autorisé l'enchaînement complet ; e2e à la fermeture de l'étape seulement |
+| Task en cours | **E1/1.14** (`PublicHistory`, la dernière V1) — lancée au merge de la 1.13 ; E1 : 41 tasks (`0.1` → `5.2`), 14 livrées (0.1, 1.1 → 1.13), tous les ⚖️ tranchés, Raulnet a autorisé l'enchaînement complet ; e2e à la fermeture de l'étape seulement |
 | Dernier ADR | [0167](../docs/adr/0167-une-task-est-un-service-numerote-dans-sa-vague.md) |
-| Dernier commit `main` | `0e8ab14d` (E1/1.12, `Knowledge`) |
+| Dernier commit `main` | `2fa1f7b4` (E1/1.13, `PlanHypothesis`) |
 | `make test` du dernier merge | 4 672 tests, 73 542 assertions, OK (3 notices préexistantes) — `main` après la 237 et la 239 ; `js-e2e` court 97/98 : `session-drag` « les marques retombent » rouge deux fois de suite (le tap clavier d'une rune ne s'applique pas), aucun fichier front touché depuis le dernier vert — à instruire avec le rouge intermittent de `GameSessionControllerTest` |
 
 ## Journal
@@ -42,6 +42,7 @@ Une entrée par session, datée, dix lignes au plus, la plus récente en haut.
 - **1.10 livrée** (`62fc5096`, ff) : `Scenario.schema.json` (draft 2020-12, fermé, 54 descriptions, `position` en `oneOf` from_start / from_snapshot, opérations aux noms réels, codes de carte, réponses par genre, confiance en bande), `Resources/Scenarios/README.md` ; aucun code PHP, engine 3 688 inchangé, `game:measure` identique. Écarts nommés : `behaviour` reste une chaîne (la liste vient en partie de la base), la couverture entière du deck par `orders` est à tenir par la 2.4 (déjà écrit dans sa fiche : exactement les cartes reçues). 1.11 lancée.
 - **1.11 livrée** (`38765a73`, ff) : `Scenario` et onze parties sous `src/Plugin/Riftbound/Scenario/` (positions `fromStart`/`fromSnapshot`, `SeatUnderTest` avec `InformationBoxes` forPlay, confiance en enum, dates ISO strictes), `InvalidScenario` avec chemin et refus parmi 14, 32 tests, engine 3 688 → 3 720, `game:measure` identique. Écarts nommés : `formatVersion` et `behaviour` se vérifient au lecteur (2.12). 1.12 lancée.
 - **1.12 livrée** (`0e8ab14d`, ff) : `Knowledge` à un champ par case (accesseurs qui refusent), `PublicFacts` + `SeatPublicFacts` (chaque champ avec sa règle), `SeenCards` + `SeenCard`, `DrawProbabilities` (portées, jamais calculées), 25 tests, engine 3 720 → 3 745, `game:measure` identique. Écarts nommés : `opponentPlans` laissé à la 1.13 ; l'état d'objet du Play Area (109) non porté ; `empty()` = aucune case, le couplage avec le contexte revient à la 3.9. 1.13 lancée.
+- **1.13 livrée** (`2fa1f7b4`, ff) : `OpponentPlanFamily` (3 cas), `PlanHypothesis::unsupported()` avec `Term::unavailable('plausibility','no_evidence')`, `Knowledge::opponentPlans()` toujours présent et jamais vide, 11 tests, engine 3 745 → 3 756, `game:measure` identique. 1.14 lancée.
 - Disque 96 % → 81 % : Docker nettoyé sur accord Raulnet (cache de build 47,8 Go, 251 volumes anonymes, images orphelines) ; `card_labs_db_data` et `black_wall_tcg_js_node_modules` épargnés.
 
 ### 2026-11-06 — E1 validée A → D, Utrecht en pause (ADR 0166)
