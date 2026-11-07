@@ -11,9 +11,9 @@ Aucun `CLAUDE.md` n'importe ce fichier.
 |---|---|
 | Chantier | `phase-3` |
 | Étape | E0 — Préalables **fermée** (phase-3, 4/4) · E1 — étage information (phase-3, découpage **validé** A → D, ADR 0166, Utrecht en pause) · ecrans/E1 — vues paginées (1/1) |
-| Task en cours | **E1/2.5** (`DeclaredMainPhasePolicy`, la première des sept politiques déclarées) — lancée au merge de la 2.4 ; E1 : 41 tasks (`0.1` → `5.2`), 19 livrées (0.1, 1.1 → 1.14, 2.1 → 2.4), tous les ⚖️ tranchés, Raulnet a autorisé l'enchaînement complet ; e2e à la fermeture de l'étape seulement |
+| Task en cours | **E1/2.6** (`DeclaredPaymentPolicy`) — lancée au merge de la 2.5 ; E1 : 41 tasks (`0.1` → `5.2`), 20 livrées (0.1, 1.1 → 1.14, 2.1 → 2.5), tous les ⚖️ tranchés, Raulnet a autorisé l'enchaînement complet ; e2e à la fermeture de l'étape seulement |
 | Dernier ADR | [0167](../docs/adr/0167-une-task-est-un-service-numerote-dans-sa-vague.md) |
-| Dernier commit `main` | `ff8d8ea9` (E1/2.4, `DeclaredRandomOperations`) |
+| Dernier commit `main` | `ce12aab5` (E1/2.5, `DeclaredMainPhasePolicy`) |
 | `make test` du dernier merge | 4 672 tests, 73 542 assertions, OK (3 notices préexistantes) — `main` après la 237 et la 239 ; `js-e2e` court 97/98 : `session-drag` « les marques retombent » rouge deux fois de suite (le tap clavier d'une rune ne s'applique pas), aucun fichier front touché depuis le dernier vert — à instruire avec le rouge intermittent de `GameSessionControllerTest` |
 
 ## Journal
@@ -48,6 +48,7 @@ Une entrée par session, datée, dix lignes au plus, la plus récente en haut.
 - **2.2 livrée** (`b9785658`, ff) : `AnalyseGameService` (hors du chemin de décision, test de frontière rejoué seul), 5 tests, core 150 → 155, `game:measure` identique. 2.3 lancée.
 - **2.3 livrée** (`42f7c043`, ff) : `SeededRandomOperations`, égale à `randomizerFor()` sur dix graines contre un vrai `Boardgame`, tirage 115 avant le plateau, 31 tests, engine 3 766 → 3 797, `game:measure` identique. 2.4 lancée.
 - **2.4 livrée** (`ff8d8ea9`, ff) : `DeclaredRandomOperations` (ordres par code, table `cardId → publicCode` fournie à la construction : 45 impressions étoilées ont un code non déductible de l'id ; refus `DeclaredOrderMismatch` manquant/en trop/index, `NoDeclaredOrder`, seconde occurrence refusée faute de convention dans le schéma), 8 tests, engine 3 797 → 3 805, `game:measure` identique. 2.5 lancée.
+- **2.5 livrée** (`ce12aab5`, ff) : `DeclaredMainPhasePolicy` + `DeclaredAnswerNotOffered` (générique par genre), branche `declared:` dans `MainPhasePolicyCatalog::fromName()` hors `names()`, modèle `#modele-2-6-2-11` écrit, 6 tests, engine 3 805 → 3 811, `game:measure` identique. Point pour la 3.6 (ajouté à sa fiche) : une seule `DeclaredAnswers` par partie, le résolveur étant rappelé à chaque pas. 2.6 lancée.
 - Disque 96 % → 81 % : Docker nettoyé sur accord Raulnet (cache de build 47,8 Go, 251 volumes anonymes, images orphelines) ; `card_labs_db_data` et `black_wall_tcg_js_node_modules` épargnés.
 
 ### 2026-11-06 — E1 validée A → D, Utrecht en pause (ADR 0166)
