@@ -17,7 +17,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | Étape | Objectif | Tasks | README |
 |---|---|---|---|
 | E0 | **0. Préalables** — le convertisseur riftbound.gg → format du dépôt et l'import des huit listes d'Utrecht (§9.4 ; ⚖️ champion choisi, ⚖️ `Resources/Decks/` ou dossier de test) ; les trois ADR de §11.2 et la réécriture au présent de `.agent/ai.md` et de `docs/PROJECT_GUIDELINES.md` §6-8 | 4/4 | [README](phase-3/E0-prealables/README.md) |
-| E1 | **1. Étage information** — `PlayGame` / `AnalyseGame`, les cases, le service de croyance et ses trois familles génériques, la source de pioche et la politique déclarée d'actions (graine `null`, tests seulement), le test d'invariance, Utrecht-A et Utrecht-B en scénarios (§2, §3.1, §9) | 8/41 | [README](phase-3/E1-etage-information/README.md) |
+| E1 | **1. Étage information** — `PlayGame` / `AnalyseGame`, les cases, le service de croyance et ses trois familles génériques, la source de pioche et la politique déclarée d'actions (graine `null`, tests seulement), le test d'invariance, Utrecht-A et Utrecht-B en scénarios (§2, §3.1, §9) | 9/41 | [README](phase-3/E1-etage-information/README.md) |
 | E2 | **2. Chaîne offline** — l'index général élargi, le schéma du Play et du Playbook v2, l'index du deck suivi dans git, les versions de classification (§4, §5) | 0/0 | [README](phase-3/E2-chaine-offline/README.md) |
 | E3 | **3. Évaluateur** — lectures par lieu (scission d'`on_board`), flux, termes de système, horloge du mode et paramètres du mode, phase ; portes et `D(S)` ; comparaison en cinq étages et tirage à graine (§6, §7). **Q17** se tranche ici, avant le test d'accord sur les bandes : les positions de référence au-delà d'Utrecht | 0/0 | [README](phase-3/E3-evaluateur/README.md) |
 | E4 | **4. Plans** — portefeuille, réservations, liens et horizon, frein à l'oscillation, composition du tour (§3.3, §5) | 0/0 | [README](phase-3/E4-plans/README.md) |
@@ -40,7 +40,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [1.5](phase-3/E1-etage-information/1.5-informationboxes-l-ensemble-valide.md) — `InformationBoxes`, l'ensemble coché validé · V1
 - [x] [1.6](phase-3/E1-etage-information/1.6-playgamecontext.md) — `PlayGameContext`, avec `Knowledge` et `Projection` vides · V1
 - [x] [1.7](phase-3/E1-etage-information/1.7-le-test-de-frontiere-rft-ia-001.md) — Le test de frontière RFT-IA-001 · V1
-- [ ] [1.8](phase-3/E1-etage-information/1.8-randomoperations-le-contrat-des-operations-aleatoires.md) — `RandomOperations`, le contrat des opérations aléatoires du moteur · V1
+- [x] [1.8](phase-3/E1-etage-information/1.8-randomoperations-le-contrat-des-operations-aleatoires.md) — `RandomOperations`, le contrat des opérations aléatoires du moteur · V1
 - [ ] [1.9](phase-3/E1-etage-information/1.9-declaredanswers-les-reponses-declarees-nommees-par-leur-contenu.md) — `DeclaredAnswers`, les réponses déclarées d'un siège, nommées par leur contenu · V1
 - [ ] [1.10](phase-3/E1-etage-information/1.10-scenario-schema-json.md) — `Scenario.schema.json`, le format d'un scénario scripté · V1
 - [ ] [1.11](phase-3/E1-etage-information/1.11-scenario-l-objet-valeur.md) — `Scenario`, l'objet valeur d'un scénario lu · V1
