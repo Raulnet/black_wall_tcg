@@ -11,9 +11,9 @@ Aucun `CLAUDE.md` n'importe ce fichier.
 |---|---|
 | Chantier | `phase-3` |
 | Étape | E0 — Préalables **fermée** (phase-3, 4/4) · E1 — étage information (phase-3, découpage **validé** A → D, ADR 0166, Utrecht en pause) · ecrans/E1 — vues paginées (1/1) |
-| Task en cours | **E1/1.9** (`DeclaredAnswers`, les réponses déclarées d'un siège) — lancée au merge de la 1.8 ; E1 : 41 tasks (`0.1` → `5.2`), 9 livrées (0.1, 1.1 → 1.8), tous les ⚖️ tranchés, Raulnet a autorisé l'enchaînement complet ; e2e à la fermeture de l'étape seulement |
+| Task en cours | **E1/1.10** (`Scenario.schema.json`, première task de C) — lancée au merge de la 1.9 ; E1 : 41 tasks (`0.1` → `5.2`), 10 livrées (0.1, 1.1 → 1.9), tous les ⚖️ tranchés, Raulnet a autorisé l'enchaînement complet ; e2e à la fermeture de l'étape seulement |
 | Dernier ADR | [0167](../docs/adr/0167-une-task-est-un-service-numerote-dans-sa-vague.md) |
-| Dernier commit `main` | `5703f53b` (E1/1.8, `RandomOperations`) |
+| Dernier commit `main` | `813c4637` (E1/1.9, `DeclaredAnswers`) |
 | `make test` du dernier merge | 4 672 tests, 73 542 assertions, OK (3 notices préexistantes) — `main` après la 237 et la 239 ; `js-e2e` court 97/98 : `session-drag` « les marques retombent » rouge deux fois de suite (le tap clavier d'une rune ne s'applique pas), aucun fichier front touché depuis le dernier vert — à instruire avec le rouge intermittent de `GameSessionControllerTest` |
 
 ## Journal
@@ -38,6 +38,7 @@ Une entrée par session, datée, dix lignes au plus, la plus récente en haut.
 - **1.6 livrée** (`f9450b18`, ff) : `PlayGameContext` (refuse `full_state`, decklist adverse par accesseur qui refuse, propriété privée nullable), `InformationNotChecked`, `Knowledge::empty()`, `Projection::none()`, 8 tests, engine 3 661 → 3 669, `game:measure` identique. Écart nommé : `ownDecklist` toujours portée sans garde sur la case `own_decklist` (à revoir si RFT-IA-003 le demande). 1.7 lancée.
 - **1.7 livrée** (`6cebec44`, ff) : `DecisionAnalysisBoundaryTest`, RFT-IA-001 structurel (texte hors docblocks pour le namespace d'analyse ; réflexion pour `Boardgame`/`Player`/`Zone` sur `Context/`, `Belief/`, `Projection/`, `Information/`), les deux rouges provoqués et consignés ; engine 3 669 → 3 671 ; `game:measure` identique. Écart nommé : les `use` groupés ne sont pas détectés. **La V1 de la task A est fermée (1.1 → 1.7).** 1.8 lancée.
 - **1.8 livrée** (`5703f53b`, ff) : `RandomOperations` (deux méthodes, `shuffle` / `pickOne`), `RandomOperation` (enum des cinq noms RÉELS du moteur : `shuffle:main_deck`, `shuffle:rune_deck`, `battlefield_selection`, `turn_order`, `recycle`, plus `qualified()`), relevé des cinq appelants pour la 3.5 ; engine 3 671 → 3 674, `game:measure` identique. Les fiches 2.4 et 3.5 corrigées sur les noms. 1.9 lancée.
+- **1.9 livrée** (`813c4637`, rebasée puis ff) : `DeclaredAnswers` (file par genre, `next` / `remaining` / `nameFor` au format `declared:a,b` de la politique du mulligan, genre `none` refusé, pas `readonly` : les curseurs bougent) + `NoDeclaredAnswer`, 14 tests, engine 3 674 → 3 688, `game:measure` identique. 1.10 lancée.
 - Disque 96 % → 81 % : Docker nettoyé sur accord Raulnet (cache de build 47,8 Go, 251 volumes anonymes, images orphelines) ; `card_labs_db_data` et `black_wall_tcg_js_node_modules` épargnés.
 
 ### 2026-11-06 — E1 validée A → D, Utrecht en pause (ADR 0166)
