@@ -11,9 +11,9 @@ Aucun `CLAUDE.md` n'importe ce fichier.
 |---|---|
 | Chantier | `phase-3` |
 | Étape | E0 — Préalables **fermée** (phase-3, 4/4) · E1 — étage information (phase-3, découpage **validé** A → D, ADR 0166, Utrecht en pause) · ecrans/E1 — vues paginées (1/1) |
-| Task en cours | **E1/2.13** (`SeenCardsCounter`) — lancée au merge de la 2.12 ; E1 : 41 tasks (`0.1` → `5.2`), 27 livrées (0.1, 1.1 → 1.14, 2.1 → 2.12), tous les ⚖️ tranchés, Raulnet a autorisé l'enchaînement complet ; e2e à la fermeture de l'étape seulement |
+| Task en cours | **E1/2.14** (`DrawProbabilityCalculator`, la dernière V2) — lancée au merge de la 2.13 ; E1 : 41 tasks (`0.1` → `5.2`), 28 livrées (0.1, 1.1 → 1.14, 2.1 → 2.13), tous les ⚖️ tranchés, Raulnet a autorisé l'enchaînement complet ; e2e à la fermeture de l'étape seulement |
 | Dernier ADR | [0167](../docs/adr/0167-une-task-est-un-service-numerote-dans-sa-vague.md) |
-| Dernier commit `main` | `e3f86026` (E1/2.12, `ScenarioReader`) |
+| Dernier commit `main` | `bac219aa` (E1/2.13, `SeenCardsCounter`) |
 | `make test` du dernier merge | 4 672 tests, 73 542 assertions, OK (3 notices préexistantes) — `main` après la 237 et la 239 ; `js-e2e` court 97/98 : `session-drag` « les marques retombent » rouge deux fois de suite (le tap clavier d'une rune ne s'applique pas), aucun fichier front touché depuis le dernier vert — à instruire avec le rouge intermittent de `GameSessionControllerTest` |
 
 ## Journal
@@ -56,6 +56,7 @@ Une entrée par session, datée, dix lignes au plus, la plus récente en haut.
 - **2.10 livrée** (`5678707e`, ff) : `DeclaredChoicePolicy` (défausse 423.1.a, une déclaration par question ; pas de catalogue), 6 tests, engine 3 838 → 3 844, `game:measure` identique. Limite ajoutée à la fiche 3.6 : `Choice` couvre aussi le mode (355.3) et le remplacement, sans politique déclarée ; le profil déclaré garde `deck_plan` pour ces interfaces secondaires. 2.11 lancée.
 - **2.11 livrée** (`de1491d9`, ff) : `DeclaredOrderTriggersPolicy` (une entrée `order:…` par lot, la permutation entière ; pas de catalogue ; le nom `declared:order:1,0,order:0,1` se redécoupe au préfixe), 9 tests, engine 3 844 → 3 853, `game:measure` identique. **Les sept politiques déclarées sont livrées**, bilan dans `2.11#bilan-2-5-2-11` : trois genres résolubles depuis un nom, quatre attendent la 3.6. 2.12 lancée.
 - **2.12 livrée** (`e3f86026`, ff) : `ScenarioReader` + `ScenarioJsonNode` (JSON en objets, clef inconnue avec son chemin, `formatVersion`, slug ≠ fichier), `InvalidScenario` étendu (7 refus de lecture, `inFile()`), garde schéma ↔ lecteur par parcours récursif, 22 tests, engine 3 853 → 3 875, `game:measure` identique. `behaviour` non vérifiable sans base : c'est la 3.10 qui refuse (description du schéma corrigée). 2.13 lancée.
+- **2.13 livrée** (`bac219aa`, ff) : `SeenCardsCounter` (relevé des clefs du masque en `#releve-du-masque-2-13` : légende, champion, base, trash, bannissement, unités par `controller`, Chain, `shown` ; `hand` adverse jamais lue ; copie = `instanceId`, carte = `cardId`), 8 tests, engine 3 875 → 3 883, `game:measure` identique. Écarts nommés : propriétaire = ce que le masque indique (une unité contrôlée se lit comme la sienne), révélation → `main_deck` par défaut. 2.14 lancée.
 - Disque 96 % → 81 % : Docker nettoyé sur accord Raulnet (cache de build 47,8 Go, 251 volumes anonymes, images orphelines) ; `card_labs_db_data` et `black_wall_tcg_js_node_modules` épargnés.
 
 ### 2026-11-06 — E1 validée A → D, Utrecht en pause (ADR 0166)
