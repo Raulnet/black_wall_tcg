@@ -7,6 +7,8 @@ namespace App\Tests\Plugin\Riftbound\Game\Decision\Belief;
 use App\Plugin\Riftbound\Exception\InformationNotChecked;
 use App\Plugin\Riftbound\Game\Decision\Belief\DrawProbabilities;
 use App\Plugin\Riftbound\Game\Decision\Belief\Knowledge;
+use App\Plugin\Riftbound\Game\Decision\Belief\OpponentPlanFamily;
+use App\Plugin\Riftbound\Game\Decision\Belief\PlanHypothesis;
 use App\Plugin\Riftbound\Game\Decision\Belief\PublicFacts;
 use App\Plugin\Riftbound\Game\Decision\Belief\SeatPublicFacts;
 use App\Plugin\Riftbound\Game\Decision\Belief\SeenCard;
@@ -21,7 +23,8 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * La Connaissance aux niveaux 1 et 2, contre la fiche 1.12 : chaque accesseur refuse sans sa case et répond
- * avec elle, `empty()` ne porte rien, et un champ sans sa case (ou l'inverse) est refusé à la construction.
+ * avec elle, `empty()` ne porte rien, et un champ sans sa case (ou l'inverse) est refusé à la construction ; et
+ * contre la fiche 1.13 : les hypothèses de plans adverses sont là à tout niveau, jamais vides.
  */
 final class KnowledgeTest extends TestCase
 {
@@ -169,6 +172,45 @@ final class KnowledgeTest extends TestCase
             InformationBox::OpponentDecklist,
             static fn () => $knowledge->drawProbabilities()->opponent(),
         );
+    }
+
+    public function testEmptyCarriesTheThreeFamiliesUnsupported(): void
+    {
+        $plans = Knowledge::empty()->opponentPlans();
+
+        self::assertEquals(PlanHypothesis::all(), $plans);
+        self::assertSame(
+            OpponentPlanFamily::cases(),
+            array_map(static fn (PlanHypothesis $h): OpponentPlanFamily => $h->family, $plans),
+        );
+        foreach ($plans as $hypothesis) {
+            self::assertNull($hypothesis->plausibility->value);
+        }
+    }
+
+    /** Les plans adverses ne sont derrière aucune case : niveaux 1 et 2 les portent aussi. */
+    public function testOpponentPlansArePresentAtEveryLevel(): void
+    {
+        $levelOne = new Knowledge(InformationBoxes::fromLevel(InformationLevel::One, true), $this->publicFacts());
+
+        self::assertEquals(PlanHypothesis::all(), $levelOne->opponentPlans());
+        self::assertEquals(PlanHypothesis::all(), $this->levelTwo()->opponentPlans());
+    }
+
+    public function testGivenOpponentPlansAreReturned(): void
+    {
+        $plans = [PlanHypothesis::unsupported(OpponentPlanFamily::DelayedCombo)];
+        $knowledge = new Knowledge(InformationBoxes::forPlay(), opponentPlans: $plans);
+
+        self::assertSame($plans, $knowledge->opponentPlans());
+    }
+
+    public function testEmptyOpponentPlansAreRefused(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('never empty');
+
+        new Knowledge(InformationBoxes::forPlay(), opponentPlans: []);
     }
 
     private function assertRefused(InformationBox $box, \Closure $read): void

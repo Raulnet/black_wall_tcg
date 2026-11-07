@@ -32,18 +32,22 @@ use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckComposition;
  * seulement si `opponent_decklist` est cochée (`DrawProbabilities.php#adverse`). Aucun nombre n'est calculé ici.
  *
  * <a id="plans"></a>
- * ## Les hypothèses de plans adverses ne sont pas encore ici
+ * ## Les hypothèses de plans adverses : toujours là, derrière aucune case
  *
- * `opponentPlans` (`list<PlanHypothesis>`, guideline §3.2) est la task 1.13 : son type n'existe pas encore, et une
- * dépendance ne va pas vers l'avant. La 1.13 ajoute le champ et son accesseur à cet objet.
+ * {@see self::opponentPlans()} rend une `list<PlanHypothesis>` (guideline §3.2) **quel que soit le niveau de
+ * cases** : la §2.2 ne met les plans adverses derrière aucune case, et en E1 ce ne sont que des **noms** — trois
+ * familles génériques (`OpponentPlanFamily`), chacune `PlanHypothesis::unsupported()`, plausibilité indisponible
+ * (`PlanHypothesis.php#plausibilite`). Ce n'est donc pas une information que RFT-IA-003 retiendrait : nommer une
+ * famille ne dit rien de la partie. La liste n'est **jamais vide** (`06-4-3` §8, point 2) : une liste vide est
+ * refusée à la construction, et ne rien fournir pose les trois familles non soutenues.
  *
  * <a id="vide"></a>
  * ## `empty()` : aucune case cochée
  *
  * La Connaissance d'avant la 3.8 n'a rien inféré, et le dire honnêtement est ne cocher **aucune** case : tout
- * accesseur refuse. Ce n'est pas un niveau 1 aux faits vides — des faits publics vides affirmeraient une table
- * vide que personne n'a regardée. Que les cases de la Connaissance soient celles du contexte qui la porte est le
- * couplage de la 3.9, pas d'ici.
+ * accesseur de case refuse, et seules les trois familles non soutenues restent (`#plans`). Ce n'est pas un
+ * niveau 1 aux faits vides — des faits publics vides affirmeraient une table vide que personne n'a regardée.
+ * Que les cases de la Connaissance soient celles du contexte qui la porte est le couplage de la 3.9, pas d'ici.
  */
 final readonly class Knowledge
 {
@@ -55,12 +59,17 @@ final readonly class Knowledge
 
     private ?DrawProbabilities $drawProbabilities;
 
+    /** @var list<PlanHypothesis> */
+    private array $opponentPlans;
+
+    /** @param list<PlanHypothesis>|null $opponentPlans `null` pose les trois familles non soutenues (`#plans`) */
     public function __construct(
         public InformationBoxes $boxes,
         ?PublicFacts $publicFacts = null,
         ?SeenCards $seenCards = null,
         ?RiftboundDeckComposition $opponentDecklist = null,
         ?DrawProbabilities $drawProbabilities = null,
+        ?array $opponentPlans = null,
     ) {
         self::couple($boxes, InformationBox::PublicInformation, $publicFacts);
         self::couple($boxes, InformationBox::SeenCardsCount, $seenCards);
@@ -79,6 +88,7 @@ final readonly class Knowledge
         $this->seenCards = $seenCards;
         $this->opponentDecklist = $opponentDecklist;
         $this->drawProbabilities = $drawProbabilities;
+        $this->opponentPlans = self::plans($opponentPlans);
     }
 
     /** La Connaissance d'un siège qui n'a encore rien inféré : aucune case, tout accesseur refuse (`#vide`). */
@@ -114,6 +124,33 @@ final readonly class Knowledge
     public function drawProbabilities(): DrawProbabilities
     {
         return $this->drawProbabilities ?? throw InformationNotChecked::box(InformationBox::DrawProbabilities);
+    }
+
+    /**
+     * Les hypothèses de plans adverses, derrière aucune case et jamais vides (`#plans`).
+     *
+     * @return list<PlanHypothesis>
+     */
+    public function opponentPlans(): array
+    {
+        return $this->opponentPlans;
+    }
+
+    /**
+     * @param list<PlanHypothesis>|null $plans
+     *
+     * @return list<PlanHypothesis>
+     */
+    private static function plans(?array $plans): array
+    {
+        if (null === $plans) {
+            return PlanHypothesis::all();
+        }
+        if ([] === $plans) {
+            throw new \InvalidArgumentException('The opponent plan hypotheses are never empty.');
+        }
+
+        return $plans;
     }
 
     private static function couple(InformationBoxes $boxes, InformationBox $box, ?object $field): void
