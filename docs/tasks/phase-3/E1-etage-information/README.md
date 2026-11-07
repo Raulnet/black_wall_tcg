@@ -35,18 +35,45 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 | [3.1](3.1-playgamecontextfactory.md) | `PlayGameContextFactory`, le contexte d'un siège depuis un snapshot | V3 |
 | [3.2](3.2-riftboundplaygame.md) | `RiftboundPlayGame`, l'implémentation du contrat de jeu | V3 |
 | [3.3](3.3-analysegamecontext.md) | `AnalyseGameContext`, l'état complet et la vue de siège par composition | V3 |
-| [3.4](3.4-riftboundanalysegame.md) | `RiftboundAnalyseGame`, l'implémentation du contrat d'analyse | V3 |
+| [3.4](3.4-riftboundanalysegame.md) | `RiftboundAnalyseGame`, l'implémentation du contrat d'analyse (A) | V3 |
+| [1.8](1.8-randomoperations-le-contrat-des-operations-aleatoires.md) | `RandomOperations`, le contrat des opérations aléatoires du moteur (B) | V1 |
+| [1.9](1.9-declaredanswers-les-reponses-declarees-nommees-par-leur-contenu.md) | `DeclaredAnswers`, les réponses déclarées d'un siège, nommées par leur contenu (B) | V1 |
+| [1.10](1.10-scenario-schema-json.md) | `Scenario.schema.json`, le format d'un scénario scripté (C) | V1 |
+| [1.11](1.11-scenario-l-objet-valeur.md) | `Scenario`, l'objet valeur d'un scénario lu (C) | V1 |
+| [1.12](1.12-knowledge-le-contenu-des-niveaux-1-et-2.md) | `Knowledge`, le contenu de la Connaissance aux niveaux 1 et 2 (D) | V1 |
+| [1.13](1.13-planhypothesis-et-les-trois-familles-generiques.md) | `PlanHypothesis` et `OpponentPlanFamily`, les trois familles génériques (D) | V1 |
+| [1.14](1.14-publichistory-l-historique-public-d-un-siege.md) | `PublicHistory`, l'historique public tel qu'un siège l'a vu (D) | V1 |
+| [2.3](2.3-seededrandomoperations.md) | `SeededRandomOperations`, le hasard d'aujourd'hui derrière le contrat (B) | V2 |
+| [2.4](2.4-declaredrandomoperations.md) | `DeclaredRandomOperations`, la source de pioche déclarée (B) | V2 |
+| [2.5](2.5-declareddiscretionarypolicy.md) | `DeclaredMainPhasePolicy` (B) | V2 |
+| [2.6](2.6-declaredpaymentpolicy.md) | `DeclaredPaymentPolicy` (B) | V2 |
+| [2.7](2.7-declaredreactionpolicy.md) | `DeclaredReactionPolicy` (B) | V2 |
+| [2.8](2.8-declaredshowdownpolicy.md) | `DeclaredShowdownPolicy` (B) | V2 |
+| [2.9](2.9-declaredtargetpolicy.md) | `DeclaredTargetPolicy` (B) | V2 |
+| [2.10](2.10-declaredchoicepolicy.md) | `DeclaredChoicePolicy` (B) | V2 |
+| [2.11](2.11-declaredordertriggerspolicy.md) | `DeclaredOrderTriggersPolicy` (B) | V2 |
+| [2.12](2.12-scenarioreader.md) | `ScenarioReader`, le lecteur qui valide un fichier de scénario (C) | V2 |
+| [2.13](2.13-seencardscounter.md) | `SeenCardsCounter`, le comptage des cartes adverses vues (D) | V2 |
+| [2.14](2.14-drawprobabilitycalculator.md) | `DrawProbabilityCalculator`, les probabilités de pioche (D) | V2 |
+| [3.5](3.5-boardgame-delegue-ses-operations-aleatoires.md) | `Boardgame` et la mise en place délèguent leurs opérations aléatoires au contrat (B) | V3 |
+| [3.6](3.6-la-graine-nulle-refusee-hors-test.md) | La graine `null` : exigée déclarée, refusée hors test et sur le chemin de session (B) | V3 |
+| [3.7](3.7-publichistoryfactory.md) | `PublicHistoryFactory`, l'historique public d'un siège depuis une session (D) | V3 |
+| [3.8](3.8-beliefservice-extend-et-rebuild.md) | `BeliefService`, la Connaissance par `extend` et `rebuild`, et leur égalité (D) | V3 |
+| [3.9](3.9-playgamecontextfactory-porte-la-connaissance.md) | `PlayGameContextFactory` porte la Connaissance (D) — ferme E1 | V3 |
+| [3.10](3.10-scenariorunner-verdict-et-explication.md) | `ScenarioRunner`, le coureur à deux niveaux : verdict et explication (C) | V3 |
+| [5.1](5.1-les-scenarios-joues-par-phpunit-et-le-premier-fichier.md) | Les scénarios joués par PHPUnit, et le premier fichier (C) | V5 |
+| [5.2](5.2-le-test-d-invariance.md) | Le test d'invariance : mêmes faits publics, mains cachées différentes, même décision (C) | V5 |
 
-La task **A** du CADRAGE est treize tasks d'un service chacune (`1.1` → `3.4`, [ADR 0167](../../../adr/0167-une-task-est-un-service-numerote-dans-sa-vague.md)), cadrées le 2026-11-07, lues par l'index à la livraison de la `0.1`. Le découpage de [`CADRAGE.md`](CADRAGE.md) est **validé** le 2026-11-06 ([ADR 0166](../../../adr/0166-le-decoupage-de-e1-est-valide-utrecht-en-pause.md)) : quatre tasks A → B → C → D, les ⚖️ n°6 à n°10 tranchés sur leur recommandation. **La task E (Utrecht-A et Utrecht-B en scénarios) est en pause** : reconstruire une position précise depuis la VOD coûte trop, l'étape se ferme sur D et ce point de l'objectif est livré en partie.
+Les tasks **A, B, C et D** du CADRAGE sont **quarante tasks** d'un contrat ou d'un service chacune (`1.1` → `5.2`, [ADR 0167](../../../adr/0167-une-task-est-un-service-numerote-dans-sa-vague.md)), cadrées le 2026-11-07 ; sept ⚖️ de B, C et D (B1, B2, C1, C2, C3, D1, D2) attendent Raulnet dans leurs fiches. Le découpage de [`CADRAGE.md`](CADRAGE.md) est **validé** le 2026-11-06 ([ADR 0166](../../../adr/0166-le-decoupage-de-e1-est-valide-utrecht-en-pause.md)) : quatre tasks A → B → C → D, les ⚖️ n°6 à n°10 tranchés sur leur recommandation. **La task E (Utrecht-A et Utrecht-B en scénarios) est en pause** : reconstruire une position précise depuis la VOD coûte trop, l'étape se ferme sur D et ce point de l'objectif est livré en partie.
 
 ## Vagues
 
-- **V0** questions ouvertes et décisions — 0.1 (l'outil d'index lit la forme de l'ADR 0167)
-- **V1** contrats — `1.1` → `1.7` (la task A : `Term`, les deux interfaces, les cases, l'ensemble validé, `PlayGameContext`, le test de frontière)
-- **V2** services logiques — `2.1`, `2.2` (les deux résolveurs)
-- **V3** services métier — `3.1` → `3.4` (la fabrique, `RiftboundPlayGame`, `AnalyseGameContext`, `RiftboundAnalyseGame`)
-- **V4** exposants — rien de cadré
-- **V5** consommateurs — rien de cadré
+- **V0** questions ouvertes et décisions — 0.1 **livrée** (`780bc5ab`)
+- **V1** contrats — `1.1` → `1.7` (A), `1.8`, `1.9` (B), `1.10`, `1.11` (C), `1.12` → `1.14` (D)
+- **V2** services logiques — `2.1`, `2.2` (A), `2.3` → `2.11` (B), `2.12` (C), `2.13`, `2.14` (D)
+- **V3** services métier — `3.1` → `3.4` (A), `3.5`, `3.6` (B), `3.7` → `3.9` (D), `3.10` (C)
+- **V4** exposants — rien à livrer : le coureur de scénario est un test, pas une commande (CADRAGE, task C)
+- **V5** consommateurs — `5.1`, `5.2` (C)
 
 ## ⚖️ à trancher au cadrage de l'étape
 
