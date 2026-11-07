@@ -11,9 +11,9 @@ Aucun `CLAUDE.md` n'importe ce fichier.
 |---|---|
 | Chantier | `phase-3` |
 | Étape | E0 — Préalables **fermée** (phase-3, 4/4) · E1 — étage information (phase-3, découpage **validé** A → D, ADR 0166, Utrecht en pause) · ecrans/E1 — vues paginées (1/1) |
-| Task en cours | **E1/2.1** (`PlayGameService`, le résolveur — première V2) — lancée au merge de la 1.14 ; E1 : 41 tasks (`0.1` → `5.2`), 15 livrées (0.1, 1.1 → 1.14 : **la V1 est fermée**), tous les ⚖️ tranchés, Raulnet a autorisé l'enchaînement complet ; e2e à la fermeture de l'étape seulement |
+| Task en cours | **E1/2.2** (`AnalyseGameService`, le résolveur d'analyse) — lancée au merge de la 2.1 ; E1 : 41 tasks (`0.1` → `5.2`), 16 livrées (0.1, 1.1 → 1.14, 2.1), tous les ⚖️ tranchés, Raulnet a autorisé l'enchaînement complet ; e2e à la fermeture de l'étape seulement |
 | Dernier ADR | [0167](../docs/adr/0167-une-task-est-un-service-numerote-dans-sa-vague.md) |
-| Dernier commit `main` | `7eebe9d8` (E1/1.14, `PublicHistory`) |
+| Dernier commit `main` | `4e84507b` (E1/2.1, `PlayGameService`) |
 | `make test` du dernier merge | 4 672 tests, 73 542 assertions, OK (3 notices préexistantes) — `main` après la 237 et la 239 ; `js-e2e` court 97/98 : `session-drag` « les marques retombent » rouge deux fois de suite (le tap clavier d'une rune ne s'applique pas), aucun fichier front touché depuis le dernier vert — à instruire avec le rouge intermittent de `GameSessionControllerTest` |
 
 ## Journal
@@ -44,6 +44,7 @@ Une entrée par session, datée, dix lignes au plus, la plus récente en haut.
 - **1.12 livrée** (`0e8ab14d`, ff) : `Knowledge` à un champ par case (accesseurs qui refusent), `PublicFacts` + `SeatPublicFacts` (chaque champ avec sa règle), `SeenCards` + `SeenCard`, `DrawProbabilities` (portées, jamais calculées), 25 tests, engine 3 720 → 3 745, `game:measure` identique. Écarts nommés : `opponentPlans` laissé à la 1.13 ; l'état d'objet du Play Area (109) non porté ; `empty()` = aucune case, le couplage avec le contexte revient à la 3.9. 1.13 lancée.
 - **1.13 livrée** (`2fa1f7b4`, ff) : `OpponentPlanFamily` (3 cas), `PlanHypothesis::unsupported()` avec `Term::unavailable('plausibility','no_evidence')`, `Knowledge::opponentPlans()` toujours présent et jamais vide, 11 tests, engine 3 745 → 3 756, `game:measure` identique. 1.14 lancée.
 - **1.14 livrée** (`7eebe9d8`, ff) : `PublicStep`, `PublicHistory` (`last`, `upTo`, `count`), `InvalidPublicHistory` (cinq refus), 10 tests, engine 3 756 → 3 766, `game:measure` identique. **La V1 de E1 est fermée (1.1 → 1.14)**. 2.1 lancée.
+- **2.1 livrée** (`4e84507b`, ff) : `PlayGameService` (copie de `MechanicsBacklogService`, `null` ≠ `[]`, session sans jeu → `null`), 5 tests, core 145 → 150, `game:measure` identique ; engine 3 766 OK sur main après la 1.14. Note d'environnement : la suite `core` dépend elle aussi des artefacts (`HomeConsoleTest`), à dire dans les briefs. 2.2 lancée.
 - Disque 96 % → 81 % : Docker nettoyé sur accord Raulnet (cache de build 47,8 Go, 251 volumes anonymes, images orphelines) ; `card_labs_db_data` et `black_wall_tcg_js_node_modules` épargnés.
 
 ### 2026-11-06 — E1 validée A → D, Utrecht en pause (ADR 0166)
