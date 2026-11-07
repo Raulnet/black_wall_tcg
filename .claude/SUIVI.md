@@ -11,9 +11,9 @@ Aucun `CLAUDE.md` n'importe ce fichier.
 |---|---|
 | Chantier | `phase-3` |
 | Étape | E0 — Préalables **fermée** (phase-3, 4/4) · E1 — étage information (phase-3, découpage **validé** A → D, ADR 0166, Utrecht en pause) · ecrans/E1 — vues paginées (1/1) |
-| Task en cours | **E1/2.9** (`DeclaredTargetPolicy`) — lancée au merge de la 2.8 ; E1 : 41 tasks (`0.1` → `5.2`), 23 livrées (0.1, 1.1 → 1.14, 2.1 → 2.8), tous les ⚖️ tranchés, Raulnet a autorisé l'enchaînement complet ; e2e à la fermeture de l'étape seulement |
+| Task en cours | **E1/2.10** (`DeclaredChoicePolicy`) — lancée au merge de la 2.9 ; E1 : 41 tasks (`0.1` → `5.2`), 24 livrées (0.1, 1.1 → 1.14, 2.1 → 2.9), tous les ⚖️ tranchés, Raulnet a autorisé l'enchaînement complet ; e2e à la fermeture de l'étape seulement |
 | Dernier ADR | [0167](../docs/adr/0167-une-task-est-un-service-numerote-dans-sa-vague.md) |
-| Dernier commit `main` | `99919a6d` (E1/2.8, `DeclaredShowdownPolicy`) |
+| Dernier commit `main` | `cff78ff5` (E1/2.9, `DeclaredTargetPolicy`) |
 | `make test` du dernier merge | 4 672 tests, 73 542 assertions, OK (3 notices préexistantes) — `main` après la 237 et la 239 ; `js-e2e` court 97/98 : `session-drag` « les marques retombent » rouge deux fois de suite (le tap clavier d'une rune ne s'applique pas), aucun fichier front touché depuis le dernier vert — à instruire avec le rouge intermittent de `GameSessionControllerTest` |
 
 ## Journal
@@ -52,6 +52,7 @@ Une entrée par session, datée, dix lignes au plus, la plus récente en haut.
 - **2.6 livrée** (`29c15e50`, ff) : `DeclaredPaymentPolicy` (l'identifiant déclaré est le tap `add:exhaust:`/`add:recycle:` de `RiftboundTurnActions::actionId()` ; une option vide ne consomme rien ; pas de catalogue pour `Pay`, inscription à la 3.6 ; limite nommée : rune interchangeable refusée par égalité stricte), 5 tests, engine 3 811 → 3 816, `game:measure` identique. 2.7 lancée.
 - **2.7 livrée** (`7c8e8bd3`, ff) : `DeclaredReactionPolicy` (la passe se déclare `chain:pass_priority`, lue par le genre de l'offre), branche `declared:` dans `ReactionPolicyCatalog`, 7 tests, engine 3 816 → 3 823, `game:measure` identique. Piège pour la 3.6 (ajouté à sa fiche) : `deck_plan:declared:…` est capté par le catalogue de Main Phase, un profil déclaré se résout par genre, pas par la chaîne de catalogues. 2.8 lancée.
 - **2.8 livrée** (`99919a6d`, ff) : `DeclaredShowdownPolicy` (passe `showdown:pass_focus` traduite en `null` par le genre de l'offre, taps `add:` rendus tels quels), branche `declared:` dans `ShowdownPolicyCatalog`, 8 tests, engine 3 823 → 3 831, `game:measure` identique. 2.9 lancée.
+- **2.9 livrée** (`cff78ff5`, ff) : `DeclaredTargetPolicy` (une déclaration par cible demandée, le moteur posant une question par cible ; `target:{n}:done` déclaré tel quel ; pas de catalogue pour `Target`, inscription à la 3.6), 7 tests, engine 3 831 → 3 838, `game:measure` identique. 2.10 lancée.
 - Disque 96 % → 81 % : Docker nettoyé sur accord Raulnet (cache de build 47,8 Go, 251 volumes anonymes, images orphelines) ; `card_labs_db_data` et `black_wall_tcg_js_node_modules` épargnés.
 
 ### 2026-11-06 — E1 validée A → D, Utrecht en pause (ADR 0166)
