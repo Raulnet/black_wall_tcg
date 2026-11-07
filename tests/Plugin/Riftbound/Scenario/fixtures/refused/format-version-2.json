@@ -1,0 +1,79 @@
+{
+    "formatVersion": 2,
+    "slug": "format-version-2",
+    "title": "Fixture : une position reprise d'un snapshot",
+    "source": {
+        "kind": "vod",
+        "reference": "https://example.test/vod",
+        "summary": "une fixture et non un scénario réel"
+    },
+    "position": {
+        "from_snapshot": {
+            "session": 12,
+            "rank": 0
+        }
+    },
+    "seat_under_test": {
+        "index": 1,
+        "behaviour": "keep",
+        "boxes": []
+    },
+    "opponent_answers": {},
+    "lines": [
+        {
+            "name": "hold",
+            "actions": [
+                "pass"
+            ],
+            "clean": {
+                "text": "a",
+                "condition": "b"
+            },
+            "hindered": {
+                "text": "c",
+                "condition": "d"
+            },
+            "punitive": {
+                "text": "e",
+                "condition": "f"
+            }
+        },
+        {
+            "name": "commit",
+            "actions": [
+                "play:0"
+            ],
+            "clean": {
+                "text": "g",
+                "condition": "h"
+            },
+            "hindered": {
+                "text": "i",
+                "condition": "j"
+            },
+            "punitive": {
+                "text": "k",
+                "condition": "l"
+            }
+        }
+    ],
+    "expected_profile": "un profil",
+    "decisive_hypothesis": "une hypothèse",
+    "reversal_condition": "une condition",
+    "verdict": {
+        "expected_line": "hold",
+        "confidence": "low"
+    },
+    "revisions": [
+        {
+            "date": "2026-11-07",
+            "cause": "création",
+            "change": "la fixture"
+        },
+        {
+            "date": "2026-11-08",
+            "cause": "une mesure",
+            "change": "rien, une seconde entrée"
+        }
+    ]
+}

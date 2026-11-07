@@ -19,6 +19,14 @@ use Throwable;
  *
  * `$refusal` est l'une des constantes de cette classe : un vocabulaire fermé, que les tests et le lecteur de la
  * task 2.12 lisent plutôt que le message.
+ *
+ * <a id="refus-du-lecteur"></a>
+ * **Les sept derniers refus sont ceux du LECTEUR** ({@see \App\Plugin\Riftbound\Scenario\ScenarioReader}, task
+ * 2.12) : ce que l'objet ne peut pas voir parce qu'il reçoit déjà des valeurs typées — un JSON qui ne se décode
+ * pas, une `formatVersion` absente ou inconnue, une clef que le format ne déclare pas, une clef requise absente,
+ * un type inattendu, une valeur hors d'une liste fermée, un `slug` qui n'est pas le nom du fichier. Une seule
+ * exception de lecture, celle-ci : tout refus du lecteur porte en plus `$scenarioFile`, le fichier lu, et
+ * {@see self::inFile()} y ajoute ce fichier aux refus que l'objet lève lui-même.
  */
 final class InvalidScenario extends RuntimeException
 {
@@ -36,14 +44,90 @@ final class InvalidScenario extends RuntimeException
     public const NOT_A_LIST = 'not_a_list';
     public const INVALID_BOXES = 'invalid_boxes';
     public const INVALID_ANSWERS = 'invalid_answers';
+    public const INVALID_JSON = 'invalid_json';
+    public const FORMAT_VERSION = 'format_version';
+    public const UNKNOWN_KEY = 'unknown_key';
+    public const MISSING_KEY = 'missing_key';
+    public const TYPE = 'type';
+    public const UNKNOWN_VALUE = 'unknown_value';
+    public const SLUG_MISMATCH = 'slug_mismatch';
+
+    /** La racine du document, quand le refus ne porte sur aucun champ. */
+    public const ROOT = '$';
 
     private function __construct(
         string $message,
         public readonly string $path,
         public readonly string $refusal,
         ?Throwable $previous = null,
+        public readonly ?string $scenarioFile = null,
     ) {
-        parent::__construct(sprintf('Invalid scenario at "%s": %s', $path, $message), 0, $previous);
+        parent::__construct(
+            $scenarioFile === null
+                ? sprintf('Invalid scenario at "%s": %s', $path, $message)
+                : sprintf('Invalid scenario file "%s" at "%s": %s', $scenarioFile, $path, $message),
+            0,
+            $previous,
+        );
+    }
+
+    /** Le même refus, attaché au fichier qui le porte — chemin et refus inchangés. */
+    public static function inFile(string $file, self $refusal): self
+    {
+        $message = (string) preg_replace('/^Invalid scenario at "[^"]*": /', '', $refusal->getMessage());
+
+        return new self($message, $refusal->path, $refusal->refusal, $refusal, $file);
+    }
+
+    public static function invalidJson(string $file, string $error): self
+    {
+        $message = sprintf('the file is not valid JSON (%s).', $error);
+
+        return new self($message, self::ROOT, self::INVALID_JSON, scenarioFile: $file);
+    }
+
+    /** @param string $given la version lue, ou ce qui en tient lieu (`absent`, `a string`) */
+    public static function formatVersion(string $given): self
+    {
+        return new self(
+            sprintf('format version %s is not the one this reader knows (1), never read at best.', $given),
+            'formatVersion',
+            self::FORMAT_VERSION,
+        );
+    }
+
+    public static function unknownKey(string $path): self
+    {
+        return new self('this key is not declared by Scenario.schema.json.', $path, self::UNKNOWN_KEY);
+    }
+
+    public static function missingKey(string $path): self
+    {
+        return new self('this key is required by Scenario.schema.json.', $path, self::MISSING_KEY);
+    }
+
+    public static function type(string $path, string $expected, string $given): self
+    {
+        return new self(sprintf('%s expected, %s given.', $expected, $given), $path, self::TYPE);
+    }
+
+    /** @param list<string> $allowed */
+    public static function unknownValue(string $path, string $value, array $allowed): self
+    {
+        return new self(
+            sprintf('"%s" is none of %s.', $value, implode(', ', $allowed)),
+            $path,
+            self::UNKNOWN_VALUE,
+        );
+    }
+
+    public static function slugMismatch(string $slug, string $fileSlug): self
+    {
+        return new self(
+            sprintf('slug "%s" is not the file name "%s.json".', $slug, $fileSlug),
+            'slug',
+            self::SLUG_MISMATCH,
+        );
     }
 
     public static function empty(string $path): self

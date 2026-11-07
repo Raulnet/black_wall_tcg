@@ -1,0 +1,63 @@
+{
+    "formatVersion": 1,
+    "slug": "from-start",
+    "title": "Fixture : une position prise au début de la partie",
+    "source": {
+        "kind": "sheet",
+        "reference": "fixture du lecteur, task 2.12",
+        "locator": "tests/Plugin/Riftbound/Scenario/fixtures",
+        "summary": "une fixture et non un scénario réel : le premier est celui de la task 5.1"
+    },
+    "position": {
+        "from_start": {
+            "decks": ["Lux Proving Grounds", "Garen Proving Grounds"],
+            "orders": {
+                "shuffle:main_deck:0": ["OGN-001", "OGN-002"],
+                "shuffle:rune_deck:1": ["OGN-214"],
+                "recycle:main_deck:0": ["OGN-003*"]
+            },
+            "picks": {
+                "turn_order": 1,
+                "battlefield_selection:0": 2
+            }
+        }
+    },
+    "seat_under_test": {
+        "index": 0,
+        "behaviour": "deck_plan",
+        "boxes": ["own_decklist", "own_hand", "public_information"]
+    },
+    "opponent_answers": {
+        "discretionary": ["pass"],
+        "reaction": ["pass"],
+        "pay": ["pay:0"],
+        "showdown": ["pass"],
+        "target": ["target:0"],
+        "choice": ["choice:0"],
+        "order_triggers": ["order:0"],
+        "mulligan": ["keep"]
+    },
+    "lines": [
+        {
+            "name": "hold",
+            "actions": ["pass"],
+            "clean": { "text": "le siège garde sa main", "condition": "l'adversaire passe" },
+            "hindered": { "text": "le siège perd un tempo", "condition": "l'adversaire développe" },
+            "punitive": { "text": "le siège perd le champ de bataille", "condition": "l'adversaire attaque" }
+        },
+        {
+            "name": "commit",
+            "actions": ["play:0", "pass"],
+            "clean": { "text": "le siège tient le champ de bataille", "condition": "l'adversaire passe" },
+            "hindered": { "text": "le siège échange une unité", "condition": "l'adversaire bloque" },
+            "punitive": { "text": "le siège perd deux unités", "condition": "l'adversaire tient une réaction" }
+        }
+    ],
+    "expected_profile": "une position de tempo qui profite à qui pose le premier",
+    "decisive_hypothesis": "l'adversaire n'a pas de réaction en main",
+    "reversal_condition": "une réaction vue en main adverse",
+    "verdict": { "expected_line": "commit", "confidence": "medium" },
+    "revisions": [
+        { "date": "2026-11-07", "cause": "création", "change": "la fixture du lecteur" }
+    ]
+}
