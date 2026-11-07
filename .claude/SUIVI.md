@@ -11,7 +11,7 @@ Aucun `CLAUDE.md` n'importe ce fichier.
 |---|---|
 | Chantier | `phase-3` |
 | Étape | E0 — Préalables **fermée** (phase-3, 4/4) · E1 — étage information (phase-3, découpage **validé** A → D, ADR 0166, Utrecht en pause) · ecrans/E1 — vues paginées (1/1) |
-| Task en cours | **E1/1.1** (`Term`) — lancée au merge de la 0.1 ; E1 entière cadrée : 41 tasks (`0.1` → `5.2`), sept ⚖️ de B/C/D à confirmer avant leurs tasks |
+| Task en cours | **E1/1.1** (`Term`) — lancée au merge de la 0.1 ; E1 entière cadrée : 41 tasks (`0.1` → `5.2`), **tous les ⚖️ tranchés** — la chaîne s'enchaîne sans question |
 | Dernier ADR | [0167](../docs/adr/0167-une-task-est-un-service-numerote-dans-sa-vague.md) |
 | Dernier commit `main` | `4e295f2a` (B, C, D cadrées) après `780bc5ab` (E1/0.1, première task de la forme ADR 0167) |
 | `make test` du dernier merge | 4 672 tests, 73 542 assertions, OK (3 notices préexistantes) — `main` après la 237 et la 239 ; `js-e2e` court 97/98 : `session-drag` « les marques retombent » rouge deux fois de suite (le tap clavier d'une rune ne s'applique pas), aucun fichier front touché depuis le dernier vert — à instruire avec le rouge intermittent de `GameSessionControllerTest` |
@@ -28,7 +28,7 @@ Une entrée par session, datée, dix lignes au plus, la plus récente en haut.
 - Les quatre ⚖️ du 2026-11-06 (domaine `Core/Evaluation/`, terme `no_evaluator`, accesseur qui refuse, niveau du siège par D) restent tranchés et se répartissent dans ces treize.
 - **0.1 livrée** (`780bc5ab`, ff) : l'index lit les deux formes, 79 tests Python, aucune fiche à corriger ; écart nommé : le refus « vague vers l'arrière » ne s'applique qu'à la nouvelle forme (task-11 V1 dépend de task-10 V2 dans l'ancienne).
 - **B, C, D cadrées** le même jour au même grain : 27 fiches (`1.8` → `5.2`), validées par l'index ; sept ⚖️ posés avec recommandation (B1 graine nulle jamais persistée, B2 codes de carte, C1 confiance en bande, C2 première action de la ligne, C3 caché = masque, D1 plausibilité `no_evidence`, D2 historique = projections masquées). Découvertes : `GameScenarioRunner` (test) porte déjà graine + decks + intentions ; `JsonSchemaValidatorInterface` est Noop, le lecteur valide.
-- 1.1 lancée au merge.
+- 1.1 lancée au merge ; les sept ⚖️ de B/C/D confirmés le soir même, chacun sur sa recommandation.
 
 ### 2026-11-06 — E1 validée A → D, Utrecht en pause (ADR 0166)
 
