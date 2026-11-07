@@ -11,9 +11,9 @@ Aucun `CLAUDE.md` n'importe ce fichier.
 |---|---|
 | Chantier | `phase-3` |
 | Étape | E0 — Préalables **fermée** (phase-3, 4/4) · E1 — étage information (phase-3, découpage **validé** A → D, ADR 0166, Utrecht en pause) · ecrans/E1 — vues paginées (1/1) |
-| Task en cours | **E1/2.3** (`SeededRandomOperations`) — lancée au merge de la 2.2 ; E1 : 41 tasks (`0.1` → `5.2`), 17 livrées (0.1, 1.1 → 1.14, 2.1, 2.2), tous les ⚖️ tranchés, Raulnet a autorisé l'enchaînement complet ; e2e à la fermeture de l'étape seulement |
+| Task en cours | **E1/2.4** (`DeclaredRandomOperations`, la source de pioche déclarée) — lancée au merge de la 2.3 ; E1 : 41 tasks (`0.1` → `5.2`), 18 livrées (0.1, 1.1 → 1.14, 2.1 → 2.3), tous les ⚖️ tranchés, Raulnet a autorisé l'enchaînement complet ; e2e à la fermeture de l'étape seulement |
 | Dernier ADR | [0167](../docs/adr/0167-une-task-est-un-service-numerote-dans-sa-vague.md) |
-| Dernier commit `main` | `b9785658` (E1/2.2, `AnalyseGameService`) |
+| Dernier commit `main` | `42f7c043` (E1/2.3, `SeededRandomOperations`) |
 | `make test` du dernier merge | 4 672 tests, 73 542 assertions, OK (3 notices préexistantes) — `main` après la 237 et la 239 ; `js-e2e` court 97/98 : `session-drag` « les marques retombent » rouge deux fois de suite (le tap clavier d'une rune ne s'applique pas), aucun fichier front touché depuis le dernier vert — à instruire avec le rouge intermittent de `GameSessionControllerTest` |
 
 ## Journal
@@ -46,6 +46,7 @@ Une entrée par session, datée, dix lignes au plus, la plus récente en haut.
 - **1.14 livrée** (`7eebe9d8`, ff) : `PublicStep`, `PublicHistory` (`last`, `upTo`, `count`), `InvalidPublicHistory` (cinq refus), 10 tests, engine 3 756 → 3 766, `game:measure` identique. **La V1 de E1 est fermée (1.1 → 1.14)**. 2.1 lancée.
 - **2.1 livrée** (`4e84507b`, ff) : `PlayGameService` (copie de `MechanicsBacklogService`, `null` ≠ `[]`, session sans jeu → `null`), 5 tests, core 145 → 150, `game:measure` identique ; engine 3 766 OK sur main après la 1.14. Note d'environnement : la suite `core` dépend elle aussi des artefacts (`HomeConsoleTest`), à dire dans les briefs. 2.2 lancée.
 - **2.2 livrée** (`b9785658`, ff) : `AnalyseGameService` (hors du chemin de décision, test de frontière rejoué seul), 5 tests, core 150 → 155, `game:measure` identique. 2.3 lancée.
+- **2.3 livrée** (`42f7c043`, ff) : `SeededRandomOperations`, égale à `randomizerFor()` sur dix graines contre un vrai `Boardgame`, tirage 115 avant le plateau, 31 tests, engine 3 766 → 3 797, `game:measure` identique. 2.4 lancée.
 - Disque 96 % → 81 % : Docker nettoyé sur accord Raulnet (cache de build 47,8 Go, 251 volumes anonymes, images orphelines) ; `card_labs_db_data` et `black_wall_tcg_js_node_modules` épargnés.
 
 ### 2026-11-06 — E1 validée A → D, Utrecht en pause (ADR 0166)
