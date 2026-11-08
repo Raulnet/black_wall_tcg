@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Decision\Playbook\Play;
 
 use App\Plugin\Riftbound\Game\Decision\Belief\PublicFacts;
+use App\Plugin\Riftbound\Game\Decision\Belief\PublicTurn;
 use App\Plugin\Riftbound\Game\Decision\Belief\SeatPublicFacts;
 use App\Plugin\Riftbound\Game\Decision\Information\InformationBox;
 use App\Plugin\Riftbound\Game\Decision\Playbook\DeckPlaybook;
@@ -22,20 +23,26 @@ use App\Plugin\Riftbound\Game\Decision\Playbook\DeckPlaybook;
  * Un cas existe parce qu'un champ le sert, et {@see self::source()} nomme ce champ (une propriété de
  * {@see self::sourceClass()}) :
  *
- * - `PublicFacts` (commun aux deux sièges) — `battlefields` (107.2.c), `chain` (108.1.b) ;
+ * - `PublicFacts` (commun aux deux sièges) — `battlefields` (107.2.c), `chain` (108.1.b), `battlefieldHolders`
+ *   (190.2.b, le siège qui contrôle chaque Battlefield, `null` si personne) ;
+ * - `PublicTurn`, la valeur de `PublicFacts::$turn` (commune aux deux sièges) — `number` (302), `player` (304),
+ *   `phase` (314, la valeur de `Phase` telle que le masque la sert). La source est la propriété de `PublicTurn`, et
+ *   `PublicTurn` est le type déclaré de `PublicFacts::$turn` : le chemin se suit en un pas ;
  * - `SeatPublicFacts` (par siège) — `handSize` (108.7.e), `mainDeckSize` (108.4.d), `runeDeckSize` (108.5),
  *   `trash` (108.2.d), `banishment` (108.6.e), `base` et `runes` (107.1.d), `championZone` (108.3.e), `legendZone`
- *   (355.10.a), `units` (107.2.c), `hiddenAt` (811.1.b), `deployedGear` (830.1.b.1), `mulliganed` (117.1) — chacun
+ *   (355.10.a), `units` (107.2.c), `hiddenAt` (811.1.b), `deployedGear` (830.1.b.1), `mulliganed` (117.1), `points`
+ *   (194) — chacun
  *   deux fois, `own_` pour le siège qui décide et `opponent_` pour l'autre ;
  * - `DeckPlaybook` — `plan`, l'archétype du deck (`deck_archetype`). Un `plan` `null` est l'aveu
  *   `DeckPlan::UNDERIVED` : la variable existe, sa valeur n'est pas fondée, et ce qu'en fait une précondition est
  *   la question de l'évaluateur (E3). Sa règle est la 103 : le Playbook décrit le deck de la 103, aucune règle ne
  *   nomme un archétype.
  *
- * **Le tour, le score et les champs de bataille tenus n'ont pas de cas** : aucun champ de `PublicFacts` ni de
- * `SeatPublicFacts` ne les porte. Une variable publique se lit là ou nulle part ; elle entrera quand un champ la
- * servira, par insertion. Rien n'est servi de la main propre ni du contexte de la partie : `own_hand` et `context`
- * restent des origines sans cas, et l'horloge du mode est hors de E2 (l'application ne la porte pas).
+ * **Le tour, le score et les champs de bataille tenus sont entrés par insertion** (tasks E2/1.6.1, qui a fait
+ * exister leurs champs, et E2/1.6.2, qui a ajouté leurs six cas) : une variable publique se lit dans `PublicFacts` ou
+ * nulle part, et entre quand un champ la sert. Rien n'est servi de la main propre ni du contexte de la partie :
+ * `own_hand` et `context` restent des origines sans cas, et l'horloge du mode est hors de E2 (l'application ne la
+ * porte pas).
  *
  * <a id="cases"></a>
  * ## Les cases : aucune n'est requise en E2
@@ -49,10 +56,12 @@ use App\Plugin\Riftbound\Game\Decision\Playbook\DeckPlaybook;
  * ## Points d'insertion de E3
  *
  * Les dérivées du catalogue entrent avec le service qui les calcule, chacune une task `1.N` (règle 7 de
- * `.claude/DECOUPAGE.md`), jamais d'avance : la pression exercée ou subie, le tempo d'une option et le tempo de
- * points (paliers `N(s)`), la qualité d'une menace et le risque du premier entrant, l'objectif (pousser / tenir),
- * l'inévitabilité, la phase, l'espace de décision `D(S)` et sa taille, l'abordabilité d'une option, la qualité de
- * main, le revenu de runes attendu et le retard de reconstruction adverse, le surengagement.
+ * `.claude/DECOUPAGE.md`), jamais d'avance — le tour, le score et les champs de bataille tenus ne sont plus de
+ * celles-là, ils sont entrés observés par les tasks E2/1.6.1 et E2/1.6.2 (`#releve`). Restent : la pression exercée ou
+ * subie, le tempo d'une option et le tempo de points (paliers `N(s)`), la qualité d'une menace et le risque du premier
+ * entrant, l'objectif (pousser / tenir), l'inévitabilité, la phase de la partie (§6.3, dérivée de la position —
+ * distincte de la phase du tour, observée), l'espace de décision `D(S)` et sa taille, l'abordabilité d'une option, la
+ * qualité de main, le revenu de runes attendu et le retard de reconstruction adverse, le surengagement.
  */
 enum PreconditionVariable: string
 {
@@ -60,6 +69,15 @@ enum PreconditionVariable: string
     case Battlefields = 'battlefields';
     /** 108.1.b — le contenu de la Chain, du bas vers le haut. */
     case Chain = 'chain';
+    /** 190.2.b — par Battlefield, le siège qui le contrôle, `null` si personne. */
+    case BattlefieldHolders = 'battlefield_holders';
+
+    /** 302 — le numéro du tour, à partir de 1. */
+    case TurnNumber = 'turn_number';
+    /** 304 — l'index du siège du Turn Player. */
+    case TurnPlayer = 'turn_player';
+    /** 314 — la phase du tour, la valeur de `Phase`. */
+    case Phase = 'phase';
 
     /** 108.7.e — la taille de la main, jamais son contenu. */
     case OwnHandSize = 'own_hand_size';
@@ -100,6 +118,9 @@ enum PreconditionVariable: string
     /** 117.1 — combien de cartes le siège a changées au mulligan ; `null` servi = non servi. */
     case OwnMulliganed = 'own_mulliganed';
     case OpponentMulliganed = 'opponent_mulliganed';
+    /** 194 — les points du siège, jamais moins de zéro. */
+    case OwnPoints = 'own_points';
+    case OpponentPoints = 'opponent_points';
 
     /** 103 — l'archétype que le Playbook du deck déclare ; `null` = aveu `underived`. */
     case DeckArchetype = 'deck_archetype';
@@ -124,7 +145,9 @@ enum PreconditionVariable: string
             self::OwnHandSize, self::OpponentHandSize,
             self::OwnMainDeckSize, self::OpponentMainDeckSize,
             self::OwnRuneDeckSize, self::OpponentRuneDeckSize,
-            self::OwnMulliganed, self::OpponentMulliganed => VariableType::Integer,
+            self::OwnMulliganed, self::OpponentMulliganed,
+            self::OwnPoints, self::OpponentPoints,
+            self::TurnNumber, self::TurnPlayer => VariableType::Integer,
             default => VariableType::Set,
         };
     }
@@ -135,6 +158,11 @@ enum PreconditionVariable: string
         return match ($this) {
             self::Battlefields, self::OwnUnits, self::OpponentUnits => '107.2.c',
             self::Chain => '108.1.b',
+            self::BattlefieldHolders => '190.2.b',
+            self::TurnNumber => '302',
+            self::TurnPlayer => '304',
+            self::Phase => '314',
+            self::OwnPoints, self::OpponentPoints => '194',
             self::OwnHandSize, self::OpponentHandSize => '108.7.e',
             self::OwnMainDeckSize, self::OpponentMainDeckSize => '108.4.d',
             self::OwnRuneDeckSize, self::OpponentRuneDeckSize => '108.5',
@@ -156,6 +184,11 @@ enum PreconditionVariable: string
         return match ($this) {
             self::Battlefields => 'battlefields',
             self::Chain => 'chain',
+            self::BattlefieldHolders => 'battlefieldHolders',
+            self::TurnNumber => 'number',
+            self::TurnPlayer => 'player',
+            self::Phase => 'phase',
+            self::OwnPoints, self::OpponentPoints => 'points',
             self::OwnHandSize, self::OpponentHandSize => 'handSize',
             self::OwnMainDeckSize, self::OpponentMainDeckSize => 'mainDeckSize',
             self::OwnRuneDeckSize, self::OpponentRuneDeckSize => 'runeDeckSize',
@@ -177,7 +210,8 @@ enum PreconditionVariable: string
     public function sourceClass(): string
     {
         return match ($this) {
-            self::Battlefields, self::Chain => PublicFacts::class,
+            self::Battlefields, self::Chain, self::BattlefieldHolders => PublicFacts::class,
+            self::TurnNumber, self::TurnPlayer, self::Phase => PublicTurn::class,
             self::DeckArchetype => DeckPlaybook::class,
             default => SeatPublicFacts::class,
         };
