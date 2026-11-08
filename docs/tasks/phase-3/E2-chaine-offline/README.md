@@ -28,6 +28,8 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 | [1.4](1.4-classificationversion.md) | `ClassificationVersion`, ce qu'une décision enregistrera de la classification (A) | V1 |
 | [1.5](1.5-la-section-classification-de-l-index-general.md) | La section `classification` de l'index général : schéma 1.2 → 1.3 et son lecteur (A) | V1 |
 | [1.6](1.6-preconditionvariable.md) | `PreconditionVariable`, le vocabulaire fermé des préconditions d'un Play (B) | V1 |
+| [1.6.1](1.6.1-publicfacts-porte-le-tour-le-score-et-le-tenant-d-un-champ-de-bataille.md) | `PublicFacts` porte le tour, le score et le tenant de chaque champ de bataille (B, insérée le 2026-11-08) | V1 |
+| [1.6.2](1.6.2-preconditionvariable-lit-le-tour-le-score-et-les-champs-tenus.md) | `PreconditionVariable` lit le tour, le score et les champs de bataille tenus (B, insérée le 2026-11-08) | V1 |
 | [1.7](1.7-reservation.md) | `Reservation`, le vecteur d'une étape sur les dimensions du coût (B) | V1 |
 | [1.8](1.8-play-schema-json.md) | `Play.schema.json`, le schéma fermé d'un Play, et le README du magasin (B) | V1 |
 | [1.9](1.9-play-l-objet-valeur.md) | `Play` et ses parties, l'objet valeur d'un Play (B) | V1 |
@@ -55,12 +57,12 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 | [5.1](5.1-deck-index-check.md) | `make deck-index-check`, le garde qui recompile et rougit sur un diff (D) | V5 |
 | [5.2](5.2-la-mesure-de-cloture-de-e2.md) | La mesure de clôture de E2 (—) | V5 |
 
-Les **trente-deux** tasks sont les quatre blocs A → D du [`CADRAGE.md`](CADRAGE.md), validé le 2026-11-08 ([ADR 0168](../../../adr/0168-le-decoupage-de-e2-est-valide-sur-ses-recommandations.md)), au grain de l'[ADR 0167](../../../adr/0167-une-task-est-un-service-numerote-dans-sa-vague.md) : un contrat ou un service par fiche, numérotée dans sa vague. L'ordre de lancement est celui des numéros, un seul agent à la fois ; chaque task rejoue les deux `riftbound:game:measure`, qui doivent rester identiques graine par graine sur toute l'étape.
+Les **trente-quatre** tasks (trente-deux cadrées le 2026-11-08, deux insérées le même jour par la règle 7 : `1.6.1`, `1.6.2`) sont les quatre blocs A → D du [`CADRAGE.md`](CADRAGE.md), validé le 2026-11-08 ([ADR 0168](../../../adr/0168-le-decoupage-de-e2-est-valide-sur-ses-recommandations.md)), au grain de l'[ADR 0167](../../../adr/0167-une-task-est-un-service-numerote-dans-sa-vague.md) : un contrat ou un service par fiche, numérotée dans sa vague. L'ordre de lancement est celui des numéros, un seul agent à la fois ; chaque task rejoue les deux `riftbound:game:measure`, qui doivent rester identiques graine par graine sur toute l'étape.
 
 ## Vagues
 
 - **V0** décisions — rien à livrer : les ⚖️ se tranchent à la validation, en un ADR (0168) écrit par Fable
-- **V1** contrats — `1.1`, `1.2`, `1.3`, `1.4`, `1.5`, `1.6`, `1.7`, `1.8`, `1.9`, `1.10`, `1.11`, `1.12`, `1.13`, `1.14`
+- **V1** contrats — `1.1`, `1.2`, `1.3`, `1.4`, `1.5`, `1.6`, `1.6.1`, `1.6.2`, `1.7`, `1.8`, `1.9`, `1.10`, `1.11`, `1.12`, `1.13`, `1.14`
 - **V2** services logiques — `2.1`, `2.2`, `2.3`, `2.4`, `2.5`, `2.6`, `2.7`, `2.8`, `2.9`
 - **V3** services métier — `3.1`, `3.2`, `3.3`, `3.4`
 - **V4** exposants — `4.1`, `4.2`, `4.3`
