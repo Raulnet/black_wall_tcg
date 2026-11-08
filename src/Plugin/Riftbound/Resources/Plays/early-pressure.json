@@ -1,0 +1,56 @@
+{
+    "formatVersion": 1,
+    "id": "early-pressure",
+    "version": 1,
+    "scope": "common",
+    "status": "candidate",
+    "horizon": 4,
+    "steps": [
+        {
+            "id": "deploy-cheap-unit",
+            "preconditions": [
+                { "variable": "turn_number", "operator": "at_most", "value": 2 }
+            ],
+            "reservation": { "energy": 2 },
+            "cards": { "families": ["board_presence"], "maxEnergy": 2 }
+        },
+        {
+            "id": "contest-battlefield",
+            "preconditions": [
+                { "variable": "turn_number", "operator": "at_most", "value": 4 }
+            ],
+            "reservation": { "might": 1 },
+            "cards": { "families": ["movement", "board_presence"], "maxEnergy": 2 }
+        }
+    ],
+    "normalLine": { "keyTurns": [1, 2, 3, 4] },
+    "responses": {
+        "clean": {
+            "text": "Nos unités bon marché tiennent le champ contesté et l'adversaire poursuit son développement : le point est à nous sans avoir rien dépensé de plus.",
+            "condition": "L'adversaire laisse le point et joue sa ligne de développement sans venir sur le champ que nous contestons."
+        },
+        "hindered": {
+            "text": "L'adversaire répond sur le champ et règle la contestation, mais en remplaçant son développement naturel par cette réponse : sa ligne prend du retard.",
+            "condition": "L'adversaire dépense le tour qu'il voulait consacrer à se développer pour défendre ou reprendre le champ."
+        },
+        "punitive": {
+            "text": "L'adversaire défend le champ sans quitter sa ligne et nos petites unités tombent : nous avons payé la contestation, lui garde son développement.",
+            "condition": "L'adversaire a une réponse qui sert aussi son développement, et nos unités à bas coût ne suffisent pas à contester."
+        }
+    },
+    "links": [
+        { "to": "first-entrant-punish", "kind": "excludes" },
+        { "to": "score-lead-hold-retake", "kind": "enables" }
+    ],
+    "abandonWhen": [
+        { "variable": "turn_number", "operator": "at_least", "value": 5 }
+    ],
+    "revisions": [
+        {
+            "number": 1,
+            "date": "2026-11-08",
+            "cause": "Écrit à la main depuis `08-6-4`, candidat, jamais confronté.",
+            "change": "Création : la famille 1 de `08-6-4` §1, pression précoce sur un champ de bataille contre développement propre. C'est l'hypothèse adverse `battlefield_pressure` d'`OpponentPlanFamily` (E1 1.13) que ce Play incarne ; les deux autres familles génériques de `06-4-3` §8 (`long_term_resources`, `delayed_combo`) n'ont pas de Play en E2. `turn_number` compte chaque tour de la partie (302), ceux des deux sièges. Nombres ARBITRAIRES, aucune fiche ne les donne : « précoce » est lu comme les deux premiers tours de chaque siège (tours 1 à 4, d'où l'horizon 4, les tours clés 1-4 et l'abandon au tour 5) ; le déploiement aux tours 1-2 ; le coût 2 du filtre (l'exemple de la fiche 1.10) et `energy: 2` qui le paie ; `might: 1`, une unité au moins à garder pour contester. Laissé SANS précondition, faute de variable : la pression exercée sur le champ et le développement adverse remplacé (dérivées de `07-5-2` et `06-4-4`, elles entrent en E3) ; « contester si l'adversaire se développe » n'est donc pas écrit. Liens, notre lecture (la fiche ne lie pas les familles) : `excludes` `first-entrant-punish`, parce que contester maintenant est entrer le premier quand l'autre Play attend que l'adversaire entre (`07-5-4` §4.5) ; `enables` `score-lead-hold-retake`, parce que le point pris tôt est l'avance que l'autre Play maintient."
+        }
+    ]
+}

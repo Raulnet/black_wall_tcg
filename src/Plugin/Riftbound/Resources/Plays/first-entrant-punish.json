@@ -1,0 +1,53 @@
+{
+    "formatVersion": 1,
+    "id": "first-entrant-punish",
+    "version": 1,
+    "scope": "common",
+    "status": "candidate",
+    "horizon": 2,
+    "steps": [
+        {
+            "id": "hold-the-answer",
+            "preconditions": [
+                { "variable": "own_hand_size", "operator": "at_least", "value": 1 }
+            ],
+            "reservation": { "energy": 2, "cards": 1 },
+            "cards": { "families": ["removal", "disruption"], "speed": ["action", "reaction"] }
+        },
+        {
+            "id": "punish-the-entry",
+            "preconditions": [],
+            "reservation": {},
+            "cards": { "families": ["removal", "disruption"] }
+        }
+    ],
+    "normalLine": { "keyTurns": [3, 4] },
+    "responses": {
+        "clean": {
+            "text": "L'adversaire entre le premier, nous voyons son allocation et la réponse gardée la défait : le champ et l'échange sont à nous.",
+            "condition": "L'adversaire s'engage sur le champ avant nous, avec une allocation que notre carte gardée suffit à battre."
+        },
+        "hindered": {
+            "text": "L'adversaire n'entre pas : rien n'est perdu, mais l'Energy et la carte gardées pour la réponse n'ont servi à rien ce tour.",
+            "condition": "L'adversaire attend lui aussi et personne ne s'engage (`07-5-4` §4.6, la passivité mutuelle)."
+        },
+        "punitive": {
+            "text": "L'adversaire entre avec de quoi survivre à notre réponse, ou la contre : la carte gardée est dépensée et le champ reste à lui.",
+            "condition": "L'allocation adverse dépasse ce que notre réponse sait défaire, ou l'adversaire garde lui-même une réponse à la nôtre."
+        }
+    },
+    "links": [
+        { "to": "early-pressure", "kind": "excludes" }
+    ],
+    "abandonWhen": [
+        { "variable": "own_hand_size", "operator": "at_most", "value": 0 }
+    ],
+    "revisions": [
+        {
+            "number": 1,
+            "date": "2026-11-08",
+            "cause": "Écrit à la main depuis `08-6-4`, candidat, jamais confronté.",
+            "change": "Création : la famille 2 de `08-6-4` §1, engagement en premier contre branche punitive, vue du côté qui laisse l'autre entrer et garde la réponse punitive (`07-5-4` §1 : le conquérant voit l'allocation à battre). Une réponse demande une carte en main : d'où `own_hand_size` au moins 1, `cards: 1` réservée et l'abandon quand la main est vide. Nombres ARBITRAIRES, aucune fiche ne les donne : l'horizon 2 (l'entrée adverse, puis notre réponse) ; les tours clés 3-4 (302), les premiers où chaque siège a déjà eu un tour pour déployer ; `energy: 2` gardée pour payer la réponse. La réservation de la seconde étape est vide : ce qu'elle dépense est ce que la première a gardé. Laissé SANS précondition, faute de variable : « l'adversaire est entré le premier » demanderait le risque du premier entrant et l'allocation adverse vue (dérivées de `07-5-4`, elles entrent en E3) ; `opponent_units` est un ensemble par Battlefield dont l'élément comparé n'est pas encore fixé (le vérificateur est la task 2.5), il n'est donc pas écrit. Lien, notre lecture : `excludes` `early-pressure`, la raison du lien inverse — on ne conteste pas le premier en attendant que l'adversaire entre."
+        }
+    ]
+}

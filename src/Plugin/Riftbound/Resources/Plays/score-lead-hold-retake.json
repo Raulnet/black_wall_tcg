@@ -1,0 +1,59 @@
+{
+    "formatVersion": 1,
+    "id": "score-lead-hold-retake",
+    "version": 1,
+    "scope": "common",
+    "status": "candidate",
+    "horizon": 3,
+    "steps": [
+        {
+            "id": "take-the-lead",
+            "preconditions": [
+                { "variable": "own_points", "operator": "at_least", "value": 4 }
+            ],
+            "reservation": { "might": 2 },
+            "cards": { "families": ["board_presence", "buff"] }
+        },
+        {
+            "id": "forced-hold",
+            "preconditions": [
+                { "variable": "opponent_points", "operator": "at_least", "value": 6 }
+            ],
+            "reservation": { "energy": 2, "cards": 1, "might": 2 },
+            "cards": { "families": ["protect", "buff"] }
+        },
+        {
+            "id": "retake",
+            "preconditions": [],
+            "reservation": {},
+            "cards": { "families": ["removal", "movement"] }
+        }
+    ],
+    "normalLine": { "keyTurns": [7, 8, 9] },
+    "responses": {
+        "clean": {
+            "text": "Nous gardons l'avance et le champ tenu : l'horloge de score joue pour nous et le maintien ne nous coûte rien de plus.",
+            "condition": "L'adversaire ne vient pas reprendre le champ que nous tenons, ou n'a pas de quoi le faire."
+        },
+        "hindered": {
+            "text": "L'adversaire nous force à tenir : nous gardons le champ, mais en y engageant ce que nous voulions jouer ailleurs.",
+            "condition": "L'horloge de score rend le maintien obligatoire et l'adversaire pèse sur le champ sans le prendre."
+        },
+        "punitive": {
+            "text": "L'adversaire fait de notre maintien forcé son meilleur combat suivant : ce que nous avons engagé pour tenir lui sert de cible, et la reprise est à lui.",
+            "condition": "L'adversaire sait transformer notre obligation de tenir en un combat qui lui est favorable au tour d'après."
+        }
+    },
+    "links": [],
+    "abandonWhen": [
+        { "variable": "own_points", "operator": "at_most", "value": 3 }
+    ],
+    "revisions": [
+        {
+            "number": 1,
+            "date": "2026-11-08",
+            "cause": "Écrit à la main depuis `08-6-4`, candidat, jamais confronté.",
+            "change": "Création : la famille 3 de `08-6-4` §1, avance au score, maintien forcé et reprise — trois étapes, une par mot de la famille. Nombres ARBITRAIRES, avec leur seul ancrage : 4 points pour « avoir l'avance » est la moitié du Victory Score par défaut (194.3, 8 points), et l'abandon à 3 points juste en dessous ; 6 points adverses pour « l'horloge rend le maintien obligatoire » reporte sous le Victory Score l'écart de 2 points que l'overtime retient (`04-2-2` §8, 408.2 du règlement de tournoi) — notre choix, aucune fiche ne le fixe ; l'horizon 3 (un tour par étape) et les tours clés 7-9 (302), un milieu de partie supposé sans fiche pour le dire ; `might: 2` à garder sur le champ tenu, `energy: 2` et `cards: 1` pour le maintien. L'avance elle-même (nos points contre les leurs) ne s'écrit pas : une précondition compare une variable à une valeur, jamais à une autre variable. Laissé SANS précondition, faute de variable : la reprise, « le meilleur combat suivant », demanderait la qualité de menace et le tempo de points (dérivées de `07-5-4` et `07-5-2`, elles entrent en E3). Aucun lien sortant : `early-pressure` y mène (`enables`), et rien dans la fiche ni dans notre lecture n'exclut un autre Play."
+        }
+    ]
+}
