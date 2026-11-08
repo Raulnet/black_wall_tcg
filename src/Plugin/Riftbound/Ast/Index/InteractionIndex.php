@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Ast\Index;
 
+use App\Plugin\Riftbound\Ast\Index\Classification\CardClassification;
+use App\Plugin\Riftbound\Ast\Index\Classification\ClassificationSection;
+use App\Plugin\Riftbound\Ast\Index\Classification\ClassificationVersion;
+
 /**
  * L'index inversé, chargé une fois et interrogé par clef — la moitié « lookup » de
  * `PROJECT_GUIDELINES.md` §5.3.
@@ -18,6 +22,24 @@ namespace App\Plugin\Riftbound\Ast\Index;
  * Trigger-enabling par ce qu'elle
  * est, pas par une étiquette qu'on lui aurait collée. Deux des six n'ont aucune clef
  * aujourd'hui, et elles sont déclarées ici plutôt que tues — voir `NATURES`.
+ *
+ * <a id="schema-1-3"></a>
+ * ## Schéma 1.3 — la section `classification`
+ *
+ * ⚖️ E2-1 (ADR 0168) : la classification des cartes (guideline §4) vit DANS cet index, section `classification` —
+ * `{version, cards, unclassified}` obligatoires, `medianEnergy` et `byFamily` permises, toute autre clef refusée.
+ * La forme exacte et ses gardes sont {@see ClassificationSection#forme} ; c'est le contrat que le builder écrit
+ * (E2 3.1). `version` est une {@see ClassificationVersion} : une section dont le contenu ne refait pas l'empreinte
+ * déclarée est **refusée à la lecture**, dès le constructeur.
+ *
+ * Un index 1.2 n'a pas de section `classification`, et **le lire n'est jamais une erreur** : la version est `null`,
+ * aucune carte n'est classée (`classificationOf()` rend `null`), `unclassified()` et `byFamily()` sont vides,
+ * `medianEnergy()` est `null` — la règle de `mechanics` sur un index 1.1. Les accesseurs `provides` / `requires` /
+ * `selfReplays` / `mechanics` n'en lisent rien et ne changent pas.
+ *
+ * La classe dépasse les dix méthodes publiques de `.agent/conventions.md` : les cinq de la section ne font que
+ * déléguer à {@see ClassificationSection}, qui porte la lecture et les gardes — les mettre ailleurs ferait lire
+ * l'index général par deux objets, ce que ⚖️ E2-1 écarte (un seul index, une seule version).
  */
 final readonly class InteractionIndex
 {
@@ -69,6 +91,9 @@ final readonly class InteractionIndex
     /** @var array<string, mixed> la section `mechanics` de l'index 1.2 — vide sur un index 1.1 */
     private array $mechanics;
 
+    /** la section `classification` de l'index 1.3 — absente sur un index 1.2 (`#schema-1-3`) */
+    private ClassificationSection $classification;
+
     public function __construct(private string $path)
     {
         $payload = json_decode((string) @file_get_contents($this->path), true);
@@ -78,6 +103,7 @@ final readonly class InteractionIndex
         $this->requires = \is_array($payload['requires'] ?? null) ? $payload['requires'] : [];
         $this->selfReplays = \is_array($payload['selfReplays'] ?? null) ? $payload['selfReplays'] : [];
         $this->mechanics = \is_array($payload['mechanics'] ?? null) ? $payload['mechanics'] : [];
+        $this->classification = ClassificationSection::ofIndex($payload);
     }
 
     /**
@@ -190,6 +216,44 @@ final readonly class InteractionIndex
         $entries = $this->mechanics['entries'][$cardId] ?? [];
 
         return \is_array($entries) ? array_values($entries) : [];
+    }
+
+    /** `#schema-1-3` — `null` pour une carte que la section ne porte pas, et sur tout index 1.2 : une réponse. */
+    public function classificationOf(string $cardId): ?CardClassification
+    {
+        return $this->classification->cardOf($cardId);
+    }
+
+    /** `#schema-1-3` — `null` sur un index 1.2 (section absente). */
+    public function classificationVersion(): ?ClassificationVersion
+    {
+        return $this->classification->version;
+    }
+
+    /**
+     * `#schema-1-3` — les cartes de la section que rien ne classe (`CardClassification#non-classee`) ; vide sur 1.2.
+     *
+     * @return list<string>
+     */
+    public function unclassified(): array
+    {
+        return $this->classification->unclassified;
+    }
+
+    /** `#schema-1-3` — la borne de coût médiane que la section publie, `null` si elle ne la porte pas. */
+    public function medianEnergy(): ?int
+    {
+        return $this->classification->medianEnergy;
+    }
+
+    /**
+     * `#schema-1-3` — le compte par famille que la section publie, vide si elle ne le porte pas.
+     *
+     * @return array<string, int>
+     */
+    public function byFamily(): array
+    {
+        return $this->classification->byFamily;
     }
 
     /** @param array<string, string> $criteria */
