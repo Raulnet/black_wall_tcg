@@ -12,7 +12,8 @@ use RuntimeException;
  * {@see \App\Plugin\Riftbound\Game\Decision\Belief\PublicStep}, ou par sa troncature (task 1.14).
  *
  * `$refusal` est l'une des constantes de cette classe : un vocabulaire fermé, que les tests et la fabrique de la
- * task 3.7 lisent plutôt que le message. `$rank` porte le rang fautif quand le refus en a un.
+ * task 3.7 lisent plutôt que le message. `$rank` porte le rang fautif quand le refus en a un. Les deux derniers
+ * refus sont ceux de la fabrique (`PublicHistoryFactory`, 3.7) : un siège hors du Duel, une session sans snapshot.
  */
 final class InvalidPublicHistory extends RuntimeException
 {
@@ -21,6 +22,8 @@ final class InvalidPublicHistory extends RuntimeException
     public const DUPLICATE_RANK = 'duplicate_rank';
     public const OUT_OF_ORDER = 'out_of_order';
     public const BEFORE_FIRST = 'before_first';
+    public const SEAT_OUTSIDE_DUEL = 'seat_outside_duel';
+    public const NO_SNAPSHOT = 'no_snapshot';
 
     private function __construct(string $message, public readonly string $refusal, public readonly ?int $rank = null)
     {
@@ -68,6 +71,22 @@ final class InvalidPublicHistory extends RuntimeException
             sprintf('Cannot truncate a public history to rank %d: its first step is rank %d.', $rank, $first),
             self::BEFORE_FIRST,
             $rank,
+        );
+    }
+
+    public static function seatOutsideDuel(int $seat): self
+    {
+        return new self(
+            sprintf('A Duel has seats 0 and 1, not %d: no public history.', $seat),
+            self::SEAT_OUTSIDE_DUEL,
+        );
+    }
+
+    public static function noSnapshot(?int $sessionId): self
+    {
+        return new self(
+            sprintf('Session %s has no snapshot: its seats have seen nothing.', $sessionId ?? '?'),
+            self::NO_SNAPSHOT,
         );
     }
 }

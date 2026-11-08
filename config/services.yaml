@@ -286,3 +286,8 @@ when@test:
         # conteneur de la 3.4 le résolve et vérifie qu'il trouve `RiftboundAnalyseGame` par le tag du contrat.
         App\Core\Evaluation\AnalyseGameService:
             public: true
+
+        # Aucun appelant tant que la 3.8 (`BeliefService`) ne la lit pas : public ici pour que le test de la 3.7
+        # résolve la fabrique câblée et compare ses pas au masque que `GET /state` sert.
+        App\Plugin\Riftbound\Service\GameSetup\PublicHistoryFactory:
+            public: true
