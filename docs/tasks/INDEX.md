@@ -18,7 +18,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 |---|---|---|---|
 | E0 | **0. Préalables** — le convertisseur riftbound.gg → format du dépôt et l'import des huit listes d'Utrecht (§9.4 ; ⚖️ champion choisi, ⚖️ `Resources/Decks/` ou dossier de test) ; les trois ADR de §11.2 et la réécriture au présent de `.agent/ai.md` et de `docs/PROJECT_GUIDELINES.md` §6-8 | 4/4 | [README](phase-3/E0-prealables/README.md) |
 | E1 | **1. Étage information** — `PlayGame` / `AnalyseGame`, les cases, le service de croyance et ses trois familles génériques, la source de pioche et la politique déclarée d'actions (graine `null`, tests seulement), le test d'invariance, Utrecht-A et Utrecht-B en scénarios (§2, §3.1, §9) | 41/41 | [README](phase-3/E1-etage-information/README.md) |
-| E2 | **2. Chaîne offline** — l'index général élargi, le schéma du Play et du Playbook v2, l'index du deck suivi dans git, les versions de classification (§4, §5) | 10/34 | [README](phase-3/E2-chaine-offline/README.md) |
+| E2 | **2. Chaîne offline** — l'index général élargi, le schéma du Play et du Playbook v2, l'index du deck suivi dans git, les versions de classification (§4, §5) | 11/34 | [README](phase-3/E2-chaine-offline/README.md) |
 | E3 | **3. Évaluateur** — lectures par lieu (scission d'`on_board`), flux, termes de système, horloge du mode et paramètres du mode, phase ; portes et `D(S)` ; comparaison en cinq étages et tirage à graine (§6, §7). **Q17** se tranche ici, avant le test d'accord sur les bandes : les positions de référence au-delà d'Utrecht | 0/0 | [README](phase-3/E3-evaluateur/README.md) |
 | E4 | **4. Plans** — portefeuille, réservations, liens et horizon, frein à l'oscillation, composition du tour (§3.3, §5) | 0/0 | [README](phase-3/E4-plans/README.md) |
 | E5 | **5. Snapshot de l'IA et coach** — Projection conservée, modèle adverse, bluff en deux formes, gabarit de sortie et profil de qualité, revue, cas d'étude ; magasin des Plays et découverte ; mémoire du deck en dernier (§3, §8). **Q12** se tranche ici : durée de conservation du modèle d'un adversaire humain et données personnelles | 0/0 | [README](phase-3/E5-snapshot-et-coach/README.md) |
@@ -86,7 +86,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [1.6.2](phase-3/E2-chaine-offline/1.6.2-preconditionvariable-lit-le-tour-le-score-et-les-champs-tenus.md) — `PreconditionVariable` lit le tour, le score et les champs de bataille tenus · V1
 - [x] [1.7](phase-3/E2-chaine-offline/1.7-reservation.md) — `Reservation`, le vecteur d'une étape sur les dimensions du coût · V1
 - [x] [1.8](phase-3/E2-chaine-offline/1.8-play-schema-json.md) — `Play.schema.json`, le schéma fermé d'un Play, et le README du magasin · V1
-- [ ] [1.9](phase-3/E2-chaine-offline/1.9-play-l-objet-valeur.md) — `Play` et ses parties, l'objet valeur d'un Play · V1
+- [x] [1.9](phase-3/E2-chaine-offline/1.9-play-l-objet-valeur.md) — `Play` et ses parties, l'objet valeur d'un Play · V1
 - [ ] [1.10](phase-3/E2-chaine-offline/1.10-les-trois-plays-des-familles-de-08-6-4.md) — Les trois Plays des familles de `08-6-4`, écrits à la main · V1
 - [ ] [1.11](phase-3/E2-chaine-offline/1.11-playbook-schema-json-v2.md) — `Playbook.schema.json`, la v2 qui englobe la v1 · V1
 - [ ] [1.12](phase-3/E2-chaine-offline/1.12-deckplaybook-v2-les-objets-valeur.md) — `DeckPlaybook` v2 : `PlayReference` et `DeckValues` · V1
