@@ -9,6 +9,7 @@ use App\Core\Evaluation\Term;
 use App\Core\Game\Entity\Game;
 use App\Core\Session\Entity\GameSession;
 use App\Core\Session\Entity\GameSnapshot;
+use App\Plugin\Riftbound\Game\Decision\Context\PlayGameContext;
 use App\Plugin\Riftbound\Game\Decision\Information\InformationBoxes;
 
 /**
@@ -45,8 +46,22 @@ final readonly class RiftboundPlayGame implements PlayGameInterface
 
     public function playGame(GameSession $session, GameSnapshot $snapshot, int $seat, array $boxes): array
     {
-        $this->contexts->contextFor($session, $snapshot, $seat, InformationBoxes::fromIds($boxes, forPlay: true));
+        return $this->terms(
+            $this->contexts->contextFor($session, $snapshot, $seat, InformationBoxes::fromIds($boxes, forPlay: true)),
+        );
+    }
 
+    /**
+     * <a id="sans-session"></a>
+     * **Les termes d'un contexte déjà construit** — la moitié de {@see self::playGame()} qui ne lit aucune entité
+     * (task 3.10). Le coureur de scénario l'appelle sur une partie jouée EN MÉMOIRE, qu'aucune `GameSession` en base
+     * ne porte (⚖️ B1) : son contexte est construit sans session, avec `Knowledge::empty()` (le contexte sans
+     * session que la 3.9 garde), et la réponse est celle de `playGame()` sur le même siège.
+     *
+     * @return array<string, Term> le nom du terme => le terme
+     */
+    public function terms(PlayGameContext $context): array
+    {
         $term = Term::unavailable('evaluation', 'no_evaluator');
 
         return [$term->name => $term];

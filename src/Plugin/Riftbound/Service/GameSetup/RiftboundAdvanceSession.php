@@ -189,22 +189,27 @@ final readonly class RiftboundAdvanceSession
      * rejoué aussitôt ({@see RiftboundReplacementChoice} `#une-offre-doit-etre-vraie`). Rejouer est
      * exact parce qu'un pas est une fonction de l'état d'avant lui (`ReplacementChoices`
      * `#rejouer-le-pas`).
+     *
+     * <a id="une-partie-declaree"></a>
+     * **`$declared` est le seul passage d'une partie de scénario** (task 3.10, {@see DeclaredPlay}) : la source de
+     * pioche déclarée rendue à chaque reprise du plateau, et le profil d'un siège déclaré pris tel quel au lieu
+     * d'être résolu depuis son `behaviour`. `null` — tout autre appelant — ne change rien au pas.
      */
-    public function advance(GameSession $session): ?AdvancedStep
+    public function advance(GameSession $session, ?DeclaredPlay $declared = null): ?AdvancedStep
     {
         $latest = $this->writer->latest($session);
         if ($latest === null) {
             return null;
         }
 
-        $board = Boardgame::fromArray($latest->getState());
+        $board = Boardgame::fromArray($latest->getState(), $declared?->random);
         // Les morts « déclinées sans question » d'un essai précédent (`#une-offre-doit-etre-vraie`) :
         // chaque essai repart du même état, et sans elles le même pas rencontrerait la même mort.
         $declined = [];
 
         while (true) {
             try {
-                return $this->advanceOn($session, $board);
+                return $this->advanceOn($session, $board, $declared);
             } catch (ReplacementChoiceRequired $required) {
                 if (array_key_exists($required->instanceId, $declined)) {
                     throw new \LogicException(
@@ -214,7 +219,7 @@ final readonly class RiftboundAdvanceSession
                     );
                 }
 
-                $board = Boardgame::fromArray($latest->getState());
+                $board = Boardgame::fromArray($latest->getState(), $declared?->random);
 
                 foreach ($declined as $instanceId => $decision) {
                     $board->replacementChoices()->decide($instanceId, $decision);
@@ -471,7 +476,7 @@ final readonly class RiftboundAdvanceSession
         );
     }
 
-    private function advanceOn(GameSession $session, Boardgame $board): ?AdvancedStep
+    private function advanceOn(GameSession $session, Boardgame $board, ?DeclaredPlay $declared): ?AdvancedStep
     {
         // 371.2.a (task-160) — la question d'un Replacement optionnel, puis le geste à rejouer :
         // plus profonds que tout ce que le pas rejoué pourrait ouvrir (`#un-pas-rejoue`).
@@ -485,7 +490,7 @@ final readonly class RiftboundAdvanceSession
                     $session,
                     $board,
                     $replacement->seatIndex,
-                    $this->profileOf($board, $replacement->seatIndex, $seatRow),
+                    $this->profileOf($board, $replacement->seatIndex, $seatRow, $declared),
                 );
         }
 
@@ -499,7 +504,7 @@ final readonly class RiftboundAdvanceSession
         if ($mulliganSeat !== null) {
             $seatRow = $this->cpuSeat($session, $mulliganSeat);
 
-            return $seatRow === null ? null : $this->mulligan($session, $board, $mulliganSeat, $seatRow);
+            return $seatRow === null ? null : $this->mulligan($session, $board, $mulliganSeat, $seatRow, $declared);
         }
 
         // Ce que le moteur ferait SEUL sur ce plateau, quels que soient les sièges. La question
@@ -526,7 +531,7 @@ final readonly class RiftboundAdvanceSession
                 : null;
         }
 
-        $profile = $this->profileOf($board, $awaited, $seatRow);
+        $profile = $this->profileOf($board, $awaited, $seatRow, $declared);
 
         // L'ordre est celui de l'état de la Chain, le même que celui de la projection :
         // 445 (un item Pending, un devoir) avant 338.1 (la fenêtre) avant 411.1/305 (la Main Phase,
@@ -802,9 +807,14 @@ final readonly class RiftboundAdvanceSession
      *
      * @throws SessionActionRefusedException
      */
-    private function profileOf(Boardgame $board, int $seat, GameSessionSeat $seatRow): ResolvedSeatProfile
-    {
-        return $this->policies->resolve(
+    private function profileOf(
+        Boardgame $board,
+        int $seat,
+        GameSessionSeat $seatRow,
+        ?DeclaredPlay $declared = null,
+    ): ResolvedSeatProfile {
+        // task 3.10 — un siège déclaré garde son unique profil (`#une-partie-declaree`).
+        return $declared?->profileOf($seat) ?? $this->policies->resolve(
             $seatRow->getBehaviour() ?? $this->cannotDecide($seat, 'no behaviour'),
             $seatRow->getDeck(),
             $seat,
@@ -1864,12 +1874,17 @@ final readonly class RiftboundAdvanceSession
         return $seat === null || $seat->isHuman() ? null : $seat;
     }
 
-    private function mulligan(GameSession $session, Boardgame $board, int $seat, GameSessionSeat $seatRow): AdvancedStep
-    {
+    private function mulligan(
+        GameSession $session,
+        Boardgame $board,
+        int $seat,
+        GameSessionSeat $seatRow,
+        ?DeclaredPlay $declared,
+    ): AdvancedStep {
         $step = $this->cpuMulligan->decide(
             $board,
             $seat,
-            $this->profileOf($board, $seat, $seatRow),
+            $this->profileOf($board, $seat, $seatRow, $declared),
             // La 117 est la seule décision qui exige une liste : voir `#ne-peut-pas-decider`.
             $this->deckOf($seat, $seatRow),
         );

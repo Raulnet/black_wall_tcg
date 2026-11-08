@@ -89,6 +89,19 @@ services:
             $decisions: '@App\Core\Session\Service\DiscardedDecisionJournal'
             $policies: '@riftbound.simulation.seat_policies'
 
+    # <a id="l-advance-du-scenario"></a>
+    # LE PAS D'UN SCÉNARIO (task 3.10) — la même classe encore, avec le résolveur de sièges du CHEMIN RÉEL (celui
+    # de `riftbound:game:measure`, pas le catalogue du simulateur) : le siège sous test décide comme en partie.
+    # Trois collaborateurs remplacés : l'écriture en mémoire, le journal qui GARDE ses lignes (le coureur y lit
+    # les alternatives, `ScenarioRunner` `#la-decision-du-scenario`), et le rejeu d'un geste en mémoire. Rien ne
+    # persiste (⚖️ B1).
+    riftbound.scenario.advance_session:
+        class: App\Plugin\Riftbound\Service\GameSetup\RiftboundAdvanceSession
+        arguments:
+            $writer: '@App\Plugin\Riftbound\Service\Simulation\RiftboundInMemoryStateWriter'
+            $decisions: '@App\Plugin\Riftbound\Scenario\ScenarioDecisionJournal'
+            $gestures: '@riftbound.lookahead.apply_action'
+
     # <a id="le-troisieme-advance"></a>
     # LA COPIE D'UN PAS (task-176, ⚖️ n°2 option A) — un profil qui regarde un pas plus loin joue chaque
     # réponse offerte sur une session EN MÉMOIRE (`RiftboundLookahead`). Les deux services du chemin réel,
@@ -132,10 +145,8 @@ services:
 
     # Task 3.6 — la seule fabrique des entrées déclarées (source de pioche, siège entièrement déclaré). Elle
     # reçoit l'environnement et refuse tout sauf `test` : RFT-IA-011 tenu par le conteneur, pas par une consigne.
-    # Publique tant que son premier appelant (le coureur de scénario, 3.10) n'existe pas : sans appelant, le
-    # conteneur la retirerait, et son test lirait une fabrique que personne n'a câblée.
+    # Ses appelants sont le coureur de scénario et son monteur de position (3.10).
     App\Plugin\Riftbound\Service\GameSetup\DeclaredInputs:
-        public: true
         arguments:
             $environment: '%kernel.environment%'
 
@@ -290,4 +301,9 @@ when@test:
         # Son appelant est `PlayGameContextFactory` (3.9) ; public ici pour que le test de la 3.7 compare ses pas au
         # masque que `GET /state` sert, et que les tests de la 3.1 et de la 3.2 montent la fabrique du contexte.
         App\Plugin\Riftbound\Service\GameSetup\PublicHistoryFactory:
+            public: true
+
+        # Le coureur de scénario (3.10) : son appelant est le test paramétré par les fichiers (5.1) ; public ici,
+        # sans quoi le conteneur le retirerait faute d'appelant dans `src/`.
+        App\Plugin\Riftbound\Scenario\ScenarioRunner:
             public: true

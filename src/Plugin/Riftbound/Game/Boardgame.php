@@ -17,6 +17,7 @@ use App\Plugin\Riftbound\Game\Layers\ActiveEffect;
 use App\Plugin\Riftbound\Game\Layers\EffectDuration;
 use App\Plugin\Riftbound\Game\Play\Continuations;
 use App\Plugin\Riftbound\Game\Play\SuspendedResolution;
+use App\Plugin\Riftbound\Game\Random\DeclaredRandomOperations;
 use App\Plugin\Riftbound\Game\Random\RandomOperations;
 use App\Plugin\Riftbound\Game\Random\RandomSource;
 use App\Plugin\Riftbound\Game\Random\SeededRandomOperations;
@@ -3973,9 +3974,16 @@ final class Boardgame implements \JsonSerializable
     }
 
     /**
+     * <a id="reprendre-une-partie-declaree"></a>
+     * **Une partie déclarée se reprend avec SA source** (task 3.10) : `rngSeed: null` ne dit pas d'où viennent
+     * les tirages, donc l'appelant qui la tient — le coureur de scénario, seul à en construire une par
+     * `DeclaredInputs` — la rend ici, la MÊME instance pour toute la partie, ses déclarations déjà consommées
+     * comprises. `null` (tout autre appelant) garde le hasard seedé depuis `rngSeed` et ses compteurs ; une source
+     * déclarée sous une graine entière est refusée par {@see RandomSource}.
+     *
      * @param array<string, mixed> $data
      */
-    public static function fromArray(array $data): self
+    public static function fromArray(array $data, ?DeclaredRandomOperations $declared = null): self
     {
         $players = array_map(static fn (array $p): Player => Player::fromArray($p), $data['players']);
         $battlefields = array_map(static fn (array $b): Battlefield => Battlefield::fromArray($b), $data['battlefields']);
@@ -3999,6 +4007,7 @@ final class Boardgame implements \JsonSerializable
             firstPlayerIndex: $data['firstPlayerIndex'],
             rngSeed: $data['rngSeed'],
             rngOperationCounts: $data['rngOperationCounts'] ?? [],
+            random: $declared,
         );
         $game->turnNumber = $data['turnNumber'];
         $game->turnPlayerIndex = $data['turnPlayerIndex'];
