@@ -39,11 +39,11 @@ chaîne à quatre étages (guideline §7) et le coach est le même code que la d
 Six étapes, dans l'ordre des dépendances (§14) ; chaque étape se cadre en tasks avec Raulnet au moment de la démarrer,
 et chaque task rejoue `riftbound:game:measure` et publie l'écart, même nul.
 
-- [ ] **0. Préalables** — le convertisseur riftbound.gg → format du dépôt et l'import des huit listes d'Utrecht
+- [x] **0. Préalables** (fermée le 2026-11-02) — le convertisseur riftbound.gg → format du dépôt et l'import des huit listes d'Utrecht
       (§9.4 ; ⚖️ champion choisi, ⚖️ `Resources/Decks/` ou dossier de test) ; les trois ADR de §11.2 et la réécriture au
       présent de `.agent/ai.md` et de `docs/PROJECT_GUIDELINES.md` §6-8
       → [README de l'étape](../docs/tasks/phase-3/E0-prealables/README.md)
-- [ ] **1. Étage information** — `PlayGame` / `AnalyseGame`, les cases, le service de croyance et ses trois familles
+- [x] **1. Étage information** (fermée le 2026-11-08 sur D, Utrecht en pause — ADR 0166) — `PlayGame` / `AnalyseGame`, les cases, le service de croyance et ses trois familles
       génériques, la source de pioche et la politique déclarée d'actions (graine `null`, tests seulement), le test
       d'invariance, Utrecht-A et Utrecht-B en scénarios (§2, §3.1, §9)
       → [README de l'étape](../docs/tasks/phase-3/E1-etage-information/README.md)
