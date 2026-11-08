@@ -23,10 +23,11 @@ use Random\Randomizer;
  * **Construite depuis la graine et non depuis le `Boardgame`**, parce que le tirage de l'ordre du
  * tour (règle 115) décide d'un argument du constructeur du `Boardgame` : elle le sert avant que la
  * partie existe, et {@see operationCounts()} rend le compte à transmettre au constructeur, comme
- * `RiftboundGameSetup` le fait à la main. Les compteurs initiaux reprennent une partie depuis le
- * `rngOperationCounts` de son snapshot.
+ * `RiftboundGameSetup` le fait. Les compteurs initiaux reprennent une partie depuis le
+ * `rngOperationCounts` de son snapshot (`Boardgame::fromArray()`).
  *
- * Orpheline ici : le câblage dans `Boardgame` et la mise en place est la task 3.5.
+ * Câblée par la task 3.5 : la mise en place la construit, le `Boardgame` la porte et l'expose par
+ * `random()`.
  */
 final class SeededRandomOperations implements RandomOperations
 {
@@ -71,8 +72,11 @@ final class SeededRandomOperations implements RandomOperations
         return $this->operationCounts;
     }
 
-    /** La dérivation de `Boardgame::randomizerFor()`, occurrence comptée avant de servir. */
-    private function randomizer(string $operation): Randomizer
+    /**
+     * Le `Randomizer` brut d'une occurrence, comptée avant de servir — ce que
+     * `Boardgame::randomizerFor()` rend à qui en a besoin.
+     */
+    public function randomizer(string $operation): Randomizer
     {
         $occurrence = $this->operationCounts[$operation] ?? 0;
         $this->operationCounts[$operation] = $occurrence + 1;

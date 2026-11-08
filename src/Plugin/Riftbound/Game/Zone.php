@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Game;
 
+use App\Plugin\Riftbound\Game\Random\RandomOperations;
+
 /**
  * A generic, ordered collection of CardInstances - one Zone class serves
  * every zone in GameStructure.json's "zones" list (Hand, Trash, Main Deck,
@@ -88,10 +90,13 @@ final class Zone implements \JsonSerializable
      * principle 1 (determinism): every RNG use in this engine must trace
      * back to Boardgame's own seeded source, never an unseeded global, or
      * two runs of the same snapshot (§9) would diverge.
+     *
+     * The order comes from the game's {@see RandomOperations} (task 3.5), under the
+     * qualified name of this occurrence - seeded or declared, the zone does not know which.
      */
-    public function shuffle(\Random\Randomizer $randomizer): void
+    public function shuffle(RandomOperations $random, string $operation): void
     {
-        $this->cards = $randomizer->shuffleArray($this->cards);
+        $this->cards = $random->shuffle($operation, $this->cards);
     }
 
     private function indexOf(string $instanceId): ?int

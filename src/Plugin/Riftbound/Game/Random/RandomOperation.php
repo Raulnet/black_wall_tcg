@@ -8,11 +8,10 @@ namespace App\Plugin\Riftbound\Game\Random;
  * Les noms des opérations que le moteur confie au hasard AUJOURD'HUI — une liste fermée, nommée
  * par la règle qui demande le tirage (task 1.8, `docs/tasks/phase-3/E1-etage-information/`).
  *
- * **Chaque valeur EST la chaîne que le moteur emploie déjà**, et non un alias : les constantes
- * `OP_*` de `RiftboundGameSetup` et `Recycle::OPERATION` nomment les flux de
- * `Boardgame::randomizerFor()`, et ces noms sont écrits dans `rngOperationCounts` de chaque
- * snapshot persisté. Un nom différent ici ferait deux listes ; un nom changé là-bas ferait diverger
- * toutes les parties rejouées. `RandomOperationTest` tient l'égalité.
+ * **Chaque valeur EST la chaîne que le moteur écrit dans `rngOperationCounts` de chaque snapshot
+ * persisté** — la seule liste depuis la task 3.5, qui a remplacé les constantes `OP_*` de
+ * `RiftboundGameSetup` et `Recycle::OPERATION` par ces cas. Un nom changé ici ferait diverger
+ * toutes les parties rejouées : `RandomOperationTest` épingle chaque chaîne.
  *
  * Un nom d'opération **composé** (`shuffle:main_deck:0`, `recycle:mulligan:1`) est un cas suivi de
  * ses qualifiants — le siège, la raison d'un recyclage — et se forme par {@see qualified()}.
@@ -50,9 +49,8 @@ enum RandomOperation: string
 
     /**
      * Le nom complet d'une occurrence de l'opération : le cas, puis chaque qualifiant, joints par
-     * `:` — la forme exacte que les appelants écrivent aujourd'hui à la main
-     * (`OP_SHUFFLE_MAIN.':'.$index`, `sprintf('%s:%s:%d', Recycle::OPERATION, $reason, $index)`).
-     * Aucun appelant ne la lit encore : le câblage est la task 3.5.
+     * `:` — la forme que les appelants écrivaient à la main avant la task 3.5
+     * (`shuffle:main_deck:0`, `recycle:mulligan:1`), et que chacun forme désormais par ici.
      */
     public function qualified(string|int ...$qualifiers): string
     {

@@ -3259,12 +3259,6 @@ parameters:
 			path: src/Plugin/Riftbound/Game/Zone.php
 
 		-
-			message: '#^Property App\\Plugin\\Riftbound\\Game\\Zone\:\:\$cards \(list\<App\\Plugin\\Riftbound\\Game\\CardInstance\>\) does not accept array\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: src/Plugin/Riftbound/Game/Zone.php
-
-		-
 			message: '#^Method App\\Plugin\\Riftbound\\Kpi\\RiftboundBoardKpi\:\:modifierCopies\(\) should return array\{copies\: int, increaseCopies\: int, decreaseCopies\: int, permanentCopies\: int, scaledCards\: int, byScope\: array\{self\: int, board\: int, target\: int\}, championCards\: int, battlefieldCards\: int, \.\.\.\} but returns array\{copies\: int, increaseCopies\: int, decreaseCopies\: int, permanentCopies\: int, scaledCards\: int\<0, max\>, byScope\: non\-empty\-array\<string, int\>, championCards\: int, battlefieldCards\: int, \.\.\.\}\.$#'
 			identifier: return.type
 			count: 1

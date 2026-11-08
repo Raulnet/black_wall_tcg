@@ -14,11 +14,12 @@ use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\MulliganPolicy;
 use App\Plugin\Riftbound\Game\Player;
+use App\Plugin\Riftbound\Game\Random\RandomOperation;
+use App\Plugin\Riftbound\Game\Random\RandomOperations;
+use App\Plugin\Riftbound\Game\Random\SeededRandomOperations;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckComposition;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckCompositionBuilder;
-use Random\Engine\Mt19937;
-use Random\Randomizer;
 
 /**
  * The Setup Process — rules 110 to 118 — turning two deck lists into the state a first turn
@@ -53,22 +54,13 @@ use Random\Randomizer;
  *
  * The random decisions it makes — turn order (115), each player's Battlefield (487.5), the two
  * shuffles per player (114), and now 417.5's random bottom order when a seat recycles two cards —
- * each take their own named stream from `Boardgame::randomizerFor()`, so none of them shifts the
- * others and all of them replay from the seed alone.
+ * each take their own named stream from the `RandomOperations` the setup builds FIRST and hands to
+ * the `Boardgame` (task 3.5), so none of them shifts the others and all of them replay from the
+ * seed alone. Seeded by default; a scenario passes a `DeclaredRandomOperations` and gets exactly
+ * the orders it wrote.
  */
 final class RiftboundGameSetup
 {
-    /**
-     * Rule 115's draw is the one that cannot be named through the Boardgame: it decides
-     * `firstPlayerIndex`, a constructor argument, so it happens before the object exists. The
-     * count is handed back to the constructor so the state does not pretend it never ran.
-     */
-    private const OP_TURN_ORDER = 'turn_order';
-
-    private const OP_BATTLEFIELD = 'battlefield_selection';
-    private const OP_SHUFFLE_MAIN = 'shuffle:main_deck';
-    private const OP_SHUFFLE_RUNE = 'shuffle:rune_deck';
-
     /** Rule 116. */
     private const OPENING_HAND = 4;
 
@@ -88,6 +80,9 @@ final class RiftboundGameSetup
      *                                                     117. Empty means nobody was asked and
      *                                                     setup stops at 116; otherwise **both**
      *                                                     seats must be named
+     * @param RandomOperations|null      $random           every random operation of the match, the
+     *                                                     turn-order draw included; `null` = seeded
+     *                                                     from `$rngSeed`
      */
     public function setUp(
         string $matchId,
@@ -97,6 +92,7 @@ final class RiftboundGameSetup
         ?string $nameOne = null,
         ?string $nameTwo = null,
         array $mulliganPolicies = [],
+        ?RandomOperations $random = null,
     ): RiftboundSetupResult {
         $decks = [$deckOne, $deckTwo];
         $compositions = [];
@@ -106,14 +102,18 @@ final class RiftboundGameSetup
             $compositions[$index] = $composition;
         }
 
-        $firstPlayerIndex = $this->drawFirstPlayer($rngSeed);
+        // Rule 115's draw decides `firstPlayerIndex`, a constructor argument, so it happens before
+        // the Boardgame exists: the source is built first, draws it, and is handed over with its
+        // count — the state does not pretend the draw never ran.
+        $random ??= new SeededRandomOperations($rngSeed);
+        $firstPlayerIndex = $this->drawFirstPlayer($random);
         $game = Boardgame::newDuel(
             $matchId,
             $nameOne ?? ($deckOne->getName() ?? 'Player 1'),
             $nameTwo ?? ($deckTwo->getName() ?? 'Player 2'),
             rngSeed: $rngSeed,
             firstPlayerIndex: $firstPlayerIndex,
-            rngOperationCounts: [self::OP_TURN_ORDER => 1],
+            random: $random,
         );
 
         $selected = [];
@@ -209,15 +209,13 @@ final class RiftboundGameSetup
     }
 
     /**
-     * Rule 115: turn order by "any fair random method". Drawn from the same derivation every
-     * other operation uses, so `Boardgame::deriveSeed` stays the single definition of how
+     * Rule 115: turn order by "any fair random method". Drawn from the same source every
+     * other operation uses — seeded, `Boardgame::deriveSeed` stays the single definition of how
      * this match's randomness is produced.
      */
-    private function drawFirstPlayer(int $rngSeed): int
+    private function drawFirstPlayer(RandomOperations $random): int
     {
-        $randomizer = new Randomizer(new Mt19937(Boardgame::deriveSeed($rngSeed, self::OP_TURN_ORDER)));
-
-        return $randomizer->getInt(0, 1);
+        return $random->pickOne(RandomOperation::TurnOrder->qualified(), 2);
     }
 
     /**
@@ -279,8 +277,8 @@ final class RiftboundGameSetup
             $player->runeDeck->add($card);
         }
 
-        $player->mainDeck->shuffle($game->randomizerFor(self::OP_SHUFFLE_MAIN.':'.$player->index));
-        $player->runeDeck->shuffle($game->randomizerFor(self::OP_SHUFFLE_RUNE.':'.$player->index));
+        $player->mainDeck->shuffle($game->random(), RandomOperation::ShuffleMain->qualified($player->index));
+        $player->runeDeck->shuffle($game->random(), RandomOperation::ShuffleRune->qualified($player->index));
     }
 
     /**
@@ -298,8 +296,10 @@ final class RiftboundGameSetup
             }
         }
 
-        $randomizer = $game->randomizerFor(self::OP_BATTLEFIELD.':'.$playerIndex);
-        $chosen = $randomizer->getInt(0, count($provided) - 1);
+        if ($provided === []) {
+            throw new GameSetupFailedException('Rule 487.5: no Battlefield provided to select from.', '487.5');
+        }
+        $chosen = $game->random()->pickOne(RandomOperation::Battlefield->qualified($playerIndex), count($provided));
         $selected = $provided[$chosen];
         unset($provided[$chosen]);
 

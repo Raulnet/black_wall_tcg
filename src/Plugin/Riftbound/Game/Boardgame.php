@@ -16,12 +16,13 @@ use App\Plugin\Riftbound\Game\Layers\ActiveEffect;
 use App\Plugin\Riftbound\Game\Layers\EffectDuration;
 use App\Plugin\Riftbound\Game\Play\Continuations;
 use App\Plugin\Riftbound\Game\Play\SuspendedResolution;
+use App\Plugin\Riftbound\Game\Random\RandomOperations;
+use App\Plugin\Riftbound\Game\Random\SeededRandomOperations;
 use App\Plugin\Riftbound\Game\Replacement\ReplacementChoices;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\Trigger\PendingTriggers;
 use App\Plugin\Riftbound\Game\Trigger\TurnLedger;
-use Random\Engine\Mt19937;
 use Random\Randomizer;
 
 /**
@@ -1952,9 +1953,20 @@ final class Boardgame implements \JsonSerializable
     private ReplacementChoices $replacementChoices;
 
     /**
+     * <a id="le-hasard-par-le-contrat"></a>
+     * **Toute opération aléatoire de la partie passe par ici** (task 3.5, guideline §9.1) : seedée
+     * par défaut depuis `$rngSeed` et les compteurs déjà consommés, ou déclarée par un scénario —
+     * qui n'est jamais persisté (⚖️ B1, task 1.8).
+     */
+    private RandomOperations $random;
+
+    /**
      * @param list<Player> $players
      * @param list<Battlefield> $battlefields
-     * @param array<string, int> $rngOperationCounts
+     * @param array<string, int> $rngOperationCounts ce qu'un hasard SEEDÉ a déjà consommé (un snapshot
+     *                                               repris) — exclusif de `$random`
+     * @param RandomOperations|null $random          la source construite par la mise en place ;
+     *                                               `null` = seedée depuis `$rngSeed` et les compteurs
      */
     public function __construct(
         public readonly string $matchId,
@@ -1964,8 +1976,15 @@ final class Boardgame implements \JsonSerializable
         array $battlefields,
         int $firstPlayerIndex,
         public readonly int $rngSeed,
-        private array $rngOperationCounts = [],
+        array $rngOperationCounts = [],
+        ?RandomOperations $random = null,
     ) {
+        if ($random !== null && $rngOperationCounts !== []) {
+            throw new \InvalidArgumentException(
+                'A Boardgame takes either a RandomOperations or the counts of a seeded one, not both.',
+            );
+        }
+        $this->random = $random ?? new SeededRandomOperations($rngSeed, $rngOperationCounts);
         if (count($players) !== 2) {
             // MVP constraint, not a rule constraint (rule 483's other modes permit up
             // to 4 in other modes) - enforced here because nothing past
@@ -2005,6 +2024,7 @@ final class Boardgame implements \JsonSerializable
      * itself belongs to the setup routine, which owns the seed.
      *
      * @param array<string, int> $rngOperationCounts anything the caller already consumed to make the draw above, so the count is not lost - see deriveSeed()
+     * @param RandomOperations|null $random the source that made that draw - the setup routine builds it first
      */
     public static function newDuel(
         string $matchId,
@@ -2013,6 +2033,7 @@ final class Boardgame implements \JsonSerializable
         int $rngSeed,
         int $firstPlayerIndex = 0,
         array $rngOperationCounts = [],
+        ?RandomOperations $random = null,
     ): self {
         $mode = GameMode::Duel1v1;
 
@@ -2025,6 +2046,7 @@ final class Boardgame implements \JsonSerializable
             firstPlayerIndex: $firstPlayerIndex,
             rngSeed: $rngSeed,
             rngOperationCounts: $rngOperationCounts,
+            random: $random,
         );
     }
 
@@ -3800,13 +3822,30 @@ final class Boardgame implements \JsonSerializable
      * all. The occurrence counter is what keeps a repeated operation from
      * repeating its result - "shuffle the main deck" happens again whenever
      * a card effect says so, and must not deal the same order twice.
+     *
+     * **The engine itself goes through {@see random()}** (task 3.5): this raw
+     * stream stays for a caller that needs a Randomizer, and it is the SEEDED
+     * source's - a declared game has none, so asking one is a refusal.
      */
     public function randomizerFor(string $operation): Randomizer
     {
-        $occurrence = $this->rngOperationCounts[$operation] ?? 0;
-        $this->rngOperationCounts[$operation] = $occurrence + 1;
+        if (!$this->random instanceof SeededRandomOperations) {
+            throw new \LogicException(sprintf(
+                'randomizerFor("%s"): a declared game draws nothing, it has no Randomizer to give.',
+                $operation,
+            ));
+        }
 
-        return new Randomizer(new Mt19937(self::deriveSeed($this->rngSeed, $operation, $occurrence)));
+        return $this->random->randomizer($operation);
+    }
+
+    /**
+     * Every random operation of this game - the two forms of {@see RandomOperations}, named by
+     * {@see Random\RandomOperation::qualified()} (`#le-hasard-par-le-contrat`).
+     */
+    public function random(): RandomOperations
+    {
+        return $this->random;
     }
 
     /**
@@ -3829,13 +3868,14 @@ final class Boardgame implements \JsonSerializable
 
     /**
      * How many times each named operation has consumed randomness - the
-     * whole of the resumable RNG state, alongside $rngSeed.
+     * whole of the resumable RNG state, alongside $rngSeed. A declared game
+     * counts nothing: nothing of it enters a snapshot (task 1.8, B1).
      *
      * @return array<string, int>
      */
     public function rngOperationCounts(): array
     {
-        return $this->rngOperationCounts;
+        return $this->random instanceof SeededRandomOperations ? $this->random->operationCounts() : [];
     }
 
     public function jsonSerialize(): array
@@ -3910,7 +3950,7 @@ final class Boardgame implements \JsonSerializable
             // (`#les-tokens-qui-ont-cesse`).
             ...($this->ceasedTokens === [] ? [] : ['ceasedTokens' => array_values($this->ceasedTokens)]),
             'rngSeed' => $this->rngSeed,
-            'rngOperationCounts' => $this->rngOperationCounts,
+            'rngOperationCounts' => $this->rngOperationCounts(),
         ];
     }
 

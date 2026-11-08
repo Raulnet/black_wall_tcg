@@ -7,6 +7,7 @@ namespace App\Plugin\Riftbound\Game\Action;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Player;
+use App\Plugin\Riftbound\Game\Random\RandomOperation;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\ZoneId;
@@ -32,9 +33,6 @@ use App\Plugin\Riftbound\Game\ZoneId;
  */
 final class Recycle
 {
-    /** The RNG operation 417.5's random order draws from, e.g. `recycle:mulligan:0`. */
-    public const OPERATION = 'recycle';
-
     public function __construct(
         // 185.2.e / 186.1 (task-55) — « *Token units, gear, and spells will be recycled to the
         // Main Deck* », donc un token a bien une destination de recyclage… ou il cesse d'exister en
@@ -72,8 +70,8 @@ final class Recycle
      * does not take. That keeps 117.1's "set those cards aside" a separate and visible step
      * rather than something a recycle quietly did.
      *
-     * **It asks the `Boardgame` for its randomizer rather than being handed one**, and only when
-     * 417.5 actually applies. `randomizerFor()` increments an occurrence counter that a snapshot
+     * **It asks the `Boardgame` for its random source rather than being handed one**, and only when
+     * 417.5 actually applies. `random()->shuffle()` increments an occurrence counter that a snapshot
      * stores, so drawing a stream for a single card — which has no order to randomise — would
      * record a random recycle that never happened. The counter is meant to be readable.
      *
@@ -93,8 +91,8 @@ final class Recycle
         }
 
         if (count($cards) > 1) {
-            $operation = sprintf('%s:%s:%d', self::OPERATION, $reason, $owner->index);
-            $cards = $game->randomizerFor($operation)->shuffleArray($cards);
+            // `recycle:{raison}:{siège}`, e.g. `recycle:mulligan:0` (task 3.5).
+            $cards = $game->random()->shuffle(RandomOperation::Recycle->qualified($reason, $owner->index), $cards);
         }
 
         // Inserted back to front so the list's own order survives: each insertAt(0) pushes the
@@ -112,7 +110,7 @@ final class Recycle
             GameEvent::Recycle,
             $owner->index,
             null,
-            array_values(array_map(static fn (CardInstance $card): string => $card->instanceId, $cards)),
+            array_map(static fn (CardInstance $card): string => $card->instanceId, $cards),
         ));
     }
 }

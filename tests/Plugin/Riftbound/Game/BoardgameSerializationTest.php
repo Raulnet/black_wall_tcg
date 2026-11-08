@@ -1242,7 +1242,7 @@ final class BoardgameSerializationTest extends TestCase
         $this->fillDeck($uninterrupted->player(0), 40);
 
         // A shuffle, exactly the operation the old fast-forward could not account for.
-        $uninterrupted->player(0)->mainDeck->shuffle($uninterrupted->randomizerFor('shuffle:main_deck:0'));
+        $uninterrupted->player(0)->mainDeck->shuffle($uninterrupted->random(), 'shuffle:main_deck:0');
 
         $resumed = $this->roundTrip($uninterrupted);
 
