@@ -11,9 +11,9 @@ Aucun `CLAUDE.md` n'importe ce fichier.
 |---|---|
 | Chantier | `phase-3` |
 | Étape | E0 — Préalables **fermée** (phase-3, 4/4) · E1 — étage information (phase-3, découpage **validé** A → D, ADR 0166, Utrecht en pause) · ecrans/E1 — vues paginées (1/1) |
-| Task en cours | **E1/3.1** (`PlayGameContextFactory`, la première V3) — lancée au merge de la 2.14 ; E1 : 41 tasks (`0.1` → `5.2`), 29 livrées (0.1, 1.1 → 1.14, 2.1 → 2.14, **V2 fermée**), tous les ⚖️ tranchés, Raulnet a autorisé l'enchaînement complet ; e2e à la fermeture de l'étape seulement |
+| Task en cours | **E1/3.2** (`RiftboundPlayGame`, l'implémentation du contrat de jeu) — lancée au merge de la 3.1 ; E1 : 41 tasks (`0.1` → `5.2`), 30 livrées (0.1, 1.1 → 1.14, 2.1 → 2.14, 3.1), tous les ⚖️ tranchés, Raulnet a autorisé l'enchaînement complet ; e2e à la fermeture de l'étape seulement |
 | Dernier ADR | [0167](../docs/adr/0167-une-task-est-un-service-numerote-dans-sa-vague.md) |
-| Dernier commit `main` | `2aa04c81` (E1/2.14, `DrawProbabilityCalculator`) |
+| Dernier commit `main` | `0eacc30b` (E1/3.1, `PlayGameContextFactory`) |
 | `make test` du dernier merge | 4 672 tests, 73 542 assertions, OK (3 notices préexistantes) — `main` après la 237 et la 239 ; `js-e2e` court 97/98 : `session-drag` « les marques retombent » rouge deux fois de suite (le tap clavier d'une rune ne s'applique pas), aucun fichier front touché depuis le dernier vert — à instruire avec le rouge intermittent de `GameSessionControllerTest` |
 
 ## Journal
@@ -24,6 +24,7 @@ Une entrée par session, datée, dix lignes au plus, la plus récente en haut.
 
 - Session précédente coupée après le commit du code de la 2.14 (`882fa30d`) : fiche vide, mesures non jouées. L'agent relancé dans le même worktree a tout rejoué et commité la fiche (`2aa04c81`).
 - **2.14 livrée** (`2aa04c81`, ff) : `DrawProbabilityCalculator` (`forSeat()` sur un relevé carte → copies sorties, `forOpponent()` sur le `SeenCards` adverse ; Champion choisi mis de côté 103.3.a.1 ; trois refus nommés dont « plus de copies sorties que déclarées »), 12 tests, engine 3 883 → 3 895, suites-check 4 929 → 4 941, `game:measure` Lux/Garen identique (427 s, `-d memory_limit=2G`). Écarts nommés : pour soi un relevé et non un `SeenCards` ; `SeenCard` porte la première zone (425.1 compté comme sorti) ; runes non calculées ; **une carte se reconnaît par la clef de `$mainCards`, pas par son nom** (arts alternatifs fusionnés par le builder, `cardId` servi par le masque) — réconciliation par nom pour la 3.8. **La V2 de E1 est fermée (2.1 → 2.14).** 3.1 lancée.
+- **3.1 livrée** (`0eacc30b`, ff) : `PlayGameContextFactory` (une dépendance, le constructeur de composition ; aucun `Boardgame` ; decklist adverse construite SEULEMENT si la case est cochée ; `SeatWithoutDeck` dans `Exception/`), 6 tests dont la marche par réflexion de tout le graphe du contexte au niveau 1, engine 3 895 → 3 901, suites-check 4 947, `game:measure` Lux/Garen ET Azir/Viktor identiques graine par graine (481 s, 386 s). Écarts nommés : post-substitution = ce que le constructeur rend (aucune substitution déclarée par une session) ; snapshot lu seulement pour son appartenance à la session ; deux refus `InvalidArgumentException` en plus (snapshot d'une autre session, siège hors Duel) ; deck adverse exigé même au niveau 1. Environnement : engine segfault (139) quand joué EN MÊME TEMPS que deux `game:measure`, vert rejoué seul — ne pas paralléliser suites et mesures. 3.2 lancée.
 - Worktree de la 2.13 (resté après son merge) retiré avec branche, volume et image ; fichiers root supprimés via un conteneur.
 
 ### 2026-11-07 — le découpage redéfini (ADR 0167), la 240 abandonnée, la 0.1 cadrée
