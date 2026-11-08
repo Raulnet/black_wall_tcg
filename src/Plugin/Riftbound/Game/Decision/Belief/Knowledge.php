@@ -48,6 +48,15 @@ use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckComposition;
  * accesseur de case refuse, et seules les trois familles non soutenues restent (`#plans`). Ce n'est pas un
  * niveau 1 aux faits vides — des faits publics vides affirmeraient une table vide que personne n'a regardée.
  * Que les cases de la Connaissance soient celles du contexte qui la porte est le couplage de la 3.9, pas d'ici.
+ *
+ * <a id="trace"></a>
+ * ## La trace : ce qu'un pas de plus doit savoir
+ *
+ * `BeliefService::extend()` rend exactement ce que `rebuild()` rendrait sur l'historique prolongé, sans le relire
+ * (task 3.8). Il lui faut donc ce que le dernier pas ne redit pas — le siège, le rang du dernier pas, sa propre
+ * decklist, les instances adverses déjà vues : c'est {@see BeliefTrail}, couplée aux cases comme les champs
+ * (`own_decklist`, `seen_cards_count`). Aucun accesseur existant n'en change de sens, et la Connaissance n'est
+ * toujours dans aucun snapshot.
  */
 final readonly class Knowledge
 {
@@ -62,6 +71,8 @@ final readonly class Knowledge
     /** @var list<PlanHypothesis> */
     private array $opponentPlans;
 
+    private ?BeliefTrail $trail;
+
     /** @param list<PlanHypothesis>|null $opponentPlans `null` pose les trois familles non soutenues (`#plans`) */
     public function __construct(
         public InformationBoxes $boxes,
@@ -70,11 +81,17 @@ final readonly class Knowledge
         ?RiftboundDeckComposition $opponentDecklist = null,
         ?DrawProbabilities $drawProbabilities = null,
         ?array $opponentPlans = null,
+        ?BeliefTrail $trail = null,
     ) {
         self::couple($boxes, InformationBox::PublicInformation, $publicFacts);
         self::couple($boxes, InformationBox::SeenCardsCount, $seenCards);
         self::couple($boxes, InformationBox::OpponentDecklist, $opponentDecklist);
         self::couple($boxes, InformationBox::DrawProbabilities, $drawProbabilities);
+        if (null !== $trail) {
+            self::couple($boxes, InformationBox::OwnDecklist, $trail->ownDecklist);
+            self::couple($boxes, InformationBox::SeenCardsCount, $trail->seenTally);
+        }
+        $this->trail = $trail;
 
         if (null !== $drawProbabilities
             && $drawProbabilities->hasOpponent() !== $boxes->has(InformationBox::OpponentDecklist)) {
@@ -134,6 +151,15 @@ final readonly class Knowledge
     public function opponentPlans(): array
     {
         return $this->opponentPlans;
+    }
+
+    /**
+     * Ce que `BeliefService::extend()` relit pour prolonger cette Connaissance d'un pas (`#trace`) ; `null` pour une
+     * Connaissance que `BeliefService` n'a pas produite, `empty()` comprise — elle ne s'étend pas, elle se recalcule.
+     */
+    public function trail(): ?BeliefTrail
+    {
+        return $this->trail;
     }
 
     /**

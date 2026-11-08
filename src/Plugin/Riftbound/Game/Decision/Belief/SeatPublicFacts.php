@@ -22,6 +22,14 @@ namespace App\Plugin\Riftbound\Game\Decision\Belief;
  *
  * Un équipement déployé (830) n'est pas caché : 830.1.b.1 le joue à un Battlefield, et un Gear du Board est
  * public avec ses détails (148.1.a.2). `deployedGear` porte donc son identifiant.
+ *
+ * <a id="mulligan"></a>
+ * ## Le nombre du mulligan, un aveu tant que le masque ne le sert pas
+ *
+ * Le geste de la 117 se fait sous les yeux de l'adversaire, mais le moteur ne garde que le FAIT qu'un siège l'a
+ * accompli (`hasMulliganed`), jamais le nombre, et le masque — la seule définition du public (⚖️ D2) — ne sert que
+ * ce booléen. `mulliganed` vaut donc `0` avant la 117 (rien n'a été changé) et `null` après : « non servi », jamais
+ * un nombre que personne n'a lu (task 3.8).
  */
 final readonly class SeatPublicFacts
 {
@@ -52,8 +60,11 @@ final readonly class SeatPublicFacts
         public array $units,
         public array $hiddenAt,
         public array $deployedGear,
-        /** 117.1 à 117.3 — combien de cartes ce siège a changées au mulligan : de zéro à deux. */
-        public int $mulliganed,
+        /**
+         * 117.1 à 117.3 — combien de cartes ce siège a changées au mulligan : de zéro à deux, et `null` quand le
+         * nombre n'a pas été servi (`#mulligan`).
+         */
+        public ?int $mulliganed,
     ) {
         $counts = ['handSize' => $handSize, 'mainDeckSize' => $mainDeckSize, 'runeDeckSize' => $runeDeckSize];
         foreach ($counts as $n => $v) {
@@ -61,7 +72,7 @@ final readonly class SeatPublicFacts
                 throw new \InvalidArgumentException(sprintf('A public count is never negative: %s = %d.', $n, $v));
             }
         }
-        if ($mulliganed < 0 || $mulliganed > 2) {
+        if (null !== $mulliganed && ($mulliganed < 0 || $mulliganed > 2)) {
             throw new \InvalidArgumentException(sprintf('117.1 sets aside up to two cards, not %d.', $mulliganed));
         }
         if (count(array_unique($hiddenAt)) !== count($hiddenAt)) {

@@ -76,47 +76,63 @@ use App\Plugin\Riftbound\Game\ZoneId;
  *
  * `PublicHistory::$seatIndex` dit qui est « soi » ; en Duel (deux sièges, le seul mode du moteur) l'autre siège est
  * l'adversaire. Une carte lue comme celle de « soi » ne compte jamais.
+ *
+ * <a id="pli"></a>
+ * ## Un pli, pas deux calculs
+ *
+ * {@see self::count()} est le pli de {@see self::extend()} sur les pas de l'historique (task 3.8) : le relevé
+ * ({@see SeenTally}) garde les instances vues, donc un pas de plus s'y ajoute sans relire les précédents. Le service
+ * de croyance prolonge la Connaissance par `extend()` et la recalcule par `tally()` — une seule logique, celle-ci.
  */
 final readonly class SeenCardsCounter
 {
     public function count(PublicHistory $history): SeenCards
     {
+        return $this->tally($history)->seenCards();
+    }
+
+    /** Le relevé d'un historique entier : le pli de {@see self::extend()} sur ses pas, dans l'ordre (`#pli`). */
+    public function tally(PublicHistory $history): SeenTally
+    {
         if (!\in_array($history->seatIndex, [0, 1], true)) {
             throw new \InvalidArgumentException(sprintf('A Duel has seats 0 and 1, not %d.', $history->seatIndex));
         }
-        $opponent = 1 - $history->seatIndex;
 
-        /** @var array<string, array{zone: ZoneId, instances: array<string, true>}> $seen */
-        $seen = [];
+        $tally = new SeenTally(1 - $history->seatIndex);
         foreach ($history->steps as $step) {
-            foreach ($this->sightings($step->projection) as [$seat, $zone, $card]) {
-                $instanceId = $card['instanceId'] ?? null;
-                $cardId = $card['cardId'] ?? null;
-                if ($seat !== $opponent || !self::isId($instanceId) || !self::isId($cardId)) {
-                    continue;
-                }
-                $seen[$cardId] ??= ['zone' => $zone, 'instances' => []];
-                $seen[$cardId]['instances'][$instanceId] = true;
+            $tally = $this->extend($tally, $step);
+        }
+
+        return $tally;
+    }
+
+    /** Le relevé prolongé d'un pas : ce que ce pas montre de neuf s'ajoute, une instance déjà vue ne compte pas. */
+    public function extend(SeenTally $tally, PublicStep $step): SeenTally
+    {
+        $seen = $tally->cards();
+        foreach ($this->sightings($step->projection) as [$seat, $zone, $card]) {
+            $instanceId = $card['instanceId'] ?? null;
+            $cardId = $card['cardId'] ?? null;
+            if ($seat !== $tally->opponentSeat || !self::isId($instanceId) || !self::isId($cardId)) {
+                continue;
             }
+            $seen[$cardId] ??= ['zone' => $zone, 'instances' => []];
+            $seen[$cardId]['instances'][$instanceId] = true;
         }
 
-        $cards = [];
-        foreach ($seen as $cardId => $entry) {
-            $cards[] = new SeenCard((string) $cardId, \count($entry['instances']), $entry['zone']);
-        }
-
-        return new SeenCards([$opponent => $cards]);
+        return new SeenTally($tally->opponentSeat, $seen);
     }
 
     /**
      * Chaque carte que le masque montre dans un pas, avec le siège à qui elle est lue et sa zone — dans l'ordre du
-     * relevé (`#vue`).
+     * relevé (`#vue`). Public pour une seconde lecture du même relevé, celle des propres cartes d'un siège sorties
+     * de son deck (`OwnOutOfDeck`, task 3.8) : une seule définition de « montrée par le masque ».
      *
      * @param array<string, mixed> $projection
      *
      * @return list<array{0: int|null, 1: ZoneId, 2: array<mixed>}>
      */
-    private function sightings(array $projection): array
+    public function sightings(array $projection): array
     {
         $out = [];
         foreach (self::listOf($projection['seats'] ?? null) as $seat) {

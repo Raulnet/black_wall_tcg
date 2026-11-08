@@ -1,0 +1,144 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\Riftbound\Game\Decision\Belief;
+
+/**
+ * **Le niveau 1 lu dans UN masque** — {@see PublicFacts} depuis le dernier pas d'un historique public (task 3.8). Le
+ * masque est la seule définition du public (⚖️ D2, fiche 1.14) : ce lecteur n'en ajoute aucune, il recopie des clefs.
+ *
+ * <a id="clefs"></a>
+ * ## Une clef du masque par champ
+ *
+ * | Champ | Clef lue |
+ * |---|---|
+ * | `handSize`, `mainDeckSize`, `runeDeckSize` | `seats[i].handCount`, `mainDeckCount`, `runeDeckCount` |
+ * | `trash`, `banishment` | `seats[i].trash[]`, `seats[i].banishment[]` |
+ * | `base` | `seats[i].permanents[]`, chacun suivi de ses `attachments[]` |
+ * | `runes` | `seats[i].runes[]` |
+ * | `championZone`, `legendZone` | `seats[i].champion`, `seats[i].legend` (une carte ou `null`) |
+ * | `units` | `battlefields[b].units[]` dont `controller` = i, et leurs `attachments[]` par leur `controller` |
+ * | `deployedGear` | les mêmes entrées dont `types` porte `gear` sans être attachées (830.1.b.1) |
+ * | `hiddenAt` | `battlefields[b].facedown.count` > 0, au `controller` du lieu (811.1.b) |
+ * | `mulliganed` | `seats[i].hasMulliganed` : `0` avant la 117, `null` après (`SeatPublicFacts.php#mulligan`) |
+ * | `PublicFacts::$battlefields` | `battlefields[b].card.cardId`, dans l'ordre du masque |
+ * | `PublicFacts::$chain` | `chain.items[]` : la carte de l'item, sinon celle qui porte la capacité, sinon son `kind` |
+ *
+ * Une carte se nomme par son `cardId`, jamais par son instance : un fait public dit QUELLE carte, le compte des
+ * copies est le niveau 2. **Ce que le masque ne sert pas, nommé** : aucun `owner` — une unité se range sous son
+ * `controller`, et une carte cachée sous le contrôleur du Battlefield, la seule personne qui puisse l'y avoir posée.
+ */
+final readonly class PublicFactsReader
+{
+    private const GEAR = 'gear';
+
+    /** @param array<string, mixed> $projection */
+    public function read(array $projection): PublicFacts
+    {
+        $fields = ['battlefields' => [], 'units' => [], 'gear' => [], 'hidden' => []];
+        foreach (self::listOf($projection['battlefields'] ?? null) as $position => $battlefield) {
+            $fields = self::battlefield($fields, $position, $battlefield);
+        }
+
+        $seats = [];
+        foreach (self::listOf($projection['seats'] ?? null) as $seat) {
+            $index = \is_int($seat['index'] ?? null) ? $seat['index'] : \count($seats);
+            $seats[$index] = new SeatPublicFacts(
+                (int) ($seat['handCount'] ?? 0),
+                (int) ($seat['mainDeckCount'] ?? 0),
+                (int) ($seat['runeDeckCount'] ?? 0),
+                self::ids($seat['trash'] ?? null),
+                self::ids($seat['banishment'] ?? null),
+                self::base($seat['permanents'] ?? null),
+                self::ids($seat['runes'] ?? null),
+                self::ids([$seat['champion'] ?? null]),
+                self::ids([$seat['legend'] ?? null]),
+                $fields['units'][$index] ?? [],
+                $fields['hidden'][$index] ?? [],
+                $fields['gear'][$index] ?? [],
+                true === ($seat['hasMulliganed'] ?? null) ? null : 0,
+            );
+        }
+
+        return new PublicFacts($seats, $fields['battlefields'], self::chain($projection['chain'] ?? null));
+    }
+
+    /**
+     * @param array{battlefields: list<string>, units: array<int, array<int, list<string>>>,
+     *     gear: array<int, array<int, list<string>>>, hidden: array<int, list<int>>} $fields
+     * @param array<mixed> $battlefield
+     *
+     * @return array{battlefields: list<string>, units: array<int, array<int, list<string>>>,
+     *     gear: array<int, array<int, list<string>>>, hidden: array<int, list<int>>}
+     */
+    private static function battlefield(array $fields, int $position, array $battlefield): array
+    {
+        $card = $battlefield['card'] ?? null;
+        $fields['battlefields'][] = \is_array($card) ? (string) ($card['cardId'] ?? '') : '';
+        foreach (self::listOf($battlefield['units'] ?? null) as $unit) {
+            $controller = $unit['controller'] ?? null;
+            $id = $unit['cardId'] ?? null;
+            if (\is_int($controller) && \is_string($id)) {
+                $kind = \in_array(self::GEAR, (array) ($unit['types'] ?? []), true) ? 'gear' : 'units';
+                $fields[$kind][$controller][$position][] = $id;
+            }
+            foreach (self::listOf($unit['attachments'] ?? null) as $attached) {
+                $by = $attached['controller'] ?? null;
+                if (\is_int($by) && \is_string($attached['cardId'] ?? null)) {
+                    $fields['units'][$by][$position][] = $attached['cardId'];
+                }
+            }
+        }
+        $facedown = $battlefield['facedown'] ?? null;
+        $controller = $battlefield['controller'] ?? null;
+        if (\is_int($controller) && \is_array($facedown) && (int) ($facedown['count'] ?? 0) > 0) {
+            $fields['hidden'][$controller][] = $position;
+        }
+
+        return $fields;
+    }
+
+    /** @return list<string> */
+    private static function base(mixed $permanents): array
+    {
+        $ids = [];
+        foreach (self::listOf($permanents) as $permanent) {
+            $ids = [...$ids, ...self::ids([$permanent]), ...self::ids($permanent['attachments'] ?? null)];
+        }
+
+        return $ids;
+    }
+
+    /** @return list<string> */
+    private static function chain(mixed $chain): array
+    {
+        $out = [];
+        foreach (self::listOf(\is_array($chain) ? ($chain['items'] ?? null) : null) as $item) {
+            $card = \is_array($item['card'] ?? null) ? $item['card'] : [];
+            $source = \is_array($item['source'] ?? null) ? $item['source'] : [];
+            $out[] = (string) ($card['cardId'] ?? $source['cardId'] ?? $item['kind'] ?? '');
+        }
+
+        return $out;
+    }
+
+    /** @return list<string> */
+    private static function ids(mixed $cards): array
+    {
+        $ids = [];
+        foreach (self::listOf($cards) as $card) {
+            if (\is_string($card['cardId'] ?? null) && '' !== $card['cardId']) {
+                $ids[] = $card['cardId'];
+            }
+        }
+
+        return $ids;
+    }
+
+    /** @return list<array<mixed>> */
+    private static function listOf(mixed $value): array
+    {
+        return \is_array($value) ? array_values(array_filter($value, '\is_array')) : [];
+    }
+}
