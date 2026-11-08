@@ -35,6 +35,10 @@ Un siège décide depuis le contexte de jeu `PlayGame`, jamais depuis le context
 complet hors du chemin de décision (RFT-IA-001, `DecisionAnalysisBoundaryTest`) —
 [fiche 3.4](../docs/tasks/phase-3/E1-etage-information/3.4-riftboundanalysegame.md).
 
+La Connaissance d'un siège est produite par `BeliefService` depuis son historique public et ses cases, l'incrémental
+égal au recalcul, et n'est jamais stockée dans le snapshot —
+[fiche 3.9](../docs/tasks/phase-3/E1-etage-information/3.9-playgamecontextfactory-porte-la-connaissance.md).
+
 ### 2. Le scorer — l'étage 4 de la comparaison (`Core/Contract/FeatureScorerInterface`)
 
 Le scorer note une ACTION par une **somme pondérée de lectures**, poids `heuristic_weights` : c'est l'étage 4 de la
