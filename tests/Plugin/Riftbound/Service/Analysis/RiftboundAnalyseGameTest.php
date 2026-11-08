@@ -19,7 +19,6 @@ use App\Plugin\Riftbound\Entity\CardRiftbound;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Service\Analysis\AnalyseGameContextFactory;
 use App\Plugin\Riftbound\Service\Analysis\RiftboundAnalyseGame;
-use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckCompositionBuilder;
 use App\Plugin\Riftbound\Service\GameSetup\PlayGameContextFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -74,9 +73,12 @@ final class RiftboundAnalyseGameTest extends KernelTestCase
 
     private function analyseGame(): RiftboundAnalyseGame
     {
-        return new RiftboundAnalyseGame(
-            new AnalyseGameContextFactory(new PlayGameContextFactory(new RiftboundDeckCompositionBuilder())),
-        );
+        // Depuis la 3.9 la fabrique de vue de siège lit l'historique en base : celle du conteneur. Aucun test ici
+        // n'ouvre de vue de siège, le terme rendu n'en dépend pas.
+        $seatContexts = static::getContainer()->get(PlayGameContextFactory::class);
+        \assert($seatContexts instanceof PlayGameContextFactory);
+
+        return new RiftboundAnalyseGame(new AnalyseGameContextFactory($seatContexts));
     }
 
     private function session(): GameSession

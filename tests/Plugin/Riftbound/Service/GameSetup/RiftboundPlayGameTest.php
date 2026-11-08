@@ -16,8 +16,6 @@ use App\Core\Session\Entity\GameSnapshot;
 use App\Core\Session\Entity\SeatController;
 use App\Plugin\Riftbound\Entity\CardRiftbound;
 use App\Plugin\Riftbound\Exception\InformationBoxesException;
-use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckCompositionBuilder;
-use App\Plugin\Riftbound\Service\GameSetup\PlayGameContextFactory;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundPlayGame;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -28,12 +26,22 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  */
 final class RiftboundPlayGameTest extends KernelTestCase
 {
+    use PlayedSessionFixture;
+
+    /**
+     * Le terme ne change pas depuis que le contexte porte la Connaissance (3.9) : sur une partie jouée, aux trois
+     * jeux de cases — aucun, des listes, le niveau 2 entier.
+     */
     public function testItAnswersExactlyTheNoEvaluatorTerm(): void
     {
-        $session = $this->session();
+        $session = $this->playedSession(20);
+        $snapshot = $session->getSnapshots()->last();
+        \assert($snapshot instanceof GameSnapshot);
+        $levelTwo = ['own_decklist', 'own_hand', 'public_information', 'opponent_decklist', 'seen_cards_count',
+            'draw_probabilities'];
 
-        foreach ([[], ['own_decklist', 'opponent_decklist']] as $boxes) {
-            $terms = $this->playGame()->playGame($session, $this->snapshot($session), 0, $boxes);
+        foreach ([[], ['own_decklist', 'opponent_decklist'], $levelTwo] as $boxes) {
+            $terms = $this->playGame()->playGame($session, $snapshot, 0, $boxes);
 
             self::assertSame(['evaluation'], array_keys($terms));
             self::assertEquals(Term::unavailable('evaluation', 'no_evaluator'), $terms['evaluation']);
@@ -67,15 +75,17 @@ final class RiftboundPlayGameTest extends KernelTestCase
     /** Le test de conteneur : `PlayGameService` trouve ce fournisseur par le tag du contrat. */
     public function testThePlayGameServiceResolvesItForRiftbound(): void
     {
-        self::bootKernel();
         /** @var PlayGameService $service */
         $service = self::getContainer()->get(PlayGameService::class);
-        $session = $this->session();
+        $session = $this->playedSession(5);
+        $snapshot = $session->getSnapshots()->last();
+        \assert($snapshot instanceof GameSnapshot);
 
         self::assertTrue($service->supports((new Game())->setSlug('riftbound')));
         self::assertFalse($service->supports((new Game())->setSlug('magic')));
 
-        $terms = $service->playGame($session, $this->snapshot($session), 1, ['own_decklist']);
+        // Le câblage du conteneur : la fabrique y reçoit `PublicHistoryFactory` et `BeliefService` (3.9).
+        $terms = $service->playGame($session, $snapshot, 1, ['own_decklist', 'public_information']);
         self::assertNotNull($terms);
         self::assertCount(1, $terms);
         self::assertSame('no_evaluator', $terms['evaluation']->reason);
@@ -83,7 +93,7 @@ final class RiftboundPlayGameTest extends KernelTestCase
 
     private function playGame(): RiftboundPlayGame
     {
-        return new RiftboundPlayGame(new PlayGameContextFactory(new RiftboundDeckCompositionBuilder()));
+        return new RiftboundPlayGame($this->contextFactory());
     }
 
     private function session(): GameSession

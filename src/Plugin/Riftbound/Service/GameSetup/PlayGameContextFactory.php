@@ -8,6 +8,7 @@ use App\Core\Deck\Entity\Deck;
 use App\Core\Session\Entity\GameSession;
 use App\Core\Session\Entity\GameSnapshot;
 use App\Plugin\Riftbound\Exception\SeatWithoutDeck;
+use App\Plugin\Riftbound\Game\Decision\Belief\BeliefService;
 use App\Plugin\Riftbound\Game\Decision\Belief\Knowledge;
 use App\Plugin\Riftbound\Game\Decision\Context\PlayGameContext;
 use App\Plugin\Riftbound\Game\Decision\Information\InformationBox;
@@ -23,9 +24,31 @@ use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckCompositionBuilder;
  * <a id="sans-boardgame"></a>
  * ## Aucun `Boardgame` n'est restauré
  *
- * Rien de ce qu'elle rend n'en a besoin : les decklists viennent des decks des sièges, la Connaissance est
- * `Knowledge::empty()` et la Projection `Projection::none()` tant que la 3.9 ne les câble pas. Le snapshot n'est
- * lu que pour vérifier qu'il appartient à la session ; son contenu (l'historique public, 3.7) est la 3.9.
+ * Rien de ce qu'elle rend n'en a besoin : les decklists viennent des decks des sièges, la Connaissance de
+ * l'historique public du siège, et la Projection est `Projection::none()` (E5). Le snapshot dit à quel rang
+ * s'arrête cet historique ; son état complet n'est jamais lu ici.
+ *
+ * <a id="connaissance"></a>
+ * ## La Connaissance : l'historique public du siège, et ses cases (fiche 3.9)
+ *
+ * L'historique est celui de {@see PublicHistoryFactory} (3.7) pour CE siège, **jusqu'au rang du snapshot inclus** —
+ * la suite des masques que ce siège a reçus, et rien d'autre (⚖️ D2). La Connaissance en est le recalcul par
+ * {@see BeliefService::rebuild()} (3.8), avec les cases du contexte et les compositions que la partie a montées
+ * (fiche 3.8, `#reconciliation-3-8` : la clef de composition EST le `cardId` d'une instance) ;
+ * la liste adverse ne lui est passée que cochée (`#adverse`). Recalculée à chaque appel, jamais stockée : le
+ * snapshot ne porte pas de Connaissance, et `extend()` (le pas de plus) n'a pas d'appelant ici — un contexte se
+ * demande pour un snapshot, pas pour une suite. {@see Knowledge::empty()} ne reste qu'aux contextes construits à la
+ * main, sans session (les tests de la 1.6).
+ *
+ * <a id="deck-vide"></a>
+ * ## Un Main Deck vide est un refus, pas une case retirée
+ *
+ * `draw_probabilities` cochée sur un rang où le Main Deck du siège (ou, sa liste cochée, celui d'en face) est vide
+ * fait lever le calculateur (fiche 2.14, `DrawProbabilityCalculator` `#refus`, un `\InvalidArgumentException`
+ * « *A draw probability needs a deck to draw from* ») : la 315.4.b.2 fait piocher après le Burn Out (432), dans un
+ * deck que le masque ne décrit pas encore. La fabrique le laisse passer tel quel plutôt que de décocher la case
+ * pour ce pas : une case cochée que la Connaissance ne porterait pas changerait en silence ce que l'appelant a
+ * demandé, alors qu'un refus se voit. Les cases du niveau 1 se servent sur ce même rang.
  *
  * <a id="decklist"></a>
  * ## La decklist est la composition de {@see RiftboundDeckCompositionBuilder}
@@ -48,8 +71,11 @@ final readonly class PlayGameContextFactory
     /** Le Duel : deux sièges, en positions 0 et 1. */
     private const SEATS = 2;
 
-    public function __construct(private RiftboundDeckCompositionBuilder $compositions)
-    {
+    public function __construct(
+        private RiftboundDeckCompositionBuilder $compositions,
+        private PublicHistoryFactory $histories,
+        private BeliefService $beliefs,
+    ) {
     }
 
     public function contextFor(
@@ -70,18 +96,22 @@ final readonly class PlayGameContextFactory
             throw new \InvalidArgumentException(sprintf('A Duel has seats 0 and 1, not %d.', $seat));
         }
 
-        $own = $this->deckOf($session, $seat);
-        $opponent = $this->deckOf($session, self::SEATS - 1 - $seat);
+        $own = $this->compositions->build($this->deckOf($session, $seat));
+        $opponentDeck = $this->deckOf($session, self::SEATS - 1 - $seat);
+        $opponent = $boxes->has(InformationBox::OpponentDecklist) ? $this->compositions->build($opponentDeck) : null;
 
         return new PlayGameContext(
             seatIndex: $seat,
             boxes: $boxes,
-            ownDecklist: $this->compositions->build($own),
-            knowledge: Knowledge::empty(),
+            ownDecklist: $own,
+            knowledge: $this->beliefs->rebuild(
+                $this->histories->forSeat($session, $seat, $snapshot->getSequence()),
+                $boxes,
+                $own,
+                $opponent,
+            ),
             projection: Projection::none(),
-            opponentDecklist: $boxes->has(InformationBox::OpponentDecklist)
-                ? $this->compositions->build($opponent)
-                : null,
+            opponentDecklist: $opponent,
         );
     }
 

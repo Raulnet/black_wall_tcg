@@ -18,26 +18,30 @@ use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\Decision\Information\InformationBoxes;
 use App\Plugin\Riftbound\Game\Decision\Information\InformationLevel;
 use App\Plugin\Riftbound\Service\Analysis\AnalyseGameContextFactory;
-use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckCompositionBuilder;
-use App\Plugin\Riftbound\Service\GameSetup\PlayGameContextFactory;
-use PHPUnit\Framework\TestCase;
+use App\Tests\Plugin\Riftbound\Service\GameSetup\PlayedSessionFixture;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
  * Le contexte d'analyse contre la fiche 3.3 : il tient l'état complet restauré du snapshot, et sa vue de siège est
- * celle que la 3.1 construit — égale, siège par siège et niveau par niveau, ce qui prouve la composition.
+ * celle que la 3.1 construit — égale, siège par siège et niveau par niveau, ce qui prouve la composition. Depuis la
+ * 3.9 la vue de siège porte la Connaissance, lue dans l'historique public persisté : ce test-là joue une partie
+ * (`PlayedSessionFixture`) ; les autres ne lisent aucun historique et gardent une session de fixture.
  */
-final class AnalyseGameContextTest extends TestCase
+final class AnalyseGameContextTest extends KernelTestCase
 {
+    use PlayedSessionFixture;
+
     public function testForSeatIsTheContextThePlayPathBuilds(): void
     {
-        $session = $this->session();
-        $snapshot = $this->snapshot($session, $this->board());
+        $session = $this->playedSession(20);
+        $snapshot = $session->getSnapshots()->last();
+        \assert($snapshot instanceof GameSnapshot);
         $analyse = $this->factory()->contextFor($session, $snapshot);
 
         foreach ([InformationLevel::One, InformationLevel::Two] as $level) {
             $boxes = InformationBoxes::fromLevel($level, true);
             foreach ([0, 1] as $seat) {
-                $expected = $this->seatContexts()->contextFor($session, $snapshot, $seat, $boxes);
+                $expected = $this->contextFactory()->contextFor($session, $snapshot, $seat, $boxes);
 
                 self::assertEquals($expected, $analyse->forSeat($seat, $boxes), "seat {$seat}, {$level->name}");
             }
@@ -80,12 +84,7 @@ final class AnalyseGameContextTest extends TestCase
 
     private function factory(): AnalyseGameContextFactory
     {
-        return new AnalyseGameContextFactory($this->seatContexts());
-    }
-
-    private function seatContexts(): PlayGameContextFactory
-    {
-        return new PlayGameContextFactory(new RiftboundDeckCompositionBuilder());
+        return new AnalyseGameContextFactory($this->contextFactory());
     }
 
     private function board(): Boardgame

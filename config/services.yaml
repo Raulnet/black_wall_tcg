@@ -287,7 +287,7 @@ when@test:
         App\Core\Evaluation\AnalyseGameService:
             public: true
 
-        # Aucun appelant tant que la 3.8 (`BeliefService`) ne la lit pas : public ici pour que le test de la 3.7
-        # résolve la fabrique câblée et compare ses pas au masque que `GET /state` sert.
+        # Son appelant est `PlayGameContextFactory` (3.9) ; public ici pour que le test de la 3.7 compare ses pas au
+        # masque que `GET /state` sert, et que les tests de la 3.1 et de la 3.2 montent la fabrique du contexte.
         App\Plugin\Riftbound\Service\GameSetup\PublicHistoryFactory:
             public: true
