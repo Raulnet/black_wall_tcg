@@ -14,6 +14,7 @@ use App\Plugin\Riftbound\Service\GameSetup\RiftboundGameSetup;
 use App\Repository\GameRepository;
 use App\User\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -411,6 +412,56 @@ final class GameSessionControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(422);
         self::assertSame('INVALID_SEAT', $body['error']['code']);
         self::assertStringContainsString('unplayable_first_turn', $body['error']['message']);
+    }
+
+    /**
+     * Task 3.6 — **un `behaviour` déclaré n'entre jamais dans une session** (RFT-IA-011) : ni `declared:…`, que
+     * les catalogues de politique savent résoudre depuis la 2.5, ni sa forme derrière le préfixe du plan. La liste
+     * fermée de `seatBehaviours()` le refuse en `422`, et rien n'est écrit.
+     *
+     * @return iterable<string, array{string}>
+     */
+    public static function declaredBehaviours(): iterable
+    {
+        yield 'declared answers' => ['declared:pass'];
+        yield 'declared mulligan' => ['declared:0,2'];
+        yield 'behind the plan prefix' => ['deck_plan:declared:pass'];
+    }
+
+    #[DataProvider('declaredBehaviours')]
+    public function test_a_declared_behaviour_is_refused(string $behaviour): void
+    {
+        $client = $this->clientWithDecks();
+
+        $body = $this->post($client, ['seed' => 5, 'seats' => [
+            ['deck' => $this->deckIds[0]],
+            ['deck' => $this->deckIds[1], 'controller' => 'cpu', 'behaviour' => $behaviour],
+        ]]);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('INVALID_SEAT', $body['error']['code']);
+        self::assertStringContainsString($behaviour, $body['error']['message']);
+        self::assertArrayNotHasKey('data', $body, 'aucune session écrite');
+    }
+
+    /**
+     * Task 3.6 — **la graine d'une session n'est jamais nulle** : sans `seed`, `SeedFactory` en tire une, et la
+     * colonne comme le snapshot la portent. Rien ne change, et c'est ce que ce test tient.
+     */
+    public function test_a_session_without_a_seed_gets_a_drawn_one(): void
+    {
+        $client = $this->clientWithDecks();
+
+        $body = $this->post($client, ['seats' => $this->seats()]);
+
+        self::assertResponseStatusCodeSame(201);
+        self::assertIsInt($body['data']['seed']);
+        $session = $this->entityManager()->find(GameSession::class, (int) $body['data']['sessionId']);
+        self::assertNotNull($session);
+        self::assertSame($body['data']['seed'], $session->getRngSeed());
+        $snapshot = $session->getSnapshots()->first();
+        self::assertInstanceOf(GameSnapshot::class, $snapshot);
+        self::assertSame($body['data']['seed'], $snapshot->getState()['rngSeed']);
     }
 
     public function test_an_unknown_deck_is_refused(): void

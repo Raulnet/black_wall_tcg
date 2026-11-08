@@ -651,7 +651,7 @@ final class GameSessionPlaySpellTest extends WebTestCase
         $session = (new GameSession())
             ->setGame($this->riftbound())
             ->setMode('1v1_duel')
-            ->setRngSeed($board->rngSeed)
+            ->setRngSeed($board->replaySeed())
             ->setStatus(SessionStatus::InProgress)
         ;
 

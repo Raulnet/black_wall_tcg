@@ -165,7 +165,7 @@ final class GameSessionTwoCostsOutsideTheChainTest extends WebTestCase
         $session = (new GameSession())
             ->setGame($games->findOneBy(['slug' => 'riftbound']) ?? self::markTestSkipped('Jeu Riftbound absent de la base.'))
             ->setMode('1v1_duel')
-            ->setRngSeed($board->rngSeed)
+            ->setRngSeed($board->replaySeed())
             ->setStatus(SessionStatus::InProgress)
         ;
 

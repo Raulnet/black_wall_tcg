@@ -16,7 +16,7 @@ use App\Plugin\Riftbound\Game\Decision\Mulligan\MulliganPolicy;
 use App\Plugin\Riftbound\Game\Player;
 use App\Plugin\Riftbound\Game\Random\RandomOperation;
 use App\Plugin\Riftbound\Game\Random\RandomOperations;
-use App\Plugin\Riftbound\Game\Random\SeededRandomOperations;
+use App\Plugin\Riftbound\Game\Random\RandomSource;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckComposition;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckCompositionBuilder;
@@ -56,7 +56,8 @@ use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckCompositionBuilder;
  * shuffles per player (114), and now 417.5's random bottom order when a seat recycles two cards —
  * each take their own named stream from the `RandomOperations` the setup builds FIRST and hands to
  * the `Boardgame` (task 3.5), so none of them shifts the others and all of them replay from the
- * seed alone. Seeded by default; a scenario passes a `DeclaredRandomOperations` and gets exactly
+ * seed alone. Seeded by default; a scenario passes a null seed and a `DeclaredRandomOperations` (built by
+ * `DeclaredInputs`, tests only — task 3.6) and gets exactly
  * the orders it wrote.
  */
 final class RiftboundGameSetup
@@ -80,13 +81,18 @@ final class RiftboundGameSetup
      *                                                     117. Empty means nobody was asked and
      *                                                     setup stops at 116; otherwise **both**
      *                                                     seats must be named
+     * @param int|null                  $rngSeed          `null` only for a declared match (task 3.6), which
+     *                                                     then REQUIRES a declared `$random`
      * @param RandomOperations|null      $random           every random operation of the match, the
      *                                                     turn-order draw included; `null` = seeded
      *                                                     from `$rngSeed`
+     *                                                     — a null seed without a declared source, or a
+     *                                                     declared source under an integer seed, is a
+     *                                                     `SeedSourceMismatch`
      */
     public function setUp(
         string $matchId,
-        int $rngSeed,
+        ?int $rngSeed,
         Deck $deckOne,
         Deck $deckTwo,
         ?string $nameOne = null,
@@ -94,6 +100,8 @@ final class RiftboundGameSetup
         array $mulliganPolicies = [],
         ?RandomOperations $random = null,
     ): RiftboundSetupResult {
+        // task 3.6 — graine `null` ⇔ source déclarée, refusé avant tout tirage (`RandomSource`).
+        $random = RandomSource::resolve($rngSeed, $random);
         $decks = [$deckOne, $deckTwo];
         $compositions = [];
         foreach ($decks as $index => $deck) {
@@ -105,7 +113,6 @@ final class RiftboundGameSetup
         // Rule 115's draw decides `firstPlayerIndex`, a constructor argument, so it happens before
         // the Boardgame exists: the source is built first, draws it, and is handed over with its
         // count — the state does not pretend the draw never ran.
-        $random ??= new SeededRandomOperations($rngSeed);
         $firstPlayerIndex = $this->drawFirstPlayer($random);
         $game = Boardgame::newDuel(
             $matchId,

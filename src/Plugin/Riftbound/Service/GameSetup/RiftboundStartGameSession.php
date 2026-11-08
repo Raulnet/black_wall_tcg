@@ -93,7 +93,9 @@ final readonly class RiftboundStartGameSession
         $session = (new GameSession())
             ->setGame($game)
             ->setMode(GameMode::Duel1v1->value)
-            ->setRngSeed($seed)
+            // task 3.6 — la graine que le PLATEAU dit, qui lève sur une partie déclarée : `game_sessions` ne
+            // porte jamais une partie qui ne se rejoue pas depuis sa graine (`Boardgame` `#la-graine-d-une-session`).
+            ->setRngSeed($result->game->replaySeed())
             ->setStatus(SessionStatus::Setup)
         ;
 
@@ -145,6 +147,7 @@ final readonly class RiftboundStartGameSession
      * @return array{0: Deck, 1: Deck}
      *
      * @throws GameSetupFailedException
+     * @throws \App\Plugin\Riftbound\Exception\DeclaredBehaviourOnSessionPath
      */
     private function requireDecks(array $seats): array
     {
@@ -166,6 +169,10 @@ final readonly class RiftboundStartGameSession
                     '117',
                 );
             }
+
+            // task 3.6 — une session se rejoue depuis sa graine : aucun siège n'y répond par une déclaration
+            // (`DeclaredBehaviourGuard` `#jamais-sur-le-chemin-de-session`).
+            DeclaredBehaviourGuard::assertNotDeclared($position, $seats[$position]->behaviour);
 
             $deck = $seats[$position]->deck;
             if ($deck === null) {

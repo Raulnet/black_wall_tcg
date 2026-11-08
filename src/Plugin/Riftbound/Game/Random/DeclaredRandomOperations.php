@@ -32,8 +32,8 @@ use App\Plugin\Riftbound\Game\CardInstance;
  * schéma n'a pas de clef pour elle, et une convention inventée ici devrait d'abord y entrer.
  *
  * **⚖️ B1** : une partie déclarée n'est jamais persistée — rien de cette classe ne s'écrit dans un
- * snapshot. Câblée par la task 3.5 (`RiftboundGameSetup::setUp(random: …)`), le refus hors test est
- * la 3.6.
+ * snapshot. Câblée par la task 3.5 (`RiftboundGameSetup::setUp(random: …)`), sous une graine `null` et
+ * construite dans `src/` par la seule fabrique `DeclaredInputs`, qui refuse tout sauf `APP_ENV=test` (3.6).
  */
 final class DeclaredRandomOperations implements RandomOperations
 {

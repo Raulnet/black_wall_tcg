@@ -6,8 +6,17 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Core\AI\Scoring\LinearFeatureScorer;
 use App\Core\Deck\Entity\Deck;
+use App\Plugin\Riftbound\Game\AwaitingKind;
 use App\Plugin\Riftbound\Game\Decision\Choice\BestScoreChoicePolicy;
 use App\Plugin\Riftbound\Game\Decision\Choice\FirstCardInHandPolicy;
+use App\Plugin\Riftbound\Game\Decision\Declared\DeclaredAnswers;
+use App\Plugin\Riftbound\Game\Decision\Declared\DeclaredChoicePolicy;
+use App\Plugin\Riftbound\Game\Decision\Declared\DeclaredMainPhasePolicy;
+use App\Plugin\Riftbound\Game\Decision\Declared\DeclaredOrderTriggersPolicy;
+use App\Plugin\Riftbound\Game\Decision\Declared\DeclaredPaymentPolicy;
+use App\Plugin\Riftbound\Game\Decision\Declared\DeclaredReactionPolicy;
+use App\Plugin\Riftbound\Game\Decision\Declared\DeclaredShowdownPolicy;
+use App\Plugin\Riftbound\Game\Decision\Declared\DeclaredTargetPolicy;
 use App\Plugin\Riftbound\Game\Decision\Location\FirstLocationPolicy;
 use App\Plugin\Riftbound\Game\Decision\MainPhase\BestScoreMainPhasePolicy;
 use App\Plugin\Riftbound\Game\Decision\MainPhase\HidesWhatItCannotPlayPolicy;
@@ -491,6 +500,50 @@ final readonly class RiftboundSeatPolicyResolver
             location: $base->location,
             planSlug: $base->planSlug,
             planVersion: $base->planVersion,
+        );
+    }
+
+    /**
+     * <a id="entierement-declare"></a>
+     * **Le profil d'un siège entièrement déclaré** (task 3.6) — **pour le coureur de scénario seulement**
+     * (3.10), et atteint par la seule fabrique {@see DeclaredInputs}, qui refuse tout sauf `APP_ENV=test`.
+     *
+     * **Il ne passe PAS par la chaîne de catalogues**, et c'est le piège que la 2.7 a établi : `resolve()` lit
+     * `deck_plan:{nom}` dans l'ordre Main Phase, Reaction, Showdown, et {@see MainPhasePolicyCatalog} résout toute
+     * forme `declared:…` — donc `deck_plan:declared:…` y donnerait toujours une politique de Main Phase, et un
+     * nom ne saurait jamais porter les huit genres. Ce profil se construit donc **par genre, depuis UNE
+     * `DeclaredAnswers`** que toutes ses politiques partagent : `RiftboundAdvanceSession::profileOf()` rappelle le
+     * résolveur à chaque pas (2.5), et une politique reconstruite depuis son nom repartirait au premier rang — c'est
+     * à l'appelant de garder CE profil pour toute la partie.
+     *
+     * **Le mulligan est `DeclaredMulliganPolicy`**, la décision que la 1.9 laissait ici : la file `mulligan` se
+     * lit comme les positions de main que la 117 met de côté (`declared:0,2`, le nom des deux classes est le
+     * même), et une file vide est le garder déclaré `declared:none` — la déclaration vide que `nameFor()` nomme
+     * déjà, pas un défaut inventé. Rien n'y est consommé : la question est posée une fois par partie.
+     *
+     * **Les interfaces secondaires gardent la politique du profil `deck_plan`** (limite établie par la 2.10) :
+     * le coût optionnel (383.3.a), le mode (355.3), la prédiction (437.1), la case (451.1), le split (355.14.e) et
+     * le nommage (762) n'ont pas de politique déclarée en 2.5 → 2.11 ; elles répondent donc par les aveux de
+     * `profile()`, jamais par une réponse inventée. Une politique déclarée de mode sera une task `2.N` de plus le
+     * jour où un scénario en a besoin. Aucun plan n'est cité : le seul genre qu'un plan décide est déclaré.
+     */
+    public function resolveDeclared(DeclaredAnswers $answers, int $seatIndex): ResolvedSeatProfile
+    {
+        $base = $this->profile(new UnplayableFirstTurnPolicy());
+
+        return new ResolvedSeatProfile(
+            mulligan: $this->catalog->fromSpec($answers->nameFor(AwaitingKind::Mulligan), $seatIndex),
+            mainPhase: new DeclaredMainPhasePolicy($answers),
+            payment: new DeclaredPaymentPolicy($answers),
+            reaction: new DeclaredReactionPolicy($answers),
+            showdown: new DeclaredShowdownPolicy($answers),
+            target: new DeclaredTargetPolicy($answers),
+            choice: new DeclaredChoicePolicy($answers),
+            orderTriggers: new DeclaredOrderTriggersPolicy($answers),
+            optionalCost: $base->optionalCost,
+            mode: $base->mode,
+            predict: $base->predict,
+            location: $base->location,
         );
     }
 

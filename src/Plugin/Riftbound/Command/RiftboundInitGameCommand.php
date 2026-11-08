@@ -9,10 +9,12 @@ use App\Core\Game\Entity\Game;
 use App\Core\Session\Entity\SeatController;
 use App\Core\Session\SeatRequest;
 use App\Core\Session\SeedFactory;
+use App\Plugin\Riftbound\Exception\DeclaredBehaviourOnSessionPath;
 use App\Plugin\Riftbound\Exception\GameSetupFailedException;
 use App\Plugin\Riftbound\Exception\MulliganPolicyViolationException;
 use App\Plugin\Riftbound\Game\Action\MulliganOutcome;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\MulliganPolicyCatalog;
+use App\Plugin\Riftbound\Service\GameSetup\DeclaredBehaviourGuard;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundGameSetup;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundSeatPolicyResolver;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundSetupResult;
@@ -120,7 +122,7 @@ final class RiftboundInitGameCommand extends Command
         try {
             $seed = $this->seeds->resolve(($seedOption === null || $seedOption === '') ? null : (int) $seedOption);
             $seats = $this->resolveSeats($input, $deckOne, $deckTwo);
-        } catch (\InvalidArgumentException|MulliganPolicyViolationException $e) {
+        } catch (\InvalidArgumentException|MulliganPolicyViolationException|DeclaredBehaviourOnSessionPath $e) {
             $io->error($e->getMessage());
 
             return Command::FAILURE;
@@ -204,6 +206,9 @@ final class RiftboundInitGameCommand extends Command
             }
 
             $behaviour = substr($spec, strlen(SeatController::Cpu->value) + 1);
+            // task 3.6 — refusé AVANT le catalogue, qui lirait `declared:0,2` comme un mulligan : même un
+            // `--dry-run` n'accepte pas une entrée déclarée (`DeclaredBehaviourGuard`).
+            DeclaredBehaviourGuard::assertNotDeclared($position, $behaviour);
             $this->policies->fromSpec($behaviour, $position);
 
             $seats[$position] = SeatRequest::cpu($position, $behaviour, $deck);

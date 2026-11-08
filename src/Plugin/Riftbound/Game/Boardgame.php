@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Game;
 
+use App\Plugin\Riftbound\Exception\SeedSourceMismatch;
 use App\Plugin\Riftbound\Game\Chain\Chain;
 use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Chain\ChainItemStatus;
@@ -17,6 +18,7 @@ use App\Plugin\Riftbound\Game\Layers\EffectDuration;
 use App\Plugin\Riftbound\Game\Play\Continuations;
 use App\Plugin\Riftbound\Game\Play\SuspendedResolution;
 use App\Plugin\Riftbound\Game\Random\RandomOperations;
+use App\Plugin\Riftbound\Game\Random\RandomSource;
 use App\Plugin\Riftbound\Game\Random\SeededRandomOperations;
 use App\Plugin\Riftbound\Game\Replacement\ReplacementChoices;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
@@ -1957,6 +1959,11 @@ final class Boardgame implements \JsonSerializable
      * **Toute opération aléatoire de la partie passe par ici** (task 3.5, guideline §9.1) : seedée
      * par défaut depuis `$rngSeed` et les compteurs déjà consommés, ou déclarée par un scénario —
      * qui n'est jamais persisté (⚖️ B1, task 1.8).
+     *
+     * **Une partie déclarée n'a pas de graine** (task 3.6, {@see RandomSource}) : `rngSeed` vaut `null` pour
+     * elle et pour elle seule. `jsonSerialize()` ne la refuse pas — un coureur de scénario peut vouloir la lire —,
+     * mais ce qu'il écrit (`rngSeed: null`) ne se reprend pas : `fromArray()` lève, faute de source déclarée. Le
+     * refus de la PERSISTER est en amont, sur le chemin de session, dont la graine est un entier.
      */
     private RandomOperations $random;
 
@@ -1967,6 +1974,7 @@ final class Boardgame implements \JsonSerializable
      *                                               repris) — exclusif de `$random`
      * @param RandomOperations|null $random          la source construite par la mise en place ;
      *                                               `null` = seedée depuis `$rngSeed` et les compteurs
+     * @param int|null $rngSeed                      `null` pour une partie déclarée, et pour elle seule
      */
     public function __construct(
         public readonly string $matchId,
@@ -1975,16 +1983,12 @@ final class Boardgame implements \JsonSerializable
         array $players,
         array $battlefields,
         int $firstPlayerIndex,
-        public readonly int $rngSeed,
+        public readonly ?int $rngSeed,
         array $rngOperationCounts = [],
         ?RandomOperations $random = null,
     ) {
-        if ($random !== null && $rngOperationCounts !== []) {
-            throw new \InvalidArgumentException(
-                'A Boardgame takes either a RandomOperations or the counts of a seeded one, not both.',
-            );
-        }
-        $this->random = $random ?? new SeededRandomOperations($rngSeed, $rngOperationCounts);
+        // task 3.6 — une graine entière ⇔ un hasard seedé (`RandomSource` `#une-graine-si-et-seulement-si-seedee`).
+        $this->random = RandomSource::resolve($rngSeed, $random, $rngOperationCounts);
         if (count($players) !== 2) {
             // MVP constraint, not a rule constraint (rule 483's other modes permit up
             // to 4 in other modes) - enforced here because nothing past
@@ -2030,7 +2034,7 @@ final class Boardgame implements \JsonSerializable
         string $matchId,
         string $player1Name,
         string $player2Name,
-        int $rngSeed,
+        ?int $rngSeed,
         int $firstPlayerIndex = 0,
         array $rngOperationCounts = [],
         ?RandomOperations $random = null,
@@ -3837,6 +3841,20 @@ final class Boardgame implements \JsonSerializable
         }
 
         return $this->random->randomizer($operation);
+    }
+
+    /**
+     * <a id="la-graine-d-une-session"></a>
+     * **La graine depuis laquelle cette partie se rejoue** (task 3.6) — ce qu'une session recopie dans
+     * `game_sessions.rng_seed`. Une partie déclarée n'en a pas, et la demander est un refus plutôt qu'un `0` :
+     * une session ne peut donc pas se construire depuis un plateau déclaré (`RandomSource`
+     * `#une-graine-si-et-seulement-si-seedee`).
+     *
+     * @throws SeedSourceMismatch
+     */
+    public function replaySeed(): int
+    {
+        return $this->rngSeed ?? throw SeedSourceMismatch::declaredGameHasNoReplaySeed();
     }
 
     /**

@@ -125,7 +125,7 @@ final class BoardgameRandomOperationsTest extends TestCase
 
         $result = $this->gameSetup()->setUp(
             'm-declared',
-            0,
+            null,
             $this->buildDeck(0),
             $this->buildDeck(1),
             random: new DeclaredRandomOperations($orders, $picks, $codes),
@@ -151,7 +151,7 @@ final class BoardgameRandomOperationsTest extends TestCase
 
     public function testADeclaredGameHasNoRandomizer(): void
     {
-        $game = Boardgame::newDuel('m', 'a', 'b', 0, random: new DeclaredRandomOperations([], [], []));
+        $game = Boardgame::newDuel('m', 'a', 'b', null, random: new DeclaredRandomOperations([], [], []));
 
         $this->expectException(\LogicException::class);
         $game->randomizerFor(RandomOperation::Recycle->qualified('look', 0));
