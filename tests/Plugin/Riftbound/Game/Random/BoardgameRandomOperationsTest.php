@@ -24,7 +24,6 @@ use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckCompositionBuilder;
 use App\Plugin\Riftbound\Service\GameSetup\MulliganViewFactory;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundGameSetup;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundSetupResult;
-use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -35,14 +34,7 @@ use PHPUnit\Framework\TestCase;
  * deux sièges recyclant deux cartes au Mulligan : les flux 114, 115, 487.5 et 417.5 y passent tous)
  * écrit par le code d'AVANT le câblage, sur `main` `95891df7`. Le test le rejoue et le compare octet
  * pour octet : le schéma 1.106 ne change pas, et une partie seedée tire ce qu'elle tirait.
- *
- * **Chaque test tourne dans son propre processus, mesuré** : dans `make test SUITE=engine` en un seul
- * processus, cette classe présente fait mourir la suite en segfault (`Error 139`, parfois
- * `zend_mm_heap corrupted`) ~1 500 tests plus loin, pendant `PlaysEverythingTest` ; la suite sans elle
- * est verte (3 914 tests), elle-même et `PlaysEverythingTest` seules aussi. Aucun état laissé par le test
- * n'a été trouvé — voir la fiche 3.5, écart n°1.
  */
-#[RunTestsInSeparateProcesses]
 final class BoardgameRandomOperationsTest extends TestCase
 {
     private const FIXTURE = __DIR__.'/fixtures/seeded-setup-42.json';

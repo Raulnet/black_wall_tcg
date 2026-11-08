@@ -1,4 +1,8 @@
-FROM php:8.4-fpm
+# Épinglé en 8.4.26 (2026-11-08) : la 8.4.27 fait mourir `make test SUITE=engine` en un processus vers le
+# test 1 820 (segfault / SIGBUS / `zend_mm_heap corrupted`), le même code est vert sur 8.4.26 — voir la fiche
+# docs/tasks/phase-3/E1-etage-information/3.5-boardgame-delegue-ses-operations-aleatoires.md.
+# À ré-essayer à la 8.4.28.
+FROM php:8.4.26-fpm
 
 RUN apt-get update && apt-get install -y \
     git \
