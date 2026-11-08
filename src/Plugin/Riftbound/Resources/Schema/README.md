@@ -1,6 +1,7 @@
 # Schémas Riftbound
 
-> État vérifié le 2026-08-02. Ce dossier ne contient **qu'un seul schéma**, et il est réel.
+> Ce dossier contient **quatre schémas**, tous réels : la phrase « un seul schéma », vraie le 2026-08-02, était fausse
+> depuis `Scenario.schema.json` (E1/1.10) et est corrigée par la task E2/1.11.
 >
 > Une version précédente de ce fichier faisait 419 lignes et décrivait **7 schémas dont 6
 > n'ont jamais été écrits**, sans mentionner le seul qui tourne. Deux fichiers `{}` de
@@ -15,6 +16,7 @@
 | `CardAst.schema.json` | Le contrat de sortie versionné du pipeline CardAst. 273 Ko, 11 consommateurs dans le code. |
 | `Scenario.schema.json` | Le format fermé d'un scénario scripté (`Resources/Scenarios/{slug}.json`), versionné par `formatVersion`, validé par le lecteur de la task 2.12 ([task 1.10](../../../../../docs/tasks/phase-3/E1-etage-information/1.10-scenario-schema-json.md)). |
 | `Play.schema.json` | Le format fermé d'un Play (`Resources/Plays/{id}.json`), versionné par `formatVersion`, tenu d'accord avec les enums qu'il recopie par `PlaySchemaContractTest`, validé par le lecteur de la task E2/2.4 ([task E2/1.8](../../../../../docs/tasks/phase-3/E2-chaine-offline/1.8-play-schema-json.md)). |
+| `Playbook.schema.json` | Le format d'un Playbook (`Resources/Decks/{slug}.playbook.json`), un `oneOf` sur `formatVersion` : la v1 des 34 fichiers suivis, documentée sans la changer, et la v2 (guideline §5.2) qui l'englobe — entrées sans `against`, Plays épinglés, sept données du deck en aveux tant que rien ne les fonde. Tenu d'accord avec les 34 fichiers et les enums qu'il recopie par `PlaybookSchemaContractTest` ; lu par la task E2/2.6 ([task E2/1.11](../../../../../docs/tasks/phase-3/E2-chaine-offline/1.11-playbook-schema-json-v2.md)). |
 
 `schemaVersion` y est un `enum` à une seule valeur, qui **doit rester synchronisé** avec
 `AstAssembler::SCHEMA_VERSION` — les deux ont divergé par le passé, toujours les bumper

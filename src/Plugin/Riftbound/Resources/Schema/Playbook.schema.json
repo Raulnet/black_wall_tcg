@@ -1,0 +1,759 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://riftbound.local/schema/Playbook.schema.json",
+    "title": "Riftbound Playbook",
+    "$comment": "Le format d'un Playbook (`Resources/Decks/{slug}.playbook.json`, guideline §5.2 ; task E2/1.11, ⚖️ E2-7 de l'ADR 0168). Deux versions de format, un `oneOf` sur `formatVersion`. La BRANCHE 1 documente, sans la changer, la forme des 34 fichiers que `riftbound:playbook:derive` écrit aujourd'hui et que `DeckPlaybookLoader` lit : toute clef relevée sur les 34 y est, `against` y est autorisé et `null`. La BRANCHE 2 l'englobe (§5.2 : « la v2 l'englobe et la relecture d'une v1 reste exacte ») : les entrées v1 restent le critère de mulligan, SANS `against` (§13 : « le plan affronté est une hypothèse de la Connaissance, pas un champ du Playbook ») ; s'ajoutent les références de Plays épinglées par version et leur rôle (§3.3), et les sept données du deck que la décision lira (§5.2). En E2 ces sept données sont des AVEUX (⚖️ E2-7) : `null` et une entrée `derivedFrom.values` `{measure: none, derivation}`, la forme exacte de `archetype: underived` ; aucune valeur avant E3, aucun seuil choisi. Le schéma l'exige : chaque donnée du deck et `plays` a son entrée de provenance (`required`), une donnée `null` se déclare `measure: none` et une valeur la refuse (`allOf` / `if`-`then`-`else`). FERMÉ partout (additionalProperties: false), la discipline de Scenario.schema.json et Play.schema.json. Les vocabulaires recopiés d'un enum PHP (`DeckArchetype`, `DeckPlan::UNDERIVED`, `ChainLink::LEVELS`, `CostDimension`) sont tenus d'accord par PlaybookSchemaContractTest. Aucun validateur JSON Schema ne tourne dans le code (NoopJsonSchemaValidator) : le lecteur de la v2 est la task 2.6, l'écrivain la 2.7, la régénération des 34 la 4.2.",
+    "type": "object",
+    "oneOf": [
+        { "$ref": "#/$defs/PlaybookV1" },
+        { "$ref": "#/$defs/PlaybookV2" }
+    ],
+    "$defs": {
+        "PlaybookV1": {
+            "description": "La v1, telle que les 34 fichiers la portent depuis la task-14 : un archétype (l'aveu `underived` sur les 34), une table d'entrées de mulligan et la provenance de chaque valeur.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["formatVersion", "deck", "archetype", "entries", "derivedFrom"],
+            "properties": {
+                "formatVersion": {
+                    "description": "La version de format 1, `RiftboundPlaybookDeriver::FORMAT_VERSION` aujourd'hui.",
+                    "const": 1
+                },
+                "deck": {
+                    "description": "Le nom de la liste que ce plan décrit, tel que `Deck::getName()` le rend.",
+                    "$ref": "#/$defs/DeckName"
+                },
+                "archetype": {
+                    "description": "L'archétype du deck : l'aveu `underived` (`DeckPlan::UNDERIVED`, ce que le dériveur écrit sur les 34), ou un `DeckPlan` d'un ou deux `DeckArchetype` (deux = un midrange), ce que le lecteur sait lire.",
+                    "$ref": "#/$defs/Archetype"
+                },
+                "entries": {
+                    "description": "Les entrées du plan, une par situation (`PlaybookEntry`) ; le dériveur en écrit une.",
+                    "type": "array",
+                    "minItems": 1,
+                    "items": { "$ref": "#/$defs/EntryV1" }
+                },
+                "derivedFrom": {
+                    "description": "La provenance du fichier : quand, par quoi, depuis quelle liste, et la mesure de chaque valeur.",
+                    "$ref": "#/$defs/DerivedFromV1"
+                }
+            }
+        },
+        "PlaybookV2": {
+            "description": "La v2 (guideline §5.2) : les entrées v1 sans `against`, les Plays référencés et épinglés, les sept données du deck, chacune tracée à sa mesure ou à son aveu.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["formatVersion", "deck", "archetype", "entries", "plays", "deckValues", "derivedFrom"],
+            "properties": {
+                "formatVersion": {
+                    "description": "La version de format 2, celle de ce schéma ; le lecteur (task 2.6) lit les deux et refuse toute autre.",
+                    "const": 2
+                },
+                "deck": {
+                    "description": "Le nom de la liste que ce plan décrit, tel que `Deck::getName()` le rend.",
+                    "$ref": "#/$defs/DeckName"
+                },
+                "archetype": {
+                    "description": "L'archétype du deck, la forme de la v1 : l'aveu `underived` ou un `DeckPlan` d'un ou deux `DeckArchetype`.",
+                    "$ref": "#/$defs/Archetype"
+                },
+                "entries": {
+                    "description": "Le critère de mulligan du Playbook (guideline §5.2, §13 « conserver ») : les entrées v1, sans `against`.",
+                    "type": "array",
+                    "minItems": 1,
+                    "items": { "$ref": "#/$defs/EntryV2" }
+                },
+                "plays": {
+                    "description": "Les Plays que ce Playbook référence, chacun par son identifiant et sa version épinglée, avec son rôle dans les plans (guideline §5.2, §3.3). Vide en E2 : le dériveur n'en référence aucun (task 3.3), et le dit par l'entrée `plays` de `derivedFrom.values`.",
+                    "type": "array",
+                    "items": { "$ref": "#/$defs/PlayReference" }
+                },
+                "deckValues": {
+                    "description": "Les sept données du deck que la décision lit (guideline §5.2). Chacune est `null` (un aveu, et son entrée `derivedFrom.values` dit `measure: none`) ou une valeur dont la forme est dite ici (et son entrée cite la mesure qui la fonde) ; jamais une valeur par défaut. En E2 toutes `null` (⚖️ E2-7).",
+                    "$ref": "#/$defs/DeckValues"
+                },
+                "derivedFrom": {
+                    "description": "La provenance du fichier, la forme de la v1, et une entrée de `values` par donnée du deck et pour `plays`.",
+                    "$ref": "#/$defs/DerivedFromV2"
+                }
+            },
+            "allOf": [
+                { "$ref": "#/$defs/AveuOfDeckValue/importanceClasses" },
+                { "$ref": "#/$defs/AveuOfDeckValue/costPriority" },
+                { "$ref": "#/$defs/AveuOfDeckValue/rigidity" },
+                { "$ref": "#/$defs/AveuOfDeckValue/theta" },
+                { "$ref": "#/$defs/AveuOfDeckValue/epsilon" },
+                { "$ref": "#/$defs/AveuOfDeckValue/riskAttitude" },
+                { "$ref": "#/$defs/AveuOfDeckValue/planPrior" },
+                {
+                    "if": { "properties": { "plays": { "maxItems": 0 } } },
+                    "then": { "properties": { "derivedFrom": { "properties": { "values": { "properties": { "plays": { "properties": { "measure": { "const": "none" } } } } } } } } },
+                    "else": { "properties": { "derivedFrom": { "properties": { "values": { "properties": { "plays": { "properties": { "measure": { "not": { "const": "none" } } } } } } } } } }
+                },
+                {
+                    "if": { "properties": { "archetype": { "const": "underived" } } },
+                    "then": { "properties": { "derivedFrom": { "properties": { "values": { "properties": { "archetype": { "properties": { "measure": { "const": "none" } } } } } } } } }
+                }
+            ]
+        },
+        "AveuOfDeckValue": {
+            "$comment": "Une condition par donnée du deck : `null` exige `measure: none`, une valeur la refuse. Écrites une à une parce qu'un JSON Schema ne paramètre pas un nom de clef.",
+            "importanceClasses": {
+                "if": { "properties": { "deckValues": { "properties": { "importanceClasses": { "type": "null" } } } } },
+                "then": { "properties": { "derivedFrom": { "properties": { "values": { "properties": { "importanceClasses": { "properties": { "measure": { "const": "none" } } } } } } } } },
+                "else": { "properties": { "derivedFrom": { "properties": { "values": { "properties": { "importanceClasses": { "properties": { "measure": { "not": { "const": "none" } } } } } } } } } }
+            },
+            "costPriority": {
+                "if": { "properties": { "deckValues": { "properties": { "costPriority": { "type": "null" } } } } },
+                "then": { "properties": { "derivedFrom": { "properties": { "values": { "properties": { "costPriority": { "properties": { "measure": { "const": "none" } } } } } } } } },
+                "else": { "properties": { "derivedFrom": { "properties": { "values": { "properties": { "costPriority": { "properties": { "measure": { "not": { "const": "none" } } } } } } } } } }
+            },
+            "rigidity": {
+                "if": { "properties": { "deckValues": { "properties": { "rigidity": { "type": "null" } } } } },
+                "then": { "properties": { "derivedFrom": { "properties": { "values": { "properties": { "rigidity": { "properties": { "measure": { "const": "none" } } } } } } } } },
+                "else": { "properties": { "derivedFrom": { "properties": { "values": { "properties": { "rigidity": { "properties": { "measure": { "not": { "const": "none" } } } } } } } } } }
+            },
+            "theta": {
+                "if": { "properties": { "deckValues": { "properties": { "theta": { "type": "null" } } } } },
+                "then": { "properties": { "derivedFrom": { "properties": { "values": { "properties": { "theta": { "properties": { "measure": { "const": "none" } } } } } } } } },
+                "else": { "properties": { "derivedFrom": { "properties": { "values": { "properties": { "theta": { "properties": { "measure": { "not": { "const": "none" } } } } } } } } } }
+            },
+            "epsilon": {
+                "if": { "properties": { "deckValues": { "properties": { "epsilon": { "type": "null" } } } } },
+                "then": { "properties": { "derivedFrom": { "properties": { "values": { "properties": { "epsilon": { "properties": { "measure": { "const": "none" } } } } } } } } },
+                "else": { "properties": { "derivedFrom": { "properties": { "values": { "properties": { "epsilon": { "properties": { "measure": { "not": { "const": "none" } } } } } } } } } }
+            },
+            "riskAttitude": {
+                "if": { "properties": { "deckValues": { "properties": { "riskAttitude": { "type": "null" } } } } },
+                "then": { "properties": { "derivedFrom": { "properties": { "values": { "properties": { "riskAttitude": { "properties": { "measure": { "const": "none" } } } } } } } } },
+                "else": { "properties": { "derivedFrom": { "properties": { "values": { "properties": { "riskAttitude": { "properties": { "measure": { "not": { "const": "none" } } } } } } } } } }
+            },
+            "planPrior": {
+                "if": { "properties": { "deckValues": { "properties": { "planPrior": { "type": "null" } } } } },
+                "then": { "properties": { "derivedFrom": { "properties": { "values": { "properties": { "planPrior": { "properties": { "measure": { "const": "none" } } } } } } } } },
+                "else": { "properties": { "derivedFrom": { "properties": { "values": { "properties": { "planPrior": { "properties": { "measure": { "not": { "const": "none" } } } } } } } } } }
+            }
+        },
+        "DeckName": {
+            "description": "Le nom d'une liste de deck, non vide.",
+            "type": "string",
+            "minLength": 1
+        },
+        "Slug": {
+            "description": "Un identifiant en minuscules, chiffres, tirets et soulignés, le motif `Slug` de Play.schema.json.",
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:[-_][a-z0-9]+)*$"
+        },
+        "Fingerprint": {
+            "description": "Une empreinte `sha256:` suivie de 64 chiffres hexadécimaux.",
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "Archetype": {
+            "description": "L'aveu `underived` (`DeckPlan::UNDERIVED` : la dérivation ne fonde aucun archétype, le lecteur le traduit en `null`), ou un `DeckPlan` : un ou deux `DeckArchetype`, deux étant un midrange, jamais trois. `midrange` n'est pas un archétype, et `DeckModifier` (la forme du plateau) est un autre axe qu'un Playbook n'écrit pas.",
+            "oneOf": [
+                { "const": "underived" },
+                {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 2,
+                    "uniqueItems": true,
+                    "items": { "enum": ["aggro", "control", "combo", "tempo"] }
+                }
+            ]
+        },
+        "ChainKey": {
+            "description": "Une clef de chaîne telle que l'index inversé de l'étape 12 l'écrit (`event:move_completed`, `replay:trash:spell`).",
+            "type": "string",
+            "minLength": 1
+        },
+        "Combo": {
+            "description": "Une combo dans la forme de groupes du KPI 6 (`PlaybookEntry::$combos`) : un nom et des groupes de cartes. Aucune des 34 n'en porte : le dériveur ne dérive qu'une chaîne.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "groups"],
+            "properties": {
+                "name": {
+                    "description": "Le nom de la combo.",
+                    "type": "string",
+                    "minLength": 1
+                },
+                "groups": {
+                    "description": "Les groupes de cartes que la combo assemble, la forme du KPI 6.",
+                    "type": "array",
+                    "minItems": 1,
+                    "items": { "$ref": "#/$defs/ComboGroup" }
+                }
+            }
+        },
+        "ComboGroup": {
+            "description": "Un groupe d'une combo : des cartes, dont une seule suffit, et s'il est garanti.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["cards"],
+            "properties": {
+                "cards": {
+                    "description": "Les identifiants de carte du groupe.",
+                    "type": "array",
+                    "minItems": 1,
+                    "items": { "type": "string", "minLength": 1 }
+                },
+                "guaranteed": {
+                    "description": "Le groupe est assuré sans pioche (une Legend, une carte en zone de départ).",
+                    "type": "boolean"
+                }
+            }
+        },
+        "EntryV1": {
+            "description": "Une entrée de la v1 (`PlaybookEntry`) : ce que le deck garde, dans une situation.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "against", "onThePlay", "criterion", "combos", "chains"],
+            "properties": {
+                "name": {
+                    "description": "Le nom du plan, la clef de chaîne qu'il joue sur les 34.",
+                    "type": "string",
+                    "minLength": 1
+                },
+                "against": {
+                    "description": "Le plan adverse pour lequel l'entrée est écrite : `null` sur les 34 (l'entrée vaut contre tout plan). Retiré en v2 (guideline §13 : « le plan affronté est une hypothèse de la Connaissance, pas un champ du Playbook »).",
+                    "type": "null"
+                },
+                "onThePlay": {
+                    "description": "Le côté de l'ordre du tour (115, 487.7) : `null` vaut pour les deux, la valeur des 34 (le critère de chaîne est aveugle au côté).",
+                    "type": ["boolean", "null"]
+                },
+                "criterion": {
+                    "description": "Le nom du `MulliganCriterion` qui juge une main dans cette entrée.",
+                    "type": "string",
+                    "minLength": 1
+                },
+                "combos": {
+                    "description": "Les combos que ce plan assemble, vides sauf pour le critère de combo.",
+                    "type": "array",
+                    "items": { "$ref": "#/$defs/Combo" }
+                },
+                "chains": {
+                    "description": "Les chaînes que ce plan joue, par la clef de l'étape 12.",
+                    "type": "array",
+                    "items": { "$ref": "#/$defs/ChainKey" }
+                }
+            }
+        },
+        "EntryV2": {
+            "description": "Une entrée de la v2 : l'entrée v1 sans `against`, le critère de mulligan du Playbook (guideline §5.2).",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "onThePlay", "criterion", "combos", "chains"],
+            "properties": {
+                "name": {
+                    "description": "Le nom du plan, la clef de chaîne qu'il joue.",
+                    "type": "string",
+                    "minLength": 1
+                },
+                "onThePlay": {
+                    "description": "Le côté de l'ordre du tour (115, 487.7) : `null` vaut pour les deux.",
+                    "type": ["boolean", "null"]
+                },
+                "criterion": {
+                    "description": "Le nom du `MulliganCriterion` qui juge une main dans cette entrée.",
+                    "type": "string",
+                    "minLength": 1
+                },
+                "combos": {
+                    "description": "Les combos que ce plan assemble, vides sauf pour le critère de combo.",
+                    "type": "array",
+                    "items": { "$ref": "#/$defs/Combo" }
+                },
+                "chains": {
+                    "description": "Les chaînes que ce plan joue, par la clef de l'étape 12.",
+                    "type": "array",
+                    "items": { "$ref": "#/$defs/ChainKey" }
+                }
+            }
+        },
+        "PlayReference": {
+            "description": "La référence épinglée à un Play (guideline §5.2) : un identifiant et une version, de sorte qu'une révision du Play ne change pas un Playbook sans que sa mise à niveau soit écrite.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "version", "role"],
+            "properties": {
+                "id": {
+                    "description": "L'identifiant du Play, le nom de son fichier `Resources/Plays/{id}.json` (`$defs.Slug` de Play.schema.json).",
+                    "$ref": "#/$defs/Slug"
+                },
+                "version": {
+                    "description": "La version épinglée du Play, sa `version` (≥ 1).",
+                    "type": "integer",
+                    "minimum": 1
+                },
+                "role": {
+                    "description": "Le rôle du Play dans les plans du deck, les quatre valeurs fermées de la guideline §3.3 et de la note snapshot Q19 (principal / variante / défense / repli, sans plafond par rôle), plus l'aveu `unspecified` : référencé sans qu'aucune mesure n'ait fondé son rôle. Les rôles sont attribués à la mise en place puis réattribués en partie (§3.3) ; celui-ci est le rôle de départ.",
+                    "enum": ["main", "variant", "defense", "fallback", "unspecified"]
+                }
+            }
+        },
+        "DeckValues": {
+            "description": "Les sept données du deck de la guideline §5.2, toutes exigées : aucune n'est absente, une donnée non fondée est `null`.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["importanceClasses", "costPriority", "rigidity", "theta", "epsilon", "riskAttitude", "planPrior"],
+            "properties": {
+                "importanceClasses": {
+                    "description": "Les classes d'importance du deck, par archétype et objectif de position, jamais chiffrées : la porte de dominance de l'étage 1 (`04-2-1` §8, granularité `11-9-4`). Quand E3/E4 la dériveront : une liste par objectif de position (`08-6-1`), chacun ordonnant des classes de caractéristiques de la plus à la moins importante, sans nombre.",
+                    "oneOf": [
+                        { "type": "null" },
+                        {
+                            "type": "array",
+                            "minItems": 1,
+                            "items": { "$ref": "#/$defs/ImportanceByObjective" }
+                        }
+                    ]
+                },
+                "costPriority": {
+                    "description": "La priorité des dimensions de coût, en filet : l'étage 3 de la comparaison (`08-6-2` §8), un rang et jamais des poids, qui ne s'active que si les scénarios le montrent nécessaire. Quand E3/E4 la dériveront : les dimensions du vecteur de coût (`CostDimension`), de la plus protégée à la moins protégée, chacune une fois.",
+                    "oneOf": [
+                        { "type": "null" },
+                        {
+                            "type": "array",
+                            "minItems": 1,
+                            "uniqueItems": true,
+                            "items": { "enum": ["energy", "power", "cards", "might"] }
+                        }
+                    ]
+                },
+                "rigidity": {
+                    "description": "La rigidité du plan, qui règle l'écart des deux classes du frein à l'oscillation (note snapshot §9 bis, Q18 ; guideline §3.3). Quand elle sera dérivée : l'une des trois classes rigide / souple / flexible.",
+                    "oneOf": [
+                        { "type": "null" },
+                        { "enum": ["rigid", "supple", "flexible"] }
+                    ]
+                },
+                "theta": {
+                    "description": "`θ`, la frontière de bande de pertinence qui découpe `D(S)` dans `A(S)`, constante pour un deck en v1 (`07-5-1` §8). Quand E3 aura défini l'échelle de pertinence : la classe de cette échelle à partir de laquelle une option est dans `D(S)`.",
+                    "oneOf": [
+                        { "type": "null" },
+                        { "$ref": "#/$defs/BandBoundary" }
+                    ]
+                },
+                "epsilon": {
+                    "description": "`ε`, la frontière de bande de plausibilité, absolue, qui borne la plage de continuations (`06-4-3` §10, échelle de `06-4-6`). Quand E3 aura défini l'échelle de plausibilité : la classe de cette échelle au-dessus de laquelle une ligne est dans la plage.",
+                    "oneOf": [
+                        { "type": "null" },
+                        { "$ref": "#/$defs/BandBoundary" }
+                    ]
+                },
+                "riskAttitude": {
+                    "description": "L'attitude face au risque, une classe de l'archétype du deck et jamais un réglage du profil d'IA (`07-5-4` §8). Quand elle sera dérivée : la lecture de la menace et celle du premier entrant, chacune au pire cas ou à l'espérance (le livre : menace au pire cas, premier entrant à l'espérance).",
+                    "oneOf": [
+                        { "type": "null" },
+                        { "$ref": "#/$defs/RiskAttitude" }
+                    ]
+                },
+                "planPrior": {
+                    "description": "Le prior de plan, l'état initial du portefeuille que le mulligan compose (guideline §3.3). Quand il sera dérivé : chaque Play référencé dans `plays` avec sa viabilité de départ, l'une des quatre classes viable / menacé / endommagé / caduc.",
+                    "oneOf": [
+                        { "type": "null" },
+                        {
+                            "type": "array",
+                            "minItems": 1,
+                            "items": { "$ref": "#/$defs/PriorPlan" }
+                        }
+                    ]
+                }
+            }
+        },
+        "ImportanceByObjective": {
+            "description": "Les classes d'importance d'un objectif de position (`04-2-1` §8) : des caractéristiques groupées en classes ordonnées, sans coefficient.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["objective", "classes"],
+            "properties": {
+                "objective": {
+                    "description": "L'objectif de position (`08-6-1`), un identifiant que l'étape qui le dérive fermera.",
+                    "$ref": "#/$defs/Slug"
+                },
+                "classes": {
+                    "description": "Les classes, de la plus à la moins importante (`11-9-4`, trois ou cinq) ; chacune nomme des caractéristiques jugées équivalentes.",
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "type": "array",
+                        "minItems": 1,
+                        "uniqueItems": true,
+                        "items": { "$ref": "#/$defs/Slug" }
+                    }
+                }
+            }
+        },
+        "BandBoundary": {
+            "description": "Une frontière de bande, la forme commune à `θ` et `ε` (`06-4-3` §10 point 2 : « deux seuils, deux échelles, une seule manière de les écrire ») : une classe d'une échelle, jamais un nombre.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["boundary"],
+            "properties": {
+                "boundary": {
+                    "description": "La classe de l'échelle où passe la frontière ; l'échelle (pertinence, plausibilité) se ferme en E3.",
+                    "$ref": "#/$defs/Slug"
+                }
+            }
+        },
+        "RiskAttitude": {
+            "description": "Les deux lectures du risque de `07-5-4` (point 7, §8) : celle de la menace et celle du premier entrant.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["threat", "firstEntrant"],
+            "properties": {
+                "threat": {
+                    "description": "La lecture de la menace : `worst_case` (le défaut du livre) ou `expectation`.",
+                    "enum": ["worst_case", "expectation"]
+                },
+                "firstEntrant": {
+                    "description": "La lecture du premier entrant : `expectation` (le défaut du livre) ou `worst_case`.",
+                    "enum": ["worst_case", "expectation"]
+                }
+            }
+        },
+        "PriorPlan": {
+            "description": "Un plan du portefeuille initial (guideline §3.3) : un Play référencé et sa viabilité de départ.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["play", "viability"],
+            "properties": {
+                "play": {
+                    "description": "L'identifiant d'un Play de `plays`.",
+                    "$ref": "#/$defs/Slug"
+                },
+                "viability": {
+                    "description": "La viabilité de départ, les quatre classes de §3.3 : viable / menacé / endommagé / caduc.",
+                    "enum": ["viable", "threatened", "damaged", "obsolete"]
+                }
+            }
+        },
+        "Provenance": {
+            "description": "La forme exacte d'`archetype` dans `derivedFrom.values` : la mesure qui fonde une valeur, ou `none` pour un aveu, et la phrase qui le dit.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["measure", "derivation"],
+            "properties": {
+                "measure": {
+                    "description": "L'identifiant de la mesure qui fonde la valeur, ou `none` : rien ne la fonde encore.",
+                    "type": "string",
+                    "minLength": 1
+                },
+                "derivation": {
+                    "description": "La phrase qui dit comment la valeur a été dérivée, ou, pour un aveu, ce qui la fonderait.",
+                    "type": "string",
+                    "minLength": 1
+                }
+            }
+        },
+        "NamedProvenance": {
+            "description": "La provenance d'`entries[n].name` : la clef d'appariement de l'index de l'étape 12.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["measure", "derivation"],
+            "properties": {
+                "measure": {
+                    "description": "La mesure, `interaction-index:pairing-key`.",
+                    "const": "interaction-index:pairing-key"
+                },
+                "derivation": {
+                    "description": "La phrase de la dérivation.",
+                    "type": "string",
+                    "minLength": 1
+                }
+            }
+        },
+        "SideProvenance": {
+            "description": "La provenance d'`entries[n].onThePlay` : la trouvaille de l'étape 10.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["measure", "derivation"],
+            "properties": {
+                "measure": {
+                    "description": "La mesure, `roadmap:etape-10-trouve`.",
+                    "const": "roadmap:etape-10-trouve"
+                },
+                "derivation": {
+                    "description": "La phrase de la dérivation.",
+                    "type": "string",
+                    "minLength": 1
+                }
+            }
+        },
+        "AveuProvenance": {
+            "description": "Un aveu dans `derivedFrom.values` : `measure: none` et la phrase qui dit pourquoi.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["measure", "derivation"],
+            "properties": {
+                "measure": {
+                    "description": "Toujours `none` : rien ne fonde cette valeur.",
+                    "const": "none"
+                },
+                "derivation": {
+                    "description": "La phrase de l'aveu.",
+                    "type": "string",
+                    "minLength": 1
+                }
+            }
+        },
+        "CriterionProvenance": {
+            "description": "La provenance d'`entries[n].criterion` : le critère qui a nommé la chaîne, avec sa probabilité d'assemblage du KPI 6.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["measure", "derivation", "criterion", "assemblyAtOpening", "bottleneckCopies"],
+            "properties": {
+                "measure": {
+                    "description": "La mesure, `kpi-6:combo-probability`.",
+                    "const": "kpi-6:combo-probability"
+                },
+                "derivation": {
+                    "description": "La phrase de la dérivation.",
+                    "type": "string",
+                    "minLength": 1
+                },
+                "criterion": {
+                    "description": "Le nom du critère, égal à `entries[n].criterion`.",
+                    "type": "string",
+                    "minLength": 1
+                },
+                "assemblyAtOpening": {
+                    "description": "La probabilité d'assembler la chaîne à l'ouverture (KPI 6), entre 0 et 1.",
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                },
+                "bottleneckCopies": {
+                    "description": "Le nombre d'exemplaires du bout le plus rare de la chaîne.",
+                    "type": "integer",
+                    "minimum": 0
+                }
+            }
+        },
+        "ChainProvenance": {
+            "description": "La provenance d'`entries[n].chains[m]` : la chaîne retenue par le plafond de l'étape 12, départagée par l'assemblage du KPI 6.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["measure", "derivation", "nature", "providers", "consumers", "ceiling", "link", "contestedBy", "tieBrokenByAssembly"],
+            "properties": {
+                "measure": {
+                    "description": "La mesure, `interaction-index:chain-ceiling`.",
+                    "const": "interaction-index:chain-ceiling"
+                },
+                "derivation": {
+                    "description": "La phrase de la dérivation.",
+                    "type": "string",
+                    "minLength": 1
+                },
+                "nature": {
+                    "description": "La nature de la chaîne dans l'index (`InteractionIndex`) : les deux que le dériveur retient, `trigger_enabling` et `replay`.",
+                    "enum": ["trigger_enabling", "replay"]
+                },
+                "providers": {
+                    "description": "Les cartes du deck qui fournissent l'événement de la chaîne.",
+                    "type": "array",
+                    "minItems": 1,
+                    "items": { "type": "string", "minLength": 1 }
+                },
+                "consumers": {
+                    "description": "Les cartes du deck qui l'écoutent.",
+                    "type": "array",
+                    "minItems": 1,
+                    "items": { "type": "string", "minLength": 1 }
+                },
+                "ceiling": {
+                    "description": "Le plafond de l'étape 12 : combien de fois l'événement peut survenir au plus avec les fournisseurs du deck.",
+                    "type": "integer",
+                    "minimum": 0
+                },
+                "link": {
+                    "description": "La mesure de lien de l'étape 14.1 (`ChainLink`).",
+                    "$ref": "#/$defs/ChainLinkMeasure"
+                },
+                "contestedBy": {
+                    "description": "Le nombre de chaînes candidates départagées.",
+                    "type": "integer",
+                    "minimum": 1
+                },
+                "tieBrokenByAssembly": {
+                    "description": "Le plafond était à égalité et l'assemblage a départagé.",
+                    "type": "boolean"
+                }
+            }
+        },
+        "ChainLinkMeasure": {
+            "description": "Le niveau de lien d'une chaîne et le compte de ses couples par niveau (`ChainLink::LEVELS`).",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["level", "pairs"],
+            "properties": {
+                "level": {
+                    "description": "Le niveau de la chaîne, l'un de `ChainLink::LEVELS`.",
+                    "enum": ["nominal", "indeterminate", "practical"]
+                },
+                "pairs": {
+                    "description": "Le compte des couples (fournisseur, écouteur) par niveau.",
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["nominal", "indeterminate", "practical"],
+                    "properties": {
+                        "nominal": {
+                            "description": "Les couples nominaux : le lien est écrit, jamais démontré.",
+                            "type": "integer",
+                            "minimum": 0
+                        },
+                        "indeterminate": {
+                            "description": "Les couples indéterminés : un trou de grammaire empêche de conclure.",
+                            "type": "integer",
+                            "minimum": 0
+                        },
+                        "practical": {
+                            "description": "Les couples pratiques : le lien se déclenche.",
+                            "type": "integer",
+                            "minimum": 0
+                        }
+                    }
+                }
+            }
+        },
+        "ListOrigin": {
+            "description": "La liste dont le plan est dérivé : son slug et son empreinte.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["slug", "fingerprint"],
+            "properties": {
+                "slug": {
+                    "description": "Le slug de la liste, le nom du fichier sans `.playbook.json`.",
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(?:_[a-z0-9]+)*$"
+                },
+                "fingerprint": {
+                    "description": "L'empreinte de la liste, qui change quand sa composition change.",
+                    "$ref": "#/$defs/Fingerprint"
+                }
+            }
+        },
+        "DerivedFromV1": {
+            "description": "La provenance d'un Playbook v1.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["derivedAt", "contentFingerprint", "deriver", "list", "values"],
+            "properties": {
+                "derivedAt": {
+                    "description": "La date du contenu (pas du passage), `AAAA-MM-JJ`.",
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                },
+                "contentFingerprint": {
+                    "description": "L'empreinte du contenu, calculée avec `derivedAt` et elle-même neutralisés : la version du plan qu'une décision cite.",
+                    "$ref": "#/$defs/Fingerprint"
+                },
+                "deriver": {
+                    "description": "La commande qui a écrit le fichier.",
+                    "const": "riftbound:playbook:derive"
+                },
+                "list": {
+                    "description": "La liste dont le plan est dérivé.",
+                    "$ref": "#/$defs/ListOrigin"
+                },
+                "values": {
+                    "description": "La provenance de chaque valeur, par chemin dans le fichier (`archetype`, `entries[0].name`, `entries[0].chains[0]`).",
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["archetype"],
+                    "properties": {
+                        "archetype": {
+                            "description": "La provenance de l'archétype : l'aveu sur les 34.",
+                            "$ref": "#/$defs/Provenance"
+                        }
+                    },
+                    "patternProperties": {
+                        "^entries\\[[0-9]+\\]\\.name$": { "$ref": "#/$defs/NamedProvenance" },
+                        "^entries\\[[0-9]+\\]\\.onThePlay$": { "$ref": "#/$defs/SideProvenance" },
+                        "^entries\\[[0-9]+\\]\\.criterion$": { "$ref": "#/$defs/CriterionProvenance" },
+                        "^entries\\[[0-9]+\\]\\.(combos|against)$": { "$ref": "#/$defs/AveuProvenance" },
+                        "^entries\\[[0-9]+\\]\\.chains\\[[0-9]+\\]$": { "$ref": "#/$defs/ChainProvenance" }
+                    }
+                }
+            }
+        },
+        "DerivedFromV2": {
+            "description": "La provenance d'un Playbook v2 : celle de la v1, et une entrée de `values` exigée par donnée du deck et pour `plays`.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["derivedAt", "contentFingerprint", "deriver", "list", "values"],
+            "properties": {
+                "derivedAt": {
+                    "description": "La date du contenu (pas du passage), `AAAA-MM-JJ`.",
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                },
+                "contentFingerprint": {
+                    "description": "L'empreinte du contenu, calculée avec `derivedAt` et elle-même neutralisés.",
+                    "$ref": "#/$defs/Fingerprint"
+                },
+                "deriver": {
+                    "description": "La commande qui a écrit le fichier.",
+                    "const": "riftbound:playbook:derive"
+                },
+                "list": {
+                    "description": "La liste dont le plan est dérivé.",
+                    "$ref": "#/$defs/ListOrigin"
+                },
+                "values": {
+                    "description": "La provenance de chaque valeur, par chemin dans le fichier : celles de la v1 sans `against`, et une par donnée du deck et pour `plays`, chacune `{measure, derivation}`.",
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["archetype", "plays", "importanceClasses", "costPriority", "rigidity", "theta", "epsilon", "riskAttitude", "planPrior"],
+                    "properties": {
+                        "archetype": {
+                            "description": "La provenance de l'archétype ; l'aveu tant qu'il est `underived`.",
+                            "$ref": "#/$defs/Provenance"
+                        },
+                        "plays": {
+                            "description": "La provenance des références de Plays (guideline §5.2, §3.3) ; l'aveu tant que `plays` est vide.",
+                            "$ref": "#/$defs/Provenance"
+                        },
+                        "importanceClasses": {
+                            "description": "La provenance des classes d'importance (`04-2-1` §8).",
+                            "$ref": "#/$defs/Provenance"
+                        },
+                        "costPriority": {
+                            "description": "La provenance de la priorité des dimensions de coût (`08-6-2` §8).",
+                            "$ref": "#/$defs/Provenance"
+                        },
+                        "rigidity": {
+                            "description": "La provenance de la rigidité du plan (note snapshot §9 bis ; guideline §3.3).",
+                            "$ref": "#/$defs/Provenance"
+                        },
+                        "theta": {
+                            "description": "La provenance de `θ` (`07-5-1` §8).",
+                            "$ref": "#/$defs/Provenance"
+                        },
+                        "epsilon": {
+                            "description": "La provenance de `ε` (`06-4-3` §10).",
+                            "$ref": "#/$defs/Provenance"
+                        },
+                        "riskAttitude": {
+                            "description": "La provenance de l'attitude face au risque (`07-5-4` §8).",
+                            "$ref": "#/$defs/Provenance"
+                        },
+                        "planPrior": {
+                            "description": "La provenance du prior de plan (guideline §3.3).",
+                            "$ref": "#/$defs/Provenance"
+                        }
+                    },
+                    "patternProperties": {
+                        "^entries\\[[0-9]+\\]\\.name$": { "$ref": "#/$defs/NamedProvenance" },
+                        "^entries\\[[0-9]+\\]\\.onThePlay$": { "$ref": "#/$defs/SideProvenance" },
+                        "^entries\\[[0-9]+\\]\\.criterion$": { "$ref": "#/$defs/CriterionProvenance" },
+                        "^entries\\[[0-9]+\\]\\.combos$": { "$ref": "#/$defs/AveuProvenance" },
+                        "^entries\\[[0-9]+\\]\\.chains\\[[0-9]+\\]$": { "$ref": "#/$defs/ChainProvenance" }
+                    }
+                }
+            }
+        }
+    }
+}
