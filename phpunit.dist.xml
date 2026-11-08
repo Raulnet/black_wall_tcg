@@ -40,6 +40,7 @@
         <testsuite name="engine">
             <directory>tests/Plugin/Riftbound/Game</directory>
             <directory>tests/Plugin/Riftbound/Service/GameSetup</directory>
+            <directory>tests/Plugin/Riftbound/Service/Analysis</directory>
             <directory>tests/Plugin/Riftbound/Service/Simulation</directory>
             <directory>tests/Plugin/Riftbound/Scenario</directory>
             <directory>tests/Core/Session</directory>
