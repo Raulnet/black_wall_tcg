@@ -31,6 +31,10 @@ Un siège CPU décide par la chaîne de la [guideline §7](../docs/guideline-ia-
 La chaîne est une politique de phase principale résolue par `RiftboundSeatPolicyResolver` depuis le `behaviour` du siège
 ([§7.5](../docs/guideline-ia-coach.md#75-ou-cela-vit)).
 
+Un siège décide depuis le contexte de jeu `PlayGame`, jamais depuis le contexte d'analyse `AnalyseGame`, qui lit l'état
+complet hors du chemin de décision (RFT-IA-001, `DecisionAnalysisBoundaryTest`) —
+[fiche 3.4](../docs/tasks/phase-3/E1-etage-information/3.4-riftboundanalysegame.md).
+
 ### 2. Le scorer — l'étage 4 de la comparaison (`Core/Contract/FeatureScorerInterface`)
 
 Le scorer note une ACTION par une **somme pondérée de lectures**, poids `heuristic_weights` : c'est l'étage 4 de la

@@ -272,3 +272,8 @@ when@test:
         # conteneur de la 3.2 le résolve et vérifie qu'il trouve `RiftboundPlayGame` par le tag du contrat.
         App\Core\Evaluation\PlayGameService:
             public: true
+
+        # Aucun appelant tant que les consommateurs d'E5 n'existent pas : public ici pour que le test de
+        # conteneur de la 3.4 le résolve et vérifie qu'il trouve `RiftboundAnalyseGame` par le tag du contrat.
+        App\Core\Evaluation\AnalyseGameService:
+            public: true
