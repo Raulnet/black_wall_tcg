@@ -8,6 +8,8 @@ numérotée dans sa vague), dans l'ordre dit ici. Il se périme le jour où la d
 remplace alors par une ligne du README qui dit « découpée le … ». Rien ici n'est tranché : les ⚖️ portent une
 recommandation, Raulnet confirme ou tranche autrement.*
 
+> **Validé le 2026-11-08** ([ADR 0168](../../../adr/0168-le-decoupage-de-e2-est-valide-sur-ses-recommandations.md)) : le découpage A → D et les neuf ⚖️ sur leur recommandation (Raulnet : « *Ok pour le cadrage E2, tu peux écrire les fiches* »). **Cadré le même jour** : trente-deux fiches (`1.1` → `5.2`), listées dans le [README](README.md). Le texte ci-dessous est celui de la proposition, inchangé.
+
 <a id="ce-que-e2-doit-livrer"></a>
 ## Ce que E2 doit livrer, mot pour mot
 
@@ -140,7 +142,7 @@ proposé plus bas, vague par vague.
   Playbooks, un usage refusé pour une variable cachée, l'égalité recompilée.
 
 <a id="grain"></a>
-## Le grain proposé — une trentaine de tasks, par vague
+## Le grain proposé — trente-deux tasks, par vague
 
 Un contrat ou un service par ligne (ADR 0167), numérotées dans leur vague ; les fiches s'écrivent **après** validation,
 dans cet ordre. Les lettres rappellent le bloc.
@@ -181,7 +183,7 @@ dans cet ordre. Les lettres rappellent le bloc.
 | V5 | 5.1 | `make deck-index-check` dans le garde d'avant-merge : recompile, rougit sur un diff | D |
 | V5 | 5.2 | la mesure de clôture de E2 (A → D, avant/après), et le `js-e2e-full` de fin d'étape | |
 
-Trente tasks. Le nombre est une proposition, pas un engagement : une fiche qui se révèle double se coupe par insertion
+Trente-deux tasks. Le nombre est une proposition, pas un engagement : une fiche qui se révèle double se coupe par insertion
 (`2.4.1`), jamais par renumérotation.
 
 <a id="arbitrages-e2"></a>

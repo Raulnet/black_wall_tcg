@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**168 ADR.**
+**169 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -174,3 +174,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0165](0165-profondeur-1-par-defaut.md) | 2026-11-01 | acceptée | Profondeur 1 par défaut ; une recherche plus profonde n'entre qu'après la confrontation et par une fiche |
 | [0166](0166-le-decoupage-de-e1-est-valide-utrecht-en-pause.md) | 2026-11-06 | acceptée | Le découpage de E1 est validé A → D sur ses recommandations, Utrecht-A et Utrecht-B sont en pause |
 | [0167](0167-une-task-est-un-service-numerote-dans-sa-vague.md) | 2026-11-07 | acceptée — remplace les ⚖️ n°1 (« un livrable sans *et* » sur la tranche) et n°5 (le contenu des vagues) de l'[ADR 0160](0160-le-decoupage-d-une-feature-suit-etape-task-tranche.md), et le point « la numérotation `task-NNN` reste unique » de l'[ADR 0161](0161-une-task-vit-dans-le-dossier-de-son-etape.md) pour les tasks cadrées après ce jour | Une task est un contrat ou un service avec sa logique, numérotée dans sa vague ; les vagues disent la composition |
+| [0168](0168-le-decoupage-de-e2-est-valide-sur-ses-recommandations.md) | 2026-11-08 | acceptée | Le découpage de E2 est validé A → D, ses neuf ⚖️ sur leur recommandation |
