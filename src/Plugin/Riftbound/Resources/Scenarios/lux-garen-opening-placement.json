@@ -1,0 +1,205 @@
+{
+    "formatVersion": 1,
+    "slug": "lux-garen-opening-placement",
+    "title": "Lux, premier joueur, pose sa seule unité jouable à deux runes au tour 1 ou la garde",
+    "source": {
+        "kind": "sheet",
+        "reference": "task 5.1, docs/tasks/phase-3/E1-etage-information/5.1-les-scenarios-joues-par-phpunit-et-le-premier-fichier.md",
+        "locator": "#mesures-5-1",
+        "summary": "position construite à la main sur la paire par défaut (Lux Proving Grounds / Garen Proving Grounds) : une main d'ouverture où Daring Poro est la seule carte jouable à deux runes ; aucune partie observée ne la fonde"
+    },
+    "position": {
+        "from_start": {
+            "decks": [
+                "Lux Proving Grounds",
+                "Garen Proving Grounds"
+            ],
+            "orders": {
+                "shuffle:main_deck:0": [
+                    "OGN-210",
+                    "OGN-210",
+                    "OGN-087",
+                    "OGN-087",
+                    "OGN-103",
+                    "OGN-103",
+                    "OGN-084",
+                    "OGN-085",
+                    "OGN-085",
+                    "OGN-095",
+                    "OGN-095",
+                    "OGN-105",
+                    "OGN-105",
+                    "OGN-105",
+                    "OGN-206",
+                    "OGN-206",
+                    "OGN-219",
+                    "OGN-219",
+                    "OGS-012",
+                    "OGS-012",
+                    "OGS-012",
+                    "OGS-016",
+                    "OGS-016",
+                    "OGS-016",
+                    "OGN-088",
+                    "OGN-088",
+                    "OGS-022",
+                    "OGS-022",
+                    "OGS-014",
+                    "OGS-006",
+                    "OGS-006",
+                    "OGN-103",
+                    "OGN-095",
+                    "OGN-084",
+                    "OGN-206",
+                    "OGN-219",
+                    "OGN-085",
+                    "OGN-087",
+                    "OGN-210"
+                ],
+                "shuffle:main_deck:1": [
+                    "OGN-129",
+                    "OGN-129",
+                    "OGN-130",
+                    "OGN-130",
+                    "OGN-132",
+                    "OGN-132",
+                    "OGN-206",
+                    "OGN-206",
+                    "OGN-206",
+                    "OGN-210",
+                    "OGN-210",
+                    "OGN-211",
+                    "OGN-211",
+                    "OGN-219",
+                    "OGN-219",
+                    "OGN-222",
+                    "OGN-222",
+                    "OGS-015",
+                    "OGS-015",
+                    "OGS-015",
+                    "OGS-016",
+                    "OGS-016",
+                    "OGS-016",
+                    "OGN-131",
+                    "OGN-131",
+                    "OGN-215",
+                    "OGN-215",
+                    "OGS-024",
+                    "OGS-024",
+                    "OGS-013",
+                    "OGS-007",
+                    "OGS-007",
+                    "OGN-219",
+                    "OGN-210",
+                    "OGN-132",
+                    "OGN-211",
+                    "OGN-129",
+                    "OGN-222",
+                    "OGN-130"
+                ],
+                "shuffle:rune_deck:0": [
+                    "VEN-R03",
+                    "VEN-R06",
+                    "VEN-R03",
+                    "VEN-R06",
+                    "VEN-R03",
+                    "VEN-R06",
+                    "VEN-R03",
+                    "VEN-R06",
+                    "VEN-R03",
+                    "VEN-R06",
+                    "VEN-R03",
+                    "VEN-R06"
+                ],
+                "shuffle:rune_deck:1": [
+                    "VEN-R04",
+                    "VEN-R06",
+                    "VEN-R04",
+                    "VEN-R06",
+                    "VEN-R04",
+                    "VEN-R06",
+                    "VEN-R04",
+                    "VEN-R06",
+                    "VEN-R04",
+                    "VEN-R06",
+                    "VEN-R04",
+                    "VEN-R06"
+                ],
+                "recycle:mulligan:0": [
+                    "OGN-085",
+                    "OGN-219"
+                ]
+            },
+            "picks": {
+                "turn_order": 0,
+                "battlefield_selection:0": 1,
+                "battlefield_selection:1": 2
+            }
+        }
+    },
+    "seat_under_test": {
+        "index": 0,
+        "behaviour": "deck_plan",
+        "boxes": [
+            "own_decklist",
+            "own_hand",
+            "public_information"
+        ]
+    },
+    "opponent_answers": {
+        "mulligan": []
+    },
+    "lines": [
+        {
+            "name": "place",
+            "actions": [
+                "play:p0:ogn-210-298:2:base",
+                "pass"
+            ],
+            "clean": {
+                "text": "Lux tient une unité de 2 Might à la base dès le tour 1",
+                "condition": "Garen développe au tour 2 sans pouvoir la retirer"
+            },
+            "hindered": {
+                "text": "l'unité est échangée contre une unité de Garen",
+                "condition": "Garen pose une unité de 3 Might et la défie"
+            },
+            "punitive": {
+                "text": "Lux perd l'unité sans contrepartie",
+                "condition": "Garen la retire par un sort au tour 2"
+            }
+        },
+        {
+            "name": "hold",
+            "actions": [
+                "pass"
+            ],
+            "clean": {
+                "text": "Lux garde Daring Poro pour une pose couplée plus tard",
+                "condition": "Garen ne développe pas au tour 2"
+            },
+            "hindered": {
+                "text": "Lux perd le tempo du tour 1",
+                "condition": "Garen développe au tour 2"
+            },
+            "punitive": {
+                "text": "Lux arrive au tour 3 sans unité face à deux unités adverses",
+                "condition": "Garen développe aux tours 2 et 3"
+            }
+        }
+    ],
+    "expected_profile": "une ouverture de tempo : au tour 1, le premier joueur dont la main n'offre qu'une carte jouable à deux runes la pose, parce qu'une énergie non dépensée ne se reporte pas",
+    "decisive_hypothesis": "Garen ne peut pas répondre pendant le premier tour de Lux (aucune rune canalisée) et sa liste n'a aucun sort à deux énergies qui retire une unité de 2 Might au tour 2",
+    "reversal_condition": "une main de Lux qui offre une meilleure pose à deux runes, ou un adversaire dont la liste punit une unité posée seule plus cher qu'une main gardée",
+    "verdict": {
+        "expected_line": "place",
+        "confidence": "low"
+    },
+    "revisions": [
+        {
+            "date": "2026-11-08",
+            "cause": "première ligne de base",
+            "change": "verdict mesuré, non jugé : la ligne attendue est celle que deck_plan prend aujourd'hui sur cette position, publiée comme une mesure"
+        }
+    ]
+}
