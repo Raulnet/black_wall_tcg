@@ -30,12 +30,19 @@ use InvalidArgumentException;
  * stated here and enforced where it can be — at the seam that matters:
  *
  *   **A decision taken for a seat may load that seat's playbook and no other.** An opponent's plan
- *   is never read; it is *believed*, and the belief arrives as a `DeckPlan` the caller supplies.
+ *   is never read; it is *believed* — a hypothesis of the seat's Knowledge, never a playbook key.
  *
  * A match is played against a private Main Deck. Loading the other file would not be a modelling
  * shortcut, it would be looking at the opponent's list — and the measurement would then report a
  * strategy no player could execute, which is the failure mode the mulligan oracle exists to
  * *measure* rather than to commit.
+ *
+ * <a id="against-v1"></a>
+ * **A v1 file still carries `against: null`, and it is ignored** (task E2/1.12): the field left
+ * `PlaybookEntry` (`#hypothese`), and the v1 schema allows it only as `null` — the value on all 34
+ * derived files. Any other value is **refused** rather than dropped: ignoring a written belief would
+ * change what the file meant without saying so. Reading a v2 file is task E2/2.6; a playbook loaded
+ * here is a v1 (`formatVersion = 1`, no Play, `DeckValues::fromV1()`).
  *
  * A missing file is not an error: "this deck has no plan" is an answer a report should print rather
  * than a crash. The directory stays sparse on purpose — the deriver refuses to write a playbook for
@@ -97,16 +104,13 @@ final class DeckPlaybookLoader
             if (!is_array($raw)) {
                 throw new InvalidArgumentException(sprintf('Playbook "%s": entry %s is not an object.', $slug, $index));
             }
-            $against = $raw['against'] ?? null;
+            $this->assertNoBelief($slug, $index, $raw);
             // Taken as written: the combo shape is KPI 6's, and re-validating it here would be a
             // second definition of a group beside the one that already exists.
             /** @var list<array{name: string, groups: list<array{cards: list<string>, guaranteed?: bool}>}> $combos */
             $combos = is_array($raw['combos'] ?? null) ? array_values($raw['combos']) : [];
             $entries[] = new PlaybookEntry(
                 name: (string) ($raw['name'] ?? sprintf('entry %s', $index)),
-                against: is_array($against) && $against !== []
-                ? DeckPlan::fromValues(array_values(array_map('strval', $against)))
-                : null,
                 onThePlay: array_key_exists('onThePlay', $raw) && $raw['onThePlay'] !== null ? (bool) $raw['onThePlay'] : null,
                 criterion: (string) ($raw['criterion'] ?? ''),
                 combos: $combos,
@@ -162,6 +166,23 @@ final class DeckPlaybookLoader
      * « quelqu'un a oublié », là où l'aveu se lit « la dérivation ne sait pas encore ». Traduire
      * l'aveu en `null` est ce qui empêche qu'il se compare à un archétype réel.
      */
+    /**
+     * `against` is accepted as `null` and ignored — `#against-v1`; anything else is refused.
+     *
+     * @param array<mixed> $raw
+     */
+    private function assertNoBelief(string $slug, int|string $index, array $raw): void
+    {
+        if (($raw['against'] ?? null) !== null) {
+            throw new InvalidArgumentException(sprintf(
+                'Playbook "%s": entry %s declares an opponent plan in `against`. The v1 schema allows only '
+                . 'null, and the plan faced is a hypothesis of the Knowledge, not a playbook field.',
+                $slug,
+                $index,
+            ));
+        }
+    }
+
     private function planOf(string $slug, mixed $archetype): ?DeckPlan
     {
         if ($archetype === DeckPlan::UNDERIVED) {

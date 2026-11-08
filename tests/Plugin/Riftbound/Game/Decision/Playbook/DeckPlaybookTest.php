@@ -4,11 +4,16 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\Riftbound\Game\Decision\Playbook;
 
+use App\Core\Evaluation\Term;
+use App\Core\Evaluation\TermStatus;
 use App\Plugin\Riftbound\Game\Decision\Playbook\DeckArchetype;
 use App\Plugin\Riftbound\Game\Decision\Playbook\DeckPlan;
 use App\Plugin\Riftbound\Game\Decision\Playbook\DeckPlaybook;
 use App\Plugin\Riftbound\Game\Decision\Playbook\DeckPlaybookLoader;
+use App\Plugin\Riftbound\Game\Decision\Playbook\DeckValues;
 use App\Plugin\Riftbound\Game\Decision\Playbook\PlaybookEntry;
+use App\Plugin\Riftbound\Game\Decision\Playbook\PlayReference;
+use App\Plugin\Riftbound\Game\Decision\Playbook\PlayRole;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
@@ -58,45 +63,201 @@ final class DeckPlaybookTest extends TestCase
         $playbook = (new DeckPlaybookLoader(self::FIXTURES))->load('fixture_combo');
         self::assertNotNull($playbook);
 
-        $aggro = DeckPlan::fromValues(['aggro']);
-        self::assertSame("contre l'aggro en second", $playbook->entryFor($aggro, false)?->name);
-        self::assertSame("contre l'aggro, tenir quelque chose de jouable", $playbook->entryFor($aggro, true)?->name);
-        self::assertSame('plan par défaut', $playbook->entryFor(DeckPlan::fromValues(['control']), true)?->name);
-    }
-
-    /** A hypothesis nobody supplied is not "any plan": it falls to the entry written for anything. */
-    public function test_no_hypothesis_falls_to_the_catch_all(): void
-    {
-        $playbook = (new DeckPlaybookLoader(self::FIXTURES))->load('fixture_combo');
-
-        self::assertSame('plan par défaut', $playbook?->entryFor(null, true)?->name);
+        self::assertSame('en second, tenir quelque chose de jouable', $playbook->entryFor(false)?->name);
+        self::assertSame('plan par défaut', $playbook->entryFor(true)?->name);
     }
 
     /** An unwritten cell answers null, and a report prints "nothing written" rather than a plan nobody chose. */
     public function test_a_situation_nobody_wrote_for_answers_null(): void
     {
         $playbook = new DeckPlaybook('narrow', DeckPlan::fromValues(['aggro']), [
-            new PlaybookEntry('only on the play', null, true, 'at_least_one_playable_card'),
+            new PlaybookEntry('only on the play', true, 'at_least_one_playable_card'),
         ]);
 
-        self::assertNull($playbook->entryFor(null, false));
+        self::assertNull($playbook->entryFor(false));
     }
 
-    /** Two entries on one pair of axes are a contradiction: both match, and the winner would depend on typing order. */
+    /** Two entries on one side of the turn order are a contradiction: the winner would depend on typing order. */
     public function test_two_entries_for_one_situation_are_refused(): void
     {
         $this->expectException(InvalidArgumentException::class);
 
         new DeckPlaybook('contradictory', DeckPlan::fromValues(['combo']), [
-            new PlaybookEntry('a', DeckPlan::fromValues(['aggro']), true, 'at_least_one_playable_card'),
-            new PlaybookEntry('b', DeckPlan::fromValues(['aggro']), true, 'all_combo_groups_in_hand'),
+            new PlaybookEntry('a', true, 'at_least_one_playable_card'),
+            new PlaybookEntry('b', true, 'all_combo_groups_in_hand'),
         ]);
+    }
+
+    /**
+     * **A v1 file with `against: null` loads as before** (task E2/1.12): the field is ignored, and
+     * the playbook is a v1 — no Play, the seven deck values `unavailable` / `format_v1`.
+     */
+    public function test_a_v1_file_with_a_null_against_loads_as_before(): void
+    {
+        $playbook = (new DeckPlaybookLoader(self::FIXTURES))->load('fixture_combo');
+        self::assertNotNull($playbook);
+
+        self::assertSame('Fixture Combo', $playbook->deckName);
+        self::assertSame('midrange combo/control', $playbook->plan?->label());
+        self::assertSame(2, $playbook->declaredSituations());
+        self::assertSame(DeckPlaybook::FORMAT_V1, $playbook->formatVersion);
+        self::assertSame([], $playbook->plays);
+        self::assertEquals(DeckValues::fromV1(), $playbook->values);
+    }
+
+    /** A written belief is refused rather than dropped: the v1 schema allows `against` only as null. */
+    public function test_a_v1_file_with_an_opponent_plan_is_refused(): void
+    {
+        $dir = sys_get_temp_dir() . '/playbook-against-' . bin2hex(random_bytes(4));
+        mkdir($dir);
+        file_put_contents($dir . '/believer.playbook.json', (string) json_encode([
+            'deck' => 'Believer',
+            'archetype' => ['aggro'],
+            'entries' => [['name' => 'contre aggro', 'against' => ['aggro'], 'criterion' => 'at_least_one_playable_card']],
+        ]));
+
+        try {
+            $this->expectException(InvalidArgumentException::class);
+            $this->expectExceptionMessage('against');
+            (new DeckPlaybookLoader($dir))->load('believer');
+        } finally {
+            unlink($dir . '/believer.playbook.json');
+            rmdir($dir);
+        }
+    }
+
+    /** A playbook built as today is a v1, by the constructor's defaults: no site had to change. */
+    public function test_a_playbook_built_as_before_is_a_v1(): void
+    {
+        $playbook = new DeckPlaybook('v1', null, [new PlaybookEntry('any', null, 'at_least_one_playable_card')]);
+
+        self::assertSame(1, $playbook->formatVersion);
+        self::assertSame([], $playbook->plays);
+        $terms = $playbook->values->terms();
+        self::assertSame(DeckValues::KEYS, array_keys($terms));
+        foreach ($terms as $key => $term) {
+            self::assertSame($key, $term->name);
+            self::assertSame(TermStatus::Unavailable, $term->status);
+            self::assertSame('format_v1', $term->reason);
+            self::assertNull($term->value);
+        }
+    }
+
+    /** A v2 built by hand: one pinned Play, the seven values declared and not derived (⚖️ E2-7). */
+    public function test_a_v2_playbook_carries_its_plays_and_seven_avowals(): void
+    {
+        $play = new PlayReference('assault_then_conquer', 2, PlayRole::Main);
+        $playbook = new DeckPlaybook(
+            'v2',
+            null,
+            [new PlaybookEntry('any', null, 'at_least_one_playable_card')],
+            formatVersion: DeckPlaybook::FORMAT_V2,
+            plays: [$play],
+            values: DeckValues::notDerived(),
+        );
+
+        self::assertSame(2, $playbook->formatVersion);
+        self::assertSame([$play], $playbook->plays);
+        self::assertSame(['id' => 'assault_then_conquer', 'version' => 2, 'role' => 'main'], $play->jsonSerialize());
+        self::assertCount(7, $playbook->values->terms());
+        foreach ($playbook->values->terms() as $term) {
+            self::assertSame(TermStatus::Unavailable, $term->status);
+            self::assertSame('not_derived', $term->reason);
+        }
+    }
+
+    /** Only a v2 references Plays, each Play once, and only two formats exist. */
+    public function test_a_v1_with_plays_and_an_unknown_format_are_refused(): void
+    {
+        $entries = [new PlaybookEntry('any', null, 'at_least_one_playable_card')];
+        $play = new PlayReference('a_play', 1, PlayRole::Unspecified);
+
+        $twice = [$play, new PlayReference('a_play', 2, PlayRole::Main)];
+
+        foreach ([[1, [$play]], [3, []], [2, $twice]] as [$format, $plays]) {
+            try {
+                new DeckPlaybook('wrong', null, $entries, formatVersion: $format, plays: $plays);
+                self::fail(sprintf('Format %d with %d Play(s) was accepted.', $format, count($plays)));
+            } catch (InvalidArgumentException) {
+                $this->addToAssertionCount(1);
+            }
+        }
+    }
+
+    /** The version of a Play starts at 1, and its id is a Play id (`$defs.Slug`). */
+    public function test_a_play_reference_refuses_a_version_below_one_and_an_id_out_of_pattern(): void
+    {
+        foreach ([['a_play', 0], ['a_play', -1], ['Not A Slug', 1], ['', 1], ['trailing-', 1]] as [$id, $version]) {
+            try {
+                new PlayReference($id, $version, PlayRole::Main);
+                self::fail(sprintf('"%s" v%d was accepted.', $id, $version));
+            } catch (InvalidArgumentException) {
+                $this->addToAssertionCount(1);
+            }
+        }
+    }
+
+    /** The role vocabulary is the schema's: the four roles of guideline §3.3 and the avowal. */
+    public function test_play_role_has_the_five_values_of_the_schema(): void
+    {
+        $schema = json_decode(
+            (string) file_get_contents(\dirname(__DIR__, 6) . '/src/Plugin/Riftbound/Resources/Schema/Playbook.schema.json'),
+            true,
+            512,
+            \JSON_THROW_ON_ERROR,
+        );
+        $roles = array_map(static fn (PlayRole $role): string => $role->value, PlayRole::cases());
+
+        self::assertCount(5, $schema['$defs']['PlayReference']['properties']['role']['enum']);
+        self::assertSame($schema['$defs']['PlayReference']['properties']['role']['enum'], $roles);
+    }
+
+    /** An avowal serialises as the schema's `null`, seven times; a measured term as its value. */
+    public function test_deck_values_serialise_seven_nulls(): void
+    {
+        $nulls = array_fill_keys(DeckValues::KEYS, null);
+        self::assertSame($nulls, DeckValues::notDerived()->jsonSerialize());
+        self::assertSame($nulls, DeckValues::fromV1()->jsonSerialize());
+
+        $avowals = DeckValues::notDerived();
+        $withRigidity = new DeckValues(
+            $avowals->importanceClasses,
+            $avowals->costPriority,
+            Term::measured('rigidity', 'supple', 'plan_rigidity'),
+            $avowals->theta,
+            $avowals->epsilon,
+            $avowals->riskAttitude,
+            $avowals->planPrior,
+        );
+        self::assertSame('supple', $withRigidity->jsonSerialize()['rigidity']);
+    }
+
+    /** A deck value is named as its key, and is never a refusal. */
+    public function test_deck_values_refuse_a_misnamed_or_refused_term(): void
+    {
+        $avowals = DeckValues::notDerived();
+        foreach ([Term::unavailable('epsilon', 'not_derived'), Term::refused('theta', 'whatever')] as $theta) {
+            try {
+                new DeckValues(
+                    $avowals->importanceClasses,
+                    $avowals->costPriority,
+                    $avowals->rigidity,
+                    $theta,
+                    $avowals->epsilon,
+                    $avowals->riskAttitude,
+                    $avowals->planPrior,
+                );
+                self::fail('A theta named "' . $theta->name . '" (' . $theta->status->value . ') was accepted.');
+            } catch (InvalidArgumentException) {
+                $this->addToAssertionCount(1);
+            }
+        }
     }
 
     /** A playbook carries several combos, because a deck has several ways to win. */
     public function test_a_playbook_entry_carries_several_combos(): void
     {
-        $entry = (new DeckPlaybookLoader(self::FIXTURES))->load('fixture_combo')?->entryFor(null, true);
+        $entry = (new DeckPlaybookLoader(self::FIXTURES))->load('fixture_combo')?->entryFor(true);
         self::assertNotNull($entry);
 
         self::assertCount(2, $entry->combos);
@@ -121,8 +282,8 @@ final class DeckPlaybookTest extends TestCase
     /**
      * **The information rule, enforced by absence.**
      *
-     * The opponent's Main Deck is private, so their plan is not knowable — `against` is a belief
-     * the caller supplies, never a lookup. The structural half of that rule: **no class of this
+     * The opponent's Main Deck is private, so their plan is not knowable — it is a hypothesis of
+     * the Knowledge, never a lookup (`PlaybookEntry` `#hypothese`). The structural half of that rule: **no class of this
      * namespace may accept a `Deck`.** The loader takes a slug and is documented as "the seat you
      * pilot"; the day a `planOf(Deck $deck)` appears, the forbidden move becomes available and
      * this is what says so.

@@ -230,7 +230,8 @@ final readonly class RiftboundDeckChains implements DeckChainsInterface
     }
 
     /**
-     * L'entrée qui ne suppose **aucune** situation — ni côté, ni adversaire.
+     * L'entrée qui ne suppose **aucune** situation — aucun côté ; un adversaire, une entrée n'en
+     * suppose plus depuis la task E2/1.12 (`PlaybookEntry` `#hypothese`).
      *
      * C'est celle que le dériveur écrit, et la seule qu'une fiche de deck puisse afficher sans
      * choisir à la place du lecteur : les autres décrivent une partie, cet écran n'en est pas une.
@@ -238,7 +239,7 @@ final readonly class RiftboundDeckChains implements DeckChainsInterface
     private function sideBlindEntry(DeckPlaybook $playbook): ?PlaybookEntry
     {
         foreach ($playbook->entries as $entry) {
-            if ($entry->onThePlay === null && $entry->against === null) {
+            if ($entry->onThePlay === null) {
                 return $entry;
             }
         }

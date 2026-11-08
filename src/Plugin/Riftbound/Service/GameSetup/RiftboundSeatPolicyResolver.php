@@ -100,8 +100,9 @@ use App\Plugin\Riftbound\Service\Simulation\ChainCriteriaFactory;
  *
  * **Le playbook d'un siège, jamais celui d'en face.** `DeckPlaybookLoader` sait charger n'importe
  * quel deck, et c'est justement pourquoi la règle est écrite : une décision prise pour un siège
- * lit le playbook de ce siège. `$opponentPlan` reste `null` ici — la couche qui *croit* quelque
- * chose de l'adversaire n'existe pas, et l'inventer reviendrait à regarder sa liste.
+ * lit le playbook de ce siège. Aucun plan adverse n'est demandé à un playbook : le plan affronté
+ * est une hypothèse de la Connaissance, jamais un champ du playbook (`PlaybookEntry` `#hypothese`,
+ * task E2/1.12) — et le lire de la liste d'en face reviendrait à regarder sa liste.
  */
 final readonly class RiftboundSeatPolicyResolver
 {
@@ -320,7 +321,7 @@ final readonly class RiftboundSeatPolicyResolver
         // porte les deux sens pour qu'ils ne divergent pas.
         $slug = $this->decks->deckSlugFromName($name);
         $playbook = $this->playbooks->load($slug);
-        $entry = $playbook?->entryFor(null, $onThePlay);
+        $entry = $playbook?->entryFor($onThePlay);
         if ($playbook === null || $entry === null) {
             return null;
         }

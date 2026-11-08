@@ -13,14 +13,8 @@
             ]
         },
         {
-            "name": "contre l'aggro, tenir quelque chose de jouable",
-            "against": ["aggro"],
-            "onThePlay": null,
-            "criterion": "at_least_one_playable_card"
-        },
-        {
-            "name": "contre l'aggro en second",
-            "against": ["aggro"],
+            "name": "en second, tenir quelque chose de jouable",
+            "against": null,
             "onThePlay": false,
             "criterion": "at_least_one_playable_card"
         }

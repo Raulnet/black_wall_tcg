@@ -100,6 +100,8 @@ final readonly class RiftboundPlaybookDeriver
                 // ressources, donc il rend le même nombre en premier et en second, là où le
                 // critère de jouabilité les sépare franchement. Une entrée par côté publierait
                 // deux fois le même plan.
+                // `against` n'est plus un champ de `PlaybookEntry` (task E2/1.12, `#hypothese`) ;
+                // la v1 l'écrit toujours `null`, telle que son schéma la fixe — la v2 est la 3.3.
                 'against' => null,
                 'onThePlay' => null,
                 'criterion' => $criterion,
