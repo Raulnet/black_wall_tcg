@@ -20,7 +20,7 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 
 ## Tasks
 
-*Aucune task cadrée : l'étape se cadre avec Raulnet au moment de la démarrer.*
+*Aucune task cadrée : le découpage proposé (quatre blocs A → D, trente tasks, neuf ⚖️) est dans [`CADRAGE.md`](CADRAGE.md), préparé le 2026-11-08 et à valider par Raulnet avant la première fiche.*
 
 ## Vagues
 
