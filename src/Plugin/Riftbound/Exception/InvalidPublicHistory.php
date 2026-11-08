@@ -14,6 +14,10 @@ use RuntimeException;
  * `$refusal` est l'une des constantes de cette classe : un vocabulaire fermé, que les tests et la fabrique de la
  * task 3.7 lisent plutôt que le message. `$rank` porte le rang fautif quand le refus en a un. Les deux derniers
  * refus sont ceux de la fabrique (`PublicHistoryFactory`, 3.7) : un siège hors du Duel, une session sans snapshot.
+ *
+ * Deux refus sont ceux de `PublicFactsReader` (E2/1.6.1), quand il lit le masque d'un pas : un masque sans `turn`,
+ * un siège sans `points`. Une projection d'aujourd'hui porte toujours les deux, donc leur absence est un défaut du
+ * pas, jamais « pas ta question ».
  */
 final class InvalidPublicHistory extends RuntimeException
 {
@@ -24,6 +28,8 @@ final class InvalidPublicHistory extends RuntimeException
     public const BEFORE_FIRST = 'before_first';
     public const SEAT_OUTSIDE_DUEL = 'seat_outside_duel';
     public const NO_SNAPSHOT = 'no_snapshot';
+    public const MISSING_TURN = 'missing_turn';
+    public const MISSING_POINTS = 'missing_points';
 
     private function __construct(string $message, public readonly string $refusal, public readonly ?int $rank = null)
     {
@@ -87,6 +93,22 @@ final class InvalidPublicHistory extends RuntimeException
         return new self(
             sprintf('Session %s has no snapshot: its seats have seen nothing.', $sessionId ?? '?'),
             self::NO_SNAPSHOT,
+        );
+    }
+
+    public static function missingTurn(): self
+    {
+        return new self(
+            'The mask serves no turn {n, player, phase}: a projection always carries it (302, 304, 314).',
+            self::MISSING_TURN,
+        );
+    }
+
+    public static function missingPoints(int $seat): self
+    {
+        return new self(
+            sprintf('The mask serves no points for seat %d: a projection always carries them (194).', $seat),
+            self::MISSING_POINTS,
         );
     }
 }

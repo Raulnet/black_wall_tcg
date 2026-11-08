@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Game\Decision\Belief;
 
+use App\Plugin\Riftbound\Exception\InvalidPublicHistory;
+
 /**
  * **Le niveau 1 lu dans UN masque** — {@see PublicFacts} depuis le dernier pas d'un historique public (task 3.8). Le
  * masque est la seule définition du public (⚖️ D2, fiche 1.14) : ce lecteur n'en ajoute aucune, il recopie des clefs.
@@ -24,6 +26,16 @@ namespace App\Plugin\Riftbound\Game\Decision\Belief;
  * | `mulliganed` | `seats[i].hasMulliganed` : `0` avant la 117, `null` après (`SeatPublicFacts.php#mulligan`) |
  * | `PublicFacts::$battlefields` | `battlefields[b].card.cardId`, dans l'ordre du masque |
  * | `PublicFacts::$chain` | `chain.items[]` : la carte de l'item, sinon celle qui porte la capacité, sinon son `kind` |
+ * | `PublicFacts::$turn` | `turn.n`, `turn.player`, `turn.phase` (302, 304, 314) |
+ * | `PublicFacts::$battlefieldHolders` | `battlefields[b].controller`, `null` compris (190.2.b, 471.2) |
+ * | `points` | `seats[i].points` (194) |
+ *
+ * <a id="refus"></a>
+ * ## Deux absences refusées
+ *
+ * Une projection d'aujourd'hui sert toujours `turn` et, pour chaque siège, `points` : un masque qui en manque n'est
+ * pas une question qui ne se pose pas, c'est un pas défectueux, refusé par {@see InvalidPublicHistory}
+ * (`missing_turn`, `missing_points`) plutôt que lu comme un tour 1 ou un score nul.
  *
  * Une carte se nomme par son `cardId`, jamais par son instance : un fait public dit QUELLE carte, le compte des
  * copies est le niveau 2. **Ce que le masque ne sert pas, nommé** : aucun `owner` — une unité se range sous son
@@ -33,10 +45,14 @@ final readonly class PublicFactsReader
 {
     private const GEAR = 'gear';
 
-    /** @param array<string, mixed> $projection */
+    /**
+     * @param array<string, mixed> $projection
+     *
+     * @throws InvalidPublicHistory un masque sans `turn` ou un siège sans `points` (`#refus`)
+     */
     public function read(array $projection): PublicFacts
     {
-        $fields = ['battlefields' => [], 'units' => [], 'gear' => [], 'hidden' => []];
+        $fields = ['battlefields' => [], 'units' => [], 'gear' => [], 'hidden' => [], 'holders' => []];
         foreach (self::listOf($projection['battlefields'] ?? null) as $position => $battlefield) {
             $fields = self::battlefield($fields, $position, $battlefield);
         }
@@ -58,24 +74,44 @@ final readonly class PublicFactsReader
                 $fields['hidden'][$index] ?? [],
                 $fields['gear'][$index] ?? [],
                 true === ($seat['hasMulliganed'] ?? null) ? null : 0,
+                \is_int($seat['points'] ?? null) ? $seat['points'] : throw InvalidPublicHistory::missingPoints($index),
             );
         }
 
-        return new PublicFacts($seats, $fields['battlefields'], self::chain($projection['chain'] ?? null));
+        return new PublicFacts(
+            $seats,
+            $fields['battlefields'],
+            self::chain($projection['chain'] ?? null),
+            self::turn($projection['turn'] ?? null),
+            $fields['holders'],
+        );
+    }
+
+    /** `turn.n`, `turn.player`, `turn.phase` — refusé quand le masque ne les sert pas (`#refus`). */
+    private static function turn(mixed $turn): PublicTurn
+    {
+        if (!\is_array($turn) || !\is_int($turn['n'] ?? null) || !\is_int($turn['player'] ?? null)
+            || !\is_string($turn['phase'] ?? null)) {
+            throw InvalidPublicHistory::missingTurn();
+        }
+
+        return new PublicTurn($turn['n'], $turn['player'], $turn['phase']);
     }
 
     /**
      * @param array{battlefields: list<string>, units: array<int, array<int, list<string>>>,
-     *     gear: array<int, array<int, list<string>>>, hidden: array<int, list<int>>} $fields
+     *     gear: array<int, array<int, list<string>>>, hidden: array<int, list<int>>, holders: list<?int>} $fields
      * @param array<mixed> $battlefield
      *
      * @return array{battlefields: list<string>, units: array<int, array<int, list<string>>>,
-     *     gear: array<int, array<int, list<string>>>, hidden: array<int, list<int>>}
+     *     gear: array<int, array<int, list<string>>>, hidden: array<int, list<int>>, holders: list<?int>}
      */
     private static function battlefield(array $fields, int $position, array $battlefield): array
     {
         $card = $battlefield['card'] ?? null;
         $fields['battlefields'][] = \is_array($card) ? (string) ($card['cardId'] ?? '') : '';
+        // 190.2.b — `null` est un état légal, « contrôlé par personne » (`PublicFacts.php#tenant`).
+        $fields['holders'][] = \is_int($battlefield['controller'] ?? null) ? $battlefield['controller'] : null;
         foreach (self::listOf($battlefield['units'] ?? null) as $unit) {
             $controller = $unit['controller'] ?? null;
             $id = $unit['cardId'] ?? null;

@@ -65,8 +65,19 @@ final readonly class SeatPublicFacts
          * nombre n'a pas été servi (`#mulligan`).
          */
         public ?int $mulliganed,
+        /**
+         * 194, 194.4 — les points de ce siège, jamais moins de zéro. Servis aux deux sièges et **toujours
+         * présents** : `0` est un fait (aucun point gagné), pas une question qui ne se pose pas — la stance que la
+         * projection tient pour `points` comme pour l'XP (729.2).
+         */
+        public int $points,
     ) {
-        $counts = ['handSize' => $handSize, 'mainDeckSize' => $mainDeckSize, 'runeDeckSize' => $runeDeckSize];
+        $counts = [
+            'handSize' => $handSize,
+            'mainDeckSize' => $mainDeckSize,
+            'runeDeckSize' => $runeDeckSize,
+            'points' => $points,
+        ];
         foreach ($counts as $n => $v) {
             if ($v < 0) {
                 throw new \InvalidArgumentException(sprintf('A public count is never negative: %s = %d.', $n, $v));

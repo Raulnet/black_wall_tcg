@@ -177,6 +177,7 @@ final class BeliefServiceRefusalsTest extends TestCase
 
         return [
             'viewerSeat' => $viewer,
+            'turn' => ['n' => 1, 'player' => 0, 'phase' => 'main'],
             'battlefields' => [],
             'chain' => ['items' => []],
             'shown' => [['kind' => 'reveal', 'seat' => 0, 'cards' => [$card('p0:mine-b:2', 'mine-b')]]],
@@ -187,8 +188,12 @@ final class BeliefServiceRefusalsTest extends TestCase
                     'trash' => [$card('p0:mine-b:0', 'mine-b')],
                     'champion' => $card('p0:mine-a:0', 'mine-a'),
                     'hasMulliganed' => true,
+                    'points' => 0,
                 ],
-                ['index' => 1, 'handCount' => 4, 'mainDeckCount' => 31, 'runeDeckCount' => 10, 'hand' => null],
+                [
+                    'index' => 1, 'points' => 0, 'handCount' => 4, 'mainDeckCount' => 31, 'runeDeckCount' => 10,
+                    'hand' => null,
+                ],
             ],
         ];
     }
