@@ -216,8 +216,10 @@ avec les n°6 à n°11 de E1.
 - **E2-3 — Les trois familles de `08-6-4` : des Plays en E2 ou en E5.** Recommandation : **en E2**, à la main, `common`,
   statut `candidate`, préconditions limitées au vocabulaire de E2 — la fiche `08-6-4` (validée) les nomme « premières
   graines du catalogue » qui « ouvrent le travail manuel de la première version », et sans un seul Play l'index du deck
-  n'a rien à compiler ni rien à refuser. La fiche D de E1 avait laissé « les Plays du magasin qui les incarnent » à E5
-  parce que le **magasin** n'existait pas ; E2 le crée, c'est donc ici qu'ils entrent. Leur contenu stratégique reste
+  n'a rien à compiler ni rien à refuser. *Précision du 2026-11-08 (livraison de la 1.10)* : ces trois familles de **séquences** ne sont pas
+  les trois familles de **plans adverses** de `06-4-3` §8 que la task D de E1 porte en `OpponentPlanFamily` (`battlefield_pressure`,
+  `long_term_resources`, `delayed_combo`) — seule la pression sur un champ se recoupe ; les Plays des deux autres familles adverses
+  restent à E5. Le magasin n'existait pas en E1 ; E2 le crée, c'est donc ici que les trois de `08-6-4` entrent. Leur contenu stratégique reste
   **minimal et dit** : une ligne normale, des tours clés, un horizon, une réservation — pas de réponses détaillées avant
   E3. *Écarté* : attendre E5 (D n'a rien à tester) ; dériver des Plays des chaînes v1 (une chaîne est un critère de
   mulligan, §13 : « le mulligan reste un critère du Playbook » — en faire un Play changerait son sens).
