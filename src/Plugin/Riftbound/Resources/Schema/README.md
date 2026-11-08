@@ -14,6 +14,7 @@
 |---|---|
 | `CardAst.schema.json` | Le contrat de sortie versionné du pipeline CardAst. 273 Ko, 11 consommateurs dans le code. |
 | `Scenario.schema.json` | Le format fermé d'un scénario scripté (`Resources/Scenarios/{slug}.json`), versionné par `formatVersion`, validé par le lecteur de la task 2.12 ([task 1.10](../../../../../docs/tasks/phase-3/E1-etage-information/1.10-scenario-schema-json.md)). |
+| `Play.schema.json` | Le format fermé d'un Play (`Resources/Plays/{id}.json`), versionné par `formatVersion`, tenu d'accord avec les enums qu'il recopie par `PlaySchemaContractTest`, validé par le lecteur de la task E2/2.4 ([task E2/1.8](../../../../../docs/tasks/phase-3/E2-chaine-offline/1.8-play-schema-json.md)). |
 
 `schemaVersion` y est un `enum` à une seule valeur, qui **doit rester synchronisé** avec
 `AstAssembler::SCHEMA_VERSION` — les deux ont divergé par le passé, toujours les bumper

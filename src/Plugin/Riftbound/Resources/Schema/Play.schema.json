@@ -1,0 +1,476 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://riftbound.local/schema/Play.schema.json",
+    "title": "Riftbound Play",
+    "$comment": "Le format d'un Play (guideline §5.1, forme indicative figée ici ; ⚖️ E2-6 de l'ADR 0168, task E2/1.8) : une unité réutilisable, en données, côté plugin — ses étapes, leurs préconditions, leur réservation et le filtre des cartes qui les servent, la ligne normale et ses tours clés, le triplet de réponses de `08-6-4`, les liens vers d'autres Plays, ce qui le fait abandonner, le contexte de découverte d'un candidat et l'historique de ses révisions. FERMÉ partout (additionalProperties: false), la discipline de Scenario.schema.json. Trois vocabulaires y sont recopiés d'un enum PHP et tenus d'accord par PlaySchemaContractTest : `variable` = PreconditionVariable (task 1.6, 1.6.2), les clefs de `reservation` = CostDimension (task 1.7), les champs de `cards` = ceux de CardClassification et de ClassifiedEffect (tasks 1.1, 1.3), `discovery.boxes` = InformationBox (E1 1.4). Aucun validateur JSON Schema ne tourne dans le code (NoopJsonSchemaValidator ne valide rien) : la validation réelle est le lecteur de la task 2.4, et les invariants qu'un JSON Schema ne sait pas dire (ids d'étape uniques, lien vers soi, opérateur et valeur compatibles avec le type de la variable) sont tenus par l'objet valeur de la task 1.9. Une version de format inconnue est refusée, jamais lue au mieux.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+        "formatVersion",
+        "id",
+        "version",
+        "scope",
+        "status",
+        "horizon",
+        "steps",
+        "normalLine",
+        "responses",
+        "links",
+        "abandonWhen",
+        "revisions"
+    ],
+    "properties": {
+        "formatVersion": {
+            "description": "La version du format de ce fichier, qui monte avec toute modification de ce schéma et que le lecteur refuse quand il ne la connaît pas.",
+            "const": 1
+        },
+        "id": {
+            "description": "L'identifiant stable du Play, égal au nom de son fichier sans `.json` (`Resources/Plays/{id}.json`), que les Playbooks citent avec sa version.",
+            "$ref": "#/$defs/Slug"
+        },
+        "version": {
+            "description": "La version du Play, épinglée par les Playbooks qui le référencent : elle monte à chaque modification de son contenu, et une mise à niveau d'un Playbook est explicite (note du 2026-10-21 §3).",
+            "type": "integer",
+            "minimum": 1
+        },
+        "scope": {
+            "description": "La portée du Play : `common` quand ses préconditions sont génériques, `dedicated` quand il est écrit pour un deck, qu'il nomme alors dans `deck`. Un Play dédié devient commun après test sous chaque deck concerné (§5.4).",
+            "enum": ["common", "dedicated"]
+        },
+        "deck": {
+            "description": "Le deck, par son nom en base, pour lequel un Play `dedicated` est écrit ; exigé par `dedicated` et refusé sur un Play `common`.",
+            "type": "string",
+            "minLength": 1
+        },
+        "status": {
+            "description": "L'étape du cycle de vie (§5.4, note du 2026-10-21 §3) : découvert, candidat, validé, intégré (référencé par un Playbook), ou écarté avec son motif dans `discovery.discardReason`. Seuls `validated` et `integrated` référencés par un Playbook servent en partie.",
+            "enum": ["discovered", "candidate", "validated", "integrated", "discarded"]
+        },
+        "horizon": {
+            "description": "L'horizon du Play en tours (`04-2-2` §8) : un Play dont l'horizon ne tient pas dans l'horloge du mode est caduc.",
+            "type": "integer",
+            "minimum": 1
+        },
+        "steps": {
+            "description": "Les étapes du Play dans leur ordre, une au moins ; chaque `id` est unique dans le Play (tenu par l'objet valeur de la task 1.9).",
+            "type": "array",
+            "minItems": 1,
+            "items": { "$ref": "#/$defs/Step" }
+        },
+        "normalLine": {
+            "description": "La ligne normale du Play (`06-4-4`), qui sert à la Projection et, pour un Play adverse, à la plage de continuations.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["keyTurns"],
+            "properties": {
+                "keyTurns": {
+                    "description": "Les tours clés de la ligne normale, comptés depuis le début de la partie (règle 302), sans doublon.",
+                    "type": "array",
+                    "minItems": 1,
+                    "uniqueItems": true,
+                    "items": {
+                        "type": "integer",
+                        "minimum": 1
+                    }
+                }
+            }
+        },
+        "responses": {
+            "description": "Ce que le Play donne selon la réponse adverse (`08-6-4`), le triplet propre / gêné / punitif d'une ligne de Scenario.schema.json.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["clean", "hindered", "punitive"],
+            "properties": {
+                "clean": {
+                    "description": "L'issue propre : le Play se déroule sans que l'adversaire le gêne.",
+                    "$ref": "#/$defs/Outcome"
+                },
+                "hindered": {
+                    "description": "L'issue gênée : l'adversaire le contrarie sans le punir.",
+                    "$ref": "#/$defs/Outcome"
+                },
+                "punitive": {
+                    "description": "L'issue punitive : l'adversaire y oppose sa meilleure réponse.",
+                    "$ref": "#/$defs/Outcome"
+                }
+            }
+        },
+        "links": {
+            "description": "Les liens vers d'autres Plays, par leur `id` ; une liste vide dit qu'il n'y en a aucun.",
+            "type": "array",
+            "items": { "$ref": "#/$defs/Link" }
+        },
+        "abandonWhen": {
+            "description": "Les préconditions dont UNE vraie fait abandonner le Play en cours ; une liste vide dit que rien ne le fait abandonner avant son horizon.",
+            "type": "array",
+            "items": { "$ref": "#/$defs/Precondition" }
+        },
+        "discovery": {
+            "description": "Le contexte de découverte du Play (note du 2026-10-21 §3), ce qu'un candidat porte ; facultatif pour un Play écrit à la main, exigé par `discarded` qui y écrit son motif.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["origin"],
+            "properties": {
+                "deck": {
+                    "description": "Le deck, par son nom en base, joué par le siège dont la partie a fait découvrir le Play.",
+                    "type": "string",
+                    "minLength": 1
+                },
+                "matchup": {
+                    "description": "Le deck adverse, par son nom en base, contre lequel le Play a été découvert.",
+                    "type": "string",
+                    "minLength": 1
+                },
+                "boxes": {
+                    "description": "Les cases d'information cochées pour le siège de la découverte, des identifiants d'`InformationBox` (E1 1.4) : une simulation enregistre ce que la croyance savait, jamais la vérité (note du 2026-10-21 §4).",
+                    "type": "array",
+                    "uniqueItems": true,
+                    "items": {
+                        "enum": [
+                            "own_decklist",
+                            "own_hand",
+                            "public_information",
+                            "opponent_decklist",
+                            "seen_cards_count",
+                            "draw_probabilities",
+                            "full_state"
+                        ]
+                    }
+                },
+                "versions": {
+                    "description": "Les versions de ce qui a produit le candidat, chacune telle que son producteur l'écrit ; une clef absente dit que la découverte ne la connaissait pas. Deux candidats de versions différentes ne se comparent pas sans le dire.",
+                    "type": "object",
+                    "additionalProperties": false,
+                    "minProperties": 1,
+                    "properties": {
+                        "evaluator": {
+                            "description": "La version de l'évaluateur (E3) qui a noté la séquence.",
+                            "type": "string",
+                            "minLength": 1
+                        },
+                        "belief": {
+                            "description": "La version du service de croyance qui a fourni les informations cachées simulées.",
+                            "type": "string",
+                            "minLength": 1
+                        },
+                        "playbook": {
+                            "description": "La version du Playbook du deck de la découverte.",
+                            "type": "string",
+                            "minLength": 1
+                        },
+                        "classification": {
+                            "description": "La version de la classification de l'index général, l'empreinte que `InteractionIndex::classificationVersion()` expose (task 1.4).",
+                            "type": "string",
+                            "minLength": 1
+                        }
+                    }
+                },
+                "origin": {
+                    "description": "D'où vient le Play : une partie du moteur (`game`, le marqueur de contexte non anticipé), une partie humaine (`human_play`, un coup réussi non proposé), une simulation depuis un snapshot (`simulation`), ou une écriture à la main (`manual`).",
+                    "enum": ["game", "human_play", "simulation", "manual"]
+                },
+                "discardReason": {
+                    "description": "Le motif d'écart, exigé par `status: discarded` et refusé sur tout autre statut.",
+                    "type": "string",
+                    "minLength": 1
+                }
+            }
+        },
+        "revisions": {
+            "description": "L'historique des révisions du Play, la première étant sa création : on ajoute une entrée, on n'en remplace jamais une.",
+            "type": "array",
+            "minItems": 1,
+            "items": { "$ref": "#/$defs/Revision" }
+        }
+    },
+    "allOf": [
+        {
+            "$comment": "`dedicated` exige `deck` ; `common` le refuse (un Play commun qui nommerait un deck se contredirait).",
+            "if": {
+                "properties": { "scope": { "const": "dedicated" } },
+                "required": ["scope"]
+            },
+            "then": { "required": ["deck"] },
+            "else": { "not": { "required": ["deck"] } }
+        },
+        {
+            "$comment": "`discarded` exige `discovery.discardReason` ; tout autre statut le refuse.",
+            "if": {
+                "properties": { "status": { "const": "discarded" } },
+                "required": ["status"]
+            },
+            "then": {
+                "required": ["discovery"],
+                "properties": { "discovery": { "required": ["discardReason"] } }
+            },
+            "else": {
+                "properties": { "discovery": { "not": { "required": ["discardReason"] } } }
+            }
+        }
+    ],
+    "$defs": {
+        "Slug": {
+            "description": "Un identifiant en minuscules, chiffres, tirets et soulignés, la forme du `slug` d'un scénario.",
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:[-_][a-z0-9]+)*$"
+        },
+        "Step": {
+            "description": "Une étape du Play : ce qui doit être vrai pour la jouer, ce qu'elle réserve, et les cartes qui la servent.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "preconditions", "reservation", "cards"],
+            "properties": {
+                "id": {
+                    "description": "L'identifiant de l'étape, unique dans le Play, que l'index du deck cite dans un usage (§5.3).",
+                    "$ref": "#/$defs/Slug"
+                },
+                "preconditions": {
+                    "description": "Les préconditions de l'étape, toutes vraies pour la jouer ; une liste vide dit qu'elle n'en a aucune.",
+                    "type": "array",
+                    "items": { "$ref": "#/$defs/Precondition" }
+                },
+                "reservation": {
+                    "description": "Ce que l'étape réserve, un vecteur sur les dimensions du coût de `CostDimension` (task 1.7, ⚖️ E2-5), jamais un nombre ; une dimension absente vaut 0.",
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                        "energy": {
+                            "description": "L'Energy à garder, la partie générique du coût (règle 131.2).",
+                            "type": "integer",
+                            "minimum": 0
+                        },
+                        "power": {
+                            "description": "La Power à garder, les symboles de Domain du coût (règle 131.3).",
+                            "type": "integer",
+                            "minimum": 0
+                        },
+                        "cards": {
+                            "description": "Les cartes à garder en main (règle 108.7).",
+                            "type": "integer",
+                            "minimum": 0
+                        },
+                        "might": {
+                            "description": "La Might à garder en jeu (règle 143.2).",
+                            "type": "integer",
+                            "minimum": 0
+                        }
+                    }
+                },
+                "cards": {
+                    "description": "Les cartes qui servent l'étape, un filtre sur leur classification.",
+                    "$ref": "#/$defs/CardFilter"
+                }
+            }
+        },
+        "CardFilter": {
+            "description": "Le filtre des cartes qui servent l'étape, sur les champs de `CardClassification` seulement (task 1.3) : ce que le compilateur de la task 2.8 résout en usages. Une clef au moins ; plusieurs clefs se conjuguent, et les valeurs d'une même liste s'alternent.",
+            "type": "object",
+            "additionalProperties": false,
+            "minProperties": 1,
+            "properties": {
+                "families": {
+                    "description": "Les familles d'effet admises, des cas d'`EffectFamily` (task 1.1), lues sur `ClassifiedEffect::$family` ; `unclassified` désigne une carte non classée (`CardClassification::isUnclassified()`).",
+                    "type": "array",
+                    "minItems": 1,
+                    "uniqueItems": true,
+                    "items": {
+                        "enum": [
+                            "removal",
+                            "draw",
+                            "ramp",
+                            "protect",
+                            "buff",
+                            "disruption",
+                            "board_presence",
+                            "movement",
+                            "tempo",
+                            "control",
+                            "score",
+                            "mill",
+                            "selection",
+                            "unclassified"
+                        ]
+                    }
+                },
+                "cadence": {
+                    "description": "Les cadences admises, des cas de `Cadence` (task 1.1), lues sur `ClassifiedEffect::$cadence`.",
+                    "type": "array",
+                    "minItems": 1,
+                    "uniqueItems": true,
+                    "items": {
+                        "enum": ["one_shot", "repeatable", "recurring", "static"]
+                    }
+                },
+                "side": {
+                    "description": "Les côtés admis, des cas de `Side` (task 1.1), lus sur `ClassifiedEffect::$side`.",
+                    "type": "array",
+                    "minItems": 1,
+                    "uniqueItems": true,
+                    "items": {
+                        "enum": ["self", "opponent", "either"]
+                    }
+                },
+                "speed": {
+                    "description": "Les vitesses admises, des cas de `Speed` (task 1.1), lues sur `ClassifiedEffect::$speed`.",
+                    "type": "array",
+                    "minItems": 1,
+                    "uniqueItems": true,
+                    "items": {
+                        "enum": ["neutral_open", "action", "reaction"]
+                    }
+                },
+                "maxEnergy": {
+                    "description": "Le coût en Energy maximal, comparé à `CardClassification::$energy` ; une carte sans coût imprimé (`null`) ne le passe pas.",
+                    "type": "integer",
+                    "minimum": 0
+                },
+                "maxPower": {
+                    "description": "Le coût en Power maximal, comparé à `CardClassification::$power` ; `null` (aucune puissance demandée) le passe.",
+                    "type": "integer",
+                    "minimum": 0
+                },
+                "hasResourceSource": {
+                    "description": "Vrai : la carte porte au moins une source de ressources (`CardClassification::$resources` non vide) ; faux : elle n'en porte aucune.",
+                    "type": "boolean"
+                },
+                "replaceablePower": {
+                    "description": "Les puissances remplaçables admises, des cas de `ReplaceablePower` (task 1.1), lues sur `CardClassification::$replaceablePower`.",
+                    "type": "array",
+                    "minItems": 1,
+                    "uniqueItems": true,
+                    "items": {
+                        "enum": ["none", "cheap_body", "repeatable_tokens"]
+                    }
+                },
+                "championTag": {
+                    "description": "Le tag de champion d'une légende (règle 103.3.a.2), comparé à `CardClassification::$championTag` : une légende se cherche par son tag, jamais par son nom (guideline §4).",
+                    "type": "string",
+                    "minLength": 1
+                }
+            }
+        },
+        "Precondition": {
+            "description": "Une précondition : une variable du vocabulaire fermé, un opérateur, une valeur. La compatibilité de l'opérateur et de la valeur avec le type de la variable (`VariableType`) est tenue par l'objet valeur de la task 1.9.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["variable", "operator", "value"],
+            "properties": {
+                "variable": {
+                    "description": "La variable lue, un cas de `PreconditionVariable` (tasks 1.6, 1.6.2, ⚖️ E2-4) ; un nom absent du vocabulaire est refusé, il entre par insertion avec le service qui le calcule.",
+                    "enum": [
+                        "battlefields",
+                        "chain",
+                        "battlefield_holders",
+                        "turn_number",
+                        "turn_player",
+                        "phase",
+                        "own_hand_size",
+                        "opponent_hand_size",
+                        "own_main_deck_size",
+                        "opponent_main_deck_size",
+                        "own_rune_deck_size",
+                        "opponent_rune_deck_size",
+                        "own_trash",
+                        "opponent_trash",
+                        "own_banishment",
+                        "opponent_banishment",
+                        "own_base",
+                        "opponent_base",
+                        "own_runes",
+                        "opponent_runes",
+                        "own_champion_zone",
+                        "opponent_champion_zone",
+                        "own_legend_zone",
+                        "opponent_legend_zone",
+                        "own_units",
+                        "opponent_units",
+                        "own_hidden_at",
+                        "opponent_hidden_at",
+                        "own_deployed_gear",
+                        "opponent_deployed_gear",
+                        "own_mulliganed",
+                        "opponent_mulliganed",
+                        "own_points",
+                        "opponent_points",
+                        "deck_archetype"
+                    ]
+                },
+                "operator": {
+                    "description": "La comparaison : `equals` / `not_equals` pour tout type ; `at_least` / `at_most` (bornes incluses) pour une variable `integer` ; `contains` / `not_contains` (un élément dans l'ensemble, ou absent) pour une variable `set`.",
+                    "enum": ["equals", "not_equals", "at_least", "at_most", "contains", "not_contains"]
+                },
+                "value": {
+                    "description": "La valeur comparée : un entier, un booléen, ou un texte non vide (un élément d'ensemble, comme une phase ou un archétype).",
+                    "oneOf": [
+                        { "type": "integer" },
+                        { "type": "boolean" },
+                        { "type": "string", "minLength": 1 }
+                    ]
+                }
+            }
+        },
+        "Link": {
+            "description": "Un lien vers un autre Play.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["to", "kind"],
+            "properties": {
+                "to": {
+                    "description": "L'`id` du Play visé, jamais celui de ce Play (tenu par l'objet valeur de la task 1.9).",
+                    "$ref": "#/$defs/Slug"
+                },
+                "kind": {
+                    "description": "La nature du lien : `excludes`, les deux Plays ne se jouent pas ensemble ; `enables`, celui-ci ouvre l'autre.",
+                    "enum": ["excludes", "enables"]
+                }
+            }
+        },
+        "Outcome": {
+            "description": "Une issue du Play : ce qu'il donne, et la condition qui la produit — la forme d'`Outcome` de Scenario.schema.json.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["text", "condition"],
+            "properties": {
+                "text": {
+                    "description": "Ce que le Play donne dans cette issue, en nos mots.",
+                    "type": "string",
+                    "minLength": 1
+                },
+                "condition": {
+                    "description": "Ce qui doit être vrai, chez l'adversaire ou dans la position, pour que cette issue se produise.",
+                    "type": "string",
+                    "minLength": 1
+                }
+            }
+        },
+        "Revision": {
+            "description": "Une révision du Play : son numéro, quand, pourquoi, et ce qui a changé.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["number", "date", "cause", "change"],
+            "properties": {
+                "number": {
+                    "description": "Le numéro de la révision, 1 pour la création, puis croissant de un en un.",
+                    "type": "integer",
+                    "minimum": 1
+                },
+                "date": {
+                    "description": "La date de la révision, au format ISO `AAAA-MM-JJ`.",
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                },
+                "cause": {
+                    "description": "Ce qui a motivé la révision : une création, une mesure, une erreur relevée, une promotion de statut.",
+                    "type": "string",
+                    "minLength": 1
+                },
+                "change": {
+                    "description": "Ce que la révision a changé dans le Play.",
+                    "type": "string",
+                    "minLength": 1
+                }
+            }
+        }
+    }
+}
