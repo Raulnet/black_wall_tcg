@@ -47,7 +47,7 @@ et chaque task rejoue `riftbound:game:measure` et publie l'écart, même nul.
       génériques, la source de pioche et la politique déclarée d'actions (graine `null`, tests seulement), le test
       d'invariance, Utrecht-A et Utrecht-B en scénarios (§2, §3.1, §9)
       → [README de l'étape](../docs/tasks/phase-3/E1-etage-information/README.md)
-- [ ] **2. Chaîne offline** — l'index général élargi, le schéma du Play et du Playbook v2, l'index du deck suivi dans
+- [x] **2. Chaîne offline** (fermée le 2026-11-09 — 34/34, `game:measure` nul graine par graine ; 484 cartes non classées sur 1 409 à instruire côté dictionnaire) — l'index général élargi, le schéma du Play et du Playbook v2, l'index du deck suivi dans
       git, les versions de classification (§4, §5)
       → [README de l'étape](../docs/tasks/phase-3/E2-chaine-offline/README.md)
 - [ ] **3. Évaluateur** — lectures par lieu (scission d'`on_board`), flux, termes de système, horloge du mode et
