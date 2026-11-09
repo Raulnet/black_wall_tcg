@@ -41,8 +41,26 @@ use InvalidArgumentException;
  * **A v1 file still carries `against: null`, and it is ignored** (task E2/1.12): the field left
  * `PlaybookEntry` (`#hypothese`), and the v1 schema allows it only as `null` — the value on all 34
  * derived files. Any other value is **refused** rather than dropped: ignoring a written belief would
- * change what the file meant without saying so. Reading a v2 file is task E2/2.6; a playbook loaded
- * here is a v1 (`formatVersion = 1`, no Play, `DeckValues::fromV1()`).
+ * change what the file meant without saying so. A v1 loads as `formatVersion = 1`, no Play,
+ * `DeckValues::fromV1()`.
+ *
+ * <a id="v2"></a>
+ * **A v2 file is read too, and the v1 still reads exactly as before** (task E2/2.6, guideline §5.2 :
+ * « la relecture d'une v1 reste exacte »). `formatVersion` is **required** — all 34 files write it
+ * explicitly, and the schema requires it in both branches — so an absent or unknown version is
+ * refused with the slug rather than guessed. A v2 adds:
+ *
+ * - `plays` → {@see PlayReference} (id, pinned version, {@see PlayRole}), each one refused when
+ *   malformed;
+ * - `deckValues` → {@see DeckValues}: an absent or `null` key is the aveu `not_derived`; `rigidity`,
+ *   the only key whose schema form is a scalar (a closed class), becomes a `measured` term on the
+ *   scale named after its key; every other key is **structured** in the schema (an object or a list)
+ *   and a value there is refused — a {@see \App\Core\Evaluation\Term} carries one scalar, and how a
+ *   structured form enters the envelope is E3's to say (gap named by task E2/1.12). Nothing is
+ *   flattened, nothing is encoded here;
+ * - entries without `against`: the v2 has no such key, so its presence, even `null`, is refused.
+ *
+ * Of `derivedFrom`, only `contentFingerprint` is read, in both versions — `versionOf()`.
  *
  * A missing file is not an error: "this deck has no plan" is an answer a report should print rather
  * than a crash. The directory stays sparse on purpose — the deriver refuses to write a playbook for
@@ -53,9 +71,12 @@ final class DeckPlaybookLoader
     /** @var array<string, DeckPlaybook|null> decoded playbooks, keyed by slug */
     private array $cache = [];
 
+    private readonly PlaybookV2Parts $v2;
+
     public function __construct(
         private readonly string $decksDir,
     ) {
+        $this->v2 = new PlaybookV2Parts();
     }
 
     /** Null when this deck declares no plan — a real answer, not a failure. */
@@ -97,14 +118,55 @@ final class DeckPlaybookLoader
     /** @param array<string, mixed> $data */
     private function build(string $slug, array $data): DeckPlaybook
     {
+        $format = $this->formatOf($slug, $data);
         $plan = $this->planOf($slug, $data['archetype'] ?? null);
+        $isV2 = $format === DeckPlaybook::FORMAT_V2;
 
+        return new DeckPlaybook(
+            deckName: (string) ($data['deck'] ?? $slug),
+            plan: $plan,
+            entries: $this->entriesOf($slug, $data['entries'] ?? [], $format),
+            version: $this->versionOf($data),
+            formatVersion: $format,
+            plays: $isV2 ? $this->v2->plays($slug, $data) : [],
+            values: $isV2 ? $this->v2->deckValues($slug, $data) : DeckValues::fromV1(),
+        );
+    }
+
+    /**
+     * `formatVersion` 1 or 2, and nothing else — absent included (`#v2`).
+     *
+     * @param array<string, mixed> $data
+     */
+    private function formatOf(string $slug, array $data): int
+    {
+        $format = $data['formatVersion'] ?? null;
+        if ($format !== DeckPlaybook::FORMAT_V1 && $format !== DeckPlaybook::FORMAT_V2) {
+            throw new InvalidArgumentException(sprintf(
+                'Playbook "%s" declares format version %s: only 1 and 2 are read.',
+                $slug,
+                $format === null ? 'none' : (string) json_encode($format),
+            ));
+        }
+
+        return $format;
+    }
+
+    /**
+     * @return list<PlaybookEntry>
+     */
+    private function entriesOf(string $slug, mixed $raws, int $format): array
+    {
         $entries = [];
-        foreach ($data['entries'] ?? [] as $index => $raw) {
+        foreach (is_array($raws) ? $raws : [] as $index => $raw) {
             if (!is_array($raw)) {
                 throw new InvalidArgumentException(sprintf('Playbook "%s": entry %s is not an object.', $slug, $index));
             }
-            $this->assertNoBelief($slug, $index, $raw);
+            if ($format === DeckPlaybook::FORMAT_V2) {
+                $this->v2->assertNoAgainst($slug, $index, $raw);
+            } else {
+                $this->assertNoBelief($slug, $index, $raw);
+            }
             // Taken as written: the combo shape is KPI 6's, and re-validating it here would be a
             // second definition of a group beside the one that already exists.
             /** @var list<array{name: string, groups: list<array{cards: list<string>, guaranteed?: bool}>}> $combos */
@@ -122,12 +184,7 @@ final class DeckPlaybookLoader
             );
         }
 
-        return new DeckPlaybook(
-            deckName: (string) ($data['deck'] ?? $slug),
-            plan: $plan,
-            entries: $entries,
-            version: $this->versionOf($data),
-        );
+        return $entries;
     }
 
     /**
@@ -137,7 +194,9 @@ final class DeckPlaybookLoader
      * sont la traçabilité du fichier : ils s'y lisent et se relisent en diff, et rien de ce qui
      * décide en partie n'en a besoin. Ce qui remonte ici est le seul champ qu'une décision doit
      * pouvoir **citer** — sans quoi une partie ne peut pas dire quelle version du plan l'a fait
-     * décider (task-15), qui est la moitié manquante du temps 3 du cycle.
+     * décider (task-15), qui est la moitié manquante du temps 3 du cycle. **La v2 est lue de la même
+     * façon** (task E2/2.6) : ses entrées de `values` pour `plays` et les sept données du deck sont
+     * de la traçabilité au même titre, et `DeckPlaybook` ne porte aucun champ qui les recevrait.
      *
      * Une valeur non-chaîne est lue comme absente plutôt que refusée : le fichier est généré, donc
      * un champ malformé est un défaut de l'écrivain à voir en diff, pas une raison d'empêcher une

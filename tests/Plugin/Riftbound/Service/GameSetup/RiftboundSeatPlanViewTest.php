@@ -164,6 +164,7 @@ final class RiftboundSeatPlanViewTest extends TestCase
     {
         $data = [
             'deck' => $slug,
+            'formatVersion' => 1,
             'archetype' => ['tempo'],
             'entries' => [['name' => 'default', 'criterion' => 'chain_distance:event:move_completed:d0']],
         ];

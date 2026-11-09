@@ -1,0 +1,127 @@
+{
+    "formatVersion": 2,
+    "deck": "Fixture V2",
+    "archetype": "underived",
+    "entries": [
+        {
+            "name": "replay:trash:gear:kill",
+            "onThePlay": null,
+            "criterion": "chain_distance:replay:trash:gear:kill:d0",
+            "combos": [],
+            "chains": [
+                "replay:trash:gear:kill"
+            ]
+        }
+    ],
+    "plays": [
+        {
+            "id": "early-pressure",
+            "version": 1,
+            "role": "main"
+        },
+        {
+            "id": "first-entrant-punish",
+            "version": 1,
+            "role": "defense"
+        }
+    ],
+    "deckValues": {
+        "importanceClasses": null,
+        "costPriority": null,
+        "rigidity": null,
+        "theta": null,
+        "epsilon": null,
+        "riskAttitude": null,
+        "planPrior": null
+    },
+    "derivedFrom": {
+        "derivedAt": "2026-10-15",
+        "contentFingerprint": "sha256:d91ca08f4848cf65563b7c610d8db4452d87d82c1bbdb9949ed522fddc3ffbab",
+        "deriver": "riftbound:playbook:derive",
+        "list": {
+            "slug": "fixture_v2",
+            "fingerprint": "sha256:922870b12ac7e7dada06be1ff5fcd92fe8a3c394ffca0684dfd5b194b7d57105"
+        },
+        "values": {
+            "archetype": {
+                "measure": "none",
+                "derivation": "Aveu : cette dérivation ne fonde aucun archétype. L'axe réel viendra de l'étude qui sait le fonder (DeckProfile / CardKnowledge)."
+            },
+            "entries[0].name": {
+                "measure": "interaction-index:pairing-key",
+                "derivation": "La clef que l'index inversé de l'étape 12 écrit pour cet appariement — le nom EST l'identité de la chaîne, rien n'est inventé."
+            },
+            "entries[0].chains[0]": {
+                "measure": "interaction-index:chain-ceiling",
+                "derivation": "Chaîne de REJEU retenue par le PLAFOND — combien de fois le déplaceur peut faire revenir une carte dans une zone jouable (ReplayChain#plafond) —, départagé par la probabilité d'assemblage du KPI 6 en cas d'égalité. Le rejeu est la sixième nature de §5.2 (⚖️ n°1 A de la task-233, Raulnet 2026-10-15) : une carte change de zone et redevient jouable, donc son effet se refait (124, 359.3.d). Candidates bornées aux natures trigger_enabling et replay, au lien non démontré inerte ; la route deck (no_assembly, 417.5) et un return sans contrôleur (either_side) ne fondent jamais un plan.",
+                "nature": "replay",
+                "providers": [
+                    "sfd-032-221",
+                    "sfd-046-221",
+                    "sfd-074-221"
+                ],
+                "consumers": [
+                    "sfd-061-221"
+                ],
+                "ceiling": 1,
+                "link": {
+                    "level": "practical",
+                    "pairs": {
+                        "nominal": 0,
+                        "indeterminate": 0,
+                        "practical": 3
+                    }
+                },
+                "contestedBy": 1,
+                "tieBrokenByAssembly": false
+            },
+            "entries[0].criterion": {
+                "measure": "kpi-6:combo-probability",
+                "derivation": "ChainDistanceCriterion au point d0 : une chaîne se tient par ses deux bouts, et l'étape 10 a mesuré que se tromper de point de la courbe coûte quatre fois plus cher que de ne pas jouer le plan (roadmap.md#etape-10-tableau).",
+                "criterion": "chain_distance:replay:trash:gear:kill:d0",
+                "assemblyAtOpening": 0.044705,
+                "bottleneckCopies": 2
+            },
+            "entries[0].combos": {
+                "measure": "none",
+                "derivation": "La v1 dérive une chaîne, jamais une combo : le critère de combo a son propre KPI et son propre plan."
+            },
+            "entries[0].onThePlay": {
+                "measure": "roadmap:etape-10-trouve",
+                "derivation": "Le critère de chaîne est aveugle au côté : il ignore les ressources, donc il rend le même nombre en premier et en second. Une entrée par côté publierait deux fois le même plan."
+            },
+            "plays": {
+                "measure": "fixture:hand-written",
+                "derivation": "Fixture de test (task E2/2.6) : deux des trois Plays de Resources/Plays/, référencés à la main pour que la lecture d'une v2 ait un fichier ; aucune dérivation ne les fonde."
+            },
+            "importanceClasses": {
+                "measure": "none",
+                "derivation": "Aveu (⚖️ E2-7) : aucune mesure ne fonde encore cette donnée du deck."
+            },
+            "costPriority": {
+                "measure": "none",
+                "derivation": "Aveu (⚖️ E2-7) : aucune mesure ne fonde encore cette donnée du deck."
+            },
+            "rigidity": {
+                "measure": "none",
+                "derivation": "Aveu (⚖️ E2-7) : aucune mesure ne fonde encore cette donnée du deck."
+            },
+            "theta": {
+                "measure": "none",
+                "derivation": "Aveu (⚖️ E2-7) : aucune mesure ne fonde encore cette donnée du deck."
+            },
+            "epsilon": {
+                "measure": "none",
+                "derivation": "Aveu (⚖️ E2-7) : aucune mesure ne fonde encore cette donnée du deck."
+            },
+            "riskAttitude": {
+                "measure": "none",
+                "derivation": "Aveu (⚖️ E2-7) : aucune mesure ne fonde encore cette donnée du deck."
+            },
+            "planPrior": {
+                "measure": "none",
+                "derivation": "Aveu (⚖️ E2-7) : aucune mesure ne fonde encore cette donnée du deck."
+            }
+        }
+    }
+}

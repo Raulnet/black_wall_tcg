@@ -112,6 +112,7 @@ final class DeckPlaybookTest extends TestCase
         mkdir($dir);
         file_put_contents($dir . '/believer.playbook.json', (string) json_encode([
             'deck' => 'Believer',
+            'formatVersion' => 1,
             'archetype' => ['aggro'],
             'entries' => [['name' => 'contre aggro', 'against' => ['aggro'], 'criterion' => 'at_least_one_playable_card']],
         ]));
@@ -268,7 +269,10 @@ final class DeckPlaybookTest extends TestCase
     public function test_a_deck_with_no_playbook_declares_no_plan(): void
     {
         self::assertNull((new DeckPlaybookLoader(self::FIXTURES))->load('no_such_deck'));
-        self::assertSame(['fixture_aggro', 'fixture_combo'], (new DeckPlaybookLoader(self::FIXTURES))->declaredSlugs());
+        self::assertSame(
+            ['fixture_aggro', 'fixture_combo', 'fixture_v1_frozen', 'fixture_v2', 'fixture_v2_against', 'fixture_v3'],
+            (new DeckPlaybookLoader(self::FIXTURES))->declaredSlugs(),
+        );
     }
 
     /** A plan is declared, never derived — an unknown word is refused rather than guessed at. */

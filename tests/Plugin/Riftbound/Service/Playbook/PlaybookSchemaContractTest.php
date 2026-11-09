@@ -28,6 +28,7 @@ final class PlaybookSchemaContractTest extends TestCase
     private const SCHEMA = __DIR__ . '/../../../../../src/Plugin/Riftbound/Resources/Schema/Playbook.schema.json';
     private const PLAY_SCHEMA = __DIR__ . '/../../../../../src/Plugin/Riftbound/Resources/Schema/Play.schema.json';
     private const DECKS = __DIR__ . '/../../../../../src/Plugin/Riftbound/Resources/Decks';
+    private const V2_FIXTURE = __DIR__ . '/../../Fixtures/Playbooks/fixture_v2.playbook.json';
 
     /** Les sept données du deck de la guideline §5.2, dans l'ordre de sa table. */
     private const DECK_VALUES = [
@@ -112,6 +113,27 @@ final class PlaybookSchemaContractTest extends TestCase
             array_values(array_diff($declared, $carried)),
             'La v1 déclare une clef qu\'aucun fichier ne porte, hors de la forme des combos.',
         );
+    }
+
+    /**
+     * **La fixture v2 du chargeur ne porte que des clefs de la branche 2** (task E2/2.6) — la même lecture clef à clef
+     * que les 34 contre la branche 1. Aucun validateur ne tourne dans le code : la validité complète de la fixture
+     * contre le schéma est vérifiée hors du code (Draft 2020-12, voir la fiche 2.6), ce test en tient la forme.
+     */
+    public function testTheV2FixtureOfTheLoaderCarriesOnlyTheKeysOfTheSecondBranch(): void
+    {
+        $data = json_decode((string) file_get_contents(self::V2_FIXTURE), false, 512, \JSON_THROW_ON_ERROR);
+        self::assertSame(2, $data->formatVersion);
+
+        $defs = self::schema()['$defs'];
+        $carried = [];
+        self::walkDocument($data, self::branch(2), '', $defs, $carried);
+        $declared = [];
+        self::walkSchema(self::branch(2), '', $defs, $declared);
+
+        self::assertSame([], array_values(array_diff(array_unique($carried), $declared)));
+        self::assertEqualsCanonicalizing(self::branch(2)['required'], array_keys(get_object_vars($data)));
+        self::assertSame(self::DECK_VALUES, array_keys(get_object_vars($data->deckValues)));
     }
 
     public function testTheArchetypeIsWhatDeckPlanKnowsHowToWrite(): void

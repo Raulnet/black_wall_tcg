@@ -123,6 +123,7 @@ final class RiftboundSeatPolicyResolverTest extends TestCase
     public function test_a_plan_naming_an_unsupported_criterion_falls_back(): void
     {
         file_put_contents($this->playbookDir.'/zed_champion_deck.playbook.json', json_encode([
+            'formatVersion' => 1,
             'archetype' => ['aggro'],
             'entries' => [[
                 'name' => 'default',
@@ -152,6 +153,7 @@ final class RiftboundSeatPolicyResolverTest extends TestCase
     public function test_a_deck_whose_plan_is_readable_no_longer_falls_back(): void
     {
         file_put_contents($this->playbookDir.'/a_deck.playbook.json', json_encode([
+            'formatVersion' => 1,
             'archetype' => DeckPlan::UNDERIVED,
             'entries' => [[
                 'name' => 'event:move',
@@ -340,6 +342,7 @@ final class RiftboundSeatPolicyResolverTest extends TestCase
     private function writeReadablePlan(array $derivedFrom): void
     {
         $payload = [
+            'formatVersion' => 1,
             'archetype' => DeckPlan::UNDERIVED,
             'entries' => [[
                 'name' => 'event:move',
