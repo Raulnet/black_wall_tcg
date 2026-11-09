@@ -1,0 +1,67 @@
+{
+    "schemaVersion": "2.194",
+    "cardId": "sfd-189-221",
+    "computedFromRulesTextHash": "67487ca3f57a503b5817288fef543e6579fa85c9428ead40e8ff546efa695344",
+    "abilities": [
+        {
+            "kind": "activated",
+            "costs": [
+                {
+                    "kind": "exhaust",
+                    "target": {
+                        "bindingId": null,
+                        "determiner": "self",
+                        "quantity": null,
+                        "filter": {},
+                        "zone": null
+                    }
+                }
+            ],
+            "costModifiers": [],
+            "permissiveKeywordIds": [
+                "reaction"
+            ],
+            "effect": {
+                "kind": "action",
+                "effectId": "add_resource",
+                "amount": {
+                    "kind": "constant",
+                    "amount": 1
+                },
+                "target": null,
+                "source": null,
+                "fromZone": null,
+                "toZone": null,
+                "resource": "power",
+                "domain": null,
+                "attribute": null,
+                "attributeB": null,
+                "enterExhausted": null,
+                "ignoresCost": null,
+                "costReduction": null,
+                "_unparsedContext": []
+            },
+            "useRestriction": {
+                "kind": "use_restriction",
+                "purposes": [
+                    {
+                        "action": "play",
+                        "cardTypeIds": [
+                            "gear"
+                        ]
+                    },
+                    {
+                        "action": "activate_ability",
+                        "cardTypeIds": [
+                            "gear"
+                        ]
+                    }
+                ],
+                "frequency": null,
+                "condition": null
+            }
+        }
+    ],
+    "effectTextAbilities": [],
+    "diagnostics": []
+}

@@ -1,0 +1,77 @@
+{
+    "schemaVersion": "2.194",
+    "cardId": "ogn-137-298",
+    "computedFromRulesTextHash": "9b58bb0f5006e524bbab0df01de3c6cc0902c9beb9c93661df5ab807a3eb6afb",
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "tank",
+            "value": null,
+            "reminderText": "I must be assigned combat damage first."
+        },
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "card_played"
+                ],
+                "logic": null,
+                "reference": {
+                    "role": "controller"
+                },
+                "subject": {
+                    "object": "self",
+                    "filter": null,
+                    "location": "any",
+                    "direction": null,
+                    "restrictions": []
+                },
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "action",
+                "effectId": "channel",
+                "amount": {
+                    "kind": "constant",
+                    "amount": 1
+                },
+                "target": {
+                    "bindingId": "binding_261",
+                    "determiner": "a",
+                    "quantity": null,
+                    "filter": {
+                        "cardTypeIds": [
+                            "rune"
+                        ],
+                        "tags": [],
+                        "lacksTags": [],
+                        "controller": null,
+                        "namedConditions": [],
+                        "lacksNamedConditions": [],
+                        "hasKeywordIds": [],
+                        "excludes": null,
+                        "statComparisons": [],
+                        "hasNamedTag": null
+                    },
+                    "zone": null,
+                    "reference": null
+                },
+                "source": null,
+                "fromZone": null,
+                "toZone": null,
+                "resource": null,
+                "domain": null,
+                "attribute": null,
+                "attributeB": null,
+                "enterExhausted": true,
+                "ignoresCost": null,
+                "costReduction": null,
+                "_unparsedContext": []
+            }
+        }
+    ],
+    "effectTextAbilities": [],
+    "diagnostics": []
+}
