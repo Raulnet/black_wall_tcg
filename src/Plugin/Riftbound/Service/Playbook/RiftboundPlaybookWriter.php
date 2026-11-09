@@ -36,6 +36,13 @@ use RuntimeException;
  *
  * Conséquence recherchée, et c'est le test d'idempotence qui la tient : deux passages sur une étude
  * inchangée produisent la même empreinte, donc le même payload, donc **aucun diff**.
+ *
+ * <a id="v2"></a>
+ * **Elle écrit la v2 comme la v1, et la v1 comme avant** (task E2/2.7, `$defs.PlaybookV2`) : `plays`,
+ * `deckValues` et leurs entrées `derivedFrom.values` sont du contenu dérivé comme un autre, donc
+ * l'empreinte les couvre et l'idempotence les compare sans un mot de plus ici. Ce que la v2 ajoute est
+ * un **refus avant toute écriture** : l'écrivain ne décide aucune valeur, il refuse un payload qui lui
+ * demanderait d'en compléter une ({@see RiftboundPlaybookV2Guard}, `#aucune-valeur`).
  */
 final readonly class RiftboundPlaybookWriter
 {
@@ -46,8 +53,11 @@ final readonly class RiftboundPlaybookWriter
      */
     private const ENCODE = \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE;
 
+    private RiftboundPlaybookV2Guard $guard;
+
     public function __construct(private string $decksDir)
     {
+        $this->guard = new RiftboundPlaybookV2Guard();
     }
 
     public function pathFor(string $slug): string
@@ -82,12 +92,15 @@ final readonly class RiftboundPlaybookWriter
     }
 
     /**
-     * Écrit le playbook et dit **s'il a changé quelque chose**.
+     * Écrit le playbook et dit **s'il a changé quelque chose** — après l'avoir refusé, slug en tête,
+     * s'il n'est pas une v1 ou une v2 que l'écrivain sait écrire sans rien décider (`#v2`).
      *
      * @param array<string, mixed> $payload
      */
     public function write(string $slug, array $payload, string $today): bool
     {
+        $this->guard->assertWritable($slug, $payload);
+
         $path = $this->pathFor($slug);
         $existing = $this->readExisting($path);
 
