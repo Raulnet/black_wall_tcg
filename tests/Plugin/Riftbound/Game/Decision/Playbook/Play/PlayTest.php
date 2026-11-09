@@ -344,7 +344,7 @@ final class PlayTest extends TestCase
     {
         $refusals = (new \ReflectionClass(InvalidPlay::class))->getConstants();
 
-        self::assertCount(27, $refusals); // les vingt de la 1.9, et les sept du lecteur (task 2.4)
+        self::assertCount(28, $refusals); // les vingt de la 1.9, les sept du lecteur (2.4), celui du magasin (3.2)
         self::assertSame(array_values($refusals), array_values(array_unique($refusals)));
     }
 

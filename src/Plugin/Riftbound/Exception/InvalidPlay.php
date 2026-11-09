@@ -45,6 +45,10 @@ use Throwable;
  * statut…) et `id_mismatch` (l'`id` n'est pas le nom du fichier). Tout refus levé pendant la lecture d'un fichier
  * porte en plus `$playFile` : {@see self::inFile()} l'ajoute à ceux que l'objet lève lui-même, chemin et refus
  * inchangés — la construction ne se re-vérifie pas, elle s'enveloppe.
+ *
+ * <a id="refus-du-magasin"></a>
+ * Le magasin (`PlayStore`, task 3.2) en ajoute un, qu'aucun fichier seul ne voit : `duplicate_play` (deux fichiers
+ * portent le même `id` + `version`), qui nomme les deux chemins.
  */
 final class InvalidPlay extends RuntimeException
 {
@@ -75,6 +79,7 @@ final class InvalidPlay extends RuntimeException
     public const TYPE = 'type';
     public const UNKNOWN_VALUE = 'unknown_value';
     public const ID_MISMATCH = 'id_mismatch';
+    public const DUPLICATE_PLAY = 'duplicate_play';
 
     private function __construct(
         string $message,
@@ -294,5 +299,17 @@ final class InvalidPlay extends RuntimeException
     public static function invalidDate(string $path, string $value): self
     {
         return new self(sprintf('"%s" is not an ISO date YYYY-MM-DD.', $value), $path, self::INVALID_DATE);
+    }
+
+    /** Deux fichiers du magasin pour un même `id` + `version` : rien ne dit lequel une référence épinglée lit. */
+    public static function duplicatePlay(string $id, int $version, string $firstFile, string $secondFile): self
+    {
+        return new self(
+            sprintf('"%s" version %d is stored twice, in "%s" and in "%s".', $id, $version, $firstFile, $secondFile),
+            'id',
+            self::DUPLICATE_PLAY,
+            null,
+            $secondFile,
+        );
     }
 }

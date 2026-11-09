@@ -200,6 +200,12 @@ services:
         arguments:
             $decksDir: '%kernel.project_dir%/src/Plugin/Riftbound/Resources/Decks'
 
+    # Le magasin des Plays (task E2/3.2) : les fichiers suivis de `Resources/Plays/` (⚖️ E2-6), lus une fois
+    # à la construction du service. `PlayStore#lecture`.
+    App\Plugin\Riftbound\Service\Playbook\PlayStore:
+        arguments:
+            $playsDir: '%kernel.project_dir%/src/Plugin/Riftbound/Resources/Plays'
+
     # État du pipeline affiché par l'accueil (docs/getdesign.md §8.4). Les deux journaux sont
     # réécrits à CHAQUE passage de leur commande et vivent dans var/ (non versionné) : leur
     # absence est un cas nominal sur un clone frais, traitée comme telle par les services.
