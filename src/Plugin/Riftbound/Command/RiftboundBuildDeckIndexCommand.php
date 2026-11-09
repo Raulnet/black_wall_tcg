@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Command;
 
+use App\Plugin\Riftbound\Ast\Index\InteractionIndex;
 use App\Plugin\Riftbound\Exception\DeckIndexNotCompiled;
 use App\Plugin\Riftbound\Game\Decision\Playbook\DeckPlaybookLoader;
 use App\Plugin\Riftbound\Game\Decision\Playbook\Index\DeckIndex;
 use App\Plugin\Riftbound\Service\DeckImport\RiftboundDeckListParser;
 use App\Plugin\Riftbound\Service\Playbook\DeckIndexCompiler;
 use App\Plugin\Riftbound\Service\Playbook\DeckIndexWriter;
+use Doctrine\DBAL\Exception as DatabaseException;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -25,6 +27,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * php bin/console riftbound:deck-index:build                     # les decks déclarés, et retire les orphelins
  * php bin/console riftbound:deck-index:build --deck=lux_infinite_combo
  * php bin/console riftbound:deck-index:build --dry-run           # compile et rapporte, n'écrit ni ne retire rien
+ * php bin/console riftbound:deck-index:build --check             # le garde : recompile, compare, rougit sur un diff
  * ```
  *
  * <a id="separee"></a>
@@ -45,6 +48,18 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * <a id="idempotent"></a>
  * **Deux passages ne produisent aucun diff** : `DeckIndexWriter#date`. Le rapport dit ce qui a réellement changé
  * (`écrit` / `inchangé`), pas ce qui a été parcouru.
+ *
+ * <a id="check"></a>
+ * **`--check` est le garde** (task E2/5.1, `make deck-index-check`, câblé dans `make rules-check`) : chaque index est
+ * recompilé **en mémoire** et comparé au fichier suivi hors `compiledAt` (`DeckIndexWriter#garde`) ; rien n'est écrit
+ * ni retiré. Code 1 dès qu'un deck diverge — nommé avec ce qui a bougé (`DeckIndexDrift#quoi`) —, qu'un index suivi
+ * n'a plus de Playbook, qu'un Playbook n'a pas d'index suivi ou qu'un deck est refusé.
+ *
+ * <a id="rien-a-verifier"></a>
+ * **Sans ses deux sources, le garde le DIT et rend 0** : un index général absent ou sans section `classification`
+ * (`riftbound:index:build`), une base injoignable ou sans aucun des decks (`make db`). Ce sont des artefacts non
+ * suivis, absents d'un clone frais : rougir y serait rougir pour une mauvaise raison. Le message dit en toutes
+ * lettres que **rien n'a été vérifié** — un vert qui se tait serait un faux vert, celui-ci se nomme.
  */
 #[AsCommand(
     name: 'riftbound:deck-index:build',
@@ -57,6 +72,7 @@ final class RiftboundBuildDeckIndexCommand extends Command
         private readonly DeckIndexCompiler $compiler,
         private readonly DeckIndexWriter $writer,
         private readonly RiftboundDeckListParser $decks,
+        private readonly InteractionIndex $index,
     ) {
         parent::__construct();
     }
@@ -66,6 +82,7 @@ final class RiftboundBuildDeckIndexCommand extends Command
         $this
             ->addOption('deck', 'd', InputOption::VALUE_REQUIRED, 'Restrict to one deck, by slug or by name')
             ->addOption('dry-run', null, InputOption::VALUE_NONE, 'Compile and report, write and remove nothing')
+            ->addOption('check', null, InputOption::VALUE_NONE, 'Recompile, compare with the tracked files')
         ;
     }
 
@@ -76,6 +93,9 @@ final class RiftboundBuildDeckIndexCommand extends Command
         $deck = $input->getOption('deck');
         $only = \is_string($deck) && $deck !== '' ? $this->decks->deckSlugFromName($deck) : null;
         $declared = $this->playbooks->declaredSlugs();
+        if ($input->getOption('check') === true) {
+            return $this->check($io, $only === null ? $declared : [$only], $only === null);
+        }
 
         [$rows, $written, $unchanged, $refused, $classification] = $this->build(
             $only === null ? $declared : [$only],
@@ -179,6 +199,80 @@ final class RiftboundBuildDeckIndexCommand extends Command
         foreach ($refused as $slug => $refusal) {
             $io->writeln(sprintf('  %-42s <error>%s</error>  %s', $slug, $refusal->refusal, $refusal->getMessage()));
         }
+    }
+
+    /**
+     * `#check` — recompile `$slugs` et les compare aux index suivis ; `$orphans` dit s'il faut aussi chercher les index
+     * suivis sans Playbook (pas avec `--deck`).
+     *
+     * @param list<string> $slugs
+     */
+    private function check(SymfonyStyle $io, array $slugs, bool $orphans): int
+    {
+        $classification = $this->index->classificationVersion();
+        if (null === $classification) {
+            return self::nothingChecked($io, 'l\'index général est absent ou sans section `classification` — '
+                . '`php bin/console riftbound:index:build` d\'abord');
+        }
+        $failures = $refused = [];
+        $fresh = 0;
+        try {
+            foreach ($slugs as $slug) {
+                try {
+                    $drift = $this->writer->drift($this->compiler->compile($slug));
+                } catch (DeckIndexNotCompiled $refusal) {
+                    $refused[$slug] = $refusal;
+                    continue;
+                }
+                if (null === $drift) {
+                    ++$fresh;
+                } else {
+                    $failures[] = [$slug, $drift->absent ? 'sans index' : 'diverge', $drift->describe()];
+                }
+            }
+        } catch (DatabaseException $exception) {
+            return self::nothingChecked($io, 'la base est injoignable (' . $exception->getMessage() . ') — `make db`');
+        }
+        if ([] !== $slugs && \count($refused) === \count($slugs)
+            && [] === array_filter($refused, static fn ($r): bool => DeckIndexNotCompiled::NO_DECK !== $r->refusal)) {
+            return self::nothingChecked($io, 'aucun deck n\'est en base — `make db`');
+        }
+        foreach ($refused as $slug => $refusal) {
+            $failures[] = [$slug, 'refusé', $refusal->refusal . ' — ' . $refusal->getMessage()];
+        }
+        $declared = $this->playbooks->declaredSlugs();
+        foreach ($orphans ? array_diff($this->writer->indexedSlugs(), $declared) : [] as $slug) {
+            $failures[] = [$slug, 'orphelin', 'index suivi sans Playbook — retiré par `make deck-index`'];
+        }
+
+        return self::verdict($io, $failures, $fresh, (string) $classification);
+    }
+
+    /** `#rien-a-verifier` */
+    private static function nothingChecked(SymfonyStyle $io, string $why): int
+    {
+        $io->warning('deck-index-check : RIEN N\'EST VÉRIFIÉ — ' . $why . '.');
+
+        return Command::SUCCESS;
+    }
+
+    /** @param list<array{string, string, string}> $failures */
+    private static function verdict(SymfonyStyle $io, array $failures, int $fresh, string $classification): int
+    {
+        $io->writeln(sprintf('Classification recompilée : <info>%s</info>', $classification));
+        if ([] === $failures) {
+            $io->success(sprintf('%d index recompilé(s), identiques aux fichiers suivis hors compiledAt.', $fresh));
+
+            return Command::SUCCESS;
+        }
+        $io->table(['Deck', 'Écart', 'Ce qui a bougé'], $failures);
+        $io->error(sprintf(
+            '%d écart(s), %d index à jour — `make deck-index` recompile, puis relire et committer le diff.',
+            \count($failures),
+            $fresh,
+        ));
+
+        return Command::FAILURE;
     }
 
     /** @return list<string> */

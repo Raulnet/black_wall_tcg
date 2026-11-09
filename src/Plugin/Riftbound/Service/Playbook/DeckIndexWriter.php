@@ -34,6 +34,13 @@ use stdClass;
  * `compiledAt`** est identique, `$today` sinon. Comparer les fichiers entiers ferait que la date se justifie
  * elle-même ; recompiler sans rien changer n'écrit donc aucun octet et ne touche pas au `mtime`, ce que le garde de la
  * 5.1 (recompiler, rougir sur un diff) demande.
+ *
+ * <a id="garde"></a>
+ * ## Le garde compare ce que `write()` compare
+ *
+ * {@see self::drift()} pose la question de `#date` sans écrire : le fichier suivi, `compiledAt` neutralisé, contre la
+ * recompilation encodée par le même `payload()`. Une seule définition de « même contenu » sert donc l'écriture
+ * idempotente et le garde — un garde qui comparerait autrement rougirait sur ce que l'écrivain juge inchangé.
  */
 final readonly class DeckIndexWriter
 {
@@ -99,6 +106,38 @@ final readonly class DeckIndexWriter
     }
 
     /**
+     * `#garde` — ce qui sépare l'index **suivi** de `$index` recompilé, **hors `compiledAt`** ; `null` quand ils sont
+     * égaux. N'écrit rien : c'est la comparaison même de {@see self::write()} (`#date`), rendue au garde de la task
+     * E2/5.1 (`riftbound:deck-index:build --check`, `make deck-index-check`) avec la version qui a bougé.
+     */
+    public function drift(DeckIndex $index): ?DeckIndexDrift
+    {
+        $path = $this->pathFor($index->deck);
+        if (!is_file($path)) {
+            return new DeckIndexDrift(true);
+        }
+        $neutral = self::payload($index, null);
+        $tracked = json_decode((string) file_get_contents($path));
+        if (!$tracked instanceof stdClass) {
+            return new DeckIndexDrift(false, ['fichier' => [null, 'un JSON lisible']]);
+        }
+        $tracked->compiledAt = null;
+        if (self::encode($tracked) === self::encode($neutral)) {
+            return null;
+        }
+        $versions = $tracked->versions ?? null;
+        $moved = [];
+        foreach (self::versions($index) as $name => $compiled) {
+            $previous = $versions instanceof stdClass ? ($versions->{$name} ?? null) : null;
+            if ($previous !== $compiled) {
+                $moved[$name] = [\is_string($previous) ? $previous : null, $compiled];
+            }
+        }
+
+        return new DeckIndexDrift(false, $moved);
+    }
+
+    /**
      * `#date` — la date existante quand le contenu hors `compiledAt` est le même, `$today` sinon.
      *
      * @param array<string, mixed> $neutral le payload, `compiledAt` à `null`
@@ -126,16 +165,22 @@ final readonly class DeckIndexWriter
         return [
             'formatVersion' => DeckIndex::FORMAT_VERSION,
             'deck' => $index->deck,
-            'versions' => [
-                'playbook' => $index->version->playbook,
-                'classification' => (string) $index->version->classification,
-                'compiler' => DeckIndexReader::COMPILER,
-            ],
+            'versions' => self::versions($index),
             'compiledAt' => $compiledAt,
             'cards' => [] === $cards ? new stdClass() : $cards,
             'refused' => array_map(self::refusal(...), $index->refused),
             'unclassified' => $index->unclassified,
             'unservable' => array_map(self::unservable(...), $index->unservable),
+        ];
+    }
+
+    /** @return array{playbook: string, classification: string, compiler: string} */
+    private static function versions(DeckIndex $index): array
+    {
+        return [
+            'playbook' => $index->version->playbook,
+            'classification' => (string) $index->version->classification,
+            'compiler' => DeckIndexReader::COMPILER,
         ];
     }
 

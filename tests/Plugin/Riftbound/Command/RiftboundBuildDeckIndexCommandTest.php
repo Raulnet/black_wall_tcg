@@ -37,6 +37,9 @@ use Symfony\Component\Console\Tester\CommandTester;
  * par un double de {@see DeckCardSource} (aucune base). Le deck `test_deck` compile donc **2 usages** (`ogn-001` aux
  * deux étapes de `validated-play`), **1 refus** (`card_unclassified`), **2 Plays non servis** et **2 non classées**.
  * Un second Playbook `other_deck` (copie du premier), que la source ne connaît pas, porte le refus `no_deck`.
+ *
+ * **`--check`** (task E2/5.1, `RiftboundBuildDeckIndexCommand#check`) : l'index écrit par un premier passage, puis
+ * retouché à la main, puis recompilé et comparé hors `compiledAt` — rien n'est jamais écrit par le garde.
  */
 final class RiftboundBuildDeckIndexCommandTest extends TestCase
 {
@@ -145,6 +148,126 @@ final class RiftboundBuildDeckIndexCommandTest extends TestCase
         self::assertFileDoesNotExist($this->dir . '/other_deck.index.json');
     }
 
+    public function testCheckIsGreenOnAnIndexUpToDate(): void
+    {
+        $this->play([]);
+        $bytes = (string) file_get_contents($this->indexPath());
+
+        [$code, $display] = $this->play(['--check' => true]);
+
+        self::assertSame(0, $code);
+        self::assertStringContainsString('1 index recompilé(s), identiques aux fichiers suivis', $display);
+        self::assertSame($bytes, file_get_contents($this->indexPath()));
+    }
+
+    /** La date n'est pas du contenu : `compiledAt` seul retouché reste vert, et n'est pas réécrit. */
+    public function testCheckIgnoresCompiledAt(): void
+    {
+        $this->play([]);
+        $this->edit(static function (\stdClass $index): void {
+            $index->compiledAt = '1999-01-01';
+        });
+
+        [$code] = $this->play(['--check' => true]);
+
+        self::assertSame(0, $code);
+        self::assertStringContainsString('1999-01-01', (string) file_get_contents($this->indexPath()));
+    }
+
+    /** Un contenu retouché à versions égales rougit, le deck nommé, sans que le garde réécrive le fichier. */
+    public function testCheckFailsOnContentAloneAndNamesTheDeck(): void
+    {
+        $this->play([]);
+        $this->edit(static function (\stdClass $index): void {
+            $index->unclassified = ['ogn-003-298'];
+        });
+        $bytes = (string) file_get_contents($this->indexPath());
+
+        [$code, $display] = $this->play(['--check' => true]);
+
+        self::assertSame(1, $code);
+        self::assertMatchesRegularExpression('/test_deck\s+diverge\s+contenu seul, à versions égales/u', $display);
+        self::assertSame($bytes, file_get_contents($this->indexPath()));
+    }
+
+    public function testCheckNamesThePlaybookVersionThatMoved(): void
+    {
+        $this->play([]);
+        $this->edit(static function (\stdClass $index): void {
+            \assert($index->versions instanceof \stdClass);
+            $index->versions->playbook = 'sha256:' . str_repeat('0', 64);
+        });
+
+        [$code, $display] = $this->play(['--check' => true]);
+
+        self::assertSame(1, $code);
+        self::assertMatchesRegularExpression('/test_deck\s+diverge\s+playbook sha256:0{64} → sha256:3434/u', $display);
+    }
+
+    public function testCheckFailsOnAnOrphanIndex(): void
+    {
+        $this->play([]);
+        file_put_contents($this->dir . '/ghost.index.json', '{}');
+
+        [$code, $display] = $this->play(['--check' => true]);
+
+        self::assertSame(1, $code);
+        self::assertMatchesRegularExpression('/ghost\s+orphelin\s+index suivi sans Playbook/u', $display);
+        self::assertFileExists($this->dir . '/ghost.index.json');
+    }
+
+    public function testCheckFailsOnAPlaybookWithoutTrackedIndex(): void
+    {
+        [$code, $display] = $this->play(['--check' => true]);
+
+        self::assertSame(1, $code);
+        self::assertMatchesRegularExpression('/test_deck\s+sans index\s+aucun index suivi/u', $display);
+        self::assertFileDoesNotExist($this->indexPath());
+    }
+
+    /** `#rien-a-verifier` — sans index général, le garde le dit et ne rougit pas. */
+    public function testCheckSaysNothingIsCheckedWithoutTheInteractionIndex(): void
+    {
+        unlink($this->dir . '/InteractionIndex.json');
+
+        [$code, $display] = $this->play(['--check' => true]);
+
+        self::assertSame(0, $code);
+        self::assertStringContainsString('RIEN N\'EST VÉRIFIÉ', $display);
+        self::assertStringContainsString('riftbound:index:build', $display);
+    }
+
+    /** `#rien-a-verifier` — aucun deck en base : le garde le dit et ne rougit pas. */
+    public function testCheckSaysNothingIsCheckedWithoutAnyDeckInTheDatabase(): void
+    {
+        unlink($this->dir . '/test_deck.playbook.json');
+        $this->declarePlaybook('other_deck');
+
+        [$code, $display] = $this->play(['--check' => true]);
+
+        self::assertSame(0, $code);
+        self::assertStringContainsString('aucun deck n\'est en base', $display);
+    }
+
+    private function indexPath(): string
+    {
+        return $this->dir . '/test_deck.index.json';
+    }
+
+    /**
+     * Une retouche à la main : décodé en objets, pour qu'un `{}` du fichier ne se réécrive pas `[]`.
+     *
+     * @param callable(\stdClass): void $change
+     */
+    private function edit(callable $change): void
+    {
+        $index = json_decode((string) file_get_contents($this->indexPath()));
+        \assert($index instanceof \stdClass);
+        $change($index);
+        $encoded = json_encode($index, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE);
+        file_put_contents($this->indexPath(), $encoded . "\n");
+    }
+
     private function declarePlaybook(string $slug): void
     {
         copy(self::FIXTURES . '/DeckIndexCompiler/test_deck.playbook.json', $this->dir . '/' . $slug . '.playbook.json');
@@ -164,10 +287,11 @@ final class RiftboundBuildDeckIndexCommandTest extends TestCase
             }
         };
         $loader = new DeckPlaybookLoader($this->dir);
+        $index = new InteractionIndex($this->dir . '/InteractionIndex.json');
         $compiler = new DeckIndexCompiler(
             $loader,
             $source,
-            new InteractionIndex($this->dir . '/InteractionIndex.json'),
+            $index,
             new PlayStore(self::FIXTURES . '/PlayStore/served', new PlayReader()),
             new UsageCompiler(new PreconditionBoxChecker()),
         );
@@ -177,6 +301,7 @@ final class RiftboundBuildDeckIndexCommandTest extends TestCase
             $compiler,
             new DeckIndexWriter($this->dir),
             new RiftboundDeckListParser(),
+            $index,
         ));
         $tester = new CommandTester($application->find('riftbound:deck-index:build'));
         $code = $tester->execute($input);

@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails rules-import rules-import-all rules-index rules-check docs-check tasks-index tasks-check checklist context-size context-check check-anchors rules-diff rules-impact rules-convert moteur-index moteur-check decks-import test test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-index deck-analyse deck-baseline deck-position kpi-coverage effects-coverage mechanics-backlog game-measure game-simulate ai-optimize keywords-discover keywords-long-forms js js-install js-check js-test js-e2e js-e2e-full e2e-server e2e-server-stop
+.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails rules-import rules-import-all rules-index rules-check docs-check tasks-index tasks-check checklist context-size context-check check-anchors rules-diff rules-impact rules-convert moteur-index moteur-check decks-import test test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-index deck-index-check deck-analyse deck-baseline deck-position kpi-coverage effects-coverage mechanics-backlog game-measure game-simulate ai-optimize keywords-discover keywords-long-forms js js-install js-check js-test js-e2e js-e2e-full e2e-server e2e-server-stop
 
 GAME ?= riftbound
 # Les quatre domaines de `phpunit.dist.xml`, listés ici parce que `test-suites-check` les
@@ -200,6 +200,10 @@ moteur-check: ## Check a game's engine anchor index against its files (usage: ma
 # autres appelants. `rules-check` est donc au règlement ce que `make js` est au JavaScript :
 # l'agrégat gratuit d'un domaine, à lancer avant un merge qui touche `document/` — ou, depuis
 # la task-47, avant un merge qui ajoute une citation de règle, c'est-à-dire presque tous.
+#
+# Sans `GAME=`, elle finit par `deck-index-check` (task E2/5.1) : le garde d'avant-merge recompile aussi les index de
+# deck suivis. Ce n'est pas un dérivé du règlement — c'est pourquoi l'appel est ici et non dans une recette de plugin —
+# et c'est le seul de ses gardes qui entre dans le conteneur `php`.
 rules-check: ## Check every plugin's rulebook derivatives, or one (usage: make rules-check [GAME=…])
 	@$(MAKE) --no-print-directory docs-check
 	@python3 $(RULES_TOOLS)/test_boundary.py
@@ -207,6 +211,7 @@ rules-check: ## Check every plugin's rulebook derivatives, or one (usage: make r
 		echo "--- $$plugin"; \
 		$(MAKE) --no-print-directory -f $(RULES_TOOLS)/$$plugin/rules.mk rules-check || exit 1; \
 	done
+	@$(if $(RULES_GAME_GIVEN),true,$(MAKE) --no-print-directory deck-index-check)
 
 ## rules-diff / rules-impact / rules-convert: TROIS CIBLES DE RIFTBOUND, et elles le disent
 #
@@ -359,6 +364,20 @@ vendor-install: ## Install PHP dependencies via Composer inside the php containe
 deck-index: ## Derive the playbooks, then write Resources/Decks/{slug}.index.json (ARGS=--dry-run for the index only)
 	docker compose exec php php bin/console riftbound:playbook:derive
 	docker compose exec php php bin/console riftbound:deck-index:build $(ARGS)
+
+## deck-index-check: the guard — recompile every deck index and fail on a diff with the tracked files (task E2/5.1)
+# The form of `rules-check` applied to the deck index (ADR 0168, E2-9): `--check` compiles in memory, compares with
+# `Resources/Decks/{slug}.index.json` EXCLUDING `compiledAt` (the date is not content), writes nothing, and exits 1
+# naming the deck and what moved — the playbook fingerprint, the classification version, or the content alone.
+# Riftbound's own (ADR 0064): it lives here next to `deck-index`, and `rules-check` calls it only without `GAME=`.
+# It needs the php container, the interaction index 1.3 and the database; without them it SAYS that nothing was
+# checked and exits 0 — those are untracked artefacts a fresh clone lacks, not a diff.
+deck-index-check: ## Recompile every deck index and fail on a diff with the tracked files (compiledAt excluded)
+	@if ! docker compose ps --status running --services 2>/dev/null | grep -qx php; then \
+		echo "deck-index-check : RIEN N'EST VÉRIFIÉ — le conteneur php ne tourne pas (make start)."; \
+	else \
+		docker compose exec php php bin/console riftbound:deck-index:build --check $(ARGS); \
+	fi
 
 ## load-fixtures: Load Hautelook fixtures into the database
 load-fixtures: ## Load Hautelook fixtures into the database
