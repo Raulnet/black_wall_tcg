@@ -1,0 +1,91 @@
+{
+    "formatVersion": 1,
+    "deck": "annie_proving_grounds",
+    "versions": {
+        "playbook": "sha256:2a1be3877d8d28f41e23e897fd2211c45dcb8e2269d5757a71fa2f2e4f0c9ee5",
+        "classification": "1.3:sha256:a46b8fa59fb205aadcac3847349662aef99ea37e7bf68d8863e4be2c969a007b",
+        "compiler": "riftbound:deck-index:build"
+    },
+    "compiledAt": "2026-11-09",
+    "cards": {
+        "ogn-005-298": {
+            "usages": []
+        },
+        "ogn-013-298": {
+            "usages": []
+        },
+        "ogn-169-298": {
+            "usages": []
+        },
+        "ogn-170-298": {
+            "usages": []
+        },
+        "ogn-171-298": {
+            "usages": []
+        },
+        "ogn-174-298": {
+            "usages": []
+        },
+        "ogn-176-298": {
+            "usages": []
+        },
+        "ogn-185-298": {
+            "usages": []
+        },
+        "ogn-191-298": {
+            "usages": []
+        },
+        "ogn-276-298": {
+            "usages": []
+        },
+        "ogn-290-298": {
+            "usages": []
+        },
+        "ogn-296-298": {
+            "usages": []
+        },
+        "ogs-001-024": {
+            "usages": []
+        },
+        "ogs-002-024": {
+            "usages": []
+        },
+        "ogs-003-024": {
+            "usages": []
+        },
+        "ogs-010-024": {
+            "usages": []
+        },
+        "ogs-011-024": {
+            "usages": []
+        },
+        "ogs-017-024": {
+            "usages": []
+        },
+        "ogs-018-024": {
+            "usages": []
+        },
+        "ven-r01": {
+            "usages": []
+        },
+        "ven-r05": {
+            "usages": []
+        }
+    },
+    "refused": [],
+    "unclassified": [
+        "ogn-013-298",
+        "ogn-169-298",
+        "ogn-170-298",
+        "ogn-171-298",
+        "ogn-174-298",
+        "ogn-176-298",
+        "ogn-276-298",
+        "ogn-296-298",
+        "ogs-001-024",
+        "ogs-010-024",
+        "ven-r01",
+        "ven-r05"
+    ],
+    "unservable": []
+}

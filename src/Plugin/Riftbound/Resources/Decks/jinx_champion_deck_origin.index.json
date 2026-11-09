@@ -1,0 +1,101 @@
+{
+    "formatVersion": 1,
+    "deck": "jinx_champion_deck_origin",
+    "versions": {
+        "playbook": "sha256:14e0188ca98cef6f6d35bc95017f10088925e21318c6347ff9b4e4b9796fda00",
+        "classification": "1.3:sha256:a46b8fa59fb205aadcac3847349662aef99ea37e7bf68d8863e4be2c969a007b",
+        "compiler": "riftbound:deck-index:build"
+    },
+    "compiledAt": "2026-11-09",
+    "cards": {
+        "ogn-001-298": {
+            "usages": []
+        },
+        "ogn-002-298": {
+            "usages": []
+        },
+        "ogn-003-298": {
+            "usages": []
+        },
+        "ogn-006-298": {
+            "usages": []
+        },
+        "ogn-008-298": {
+            "usages": []
+        },
+        "ogn-011-298": {
+            "usages": []
+        },
+        "ogn-019-298": {
+            "usages": []
+        },
+        "ogn-024-298": {
+            "usages": []
+        },
+        "ogn-030-298": {
+            "usages": []
+        },
+        "ogn-036-298": {
+            "usages": []
+        },
+        "ogn-165-298": {
+            "usages": []
+        },
+        "ogn-168-298": {
+            "usages": []
+        },
+        "ogn-169-298": {
+            "usages": []
+        },
+        "ogn-178-298": {
+            "usages": []
+        },
+        "ogn-180-298": {
+            "usages": []
+        },
+        "ogn-182-298": {
+            "usages": []
+        },
+        "ogn-185-298": {
+            "usages": []
+        },
+        "ogn-195-298": {
+            "usages": []
+        },
+        "ogn-251-298": {
+            "usages": []
+        },
+        "ogn-285-298": {
+            "usages": []
+        },
+        "ogn-289-298": {
+            "usages": []
+        },
+        "ogn-298-298": {
+            "usages": []
+        },
+        "ven-r01": {
+            "usages": []
+        },
+        "ven-r05": {
+            "usages": []
+        }
+    },
+    "refused": [],
+    "unclassified": [
+        "ogn-001-298",
+        "ogn-002-298",
+        "ogn-003-298",
+        "ogn-006-298",
+        "ogn-019-298",
+        "ogn-030-298",
+        "ogn-036-298",
+        "ogn-165-298",
+        "ogn-169-298",
+        "ogn-180-298",
+        "ogn-195-298",
+        "ven-r01",
+        "ven-r05"
+    ],
+    "unservable": []
+}

@@ -1,0 +1,119 @@
+{
+    "formatVersion": 1,
+    "deck": "shen_champion_deck",
+    "versions": {
+        "playbook": "sha256:e8dc6d5b0990e9549cb7409d8750ce385a7e85e6b121eee5799f86bc9d5ecf68",
+        "classification": "1.3:sha256:a46b8fa59fb205aadcac3847349662aef99ea37e7bf68d8863e4be2c969a007b",
+        "compiler": "riftbound:deck-index:build"
+    },
+    "compiledAt": "2026-11-09",
+    "cards": {
+        "ogn-043-298": {
+            "usages": []
+        },
+        "ogn-058-298": {
+            "usages": []
+        },
+        "ogn-241-298": {
+            "usages": []
+        },
+        "ogn-280-298": {
+            "usages": []
+        },
+        "unl-156-219": {
+            "usages": []
+        },
+        "ven-026-166": {
+            "usages": []
+        },
+        "ven-027-166": {
+            "usages": []
+        },
+        "ven-028-166": {
+            "usages": []
+        },
+        "ven-030-166": {
+            "usages": []
+        },
+        "ven-031-166": {
+            "usages": []
+        },
+        "ven-033-166": {
+            "usages": []
+        },
+        "ven-034-166": {
+            "usages": []
+        },
+        "ven-042-166": {
+            "usages": []
+        },
+        "ven-043-166": {
+            "usages": []
+        },
+        "ven-116-166": {
+            "usages": []
+        },
+        "ven-117-166": {
+            "usages": []
+        },
+        "ven-119-166": {
+            "usages": []
+        },
+        "ven-123-166": {
+            "usages": []
+        },
+        "ven-126-166": {
+            "usages": []
+        },
+        "ven-127-166": {
+            "usages": []
+        },
+        "ven-128-166": {
+            "usages": []
+        },
+        "ven-129-166": {
+            "usages": []
+        },
+        "ven-135-166": {
+            "usages": []
+        },
+        "ven-138-166": {
+            "usages": []
+        },
+        "ven-147-166": {
+            "usages": []
+        },
+        "ven-148-166": {
+            "usages": []
+        },
+        "ven-159-166": {
+            "usages": []
+        },
+        "ven-166-166": {
+            "usages": []
+        },
+        "ven-r02": {
+            "usages": []
+        },
+        "ven-r06": {
+            "usages": []
+        }
+    },
+    "refused": [],
+    "unclassified": [
+        "ogn-241-298",
+        "ven-026-166",
+        "ven-027-166",
+        "ven-031-166",
+        "ven-116-166",
+        "ven-117-166",
+        "ven-119-166",
+        "ven-123-166",
+        "ven-129-166",
+        "ven-147-166",
+        "ven-159-166",
+        "ven-r02",
+        "ven-r06"
+    ],
+    "unservable": []
+}

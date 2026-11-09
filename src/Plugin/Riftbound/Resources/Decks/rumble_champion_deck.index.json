@@ -1,0 +1,102 @@
+{
+    "formatVersion": 1,
+    "deck": "rumble_champion_deck",
+    "versions": {
+        "playbook": "sha256:307947090e199728e4567ecbf7c8330b9a9d311e7a35ba187173a580de722d56",
+        "classification": "1.3:sha256:a46b8fa59fb205aadcac3847349662aef99ea37e7bf68d8863e4be2c969a007b",
+        "compiler": "riftbound:deck-index:build"
+    },
+    "compiledAt": "2026-11-09",
+    "cards": {
+        "ogn-016-298": {
+            "usages": []
+        },
+        "ogn-024-298": {
+            "usages": []
+        },
+        "ogn-083-298": {
+            "usages": []
+        },
+        "ogn-095-298": {
+            "usages": []
+        },
+        "ogn-105-298": {
+            "usages": []
+        },
+        "sfd-007-221": {
+            "usages": []
+        },
+        "sfd-019-221": {
+            "usages": []
+        },
+        "sfd-021-221": {
+            "usages": []
+        },
+        "sfd-022-221": {
+            "usages": []
+        },
+        "sfd-026-221": {
+            "usages": []
+        },
+        "sfd-062-221": {
+            "usages": []
+        },
+        "sfd-065-221": {
+            "usages": []
+        },
+        "sfd-066-221": {
+            "usages": []
+        },
+        "sfd-069-221": {
+            "usages": []
+        },
+        "sfd-070-221": {
+            "usages": []
+        },
+        "sfd-071-221": {
+            "usages": []
+        },
+        "sfd-076-221": {
+            "usages": []
+        },
+        "sfd-089-221": {
+            "usages": []
+        },
+        "sfd-181-221": {
+            "usages": []
+        },
+        "sfd-182-221": {
+            "usages": []
+        },
+        "sfd-212-221": {
+            "usages": []
+        },
+        "sfd-215-221": {
+            "usages": []
+        },
+        "sfd-220-221": {
+            "usages": []
+        },
+        "ven-r01": {
+            "usages": []
+        },
+        "ven-r03": {
+            "usages": []
+        }
+    },
+    "refused": [],
+    "unclassified": [
+        "ogn-016-298",
+        "sfd-007-221",
+        "sfd-022-221",
+        "sfd-026-221",
+        "sfd-065-221",
+        "sfd-066-221",
+        "sfd-181-221",
+        "sfd-182-221",
+        "sfd-215-221",
+        "ven-r01",
+        "ven-r03"
+    ],
+    "unservable": []
+}

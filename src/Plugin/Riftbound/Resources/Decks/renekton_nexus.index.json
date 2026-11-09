@@ -1,0 +1,105 @@
+{
+    "formatVersion": 1,
+    "deck": "renekton_nexus",
+    "versions": {
+        "playbook": "sha256:34d1939889d0696c94eb9cf8c3ce4553b379f15c5e8c9daefd7a0d7b22afc104",
+        "classification": "1.3:sha256:a46b8fa59fb205aadcac3847349662aef99ea37e7bf68d8863e4be2c969a007b",
+        "compiler": "riftbound:deck-index:build"
+    },
+    "compiledAt": "2026-11-09",
+    "cards": {
+        "ogn-029-298": {
+            "usages": []
+        },
+        "ogn-039-298": {
+            "usages": []
+        },
+        "ogn-040-298": {
+            "usages": []
+        },
+        "ogn-128-298": {
+            "usages": []
+        },
+        "ogn-132-298": {
+            "usages": []
+        },
+        "ogn-159-298": {
+            "usages": []
+        },
+        "ogn-163-298": {
+            "usages": []
+        },
+        "ogn-297-298": {
+            "usages": []
+        },
+        "sfd-007-221": {
+            "usages": []
+        },
+        "sfd-097-221": {
+            "usages": []
+        },
+        "unl-009-219": {
+            "usages": []
+        },
+        "unl-010-219": {
+            "usages": []
+        },
+        "unl-093-219": {
+            "usages": []
+        },
+        "unl-112-219": {
+            "usages": []
+        },
+        "unl-120-219": {
+            "usages": []
+        },
+        "unl-212-219": {
+            "usages": []
+        },
+        "ven-074-166": {
+            "usages": []
+        },
+        "ven-078-166": {
+            "usages": []
+        },
+        "ven-083-166": {
+            "usages": []
+        },
+        "ven-084-166": {
+            "usages": []
+        },
+        "ven-088-166": {
+            "usages": []
+        },
+        "ven-092-166": {
+            "usages": []
+        },
+        "ven-141-166": {
+            "usages": []
+        },
+        "ven-142-166": {
+            "usages": []
+        },
+        "ven-162-166": {
+            "usages": []
+        },
+        "ven-r01": {
+            "usages": []
+        },
+        "ven-r04": {
+            "usages": []
+        }
+    },
+    "refused": [],
+    "unclassified": [
+        "ogn-297-298",
+        "sfd-007-221",
+        "sfd-097-221",
+        "unl-010-219",
+        "unl-120-219",
+        "ven-088-166",
+        "ven-r01",
+        "ven-r04"
+    ],
+    "unservable": []
+}

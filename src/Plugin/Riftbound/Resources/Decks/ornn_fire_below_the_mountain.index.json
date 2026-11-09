@@ -1,0 +1,98 @@
+{
+    "formatVersion": 1,
+    "deck": "ornn_fire_below_the_mountain",
+    "versions": {
+        "playbook": "sha256:e4ae43e390b6d2eb5bc6b07ffec734eab0d5d94d531be759ac4efffac97d9766",
+        "classification": "1.3:sha256:a46b8fa59fb205aadcac3847349662aef99ea37e7bf68d8863e4be2c969a007b",
+        "compiler": "riftbound:deck-index:build"
+    },
+    "compiledAt": "2026-11-09",
+    "cards": {
+        "ogn-043-298": {
+            "usages": []
+        },
+        "ogn-044-298": {
+            "usages": []
+        },
+        "ogn-045-298": {
+            "usages": []
+        },
+        "ogn-060-298": {
+            "usages": []
+        },
+        "ogn-081-298": {
+            "usages": []
+        },
+        "ogn-087-298": {
+            "usages": []
+        },
+        "ogn-091-298": {
+            "usages": []
+        },
+        "sfd-042-221": {
+            "usages": []
+        },
+        "sfd-046-221": {
+            "usages": []
+        },
+        "sfd-051-221": {
+            "usages": []
+        },
+        "sfd-056-221": {
+            "usages": []
+        },
+        "sfd-058-221": {
+            "usages": []
+        },
+        "sfd-061-221": {
+            "usages": []
+        },
+        "sfd-064-221": {
+            "usages": []
+        },
+        "sfd-189-221": {
+            "usages": []
+        },
+        "sfd-213-221": {
+            "usages": []
+        },
+        "sfd-217-221": {
+            "usages": []
+        },
+        "sfd-221-221": {
+            "usages": []
+        },
+        "unl-053-219": {
+            "usages": []
+        },
+        "unl-078-219": {
+            "usages": []
+        },
+        "ven-045-166": {
+            "usages": []
+        },
+        "ven-058-166": {
+            "usages": []
+        },
+        "ven-r02": {
+            "usages": []
+        },
+        "ven-r03": {
+            "usages": []
+        }
+    },
+    "refused": [],
+    "unclassified": [
+        "ogn-044-298",
+        "ogn-060-298",
+        "sfd-042-221",
+        "sfd-051-221",
+        "sfd-056-221",
+        "sfd-061-221",
+        "sfd-064-221",
+        "sfd-213-221",
+        "ven-r02",
+        "ven-r03"
+    ],
+    "unservable": []
+}

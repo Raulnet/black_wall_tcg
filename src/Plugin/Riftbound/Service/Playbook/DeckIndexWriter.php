@@ -49,6 +49,23 @@ final readonly class DeckIndexWriter
     }
 
     /**
+     * Les slugs dont un index est présent dans le dossier, triés — ce que `riftbound:deck-index:build` confronte aux
+     * Playbooks déclarés pour retirer un index orphelin (task E2/4.3).
+     *
+     * @return list<string>
+     */
+    public function indexedSlugs(): array
+    {
+        $slugs = [];
+        foreach (glob($this->decksDir . '/*' . DeckIndexReader::SUFFIX) ?: [] as $path) {
+            $slugs[] = basename($path, DeckIndexReader::SUFFIX);
+        }
+        sort($slugs);
+
+        return $slugs;
+    }
+
+    /**
      * Retire l'index d'un deck qui n'a plus de Playbook, et dit s'il y en avait un — **jamais un index sans
      * Playbook** : un index qui survivrait à son Playbook se lirait comme un index courant
      * (`RiftboundPlaybookWriter#perime`).

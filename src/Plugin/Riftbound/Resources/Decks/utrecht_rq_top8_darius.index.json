@@ -1,0 +1,92 @@
+{
+    "formatVersion": 1,
+    "deck": "utrecht_rq_top8_darius",
+    "versions": {
+        "playbook": "sha256:a1ce98e335f7dbcc1cbd6ffbc1374fbdbaf3dc2490fda0e0338b988329ab0915",
+        "classification": "1.3:sha256:a46b8fa59fb205aadcac3847349662aef99ea37e7bf68d8863e4be2c969a007b",
+        "compiler": "riftbound:deck-index:build"
+    },
+    "compiledAt": "2026-11-09",
+    "cards": {
+        "ogn-012-298": {
+            "usages": []
+        },
+        "ogn-027-298": {
+            "usages": []
+        },
+        "ogn-029-298": {
+            "usages": []
+        },
+        "ogn-213-298": {
+            "usages": []
+        },
+        "ogn-218-298": {
+            "usages": []
+        },
+        "ogn-226-298": {
+            "usages": []
+        },
+        "ogn-233-298": {
+            "usages": []
+        },
+        "ogn-242-298": {
+            "usages": []
+        },
+        "ogn-245-298": {
+            "usages": []
+        },
+        "ogn-253-298": {
+            "usages": []
+        },
+        "ogn-290-298": {
+            "usages": []
+        },
+        "ogn-294-298": {
+            "usages": []
+        },
+        "sfd-155-221": {
+            "usages": []
+        },
+        "sfd-166-221": {
+            "usages": []
+        },
+        "sfd-176-221": {
+            "usages": []
+        },
+        "sfd-207-221": {
+            "usages": []
+        },
+        "unl-002-219": {
+            "usages": []
+        },
+        "unl-153-219": {
+            "usages": []
+        },
+        "unl-164-219": {
+            "usages": []
+        },
+        "unl-165-219": {
+            "usages": []
+        },
+        "unl-176-219": {
+            "usages": []
+        },
+        "ven-r01": {
+            "usages": []
+        },
+        "ven-r06": {
+            "usages": []
+        }
+    },
+    "refused": [],
+    "unclassified": [
+        "ogn-012-298",
+        "ogn-226-298",
+        "ogn-233-298",
+        "ogn-294-298",
+        "unl-002-219",
+        "ven-r01",
+        "ven-r06"
+    ],
+    "unservable": []
+}

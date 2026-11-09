@@ -1,0 +1,118 @@
+{
+    "formatVersion": 1,
+    "deck": "vi_champion_deck",
+    "versions": {
+        "playbook": "sha256:877bfd2d914d924274ab87c8489334a2d537e3a3b9d3f7a73cc9312144bbdb98",
+        "classification": "1.3:sha256:a46b8fa59fb205aadcac3847349662aef99ea37e7bf68d8863e4be2c969a007b",
+        "compiler": "riftbound:deck-index:build"
+    },
+    "compiledAt": "2026-11-09",
+    "cards": {
+        "ogn-036-298": {
+            "usages": []
+        },
+        "sfd-009-221": {
+            "usages": []
+        },
+        "unl-001-219": {
+            "usages": []
+        },
+        "unl-002-219": {
+            "usages": []
+        },
+        "unl-006-219": {
+            "usages": []
+        },
+        "unl-008-219": {
+            "usages": []
+        },
+        "unl-009-219": {
+            "usages": []
+        },
+        "unl-010-219": {
+            "usages": []
+        },
+        "unl-012-219": {
+            "usages": []
+        },
+        "unl-015-219": {
+            "usages": []
+        },
+        "unl-017-219": {
+            "usages": []
+        },
+        "unl-018-219": {
+            "usages": []
+        },
+        "unl-024-219": {
+            "usages": []
+        },
+        "unl-026-219": {
+            "usages": []
+        },
+        "unl-030-219": {
+            "usages": []
+        },
+        "unl-153-219": {
+            "usages": []
+        },
+        "unl-154-219": {
+            "usages": []
+        },
+        "unl-156-219": {
+            "usages": []
+        },
+        "unl-159-219": {
+            "usages": []
+        },
+        "unl-161-219": {
+            "usages": []
+        },
+        "unl-163-219": {
+            "usages": []
+        },
+        "unl-175-219": {
+            "usages": []
+        },
+        "unl-176-219": {
+            "usages": []
+        },
+        "unl-187-219": {
+            "usages": []
+        },
+        "unl-188-219": {
+            "usages": []
+        },
+        "unl-215-219": {
+            "usages": []
+        },
+        "unl-217-219": {
+            "usages": []
+        },
+        "unl-218-219": {
+            "usages": []
+        },
+        "ven-r01": {
+            "usages": []
+        },
+        "ven-r06": {
+            "usages": []
+        }
+    },
+    "refused": [],
+    "unclassified": [
+        "ogn-036-298",
+        "sfd-009-221",
+        "unl-002-219",
+        "unl-006-219",
+        "unl-010-219",
+        "unl-012-219",
+        "unl-017-219",
+        "unl-024-219",
+        "unl-154-219",
+        "unl-161-219",
+        "ven-r01",
+        "ven-r06"
+    ],
+    "unservable": []
+}

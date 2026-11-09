@@ -1,0 +1,89 @@
+{
+    "formatVersion": 1,
+    "deck": "utrecht_rq_top8_rek_sai",
+    "versions": {
+        "playbook": "sha256:bdbad197af0681bad44cc54736e3f0f1aa3e71945a8725d0c82a102fd2201881",
+        "classification": "1.3:sha256:a46b8fa59fb205aadcac3847349662aef99ea37e7bf68d8863e4be2c969a007b",
+        "compiler": "riftbound:deck-index:build"
+    },
+    "compiledAt": "2026-11-09",
+    "cards": {
+        "ogn-012-298": {
+            "usages": []
+        },
+        "ogn-209-298": {
+            "usages": []
+        },
+        "ogn-210-298": {
+            "usages": []
+        },
+        "ogn-211-298": {
+            "usages": []
+        },
+        "ogn-213-298": {
+            "usages": []
+        },
+        "ogn-290-298": {
+            "usages": []
+        },
+        "ogn-291-298": {
+            "usages": []
+        },
+        "ogn-294-298": {
+            "usages": []
+        },
+        "sfd-003-221": {
+            "usages": []
+        },
+        "sfd-025-221": {
+            "usages": []
+        },
+        "sfd-029-221": {
+            "usages": []
+        },
+        "sfd-155-221": {
+            "usages": []
+        },
+        "sfd-175-221": {
+            "usages": []
+        },
+        "sfd-187-221": {
+            "usages": []
+        },
+        "sfd-188-221": {
+            "usages": []
+        },
+        "unl-002-219": {
+            "usages": []
+        },
+        "unl-028-219": {
+            "usages": []
+        },
+        "unl-153-219": {
+            "usages": []
+        },
+        "unl-176-219": {
+            "usages": []
+        },
+        "ven-r01": {
+            "usages": []
+        },
+        "ven-r06": {
+            "usages": []
+        }
+    },
+    "refused": [],
+    "unclassified": [
+        "ogn-012-298",
+        "ogn-210-298",
+        "ogn-294-298",
+        "sfd-003-221",
+        "sfd-025-221",
+        "sfd-029-221",
+        "sfd-187-221",
+        "unl-002-219",
+        "ven-r01",
+        "ven-r06"
+    ],
+    "unservable": []
+}

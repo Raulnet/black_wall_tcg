@@ -1,0 +1,95 @@
+{
+    "formatVersion": 1,
+    "deck": "baron_do_mf_things",
+    "versions": {
+        "playbook": "sha256:c3a28d776d7290f2936713dbf492c52334b51ead0bc7c07150e82602f3d23758",
+        "classification": "1.3:sha256:a46b8fa59fb205aadcac3847349662aef99ea37e7bf68d8863e4be2c969a007b",
+        "compiler": "riftbound:deck-index:build"
+    },
+    "compiledAt": "2026-11-09",
+    "cards": {
+        "ogn-128-298": {
+            "usages": []
+        },
+        "ogn-134-298": {
+            "usages": []
+        },
+        "ogn-138-298": {
+            "usages": []
+        },
+        "ogn-160-298": {
+            "usages": []
+        },
+        "ogn-162-298": {
+            "usages": []
+        },
+        "ogn-173-298": {
+            "usages": []
+        },
+        "ogn-183-298": {
+            "usages": []
+        },
+        "ogn-192-298": {
+            "usages": []
+        },
+        "ogn-267-298": {
+            "usages": []
+        },
+        "ogn-276-298": {
+            "usages": []
+        },
+        "sfd-097-221": {
+            "usages": []
+        },
+        "sfd-150-221": {
+            "usages": []
+        },
+        "sfd-209-221": {
+            "usages": []
+        },
+        "sfd-219-221": {
+            "usages": []
+        },
+        "unl-118-219": {
+            "usages": []
+        },
+        "unl-125-219": {
+            "usages": []
+        },
+        "unl-131-219": {
+            "usages": []
+        },
+        "unl-136-219": {
+            "usages": []
+        },
+        "unl-139-219": {
+            "usages": []
+        },
+        "unl-142-219": {
+            "usages": []
+        },
+        "unl-147-219": {
+            "usages": []
+        },
+        "ven-r04": {
+            "usages": []
+        },
+        "ven-r05": {
+            "usages": []
+        }
+    },
+    "refused": [],
+    "unclassified": [
+        "ogn-160-298",
+        "ogn-192-298",
+        "ogn-267-298",
+        "ogn-276-298",
+        "sfd-097-221",
+        "sfd-150-221",
+        "sfd-209-221",
+        "unl-142-219",
+        "ven-r04",
+        "ven-r05"
+    ],
+    "unservable": []
+}

@@ -1,0 +1,90 @@
+{
+    "formatVersion": 1,
+    "deck": "rumble_mecha_zero_battering_ram",
+    "versions": {
+        "playbook": "sha256:b2b9a9bdfc35689ed1d0d85d7aecacce81598cabe304ffb0dead1ffe0cc7bee8",
+        "classification": "1.3:sha256:a46b8fa59fb205aadcac3847349662aef99ea37e7bf68d8863e4be2c969a007b",
+        "compiler": "riftbound:deck-index:build"
+    },
+    "compiledAt": "2026-11-09",
+    "cards": {
+        "ogn-004-298": {
+            "usages": []
+        },
+        "ogn-087-298": {
+            "usages": []
+        },
+        "ogn-095-298": {
+            "usages": []
+        },
+        "ogn-103-298": {
+            "usages": []
+        },
+        "ogn-116-298": {
+            "usages": []
+        },
+        "ogn-294-298": {
+            "usages": []
+        },
+        "ogn-297-298": {
+            "usages": []
+        },
+        "sfd-003-221": {
+            "usages": []
+        },
+        "sfd-004-221": {
+            "usages": []
+        },
+        "sfd-007-221": {
+            "usages": []
+        },
+        "sfd-011-221": {
+            "usages": []
+        },
+        "sfd-021-221": {
+            "usages": []
+        },
+        "sfd-026-221": {
+            "usages": []
+        },
+        "sfd-065-221": {
+            "usages": []
+        },
+        "sfd-090-221": {
+            "usages": []
+        },
+        "sfd-181-221": {
+            "usages": []
+        },
+        "sfd-182-221": {
+            "usages": []
+        },
+        "sfd-208-221": {
+            "usages": []
+        },
+        "ven-r01": {
+            "usages": []
+        },
+        "ven-r03": {
+            "usages": []
+        }
+    },
+    "refused": [],
+    "unclassified": [
+        "ogn-004-298",
+        "ogn-103-298",
+        "ogn-116-298",
+        "ogn-294-298",
+        "ogn-297-298",
+        "sfd-003-221",
+        "sfd-007-221",
+        "sfd-026-221",
+        "sfd-065-221",
+        "sfd-181-221",
+        "sfd-182-221",
+        "sfd-208-221",
+        "ven-r01",
+        "ven-r03"
+    ],
+    "unservable": []
+}

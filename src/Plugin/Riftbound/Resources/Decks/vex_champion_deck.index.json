@@ -1,0 +1,115 @@
+{
+    "formatVersion": 1,
+    "deck": "vex_champion_deck",
+    "versions": {
+        "playbook": "sha256:0af1e17e6a09d60a4c5f37dabd7f93836b17c8d0c11a0b2277b6583fcf84c4fd",
+        "classification": "1.3:sha256:a46b8fa59fb205aadcac3847349662aef99ea37e7bf68d8863e4be2c969a007b",
+        "compiler": "riftbound:deck-index:build"
+    },
+    "compiledAt": "2026-11-09",
+    "cards": {
+        "sfd-146-221": {
+            "usages": []
+        },
+        "unl-031-219": {
+            "usages": []
+        },
+        "unl-034-219": {
+            "usages": []
+        },
+        "unl-035-219": {
+            "usages": []
+        },
+        "unl-036-219": {
+            "usages": []
+        },
+        "unl-038-219": {
+            "usages": []
+        },
+        "unl-039-219": {
+            "usages": []
+        },
+        "unl-040-219": {
+            "usages": []
+        },
+        "unl-041-219": {
+            "usages": []
+        },
+        "unl-042-219": {
+            "usages": []
+        },
+        "unl-043-219": {
+            "usages": []
+        },
+        "unl-047-219": {
+            "usages": []
+        },
+        "unl-048-219": {
+            "usages": []
+        },
+        "unl-050-219": {
+            "usages": []
+        },
+        "unl-052-219": {
+            "usages": []
+        },
+        "unl-055-219": {
+            "usages": []
+        },
+        "unl-126-219": {
+            "usages": []
+        },
+        "unl-127-219": {
+            "usages": []
+        },
+        "unl-133-219": {
+            "usages": []
+        },
+        "unl-134-219": {
+            "usages": []
+        },
+        "unl-136-219": {
+            "usages": []
+        },
+        "unl-141-219": {
+            "usages": []
+        },
+        "unl-150-219": {
+            "usages": []
+        },
+        "unl-193-219": {
+            "usages": []
+        },
+        "unl-194-219": {
+            "usages": []
+        },
+        "unl-207-219": {
+            "usages": []
+        },
+        "unl-213-219": {
+            "usages": []
+        },
+        "unl-214-219": {
+            "usages": []
+        },
+        "ven-r02": {
+            "usages": []
+        },
+        "ven-r05": {
+            "usages": []
+        }
+    },
+    "refused": [],
+    "unclassified": [
+        "sfd-146-221",
+        "unl-031-219",
+        "unl-036-219",
+        "unl-039-219",
+        "unl-041-219",
+        "unl-047-219",
+        "unl-126-219",
+        "ven-r02",
+        "ven-r05"
+    ],
+    "unservable": []
+}

@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails rules-import rules-import-all rules-index rules-check docs-check tasks-index tasks-check checklist context-size context-check check-anchors rules-diff rules-impact rules-convert moteur-index moteur-check decks-import test test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-analyse deck-baseline deck-position kpi-coverage effects-coverage mechanics-backlog game-measure game-simulate ai-optimize keywords-discover keywords-long-forms js js-install js-check js-test js-e2e js-e2e-full e2e-server e2e-server-stop
+.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails rules-import rules-import-all rules-index rules-check docs-check tasks-index tasks-check checklist context-size context-check check-anchors rules-diff rules-impact rules-convert moteur-index moteur-check decks-import test test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-index deck-analyse deck-baseline deck-position kpi-coverage effects-coverage mechanics-backlog game-measure game-simulate ai-optimize keywords-discover keywords-long-forms js js-install js-check js-test js-e2e js-e2e-full e2e-server e2e-server-stop
 
 GAME ?= riftbound
 # Les quatre domaines de `phpunit.dist.xml`, listés ici parce que `test-suites-check` les
@@ -351,6 +351,14 @@ deck-position: ## Situate a deck against the corpus baseline (DECK="Zed Champion
 ## vendor-install: Install PHP dependencies via Composer inside the php container
 vendor-install: ## Install PHP dependencies via Composer inside the php container
 	docker compose exec php composer install --no-interaction
+
+## deck-index: Derive every deck's playbook, then compile each one's index against the interaction index
+# Two commands on purpose (ADR 0168, E2-9): rebuilding the interaction index must recompile every deck index
+# without re-deriving a playbook. Needs `make db` and the interaction index 1.3 (`riftbound:index:build`).
+# Not in `make db`: the output is a tracked file, not a table — a second pass must leave no diff.
+deck-index: ## Derive the playbooks, then write Resources/Decks/{slug}.index.json (ARGS=--dry-run for the index only)
+	docker compose exec php php bin/console riftbound:playbook:derive
+	docker compose exec php php bin/console riftbound:deck-index:build $(ARGS)
 
 ## load-fixtures: Load Hautelook fixtures into the database
 load-fixtures: ## Load Hautelook fixtures into the database

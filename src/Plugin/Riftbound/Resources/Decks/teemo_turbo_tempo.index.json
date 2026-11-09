@@ -1,0 +1,103 @@
+{
+    "formatVersion": 1,
+    "deck": "teemo_turbo_tempo",
+    "versions": {
+        "playbook": "sha256:f3efd5f3e9502325e52b719ac74ed712c01bd1bdb1e3c7aa88254c826627a7f6",
+        "classification": "1.3:sha256:a46b8fa59fb205aadcac3847349662aef99ea37e7bf68d8863e4be2c969a007b",
+        "compiler": "riftbound:deck-index:build"
+    },
+    "compiledAt": "2026-11-09",
+    "cards": {
+        "ogn-083-298": {
+            "usages": []
+        },
+        "ogn-094-298": {
+            "usages": []
+        },
+        "ogn-105-298": {
+            "usages": []
+        },
+        "ogn-116-298": {
+            "usages": []
+        },
+        "ogn-121-298": {
+            "usages": []
+        },
+        "ogn-167-298": {
+            "usages": []
+        },
+        "ogn-176-298": {
+            "usages": []
+        },
+        "ogn-183-298": {
+            "usages": []
+        },
+        "ogn-194-298": {
+            "usages": []
+        },
+        "ogn-197-298": {
+            "usages": []
+        },
+        "ogn-199-298": {
+            "usages": []
+        },
+        "ogn-263-298": {
+            "usages": []
+        },
+        "ogn-278-298": {
+            "usages": []
+        },
+        "ogn-280-298": {
+            "usages": []
+        },
+        "sfd-087-221": {
+            "usages": []
+        },
+        "sfd-128-221": {
+            "usages": []
+        },
+        "sfd-138-221": {
+            "usages": []
+        },
+        "sfd-145-221": {
+            "usages": []
+        },
+        "sfd-207-221": {
+            "usages": []
+        },
+        "unl-078-219": {
+            "usages": []
+        },
+        "unl-139-219": {
+            "usages": []
+        },
+        "unl-145-219": {
+            "usages": []
+        },
+        "ven-066-166": {
+            "usages": []
+        },
+        "ven-r03": {
+            "usages": []
+        },
+        "ven-r05": {
+            "usages": []
+        }
+    },
+    "refused": [],
+    "unclassified": [
+        "ogn-116-298",
+        "ogn-167-298",
+        "ogn-176-298",
+        "ogn-194-298",
+        "ogn-197-298",
+        "ogn-263-298",
+        "ogn-278-298",
+        "sfd-138-221",
+        "sfd-145-221",
+        "ven-066-166",
+        "ven-r03",
+        "ven-r05"
+    ],
+    "unservable": []
+}
