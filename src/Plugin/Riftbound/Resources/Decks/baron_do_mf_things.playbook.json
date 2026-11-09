@@ -1,11 +1,10 @@
 {
-    "formatVersion": 1,
+    "formatVersion": 2,
     "deck": "Baron Do Mf Things",
     "archetype": "underived",
     "entries": [
         {
             "name": "event:card_played",
-            "against": null,
             "onThePlay": null,
             "criterion": "chain_distance:event:card_played:d0",
             "combos": [],
@@ -14,9 +13,19 @@
             ]
         }
     ],
+    "plays": [],
+    "deckValues": {
+        "importanceClasses": null,
+        "costPriority": null,
+        "rigidity": null,
+        "theta": null,
+        "epsilon": null,
+        "riskAttitude": null,
+        "planPrior": null
+    },
     "derivedFrom": {
-        "derivedAt": "2026-10-15",
-        "contentFingerprint": "sha256:be3b7a2129ac4ebd5416b5c381bbcfcab45ebeef9aa35d22e28ff9e810ece16f",
+        "derivedAt": "2026-11-09",
+        "contentFingerprint": "sha256:c3a28d776d7290f2936713dbf492c52334b51ead0bc7c07150e82602f3d23758",
         "deriver": "riftbound:playbook:derive",
         "list": {
             "slug": "baron_do_mf_things",
@@ -68,13 +77,41 @@
                 "measure": "none",
                 "derivation": "La v1 dérive une chaîne, jamais une combo : le critère de combo a son propre KPI et son propre plan."
             },
-            "entries[0].against": {
-                "measure": "none",
-                "derivation": "Le plan adverse n'est pas connaissable — son main deck reste privé, et lire son playbook serait regarder sa liste."
-            },
             "entries[0].onThePlay": {
                 "measure": "roadmap:etape-10-trouve",
                 "derivation": "Le critère de chaîne est aveugle au côté : il ignore les ressources, donc il rend le même nombre en premier et en second. Une entrée par côté publierait deux fois le même plan."
+            },
+            "plays": {
+                "measure": "none",
+                "derivation": "Aveu (⚖️ E2-7) : aucun Play n'est dérivé en E2 : la dérivation d'un Play demande les Plays dédiés et l'évaluateur (E3, E4). Le Playbook n'en référence donc aucun, et le prior de plan, qui en part, reste un aveu lui aussi."
+            },
+            "importanceClasses": {
+                "measure": "none",
+                "derivation": "Aveu (⚖️ E2-7) : les classes d'importance sont la porte de dominance de l'étage 1 (04-2-1 §8), ordonnées par archétype et objectif de position, sans nombre, à la granularité que 11-9-4 fixe. Elles supposent un archétype que cette dérivation ne fonde pas (voir l'aveu archetype) : elles se dériveront avec les plans de E4, puis se confronteront aux scénarios scriptés."
+            },
+            "costPriority": {
+                "measure": "none",
+                "derivation": "Aveu (⚖️ E2-7) : la priorité des dimensions de coût est l'étage 3 de la comparaison, en filet (08-6-2 §8) — un rang donné par l'archétype, jamais des poids, qui ne s'active que si les scénarios scriptés de E3 le montrent nécessaire. Aucun ne l'a encore montré, et l'archétype qui donnerait le rang n'est pas fondé (voir l'aveu archetype)."
+            },
+            "rigidity": {
+                "measure": "none",
+                "derivation": "Aveu (⚖️ E2-7) : la rigidité du plan (rigide / souple / flexible) règle l'écart entre les classes haute et basse du frein à l'oscillation (note snapshot §9 bis, Q18 ; guideline §3.3). Ce frein n'agit que sur un portefeuille de plans, que E4 construit : sans plan dérivé, rien ne la mesure."
+            },
+            "theta": {
+                "measure": "none",
+                "derivation": "Aveu (⚖️ E2-7) : θ est la frontière de bande de pertinence qui découpe D(S) dans A(S), constante pour un deck en v1 (07-5-1 §8). L'échelle de pertinence sur laquelle elle se pose est définie par E3 (l'évaluateur, ses portes et D(S)) : avant elle aucune classe ne porte la frontière, et un nombre écrit ici serait un seuil choisi."
+            },
+            "epsilon": {
+                "measure": "none",
+                "derivation": "Aveu (⚖️ E2-7) : ε est la frontière de bande de plausibilité, absolue, qui borne la plage de continuations (06-4-3 §10, échelle en classes de 06-4-6). Cette échelle est définie par E3 : avant elle aucune classe ne porte la frontière, et la même forme que θ attend la même étape."
+            },
+            "riskAttitude": {
+                "measure": "none",
+                "derivation": "Aveu (⚖️ E2-7) : l'attitude face au risque est une classe de l'archétype du deck, jamais un réglage du profil d'IA (07-5-4 §8). Les lectures du livre (menace au pire cas, premier entrant à l'espérance) ne sont pas écrites ici à sa place : seul un archétype fondé peut les confirmer ou les déplacer, et cette dérivation n'en fonde aucun (voir l'aveu archetype)."
+            },
+            "planPrior": {
+                "measure": "none",
+                "derivation": "Aveu (⚖️ E2-7) : le prior de plan est l'état initial du portefeuille que le mulligan compose — chaque Play de plays avec sa viabilité de départ (guideline §3.3). Il suppose des Plays référencés (aucun en E2, voir l'aveu plays) et un archétype qui attribue les rôles, que cette dérivation ne fonde pas non plus (voir l'aveu archetype) : il se dérivera avec les plans de E4."
             }
         }
     }

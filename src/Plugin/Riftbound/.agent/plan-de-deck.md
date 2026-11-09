@@ -26,6 +26,10 @@ lit dans la **partie** et non dans la colonne : `session_decisions.decided_by` p
 `keeps_for:{critère}` quand un plan a réellement décidé, `unplayable_first_turn` quand il n'y en
 avait pas, là où `behaviour` dit `deck_plan` dans les deux cas.
 
+Un playbook est en `formatVersion: 2` : à côté de ses entrées, il déclare ses Plays (`plays`, aucun en E2) et les
+sept données du deck (`deckValues`), **toutes des aveux en E2** (⚖️ E2-7) —
+[task E2/4.2](../../../../docs/tasks/phase-3/E2-chaine-offline/4.2-playbook-derive-ecrit-la-v2-des-34-listes.md#livrable-4-2).
+
 ### Le cycle du plan
 
 **Un plan est DÉRIVÉ de l'étude du deck (KPI, inventaire de chaînes, synergies), puis CONFRONTÉ** —
@@ -121,7 +125,7 @@ catégorie saisie, aucun synonyme libre — un verbe que le dictionnaire ne nomm
       ce que le refus d'Azir a laissé à instruire, et ce n'est plus une limite du dépôt : le lien
       est mesuré `practical`, et c'est le motif `out_of_hand` qui refuse, la Legend n'ayant aucune
       copie au main deck.
-- [ ] **`against` — le plan qu'on CROIT affronter.** Il reste `null` : la couche d'inférence en
+- [ ] **`against` — le plan qu'on CROIT affronter.** Un playbook v2 ne le porte plus : la couche d'inférence en
       partie n'existe pas, et lire le playbook d'en face serait regarder la liste de l'adversaire.
 - [ ] **Un `slug` en colonne sur `Deck`.** Il se redérive du nom aujourd'hui
       (`RiftboundDeckListParser::deckSlugFromName()`), ce qui est exact sur les 46 listes actuelles

@@ -36,7 +36,7 @@
     },
     "derivedFrom": {
         "derivedAt": "2026-10-15",
-        "contentFingerprint": "sha256:d91ca08f4848cf65563b7c610d8db4452d87d82c1bbdb9949ed522fddc3ffbab",
+        "contentFingerprint": "sha256:2d8edabd2983a02621835ea08d1fd0c0ed29a672abb421f2a1b29b6055694086",
         "deriver": "riftbound:playbook:derive",
         "list": {
             "slug": "fixture_v2",

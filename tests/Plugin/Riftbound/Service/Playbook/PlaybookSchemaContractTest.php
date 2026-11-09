@@ -13,13 +13,14 @@ use App\Plugin\Riftbound\Game\Decision\Playbook\Play\CostDimension;
 use PHPUnit\Framework\TestCase;
 
 /**
- * **Le schéma du Playbook documente la v1 que les 34 fichiers portent, et déclare la v2** (task E2/1.11).
+ * **Le schéma du Playbook documente la v1, et la v2 que les 34 fichiers portent** (tasks E2/1.11, E2/4.2).
  *
  * `Playbook.schema.json` est un `oneOf` sur `formatVersion`. Sa branche 1 décrit la forme que
- * `riftbound:playbook:derive` écrit et que `DeckPlaybookLoader` lit, SANS la changer : ce test parcourt les 34
- * fichiers suivis et vérifie que chaque clef qu'ils portent est une clef de la branche 1 — la forme du test
- * schéma ↔ lecteur de E1 2.12 (`ScenarioReaderTest`). Sa branche 2 déclare les sept données du deck de la
- * guideline §5.2, écrites en aveux en E2 (⚖️ E2-7). Aucun validateur JSON Schema ne tourne dans le code
+ * `DeckPlaybookLoader` relit SANS la changer : ce test parcourt la copie figée d'une v1
+ * (`fixture_v1_frozen`, Ornn au commit de la 2.6) et vérifie que chaque clef qu'elle porte est une clef de la
+ * branche 1 — la forme du test schéma ↔ lecteur de E1 2.12 (`ScenarioReaderTest`). Sa branche 2 déclare les sept
+ * données du deck de la guideline §5.2, écrites en aveux en E2 (⚖️ E2-7) : les 34 fichiers suivis la portent
+ * depuis la 4.2, et le même parcours les tient contre elle. Aucun validateur JSON Schema ne tourne dans le code
  * (`NoopJsonSchemaValidator`) : ce test tient les vocabulaires recopiés d'un enum PHP, il ne valide aucune
  * instance (le lecteur de la v2 est la task 2.6).
  */
@@ -41,9 +42,11 @@ final class PlaybookSchemaContractTest extends TestCase
         'planPrior',         // §3.3
     ];
 
+    private const V1_FROZEN = __DIR__ . '/../../Fixtures/Playbooks/fixture_v1_frozen.playbook.json';
+
     /**
-     * Les chemins de la branche 1 qu'aucun des 34 ne porte, deux formes que le lecteur accepte et que le dériveur
-     * n'écrit jamais : un `DeckPlan` nommé (les 34 portent l'aveu `underived`), et la forme de groupes du KPI 6
+     * Les chemins de la branche 1 que la v1 figée ne porte pas, deux formes que le lecteur accepte et que le dériveur
+     * n'écrivait jamais : un `DeckPlan` nommé (les 34 portaient l'aveu `underived`), et la forme de groupes du KPI 6
      * (`PlaybookEntry::$combos` ; le dériveur ne dérive qu'une chaîne).
      */
     private const V1_PATHS_NO_FILE_CARRIES = [
@@ -55,6 +58,39 @@ final class PlaybookSchemaContractTest extends TestCase
         'entries[].combos[].groups[].cards',
         'entries[].combos[].groups[].cards[]',
         'entries[].combos[].groups[].guaranteed',
+    ];
+
+    /**
+     * Les chemins de la branche 2 qu'aucun des 34 ne porte (task E2/4.2) : les deux formes de la v1 ci-dessus, une
+     * référence de Play (aucune en E2) et la forme mesurée de chaque donnée du deck — toutes des aveux `null` en E2
+     * (⚖️ E2-7). Le jour où le dériveur en écrit une, ce test rougit et la liste se relit.
+     */
+    private const V2_PATHS_NO_FILE_CARRIES = [
+        'archetype[]',
+        'deckValues.costPriority[]',
+        'deckValues.epsilon.boundary',
+        'deckValues.importanceClasses[]',
+        'deckValues.importanceClasses[].classes',
+        'deckValues.importanceClasses[].classes[]',
+        'deckValues.importanceClasses[].classes[][]',
+        'deckValues.importanceClasses[].objective',
+        'deckValues.planPrior[]',
+        'deckValues.planPrior[].play',
+        'deckValues.planPrior[].viability',
+        'deckValues.riskAttitude.firstEntrant',
+        'deckValues.riskAttitude.threat',
+        'deckValues.theta.boundary',
+        'entries[].combos[]',
+        'entries[].combos[].groups',
+        'entries[].combos[].groups[]',
+        'entries[].combos[].groups[].cards',
+        'entries[].combos[].groups[].cards[]',
+        'entries[].combos[].groups[].guaranteed',
+        'entries[].combos[].name',
+        'plays[]',
+        'plays[].id',
+        'plays[].role',
+        'plays[].version',
     ];
 
     public function testTheSchemaDecodesAsTwoFormatVersions(): void
@@ -87,31 +123,45 @@ final class PlaybookSchemaContractTest extends TestCase
         self::assertGreaterThan(20, $objects, 'Le parcours ne trouve presque aucun objet : le schéma a changé de forme.');
     }
 
-    public function testTheThirtyFourFilesCarryOnlyTheKeysOfTheFirstBranch(): void
+    public function testTheFrozenV1CarriesOnlyTheKeysOfTheFirstBranch(): void
+    {
+        self::assertCarriesOnly([self::V1_FROZEN], 1, self::V1_PATHS_NO_FILE_CARRIES);
+    }
+
+    public function testTheThirtyFourFilesCarryOnlyTheKeysOfTheSecondBranch(): void
     {
         $files = glob(self::DECKS . '/*.playbook.json') ?: [];
-        self::assertCount(34, $files, 'Le corpus de Playbooks a changé : la v1 se documente sur ce qu\'il porte.');
+        self::assertCount(34, $files, 'Le corpus de Playbooks a changé : la v2 se documente sur ce qu\'il porte.');
 
+        self::assertCarriesOnly($files, 2, self::V2_PATHS_NO_FILE_CARRIES);
+    }
+
+    /**
+     * @param list<string> $files
+     * @param list<string> $notCarried les chemins déclarés qu'aucun de ces fichiers ne porte
+     */
+    private static function assertCarriesOnly(array $files, int $version, array $notCarried): void
+    {
         $defs = self::schema()['$defs'];
         $carried = [];
         foreach ($files as $file) {
             $data = json_decode((string) file_get_contents($file), false, 512, \JSON_THROW_ON_ERROR);
-            self::assertSame(1, $data->formatVersion, basename($file));
-            self::walkDocument($data, self::branch(1), '', $defs, $carried);
+            self::assertSame($version, $data->formatVersion, basename($file));
+            self::walkDocument($data, self::branch($version), '', $defs, $carried);
         }
         $carried = array_values(array_unique($carried));
         sort($carried);
 
         $declared = [];
-        self::walkSchema(self::branch(1), '', $defs, $declared);
+        self::walkSchema(self::branch($version), '', $defs, $declared);
         $declared = array_values(array_unique($declared));
         sort($declared);
 
-        self::assertSame([], array_values(array_diff($carried, $declared)), 'Un fichier porte une clef que la v1 ne déclare pas.');
+        self::assertSame([], array_values(array_diff($carried, $declared)), "Un fichier porte une clef que la v{$version} ne déclare pas.");
         self::assertEqualsCanonicalizing(
-            self::V1_PATHS_NO_FILE_CARRIES,
+            $notCarried,
             array_values(array_diff($declared, $carried)),
-            'La v1 déclare une clef qu\'aucun fichier ne porte, hors de la forme des combos.',
+            "La v{$version} déclare une clef qu'aucun fichier ne porte, hors des formes nommées.",
         );
     }
 

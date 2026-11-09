@@ -19,9 +19,10 @@ use PHPUnit\Framework\TestCase;
  * exacte »).
  *
  * `fixture_v1_frozen.playbook.json` est une copie FIGÉE de `Resources/Decks/ornn_fire_below_the_mountain.playbook.json`
- * au commit de la 2.6 : la 4.2 réécrira les 34 en v2, et ce fichier garde alors la relecture exacte d'une v1 sous
- * test. `fixture_v2.playbook.json` est valide contre `Playbook.schema.json` (vérifié par un validateur Draft 2020-12
- * hors du code, voir la fiche ; `PlaybookSchemaContractTest` en tient les clefs).
+ * au commit de la 2.6 : les 34 fichiers suivis sont en v2 depuis la 4.2, et ce fichier garde la relecture exacte d'une
+ * v1 sous test. `fixture_v2.playbook.json` est valide contre `Playbook.schema.json` (vérifié par un validateur Draft
+ * 2020-12 hors du code, voir la fiche ; `PlaybookSchemaContractTest` en tient les clefs), et son `contentFingerprint`
+ * est celui que `RiftboundPlaybookWriter` calcule sur elle (task E2/4.2).
  */
 final class DeckPlaybookLoaderTest extends TestCase
 {
@@ -73,7 +74,7 @@ final class DeckPlaybookLoaderTest extends TestCase
 
         self::assertSame(DeckPlaybook::FORMAT_V2, $playbook->formatVersion);
         self::assertSame('Fixture V2', $playbook->deckName);
-        self::assertSame('sha256:d91ca08f4848cf65563b7c610d8db4452d87d82c1bbdb9949ed522fddc3ffbab', $playbook->version);
+        self::assertSame('sha256:2d8edabd2983a02621835ea08d1fd0c0ed29a672abb421f2a1b29b6055694086', $playbook->version);
         self::assertEquals([
             new PlayReference('early-pressure', 1, PlayRole::Main),
             new PlayReference('first-entrant-punish', 1, PlayRole::Defense),
@@ -102,7 +103,7 @@ final class DeckPlaybookLoaderTest extends TestCase
         (new DeckPlaybookLoader(self::FIXTURES))->load('fixture_v3');
     }
 
-    /** The 34 files all write `formatVersion: 1`, and the schema requires it: absent is refused, not guessed. */
+    /** The 34 files all write `formatVersion: 2`, and the schema requires it: absent is refused, not guessed. */
     public function test_an_absent_format_version_is_refused(): void
     {
         $data = $this->v2();
@@ -161,7 +162,8 @@ final class DeckPlaybookLoaderTest extends TestCase
         $this->load($data);
     }
 
-    public function test_every_tracked_playbook_still_loads(): void
+    /** The 34 tracked files are v2 since task E2/4.2: no Play, the seven deck values avowed (⚖️ E2-7). */
+    public function test_every_tracked_playbook_loads_as_a_v2_of_avowals(): void
     {
         $loader = new DeckPlaybookLoader(self::DECKS);
         $slugs = $loader->declaredSlugs();
@@ -170,8 +172,14 @@ final class DeckPlaybookLoaderTest extends TestCase
         foreach ($slugs as $slug) {
             $playbook = $loader->load($slug);
             self::assertNotNull($playbook, $slug);
-            self::assertSame(DeckPlaybook::FORMAT_V1, $playbook->formatVersion, $slug);
-            self::assertEquals(DeckValues::fromV1(), $playbook->values, $slug);
+            self::assertSame(DeckPlaybook::FORMAT_V2, $playbook->formatVersion, $slug);
+            self::assertSame([], $playbook->plays, $slug);
+            self::assertEquals(DeckValues::notDerived(), $playbook->values, $slug);
+            self::assertCount(7, $playbook->values->terms(), $slug);
+            foreach ($playbook->values->terms() as $term) {
+                self::assertSame(TermStatus::Unavailable, $term->status, $slug);
+                self::assertSame(DeckValues::NOT_DERIVED, $term->reason, $slug);
+            }
         }
     }
 

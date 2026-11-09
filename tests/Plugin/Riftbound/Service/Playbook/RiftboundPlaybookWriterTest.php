@@ -60,20 +60,16 @@ final class RiftboundPlaybookWriterTest extends TestCase
     }
 
     /**
-     * The fixture of the loader, rewritten by the writer, is itself key for key once the writer's two
-     * fields are neutralized, as `neutralized()` does. Its date comes back as given; its fingerprint does
-     * NOT: the 2.6 fixture was written by hand and carries a hash this writer never computed on it, which
-     * is why the comparison neutralizes it (named in the task's measures, the fixture left as 2.6 wrote it).
+     * The fixture of the loader, rewritten by the writer, is itself key for key — its date AND its
+     * fingerprint, which task E2/4.2 recomputed by this writer (the 2.6 fixture carried Ornn's, copied
+     * by hand).
      */
     public function test_the_v2_fixture_rewritten_by_the_writer_is_itself(): void
     {
         $fixture = self::fixture();
         $this->writer()->write('fixture_v2', self::v2(), $fixture['derivedFrom']['derivedAt']);
 
-        $written = $this->read('fixture_v2');
-        self::assertSame($fixture['derivedFrom']['derivedAt'], $written['derivedFrom']['derivedAt']);
-        $written['derivedFrom']['derivedAt'] = $written['derivedFrom']['contentFingerprint'] = null;
-        self::assertSame(self::v2(), $written);
+        self::assertSame($fixture, $this->read('fixture_v2'));
     }
 
     public function test_a_second_write_of_the_same_payload_touches_nothing(): void
@@ -127,20 +123,21 @@ final class RiftboundPlaybookWriterTest extends TestCase
     }
 
     /**
-     * Every tracked v1, rewritten from its own content in an empty directory, is byte for byte the file
-     * git tracks: the v1 path did not move.
+     * Every tracked playbook — the 34 v2 since task E2/4.2 — and the frozen v1 of the loader, rewritten from
+     * its own content in an empty directory, is byte for byte the file on disk: neither path moved.
      */
-    public function test_every_tracked_v1_is_written_exactly_as_before(): void
+    public function test_every_tracked_playbook_is_written_exactly_as_before(): void
     {
         $paths = glob(self::DECKS . '/*.playbook.json') ?: [];
         self::assertCount(34, $paths);
+        $paths[] = self::FIXTURES . '/fixture_v1_frozen.playbook.json';
 
         foreach ($paths as $path) {
             $slug = basename($path, '.playbook.json');
             $tracked = (string) file_get_contents($path);
             $payload = json_decode($tracked, true);
             self::assertIsArray($payload);
-            self::assertSame(1, $payload['formatVersion'], $slug);
+            self::assertSame($slug === 'fixture_v1_frozen' ? 1 : 2, $payload['formatVersion'], $slug);
             $date = $payload['derivedFrom']['derivedAt'];
             $payload['derivedFrom']['derivedAt'] = null;
             $payload['derivedFrom']['contentFingerprint'] = null;
