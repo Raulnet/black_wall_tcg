@@ -1,0 +1,74 @@
+{
+    "schemaVersion": "2.194",
+    "cardId": "ogn-021-298",
+    "computedFromRulesTextHash": "ae313bb4108bd93e139f2c31835376ce5272978b9528893beca7be588a798f36",
+    "abilities": [
+        {
+            "kind": "activated",
+            "costs": [
+                {
+                    "kind": "exhaust",
+                    "target": {
+                        "bindingId": null,
+                        "determiner": "self",
+                        "quantity": null,
+                        "filter": {},
+                        "zone": null
+                    }
+                }
+            ],
+            "costModifiers": [],
+            "permissiveKeywordIds": [
+                "legion"
+            ],
+            "effect": {
+                "kind": "delayed",
+                "filter": {
+                    "cardTypeIds": [
+                        "unit"
+                    ],
+                    "tags": [],
+                    "lacksTags": [],
+                    "controller": "friendly",
+                    "namedConditions": [],
+                    "lacksNamedConditions": [],
+                    "hasKeywordIds": [],
+                    "excludes": null
+                },
+                "boundTo": null,
+                "scope": "this_turn",
+                "quantifier": "first",
+                "eventId": "card_played",
+                "replacesEvent": false,
+                "appliedEffect": {
+                    "kind": "action",
+                    "effectId": "ready",
+                    "amount": null,
+                    "target": {
+                        "bindingId": null,
+                        "determiner": "self",
+                        "quantity": null,
+                        "filter": {},
+                        "zone": null,
+                        "reference": {
+                            "role": "event_param"
+                        }
+                    },
+                    "source": null,
+                    "fromZone": null,
+                    "toZone": null,
+                    "resource": null,
+                    "domain": null,
+                    "attribute": null,
+                    "attributeB": null,
+                    "enterExhausted": null,
+                    "ignoresCost": null,
+                    "costReduction": null
+                }
+            },
+            "useRestriction": null
+        }
+    ],
+    "effectTextAbilities": [],
+    "diagnostics": []
+}

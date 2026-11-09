@@ -1,0 +1,61 @@
+{
+    "schemaVersion": "2.194",
+    "cardId": "ogn-247-298",
+    "computedFromRulesTextHash": "39eee39123e5c048362f88490e42d2504dbec8022e9ae4fcbbe9bee80aede48b",
+    "abilities": [
+        {
+            "kind": "activated",
+            "costs": [
+                {
+                    "kind": "exhaust",
+                    "target": {
+                        "bindingId": null,
+                        "determiner": "self",
+                        "quantity": null,
+                        "filter": {},
+                        "zone": null
+                    }
+                }
+            ],
+            "costModifiers": [],
+            "permissiveKeywordIds": [
+                "reaction"
+            ],
+            "effect": {
+                "kind": "action",
+                "effectId": "add_resource",
+                "amount": {
+                    "kind": "constant",
+                    "amount": 1
+                },
+                "target": null,
+                "source": null,
+                "fromZone": null,
+                "toZone": null,
+                "resource": "power",
+                "domain": null,
+                "attribute": null,
+                "attributeB": null,
+                "enterExhausted": null,
+                "ignoresCost": null,
+                "costReduction": null,
+                "_unparsedContext": []
+            },
+            "useRestriction": {
+                "kind": "use_restriction",
+                "purposes": [
+                    {
+                        "action": "play",
+                        "cardTypeIds": [
+                            "spell"
+                        ]
+                    }
+                ],
+                "frequency": null,
+                "condition": null
+            }
+        }
+    ],
+    "effectTextAbilities": [],
+    "diagnostics": []
+}

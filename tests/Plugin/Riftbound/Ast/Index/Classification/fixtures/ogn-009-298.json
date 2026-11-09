@@ -1,0 +1,64 @@
+{
+    "schemaVersion": "2.194",
+    "cardId": "ogn-009-298",
+    "computedFromRulesTextHash": "96667f067a42da983dc16c753b24d9681b0276e82e66ed116bac6e2b504d7607",
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "action",
+            "value": null,
+            "reminderText": "Play on your turn or in showdowns."
+        },
+        {
+            "kind": "spell_effect",
+            "permissiveKeywordIds": [],
+            "effect": {
+                "kind": "action",
+                "effectId": "deal_damage",
+                "amount": {
+                    "kind": "constant",
+                    "amount": 3
+                },
+                "target": {
+                    "bindingId": "binding_133",
+                    "determiner": "a",
+                    "quantity": null,
+                    "filter": {
+                        "cardTypeIds": [
+                            "unit"
+                        ],
+                        "tags": [],
+                        "lacksTags": [],
+                        "controller": null,
+                        "namedConditions": [],
+                        "lacksNamedConditions": [],
+                        "hasKeywordIds": [],
+                        "excludes": null,
+                        "statComparisons": [],
+                        "hasNamedTag": null
+                    },
+                    "zone": {
+                        "zoneId": "battlefield",
+                        "owner": null,
+                        "location": null
+                    },
+                    "reference": null
+                },
+                "source": null,
+                "fromZone": null,
+                "toZone": null,
+                "resource": null,
+                "domain": null,
+                "attribute": null,
+                "attributeB": null,
+                "enterExhausted": null,
+                "ignoresCost": null,
+                "costReduction": null,
+                "_unparsedContext": []
+            },
+            "additionalCost": null
+        }
+    ],
+    "effectTextAbilities": [],
+    "diagnostics": []
+}

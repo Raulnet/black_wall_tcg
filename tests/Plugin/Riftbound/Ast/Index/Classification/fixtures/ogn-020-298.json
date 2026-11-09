@@ -1,0 +1,79 @@
+{
+    "schemaVersion": "2.194",
+    "cardId": "ogn-020-298",
+    "computedFromRulesTextHash": "c3763b0f55b2bab702ff2ae7d5bfa492d60c22b4d5bb37e6ecb8f1cb9078b81f",
+    "abilities": [
+        {
+            "kind": "static",
+            "condition": {
+                "kind": "named",
+                "conditionId": "has_played_card_this_turn",
+                "of": {
+                    "bindingId": null,
+                    "determiner": "self",
+                    "quantity": null,
+                    "filter": {},
+                    "zone": null,
+                    "reference": {
+                        "role": "controller"
+                    }
+                }
+            },
+            "modifier": {
+                "kind": "triggered",
+                "permissiveKeywordIds": [],
+                "trigger": {
+                    "events": [
+                        "card_played"
+                    ],
+                    "logic": null,
+                    "reference": {
+                        "role": "controller"
+                    },
+                    "subject": {
+                        "object": "self",
+                        "filter": null,
+                        "location": "any",
+                        "direction": null,
+                        "restrictions": []
+                    },
+                    "filters": []
+                },
+                "condition": null,
+                "effect": {
+                    "kind": "cost_gated",
+                    "cost": {
+                        "kind": "discard",
+                        "amount": {
+                            "kind": "constant",
+                            "amount": 2
+                        }
+                    },
+                    "then": {
+                        "kind": "action",
+                        "effectId": "draw",
+                        "amount": {
+                            "kind": "constant",
+                            "amount": 2
+                        },
+                        "target": null,
+                        "source": null,
+                        "fromZone": null,
+                        "toZone": null,
+                        "resource": null,
+                        "domain": null,
+                        "attribute": null,
+                        "attributeB": null,
+                        "enterExhausted": null,
+                        "ignoresCost": null,
+                        "costReduction": null,
+                        "_unparsedContext": []
+                    },
+                    "optional": false
+                }
+            }
+        }
+    ],
+    "effectTextAbilities": [],
+    "diagnostics": []
+}
