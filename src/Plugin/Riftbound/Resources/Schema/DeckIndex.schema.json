@@ -198,17 +198,22 @@
                     "$ref": "#/$defs/Slug"
                 },
                 "variable": {
-                    "description": "La variable de précondition qui a fait refuser l'usage.",
-                    "$ref": "#/$defs/Variable"
+                    "description": "La variable de précondition qui a fait refuser l'usage ; `null` quand le motif ne porte sur aucune variable (`play_not_servable`, `card_unclassified` : `RefusalReason::carriesVariable()`, task 1.14).",
+                    "oneOf": [
+                        { "$ref": "#/$defs/Variable" },
+                        { "type": "null" }
+                    ]
                 },
                 "box": {
-                    "description": "La case d'information que la variable demande et que le siège n'a pas.",
-                    "$ref": "#/$defs/InformationBox"
+                    "description": "La case d'information que la variable demande et que le siège n'a pas ; `null` quand le motif n'en nomme aucune (tout motif sauf `hidden_at_level` : `RefusalReason::carriesBox()`, task 1.14).",
+                    "oneOf": [
+                        { "$ref": "#/$defs/InformationBox" },
+                        { "type": "null" }
+                    ]
                 },
                 "reason": {
-                    "description": "Le motif du refus, nommé par le compilateur (tasks 2.8, 3.4), jamais vide.",
-                    "type": "string",
-                    "minLength": 1
+                    "description": "Le motif du refus, nommé par le compilateur (tasks 2.8, 3.4) : un cas de `RefusalReason` (task 1.14), qui dit aussi quand la variable et la case sont nulles.",
+                    "enum": ["hidden_at_level", "unknown_variable", "play_not_servable", "card_unclassified"]
                 }
             }
         }

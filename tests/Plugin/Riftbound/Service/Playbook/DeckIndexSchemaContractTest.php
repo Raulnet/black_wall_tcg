@@ -6,6 +6,8 @@ namespace App\Tests\Plugin\Riftbound\Service\Playbook;
 
 use App\Plugin\Riftbound\Ast\Index\Classification\ClassificationVersion;
 use App\Plugin\Riftbound\Game\Decision\Information\InformationBox;
+use App\Plugin\Riftbound\Game\Decision\Playbook\Index\DeckIndex;
+use App\Plugin\Riftbound\Game\Decision\Playbook\Index\RefusalReason;
 use App\Plugin\Riftbound\Game\Decision\Playbook\Play\CostDimension;
 use App\Plugin\Riftbound\Game\Decision\Playbook\Play\PreconditionOperator;
 use App\Plugin\Riftbound\Game\Decision\Playbook\Play\PreconditionVariable;
@@ -83,6 +85,33 @@ final class DeckIndexSchemaContractTest extends TestCase
         self::assertSame(self::values(CostDimension::cases()), array_keys($reservation));
         self::assertSame($play['$defs']['Step']['properties']['reservation']['properties'], $reservation);
         self::assertSame($play['$defs']['Slug']['pattern'], $defs['Slug']['pattern']);
+    }
+
+    /** Task 1.14 : le motif d'un refus est l'enum `RefusalReason`, et le format est celui de `DeckIndex`. */
+    public function testTheRefusalReasonIsItsEnumAndTheFormatThatOfTheObject(): void
+    {
+        $schema = self::schema(self::SCHEMA);
+        $reason = $schema['$defs']['Refusal']['properties']['reason'];
+
+        self::assertSame(self::values(RefusalReason::cases()), $reason['enum']);
+        self::assertSame(DeckIndex::FORMAT_VERSION, $schema['properties']['formatVersion']['const']);
+    }
+
+    public function testARefusalWithoutVariableNorBoxSaysItByNull(): void
+    {
+        $index = self::minimalIndex();
+        $index['refused'][] = [
+            'cardId' => 'ogn-003-298',
+            'play' => 'early-pressure',
+            'step' => 'develop',
+            'variable' => null,
+            'box' => null,
+            'reason' => 'card_unclassified',
+        ];
+        self::assertSame([], self::violationsOf($index));
+
+        $index['refused'][1]['reason'] = 'hidden_information';
+        self::assertSame(["#.refused[1].reason: hors de l'enum"], self::violationsOf($index));
     }
 
     public function testTheVersionsAreThoseOfThePlaybookAndOfTheClassification(): void
@@ -193,12 +222,12 @@ final class DeckIndexSchemaContractTest extends TestCase
                 'ogn-002-298' => ['usages' => []],
             ],
             'refused' => [[
-                'cardId' => 'ogn-001-298',
+                'cardId' => 'ogn-002-298',
                 'play' => 'early-pressure',
                 'step' => 'develop',
                 'variable' => 'opponent_hand_size',
-                'box' => 'full_state',
-                'reason' => 'hidden_information',
+                'box' => 'opponent_decklist',
+                'reason' => 'hidden_at_level',
             ]],
             'unclassified' => ['ogn-003-298'],
         ];

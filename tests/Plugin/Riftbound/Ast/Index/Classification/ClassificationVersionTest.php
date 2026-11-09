@@ -123,10 +123,19 @@ final class ClassificationVersionTest extends TestCase
         ClassificationVersion::fromSection('1.3.0', []);
     }
 
-    /** ⚖️ E2-2 — enregistrée nulle part en E2 : aucun fichier du chemin de décision ne la nomme. */
+    /**
+     * ⚖️ E2-2 — enregistrée nulle part en E2 : aucun fichier du chemin de décision ne la nomme.
+     *
+     * **Une exception, et une seule** : `Game/Decision/Playbook/Index/`, l'index du deck en objets (task 1.14), dont
+     * `DeckIndexVersion` PORTE la version de la classification qu'il compile (la fiche le demande). Porter n'est pas
+     * enregistrer : aucune décision, aucun snapshot, aucun journal ne l'écrit, et E3 l'écrira dans
+     * `session_decisions.detail`. Tout autre fichier de `Game/` ou de `Service/GameSetup/` qui la nomme rougit ici.
+     */
     public function testNothingOnTheDecisionPathNamesIt(): void
     {
         $root = \dirname(__DIR__, 6) . '/src/Plugin/Riftbound/';
+        $carrier = $root . 'Game/Decision/Playbook/Index/';
+        self::assertDirectoryExists($carrier);
         $naming = [];
         foreach (['Game', 'Service/GameSetup'] as $directory) {
             self::assertDirectoryExists($root . $directory);
@@ -136,6 +145,9 @@ final class ClassificationVersionTest extends TestCase
             ));
             foreach ($files as $file) {
                 $path = $file instanceof \SplFileInfo ? $file->getPathname() : (string) $file;
+                if (str_starts_with($path, $carrier)) {
+                    continue;
+                }
                 if (str_contains((string) file_get_contents($path), 'ClassificationVersion')) {
                     $naming[] = $path;
                 }
