@@ -10,8 +10,8 @@ Aucun `CLAUDE.md` n'importe ce fichier.
 | | |
 |---|---|
 | Chantier | `phase-3` |
-| Étape | E0 — Préalables **fermée** (4/4) · E1 — étage information **fermée** le 2026-11-08 (41/41, Utrecht en pause, ADR 0166) · **E2 — chaîne offline, fermée le 2026-11-09** (34/34, ADR 0168) · E3 — évaluateur, **cadrage proposé** le 2026-11-09 (`CADRAGE.md`), à valider par Raulnet · ecrans/E1 — vues paginées (1/1) |
-| Task en cours | **aucune** — E2 fermée le 2026-11-09 ; **cadrage E3 proposé** le 2026-11-09 dans [`docs/tasks/phase-3/E3-evaluateur/CADRAGE.md`](../docs/tasks/phase-3/E3-evaluateur/CADRAGE.md) (six blocs A → F, cinquante tasks, ⚖️ n°7, n°8, Q17 et E3-1 → E3-10 avec recommandation), **en attente de la validation de Raulnet** avant l'ADR et les fiches ; hors task : `session-drag` e2e rouge 4 fois, `modifier` au dictionnaire (484 non classées), `return` → `recursion`, `rad-167-167`, tag de champion en liste, côté `actor`, écart ±2 assertions engine |
+| Étape | E0 — Préalables **fermée** (4/4) · E1 — étage information **fermée** le 2026-11-08 (41/41, Utrecht en pause, ADR 0166) · **E2 — chaîne offline, fermée le 2026-11-09** (34/34, ADR 0168) · **E3 — évaluateur, cadrée le 2026-11-10** (ADR 0169, 52 tasks `1.1` → `5.5`, 0/52 livrées) · ecrans/E1 — vues paginées (1/1) |
+| Task en cours | **E3/1.1** — `PublicFacts` porte la Might courante et l'état des runes, lancée le 2026-11-10 avec `opus-moteur` en worktree ; E3 cadrée le 2026-11-10 ([ADR 0169](../docs/adr/0169-le-decoupage-de-e3-est-valide-sur-ses-recommandations.md), [README](../docs/tasks/phase-3/E3-evaluateur/README.md) : 52 fiches — le cadrage en annonçait 50, sa table en portait 52 —, six blocs A → F, treize ⚖️ tranchés sur leur recommandation, n°8 par un second ADR sur la 5.4) ; hors task : `session-drag` e2e rouge 4 fois, `modifier` au dictionnaire (484 non classées), `return` → `recursion`, `rad-167-167`, tag de champion en liste, côté `actor`, écart ±2 assertions engine |
 | Dernier ADR | [0168](../docs/adr/0168-le-decoupage-de-e2-est-valide-sur-ses-recommandations.md) |
 | Dernier commit `main` | `7d3fea55` (E2/5.2, la mesure de clôture) |
 | `make test` du dernier merge | suite `engine` **3 983 OK** sur `main` après la 5.2 (27 100 assertions, un processus, 19 min 27 s) ; dernier `make test` complet 4 672 OK (`main` après la 237 et la 239) ; `js-e2e-full` de fermeture de E1 **98 / 99** : `session-drag` « les marques retombent » rouge pour la **troisième** fois de suite (le tap clavier d'une rune ne s'applique pas), aucun fichier front touché depuis le dernier vert — à instruire hors task, avec le rouge intermittent de `GameSessionControllerTest` |
@@ -19,6 +19,15 @@ Aucun `CLAUDE.md` n'importe ce fichier.
 ## Journal
 
 Une entrée par session, datée, dix lignes au plus, la plus récente en haut.
+
+### 2026-11-10 — E3 validée et cadrée (ADR 0169), 52 fiches, la 1.1 lancée
+
+- Raulnet : « *Ok pour le cadrage E3, tu peux écrire les fiches* », puis « *rédige les Task pour E3 et on lance les task une par une* ».
+- ADR 0169 : A → F validé, n°7, n°8, Q17 et E3-1 → E3-10 sur leur recommandation ; n°8 se tranche par ADR sur la mesure de la 5.4.
+- 52 fiches `1.1` → `5.5` (le cadrage disait cinquante : sa table en comptait 18 + 19 + 7 + 3 + 5), README rempli, `tasks-index`, `adr-index`, `rules-index` ; `docs-check` vert (3 293 ancres, 0 cassée).
+- Trois ADR de montée de schéma sont prévus dans les fiches, écrits par l'agent : 0170 (état 1.107, la 1.6), 0171 (Play v2, la 1.10), 0172 (Scenario v2, la 1.18).
+- La 1.2 est la première task qui peut déplacer `game:measure` (`BestAfterStatePolicy::uniform()` pondère `StateReading`) : sa fiche dit de mesurer et de s'arrêter sur un écart.
+- La 5.4 commence par Raulnet (Q17) : huit à douze positions à jouer, geler, classer ; second relecteur à nommer.
 
 ### 2026-11-08 — la 2.14 reprise et livrée, V2 et V3 fermées, la 5.1 livrée, E2 préparée
 

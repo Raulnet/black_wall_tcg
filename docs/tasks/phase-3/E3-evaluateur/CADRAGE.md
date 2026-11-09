@@ -8,6 +8,8 @@ numérotée dans sa vague), dans l'ordre dit ici. Il se périme le jour où la d
 remplace alors par une ligne du README qui dit « découpée le … ». Rien ici n'est tranché : les ⚖️ portent une
 recommandation, Raulnet confirme ou tranche autrement.*
 
+> **Validé le 2026-11-10** ([ADR 0169](../../../adr/0169-le-decoupage-de-e3-est-valide-sur-ses-recommandations.md)) : le découpage A → F et les treize ⚖️ sur leur recommandation (Raulnet : « *Ok pour le cadrage E3, tu peux écrire les fiches* »). **Cadré le même jour** : cinquante-deux fiches (`1.1` → `5.5` — la proposition disait « cinquante », sa table en compte 18 + 19 + 7 + 3 + 5 = 52), listées dans le [README](README.md). Le texte ci-dessous est celui de la proposition, inchangé.
+
 <a id="ce-que-e3-doit-livrer"></a>
 ## Ce que E3 doit livrer, mot pour mot
 

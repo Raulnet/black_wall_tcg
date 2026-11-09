@@ -19,7 +19,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E0 | **0. Préalables** — le convertisseur riftbound.gg → format du dépôt et l'import des huit listes d'Utrecht (§9.4 ; ⚖️ champion choisi, ⚖️ `Resources/Decks/` ou dossier de test) ; les trois ADR de §11.2 et la réécriture au présent de `.agent/ai.md` et de `docs/PROJECT_GUIDELINES.md` §6-8 | 4/4 | [README](phase-3/E0-prealables/README.md) |
 | E1 | **1. Étage information** — `PlayGame` / `AnalyseGame`, les cases, le service de croyance et ses trois familles génériques, la source de pioche et la politique déclarée d'actions (graine `null`, tests seulement), le test d'invariance, Utrecht-A et Utrecht-B en scénarios (§2, §3.1, §9) | 41/41 | [README](phase-3/E1-etage-information/README.md) |
 | E2 | **2. Chaîne offline** — l'index général élargi, le schéma du Play et du Playbook v2, l'index du deck suivi dans git, les versions de classification (§4, §5) | 34/34 | [README](phase-3/E2-chaine-offline/README.md) |
-| E3 | **3. Évaluateur** — lectures par lieu (scission d'`on_board`), flux, termes de système, horloge du mode et paramètres du mode, phase ; portes et `D(S)` ; comparaison en cinq étages et tirage à graine (§6, §7). **Q17** se tranche ici, avant le test d'accord sur les bandes : les positions de référence au-delà d'Utrecht | 0/0 | [README](phase-3/E3-evaluateur/README.md) |
+| E3 | **3. Évaluateur** — lectures par lieu (scission d'`on_board`), flux, termes de système, horloge du mode et paramètres du mode, phase ; portes et `D(S)` ; comparaison en cinq étages et tirage à graine (§6, §7). **Q17** se tranche ici, avant le test d'accord sur les bandes : les positions de référence au-delà d'Utrecht | 0/52 | [README](phase-3/E3-evaluateur/README.md) |
 | E4 | **4. Plans** — portefeuille, réservations, liens et horizon, frein à l'oscillation, composition du tour (§3.3, §5) | 0/0 | [README](phase-3/E4-plans/README.md) |
 | E5 | **5. Snapshot de l'IA et coach** — Projection conservée, modèle adverse, bluff en deux formes, gabarit de sortie et profil de qualité, revue, cas d'étude ; magasin des Plays et découverte ; mémoire du deck en dernier (§3, §8). **Q12** se tranche ici : durée de conservation du modèle d'un adversaire humain et données personnelles | 0/0 | [README](phase-3/E5-snapshot-et-coach/README.md) |
 
@@ -113,7 +113,58 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 
 ### Phase 3 — E3 : Évaluateur
 
-*Aucune task cadrée.*
+- [ ] [1.1](phase-3/E3-evaluateur/1.1-publicfacts-porte-la-might-courante-et-l-etat-des-runes.md) — `PublicFacts` porte la Might courante de chaque unité et l'état prêt / épuisé des runes · V1
+- [ ] [1.2](phase-3/E3-evaluateur/1.2-les-lectures-par-lieu-statereading-scinde.md) — Les lectures par lieu : `StateReading` scindé et `BattlefieldReadings` · V1
+- [ ] [1.3](phase-3/E3-evaluateur/1.3-flow-flowclass-flowwindow.md) — `Flow`, `FlowClass` et `FlowWindow`, le vocabulaire d'un flux et de sa fenêtre · V1
+- [ ] [1.4](phase-3/E3-evaluateur/1.4-playgamecontext-porte-l-index-du-deck-et-la-classification.md) — `PlayGameContext` porte l'index du deck du siège et la classification · V1
+- [ ] [1.5](phase-3/E3-evaluateur/1.5-modeparameters.md) — `ModeParameters`, les paramètres du mode : Victory Score, champs, overtime · V1
+- [ ] [1.6](phase-3/E3-evaluateur/1.6-modeclock-l-horloge-dans-l-etat-contrat-1-107.md) — `ModeClock`, l'horloge dans l'état : contrat 1.106 → 1.107 · V1
+- [ ] [1.7](phase-3/E3-evaluateur/1.7-positionphase.md) — `PositionPhase` — early / mid / late / overtime, et ses quatre conditions nommées · V1
+- [ ] [1.8](phase-3/E3-evaluateur/1.8-evaluationterm-et-evaluatorversion.md) — `EvaluationTerm`, le vocabulaire fermé des termes, et `EvaluatorVersion` · V1
+- [ ] [1.9](phase-3/E3-evaluateur/1.9-pertinenceband-et-l-echelle-0-10-provisoire.md) — `PertinenceBand` et l'échelle 0-10 provisoire ; `θ` comme frontière de bande · V1
+- [ ] [1.10](phase-3/E3-evaluateur/1.10-preconditionvariable-les-derivees-de-e3-et-play-schema-v2.md) — `PreconditionVariable` : les dérivées de E3 par insertion, `Play.schema.json` 1 → 2 · V1
+- [ ] [1.11](phase-3/E3-evaluateur/1.11-option-et-optiongroup.md) — `Option` et `OptionGroup`, la clef de regroupement d'une action · V1
+- [ ] [1.12](phase-3/E3-evaluateur/1.12-gate-et-gateresult.md) — `Gate` et `GateResult`, les quatre portes et leurs réponses · V1
+- [ ] [1.13](phase-3/E3-evaluateur/1.13-decisionspace.md) — `DecisionSpace`, `D(S)` : les options au-dessus de `θ`, `|D|`, critique et forcé · V1
+- [ ] [1.14](phase-3/E3-evaluateur/1.14-linecostvector-et-linecostdimension.md) — `LineCostVector` et `LineCostDimension`, les six dimensions du coût d'une ligne · V1
+- [ ] [1.15](phase-3/E3-evaluateur/1.15-comparisonstage-et-comparisontrace.md) — `ComparisonStage` (cinq étages, recours) et `ComparisonTrace`, ce que la décision consigne · V1
+- [ ] [1.16](phase-3/E3-evaluateur/1.16-chainview.md) — `ChainView`, ce que la politique de la chaîne lit · V1
+- [ ] [1.17](phase-3/E3-evaluateur/1.17-decisionversions.md) — `DecisionVersions`, ce que §10 enregistre dans `detail` · V1
+- [ ] [1.18](phase-3/E3-evaluateur/1.18-scenario-schema-json-v2-from-state-et-bande-de-reference.md) — `Scenario.schema.json` 1 → 2 : la position `from_state`, la bande de référence, l'horloge déclarée · V1
+- [ ] [2.1](phase-3/E3-evaluateur/2.1-stockreader.md) — `StockReader`, de `PublicFacts` aux stocks en différence moi moins lui, par lieu · V2
+- [ ] [2.2](phase-3/E3-evaluateur/2.2-flowreader.md) — `FlowReader`, deux pas de `PublicHistory` et une fenêtre → les classes de flux · V2
+- [ ] [2.3](phase-3/E3-evaluateur/2.3-expectedincomereader.md) — `ExpectedIncomeReader`, 2 + ramp visible, depuis les `ResourceSource` des permanents publics · V2
+- [ ] [2.4](phase-3/E3-evaluateur/2.4-pointtemporeader.md) — `PointTempoReader` — `N(s)`, `PT`, et l'écart en overtime · V2
+- [ ] [2.5](phase-3/E3-evaluateur/2.5-positionphasereader.md) — `PositionPhaseReader`, la phase depuis `N(s)`, le revenu contre les tours clés et l'horloge · V2
+- [ ] [2.6](phase-3/E3-evaluateur/2.6-rebuilddelayreader.md) — `RebuildDelayReader`, le retard de reconstruction adverse en classes 0 / 1 / 2 et plus · V2
+- [ ] [2.7](phase-3/E3-evaluateur/2.7-inevitabilityreader.md) — `InevitabilityReader`, la classe depuis les indices publics, sans simuler · V2
+- [ ] [2.8](phase-3/E3-evaluateur/2.8-handqualityreader-et-servedplaysstate.md) — `HandQualityReader` et `ServedPlaysState` — qualité de main, carte active / latente / morte · V2
+- [ ] [2.9](phase-3/E3-evaluateur/2.9-rangewidthreader.md) — `RangeWidthReader`, la largeur de plage depuis les hypothèses de plans de la Connaissance · V2
+- [ ] [2.10](phase-3/E3-evaluateur/2.10-stateevaluator.md) — `StateEvaluator`, la composition des lecteurs en `array<string, Term>` · V2
+- [ ] [2.11](phase-3/E3-evaluateur/2.11-optionpertinence.md) — `OptionPertinence`, le niveau 0-10 d'une option depuis les termes de son état d'arrivée · V2
+- [ ] [2.12](phase-3/E3-evaluateur/2.12-optiongrouper.md) — `OptionGrouper`, de `A(S)` aux options en trois niveaux, le groupe non classé compté · V2
+- [ ] [2.13](phase-3/E3-evaluateur/2.13-responseaudit.md) — `ResponseAudit`, la porte 4 sur les ressources publiques adverses, incertain par la classification · V2
+- [ ] [2.14](phase-3/E3-evaluateur/2.14-decisionspacebuilder.md) — `DecisionSpaceBuilder`, `D(S)` depuis les pertinences et `θ` ; `D(S) = A(S)` dit quand `θ` est un aveu · V2
+- [ ] [2.15](phase-3/E3-evaluateur/2.15-dominance.md) — `Dominance`, l'étage 1 sur (gain, vecteur de coût), puis les classes d'importance quand elles sont mesurées · V2
+- [ ] [2.16](phase-3/E3-evaluateur/2.16-linecomparator.md) — `LineComparator`, les cinq étages puis le recours, chacun muet avant le précédent, et la trace · V2
+- [ ] [2.17](phase-3/E3-evaluateur/2.17-decisiondraw.md) — `DecisionDraw`, le tirage à graine sous `decision_tiebreak:{n}` ; première option sans graine · V2
+- [ ] [2.18](phase-3/E3-evaluateur/2.18-chainmainphasepolicy.md) — `ChainMainPhasePolicy`, la politique pure qui lit `ChainView` et rend l'identifiant et la trace · V2
+- [ ] [2.19](phase-3/E3-evaluateur/2.19-agreementreport.md) — `AgreementReport`, deux lectures de bandes sur les mêmes positions → les écarts de plus d'un point · V2
+- [ ] [3.1](phase-3/E3-evaluateur/3.1-la-projection-masquee-sert-la-might-courante-et-l-etat-des-runes.md) — La projection masquée et `PublicFactsReader` servent la Might courante et l'état des runes · V3
+- [ ] [3.2](phase-3/E3-evaluateur/3.2-playgamecontextfactory-porte-l-index-au-niveau-des-cases-du-siege.md) — `PlayGameContextFactory` porte l'index du deck compilé au niveau des cases du siège et la classification · V3
+- [ ] [3.3](phase-3/E3-evaluateur/3.3-l-horloge-dans-le-moteur-temps-declare-trois-tours-fin-408-2-b.md) — L'horloge dans le moteur : le temps atteint déclaré, le compte des tours supplémentaires, la fin 408.2.b · V3
+- [ ] [3.4](phase-3/E3-evaluateur/3.4-riftboundplaygame-terms-rend-les-termes-de-stateevaluator.md) — `RiftboundPlayGame::terms()` rend les termes de `StateEvaluator` ; le test « exactement un terme » réécrit · V3
+- [ ] [3.5](phase-3/E3-evaluateur/3.5-terminalsweep.md) — `TerminalSweep`, les portes 1 et 2 sur des copies, bornées par le but et le budget du tour · V3
+- [ ] [3.6](phase-3/E3-evaluateur/3.6-chainviewfactory.md) — `ChainViewFactory`, l'arbitre joue chaque option sur une copie et construit `ChainView` · V3
+- [ ] [3.7](phase-3/E3-evaluateur/3.7-le-resolveur-resout-chain-profil-detail-porte-la-trace-et-les-versions.md) — `RiftboundSeatPolicyResolver` résout `chain:{profil}` ; `detail` porte la trace et `DecisionVersions` ; le repli nommé · V3
+- [ ] [4.1](phase-3/E3-evaluateur/4.1-game-measure-chain-uniform-contre-deck-plan-publie-sans-verdict.md) — `riftbound:game:measure --behaviour1=chain:uniform` sur les deux paires contre `deck_plan`, publié sans verdict · V4
+- [ ] [4.2](phase-3/E3-evaluateur/4.2-riftbound-scenario-freeze.md) — `riftbound:scenario:freeze`, d'un snapshot d'une session à une position `from_state` suivie · V4
+- [ ] [4.3](phase-3/E3-evaluateur/4.3-riftbound-scenario-agreement.md) — `riftbound:scenario:agreement`, le rapport d'accord sur les positions de référence · V4
+- [ ] [5.1](phase-3/E3-evaluateur/5.1-les-trois-scenarios-de-10-8-3.md) — Les trois scénarios de `10-8-3`, à la main, verts aux deux niveaux · V5
+- [ ] [5.2](phase-3/E3-evaluateur/5.2-charm-sous-deux-decks.md) — *Charm* sous deux decks — fixtures de decks, de Playbooks v2 et d'index ; deux options pour une action · V5
+- [ ] [5.3](phase-3/E3-evaluateur/5.3-une-position-porte-1-ouverte-et-sa-variante-degradee.md) — Une position « porte 1 ouverte » et sa variante dégradée — le balayage trouve, puis ne trouve plus · V5
+- [ ] [5.4](phase-3/E3-evaluateur/5.4-les-positions-de-reference-de-raulnet-q17-et-le-rapport-d-accord.md) — Les positions de référence de Raulnet (Q17) : gelées, classées, relues ; le rapport d'accord publié · V5
+- [ ] [5.5](phase-3/E3-evaluateur/5.5-la-mesure-de-cloture-de-e3.md) — La mesure de clôture de E3 (A → F, avant/après), la chaîne mesurée, et le `js-e2e-full` de fin d'étape · V5
 
 ### Phase 3 — E4 : Plans
 
