@@ -7,11 +7,16 @@ namespace App\Tests\Plugin\Riftbound\Ast;
 use App\Plugin\Riftbound\Ast\Index\CardTypes;
 use App\Plugin\Riftbound\Ast\Index\ChainCeiling;
 use App\Plugin\Riftbound\Ast\Index\ChainYield;
+use App\Plugin\Riftbound\Ast\Index\Classification\CardClassifier;
+use App\Plugin\Riftbound\Ast\Index\Classification\NormalizedCards;
+use App\Plugin\Riftbound\Ast\Index\Classification\ReplaceablePowerReader;
+use App\Plugin\Riftbound\Ast\Index\Classification\ResourceSourceReader;
 use App\Plugin\Riftbound\Ast\Index\EffectEventMap;
 use App\Plugin\Riftbound\Ast\Index\EffectZoneMap;
 use App\Plugin\Riftbound\Ast\Index\InteractionIndexBuilder;
 use App\Plugin\Riftbound\Ast\Index\NodeEffect;
 use App\Plugin\Riftbound\Ast\Index\ReplayRoute;
+use App\Plugin\Riftbound\Service\DeckBuild\RiftboundGroupResolver;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -49,6 +54,16 @@ final class InteractionIndexTest extends TestCase
             new NodeEffect(),
             new CardTypes(self::KNOWLEDGE . '/../Cards/cards.normalized.json'),
             new ReplayRoute(new NodeEffect()),
+            new CardClassifier(
+                self::KNOWLEDGE . '/EffectDictionary.json',
+                new ResourceSourceReader(
+                    self::KNOWLEDGE . '/EffectDictionary.json',
+                    new EffectZoneMap(self::KNOWLEDGE . '/EffectZoneMap.json'),
+                ),
+                new ReplaceablePowerReader(),
+                new RiftboundGroupResolver(),
+            ),
+            new NormalizedCards(self::KNOWLEDGE . '/../Cards/cards.normalized.json'),
         ))->build();
     }
 

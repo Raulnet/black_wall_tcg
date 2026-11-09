@@ -4,6 +4,12 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Ast\Index;
 
+use App\Plugin\Riftbound\Ast\Index\Classification\CardClassification;
+use App\Plugin\Riftbound\Ast\Index\Classification\CardClassifier;
+use App\Plugin\Riftbound\Ast\Index\Classification\ClassificationVersion;
+use App\Plugin\Riftbound\Ast\Index\Classification\EffectFamily;
+use App\Plugin\Riftbound\Ast\Index\Classification\NormalizedCards;
+
 /**
  * L'index inversé `provides` / `requires` sur tout le pool — `PROJECT_GUIDELINES.md` §5.3,
  * étape 12.
@@ -58,6 +64,29 @@ namespace App\Plugin\Riftbound\Ast\Index;
  *
  * Ce n'est pas un coup de chance : un index qui décide *par nœud* et jamais *par section* ne peut
  * pas rater une section. Le garder ainsi est ce qui rendra gratuite la prochaine.
+ *
+ * <a id="schema-1-3"></a>
+ * **1.3 — la section `classification`** (E2 3.1, ⚖️ E2-1 et E2-2, ADR 0168). Une passe de plus sur le pool, après
+ * celle des quatre autres sections et sans rien lui emprunter : chaque artefact est relu et remis à
+ * {@see CardClassifier}, avec la carte que {@see NormalizedCards} fabrique du corpus normalisé — l'index reste
+ * **sans base** (`NormalizedCards#sans-base`), et ses sources sont désormais les trois ci-dessus, le corpus normalisé
+ * de `CardTypes`, et ce que le classeur lit (`EffectDictionary`, `RiftboundGroupResolver`). La section porte, dans
+ * la forme de `ClassificationSection#forme` :
+ *
+ * - `cards` — la `CardClassification` de **chaque** carte du pool, clefée et triée par `cardId`, non classées
+ *   comprises (c'est ce que `unclassified` doit égaler) ; une carte que le corpus normalisé ne porte pas n'a pas
+ *   d'entrée — `classificationOf()` rend `null`, une réponse ;
+ * - `unclassified` — la liste triée des cartes de `cards` dont `isUnclassified()` est vraie ;
+ * - `medianEnergy` — la borne de coût médiane, calculée **une fois** sur le corpus (`NormalizedCards#mediane`), et
+ *   passée telle quelle au classeur ;
+ * - `byFamily` — un compte de **cartes** par famille rangée (la convention de la mesure 2.3) : une carte compte
+ *   une fois dans chaque famille qu'au moins une de ses entrées porte ; toutes les familles rangées sont écrites,
+ *   un zéro est une réponse, `unclassified` n'en est pas une ;
+ * - `version` — `ClassificationVersion::fromSection(SCHEMA_VERSION, section sans version)`, le garde que
+ *   `ClassificationSection#garde` rejoue à la lecture.
+ *
+ * **Les quatre autres sections sont inchangées par construction** : aucune ligne de leur code n'a bougé, la passe
+ * de classification n'écrit dans aucune de leurs variables, et la mesure de la 3.1 le vérifie octet pour octet.
  */
 final readonly class InteractionIndexBuilder
 {
@@ -67,8 +96,11 @@ final readonly class InteractionIndexBuilder
      *
      * **1.2 depuis la task-234** : la section `mechanics` (`MechanicFacet#facette`) — une entrée par nœud et un index
      * inversé par dimension, À CÔTÉ de `provides` / `requires` / `selfReplays`, qui ne bougent pas d'une ligne.
+     *
+     * **1.3 depuis E2 3.1** : la section `classification` (`#schema-1-3`) — une section de plus, rien de retiré ni de
+     * renommé ; un index 1.2 se lit toujours (`ClassificationSection#absente`).
      */
-    public const SCHEMA_VERSION = '1.2';
+    public const SCHEMA_VERSION = '1.3';
 
     /** Le côté d'une zone quand rien ne permet de trancher — jamais `self` par défaut. */
     public const SIDE_EITHER = 'either';
@@ -92,6 +124,8 @@ final readonly class InteractionIndexBuilder
         private NodeEffect $nodeEffect,
         private CardTypes $cardTypes,
         private ReplayRoute $replay,
+        private CardClassifier $classifier,
+        private NormalizedCards $corpus,
     ) {
         // Construite ici et non injectée : elle ne lit que les trois tables que l'index a déjà, et la signature du
         // constructeur reste celle que la commande et les tests appellent.
@@ -107,6 +141,7 @@ final readonly class InteractionIndexBuilder
      *     requires: array<string, list<string>>,
      *     selfReplays: array<string, list<array{route: string, gesture: string, cost: bool}>>,
      *     mechanics: array<string, mixed>,
+     *     classification: array<string, mixed>,
      * }
      */
     public function build(): array
@@ -150,7 +185,74 @@ final readonly class InteractionIndexBuilder
             'requires' => $this->sorted($requires),
             'selfReplays' => $selfReplays,
             'mechanics' => ['entries' => $entries, ...$this->mechanicIndexes($entries)],
+            'classification' => $this->classification(),
         ];
+    }
+
+    /**
+     * `#schema-1-3` — la section `classification`, une passe à part sur le pool.
+     *
+     * @return array<string, mixed>
+     */
+    private function classification(): array
+    {
+        $median = $this->corpus->medianEnergy();
+        $cards = [];
+        foreach (glob($this->cardAstDir . '/*.json') ?: [] as $path) {
+            $artifact = json_decode((string) file_get_contents($path), true);
+            if (!\is_array($artifact) || !\is_string($artifact['cardId'] ?? null)) {
+                continue;
+            }
+            $card = $this->corpus->of($artifact['cardId']);
+            if (null !== $card && null !== $median) {
+                $cards[$artifact['cardId']] = $this->classifier->classify($artifact, $card, $median);
+            }
+        }
+        ksort($cards, \SORT_STRING);
+
+        $section = [
+            'cards' => $cards,
+            'unclassified' => array_keys(array_filter(
+                $cards,
+                static fn (CardClassification $card): bool => $card->isUnclassified(),
+            )),
+            'byFamily' => self::byFamily($cards),
+        ];
+        if (null !== $median) {
+            $section['medianEnergy'] = $median;
+        }
+
+        return ['version' => (string) ClassificationVersion::fromSection(self::SCHEMA_VERSION, $section)] + $section;
+    }
+
+    /**
+     * Un compte de CARTES par famille rangée — `#schema-1-3`.
+     *
+     * @param array<string, CardClassification> $cards
+     *
+     * @return array<string, int>
+     */
+    private static function byFamily(array $cards): array
+    {
+        /** @var array<string, int> $counts */
+        $counts = [];
+        foreach (EffectFamily::cases() as $family) {
+            if (EffectFamily::Unclassified !== $family) {
+                $counts[$family->value] = 0;
+            }
+        }
+        foreach ($cards as $card) {
+            $families = [];
+            foreach ($card->effects as $effect) {
+                $families[$effect->family->value] = true;
+            }
+            foreach (array_keys($families) as $family) {
+                ++$counts[$family];
+            }
+        }
+        ksort($counts, \SORT_STRING);
+
+        return $counts;
     }
 
     /**

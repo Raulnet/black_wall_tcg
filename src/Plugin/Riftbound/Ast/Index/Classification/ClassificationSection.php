@@ -23,8 +23,9 @@ namespace App\Plugin\Riftbound\Ast\Index\Classification;
  * ```
  *
  * **Une clef inconnue est refusée**, comme partout dans ce plugin : `medianEnergy` et `byFamily` sont déclarées ici
- * dès la 1.5 pour que la 3.1 les écrive sans toucher au lecteur. Ce que `byFamily` compte (cartes ou effets) est
- * la 3.1 qui le dit ; le lecteur n'en vérifie que la forme, jamais la somme.
+ * dès la 1.5 pour que la 3.1 les écrive sans toucher au lecteur. `byFamily` compte des **cartes** — une fois par
+ * famille qu'au moins une entrée porte (`InteractionIndexBuilder#schema-1-3`) ; le lecteur n'en vérifie que la
+ * forme, jamais la somme.
  *
  * <a id="garde"></a>
  * ## Le garde de version

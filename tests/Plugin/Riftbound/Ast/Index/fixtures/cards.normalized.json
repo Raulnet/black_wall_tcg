@@ -1,0 +1,856 @@
+[
+    {
+        "id": "ogn-001-298",
+        "collectorNumber": 1,
+        "publicCode": "OGN-001/298",
+        "name": "Blazing Scorcher",
+        "set": {
+            "id": "OGN",
+            "label": "Origins"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit"
+                }
+            ],
+            "superTypes": [],
+            "tags": [
+                "Dragon",
+                "Noxus"
+            ]
+        },
+        "rarity": {
+            "id": "common",
+            "label": "Common"
+        },
+        "domains": [
+            {
+                "id": "fury",
+                "label": "Fury"
+            }
+        ],
+        "costs": {
+            "energy": 5,
+            "power": null,
+            "additional": []
+        },
+        "might": 5,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[Accelerate] (You may pay :rb_energy_1::rb_rune_fury: as an additional cost to have me enter ready.)",
+            "effectText": null
+        }
+    },
+    {
+        "id": "ogn-009-298",
+        "collectorNumber": 9,
+        "publicCode": "OGN-009/298",
+        "name": "Hextech Ray",
+        "set": {
+            "id": "OGN",
+            "label": "Origins"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "spell",
+                    "label": "Spell"
+                }
+            ],
+            "superTypes": [],
+            "tags": []
+        },
+        "rarity": {
+            "id": "common",
+            "label": "Common"
+        },
+        "domains": [
+            {
+                "id": "fury",
+                "label": "Fury"
+            }
+        ],
+        "costs": {
+            "energy": 1,
+            "power": 1,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[Action] (Play on your turn or in showdowns.)\nDeal 3 to a unit at a battlefield.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "ogn-020-298",
+        "collectorNumber": 20,
+        "publicCode": "OGN-020/298",
+        "name": "Scrapyard Champion",
+        "set": {
+            "id": "OGN",
+            "label": "Origins"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit"
+                }
+            ],
+            "superTypes": [],
+            "tags": [
+                "Mech",
+                "Bandle City"
+            ]
+        },
+        "rarity": {
+            "id": "uncommon",
+            "label": "Uncommon"
+        },
+        "domains": [
+            {
+                "id": "fury",
+                "label": "Fury"
+            }
+        ],
+        "costs": {
+            "energy": 5,
+            "power": 1,
+            "additional": []
+        },
+        "might": 5,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[Legion] — When you play me, discard 2, then draw 2. (Get the effect if you've played another card this turn.)",
+            "effectText": null
+        }
+    },
+    {
+        "id": "ogn-021-298",
+        "collectorNumber": 21,
+        "publicCode": "OGN-021/298",
+        "name": "Sun Disc",
+        "set": {
+            "id": "OGN",
+            "label": "Origins"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "gear",
+                    "label": "Gear"
+                }
+            ],
+            "superTypes": [],
+            "tags": []
+        },
+        "rarity": {
+            "id": "uncommon",
+            "label": "Uncommon"
+        },
+        "domains": [
+            {
+                "id": "fury",
+                "label": "Fury"
+            }
+        ],
+        "costs": {
+            "energy": 2,
+            "power": 1,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": ":rb_exhaust:: [Legion] — The next unit you play this turn enters ready. (Get the effect if you've played another card this turn.)",
+            "effectText": null
+        }
+    },
+    {
+        "id": "ogn-043-298",
+        "collectorNumber": 43,
+        "publicCode": "OGN-043/298",
+        "name": "Charm",
+        "set": {
+            "id": "OGN",
+            "label": "Origins"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "spell",
+                    "label": "Spell"
+                }
+            ],
+            "superTypes": [],
+            "tags": []
+        },
+        "rarity": {
+            "id": "common",
+            "label": "Common"
+        },
+        "domains": [
+            {
+                "id": "calm",
+                "label": "Calm"
+            }
+        ],
+        "costs": {
+            "energy": 1,
+            "power": 1,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "Move an enemy unit.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "ogn-045-298",
+        "collectorNumber": 45,
+        "publicCode": "OGN-045/298",
+        "name": "Defy",
+        "set": {
+            "id": "OGN",
+            "label": "Origins"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "spell",
+                    "label": "Spell"
+                }
+            ],
+            "superTypes": [],
+            "tags": []
+        },
+        "rarity": {
+            "id": "common",
+            "label": "Common"
+        },
+        "domains": [
+            {
+                "id": "calm",
+                "label": "Calm"
+            }
+        ],
+        "costs": {
+            "energy": 1,
+            "power": 1,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[Reaction] (Play any time, even before spells and abilities resolve.)\nCounter a spell that costs no more than :rb_energy_4: and no more than :rb_rune_rainbow:.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "ogn-053-298",
+        "collectorNumber": 53,
+        "publicCode": "OGN-053/298",
+        "name": "Stand United",
+        "set": {
+            "id": "OGN",
+            "label": "Origins"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "spell",
+                    "label": "Spell"
+                }
+            ],
+            "superTypes": [],
+            "tags": []
+        },
+        "rarity": {
+            "id": "common",
+            "label": "Common"
+        },
+        "domains": [
+            {
+                "id": "calm",
+                "label": "Calm"
+            }
+        ],
+        "costs": {
+            "energy": 3,
+            "power": null,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[Hidden] (Hide now for :rb_rune_rainbow: to react with later for :rb_energy_0:.)\n[Action] (Play on your turn or in showdowns.)\nBuff a friendly unit. Buffs give an additional +1 :rb_might: to friendly units this turn. (To buff a unit, give it a +1 :rb_might: buff if it doesn't already have one.)",
+            "effectText": null
+        }
+    },
+    {
+        "id": "ogn-062-298",
+        "collectorNumber": 62,
+        "publicCode": "OGN-062/298",
+        "name": "Reinforce",
+        "set": {
+            "id": "OGN",
+            "label": "Origins"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "spell",
+                    "label": "Spell"
+                }
+            ],
+            "superTypes": [],
+            "tags": []
+        },
+        "rarity": {
+            "id": "uncommon",
+            "label": "Uncommon"
+        },
+        "domains": [
+            {
+                "id": "calm",
+                "label": "Calm"
+            }
+        ],
+        "costs": {
+            "energy": 5,
+            "power": null,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "Look at the top 5 cards of your Main Deck. You may banish a unit from among them, then play it, reducing its cost by :rb_energy_5:. Recycle the remaining cards.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "ogn-081-298",
+        "collectorNumber": 81,
+        "publicCode": "OGN-081/298",
+        "name": "Seal of Focus",
+        "set": {
+            "id": "OGN",
+            "label": "Origins"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "gear",
+                    "label": "Gear"
+                }
+            ],
+            "superTypes": [],
+            "tags": []
+        },
+        "rarity": {
+            "id": "epic",
+            "label": "Epic"
+        },
+        "domains": [
+            {
+                "id": "calm",
+                "label": "Calm"
+            }
+        ],
+        "costs": {
+            "energy": 0,
+            "power": 1,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": ":rb_exhaust:: [Reaction] — [Add] :rb_rune_calm:. (Abilities that add resources can't be reacted to.)",
+            "effectText": null
+        }
+    },
+    {
+        "id": "ogn-117-298",
+        "collectorNumber": 117,
+        "publicCode": "OGN-117/298",
+        "name": "Viktor, Innovator",
+        "set": {
+            "id": "OGN",
+            "label": "Origins"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit"
+                }
+            ],
+            "superTypes": [
+                {
+                    "id": "champion",
+                    "label": "Champion"
+                }
+            ],
+            "tags": [
+                "Viktor",
+                "Zaun"
+            ]
+        },
+        "rarity": {
+            "id": "rare",
+            "label": "Rare"
+        },
+        "domains": [
+            {
+                "id": "mind",
+                "label": "Mind"
+            }
+        ],
+        "costs": {
+            "energy": 4,
+            "power": 1,
+            "additional": []
+        },
+        "might": 3,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "When you play a card on an opponent's turn, play a 1 :rb_might: Recruit unit token in your base.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "ogn-137-298",
+        "collectorNumber": 137,
+        "publicCode": "OGN-137/298",
+        "name": "Stormclaw Ursine",
+        "set": {
+            "id": "OGN",
+            "label": "Origins"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit"
+                }
+            ],
+            "superTypes": [],
+            "tags": [
+                "Freljord"
+            ]
+        },
+        "rarity": {
+            "id": "common",
+            "label": "Common"
+        },
+        "domains": [
+            {
+                "id": "body",
+                "label": "Body"
+            }
+        ],
+        "costs": {
+            "energy": 7,
+            "power": null,
+            "additional": []
+        },
+        "might": 6,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[Tank] (I must be assigned combat damage first.)\nWhen you play me, channel 1 rune exhausted.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "ogn-145-298",
+        "collectorNumber": 145,
+        "publicCode": "OGN-145/298",
+        "name": "Unyielding Spirit",
+        "set": {
+            "id": "OGN",
+            "label": "Origins"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "spell",
+                    "label": "Spell"
+                }
+            ],
+            "superTypes": [],
+            "tags": []
+        },
+        "rarity": {
+            "id": "uncommon",
+            "label": "Uncommon"
+        },
+        "domains": [
+            {
+                "id": "body",
+                "label": "Body"
+            }
+        ],
+        "costs": {
+            "energy": 1,
+            "power": 1,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[Reaction] (Play any time, even before spells and abilities resolve.)\nPrevent all spell and ability damage this turn.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "ogn-155-298",
+        "collectorNumber": 155,
+        "publicCode": "OGN-155/298",
+        "name": "Qiyana, Victorious",
+        "set": {
+            "id": "OGN",
+            "label": "Origins"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit"
+                }
+            ],
+            "superTypes": [
+                {
+                    "id": "champion",
+                    "label": "Champion"
+                }
+            ],
+            "tags": [
+                "Qiyana",
+                "Ixtal"
+            ]
+        },
+        "rarity": {
+            "id": "rare",
+            "label": "Rare"
+        },
+        "domains": [
+            {
+                "id": "body",
+                "label": "Body"
+            }
+        ],
+        "costs": {
+            "energy": 4,
+            "power": 1,
+            "additional": []
+        },
+        "might": 4,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[Deflect] (Opponents must pay :rb_rune_rainbow: to choose me with a spell or ability.)\nWhen I conquer, draw 1 or channel 1 rune exhausted.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "ogn-211-298",
+        "collectorNumber": 211,
+        "publicCode": "OGN-211/298",
+        "name": "Faithful Manufactor",
+        "set": {
+            "id": "OGN",
+            "label": "Origins"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit"
+                }
+            ],
+            "superTypes": [],
+            "tags": [
+                "Piltover"
+            ]
+        },
+        "rarity": {
+            "id": "common",
+            "label": "Common"
+        },
+        "domains": [
+            {
+                "id": "order",
+                "label": "Order"
+            }
+        ],
+        "costs": {
+            "energy": 3,
+            "power": null,
+            "additional": []
+        },
+        "might": 2,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "When you play me, play a 1 :rb_might: Recruit unit token here.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "ogn-222-298",
+        "collectorNumber": 222,
+        "publicCode": "OGN-222/298",
+        "name": "Noxian Drummer",
+        "set": {
+            "id": "OGN",
+            "label": "Origins"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit"
+                }
+            ],
+            "superTypes": [],
+            "tags": [
+                "Trifarian",
+                "Noxus"
+            ]
+        },
+        "rarity": {
+            "id": "uncommon",
+            "label": "Uncommon"
+        },
+        "domains": [
+            {
+                "id": "order",
+                "label": "Order"
+            }
+        ],
+        "costs": {
+            "energy": 3,
+            "power": null,
+            "additional": []
+        },
+        "might": 3,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "When I move to a battlefield, play a 1 :rb_might: Recruit unit token here. (It is also at the battlefield.)",
+            "effectText": null
+        }
+    },
+    {
+        "id": "ogn-247-298",
+        "collectorNumber": 247,
+        "publicCode": "OGN-247/298",
+        "name": "Daughter of the Void",
+        "set": {
+            "id": "OGN",
+            "label": "Origins"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "legend",
+                    "label": "Legend"
+                }
+            ],
+            "superTypes": [],
+            "tags": [
+                "Kai'Sa"
+            ]
+        },
+        "rarity": {
+            "id": "rare",
+            "label": "Rare"
+        },
+        "domains": [
+            {
+                "id": "fury",
+                "label": "Fury"
+            },
+            {
+                "id": "mind",
+                "label": "Mind"
+            }
+        ],
+        "costs": {
+            "energy": null,
+            "power": null,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": ":rb_exhaust:: [Reaction] — [Add] :rb_rune_rainbow:. Use only to play spells. (Abilities that add resources can't be reacted to.)",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-086-167",
+        "collectorNumber": 86,
+        "publicCode": "RAD-086/167",
+        "name": "K'Sante, Courageous",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit"
+                }
+            ],
+            "superTypes": [
+                {
+                    "id": "champion",
+                    "label": "Champion"
+                }
+            ],
+            "tags": [
+                "Shurima",
+                "K'Sante"
+            ]
+        },
+        "rarity": {
+            "id": "rare",
+            "label": "Rare"
+        },
+        "domains": [
+            {
+                "id": "body",
+                "label": "Body"
+            }
+        ],
+        "costs": {
+            "energy": 5,
+            "power": null,
+            "additional": []
+        },
+        "might": 4,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[Accelerate] (You may pay :rb_energy_1::rb_rune_body: as an additional cost to have me enter ready.)\n[Shield 2] (+2 :rb_might: while I'm a defender.)\nWhen I hold, channel 1 rune.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "sfd-189-221",
+        "collectorNumber": 189,
+        "publicCode": "SFD-189/221",
+        "name": "Fire Below the Mountain",
+        "set": {
+            "id": "SFD",
+            "label": "Spiritforged"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "legend",
+                    "label": "Legend"
+                }
+            ],
+            "superTypes": [],
+            "tags": [
+                "Ornn"
+            ]
+        },
+        "rarity": {
+            "id": "rare",
+            "label": "Rare"
+        },
+        "domains": [
+            {
+                "id": "calm",
+                "label": "Calm"
+            },
+            {
+                "id": "mind",
+                "label": "Mind"
+            }
+        ],
+        "costs": {
+            "energy": null,
+            "power": null,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": ":rb_exhaust:: [Reaction] — [Add] :rb_rune_rainbow:. Use only to play gear or use gear abilities. (Abilities that add resources can't be reacted to.)",
+            "effectText": null
+        }
+    },
+    {
+        "id": "ven-155-166",
+        "collectorNumber": 155,
+        "publicCode": "VEN-155/166",
+        "name": "Heart of the Tempest",
+        "set": {
+            "id": "VEN",
+            "label": "Vendetta"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "legend",
+                    "label": "Legend"
+                }
+            ],
+            "superTypes": [],
+            "tags": [
+                "Yordle",
+                "Kennen"
+            ]
+        },
+        "rarity": {
+            "id": "rare",
+            "label": "Rare"
+        },
+        "domains": [
+            {
+                "id": "order",
+                "label": "Order"
+            },
+            {
+                "id": "chaos",
+                "label": "Chaos"
+            }
+        ],
+        "costs": {
+            "energy": null,
+            "power": null,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "When you play a card from anywhere other than your hand, empower me.\n[Action][>] Disempower me, :rb_exhaust:: Give a unit [Assault 2] this turn. (+2 :rb_might: while it's an attacker.)",
+            "effectText": null
+        }
+    }
+]

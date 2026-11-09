@@ -5,12 +5,17 @@ declare(strict_types=1);
 namespace App\Tests\Plugin\Riftbound\Ast;
 
 use App\Plugin\Riftbound\Ast\Index\CardTypes;
+use App\Plugin\Riftbound\Ast\Index\Classification\CardClassifier;
+use App\Plugin\Riftbound\Ast\Index\Classification\NormalizedCards;
+use App\Plugin\Riftbound\Ast\Index\Classification\ReplaceablePowerReader;
+use App\Plugin\Riftbound\Ast\Index\Classification\ResourceSourceReader;
 use App\Plugin\Riftbound\Ast\Index\EffectEventMap;
 use App\Plugin\Riftbound\Ast\Index\EffectZoneMap;
 use App\Plugin\Riftbound\Ast\Index\InteractionIndex;
 use App\Plugin\Riftbound\Ast\Index\InteractionIndexBuilder;
 use App\Plugin\Riftbound\Ast\Index\NodeEffect;
 use App\Plugin\Riftbound\Ast\Index\ReplayRoute;
+use App\Plugin\Riftbound\Service\DeckBuild\RiftboundGroupResolver;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -53,9 +58,9 @@ final class MechanicFacetTest extends TestCase
         }
     }
 
-    public function test_the_schema_is_1_2_and_carries_a_mechanics_section(): void
+    public function test_the_schema_is_the_builder_s_and_carries_a_mechanics_section(): void
     {
-        self::assertSame('1.2', self::$index['schemaVersion']);
+        self::assertSame(InteractionIndexBuilder::SCHEMA_VERSION, self::$index['schemaVersion']);
         foreach (['entries', 'byVerb', 'byAs', 'byWhose', 'byWhat', 'byFrom', 'byTo'] as $section) {
             self::assertArrayHasKey($section, self::$index['mechanics']);
         }
@@ -245,6 +250,16 @@ final class MechanicFacetTest extends TestCase
             new NodeEffect(),
             new CardTypes(self::KNOWLEDGE . '/../Cards/cards.normalized.json'),
             new ReplayRoute(new NodeEffect()),
+            new CardClassifier(
+                self::KNOWLEDGE . '/EffectDictionary.json',
+                new ResourceSourceReader(
+                    self::KNOWLEDGE . '/EffectDictionary.json',
+                    new EffectZoneMap(self::KNOWLEDGE . '/EffectZoneMap.json'),
+                ),
+                new ReplaceablePowerReader(),
+                new RiftboundGroupResolver(),
+            ),
+            new NormalizedCards(self::KNOWLEDGE . '/../Cards/cards.normalized.json'),
         );
     }
 
