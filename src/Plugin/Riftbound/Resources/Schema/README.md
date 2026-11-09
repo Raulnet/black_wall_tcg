@@ -1,7 +1,6 @@
 # Schémas Riftbound
 
-> Ce dossier contient **quatre schémas**, tous réels : la phrase « un seul schéma », vraie le 2026-08-02, était fausse
-> depuis `Scenario.schema.json` (E1/1.10) et est corrigée par la task E2/1.11.
+> Ce dossier contient **cinq schémas**, tous réels.
 >
 > Une version précédente de ce fichier faisait 419 lignes et décrivait **7 schémas dont 6
 > n'ont jamais été écrits**, sans mentionner le seul qui tourne. Deux fichiers `{}` de
@@ -17,6 +16,7 @@
 | `Scenario.schema.json` | Le format fermé d'un scénario scripté (`Resources/Scenarios/{slug}.json`), versionné par `formatVersion`, validé par le lecteur de la task 2.12 ([task 1.10](../../../../../docs/tasks/phase-3/E1-etage-information/1.10-scenario-schema-json.md)). |
 | `Play.schema.json` | Le format fermé d'un Play (`Resources/Plays/{id}.json`), versionné par `formatVersion`, tenu d'accord avec les enums qu'il recopie par `PlaySchemaContractTest`, validé par le lecteur de la task E2/2.4 ([task E2/1.8](../../../../../docs/tasks/phase-3/E2-chaine-offline/1.8-play-schema-json.md)). |
 | `Playbook.schema.json` | Le format d'un Playbook (`Resources/Decks/{slug}.playbook.json`), un `oneOf` sur `formatVersion` : la v1 des 34 fichiers suivis, documentée sans la changer, et la v2 (guideline §5.2) qui l'englobe — entrées sans `against`, Plays épinglés, sept données du deck en aveux tant que rien ne les fonde. Tenu d'accord avec les 34 fichiers et les enums qu'il recopie par `PlaybookSchemaContractTest` ; lu par la task E2/2.6 ([task E2/1.11](../../../../../docs/tasks/phase-3/E2-chaine-offline/1.11-playbook-schema-json-v2.md)). |
+| `DeckIndex.schema.json` | Le format fermé de l'index d'un deck (`Resources/Decks/{slug}.index.json`, guideline §5.3), versionné par `formatVersion` : les versions du Playbook et de la classification qu'il compile, les usages de chaque carte (une carte sans usage a `usages: []`), les usages refusés avec leur motif et les cartes non classées. Tenu d'accord avec Play.schema.json et les enums qu'il recopie par `DeckIndexSchemaContractTest` ; écrit par le compilateur des tasks E2/2.8 et 3.4, lu par la task E2/2.9 ([task E2/1.13](../../../../../docs/tasks/phase-3/E2-chaine-offline/1.13-deckindex-schema-json.md)). |
 
 `schemaVersion` y est un `enum` à une seule valeur, qui **doit rester synchronisé** avec
 `AstAssembler::SCHEMA_VERSION` — les deux ont divergé par le passé, toujours les bumper
