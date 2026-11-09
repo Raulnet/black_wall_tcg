@@ -1,0 +1,77 @@
+{
+    "formatVersion": 1,
+    "deck": "wrong-type",
+    "versions": {
+        "playbook": "sha256:abababababababababababababababababababababababababababababababab",
+        "classification": "1.3:sha256:378f9483b632826a13e5c5a0c055d074e309562d4bf7a3cfc4695429ed8e34be",
+        "compiler": "riftbound:deck-index:build"
+    },
+    "compiledAt": "2026-11-09",
+    "cards": {
+        "ogn-001-298": {
+            "usages": [
+                {
+                    "play": "early-pressure",
+                    "version": "1",
+                    "step": "develop",
+                    "preconditions": [
+                        {
+                            "variable": "turn_number",
+                            "operator": "at_least",
+                            "value": 2,
+                            "box": "public_information"
+                        }
+                    ],
+                    "reservation": {
+                        "energy": 2,
+                        "power": 1
+                    }
+                },
+                {
+                    "play": "score-lead-hold-retake",
+                    "version": 2,
+                    "step": "hold",
+                    "preconditions": [
+                        {
+                            "variable": "own_hand_size",
+                            "operator": "at_most",
+                            "value": 5,
+                            "box": "own_hand"
+                        }
+                    ],
+                    "reservation": {
+                        "cards": 1,
+                        "might": 3
+                    }
+                }
+            ]
+        },
+        "ogn-002-298": {
+            "usages": []
+        },
+        "ogn-003-298": {
+            "usages": []
+        }
+    },
+    "refused": [
+        {
+            "cardId": "ogn-002-298",
+            "play": "early-pressure",
+            "step": "develop",
+            "variable": "opponent_hand_size",
+            "box": "opponent_decklist",
+            "reason": "hidden_at_level"
+        },
+        {
+            "cardId": "ogn-003-298",
+            "play": "early-pressure",
+            "step": "develop",
+            "variable": null,
+            "box": null,
+            "reason": "card_unclassified"
+        }
+    ],
+    "unclassified": [
+        "ogn-003-298"
+    ]
+}
