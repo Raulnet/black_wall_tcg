@@ -11,7 +11,8 @@ use App\Plugin\Riftbound\Ast\Index\TriggerListening;
 /**
  * **Les sources de ressources d'une carte, lues dans son artefact CardAst** — l'artefact entier, par nœud et jamais
  * par section (`InteractionIndexBuilder#effect-text` : « *un index qui décide par nœud ne peut pas rater une
- * section* »), d'où une descente depuis la RACINE qui voit `abilities` et `effectTextAbilities` sans les nommer.
+ * section* »), d'où une descente depuis la RACINE ({@see ArtifactNodeWalk}) qui voit `abilities` et
+ * `effectTextAbilities` sans les nommer.
  * Pur et sans état : les deux dictionnaires sont lus une fois, au constructeur.
  *
  * <a id="noeud-de-ressource"></a>
@@ -128,44 +129,17 @@ final readonly class ResourceSourceReader
     {
         $sources = [];
         $unread = [];
-        $this->visit($artifact, '', [], $sources, $unread);
-
-        return new ResourceSourceReading($sources, $unread);
-    }
-
-    /**
-     * La descente de `InteractionIndexBuilder::walk()`, qui garde en plus le chemin : un objet est un nœud, une liste
-     * n'est qu'un contenant, et chaque nœud traversé laisse un cadre `{pointer, node, key}`.
-     *
-     * @param array<mixed>                                                            $value
-     * @param list<array{pointer: string, node: array<string, mixed>, key: string}> $frames
-     * @param list<ResourceSource>                                                    $sources
-     * @param list<array{pointer: string, motive: string}>                           $unread
-     */
-    private function visit(array $value, string $pointer, array $frames, array &$sources, array &$unread): void
-    {
-        $isNode = [] !== $value && !array_is_list($value);
-        if ($isNode && $this->isResourceNode($value)) {
-            $read = $this->readNode($value, $frames);
+        // La descente de `InteractionIndexBuilder::walk()` qui garde le chemin — `ArtifactNodeWalk#cadre`.
+        foreach (ArtifactNodeWalk::targets($artifact, $this->isResourceNode(...)) as $hit) {
+            $read = $this->readNode($hit['node'], $hit['frames']);
             if ($read instanceof ResourceSource) {
                 $sources[] = $read;
             } else {
-                $unread[] = ['pointer' => $pointer, 'motive' => $read];
+                $unread[] = ['pointer' => $hit['pointer'], 'motive' => $read];
             }
-
-            return;
         }
 
-        foreach ($value as $key => $child) {
-            if (!\is_array($child)) {
-                continue;
-            }
-            $key = (string) $key;
-            /** @var array<string, mixed> $value */
-            $childFrames = $isNode ? [...$frames, ['pointer' => $pointer, 'node' => $value, 'key' => $key]] : $frames;
-            $escaped = str_replace(['~', '/'], ['~0', '~1'], $key);
-            $this->visit($child, $pointer . '/' . $escaped, $childFrames, $sources, $unread);
-        }
+        return new ResourceSourceReading($sources, $unread);
     }
 
     /** @param array<mixed> $node */

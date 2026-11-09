@@ -1,0 +1,69 @@
+{
+    "schemaVersion": "2.194",
+    "cardId": "ogn-222-298",
+    "computedFromRulesTextHash": "d9cf4ce06fb0311445ba1f8b92577e0ce504e118d9d127df9b7366ce29e98a99",
+    "abilities": [
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "move_completed"
+                ],
+                "logic": null,
+                "reference": {
+                    "bindingId": "trigger_subject",
+                    "determiner": "self",
+                    "quantity": null,
+                    "filter": {},
+                    "zone": null,
+                    "reference": {
+                        "role": "self"
+                    }
+                },
+                "subject": {
+                    "object": "self",
+                    "filter": null,
+                    "location": "battlefield",
+                    "direction": "to",
+                    "restrictions": []
+                },
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "create_token",
+                "bindingId": null,
+                "token": {
+                    "cardTypeIds": [
+                        "unit"
+                    ],
+                    "tags": [
+                        "Recruit"
+                    ],
+                    "might": 1,
+                    "domains": [],
+                    "entersReady": false,
+                    "grantedKeywordIds": []
+                },
+                "copySource": null,
+                "destination": {
+                    "zoneId": "battlefield",
+                    "owner": null,
+                    "location": {
+                        "bindingId": null,
+                        "determiner": "self",
+                        "quantity": null,
+                        "filter": {},
+                        "zone": null,
+                        "reference": {
+                            "role": "self"
+                        }
+                    }
+                }
+            }
+        }
+    ],
+    "effectTextAbilities": [],
+    "diagnostics": []
+}

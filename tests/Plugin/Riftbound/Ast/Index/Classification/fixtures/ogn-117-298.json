@@ -1,0 +1,77 @@
+{
+    "schemaVersion": "2.194",
+    "cardId": "ogn-117-298",
+    "computedFromRulesTextHash": "f79c777d9624c7272a8370f64c27aba5ed65180af8ad908e50da216660635a98",
+    "abilities": [
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "card_played"
+                ],
+                "logic": null,
+                "reference": {
+                    "role": "controller"
+                },
+                "subject": {
+                    "object": "filtered",
+                    "filter": {
+                        "bindingId": null,
+                        "determiner": "a",
+                        "quantity": null,
+                        "filter": {
+                            "cardTypeIds": [],
+                            "tags": [],
+                            "lacksTags": [],
+                            "controller": null,
+                            "namedConditions": [],
+                            "lacksNamedConditions": [],
+                            "hasKeywordIds": [],
+                            "excludes": null,
+                            "statComparisons": [],
+                            "hasNamedTag": null
+                        },
+                        "zone": null,
+                        "reference": null
+                    },
+                    "location": "any",
+                    "direction": null,
+                    "restrictions": [
+                        {
+                            "kind": "turn_owner",
+                            "player": "opponent"
+                        }
+                    ]
+                },
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "create_token",
+                "bindingId": null,
+                "token": {
+                    "cardTypeIds": [
+                        "unit"
+                    ],
+                    "tags": [
+                        "Recruit"
+                    ],
+                    "might": 1,
+                    "domains": [],
+                    "entersReady": false,
+                    "grantedKeywordIds": []
+                },
+                "copySource": null,
+                "destination": {
+                    "zoneId": "base",
+                    "owner": {
+                        "role": "controller"
+                    }
+                }
+            }
+        }
+    ],
+    "effectTextAbilities": [],
+    "diagnostics": []
+}
