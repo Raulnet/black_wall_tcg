@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Exception;
 
+use App\Plugin\Riftbound\Game\Decision\Playbook\Play\Play;
 use App\Plugin\Riftbound\Game\Decision\Playbook\Play\PlayStatus;
 use App\Plugin\Riftbound\Game\Decision\Playbook\Play\PreconditionOperator;
 use App\Plugin\Riftbound\Game\Decision\Playbook\Play\PreconditionVariable;
 use RuntimeException;
+use Throwable;
 
 /**
  * **Un Play qui ne tient pas** — refusé à la construction de {@see \App\Plugin\Riftbound\Game\Decision\Playbook\Play\
@@ -31,8 +33,18 @@ use RuntimeException;
  * minimum), `not_a_list`, `duplicate_value` (`uniqueItems`), `invalid_date`.
  *
  * **Le lien vers un Play inconnu n'est pas un refus ici** : sans magasin, « inconnu » ne se sait pas
- * (`PlayLink#cible-inconnue`, task 3.2). Ce que seul le lecteur voit (JSON illisible, `formatVersion`, clef inconnue,
- * nom hors d'un enum) sera ajouté par la 2.4.
+ * (`PlayLink#cible-inconnue`, task 3.2).
+ *
+ * <a id="refus-du-lecteur"></a>
+ * ## Les sept refus que seul le lecteur voit (task 2.4)
+ *
+ * `PlayReader` (`Service/Playbook/`) ajoute ce qu'un objet construit ne peut pas voir : `invalid_json` (le fichier
+ * ne se lit pas ou ne se décode pas), `format_version` (absente, non entière, ou inconnue), `unknown_key`,
+ * `missing_key`, `type` (un objet, une liste, un entier, un texte ou un booléen attendu, autre chose donné),
+ * `unknown_value` (un nom hors d'un enum fermé : une variable hors de `PreconditionVariable`, un opérateur, un
+ * statut…) et `id_mismatch` (l'`id` n'est pas le nom du fichier). Tout refus levé pendant la lecture d'un fichier
+ * porte en plus `$playFile` : {@see self::inFile()} l'ajoute à ceux que l'objet lève lui-même, chemin et refus
+ * inchangés — la construction ne se re-vérifie pas, elle s'enveloppe.
  */
 final class InvalidPlay extends RuntimeException
 {
@@ -56,10 +68,87 @@ final class InvalidPlay extends RuntimeException
     public const NOT_A_LIST = 'not_a_list';
     public const DUPLICATE_VALUE = 'duplicate_value';
     public const INVALID_DATE = 'invalid_date';
+    public const INVALID_JSON = 'invalid_json';
+    public const FORMAT_VERSION = 'format_version';
+    public const UNKNOWN_KEY = 'unknown_key';
+    public const MISSING_KEY = 'missing_key';
+    public const TYPE = 'type';
+    public const UNKNOWN_VALUE = 'unknown_value';
+    public const ID_MISMATCH = 'id_mismatch';
 
-    private function __construct(string $message, public readonly string $path, public readonly string $refusal)
+    private function __construct(
+        string $message,
+        public readonly string $path,
+        public readonly string $refusal,
+        ?Throwable $previous = null,
+        public readonly ?string $playFile = null,
+    ) {
+        parent::__construct(
+            $playFile === null
+                ? sprintf('Invalid play at "%s": %s', $path, $message)
+                : sprintf('Invalid play file "%s" at "%s": %s', $playFile, $path, $message),
+            0,
+            $previous,
+        );
+    }
+
+    /** Le même refus, attaché au fichier qui le porte — chemin et refus inchangés. */
+    public static function inFile(string $file, self $refusal): self
     {
-        parent::__construct(sprintf('Invalid play at "%s": %s', $path, $message));
+        $message = (string) preg_replace('/^Invalid play at "[^"]*": /', '', $refusal->getMessage());
+
+        return new self($message, $refusal->path, $refusal->refusal, $refusal, $file);
+    }
+
+    /** `$` : la racine du document, quand le refus ne porte sur aucun champ. */
+    public static function invalidJson(string $file, string $error): self
+    {
+        $message = sprintf('the file is not a JSON document (%s).', $error);
+
+        return new self($message, '$', self::INVALID_JSON, null, $file);
+    }
+
+    public static function formatVersion(string $given): self
+    {
+        return new self(
+            sprintf('format version %d is the only one read, %s given.', Play::FORMAT_VERSION, $given),
+            'formatVersion',
+            self::FORMAT_VERSION,
+        );
+    }
+
+    public static function unknownKey(string $path): self
+    {
+        return new self('this key is not in Play.schema.json.', $path, self::UNKNOWN_KEY);
+    }
+
+    public static function missingKey(string $path): self
+    {
+        return new self('this key is required by Play.schema.json.', $path, self::MISSING_KEY);
+    }
+
+    public static function type(string $path, string $expected, string $given): self
+    {
+        return new self(sprintf('%s expected, %s given.', $expected, $given), $path, self::TYPE);
+    }
+
+    /** @param list<string> $allowed */
+    public static function unknownValue(string $path, string $value, array $allowed): self
+    {
+        return new self(
+            sprintf('"%s" is not one of %s.', $value, implode(', ', $allowed)),
+            $path,
+            self::UNKNOWN_VALUE,
+        );
+    }
+
+    public static function idMismatch(string $id, string $fileId): self
+    {
+        return new self(
+            sprintf('a Play is stored under its id, "%s" read from "%s.json".', $id, $fileId),
+            'id',
+            self::ID_MISMATCH,
+        );
     }
 
     public static function nullHorizon(int $horizon): self

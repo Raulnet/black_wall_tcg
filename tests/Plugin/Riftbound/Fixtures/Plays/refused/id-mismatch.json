@@ -1,0 +1,83 @@
+{
+    "formatVersion": 1,
+    "id": "early-pressure",
+    "version": 1,
+    "scope": "common",
+    "status": "candidate",
+    "horizon": 3,
+    "steps": [
+        {
+            "id": "first",
+            "preconditions": [
+                {
+                    "variable": "turn_number",
+                    "operator": "at_most",
+                    "value": 2
+                }
+            ],
+            "reservation": {
+                "energy": 1
+            },
+            "cards": {
+                "maxEnergy": 2
+            }
+        },
+        {
+            "id": "second",
+            "preconditions": [
+                {
+                    "variable": "own_hand_size",
+                    "operator": "at_least",
+                    "value": 1
+                }
+            ],
+            "reservation": {},
+            "cards": {
+                "families": [
+                    "board_presence"
+                ]
+            }
+        }
+    ],
+    "normalLine": {
+        "keyTurns": [
+            1,
+            2
+        ]
+    },
+    "responses": {
+        "clean": {
+            "text": "L'issue propre de la fixture.",
+            "condition": "Ce qui produit l'issue propre."
+        },
+        "hindered": {
+            "text": "L'issue gênée de la fixture.",
+            "condition": "Ce qui produit l'issue gênée."
+        },
+        "punitive": {
+            "text": "L'issue punitive de la fixture.",
+            "condition": "Ce qui produit l'issue punitive."
+        }
+    },
+    "links": [
+        {
+            "to": "other-play",
+            "kind": "enables"
+        }
+    ],
+    "abandonWhen": [
+        {
+            "variable": "turn_number",
+            "operator": "at_least",
+            "value": 4
+        }
+    ],
+    "revisions": [
+        {
+            "number": 1,
+            "date": "2026-11-09",
+            "cause": "Fixture du lecteur (task 2.4).",
+            "change": "Création."
+        }
+    ]
+}

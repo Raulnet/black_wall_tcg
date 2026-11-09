@@ -1,0 +1,143 @@
+{
+    "formatVersion": 1,
+    "id": "every-key",
+    "version": 1,
+    "scope": "dedicated",
+    "status": "discarded",
+    "horizon": 3,
+    "steps": [
+        {
+            "id": "first",
+            "preconditions": [
+                {
+                    "variable": "turn_number",
+                    "operator": "at_most",
+                    "value": 2
+                }
+            ],
+            "reservation": {
+                "energy": 1,
+                "power": 1,
+                "cards": 1,
+                "might": 0
+            },
+            "cards": {
+                "families": [
+                    "removal",
+                    "unclassified"
+                ],
+                "cadence": [
+                    "one_shot"
+                ],
+                "side": [
+                    "opponent"
+                ],
+                "speed": [
+                    "action",
+                    "reaction"
+                ],
+                "maxEnergy": 3,
+                "maxPower": 1,
+                "hasResourceSource": false,
+                "replaceablePower": [
+                    "none"
+                ],
+                "championTag": "Lux"
+            }
+        },
+        {
+            "id": "second",
+            "preconditions": [
+                {
+                    "variable": "own_hand_size",
+                    "operator": "at_least",
+                    "value": 1
+                },
+                {
+                    "variable": "phase",
+                    "operator": "equals",
+                    "value": "main"
+                }
+            ],
+            "reservation": {},
+            "cards": {
+                "families": [
+                    "board_presence"
+                ]
+            }
+        }
+    ],
+    "normalLine": {
+        "keyTurns": [
+            1,
+            2
+        ]
+    },
+    "responses": {
+        "clean": {
+            "text": "L'issue propre de la fixture.",
+            "condition": "Ce qui produit l'issue propre."
+        },
+        "hindered": {
+            "text": "L'issue gênée de la fixture.",
+            "condition": "Ce qui produit l'issue gênée."
+        },
+        "punitive": {
+            "text": "L'issue punitive de la fixture.",
+            "condition": "Ce qui produit l'issue punitive."
+        }
+    },
+    "links": [
+        {
+            "to": "other-play",
+            "kind": "enables"
+        },
+        {
+            "to": "another-play",
+            "kind": "excludes"
+        }
+    ],
+    "abandonWhen": [
+        {
+            "variable": "turn_number",
+            "operator": "at_least",
+            "value": 4
+        },
+        {
+            "variable": "own_mulliganed",
+            "operator": "equals",
+            "value": 1
+        }
+    ],
+    "revisions": [
+        {
+            "number": 1,
+            "date": "2026-11-09",
+            "cause": "Fixture du lecteur (task 2.4).",
+            "change": "Création."
+        },
+        {
+            "number": 2,
+            "date": "2026-11-10",
+            "cause": "Mesure.",
+            "change": "Écarté."
+        }
+    ],
+    "deck": "Lux Proving Grounds",
+    "discovery": {
+        "deck": "Lux Proving Grounds",
+        "matchup": "Garen Proving Grounds",
+        "boxes": [
+            "own_decklist",
+            "public_information"
+        ],
+        "versions": {
+            "evaluator": "e3-1",
+            "belief": "b-1",
+            "playbook": "pb-2",
+            "classification": "c-abc"
+        },
+        "origin": "simulation",
+        "discardReason": "Battu par la réponse punitive sur trente graines."
+    }
+}

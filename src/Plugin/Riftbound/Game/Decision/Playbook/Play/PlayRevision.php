@@ -28,16 +28,22 @@ final readonly class PlayRevision
         PlayGuard::text($change, $path . '.change');
     }
 
-    public static function fromIso(int $number, string $date, string $cause, string $change): self
-    {
+    /** `$path` : la révision dans le fichier, que le lecteur (task 2.4) écrit exacte, `revisions[2]`. */
+    public static function fromIso(
+        int $number,
+        string $date,
+        string $cause,
+        string $change,
+        string $path = 'revisions[*]',
+    ): self {
         $parsed = preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/', $date) === 1
             ? DateTimeImmutable::createFromFormat('!' . self::FORMAT, $date)
             : false;
         if ($parsed === false || $parsed->format(self::FORMAT) !== $date) {
-            throw InvalidPlay::invalidDate('revisions[*].date', $date);
+            throw InvalidPlay::invalidDate($path . '.date', $date);
         }
 
-        return new self($number, $parsed, $cause, $change);
+        return new self($number, $parsed, $cause, $change, $path);
     }
 
     /** La date telle que le fichier l'écrit. */
