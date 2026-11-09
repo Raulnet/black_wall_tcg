@@ -11,9 +11,9 @@ Aucun `CLAUDE.md` n'importe ce fichier.
 |---|---|
 | Chantier | `phase-3` |
 | Étape | E0 — Préalables **fermée** (4/4) · E1 — étage information **fermée** le 2026-11-08 (41/41, Utrecht en pause, ADR 0166) · **E2 — chaîne offline, cadrée** (32 tasks, ADR 0168) · ecrans/E1 — vues paginées (1/1) |
-| Task en cours | **E2/1.12** (`DeckPlaybook` v2 : `PlayReference` et `DeckValues`, V1, bloc C) — lancée au merge de la 1.11 ; E2 : 34 tasks (`1.1` → `5.2`, dont `1.6.1`, `1.6.2` insérées), 13 livrées, tous les ⚖️ tranchés (ADR 0168), enchaînement « une par une » autorisé par Raulnet ; e2e à la fermeture de l'étape seulement |
+| Task en cours | **E2/1.13** (`DeckIndex.schema.json`, V1, bloc D) — lancée au merge de la 1.12 ; E2 : 34 tasks (`1.1` → `5.2`, dont `1.6.1`, `1.6.2` insérées), 14 livrées, tous les ⚖️ tranchés (ADR 0168), enchaînement « une par une » autorisé par Raulnet ; e2e à la fermeture de l'étape seulement |
 | Dernier ADR | [0168](../docs/adr/0168-le-decoupage-de-e2-est-valide-sur-ses-recommandations.md) |
-| Dernier commit `main` | `8576a3f6` (E2/1.11, `Playbook.schema.json` v2) |
+| Dernier commit `main` | `13e29c5c` (E2/1.12, `DeckPlaybook` v2 : `PlayReference`, `DeckValues`, `against` retiré) |
 | `make test` du dernier merge | suite `engine` **3 983 OK** sur `main` après la 5.2 (27 100 assertions, un processus, 19 min 27 s) ; dernier `make test` complet 4 672 OK (`main` après la 237 et la 239) ; `js-e2e-full` de fermeture de E1 **98 / 99** : `session-drag` « les marques retombent » rouge pour la **troisième** fois de suite (le tap clavier d'une rune ne s'applique pas), aucun fichier front touché depuis le dernier vert — à instruire hors task, avec le rouge intermittent de `GameSessionControllerTest` |
 
 ## Journal
@@ -129,3 +129,4 @@ Une entrée par session, datée, dix lignes au plus, la plus récente en haut.
 - T3 : `docs/tasks/phase-3/VALIDATION.md` et `make checklist` (`tools/docs/checklist.py`, rapatrié de Galactic Citizen).
 - Mergée en fast-forward (`22ec86a9`), worktree et branche retirés, `make test` 4 632 OK ; `.local/last_task_reporting.md` reste à supprimer par Raulnet.
 - Puis la 236 cadrée le même soir (`6fcb54ff`) : convertisseur riftbound.gg et huit listes d'Utrecht, E0, sept ⚖️ posés.
+- **2026-11-09** — E2/1.12 livrée et mergée ff (`13e29c5c`) : `PlayRole`, `PlayReference`, `DeckValues` (sept `Term`, `notDerived()` / `fromV1()`), `DeckPlaybook` gagne `formatVersion`/`plays`/`values` par défaut d'arguments ; `PlaybookEntry::$against` retiré (0 valeur non `null` sur 34 playbooks), `entryFor(bool)`, le chargeur accepte `against: null` et refuse toute autre valeur ; fixture `fixture_combo` réécrite. Engine 4 056 (+8), suites-check 5 234, effects-coverage et deck-remeasure identiques, game:measure identique graine par graine. Worktree, branche, image et volume retirés ; `rules-index` régénéré, `rules-check` vert. 1.13 lancée.
