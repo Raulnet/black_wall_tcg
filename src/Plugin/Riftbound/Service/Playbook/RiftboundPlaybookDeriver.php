@@ -36,10 +36,13 @@ use App\Plugin\Riftbound\Service\DeckImport\RiftboundDeckListParser;
 final readonly class RiftboundPlaybookDeriver
 {
     /**
-     * Le format que `DeckPlaybookLoader` lit déjà, et **pas un second** : le dériveur remplit les
-     * champs existants (`archetype`, `entries[]`) et n'en ajoute qu'un, la provenance.
+     * <a id="v2"></a>
+     * **La v2 de `Playbook.schema.json`** (task E2/3.3, ⚖️ E2-7) : les champs de la v1 inchangés, `against`
+     * en moins, plus `plays` vide et `deckValues` aux sept clefs `null` — chacun avoué dans
+     * `derivedFrom.values` ({@see DeckValueAvowals}). Le dériveur ne dérive aucun Play et aucune donnée
+     * du deck en E2 ; il le dit, la forme de l'aveu `archetype: underived`.
      */
-    public const FORMAT_VERSION = 1;
+    public const FORMAT_VERSION = 2;
 
     /**
      * <a id="rejeu"></a>
@@ -95,19 +98,21 @@ final readonly class RiftboundPlaybookDeriver
             'archetype' => DeckPlan::UNDERIVED,
             'entries' => [[
                 'name' => $chain->key,
-                // Les deux axes restent ouverts, et le second est une MESURE : l'étape 10 a
-                // constaté que le critère de chaîne est aveugle au côté — il ignore les
-                // ressources, donc il rend le même nombre en premier et en second, là où le
-                // critère de jouabilité les sépare franchement. Une entrée par côté publierait
-                // deux fois le même plan.
-                // `against` n'est plus un champ de `PlaybookEntry` (task E2/1.12, `#hypothese`) ;
-                // la v1 l'écrit toujours `null`, telle que son schéma la fixe — la v2 est la 3.3.
-                'against' => null,
+                // L'axe du côté reste ouvert, et c'est une MESURE : l'étape 10 a constaté que le
+                // critère de chaîne est aveugle au côté — il ignore les ressources, donc il rend
+                // le même nombre en premier et en second, là où le critère de jouabilité les
+                // sépare franchement. Une entrée par côté publierait deux fois le même plan.
+                // `against` n'existe plus en v2 (`EntryV2`, task E2/1.12 `#hypothese`) : le plan
+                // adverse est une hypothèse de la connaissance, pas un champ du playbook.
                 'onThePlay' => null,
                 'criterion' => $criterion,
                 'combos' => [],
                 'chains' => [$chain->key],
             ]],
+            // ⚖️ E2-7 : aucun Play référencé, aucune donnée du deck dérivée — chacun avoué dans
+            // `derivedFrom.values`, jamais une valeur par défaut.
+            'plays' => [],
+            'deckValues' => DeckValueAvowals::deckValues(),
             'derivedFrom' => $this->provenance($deck, $selection, $criterion),
         ];
     }
@@ -350,17 +355,14 @@ final readonly class RiftboundPlaybookDeriver
                     'derivation' => 'La v1 dérive une chaîne, jamais une combo : le critère de '
                         . 'combo a son propre KPI et son propre plan.',
                 ],
-                'entries[0].against' => [
-                    'measure' => 'none',
-                    'derivation' => 'Le plan adverse n\'est pas connaissable — son main deck reste '
-                        . 'privé, et lire son playbook serait regarder sa liste.',
-                ],
                 'entries[0].onThePlay' => [
                     'measure' => 'roadmap:etape-10-trouve',
                     'derivation' => 'Le critère de chaîne est aveugle au côté : il ignore les '
                         . 'ressources, donc il rend le même nombre en premier et en second. Une '
                         . 'entrée par côté publierait deux fois le même plan.',
                 ],
+                // La v2 : `plays` et les sept données du deck, chacun son aveu (⚖️ E2-7).
+                ...DeckValueAvowals::provenance(),
             ],
         ];
     }

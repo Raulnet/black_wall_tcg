@@ -6,6 +6,7 @@ namespace App\Tests\Plugin\Riftbound\Service\Playbook;
 
 use App\Core\Deck\Entity\Deck;
 use App\Core\Deck\Entity\DeckCard;
+use App\Core\Evaluation\TermStatus;
 use App\Core\Math\Hypergeometric;
 use App\Plugin\Riftbound\Ast\Index\CardCosts;
 use App\Plugin\Riftbound\Ast\Index\CardTypes;
@@ -19,7 +20,9 @@ use App\Plugin\Riftbound\Ast\Index\ReplayChain;
 use App\Plugin\Riftbound\Ast\Index\ReplayRoute;
 use App\Plugin\Riftbound\Entity\CardRiftbound;
 use App\Plugin\Riftbound\Game\Decision\Playbook\DeckPlan;
+use App\Plugin\Riftbound\Game\Decision\Playbook\DeckPlaybook;
 use App\Plugin\Riftbound\Game\Decision\Playbook\DeckPlaybookLoader;
+use App\Plugin\Riftbound\Game\Decision\Playbook\DeckValues;
 use App\Plugin\Riftbound\Kpi\RiftboundComboKpi;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckCompositionBuilder;
@@ -27,8 +30,10 @@ use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckInteractions;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundRecursionProfiler;
 use App\Plugin\Riftbound\Service\DeckImport\RiftboundDeckListParser;
 use App\Plugin\Riftbound\Service\Playbook\ChainSelectionNotNamedException;
+use App\Plugin\Riftbound\Service\Playbook\DeckValueAvowals;
 use App\Plugin\Riftbound\Service\Playbook\RiftboundChainCandidates;
 use App\Plugin\Riftbound\Service\Playbook\RiftboundPlaybookDeriver;
+use App\Plugin\Riftbound\Service\Playbook\RiftboundPlaybookV2Guard;
 use App\Plugin\Riftbound\Service\Playbook\RiftboundPlaybookWriter;
 use PHPUnit\Framework\TestCase;
 
@@ -52,6 +57,15 @@ use PHPUnit\Framework\TestCase;
 final class RiftboundPlaybookDeriverTest extends TestCase
 {
     private const KNOWLEDGE = __DIR__ . '/../../../../../src/Plugin/Riftbound/Resources/Knowledge';
+
+    /**
+     * Le payload que le dériveur rendait à `a1f57370`, avant la v2 (task E2/3.3), sur le deck et la
+     * chaîne de {@see self::v2()} : la preuve que la v2 n'a retiré que `against`.
+     */
+    private const V1_FROZEN = __DIR__ . '/../../Fixtures/Playbooks/deriver_v1_frozen.json';
+
+    /** Les clefs que la v2 ajoute à `derivedFrom.values` : `plays`, puis les sept données du deck. */
+    private const V2_VALUES = ['plays', ...DeckValues::KEYS];
 
     private string $dir = '';
 
@@ -485,5 +499,124 @@ final class RiftboundPlaybookDeriverTest extends TestCase
         }
 
         return $deck;
+    }
+
+    /**
+     * **La forme v2** (task E2/3.3, ⚖️ E2-7) : les clefs du schéma dans son ordre, aucun Play, les sept
+     * données du deck `null`, aucune entrée qui porte `against` — et le garde de l'écrivain l'accepte.
+     */
+    public function test_the_payload_is_a_v2_with_no_play_and_seven_null_deck_values(): void
+    {
+        $payload = $this->v2();
+
+        self::assertSame(
+            ['formatVersion', 'deck', 'archetype', 'entries', 'plays', 'deckValues', 'derivedFrom'],
+            array_keys($payload),
+        );
+        self::assertSame(2, $payload['formatVersion']);
+        self::assertSame([], $payload['plays']);
+        self::assertSame(array_fill_keys(DeckValues::KEYS, null), $payload['deckValues']);
+        foreach ($payload['entries'] as $entry) {
+            self::assertArrayNotHasKey('against', $entry);
+        }
+        self::assertArrayNotHasKey('entries[0].against', $payload['derivedFrom']['values']);
+
+        (new RiftboundPlaybookV2Guard())->assertWritable('a_deck', $payload);
+    }
+
+    /**
+     * **Chaque donnée a SON aveu** : `measure: none`, une phrase non vide, et huit phrases distinctes —
+     * un texte recopié sept fois ne dirait à personne ce qui fonderait la valeur.
+     */
+    public function test_plays_and_each_deck_value_carry_their_own_avowal(): void
+    {
+        $values = $this->v2()['derivedFrom']['values'];
+
+        $derivations = [];
+        foreach (self::V2_VALUES as $key) {
+            self::assertArrayHasKey($key, $values);
+            self::assertSame(['measure', 'derivation'], array_keys($values[$key]), $key);
+            self::assertSame('none', $values[$key]['measure'], $key);
+            self::assertIsString($values[$key]['derivation']);
+            self::assertNotSame('', trim($values[$key]['derivation']), $key);
+            $derivations[$key] = $values[$key]['derivation'];
+        }
+
+        self::assertCount(8, array_unique($derivations), 'huit aveux, huit phrases distinctes');
+        self::assertStringContainsString('aucun Play n\'est dérivé en E2', $derivations['plays']);
+        self::assertStringContainsString('08-6-2 §8', $derivations['costPriority']);
+        self::assertStringContainsString('07-5-1 §8', $derivations['theta']);
+        self::assertStringContainsString('06-4-3 §10', $derivations['epsilon']);
+        self::assertStringContainsString('aveu archetype', $derivations['planPrior']);
+        self::assertSame(DeckValueAvowals::PLAYS, $derivations['plays']);
+    }
+
+    /**
+     * **Les champs v1 n'ont pas bougé d'un octet**, `against` en moins : le payload d'aujourd'hui,
+     * privé de ce que la v2 ajoute, égale celui de `a1f57370` privé de `against`.
+     */
+    public function test_the_v1_fields_are_those_derived_before_the_v2(): void
+    {
+        $v1 = self::frozenV1();
+        self::assertSame(1, $v1['formatVersion']);
+        unset($v1['formatVersion'], $v1['derivedFrom']['values']['entries[0].against']);
+        foreach (array_keys($v1['entries']) as $index) {
+            unset($v1['entries'][$index]['against']);
+        }
+
+        $v2 = $this->v2();
+        unset($v2['formatVersion'], $v2['plays'], $v2['deckValues']);
+        foreach (self::V2_VALUES as $key) {
+            unset($v2['derivedFrom']['values'][$key]);
+        }
+
+        self::assertSame($v1, $v2);
+    }
+
+    /**
+     * **Ce que le dériveur écrit, le chargeur le relit en v2** — aucun Play, sept termes `unavailable`
+     * `not_derived` — et ses entrées, son plan et son nom sont ceux de la v1 relue.
+     */
+    public function test_the_v2_written_then_loaded_reads_as_the_v1_plus_its_avowals(): void
+    {
+        $writer = $this->writer();
+        $writer->write('a_deck', $this->v2(), '2026-11-09');
+        $writer->write('a_deck_v1', self::frozenV1(), '2026-11-09');
+
+        $loader = new DeckPlaybookLoader($this->dir);
+        $v2 = $loader->load('a_deck');
+        $old = $loader->load('a_deck_v1');
+        self::assertInstanceOf(DeckPlaybook::class, $v2);
+        self::assertInstanceOf(DeckPlaybook::class, $old);
+
+        self::assertSame(DeckPlaybook::FORMAT_V2, $v2->formatVersion);
+        self::assertSame(DeckPlaybook::FORMAT_V1, $old->formatVersion);
+        self::assertSame([], $v2->plays);
+        foreach ($v2->values->terms() as $term) {
+            self::assertSame(TermStatus::Unavailable, $term->status);
+            self::assertSame(DeckValues::NOT_DERIVED, $term->reason);
+        }
+        self::assertEquals($old->entries, $v2->entries);
+        self::assertEquals($old->plan, $v2->plan);
+        self::assertSame($old->deckName, $v2->deckName);
+    }
+
+    /** @return array<string, mixed> le payload v2 du deck de test, à la chaîne de `V1_FROZEN` */
+    private function v2(): array
+    {
+        $payload = $this->deriver(['event:move' => ['provides' => ['p1'], 'requires' => ['c1']]])
+            ->derive($this->deck());
+        self::assertIsArray($payload);
+
+        return $payload;
+    }
+
+    /** @return array<string, mixed> */
+    private static function frozenV1(): array
+    {
+        /** @var array<string, mixed> $decoded */
+        $decoded = json_decode((string) file_get_contents(self::V1_FROZEN), true, 512, \JSON_THROW_ON_ERROR);
+
+        return $decoded;
     }
 }
