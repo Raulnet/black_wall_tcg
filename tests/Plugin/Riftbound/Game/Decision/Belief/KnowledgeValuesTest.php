@@ -53,7 +53,7 @@ final class KnowledgeValuesTest extends TestCase
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('points');
 
-        new SeatPublicFacts(4, 30, 10, [], [], [], [], [], [], [], [], [], 0, -1);
+        new SeatPublicFacts(4, 30, 10, [], [], [], [], [], [], [], [], [], 0, -1, [], [], []);
     }
 
     /** 302 compte à partir de 1, 304 nomme un siège, 314 nomme les phases de l'enum `Phase`. */
@@ -104,7 +104,7 @@ final class KnowledgeValuesTest extends TestCase
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('117.1');
 
-        new SeatPublicFacts(4, 30, 10, [], [], [], [], [], [], [], [], [], 3, 0);
+        new SeatPublicFacts(4, 30, 10, [], [], [], [], [], [], [], [], [], 3, 0, [], [], []);
     }
 
     public function testANegativeCountIsRefused(): void
@@ -112,7 +112,7 @@ final class KnowledgeValuesTest extends TestCase
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('handSize');
 
-        new SeatPublicFacts(-1, 30, 10, [], [], [], [], [], [], [], [], [], 0, 0);
+        new SeatPublicFacts(-1, 30, 10, [], [], [], [], [], [], [], [], [], 0, 0, [], [], []);
     }
 
     public function testSeenCardsCountAndRefuseAnUncountedSeat(): void
@@ -155,6 +155,24 @@ final class KnowledgeValuesTest extends TestCase
      */
     private function seat(array $units = [], array $hiddenAt = [], array $deployedGear = []): SeatPublicFacts
     {
-        return new SeatPublicFacts(4, 30, 10, [], [], [], [], [], [], $units, $hiddenAt, $deployedGear, 0, 0);
+        return new SeatPublicFacts(
+            4,
+            30,
+            10,
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            $units,
+            $hiddenAt,
+            $deployedGear,
+            0,
+            0,
+            [],
+            [],
+            [],
+        );
     }
 }

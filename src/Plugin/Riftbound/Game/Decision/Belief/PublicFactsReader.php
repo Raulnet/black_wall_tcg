@@ -29,6 +29,19 @@ use App\Plugin\Riftbound\Exception\InvalidPublicHistory;
  * | `PublicFacts::$turn` | `turn.n`, `turn.player`, `turn.phase` (302, 304, 314) |
  * | `PublicFacts::$battlefieldHolders` | `battlefields[b].controller`, `null` compris (190.2.b, 471.2) |
  * | `points` | `seats[i].points` (194) |
+ * | `unitMight` | `might` de chaque entrée d'unité, à sa clef `instanceId` : `battlefields[b].units[]` hors Gear, et
+ *   `seats[i].permanents[]` dont `types` porte `unit` ; `null` quand l'entrée ne porte pas un entier |
+ * | `unitBattlefields` | la position `b` de chacune des unités de `battlefields[b].units[]` |
+ * | `runeStates` | `seats[i].runes[].exhausted` : `true` → `exhausted`, `false` → `ready`, absent → `null` |
+ *
+ * <a id="non-servi"></a>
+ * ## Ce que le masque ne sert pas se lit `null`
+ *
+ * La Might et l'état des runes ne sont pas refusés quand ils manquent, à la différence de `turn` et `points` : un
+ * masque plus ancien ne les portait pas, et sa lecture exacte est « non servi » (`SeatPublicFacts.php#might-et-runes`).
+ * Une entrée sans `instanceId` reste comptée, sous une clef qui le dit (`?b.n`, `?base.n`, `?rune.n`) et une valeur
+ * `null` : une unité présente dont on ne sait rien rend la somme de son lieu inconnue, jamais plus petite. Une carte
+ * ATTACHÉE (718, 719) n'est pas une entrée d'unité : elle se range dans `units` par sa carte, sans Might propre ici.
  *
  * <a id="refus"></a>
  * ## Deux absences refusées
@@ -40,10 +53,15 @@ use App\Plugin\Riftbound\Exception\InvalidPublicHistory;
  * Une carte se nomme par son `cardId`, jamais par son instance : un fait public dit QUELLE carte, le compte des
  * copies est le niveau 2. **Ce que le masque ne sert pas, nommé** : aucun `owner` — une unité se range sous son
  * `controller`, et une carte cachée sous le contrôleur du Battlefield, la seule personne qui puisse l'y avoir posée.
+ *
+ * @phpstan-type Fields array{battlefields: list<string>, units: array<int, array<int, list<string>>>,
+ *     gear: array<int, array<int, list<string>>>, hidden: array<int, list<int>>, holders: list<?int>,
+ *     might: array<int, array<string, int|null>>, placed: array<int, array<string, int>>}
  */
 final readonly class PublicFactsReader
 {
     private const GEAR = 'gear';
+    private const UNIT = 'unit';
 
     /**
      * @param array<string, mixed> $projection
@@ -52,7 +70,10 @@ final readonly class PublicFactsReader
      */
     public function read(array $projection): PublicFacts
     {
-        $fields = ['battlefields' => [], 'units' => [], 'gear' => [], 'hidden' => [], 'holders' => []];
+        $fields = [
+            'battlefields' => [], 'units' => [], 'gear' => [], 'hidden' => [], 'holders' => [], 'might' => [],
+            'placed' => [],
+        ];
         foreach (self::listOf($projection['battlefields'] ?? null) as $position => $battlefield) {
             $fields = self::battlefield($fields, $position, $battlefield);
         }
@@ -75,6 +96,9 @@ final readonly class PublicFactsReader
                 $fields['gear'][$index] ?? [],
                 true === ($seat['hasMulliganed'] ?? null) ? null : 0,
                 \is_int($seat['points'] ?? null) ? $seat['points'] : throw InvalidPublicHistory::missingPoints($index),
+                [...($fields['might'][$index] ?? []), ...self::baseMight($seat['permanents'] ?? null)],
+                self::runeStates($seat['runes'] ?? null),
+                $fields['placed'][$index] ?? [],
             );
         }
 
@@ -99,12 +123,10 @@ final readonly class PublicFactsReader
     }
 
     /**
-     * @param array{battlefields: list<string>, units: array<int, array<int, list<string>>>,
-     *     gear: array<int, array<int, list<string>>>, hidden: array<int, list<int>>, holders: list<?int>} $fields
+     * @param Fields       $fields
      * @param array<mixed> $battlefield
      *
-     * @return array{battlefields: list<string>, units: array<int, array<int, list<string>>>,
-     *     gear: array<int, array<int, list<string>>>, hidden: array<int, list<int>>, holders: list<?int>}
+     * @return Fields
      */
     private static function battlefield(array $fields, int $position, array $battlefield): array
     {
@@ -112,12 +134,17 @@ final readonly class PublicFactsReader
         $fields['battlefields'][] = \is_array($card) ? (string) ($card['cardId'] ?? '') : '';
         // 190.2.b — `null` est un état légal, « contrôlé par personne » (`PublicFacts.php#tenant`).
         $fields['holders'][] = \is_int($battlefield['controller'] ?? null) ? $battlefield['controller'] : null;
-        foreach (self::listOf($battlefield['units'] ?? null) as $unit) {
+        foreach (self::listOf($battlefield['units'] ?? null) as $n => $unit) {
             $controller = $unit['controller'] ?? null;
             $id = $unit['cardId'] ?? null;
             if (\is_int($controller) && \is_string($id)) {
                 $kind = \in_array(self::GEAR, (array) ($unit['types'] ?? []), true) ? 'gear' : 'units';
                 $fields[$kind][$controller][$position][] = $id;
+                if ('units' === $kind) {
+                    $instance = self::instanceOf($unit, sprintf('?%d.%d', $position, $n));
+                    $fields['might'][$controller][$instance] = self::might($unit);
+                    $fields['placed'][$controller][$instance] = $position;
+                }
             }
             foreach (self::listOf($unit['attachments'] ?? null) as $attached) {
                 $by = $attached['controller'] ?? null;
@@ -133,6 +160,53 @@ final readonly class PublicFactsReader
         }
 
         return $fields;
+    }
+
+    /**
+     * 143.2.a.1, 109.2 — la Might courante des unités de la Base, `null` quand le masque ne la sert pas.
+     *
+     * @return array<string, int|null>
+     */
+    private static function baseMight(mixed $permanents): array
+    {
+        $might = [];
+        foreach (self::listOf($permanents) as $n => $permanent) {
+            if (\in_array(self::UNIT, (array) ($permanent['types'] ?? []), true)) {
+                $might[self::instanceOf($permanent, sprintf('?base.%d', $n))] = self::might($permanent);
+            }
+        }
+
+        return $might;
+    }
+
+    /**
+     * 107.1.d, 415.2, 416.2 — l'état de chaque rune de la Base, `null` quand le masque ne le sert pas.
+     *
+     * @return array<string, 'ready'|'exhausted'|null>
+     */
+    private static function runeStates(mixed $runes): array
+    {
+        $states = [];
+        foreach (self::listOf($runes) as $n => $rune) {
+            $exhausted = $rune['exhausted'] ?? null;
+            $states[self::instanceOf($rune, sprintf('?rune.%d', $n))] = \is_bool($exhausted)
+                ? ($exhausted ? 'exhausted' : 'ready')
+                : null;
+        }
+
+        return $states;
+    }
+
+    /** @param array<mixed> $card */
+    private static function instanceOf(array $card, string $unnamed): string
+    {
+        return \is_string($card['instanceId'] ?? null) && '' !== $card['instanceId'] ? $card['instanceId'] : $unnamed;
+    }
+
+    /** @param array<mixed> $card */
+    private static function might(array $card): ?int
+    {
+        return \is_int($card['might'] ?? null) ? $card['might'] : null;
     }
 
     /** @return list<string> */

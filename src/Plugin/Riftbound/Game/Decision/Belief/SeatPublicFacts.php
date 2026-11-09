@@ -30,6 +30,24 @@ namespace App\Plugin\Riftbound\Game\Decision\Belief;
  * accompli (`hasMulliganed`), jamais le nombre, et le masque — la seule définition du public (⚖️ D2) — ne sert que
  * ce booléen. `mulliganed` vaut donc `0` avant la 117 (rien n'a été changé) et `null` après : « non servi », jamais
  * un nombre que personne n'a lu (task 3.8).
+ *
+ * <a id="might-et-runes"></a>
+ * ## La Might courante et l'état des runes : « non servi » n'est jamais « zéro »
+ *
+ * `unitMight` porte la **Might** de chaque unité de ce siège, Base et Battlefields confondus, clefée par
+ * l'identifiant d'instance : 143.2 la définit (« *the combat statistic of a Unit* »), 143.2.a.1 dit que « Might »
+ * nomme l'**Effective Might**, celle des Layers (475-482), et 109 / 109.2 la rendent publique (un objet de la Play
+ * Area et son état). La valeur est `null` quand le masque ne la sert pas, jamais `0` : une unité à 0 de Might est
+ * un fait (142.4.b la tue au premier dégât), une Might absente est une question sans réponse.
+ *
+ * `runeStates` porte l'état de chaque rune de la Base, clefé par l'identifiant d'instance : `ready` (416.2) ou
+ * `exhausted` (415.2), publics par 107.1.d et 109.2 ; `null` quand le masque ne le sert pas.
+ *
+ * `unitBattlefields` dit OÙ est chaque unité d'un Battlefield (son index) ; une unité de la Base n'y figure pas.
+ * C'est ce qui permet à {@see self::mightAt()} de sommer par lieu : `units` nomme des cartes, pas des instances.
+ *
+ * Les deux aides refusent la réponse partielle : une somme dont un terme manque n'est pas une somme plus petite,
+ * c'est une somme inconnue (`null`).
  */
 final readonly class SeatPublicFacts
 {
@@ -43,6 +61,10 @@ final readonly class SeatPublicFacts
      * @param array<int, list<string>> $units        107.2.c — par index de Battlefield, ce que ce siège y a
      * @param list<int>                $hiddenAt     811 — où ce siège a une carte cachée (`#existence`)
      * @param array<int, list<string>> $deployedGear 830.1.b.1, 148.1.a.2 — ses Gear déployés, par Battlefield
+     * @param array<string, int|null>  $unitMight    143.2.a.1, 109.2 — la Might courante par instance d'unité
+     *                                               (`#might-et-runes`)
+     * @param array<string, 'ready'|'exhausted'|null> $runeStates 107.1.d, 415.2, 416.2 — l'état par instance de rune
+     * @param array<string, int>       $unitBattlefields l'index de Battlefield de chaque unité qui n'est pas en Base
      */
     public function __construct(
         /** 108.7.e — la taille de la main, jamais son contenu (108.7.c). */
@@ -71,6 +93,9 @@ final readonly class SeatPublicFacts
          * projection tient pour `points` comme pour l'XP (729.2).
          */
         public int $points,
+        public array $unitMight,
+        public array $runeStates,
+        public array $unitBattlefields,
     ) {
         $counts = [
             'handSize' => $handSize,
@@ -89,6 +114,41 @@ final readonly class SeatPublicFacts
         if (count(array_unique($hiddenAt)) !== count($hiddenAt)) {
             throw new \InvalidArgumentException('811.1.b hides at most one card per battlefield for a player.');
         }
+        self::assertMightAndRunes($unitMight, $runeStates, $unitBattlefields);
+    }
+
+    /**
+     * La somme des Might courantes des unités de ce siège à ce Battlefield ; `0` quand il n'y en a aucune (un
+     * fait), `null` dès qu'une seule Might n'est pas servie — jamais une somme partielle (`#might-et-runes`).
+     */
+    public function mightAt(int $battlefield): ?int
+    {
+        $sum = 0;
+        foreach ($this->unitBattlefields as $instance => $at) {
+            if ($at !== $battlefield) {
+                continue;
+            }
+            $might = $this->unitMight[$instance];
+            if (null === $might) {
+                return null;
+            }
+            $sum += $might;
+        }
+
+        return $sum;
+    }
+
+    /**
+     * Combien de runes de la Base sont prêtes (416.2) ; `0` quand aucune ne l'est, `null` dès qu'un état manque
+     * ou qu'une rune de `runes` n'a pas d'état servi (`#might-et-runes`).
+     */
+    public function readyRunes(): ?int
+    {
+        if (\count($this->runeStates) !== \count($this->runes) || \in_array(null, $this->runeStates, true)) {
+            return null;
+        }
+
+        return \count(array_filter($this->runeStates, static fn (?string $s): bool => 'ready' === $s));
     }
 
     /**
@@ -102,6 +162,26 @@ final readonly class SeatPublicFacts
             ...array_keys($this->units),
             ...$this->hiddenAt,
             ...array_keys($this->deployedGear),
+            ...array_values($this->unitBattlefields),
         ]));
+    }
+
+    /**
+     * @param array<string, int|null> $unitMight
+     * @param array<string, string|null> $runeStates
+     * @param array<string, int> $unitBattlefields
+     */
+    private static function assertMightAndRunes(array $unitMight, array $runeStates, array $unitBattlefields): void
+    {
+        foreach ($runeStates as $rune => $state) {
+            if (null !== $state && 'ready' !== $state && 'exhausted' !== $state) {
+                throw new \InvalidArgumentException(sprintf('415.2 / 416.2: rune %s is %s.', $rune, $state));
+            }
+        }
+        foreach ($unitBattlefields as $instance => $at) {
+            if (!\array_key_exists($instance, $unitMight)) {
+                throw new \InvalidArgumentException(sprintf('Unit %s is placed but has no Might entry.', $instance));
+            }
+        }
     }
 }

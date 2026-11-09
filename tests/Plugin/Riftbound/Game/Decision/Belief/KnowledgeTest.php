@@ -238,7 +238,7 @@ final class KnowledgeTest extends TestCase
 
     private function publicFacts(): PublicFacts
     {
-        $seat = new SeatPublicFacts(4, 30, 10, [], [], [], [], [], [], [], [], [], 0, 0);
+        $seat = new SeatPublicFacts(4, 30, 10, [], [], [], [], [], [], [], [], [], 0, 0, [], [], []);
 
         return new PublicFacts([0 => $seat, 1 => $seat], [], [], new PublicTurn(1, 0, 'main'), []);
     }
