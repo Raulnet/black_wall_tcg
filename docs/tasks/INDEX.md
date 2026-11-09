@@ -18,7 +18,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 |---|---|---|---|
 | E0 | **0. Préalables** — le convertisseur riftbound.gg → format du dépôt et l'import des huit listes d'Utrecht (§9.4 ; ⚖️ champion choisi, ⚖️ `Resources/Decks/` ou dossier de test) ; les trois ADR de §11.2 et la réécriture au présent de `.agent/ai.md` et de `docs/PROJECT_GUIDELINES.md` §6-8 | 4/4 | [README](phase-3/E0-prealables/README.md) |
 | E1 | **1. Étage information** — `PlayGame` / `AnalyseGame`, les cases, le service de croyance et ses trois familles génériques, la source de pioche et la politique déclarée d'actions (graine `null`, tests seulement), le test d'invariance, Utrecht-A et Utrecht-B en scénarios (§2, §3.1, §9) | 41/41 | [README](phase-3/E1-etage-information/README.md) |
-| E2 | **2. Chaîne offline** — l'index général élargi, le schéma du Play et du Playbook v2, l'index du deck suivi dans git, les versions de classification (§4, §5) | 28/34 | [README](phase-3/E2-chaine-offline/README.md) |
+| E2 | **2. Chaîne offline** — l'index général élargi, le schéma du Play et du Playbook v2, l'index du deck suivi dans git, les versions de classification (§4, §5) | 29/34 | [README](phase-3/E2-chaine-offline/README.md) |
 | E3 | **3. Évaluateur** — lectures par lieu (scission d'`on_board`), flux, termes de système, horloge du mode et paramètres du mode, phase ; portes et `D(S)` ; comparaison en cinq étages et tirage à graine (§6, §7). **Q17** se tranche ici, avant le test d'accord sur les bandes : les positions de référence au-delà d'Utrecht | 0/0 | [README](phase-3/E3-evaluateur/README.md) |
 | E4 | **4. Plans** — portefeuille, réservations, liens et horizon, frein à l'oscillation, composition du tour (§3.3, §5) | 0/0 | [README](phase-3/E4-plans/README.md) |
 | E5 | **5. Snapshot de l'IA et coach** — Projection conservée, modèle adverse, bluff en deux formes, gabarit de sortie et profil de qualité, revue, cas d'étude ; magasin des Plays et découverte ; mémoire du deck en dernier (§3, §8). **Q12** se tranche ici : durée de conservation du modèle d'un adversaire humain et données personnelles | 0/0 | [README](phase-3/E5-snapshot-et-coach/README.md) |
@@ -104,7 +104,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [3.1](phase-3/E2-chaine-offline/3.1-interactionindexbuilder-elargi.md) — `InteractionIndexBuilder` élargi : la section `classification` et le schéma 1.3 · V3
 - [x] [3.2](phase-3/E2-chaine-offline/3.2-playstore.md) — `PlayStore`, le magasin des Plays et ce qui sert en partie · V3
 - [x] [3.3](phase-3/E2-chaine-offline/3.3-riftboundplaybookderiver-ecrit-la-v2.md) — `RiftboundPlaybookDeriver` écrit la v2 : références vides, données en aveux · V3
-- [ ] [3.4](phase-3/E2-chaine-offline/3.4-deckindexcompiler.md) — `DeckIndexCompiler`, du Playbook d'un deck à son `index.json` · V3
+- [x] [3.4](phase-3/E2-chaine-offline/3.4-deckindexcompiler.md) — `DeckIndexCompiler`, du Playbook d'un deck à son `index.json` · V3
 - [ ] [4.1](phase-3/E2-chaine-offline/4.1-index-build-publie-la-classification.md) — `riftbound:index:build` publie la classification · V4
 - [ ] [4.2](phase-3/E2-chaine-offline/4.2-playbook-derive-ecrit-la-v2-des-34-listes.md) — `riftbound:playbook:derive` écrit la v2 pour les 34 listes · V4
 - [ ] [4.3](phase-3/E2-chaine-offline/4.3-deck-index-build.md) — `riftbound:deck-index:build` et les 34 index de deck suivis · V4
