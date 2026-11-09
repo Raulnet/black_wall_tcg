@@ -11,6 +11,7 @@ use App\Plugin\Riftbound\Ast\Index\Classification\ReplaceablePowerReader;
 use App\Plugin\Riftbound\Ast\Index\Classification\ResourceSourceReader;
 use App\Plugin\Riftbound\Ast\Index\EffectEventMap;
 use App\Plugin\Riftbound\Ast\Index\EffectZoneMap;
+use App\Plugin\Riftbound\Ast\Index\InteractionIndex;
 use App\Plugin\Riftbound\Ast\Index\InteractionIndexBuilder;
 use App\Plugin\Riftbound\Ast\Index\NodeEffect;
 use App\Plugin\Riftbound\Ast\Index\ReplayRoute;
@@ -34,11 +35,20 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * ```bash
  * php bin/console riftbound:index:build
  * php bin/console riftbound:index:build --show-keys=12   # les clefs les plus peuplées
+ * php bin/console riftbound:index:build --unclassified   # et la liste des cartes que rien ne classe
  * ```
  *
  * **Les comptes par verbe de la facette sont publiés à chaque passage** (task-234, `MechanicFacet#facette`), avec en
  * regard l'union des clefs `fills:{verbe}:*` quand le verbe en a : l'invariant de non-perte se LIT ici, verbe par
  * verbe, avant d'être tenu par `InteractionIndexTest`.
+ *
+ * <a id="classification"></a>
+ * **La classification est publiée à chaque passage, après les blocs précédents** (E2 4.1) : la version, la médiane de
+ * coût, le compte de cartes par famille (décroissant, puis alphabétique) et le nombre de non classées sur les cartes
+ * de la section. Les nombres sont ceux du fichier **qui vient d'être écrit**, relu par {@see InteractionIndex} —
+ * la commande publie ce qu'elle a écrit, jamais un second calcul. `--unclassified` ajoute la liste des non classées
+ * (`#extrait`). La discipline est celle de `riftbound:effects:coverage` : ce que la chaîne met de côté se compte et
+ * se nomme.
  *
  * Le câblage est fait à la main ici, comme `GenerateCardAstCommand` : la chaîne hors ligne
  * reste portable, sans dépendre d'un conteneur de services.
@@ -51,6 +61,9 @@ final class RiftboundBuildInteractionIndexCommand extends Command
 {
     private const KNOWLEDGE = '/src/Plugin/Riftbound/Resources/Knowledge';
 
+    /** `#extrait` — la longueur maximale, en caractères, de l'extrait d'une carte non classée. */
+    private const EXCERPT = 60;
+
     public function __construct(private readonly string $projectDir)
     {
         parent::__construct();
@@ -59,12 +72,14 @@ final class RiftboundBuildInteractionIndexCommand extends Command
     protected function configure(): void
     {
         $this->addOption('show-keys', null, InputOption::VALUE_REQUIRED, 'Print the N most populated keys', '0');
+        $this->addOption('unclassified', null, InputOption::VALUE_NONE, 'List the unclassified cards');
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $io = new SymfonyStyle($input, $output);
         $knowledge = $this->projectDir . self::KNOWLEDGE;
+        $corpus = new NormalizedCards($knowledge . '/../Cards/cards.normalized.json');
 
         $builder = new InteractionIndexBuilder(
             $knowledge . '/CardAst',
@@ -82,7 +97,7 @@ final class RiftboundBuildInteractionIndexCommand extends Command
                 new ReplaceablePowerReader(),
                 new RiftboundGroupResolver(),
             ),
-            new NormalizedCards($knowledge . '/../Cards/cards.normalized.json'),
+            $corpus,
         );
 
         $index = $builder->build();
@@ -109,6 +124,12 @@ final class RiftboundBuildInteractionIndexCommand extends Command
 
         $this->showVerbs($io, $index);
         $this->showKeys($io, $index, (int) $input->getOption('show-keys'));
+        $this->showClassification(
+            $io,
+            new InteractionIndex($path),
+            $corpus,
+            (bool) $input->getOption('unclassified'),
+        );
 
         return Command::SUCCESS;
     }
@@ -160,5 +181,65 @@ final class RiftboundBuildInteractionIndexCommand extends Command
                 ),
             );
         }
+    }
+
+    /**
+     * `#classification` — la section du fichier QUI VIENT D'ÊTRE ÉCRIT, relue : jamais un second calcul.
+     */
+    private function showClassification(
+        SymfonyStyle $io,
+        InteractionIndex $index,
+        NormalizedCards $corpus,
+        bool $listUnclassified,
+    ): void {
+        $unclassified = $index->unclassified();
+        $byFamily = $index->byFamily();
+        uksort(
+            $byFamily,
+            static fn (string $a, string $b): int => [$byFamily[$b], $a] <=> [$byFamily[$a], $b],
+        );
+
+        $io->section('Classification');
+        $io->table(['', ''], [
+            ['Version', (string) ($index->classificationVersion() ?? '—')],
+            ['Médiane de coût (énergie)', (string) ($index->medianEnergy() ?? '—')],
+            ['Non classées', sprintf('%d / %d', \count($unclassified), $index->classifiedCards())],
+        ]);
+        $io->table(
+            ['Famille', 'Cartes'],
+            array_map(
+                static fn (string $family, int $count): array => [$family, (string) $count],
+                array_keys($byFamily),
+                array_values($byFamily),
+            ),
+        );
+
+        if ($listUnclassified) {
+            $this->listUnclassified($io, $unclassified, $corpus);
+        }
+    }
+
+    /**
+     * `#extrait` — identifiant, nom et extrait, triés par identifiant. L'extrait est la PREMIÈRE LIGNE du texte de
+     * règles (`rules.text`), coupée à {@see self::EXCERPT} caractères : ses 59 premiers suivis de « … » quand elle est
+     * plus longue. « — » quand la carte n'a pas de texte de règles.
+     *
+     * @param list<string> $cardIds
+     */
+    private function listUnclassified(SymfonyStyle $io, array $cardIds, NormalizedCards $corpus): void
+    {
+        sort($cardIds, \SORT_STRING);
+        $rows = [];
+        foreach ($cardIds as $cardId) {
+            $card = $corpus->of($cardId);
+            $line = trim(explode("\n", (string) $card?->getRulesText())[0]);
+            if (mb_strlen($line) > self::EXCERPT) {
+                $line = mb_substr($line, 0, self::EXCERPT - 1) . '…';
+            }
+            $rows[] = [$cardId, $card?->getName() ?? '—', '' === $line ? '—' : $line];
+        }
+
+        $io->section(sprintf('Cartes non classées — %d', \count($rows)));
+        $io->table(['Carte', 'Nom', 'Extrait'], $rows);
     }
 }

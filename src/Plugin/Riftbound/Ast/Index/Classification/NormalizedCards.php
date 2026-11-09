@@ -26,6 +26,11 @@ use App\Plugin\Riftbound\Service\GameSetup\TagVocabulary;
  *
  * Un identifiant que le corpus ne porte pas rend `null` : une réponse, jamais une carte supposée.
  *
+ * <a id="nom-et-texte"></a>
+ * **Le nom et le texte de règles (`name`, `rules.text`) sont recopiés aussi**, et aucun lecteur du classeur ne les
+ * lit : ils servent à `riftbound:index:build --unclassified` (E2 4.1), qui nomme les cartes non classées par cette
+ * même lecture du corpus plutôt que par un second chargement du fichier.
+ *
  * <a id="mediane"></a>
  * ## La borne de coût médiane du corpus — la méthode de la 2.2
  *
@@ -89,6 +94,10 @@ final readonly class NormalizedCards
         $card->setEnergy(\is_int($costs['energy'] ?? null) ? $costs['energy'] : null);
         $card->setPower(\is_int($costs['power'] ?? null) ? $costs['power'] : null);
         $card->setMight(\is_int($record['might'] ?? null) ? $record['might'] : null);
+        // `#nom-et-texte` — lus par `riftbound:index:build --unclassified`, jamais par le classeur.
+        $card->setName(\is_string($record['name'] ?? null) ? $record['name'] : '');
+        $rules = \is_array($record['rules'] ?? null) ? $record['rules'] : [];
+        $card->setRulesText(\is_string($rules['text'] ?? null) ? $rules['text'] : null);
 
         $declared = \is_array($record['classification'] ?? null) ? $record['classification'] : [];
         foreach (self::classifications($declared) as [$category, $originId]) {

@@ -112,6 +112,12 @@ final class ClassificationSection
         );
     }
 
+    /** Le nombre de cartes que la section porte, classées ou non — 0 sur une section absente. */
+    public function size(): int
+    {
+        return \count($this->cards);
+    }
+
     /** `null` pour une carte que la section ne porte pas — une réponse, jamais une levée. */
     public function cardOf(string $cardId): ?CardClassification
     {

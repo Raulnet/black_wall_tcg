@@ -240,6 +240,12 @@ final readonly class InteractionIndex
         return $this->classification->unclassified;
     }
 
+    /** `#schema-1-3` — le nombre de cartes que la section porte, classées ou non ; 0 sur 1.2. */
+    public function classifiedCards(): int
+    {
+        return $this->classification->size();
+    }
+
     /** `#schema-1-3` — la borne de coût médiane que la section publie, `null` si elle ne la porte pas. */
     public function medianEnergy(): ?int
     {
