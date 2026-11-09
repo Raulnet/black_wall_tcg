@@ -1,0 +1,109 @@
+{
+    "formatVersion": 2,
+    "deck": "Test Deck",
+    "archetype": "underived",
+    "entries": [
+        {
+            "name": "replay:trash:gear:kill",
+            "onThePlay": null,
+            "criterion": "chain_distance:replay:trash:gear:kill:d0",
+            "combos": [],
+            "chains": [
+                "replay:trash:gear:kill"
+            ]
+        }
+    ],
+    "plays": [
+        {
+            "id": "validated-play",
+            "version": 1,
+            "role": "main"
+        },
+        {
+            "id": "candidate-play",
+            "version": 1,
+            "role": "variant"
+        },
+        {
+            "id": "integrated-play",
+            "version": 3,
+            "role": "fallback"
+        }
+    ],
+    "deckValues": {
+        "importanceClasses": null,
+        "costPriority": null,
+        "rigidity": null,
+        "theta": null,
+        "epsilon": null,
+        "riskAttitude": null,
+        "planPrior": null
+    },
+    "derivedFrom": {
+        "derivedAt": "2026-11-09",
+        "contentFingerprint": "sha256:3434343434343434343434343434343434343434343434343434343434343434",
+        "deriver": "riftbound:playbook:derive",
+        "list": {
+            "slug": "test_deck",
+            "fingerprint": "sha256:922870b12ac7e7dada06be1ff5fcd92fe8a3c394ffca0684dfd5b194b7d57105"
+        },
+        "values": {
+            "archetype": {
+                "measure": "none",
+                "derivation": "Aveu : cette dérivation ne fonde aucun archétype."
+            },
+            "entries[0].name": {
+                "measure": "fixture:hand-written",
+                "derivation": "Fixture de test (task E2/3.4)."
+            },
+            "entries[0].chains[0]": {
+                "measure": "fixture:hand-written",
+                "derivation": "Fixture de test (task E2/3.4)."
+            },
+            "entries[0].criterion": {
+                "measure": "fixture:hand-written",
+                "derivation": "Fixture de test (task E2/3.4)."
+            },
+            "entries[0].combos": {
+                "measure": "none",
+                "derivation": "Fixture de test (task E2/3.4)."
+            },
+            "entries[0].onThePlay": {
+                "measure": "fixture:hand-written",
+                "derivation": "Fixture de test (task E2/3.4)."
+            },
+            "plays": {
+                "measure": "fixture:hand-written",
+                "derivation": "Fixture de test (task E2/3.4) : trois Plays du magasin de fixture PlayStore/served/ — un validated qui sert, un candidate qui ne sert pas, une version épinglée que le magasin n'a pas."
+            },
+            "importanceClasses": {
+                "measure": "none",
+                "derivation": "Aveu (⚖️ E2-7) : aucune mesure ne fonde encore cette donnée du deck."
+            },
+            "costPriority": {
+                "measure": "none",
+                "derivation": "Aveu (⚖️ E2-7) : aucune mesure ne fonde encore cette donnée du deck."
+            },
+            "rigidity": {
+                "measure": "none",
+                "derivation": "Aveu (⚖️ E2-7) : aucune mesure ne fonde encore cette donnée du deck."
+            },
+            "theta": {
+                "measure": "none",
+                "derivation": "Aveu (⚖️ E2-7) : aucune mesure ne fonde encore cette donnée du deck."
+            },
+            "epsilon": {
+                "measure": "none",
+                "derivation": "Aveu (⚖️ E2-7) : aucune mesure ne fonde encore cette donnée du deck."
+            },
+            "riskAttitude": {
+                "measure": "none",
+                "derivation": "Aveu (⚖️ E2-7) : aucune mesure ne fonde encore cette donnée du deck."
+            },
+            "planPrior": {
+                "measure": "none",
+                "derivation": "Aveu (⚖️ E2-7) : aucune mesure ne fonde encore cette donnée du deck."
+            }
+        }
+    }
+}

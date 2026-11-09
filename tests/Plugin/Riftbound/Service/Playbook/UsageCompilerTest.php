@@ -47,7 +47,8 @@ use PHPUnit\Framework\TestCase;
  * case (`PreconditionVariable::box()` rend `null` pour tous les cas, `PreconditionVariable.php#cases`), donc
  * `PreconditionBoxChecker::check()` ne refuse jamais sur ce vocabulaire. La traduction est
  * `UsageCompiler::refusalsOf()` (`UsageCompiler.php#refus`) ; elle se testera avec la première dérivée d'E3 qui
- * demande une case. Les usages refusés nommés ici sont `play_not_servable` et `card_unclassified`.
+ * demande une case. Les refus nommés ici sont le Play non servable (`CompiledUsages::$unservable`, que la 3.4 écrit
+ * dans `unservable[]`) et `card_unclassified`.
  */
 final class UsageCompilerTest extends TestCase
 {

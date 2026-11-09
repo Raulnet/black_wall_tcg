@@ -12,6 +12,7 @@ use App\Plugin\Riftbound\Game\Decision\Playbook\Index\DeckIndex;
 use App\Plugin\Riftbound\Game\Decision\Playbook\Index\DeckIndexReader;
 use App\Plugin\Riftbound\Game\Decision\Playbook\Index\RefusalReason;
 use App\Plugin\Riftbound\Game\Decision\Playbook\Play\CostDimension;
+use App\Plugin\Riftbound\Game\Decision\Playbook\Play\PlayStatus;
 use App\Plugin\Riftbound\Game\Decision\Playbook\Play\PreconditionVariable;
 use App\Plugin\Riftbound\Game\Decision\Playbook\PlayRole;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -72,6 +73,13 @@ final class DeckIndexReaderTest extends TestCase
         self::assertSame(RefusalReason::CardUnclassified, $index->refused[1]->reason);
         self::assertNull($index->refused[1]->variable);
         self::assertSame(['ogn-003-298'], $index->unclassified);
+
+        self::assertCount(2, $index->unservable);
+        self::assertSame('candidate-play', $index->unservable[0]->reference->id);
+        self::assertSame(PlayRole::Variant, $index->unservable[0]->reference->role);
+        self::assertSame(PlayStatus::Candidate, $index->unservable[0]->status);
+        self::assertSame(2, $index->unservable[1]->reference->version);
+        self::assertNull($index->unservable[1]->status);
     }
 
     public function testAFreshIndexIsRead(): void
@@ -183,6 +191,17 @@ final class DeckIndexReaderTest extends TestCase
         ];
         yield 'usage en double (objet)' => ['duplicate-usage', '$', InvalidDeckIndex::DUPLICATE_USAGE];
         yield 'identifiant de carte (objet)' => ['card-id-pattern', 'cards.OGN-004', InvalidDeckIndex::PATTERN];
+        yield 'rôle hors de PlayRole' => ['unknown-role', 'unservable[0].role', InvalidDeckIndex::UNKNOWN_VALUE];
+        yield 'Play non servi à un statut qui sert (objet)' => [
+            'serving-status',
+            'unservable[0]',
+            InvalidDeckIndex::SERVING_STATUS,
+        ];
+        yield 'Play servi et non servi (objet)' => [
+            'served-and-unservable',
+            '$',
+            InvalidDeckIndex::SERVED_AND_UNSERVABLE,
+        ];
     }
 
     #[DataProvider('refusedFiles')]

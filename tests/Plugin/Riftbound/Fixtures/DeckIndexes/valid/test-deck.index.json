@@ -73,5 +73,19 @@
     ],
     "unclassified": [
         "ogn-003-298"
+    ],
+    "unservable": [
+        {
+            "id": "candidate-play",
+            "version": 1,
+            "role": "variant",
+            "status": "candidate"
+        },
+        {
+            "id": "missing-play",
+            "version": 2,
+            "role": "fallback",
+            "status": null
+        }
     ]
 }

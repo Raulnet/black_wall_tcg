@@ -9,6 +9,7 @@ use App\Plugin\Riftbound\Exception\InvalidDeckIndex;
 use App\Plugin\Riftbound\Exception\InvalidPlay;
 use App\Plugin\Riftbound\Game\Decision\Information\InformationBox;
 use App\Plugin\Riftbound\Game\Decision\Playbook\Play\CostDimension;
+use App\Plugin\Riftbound\Game\Decision\Playbook\Play\PlayStatus;
 use App\Plugin\Riftbound\Game\Decision\Playbook\Play\PreconditionOperator;
 use App\Plugin\Riftbound\Game\Decision\Playbook\Play\PreconditionVariable;
 use App\Plugin\Riftbound\Game\Decision\Playbook\Play\Reservation;
@@ -28,12 +29,13 @@ use LogicException;
  * <a id="lu-ou-refuse"></a>
  * **Ce qu'il refuse** : un JSON qui ne se lit pas, une racine qui n'est pas un objet, une clef que le schéma ne déclare
  * pas ou qu'il exige, un type faux, une valeur hors de son vocabulaire fermé (variable, opérateur, case, motif de
- * refus, dimension de réservation), `formatVersion` autre que {@see DeckIndex::FORMAT_VERSION}, `deck` autre que
- * le slug du nom de fichier, `versions.compiler` autre que {@see self::COMPILER}, `versions.classification` que
- * `ClassificationVersion::fromString()` ne lit pas, `compiledAt` qui n'est pas une date — chacun en
- * {@see InvalidDeckIndex} avec le chemin du fichier et le chemin dans le document
- * (`InvalidDeckIndex#refus-du-lecteur`). Ce que les objets refusent à la construction (les neuf refus de la 1.14) n'est pas re-vérifié : la construction lève,
- * le lecteur situe le refus au nœud qu'il construisait et l'enveloppe du fichier.
+ * refus, dimension de réservation, rôle et statut d'un Play non servi), `formatVersion` autre que
+ * {@see DeckIndex::FORMAT_VERSION}, `deck` autre que le slug du nom de fichier, `versions.compiler` autre que
+ * {@see self::COMPILER}, `versions.classification` que `ClassificationVersion::fromString()` ne lit pas, `compiledAt`
+ * qui n'est pas une date — chacun en {@see InvalidDeckIndex} avec le chemin du fichier et le chemin dans le document
+ * (`InvalidDeckIndex#refus-du-lecteur`). Ce que les objets refusent à la construction (les refus de la 1.14 et de la
+ * 3.4) n'est pas re-vérifié : la construction lève, le lecteur situe le refus au nœud qu'il construisait et
+ * l'enveloppe du fichier.
  *
  * <a id="ce-qu-il-ne-garde-pas"></a>
  * **Deux champs lus et non gardés**, parce que {@see DeckIndex} ne les porte pas (1.14) : `compiledAt` (sa forme est
@@ -60,13 +62,14 @@ final class DeckIndexReader
      * d'une carte (`patternProperties` de `cards`).
      */
     public const SHAPE = [
-        '' => ['formatVersion', 'deck', 'versions', 'compiledAt', 'cards', 'refused', 'unclassified'],
+        '' => ['formatVersion', 'deck', 'versions', 'compiledAt', 'cards', 'refused', 'unclassified', 'unservable'],
         'versions' => ['playbook', 'classification', 'compiler'],
         'cards.*' => ['usages'],
         'cards.*.usages[]' => ['play', 'version', 'step', 'preconditions', 'reservation'],
         'cards.*.usages[].preconditions[]' => ['variable', 'operator', 'value', 'box'],
         'cards.*.usages[].reservation' => ['energy', 'power', 'cards', 'might'],
         'refused[]' => ['cardId', 'play', 'step', 'variable', 'box', 'reason'],
+        'unservable[]' => ['id', 'version', 'role', 'status'],
     ];
 
     private const DATE_PATTERN = '/^(\d{4})-(\d{2})-(\d{2})$/';
@@ -163,11 +166,12 @@ final class DeckIndexReader
         }
         $refused = array_map($this->refusal(...), $root->get('refused')->items());
         $unclassified = array_map(self::cardId(...), $root->get('unclassified')->items());
+        $unservable = array_map($this->unservable(...), $root->get('unservable')->items());
         $root->done();
 
         return self::at(
             $root,
-            static fn (): DeckIndex => new DeckIndex($deck, $version, $cards, $refused, $unclassified),
+            static fn (): DeckIndex => new DeckIndex($deck, $version, $cards, $refused, $unclassified, $unservable),
         );
     }
 
@@ -274,6 +278,23 @@ final class DeckIndexReader
         return self::at(
             $node,
             static fn (): RefusedUsage => new RefusedUsage($cardId, $play, $step, $variable, $box, $reason),
+        );
+    }
+
+    /** Un Play épinglé qui ne sert pas (task 3.4) : sa référence, et son statut au magasin, `null` s'il n'y est pas. */
+    private function unservable(DeckIndexJsonNode $node): UnservablePlay
+    {
+        $this->open($node);
+        $id = self::slug($node->get('id'), 'play id');
+        $version = self::atLeast($node->get('version'), 1);
+        $role = self::enum($node->get('role'), PlayRole::class);
+        $statusNode = $node->get('status');
+        $status = $statusNode->isNull() ? null : self::enum($statusNode, PlayStatus::class);
+        $node->done();
+
+        return self::at(
+            $node,
+            static fn (): UnservablePlay => new UnservablePlay(new PlayReference($id, $version, $role), $status),
         );
     }
 

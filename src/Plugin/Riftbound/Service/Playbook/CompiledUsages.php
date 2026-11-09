@@ -20,8 +20,9 @@ use App\Plugin\Riftbound\Game\Decision\Playbook\PlayReference;
  * ## Un Play non servable est un refus de Play, pas un refus de carte
  *
  * `RefusedUsage` exige une carte (`$defs.Refusal.cardId`, task 1.14) ; un Play absent des Plays fournis, ou présent
- * à une autre version, n'en a pas. Il est donc rendu ici, une `PlayReference` par référence du Playbook, au motif
- * `RefusalReason::PlayNotServable` — c'est la 3.4 qui dit comment il s'écrit dans l'index.
+ * à une autre version, n'en a pas. Il est donc rendu ici, une `PlayReference` par référence du Playbook ; la 3.4
+ * l'écrit dans `unservable[]` de l'index, avec le statut que le magasin lui connaît (`UnservablePlay`,
+ * `DeckIndexCompiler#non-servis`).
  */
 final readonly class CompiledUsages
 {

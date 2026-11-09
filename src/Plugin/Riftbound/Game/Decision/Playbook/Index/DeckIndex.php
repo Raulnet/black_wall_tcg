@@ -9,8 +9,10 @@ use App\Plugin\Riftbound\Exception\InvalidDeckIndex;
 /**
  * **L'index d'un deck, en objets** (guideline §5.3, task E2/1.14) — ce que `Resources/Decks/{slug}.index.json`
  * porte (`DeckIndex.schema.json`, task 1.13) : par carte, ses usages ({@see CardUsage}), ce que la compilation a
- * refusé ({@see RefusedUsage}) et les cartes que l'index général ne classe pas. La décision (E3) lira cet objet et
- * **jamais le Playbook ni l'AST** (§4) ; il vit donc sous `Game/Decision/`, que `DecisionAnalysisBoundaryTest` garde.
+ * refusé ({@see RefusedUsage}), les cartes que l'index général ne classe pas, et les Plays épinglés qui ne servent
+ * pas ({@see UnservablePlay}, task 3.4 : un refus de Play n'a pas de carte, donc il n'est pas dans `refused`). La
+ * décision (E3) lira cet objet et **jamais le Playbook ni l'AST** (§4) ; il vit donc sous `Game/Decision/`, que
+ * `DecisionAnalysisBoundaryTest` garde.
  *
  * **« Aucun usage » est une réponse** : {@see self::usagesOf()} rend `[]` pour une carte absente comme pour une carte
  * listée sans usage, jamais une levée.
@@ -34,6 +36,7 @@ final readonly class DeckIndex
      * @param array<string, list<CardUsage>> $cards        par `cardId` ; une carte sans usage a une liste vide
      * @param list<RefusedUsage>             $refused
      * @param list<string>                   $unclassified
+     * @param list<UnservablePlay>           $unservable   les Plays épinglés qui ne servent pas (task 3.4)
      */
     public function __construct(
         string $deck,
@@ -41,11 +44,13 @@ final readonly class DeckIndex
         array $cards,
         public array $refused,
         public array $unclassified,
+        public array $unservable,
     ) {
         $this->deck = DeckIndexGuard::slug($deck, 'deck slug');
         $this->cards = self::checkedCards($cards);
         self::checkUnclassified($unclassified, $this->cards);
         self::checkRefused($refused, $this->cards, $unclassified);
+        self::checkUnservable($unservable, $this->cards);
     }
 
     /** @return list<CardUsage> vide quand la carte est absente ou sans usage */
@@ -130,6 +135,30 @@ final readonly class DeckIndex
             $isUnclassified = \in_array($refusal->cardId, $unclassified, true);
             if (RefusalReason::CardUnclassified === $refusal->reason && !$isUnclassified) {
                 throw InvalidDeckIndex::unclassifiedRefusalUnlisted($refusal->cardId);
+            }
+        }
+    }
+
+    /**
+     * `duplicate_unservable`, `served_and_unservable` (task 3.4) : un Play épinglé est servi ou non, jamais les deux.
+     *
+     * @param list<UnservablePlay>           $unservable
+     * @param array<string, list<CardUsage>> $cards
+     */
+    private static function checkUnservable(array $unservable, array $cards): void
+    {
+        $pins = [];
+        foreach ($unservable as $play) {
+            if (isset($pins[$play->pin()])) {
+                throw InvalidDeckIndex::duplicateUnservable($play->reference->id, $play->reference->version);
+            }
+            $pins[$play->pin()] = true;
+        }
+        foreach ($cards as $cardId => $usages) {
+            foreach ($usages as $usage) {
+                if (isset($pins[$usage->play->id . '@' . $usage->play->version])) {
+                    throw InvalidDeckIndex::servedAndUnservable($cardId, $usage->play->id, $usage->play->version);
+                }
             }
         }
     }

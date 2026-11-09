@@ -6,8 +6,8 @@ namespace App\Plugin\Riftbound\Service\Playbook;
 
 use App\Plugin\Riftbound\Exception\InvalidPlay;
 use App\Plugin\Riftbound\Game\Decision\Playbook\DeckPlaybook;
+use App\Plugin\Riftbound\Game\Decision\Playbook\Index\UnservablePlay;
 use App\Plugin\Riftbound\Game\Decision\Playbook\Play\Play;
-use App\Plugin\Riftbound\Game\Decision\Playbook\Play\PlayStatus;
 use InvalidArgumentException;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
@@ -36,8 +36,11 @@ use SplFileInfo;
  */
 final readonly class PlayStore
 {
-    /** Les statuts qui servent en partie (guideline §5.4) ; les trois autres ne servent jamais. */
-    public const SERVING = [PlayStatus::Validated, PlayStatus::Integrated];
+    /**
+     * Les statuts qui servent en partie (guideline §5.4) ; les trois autres ne servent jamais. Une seule liste, celle
+     * de l'index du deck qui refuse un Play non servi à un statut qui sert (task 3.4).
+     */
+    public const SERVING = UnservablePlay::SERVING;
 
     /** @var list<Play> triés par `id` puis `version` */
     private array $plays;

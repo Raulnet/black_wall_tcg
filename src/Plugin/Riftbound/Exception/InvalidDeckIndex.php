@@ -7,6 +7,7 @@ namespace App\Plugin\Riftbound\Exception;
 use App\Plugin\Riftbound\Game\Decision\Information\InformationBox;
 use App\Plugin\Riftbound\Game\Decision\Playbook\Index\DeckIndex;
 use App\Plugin\Riftbound\Game\Decision\Playbook\Index\RefusalReason;
+use App\Plugin\Riftbound\Game\Decision\Playbook\Play\PlayStatus;
 use App\Plugin\Riftbound\Game\Decision\Playbook\Play\PreconditionVariable;
 use RuntimeException;
 use Throwable;
@@ -33,7 +34,11 @@ use Throwable;
  * - `unclassified_refusal_unlisted` — un refus `card_unclassified` dont la carte n'est pas dans `unclassified` ;
  * - `refusal_shape` — la variable et la case d'un refus ne sont pas celles que son motif demande
  *   ({@see RefusalReason::carriesVariable()}, {@see RefusalReason::carriesBox()}) ;
- * - `full_state_box` — une précondition résolue contre `full_state`, la case qu'aucun siège ne coche en partie.
+ * - `full_state_box` — une précondition résolue contre `full_state`, la case qu'aucun siège ne coche en partie ;
+ * - `duplicate_unservable` — un même Play épinglé (`id@version`) listé deux fois dans `unservable` (task 3.4) ;
+ * - `served_and_unservable` — un usage qui épingle un Play que `unservable` dit non servi : un Play épinglé est
+ *   servi ou non, jamais les deux (task 3.4) ;
+ * - `serving_status` — un Play de `unservable` dont le statut sert (`validated`, `integrated`, task 3.4).
  *
  * <a id="refus-du-lecteur"></a>
  * ## Les refus du lecteur (task E2/2.9)
@@ -71,6 +76,9 @@ final class InvalidDeckIndex extends RuntimeException
     public const UNCLASSIFIED_REFUSAL_UNLISTED = 'unclassified_refusal_unlisted';
     public const REFUSAL_SHAPE = 'refusal_shape';
     public const FULL_STATE_BOX = 'full_state_box';
+    public const DUPLICATE_UNSERVABLE = 'duplicate_unservable';
+    public const SERVED_AND_UNSERVABLE = 'served_and_unservable';
+    public const SERVING_STATUS = 'serving_status';
     public const INVALID_JSON = 'invalid_json';
     public const FORMAT_VERSION = 'format_version';
     public const UNKNOWN_KEY = 'unknown_key';
@@ -325,5 +333,33 @@ final class InvalidDeckIndex extends RuntimeException
             $variable->value,
             InformationBox::FullState->value,
         ), self::FULL_STATE_BOX);
+    }
+
+    public static function duplicateUnservable(string $play, int $version): self
+    {
+        return new self(
+            sprintf('Play "%s" version %d is listed twice as unservable.', $play, $version),
+            self::DUPLICATE_UNSERVABLE,
+        );
+    }
+
+    public static function servedAndUnservable(string $cardId, string $play, int $version): self
+    {
+        return new self(sprintf(
+            'card "%s" is served by Play "%s" version %d, which the index lists as unservable.',
+            $cardId,
+            $play,
+            $version,
+        ), self::SERVED_AND_UNSERVABLE);
+    }
+
+    public static function servingStatus(string $play, int $version, PlayStatus $status): self
+    {
+        return new self(sprintf(
+            'Play "%s" version %d is listed as unservable with status "%s", which serves.',
+            $play,
+            $version,
+            $status->value,
+        ), self::SERVING_STATUS);
     }
 }

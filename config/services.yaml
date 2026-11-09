@@ -206,6 +206,15 @@ services:
         arguments:
             $playsDir: '%kernel.project_dir%/src/Plugin/Riftbound/Resources/Plays'
 
+    # L'index d'un deck (task E2/3.4) : son compilateur lit la liste par `DeckCardSource`, son écrivain écrit
+    # `{slug}.index.json` à côté du Playbook. `DeckIndexCompiler#refus`, `DeckIndexWriter#date`.
+    App\Plugin\Riftbound\Service\Playbook\DeckCardSource:
+        alias: App\Plugin\Riftbound\Service\Playbook\RiftboundDeckCardSource
+
+    App\Plugin\Riftbound\Service\Playbook\DeckIndexWriter:
+        arguments:
+            $decksDir: '%kernel.project_dir%/src/Plugin/Riftbound/Resources/Decks'
+
     # État du pipeline affiché par l'accueil (docs/getdesign.md §8.4). Les deux journaux sont
     # réécrits à CHAQUE passage de leur commande et vivent dans var/ (non versionné) : leur
     # absence est un cas nominal sur un clone frais, traitée comme telle par les services.

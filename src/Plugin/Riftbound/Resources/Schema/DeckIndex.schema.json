@@ -5,7 +5,7 @@
     "$comment": "Le format de l'index d'un deck (`Resources/Decks/{slug}.index.json`, guideline §5.3, task E2/1.13) : le Playbook d'un deck COMPILÉ contre l'index général — par carte, ses usages (la référence à un Play, à sa version et à l'étape qu'il sert, ses préconditions résolues et validées contre les cases d'information, sa réservation), ce que la compilation a refusé et pourquoi, et les cartes du deck que l'index général ne classe pas. Il porte ses deux versions, celle du Playbook et celle de la classification (note du 2026-10-22 §3) : un changement de l'AST invalide tous les index, un changement du Playbook d'un deck n'invalide que le sien. Un usage refusé SE LISTE dans `refused`, il ne disparaît pas (`docs/CARDAST.md#les-gardes-dentree` : écarter est permis, en silence non) ; un index sans refus le dit par un tableau vide, une carte sans usage par `usages: []`. FERMÉ partout (additionalProperties: false), la discipline de Play.schema.json. Les vocabulaires y sont RECOPIÉS et non référencés par un `$ref` externe : aucun validateur ne tourne dans le code (NoopJsonSchemaValidator) donc rien ne résoudrait un `$ref` vers Play.schema.json, Play.schema.json porte sa réservation et son opérateur en ligne et non en `$defs`, et Playbook.schema.json (task 1.11) a tranché la même question de la même façon ; DeckIndexSchemaContractTest tient chaque copie d'accord avec Play.schema.json et avec son enum PHP (`variable` = PreconditionVariable, `operator` = PreconditionOperator, `box` = InformationBox, les clefs de `reservation` = CostDimension). Les invariants qu'un JSON Schema ne sait pas dire (une carte de `refused` ou de `unclassified` est une carte du deck, une étape citée existe dans le Play épinglé) sont ceux de l'objet valeur de la task 1.14 et du lecteur de la task 2.9. Une version de format inconnue est refusée, jamais lue au mieux.",
     "type": "object",
     "additionalProperties": false,
-    "required": ["formatVersion", "deck", "versions", "compiledAt", "cards", "refused", "unclassified"],
+    "required": ["formatVersion", "deck", "versions", "compiledAt", "cards", "refused", "unclassified", "unservable"],
     "properties": {
         "formatVersion": {
             "description": "La version du format de ce fichier, qui monte avec toute modification de ce schéma et que le lecteur refuse quand il ne la connaît pas.",
@@ -59,6 +59,11 @@
             "type": "array",
             "uniqueItems": true,
             "items": { "$ref": "#/$defs/CardId" }
+        },
+        "unservable": {
+            "description": "Les Plays que le Playbook épingle et qui ne servent pas (task 3.4) : absents du magasin à la version épinglée, ou présents à un statut qui ne sert pas (guideline §5.4). Un refus de PLAY et non d'usage — il n'a pas de carte, donc il n'est pas dans `refused` —, et aucun usage du Play n'est compilé. Vide quand tous servent ou que le Playbook n'en référence aucun, jamais absent.",
+            "type": "array",
+            "items": { "$ref": "#/$defs/Unservable" }
         }
     },
     "$defs": {
@@ -179,6 +184,34 @@
                 }
             }
         },
+        "Unservable": {
+            "description": "Un Play épinglé par le Playbook qui ne sert pas : sa référence telle que le Playbook l'écrit (la forme de `plays[]` de Playbook.schema.json), et le statut que le magasin lui connaît à cette version.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "version", "role", "status"],
+            "properties": {
+                "id": {
+                    "description": "L'identifiant du Play épinglé, son `id` dans Play.schema.json.",
+                    "$ref": "#/$defs/Slug"
+                },
+                "version": {
+                    "description": "La version épinglée par le Playbook ; jamais remplacée par la plus récente du magasin.",
+                    "type": "integer",
+                    "minimum": 1
+                },
+                "role": {
+                    "description": "Le rôle du Play dans le Playbook, un cas de `PlayRole` (task 1.12), l'enum de `plays[].role` de Playbook.schema.json.",
+                    "enum": ["main", "variant", "defense", "fallback", "unspecified"]
+                },
+                "status": {
+                    "description": "Le statut du Play à cette version dans le magasin, un cas de `PlayStatus` qui ne sert pas ; `null` quand le magasin n'a pas ce Play à cette version.",
+                    "oneOf": [
+                        { "enum": ["discovered", "candidate", "discarded"] },
+                        { "type": "null" }
+                    ]
+                }
+            }
+        },
         "Refusal": {
             "description": "Un usage que la compilation a refusé : la carte, le Play et l'étape qu'elle aurait servis, la variable qui l'a fait refuser, la case qu'elle demande, et le motif.",
             "type": "object",
@@ -198,7 +231,7 @@
                     "$ref": "#/$defs/Slug"
                 },
                 "variable": {
-                    "description": "La variable de précondition qui a fait refuser l'usage ; `null` quand le motif ne porte sur aucune variable (`play_not_servable`, `card_unclassified` : `RefusalReason::carriesVariable()`, task 1.14).",
+                    "description": "La variable de précondition qui a fait refuser l'usage ; `null` quand le motif ne porte sur aucune variable (`card_unclassified` : `RefusalReason::carriesVariable()`, task 1.14).",
                     "oneOf": [
                         { "$ref": "#/$defs/Variable" },
                         { "type": "null" }
@@ -213,7 +246,7 @@
                 },
                 "reason": {
                     "description": "Le motif du refus, nommé par le compilateur (tasks 2.8, 3.4) : un cas de `RefusalReason` (task 1.14), qui dit aussi quand la variable et la case sont nulles.",
-                    "enum": ["hidden_at_level", "play_not_servable", "card_unclassified"]
+                    "enum": ["hidden_at_level", "card_unclassified"]
                 }
             }
         }

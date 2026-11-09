@@ -9,8 +9,11 @@ use App\Plugin\Riftbound\Game\Decision\Information\InformationBox;
 use App\Plugin\Riftbound\Game\Decision\Playbook\Index\DeckIndex;
 use App\Plugin\Riftbound\Game\Decision\Playbook\Index\RefusalReason;
 use App\Plugin\Riftbound\Game\Decision\Playbook\Play\CostDimension;
+use App\Plugin\Riftbound\Game\Decision\Playbook\Play\PlayStatus;
 use App\Plugin\Riftbound\Game\Decision\Playbook\Play\PreconditionOperator;
 use App\Plugin\Riftbound\Game\Decision\Playbook\Play\PreconditionVariable;
+use App\Plugin\Riftbound\Game\Decision\Playbook\PlayRole;
+use App\Plugin\Riftbound\Service\Playbook\PlayStore;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -41,7 +44,7 @@ final class DeckIndexSchemaContractTest extends TestCase
         self::assertFalse($schema['additionalProperties']);
         self::assertSame(1, $schema['properties']['formatVersion']['const']);
         self::assertSame(
-            ['formatVersion', 'deck', 'versions', 'compiledAt', 'cards', 'refused', 'unclassified'],
+            ['formatVersion', 'deck', 'versions', 'compiledAt', 'cards', 'refused', 'unclassified', 'unservable'],
             $schema['required'],
         );
         self::assertSame(array_keys($schema['properties']), $schema['required']);
@@ -62,7 +65,7 @@ final class DeckIndexSchemaContractTest extends TestCase
             }
         }
 
-        self::assertSame(8, $objects, 'Le schéma a changé de forme : racine, versions, cards et cinq $defs.');
+        self::assertSame(9, $objects, 'Le schéma a changé de forme : racine, versions, cards et six $defs.');
     }
 
     public function testTheCopiedVocabulariesAreTheirEnumsAndThoseOfThePlaySchema(): void
@@ -95,6 +98,32 @@ final class DeckIndexSchemaContractTest extends TestCase
 
         self::assertSame(self::values(RefusalReason::cases()), $reason['enum']);
         self::assertSame(DeckIndex::FORMAT_VERSION, $schema['properties']['formatVersion']['const']);
+    }
+
+    /**
+     * Task 3.4 : un Play épinglé qui ne sert pas porte le rôle de `PlayRole` (l'enum de Playbook.schema.json) et un
+     * statut de `PlayStatus` qui ne sert pas (`PlayStore::SERVING` exclu), ou `null`.
+     */
+    public function testAnUnservablePlayCarriesTheRoleAndANonServingStatus(): void
+    {
+        $schema = self::schema(self::SCHEMA);
+        $unservable = $schema['$defs']['Unservable']['properties'];
+        $playbook = self::schema(self::PLAYBOOK_SCHEMA)['$defs']['PlayReference']['properties'];
+
+        self::assertSame(self::values(PlayRole::cases()), $unservable['role']['enum']);
+        self::assertSame($playbook['role']['enum'], $unservable['role']['enum']);
+        $notServing = array_values(array_filter(
+            PlayStatus::cases(),
+            static fn (PlayStatus $status): bool => !\in_array($status, PlayStore::SERVING, true),
+        ));
+        self::assertSame(self::values($notServing), $unservable['status']['oneOf'][0]['enum']);
+        self::assertSame(['type' => 'null'], $unservable['status']['oneOf'][1]);
+
+        $index = self::minimalIndex();
+        $index['unservable'][0]['status'] = null;
+        self::assertSame([], self::violationsOf($index));
+        $index['unservable'][0]['status'] = 'validated';
+        self::assertSame(['#.unservable[0].status: aucune branche oneOf, ou plusieurs'], self::violationsOf($index));
     }
 
     public function testARefusalWithoutVariableNorBoxSaysItByNull(): void
@@ -171,6 +200,7 @@ final class DeckIndexSchemaContractTest extends TestCase
             '#.cards.ogn-001-298.usages[0].preconditions[0]: clef "extra" non déclarée',
         ];
         yield 'dans un refus' => [['refused', '0'], '#.refused[0]: clef "extra" non déclarée'];
+        yield 'dans un Play non servi' => [['unservable', '0'], '#.unservable[0]: clef "extra" non déclarée'];
     }
 
     public function testAnIndexWithoutRefusalSaysItByAnEmptyArray(): void
@@ -178,6 +208,7 @@ final class DeckIndexSchemaContractTest extends TestCase
         $index = self::minimalIndex();
         $index['refused'] = [];
         $index['unclassified'] = [];
+        $index['unservable'] = [];
         self::assertSame([], self::violationsOf($index));
 
         unset($index['refused']);
@@ -189,7 +220,8 @@ final class DeckIndexSchemaContractTest extends TestCase
     }
 
     /**
-     * Un index d'une carte avec un usage, d'une sans usage, d'un refus et d'une carte non classée.
+     * Un index d'une carte avec un usage, d'une sans usage, d'un refus, d'une carte non classée et d'un Play non
+     * servi.
      *
      * @return array<string, mixed>
      */
@@ -230,6 +262,7 @@ final class DeckIndexSchemaContractTest extends TestCase
                 'reason' => 'hidden_at_level',
             ]],
             'unclassified' => ['ogn-003-298'],
+            'unservable' => [['id' => 'candidate-play', 'version' => 1, 'role' => 'variant', 'status' => 'candidate']],
         ];
     }
 

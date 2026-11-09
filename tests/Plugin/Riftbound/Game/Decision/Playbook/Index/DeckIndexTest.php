@@ -14,7 +14,9 @@ use App\Plugin\Riftbound\Game\Decision\Playbook\Index\DeckIndexVersion;
 use App\Plugin\Riftbound\Game\Decision\Playbook\Index\RefusalReason;
 use App\Plugin\Riftbound\Game\Decision\Playbook\Index\RefusedUsage;
 use App\Plugin\Riftbound\Game\Decision\Playbook\Index\ResolvedPrecondition;
+use App\Plugin\Riftbound\Game\Decision\Playbook\Index\UnservablePlay;
 use App\Plugin\Riftbound\Game\Decision\Playbook\Play\CostDimension;
+use App\Plugin\Riftbound\Game\Decision\Playbook\Play\PlayStatus;
 use App\Plugin\Riftbound\Game\Decision\Playbook\Play\Precondition;
 use App\Plugin\Riftbound\Game\Decision\Playbook\Play\PreconditionOperator;
 use App\Plugin\Riftbound\Game\Decision\Playbook\Play\PreconditionVariable;
@@ -41,6 +43,8 @@ final class DeckIndexTest extends TestCase
         self::assertSame(['ogn-001-298', 'ogn-002-298', 'ogn-004-298'], array_keys($index->cards));
         self::assertCount(1, $index->refused);
         self::assertSame(['ogn-003-298'], $index->unclassified);
+        self::assertSame([], $index->unservable);
+        self::assertCount(1, self::index(unservable: [self::unservable('candidate-play')])->unservable);
 
         $usage = $index->usagesOf('ogn-001-298')[0];
         self::assertSame('early-pressure', $usage->play->id);
@@ -126,7 +130,13 @@ final class DeckIndexTest extends TestCase
             InvalidDeckIndex::PATTERN,
         ];
         yield 'play d\'un refus' => [
-            static fn (): RefusedUsage => self::refusal('ogn-001-298', 'Early', null, null, RefusalReason::PlayNotServable),
+            static fn (): RefusedUsage => self::refusal(
+                'ogn-001-298',
+                'Early',
+                null,
+                null,
+                RefusalReason::CardUnclassified,
+            ),
             InvalidDeckIndex::PATTERN,
         ];
         yield 'version de Playbook' => [
@@ -168,16 +178,33 @@ final class DeckIndexTest extends TestCase
             ),
             InvalidDeckIndex::REFUSAL_SHAPE,
         ];
-        yield 'play_not_servable avec une variable' => [
+        yield 'card_unclassified avec une variable' => [
             static fn (): RefusedUsage => new RefusedUsage(
                 'ogn-002-298',
                 'early-pressure',
                 'develop',
                 PreconditionVariable::TurnNumber,
                 null,
-                RefusalReason::PlayNotServable,
+                RefusalReason::CardUnclassified,
             ),
             InvalidDeckIndex::REFUSAL_SHAPE,
+        ];
+        yield 'Play non servi deux fois' => [
+            static fn (): DeckIndex => self::index(
+                unservable: [self::unservable('candidate-play'), self::unservable('candidate-play')],
+            ),
+            InvalidDeckIndex::DUPLICATE_UNSERVABLE,
+        ];
+        yield 'Play servi et non servi' => [
+            static fn (): DeckIndex => self::index(unservable: [self::unservable('early-pressure')]),
+            InvalidDeckIndex::SERVED_AND_UNSERVABLE,
+        ];
+        yield 'Play non servi à un statut qui sert' => [
+            static fn (): UnservablePlay => new UnservablePlay(
+                new PlayReference('validated-play', 1, PlayRole::Main),
+                PlayStatus::Integrated,
+            ),
+            InvalidDeckIndex::SERVING_STATUS,
         ];
         yield 'précondition résolue contre full_state' => [
             static fn (): ResolvedPrecondition => new ResolvedPrecondition(
@@ -195,11 +222,10 @@ final class DeckIndexTest extends TestCase
         $hand = PreconditionVariable::OpponentHandSize;
         $refusals = [
             self::refusal('ogn-002-298', 'p', $hand, InformationBox::OpponentDecklist, RefusalReason::HiddenAtLevel),
-            self::refusal('ogn-002-298', 'p', null, null, RefusalReason::PlayNotServable),
             self::refusal('ogn-003-298', 'p', null, null, RefusalReason::CardUnclassified),
         ];
 
-        self::assertCount(3, self::index(refused: $refusals)->refused);
+        self::assertCount(2, self::index(refused: $refusals)->refused);
     }
 
     public function testAResolvedPreconditionKeepsThePlayTypeRefusals(): void
@@ -218,12 +244,14 @@ final class DeckIndexTest extends TestCase
      * @param array<string, list<CardUsage>>|null $cards
      * @param list<RefusedUsage>|null             $refused
      * @param list<string>                        $unclassified
+     * @param list<UnservablePlay>                $unservable
      */
     private static function index(
         string $deck = 'lux_proving_grounds',
         ?array $cards = null,
         ?array $refused = null,
         array $unclassified = ['ogn-003-298'],
+        array $unservable = [],
     ): DeckIndex {
         return new DeckIndex(
             $deck,
@@ -235,7 +263,13 @@ final class DeckIndexTest extends TestCase
             ],
             $refused ?? [self::hidden('ogn-002-298', 'develop')],
             $unclassified,
+            $unservable,
         );
+    }
+
+    private static function unservable(string $play): UnservablePlay
+    {
+        return new UnservablePlay(new PlayReference($play, 1, PlayRole::Variant), PlayStatus::Candidate);
     }
 
     private static function usage(string $play, string $step): CardUsage
