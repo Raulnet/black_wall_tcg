@@ -179,17 +179,6 @@ final class DeckIndexTest extends TestCase
             ),
             InvalidDeckIndex::REFUSAL_SHAPE,
         ];
-        yield 'unknown_variable avec une case' => [
-            static fn (): RefusedUsage => new RefusedUsage(
-                'ogn-002-298',
-                'early-pressure',
-                'develop',
-                PreconditionVariable::TurnNumber,
-                InformationBox::OpponentDecklist,
-                RefusalReason::UnknownVariable,
-            ),
-            InvalidDeckIndex::REFUSAL_SHAPE,
-        ];
         yield 'précondition résolue contre full_state' => [
             static fn (): ResolvedPrecondition => new ResolvedPrecondition(
                 PreconditionVariable::OpponentHandSize,
@@ -206,12 +195,11 @@ final class DeckIndexTest extends TestCase
         $hand = PreconditionVariable::OpponentHandSize;
         $refusals = [
             self::refusal('ogn-002-298', 'p', $hand, InformationBox::OpponentDecklist, RefusalReason::HiddenAtLevel),
-            self::refusal('ogn-002-298', 'p', PreconditionVariable::TurnNumber, null, RefusalReason::UnknownVariable),
             self::refusal('ogn-002-298', 'p', null, null, RefusalReason::PlayNotServable),
             self::refusal('ogn-003-298', 'p', null, null, RefusalReason::CardUnclassified),
         ];
 
-        self::assertCount(4, self::index(refused: $refusals)->refused);
+        self::assertCount(3, self::index(refused: $refusals)->refused);
     }
 
     public function testAResolvedPreconditionKeepsThePlayTypeRefusals(): void

@@ -10,6 +10,11 @@ namespace App\Plugin\Riftbound\Game\Decision\Playbook\Index;
  * (`UsageCompiler`, task 2.8 ; `DeckIndexCompiler`, task 3.4) ; un usage refusé se liste, il ne disparaît pas
  * (`docs/CARDAST.md#les-gardes-dentree`).
  *
+ * **Trois motifs, et non quatre** : `unknown_variable` (« une variable du vocabulaire qu'aucune case ne résout »)
+ * est retiré par la task 2.8 — une `Precondition` porte toujours un cas de `PreconditionVariable`, que le
+ * `PreconditionBoxChecker` résout toujours (lisible, `hidden_at_level` ou `never_readable`) : aucune branche du
+ * compilateur ne pouvait le produire.
+ *
  * Chaque motif dit s'il porte une variable et une case ({@see self::carriesVariable()}, {@see self::carriesBox()}) :
  * {@see RefusedUsage} refuse un refus dont la forme ne suit pas son motif.
  */
@@ -23,30 +28,26 @@ enum RefusalReason: string
     case HiddenAtLevel = 'hidden_at_level';
 
     /**
-     * **Aucune case ne sait rendre la variable lisible** : la précondition nomme une variable du vocabulaire que la
-     * compilation ne résout contre aucune case. Porte la variable, jamais de case — il n'y en a pas à nommer. Produit
-     * par 2.8.
-     */
-    case UnknownVariable = 'unknown_variable';
-
-    /**
      * **Le Play épinglé n'est pas servable** : la `PlayReference` du Playbook nomme un Play absent du magasin, ou
      * présent à une autre version (task 3.2). Aucun usage du Play n'est compilé. Ne porte ni variable ni case.
-     * Produit par 2.8.
+     * Le compilateur 2.8 le rend **par Play** et non par carte (`CompiledUsages::$unservable`, une
+     * `PlayReference`) : un refus de Play n'a pas de carte. La 3.4 dit comment il s'écrit dans l'index.
      */
     case PlayNotServable = 'play_not_servable';
 
     /**
-     * **La carte n'est pas classée par l'index général** : aucun `CardFilter` ne peut la retenir pour l'étape. La
-     * carte est aussi listée dans `unclassified`. Ne porte ni variable ni case. Produit par 2.8 et 3.4 (une
-     * classification `null`).
+     * **La carte n'est pas classée par l'index général, et le filtre de l'étape la retenait** : le `CardFilter`
+     * passe (par `families: [unclassified]` ou par ses champs de carte — coût, puissance remplaçable, tag), mais une
+     * carte non classée ne sert aucun usage (`UsageCompiler#non-classee`). La carte est aussi listée dans
+     * `unclassified`. Ne porte ni variable ni case. Produit par 2.8 ; la 3.4 le produira pour une carte de la liste
+     * sans classification (`null`).
      */
     case CardUnclassified = 'card_unclassified';
 
     /** Vrai ssi un refus de ce motif nomme la variable qui l'a fait refuser. */
     public function carriesVariable(): bool
     {
-        return self::HiddenAtLevel === $this || self::UnknownVariable === $this;
+        return self::HiddenAtLevel === $this;
     }
 
     /** Vrai ssi un refus de ce motif nomme la case que la variable demande. */

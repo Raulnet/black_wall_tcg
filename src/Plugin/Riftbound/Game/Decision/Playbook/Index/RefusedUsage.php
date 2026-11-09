@@ -14,8 +14,8 @@ use App\Plugin\Riftbound\Game\Decision\Playbook\Play\PreconditionVariable;
  * l'ont fait refuser, et le motif nommé.
  *
  * **`variable` et `box` sont nuls quand le motif n'en porte pas** ({@see RefusalReason::carriesVariable()},
- * {@see RefusalReason::carriesBox()}) : `play_not_servable` et `card_unclassified` ne portent sur aucune variable,
- * `unknown_variable` nomme sa variable mais aucune case. Un refus dont la forme ne suit pas son motif est refusé
+ * {@see RefusalReason::carriesBox()}) : `play_not_servable` et `card_unclassified` ne portent sur aucune variable
+ * ni aucune case ; seul `hidden_at_level` porte les deux. Un refus dont la forme ne suit pas son motif est refusé
  * ({@see InvalidDeckIndex::REFUSAL_SHAPE}).
  */
 final readonly class RefusedUsage

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Decision\Playbook\Play;
 
 use App\Plugin\Riftbound\Ast\Index\Classification\Cadence;
+use App\Plugin\Riftbound\Ast\Index\Classification\CardClassification;
+use App\Plugin\Riftbound\Ast\Index\Classification\ClassifiedEffect;
 use App\Plugin\Riftbound\Ast\Index\Classification\EffectFamily;
 use App\Plugin\Riftbound\Ast\Index\Classification\ReplaceablePower;
 use App\Plugin\Riftbound\Ast\Index\Classification\Side;
@@ -20,6 +22,26 @@ use App\Plugin\Riftbound\Exception\InvalidPlay;
  * {@see InvalidPlay::EMPTY_CARD_FILTER}) : un filtre vide admettrait toute carte, ce qu'une étape ne veut jamais
  * dire. Une liste présente n'est jamais vide et ne répète rien (`minItems: 1`, `uniqueItems`) ; les bornes de coût
  * sont ≥ 0 ; le tag de champion est un texte non vide.
+ *
+ * <a id="semantique"></a>
+ * ## Ce qu'une carte doit satisfaire — {@see self::matches()} (task E2/2.8)
+ *
+ * La description de `$defs.CardFilter` (task 1.8, objet 1.9) : « *plusieurs clefs se conjuguent, et les valeurs
+ * d'une même liste s'alternent* ». Chaque champ présent est une condition sur la carte, et toutes doivent tenir :
+ *
+ * - `families` — au moins un effet de la carte (`ClassifiedEffect::$family`) a une famille de la liste ; le cas
+ *   `unclassified` désigne une carte non classée (`CardClassification::isUnclassified()`), qui n'a aucun effet ;
+ * - `cadence`, `side`, `speed` — au moins un effet a une valeur de la liste, **chaque champ lu sur tous les effets
+ *   indépendamment** : la conjonction est sur la carte, pas sur un même effet (le schéma lit chaque champ sur
+ *   `ClassifiedEffect` sans les lier) ;
+ * - `maxEnergy` — `energy` ≤ la borne ; une carte sans coût imprimé (`null`) ne le passe pas ;
+ * - `maxPower` — `power` ≤ la borne ; `null` (aucune puissance demandée) le passe ;
+ * - `hasResourceSource` — vrai : `resources` non vide ; faux : vide ;
+ * - `replaceablePower` — la puissance remplaçable de la carte est dans la liste ;
+ * - `championTag` — égal au tag de la carte, texte exact (une légende se cherche par son tag, guideline §4).
+ *
+ * Le filtre ne sait pas qu'une carte non classée ne sert rien : il répond sur ses champs, et c'est le compilateur
+ * qui l'écarte (`UsageCompiler#non-classee`).
  */
 final readonly class CardFilter
 {
@@ -65,6 +87,64 @@ final readonly class CardFilter
         if (array_filter($fields, static fn (mixed $field): bool => $field !== null) === []) {
             throw InvalidPlay::emptyCardFilter($path);
         }
+    }
+
+    /** Vrai ssi la carte satisfait chaque champ présent (`#semantique`). */
+    public function matches(CardClassification $card): bool
+    {
+        return $this->matchesEffects($card)
+            && ($this->maxEnergy === null || ($card->energy !== null && $card->energy <= $this->maxEnergy))
+            && ($this->maxPower === null || $card->power === null || $card->power <= $this->maxPower)
+            && ($this->hasResourceSource === null || $this->hasResourceSource === ($card->resources !== []))
+            && ($this->replaceablePower === null || \in_array($card->replaceablePower, $this->replaceablePower, true))
+            && ($this->championTag === null || $this->championTag === $card->championTag);
+    }
+
+    private function matchesEffects(CardClassification $card): bool
+    {
+        if ($this->families !== null && !$this->familiesMatch($card)) {
+            return false;
+        }
+        $read = [
+            [$this->cadence, static fn (ClassifiedEffect $effect): Cadence => $effect->cadence],
+            [$this->side, static fn (ClassifiedEffect $effect): Side => $effect->side],
+            [$this->speed, static fn (ClassifiedEffect $effect): Speed => $effect->speed],
+        ];
+        foreach ($read as [$admitted, $value]) {
+            if ($admitted !== null && !self::anyEffect($card, $admitted, $value)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private function familiesMatch(CardClassification $card): bool
+    {
+        if ($card->isUnclassified() && \in_array(EffectFamily::Unclassified, (array) $this->families, true)) {
+            return true;
+        }
+
+        return self::anyEffect(
+            $card,
+            (array) $this->families,
+            static fn (ClassifiedEffect $effect): EffectFamily => $effect->family,
+        );
+    }
+
+    /**
+     * @param array<\UnitEnum>                    $admitted
+     * @param callable(ClassifiedEffect): \UnitEnum $value
+     */
+    private static function anyEffect(CardClassification $card, array $admitted, callable $value): bool
+    {
+        foreach ($card->effects as $effect) {
+            if (\in_array($value($effect), $admitted, true)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

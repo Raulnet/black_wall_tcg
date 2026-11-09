@@ -213,7 +213,7 @@
                 },
                 "reason": {
                     "description": "Le motif du refus, nommé par le compilateur (tasks 2.8, 3.4) : un cas de `RefusalReason` (task 1.14), qui dit aussi quand la variable et la case sont nulles.",
-                    "enum": ["hidden_at_level", "unknown_variable", "play_not_servable", "card_unclassified"]
+                    "enum": ["hidden_at_level", "play_not_servable", "card_unclassified"]
                 }
             }
         }
