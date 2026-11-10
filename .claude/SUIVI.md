@@ -10,8 +10,8 @@ Aucun `CLAUDE.md` n'importe ce fichier.
 | | |
 |---|---|
 | Chantier | `phase-3` |
-| Étape | E0 — Préalables **fermée** (4/4) · E1 — étage information **fermée** le 2026-11-08 (41/41, Utrecht en pause, ADR 0166) · **E2 — chaîne offline, fermée le 2026-11-09** (34/34, ADR 0168) · **E3 — évaluateur, cadrée le 2026-11-10** (ADR 0169, 52 tasks `1.1` → `5.5`, **16/52** livrées) · ecrans/E1 — vues paginées (1/1) |
-| Task en cours | **E3/1.16** — `ChainView`, lancée le 2026-11-10 avec `opus-moteur` en worktree (après la 1.17, dont elle porte `DecisionVersions`) ; 1.17 livrée et mergée le 2026-11-10 (`003a58bf`, engine +19, `game:measure` nul ; `DecisionVersions` huit clefs, classification en chaîne — le garde ⚖️ E2-2 **intact** ; `BeliefService::VERSION = '1'`) ; à surveiller : `DeckIndexVersion` n'est pas `Stringable`, forme écrite à trancher en 3.6 ; `OfferedAction` sans `cardId` (2.12) ; `PENDING_READERS` (2.3 → 2.7, 2.14) ; la case de `rebuild_delay` (2.6) ; `DeckIndex.schema.json` v1 ; la carte cachée (2.1, 3.1) ; les tours insérés 738 (3.3) ; le signe des valeurs du vecteur de coût (3.6) ; le repli d'un `D(S)` critique (3.7) ; hors task : `session-drag` e2e rouge 4 fois, `modifier` au dictionnaire (484 non classées), `return` → `recursion`, `rad-167-167`, tag de champion en liste, côté `actor`, écart ±2 assertions engine, 142.4.b cité pour la Might dans la guideline §6.1 |
+| Étape | E0 — Préalables **fermée** (4/4) · E1 — étage information **fermée** le 2026-11-08 (41/41, Utrecht en pause, ADR 0166) · **E2 — chaîne offline, fermée le 2026-11-09** (34/34, ADR 0168) · **E3 — évaluateur, cadrée le 2026-11-10** (ADR 0169, 52 tasks `1.1` → `5.5`, **17/52** livrées) · ecrans/E1 — vues paginées (1/1) |
+| Task en cours | **E3/1.18** — `Scenario.schema.json` 1 → 2 (`from_state`, bande de référence, horloge) + ADR 0172, lancée le 2026-11-10 avec `opus-moteur` en worktree — la dernière de la vague 1 ; 1.16 livrée et mergée le 2026-11-10 (`605ebe75`, engine +20, `game:measure` nul ; `ChainView` douze propriétés, `OptionCandidate`, `PolicyViewIsolationTest` étendu récursivement) ; à surveiller : `DeckIndexVersion` non `Stringable` (3.6) ; `OfferedAction` sans `cardId` (2.12) ; `PENDING_READERS` (2.3 → 2.7, 2.14) ; la case de `rebuild_delay` (2.6) ; `DeckIndex.schema.json` v1 ; la carte cachée (2.1, 3.1) ; les tours insérés 738 (3.3) ; le signe du vecteur de coût (3.6) ; le repli d'un `D(S)` critique (3.7) ; hors task : `session-drag` e2e rouge 4 fois, `modifier` au dictionnaire (484 non classées), `return` → `recursion`, `rad-167-167`, tag de champion en liste, côté `actor`, écart ±2 assertions engine, 142.4.b cité pour la Might dans la guideline §6.1 |
 | Dernier ADR | [0168](../docs/adr/0168-le-decoupage-de-e2-est-valide-sur-ses-recommandations.md) |
 | Dernier commit `main` | `7d3fea55` (E2/5.2, la mesure de clôture) |
 | `make test` du dernier merge | suite `engine` **3 983 OK** sur `main` après la 5.2 (27 100 assertions, un processus, 19 min 27 s) ; dernier `make test` complet 4 672 OK (`main` après la 237 et la 239) ; `js-e2e-full` de fermeture de E1 **98 / 99** : `session-drag` « les marques retombent » rouge pour la **troisième** fois de suite (le tap clavier d'une rune ne s'applique pas), aucun fichier front touché depuis le dernier vert — à instruire hors task, avec le rouge intermittent de `GameSessionControllerTest` |
@@ -20,8 +20,9 @@ Aucun `CLAUDE.md` n'importe ce fichier.
 
 Une entrée par session, datée, dix lignes au plus, la plus récente en haut.
 
-### 2026-11-10 — E3 validée et cadrée (ADR 0169), 52 fiches, 1.1 → 1.15 et 1.17 livrées, la 1.16 lancée
+### 2026-11-10 — E3 validée et cadrée (ADR 0169), 52 fiches, 1.1 → 1.17 livrées, la 1.18 lancée
 
+- **1.16 livrée** (`605ebe75`) : `ChainView`, `OptionCandidate`, isolation des vues étendue, 18 + 2 tests ; engine 4 366 → 4 386 ; `game:measure` nul.
 - **1.17 livrée** (`003a58bf`, avant la 1.16) : `DecisionVersions`, `BeliefService::VERSION`, 19 tests, garde E2-2 intact ; engine 4 347 → 4 366 ; `game:measure` nul.
 - **1.15 livrée** (`9e526713`) : `ComparisonStage`, `StageStatus`, `StageVerdict`, `ComparisonTrace`, 25 tests dont 17 refus ; engine 4 322 → 4 347 ; `game:measure` nul.
 - **1.14 livrée** (`43f22d47`) : `LineCostDimension`, `LineCostVector`, 11 tests ; engine 4 311 → 4 322 ; `game:measure` nul.
