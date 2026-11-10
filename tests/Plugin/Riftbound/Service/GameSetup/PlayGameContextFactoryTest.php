@@ -72,6 +72,11 @@ final class PlayGameContextFactoryTest extends KernelTestCase
             self::assertCount(1, $compositions, 'the context holds only its own composition');
             self::assertSame($context->ownDecklist, $compositions[0]);
             self::assertNull((new \ReflectionProperty($context, 'opponentDecklist'))->getValue($context));
+
+            // E3/1.4 : la fabrique, inchangée, ne porte aucune lecture précalculée — la 3.2 les portera.
+            self::assertFalse($context->hasDeckIndex(), 'the factory carries no deck index before task 3.2');
+            self::assertFalse($context->hasPlaybook(), 'the factory carries no playbook before task 3.2');
+            self::assertFalse($context->hasClassification(), 'the factory carries no classification before 3.2');
         }
 
         $this->expectException(InformationNotChecked::class);
