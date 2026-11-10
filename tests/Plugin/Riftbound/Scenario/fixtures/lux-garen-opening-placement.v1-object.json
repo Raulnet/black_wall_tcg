@@ -1,0 +1,222 @@
+{
+    "@class": "App\\Plugin\\Riftbound\\Scenario\\Scenario",
+    "slug": "lux-garen-opening-placement",
+    "title": "Lux, premier joueur, pose sa seule unité jouable à deux runes au tour 1 ou la garde",
+    "source": {
+        "@class": "App\\Plugin\\Riftbound\\Scenario\\ScenarioSource",
+        "kind": "App\\Plugin\\Riftbound\\Scenario\\ScenarioSourceKind::Sheet",
+        "reference": "task 5.1, docs/tasks/phase-3/E1-etage-information/5.1-les-scenarios-joues-par-phpunit-et-le-premier-fichier.md",
+        "summary": "position construite à la main sur la paire par défaut (Lux Proving Grounds / Garen Proving Grounds) : une main d'ouverture où Daring Poro est la seule carte jouable à deux runes ; aucune partie observée ne la fonde",
+        "locator": "#mesures-5-1"
+    },
+    "position": {
+        "@class": "App\\Plugin\\Riftbound\\Scenario\\ScenarioPosition",
+        "kind": "App\\Plugin\\Riftbound\\Scenario\\ScenarioPositionKind::FromStart",
+        "decks": [
+            "Lux Proving Grounds",
+            "Garen Proving Grounds"
+        ],
+        "orders": {
+            "shuffle:main_deck:0": [
+                "OGN-210",
+                "OGN-210",
+                "OGN-087",
+                "OGN-087",
+                "OGN-103",
+                "OGN-103",
+                "OGN-084",
+                "OGN-085",
+                "OGN-085",
+                "OGN-095",
+                "OGN-095",
+                "OGN-105",
+                "OGN-105",
+                "OGN-105",
+                "OGN-206",
+                "OGN-206",
+                "OGN-219",
+                "OGN-219",
+                "OGS-012",
+                "OGS-012",
+                "OGS-012",
+                "OGS-016",
+                "OGS-016",
+                "OGS-016",
+                "OGN-088",
+                "OGN-088",
+                "OGS-022",
+                "OGS-022",
+                "OGS-014",
+                "OGS-006",
+                "OGS-006",
+                "OGN-103",
+                "OGN-095",
+                "OGN-084",
+                "OGN-206",
+                "OGN-219",
+                "OGN-085",
+                "OGN-087",
+                "OGN-210"
+            ],
+            "shuffle:main_deck:1": [
+                "OGN-129",
+                "OGN-129",
+                "OGN-130",
+                "OGN-130",
+                "OGN-132",
+                "OGN-132",
+                "OGN-206",
+                "OGN-206",
+                "OGN-206",
+                "OGN-210",
+                "OGN-210",
+                "OGN-211",
+                "OGN-211",
+                "OGN-219",
+                "OGN-219",
+                "OGN-222",
+                "OGN-222",
+                "OGS-015",
+                "OGS-015",
+                "OGS-015",
+                "OGS-016",
+                "OGS-016",
+                "OGS-016",
+                "OGN-131",
+                "OGN-131",
+                "OGN-215",
+                "OGN-215",
+                "OGS-024",
+                "OGS-024",
+                "OGS-013",
+                "OGS-007",
+                "OGS-007",
+                "OGN-219",
+                "OGN-210",
+                "OGN-132",
+                "OGN-211",
+                "OGN-129",
+                "OGN-222",
+                "OGN-130"
+            ],
+            "shuffle:rune_deck:0": [
+                "VEN-R03",
+                "VEN-R06",
+                "VEN-R03",
+                "VEN-R06",
+                "VEN-R03",
+                "VEN-R06",
+                "VEN-R03",
+                "VEN-R06",
+                "VEN-R03",
+                "VEN-R06",
+                "VEN-R03",
+                "VEN-R06"
+            ],
+            "shuffle:rune_deck:1": [
+                "VEN-R04",
+                "VEN-R06",
+                "VEN-R04",
+                "VEN-R06",
+                "VEN-R04",
+                "VEN-R06",
+                "VEN-R04",
+                "VEN-R06",
+                "VEN-R04",
+                "VEN-R06",
+                "VEN-R04",
+                "VEN-R06"
+            ],
+            "recycle:mulligan:0": [
+                "OGN-085",
+                "OGN-219"
+            ]
+        },
+        "picks": {
+            "turn_order": 0,
+            "battlefield_selection:0": 1,
+            "battlefield_selection:1": 2
+        },
+        "session": null,
+        "rank": null
+    },
+    "seatUnderTest": {
+        "@class": "App\\Plugin\\Riftbound\\Scenario\\SeatUnderTest",
+        "index": 0,
+        "behaviour": "deck_plan",
+        "boxes": {
+            "@class": "App\\Plugin\\Riftbound\\Game\\Decision\\Information\\InformationBoxes",
+            "boxes": [
+                "App\\Plugin\\Riftbound\\Game\\Decision\\Information\\InformationBox::OwnDecklist",
+                "App\\Plugin\\Riftbound\\Game\\Decision\\Information\\InformationBox::OwnHand",
+                "App\\Plugin\\Riftbound\\Game\\Decision\\Information\\InformationBox::PublicInformation"
+            ]
+        }
+    },
+    "opponentAnswers": {
+        "mulligan": []
+    },
+    "lines": [
+        {
+            "@class": "App\\Plugin\\Riftbound\\Scenario\\ScenarioLine",
+            "name": "place",
+            "actions": [
+                "play:p0:ogn-210-298:2:base",
+                "pass"
+            ],
+            "clean": {
+                "@class": "App\\Plugin\\Riftbound\\Scenario\\ScenarioOutcome",
+                "text": "Lux tient une unité de 2 Might à la base dès le tour 1",
+                "condition": "Garen développe au tour 2 sans pouvoir la retirer"
+            },
+            "hindered": {
+                "@class": "App\\Plugin\\Riftbound\\Scenario\\ScenarioOutcome",
+                "text": "l'unité est échangée contre une unité de Garen",
+                "condition": "Garen pose une unité de 3 Might et la défie"
+            },
+            "punitive": {
+                "@class": "App\\Plugin\\Riftbound\\Scenario\\ScenarioOutcome",
+                "text": "Lux perd l'unité sans contrepartie",
+                "condition": "Garen la retire par un sort au tour 2"
+            }
+        },
+        {
+            "@class": "App\\Plugin\\Riftbound\\Scenario\\ScenarioLine",
+            "name": "hold",
+            "actions": [
+                "pass"
+            ],
+            "clean": {
+                "@class": "App\\Plugin\\Riftbound\\Scenario\\ScenarioOutcome",
+                "text": "Lux garde Daring Poro pour une pose couplée plus tard",
+                "condition": "Garen ne développe pas au tour 2"
+            },
+            "hindered": {
+                "@class": "App\\Plugin\\Riftbound\\Scenario\\ScenarioOutcome",
+                "text": "Lux perd le tempo du tour 1",
+                "condition": "Garen développe au tour 2"
+            },
+            "punitive": {
+                "@class": "App\\Plugin\\Riftbound\\Scenario\\ScenarioOutcome",
+                "text": "Lux arrive au tour 3 sans unité face à deux unités adverses",
+                "condition": "Garen développe aux tours 2 et 3"
+            }
+        }
+    ],
+    "expectedProfile": "une ouverture de tempo : au tour 1, le premier joueur dont la main n'offre qu'une carte jouable à deux runes la pose, parce qu'une énergie non dépensée ne se reporte pas",
+    "decisiveHypothesis": "Garen ne peut pas répondre pendant le premier tour de Lux (aucune rune canalisée) et sa liste n'a aucun sort à deux énergies qui retire une unité de 2 Might au tour 2",
+    "reversalCondition": "une main de Lux qui offre une meilleure pose à deux runes, ou un adversaire dont la liste punit une unité posée seule plus cher qu'une main gardée",
+    "verdict": {
+        "@class": "App\\Plugin\\Riftbound\\Scenario\\ScenarioVerdict",
+        "expectedLine": "place",
+        "confidence": "App\\Plugin\\Riftbound\\Scenario\\ScenarioConfidence::Low"
+    },
+    "revisions": [
+        {
+            "@class": "App\\Plugin\\Riftbound\\Scenario\\ScenarioRevision",
+            "date": "2026-11-08T00:00:00+00:00",
+            "cause": "première ligne de base",
+            "change": "verdict mesuré, non jugé : la ligne attendue est celle que deck_plan prend aujourd'hui sur cette position, publiée comme une mesure"
+        }
+    ]
+}

@@ -27,6 +27,9 @@ final class ScenarioReaderTest extends TestCase
     private const FIXTURES = __DIR__ . '/fixtures';
     private const SCHEMA = __DIR__ . '/../../../../src/Plugin/Riftbound/Resources/Schema/Scenario.schema.json';
 
+    /** La fixture v2 `from_state` (task E3/1.18), qui porte les clefs de la v2. */
+    private const V2_FIXTURE = __DIR__ . '/../Fixtures/Scenarios/lux-garen-frozen-after-mulligans.json';
+
     public function testAFileFromTheStartIsReadIntoTheValueObject(): void
     {
         $scenario = (new ScenarioReader())->read(self::FIXTURES . '/valid/from-start.json');
@@ -85,7 +88,7 @@ final class ScenarioReaderTest extends TestCase
     public static function refusedFiles(): iterable
     {
         yield 'JSON cassé' => ['broken-json', '$', InvalidScenario::INVALID_JSON];
-        yield 'formatVersion 2' => ['format-version-2', 'formatVersion', InvalidScenario::FORMAT_VERSION];
+        yield 'formatVersion 3' => ['format-version-3', 'formatVersion', InvalidScenario::FORMAT_VERSION];
         yield 'formatVersion absente' => ['no-format-version', 'formatVersion', InvalidScenario::FORMAT_VERSION];
         yield 'clef inconnue à la racine' => ['unknown-root-key', 'comment', InvalidScenario::UNKNOWN_KEY];
         yield 'clef inconnue imbriquée' => ['unknown-nested-key', 'lines[1].foo', InvalidScenario::UNKNOWN_KEY];
@@ -229,14 +232,22 @@ final class ScenarioReaderTest extends TestCase
     }
 
     /**
-     * Les deux fixtures valides portent ensemble CHAQUE clef acceptée : lues sans `LogicException`, elles prouvent
-     * qu'aucune clef déclarée n'est acceptée sans être lue (`ScenarioJsonNode` `#lu-ou-refuse`).
+     * Les deux fixtures valides et la fixture v2 (task E3/1.18) portent ensemble CHAQUE clef acceptée : lues sans
+     * `LogicException`, elles prouvent qu'aucune clef déclarée n'est acceptée sans être lue (`ScenarioJsonNode`
+     * `#lu-ou-refuse`). L'état gelé est une charge opaque (`ScenarioReader::OPAQUE`), dont les clefs ne sont pas
+     * celles du format.
      */
     public function testTheValidFixturesCarryEveryAcceptedKey(): void
     {
         $paths = [];
-        foreach (['from-start', 'from-snapshot'] as $name) {
-            $data = json_decode((string) file_get_contents(self::FIXTURES . "/valid/$name.json"), false);
+        $files = [
+            self::FIXTURES . '/valid/from-start.json',
+            self::FIXTURES . '/valid/from-snapshot.json',
+            self::V2_FIXTURE,
+        ];
+        foreach ($files as $file) {
+            (new ScenarioReader())->read($file);
+            $data = json_decode((string) file_get_contents($file), false);
             self::walkDocument($data, '', $paths);
         }
         sort($paths);
@@ -282,6 +293,9 @@ final class ScenarioReaderTest extends TestCase
             return;
         }
         if (!$value instanceof \stdClass) {
+            return;
+        }
+        if (in_array($path, ScenarioReader::OPAQUE, true)) {
             return;
         }
         $family = in_array($path, ScenarioReader::FAMILIES, true);

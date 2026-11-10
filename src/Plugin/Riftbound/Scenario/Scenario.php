@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Scenario;
 
 use App\Plugin\Riftbound\Exception\InvalidScenario;
+use App\Plugin\Riftbound\Game\Clock\ModeClock;
 use App\Plugin\Riftbound\Game\Decision\Declared\DeclaredAnswers;
 use InvalidArgumentException;
 
@@ -28,8 +29,21 @@ use InvalidArgumentException;
  * ## Aucune lecture de fichier
  *
  * Les constructeurs prennent des valeurs typées ; lire un fichier, refuser une `formatVersion` inconnue et
- * confronter le `behaviour` à la liste offerte est le lecteur (task 2.12). L'objet est de la version
- * {@see self::FORMAT_VERSION} par construction, d'où l'absence de champ.
+ * confronter le `behaviour` à la liste offerte est le lecteur (task 2.12).
+ *
+ * <a id="deux-versions"></a>
+ * ## Deux versions de format, un seul objet
+ *
+ * `$formatVersion` dit sous laquelle des {@see self::FORMAT_VERSIONS} le scénario a été écrit (task E3/1.18,
+ * ADR 0172). La v2 ajoute quatre choses, toutes absentes d'un v1 — que l'objet REFUSE sous `formatVersion` 1
+ * (`not_in_format_version`), pour qu'un v1 se relise exactement comme avant la v2 :
+ *
+ * - une troisième position, `from_state` (`ScenarioPosition` `#etat-gele`) ;
+ * - `$referenceBand`, la lecture humaine d'une position et sa relecture (⚖️ E3-9, Q17) ;
+ * - `$clock`, le temps atteint déclaré par le scénario (⚖️ E3-4) : un `ModeClock` posé par
+ *   `ModeClock::timeReachedAt()`, que le moteur appliquera à la position montée (task 3.3) — ici, il est PORTÉ ;
+ * - `$draft`, un gabarit gelé (task 4.2) dont les champs requis sont encore « à écrire » : il se lit et se valide,
+ *   il ne se joue pas.
  *
  * <a id="reponses-adverses"></a>
  * ## Les réponses adverses restent un tableau
@@ -41,8 +55,14 @@ use InvalidArgumentException;
  */
 final readonly class Scenario
 {
-    /** Le `formatVersion` de `Scenario.schema.json` que cet objet reflète. */
-    public const FORMAT_VERSION = 1;
+    /** La `formatVersion` de `Scenario.schema.json` qu'un fichier écrit aujourd'hui (`#deux-versions`). */
+    public const FORMAT_VERSION = 2;
+
+    /** Les `formatVersion` que l'objet et le lecteur connaissent ; toute autre est refusée, jamais lue au mieux. */
+    public const FORMAT_VERSIONS = [1, 2];
+
+    /** La version d'avant la task E3/1.18, que ne porte aucun champ de `#deux-versions`. */
+    public const FIRST_FORMAT_VERSION = 1;
 
     /**
      * @param array<string, list<string>> $opponentAnswers genre d'attente => identifiants d'action, dans l'ordre
@@ -63,7 +83,12 @@ final readonly class Scenario
         public string $reversalCondition,
         public ScenarioVerdict $verdict,
         public array $revisions,
+        public int $formatVersion = self::FIRST_FORMAT_VERSION,
+        public ?ReferenceBand $referenceBand = null,
+        public ?ModeClock $clock = null,
+        public bool $draft = false,
     ) {
+        $this->checkVersion();
         ScenarioGuard::matches($slug, ScenarioGuard::NAME_PATTERN, 'slug');
         ScenarioGuard::text($title, 'title');
         ScenarioGuard::text($expectedProfile, 'expected_profile');
@@ -75,6 +100,12 @@ final readonly class Scenario
         if ($revisions === []) {
             throw InvalidScenario::noRevision();
         }
+    }
+
+    /** Un gabarit (`#deux-versions`) : validé, jamais joué. */
+    public function isPlayable(): bool
+    {
+        return !$this->draft;
     }
 
     /** La ligne que le verdict désigne — elle existe, `#invariants` le garantit. */
@@ -93,6 +124,29 @@ final readonly class Scenario
     public function lineNames(): array
     {
         return array_map(static fn (ScenarioLine $line): string => $line->name, $this->lines);
+    }
+
+    /** `#deux-versions` — une version connue, et aucun champ de la v2 sous la v1. */
+    private function checkVersion(): void
+    {
+        if (!\in_array($this->formatVersion, self::FORMAT_VERSIONS, true)) {
+            throw InvalidScenario::formatVersion((string) $this->formatVersion);
+        }
+        if ($this->formatVersion !== self::FIRST_FORMAT_VERSION) {
+            return;
+        }
+        $v2 = [
+            'position.' . ScenarioPositionKind::FromState->value
+                => $this->position->kind === ScenarioPositionKind::FromState,
+            'reference_band' => $this->referenceBand !== null,
+            'clock' => $this->clock !== null,
+            'draft' => $this->draft,
+        ];
+        foreach ($v2 as $path => $present) {
+            if ($present) {
+                throw InvalidScenario::notInFormatVersion($path, $this->formatVersion);
+            }
+        }
     }
 
     /**

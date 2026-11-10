@@ -2,7 +2,7 @@
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "$id": "https://riftbound.local/schema/Scenario.schema.json",
     "title": "Riftbound Scenario",
-    "$comment": "Le format d'un scénario scripté (guideline §9.2, ⚖️ n°8 de l'ADR 0166, task 1.10) : une position figée, deux lignes réalistes au moins avec leur triplet propre / gênée / punitive, le profil attendu, l'hypothèse décisive, la condition de renversement, le verdict et l'historique des révisions. FERMÉ partout (additionalProperties: false), comme CardAst.schema.json. Aucun validateur JSON Schema ne tourne dans le code (NoopJsonSchemaValidator ne valide rien) : la validation réelle est le lecteur de la task 2.12, et un test y tient ce schéma et ce lecteur d'accord. Les invariants qu'un JSON Schema ne sait pas dire (noms de ligne uniques, expected_line qui nomme une ligne existante) sont tenus par l'objet valeur de la task 1.11. Une version de format inconnue est refusée, jamais lue au mieux.",
+    "$comment": "Le format d'un scénario scripté (guideline §9.2, ⚖️ n°8 de l'ADR 0166, task 1.10) : une position figée, deux lignes réalistes au moins avec leur triplet propre / gênée / punitive, le profil attendu, l'hypothèse décisive, la condition de renversement, le verdict et l'historique des révisions. FERMÉ partout (additionalProperties: false), comme CardAst.schema.json. Aucun validateur JSON Schema ne tourne dans le code (NoopJsonSchemaValidator ne valide rien) : la validation réelle est le lecteur de la task 2.12, et un test y tient ce schéma et ce lecteur d'accord. Les invariants qu'un JSON Schema ne sait pas dire (noms de ligne uniques, expected_line qui nomme une ligne existante) sont tenus par l'objet valeur de la task 1.11. Une version de format inconnue est refusée, jamais lue au mieux. `formatVersion` 2 (task E3/1.18, ADR 0172) ajoute la position `from_state` (un état gelé, suivi), `reference_band`, `clock` et `draft` ; un fichier 1 n'en admet aucun (la condition `allOf` de la racine) et se relit exactement. L'état gelé (`$defs/FrozenState.state`) est le seul objet OUVERT du format : son contrat est celui de `Boardgame`, tenu par sa `schemaVersion`.",
     "type": "object",
     "additionalProperties": false,
     "required": [
@@ -22,8 +22,8 @@
     ],
     "properties": {
         "formatVersion": {
-            "description": "La version du format de ce fichier, qui monte avec toute modification de ce schéma et que le lecteur refuse quand il ne la connaît pas.",
-            "const": 1
+            "description": "La version du format de ce fichier, qui monte avec toute modification de ce schéma et que le lecteur refuse quand il ne la connaît pas. `1` : les positions `from_start` et `from_snapshot` ; `2` : en plus `from_state`, `reference_band`, `clock` et `draft` (ADR 0172). Un fichier `1` reste valide et se relit exactement.",
+            "enum": [1, 2]
         },
         "slug": {
             "description": "L'identifiant stable du scénario, égal au nom de son fichier sans `.json` (`Resources/Scenarios/{slug}.json`).",
@@ -63,7 +63,7 @@
             }
         },
         "position": {
-            "description": "La position figée d'où le scénario part : l'une de deux formes exactement, depuis le début ou depuis un snapshot.",
+            "description": "La position figée d'où le scénario part : l'une de trois formes exactement, depuis le début, depuis un snapshot, ou depuis un état gelé écrit dans le fichier (`formatVersion` 2).",
             "oneOf": [
                 {
                     "type": "object",
@@ -79,6 +79,14 @@
                     "required": ["from_snapshot"],
                     "properties": {
                         "from_snapshot": { "description": "La position reprise d'un snapshot persisté, par sa session et son rang.", "$ref": "#/$defs/FromSnapshot" }
+                    }
+                },
+                {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["from_state"],
+                    "properties": {
+                        "from_state": { "description": "La position portée par le fichier lui-même : l'état gelé d'un snapshot (`formatVersion` 2, ⚖️ E3-9).", "$ref": "#/$defs/FrozenState" }
                     }
                 }
             ]
@@ -197,8 +205,80 @@
             "type": "array",
             "minItems": 1,
             "items": { "$ref": "#/$defs/Revision" }
+        },
+        "reference_band": {
+            "description": "La bande de référence de la position (`formatVersion` 2, ⚖️ E3-9, Q17) : la lecture humaine, son lecteur et sa date, puis la relecture d'une seconde personne. Absente : la position n'est pas encore classée.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["band", "reader", "read_at"],
+            "properties": {
+                "band": { "description": "La bande où le lecteur place la position.", "$ref": "#/$defs/PertinenceBand" },
+                "reader": {
+                    "description": "Le nom de qui a classé la position.",
+                    "type": "string",
+                    "minLength": 1
+                },
+                "read_at": { "description": "Le jour de la lecture.", "$ref": "#/$defs/IsoDate" },
+                "second_reader": {
+                    "description": "La relecture d'une seconde personne, que Raulnet nomme (Q17) — jamais le premier lecteur relisant plus tard. Absente : le test d'accord est en attente.",
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["name", "band", "read_at"],
+                    "properties": {
+                        "name": {
+                            "description": "Le nom du second relecteur, autre que `reader`.",
+                            "type": "string",
+                            "minLength": 1
+                        },
+                        "band": { "description": "La bande où le second relecteur place la position.", "$ref": "#/$defs/PertinenceBand" },
+                        "read_at": { "description": "Le jour de la relecture.", "$ref": "#/$defs/IsoDate" }
+                    }
+                }
+            }
+        },
+        "clock": {
+            "description": "Le temps atteint, déclaré par le scénario (`formatVersion` 2, ⚖️ E3-4) : le moteur compte le tour en cours puis les tours supplémentaires à partir de lui (task 3.3). Absente : l'horloge est celle de l'état, inerte pour une partie non chronométrée.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["time_reached_at_turn", "acting_seat"],
+            "properties": {
+                "time_reached_at_turn": {
+                    "description": "Le tour de la partie pendant lequel le temps est atteint, 1 au moins.",
+                    "type": "integer",
+                    "minimum": 1
+                },
+                "acting_seat": {
+                    "description": "Le siège dont c'est le tour quand le temps est atteint.",
+                    "enum": [0, 1]
+                }
+            }
+        },
+        "draft": {
+            "description": "Un gabarit gelé (`formatVersion` 2, task 4.2) dont les champs requis sont encore « à écrire » : il se lit et se valide, il ne se joue pas. Absent : `false`.",
+            "type": "boolean"
         }
     },
+    "allOf": [
+        {
+            "$comment": "`formatVersion` 1 ne connaît ni `from_state`, ni `reference_band`, ni `clock`, ni `draft` (ADR 0172) : un fichier 1 se relit exactement comme avant la v2.",
+            "if": {
+                "properties": { "formatVersion": { "const": 1 } },
+                "required": ["formatVersion"]
+            },
+            "then": {
+                "not": {
+                    "anyOf": [
+                        { "required": ["reference_band"] },
+                        { "required": ["clock"] },
+                        { "required": ["draft"] }
+                    ]
+                },
+                "properties": {
+                    "position": { "not": { "required": ["from_state"] } }
+                }
+            }
+        }
+    ],
     "$defs": {
         "CardCode": {
             "description": "Une carte nommée par son code, le préfixe du `publicCode` que `resolveByCode()` lit (`OGN-123`, ⚖️ B2), jamais par son nom ni par un `instanceId`.",
@@ -271,6 +351,59 @@
                     "minimum": 0
                 }
             }
+        },
+        "FrozenState": {
+            "description": "Une position portée par le fichier (`formatVersion` 2, ⚖️ E3-9) : l'état gelé d'un snapshot, le siège dont la position a été gelée, et d'où il vient. Écrite par `riftbound:scenario:freeze` (task 4.2).",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["state", "seat", "source"],
+            "properties": {
+                "state": {
+                    "description": "Le payload de `Boardgame::toArray()` tel quel. OPAQUE pour ce format : son contrat est celui de `Boardgame`, et sa `schemaVersion` doit être celle du moteur qui le relit, sinon il est refusé — jamais relu au mieux.",
+                    "type": "object",
+                    "required": ["schemaVersion"]
+                },
+                "seat": {
+                    "description": "Le siège dont la position a été gelée, celui qui décide à ce rang.",
+                    "enum": [0, 1]
+                },
+                "source": {
+                    "description": "D'où l'état a été tiré : une PROVENANCE, jamais relue — la base de développement se reconstruit et efface la session.",
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["session", "rank", "frozen_at"],
+                    "properties": {
+                        "session": {
+                            "description": "La `GameSession` d'origine : son identifiant, ou un texte pour une partie sans ligne en base (une fixture).",
+                            "oneOf": [
+                                { "type": "integer", "minimum": 1 },
+                                { "type": "string", "minLength": 1 }
+                            ]
+                        },
+                        "rank": {
+                            "description": "Le rang du snapshot gelé dans cette session (`game_snapshots.sequence`).",
+                            "type": "integer",
+                            "minimum": 0
+                        },
+                        "frozen_at": {
+                            "description": "L'instant du gel, ISO 8601 à la seconde avec son décalage.",
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:Z|[+-][0-9]{2}:[0-9]{2})$"
+                        }
+                    }
+                }
+            }
+        },
+        "PertinenceBand": {
+            "description": "Une bande nommée de l'échelle de pertinence, les cas de `PertinenceBand` (task E3/1.9), de la plus basse à la plus haute.",
+            "enum": ["irrelevant", "marginal", "relevant", "highly_relevant"]
+        },
+        "IsoDate": {
+            "description": "Un jour, au format ISO `AAAA-MM-JJ`.",
+            "type": "string",
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
         },
         "Line": {
             "description": "Une ligne réaliste du siège sous test : son nom, ses actions déclarées, et ce qu'elle donne selon la réponse adverse.",

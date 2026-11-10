@@ -21,6 +21,10 @@ final class ScenarioGuard
     /** `$defs.CardCode` : le préfixe du `publicCode` que `resolveByCode()` lit (⚖️ B2). */
     public const CARD_CODE_PATTERN = '/^[A-Z]{3}-[A-Z]*[0-9]{1,3}[a-z]?\*?$/';
 
+    /** `$defs.FrozenState.source.frozen_at` : un instant ISO 8601, à la seconde, avec son décalage. */
+    public const DATE_TIME_PATTERN = '/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}'
+        . '(?:Z|[+-][0-9]{2}:[0-9]{2})$/';
+
     private function __construct()
     {
     }
@@ -51,5 +55,37 @@ final class ScenarioGuard
         if (!array_is_list($values)) {
             throw InvalidScenario::notAList($path);
         }
+    }
+
+    /**
+     * Un jour ISO `AAAA-MM-JJ` lu strictement — `2026-02-30` est refusé, jamais reporté au 2 mars comme
+     * `DateTimeImmutable` le ferait seul (la lecture de `ScenarioRevision::fromIso()`, task E3/1.18).
+     */
+    public static function isoDate(string $value, string $path): \DateTimeImmutable
+    {
+        $parsed = preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/', $value) === 1
+            ? \DateTimeImmutable::createFromFormat('!Y-m-d', $value)
+            : false;
+        if ($parsed === false || $parsed->format('Y-m-d') !== $value) {
+            throw InvalidScenario::invalidDate($path, $value);
+        }
+
+        return $parsed;
+    }
+
+    /**
+     * Un instant ISO 8601 avec son décalage (`2026-11-10T14:03:00+01:00`, ou `Z`), lu strictement : l'instant relu
+     * se réécrit à l'identique, sinon il est refusé.
+     */
+    public static function isoDateTime(string $value, string $path): \DateTimeImmutable
+    {
+        $parsed = preg_match(self::DATE_TIME_PATTERN, $value) === 1
+            ? \DateTimeImmutable::createFromFormat(\DateTimeInterface::ATOM, str_replace('Z', '+00:00', $value))
+            : false;
+        if ($parsed === false || $parsed->format(\DateTimeInterface::ATOM) !== str_replace('Z', '+00:00', $value)) {
+            throw InvalidScenario::invalidDate($path, $value);
+        }
+
+        return $parsed;
     }
 }

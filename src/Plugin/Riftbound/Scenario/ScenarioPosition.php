@@ -5,14 +5,16 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Scenario;
 
 use App\Plugin\Riftbound\Exception\InvalidScenario;
+use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\Random\RandomOperation;
 use LogicException;
 
 /**
- * `position` de `Scenario.schema.json` : la position figée d'où le scénario part, **l'une de deux formes
+ * `position` de `Scenario.schema.json` : la position figée d'où le scénario part, **l'une de trois formes
  * exactement** (le `oneOf` du schéma). {@see self::fromStart()} rejoue une partie depuis deux decks en base et
  * les tirages déclarés de la source de pioche (task 1.8) ; {@see self::fromSnapshot()} reprend un snapshot
- * persisté. `$kind` dit laquelle, et un accesseur de l'autre forme est une erreur de programmation
+ * persisté ; {@see self::fromState()} (`formatVersion` 2, task E3/1.18) porte l'état gelé lui-même. `$kind`
+ * dit laquelle, et un accesseur de l'autre forme est une erreur de programmation
  * ({@see LogicException}), jamais un `null` à deviner.
  *
  * <a id="operations"></a>
@@ -22,6 +24,14 @@ use LogicException;
  * que par le motif du schéma recopié : `orders` accepte les deux mélanges de la règle 114 qualifiés d'un siège
  * et un recyclage (417.5) qualifié d'une raison puis d'un siège ; `picks` accepte le champ de bataille d'un
  * siège (487.5) et l'ordre du tour (115), seul sans qualifiant.
+ *
+ * <a id="etat-gele"></a>
+ * ## Un état gelé se relit sous le contrat qui l'a écrit, ou pas du tout
+ *
+ * `from_state` porte le payload de `Boardgame::toArray()` tel quel, opaque ici sauf sa `schemaVersion` : un état
+ * gelé sous une autre version que {@see Boardgame::SCHEMA_VERSION} est REFUSÉ (`state_schema_version`) plutôt que
+ * relu au mieux — une position classée par un humain ne change pas de sens en silence avec le contrat d'état
+ * (ADR 0172). Elle se re-gèle (task 4.2). La `source` est une provenance ({@see FrozenStateSource}), jamais relue.
  */
 final readonly class ScenarioPosition
 {
@@ -33,6 +43,7 @@ final readonly class ScenarioPosition
      * @param list<string>                $decks
      * @param array<string, list<string>> $orders
      * @param array<string, int>          $picks
+     * @param array<string, mixed>|null   $state
      */
     private function __construct(
         public ScenarioPositionKind $kind,
@@ -41,6 +52,9 @@ final readonly class ScenarioPosition
         private array $picks = [],
         private ?int $session = null,
         private ?int $rank = null,
+        private ?array $state = null,
+        private ?int $seat = null,
+        private ?FrozenStateSource $frozenFrom = null,
     ) {
     }
 
@@ -87,6 +101,50 @@ final readonly class ScenarioPosition
         }
 
         return new self(ScenarioPositionKind::FromSnapshot, session: $session, rank: $rank);
+    }
+
+    /**
+     * `#etat-gele` — l'état gelé d'un `from_state`.
+     *
+     * @param array<string, mixed> $state le payload de `Boardgame::toArray()`, sa `schemaVersion` comprise
+     * @param int                  $seat  le siège dont la position a été gelée, 0 ou 1
+     */
+    public static function fromState(array $state, int $seat, FrozenStateSource $source): self
+    {
+        $version = $state['schemaVersion'] ?? null;
+        if ($version !== Boardgame::SCHEMA_VERSION) {
+            throw InvalidScenario::stateSchemaVersion(
+                \is_scalar($version) ? (string) $version : 'absent',
+                Boardgame::SCHEMA_VERSION,
+            );
+        }
+        if ($seat < 0 || $seat > 1) {
+            throw InvalidScenario::seatIndex($seat, 'position.from_state.seat');
+        }
+
+        return new self(ScenarioPositionKind::FromState, state: $state, seat: $seat, frozenFrom: $source);
+    }
+
+    /** @return array<string, mixed> */
+    public function state(): array
+    {
+        $this->expect(ScenarioPositionKind::FromState);
+
+        return $this->state ?? throw new LogicException('A frozen position always carries its state.');
+    }
+
+    public function seat(): int
+    {
+        $this->expect(ScenarioPositionKind::FromState);
+
+        return $this->seat ?? throw new LogicException('A frozen position always carries its seat.');
+    }
+
+    public function frozenFrom(): FrozenStateSource
+    {
+        $this->expect(ScenarioPositionKind::FromState);
+
+        return $this->frozenFrom ?? throw new LogicException('A frozen position always carries its source.');
     }
 
     /** @return list<string> */

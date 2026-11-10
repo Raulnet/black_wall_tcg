@@ -27,6 +27,13 @@ use Throwable;
  * un type inattendu, une valeur hors d'une liste fermée, un `slug` qui n'est pas le nom du fichier. Une seule
  * exception de lecture, celle-ci : tout refus du lecteur porte en plus `$scenarioFile`, le fichier lu, et
  * {@see self::inFile()} y ajoute ce fichier aux refus que l'objet lève lui-même.
+ *
+ * <a id="refus-de-la-v2"></a>
+ * **Les trois refus de la `formatVersion` 2** (task E3/1.18, ADR 0172) : une clef de la v2 dans un fichier v1
+ * (`not_in_format_version` — un v1 se relit exactement, il n'en gagne aucune), un état gelé sous une autre
+ * `schemaVersion` que celle du moteur (`state_schema_version` — jamais relu en silence), et un second relecteur
+ * qui porte le nom du premier (`same_reader` — Q17 : la relecture différée par la même personne n'en tient pas
+ * lieu).
  */
 final class InvalidScenario extends RuntimeException
 {
@@ -51,6 +58,9 @@ final class InvalidScenario extends RuntimeException
     public const TYPE = 'type';
     public const UNKNOWN_VALUE = 'unknown_value';
     public const SLUG_MISMATCH = 'slug_mismatch';
+    public const NOT_IN_FORMAT_VERSION = 'not_in_format_version';
+    public const STATE_SCHEMA_VERSION = 'state_schema_version';
+    public const SAME_READER = 'same_reader';
 
     /** La racine du document, quand le refus ne porte sur aucun champ. */
     public const ROOT = '$';
@@ -90,7 +100,7 @@ final class InvalidScenario extends RuntimeException
     public static function formatVersion(string $given): self
     {
         return new self(
-            sprintf('format version %s is not the one this reader knows (1), never read at best.', $given),
+            sprintf('format version %s is none of those this reader knows (1, 2), never read at best.', $given),
             'formatVersion',
             self::FORMAT_VERSION,
         );
@@ -189,9 +199,9 @@ final class InvalidScenario extends RuntimeException
         );
     }
 
-    public static function seatIndex(int $index): self
+    public static function seatIndex(int $index, string $path = 'seat_under_test.index'): self
     {
-        return new self(sprintf('a Duel seat is 0 or 1, %d given.', $index), 'seat_under_test.index', self::SEAT_INDEX);
+        return new self(sprintf('a Duel seat is 0 or 1, %d given.', $index), $path, self::SEAT_INDEX);
     }
 
     public static function unknownOperation(string $path, string $key): self
@@ -221,5 +231,38 @@ final class InvalidScenario extends RuntimeException
     public static function invalidAnswers(Throwable $previous): self
     {
         return new self($previous->getMessage(), 'opponent_answers', self::INVALID_ANSWERS, $previous);
+    }
+
+    /** Une clef que seule la `formatVersion` 2 déclare, lue dans un fichier d'une version antérieure. */
+    public static function notInFormatVersion(string $path, int $version): self
+    {
+        return new self(
+            sprintf('this key belongs to formatVersion 2, the file declares %d and is read as it was.', $version),
+            $path,
+            self::NOT_IN_FORMAT_VERSION,
+        );
+    }
+
+    /** Un état gelé dont le contrat n'est pas celui que le moteur lit aujourd'hui. */
+    public static function stateSchemaVersion(string $given, string $expected): self
+    {
+        return new self(
+            sprintf(
+                'the state was frozen under schemaVersion %s, the engine reads %s: re-freeze it, never read at best.',
+                $given,
+                $expected,
+            ),
+            'position.from_state.state.schemaVersion',
+            self::STATE_SCHEMA_VERSION,
+        );
+    }
+
+    public static function sameReader(string $name): self
+    {
+        return new self(
+            sprintf('"%s" is already the first reader: a second reading is another person\'s (Q17).', $name),
+            'reference_band.second_reader.name',
+            self::SAME_READER,
+        );
     }
 }

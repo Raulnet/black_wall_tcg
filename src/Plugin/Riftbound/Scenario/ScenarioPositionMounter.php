@@ -33,10 +33,26 @@ use App\Repository\GameSnapshotRepository;
  *   la 117 est un pas de la boucle, comme dans le simulateur (`RiftboundGameSimulator` `#le-mulligan-est-un-pas`).
  * - `from_snapshot` : la session et son snapshot au rang, le plateau repris par `Boardgame::fromArray()` — une
  *   partie seedée, dont la graine est celle de la session.
+ * - `from_state` (`formatVersion` 2, task E3/1.18) : `#monter-un-etat-gele`.
  *
  * Dans les deux cas la partie est recopiée dans une `GameSession` **que rien ne persiste** (⚖️ B1), aux deux sièges
  * CPU : le siège sous test porte son `behaviour`, l'adversaire `declared` — une étiquette que rien ne résout, son
  * profil étant celui que le coureur garde (`DeclaredPlay`). La session reprise n'est jamais modifiée.
+ *
+ * <a id="monter-un-etat-gele"></a>
+ * ## Monter un état gelé : un chargement, et ce qu'il ne porte pas
+ *
+ * Le plateau est `Boardgame::fromArray()` de l'état écrit dans le fichier — aucune session ni aucun snapshot n'est
+ * relu (la `source` est une provenance, ⚖️ E3-9). La graine est celle que l'état porte (`rngSeed`), et ses compteurs
+ * d'opérations reprennent le hasard là où le gel l'a laissé ; un état sans graine venait d'une source déclarée
+ * qu'il ne porte pas, et il est refusé ({@see ScenarioRunRefused::UNSEEDED_STATE}). Seule la ligne `game` du jeu est
+ * lue en base, comme pour `from_start`.
+ *
+ * **Ce qu'un état ne porte pas : les deux LISTES.** Les sièges sont montés sans deck. La règle n'en demande une qu'à
+ * la 117 (`RiftboundAdvanceSession` `#ne-peut-pas-decider`), donc une position gelée après les mulligans se joue ;
+ * mais un `behaviour` qui suit le plan de son deck (`deck_plan`) se replie faute de liste, et l'explication du coureur
+ * n'a pas de liste du siège à lire (`ScenarioRunner` `#sans-liste`). Retrouver les listes d'une position gelée est la
+ * task 4.2, qui écrit le fichier.
  */
 final readonly class ScenarioPositionMounter
 {
@@ -59,9 +75,28 @@ final readonly class ScenarioPositionMounter
     /** @throws ScenarioRunRefused */
     public function mount(Scenario $scenario): MountedScenario
     {
-        return $scenario->position->kind === ScenarioPositionKind::FromStart
-            ? $this->fromStart($scenario)
-            : $this->fromSnapshot($scenario);
+        return match ($scenario->position->kind) {
+            ScenarioPositionKind::FromStart => $this->fromStart($scenario),
+            ScenarioPositionKind::FromSnapshot => $this->fromSnapshot($scenario),
+            ScenarioPositionKind::FromState => $this->fromState($scenario),
+        };
+    }
+
+    /** `#monter-un-etat-gele`. */
+    private function fromState(Scenario $scenario): MountedScenario
+    {
+        $game = $this->games->findOneBy(['slug' => self::GAME_SLUG])
+            ?? throw ScenarioRunRefused::unknownGame(self::GAME_SLUG);
+        $state = $scenario->position->state();
+        $seed = \is_int($state['rngSeed'] ?? null)
+            ? $state['rngSeed']
+            : throw ScenarioRunRefused::unseededState($scenario->slug);
+        $board = Boardgame::fromArray($state);
+
+        $session = $this->inMemory($scenario, $game, [null, null], $board);
+        $session->setRngSeed($seed);
+
+        return new MountedScenario($session, null, $seed);
     }
 
     private function fromStart(Scenario $scenario): MountedScenario

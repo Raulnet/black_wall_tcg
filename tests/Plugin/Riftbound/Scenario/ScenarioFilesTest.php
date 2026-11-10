@@ -24,12 +24,19 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  * bonne réponse pour la bonne raison, et ce test rougit pour le dire.
  *
  * Un dossier sans fichier est un échec ({@see testTheScenarioDirectoryIsNotEmpty()}), jamais « 0 test » en silence.
+ *
+ * **Chaque fichier du dossier est LU** — la lecture est la validation de son schéma (`ScenarioReader`) — et seul un
+ * scénario jouable est JOUÉ : un gabarit `draft: true` (`formatVersion` 2, task E3/1.18) se valide et ne se joue pas
+ * ({@see self::playable()}).
  */
 final class ScenarioFilesTest extends KernelTestCase
 {
     use PlayedSessionFixture;
 
     private const DIRECTORY = __DIR__ . '/../../../../src/Plugin/Riftbound/Resources/Scenarios';
+
+    /** Les fixtures v2 de la task E3/1.18 : un `from_state` jouable et un gabarit `draft`. */
+    private const V2_FIXTURES = __DIR__ . '/../Fixtures/Scenarios';
 
     #[DataProvider('scenarioFiles')]
     public function testTheScenarioMatchesItsVerdict(Scenario $scenario): void
@@ -59,14 +66,39 @@ final class ScenarioFilesTest extends KernelTestCase
 
     public function testTheScenarioDirectoryIsNotEmpty(): void
     {
-        self::assertNotSame([], (new ScenarioReader())->readAll(self::DIRECTORY), 'no scenario file to play');
+        $playable = self::playable((new ScenarioReader())->readAll(self::DIRECTORY));
+
+        self::assertNotSame([], $playable, 'no scenario to play');
+    }
+
+    /** Un `draft` est lu — donc validé — et n'entre pas dans les scénarios joués ; le v2 jouable, si. */
+    public function testADraftIsValidatedButNotPlayed(): void
+    {
+        $read = (new ScenarioReader())->readAll(self::V2_FIXTURES);
+        $slugs = static fn (array $scenarios): array => array_map(
+            static fn (Scenario $scenario): string => $scenario->slug,
+            $scenarios,
+        );
+
+        self::assertSame(['lux-garen-frozen-after-mulligans', 'lux-garen-frozen-draft'], $slugs($read));
+        self::assertSame(['lux-garen-frozen-after-mulligans'], $slugs(self::playable($read)));
     }
 
     /** @return iterable<string, array{Scenario}> le nom d'une ligne est le slug, donc le nom du fichier */
     public static function scenarioFiles(): iterable
     {
-        foreach ((new ScenarioReader())->readAll(self::DIRECTORY) as $scenario) {
+        foreach (self::playable((new ScenarioReader())->readAll(self::DIRECTORY)) as $scenario) {
             yield $scenario->slug => [$scenario];
         }
+    }
+
+    /**
+     * @param list<Scenario> $scenarios
+     *
+     * @return list<Scenario> ceux qui se jouent, un gabarit `draft` exclu
+     */
+    private static function playable(array $scenarios): array
+    {
+        return array_values(array_filter($scenarios, static fn (Scenario $scenario): bool => $scenario->isPlayable()));
     }
 }

@@ -60,11 +60,23 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * partie est en mémoire et n'entre jamais dans `game_sessions` (⚖️ B1), donc le contexte est construit sans
  * session : les cases du siège, sa liste (et celle d'en face si la case est cochée), `Knowledge::empty()`. En E1 la
  * réponse est `unavailable` / `no_evaluator`, et l'issue le dit comme un refus nommé.
+ *
+ * <a id="sans-liste"></a>
+ * **Un siège sans liste n'a pas d'explication** (task E3/1.18) : une position `from_state` se monte sans deck
+ * (`ScenarioPositionMounter` `#monter-un-etat-gele`), et le contexte de jeu exige la liste du siège. Le verdict se
+ * lit quand même — la marche est celle d'un `from_snapshot` —, et l'explication est le refus NOMMÉ
+ * `unavailable` / {@see self::NO_DECKLIST}, jamais un vert ni une liste inventée. La task 4.2 y remédie.
  */
 final readonly class ScenarioRunner
 {
     /** Le plafond de `riftbound:game:measure` et du simulateur : au-delà, un moteur qui tourne en rond. */
     private const MAX_STEPS = 20000;
+
+    /** `#sans-liste` — la raison du terme d'explication d'un siège monté sans deck. */
+    public const NO_DECKLIST = 'no_decklist';
+
+    /** Le nom du terme d'explication, celui que `RiftboundPlayGame::terms()` rend. */
+    private const EXPLANATION_TERM = 'evaluation';
 
     public function __construct(
         private ScenarioPositionMounter $mounter,
@@ -154,6 +166,11 @@ final readonly class ScenarioRunner
     private function explanation(Scenario $scenario, GameSession $session): array
     {
         $seat = $scenario->seatUnderTest;
+        if ($session->getSeat($seat->index)?->getDeck() === null) {
+            $refused = Term::unavailable(self::EXPLANATION_TERM, self::NO_DECKLIST);
+
+            return [$refused->name => $refused];
+        }
         $boxes = $seat->boxes;
         $opponent = $boxes->has(InformationBox::OpponentDecklist)
             ? $this->compositions->build($this->deckOf($session, 1 - $seat->index))

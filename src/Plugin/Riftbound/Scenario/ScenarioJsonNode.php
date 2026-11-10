@@ -134,6 +134,45 @@ final class ScenarioJsonNode
         return is_int($this->value) ? $this->value : throw $this->typeError('integer');
     }
 
+    public function bool(): bool
+    {
+        return is_bool($this->value) ? $this->value : throw $this->typeError('boolean');
+    }
+
+    /** `$defs.FrozenState.source.session` : un identifiant de session entier, ou un texte (task E3/1.18). */
+    public function intOrString(): int|string
+    {
+        return is_int($this->value) || is_string($this->value)
+            ? $this->value
+            : throw $this->typeError('integer or string');
+    }
+
+    /** Cet objet a-t-il cette clef — sans la compter pour lue (une clef refusée par version, task E3/1.18). */
+    public function has(string $key): bool
+    {
+        return array_key_exists($key, $this->properties());
+    }
+
+    /**
+     * <a id="charge-opaque"></a>
+     * **Un objet OPAQUE, rendu en tableau associatif** (task E3/1.18) : l'état gelé d'un `from_state`, que le
+     * format ne décrit pas clef par clef parce que son contrat est celui de `Boardgame` (sa `schemaVersion`), pas
+     * celui du scénario. Ses clefs ne passent pas par {@see self::open()} ; la valeur seule est vérifiée objet.
+     *
+     * @return array<string, mixed>
+     */
+    public function payload(): array
+    {
+        $this->properties();
+        $decoded = json_decode((string) json_encode($this->value, JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR);
+        if (!is_array($decoded)) {
+            throw $this->typeError('object');
+        }
+
+        /** @var array<string, mixed> $decoded */
+        return $decoded;
+    }
+
     /** @return array<array-key, mixed> */
     private function properties(): array
     {

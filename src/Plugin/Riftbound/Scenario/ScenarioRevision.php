@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Scenario;
 
-use App\Plugin\Riftbound\Exception\InvalidScenario;
 use DateTimeImmutable;
 
 /**
@@ -24,12 +23,7 @@ final readonly class ScenarioRevision
 
     public static function fromIso(string $date, string $cause, string $change): self
     {
-        $parsed = preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/', $date) === 1
-            ? DateTimeImmutable::createFromFormat('!' . self::FORMAT, $date)
-            : false;
-        if ($parsed === false || $parsed->format(self::FORMAT) !== $date) {
-            throw InvalidScenario::invalidDate('revisions[*].date', $date);
-        }
+        $parsed = ScenarioGuard::isoDate($date, 'revisions[*].date');
 
         return new self($parsed, $cause, $change);
     }

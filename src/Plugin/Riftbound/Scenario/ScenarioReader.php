@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Scenario;
 
 use App\Plugin\Riftbound\Exception\InvalidScenario;
+use App\Plugin\Riftbound\Game\Clock\ModeClock;
+use App\Plugin\Riftbound\Game\Decision\Evaluation\PertinenceBand;
 use InvalidArgumentException;
 use JsonException;
 use LogicException;
@@ -14,7 +16,7 @@ use LogicException;
  *
  * `JsonSchemaValidatorInterface` n'a qu'une implémentation qui ne valide rien (`NoopJsonSchemaValidator`), donc
  * `Resources/Schema/Scenario.schema.json` (task 1.10) ne se tient que par ce lecteur. Il refuse, dans cet ordre :
- * un JSON qui ne se décode pas, une `formatVersion` absente ou autre que {@see Scenario::FORMAT_VERSION}, toute
+ * un JSON qui ne se décode pas, une `formatVersion` absente ou hors de {@see Scenario::FORMAT_VERSIONS}, toute
  * clef que le format ne déclare pas (avec son chemin, `lines[1].foo`), toute clef requise absente, tout type
  * inattendu, une valeur hors d'une liste fermée, un `slug` qui n'est pas le nom du fichier — puis construit les
  * objets de la task 1.11, qui lèvent leurs propres refus. Tout refus est un {@see InvalidScenario} qui porte le
@@ -32,6 +34,13 @@ use LogicException;
  * (`heuristic_weights`, les profils notés) : la vérifier demanderait à un lecteur de fichier une connexion qu'il
  * n'a pas. Un `behaviour` inconnu est refusé par le coureur de la task 3.10, au moment où il résout le siège —
  * là où la base existe.
+ *
+ * <a id="deux-versions"></a>
+ * **Deux versions, un lecteur** (task E3/1.18, ADR 0172) : la forme déclarée est celle de la v2, et une clef que
+ * seule la v2 déclare (`reference_band`, `clock`, `draft`, `position.from_state`) est REFUSÉE dans un fichier v1
+ * (`not_in_format_version`) avant toute lecture — un v1 rend donc exactement l'objet qu'il rendait. L'état gelé
+ * d'un `from_state` est une charge OPAQUE ({@see self::OPAQUE}, `ScenarioJsonNode` `#charge-opaque`) : son contrat
+ * est la `schemaVersion` de `Boardgame`, tenue par `ScenarioPosition` `#etat-gele`.
  */
 final class ScenarioReader
 {
@@ -40,11 +49,17 @@ final class ScenarioReader
         '' => [
             'formatVersion', 'slug', 'title', 'source', 'position', 'seat_under_test', 'opponent_answers', 'lines',
             'expected_profile', 'decisive_hypothesis', 'reversal_condition', 'verdict', 'revisions',
+            'reference_band', 'clock', 'draft',
         ],
         'source' => ['kind', 'reference', 'locator', 'summary'],
-        'position' => ['from_start', 'from_snapshot'],
+        'position' => ['from_start', 'from_snapshot', 'from_state'],
         'position.from_start' => ['decks', 'orders', 'picks'],
         'position.from_snapshot' => ['session', 'rank'],
+        'position.from_state' => ['state', 'seat', 'source'],
+        'position.from_state.source' => ['session', 'rank', 'frozen_at'],
+        'reference_band' => ['band', 'reader', 'read_at', 'second_reader'],
+        'reference_band.second_reader' => ['name', 'band', 'read_at'],
+        'clock' => ['time_reached_at_turn', 'acting_seat'],
         'seat_under_test' => ['index', 'behaviour', 'boxes'],
         'opponent_answers' => [
             'discretionary', 'reaction', 'pay', 'showdown', 'target', 'choice', 'order_triggers', 'mulligan',
@@ -60,13 +75,23 @@ final class ScenarioReader
     /** @var list<string> les objets dont les clefs sont une famille (`patternProperties`), vérifiée par l'objet */
     public const FAMILIES = ['position.from_start.orders', 'position.from_start.picks'];
 
+    /** @var list<string> les objets dont le contenu n'est pas celui du format (`#deux-versions`) */
+    public const OPAQUE = ['position.from_state.state'];
+
+    /** @var array<string, string> les clefs que seule la v2 déclare, par l'objet qui les porte (`#deux-versions`) */
+    private const V2_KEYS = [
+        'reference_band' => '', 'clock' => '', 'draft' => '', 'from_state' => 'position',
+    ];
+
     private const OUTCOME = ['text', 'condition'];
 
     /** @throws InvalidScenario */
     public function read(string $path): Scenario
     {
         try {
-            return $this->build($this->decode($path), basename($path, '.json'));
+            [$root, $version] = $this->decode($path);
+
+            return $this->build($root, $version, basename($path, '.json'));
         } catch (InvalidScenario $refusal) {
             throw $refusal->scenarioFile === null ? InvalidScenario::inFile($path, $refusal) : $refusal;
         }
@@ -107,7 +132,8 @@ final class ScenarioReader
         return $paths;
     }
 
-    private function decode(string $path): ScenarioJsonNode
+    /** @return array{ScenarioJsonNode, int} la racine et sa `formatVersion` */
+    private function decode(string $path): array
     {
         $json = is_file($path) ? file_get_contents($path) : false;
         if ($json === false) {
@@ -124,16 +150,31 @@ final class ScenarioReader
         } catch (InvalidScenario) {
             throw InvalidScenario::formatVersion('not an integer');
         }
-        if ($number !== Scenario::FORMAT_VERSION) {
+        if (!\in_array($number, Scenario::FORMAT_VERSIONS, true)) {
             throw InvalidScenario::formatVersion((string) $number);
         }
 
-        return $root;
+        return [$root, $number];
     }
 
-    private function build(ScenarioJsonNode $root, string $fileSlug): Scenario
+    /** `#deux-versions` — sous la v1, une clef de la v2 est refusée avant d'être lue. */
+    private function refuseV2Keys(ScenarioJsonNode $root, int $version): void
+    {
+        if ($version !== Scenario::FIRST_FORMAT_VERSION) {
+            return;
+        }
+        foreach (self::V2_KEYS as $key => $parent) {
+            $holder = $parent === '' ? $root : $root->find($parent);
+            if ($holder !== null && $holder->has($key)) {
+                throw InvalidScenario::notInFormatVersion($parent === '' ? $key : $parent . '.' . $key, $version);
+            }
+        }
+    }
+
+    private function build(ScenarioJsonNode $root, int $version, string $fileSlug): Scenario
     {
         $this->open($root);
+        $this->refuseV2Keys($root, $version);
         $slug = $root->get('slug')->string();
         if ($slug !== $fileSlug) {
             throw InvalidScenario::slugMismatch($slug, $fileSlug);
@@ -151,6 +192,10 @@ final class ScenarioReader
             reversalCondition: $root->get('reversal_condition')->string(),
             verdict: $this->verdict($root->get('verdict')),
             revisions: $this->revisions($root->get('revisions')),
+            formatVersion: $version,
+            referenceBand: $this->referenceBand($root->find('reference_band')),
+            clock: $this->clock($root->find('clock')),
+            draft: $root->find('draft')?->bool() ?? false,
         );
         $root->done();
 
@@ -186,9 +231,17 @@ final class ScenarioReader
         $this->open($node);
         $start = $node->find(ScenarioPositionKind::FromStart->value);
         $snapshot = $node->find(ScenarioPositionKind::FromSnapshot->value);
+        $state = $node->find(ScenarioPositionKind::FromState->value);
         $node->done();
-        if (($start === null) === ($snapshot === null)) {
-            throw InvalidScenario::type($node->path, 'exactly one of from_start, from_snapshot', 'both or none');
+        if (\count(array_filter([$start, $snapshot, $state])) !== 1) {
+            throw InvalidScenario::type(
+                $node->path,
+                'exactly one of from_start, from_snapshot, from_state',
+                'several or none',
+            );
+        }
+        if ($state !== null) {
+            return $this->frozenState($state);
         }
         if ($snapshot !== null) {
             $this->open($snapshot);
@@ -208,6 +261,76 @@ final class ScenarioReader
         $start->done();
 
         return $position;
+    }
+
+    /** `ScenarioPosition` `#etat-gele` — l'état opaque, son siège, sa provenance. */
+    private function frozenState(ScenarioJsonNode $node): ScenarioPosition
+    {
+        $this->open($node);
+        $source = $this->open($node->get('source'));
+        $frozenFrom = new FrozenStateSource(
+            $source->get('session')->intOrString(),
+            $source->get('rank')->int(),
+            ScenarioGuard::isoDateTime($source->get('frozen_at')->string(), $source->path . '.frozen_at'),
+        );
+        $source->done();
+        $position = ScenarioPosition::fromState($node->get('state')->payload(), $node->get('seat')->int(), $frozenFrom);
+        $node->done();
+
+        return $position;
+    }
+
+    private function referenceBand(?ScenarioJsonNode $node): ?ReferenceBand
+    {
+        if ($node === null) {
+            return null;
+        }
+        $this->open($node);
+        $second = $node->find('second_reader');
+        $secondReading = null;
+        if ($second !== null) {
+            $this->open($second);
+            $secondReading = new SecondReading(
+                $second->get('name')->string(),
+                self::band($second->get('band')),
+                ScenarioGuard::isoDate($second->get('read_at')->string(), $second->path . '.read_at'),
+            );
+            $second->done();
+        }
+        $band = new ReferenceBand(
+            self::band($node->get('band')),
+            $node->get('reader')->string(),
+            ScenarioGuard::isoDate($node->get('read_at')->string(), $node->path . '.read_at'),
+            $secondReading,
+        );
+        $node->done();
+
+        return $band;
+    }
+
+    /** ⚖️ E3-4 — le temps atteint déclaré par le scénario, PORTÉ ici et appliqué par le moteur (task 3.3). */
+    private function clock(?ScenarioJsonNode $node): ?ModeClock
+    {
+        if ($node === null) {
+            return null;
+        }
+        $this->open($node);
+        $turn = $node->get('time_reached_at_turn');
+        if ($turn->int() < 1) {
+            throw InvalidScenario::outOfRange($turn->path, $turn->int(), 1);
+        }
+        $seat = $node->get('acting_seat');
+        if ($seat->int() < 0 || $seat->int() > 1) {
+            throw InvalidScenario::seatIndex($seat->int(), $seat->path);
+        }
+        $node->done();
+
+        return ModeClock::timeReachedAt($turn->int(), $seat->int());
+    }
+
+    private static function band(ScenarioJsonNode $node): PertinenceBand
+    {
+        return PertinenceBand::tryFrom($node->string()) ?? throw self::unknownValue($node, PertinenceBand::cases());
     }
 
     private function seat(ScenarioJsonNode $node): SeatUnderTest

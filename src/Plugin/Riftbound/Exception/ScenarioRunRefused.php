@@ -22,6 +22,7 @@ final class ScenarioRunRefused extends RuntimeException
     public const UNKNOWN_SNAPSHOT = 'unknown_snapshot';
     public const DECISION_NOT_REACHED = 'decision_not_reached';
     public const STEP_CEILING = 'step_ceiling';
+    public const UNSEEDED_STATE = 'unseeded_state';
 
     private function __construct(public readonly string $refusal, string $message)
     {
@@ -71,6 +72,18 @@ final class ScenarioRunRefused extends RuntimeException
             'Scenario "%s": %d steps without reaching the decision — an engine going round in circles.',
             $slug,
             $steps,
+        ));
+    }
+
+    /**
+     * Un état gelé sans graine entière : ses tirages venaient d'une source déclarée qu'un état ne porte pas
+     * (`Boardgame::fromArray()` `#reprendre-une-partie-declaree`), donc la partie ne se reprend pas depuis lui.
+     */
+    public static function unseededState(string $slug): self
+    {
+        return new self(self::UNSEEDED_STATE, sprintf(
+            'Scenario "%s": the frozen state has no seed, its draws came from a declared source it does not hold.',
+            $slug,
         ));
     }
 }
