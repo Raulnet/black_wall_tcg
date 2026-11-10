@@ -14,8 +14,8 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 | — historiques | 16 441 |
 | Règles distinctes citées | 1 979 |
 | Fichiers citants | 1 681 |
-| Citations vers un numéro **inexistant** | 2 875 |
-| Candidats que la grammaire ne classe pas | 13 527 |
+| Citations vers un numéro **inexistant** | 2 887 |
+| Candidats que la grammaire ne classe pas | 13 535 |
 
 ## Par racine
 
@@ -34,11 +34,11 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 30 628 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
-| millier | 6 636 | un séparateur de milliers (« 1 072 cartes ») |
-| date | 4 960 | une date `AAAA-MM-JJ` |
+| carte | 30 641 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| millier | 6 661 | un séparateur de milliers (« 1 072 cartes ») |
+| date | 4 964 | une date `AAAA-MM-JJ` |
 | tableau-de-mesure | 4 894 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| pas-un-numero-du-reglement | 4 746 | un nombre hors de toute plage du règlement, sans preuve |
+| pas-un-numero-du-reglement | 4 755 | un nombre hors de toute plage du règlement, sans preuve |
 | unite | 111 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 62 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 51 | un pourcentage |
@@ -2311,6 +2311,12 @@ Une par ligne, avec son fichier : c'est la seule section de ce rapport où le nu
 | 408.2 | documentaire | `docs/adr/0163-la-decision-du-cpu-est-une-chaine-a-quatre-etages-pas-un-arbre.md` | 208 | **Alternatives écartées :** *une contrainte d'horizon sans phase nommée* (même… |
 | 480.5 | documentaire | `docs/adr/0165-profondeur-1-par-defaut.md` | 39 | 2. **Sélection du Battlefield en setup** (rule 480.5) — chaque joueur choisit |
 | 408.2.b | documentaire | `docs/adr/0169-le-decoupage-de-e3-est-valide-sur-ses-recommandations.md` | 46 | session ou l'option d'un scénario) ; le moteur compte le tour en cours puis… |
+| 408.2 | documentaire | `docs/adr/0170-schema-1-107-l-horloge-du-mode-dans-l-etat.md` | 11 | 408.2. If the time limit for a competition round is reached before a winner is… |
+| 408.2.a | documentaire | `docs/adr/0170-schema-1-107-l-horloge-du-mode-dans-l-etat.md` | 13 | 408.2.a. After that player's turn is complete, three additional turns are… |
+| 408.2.b | documentaire | `docs/adr/0170-schema-1-107-l-horloge-du-mode-dans-l-etat.md` | 14 | 408.2.b. If the game is incomplete at the end of the additional turns, a player… |
+| 408.2 | documentaire | `docs/adr/0170-schema-1-107-l-horloge-du-mode-dans-l-etat.md` | 32 | pendant le tour de quel siège le temps a été atteint, 408.2) et ce qu'il reste… |
+| 408.2.a | documentaire | `docs/adr/0170-schema-1-107-l-horloge-du-mode-dans-l-etat.md` | 32 | pendant le tour de quel siège le temps a été atteint, 408.2) et ce qu'il reste… |
+| 408.2.b | documentaire | `docs/adr/0170-schema-1-107-l-horloge-du-mode-dans-l-etat.md` | 54 | `afterTurnEnded()` à la fin de chaque tour, et la fin de partie de 408.2.b… |
 | 390.2 | documentaire | `docs/adr/README.md` | 62 | \| [0053](0053-schema-2-158-le-instead-d-un-retarde.md) \| 2026-09-07 \|… |
 | 390.3 | documentaire | `docs/adr/README.md` | 62 | \| [0053](0053-schema-2-158-le-instead-d-un-retarde.md) \| 2026-09-07 \|… |
 | 390.2 | documentaire | `docs/adr/README.md` | 63 | \| [0054](0054-schema-1-39-un-chain-item-sans-source.md) \| 2026-09-07 \|… |
@@ -2831,6 +2837,8 @@ Une par ligne, avec son fichier : c'est la seule section de ce rapport où le nu
 | 408.4.d | historique | `docs/tasks/phase-3/E3-evaluateur/1.5-modeparameters.md` | 94 | et `additionalTurnsInNewGame()` (408.4.d, le « cinq » que le brief demande de… |
 | 408.4.d | historique | `docs/tasks/phase-3/E3-evaluateur/1.5-modeparameters.md` | 95 | nombres n'auraient aucun endroit où s'écrire. 408.4.d vit dans un match (Bo3,… |
 | 408.2.b | historique | `docs/tasks/phase-3/E3-evaluateur/1.5-modeparameters.md` | 106 | 408.2.b. |
+| 408.2.a | historique | `docs/tasks/phase-3/E3-evaluateur/1.6-modeclock-l-horloge-dans-l-etat-contrat-1-107.md` | 56 | déclarant, 408.2.a) ; les suivants décrémentent jusqu'à zéro ; inerte ou… |
+| 408.2.b | historique | `docs/tasks/phase-3/E3-evaluateur/1.6-modeclock-l-horloge-dans-l-etat-contrat-1-107.md` | 131 | 408.2.b. |
 | 303.x | historique | `docs/tasks/phase-3/E3-evaluateur/2.3-expectedincomereader.md` | 15 | - `src/Plugin/Riftbound/Game/GameMode.php:56` — `extraRuneOnTheDraw()` : la… |
 | 408.2.b | historique | `docs/tasks/phase-3/E3-evaluateur/3.3-l-horloge-dans-le-moteur-temps-declare-trois-tours-fin-408-2-b.md` | 1 | # 3.3 — L'horloge dans le moteur : le temps atteint déclaré, le compte des… |
 | 408.2.b | historique | `docs/tasks/phase-3/E3-evaluateur/3.3-l-horloge-dans-le-moteur-temps-declare-trois-tours-fin-408-2-b.md` | 7 | Le fait qui la fonde : ⚖️ E3-4 (ADR 0169) — « *le temps atteint est un fait… |
@@ -4789,6 +4797,7 @@ Une par ligne, avec son fichier : c'est la seule section de ce rapport où le nu
 | 424.4.a | historique | `docs/tasks/task-99-reveler-une-main-un-regard.md` | 84 | ### T2 — un regard, un « you may », une carte (436.1, 383.3.a.3, 424.4.a) |
 | 413.1 | historique | `docs/tasks/task-99-reveler-une-main-un-regard.md` | 100 | `draw` de CETTE carte (413.1 — « *takes a single card from a zone* », pas le… |
 | 416.5 | historique | `docs/tasks/task-99-reveler-une-main-un-regard.md` | 101 | du reste (416.5, ordre aléatoire) ; **la politique CPU… |
+| 408.2 | documentaire | `src/Plugin/Riftbound/.agent/database.md` | 215 | \| **1.107** \| 2026-11-10 \| E3/1.6 \| **aucune horloge** — une clef de… |
 | 131.4 | documentaire | `src/Plugin/Riftbound/.agent/moteur/08-cacher-et-face-cachee.md` | 39 | stocké** : une `Swift Scout` qui meurt entre l'offre et le geste fait… |
 | 131.4 | documentaire | `src/Plugin/Riftbound/.agent/moteur/15-rune-pool-et-total-cost.md` | 139 | **RIEN N'EST STOCKÉ, TOUT EST RELU** (131.4, `CostModifier`… |
 | 131.4 | documentaire | `src/Plugin/Riftbound/.agent/moteur/15-rune-pool-et-total-cost.md` | 193 | courant, et une rune dépensée entre l'offre et le paiement fait remonter le… |
@@ -4832,6 +4841,9 @@ Une par ligne, avec son fichier : c'est la seule section de ce rapport où le nu
 | 472.1.c | documentaire | `src/Plugin/Riftbound/Ast/Lexing/LexicalTokenType.php` | 15 | * another), the Layer-identifying verbs rules 472.1.c/472.2.b name explicitly |
 | 472.2.b | documentaire | `src/Plugin/Riftbound/Ast/Lexing/LexicalTokenType.php` | 15 | * another), the Layer-identifying verbs rules 472.1.c/472.2.b name explicitly |
 | 103.2.d | documentaire | `src/Plugin/Riftbound/CLAUDE.md` | 172 | dans les deux sens, 1 cassé : 133.7.b cite 103.2.d, un défaut du document… |
+| 408.2 | documentaire | `src/Plugin/Riftbound/Game/Clock/ModeClock.php` | 16 | * de quel siège, la limite de temps de la ronde a été atteinte (règlement de… |
+| 408.2.a | documentaire | `src/Plugin/Riftbound/Game/Clock/ModeClock.php` | 25 | * jouent (408.2.a) — leur nombre est `ModeParameters::additionalTurns()`, lu au… |
+| 408.2.b | documentaire | `src/Plugin/Riftbound/Game/Clock/ModeClock.php` | 27 | * appelle `afterTurnEnded()` et termine la partie (408.2.b) est la task 3.3 ;… |
 | 428.1.b | documentaire | `src/Plugin/Riftbound/Game/Effect/Condition/EventOccurredThisTurn.php` | 24 | * 428.1.b. [Killing] is an event that can be referenced by other Game Effects. |
 | 408.2 | documentaire | `src/Plugin/Riftbound/Game/ModeParameters.php` | 15 | * `of(GameMode::Duel1v1)` rend la règle standard 408.2 par défaut : `GameMode`… |
 | 408.4 | documentaire | `src/Plugin/Riftbound/Game/ModeParameters.php` | 15 | * `of(GameMode::Duel1v1)` rend la règle standard 408.2 par défaut : `GameMode`… |
@@ -4951,9 +4963,9 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 
 | Nombre | Occurrences | Un exemple |
 |---|---|---|
-| 155 | 200 | `docs/tasks/journal-plans-24-a-34.md` — ## Plan 25 — CADRÉ le 2026-09-24 (commit du cadrage sur main) : la… |
+| 155 | 202 | `docs/tasks/journal-plans-24-a-34.md` — ## Plan 25 — CADRÉ le 2026-09-24 (commit du cadrage sur main) : la… |
 | 117 | 179 | `.agent/routing.md` — `.agent/database.md`), donc le Core la relit sans rien interpréter — traduire `117` en… |
-| 429 | 162 | `docs/rules-diff-2026-10-09.md` — \| 141.1.a.4 \| **Units** can be **Killed.** _See_ **_rule 428. Kill_**… \|… |
+| 429 | 164 | `docs/rules-diff-2026-10-09.md` — \| 141.1.a.4 \| **Units** can be **Killed.** _See_ **_rule 428. Kill_**… \|… |
 | 100 | 159 | `docs/CLAUDE_CODE_HANDOFF.md` — 100+) ressort comme "différent", noyant les vrais changements sémantiques. Si… |
 | 363 | 159 | `docs/adr/0055-schema-1-40-le-deflect-accorde.md` — Onze cartes du corpus l'accordent, toutes par une passive… |
 | 422 | 158 | `.agent/database.md` — tout identifiant hors de la liste fermée est refusé en `422` |

@@ -10,8 +10,8 @@ Aucun `CLAUDE.md` n'importe ce fichier.
 | | |
 |---|---|
 | Chantier | `phase-3` |
-| Étape | E0 — Préalables **fermée** (4/4) · E1 — étage information **fermée** le 2026-11-08 (41/41, Utrecht en pause, ADR 0166) · **E2 — chaîne offline, fermée le 2026-11-09** (34/34, ADR 0168) · **E3 — évaluateur, cadrée le 2026-11-10** (ADR 0169, 52 tasks `1.1` → `5.5`, **5/52** livrées) · ecrans/E1 — vues paginées (1/1) |
-| Task en cours | **E3/1.6** — `ModeClock`, l'horloge dans l'état, contrat 1.106 → 1.107 + ADR 0170, lancée le 2026-11-10 avec `opus-moteur` en worktree ; 1.5 livrée et mergée le 2026-11-10 (`9417dfd7`, engine +8, `game:measure` nul ; `ModeParameters`, `OvertimeRule` (408.2 / 408.4, seuls nombres du dépôt), `baseRuneIncome()` = `RiftboundTurnEngine::RUNES_PER_TURN` (315.3.b)) ; à surveiller : le garde ⚖️ E2-2 à amender par la 1.17 ; la carte cachée (1.2) pour 2.1 et 3.1 ; hors task : `session-drag` e2e rouge 4 fois, `modifier` au dictionnaire (484 non classées), `return` → `recursion`, `rad-167-167`, tag de champion en liste, côté `actor`, écart ±2 assertions engine, 142.4.b cité pour la Might dans la guideline §6.1 |
+| Étape | E0 — Préalables **fermée** (4/4) · E1 — étage information **fermée** le 2026-11-08 (41/41, Utrecht en pause, ADR 0166) · **E2 — chaîne offline, fermée le 2026-11-09** (34/34, ADR 0168) · **E3 — évaluateur, cadrée le 2026-11-10** (ADR 0169, 52 tasks `1.1` → `5.5`, **6/52** livrées) · ecrans/E1 — vues paginées (1/1) |
+| Task en cours | **E3/1.7** — `PositionPhase`, lancée le 2026-11-10 avec `opus-moteur` en worktree ; 1.6 livrée et mergée le 2026-11-10 (`27e22eba`, engine +26, `game:measure` nul ; **schéma 1.107** : `clock` toujours écrite, un 1.106 relu = inerte, ADR 0170, table des versions ; `ModeClock` sans nombre, le compte lu de `ModeParameters` au premier `afterTurnEnded()` ; une partie jouée reste inerte de bout en bout) ; à surveiller : le garde ⚖️ E2-2 à amender par la 1.17 ; la carte cachée (1.2) pour 2.1 et 3.1 ; les tours insérés (738) et `afterTurnEnded()` pour la 3.3 ; hors task : `session-drag` e2e rouge 4 fois, `modifier` au dictionnaire (484 non classées), `return` → `recursion`, `rad-167-167`, tag de champion en liste, côté `actor`, écart ±2 assertions engine, 142.4.b cité pour la Might dans la guideline §6.1 |
 | Dernier ADR | [0168](../docs/adr/0168-le-decoupage-de-e2-est-valide-sur-ses-recommandations.md) |
 | Dernier commit `main` | `7d3fea55` (E2/5.2, la mesure de clôture) |
 | `make test` du dernier merge | suite `engine` **3 983 OK** sur `main` après la 5.2 (27 100 assertions, un processus, 19 min 27 s) ; dernier `make test` complet 4 672 OK (`main` après la 237 et la 239) ; `js-e2e-full` de fermeture de E1 **98 / 99** : `session-drag` « les marques retombent » rouge pour la **troisième** fois de suite (le tap clavier d'une rune ne s'applique pas), aucun fichier front touché depuis le dernier vert — à instruire hors task, avec le rouge intermittent de `GameSessionControllerTest` |
@@ -20,8 +20,9 @@ Aucun `CLAUDE.md` n'importe ce fichier.
 
 Une entrée par session, datée, dix lignes au plus, la plus récente en haut.
 
-### 2026-11-10 — E3 validée et cadrée (ADR 0169), 52 fiches, 1.1 → 1.5 livrées, la 1.6 lancée
+### 2026-11-10 — E3 validée et cadrée (ADR 0169), 52 fiches, 1.1 → 1.6 livrées, la 1.7 lancée
 
+- **1.6 livrée** (`405b2afc` + `27e22eba`) : `ModeClock`, schéma **1.107** (ADR 0170 écrit avant le code), `Boardgame::clock()`, 26 tests dont une partie complète inerte ; une fixture JSON mise à jour à la main, trois tests lisent `SCHEMA_VERSION` ; engine 4 170 → 4 196 ; `game:measure` nul ; snapshot +23 octets compact.
 - **1.5 livrée** (`9417dfd7`) : `ModeParameters`, `OvertimeRule` (3 tours, écart 2, nulle ; 408.4 : plus de points, mort subite, 5 tours en nouvelle partie), `baseRuneIncome()` lit la constante du moteur (315.3.b) ; engine 4 162 → 4 170 ; `game:measure` nul.
 - **1.4 livrée** (`4baefe64`) : `PlayGameContext` porte index, Playbook, `ClassificationSection` (optionnels, `OfflineReadingAbsent`), la factory inchangée ; engine 4 155 → 4 162 ; `game:measure` nul ; le garde E2-2 a rougi sur un docblock, reformulé — la 1.17 l'amendera.
 - **1.3 livrée** (`e4993e08`) : `Flow`, `FlowClass`, `FlowWindow` dans `Game/Decision/Evaluation/`, 12 tests ; engine 4 143 → 4 155 ; `game:measure` nul.
