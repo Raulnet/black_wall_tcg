@@ -60,3 +60,12 @@ Voir le dossier de la task, section `## Mesures` (`#mesures-1-10`).
 ## Origine
 
 `docs/tasks/phase-3/E3-evaluateur/1.10-preconditionvariable-les-derivees-de-e3-et-play-schema-v2.md`.
+
+## Note du 2026-11-10 — la case de `rebuild_delay`
+
+La table ci-dessus donne `own_hand` à `rebuild_delay`, parce que son terme lisait alors `decision_space`. La
+[2.6](../tasks/phase-3/E3-evaluateur/2.6-rebuilddelayreader.md#mesures-2-6) a retiré `decision_space` des entrées
+d'`EvaluationTerm::RebuildDelay` (les cartes retirées sont données par l'arbitre, leur coût est dans la classification,
+les runes et le revenu adverses sont publics) : la case, **calculée depuis les entrées**, est tombée à **aucune**. La
+décision ne change pas (sept dérivées, schéma v2, la case suit les entrées) ; seule cette ligne de la table est
+périmée, et le corps est gardé tel quel.
