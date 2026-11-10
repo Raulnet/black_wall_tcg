@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**170 ADR.**
+**171 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -176,3 +176,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0167](0167-une-task-est-un-service-numerote-dans-sa-vague.md) | 2026-11-07 | acceptée — remplace les ⚖️ n°1 (« un livrable sans *et* » sur la tranche) et n°5 (le contenu des vagues) de l'[ADR 0160](0160-le-decoupage-d-une-feature-suit-etape-task-tranche.md), et le point « la numérotation `task-NNN` reste unique » de l'[ADR 0161](0161-une-task-vit-dans-le-dossier-de-son-etape.md) pour les tasks cadrées après ce jour | Une task est un contrat ou un service avec sa logique, numérotée dans sa vague ; les vagues disent la composition |
 | [0168](0168-le-decoupage-de-e2-est-valide-sur-ses-recommandations.md) | 2026-11-08 | acceptée | Le découpage de E2 est validé A → D, ses neuf ⚖️ sur leur recommandation |
 | [0169](0169-le-decoupage-de-e3-est-valide-sur-ses-recommandations.md) | 2026-11-10 | acceptée | Le découpage de E3 est validé A → F, ses treize ⚖️ sur leur recommandation |
+| [0170](0170-schema-1-107-l-horloge-du-mode-dans-l-etat.md) | 2026-11-10 | acceptée | Schéma 1.107 — l'horloge du mode dans l'état, déclarée et jamais mesurée |
