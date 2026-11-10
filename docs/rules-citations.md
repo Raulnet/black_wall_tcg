@@ -8,14 +8,14 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 
 | Mesure | Valeur |
 |---|---|
-| Citations retenues | 61 963 |
-| — structurelles | 6 605 |
-| — documentaires | 38 926 |
-| — historiques | 16 432 |
-| Règles distinctes citées | 1 978 |
-| Fichiers citants | 1 678 |
-| Citations vers un numéro **inexistant** | 2 828 |
-| Candidats que la grammaire ne classe pas | 13 495 |
+| Citations retenues | 61 989 |
+| — structurelles | 6 613 |
+| — documentaires | 38 935 |
+| — historiques | 16 441 |
+| Règles distinctes citées | 1 979 |
+| Fichiers citants | 1 681 |
+| Citations vers un numéro **inexistant** | 2 875 |
+| Candidats que la grammaire ne classe pas | 13 527 |
 
 ## Par racine
 
@@ -23,22 +23,22 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 |---|---|
 | .agent | 61 |
 | CLAUDE.md | 7 |
-| docs | 18 861 |
-| src/Plugin/Riftbound | 29 708 |
+| docs | 18 870 |
+| src/Plugin/Riftbound | 29 715 |
 | tests/Api | 1 755 |
-| tests/Plugin/Riftbound | 11 571 |
+| tests/Plugin/Riftbound | 11 581 |
 
 ## Ce que la grammaire écarte, et sous quel nom
 
-Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 61 963.
+Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 61 989.
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 30 620 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
-| millier | 6 610 | un séparateur de milliers (« 1 072 cartes ») |
-| date | 4 959 | une date `AAAA-MM-JJ` |
+| carte | 30 628 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| millier | 6 636 | un séparateur de milliers (« 1 072 cartes ») |
+| date | 4 960 | une date `AAAA-MM-JJ` |
 | tableau-de-mesure | 4 894 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| pas-un-numero-du-reglement | 4 740 | un nombre hors de toute plage du règlement, sans preuve |
+| pas-un-numero-du-reglement | 4 746 | un nombre hors de toute plage du règlement, sans preuve |
 | unite | 111 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 62 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 51 | un pourcentage |
@@ -564,7 +564,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 313.4 | — | 8 | 1 | 7 | 0 | `src/Plugin/Riftbound/Game/PriorityAndFocus.php`, `src/Plugin/Riftbound/Game/Boardgame.php`, `tests/Plugin/Riftbound/Game/PriorityAndFocusTest.php` |
 | 313.5 | — | 33 | 3 | 21 | 9 | `src/Plugin/Riftbound/Game/Boardgame.php`, `src/Plugin/Riftbound/Game/PriorityAndFocus.php`, `tests/Plugin/Riftbound/Game/PriorityAndFocusTest.php` |
 | 314 | — | 12 | 4 | 6 | 2 | `docs/tasks/phase-3/E2-chaine-offline/1.6.1-publicfacts-porte-le-tour-le-score-et-le-tenant-d-un-champ-de-bataille.md`,… |
-| 315 | Start of Turn | 35 | 6 | 27 | 2 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundAdvanceSession.php`, `docs/getdesign.md`,… |
+| 315 | Start of Turn | 36 | 7 | 27 | 2 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundAdvanceSession.php`, `docs/getdesign.md`,… |
 | 315.1 | — | 7 | 1 | 4 | 2 | `tests/Api/GameSessionAdvanceControllerTest.php`, `docs/getdesign.md`, `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md` |
 | 315.1.b | — | 28 | 4 | 19 | 5 | `docs/tasks/task-210-rad-rangs-6-a-34-de-scorched-earth-a-hunker-down.md`, `src/Plugin/Riftbound/Game/Layers/PassivePermission.php`,… |
 | 315.2 | — | 27 | 4 | 17 | 6 | `src/Plugin/Riftbound/Game/Trigger/GameEvent.php`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`,… |
@@ -574,7 +574,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 315.2.b.2 | — | 16 | 1 | 7 | 8 | `docs/tasks/task-215-rad-rangs-158-a-166-les-huit-battlefields-et-la-fin-du-vocabulaire-connu.md`, `src/Plugin/Riftbound/Game/Turn/TurnTaskId.php`,… |
 | 315.2.b.3 | — | 1 | 0 | 1 | 0 | `docs/rules-diff-2026-10-09.md` |
 | 315.3 | — | 10 | 1 | 9 | 0 | `docs/adr/0111-schema-1-77-la-phase-d-un-fait-du-tour.md`, `docs/getdesign.md`, `src/Plugin/Riftbound/Game/Trigger/TurnLedger.php` |
-| 315.3.b | — | 76 | 9 | 59 | 8 | `docs/tasks/task-195-ven-rangs-34-a-55-de-resonating-strike-a-applied-researchers.md`,… |
+| 315.3.b | — | 84 | 10 | 62 | 12 | `docs/tasks/phase-3/E3-evaluateur/1.5-modeparameters.md`, `docs/tasks/task-195-ven-rangs-34-a-55-de-resonating-strike-a-applied-researchers.md`,… |
 | 315.3.b.1 | — | 3 | 0 | 3 | 0 | `src/Plugin/Riftbound/Kpi/RiftboundAnalysisWindow.php`, `src/Plugin/Riftbound/document/deck-analyse/verification.md`,… |
 | 315.4 | — | 15 | 1 | 7 | 7 | `docs/tasks/task-194-ven-rangs-2-a-29-de-sona-a-ol-poro.md`, `docs/tasks/task-202-endless-riches-le-passage-oblige-vers-le-trash.md`,… |
 | 315.4.b | — | 28 | 2 | 20 | 6 | `docs/tasks/task-202-endless-riches-le-passage-oblige-vers-le-trash.md`, `tests/Plugin/Riftbound/Game/Turn/RiftboundTurnEngineTest.php`,… |
@@ -879,7 +879,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 370.1.a | — | 7 | 0 | 5 | 2 | `src/Plugin/Riftbound/Game/Replacement/ReplacementObject.php`, `docs/CLAUDE_CODE_HANDOFF.md`,… |
 | 370.1.a.1 | — | 24 | 3 | 9 | 12 | `tests/Plugin/Riftbound/Game/Replacement/DelayedDeathReplacementTest.php`, `docs/tasks/journal-plans-24-a-34.md`,… |
 | 370.1.a.2 | — | 32 | 5 | 23 | 4 | `src/Plugin/Riftbound/Game/Effect/Condition/ActOfAtLeast.php`, `src/Plugin/Riftbound/Ast/Grammar/TriggerClauseParser.php`,… |
-| 370.1.b | — | 200 | 20 | 141 | 39 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundPrintedCharacteristics.php`,… |
+| 370.1.b | — | 201 | 20 | 142 | 39 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundPrintedCharacteristics.php`,… |
 | 370.1.b.1 | — | 6 | 0 | 0 | 6 | `docs/tasks/task-189-void-hatchling-regarder-avant-de-reveler.md`,… |
 | 370.1.c | Replacement Effects | 133 | 16 | 83 | 34 | `src/Plugin/Riftbound/.agent/moteur/07-etat-dentree-replacement-retardees.md`, `src/Plugin/Riftbound/Game/Effect/EffectExecutor.php`,… |
 | 370.1.c.1 | — | 2 | 0 | 1 | 1 | `docs/rules-diff-2026-10-09.md`, `docs/tasks/task-217-accompagner-rup5.md` |
@@ -1263,13 +1263,13 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 430.3 | — | 39 | 0 | 32 | 7 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundTurnActions.php`, `docs/tasks/task-107-qui-channel-et-dans-quel-etat.md`,… |
 | 430.4 | Adding | 1 | 0 | 1 | 0 | `docs/rules-diff-2026-10-09.md` |
 | 430.5 | — | 21 | 3 | 14 | 4 | `docs/tasks/task-150-promising-future-wraith-of-echoes-teemo-time-warp-cannon-barrage-et-mobilize.md`,… |
-| 431 | Channel | 45 | 11 | 29 | 5 | `src/Plugin/Riftbound/Game/Effect/ExecutableEffect.php`, `docs/tasks/task-79-burn.md`, `src/Plugin/Riftbound/Game/Action/Channel.php` |
+| 431 | Channel | 46 | 12 | 29 | 5 | `src/Plugin/Riftbound/Game/Effect/ExecutableEffect.php`, `docs/tasks/task-79-burn.md`, `src/Plugin/Riftbound/Game/Action/Channel.php` |
 | 431.1 | Channeling | 46 | 8 | 37 | 1 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`, `tests/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompilerTest.php`,… |
 | 431.2 | — | 68 | 12 | 42 | 14 | `src/Plugin/Riftbound/Game/Effect/EffectStep.php`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`,… |
 | 431.2.a | — | 24 | 4 | 17 | 3 | `src/Plugin/Riftbound/Ast/Index/Classification/ResourceForm.php`, `src/Plugin/Riftbound/Game/Effect/EffectStep.php`,… |
 | 431.3 | — | 33 | 5 | 22 | 6 | `docs/tasks/task-232-les-refus-de-radiance-6-deux-gestes-interceptes-a-leur-site.md`,… |
 | 431.4 | Channeling | 2 | 0 | 2 | 0 | `docs/CLAUDE_CODE_HANDOFF.md`, `src/Plugin/Riftbound/Ast/Grammar/SequenceEffectParser.php` |
-| 431.4.a | — | 15 | 2 | 9 | 4 | `docs/tasks/task-232-les-refus-de-radiance-6-deux-gestes-interceptes-a-leur-site.md`,… |
+| 431.4.a | — | 23 | 3 | 13 | 7 | `docs/tasks/phase-3/E3-evaluateur/1.5-modeparameters.md`, `docs/tasks/task-232-les-refus-de-radiance-6-deux-gestes-interceptes-a-leur-site.md`,… |
 | 431.4.b | — | 14 | 1 | 10 | 3 | `docs/tasks/task-232-les-refus-de-radiance-6-deux-gestes-interceptes-a-leur-site.md`, `src/Plugin/Riftbound/Game/Action/Channel.php`,… |
 | 431.5 | — | 23 | 5 | 17 | 1 | `src/Plugin/Riftbound/Game/Effect/ShortfallInstruction.php`, `src/Plugin/Riftbound/Game/Effect/EffectExecutor.php`,… |
 | 432 | Burn Out | 44 | 6 | 22 | 16 | `docs/tasks/task-47-impact-d-un-diff-de-regles.md`, `docs/tasks/journal-plans-24-a-34.md`,… |
@@ -1607,13 +1607,14 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 485.4.a | — | 1 | 0 | 1 | 0 | `docs/adr/0041-l-ordre-d-affichage-des-battlefields.md` |
 | 485.5 | Setup | 2 | 0 | 1 | 1 | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md`, `src/Plugin/Riftbound/.agent/plateau.md` |
 | 485.7 | First Turn Process | 21 | 1 | 8 | 12 | `docs/tasks/task-195-ven-rangs-34-a-55-de-resonating-strike-a-applied-researchers.md`,… |
+| 486 | — | 1 | 1 | 0 | 0 | `tests/Plugin/Riftbound/Game/ModeParametersTest.php` |
 | 487 | — | 23 | 1 | 21 | 1 | `src/Plugin/Riftbound/Game/Boardgame.php`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`,… |
 | 487.1 | — | 2 | 0 | 2 | 0 | `docs/getdesign.md`, `docs/rules-diff-2026-10-09.md` |
-| 487.3 | Victory Score | 8 | 0 | 8 | 0 | `docs/etude/fiches/07-5-3-tempo-et-tempo-de-points.md`, `docs/etude/fiches/07-bilan.md`, `docs/etude/variables.md` |
-| 487.4 | Battlefield Count | 27 | 2 | 25 | 0 | `src/Plugin/Riftbound/Game/Boardgame.php`, `tests/Plugin/Riftbound/Service/DeckAnalyse/RiftboundDeckAnalyseTest.php`,… |
+| 487.3 | Victory Score | 10 | 1 | 8 | 1 | `docs/etude/fiches/07-5-3-tempo-et-tempo-de-points.md`, `docs/etude/fiches/07-bilan.md`, `docs/etude/variables.md` |
+| 487.4 | Battlefield Count | 28 | 3 | 25 | 0 | `src/Plugin/Riftbound/Game/Boardgame.php`, `tests/Plugin/Riftbound/Service/DeckAnalyse/RiftboundDeckAnalyseTest.php`,… |
 | 487.4.a | — | 23 | 4 | 19 | 0 | `src/Plugin/Riftbound/Service/RiftboundDeckLegality.php`, `tests/Plugin/Riftbound/Service/RiftboundDeckLegalityTest.php`, `docs/getdesign.md` |
 | 487.5 | Setup | 60 | 6 | 43 | 11 | `docs/getdesign.md`, `tests/Plugin/Riftbound/Service/DeckAnalyse/RiftboundDeckAnalyseTest.php`,… |
-| 487.7 | First Turn Process | 74 | 2 | 69 | 3 | `docs/getdesign.md`, `src/Plugin/Riftbound/Game/Boardgame.php`, `tests/Plugin/Riftbound/Game/Turn/RiftboundTurnEngineTest.php` |
+| 487.7 | First Turn Process | 77 | 3 | 70 | 4 | `docs/getdesign.md`, `src/Plugin/Riftbound/Game/Boardgame.php`, `tests/Plugin/Riftbound/Game/Turn/RiftboundTurnEngineTest.php` |
 | 488 | — | 10 | 0 | 9 | 1 | `src/Plugin/Riftbound/document/deck-analyse/README.md`, `docs/tasks/phase-3/E1-etage-information/3.1-playgamecontextfactory.md`,… |
 | 488.2 | — | 1 | 0 | 0 | 1 | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` |
 | 488.3 | Victory Score | 1 | 0 | 1 | 0 | `src/Plugin/Riftbound/document/boardgame.md` |
@@ -2819,6 +2820,17 @@ Une par ligne, avec son fichier : c'est la seule section de ce rapport où le nu
 | 408.4 | historique | `docs/tasks/phase-3/E3-evaluateur/1.5-modeparameters.md` | 22 | - `ModeParameters` (`readonly`) : `victoryScore`, `battlefieldCount`,… |
 | 408.4 | historique | `docs/tasks/phase-3/E3-evaluateur/1.5-modeparameters.md` | 22 | - `ModeParameters` (`readonly`) : `victoryScore`, `battlefieldCount`,… |
 | 408.3 | historique | `docs/tasks/phase-3/E3-evaluateur/1.5-modeparameters.md` | 41 | L'horloge dans l'état (1.6) ; le compte des tours par le moteur et la fin de… |
+| 408.4.c.3 | historique | `docs/tasks/phase-3/E3-evaluateur/1.5-modeparameters.md` | 50 | `suddenDeathWhenTied()` (faux / vrai, 408.4.c.3), `additionalTurnsInNewGame():… |
+| 408.2.d | historique | `docs/tasks/phase-3/E3-evaluateur/1.5-modeparameters.md` | 50 | `suddenDeathWhenTied()` (faux / vrai, 408.4.c.3), `additionalTurnsInNewGame():… |
+| 408.4.d | historique | `docs/tasks/phase-3/E3-evaluateur/1.5-modeparameters.md` | 51 | 408.4.d) et `rules()`, les numéros du règlement de tournoi qui les donnent. Le… |
+| 408.4 | historique | `docs/tasks/phase-3/E3-evaluateur/1.5-modeparameters.md` | 61 | la variante 408.4 ; chaque nombre égal au mot de SA ligne du règlement de… |
+| 408.2 | historique | `docs/tasks/phase-3/E3-evaluateur/1.5-modeparameters.md` | 65 | aucun fichier PHP du plugin hors `OvertimeRule.php` ne cite `408.2` / `408.4`… |
+| 408.4 | historique | `docs/tasks/phase-3/E3-evaluateur/1.5-modeparameters.md` | 65 | aucun fichier PHP du plugin hors `OvertimeRule.php` ne cite `408.2` / `408.4`… |
+| 303.x | historique | `docs/tasks/phase-3/E3-evaluateur/1.5-modeparameters.md` | 87 | - **Le revenu de base cite 315.3.b / 431.4.a**, pas « 303.x / 107 » comme le… |
+| 408.4.c.3 | historique | `docs/tasks/phase-3/E3-evaluateur/1.5-modeparameters.md` | 93 | - **Deux méthodes de plus que la fiche sur `OvertimeRule`** :… |
+| 408.4.d | historique | `docs/tasks/phase-3/E3-evaluateur/1.5-modeparameters.md` | 94 | et `additionalTurnsInNewGame()` (408.4.d, le « cinq » que le brief demande de… |
+| 408.4.d | historique | `docs/tasks/phase-3/E3-evaluateur/1.5-modeparameters.md` | 95 | nombres n'auraient aucun endroit où s'écrire. 408.4.d vit dans un match (Bo3,… |
+| 408.2.b | historique | `docs/tasks/phase-3/E3-evaluateur/1.5-modeparameters.md` | 106 | 408.2.b. |
 | 303.x | historique | `docs/tasks/phase-3/E3-evaluateur/2.3-expectedincomereader.md` | 15 | - `src/Plugin/Riftbound/Game/GameMode.php:56` — `extraRuneOnTheDraw()` : la… |
 | 408.2.b | historique | `docs/tasks/phase-3/E3-evaluateur/3.3-l-horloge-dans-le-moteur-temps-declare-trois-tours-fin-408-2-b.md` | 1 | # 3.3 — L'horloge dans le moteur : le temps atteint déclaré, le compte des… |
 | 408.2.b | historique | `docs/tasks/phase-3/E3-evaluateur/3.3-l-horloge-dans-le-moteur-temps-declare-trois-tours-fin-408-2-b.md` | 7 | Le fait qui la fonde : ⚖️ E3-4 (ADR 0169) — « *le temps atteint est un fait… |
@@ -4821,6 +4833,39 @@ Une par ligne, avec son fichier : c'est la seule section de ce rapport où le nu
 | 472.2.b | documentaire | `src/Plugin/Riftbound/Ast/Lexing/LexicalTokenType.php` | 15 | * another), the Layer-identifying verbs rules 472.1.c/472.2.b name explicitly |
 | 103.2.d | documentaire | `src/Plugin/Riftbound/CLAUDE.md` | 172 | dans les deux sens, 1 cassé : 133.7.b cite 103.2.d, un défaut du document… |
 | 428.1.b | documentaire | `src/Plugin/Riftbound/Game/Effect/Condition/EventOccurredThisTurn.php` | 24 | * 428.1.b. [Killing] is an event that can be referenced by other Game Effects. |
+| 408.2 | documentaire | `src/Plugin/Riftbound/Game/ModeParameters.php` | 15 | * `of(GameMode::Duel1v1)` rend la règle standard 408.2 par défaut : `GameMode`… |
+| 408.4 | documentaire | `src/Plugin/Riftbound/Game/ModeParameters.php` | 15 | * `of(GameMode::Duel1v1)` rend la règle standard 408.2 par défaut : `GameMode`… |
+| 408.2.b | documentaire | `src/Plugin/Riftbound/Game/ModeParameters.php` | 20 | * des tours par le moteur et la fin 408.2.b (3.3). |
+| 408.4 | documentaire | `src/Plugin/Riftbound/Game/ModeParameters.php` | 42 | /** `null` sous 408.4, qui n'exige aucun écart. */ |
+| 408.2 | documentaire | `src/Plugin/Riftbound/Game/OvertimeRule.php` | 15 | * - `standard_408_2` — 408.2 : le joueur dont c'est le tour le finit ; 408.2.a… |
+| 408.2.a | documentaire | `src/Plugin/Riftbound/Game/OvertimeRule.php` | 15 | * - `standard_408_2` — 408.2 : le joueur dont c'est le tour le finit ; 408.2.a… |
+| 408.2.b | documentaire | `src/Plugin/Riftbound/Game/OvertimeRule.php` | 16 | * 408.2.b : à leur terme, une avance de **deux** points ou plus gagne, sinon la… |
+| 408.2.d | documentaire | `src/Plugin/Riftbound/Game/OvertimeRule.php` | 16 | * 408.2.b : à leur terme, une avance de **deux** points ou plus gagne, sinon la… |
+| 408.4 | documentaire | `src/Plugin/Riftbound/Game/OvertimeRule.php` | 18 | * - `single_elimination_408_4` — 408.4 : la variante **optionnelle** (« *can be… |
+| 408.4 | documentaire | `src/Plugin/Riftbound/Game/OvertimeRule.php` | 19 | * directe chronométrées ; 408.4.b-c : le tour en cours puis **trois** tours ;… |
+| 408.4.c.1 | documentaire | `src/Plugin/Riftbound/Game/OvertimeRule.php` | 19 | * directe chronométrées ; 408.4.b-c : le tour en cours puis **trois** tours ;… |
+| 408.4.c.3 | documentaire | `src/Plugin/Riftbound/Game/OvertimeRule.php` | 20 | * **sans écart** requis ; 408.4.c.3 : à égalité, on joue jusqu'au point suivant… |
+| 408.4.d | documentaire | `src/Plugin/Riftbound/Game/OvertimeRule.php` | 20 | * **sans écart** requis ; 408.4.c.3 : à égalité, on joue jusqu'au point suivant… |
+| 408.3 | documentaire | `src/Plugin/Riftbound/Game/OvertimeRule.php` | 24 | * nombre par motif sur sa ligne. Le Bo3 (408.3) est hors v1 ;… |
+| 408.4.d | documentaire | `src/Plugin/Riftbound/Game/OvertimeRule.php` | 25 | * moteur, et il est écrit ici pour que le nombre de 408.4.d n'ait pas, lui non… |
+| 408.2.a | documentaire | `src/Plugin/Riftbound/Game/OvertimeRule.php` | 32 | /** 408.2.a « three additional turns » ; 408.4.c « three additional turns ». */ |
+| 408.4.c | documentaire | `src/Plugin/Riftbound/Game/OvertimeRule.php` | 32 | /** 408.2.a « three additional turns » ; 408.4.c « three additional turns ». */ |
+| 408.2.b | documentaire | `src/Plugin/Riftbound/Game/OvertimeRule.php` | 40 | /** 408.2.b « a point lead of two or more » ; 408.4.c.1 « the most points » —… |
+| 408.4.c.1 | documentaire | `src/Plugin/Riftbound/Game/OvertimeRule.php` | 40 | /** 408.2.b « a point lead of two or more » ; 408.4.c.1 « the most points » —… |
+| 408.2.b | documentaire | `src/Plugin/Riftbound/Game/OvertimeRule.php` | 49 | /** 408.2.b « the game is a draw » ; 408.4.c.3 : l'égalité ne finit pas, elle… |
+| 408.4.c.3 | documentaire | `src/Plugin/Riftbound/Game/OvertimeRule.php` | 49 | /** 408.2.b « the game is a draw » ; 408.4.c.3 : l'égalité ne finit pas, elle… |
+| 408.4.c.3 | documentaire | `src/Plugin/Riftbound/Game/OvertimeRule.php` | 58 | /** 408.4.c.3 « players continue to play until the next point is scored ». */ |
+| 408.2.d | documentaire | `src/Plugin/Riftbound/Game/OvertimeRule.php` | 67 | /** 408.2.d « no new game is started » (`null`) ; 408.4.d « five additional… |
+| 408.4.d | documentaire | `src/Plugin/Riftbound/Game/OvertimeRule.php` | 67 | /** 408.2.d « no new game is started » (`null`) ; 408.4.d « five additional… |
+| 408.2 | structurelle | `src/Plugin/Riftbound/Game/OvertimeRule.php` | 84 | self::Standard408_2 => ['408.2', '408.2.a', '408.2.b', '408.2.d'], |
+| 408.2.a | structurelle | `src/Plugin/Riftbound/Game/OvertimeRule.php` | 84 | self::Standard408_2 => ['408.2', '408.2.a', '408.2.b', '408.2.d'], |
+| 408.2.b | structurelle | `src/Plugin/Riftbound/Game/OvertimeRule.php` | 84 | self::Standard408_2 => ['408.2', '408.2.a', '408.2.b', '408.2.d'], |
+| 408.2.d | structurelle | `src/Plugin/Riftbound/Game/OvertimeRule.php` | 84 | self::Standard408_2 => ['408.2', '408.2.a', '408.2.b', '408.2.d'], |
+| 408.4 | structurelle | `src/Plugin/Riftbound/Game/OvertimeRule.php` | 85 | self::SingleElimination408_4 => ['408.4', '408.4.c', '408.4.c.1', '408.4.c.3',… |
+| 408.4.c | structurelle | `src/Plugin/Riftbound/Game/OvertimeRule.php` | 85 | self::SingleElimination408_4 => ['408.4', '408.4.c', '408.4.c.1', '408.4.c.3',… |
+| 408.4.c.1 | structurelle | `src/Plugin/Riftbound/Game/OvertimeRule.php` | 85 | self::SingleElimination408_4 => ['408.4', '408.4.c', '408.4.c.1', '408.4.c.3',… |
+| 408.4.c.3 | structurelle | `src/Plugin/Riftbound/Game/OvertimeRule.php` | 85 | self::SingleElimination408_4 => ['408.4', '408.4.c', '408.4.c.1', '408.4.c.3',… |
+| 408.4.d | structurelle | `src/Plugin/Riftbound/Game/OvertimeRule.php` | 85 | self::SingleElimination408_4 => ['408.4', '408.4.c', '408.4.c.1', '408.4.c.3',… |
 | 131.4 | documentaire | `src/Plugin/Riftbound/Game/Play/CostModifier.php` | 19 | * 131.4. … re-evaluated whenever the cost is computed. |
 | 131.4 | documentaire | `src/Plugin/Riftbound/Game/Play/CostModifier.php` | 27 | * n'expire pas à la 317.2.c, et la 131.4 la fait réévaluer *à chaque fois qu'un… |
 | 131.4 | documentaire | `src/Plugin/Riftbound/Game/Play/CostModifier.php` | 79 | * @param BoardPredicate\|null $condition ce que la passive exige de sa SOURCE… |
@@ -4873,6 +4918,9 @@ Une par ligne, avec son fichier : c'est la seule section de ce rapport où le nu
 | 233 | documentaire | `tests/Plugin/Riftbound/Ast/MechanicFacetTest.php` | 24 | * Deux familles de tests, et la seconde est celle qui fonde la task : le relevé… |
 | 233 | documentaire | `tests/Plugin/Riftbound/Ast/MechanicFacetTest.php` | 83 | // La famille `replay:` est un VERBE de la facette, tel que la 233 l'a écrit —… |
 | 233 | documentaire | `tests/Plugin/Riftbound/Ast/MechanicFacetTest.php` | 106 | /** Les `alternatives` d'un déclencheur, lues par `TriggerListening` comme… |
+| 487.x | documentaire | `tests/Plugin/Riftbound/Game/ModeParametersTest.php` | 101 | * 315.3.b, 431.4.a et 487.x sont des lignes du règlement de JEU : celles-là se… |
+| 408.2 | documentaire | `tests/Plugin/Riftbound/Game/ModeParametersTest.php` | 116 | * nomme une règle d'overtime ni ne cite `408.2` / `408.4` hors commentaire —… |
+| 408.4 | documentaire | `tests/Plugin/Riftbound/Game/ModeParametersTest.php` | 116 | * nomme une règle d'overtime ni ne cite `408.2` / `408.4` hors commentaire —… |
 | 131.4 | documentaire | `tests/Plugin/Riftbound/Game/Play/CostResolverTest.php` | 193 | * **131.4 — la condition de la passive est relue à CHAQUE calcul, sur sa… |
 | 118.1.a | documentaire | `tests/Plugin/Riftbound/Kpi/RiftboundDrawablePopulationTest.php` | 120 | // the mulligan of KPI 11 digs into what the hand left behind (rule 118.1.a),… |
 | 131.4 | structurelle | `tests/Plugin/Riftbound/Service/GameSetup/RadianceRemainderOfferedFormsTest.php` | 73 | self::assertSame([],… |
@@ -4903,17 +4951,17 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 
 | Nombre | Occurrences | Un exemple |
 |---|---|---|
-| 155 | 198 | `docs/tasks/journal-plans-24-a-34.md` — ## Plan 25 — CADRÉ le 2026-09-24 (commit du cadrage sur main) : la… |
+| 155 | 200 | `docs/tasks/journal-plans-24-a-34.md` — ## Plan 25 — CADRÉ le 2026-09-24 (commit du cadrage sur main) : la… |
 | 117 | 179 | `.agent/routing.md` — `.agent/database.md`), donc le Core la relit sans rien interpréter — traduire `117` en… |
-| 429 | 160 | `docs/rules-diff-2026-10-09.md` — \| 141.1.a.4 \| **Units** can be **Killed.** _See_ **_rule 428. Kill_**… \|… |
+| 429 | 162 | `docs/rules-diff-2026-10-09.md` — \| 141.1.a.4 \| **Units** can be **Killed.** _See_ **_rule 428. Kill_**… \|… |
 | 100 | 159 | `docs/CLAUDE_CODE_HANDOFF.md` — 100+) ressort comme "différent", noyant les vrais changements sémantiques. Si… |
 | 363 | 159 | `docs/adr/0055-schema-1-40-le-deflect-accorde.md` — Onze cartes du corpus l'accordent, toutes par une passive… |
 | 422 | 158 | `.agent/database.md` — tout identifiant hors de la liste fermée est refusé en `422` |
 | 206 | 152 | `docs/adr/0004-les-runes-qui-reviennent-d-une-reprise.md` — `.agent/moteur.md` (lignes 206–211), au commit… |
-| 150 | 150 | `docs/adr/0069-schema-1-48-un-token-sans-carte-de-corpus.md` — `create_token:undescribed_types:{nom}` (150,… |
+| 150 | 151 | `docs/adr/0069-schema-1-48-un-token-sans-carte-de-corpus.md` — `create_token:undescribed_types:{nom}` (150,… |
 | 101 | 148 | `CLAUDE.md` — make test-suites-check # chaque test dans exactement une suite (2 091 = 1274+217+499+101) |
-| 108 | 145 | `docs/CLAUDE_CODE_HANDOFF.md` — **Traité cette session : les 3 mots-clés Vendetta** (108 des 239 diagnostics,… |
-| 107 | 134 | `docs/adr/0074-les-chantiers-se-depilent-dans-lordre-des-sets.md` — Les 146 refus d'OGS + OGN (125 textes… |
+| 108 | 146 | `docs/CLAUDE_CODE_HANDOFF.md` — **Traité cette session : les 3 mots-clés Vendetta** (108 des 239 diagnostics,… |
+| 107 | 135 | `docs/adr/0074-les-chantiers-se-depilent-dans-lordre-des-sets.md` — Les 146 refus d'OGS + OGN (125 textes… |
 | 136 | 133 | `.agent/mesures.md` — <a id="une-seule-ecoute"></a>**`#une-seule-ecoute`** (—) →… |
 | 103 | 126 | `.agent/mesures.md` — <a id="cible-declenchee-remesure"></a>**`#cible-declenchee-remesure`** (2026-08-27) →… |
 | 115 | 126 | `docs/getdesign.md` — \| 115 \| Ordre du tour \| **Aléatoire** \| Modale de révélation \| |
