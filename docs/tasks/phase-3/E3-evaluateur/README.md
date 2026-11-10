@@ -59,7 +59,7 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 | [2.17](2.17-decisiondraw.md) | `DecisionDraw`, le tirage à graine sous `decision_tiebreak:{n}` ; première option sans graine (E) | V2 |
 | [2.18](2.18-chainmainphasepolicy.md) | `ChainMainPhasePolicy`, la politique pure qui lit `ChainView` et rend l'identifiant et la trace (E) | V2 |
 | [2.19](2.19-agreementreport.md) | `AgreementReport`, deux lectures de bandes sur les mêmes positions → les écarts de plus d'un point (F) | V2 |
-| [3.1](3.1-la-projection-masquee-sert-la-might-courante-et-l-etat-des-runes.md) | La projection masquée et `PublicFactsReader` servent la Might courante et l'état des runes (A) | V3 |
+| [3.1](3.1-la-projection-masquee-sert-la-might-courante-et-l-etat-des-runes.md) | La projection masquée sert déjà la Might courante et l'état des runes : le prouver, et la carte cachée (A, périmètre réduit le 2026-11-10) | V3 |
 | [3.2](3.2-playgamecontextfactory-porte-l-index-au-niveau-des-cases-du-siege.md) | `PlayGameContextFactory` porte l'index du deck compilé au niveau des cases du siège et la classification (A) | V3 |
 | [3.3](3.3-l-horloge-dans-le-moteur-temps-declare-trois-tours-fin-408-2-b.md) | L'horloge dans le moteur : le temps atteint déclaré, le compte des tours supplémentaires, la fin 408.2.b (B) | V3 |
 | [3.4](3.4-riftboundplaygame-terms-rend-les-termes-de-stateevaluator.md) | `RiftboundPlayGame::terms()` rend les termes de `StateEvaluator` ; le test « exactement un terme » réécrit (C) | V3 |

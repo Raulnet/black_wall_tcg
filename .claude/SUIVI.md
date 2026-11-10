@@ -10,8 +10,8 @@ Aucun `CLAUDE.md` n'importe ce fichier.
 | | |
 |---|---|
 | Chantier | `phase-3` |
-| Étape | E0 — Préalables **fermée** (4/4) · E1 — étage information **fermée** le 2026-11-08 (41/41, Utrecht en pause, ADR 0166) · **E2 — chaîne offline, fermée le 2026-11-09** (34/34, ADR 0168) · **E3 — évaluateur, cadrée le 2026-11-10** (ADR 0169, 52 tasks `1.1` → `5.5`, 0/52 livrées) · ecrans/E1 — vues paginées (1/1) |
-| Task en cours | **E3/1.1** — `PublicFacts` porte la Might courante et l'état des runes, lancée le 2026-11-10 avec `opus-moteur` en worktree ; E3 cadrée le 2026-11-10 ([ADR 0169](../docs/adr/0169-le-decoupage-de-e3-est-valide-sur-ses-recommandations.md), [README](../docs/tasks/phase-3/E3-evaluateur/README.md) : 52 fiches — le cadrage en annonçait 50, sa table en portait 52 —, six blocs A → F, treize ⚖️ tranchés sur leur recommandation, n°8 par un second ADR sur la 5.4) ; hors task : `session-drag` e2e rouge 4 fois, `modifier` au dictionnaire (484 non classées), `return` → `recursion`, `rad-167-167`, tag de champion en liste, côté `actor`, écart ±2 assertions engine |
+| Étape | E0 — Préalables **fermée** (4/4) · E1 — étage information **fermée** le 2026-11-08 (41/41, Utrecht en pause, ADR 0166) · **E2 — chaîne offline, fermée le 2026-11-09** (34/34, ADR 0168) · **E3 — évaluateur, cadrée le 2026-11-10** (ADR 0169, 52 tasks `1.1` → `5.5`, **1/52** livrée) · ecrans/E1 — vues paginées (1/1) |
+| Task en cours | **E3/1.2** — `StateReading` scindé et `BattlefieldReadings`, lancée le 2026-11-10 avec `opus-moteur` en worktree (**peut déplacer `game:measure`** : la fiche dit de s'arrêter sur un écart) ; 1.1 livrée et mergée le 2026-11-10 (`4f1e3016`, engine +10, `game:measure` nul) — elle a relevé que la projection sert **déjà** la Might courante et l'état des runes : la **3.1 est réduite** à la carte cachée et à l'historique mêlé, et la Might se cite **143.2** (142.4.b est le dégât létal : guideline §6.1, `CADRAGE.md`, `StateReading::Might->rule()` à corriger, ce dernier par la 1.2) ; hors task : `session-drag` e2e rouge 4 fois, `modifier` au dictionnaire (484 non classées), `return` → `recursion`, `rad-167-167`, tag de champion en liste, côté `actor`, écart ±2 assertions engine, **142.4.b cité pour la Might dans la guideline §6.1** |
 | Dernier ADR | [0168](../docs/adr/0168-le-decoupage-de-e2-est-valide-sur-ses-recommandations.md) |
 | Dernier commit `main` | `7d3fea55` (E2/5.2, la mesure de clôture) |
 | `make test` du dernier merge | suite `engine` **3 983 OK** sur `main` après la 5.2 (27 100 assertions, un processus, 19 min 27 s) ; dernier `make test` complet 4 672 OK (`main` après la 237 et la 239) ; `js-e2e-full` de fermeture de E1 **98 / 99** : `session-drag` « les marques retombent » rouge pour la **troisième** fois de suite (le tap clavier d'une rune ne s'applique pas), aucun fichier front touché depuis le dernier vert — à instruire hors task, avec le rouge intermittent de `GameSessionControllerTest` |
@@ -20,7 +20,9 @@ Aucun `CLAUDE.md` n'importe ce fichier.
 
 Une entrée par session, datée, dix lignes au plus, la plus récente en haut.
 
-### 2026-11-10 — E3 validée et cadrée (ADR 0169), 52 fiches, la 1.1 lancée
+### 2026-11-10 — E3 validée et cadrée (ADR 0169), 52 fiches, la 1.1 livrée, la 1.2 lancée
+
+- **1.1 livrée** (`4f1e3016`) : `unitMight`, `runeStates`, `unitBattlefields` (écart dit : `units` nomme des cartes, pas des instances), `mightAt()`, `readyRunes()` ; engine 4 125 → 4 135 ; `game:measure` nul graine par graine. La projection servait déjà les deux faits → **3.1 réduite** (fiche réécrite, numéro gardé) ; la Might est **143.2**, pas 142.4.b (guideline, cadrage, `StateReading` : hors task sauf `StateReading`, confié à la 1.2).
 
 - Raulnet : « *Ok pour le cadrage E3, tu peux écrire les fiches* », puis « *rédige les Task pour E3 et on lance les task une par une* ».
 - ADR 0169 : A → F validé, n°7, n°8, Q17 et E3-1 → E3-10 sur leur recommandation ; n°8 se tranche par ADR sur la mesure de la 5.4.
