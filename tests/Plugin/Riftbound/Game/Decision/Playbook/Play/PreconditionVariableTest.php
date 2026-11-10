@@ -32,7 +32,6 @@ final class PreconditionVariableTest extends TestCase
      * si une classe nommée hors de la liste n'existe pas.
      */
     private const PENDING_READERS = [
-        'App\\Plugin\\Riftbound\\Game\\Decision\\Evaluation\\InevitabilityReader', // 2.7
         'App\\Plugin\\Riftbound\\Game\\Decision\\Chain\\DecisionSpaceBuilder', // 2.14
     ];
 
