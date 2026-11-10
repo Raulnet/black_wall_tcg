@@ -32,7 +32,6 @@ final class PreconditionVariableTest extends TestCase
      * si une classe nommée hors de la liste n'existe pas.
      */
     private const PENDING_READERS = [
-        'App\\Plugin\\Riftbound\\Game\\Decision\\Evaluation\\ExpectedIncomeReader', // 2.3
         'App\\Plugin\\Riftbound\\Game\\Decision\\Evaluation\\PointTempoReader', // 2.4
         'App\\Plugin\\Riftbound\\Game\\Decision\\Evaluation\\PositionPhaseReader', // 2.5
         'App\\Plugin\\Riftbound\\Game\\Decision\\Evaluation\\RebuildDelayReader', // 2.6
