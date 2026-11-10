@@ -8,14 +8,14 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 
 | Mesure | Valeur |
 |---|---|
-| Citations retenues | 61 989 |
+| Citations retenues | 61 990 |
 | — structurelles | 6 613 |
-| — documentaires | 38 935 |
+| — documentaires | 38 936 |
 | — historiques | 16 441 |
 | Règles distinctes citées | 1 979 |
-| Fichiers citants | 1 681 |
+| Fichiers citants | 1 682 |
 | Citations vers un numéro **inexistant** | 2 887 |
-| Candidats que la grammaire ne classe pas | 13 535 |
+| Candidats que la grammaire ne classe pas | 13 543 |
 
 ## Par racine
 
@@ -26,19 +26,19 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 | docs | 18 870 |
 | src/Plugin/Riftbound | 29 715 |
 | tests/Api | 1 755 |
-| tests/Plugin/Riftbound | 11 581 |
+| tests/Plugin/Riftbound | 11 582 |
 
 ## Ce que la grammaire écarte, et sous quel nom
 
-Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 61 989.
+Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 61 990.
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 30 641 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
-| millier | 6 661 | un séparateur de milliers (« 1 072 cartes ») |
-| date | 4 964 | une date `AAAA-MM-JJ` |
+| carte | 30 646 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| millier | 6 687 | un séparateur de milliers (« 1 072 cartes ») |
+| date | 4 965 | une date `AAAA-MM-JJ` |
 | tableau-de-mesure | 4 894 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| pas-un-numero-du-reglement | 4 755 | un nombre hors de toute plage du règlement, sans preuve |
+| pas-un-numero-du-reglement | 4 761 | un nombre hors de toute plage du règlement, sans preuve |
 | unite | 111 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 62 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 51 | un pourcentage |
@@ -580,7 +580,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 315.4.b | — | 28 | 2 | 20 | 6 | `docs/tasks/task-202-endless-riches-le-passage-oblige-vers-le-trash.md`, `tests/Plugin/Riftbound/Game/Turn/RiftboundTurnEngineTest.php`,… |
 | 315.4.b.1 | — | 4 | 0 | 4 | 0 | `src/Plugin/Riftbound/Game/Action/TurnDraw.php`, `docs/rules-diff-2026-10-09.md`, `tests/Plugin/Riftbound/Game/Turn/RiftboundTurnEngineTest.php` |
 | 315.4.b.2 | — | 6 | 1 | 4 | 1 | `tests/Plugin/Riftbound/Game/Turn/RiftboundTurnEngineTest.php`, `docs/tasks/phase-3/E1-etage-information/3.8-beliefservice-extend-et-rebuild.md`,… |
-| 316 | Main Phase | 7 | 2 | 0 | 5 | `docs/tasks/phase-3/E3-evaluateur/CADRAGE.md`, `docs/tasks/phase-3/E3-evaluateur/1.7-positionphase.md`,… |
+| 316 | Main Phase | 8 | 2 | 1 | 5 | `docs/tasks/phase-3/E3-evaluateur/CADRAGE.md`, `docs/tasks/phase-3/E3-evaluateur/1.7-positionphase.md`,… |
 | 316.1 | — | 1 | 1 | 0 | 0 | `tests/Api/GameSessionAdvanceControllerTest.php` |
 | 316.2 | — | 28 | 0 | 20 | 8 | `src/Plugin/Riftbound/Game/Turn/TurnTaskId.php`, `docs/tasks/task-107-qui-channel-et-dans-quel-etat.md`,… |
 | 316.3 | — | 122 | 8 | 83 | 31 | `tests/Plugin/Riftbound/Game/Turn/RiftboundTurnEngineTest.php`, `src/Plugin/Riftbound/Game/Boardgame.php`,… |
@@ -4963,16 +4963,16 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 
 | Nombre | Occurrences | Un exemple |
 |---|---|---|
-| 155 | 202 | `docs/tasks/journal-plans-24-a-34.md` — ## Plan 25 — CADRÉ le 2026-09-24 (commit du cadrage sur main) : la… |
+| 155 | 204 | `docs/tasks/journal-plans-24-a-34.md` — ## Plan 25 — CADRÉ le 2026-09-24 (commit du cadrage sur main) : la… |
 | 117 | 179 | `.agent/routing.md` — `.agent/database.md`), donc le Core la relit sans rien interpréter — traduire `117` en… |
-| 429 | 164 | `docs/rules-diff-2026-10-09.md` — \| 141.1.a.4 \| **Units** can be **Killed.** _See_ **_rule 428. Kill_**… \|… |
+| 429 | 166 | `docs/rules-diff-2026-10-09.md` — \| 141.1.a.4 \| **Units** can be **Killed.** _See_ **_rule 428. Kill_**… \|… |
 | 100 | 159 | `docs/CLAUDE_CODE_HANDOFF.md` — 100+) ressort comme "différent", noyant les vrais changements sémantiques. Si… |
 | 363 | 159 | `docs/adr/0055-schema-1-40-le-deflect-accorde.md` — Onze cartes du corpus l'accordent, toutes par une passive… |
 | 422 | 158 | `.agent/database.md` — tout identifiant hors de la liste fermée est refusé en `422` |
 | 206 | 152 | `docs/adr/0004-les-runes-qui-reviennent-d-une-reprise.md` — `.agent/moteur.md` (lignes 206–211), au commit… |
-| 150 | 151 | `docs/adr/0069-schema-1-48-un-token-sans-carte-de-corpus.md` — `create_token:undescribed_types:{nom}` (150,… |
+| 150 | 152 | `docs/adr/0069-schema-1-48-un-token-sans-carte-de-corpus.md` — `create_token:undescribed_types:{nom}` (150,… |
 | 101 | 148 | `CLAUDE.md` — make test-suites-check # chaque test dans exactement une suite (2 091 = 1274+217+499+101) |
-| 108 | 146 | `docs/CLAUDE_CODE_HANDOFF.md` — **Traité cette session : les 3 mots-clés Vendetta** (108 des 239 diagnostics,… |
+| 108 | 147 | `docs/CLAUDE_CODE_HANDOFF.md` — **Traité cette session : les 3 mots-clés Vendetta** (108 des 239 diagnostics,… |
 | 107 | 135 | `docs/adr/0074-les-chantiers-se-depilent-dans-lordre-des-sets.md` — Les 146 refus d'OGS + OGN (125 textes… |
 | 136 | 133 | `.agent/mesures.md` — <a id="une-seule-ecoute"></a>**`#une-seule-ecoute`** (—) →… |
 | 103 | 126 | `.agent/mesures.md` — <a id="cible-declenchee-remesure"></a>**`#cible-declenchee-remesure`** (2026-08-27) →… |
