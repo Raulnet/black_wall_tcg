@@ -22,6 +22,12 @@ final class OptionTest extends TestCase
 {
     private const SOURCES = __DIR__ . '/../../../../../../src/Plugin/Riftbound/Game/Decision/Chain';
 
+    /** E3/2.17 — les deux noms que `DecisionDraw.php` seul importe hors de la frontière. */
+    private const DRAW_SOURCE = [
+        'App\\Plugin\\Riftbound\\Game\\Random\\RandomOperations',
+        'App\\Plugin\\Riftbound\\Exception\\NoDeclaredOrder',
+    ];
+
     public function testTheVocabularyOfLevels(): void
     {
         self::assertSame(
@@ -185,6 +191,11 @@ final class OptionTest extends TestCase
                 if ('ProfileStage.php' === $file && 'App\\Core\\AI\\Scoring\\LinearFeatureScorer' === $use) {
                     // E3/2.16 — l'étage 4 APPELLE le scorer existant, conservé tel quel (guideline §13) ;
                     // lui seul, et `LineComparatorBoundaryTest` interdit ce même import aux étages 1 à 3.
+                    continue;
+                }
+                if ('DecisionDraw.php' === $file && \in_array($use, self::DRAW_SOURCE, true)) {
+                    // E3/2.17 — le recours tire par le contrat du hasard du moteur (⚖️ E3-7), et lit son refus d'une
+                    // opération non déclarée comme « première option sans graine » ; lui seul, ces deux noms seuls.
                     continue;
                 }
                 $inside = array_filter($allowed, static fn (string $prefix): bool => str_starts_with($use, $prefix));

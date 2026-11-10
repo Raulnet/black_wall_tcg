@@ -8,6 +8,7 @@ use App\Core\Evaluation\Term;
 use App\Plugin\Riftbound\Game\Decision\Chain\ChainView;
 use App\Plugin\Riftbound\Game\Decision\Chain\ComparisonStage;
 use App\Plugin\Riftbound\Game\Decision\Chain\ComparisonTrace;
+use App\Plugin\Riftbound\Game\Decision\Chain\DecisionDraw;
 use App\Plugin\Riftbound\Game\Decision\Chain\DecisionSpace;
 use App\Plugin\Riftbound\Game\Decision\Chain\DecisionVersions;
 use App\Plugin\Riftbound\Game\Decision\Chain\Gate;
@@ -31,6 +32,7 @@ use App\Plugin\Riftbound\Game\Decision\MainPhase\MainPhaseView;
 use App\Plugin\Riftbound\Game\Decision\Playbook\DeckValues;
 use App\Plugin\Riftbound\Game\Decision\Scoring\ActionFeature;
 use App\Plugin\Riftbound\Game\Decision\Scoring\SeatWeights;
+use App\Plugin\Riftbound\Game\Random\DeclaredRandomOperations;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -185,6 +187,11 @@ final class LineComparatorTest extends TestCase
             /** @var list<array{list<string>, int}> */
             public array $calls = [];
 
+            public function mode(int $decisionNumber): ?string
+            {
+                return null;
+            }
+
             public function pick(array $remainingKeys, int $decisionNumber): string
             {
                 $this->calls[] = [$remainingKeys, $decisionNumber];
@@ -221,9 +228,28 @@ final class LineComparatorTest extends TestCase
         self::assertNull($trace->drawOperation);
     }
 
+    /** E3/2.17 — le mode du recours devient la raison de son verdict : la première option sans graine se dit. */
+    public function testTheModeOfTheTiebreakIsTheReasonOfTheDraw(): void
+    {
+        $trace = (new LineComparator())->compare(
+            self::view([self::candidate('a', 2), self::candidate('b', 2)], seed: null),
+            new DecisionDraw(new DeclaredRandomOperations([], [], [])),
+        );
+
+        self::assertSame(self::id('a'), $trace->chosen);
+        self::assertSame(StageStatus::Decided, $trace->stages[5]->status);
+        self::assertSame(DecisionDraw::FIRST_WITHOUT_SEED, $trace->stages[5]->reason);
+        self::assertNull($trace->drawOperation);
+    }
+
     public function testATiebreakOutsideTheOptionsIsRefused(): void
     {
         $foreign = new class () implements Tiebreak {
+            public function mode(int $decisionNumber): ?string
+            {
+                return null;
+            }
+
             public function pick(array $remainingKeys, int $decisionNumber): string
             {
                 return 'elsewhere';
@@ -357,6 +383,11 @@ final class LineComparatorTest extends TestCase
     private static function firstKey(): Tiebreak
     {
         return new class () implements Tiebreak {
+            public function mode(int $decisionNumber): ?string
+            {
+                return null;
+            }
+
             public function pick(array $remainingKeys, int $decisionNumber): string
             {
                 return (string) reset($remainingKeys);

@@ -23,7 +23,8 @@ namespace App\Plugin\Riftbound\Game\Decision\Chain;
  * 5. **Mémoire du deck** — toujours muet, `deck_memory_empty_v1` (« *vide en v1* »).
  * 6. **Recours** — {@see Tiebreak::pick()} sur les options encore en lice, dans l'ordre de l'offre, et
  *    `ChainView::$decisionNumber`. L'opération `decision_tiebreak:{n}` est consignée si la vue porte une graine,
- *    `null` sinon (⚖️ E3-7 : la première option sans graine n'est pas une opération aléatoire).
+ *    `null` sinon (⚖️ E3-7 : la première option sans graine n'est pas une opération aléatoire) ; la raison du
+ *    verdict est {@see Tiebreak::mode()} — `first_without_seed` quand l'ordre a remplacé le tirage (E3/2.17).
  *
  * <a id="muet-avant-le-precedent"></a>
  * ## Chacun muet avant le précédent, par construction
@@ -141,7 +142,12 @@ final readonly class LineComparator
             ));
         }
 
-        return new StageVerdict(ComparisonStage::Draw, StageStatus::Decided, null, [$picked]);
+        return new StageVerdict(
+            ComparisonStage::Draw,
+            StageStatus::Decided,
+            $tiebreak->mode($decisionNumber),
+            [$picked],
+        );
     }
 
     /**

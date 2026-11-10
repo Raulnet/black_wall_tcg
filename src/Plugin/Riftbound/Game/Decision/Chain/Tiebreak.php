@@ -17,6 +17,13 @@ namespace App\Plugin\Riftbound\Game\Decision\Chain;
  *
  * `pick()` rend **l'une** des clefs reçues — un {@see OptionGroup::id()} — et jamais une autre : le comparateur refuse
  * une clef étrangère. Il est appelé avec au moins deux clefs (une seule aurait tranché avant lui).
+ *
+ * <a id="mode"></a>
+ * ## Le mode
+ *
+ * {@see self::mode()} dit, après `pick()`, **comment** la clef rendue à ce numéro a été obtenue quand ce n'est pas un
+ * tirage : `first_without_seed` (E3/2.17) quand la première clef d'un ordre stable a remplacé le tirage, `null` pour
+ * un tirage. Le comparateur le recopie en raison du verdict du recours.
  */
 interface Tiebreak
 {
@@ -27,4 +34,7 @@ interface Tiebreak
      * @return string l'une des `$remainingKeys`
      */
     public function pick(array $remainingKeys, int $decisionNumber): string;
+
+    /** `#mode` — après `pick()` à ce numéro : `null` pour un tirage, sinon ce qui l'a remplacé. */
+    public function mode(int $decisionNumber): ?string;
 }
