@@ -53,6 +53,14 @@ use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckComposition;
  */
 final readonly class BeliefService
 {
+    /**
+     * **La version du service de croyance** — guideline §10 : chaque décision porte « *la version […] du service de
+     * croyance* ». Une constante montée **par ADR** quand une famille de croyance (un champ de {@see Knowledge}, sa
+     * case, ce qu'il lit) change de sens — la forme d'`EvaluatorVersion` (`EvaluatorVersion.php#montee`), et non une
+     * empreinte : ce qui change une croyance est le code. Écrite dans `detail.versions.belief` (cadrage E3, ⚖️ E3-10).
+     */
+    public const VERSION = '1';
+
     /** 315.4.b — « *The Turn Player draws 1* » : la pioche du prochain tour. */
     private const NEXT_TURN_DRAWS = 1;
 
