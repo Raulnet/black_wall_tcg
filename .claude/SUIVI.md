@@ -10,8 +10,8 @@ Aucun `CLAUDE.md` n'importe ce fichier.
 | | |
 |---|---|
 | Chantier | `phase-3` |
-| Étape | E0 — Préalables **fermée** (4/4) · E1 — étage information **fermée** le 2026-11-08 (41/41, Utrecht en pause, ADR 0166) · **E2 — chaîne offline, fermée le 2026-11-09** (34/34, ADR 0168) · **E3 — évaluateur, cadrée le 2026-11-10** (ADR 0169, 52 tasks `1.1` → `5.5`, **8/52** livrées) · ecrans/E1 — vues paginées (1/1) |
-| Task en cours | **E3/1.9** — `PertinenceBand` et l'échelle 0-10 provisoire, lancée le 2026-11-10 avec `opus-moteur` en worktree ; 1.8 livrée et mergée le 2026-11-10 (`8b676b33`, engine +13, `game:measure` nul ; `EvaluationTerm` 27 cas = 8 stocks / 5 flux / 14 système, `TermNature`, `TermInput` sans poids, `EvaluatorVersion::CURRENT = '1'` ; différés : `plan_damage` → E5, `realisation_class` et `convertibility` → E4) ; à surveiller : le garde ⚖️ E2-2 à amender par la 1.17 ; la carte cachée (1.2) pour 2.1 et 3.1 ; les tours insérés (738) pour la 3.3 ; hors task : `session-drag` e2e rouge 4 fois, `modifier` au dictionnaire (484 non classées), `return` → `recursion`, `rad-167-167`, tag de champion en liste, côté `actor`, écart ±2 assertions engine, 142.4.b cité pour la Might dans la guideline §6.1 |
+| Étape | E0 — Préalables **fermée** (4/4) · E1 — étage information **fermée** le 2026-11-08 (41/41, Utrecht en pause, ADR 0166) · **E2 — chaîne offline, fermée le 2026-11-09** (34/34, ADR 0168) · **E3 — évaluateur, cadrée le 2026-11-10** (ADR 0169, 52 tasks `1.1` → `5.5`, **9/52** livrées) · ecrans/E1 — vues paginées (1/1) |
+| Task en cours | **E3/1.10** — `PreconditionVariable` : les dérivées, `Play.schema.json` 1 → 2 + ADR 0171, lancée le 2026-11-10 avec `opus-moteur` en worktree ; 1.9 livrée et mergée le 2026-11-10 (`4976273e`, engine +26, `game:measure` nul ; `PertinenceScale` 0-10 sans bornes, `PertinenceBand`, `Theta` — les 34 Playbooks donnent un `Theta` indisponible `not_derived`) ; à surveiller : le garde ⚖️ E2-2 à amender par la 1.17 ; la carte cachée (1.2) pour 2.1 et 3.1 ; les tours insérés (738) pour la 3.3 ; hors task : `session-drag` e2e rouge 4 fois, `modifier` au dictionnaire (484 non classées), `return` → `recursion`, `rad-167-167`, tag de champion en liste, côté `actor`, écart ±2 assertions engine, 142.4.b cité pour la Might dans la guideline §6.1 |
 | Dernier ADR | [0168](../docs/adr/0168-le-decoupage-de-e2-est-valide-sur-ses-recommandations.md) |
 | Dernier commit `main` | `7d3fea55` (E2/5.2, la mesure de clôture) |
 | `make test` du dernier merge | suite `engine` **3 983 OK** sur `main` après la 5.2 (27 100 assertions, un processus, 19 min 27 s) ; dernier `make test` complet 4 672 OK (`main` après la 237 et la 239) ; `js-e2e-full` de fermeture de E1 **98 / 99** : `session-drag` « les marques retombent » rouge pour la **troisième** fois de suite (le tap clavier d'une rune ne s'applique pas), aucun fichier front touché depuis le dernier vert — à instruire hors task, avec le rouge intermittent de `GameSessionControllerTest` |
@@ -20,8 +20,9 @@ Aucun `CLAUDE.md` n'importe ce fichier.
 
 Une entrée par session, datée, dix lignes au plus, la plus récente en haut.
 
-### 2026-11-10 — E3 validée et cadrée (ADR 0169), 52 fiches, 1.1 → 1.8 livrées, la 1.9 lancée
+### 2026-11-10 — E3 validée et cadrée (ADR 0169), 52 fiches, 1.1 → 1.9 livrées, la 1.10 lancée
 
+- **1.9 livrée** (`4976273e`) : `PertinenceScale::provisional()` (0, 10, aucune borne), `PertinenceBand`, `Theta::fromTerm()` (autre échelle refusée, aveu gardé), 26 tests ; engine 4 216 → 4 242 ; `game:measure` nul.
 - **1.8 livrée** (`8b676b33`) : `EvaluationTerm` (27 cas, la liste de §6.1-6.2 vérifiée ligne par ligne, table complète dans la fiche `#termes-1-8`), `TermNature`, `TermInput`, `EvaluatorVersion` ; sept échelles nouvelles posées ; engine 4 203 → 4 216 ; `game:measure` nul.
 - **1.7 livrée** (`d8a1972b`) : `PositionPhase` (4), `PositionPhaseCondition` (4), aucun nombre, aucun numéro de tour ; engine 4 196 → 4 203 ; `game:measure` nul.
 - **1.6 livrée** (`405b2afc` + `27e22eba`) : `ModeClock`, schéma **1.107** (ADR 0170 écrit avant le code), `Boardgame::clock()`, 26 tests dont une partie complète inerte ; une fixture JSON mise à jour à la main, trois tests lisent `SCHEMA_VERSION` ; engine 4 170 → 4 196 ; `game:measure` nul ; snapshot +23 octets compact.
