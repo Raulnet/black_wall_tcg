@@ -165,8 +165,9 @@ final class OptionTest extends TestCase
     }
 
     /**
-     * La frontière : rien de `Game\` hors `Game\Decision\`, rien que `Ast\Index\Classification\` hors de `Game\`, et
-     * aucun lecteur de l'index ni de la classification — ces types portent une clef, ils ne la calculent pas (2.12).
+     * La frontière : rien de `Game\` hors `Game\Decision\` (sauf `RefusalCode`, un nom de refus, E3/1.12), rien que
+     * `Ast\Index\Classification\` hors de `Game\`, et aucun lecteur de l'index ni de la classification — ces types
+     * portent une clef, ils ne la calculent pas (2.12).
      */
     public function testTheBoundaryOfTheChainFolder(): void
     {
@@ -174,6 +175,8 @@ final class OptionTest extends TestCase
             'App\\Plugin\\Riftbound\\Game\\Decision\\',
             'App\\Plugin\\Riftbound\\Ast\\Index\\Classification\\',
             'App\\Core\\Evaluation\\',
+            // E3/1.12 — le nom d'un refus du moteur, que la porte 3 rapporte (`LegalityResult.php#refus`).
+            'App\\Plugin\\Riftbound\\Game\\RefusalCode',
         ];
         $readers = ['DeckIndex', 'ClassificationSection', 'ClassificationCatalog'];
         foreach (self::sources() as $file => $source) {
