@@ -14,17 +14,30 @@ namespace App\Plugin\Riftbound\Game\Decision\Scoring;
  * COPIE de la partie ({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundLookahead}), puis cet état est lu.
  * Chaque lecture ci-dessous est une **différence** — ce que le siège a, moins ce qu'a son adversaire — et chacune
  * cite la règle qui fait lire ce nombre au moteur. Aucune ne porte de seuil ; aucune polarité n'est choisie pour
- * son effet : « plus que l'adversaire » est la seule orientation, la même pour les quatre.
+ * son effet : « plus que l'adversaire » est la seule orientation, la même pour les huit.
  *
- * Deux reprennent une lecture d'action, **agrégée** sur les unités du Board : `might` (142.4.b) et `on_board`
- * (106). Deux sont **neuves**, parce qu'une réponse qui fait piocher ou marquer n'aurait sinon rien à montrer :
+ * Une reprend une lecture d'action, **agrégée** sur les unités du Board : `might` (143.2, la Might courante, publique
+ * par 109.2). Deux sont **neuves**, parce qu'une réponse qui fait piocher ou marquer n'aurait sinon rien à montrer :
  * `points` (194, le but du jeu) et `hand` (108.7). **Aucune n'a de poids `measured`** : le profil qui les lit est
  * `uniform`, tous les poids à 1 — l'absence de choix, jamais un réglage.
  *
+ * <a id="par-lieu"></a>
+ * ## Les lectures par lieu : une clef par NATURE, jamais une clef par lieu (⚖️ E3-3, ADR 0169)
+ *
+ * Cinq lectures disent OÙ est la présence, parce que conquérir et tenir sont deux options à coûts différents et non
+ * deux valeurs d'une lecture (guideline §6.1) : `base_units` (106, 109 — les unités en Base), et par Battlefield
+ * `battlefield_units` (109), `battlefield_might` (143.2, 109.2), `battlefield_hidden` (811.1.b) et
+ * `battlefield_deployed_gear` (830.1.b). Le grain du lieu vit dans {@see BattlefieldReadings::at()} ; le vecteur
+ * plat de l'étage 4 reçoit **une entrée par nature**, l'agrégat sur les lieux étant la **somme des différences**
+ * par champ ({@see BattlefieldReadings::flat()}). « Jamais pondérées entre elles » (`03-1-1` §8) est tenu par
+ * construction : aucune clef ne mêle deux natures, et aucune ne porte un index de champ — les deux lieux du Duel
+ * sont symétriques, un poids par index ne serait fondé par rien.
+ *
  * <a id="ce-quelle-ne-lit-pas"></a>
  * **Ce qu'elle ne lit pas, et qui se voit dans la mesure** : l'état d'épuisement (415.1) — sa polarité serait un
- * choix —, les runes et l'Energy, la Facedown Zone. Une réponse dont le gain ne se voit qu'au-delà du pas simulé
- * (une unité accélérée, une carte cachée) n'a donc rien à gagner ici, et l'aveu de sa politique le dit.
+ * choix —, les runes et l'Energy, ce que porte une carte cachée (`battlefield_hidden` compte QU'il y en a une, 107.3.f,
+ * jamais laquelle). Une réponse dont le gain ne se voit qu'au-delà du pas simulé (une unité accélérée, la carte cachée
+ * jouée plus tard) n'a donc que ce compte à gagner ici, et l'aveu de sa politique le dit.
  */
 enum StateReading: string
 {
@@ -34,15 +47,26 @@ enum StateReading: string
 
     case Might = 'might';
 
-    case OnBoard = 'on_board';
+    case BaseUnits = 'base_units';
+
+    case BattlefieldUnits = 'battlefield_units';
+
+    case BattlefieldMight = 'battlefield_might';
+
+    case BattlefieldHidden = 'battlefield_hidden';
+
+    case BattlefieldDeployedGear = 'battlefield_deployed_gear';
 
     public function rule(): string
     {
         return match ($this) {
             self::Points => '194',
             self::Hand => '108.7',
-            self::Might => '142.4.b',
-            self::OnBoard => '106',
+            self::Might, self::BattlefieldMight => '143.2',
+            self::BaseUnits => '106',
+            self::BattlefieldUnits => '109',
+            self::BattlefieldHidden => '811.1.b',
+            self::BattlefieldDeployedGear => '830.1.b',
         };
     }
 

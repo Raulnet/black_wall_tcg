@@ -8,13 +8,16 @@ use App\Core\Session\Entity\GameSession;
 use App\Core\Session\Entity\GameSessionSeat;
 use App\Core\Session\Entity\SeatController;
 use App\Core\Session\Exception\SessionActionRefusedException;
+use App\Plugin\Riftbound\Game\Battlefield;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
 use App\Plugin\Riftbound\Game\Decision\Payment\PaymentPolicy;
 use App\Plugin\Riftbound\Game\Decision\Scoring\AfterStateView;
+use App\Plugin\Riftbound\Game\Decision\Scoring\BattlefieldReadings;
 use App\Plugin\Riftbound\Game\Decision\Scoring\ScoredCandidate;
 use App\Plugin\Riftbound\Game\Decision\Scoring\StateReading;
+use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Service\Simulation\RiftboundInMemoryStateWriter;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
@@ -65,6 +68,7 @@ final readonly class RiftboundLookahead
         private RiftboundSeatOffer $seatOffer,
         private RiftboundDiscretionaryAction $discretionaryAction,
         private PaymentPolicy $payment,
+        private PrintedCharacteristics $printed,
     ) {
     }
 
@@ -168,51 +172,125 @@ final readonly class RiftboundLookahead
     }
 
     /**
-     * {@see StateReading} — ce que le siège a, moins ce qu'a son adversaire.
+     * {@see StateReading} — ce que le siège a, moins ce qu'a son adversaire ; les cinq lectures par lieu sont
+     * l'agrégat de {@see self::battlefieldReadings()} (`StateReading` `#par-lieu`).
      *
      * @return array<string, float>
      */
     private function readings(Boardgame $board, int $seat): array
     {
         $opponent = $board->opponentOf($seat)->index;
-        [$myMight, $myUnits] = $this->unitsOf($board, $seat);
-        [$theirMight, $theirUnits] = $this->unitsOf($board, $opponent);
 
         return [
             StateReading::Points->value => (float) ($board->player($seat)->points() - $board->player($opponent)->points()),
             StateReading::Hand->value => (float) ($board->player($seat)->hand->count() - $board->player($opponent)->hand->count()),
-            StateReading::Might->value => (float) ($myMight - $theirMight),
-            StateReading::OnBoard->value => (float) ($myUnits - $theirUnits),
+            StateReading::Might->value => (float) ($this->totalMight($board, $seat) - $this->totalMight($board, $opponent)),
+            ...$this->battlefieldReadings($board, $seat)->flat(),
         ];
     }
 
     /**
-     * La Might totale et le nombre des unités qu'un siège contrôle sur le Board — une carte sans Might (une rune, un
-     * équipement) n'est pas une unité (142.4.b).
-     *
-     * @return array{int, int}
+     * <a id="par-lieu"></a>
+     * **Les lectures par lieu d'un plateau, en différence moi moins lui** (task E3/1.2) : les unités en Base (106,
+     * 109), puis par Battlefield les unités (109), leur Might courante — celle du `LayersResolver` (143.2, 109.2) —,
+     * la carte cachée de la Facedown Zone (811.1.b) et les Gear déployés non attachés (830.1.b). Lu sur le plateau
+     * tel qu'il est, ici celui de la copie.
      */
-    private function unitsOf(Boardgame $board, int $seat): array
+    public function battlefieldReadings(Boardgame $board, int $seat): BattlefieldReadings
     {
-        $cards = array_filter(
-            $board->player($seat)->base->cards(),
-            static fn (CardInstance $card): bool => $card->controllerIndex() === $seat,
-        );
-        foreach ($board->battlefields() as $battlefield) {
-            $cards = [...$cards, ...$battlefield->unitsOf($seat)];
+        $opponent = $board->opponentOf($seat)->index;
+        $battlefields = [];
+        foreach ($board->battlefields() as $index => $battlefield) {
+            $mine = $this->atBattlefield($board, $battlefield, $seat);
+            $theirs = $this->atBattlefield($board, $battlefield, $opponent);
+            $difference = [];
+            foreach ($mine as $key => $value) {
+                $difference[$key] = $value - $theirs[$key];
+            }
+            $battlefields[$index] = $difference;
         }
 
-        $might = 0;
-        $units = 0;
+        return new BattlefieldReadings(
+            count($this->unitsIn($board, $this->baseCardsOf($board, $seat)))
+                - count($this->unitsIn($board, $this->baseCardsOf($board, $opponent))),
+            $battlefields,
+        );
+    }
+
+    /**
+     * Les quatre lectures d'UN siège à UN lieu.
+     *
+     * @return array<string, int>
+     */
+    private function atBattlefield(Boardgame $board, Battlefield $battlefield, int $seat): array
+    {
+        $units = $this->unitsIn($board, $battlefield->unitsOf($seat));
+        $gear = array_filter(
+            $battlefield->unitsOf($seat),
+            fn (CardInstance $card): bool => $card->attachedToInstanceId() === null && $this->isGear($card),
+        );
+        $hidden = array_filter(
+            $battlefield->facedownZone->cards(),
+            static fn (CardInstance $card): bool => $card->controllerIndex() === $seat,
+        );
+
+        return [
+            StateReading::BattlefieldUnits->value => count($units),
+            StateReading::BattlefieldMight->value => array_sum($units),
+            StateReading::BattlefieldHidden->value => count($hidden),
+            StateReading::BattlefieldDeployedGear->value => count($gear),
+        ];
+    }
+
+    /** 830.1.b.1 — un Gear qui n'est pas une unité. */
+    private function isGear(CardInstance $card): bool
+    {
+        $types = $this->printed->cardTypesOf($card);
+
+        return in_array('gear', $types, true) && !in_array('unit', $types, true);
+    }
+
+    /** La Might courante de toutes les unités qu'un siège contrôle sur le Board, Base et Battlefields confondus. */
+    private function totalMight(Boardgame $board, int $seat): int
+    {
+        $sum = array_sum($this->unitsIn($board, $this->baseCardsOf($board, $seat)));
+        foreach ($board->battlefields() as $battlefield) {
+            $sum += array_sum($this->unitsIn($board, $battlefield->unitsOf($seat)));
+        }
+
+        return $sum;
+    }
+
+    /**
+     * @return list<CardInstance>
+     */
+    private function baseCardsOf(Boardgame $board, int $seat): array
+    {
+        return array_values(array_filter(
+            $board->player($seat)->base->cards(),
+            static fn (CardInstance $card): bool => $card->controllerIndex() === $seat,
+        ));
+    }
+
+    /**
+     * La Might courante de chaque unité parmi ces cartes, par identifiant d'instance — une carte sans Might (une rune,
+     * un équipement) n'est pas une unité (`UnitMight` `#null`).
+     *
+     * @param list<CardInstance> $cards
+     *
+     * @return array<string, int>
+     */
+    private function unitsIn(Boardgame $board, array $cards): array
+    {
+        $units = [];
         foreach ($cards as $card) {
             $value = $this->might->of($board, $card);
             if ($value !== null) {
-                $might += $value;
-                ++$units;
+                $units[$card->instanceId] = $value;
             }
         }
 
-        return [$might, $units];
+        return $units;
     }
 
     /**

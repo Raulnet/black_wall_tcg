@@ -53,7 +53,7 @@ final class BestAfterStatePolicyTest extends TestCase
             self::assertNotSame('', $reading->rule());
         }
 
-        self::assertSame([1.0, 1.0, 1.0, 1.0], array_values(StateReading::uniform()));
+        self::assertSame(array_fill(0, 8, 1.0), array_values(StateReading::uniform()));
     }
 
     public function test_a_view_with_nothing_to_compare_is_refused(): void
