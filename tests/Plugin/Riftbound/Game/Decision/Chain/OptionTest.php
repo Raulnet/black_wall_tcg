@@ -182,6 +182,11 @@ final class OptionTest extends TestCase
         foreach (self::sources() as $file => $source) {
             preg_match_all('/^use\s+([^;]+);/m', $source, $uses);
             foreach ($uses[1] as $use) {
+                if ('ProfileStage.php' === $file && 'App\\Core\\AI\\Scoring\\LinearFeatureScorer' === $use) {
+                    // E3/2.16 — l'étage 4 APPELLE le scorer existant, conservé tel quel (guideline §13) ;
+                    // lui seul, et `LineComparatorBoundaryTest` interdit ce même import aux étages 1 à 3.
+                    continue;
+                }
                 $inside = array_filter($allowed, static fn (string $prefix): bool => str_starts_with($use, $prefix));
                 self::assertNotSame([], $inside, sprintf('%s uses %s', $file, $use));
                 if (\in_array($file, ['OptionGrouper.php', 'ResponseAudit.php'], true)) {
