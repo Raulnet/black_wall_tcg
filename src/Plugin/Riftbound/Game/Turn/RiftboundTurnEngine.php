@@ -62,8 +62,12 @@ final readonly class RiftboundTurnEngine
      */
     public const PASS = 'pass';
 
-    /** Rule 315.3.b — "The Turn Player channels 2 runes from their Rune Deck." */
-    private const RUNES_PER_TURN = 2;
+    /**
+     * Rule 315.3.b — "The Turn Player channels 2 runes from their Rune Deck." (431.4.a says it again). Public since
+     * phase-3/E3 1.5 for ONE reader, `ModeParameters::baseRuneIncome()`: the base income an evaluator reads is this
+     * very number, never a second `2` written elsewhere.
+     */
+    public const RUNES_PER_TURN = 2;
 
     public function __construct(
         private ReadyAll $readyAll,
