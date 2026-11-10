@@ -40,9 +40,10 @@ use PHPUnit\Framework\TestCase;
  * version), un index général 1.3 écrit ici avec trois cartes, et une liste de deck de quatre cartes écrite à la main
  * ({@see DeckCardSource} en double — la source Doctrine n'est lue que par la mesure des 34 slugs).
  *
- * **Le refus `hidden_at_level` n'est pas testé, et ce n'est pas un oubli** : aucune variable d'E2 ne demande de case
- * (`PreconditionVariable::box()` rend `null` pour les 35), donc aucun usage ne se refuse au niveau 1 avant E3 (constat
- * des 2.5 et 2.8). Les refus nommés ici sont `card_unclassified` et les Plays non servis.
+ * **Le refus `hidden_at_level` n'est pas testé ici** : les seules cases demandées (`own_hand`, deux dérivées de E3)
+ * sont cochées au niveau 1 que ce compilateur fixe, donc aucun usage ne s'y refuse ; le refus est testé au grain du
+ * compilateur d'usages (`UsageCompilerTest`, task E3/1.10). Les refus nommés ici sont `card_unclassified` et les Plays
+ * non servis.
  */
 final class DeckIndexCompilerTest extends TestCase
 {

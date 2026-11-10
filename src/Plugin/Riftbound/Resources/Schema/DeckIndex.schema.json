@@ -87,7 +87,7 @@
             "enum": ["own_decklist", "own_hand", "public_information", "opponent_decklist", "seen_cards_count", "draw_probabilities", "full_state"]
         },
         "Variable": {
-            "description": "Une variable de précondition, un cas de `PreconditionVariable` (tasks 1.6, 1.6.2), l'enum de `Precondition.variable` de Play.schema.json.",
+            "description": "Une variable de précondition OBSERVÉE, un cas de `PreconditionVariable` (tasks 1.6, 1.6.2), l'enum de `$defs/ObservedVariable` de Play.schema.json. Les dérivées de E3 (`$defs/DerivedVariable`, Play.schema.json 2, ADR 0171) n'y sont pas : elles entreront dans un index avec la montée de ce schéma.",
             "enum": ["battlefields", "chain", "battlefield_holders", "turn_number", "turn_player", "phase", "own_hand_size", "opponent_hand_size", "own_main_deck_size", "opponent_main_deck_size", "own_rune_deck_size", "opponent_rune_deck_size", "own_trash", "opponent_trash", "own_banishment", "opponent_banishment", "own_base", "opponent_base", "own_runes", "opponent_runes", "own_champion_zone", "opponent_champion_zone", "own_legend_zone", "opponent_legend_zone", "own_units", "opponent_units", "own_hidden_at", "opponent_hidden_at", "own_deployed_gear", "opponent_deployed_gear", "own_mulliganed", "opponent_mulliganed", "own_points", "opponent_points", "deck_archetype"]
         },
         "CardEntry": {

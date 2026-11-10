@@ -40,9 +40,9 @@ use LogicException;
  *
  * Les cases sont celles de `InformationBoxes::fromLevel(InformationLevel::One, forPlay: true)` : le niveau auquel tout
  * siège CPU joue (E1, mesure 1.4). Un index par niveau, ou un niveau par siège, viendra avec la politique qui le câble
- * (E3) ; d'ici là, un usage refusé au niveau 1 serait refusé pour tout siège. Sur le vocabulaire d'E2, aucune
- * variable ne demande de case (`PreconditionVariable::box()` rend `null`) : aucun refus `hidden_at_level` ne peut
- * sortir d'ici avant E3.
+ * (E3, task 3.2) ; d'ici là, un usage refusé au niveau 1 serait refusé pour tout siège. Les seules cases demandées
+ * (`own_hand`, par deux dérivées — `PreconditionVariable.php#derivees`) sont cochées au niveau 1 : aucun refus
+ * `hidden_at_level` ne sort d'ici tant que le niveau est fixé.
  *
  * <a id="sans-classification"></a>
  * ## Une carte que l'index général ne porte pas

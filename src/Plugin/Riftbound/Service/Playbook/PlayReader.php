@@ -44,9 +44,10 @@ use LogicException;
  * <a id="refus"></a>
  * ## Ce qu'il refuse, et ce qu'il laisse refuser
  *
- * Lui seul voit le DOCUMENT : un fichier illisible ou qui n'est pas du JSON, une `formatVersion` autre que
- * {@see Play::FORMAT_VERSION}, une clef inconnue ou manquante, un type faux, un nom hors d'un enum fermé (une
- * variable hors de `PreconditionVariable` — tasks 1.6, 1.6.2 —, un opérateur, un statut, une famille…), un `id`
+ * Lui seul voit le DOCUMENT : un fichier illisible ou qui n'est pas du JSON, une `formatVersion` hors de
+ * {@see Play::FORMAT_VERSIONS}, une clef inconnue ou manquante, un type faux, un nom hors d'un enum fermé (une
+ * variable hors de `PreconditionVariable::forFormat()` de la version du fichier — tasks 1.6, 1.6.2, E3/1.10 —, un
+ * opérateur, un statut, une famille…), un `id`
  * autre que le nom du fichier, un objet `discovery.versions` vide (`minProperties`) et une réservation négative
  * (`Reservation::fromArray` lèverait sans chemin). Tout le reste — un horizon nul, des étapes en double, un lien
  * vers soi, un opérateur que le type de la variable n'admet pas… — est refusé par la construction de {@see Play} et
@@ -62,6 +63,13 @@ use LogicException;
  * self::acceptedPaths()} les aplatit. `PlayReaderTest` les compare au parcours récursif du schéma (`$defs`
  * compris) : une propriété ajoutée au schéma sans être lue, ou lue sans être au schéma, le fait rougir. Une clef
  * déclarée mais oubliée par le code lève une `LogicException` à la lecture (`PlayJsonNode#lu-ou-refuse`).
+ *
+ * <a id="versions"></a>
+ * ## Deux versions, un seul objet
+ *
+ * Une `formatVersion` 1 et une 2 se lisent en un même {@see Play} ; la version ne décide que des variables admises
+ * (ADR 0171). Une dérivée nommée dans un fichier 1 est refusée exactement comme avant la v2 — `unknown_value`, avec
+ * la liste des variables de la version 1 —, si bien qu'un fichier 1 se relit à l'identique, refus compris.
  */
 final class PlayReader
 {
@@ -95,6 +103,9 @@ final class PlayReader
     private const OUTCOME = ['text', 'condition'];
 
     private const VERSIONS = ['evaluator', 'belief', 'playbook', 'classification'];
+
+    /** La `formatVersion` du fichier en cours de lecture (`#versions`), posée par {@see self::decode()}. */
+    private int $formatVersion = Play::FORMAT_VERSION;
 
     /** @throws InvalidPlay */
     public function read(string $path): Play
@@ -156,9 +167,10 @@ final class PlayReader
         } catch (InvalidPlay) {
             throw InvalidPlay::formatVersion('not an integer');
         }
-        if ($number !== Play::FORMAT_VERSION) {
+        if (!in_array($number, Play::FORMAT_VERSIONS, true)) {
             throw InvalidPlay::formatVersion((string) $number);
         }
+        $this->formatVersion = $number;
 
         return $root;
     }
@@ -218,7 +230,7 @@ final class PlayReader
     {
         $this->open($node);
         $precondition = new Precondition(
-            self::enum($node->get('variable'), PreconditionVariable::class),
+            $this->variable($node->get('variable')),
             self::enum($node->get('operator'), PreconditionOperator::class),
             $node->get('value')->scalar(),
             $node->path,
@@ -226,6 +238,24 @@ final class PlayReader
         $node->done();
 
         return $precondition;
+    }
+
+    /** Une variable admise par la version du fichier (`#versions`) ; hors d'elle, le refus d'un nom inconnu. */
+    private function variable(PlayJsonNode $node): PreconditionVariable
+    {
+        $value = $node->string();
+        $admitted = PreconditionVariable::forFormat($this->formatVersion);
+        $variable = PreconditionVariable::tryFrom($value);
+
+        if ($variable !== null && in_array($variable, $admitted, true)) {
+            return $variable;
+        }
+
+        throw InvalidPlay::unknownValue(
+            $node->path,
+            $value,
+            array_map(static fn (PreconditionVariable $case): string => $case->value, $admitted),
+        );
     }
 
     private function reservation(PlayJsonNode $node): Reservation

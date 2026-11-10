@@ -9,8 +9,10 @@ namespace App\Plugin\Riftbound\Game\Decision\Playbook\Play;
  * qu'un Play peut lire en partie. Règle 2 du catalogue : « *l'origine décide de l'accès* » ; l'origine « état
  * complet » n'y est donc pas — elle n'existe que pour l'analyse, jamais dans une condition jouée.
  *
- * Fermé à quatre, et un cas peut n'être porté par aucune variable : `own_hand` et `context` n'en ont aucune en E2
+ * Fermé à cinq, et un cas peut n'être porté par aucune variable : `own_hand` et `context` n'en ont aucune
  * ({@see PreconditionVariable} `#releve`), parce que rien de ce qu'un siège reçoit aujourd'hui ne les sert.
+ * `derived` est entré avec les dérivées de E3 (task E3/1.10, ADR 0171) : sa case n'est pas celle d'une origine mais
+ * celle que les entrées du terme demandent ({@see PreconditionVariable} `#derivees`).
  */
 enum VariableOrigin: string
 {
@@ -25,4 +27,10 @@ enum VariableOrigin: string
 
     /** Le contexte de la partie (mode, matchup, réglage) — aucun cas en E2. */
     case Context = 'context';
+
+    /**
+     * Calculée par un lecteur de l'évaluateur depuis d'autres lectures (E3, `Play.schema.json` v2) — la case qu'elle
+     * demande est celle des entrées de son terme, jamais celle d'une origine.
+     */
+    case Derived = 'derived';
 }

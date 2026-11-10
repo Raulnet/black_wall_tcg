@@ -7,15 +7,19 @@ namespace App\Plugin\Riftbound\Game\Decision\Playbook\Play;
 use App\Plugin\Riftbound\Game\Decision\Belief\PublicFacts;
 use App\Plugin\Riftbound\Game\Decision\Belief\PublicTurn;
 use App\Plugin\Riftbound\Game\Decision\Belief\SeatPublicFacts;
+use App\Plugin\Riftbound\Game\Decision\Evaluation\EvaluationTerm;
+use App\Plugin\Riftbound\Game\Decision\Evaluation\TermInput;
 use App\Plugin\Riftbound\Game\Decision\Information\InformationBox;
+use App\Plugin\Riftbound\Game\Decision\Information\InformationLevel;
 use App\Plugin\Riftbound\Game\Decision\Playbook\DeckPlaybook;
 
 /**
  * **Ce qu'une précondition d'un Play a le droit de nommer** — le vocabulaire fermé de la guideline §5.1 (« *le
- * vocabulaire du catalogue des variables, validé à la compilation* »), réduit par le ⚖️ E2-4 aux variables
- * **observées** que le dépôt sait servir aujourd'hui. Chaque cas porte les règles 2 et 3 de `docs/etude/variables.md` :
- * son **origine** ({@see VariableOrigin}, qui décide de l'accès) et sa **case d'information** (celle qui le rend
- * lisible) — plus son type, sa règle et le champ qui le sert. Il nomme ; il n'évalue rien (E3).
+ * vocabulaire du catalogue des variables, validé à la compilation* ») : les variables **observées** que le dépôt sait
+ * servir (⚖️ E2-4, `formatVersion` 1) et les sept **dérivées** de E3 (⚖️ E3-6, `formatVersion` 2, ADR 0171). Chaque
+ * cas porte les règles 2 et 3 de `docs/etude/variables.md` : son **origine** ({@see VariableOrigin}, qui décide de
+ * l'accès) et sa **case d'information** (celle qui le rend lisible) — plus son type, sa règle et ce qui le sert. Il
+ * nomme ; il n'évalue rien.
  *
  * <a id="releve"></a>
  * ## Le relevé : un cas par champ servi, et rien d'autre
@@ -45,23 +49,49 @@ use App\Plugin\Riftbound\Game\Decision\Playbook\DeckPlaybook;
  * porte pas).
  *
  * <a id="cases"></a>
- * ## Les cases : aucune n'est requise en E2
+ * ## Les cases : aucune pour une observée
  *
- * Tous les cas sont publics au niveau 1 (`#publics` de `InformationBox`) ou la déclaration du deck sur lui-même :
- * {@see self::box()} rend `null`, « aucune case requise ». Une variable adverse qui demanderait la decklist d'en face
- * aurait `opponent_decklist`, une case du niveau 2 ; aucune des variables servies n'en a besoin. **Aucune variable
- * n'a `full_state` pour case** — règle 2 du catalogue : l'état complet n'existe que pour l'analyse.
+ * Les observées sont publiques au niveau 1 (`#publics` de `InformationBox`) ou la déclaration du deck sur lui-même :
+ * {@see self::box()} rend `null`, « aucune case requise ». **Aucune variable n'a `full_state` pour case** — règle 2
+ * du catalogue : l'état complet n'existe que pour l'analyse. La case d'une dérivée est celle de son terme
+ * (`#derivees`).
+ *
+ * <a id="derivees"></a>
+ * ## Les dérivées de E3 : un terme, son lecteur, sa case
+ *
+ * Sept cas d'origine `derived` (task E3/1.10, ⚖️ E3-6, ADR 0171), entrés en UNE montée de `Play.schema.json` (1 → 2) :
+ * chacun nomme un terme de l'évaluateur ({@see self::term()}), et {@see self::sourceClass()} nomme le lecteur de la
+ * vague 2 qui le calcule ({@see self::source()} est le nom du terme qu'il rend). Ces lecteurs n'existent pas encore :
+ * le test les tient par une liste `PENDING_READERS` que chaque task de lecteur raccourcit.
+ *
+ * **La case d'une dérivée est la plus restrictive que les entrées de son terme demandent** ({@see
+ * EvaluationTerm::inputs()}), calculée et non recopiée : `readings` (ce que les cases du siège montrent déjà),
+ * `public_history`, `mode`, `deck_index` et `playbook` (le deck sur lui-même) n'en demandent aucune ; `knowledge` non
+ * plus pour ces sept (la classification de cartes publiques — le seul terme qui lirait la liste adverse,
+ * `range_width`, n'est pas une dérivée) ; `decision_space` demande `own_hand` (`A(S)` se génère depuis ma main) ;
+ * `response_audit` aucune (les ressources publiques adverses). Ce qui donne :
+ *
+ * | Cas | Terme | Lecteur | Type | Case |
+ * |---|---|---|---|---|
+ * | `turns_to_victory` | `turns_to_victory` | `PointTempoReader` (2.4) | `integer` | — |
+ * | `point_tempo` | `point_tempo` | `PointTempoReader` (2.4) | `integer` | — |
+ * | `position_phase` | `position_phase` | `PositionPhaseReader` (2.5) | `named_class` | — |
+ * | `expected_income` | `expected_income` | `ExpectedIncomeReader` (2.3) | `integer` | — |
+ * | `rebuild_delay` | `rebuild_delay` | `RebuildDelayReader` (2.6) | `named_class` | `own_hand` |
+ * | `flexibility` | `flexibility` | `DecisionSpaceBuilder` (2.14) | `integer` | `own_hand` |
+ * | `inevitability` | `inevitability` | `InevitabilityReader` (2.7) | `named_class` | — |
+ *
+ * `rebuild_delay` lit `decision_space` (les cartes qu'une ligne retire viennent des lignes que l'arbitre a jouées) ;
+ * `inevitability` ne le lit pas. Une dérivée n'est fondée par aucun numéro de règle : {@see self::rule()} rend
+ * `null`, et c'est la fiche de son terme ({@see EvaluationTerm::sheet()}) qui la fonde.
  *
  * <a id="insertions-e3"></a>
- * ## Points d'insertion de E3
+ * ## Ce qui reste hors du vocabulaire
  *
- * Les dérivées du catalogue entrent avec le service qui les calcule, chacune une task `1.N` (règle 7 de
- * `.claude/DECOUPAGE.md`), jamais d'avance — le tour, le score et les champs de bataille tenus ne sont plus de
- * celles-là, ils sont entrés observés par les tasks E2/1.6.1 et E2/1.6.2 (`#releve`). Restent : la pression exercée ou
- * subie, le tempo d'une option et le tempo de points (paliers `N(s)`), la qualité d'une menace et le risque du premier
- * entrant, l'objectif (pousser / tenir), l'inévitabilité, la phase de la partie (§6.3, dérivée de la position —
- * distincte de la phase du tour, observée), l'espace de décision `D(S)` et sa taille, l'abordabilité d'une option, la
- * qualité de main, le revenu de runes attendu et le retard de reconstruction adverse, le surengagement.
+ * Le reste du catalogue entre avec le service qui le calcule (règle 7 de `.claude/DECOUPAGE.md`), jamais d'avance, et
+ * par une nouvelle montée du schéma : la pression exercée ou subie, le tempo d'une option, la qualité d'une menace et
+ * le risque du premier entrant, l'objectif (pousser / tenir), l'abordabilité d'une option, la qualité de main, le
+ * surengagement.
  */
 enum PreconditionVariable: string
 {
@@ -125,17 +155,78 @@ enum PreconditionVariable: string
     /** 103 — l'archétype que le Playbook du deck déclare ; `null` = aveu `underived`. */
     case DeckArchetype = 'deck_archetype';
 
+    /** Dérivée — `N(s)`, les tours jusqu'à la victoire (`#derivees`). */
+    case TurnsToVictory = 'turns_to_victory';
+    /** Dérivée — `PT`, l'écart des distances à la victoire entre les deux sièges. */
+    case PointTempo = 'point_tempo';
+    /** Dérivée — la phase de position (§6.3), distincte de la phase du tour (`phase`, 314). */
+    case PositionPhase = 'position_phase';
+    /** Dérivée — le revenu de runes attendu au prochain tour (2 + ramp visible). */
+    case ExpectedIncome = 'expected_income';
+    /** Dérivée — le retard de reconstruction adverse, classes `0` / `1` / `2_plus`. */
+    case RebuildDelay = 'rebuild_delay';
+    /** Dérivée — la souplesse, `|D(S)|`. */
+    case Flexibility = 'flexibility';
+    /** Dérivée — l'inévitabilité, depuis les indices publics. */
+    case Inevitability = 'inevitability';
+
+    private const READERS = 'App\\Plugin\\Riftbound\\Game\\Decision\\Evaluation\\';
+
+    /**
+     * Les cas qu'un fichier de cette `formatVersion` peut nommer : les observées en 1, toutes en 2 (ADR 0171).
+     *
+     * @return list<self>
+     */
+    public static function forFormat(int $formatVersion): array
+    {
+        return array_values(array_filter(
+            self::cases(),
+            static fn (self $variable): bool => $variable->formatVersion() <= $formatVersion,
+        ));
+    }
+
+    /** La `formatVersion` de `Play.schema.json` qui a fait entrer ce cas : 1 pour une observée, 2 pour une dérivée. */
+    public function formatVersion(): int
+    {
+        return null === $this->term() ? 1 : 2;
+    }
+
+    /** Le terme de l'évaluateur que cette variable nomme ; `null` pour une observée (`#derivees`). */
+    public function term(): ?EvaluationTerm
+    {
+        return match ($this) {
+            self::TurnsToVictory => EvaluationTerm::TurnsToVictory,
+            self::PointTempo => EvaluationTerm::PointTempo,
+            self::PositionPhase => EvaluationTerm::PositionPhase,
+            self::ExpectedIncome => EvaluationTerm::ExpectedIncome,
+            self::RebuildDelay => EvaluationTerm::RebuildDelay,
+            self::Flexibility => EvaluationTerm::Flexibility,
+            self::Inevitability => EvaluationTerm::Inevitability,
+            default => null,
+        };
+    }
+
     public function origin(): VariableOrigin
     {
+        if (null !== $this->term()) {
+            return VariableOrigin::Derived;
+        }
+
         return self::DeckArchetype === $this ? VariableOrigin::Deck : VariableOrigin::Public;
     }
 
     /**
      * La case qui rend ce cas lisible ; `null` : aucune n'est requise (`#cases`). La main propre se lit par sa case,
-     * le public et le deck sans case — et aucune origine ne mène à `full_state`.
+     * le public et le deck sans case, une dérivée par la case la plus restrictive des entrées de son terme
+     * (`#derivees`) — et rien ne mène à `full_state`.
      */
     public function box(): ?InformationBox
     {
+        $term = $this->term();
+        if (null !== $term) {
+            return self::mostRestrictive(array_map(self::inputBox(...), $term->inputs()));
+        }
+
         return VariableOrigin::OwnHand === $this->origin() ? InformationBox::OwnHand : null;
     }
 
@@ -147,13 +238,18 @@ enum PreconditionVariable: string
             self::OwnRuneDeckSize, self::OpponentRuneDeckSize,
             self::OwnMulliganed, self::OpponentMulliganed,
             self::OwnPoints, self::OpponentPoints,
-            self::TurnNumber, self::TurnPlayer => VariableType::Integer,
+            self::TurnNumber, self::TurnPlayer,
+            self::TurnsToVictory, self::PointTempo, self::ExpectedIncome, self::Flexibility => VariableType::Integer,
+            self::PositionPhase, self::RebuildDelay, self::Inevitability => VariableType::NamedClass,
             default => VariableType::Set,
         };
     }
 
-    /** Le numéro de règle qui fonde le champ, recopié de son docblock (`#releve`). */
-    public function rule(): string
+    /**
+     * Le numéro de règle qui fonde le champ, recopié de son docblock (`#releve`) ; `null` pour une dérivée, que la fiche
+     * de son terme fonde (`#derivees`).
+     */
+    public function rule(): ?string
     {
         return match ($this) {
             self::Battlefields, self::OwnUnits, self::OpponentUnits => '107.2.c',
@@ -175,10 +271,14 @@ enum PreconditionVariable: string
             self::OwnDeployedGear, self::OpponentDeployedGear => '830.1.b.1',
             self::OwnMulliganed, self::OpponentMulliganed => '117.1',
             self::DeckArchetype => '103',
+            default => null,
         };
     }
 
-    /** Le nom de la propriété de {@see self::sourceClass()} qui sert ce cas. */
+    /**
+     * Le nom de la propriété de {@see self::sourceClass()} qui sert ce cas ; pour une dérivée, le nom du terme que son
+     * lecteur rend (`#derivees`).
+     */
     public function source(): string
     {
         return match ($this) {
@@ -203,17 +303,56 @@ enum PreconditionVariable: string
             self::OwnDeployedGear, self::OpponentDeployedGear => 'deployedGear',
             self::OwnMulliganed, self::OpponentMulliganed => 'mulliganed',
             self::DeckArchetype => 'plan',
+            default => $this->derivedTerm()->value,
         };
     }
 
-    /** @return class-string la classe dont {@see self::source()} est une propriété */
+    /**
+     * La classe dont {@see self::source()} est une propriété ; pour une dérivée, le nom complet du lecteur de la vague 2
+     * qui la calcule — une chaîne et non un `::class`, parce que ces lecteurs n'existent pas encore (`#derivees`).
+     */
     public function sourceClass(): string
     {
         return match ($this) {
             self::Battlefields, self::Chain, self::BattlefieldHolders => PublicFacts::class,
             self::TurnNumber, self::TurnPlayer, self::Phase => PublicTurn::class,
             self::DeckArchetype => DeckPlaybook::class,
+            self::TurnsToVictory, self::PointTempo => self::READERS . 'PointTempoReader',
+            self::PositionPhase => self::READERS . 'PositionPhaseReader',
+            self::ExpectedIncome => self::READERS . 'ExpectedIncomeReader',
+            self::RebuildDelay => self::READERS . 'RebuildDelayReader',
+            self::Flexibility => 'App\\Plugin\\Riftbound\\Game\\Decision\\Chain\\DecisionSpaceBuilder',
+            self::Inevitability => self::READERS . 'InevitabilityReader',
             default => SeatPublicFacts::class,
         };
+    }
+
+    private function derivedTerm(): EvaluationTerm
+    {
+        return $this->term() ?? throw new \LogicException(sprintf('"%s" is not a derived variable.', $this->value));
+    }
+
+    /** La case qu'une entrée d'un terme demande (`#derivees`) ; `null` : aucune. */
+    private static function inputBox(TermInput $input): ?InformationBox
+    {
+        return TermInput::DecisionSpace === $input ? InformationBox::OwnHand : null;
+    }
+
+    /**
+     * La plus restrictive des cases demandées : une case absente du niveau 1 l'emporte sur une case du niveau 1 ;
+     * `null` quand aucune n'est demandée.
+     *
+     * @param list<?InformationBox> $boxes
+     */
+    private static function mostRestrictive(array $boxes): ?InformationBox
+    {
+        $required = array_values(array_filter($boxes));
+        foreach ($required as $box) {
+            if (!in_array($box, InformationLevel::One->boxes(), true)) {
+                return $box;
+            }
+        }
+
+        return $required[0] ?? null;
     }
 }

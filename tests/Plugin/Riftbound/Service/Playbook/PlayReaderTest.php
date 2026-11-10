@@ -11,6 +11,7 @@ use App\Plugin\Riftbound\Game\Decision\Playbook\Play\DiscoveryOrigin;
 use App\Plugin\Riftbound\Game\Decision\Playbook\Play\Play;
 use App\Plugin\Riftbound\Game\Decision\Playbook\Play\PlayScope;
 use App\Plugin\Riftbound\Game\Decision\Playbook\Play\PlayStatus;
+use App\Plugin\Riftbound\Game\Decision\Playbook\Play\PreconditionVariable;
 use App\Plugin\Riftbound\Service\Playbook\PlayReader;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -74,6 +75,33 @@ final class PlayReaderTest extends TestCase
         self::assertSame('2026-11-10', $play->revisions[1]->iso());
     }
 
+    /** Task E3/1.10 (ADR 0171) : un fichier v2 nomme une dérivée, à une étape comme à l'abandon. */
+    public function testAFormatTwoFileNamesDerivedVariables(): void
+    {
+        $play = (new PlayReader())->read(self::FIXTURES . '/v2/flexibility-gate.json');
+
+        self::assertSame(PreconditionVariable::TurnNumber, $play->steps[0]->preconditions[0]->variable);
+        self::assertSame(PreconditionVariable::Flexibility, $play->steps[1]->preconditions[0]->variable);
+        self::assertSame(PreconditionVariable::PositionPhase, $play->abandonWhen[0]->variable);
+        self::assertSame('late', $play->abandonWhen[0]->value);
+    }
+
+    /**
+     * Un fichier v1 se relit exactement : la même dérivée nommée sous la v1 est refusée comme un nom inconnu, avec la
+     * liste des seules observées — le refus d'avant la v2.
+     */
+    public function testADerivedVariableInAFormatOneFileIsRefusedAsBefore(): void
+    {
+        try {
+            (new PlayReader())->read(self::FIXTURES . '/refused/derived-in-v1.json');
+            self::fail('The file should have been refused.');
+        } catch (InvalidPlay $refused) {
+            self::assertSame(InvalidPlay::UNKNOWN_VALUE, $refused->refusal);
+            self::assertStringContainsString('deck_archetype', $refused->getMessage());
+            self::assertStringNotContainsString('turns_to_victory', $refused->getMessage());
+        }
+    }
+
     public function testADirectoryIsReadSortedByIdAndAnEmptyOneIsEmpty(): void
     {
         $ids = array_map(
@@ -108,7 +136,12 @@ final class PlayReaderTest extends TestCase
      */
     public static function refusedFiles(): iterable
     {
-        yield 'formatVersion inconnue' => ['format-version-2', 'formatVersion', InvalidPlay::FORMAT_VERSION];
+        yield 'formatVersion inconnue' => ['format-version-3', 'formatVersion', InvalidPlay::FORMAT_VERSION];
+        yield 'dérivée dans un fichier v1' => [
+            'derived-in-v1',
+            'steps[1].preconditions[0].variable',
+            InvalidPlay::UNKNOWN_VALUE,
+        ];
         yield 'clef inconnue imbriquée' => ['unknown-key', 'steps[1].cards.colour', InvalidPlay::UNKNOWN_KEY];
         yield 'type faux' => ['wrong-type', 'steps[0].reservation.energy', InvalidPlay::TYPE];
         yield 'id autre que le fichier' => ['id-mismatch', 'id', InvalidPlay::ID_MISMATCH];

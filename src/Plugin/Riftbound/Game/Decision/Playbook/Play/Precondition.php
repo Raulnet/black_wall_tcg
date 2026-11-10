@@ -20,8 +20,9 @@ use App\Plugin\Riftbound\Exception\InvalidPlay;
  * - **la valeur** doit être du type de la variable ({@see InvalidPlay::VALUE_TYPE}) : un entier pour `integer` (un
  *   booléen n'en est pas un), un booléen pour `boolean`, et pour `set` **un élément** — un texte non vide (une phase,
  *   un archétype, un identifiant de carte) ou un entier (un index de Battlefield, un siège), ce que
- *   {@see VariableType::Set} dit qu'un ensemble porte. Un texte vide est refusé ({@see InvalidPlay::EMPTY}), comme
- *   le `minLength` du schéma.
+ *   {@see VariableType::Set} dit qu'un ensemble porte ; pour `named_class` un texte (le nom d'une classe, comparé
+ *   par `equals` / `not_equals`). Un texte vide est refusé ({@see InvalidPlay::EMPTY}), comme le `minLength` du
+ *   schéma.
  *
  * `$path` est celui de la précondition dans le fichier (`steps[0].preconditions[1]`, `abandonWhen[0]`) ; construite
  * sans chemin, elle ne connaît pas son rang et écrit `preconditions[*]`.
@@ -52,6 +53,7 @@ final readonly class Precondition
             VariableType::Integer => \is_int($value),
             VariableType::Boolean => \is_bool($value),
             VariableType::Set => \is_int($value) || \is_string($value),
+            VariableType::NamedClass => \is_string($value),
         };
     }
 }

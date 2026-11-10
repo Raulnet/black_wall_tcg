@@ -7,6 +7,8 @@ namespace App\Tests\Plugin\Riftbound\Game\Decision\Playbook\Play;
 use App\Plugin\Riftbound\Game\Decision\Belief\PublicFacts;
 use App\Plugin\Riftbound\Game\Decision\Belief\PublicTurn;
 use App\Plugin\Riftbound\Game\Decision\Belief\SeatPublicFacts;
+use App\Plugin\Riftbound\Game\Decision\Evaluation\EvaluationTerm;
+use App\Plugin\Riftbound\Game\Decision\Evaluation\TermInput;
 use App\Plugin\Riftbound\Game\Decision\Information\InformationBox;
 use App\Plugin\Riftbound\Game\Decision\Playbook\DeckPlaybook;
 use App\Plugin\Riftbound\Game\Decision\Playbook\Play\PreconditionVariable;
@@ -19,19 +21,125 @@ use PHPUnit\Framework\TestCase;
  * Le vocabulaire fermé des préconditions (task E2/1.6) : un cas par champ servi (`PreconditionVariable.php#releve`),
  * aucun `full_state`, chaque source une propriété réelle, chaque règle une ligne du règlement (le `grep` ancré de
  * `RulebookNumbers`, celui des tests de la classification). La task E2/1.6.2 y a inséré six cas — le tour, son
- * joueur et sa phase (servis par `PublicTurn`, le type de `PublicFacts::$turn`), les points, les tenants.
+ * joueur et sa phase (servis par `PublicTurn`, le type de `PublicFacts::$turn`), les points, les tenants. La task
+ * E3/1.10 y a inséré les sept dérivées de E3 (`#derivees`, ADR 0171), chacune son terme, son lecteur et sa case.
  */
 final class PreconditionVariableTest extends TestCase
 {
-    public function test_the_vocabulary_has_thirty_five_cases(): void
+    /**
+     * Les lecteurs de la vague 2 de E3 que `sourceClass()` nomme et qui n'existent pas encore. **Chaque task de
+     * lecteur retire le sien de cette liste** : le test échoue si une classe de la liste existe déjà (la retirer), et
+     * si une classe nommée hors de la liste n'existe pas.
+     */
+    private const PENDING_READERS = [
+        'App\\Plugin\\Riftbound\\Game\\Decision\\Evaluation\\ExpectedIncomeReader', // 2.3
+        'App\\Plugin\\Riftbound\\Game\\Decision\\Evaluation\\PointTempoReader', // 2.4
+        'App\\Plugin\\Riftbound\\Game\\Decision\\Evaluation\\PositionPhaseReader', // 2.5
+        'App\\Plugin\\Riftbound\\Game\\Decision\\Evaluation\\RebuildDelayReader', // 2.6
+        'App\\Plugin\\Riftbound\\Game\\Decision\\Evaluation\\InevitabilityReader', // 2.7
+        'App\\Plugin\\Riftbound\\Game\\Decision\\Chain\\DecisionSpaceBuilder', // 2.14
+    ];
+
+    /** La table de `PreconditionVariable.php#derivees` : terme, lecteur (nom court), type, case. */
+    private const DERIVED = [
+        'turns_to_victory' => [EvaluationTerm::TurnsToVictory, 'PointTempoReader', VariableType::Integer, null],
+        'point_tempo' => [EvaluationTerm::PointTempo, 'PointTempoReader', VariableType::Integer, null],
+        'position_phase' => [EvaluationTerm::PositionPhase, 'PositionPhaseReader', VariableType::NamedClass, null],
+        'expected_income' => [EvaluationTerm::ExpectedIncome, 'ExpectedIncomeReader', VariableType::Integer, null],
+        'rebuild_delay' => [
+            EvaluationTerm::RebuildDelay, 'RebuildDelayReader', VariableType::NamedClass, InformationBox::OwnHand,
+        ],
+        'flexibility' => [
+            EvaluationTerm::Flexibility, 'DecisionSpaceBuilder', VariableType::Integer, InformationBox::OwnHand,
+        ],
+        'inevitability' => [EvaluationTerm::Inevitability, 'InevitabilityReader', VariableType::NamedClass, null],
+    ];
+
+    public function test_the_vocabulary_has_forty_two_cases(): void
     {
-        self::assertCount(35, array_unique(array_column(PreconditionVariable::cases(), 'value')));
+        self::assertCount(42, array_unique(array_column(PreconditionVariable::cases(), 'value')));
 
         $byOrigin = [];
         foreach (PreconditionVariable::cases() as $variable) {
             $byOrigin[$variable->origin()->value] = ($byOrigin[$variable->origin()->value] ?? 0) + 1;
         }
-        self::assertSame([VariableOrigin::Public->value => 34, VariableOrigin::Deck->value => 1], $byOrigin);
+        self::assertSame(
+            [VariableOrigin::Public->value => 34, VariableOrigin::Deck->value => 1, VariableOrigin::Derived->value => 7],
+            $byOrigin,
+        );
+    }
+
+    public function test_the_seven_derived_cases_carry_their_term_reader_type_and_box(): void
+    {
+        $derived = array_filter(
+            PreconditionVariable::cases(),
+            static fn (PreconditionVariable $v): bool => VariableOrigin::Derived === $v->origin(),
+        );
+        self::assertSame(
+            array_keys(self::DERIVED),
+            array_values(array_map(static fn (PreconditionVariable $v): string => $v->value, $derived)),
+        );
+        foreach (self::DERIVED as $name => [$term, $reader, $type, $box]) {
+            $variable = PreconditionVariable::from($name);
+            self::assertSame($term, $variable->term(), $name);
+            self::assertSame($term->value, $variable->source(), $name);
+            self::assertStringEndsWith('\\' . $reader, $variable->sourceClass(), $name);
+            self::assertSame($type, $variable->type(), $name);
+            self::assertSame($box, $variable->box(), $name);
+            self::assertNull($variable->rule(), $name);
+            self::assertSame(2, $variable->formatVersion(), $name);
+        }
+    }
+
+    /**
+     * La case d'une dérivée n'est pas recopiée : `decision_space` dans les entrées du terme demande `own_hand`, et
+     * aucune autre entrée de ces sept termes n'en demande (`#derivees`).
+     */
+    public function test_a_derived_box_follows_the_inputs_of_its_term(): void
+    {
+        $boxed = 0;
+        foreach (PreconditionVariable::cases() as $variable) {
+            $term = $variable->term();
+            if (null === $term) {
+                continue;
+            }
+            $readsDecisionSpace = in_array(TermInput::DecisionSpace, $term->inputs(), true);
+            self::assertSame($readsDecisionSpace ? InformationBox::OwnHand : null, $variable->box(), $variable->value);
+            $boxed += null === $variable->box() ? 0 : 1;
+        }
+        self::assertGreaterThan(0, $boxed, 'au moins une variable demande une case');
+    }
+
+    public function test_every_named_reader_exists_unless_it_is_pending(): void
+    {
+        $named = [];
+        foreach (PreconditionVariable::cases() as $variable) {
+            if (VariableOrigin::Derived === $variable->origin()) {
+                $named[$variable->sourceClass()] = true;
+            }
+        }
+        foreach (self::PENDING_READERS as $pending) {
+            self::assertArrayHasKey($pending, $named, "{$pending} n'est nommé par aucun sourceClass()");
+        }
+        foreach (array_keys($named) as $class) {
+            $pending = in_array($class, self::PENDING_READERS, true);
+            self::assertSame(
+                !$pending,
+                class_exists($class),
+                $pending ? "{$class} existe : le retirer de PENDING_READERS" : "{$class} n'existe pas",
+            );
+        }
+    }
+
+    public function test_a_format_one_file_names_only_the_observed_cases(): void
+    {
+        $one = PreconditionVariable::forFormat(1);
+        self::assertCount(35, $one);
+        foreach ($one as $variable) {
+            self::assertNotSame(VariableOrigin::Derived, $variable->origin(), $variable->value);
+            self::assertSame(1, $variable->formatVersion(), $variable->value);
+        }
+        self::assertSame(PreconditionVariable::cases(), PreconditionVariable::forFormat(2));
     }
 
     public function test_no_case_reads_the_full_state(): void
@@ -102,8 +210,10 @@ final class PreconditionVariableTest extends TestCase
 
     public function test_every_rule_is_a_rule_of_the_rulebook(): void
     {
-        foreach (PreconditionVariable::cases() as $variable) {
-            self::assertTrue(RulebookNumbers::existsInRulebook($variable->rule()), $variable->value);
+        foreach (PreconditionVariable::forFormat(1) as $variable) {
+            $rule = $variable->rule();
+            self::assertNotNull($rule, $variable->value);
+            self::assertTrue(RulebookNumbers::existsInRulebook($rule), $variable->value);
         }
     }
 

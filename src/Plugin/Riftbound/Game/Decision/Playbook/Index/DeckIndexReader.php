@@ -29,7 +29,8 @@ use LogicException;
  * <a id="lu-ou-refuse"></a>
  * **Ce qu'il refuse** : un JSON qui ne se lit pas, une racine qui n'est pas un objet, une clef que le schéma ne déclare
  * pas ou qu'il exige, un type faux, une valeur hors de son vocabulaire fermé (variable, opérateur, case, motif de
- * refus, dimension de réservation, rôle et statut d'un Play non servi), `formatVersion` autre que
+ * refus, dimension de réservation, rôle et statut d'un Play non servi — une variable DÉRIVÉE de E3 compte comme hors
+ * vocabulaire : `DeckIndex.schema.json` 1 n'énumère que les observées, ADR 0171), `formatVersion` autre que
  * {@see DeckIndex::FORMAT_VERSION}, `deck` autre que le slug du nom de fichier, `versions.compiler` autre que
  * {@see self::COMPILER}, `versions.classification` que `ClassificationVersion::fromString()` ne lit pas, `compiledAt`
  * qui n'est pas une date — chacun en {@see InvalidDeckIndex} avec le chemin du fichier et le chemin dans le document
@@ -230,7 +231,7 @@ final class DeckIndexReader
     private function precondition(DeckIndexJsonNode $node): ResolvedPrecondition
     {
         $this->open($node);
-        $variable = self::enum($node->get('variable'), PreconditionVariable::class);
+        $variable = self::variable($node->get('variable'));
         $operator = self::enum($node->get('operator'), PreconditionOperator::class);
         $value = $node->get('value')->scalar();
         $box = self::enum($node->get('box'), InformationBox::class);
@@ -269,7 +270,7 @@ final class DeckIndexReader
         $play = self::slug($node->get('play'), 'play id');
         $step = self::slug($node->get('step'), 'step id');
         $variableNode = $node->get('variable');
-        $variable = $variableNode->isNull() ? null : self::enum($variableNode, PreconditionVariable::class);
+        $variable = $variableNode->isNull() ? null : self::variable($variableNode);
         $boxNode = $node->get('box');
         $box = $boxNode->isNull() ? null : self::enum($boxNode, InformationBox::class);
         $reason = self::enum($node->get('reason'), RefusalReason::class);
@@ -344,6 +345,27 @@ final class DeckIndexReader
             || !checkdate((int) $parts[2], (int) $parts[3], (int) $parts[1])) {
             throw InvalidDeckIndex::invalidDate($node->where(), $value);
         }
+    }
+
+    /**
+     * Une variable que `DeckIndex.schema.json` 1 énumère : les observées seules (`#lu-ou-refuse`) — une dérivée de E3
+     * n'entre dans un index qu'avec la montée de son schéma.
+     */
+    private static function variable(DeckIndexJsonNode $node): PreconditionVariable
+    {
+        $value = $node->string();
+        $admitted = PreconditionVariable::forFormat(1);
+        $variable = PreconditionVariable::tryFrom($value);
+
+        if (null !== $variable && in_array($variable, $admitted, true)) {
+            return $variable;
+        }
+
+        throw InvalidDeckIndex::unknownValue(
+            $node->where(),
+            $value,
+            array_map(static fn (PreconditionVariable $case): string => $case->value, $admitted),
+        );
     }
 
     /**

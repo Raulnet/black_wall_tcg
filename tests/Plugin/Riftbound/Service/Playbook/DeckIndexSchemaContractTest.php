@@ -75,8 +75,9 @@ final class DeckIndexSchemaContractTest extends TestCase
         $precondition = $play['$defs']['Precondition']['properties'];
         $resolved = $defs['ResolvedPrecondition']['properties'];
 
-        self::assertEqualsCanonicalizing(self::values(PreconditionVariable::cases()), $defs['Variable']['enum']);
-        self::assertSame($precondition['variable']['enum'], $defs['Variable']['enum']);
+        // DeckIndex 1 n'énumère que les observées — le vocabulaire de Play 1 (task E3/1.10, ADR 0171).
+        self::assertEqualsCanonicalizing(self::values(PreconditionVariable::forFormat(1)), $defs['Variable']['enum']);
+        self::assertSame($play['$defs']['ObservedVariable']['enum'], $defs['Variable']['enum']);
         self::assertEqualsCanonicalizing(self::values(PreconditionOperator::cases()), $resolved['operator']['enum']);
         self::assertSame($precondition['operator']['enum'], $resolved['operator']['enum']);
         self::assertSame($precondition['value']['oneOf'], $resolved['value']['oneOf']);

@@ -116,7 +116,7 @@ final class InvalidPlay extends RuntimeException
     public static function formatVersion(string $given): self
     {
         return new self(
-            sprintf('format version %d is the only one read, %s given.', Play::FORMAT_VERSION, $given),
+            sprintf('format versions %s are read, %s given.', implode(', ', Play::FORMAT_VERSIONS), $given),
             'formatVersion',
             self::FORMAT_VERSION,
         );

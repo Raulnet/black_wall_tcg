@@ -33,12 +33,17 @@ use App\Plugin\Riftbound\Exception\InvalidPlay;
  *
  * Les constructeurs prennent des valeurs typées ; lire un fichier, refuser une `formatVersion` inconnue, une clef
  * inconnue ou un nom absent d'un enum est le lecteur (task 2.4). Qu'un lien nomme un Play qui existe est le magasin
- * (task 3.2, `PlayLink#cible-inconnue`). L'objet est de la version {@see self::FORMAT_VERSION} par construction.
+ * (task 3.2, `PlayLink#cible-inconnue`). L'objet est de la version {@see self::FORMAT_VERSION} par construction ; un
+ * fichier de version 1 se lit en l'objet même qu'avant la v2 (ADR 0171) : la version ne change que le vocabulaire
+ * des variables admis, que le lecteur tient ({@see PreconditionVariable::forFormat()}).
  */
 final readonly class Play
 {
-    /** Le `formatVersion` de `Play.schema.json` que cet objet reflète. */
-    public const FORMAT_VERSION = 1;
+    /** Le `formatVersion` de `Play.schema.json` que cet objet reflète : la dernière (ADR 0171). */
+    public const FORMAT_VERSION = 2;
+
+    /** Les `formatVersion` que le lecteur lit, la plus ancienne d'abord. */
+    public const FORMAT_VERSIONS = [1, 2];
 
     /**
      * @param list<PlayStep>     $steps       une au moins, aux `id` uniques

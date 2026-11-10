@@ -161,6 +161,11 @@ final class DeckIndexReaderTest extends TestCase
             'cards.ogn-001-298.usages[0].preconditions[0].variable',
             InvalidDeckIndex::UNKNOWN_VALUE,
         ];
+        yield 'variable dérivée dans un index 1 (ADR 0171)' => [
+            'derived-variable',
+            'cards.ogn-001-298.usages[0].preconditions[0].variable',
+            InvalidDeckIndex::UNKNOWN_VALUE,
+        ];
         yield 'opérateur hors de l\'enum' => [
             'unknown-operator',
             'cards.ogn-001-298.usages[0].preconditions[0].operator',

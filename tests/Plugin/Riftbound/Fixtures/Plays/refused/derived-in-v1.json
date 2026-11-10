@@ -1,6 +1,6 @@
 {
-    "formatVersion": 2,
-    "id": "format-version-2",
+    "formatVersion": 1,
+    "id": "derived-in-v1",
     "version": 1,
     "scope": "common",
     "status": "candidate",
@@ -26,9 +26,9 @@
             "id": "second",
             "preconditions": [
                 {
-                    "variable": "own_hand_size",
+                    "variable": "flexibility",
                     "operator": "at_least",
-                    "value": 1
+                    "value": 2
                 }
             ],
             "reservation": {},

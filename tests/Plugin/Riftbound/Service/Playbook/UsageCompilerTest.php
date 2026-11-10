@@ -43,16 +43,16 @@ use PHPUnit\Framework\TestCase;
  * `early-pressure` v1 (task 1.10, lu par `PlayReader`) et `first-entrant-punish` à une version que le magasin n'a
  * pas.
  *
- * **Le refus `hidden_at_level` n'est pas testé ici, et ce n'est pas un oubli** : aucune variable d'E2 ne requiert de
- * case (`PreconditionVariable::box()` rend `null` pour tous les cas, `PreconditionVariable.php#cases`), donc
- * `PreconditionBoxChecker::check()` ne refuse jamais sur ce vocabulaire. La traduction est
- * `UsageCompiler::refusalsOf()` (`UsageCompiler.php#refus`) ; elle se testera avec la première dérivée d'E3 qui
- * demande une case. Les refus nommés ici sont le Play non servable (`CompiledUsages::$unservable`, que la 3.4 écrit
+ * **Le refus `hidden_at_level` est atteint depuis la task E3/1.10** : le Play v2 de fixture `flexibility-gate` nomme
+ * `flexibility`, une dérivée qui requiert `own_hand` (`PreconditionVariable.php#derivees`) ; compilé sous des cases
+ * sans la main, son étape se refuse par `UsageCompiler::refusalsOf()` (`UsageCompiler.php#refus`), et au niveau 1
+ * elle sert. Les autres refus nommés ici sont le Play non servable (`CompiledUsages::$unservable`, que la 3.4 écrit
  * dans `unservable[]`) et `card_unclassified`.
  */
 final class UsageCompilerTest extends TestCase
 {
     private const STORE = __DIR__ . '/../../../../../src/Plugin/Riftbound/Resources/Plays';
+    private const V2_FIXTURE = __DIR__ . '/../../Fixtures/Plays/v2/flexibility-gate.json';
 
     public function test_a_card_serving_two_steps_has_two_usages_and_the_others_none(): void
     {
@@ -134,6 +134,40 @@ final class UsageCompilerTest extends TestCase
         self::assertNull($refusal->variable);
         self::assertSame(['ogn-001-298', 'ogn-002-298'], array_keys($result->usages));
         self::assertSame([], $result->usages['ogn-002-298'][0]->preconditions);
+    }
+
+    public function test_a_derived_variable_hidden_by_the_boxes_refuses_the_step_and_level_one_serves_it(): void
+    {
+        $compile = fn (InformationBoxes $boxes): CompiledUsages => (new UsageCompiler(new PreconditionBoxChecker()))
+            ->compile(
+                $this->playbook([new PlayReference('flexibility-gate', 1, PlayRole::Main)]),
+                self::cards(),
+                [(new PlayReader())->read(self::V2_FIXTURE)],
+                $boxes,
+            );
+
+        $boxes = InformationBoxes::forPlay(InformationBox::OwnDecklist, InformationBox::PublicInformation);
+        $hidden = array_values(array_filter(
+            $compile($boxes)->refused,
+            static fn ($refusal): bool => RefusalReason::HiddenAtLevel === $refusal->reason,
+        ));
+        self::assertCount(1, $hidden);
+        $refusal = $hidden[0];
+        self::assertSame(['ogn-001-298', 'flexibility-gate', 'second'], [$refusal->cardId, $refusal->play, $refusal->step]);
+        self::assertSame(PreconditionVariable::Flexibility, $refusal->variable);
+        self::assertSame(InformationBox::OwnHand, $refusal->box);
+
+        $read = $compile(InformationBoxes::fromLevel(InformationLevel::One, true));
+        foreach ($read->refused as $refusal) {
+            self::assertSame(RefusalReason::CardUnclassified, $refusal->reason, 'only the unclassified card is refused');
+        }
+        $second = array_values(array_filter(
+            $read->usages['ogn-001-298'],
+            static fn ($usage): bool => 'second' === $usage->step,
+        ));
+        self::assertCount(1, $second);
+        self::assertSame(PreconditionVariable::Flexibility, $second[0]->preconditions[0]->variable);
+        self::assertSame(InformationBox::OwnHand, $second[0]->preconditions[0]->box);
     }
 
     public function test_two_calls_give_equal_results(): void

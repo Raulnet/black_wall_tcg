@@ -14,6 +14,7 @@ use App\Plugin\Riftbound\Ast\Index\Classification\Speed;
 use App\Plugin\Riftbound\Game\Decision\Information\InformationBox;
 use App\Plugin\Riftbound\Game\Decision\Playbook\Play\CostDimension;
 use App\Plugin\Riftbound\Game\Decision\Playbook\Play\PreconditionVariable;
+use App\Plugin\Riftbound\Game\Decision\Playbook\Play\VariableOrigin;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -41,7 +42,7 @@ final class PlaySchemaContractTest extends TestCase
 
         self::assertSame('https://json-schema.org/draft/2020-12/schema', $schema['$schema']);
         self::assertSame('object', $schema['type']);
-        self::assertSame(1, $schema['properties']['formatVersion']['const']);
+        self::assertSame([1, 2], $schema['properties']['formatVersion']['enum']);
     }
 
     public function testEveryObjectIsClosedAndEveryPropertyIsDescribed(): void
@@ -62,14 +63,47 @@ final class PlaySchemaContractTest extends TestCase
         self::assertGreaterThan(10, $objects, 'Le parcours ne trouve presque aucun objet : le schéma a changé de forme.');
     }
 
-    public function testTheVariableEnumIsPreconditionVariable(): void
+    /**
+     * Task E3/1.10 (ADR 0171) : les observées sont le vocabulaire de la v1, les dérivées s'y ajoutent en v2, et une
+     * précondition nomme l'un ou l'autre.
+     */
+    public function testTheVariableEnumsArePreconditionVariableSplitByFormatVersion(): void
     {
-        $schema = self::schema();
-
-        self::assertEqualsCanonicalizing(
-            array_map(static fn (PreconditionVariable $case): string => $case->value, PreconditionVariable::cases()),
-            $schema['$defs']['Precondition']['properties']['variable']['enum'],
+        $defs = self::schema()['$defs'];
+        $values = static fn (array $cases): array => array_map(
+            static fn (PreconditionVariable $case): string => $case->value,
+            $cases,
         );
+        $derived = array_filter(
+            PreconditionVariable::cases(),
+            static fn (PreconditionVariable $case): bool => VariableOrigin::Derived === $case->origin(),
+        );
+
+        self::assertEqualsCanonicalizing($values(PreconditionVariable::forFormat(1)), $defs['ObservedVariable']['enum']);
+        self::assertEqualsCanonicalizing($values(array_values($derived)), $defs['DerivedVariable']['enum']);
+        self::assertSame(
+            [['$ref' => '#/$defs/ObservedVariable'], ['$ref' => '#/$defs/DerivedVariable']],
+            $defs['Precondition']['properties']['variable']['anyOf'],
+        );
+    }
+
+    /** Une `formatVersion` 1 restreint chaque précondition — d'étape et d'abandon — aux observées. */
+    public function testAFormatOneDocumentAdmitsOnlyTheObservedVariables(): void
+    {
+        $observed = ['$ref' => '#/$defs/ObservedVariable'];
+        $conditions = array_values(array_filter(
+            self::schema()['allOf'],
+            static fn (array $branch): bool => isset($branch['if']['properties']['formatVersion']),
+        ));
+
+        self::assertCount(1, $conditions);
+        self::assertSame(1, $conditions[0]['if']['properties']['formatVersion']['const']);
+        $then = $conditions[0]['then']['properties'];
+        self::assertSame(
+            $observed,
+            $then['steps']['items']['properties']['preconditions']['items']['properties']['variable'],
+        );
+        self::assertSame($observed, $then['abandonWhen']['items']['properties']['variable']);
     }
 
     public function testTheReservationKeysAreCostDimension(): void

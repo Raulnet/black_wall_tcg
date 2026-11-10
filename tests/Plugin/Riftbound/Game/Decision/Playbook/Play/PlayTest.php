@@ -366,8 +366,8 @@ final class PlayTest extends TestCase
         }
 
         self::assertSame([
-            'equals' => ['integer', 'boolean', 'set'],
-            'not_equals' => ['integer', 'boolean', 'set'],
+            'equals' => ['integer', 'boolean', 'set', 'named_class'],
+            'not_equals' => ['integer', 'boolean', 'set', 'named_class'],
             'at_least' => ['integer'],
             'at_most' => ['integer'],
             'contains' => ['set'],
