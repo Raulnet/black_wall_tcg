@@ -43,6 +43,11 @@ use App\Plugin\Riftbound\Ast\Index\Classification\Side;
  * - `target` est la cible telle que l'offre la nomme, ou `null` pour une action sans cible — `null` et une cible
  *   sont deux clefs, et une cible vide se refuse plutôt que de se confondre avec l'absence.
  *
+ * <a id="geste"></a>
+ * Une quatrième composante, `gesture`, s'ajoute **quand l'appelant la donne** (E3/2.12) : le genre de l'action
+ * (`move`, `hide`, `activate`, `add`, `undo`, `move_group`), sans lequel deux gestes différents sur la même carte et
+ * le même lieu partageraient une clef. Q26 dit « *même carte, mêmes runes, même cible* » d'un **même geste**.
+ *
  * Toute composante textuelle est rognée et refusée vide. Les autres niveaux ne normalisent rien d'autre : un
  * identifiant de Play ou d'étape est déjà un slug (`DeckIndexGuard`), un enum n'a qu'une forme.
  *
@@ -67,18 +72,30 @@ final readonly class OptionGroup
     /**
      * Q26 (1) — une même carte imprimée, payée par les mêmes runes, vers la même cible.
      *
+     * `$gesture` (E3/2.12, `#geste`) est le **genre** de l'action quand ce niveau groupe autre chose qu'un `play` :
+     * déplacer et cacher la même carte vers le même lieu, ou taper et recycler la même rune, sont deux gestes et non
+     * une équivalence. Absent (`null`), la clef garde ses trois composantes de la 1.11.
+     *
      * @param list<string> $paidRunes un jeton par rune payée, dans n'importe quel ordre (`#normalisation`)
      */
-    public static function mechanicalEquivalence(string $printedCard, array $paidRunes, ?string $target): self
-    {
+    public static function mechanicalEquivalence(
+        string $printedCard,
+        array $paidRunes,
+        ?string $target,
+        ?string $gesture = null,
+    ): self {
         $runes = array_map(static fn (string $rune): string => self::component($rune, 'paid rune'), $paidRunes);
         sort($runes, \SORT_STRING);
-
-        return new self(GroupingLevel::MechanicalEquivalence, [
+        $key = [
             'card' => self::component($printedCard, 'printed card'),
             'paid' => implode('+', $runes),
             'target' => null === $target ? null : self::component($target, 'target'),
-        ]);
+        ];
+        if (null !== $gesture) {
+            $key['gesture'] = self::component($gesture, 'gesture');
+        }
+
+        return new self(GroupingLevel::MechanicalEquivalence, $key);
     }
 
     /** Q26 (2) — l'étape `$stepId` du Play `$playId`. */
