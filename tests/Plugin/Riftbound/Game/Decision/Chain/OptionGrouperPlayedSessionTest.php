@@ -4,15 +4,11 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\Riftbound\Game\Decision\Chain;
 
-use App\Plugin\Riftbound\Ast\Index\Classification\ClassificationSection;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\Decision\Chain\GroupingResult;
 use App\Plugin\Riftbound\Game\Decision\Chain\OptionGrouper;
 use App\Plugin\Riftbound\Game\Decision\MainPhase\MainPhaseView;
 use App\Plugin\Riftbound\Game\Phase;
-use App\Plugin\Riftbound\Service\GameSetup\MainPhaseViewFactory;
-use App\Plugin\Riftbound\Service\GameSetup\RiftboundSeatOffer;
-use App\Plugin\Riftbound\Service\GameSetup\RiftboundTurnActions;
 use App\Tests\Plugin\Riftbound\Service\GameSetup\PlayedSessionFixture;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -26,6 +22,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 final class OptionGrouperPlayedSessionTest extends KernelTestCase
 {
     use PlayedSessionFixture;
+    use PlayedMainPhaseOffer;
 
     private const STEPS = 80;
 
@@ -43,7 +40,7 @@ final class OptionGrouperPlayedSessionTest extends KernelTestCase
             if (Phase::Main !== $board->currentPhase() || self::SEAT !== $board->turnPlayerIndex()) {
                 continue;
             }
-            [$view, $lookup] = $this->offer($board);
+            [$view, $lookup] = $this->offer($board, self::SEAT);
             $result = (new OptionGrouper())->group($view, $lookup, null, $classification, []);
 
             self::assertSame($view->count(), $result->actionCount());
@@ -72,35 +69,6 @@ final class OptionGrouperPlayedSessionTest extends KernelTestCase
         self::assertSame(['ogn-084-298' => 'unclassified'], $result->report->unclassifiedCards);
     }
 
-    /** @return array{MainPhaseView, DeclaredCardLookup} */
-    private function offer(Boardgame $board): array
-    {
-        $offers = static::getContainer()->get(RiftboundSeatOffer::class);
-        \assert($offers instanceof RiftboundSeatOffer);
-        $factory = static::getContainer()->get(MainPhaseViewFactory::class);
-        \assert($factory instanceof MainPhaseViewFactory);
-        $raw = $offers->legalActions($offers->of($board, self::SEAT));
-        $cards = [];
-        $targets = [];
-        foreach ($raw as $action) {
-            if (\is_string($action['instanceId'] ?? null) && \is_string($action['cardId'] ?? null)) {
-                $cards[$action['instanceId']] = $action['cardId'];
-            }
-            $verb = RiftboundTurnActions::parse($action['id'])['verb'] ?? null;
-            // un `activate:` porte `abilityIndex`, que la forme déclarée de `legalActions()` ne nomme pas
-            /** @var array<string, mixed> $loose */
-            $loose = $action;
-            $ability = $loose['abilityIndex'] ?? null;
-            if (null !== $verb) {
-                $targets[$action['id']] = $verb;
-            } elseif (\is_int($ability)) {
-                $targets[$action['id']] = 'ability-' . $ability;
-            }
-        }
-
-        return [$factory->build(self::SEAT, $raw), new DeclaredCardLookup($cards, [], $targets)];
-    }
-
     private function dump(int $rank, MainPhaseView $view, GroupingResult $result): void
     {
         fwrite(\STDERR, sprintf("rank %d: %d actions, %d options\n", $rank, $view->count(), \count($result->options)));
@@ -108,17 +76,5 @@ final class OptionGrouperPlayedSessionTest extends KernelTestCase
             fwrite(\STDERR, sprintf("  %s <- %s\n", $option->group->label(), implode(' | ', $option->actionIds)));
         }
         fwrite(\STDERR, '  report ' . json_encode($result->report->toArray()) . "\n");
-    }
-
-    private function classification(): ClassificationSection
-    {
-        $projectDir = static::getContainer()->getParameter('kernel.project_dir');
-        \assert(\is_string($projectDir));
-        $path = $projectDir . '/src/Plugin/Riftbound/Resources/Knowledge/InteractionIndex.json';
-        self::assertFileExists($path);
-        $payload = json_decode((string) file_get_contents($path), true, flags: \JSON_THROW_ON_ERROR);
-        \assert(\is_array($payload));
-
-        return ClassificationSection::ofIndex($payload);
     }
 }

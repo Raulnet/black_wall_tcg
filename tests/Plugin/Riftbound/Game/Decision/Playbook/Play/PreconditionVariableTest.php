@@ -27,13 +27,16 @@ use PHPUnit\Framework\TestCase;
 final class PreconditionVariableTest extends TestCase
 {
     /**
-     * Les lecteurs de la vague 2 de E3 que `sourceClass()` nomme et qui n'existent pas encore. **Chaque task de
-     * lecteur retire le sien de cette liste** : le test échoue si une classe de la liste existe déjà (la retirer), et
-     * si une classe nommée hors de la liste n'existe pas.
+     * Les lecteurs que `sourceClass()` nomme et qui n'existent pas encore. **Chaque task de lecteur retire le sien de
+     * cette liste** : le test échoue si une classe de la liste existe déjà (la retirer), et si une classe nommée hors
+     * de la liste n'existe pas. Vide depuis E3/2.14 (`DecisionSpaceBuilder`, le dernier) : chaque lecteur nommé existe.
+     *
+     * @return list<string>
      */
-    private const PENDING_READERS = [
-        'App\\Plugin\\Riftbound\\Game\\Decision\\Chain\\DecisionSpaceBuilder', // 2.14
-    ];
+    private static function pendingReaders(): array
+    {
+        return [];
+    }
 
     /** La table de `PreconditionVariable.php#derivees` : terme, lecteur (nom court), type, case. */
     private const DERIVED = [
@@ -111,15 +114,15 @@ final class PreconditionVariableTest extends TestCase
                 $named[$variable->sourceClass()] = true;
             }
         }
-        foreach (self::PENDING_READERS as $pending) {
+        foreach (self::pendingReaders() as $pending) {
             self::assertArrayHasKey($pending, $named, "{$pending} n'est nommé par aucun sourceClass()");
         }
         foreach (array_keys($named) as $class) {
-            $pending = in_array($class, self::PENDING_READERS, true);
+            $pending = in_array($class, self::pendingReaders(), true);
             self::assertSame(
                 !$pending,
                 class_exists($class),
-                $pending ? "{$class} existe : le retirer de PENDING_READERS" : "{$class} n'existe pas",
+                $pending ? "{$class} existe : le retirer de pendingReaders()" : "{$class} n'existe pas",
             );
         }
     }

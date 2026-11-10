@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Decision\Chain;
 
 use App\Core\Evaluation\Term;
+use App\Core\Evaluation\TermStatus;
 use App\Plugin\Riftbound\Game\Decision\Evaluation\Theta;
 
 /**
@@ -41,6 +42,14 @@ use App\Plugin\Riftbound\Game\Decision\Evaluation\Theta;
  * {@see self::flexibility()} est `|D|` ; vide est une situation **critique**, un seul élément un tour **forcé**.
  * Le « un » se lit sur la forme d'une liste — une liste non vide dont la première clef est la dernière — et non
  * sur un littéral : le dossier `Chain/` n'en porte aucun (`OptionTest::testNoNumericLiteral`).
+ *
+ * <a id="non-notee"></a>
+ * ## Une option retenue sans niveau est marquée — E3/2.14
+ *
+ * Une option dont la pertinence n'est pas mesurée (« ne sait pas », `Term::unavailable`) n'est jamais écartée sur
+ * cette ignorance : `DecisionSpaceBuilder` la retient. {@see self::unrated()} la marque — les options de `retained`
+ * dont la pertinence n'est pas `measured` — et {@see self::toArray()} le dit sous `retained_unrated`. La marque se
+ * dérive de `pertinence`, elle ne se stocke pas.
  *
  * <a id="trace"></a>
  * ## La trace est stable
@@ -107,6 +116,19 @@ final readonly class DecisionSpace
     }
 
     /**
+     * `#non-notee` — les options de `D(S)` retenues sans niveau mesuré, dans l'ordre de `retained`.
+     *
+     * @return list<Option>
+     */
+    public function unrated(): array
+    {
+        return array_values(array_filter(
+            $this->retained,
+            fn (Option $option): bool => TermStatus::Measured !== $this->pertinence[$option->group->id()]->status,
+        ));
+    }
+
+    /**
      * `#trace` — clefs triées, identifiants triés.
      *
      * @return array{
@@ -114,6 +136,7 @@ final readonly class DecisionSpace
      *     flexibility: int,
      *     pertinence: array<string, array<string, mixed>>,
      *     retained: list<string>,
+     *     retained_unrated: list<string>,
      *     theta: array<string, int|string|null>,
      *     theta_applied: bool,
      * }
@@ -128,6 +151,7 @@ final readonly class DecisionSpace
             'flexibility' => $this->flexibility(),
             'pertinence' => $pertinence,
             'retained' => self::sortedIds($this->retained),
+            'retained_unrated' => self::sortedIds($this->unrated()),
             'theta' => $this->theta->isAvailable()
                 ? ['band' => $this->theta->band()?->value, 'level' => $this->theta->level()]
                 : ['unavailable' => $this->theta->reason()],

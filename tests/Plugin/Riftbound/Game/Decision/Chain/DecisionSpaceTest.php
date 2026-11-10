@@ -102,7 +102,7 @@ final class DecisionSpaceTest extends TestCase
         self::assertSame($one->toArray(), $other->toArray());
         $trace = $one->toArray();
         self::assertSame(
-            '["all","flexibility","pertinence","retained","theta","theta_applied"]',
+            '["all","flexibility","pertinence","retained","retained_unrated","theta","theta_applied"]',
             json_encode(array_keys($trace)),
             'the keys of the trace are sorted',
         );

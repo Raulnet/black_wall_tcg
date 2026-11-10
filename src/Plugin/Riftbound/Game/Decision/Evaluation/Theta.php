@@ -35,6 +35,7 @@ final readonly class Theta
         private ?int $level,
         private ?PertinenceBand $band,
         private ?string $reason,
+        private ?string $scale,
     ) {
     }
 
@@ -56,7 +57,7 @@ final readonly class Theta
             throw new InvalidArgumentException('An unavailable theta needs its reason.');
         }
 
-        return new self(null, null, $reason);
+        return new self(null, null, $reason, null);
     }
 
     public function isAvailable(): bool
@@ -77,6 +78,15 @@ final readonly class Theta
     public function band(): ?PertinenceBand
     {
         return $this->band;
+    }
+
+    /**
+     * Le nom de l'échelle sur laquelle `θ` est mesuré (`#echelle`), `null` s'il est indisponible — ce que
+     * `DecisionSpaceBuilder` (E3/2.14) compare au `scale` de chaque pertinence avant de les comparer entre eux.
+     */
+    public function scale(): ?string
+    {
+        return $this->scale;
     }
 
     /** La raison de l'aveu, `null` pour un `θ` mesuré. */
@@ -101,6 +111,6 @@ final readonly class Theta
             ));
         }
 
-        return new self($theta->value, $scale->bandOf($theta->value), null);
+        return new self($theta->value, $scale->bandOf($theta->value), null, $scale->name);
     }
 }

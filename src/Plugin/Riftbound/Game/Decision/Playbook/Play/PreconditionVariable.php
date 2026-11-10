@@ -61,8 +61,8 @@ use App\Plugin\Riftbound\Game\Decision\Playbook\DeckPlaybook;
  *
  * Sept cas d'origine `derived` (task E3/1.10, ⚖️ E3-6, ADR 0171), entrés en UNE montée de `Play.schema.json` (1 → 2) :
  * chacun nomme un terme de l'évaluateur ({@see self::term()}), et {@see self::sourceClass()} nomme le lecteur de la
- * vague 2 qui le calcule ({@see self::source()} est le nom du terme qu'il rend). Ces lecteurs n'existent pas encore :
- * le test les tient par une liste `PENDING_READERS` que chaque task de lecteur raccourcit.
+ * vague 2 qui le calcule ({@see self::source()} est le nom du terme qu'il rend). Chacun existe depuis E3/2.14 ; le
+ * test garde la liste des lecteurs attendus (`pendingReaders()`), vide, pour qu'un cas nouveau en nomme un.
  *
  * **La case d'une dérivée est la plus restrictive que les entrées de son terme demandent** ({@see
  * EvaluationTerm::inputs()}), calculée et non recopiée : `readings` (ce que les cases du siège montrent déjà),
