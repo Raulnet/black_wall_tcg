@@ -8,6 +8,7 @@ use App\Plugin\Riftbound\Exception\SeedSourceMismatch;
 use App\Plugin\Riftbound\Game\Chain\Chain;
 use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Chain\ChainItemStatus;
+use App\Plugin\Riftbound\Game\Clock\ModeClock;
 use App\Plugin\Riftbound\Game\Combat\Showdown;
 use App\Plugin\Riftbound\Game\Delayed\DelayedAbility;
 use App\Plugin\Riftbound\Game\Delayed\DelayedQuantifier;
@@ -1517,8 +1518,14 @@ final class Boardgame implements \JsonSerializable
      * la déclenchée qui le relit était refusée (`unparsed_context`), et la clef `paid_designation` de l'item du play,
      * écrite depuis la 1.84, n'a pas changé de forme — un renvoi en main la pose désormais comme un Kill ou un Exhaust.
      * La relecture **LÈVE** sur un fait inconnu (`EventFact::from()`).
+     *
+     * **1.107** (E3/1.6, [ADR 0170](../../../../docs/adr/0170-schema-1-107-l-horloge-du-mode-dans-l-etat.md)) — la clef
+     * de plateau **`clock`**, la {@see ModeClock} de la partie (⚖️ E3-4 : le temps atteint est DÉCLARÉ, jamais mesuré),
+     * écrite toujours : `{"inert": true}` ou le fait déclaré et les tours supplémentaires restants. Un payload 1.106 se
+     * lit « ***aucune horloge*** », `inert()`, lecture EXACTE : rien ne pouvait déclarer un temps. La relecture **LÈVE**
+     * sur une forme inconnue (`ModeClock::fromArray()`).
      */
-    public const SCHEMA_VERSION = '1.106';
+    public const SCHEMA_VERSION = '1.107';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 485.1: modes range 2-4 players per GameStructure.json). */
     private array $players;
@@ -1969,6 +1976,13 @@ final class Boardgame implements \JsonSerializable
     private RandomOperations $random;
 
     /**
+     * <a id="lhorloge-du-mode"></a>
+     * L'horloge du mode (schéma 1.107, {@see ModeClock}) : INERTE à la création, et elle le reste tant que rien ne
+     * déclare un temps — la déclaration et le compte des tours sont la task 3.3, rien ne la fait bouger ici.
+     */
+    private ModeClock $clock;
+
+    /**
      * @param list<Player> $players
      * @param list<Battlefield> $battlefields
      * @param array<string, int> $rngOperationCounts ce qu'un hasard SEEDÉ a déjà consommé (un snapshot
@@ -2013,6 +2027,7 @@ final class Boardgame implements \JsonSerializable
         // posée ici et non en valeur par défaut de propriété : PHP n'admet pas un `new` là.
         $this->continuations = new Continuations();
         $this->replacementChoices = new ReplacementChoices();
+        $this->clock = ModeClock::inert();
     }
 
     /**
@@ -2633,6 +2648,12 @@ final class Boardgame implements \JsonSerializable
      * corpus). Un compteur unique n'a pas cette question à se poser.
      */
     /** 440.2 — combien de tokens la partie a créés, sans en consommer un ordinal. */
+    /** `#lhorloge-du-mode` — inerte tant qu'aucun temps n'est déclaré. */
+    public function clock(): ModeClock
+    {
+        return $this->clock;
+    }
+
     public function tokensCreated(): int
     {
         return $this->tokensCreated;
@@ -3968,6 +3989,8 @@ final class Boardgame implements \JsonSerializable
             // 186.1 / 808.1.d.3 (schéma 1.100) — ABSENTE quand vide, c'est-à-dire presque toujours
             // (`#les-tokens-qui-ont-cesse`).
             ...($this->ceasedTokens === [] ? [] : ['ceasedTokens' => array_values($this->ceasedTokens)]),
+            // Schéma 1.107 — TOUJOURS écrite, inerte comprise : une partie non chronométrée le dit (`#lhorloge-du-mode`).
+            'clock' => $this->clock->toArray(),
             'rngSeed' => $this->rngSeed,
             'rngOperationCounts' => $this->rngOperationCounts(),
         ];
@@ -4167,6 +4190,11 @@ final class Boardgame implements \JsonSerializable
                 $game->delayedAbilities[] = DelayedAbility::fromArray($entry);
             }
         }
+        // Absente d'un état 1.106, et « aucune horloge » en est la lecture EXACTE : rien ne pouvait déclarer un temps.
+        // La relecture LÈVE sur une forme inconnue (`ModeClock::fromArray()`).
+        $game->clock = array_key_exists('clock', $data)
+            ? ModeClock::fromArray($data['clock'], count($game->players))
+            : ModeClock::inert();
         // Le compteur suit la liste quand il est absent : un état écrit avant lui n'a rien posé.
         $game->delayedAbilitiesPosted = max(
             count($game->delayedAbilities),

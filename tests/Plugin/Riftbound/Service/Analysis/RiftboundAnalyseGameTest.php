@@ -107,7 +107,7 @@ final class RiftboundAnalyseGameTest extends KernelTestCase
             ->setSequence(0)
             ->setTurnNumber(0)
             ->setPhase('setup')
-            ->setSchemaVersion('1.106')
+            ->setSchemaVersion(Boardgame::SCHEMA_VERSION)
             ->setState($state)
         ;
         $session->addSnapshot($snapshot);

@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "1.106",
+    "schemaVersion": "1.107",
     "matchId": "m-fixture",
     "mode": "1v1_duel",
     "victoryScore": 8,
@@ -2050,6 +2050,9 @@
     "tokensCreated": 0,
     "delayedAbilities": [],
     "delayedAbilitiesPosted": 0,
+    "clock": {
+        "inert": true
+    },
     "rngSeed": 42,
     "rngOperationCounts": {
         "turn_order": 1,

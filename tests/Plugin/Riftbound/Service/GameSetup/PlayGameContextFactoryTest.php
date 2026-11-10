@@ -351,7 +351,7 @@ final class PlayGameContextFactoryTest extends KernelTestCase
             ->setSequence(3)
             ->setTurnNumber(1)
             ->setPhase('main')
-            ->setSchemaVersion('1.106')
+            ->setSchemaVersion(Boardgame::SCHEMA_VERSION)
             ->setState(['turn' => 1, 'phase' => 'main'])
         ;
         $session->addSnapshot($snapshot);

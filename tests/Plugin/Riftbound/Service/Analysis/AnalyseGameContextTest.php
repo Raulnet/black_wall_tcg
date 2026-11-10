@@ -123,7 +123,7 @@ final class AnalyseGameContextTest extends KernelTestCase
             ->setSequence(0)
             ->setTurnNumber(0)
             ->setPhase('setup')
-            ->setSchemaVersion('1.106')
+            ->setSchemaVersion(Boardgame::SCHEMA_VERSION)
             ->setState($this->state($board))
         ;
         $session->addSnapshot($snapshot);

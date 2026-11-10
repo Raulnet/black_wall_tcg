@@ -33,7 +33,8 @@ use PHPUnit\Framework\TestCase;
  * La fixture `fixtures/seeded-setup-42.json` est le JSON d'une mise en place seedée (graine 42, les
  * deux sièges recyclant deux cartes au Mulligan : les flux 114, 115, 487.5 et 417.5 y passent tous)
  * écrit par le code d'AVANT le câblage, sur `main` `95891df7`. Le test le rejoue et le compare octet
- * pour octet : le schéma 1.106 ne change pas, et une partie seedée tire ce qu'elle tirait.
+ * pour octet : une partie seedée tire ce qu'elle tirait. La fixture a suivi DEUX octets de contrat, à la main et
+ * rien d'autre : la montée 1.106 → 1.107 (E3/1.6, ADR 0170) — `schemaVersion` et la clef `clock`, inerte.
  */
 final class BoardgameRandomOperationsTest extends TestCase
 {
