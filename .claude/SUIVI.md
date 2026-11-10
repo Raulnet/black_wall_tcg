@@ -10,8 +10,8 @@ Aucun `CLAUDE.md` n'importe ce fichier.
 | | |
 |---|---|
 | Chantier | `phase-3` |
-| Étape | E0 — Préalables **fermée** (4/4) · E1 — étage information **fermée** le 2026-11-08 (41/41, Utrecht en pause, ADR 0166) · **E2 — chaîne offline, fermée le 2026-11-09** (34/34, ADR 0168) · **E3 — évaluateur, cadrée le 2026-11-10** (ADR 0169, 52 tasks `1.1` → `5.5`, **2/52** livrées) · ecrans/E1 — vues paginées (1/1) |
-| Task en cours | **E3/1.3** — `Flow`, `FlowClass`, `FlowWindow`, lancée le 2026-11-10 avec `opus-moteur` en worktree ; 1.2 livrée et mergée le 2026-11-10 (`c35102e6`, engine +8, `game:measure` nul : `best_after:uniform` n'est en lookahead que sous `plays_everything`, et `base_units + battlefield_units` = l'ancien `on_board`) ; à surveiller : la carte cachée est comptée au contrôleur de la carte côté copie et au contrôleur du champ côté `PublicFactsReader` (écart 4 de la 1.2, pour la 2.1 et la 3.1) ; hors task : `session-drag` e2e rouge 4 fois, `modifier` au dictionnaire (484 non classées), `return` → `recursion`, `rad-167-167`, tag de champion en liste, côté `actor`, écart ±2 assertions engine, 142.4.b cité pour la Might dans la guideline §6.1 |
+| Étape | E0 — Préalables **fermée** (4/4) · E1 — étage information **fermée** le 2026-11-08 (41/41, Utrecht en pause, ADR 0166) · **E2 — chaîne offline, fermée le 2026-11-09** (34/34, ADR 0168) · **E3 — évaluateur, cadrée le 2026-11-10** (ADR 0169, 52 tasks `1.1` → `5.5`, **3/52** livrées) · ecrans/E1 — vues paginées (1/1) |
+| Task en cours | **E3/1.4** — `PlayGameContext` porte l'index du deck et la classification, lancée le 2026-11-10 avec `opus-moteur` en worktree ; 1.3 livrée et mergée le 2026-11-10 (`e4993e08`, engine +12, `game:measure` nul ; `Game/Decision/Evaluation/` ouvert : `Flow` (stocks = propriétés de `SeatPublicFacts`, `rules()` en liste), `FlowClass`, `FlowWindow`) ; à surveiller : la carte cachée comptée au contrôleur de la carte côté copie et au contrôleur du champ côté `PublicFactsReader` (1.2, pour 2.1 et 3.1) ; hors task : `session-drag` e2e rouge 4 fois, `modifier` au dictionnaire (484 non classées), `return` → `recursion`, `rad-167-167`, tag de champion en liste, côté `actor`, écart ±2 assertions engine, 142.4.b cité pour la Might dans la guideline §6.1 |
 | Dernier ADR | [0168](../docs/adr/0168-le-decoupage-de-e2-est-valide-sur-ses-recommandations.md) |
 | Dernier commit `main` | `7d3fea55` (E2/5.2, la mesure de clôture) |
 | `make test` du dernier merge | suite `engine` **3 983 OK** sur `main` après la 5.2 (27 100 assertions, un processus, 19 min 27 s) ; dernier `make test` complet 4 672 OK (`main` après la 237 et la 239) ; `js-e2e-full` de fermeture de E1 **98 / 99** : `session-drag` « les marques retombent » rouge pour la **troisième** fois de suite (le tap clavier d'une rune ne s'applique pas), aucun fichier front touché depuis le dernier vert — à instruire hors task, avec le rouge intermittent de `GameSessionControllerTest` |
@@ -20,8 +20,9 @@ Aucun `CLAUDE.md` n'importe ce fichier.
 
 Une entrée par session, datée, dix lignes au plus, la plus récente en haut.
 
-### 2026-11-10 — E3 validée et cadrée (ADR 0169), 52 fiches, la 1.1 et la 1.2 livrées, la 1.3 lancée
+### 2026-11-10 — E3 validée et cadrée (ADR 0169), 52 fiches, 1.1 → 1.3 livrées, la 1.4 lancée
 
+- **1.3 livrée** (`e4993e08`) : `Flow`, `FlowClass`, `FlowWindow` dans `Game/Decision/Evaluation/`, 12 tests ; engine 4 143 → 4 155 ; `game:measure` nul.
 - **1.2 livrée** (`c35102e6`) : `on_board` retiré, cinq clefs par nature, `BattlefieldReadings` (`at()` / `flat()`), `RiftboundLookahead` lit la copie par lieu, `Might->rule()` 143.2 ; engine 4 135 → 4 143 ; `game:measure` nul graine par graine ; `heuristic_weights` inchangé (le seul `on_board` est la lecture d'action).
 - **1.1 livrée** (`4f1e3016`) : `unitMight`, `runeStates`, `unitBattlefields` (écart dit : `units` nomme des cartes, pas des instances), `mightAt()`, `readyRunes()` ; engine 4 125 → 4 135 ; `game:measure` nul graine par graine. La projection servait déjà les deux faits → **3.1 réduite** (fiche réécrite, numéro gardé) ; la Might est **143.2**, pas 142.4.b (guideline, cadrage, `StateReading` : hors task sauf `StateReading`, confié à la 1.2).
 
