@@ -212,9 +212,7 @@ enum EvaluationTerm: string
             self::ExpectedIncome => [TermInput::PublicHistory, TermInput::Knowledge, TermInput::Mode],
             self::TurnsToVictory, self::PointTempo => [TermInput::Readings, TermInput::Mode],
             self::PositionPhase => [TermInput::Readings, TermInput::DeckIndex, TermInput::Playbook, TermInput::Mode],
-            self::RebuildDelay => [
-                TermInput::Readings, TermInput::Knowledge, TermInput::Mode, TermInput::DecisionSpace,
-            ],
+            self::RebuildDelay => [TermInput::Readings, TermInput::Knowledge, TermInput::Mode],
             self::Inevitability => [
                 TermInput::Readings, TermInput::PublicHistory, TermInput::Knowledge, TermInput::DeckIndex,
                 TermInput::Playbook, TermInput::Mode,

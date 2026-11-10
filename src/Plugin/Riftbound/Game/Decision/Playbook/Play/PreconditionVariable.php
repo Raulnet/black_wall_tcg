@@ -77,12 +77,12 @@ use App\Plugin\Riftbound\Game\Decision\Playbook\DeckPlaybook;
  * | `point_tempo` | `point_tempo` | `PointTempoReader` (2.4) | `integer` | — |
  * | `position_phase` | `position_phase` | `PositionPhaseReader` (2.5) | `named_class` | — |
  * | `expected_income` | `expected_income` | `ExpectedIncomeReader` (2.3) | `integer` | — |
- * | `rebuild_delay` | `rebuild_delay` | `RebuildDelayReader` (2.6) | `named_class` | `own_hand` |
+ * | `rebuild_delay` | `rebuild_delay` | `RebuildDelayReader` (2.6) | `named_class` | — |
  * | `flexibility` | `flexibility` | `DecisionSpaceBuilder` (2.14) | `integer` | `own_hand` |
  * | `inevitability` | `inevitability` | `InevitabilityReader` (2.7) | `named_class` | — |
  *
- * `rebuild_delay` lit `decision_space` (les cartes qu'une ligne retire viennent des lignes que l'arbitre a jouées) ;
- * `inevitability` ne le lit pas. Une dérivée n'est fondée par aucun numéro de règle : {@see self::rule()} rend
+ * `rebuild_delay` ne lit pas `decision_space` (task E3/2.6) : les cartes qu'une ligne retire lui sont DONNÉES par
+ * l'arbitre, et ce qu'il en lit — leur coût, les runes et le revenu adverses — est public ; `inevitability` non plus. Une dérivée n'est fondée par aucun numéro de règle : {@see self::rule()} rend
  * `null`, et c'est la fiche de son terme ({@see EvaluationTerm::sheet()}) qui la fonde.
  *
  * <a id="insertions-e3"></a>

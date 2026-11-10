@@ -44,9 +44,9 @@ use LogicException;
  * ## La traduction des refus de case
  *
  * - `BoxRefusal::HiddenAtLevel` → `RefusalReason::HiddenAtLevel`, avec la variable et la case requise
- *   ({@see self::refusalsOf()}). Atteint depuis les dérivées de E3 (task E3/1.10, ADR 0171) : `flexibility` et
- *   `rebuild_delay` demandent `own_hand` (`PreconditionVariable.php#derivees`), refusées sous des cases qui ne la
- *   cochent pas — jamais au niveau 1, qui la coche.
+ *   ({@see self::refusalsOf()}). Atteint depuis une dérivée de E3 (task E3/1.10, ADR 0171) : `flexibility`
+ *   demande `own_hand` (`PreconditionVariable.php#derivees`), refusée sous des cases qui ne la cochent pas —
+ *   jamais au niveau 1, qui la coche.
  * - `BoxRefusal::NeverReadable` → **une `LogicException`, pas un refus de l'index** : la case requise est une
  *   fonction du cas de l'enum (`PreconditionVariable::box()`), ni du Play ni du deck ; une variable qui mènerait à
  *   `full_state` serait un défaut du vocabulaire, le même pour tous les decks, et l'index n'est pas l'endroit où

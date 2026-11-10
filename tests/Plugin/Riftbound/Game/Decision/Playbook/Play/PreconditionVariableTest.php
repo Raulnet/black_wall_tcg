@@ -32,7 +32,6 @@ final class PreconditionVariableTest extends TestCase
      * si une classe nommée hors de la liste n'existe pas.
      */
     private const PENDING_READERS = [
-        'App\\Plugin\\Riftbound\\Game\\Decision\\Evaluation\\RebuildDelayReader', // 2.6
         'App\\Plugin\\Riftbound\\Game\\Decision\\Evaluation\\InevitabilityReader', // 2.7
         'App\\Plugin\\Riftbound\\Game\\Decision\\Chain\\DecisionSpaceBuilder', // 2.14
     ];
@@ -43,9 +42,7 @@ final class PreconditionVariableTest extends TestCase
         'point_tempo' => [EvaluationTerm::PointTempo, 'PointTempoReader', VariableType::Integer, null],
         'position_phase' => [EvaluationTerm::PositionPhase, 'PositionPhaseReader', VariableType::NamedClass, null],
         'expected_income' => [EvaluationTerm::ExpectedIncome, 'ExpectedIncomeReader', VariableType::Integer, null],
-        'rebuild_delay' => [
-            EvaluationTerm::RebuildDelay, 'RebuildDelayReader', VariableType::NamedClass, InformationBox::OwnHand,
-        ],
+        'rebuild_delay' => [EvaluationTerm::RebuildDelay, 'RebuildDelayReader', VariableType::NamedClass, null],
         'flexibility' => [
             EvaluationTerm::Flexibility, 'DecisionSpaceBuilder', VariableType::Integer, InformationBox::OwnHand,
         ],

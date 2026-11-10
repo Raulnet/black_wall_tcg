@@ -28,9 +28,9 @@ use App\Plugin\Riftbound\Game\Decision\Playbook\Play\Precondition;
  * <a id="etat-e2"></a>
  * ## Ce que le vocabulaire en fait aujourd'hui
  *
- * Les observées ne requièrent aucune case (`PreconditionVariable.php#cases`) ; deux dérivées de E3, `flexibility` et
- * `rebuild_delay`, requièrent `own_hand` (`PreconditionVariable.php#derivees`, ADR 0171) : `hidden_at_level` est
- * atteint par elles sous des cases qui ne cochent pas la main, jamais au niveau 1. Aucune variable ne requiert
+ * Les observées ne requièrent aucune case (`PreconditionVariable.php#cases`) ; une dérivée de E3, `flexibility`,
+ * requiert `own_hand` (`PreconditionVariable.php#derivees`, ADR 0171) : `hidden_at_level` est atteint par elle
+ * sous des cases qui ne cochent pas la main, jamais au niveau 1. Aucune variable ne requiert
  * encore une case du niveau 2 ni `full_state` : ces deux décisions se testent par {@see self::checkBox()}.
  */
 final readonly class PreconditionBoxChecker
