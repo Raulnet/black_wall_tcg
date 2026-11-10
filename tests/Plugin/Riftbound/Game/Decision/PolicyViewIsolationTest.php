@@ -4,11 +4,16 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\Riftbound\Game\Decision;
 
+use App\Core\Session\Entity\GameSession;
+use App\Core\Session\Entity\GameSnapshot;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Decision\Chain\ChainView;
+use App\Plugin\Riftbound\Game\Decision\Chain\OptionCandidate;
 use App\Plugin\Riftbound\Game\Decision\NamedPolicy;
 use App\Plugin\Riftbound\Game\Player;
 use App\Plugin\Riftbound\Game\Zone;
+use App\Tests\Plugin\Riftbound\Game\Decision\Chain\ChainViewTest;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -52,6 +57,55 @@ final class PolicyViewIsolationTest extends TestCase
      * carte que le siège tient déjà est ce qu'une vue lui montre légitimement.
      */
     private const FORBIDDEN = [Boardgame::class, Player::class, Zone::class];
+
+    /**
+     * Les vues que la politique de la chaîne reçoit (E3/1.16) : elles ne PORTENT aucun objet du moteur.
+     *
+     * @var list<class-string>
+     */
+    private const VIEWS = [ChainView::class, OptionCandidate::class];
+
+    /**
+     * Ce qu'une vue ne porte jamais, à aucune profondeur : le plateau, la partie et son état stocké, une instance de
+     * carte — `CardInstance` est permis en PARAMÈTRE d'une politique (ci-dessous), jamais dans ce qu'une vue de la
+     * chaîne transporte, qui n'est fait que de termes et d'identifiants (ADR 0065, guideline §7.5).
+     */
+    private const NOT_IN_A_VIEW = [
+        Boardgame::class,
+        Player::class,
+        Zone::class,
+        GameSession::class,
+        GameSnapshot::class,
+        CardInstance::class,
+    ];
+
+    /**
+     * Un objet qu'une vue porte est une valeur du vocabulaire de la décision, jamais un service : il vit sous
+     * `Game\Decision\`, `Core\Evaluation\` ou la classification (les types de clef d'`OptionGroup`), ou c'est un enum.
+     */
+    private const VALUE_NAMESPACES = [
+        'App\\Plugin\\Riftbound\\Game\\Decision\\',
+        'App\\Core\\Evaluation\\',
+        'App\\Plugin\\Riftbound\\Ast\\Index\\Classification\\',
+    ];
+
+    /** Sur les types DÉCLARÉS des propriétés, récursivement : aucun chemin de classe ne mène au moteur. */
+    public function test_a_chain_view_declares_no_engine_object_nor_service(): void
+    {
+        $seen = [];
+        foreach (self::VIEWS as $view) {
+            $this->assertDeclaredTypes($view, $seen);
+        }
+        self::assertContains(ChainView::class, array_keys($seen));
+    }
+
+    /** Sur une INSTANCE, récursivement, tableaux compris : ce que les types de tableau ne disent pas se voit ici. */
+    public function test_a_chain_view_carries_no_engine_object_nor_service(): void
+    {
+        $seen = [];
+        $this->assertCarried(ChainViewTest::aView(), $seen);
+        self::assertContains(OptionCandidate::class, array_map(static fn (object $o): string => $o::class, $seen));
+    }
 
     public function test_no_policy_accepts_the_board_a_player_or_a_zone(): void
     {
@@ -148,5 +202,72 @@ final class PolicyViewIsolationTest extends TestCase
         $class = $namespace[1] . '\\' . $name[1];
 
         return class_exists($class) || interface_exists($class) ? $class : null;
+    }
+
+    /**
+     * @param class-string       $class
+     * @param array<string, bool> $seen
+     */
+    private function assertDeclaredTypes(string $class, array &$seen): void
+    {
+        if (isset($seen[$class])) {
+            return;
+        }
+        $seen[$class] = true;
+        $this->assertValue($class);
+        foreach ((new \ReflectionClass($class))->getProperties() as $property) {
+            $type = $property->getType();
+            $types = $type instanceof \ReflectionUnionType ? $type->getTypes() : [$type];
+            foreach ($types as $named) {
+                if ($named instanceof \ReflectionNamedType && !$named->isBuiltin()) {
+                    /** @var class-string $name */
+                    $name = $named->getName();
+                    $this->assertDeclaredTypes($name, $seen);
+                }
+            }
+        }
+    }
+
+    /** @param list<object> $seen */
+    private function assertCarried(mixed $value, array &$seen): void
+    {
+        if (is_array($value)) {
+            foreach ($value as $item) {
+                $this->assertCarried($item, $seen);
+            }
+
+            return;
+        }
+        if (!is_object($value) || in_array($value, $seen, true)) {
+            return;
+        }
+        $seen[] = $value;
+        $this->assertValue($value::class);
+        if ($value instanceof \UnitEnum) {
+            return;
+        }
+        foreach ((new \ReflectionObject($value))->getProperties() as $property) {
+            if ($property->isInitialized($value)) {
+                $this->assertCarried($property->getValue($value), $seen);
+            }
+        }
+    }
+
+    /** @param class-string $class */
+    private function assertValue(string $class): void
+    {
+        foreach (self::NOT_IN_A_VIEW as $forbidden) {
+            self::assertFalse(is_a($class, $forbidden, true), sprintf(
+                'une vue de la chaîne porte un %s (%s) : elle ne porte que des termes et des identifiants',
+                $forbidden,
+                $class,
+            ));
+        }
+        self::assertFalse(is_a($class, NamedPolicy::class, true), sprintf('une vue porte une politique : %s', $class));
+        $inside = array_filter(self::VALUE_NAMESPACES, static fn (string $ns): bool => str_starts_with($class, $ns));
+        self::assertTrue(
+            [] !== $inside || enum_exists($class),
+            sprintf('une vue porte %s, hors du vocabulaire de la décision : un service ?', $class),
+        );
     }
 }
