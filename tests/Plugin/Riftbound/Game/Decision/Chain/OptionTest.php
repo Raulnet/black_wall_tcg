@@ -184,8 +184,10 @@ final class OptionTest extends TestCase
             foreach ($uses[1] as $use) {
                 $inside = array_filter($allowed, static fn (string $prefix): bool => str_starts_with($use, $prefix));
                 self::assertNotSame([], $inside, sprintf('%s uses %s', $file, $use));
-                if ('OptionGrouper.php' === $file) {
-                    // E3/2.12 — le regroupeur EST le lecteur que ces types attendaient (`OptionGroup#porte-ne-lit-pas`)
+                if (\in_array($file, ['OptionGrouper.php', 'ResponseAudit.php'], true)) {
+                    // E3/2.12 — le regroupeur EST le lecteur que ces types attendaient
+                    // (`OptionGroup#porte-ne-lit-pas`) ;
+                    // E3/2.13 — l'audit de réponse lit la classification (vitesse, coût, cadence) de la plage adverse
                     continue;
                 }
                 self::assertNotContains(substr((string) strrchr('\\' . $use, '\\'), 1), $readers, $file);
