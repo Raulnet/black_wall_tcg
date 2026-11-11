@@ -43,6 +43,12 @@ use App\Plugin\Riftbound\Exception\InvalidPublicHistory;
  * `null` : une unité présente dont on ne sait rien rend la somme de son lieu inconnue, jamais plus petite. Une carte
  * ATTACHÉE (718, 719) n'est pas une entrée d'unité : elle se range dans `units` par sa carte, sans Might propre ici.
  *
+ * **La projection d'aujourd'hui sert ces trois clefs** — `instanceId`, `might` (la Might courante, celle du
+ * résolveur) et `exhausted` — depuis `RiftboundBaseView::describe()` (la Base) et
+ * `RiftboundBattlefieldView::describeUnits()` (les Battlefields) ; une carte CACHÉE (811.1.b) n'y est jamais une
+ * unité : l'adversaire n'en reçoit que `facedown.count`, le contrôleur son instance sans Might
+ * (`RiftboundBattlefieldView::describeFacedown()`), et elle ne compte que dans `hiddenAt` (task E3/3.1).
+ *
  * <a id="refus"></a>
  * ## Deux absences refusées
  *
