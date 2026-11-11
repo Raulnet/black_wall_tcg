@@ -16,8 +16,8 @@ use App\Core\Evaluation\TermStatus;
  *   `expected_line`), le `decided_by` de la ligne de journal et le rang du snapshot que la décision a produit.
  * - **Explication** : `$terms`, les termes du contexte de jeu du siège à cet instant. `$explanation` est
  *   `measured` seulement si TOUS les termes le sont ; sinon c'est le statut du premier terme qui ne l'est pas, et
- *   `$explanationReason` sa raison — en E1 `unavailable` / `no_evaluator`, un refus NOMMÉ et jamais un vert
- *   silencieux. Un contexte sans terme est `unavailable` pour la raison `no_terms`.
+ *   `$explanationReason` sa raison — un refus NOMMÉ et jamais un vert silencieux (les termes de `StateEvaluator`
+ *   depuis la task E3/3.4, dont les différés ne sont jamais mesurés). Un contexte sans terme est `unavailable` pour la raison `no_terms`.
  * - **Graine** : `null` pour une position `from_start` (une partie déclarée n'a pas de graine), la graine entière
  *   de la session reprise pour `from_snapshot`.
  */

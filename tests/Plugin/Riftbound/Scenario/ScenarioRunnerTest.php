@@ -33,8 +33,8 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
  * Le coureur de scénario contre la fiche 3.10 : une position `from_start` jouée jusqu'au verdict, une position
- * `from_snapshot` sur un plateau pré-monté, les deux verdicts (`matches`, `differs`), l'explication rendue comme le
- * refus nommé `unavailable` / `no_evaluator`, rien de persisté, le siège sous test sans `Boardgame`, et la fabrique
+ * `from_snapshot` sur un plateau pré-monté, les deux verdicts (`matches`, `differs`), l'explication qui porte les
+ * termes de `StateEvaluator` (task E3/3.4), rien de persisté, le siège sous test sans `Boardgame`, et la fabrique
  * déclarée qui refuse hors `APP_ENV=test` sur le chemin du coureur.
  *
  * Les deux listes (`Lux Proving Grounds`, `Garen Proving Grounds`) sont importées par {@see PlayedSessionFixture},
@@ -63,15 +63,24 @@ final class ScenarioRunnerTest extends KernelTestCase
         self::assertGreaterThan(0, $outcome->decisionSequence);
     }
 
-    public function testTheExplanationIsTheNamedNoEvaluatorRefusal(): void
+    /**
+     * E3/3.4 : l'explication porte les termes de `StateEvaluator` sur l'état de la décision, un seul pas
+     * d'historique (`ScenarioRunner#les-deux-niveaux`) — les stocks mesurés, les flux sans tour précédent, les
+     * différés et l'espace de décision nommés ; l'issue est `unavailable` pour la raison du premier non mesuré.
+     */
+    public function testTheExplanationCarriesTheEvaluatorTerms(): void
     {
         $this->importedDecks($this->riftboundGame());
 
         $outcome = $this->runner()->run($this->fixture());
 
+        self::assertArrayNotHasKey('evaluation', $outcome->terms, 'the E1 avowal is gone');
+        self::assertSame(TermStatus::Measured, $outcome->terms['points']->status);
+        self::assertSame(TermStatus::Measured, $outcome->terms['hand']->status);
         self::assertSame(TermStatus::Unavailable, $outcome->explanation, 'never a silent green');
-        self::assertSame('no_evaluator', $outcome->explanationReason);
-        self::assertEquals(['evaluation' => Term::unavailable('evaluation', 'no_evaluator')], $outcome->terms);
+        self::assertSame('no_previous_turn', $outcome->explanationReason);
+        self::assertEquals(Term::unavailable('plan_damage', 'deferred_to:E5'), $outcome->terms['plan_damage']);
+        self::assertSame('requires:decision_space', $outcome->terms['flexibility']->reason);
     }
 
     public function testAnotherExpectedLineDiffers(): void

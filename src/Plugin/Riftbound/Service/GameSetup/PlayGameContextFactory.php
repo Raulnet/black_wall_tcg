@@ -10,6 +10,7 @@ use App\Core\Session\Entity\GameSnapshot;
 use App\Plugin\Riftbound\Exception\SeatWithoutDeck;
 use App\Plugin\Riftbound\Game\Decision\Belief\BeliefService;
 use App\Plugin\Riftbound\Game\Decision\Belief\Knowledge;
+use App\Plugin\Riftbound\Game\Decision\Belief\PublicHistory;
 use App\Plugin\Riftbound\Game\Decision\Context\PlayGameContext;
 use App\Plugin\Riftbound\Game\Decision\Information\InformationBox;
 use App\Plugin\Riftbound\Game\Decision\Information\InformationBoxes;
@@ -93,6 +94,17 @@ final readonly class PlayGameContextFactory
         int $seat,
         InformationBoxes $boxes,
     ): PlayGameContext {
+        return $this->contextOn($session, $this->historyFor($session, $snapshot, $seat), $boxes);
+    }
+
+    /**
+     * <a id="historique"></a>
+     * **L'historique public du siège jusqu'au rang du snapshot inclus** — celui sur lequel {@see self::contextFor()}
+     * recalcule la Connaissance, servi à part pour que `RiftboundPlayGame` le passe à l'évaluateur sans le projeter
+     * une seconde fois (task E3/3.4). Les refus sont ceux de `contextFor()`, dans le même ordre.
+     */
+    public function historyFor(GameSession $session, GameSnapshot $snapshot, int $seat): PublicHistory
+    {
         if ($snapshot->getSession() !== $session) {
             throw new \InvalidArgumentException(sprintf(
                 'Snapshot %d does not belong to session %s.',
@@ -101,9 +113,24 @@ final readonly class PlayGameContextFactory
             ));
         }
 
-        if ($seat < 0 || $seat >= self::SEATS) {
-            throw new \InvalidArgumentException(sprintf('A Duel has seats 0 and 1, not %d.', $seat));
-        }
+        self::assertDuelSeat($seat);
+        // `#adverse` : un siège sans deck est refusé avant toute projection, quelles que soient les cases.
+        $this->deckOf($session, $seat);
+        $this->deckOf($session, self::SEATS - 1 - $seat);
+
+        return $this->histories->forSeat($session, $seat, $snapshot->getSequence());
+    }
+
+    /**
+     * <a id="sur-un-historique"></a>
+     * **Le contexte du siège de cet historique, sur cet historique** — la moitié de {@see self::contextFor()} qui ne
+     * lit aucun snapshot en base : le coureur de scénario l'appelle sur une session EN MÉMOIRE, dont il projette
+     * lui-même l'état de la décision (task E3/3.4). La session ne sert qu'à ses sièges et à leurs decks.
+     */
+    public function contextOn(GameSession $session, PublicHistory $history, InformationBoxes $boxes): PlayGameContext
+    {
+        $seat = $history->seatIndex;
+        self::assertDuelSeat($seat);
 
         $ownDeck = $this->deckOf($session, $seat);
         $own = $this->compositions->build($ownDeck);
@@ -116,18 +143,20 @@ final readonly class PlayGameContextFactory
             seatIndex: $seat,
             boxes: $boxes,
             ownDecklist: $own,
-            knowledge: $this->beliefs->rebuild(
-                $this->histories->forSeat($session, $seat, $snapshot->getSequence()),
-                $boxes,
-                $own,
-                $opponent,
-            ),
+            knowledge: $this->beliefs->rebuild($history, $boxes, $own, $opponent),
             projection: Projection::none(),
             opponentDecklist: $opponent,
             deckIndex: $offline['deckIndex'],
             playbook: $offline['playbook'],
             classification: $offline['classification'],
         );
+    }
+
+    private static function assertDuelSeat(int $seat): void
+    {
+        if ($seat < 0 || $seat >= self::SEATS) {
+            throw new \InvalidArgumentException(sprintf('A Duel has seats 0 and 1, not %d.', $seat));
+        }
     }
 
     private function deckOf(GameSession $session, int $position): Deck

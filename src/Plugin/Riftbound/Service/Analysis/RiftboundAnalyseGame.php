@@ -27,7 +27,8 @@ use App\Core\Session\Entity\GameSnapshot;
  *
  * Le même aveu que la 3.2 (⚖️ n°2 de la task A) : le terme `evaluation`, `unavailable` pour la raison
  * `no_evaluator` — ni un tableau vide, qui dirait « aucun terme » comme une réponse du jeu, ni une exception, qui
- * ferait d'un manque connu un défaut. E3 remplace ce terme par les siens.
+ * ferait d'un manque connu un défaut. L'évaluateur de E3 lit les faits publics d'un siège, pas l'état complet :
+ * ce que ce contexte rend est une question pour E5.
  */
 final readonly class RiftboundAnalyseGame implements AnalyseGameInterface
 {

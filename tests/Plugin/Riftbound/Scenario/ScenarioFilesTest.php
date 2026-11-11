@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\Riftbound\Scenario;
 
+use App\Core\Evaluation\Term;
 use App\Core\Evaluation\TermStatus;
+use App\Plugin\Riftbound\Game\Decision\Evaluation\EvaluationTerm;
+use App\Plugin\Riftbound\Game\Decision\Evaluation\TermNature;
 use App\Plugin\Riftbound\Scenario\Scenario;
 use App\Plugin\Riftbound\Scenario\ScenarioReader;
 use App\Plugin\Riftbound\Scenario\ScenarioRunner;
@@ -18,10 +21,10 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  * PHPUnit paramétré par les fichiers* »). Un fichier de `Resources/Scenarios/` est une ligne de ce test, nommée par
  * son slug : le retirer fait disparaître la ligne, le casser (JSON invalide, verdict faux) la fait rougir.
  *
- * Deux niveaux (§9.2, fiche 3.10) : le **verdict** est asserté `matches` ; l'**explication** est assertée comme le
- * refus nommé `unavailable` / `no_evaluator`, tant qu'aucun évaluateur n'existe. **C'est E3 qui changera cette
- * ligne** : le jour où `RiftboundPlayGame` rend des termes mesurés, l'assertion de l'explication devient celle d'une
- * bonne réponse pour la bonne raison, et ce test rougit pour le dire.
+ * Deux niveaux (§9.2, fiche 3.10) : le **verdict** est asserté `matches` ; l'**explication** porte les termes de
+ * `StateEvaluator` (task E3/3.4) sur l'état de la décision — chaque cas d'`EvaluationTerm` a sa clef, les stocks sont
+ * mesurés, un terme non mesuré dit sa raison, et l'issue reste `unavailable` tant que des termes le sont (les
+ * différés, l'espace de décision) : jamais un vert silencieux. `SCENARIO_TERMS_DUMP=1` imprime la table.
  *
  * Un dossier sans fichier est un échec ({@see testTheScenarioDirectoryIsNotEmpty()}), jamais « 0 test » en silence.
  *
@@ -59,9 +62,53 @@ final class ScenarioFilesTest extends KernelTestCase
                 $outcome->decidedBy ?? 'null',
             ),
         );
-        // E3 changera ces deux lignes : en E1, l'explication est un refus nommé, jamais un vert silencieux.
+        // E3/3.4 : l'explication porte les termes de `StateEvaluator` — chaque cas a sa clef, les stocks sont
+        // mesurés, et l'issue n'est jamais un vert silencieux (les différés ne le sont pas).
+        self::assertArrayNotHasKey('evaluation', $outcome->terms, 'the E1 avowal is gone');
+        foreach (EvaluationTerm::cases() as $case) {
+            $keys = array_filter(
+                array_keys($outcome->terms),
+                static fn (string $name): bool => $name === $case->value
+                    || str_starts_with($name, $case->value . EvaluationTerm::SUFFIX_SEPARATOR),
+            );
+            self::assertNotSame([], $keys, sprintf('%s: %s', $scenario->slug, $case->value));
+            foreach ($keys as $key) {
+                $term = $outcome->terms[$key];
+                self::assertTrue(
+                    TermStatus::Measured === $term->status ? null !== $term->scale : null !== $term->reason,
+                    sprintf('%s: %s', $scenario->slug, $key),
+                );
+                if (TermNature::Stock === $case->nature()) {
+                    self::assertSame(TermStatus::Measured, $term->status, sprintf('%s: %s', $scenario->slug, $key));
+                }
+            }
+        }
         self::assertSame(TermStatus::Unavailable, $outcome->explanation);
-        self::assertSame('no_evaluator', $outcome->explanationReason);
+        self::assertNotNull($outcome->explanationReason);
+        $this->dump($scenario->slug, $outcome->terms);
+    }
+
+    /**
+     * `make test` ne pose pas `SCENARIO_TERMS_DUMP` : la table sert la fiche E3/3.4 (`#premier-scenario-3-4`).
+     *
+     * @param array<string, Term> $terms
+     */
+    private function dump(string $slug, array $terms): void
+    {
+        if (false === getenv('SCENARIO_TERMS_DUMP')) {
+            return;
+        }
+        fwrite(\STDERR, sprintf("\n### %s — %d termes\n", $slug, \count($terms)));
+        foreach ($terms as $name => $term) {
+            fwrite(\STDERR, sprintf(
+                "| `%s` | %s | %s |\n",
+                $name,
+                $term->status->value,
+                TermStatus::Measured === $term->status
+                    ? sprintf('%s (%s)', var_export($term->value, true), $term->scale ?? '—')
+                    : $term->reason,
+            ));
+        }
     }
 
     public function testTheScenarioDirectoryIsNotEmpty(): void

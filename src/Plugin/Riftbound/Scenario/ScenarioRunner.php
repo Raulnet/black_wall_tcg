@@ -4,22 +4,21 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Scenario;
 
-use App\Core\Deck\Entity\Deck;
 use App\Core\Evaluation\Term;
 use App\Core\Session\Entity\DecisionOutcome;
 use App\Core\Session\Entity\GameSession;
+use App\Core\Session\Entity\GameSnapshot;
 use App\Core\Session\Entity\SessionDecision;
 use App\Plugin\Riftbound\Exception\ScenarioRunRefused;
-use App\Plugin\Riftbound\Game\Decision\Belief\Knowledge;
-use App\Plugin\Riftbound\Game\Decision\Context\PlayGameContext;
+use App\Plugin\Riftbound\Game\Decision\Belief\PublicHistory;
+use App\Plugin\Riftbound\Game\Decision\Belief\PublicStep;
 use App\Plugin\Riftbound\Game\Decision\Declared\DeclaredAnswers;
-use App\Plugin\Riftbound\Game\Decision\Information\InformationBox;
-use App\Plugin\Riftbound\Game\Decision\Projection\Projection;
-use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckCompositionBuilder;
 use App\Plugin\Riftbound\Service\GameSetup\DeclaredInputs;
 use App\Plugin\Riftbound\Service\GameSetup\DeclaredPlay;
+use App\Plugin\Riftbound\Service\GameSetup\PlayGameContextFactory;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundAdvanceSession;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundPlayGame;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundSessionProjection;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
@@ -56,10 +55,18 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * ## Les deux niveaux
  *
  * **Verdict** : l'action consignée est-elle la première de `expected_line` (⚖️ C2, profondeur 1, ADR 0165).
- * **Explication** : les termes de {@see RiftboundPlayGame} à cet instant, par `terms()` (`#sans-session`) — la
- * partie est en mémoire et n'entre jamais dans `game_sessions` (⚖️ B1), donc le contexte est construit sans
- * session : les cases du siège, sa liste (et celle d'en face si la case est cochée), `Knowledge::empty()`. En E1 la
- * réponse est `unavailable` / `no_evaluator`, et l'issue le dit comme un refus nommé.
+ * **Explication** : les termes de {@see RiftboundPlayGame} sur l'état DEPUIS LEQUEL le siège a décidé, par
+ * `terms()` (`#sans-session`) — la partie est en mémoire et n'entre jamais dans `game_sessions` (⚖️ B1), et le
+ * writer en mémoire ne garde que le dernier snapshot : l'historique est donc ce seul pas, projeté pour le siège
+ * (`#une-graine-pour-lire`), et le contexte est construit dessus par `PlayGameContextFactory::contextOn()` — la
+ * Connaissance, le Playbook, l'index et la classification de `playGame()`, sur la même session. Les termes sont
+ * ceux de `StateEvaluator` (task E3/3.4) ; les flux, qui demandent deux pas, disent leur raison, et l'issue n'est
+ * `measured` que si tous le sont (`ScenarioRunOutcome`).
+ *
+ * <a id="une-graine-pour-lire"></a>
+ * **La projection ne relit pas une partie déclarée** (graine `null`, `SeedSourceMismatch`) : le masque se lit sur
+ * une copie détachée du snapshot qui porte une graine de lecture ({@see self::READING_SEED}), jamais tirée — la
+ * stance d'`InvarianceHarness#une-graine-pour-lire` dans les tests. La session n'est pas touchée.
  *
  * <a id="sans-liste"></a>
  * **Un siège sans liste n'a pas d'explication** (task E3/1.18) : une position `from_state` se monte sans deck
@@ -78,6 +85,9 @@ final readonly class ScenarioRunner
     /** Le nom du terme d'explication, celui que `RiftboundPlayGame::terms()` rend. */
     private const EXPLANATION_TERM = 'evaluation';
 
+    /** `#une-graine-pour-lire` — la graine d'une copie que la projection lit, jamais tirée. */
+    private const READING_SEED = 0;
+
     public function __construct(
         private ScenarioPositionMounter $mounter,
         private DeclaredInputs $inputs,
@@ -85,7 +95,8 @@ final readonly class ScenarioRunner
         private RiftboundAdvanceSession $advance,
         private ScenarioDecisionJournal $journal,
         private RiftboundPlayGame $playGame,
-        private RiftboundDeckCompositionBuilder $compositions,
+        private PlayGameContextFactory $contexts,
+        private RiftboundSessionProjection $projection,
     ) {
     }
 
@@ -98,7 +109,7 @@ final readonly class ScenarioRunner
             $opponent => $this->inputs->seatProfile(new DeclaredAnswers($scenario->opponentAnswers), $opponent),
         ]);
 
-        $decision = $this->walk($scenario, $mounted->session, $play);
+        [$decision, $decidedOn] = $this->walk($scenario, $mounted->session, $play);
         $expected = $scenario->expectedLine()->actions[0];
 
         return new ScenarioRunOutcome(
@@ -109,17 +120,26 @@ final readonly class ScenarioRunner
             expectedAction: $expected,
             decidedBy: $decision->getDecidedBy(),
             decisionSequence: $decision->getSequence(),
-            terms: $this->explanation($scenario, $mounted->session),
+            terms: $this->explanation($scenario, $mounted->session, $decidedOn),
             seed: $mounted->seed,
         );
     }
 
-    /** `#la-marche` — pas après pas, jusqu'à la ligne de journal qui EST la décision du scénario. */
-    private function walk(Scenario $scenario, GameSession $session, DeclaredPlay $play): SessionDecision
+    /**
+     * `#la-marche` — pas après pas, jusqu'à la ligne de journal qui EST la décision du scénario, rendue avec le
+     * snapshot depuis lequel le pas qui l'a produite a été joué (l'état de la décision, `#les-deux-niveaux`).
+     *
+     * @return array{SessionDecision, GameSnapshot}
+     */
+    private function walk(Scenario $scenario, GameSession $session, DeclaredPlay $play): array
     {
         $firstActions = array_map(static fn (ScenarioLine $line): string => $line->actions[0], $scenario->lines);
         $read = 0;
         for ($steps = 0; $steps < self::MAX_STEPS; ++$steps) {
+            $before = $session->getSnapshots()->last();
+            if (!$before instanceof GameSnapshot) {
+                throw new \LogicException('A mounted scenario has written its first snapshot.');
+            }
             if ($this->advance->advance($session, $play) === null) {
                 throw ScenarioRunRefused::decisionNotReached(
                     $scenario->slug,
@@ -131,7 +151,7 @@ final readonly class ScenarioRunner
             $rows = $this->journal->decisionsOf($session);
             foreach (array_slice($rows, $read) as $row) {
                 if (self::isTheDecision($row, $scenario->seatUnderTest->index, $firstActions)) {
-                    return $row;
+                    return [$row, $before];
                 }
             }
             $read = count($rows);
@@ -163,7 +183,7 @@ final readonly class ScenarioRunner
      *
      * @return array<string, Term>
      */
-    private function explanation(Scenario $scenario, GameSession $session): array
+    private function explanation(Scenario $scenario, GameSession $session, GameSnapshot $decidedOn): array
     {
         $seat = $scenario->seatUnderTest;
         if ($session->getSeat($seat->index)?->getDeck() === null) {
@@ -171,24 +191,36 @@ final readonly class ScenarioRunner
 
             return [$refused->name => $refused];
         }
-        $boxes = $seat->boxes;
-        $opponent = $boxes->has(InformationBox::OpponentDecklist)
-            ? $this->compositions->build($this->deckOf($session, 1 - $seat->index))
-            : null;
+        $history = new PublicHistory($seat->index, [
+            new PublicStep(
+                $decidedOn->getSequence(),
+                $this->projection->project($session, self::readable($decidedOn), $seat->index),
+            ),
+        ]);
 
-        return $this->playGame->terms(new PlayGameContext(
-            seatIndex: $seat->index,
-            boxes: $boxes,
-            ownDecklist: $this->compositions->build($this->deckOf($session, $seat->index)),
-            knowledge: Knowledge::empty(),
-            projection: Projection::none(),
-            opponentDecklist: $opponent,
-        ));
+        return $this->playGame->terms(
+            $this->contexts->contextOn($session, $history, $seat->boxes),
+            $history,
+            $decidedOn,
+        );
     }
 
-    private function deckOf(GameSession $session, int $seat): Deck
+    /** `#une-graine-pour-lire` — une copie détachée qui porte une graine de lecture, la session intouchée. */
+    private static function readable(GameSnapshot $snapshot): GameSnapshot
     {
-        return $session->getSeat($seat)?->getDeck()
-            ?? throw new \LogicException(sprintf('A mounted scenario seats a deck at position %d.', $seat));
+        $state = $snapshot->getState();
+        if (($state['rngSeed'] ?? null) !== null) {
+            return $snapshot;
+        }
+        $state['rngSeed'] = self::READING_SEED;
+
+        $copy = (new GameSnapshot())
+            ->setSequence($snapshot->getSequence())
+            ->setState($state)
+            ->setSchemaVersion($snapshot->getSchemaVersion())
+            ->setTurnNumber($snapshot->getTurnNumber())
+        ;
+
+        return $snapshot->getPhase() === null ? $copy : $copy->setPhase($snapshot->getPhase());
     }
 }
