@@ -14,8 +14,8 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 | — historiques | 16 506 |
 | Règles distinctes citées | 1 979 |
 | Fichiers citants | 1 715 |
-| Citations vers un numéro **inexistant** | 2 923 |
-| Candidats que la grammaire ne classe pas | 13 936 |
+| Citations vers un numéro **inexistant** | 2 925 |
+| Candidats que la grammaire ne classe pas | 13 946 |
 
 ## Par racine
 
@@ -34,12 +34,12 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 31 121 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
-| millier | 7 537 | un séparateur de milliers (« 1 072 cartes ») |
+| carte | 31 145 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| millier | 7 563 | un séparateur de milliers (« 1 072 cartes ») |
 | tableau-de-mesure | 5 121 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| date | 5 019 | une date `AAAA-MM-JJ` |
-| pas-un-numero-du-reglement | 4 955 | un nombre hors de toute plage du règlement, sans preuve |
-| unite | 111 | une unité collée (`px`, `ms`, `Mo`…) |
+| date | 5 020 | une date `AAAA-MM-JJ` |
+| pas-un-numero-du-reglement | 4 959 | un nombre hors de toute plage du règlement, sans preuve |
+| unite | 112 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 64 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 51 | un pourcentage |
 | url | 23 | une adresse |
@@ -2860,6 +2860,8 @@ Une par ligne, avec son fichier : c'est la seule section de ce rapport où le nu
 | 408.2 | historique | `docs/tasks/phase-3/E3-evaluateur/3.3-l-horloge-dans-le-moteur-temps-declare-trois-tours-fin-408-2-b.md` | 139 | - **Le siège de la déclaration est le Turn Player** (408.2 « *the player whose… |
 | 408.3 | historique | `docs/tasks/phase-3/E3-evaluateur/3.3-l-horloge-dans-le-moteur-temps-declare-trois-tours-fin-408-2-b.md` | 155 | - Le Bo3 (408.3, 408.4.a / c.2 / d) et l'horloge murale restent hors v1. |
 | 408.4.a | historique | `docs/tasks/phase-3/E3-evaluateur/3.3-l-horloge-dans-le-moteur-temps-declare-trois-tours-fin-408-2-b.md` | 155 | - Le Bo3 (408.3, 408.4.a / c.2 / d) et l'horloge murale restent hors v1. |
+| 408.4 | historique | `docs/tasks/phase-3/E3-evaluateur/3.4-riftboundplaygame-terms-rend-les-termes-de-stateevaluator.md` | 211 | et non `of(mode)` seul : une partie déclarée sous 408.4 se lirait sinon sous… |
+| 408.2 | historique | `docs/tasks/phase-3/E3-evaluateur/3.4-riftboundplaygame-terms-rend-les-termes-de-stateevaluator.md` | 211 | et non `of(mode)` seul : une partie déclarée sous 408.4 se lirait sinon sous… |
 | 408.2 | historique | `docs/tasks/phase-3/E3-evaluateur/CADRAGE.md` | 47 | \| les paramètres du mode \| `GameMode` : un cas `1v1_duel`, `victoryScore()`… |
 | 408.4 | historique | `docs/tasks/phase-3/E3-evaluateur/CADRAGE.md` | 47 | \| les paramètres du mode \| `GameMode` : un cas `1v1_duel`, `victoryScore()`… |
 | 408.2 | historique | `docs/tasks/phase-3/E3-evaluateur/CADRAGE.md` | 100 | - **Les paramètres du mode** (§6.3, `07-5-3` §9) : Victory Score, nombre de… |
@@ -4999,18 +5001,18 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 
 | Nombre | Occurrences | Un exemple |
 |---|---|---|
-| 155 | 271 | `docs/tasks/journal-plans-24-a-34.md` — ## Plan 25 — CADRÉ le 2026-09-24 (commit du cadrage sur main) : la… |
-| 429 | 218 | `docs/rules-diff-2026-10-09.md` — \| 141.1.a.4 \| **Units** can be **Killed.** _See_ **_rule 428. Kill_**… \|… |
-| 150 | 186 | `docs/adr/0069-schema-1-48-un-token-sans-carte-de-corpus.md` — `create_token:undescribed_types:{nom}` (150,… |
-| 108 | 181 | `docs/CLAUDE_CODE_HANDOFF.md` — **Traité cette session : les 3 mots-clés Vendetta** (108 des 239 diagnostics,… |
+| 155 | 273 | `docs/tasks/journal-plans-24-a-34.md` — ## Plan 25 — CADRÉ le 2026-09-24 (commit du cadrage sur main) : la… |
+| 429 | 219 | `docs/rules-diff-2026-10-09.md` — \| 141.1.a.4 \| **Units** can be **Killed.** _See_ **_rule 428. Kill_**… \|… |
+| 150 | 187 | `docs/adr/0069-schema-1-48-un-token-sans-carte-de-corpus.md` — `create_token:undescribed_types:{nom}` (150,… |
+| 108 | 182 | `docs/CLAUDE_CODE_HANDOFF.md` — **Traité cette session : les 3 mots-clés Vendetta** (108 des 239 diagnostics,… |
 | 117 | 180 | `.agent/routing.md` — `.agent/database.md`), donc le Core la relit sans rien interpréter — traduire `117` en… |
 | 422 | 161 | `.agent/database.md` — tout identifiant hors de la liste fermée est refusé en `422` |
 | 100 | 159 | `docs/CLAUDE_CODE_HANDOFF.md` — 100+) ressort comme "différent", noyant les vrais changements sémantiques. Si… |
 | 363 | 159 | `docs/adr/0055-schema-1-40-le-deflect-accorde.md` — Onze cartes du corpus l'accordent, toutes par une passive… |
 | 206 | 152 | `docs/adr/0004-les-runes-qui-reviennent-d-une-reprise.md` — `.agent/moteur.md` (lignes 206–211), au commit… |
 | 101 | 148 | `CLAUDE.md` — make test-suites-check # chaque test dans exactement une suite (2 091 = 1274+217+499+101) |
+| 490 | 139 | `docs/tasks/journal-plans-24-a-34.md` — \| HS \| tasks 45 → 47 règlement (index par numéro, ingestion PDF →… |
 | 107 | 138 | `docs/adr/0074-les-chantiers-se-depilent-dans-lordre-des-sets.md` — Les 146 refus d'OGS + OGN (125 textes… |
-| 490 | 137 | `docs/tasks/journal-plans-24-a-34.md` — \| HS \| tasks 45 → 47 règlement (index par numéro, ingestion PDF →… |
 | 136 | 133 | `.agent/mesures.md` — <a id="une-seule-ecoute"></a>**`#une-seule-ecoute`** (—) →… |
 | 103 | 126 | `.agent/mesures.md` — <a id="cible-declenchee-remesure"></a>**`#cible-declenchee-remesure`** (2026-08-27) →… |
 | 115 | 126 | `docs/getdesign.md` — \| 115 \| Ordre du tour \| **Aléatoire** \| Modale de révélation \| |
