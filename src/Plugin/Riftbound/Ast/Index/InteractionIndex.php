@@ -37,7 +37,7 @@ use App\Plugin\Riftbound\Ast\Index\Classification\ClassificationVersion;
  * `medianEnergy()` est `null` — la règle de `mechanics` sur un index 1.1. Les accesseurs `provides` / `requires` /
  * `selfReplays` / `mechanics` n'en lisent rien et ne changent pas.
  *
- * La classe dépasse les dix méthodes publiques de `.agent/conventions.md` : les cinq de la section ne font que
+ * La classe dépasse les dix méthodes publiques de `.agent/conventions.md` : les sept de la section ne font que
  * déléguer à {@see ClassificationSection}, qui porte la lecture et les gardes — les mettre ailleurs ferait lire
  * l'index général par deux objets, ce que ⚖️ E2-1 écarte (un seul index, une seule version).
  */
@@ -222,6 +222,16 @@ final readonly class InteractionIndex
     public function classificationOf(string $cardId): ?CardClassification
     {
         return $this->classification->cardOf($cardId);
+    }
+
+    /**
+     * `#schema-1-3` — la section elle-même, telle que le constructeur l'a lue ; `ClassificationSection::absent()` sur
+     * un index 1.2 ou sur un fichier absent. C'est ce que le contexte de jeu porte (`PlayGameContext#precalcule`,
+     * task E3/3.2) : la lecture déjà faite, jamais un second décodage du fichier.
+     */
+    public function classification(): ClassificationSection
+    {
+        return $this->classification;
     }
 
     /** `#schema-1-3` — `null` sur un index 1.2 (section absente). */

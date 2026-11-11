@@ -73,10 +73,10 @@ final class PlayGameContextFactoryTest extends KernelTestCase
             self::assertSame($context->ownDecklist, $compositions[0]);
             self::assertNull((new \ReflectionProperty($context, 'opponentDecklist'))->getValue($context));
 
-            // E3/1.4 : la fabrique, inchangée, ne porte aucune lecture précalculée — la 3.2 les portera.
-            self::assertFalse($context->hasDeckIndex(), 'the factory carries no deck index before task 3.2');
-            self::assertFalse($context->hasPlaybook(), 'the factory carries no playbook before task 3.2');
-            self::assertFalse($context->hasClassification(), 'the factory carries no classification before 3.2');
+            // E3/3.2 : Lux et Garen Proving Grounds n'ont ni Playbook ni index — absents, et la classification portée.
+            self::assertFalse($context->hasDeckIndex(), 'a deck without a playbook has no deck index');
+            self::assertFalse($context->hasPlaybook(), 'Lux / Garen Proving Grounds have no playbook');
+            self::assertTrue($context->hasClassification(), 'the classification of the general index is carried');
         }
 
         $this->expectException(InformationNotChecked::class);

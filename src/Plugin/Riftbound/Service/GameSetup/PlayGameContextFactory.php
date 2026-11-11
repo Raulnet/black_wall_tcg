@@ -50,6 +50,14 @@ use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckCompositionBuilder;
  * pour ce pas : une case cochée que la Connaissance ne porterait pas changerait en silence ce que l'appelant a
  * demandé, alors qu'un refus se voit. Les cases du niveau 1 se servent sur ce même rang.
  *
+ * <a id="precalcule"></a>
+ * ## Le Playbook v2, l'index du deck et la classification (task E3/3.2)
+ *
+ * Les trois lectures précalculées du contexte (`PlayGameContext#precalcule`, ⚖️ E3-6) viennent de
+ * {@see SeatOfflineReadings} pour le deck du siège : l'index **au niveau des cases du siège** (le fichier suivi au
+ * niveau 1, recompilé en mémoire sous toute autre case, jamais écrit), absentes et dites quand le deck n'a pas de
+ * Playbook v2 ou que l'index général manque. La fabrique ne lit jamais l'AST.
+ *
  * <a id="decklist"></a>
  * ## La decklist est la composition de {@see RiftboundDeckCompositionBuilder}
  *
@@ -75,6 +83,7 @@ final readonly class PlayGameContextFactory
         private RiftboundDeckCompositionBuilder $compositions,
         private PublicHistoryFactory $histories,
         private BeliefService $beliefs,
+        private SeatOfflineReadings $offline,
     ) {
     }
 
@@ -96,9 +105,12 @@ final readonly class PlayGameContextFactory
             throw new \InvalidArgumentException(sprintf('A Duel has seats 0 and 1, not %d.', $seat));
         }
 
-        $own = $this->compositions->build($this->deckOf($session, $seat));
+        $ownDeck = $this->deckOf($session, $seat);
+        $own = $this->compositions->build($ownDeck);
         $opponentDeck = $this->deckOf($session, self::SEATS - 1 - $seat);
         $opponent = $boxes->has(InformationBox::OpponentDecklist) ? $this->compositions->build($opponentDeck) : null;
+
+        $offline = $this->offline->of($ownDeck, $boxes);
 
         return new PlayGameContext(
             seatIndex: $seat,
@@ -112,6 +124,9 @@ final readonly class PlayGameContextFactory
             ),
             projection: Projection::none(),
             opponentDecklist: $opponent,
+            deckIndex: $offline['deckIndex'],
+            playbook: $offline['playbook'],
+            classification: $offline['classification'],
         );
     }
 

@@ -23,6 +23,7 @@ use App\Plugin\Riftbound\Service\DeckImport\RiftboundDeckListParser;
 use App\Plugin\Riftbound\Service\GameSetup\PlayGameContextFactory;
 use App\Plugin\Riftbound\Service\GameSetup\PublicHistoryFactory;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundStartGameSession;
+use App\Plugin\Riftbound\Service\GameSetup\SeatOfflineReadings;
 use App\Repository\GameRepository;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -55,15 +56,21 @@ trait PlayedSessionFixture
     }
 
     /** La partie, avancée de `$steps` pas au plus (moins si elle se conclut avant). */
-    private function playedSession(int $steps): GameSession
-    {
+    /**
+     * @param array{0: string, 1: string} $slugs les deux listes de `Resources/Decks/`, Lux / Garen par défaut ; un
+     *                                           autre couple pour un deck qui a un Playbook et un index (3.2)
+     */
+    private function playedSession(
+        int $steps,
+        array $slugs = ['lux_proving_grounds', 'garen_proving_grounds'],
+    ): GameSession {
         $start = static::getContainer()->get(RiftboundStartGameSession::class);
         \assert($start instanceof RiftboundStartGameSession);
         $play = static::getContainer()->get(GameSessionPlayService::class);
         \assert($play instanceof GameSessionPlayService);
 
         $game = $this->riftboundGame();
-        [$zero, $one] = $this->importedDecks($game);
+        [$zero, $one] = $this->importedDecks($game, $slugs);
         $seats = [
             0 => new SeatRequest(0, SeatController::Cpu, $zero, 'deck_plan'),
             1 => new SeatRequest(1, SeatController::Cpu, $one, 'deck_plan'),
@@ -86,13 +93,23 @@ trait PlayedSessionFixture
         self::fail(sprintf('No snapshot %d in the played session.', $sequence));
     }
 
-    /** La fabrique, montée sur la `PublicHistoryFactory` du conteneur et un `BeliefService` construit ici. */
+    /**
+     * La fabrique, montée sur la `PublicHistoryFactory` et les `SeatOfflineReadings` du conteneur (3.2) et un
+     * `BeliefService` construit ici.
+     */
     private function contextFactory(): PlayGameContextFactory
     {
         $histories = static::getContainer()->get(PublicHistoryFactory::class);
         \assert($histories instanceof PublicHistoryFactory);
+        $offline = static::getContainer()->get(SeatOfflineReadings::class);
+        \assert($offline instanceof SeatOfflineReadings);
 
-        return new PlayGameContextFactory(new RiftboundDeckCompositionBuilder(), $histories, $this->beliefService());
+        return new PlayGameContextFactory(
+            new RiftboundDeckCompositionBuilder(),
+            $histories,
+            $this->beliefService(),
+            $offline,
+        );
     }
 
     private function beliefService(): BeliefService
@@ -116,15 +133,20 @@ trait PlayedSessionFixture
             ?? self::markTestSkipped('No Riftbound game in the database — run `make db-test` first.');
     }
 
-    /** @return array{0: Deck, 1: Deck} */
-    private function importedDecks(Game $game): array
-    {
+    /**
+     * @param array{0: string, 1: string} $slugs
+     *
+     * @return array{0: Deck, 1: Deck}
+     */
+    private function importedDecks(
+        Game $game,
+        array $slugs = ['lux_proving_grounds', 'garen_proving_grounds'],
+    ): array {
         $projectDir = static::getContainer()->getParameter('kernel.project_dir');
         \assert(\is_string($projectDir));
         $root = $projectDir . '/src/Plugin/Riftbound/Resources/Decks/';
         $importer = static::getContainer()->get(RiftboundDeckImporter::class);
         \assert($importer instanceof RiftboundDeckImporter);
-        $slugs = ['lux_proving_grounds', 'garen_proving_grounds'];
         $report = $importer->import([$root . $slugs[0] . '.txt', $root . $slugs[1] . '.txt'], $game);
         self::assertSame([], $report->failures);
         $this->fixtureEntityManager()->flush();

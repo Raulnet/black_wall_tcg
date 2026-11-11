@@ -24,7 +24,7 @@ use LogicException;
  *
  * Dans l'ordre : le Playbook ({@see DeckPlaybookLoader}, task 2.6), la liste du deck ({@see DeckCardSource}), la
  * classification de chaque carte (`InteractionIndex::classificationOf()`, task 1.5), les Plays servis
- * ({@see PlayStore::servableFor()}, task 3.2), les cases du niveau 1, puis {@see UsageCompiler} (task 2.8). La
+ * ({@see PlayStore::servableFor()}, task 3.2), les cases (`#niveau-1`), puis {@see UsageCompiler} (task 2.8). La
  * version est l'empreinte du Playbook (`derivedFrom.contentFingerprint`) × la version de la classification : la
  * cascade de la note §3. **Cinq dépendances.**
  *
@@ -36,13 +36,15 @@ use LogicException;
  * porte alors que le Playbook existe, deux decks au même slug.
  *
  * <a id="niveau-1"></a>
- * ## Compilé au niveau 1 — une simplification nommée
+ * ## Compilé au niveau des cases qu'on lui donne ; les fichiers suivis sont au niveau 1
  *
- * Les cases sont celles de `InformationBoxes::fromLevel(InformationLevel::One, forPlay: true)` : le niveau auquel tout
- * siège CPU joue (E1, mesure 1.4). Un index par niveau, ou un niveau par siège, viendra avec la politique qui le câble
- * (E3, task 3.2) ; d'ici là, un usage refusé au niveau 1 serait refusé pour tout siège. Les seules cases demandées
- * (`own_hand`, par deux dérivées — `PreconditionVariable.php#derivees`) sont cochées au niveau 1 : aucun refus
- * `hidden_at_level` ne sort d'ici tant que le niveau est fixé.
+ * `compile($slug, $boxes)` compile sous les cases `$boxes` ; `null`, le défaut, vaut {@see self::levelOne()} —
+ * `InformationBoxes::fromLevel(InformationLevel::One, forPlay: true)`, le niveau auquel tout siège CPU joue (E1,
+ * mesure 1.4). La commande `riftbound:deck-index:build` ne passe aucune case : les fichiers suivis sont au niveau 1, et
+ * `--check` les recompile au même niveau. Sous des cases sans `own_hand` (la case des deux dérivées qui en demandent
+ * une, `PreconditionVariable.php#derivees`), une étape qui nomme l'une d'elles est refusée `hidden_at_level`
+ * (RFT-IA-010) : c'est l'index qu'un siège hors du niveau 1 reçoit, compilé **en mémoire** et jamais écrit
+ * (`SeatOfflineReadings`, task E3/3.2).
  *
  * <a id="sans-classification"></a>
  * ## Une carte que l'index général ne porte pas
@@ -74,8 +76,18 @@ final readonly class DeckIndexCompiler
     ) {
     }
 
-    /** @throws DeckIndexNotCompiled `#refus` */
-    public function compile(string $slug): DeckIndex
+    /** Les cases du niveau 1, celles des fichiers suivis (`#niveau-1`). */
+    public static function levelOne(): InformationBoxes
+    {
+        return InformationBoxes::fromLevel(InformationLevel::One, true);
+    }
+
+    /**
+     * @param InformationBoxes|null $boxes les cases sous lesquelles compiler ; `null` est le niveau 1 (`#niveau-1`)
+     *
+     * @throws DeckIndexNotCompiled `#refus`
+     */
+    public function compile(string $slug, ?InformationBoxes $boxes = null): DeckIndex
     {
         $playbook = $this->playbooks->load($slug) ?? throw DeckIndexNotCompiled::noPlaybook($slug);
         $playbookVersion = $playbook->version ?? throw DeckIndexNotCompiled::noPlaybookVersion($slug);
@@ -89,7 +101,7 @@ final readonly class DeckIndexCompiler
             $playbook,
             $classified,
             $servable->plays,
-            InformationBoxes::fromLevel(InformationLevel::One, true),
+            $boxes ?? self::levelOne(),
         );
         $unservable = self::unservable($servable, $compiled);
 

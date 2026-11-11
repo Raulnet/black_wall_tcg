@@ -15,12 +15,14 @@ use App\Plugin\Riftbound\Ast\Index\Classification\Speed;
 use App\Plugin\Riftbound\Ast\Index\InteractionIndex;
 use App\Plugin\Riftbound\Exception\DeckIndexNotCompiled;
 use App\Plugin\Riftbound\Game\Decision\Information\InformationBox;
+use App\Plugin\Riftbound\Game\Decision\Information\InformationBoxes;
 use App\Plugin\Riftbound\Game\Decision\Playbook\DeckPlaybookLoader;
 use App\Plugin\Riftbound\Game\Decision\Playbook\Index\DeckIndex;
 use App\Plugin\Riftbound\Game\Decision\Playbook\Index\DeckIndexReader;
 use App\Plugin\Riftbound\Game\Decision\Playbook\Index\RefusalReason;
 use App\Plugin\Riftbound\Game\Decision\Playbook\Play\CostDimension;
 use App\Plugin\Riftbound\Game\Decision\Playbook\Play\PlayStatus;
+use App\Plugin\Riftbound\Game\Decision\Playbook\Play\PreconditionVariable;
 use App\Plugin\Riftbound\Game\Decision\Playbook\PlayRole;
 use App\Plugin\Riftbound\Service\Playbook\DeckCardSource;
 use App\Plugin\Riftbound\Service\Playbook\DeckIndexCompiler;
@@ -40,9 +42,9 @@ use PHPUnit\Framework\TestCase;
  * version), un index général 1.3 écrit ici avec trois cartes, et une liste de deck de quatre cartes écrite à la main
  * ({@see DeckCardSource} en double — la source Doctrine n'est lue que par la mesure des 34 slugs).
  *
- * **Le refus `hidden_at_level` n'est pas testé ici** : les seules cases demandées (`own_hand`, deux dérivées de E3)
- * sont cochées au niveau 1 que ce compilateur fixe, donc aucun usage ne s'y refuse ; le refus est testé au grain du
- * compilateur d'usages (`UsageCompilerTest`, task E3/1.10). Les refus nommés ici sont `card_unclassified` et les Plays
+ * **Le refus `hidden_at_level` est atteint ici depuis la task E3/3.2** : le compilateur compile au niveau des cases
+ * qu'on lui donne (`DeckIndexCompiler#niveau-1`), et le Play v2 de fixture `flexibility-gate`, servi, se refuse sous
+ * des cases sans `own_hand` et se sert au niveau 1. Les autres refus nommés ici sont `card_unclassified` et les Plays
  * non servis.
  */
 final class DeckIndexCompilerTest extends TestCase
@@ -66,8 +68,8 @@ final class DeckIndexCompilerTest extends TestCase
 
     protected function tearDown(): void
     {
-        foreach (glob($this->dir . '/*') ?: [] as $file) {
-            unlink($file);
+        foreach ([...glob($this->dir . '/plays/*') ?: [], ...glob($this->dir . '/*') ?: []] as $file) {
+            is_dir($file) ? rmdir($file) : unlink($file);
         }
         rmdir($this->dir);
     }
@@ -131,6 +133,66 @@ final class DeckIndexCompilerTest extends TestCase
 
         self::assertSame(self::PLAYBOOK, $version->playbook);
         self::assertTrue($version->classification->equals(self::classification()));
+    }
+
+    /** `#niveau-1` : sans case passée, le compilateur compile au niveau 1 — celui des fichiers suivis. */
+    public function testWithoutBoxesTheLevelIsOne(): void
+    {
+        self::assertEquals(
+            $this->compiler()->compile(self::SLUG, DeckIndexCompiler::levelOne()),
+            $this->compiler()->compile(self::SLUG),
+        );
+    }
+
+    /**
+     * **Le test que les fiches 2.5 et 2.8 de E2 n'ont pas pu écrire, en vrai** (task E3/3.2, RFT-IA-010) : le Play v2
+     * de fixture `flexibility-gate` (`flexibility`, une dérivée de case `own_hand`, ADR 0171), servi par le magasin et
+     * épinglé par le Playbook, compilé par CE compilateur sous des cases sans `own_hand` → l'étape `second` est
+     * refusée `hidden_at_level` pour la carte qui la sert ; compilé au niveau 1 → servie.
+     */
+    public function testADerivedVariableHiddenByTheSeatsBoxesIsRefusedAndServedAtLevelOne(): void
+    {
+        $plays = $this->dir . '/plays';
+        mkdir($plays);
+        // La fixture est `candidate` (le magasin ne la servirait pas) : la copie est `validated`, le texte intact.
+        $play = (string) file_get_contents(self::FIXTURES . '/Plays/v2/flexibility-gate.json');
+        file_put_contents(
+            $plays . '/flexibility-gate.json',
+            str_replace('"status": "candidate"', '"status": "validated"', $play, $replaced),
+        );
+        self::assertSame(1, $replaced);
+        $playbook = json_decode((string) file_get_contents($this->dir . '/test_deck.playbook.json'), true);
+        \assert(\is_array($playbook));
+        $playbook['plays'] = [['id' => 'flexibility-gate', 'version' => 1, 'role' => 'main']];
+        file_put_contents($this->dir . '/test_deck.playbook.json', json_encode($playbook, \JSON_THROW_ON_ERROR));
+
+        $hidden = $this->compiler(playsDir: $plays)->compile(
+            self::SLUG,
+            InformationBoxes::forPlay(InformationBox::OwnDecklist, InformationBox::PublicInformation),
+        );
+        $refused = array_values(array_filter(
+            $hidden->refused,
+            static fn ($refusal): bool => RefusalReason::HiddenAtLevel === $refusal->reason,
+        ));
+        self::assertCount(1, $refused);
+        self::assertSame(
+            ['ogn-001-298', 'flexibility-gate', 'second', PreconditionVariable::Flexibility, InformationBox::OwnHand],
+            [$refused[0]->cardId, $refused[0]->play, $refused[0]->step, $refused[0]->variable, $refused[0]->box],
+        );
+        self::assertSame([], $hidden->servesStep('flexibility-gate', 'second'));
+        self::assertSame(['ogn-001-298'], $hidden->servesStep('flexibility-gate', 'first'));
+
+        $served = $this->compiler(playsDir: $plays)->compile(self::SLUG);
+        foreach ($served->refused as $refusal) {
+            self::assertSame(RefusalReason::CardUnclassified, $refusal->reason, 'only the unclassified is refused');
+        }
+        self::assertSame(['ogn-001-298'], $served->servesStep('flexibility-gate', 'second'));
+        $second = array_values(array_filter(
+            $served->usagesOf('ogn-001-298'),
+            static fn ($usage): bool => 'second' === $usage->step,
+        ));
+        self::assertSame(PreconditionVariable::Flexibility, $second[0]->preconditions[0]->variable);
+        self::assertSame(InformationBox::OwnHand, $second[0]->preconditions[0]->box);
     }
 
     public function testTwoCompilationsAreEqual(): void
@@ -250,8 +312,11 @@ final class DeckIndexCompilerTest extends TestCase
     }
 
     /** @param list<string>|null $deck */
-    private function compiler(?array $deck = self::DECK, bool $withClassification = true): DeckIndexCompiler
-    {
+    private function compiler(
+        ?array $deck = self::DECK,
+        bool $withClassification = true,
+        string $playsDir = self::FIXTURES . '/PlayStore/served',
+    ): DeckIndexCompiler {
         $source = new class ($deck) implements DeckCardSource {
             /** @param list<string>|null $cards */
             public function __construct(private ?array $cards)
@@ -270,7 +335,7 @@ final class DeckIndexCompilerTest extends TestCase
             new DeckPlaybookLoader($this->dir),
             $source,
             new InteractionIndex($indexPath),
-            new PlayStore(self::FIXTURES . '/PlayStore/served', new PlayReader()),
+            new PlayStore($playsDir, new PlayReader()),
             new UsageCompiler(new PreconditionBoxChecker()),
         );
     }
