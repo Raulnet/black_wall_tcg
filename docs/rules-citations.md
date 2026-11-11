@@ -14,8 +14,8 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 | — historiques | 16 513 |
 | Règles distinctes citées | 1 979 |
 | Fichiers citants | 1 719 |
-| Citations vers un numéro **inexistant** | 2 925 |
-| Candidats que la grammaire ne classe pas | 13 971 |
+| Citations vers un numéro **inexistant** | 2 930 |
+| Candidats que la grammaire ne classe pas | 13 982 |
 
 ## Par racine
 
@@ -34,10 +34,10 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 31 218 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
-| millier | 7 615 | un séparateur de milliers (« 1 072 cartes ») |
+| carte | 31 246 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| millier | 7 619 | un séparateur de milliers (« 1 072 cartes ») |
 | tableau-de-mesure | 5 121 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| date | 5 022 | une date `AAAA-MM-JJ` |
+| date | 5 031 | une date `AAAA-MM-JJ` |
 | pas-un-numero-du-reglement | 4 973 | un nombre hors de toute plage du règlement, sans preuve |
 | unite | 115 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 64 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
@@ -2322,6 +2322,9 @@ Une par ligne, avec son fichier : c'est la seule section de ce rapport où le nu
 | 408.4.c.3 | documentaire | `docs/adr/0173-schema-1-108-la-regle-d-overtime-et-le-fait-de-fin.md` | 13 | subite jusqu'au point suivant (408.4.c.3). Le schéma 1.107 (ADR 0170) ne porte,… |
 | 408.2 | documentaire | `docs/adr/0173-schema-1-108-la-regle-d-overtime-et-le-fait-de-fin.md` | 16 | - **la variante** sous laquelle le temps a été déclaré : rien dans l'état ne… |
 | 408.4 | documentaire | `docs/adr/0173-schema-1-108-la-regle-d-overtime-et-le-fait-de-fin.md` | 16 | - **la variante** sous laquelle le temps a été déclaré : rien dans l'état ne… |
+| 604.2.a | documentaire | `docs/adr/0174-le-balayage-terminal-a-un-budget-de-copies-par-decision-dit-dans-la-trace.md` | 25 | cas, et le règlement de tournoi sanctionne le jeu lent (règlement de tournoi… |
+| 703.2 | documentaire | `docs/adr/0174-le-balayage-terminal-a-un-budget-de-copies-par-decision-dit-dans-la-trace.md` | 25 | cas, et le règlement de tournoi sanctionne le jeu lent (règlement de tournoi… |
+| 703.2.c | documentaire | `docs/adr/0174-le-balayage-terminal-a-un-budget-de-copies-par-decision-dit-dans-la-trace.md` | 25 | cas, et le règlement de tournoi sanctionne le jeu lent (règlement de tournoi… |
 | 390.2 | documentaire | `docs/adr/README.md` | 62 | \| [0053](0053-schema-2-158-le-instead-d-un-retarde.md) \| 2026-09-07 \|… |
 | 390.3 | documentaire | `docs/adr/README.md` | 62 | \| [0053](0053-schema-2-158-le-instead-d-un-retarde.md) \| 2026-09-07 \|… |
 | 390.2 | documentaire | `docs/adr/README.md` | 63 | \| [0054](0054-schema-1-39-un-chain-item-sans-source.md) \| 2026-09-07 \|… |
@@ -2862,14 +2865,16 @@ Une par ligne, avec son fichier : c'est la seule section de ce rapport où le nu
 | 408.4.a | historique | `docs/tasks/phase-3/E3-evaluateur/3.3-l-horloge-dans-le-moteur-temps-declare-trois-tours-fin-408-2-b.md` | 155 | - Le Bo3 (408.3, 408.4.a / c.2 / d) et l'horloge murale restent hors v1. |
 | 408.4 | historique | `docs/tasks/phase-3/E3-evaluateur/3.4-riftboundplaygame-terms-rend-les-termes-de-stateevaluator.md` | 211 | et non `of(mode)` seul : une partie déclarée sous 408.4 se lirait sinon sous… |
 | 408.2 | historique | `docs/tasks/phase-3/E3-evaluateur/3.4-riftboundplaygame-terms-rend-les-termes-de-stateevaluator.md` | 211 | et non `of(mode)` seul : une partie déclarée sous 408.4 se lirait sinon sous… |
-| 408.2 | historique | `docs/tasks/phase-3/E3-evaluateur/CADRAGE.md` | 47 | \| les paramètres du mode \| `GameMode` : un cas `1v1_duel`, `victoryScore()`… |
-| 408.4 | historique | `docs/tasks/phase-3/E3-evaluateur/CADRAGE.md` | 47 | \| les paramètres du mode \| `GameMode` : un cas `1v1_duel`, `victoryScore()`… |
-| 408.2 | historique | `docs/tasks/phase-3/E3-evaluateur/CADRAGE.md` | 100 | - **Les paramètres du mode** (§6.3, `07-5-3` §9) : Victory Score, nombre de… |
-| 408.4 | historique | `docs/tasks/phase-3/E3-evaluateur/CADRAGE.md` | 101 | en cours puis trois tours, victoire à **deux points d'écart**, sinon **nulle**… |
-| 408.2.b | historique | `docs/tasks/phase-3/E3-evaluateur/CADRAGE.md` | 107 | et **termine la partie** en 408.2.b — une issue *nulle* que le Core ne connaît… |
-| 408.4 | historique | `docs/tasks/phase-3/E3-evaluateur/CADRAGE.md` | 224 | \| V1 \| 1.5 \| `ModeParameters` — Victory Score, nombre de champs, overtime… |
-| 408.2.b | historique | `docs/tasks/phase-3/E3-evaluateur/CADRAGE.md` | 259 | \| V3 \| 3.3 \| l'horloge dans le moteur : le temps atteint déclaré par une… |
-| 408.2.b | historique | `docs/tasks/phase-3/E3-evaluateur/CADRAGE.md` | 335 | d'un scénario), à partir de laquelle le moteur compte le tour en cours puis… |
+| 604.2.a | historique | `docs/tasks/phase-3/E3-evaluateur/3.5.1-le-balayage-deduplique-ses-etats-et-porte-un-budget-de-copies.md` | 7 | Le fait qui la fonde : la [mesure de la… |
+| 703.2 | historique | `docs/tasks/phase-3/E3-evaluateur/3.5.1-le-balayage-deduplique-ses-etats-et-porte-un-budget-de-copies.md` | 7 | Le fait qui la fonde : la [mesure de la… |
+| 408.2 | historique | `docs/tasks/phase-3/E3-evaluateur/CADRAGE.md` | 49 | \| les paramètres du mode \| `GameMode` : un cas `1v1_duel`, `victoryScore()`… |
+| 408.4 | historique | `docs/tasks/phase-3/E3-evaluateur/CADRAGE.md` | 49 | \| les paramètres du mode \| `GameMode` : un cas `1v1_duel`, `victoryScore()`… |
+| 408.2 | historique | `docs/tasks/phase-3/E3-evaluateur/CADRAGE.md` | 102 | - **Les paramètres du mode** (§6.3, `07-5-3` §9) : Victory Score, nombre de… |
+| 408.4 | historique | `docs/tasks/phase-3/E3-evaluateur/CADRAGE.md` | 103 | en cours puis trois tours, victoire à **deux points d'écart**, sinon **nulle**… |
+| 408.2.b | historique | `docs/tasks/phase-3/E3-evaluateur/CADRAGE.md` | 109 | et **termine la partie** en 408.2.b — une issue *nulle* que le Core ne connaît… |
+| 408.4 | historique | `docs/tasks/phase-3/E3-evaluateur/CADRAGE.md` | 226 | \| V1 \| 1.5 \| `ModeParameters` — Victory Score, nombre de champs, overtime… |
+| 408.2.b | historique | `docs/tasks/phase-3/E3-evaluateur/CADRAGE.md` | 261 | \| V3 \| 3.3 \| l'horloge dans le moteur : le temps atteint déclaré par une… |
+| 408.2.b | historique | `docs/tasks/phase-3/E3-evaluateur/CADRAGE.md` | 337 | d'un scénario), à partir de laquelle le moteur compte le tour en cours puis… |
 | 408.2.b | historique | `docs/tasks/phase-3/E3-evaluateur/README.md` | 64 | \| [3.3](3.3-l-horloge-dans-le-moteur-temps-declare-trois-tours-fin-408-2-b.md)… |
 | 400.2 | historique | `docs/tasks/task-02-chain-priority-focus.md` | 21 | 400.2, 429.2 (ce qui NE passe PAS par la Chain). |
 | 428.1.a.1 | historique | `docs/tasks/task-02-chain-priority-focus.md` | 191 | dépendances sont tombées avec la task-16** — le handler `kill` (428.1.a.1) et… |

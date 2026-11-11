@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**174 ADR.**
+**175 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -180,3 +180,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0171](0171-play-schema-2-les-variables-derivees-de-e3.md) | 2026-11-10 | acceptée | `Play.schema.json` 2 — les sept variables dérivées de E3, leur case et leur lecteur |
 | [0172](0172-scenario-schema-2-la-position-gelee-et-la-bande-de-reference.md) | 2026-11-10 | acceptée | `Scenario.schema.json` 2 — la position gelée et la bande de référence |
 | [0173](0173-schema-1-108-la-regle-d-overtime-et-le-fait-de-fin.md) | 2026-11-11 | acceptée | Schéma 1.108 — la règle d'overtime et le fait de fin dans l'horloge |
+| [0174](0174-le-balayage-terminal-a-un-budget-de-copies-par-decision-dit-dans-la-trace.md) | 2026-11-11 | acceptée | Le balayage terminal a un budget de copies par décision, dit dans la trace |
