@@ -1,0 +1,536 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Plugin\Riftbound\Service\GameSetup;
+
+use App\Core\Evaluation\TermStatus;
+use App\Core\Session\Entity\GameSession;
+use App\Core\Session\Entity\GameSnapshot;
+use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
+use App\Plugin\Riftbound\Game\Decision\Belief\BeliefService;
+use App\Plugin\Riftbound\Game\Decision\Chain\ChainView;
+use App\Plugin\Riftbound\Game\Decision\Chain\Gate;
+use App\Plugin\Riftbound\Game\Decision\Chain\LegalityResult;
+use App\Plugin\Riftbound\Game\Decision\Chain\LineCostDimension;
+use App\Plugin\Riftbound\Game\Decision\Chain\ResponseAudit;
+use App\Plugin\Riftbound\Game\Decision\Chain\SweepResult;
+use App\Plugin\Riftbound\Game\Decision\Declared\DeclaredAnswers;
+use App\Plugin\Riftbound\Game\Decision\Evaluation\EvaluationTerm;
+use App\Plugin\Riftbound\Game\Decision\Evaluation\EvaluatorVersion;
+use App\Plugin\Riftbound\Game\Decision\Evaluation\StateEvaluator;
+use App\Plugin\Riftbound\Game\Decision\Information\InformationBoxes;
+use App\Plugin\Riftbound\Game\Decision\Information\InformationLevel;
+use App\Plugin\Riftbound\Game\Decision\MainPhase\MainPhaseView;
+use App\Plugin\Riftbound\Game\Decision\Scoring\ActionFeature;
+use App\Plugin\Riftbound\Game\Decision\Scoring\SeatWeights;
+use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
+use App\Plugin\Riftbound\Game\Phase;
+use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
+use App\Plugin\Riftbound\Scenario\ScenarioPositionMounter;
+use App\Plugin\Riftbound\Scenario\ScenarioReader;
+use App\Plugin\Riftbound\Service\DeckImport\RiftboundDeckListParser;
+use App\Plugin\Riftbound\Service\GameSetup\ChainArrivals;
+use App\Plugin\Riftbound\Service\GameSetup\ChainGates;
+use App\Plugin\Riftbound\Service\GameSetup\ChainLineCosts;
+use App\Plugin\Riftbound\Service\GameSetup\ChainViewFactory;
+use App\Plugin\Riftbound\Service\GameSetup\CopyAttempt;
+use App\Plugin\Riftbound\Service\GameSetup\DeclaredInputs;
+use App\Plugin\Riftbound\Service\GameSetup\DeclaredPlay;
+use App\Plugin\Riftbound\Service\GameSetup\MainPhaseViewFactory;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundAdvanceSession;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundLookahead;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundSeatOffer;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundSessionProjection;
+use App\Plugin\Riftbound\Service\GameSetup\TerminalSweep;
+use App\Plugin\Riftbound\Service\Playbook\PlayStore;
+use App\Repository\GameSnapshotRepository;
+use App\Tests\Plugin\Riftbound\Game\Decision\PolicyViewIsolationTest;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+
+/**
+ * **`ChainViewFactory`, l'arbitre qui construit la vue de la chaîne** (task E3/3.6) — sur la position du premier
+ * scénario (`lux-garen-opening-placement`, la décision de Lux au tour 1), sur un rang de milieu de partie de
+ * `PlayedSessionFixture`, et sur la position gelée « porte 1 ouverte » de la 3.5.
+ *
+ * Les copies jouées sont COMPTÉES ICI, par un {@see CopyAttempt} qui enveloppe `RiftboundLookahead` : la factory n'en
+ * compte aucune. `CHAIN_VIEW_DUMP=1` imprime le temps d'un `build()`, ce compte, et la vue résumée (la fiche les
+ * publie).
+ */
+final class ChainViewFactoryTest extends KernelTestCase
+{
+    use PlayedSessionFixture;
+
+    private const SCENARIO = 'lux-garen-opening-placement';
+
+    private const GATE_ONE = __DIR__ . '/../../Fixtures/Scenarios/terminal-sweep-gate-one-open.json';
+
+    private const PLACE = 'play:p0:ogn-210-298:2:base';
+
+    private const MID_GAME_RANK = 40;
+
+    private const STEPS = 45;
+
+    private const DECISION_CEILING = 500;
+
+    /** @var \ArrayObject<string, int>|null */
+    private ?\ArrayObject $copies = null;
+
+    public function testAFullViewOnTheFirstScenarioPosition(): void
+    {
+        [$session, $snapshot] = $this->scenarioDecision();
+        $offer = $this->offer($snapshot, 0);
+        self::assertContains(self::PLACE, array_map(static fn ($a): string => $a->id, $offer->actions));
+
+        $view = $this->timed('premier scénario', fn (): ChainView => $this->factory()->build(
+            $session,
+            $snapshot,
+            0,
+            $offer,
+            SeatWeights::uniform(),
+            $snapshot->getSequence(),
+        ));
+
+        $this->assertComplete($view);
+        foreach ([Gate::ForcedWin, Gate::LossToPrevent] as $gate) {
+            $result = $view->gates->first($gate)->result;
+            self::assertInstanceOf(SweepResult::class, $result);
+            self::assertSame(SweepResult::REASON_NOT_ACTIVE, $result->reason);
+        }
+        self::assertTrue($view->gates->first(Gate::LegalityAndArithmetic)->silent);
+        self::assertTrue($view->gates->first(Gate::ResponseAudit)->silent);
+        // `#aveux` — sans Playbook, θ est un aveu : D(S) = A(S), dit.
+        self::assertFalse($view->space->thetaApplied());
+        self::assertSame($view->space->all, $view->space->retained);
+        self::assertSame(ChainViewFactory::NO_PLAYBOOK, $view->deck->theta->reason);
+        self::assertNull($view->seed, 'a declared scenario has no seed: the recourse is the first option');
+        self::assertNull($view->activePlay);
+        self::assertSame([], $view->servedPlays);
+        self::assertGreaterThanOrEqual(\count($view->options), $this->copiesPlayed());
+        $this->dumpView('premier scénario', $view);
+    }
+
+    public function testAMidGameViewLeavesTheSessionAndItsSnapshotsUnchanged(): void
+    {
+        $session = $this->playedSession(self::STEPS);
+        $snapshot = $this->snapshotAt($session, self::MID_GAME_RANK);
+        $board = self::board($snapshot);
+        self::assertSame(Phase::Main, $board->currentPhase());
+        self::assertSame(0, $board->turnPlayerIndex());
+        $before = $this->sessionPrint($session);
+
+        $view = $this->timed('rang ' . self::MID_GAME_RANK, fn (): ChainView => $this->factory()->build(
+            $session,
+            $snapshot,
+            0,
+            $this->offer($snapshot, 0),
+            SeatWeights::uniform(),
+            self::MID_GAME_RANK,
+        ));
+
+        $this->assertComplete($view);
+        self::assertSame($before, $this->sessionPrint($session));
+        self::assertSame(38, $view->seed);
+        self::assertSame(self::MID_GAME_RANK, $view->decisionNumber);
+        $this->dumpView('rang ' . self::MID_GAME_RANK, $view);
+    }
+
+    /** Lux et Garen n'ont ni Playbook ni index : les versions qui ne sont pas lues sont `null`, les autres remplies. */
+    public function testTheVersionsAreFilledFromTheContext(): void
+    {
+        $session = $this->playedSession(self::STEPS);
+        $snapshot = $this->snapshotAt($session, self::MID_GAME_RANK);
+
+        $offer = $this->offer($snapshot, 0);
+        $view = $this->factory()->build($session, $snapshot, 0, $offer, SeatWeights::uniform(), 1);
+        $versions = $view->versions->toArray();
+
+        self::assertSame(EvaluatorVersion::CURRENT, $versions['evaluator']);
+        self::assertSame(BeliefService::VERSION, $versions['belief']);
+        self::assertNull($versions['playbook']);
+        self::assertSame([], $versions['plays']);
+        self::assertIsString($versions['classification']);
+        self::assertStringContainsString('sha256:', $versions['classification']);
+        self::assertNull($versions['deckIndex']);
+        self::assertSame(38, $versions['seed']);
+        self::assertSame(InformationBoxes::fromLevel(InformationLevel::One, true)->ids(), $versions['boxes']);
+    }
+
+    /** Un deck à Playbook v2 et index : les huit versions remplies, l'index en `{playbook}/{classification}`. */
+    public function testADeckWithAPlaybookFillsEveryVersion(): void
+    {
+        $session = $this->playedSession(self::STEPS, ['utrecht_rq_1_azir', 'utrecht_rq_2_viktor']);
+        $snapshot = $this->mainPhaseOf($session, 0);
+
+        $view = $this->factory()->build(
+            $session,
+            $snapshot,
+            0,
+            $this->offer($snapshot, 0),
+            SeatWeights::uniform(),
+            $snapshot->getSequence(),
+        );
+        $versions = $view->versions->toArray();
+
+        $this->assertComplete($view);
+        self::assertSame('utrecht_rq_1_azir', $versions['playbook']['slug'] ?? null);
+        self::assertIsString($versions['deckIndex']);
+        self::assertStringStartsWith('sha256:', $versions['deckIndex']);
+        self::assertStringEndsWith('/' . $versions['classification'], $versions['deckIndex']);
+        // Les 34 Playbooks suivis portent θ en `not_derived` (⚖️ E2-7) : D(S) = A(S) aussi, et dit.
+        self::assertSame('not_derived', $view->deck->theta->reason);
+        self::assertFalse($view->space->thetaApplied());
+    }
+
+    /** La position « porte 1 ouverte » de la 3.5 : la porte 1 trouve, la 3 rejoue et accepte, la 4 parle. */
+    public function testGateOneOpenIsFoundThenReplayedAsLegal(): void
+    {
+        [$session, $snapshot] = $this->gateOnePosition();
+
+        $view = $this->timed('porte 1 ouverte', fn (): ChainView => $this->factory()->build(
+            $session,
+            $snapshot,
+            0,
+            $this->offer($snapshot, 0),
+            SeatWeights::uniform(),
+            $snapshot->getSequence(),
+        ));
+
+        $win = $view->gates->first(Gate::ForcedWin);
+        self::assertTrue($win->found());
+        self::assertInstanceOf(SweepResult::class, $win->result);
+        self::assertSame(['play:p0:unl-095-219:0', 'move:p0:sfd-148-221:0:battlefield:1'], $win->result->sequence);
+        self::assertTrue($view->gates->first(Gate::LossToPrevent)->silent);
+        $legality = $view->gates->first(Gate::LegalityAndArithmetic)->result;
+        self::assertInstanceOf(LegalityResult::class, $legality);
+        self::assertTrue($legality->accepted);
+        self::assertFalse($view->gates->first(Gate::ResponseAudit)->silent);
+        self::assertSame(Gate::ForcedWin, $view->gates->decided());
+        $this->assertComplete($view);
+        $this->dumpView('porte 1 ouverte', $view);
+    }
+
+    /**
+     * `ChainGates#la-parade` — le siège 1 a 7 points et tient le champ 1 : sa tenue au début de son tour lui donne le
+     * dernier. La fermer demande DEUX gestes (Grim Resolve, puis Draven au champ 1 contre le Mega-Mech) ; la parade
+     * d'un geste ne la trouve pas, la ligne adverse reste le résultat de la porte 2, et la porte 3 la rejoue.
+     */
+    public function testWithoutAOneGestureParadeTheOpponentLineStays(): void
+    {
+        [$session, $snapshot] = $this->gateOnePosition(static function (array &$state): void {
+            $state['players'][1]['points'] = 7;
+            $state['players'][0]['points'] = 5;
+        });
+
+        $view = $this->timed('porte 2 sans parade', fn (): ChainView => $this->factory()->build(
+            $session,
+            $snapshot,
+            0,
+            $this->offer($snapshot, 0),
+            SeatWeights::uniform(),
+            $snapshot->getSequence(),
+        ));
+
+        self::assertFalse($view->gates->first(Gate::ForcedWin)->found());
+        $loss = $view->gates->first(Gate::LossToPrevent);
+        self::assertTrue($loss->found());
+        self::assertInstanceOf(SweepResult::class, $loss->result);
+        self::assertSame(['pass'], $loss->result->sequence);
+        $legality = $view->gates->first(Gate::LegalityAndArithmetic)->result;
+        self::assertInstanceOf(LegalityResult::class, $legality);
+        self::assertTrue($legality->accepted);
+        self::assertSame(Gate::LossToPrevent, $view->gates->decided());
+        $this->assertComplete($view);
+        $this->dumpView('porte 2 sans parade', $view);
+    }
+
+    /** `ChainLineCosts#le-sens` — jouer une carte coûte des runes et une carte ; un `[Add]` ne coûte rien. */
+    public function testTheCostIsLargerWhenTheLineSpendsMore(): void
+    {
+        [$session, $snapshot] = $this->scenarioDecision();
+        $view = $this->factory()->build($session, $snapshot, 0, $this->offer($snapshot, 0), SeatWeights::uniform(), 1);
+
+        $place = null;
+        foreach ($view->options as $candidate) {
+            if (\in_array(self::PLACE, $candidate->option->actionIds, true)) {
+                $place = $candidate;
+            }
+        }
+        self::assertNotNull($place);
+        self::assertSame(1, $place->cost->at(LineCostDimension::Cards));
+        self::assertGreaterThan(0, $place->cost->at(LineCostDimension::Runes));
+        self::assertGreaterThan(0, $place->features[ActionFeature::EnergyCost->value] ?? 0.0);
+        self::assertNull($place->cost->at(LineCostDimension::Flexibility));
+    }
+
+    /** Chaque option a ses termes d'arrivée, son coût, ses features ; l'état porte la souplesse ; la vue est isolée. */
+    private function assertComplete(ChainView $view): void
+    {
+        self::assertNotSame([], $view->options);
+        foreach ($view->options as $candidate) {
+            self::assertArrayHasKey(EvaluationTerm::PointTempo->value, $candidate->arrival, $candidate->id());
+            self::assertCount(\count(LineCostDimension::cases()), $candidate->cost->toArray());
+            self::assertNull($candidate->cost->at(LineCostDimension::Flexibility), 'flexibility is null at this pass');
+            self::assertNotSame([], $candidate->features, $candidate->id());
+            self::assertArrayHasKey($candidate->id(), $view->space->pertinence);
+        }
+        $flexibility = $view->state[EvaluationTerm::Flexibility->value];
+        self::assertSame(TermStatus::Measured, $flexibility->status, 'the second pass reads |D(S)|');
+        self::assertSame(\count($view->space->retained), $flexibility->value);
+        self::assertArrayHasKey(EvaluationTerm::Pressure->value, $view->state);
+        self::assertNotSame(StateEvaluator::REQUIRES . ':response_audit', $view->state['pressure']->reason);
+        self::assertContains(ChainView::class, PolicyViewIsolationTest::assertViewIsolated($view));
+    }
+
+    /**
+     * La décision du siège 0 du premier scénario : la position montée, avancée par la marche du coureur jusqu'à sa
+     * Main Phase du tour 1, où l'offre porte la pose de *Daring Poro* — l'état DEPUIS LEQUEL Lux décide.
+     *
+     * @return array{GameSession, GameSnapshot}
+     */
+    private function scenarioDecision(): array
+    {
+        $projectDir = static::getContainer()->getParameter('kernel.project_dir');
+        \assert(\is_string($projectDir));
+        $this->importedDecks($this->riftboundGame());
+        $scenario = (new ScenarioReader())->read(
+            $projectDir . '/src/Plugin/Riftbound/Resources/Scenarios/' . self::SCENARIO . '.json',
+        );
+        $mounted = $this->service(ScenarioPositionMounter::class)->mount($scenario);
+        $inputs = $this->service(DeclaredInputs::class);
+        $play = new DeclaredPlay($mounted->random, [
+            1 => $inputs->seatProfile(new DeclaredAnswers($scenario->opponentAnswers), 1),
+        ]);
+        $advance = self::getContainer()->get('riftbound.scenario.advance_session');
+        \assert($advance instanceof RiftboundAdvanceSession);
+        for ($i = 0; $i < self::DECISION_CEILING; ++$i) {
+            $snapshot = $mounted->session->getSnapshots()->last();
+            self::assertInstanceOf(GameSnapshot::class, $snapshot);
+            if ($this->awaitsMainPhase($snapshot, 0)) {
+                return [$mounted->session, $snapshot];
+            }
+            self::assertNotNull($advance->advance($mounted->session, $play), 'the decision is reached');
+        }
+
+        self::fail('The first scenario never reaches the Main Phase of seat 0.');
+    }
+
+    /**
+     * La position gelée de la 3.5, montée sans liste (`from_state`), éventuellement retouchée : les listes Lux / Garen
+     * dont elle est tirée sont posées sur ses sièges, ce que le contexte de jeu exige.
+     *
+     * @param (callable(array<string, mixed>&): void)|null $variant
+     *
+     * @return array{GameSession, GameSnapshot}
+     */
+    private function gateOnePosition(?callable $variant = null): array
+    {
+        [$lux, $garen] = $this->importedDecks($this->riftboundGame());
+        $payload = json_decode((string) file_get_contents(self::GATE_ONE), true, 512, \JSON_THROW_ON_ERROR);
+        \assert(\is_array($payload));
+        if (null !== $variant) {
+            $variant($payload['position']['from_state']['state']);
+        }
+        $path = sys_get_temp_dir() . '/chain-view-' . bin2hex(random_bytes(4));
+        mkdir($path);
+        $file = $path . '/terminal-sweep-gate-one-open.json';
+        file_put_contents($file, json_encode($payload, \JSON_THROW_ON_ERROR));
+        try {
+            $scenario = (new ScenarioReader())->read($file);
+        } finally {
+            unlink($file);
+            rmdir($path);
+        }
+        $session = $this->service(ScenarioPositionMounter::class)->mount($scenario)->session;
+        $session->getSeat(0)?->setDeck($lux);
+        $session->getSeat(1)?->setDeck($garen);
+        $snapshot = $session->getSnapshots()->last();
+        self::assertInstanceOf(GameSnapshot::class, $snapshot);
+
+        return [$session, $snapshot];
+    }
+
+    private function mainPhaseOf(GameSession $session, int $seat): GameSnapshot
+    {
+        foreach ($session->getSnapshots() as $snapshot) {
+            if ($snapshot->getSequence() > 0 && $this->awaitsMainPhase($snapshot, $seat)) {
+                return $snapshot;
+            }
+        }
+
+        self::fail(sprintf('No Main Phase of seat %d in the played session.', $seat));
+    }
+
+    private function awaitsMainPhase(GameSnapshot $snapshot, int $seat): bool
+    {
+        $board = self::board($snapshot);
+
+        return $seat === $this->service(RiftboundTurnEngine::class)->awaitedSeat($board)
+            && Phase::Main === $board->currentPhase()
+            && $seat === $board->turnPlayerIndex()
+            && $board->chainIsEmpty()
+            && null === $board->showdown()
+            && $board->pendingTriggers()->isEmpty()
+            && [] === $board->seatsAwaitingMulligan()
+            && !$board->isGameOver();
+    }
+
+    /** L'offre du siège traduite en vue, notée sur le plateau (les `ActionFeature`, comme le chemin d'une partie). */
+    private function offer(GameSnapshot $snapshot, int $seat): MainPhaseView
+    {
+        $board = self::board($snapshot);
+        $offers = $this->service(RiftboundSeatOffer::class);
+
+        return $this->service(MainPhaseViewFactory::class)->build(
+            $seat,
+            $offers->legalActions($offers->of($board, $seat)),
+            $board,
+        );
+    }
+
+    /**
+     * La factory, montée à la main pour que les copies passent par le compteur ; tout le reste vient du conteneur.
+     */
+    private function factory(): ChainViewFactory
+    {
+        $lookahead = $this->service(RiftboundLookahead::class);
+        $this->copies ??= new \ArrayObject(['played' => 0]);
+        $counted = new class ($lookahead, $this->copies) implements CopyAttempt {
+            /** @param \ArrayObject<string, int> $copies */
+            public function __construct(private readonly CopyAttempt $inner, private readonly \ArrayObject $copies)
+            {
+            }
+
+            public function step(GameSession $session, Boardgame $board, int $seat, string $actionId): ?Boardgame
+            {
+                ++$this->copies['played'];
+
+                return $this->inner->step($session, $board, $seat, $actionId);
+            }
+
+            public function attempt(GameSession $session, Boardgame $board, int $seat, string $actionId): Boardgame
+            {
+                ++$this->copies['played'];
+
+                return $this->inner->attempt($session, $board, $seat, $actionId);
+            }
+        };
+        $printed = $this->service(PrintedCharacteristics::class);
+        $might = $this->service(UnitMight::class);
+        $offers = $this->service(RiftboundSeatOffer::class);
+        $evaluator = new StateEvaluator();
+
+        return new ChainViewFactory(
+            $this->contextFactory(),
+            $evaluator,
+            new ChainArrivals(
+                $counted,
+                $this->service(RiftboundSessionProjection::class),
+                $this->beliefService(),
+                $evaluator,
+                new ChainLineCosts($might, $printed),
+                $lookahead,
+            ),
+            new ChainGates(new TerminalSweep($counted, $offers, $printed, $might, new ResponseAudit()), $counted),
+            $offers,
+            $this->service(PlayStore::class),
+            new RiftboundDeckListParser(),
+        );
+    }
+
+    /**
+     * @param \Closure(): ChainView $build
+     */
+    private function timed(string $label, \Closure $build): ChainView
+    {
+        $this->copies = new \ArrayObject(['played' => 0]);
+        $started = hrtime(true);
+        $view = $build();
+        $elapsed = (hrtime(true) - $started) / 1e6;
+        if ('1' === getenv('CHAIN_VIEW_DUMP')) {
+            fwrite(\STDERR, sprintf(
+                "\n[build] %s : %.0f ms, %d copies, %d options\n",
+                $label,
+                $elapsed,
+                $this->copiesPlayed(),
+                \count($view->options),
+            ));
+        }
+
+        return $view;
+    }
+
+    private function dumpView(string $label, ChainView $view): void
+    {
+        if ('1' !== getenv('CHAIN_VIEW_DUMP')) {
+            return;
+        }
+        $space = $view->space;
+        $lines = [sprintf("\n[view] %s — |A(S)| %d, |D(S)| %d", $label, \count($space->all), \count($space->retained))];
+        foreach ($view->options as $candidate) {
+            $pertinence = $view->space->pertinence[$candidate->id()];
+            $lines[] = sprintf(
+                '  %s | arrivée %d termes | coût %s | features %d | pertinence %s',
+                $candidate->id(),
+                \count($candidate->arrival),
+                json_encode($candidate->cost->toArray(), \JSON_THROW_ON_ERROR),
+                \count($candidate->features),
+                $pertinence->reason ?? (string) json_encode($pertinence->value),
+            );
+        }
+        $lines[] = '  portes ' . json_encode($view->gates->toArray(), \JSON_THROW_ON_ERROR);
+        $lines[] = '  versions ' . json_encode($view->versions->toArray(), \JSON_THROW_ON_ERROR);
+        $lines[] = '  theta ' . (string) $view->deck->theta->reason . ' ; flexibility '
+            . json_encode($view->state['flexibility']->value) . ' ; pressure '
+            . json_encode([$view->state['pressure']->value, $view->state['pressure']->reason]);
+        fwrite(\STDERR, implode("\n", $lines) . "\n");
+    }
+
+    /**
+     * Le plateau de la décision — sous une graine de LECTURE quand la partie est déclarée (graine `null`), la stance
+     * de `ChainViewFactory#graine` : un plateau à graine `null` ne se relit pas sans sa source déclarée.
+     */
+    private static function board(GameSnapshot $snapshot): Boardgame
+    {
+        $state = $snapshot->getState();
+        $state['rngSeed'] ??= 0;
+
+        return Boardgame::fromArray($state);
+    }
+
+    private function copiesPlayed(): int
+    {
+        return $this->copies['played'] ?? 0;
+    }
+
+    /** @return array{int, int, string} le compte de snapshots en base, le dernier rang, l'empreinte du dernier état */
+    private function sessionPrint(GameSession $session): array
+    {
+        $repository = $this->service(GameSnapshotRepository::class);
+        $rows = $repository->findBy(['session' => $session], ['sequence' => 'ASC']);
+        $last = $session->getSnapshots()->last();
+        self::assertInstanceOf(GameSnapshot::class, $last);
+
+        return [
+            \count($rows) * 1000 + $session->getSnapshots()->count(),
+            $last->getSequence(),
+            md5((string) json_encode($last->getState(), \JSON_THROW_ON_ERROR)),
+        ];
+    }
+
+    /**
+     * @template T of object
+     *
+     * @param class-string<T> $class
+     *
+     * @return T
+     */
+    private function service(string $class): object
+    {
+        $service = static::getContainer()->get($class);
+        \assert($service instanceof $class);
+
+        return $service;
+    }
+}

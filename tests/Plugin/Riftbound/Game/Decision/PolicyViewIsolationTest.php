@@ -102,9 +102,22 @@ final class PolicyViewIsolationTest extends TestCase
     /** Sur une INSTANCE, récursivement, tableaux compris : ce que les types de tableau ne disent pas se voit ici. */
     public function test_a_chain_view_carries_no_engine_object_nor_service(): void
     {
+        $seen = self::assertViewIsolated(ChainViewTest::aView());
+        self::assertContains(OptionCandidate::class, $seen);
+    }
+
+    /**
+     * Le parcours d'instance, rendu public pour qu'une vue CONSTRUITE (`ChainViewFactoryTest`, E3/3.6) passe le même
+     * garde que la fixture.
+     *
+     * @return list<class-string> les classes des objets atteints
+     */
+    public static function assertViewIsolated(object $view): array
+    {
         $seen = [];
-        $this->assertCarried(ChainViewTest::aView(), $seen);
-        self::assertContains(OptionCandidate::class, array_map(static fn (object $o): string => $o::class, $seen));
+        self::assertCarried($view, $seen);
+
+        return array_map(static fn (object $o): string => $o::class, $seen);
     }
 
     public function test_no_policy_accepts_the_board_a_player_or_a_zone(): void
@@ -214,7 +227,7 @@ final class PolicyViewIsolationTest extends TestCase
             return;
         }
         $seen[$class] = true;
-        $this->assertValue($class);
+        self::assertValue($class);
         foreach ((new \ReflectionClass($class))->getProperties() as $property) {
             $type = $property->getType();
             $types = $type instanceof \ReflectionUnionType ? $type->getTypes() : [$type];
@@ -229,11 +242,11 @@ final class PolicyViewIsolationTest extends TestCase
     }
 
     /** @param list<object> $seen */
-    private function assertCarried(mixed $value, array &$seen): void
+    private static function assertCarried(mixed $value, array &$seen): void
     {
         if (is_array($value)) {
             foreach ($value as $item) {
-                $this->assertCarried($item, $seen);
+                self::assertCarried($item, $seen);
             }
 
             return;
@@ -242,19 +255,19 @@ final class PolicyViewIsolationTest extends TestCase
             return;
         }
         $seen[] = $value;
-        $this->assertValue($value::class);
+        self::assertValue($value::class);
         if ($value instanceof \UnitEnum) {
             return;
         }
         foreach ((new \ReflectionObject($value))->getProperties() as $property) {
             if ($property->isInitialized($value)) {
-                $this->assertCarried($property->getValue($value), $seen);
+                self::assertCarried($property->getValue($value), $seen);
             }
         }
     }
 
     /** @param class-string $class */
-    private function assertValue(string $class): void
+    private static function assertValue(string $class): void
     {
         foreach (self::NOT_IN_A_VIEW as $forbidden) {
             self::assertFalse(is_a($class, $forbidden, true), sprintf(

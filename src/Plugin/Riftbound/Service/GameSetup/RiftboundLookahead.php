@@ -53,7 +53,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * (points, taille de main, Might et unités du Board), mais un effet qui pioche puis joue ce qu'il a pioché
  * produirait dans la copie ce que le vrai deck contient. C'est nommé ici plutôt que caché.
  */
-final readonly class RiftboundLookahead implements CopyStep
+final readonly class RiftboundLookahead implements CopyAttempt
 {
     /** La borne de la boucle de `#retombe` — jamais atteinte par une mesure de la task-176. */
     public const MAX_STEPS = 400;
@@ -113,20 +113,54 @@ final readonly class RiftboundLookahead implements CopyStep
     }
 
     /**
+     * <a id="un-pas-qui-dit-son-refus"></a>
+     * **Le même pas, qui LÈVE le refus du moteur au lieu de le taire** (task E3/3.6) — le rejeu de la porte 3
+     * (`ChainGates#porte-3`) : une séquence trouvée est rejouée pas à pas, et le refus du moteur ferme la porte avec
+     * son code et sa règle (`LegalityResult`). Même copie, même paiement, même retombée que {@see self::step()}.
+     *
+     * @throws SessionActionRefusedException le moteur refuse ce geste sur la copie
+     */
+    public function attempt(GameSession $session, Boardgame $board, int $seat, string $actionId): Boardgame
+    {
+        $state = json_decode(json_encode($board, \JSON_THROW_ON_ERROR), true, 512, \JSON_THROW_ON_ERROR);
+
+        return $this->settle($this->applied($session, $state, $seat, $actionId));
+    }
+
+    /**
      * @param array<string, mixed> $state
      */
     private function after(GameSession $session, array $state, int $seat, string $actionId): ?Boardgame
     {
-        $copy = $this->copyOf($session, $state);
-
         try {
-            $this->tapBefore($copy, $seat, $actionId);
-            $this->gestures->apply($copy, $actionId, $seat);
+            $copy = $this->applied($session, $state, $seat, $actionId);
         } catch (SessionActionRefusedException) {
             // La réponse n'était pas légale sur cette copie : elle ne concourt pas (`AfterStateView`).
             return null;
         }
 
+        return $this->settle($copy);
+    }
+
+    /**
+     * La copie, le paiement et le geste — ce que le moteur peut refuser.
+     *
+     * @param array<string, mixed> $state
+     *
+     * @throws SessionActionRefusedException
+     */
+    private function applied(GameSession $session, array $state, int $seat, string $actionId): GameSession
+    {
+        $copy = $this->copyOf($session, $state);
+        $this->tapBefore($copy, $seat, $actionId);
+        $this->gestures->apply($copy, $actionId, $seat);
+
+        return $copy;
+    }
+
+    /** `#retombe` — la copie avancée jusqu'à retomber. */
+    private function settle(GameSession $copy): Boardgame
+    {
         for ($steps = 0; $steps < self::MAX_STEPS; ++$steps) {
             if ($this->settled($this->latest($copy))) {
                 break;
@@ -189,9 +223,12 @@ final readonly class RiftboundLookahead implements CopyStep
      * {@see StateReading} — ce que le siège a, moins ce qu'a son adversaire ; les cinq lectures par lieu sont
      * l'agrégat de {@see self::battlefieldReadings()} (`StateReading` `#par-lieu`).
      *
+     * Publique depuis la task E3/3.6 : `ChainArrivals` y lit les `features` de l'étage 4 sur l'état d'arrivée
+     * d'une option, la même lecture que {@see self::view()}.
+     *
      * @return array<string, float>
      */
-    private function readings(Boardgame $board, int $seat): array
+    public function readings(Boardgame $board, int $seat): array
     {
         $opponent = $board->opponentOf($seat)->index;
 
