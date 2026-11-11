@@ -18,6 +18,10 @@ use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Chain\ChainProcess;
 use App\Plugin\Riftbound\Game\Combat\CombatProcess;
 use App\Plugin\Riftbound\Game\Combat\CombatTaskId;
+use App\Plugin\Riftbound\Game\Decision\MainPhase\ChainFallbackMainPhasePolicy;
+use App\Plugin\Riftbound\Game\Decision\MainPhase\ChainMainPhasePolicy;
+use App\Plugin\Riftbound\Game\Decision\MainPhase\MainPhasePolicy;
+use App\Plugin\Riftbound\Game\Decision\MainPhase\MainPhaseView;
 use App\Plugin\Riftbound\Game\Decision\MainPhase\TakesOfferedDiscount;
 use App\Plugin\Riftbound\Game\Decision\Mode\ModeView;
 use App\Plugin\Riftbound\Game\Decision\NamedPolicy;
@@ -38,6 +42,7 @@ use App\Plugin\Riftbound\Game\Replacement\ReplacementSite;
 use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
 use App\Plugin\Riftbound\Game\Turn\TurnTaskId;
 use App\Plugin\Riftbound\Game\Turn\TurnTaskOutcome;
+use Symfony\Component\DependencyInjection\Attribute\AutowireServiceClosure;
 
 /**
  * Faire avancer une partie **d'un pas**, et rendre la main.
@@ -178,6 +183,13 @@ final readonly class RiftboundAdvanceSession
         // copie (`riftbound.lookahead.advance_session`), sans quoi elle se regarderait elle-même.
         // Au-delà des dix de `.agent/conventions.md`, comme les seize d'avant : c'est l'arbitre.
         private ?RiftboundLookahead $lookahead = null,
+        // E3/3.7 — le DIX-HUITIÈME, facultatif comme le précédent : l'arbitre d'une Main Phase sous `chain:{profil}`
+        // (`#la-chaine`). Une FERMETURE et non le service, parce que sa vue projette l'état par
+        // `RiftboundSessionProjection`, qui dépend de cette classe — l'injecter directement serait un cycle. `null`
+        // sur l'avance qui joue les copies (`riftbound.lookahead.advance_session`) : un siège `chain:` y joue son
+        // repli nommé, sans quoi une copie construirait elle-même des copies.
+        #[AutowireServiceClosure(ChainMainPhaseArbiter::class)]
+        private ?\Closure $chainArbiter = null,
     ) {
     }
 
@@ -820,6 +832,9 @@ final readonly class RiftboundAdvanceSession
             $seat,
             // 115/487.7 — le playbook s'indexe dessus, donc il faut le connaître avant de résoudre.
             onThePlay: $seat === $board->firstPlayerIndex(),
+            // E3/3.7 — la graine que le recours d'un siège `chain:` tire, hors du plateau
+            // (`RiftboundSeatPolicyResolver` `#le-tirage`) ; ignorée par tout autre profil.
+            seed: $board->rngSeed,
         );
     }
 
@@ -1990,11 +2005,13 @@ final readonly class RiftboundAdvanceSession
         $offer = $this->seatOffer->of($board, $seat);
         $alternatives = $this->seatOffer->legalActions($offer);
 
-        // Le plateau n'entre dans la vue que si la politique NOTE (`#scores-au-journal`).
-        $notes = $profile->mainPhase instanceof ScoringPolicy;
+        // Le plateau n'entre dans la vue que si la politique NOTE (`#scores-au-journal`) — ou si c'est la chaîne,
+        // dont les options portent les `ActionFeature` de l'étage 4 (`#la-chaine`).
+        $notes = $profile->mainPhase instanceof ScoringPolicy || $profile->mainPhase instanceof ChainMainPhasePolicy;
         $view = $this->discretionaryAction->view($seat, $offer, $notes ? $board : null);
 
-        $chosen = $profile->mainPhase->choose($view);
+        $chained = count($alternatives) === 1 ? null : $this->chained($session, $view, $profile);
+        $chosen = $chained === null ? self::answering($profile)->choose($view) : $chained->chosen;
 
         // task-176 — les FORMES d'un même jeu (356.2.b : nue, `[Accelerate]`, `[Repeat]`, un coût écrit
         // par la carte, et chaque Location) sont des actions distinctes, notées sur l'état qu'elles
@@ -2004,9 +2021,13 @@ final readonly class RiftboundAdvanceSession
             : $this->lookAhead($session, $board, $seat, $profile, self::formsOf($alternatives, $chosen));
         $chosen = $ahead['id'] ?? $chosen;
         // 356.4.a (task-219) — la forme remisée du même geste, quand l'offre en porte une : un aveu nommé
-        // ({@see TakesOfferedDiscount} `#aveu`), que le journal dit.
-        $discounted = $chosen === null || $ahead !== null ? null : TakesOfferedDiscount::formOf($view, $chosen);
+        // ({@see TakesOfferedDiscount} `#aveu`), que le journal dit. Jamais sous la chaîne : sa trace nomme l'action
+        // qu'elle a retenue, et en jouer une autre ferait mentir `detail.chain` (`#la-chaine`).
+        $discounted = $chosen === null || $ahead !== null || $chained !== null
+            ? null
+            : TakesOfferedDiscount::formOf($view, $chosen);
         $chosen = $discounted ?? $chosen;
+        $read = $chained->detail ?? self::fallbackDetail($profile);
 
         // 357.1.a / 445.2.c (`RiftboundDiscretionaryAction` `#tape-puis-pose`) — quand le Rune
         // Pool ne couvre pas encore la carte retenue, le pas de ce siège est le **tap** que la
@@ -2026,14 +2047,15 @@ final readonly class RiftboundAdvanceSession
                 $this->discretionaryAction->tapsAmong($alternatives),
                 // Ce que le tap PAIE, sans quoi le journal montrerait une rune épuisée sans dire
                 // pourquoi — et « il a tapé » et « il a tapé pour poser ceci » ne se lisent pas
-                // pareil dans une mesure.
-                ['paysFor' => $chosen],
+                // pareil dans une mesure. Sous la chaîne, ce qu'elle a lu pour le retenir.
+                [...$read, 'paysFor' => $chosen],
             );
         }
 
         $decidedBy = count($alternatives) === 1
             ? RiftboundTurnActions::FORCED
-            : ($ahead['by'] ?? $profile->mainPhase->name() . ($discounted === null ? '' : '+' . TakesOfferedDiscount::NAME));
+            : ($chained->decidedBy ?? $ahead['by'] ?? self::answering($profile)->name()
+                . ($discounted === null ? '' : '+' . TakesOfferedDiscount::NAME));
 
         // `null` veut dire « finir la phase » et jamais « rien à faire » : la politique le distingue
         // à dessein (`MainPhasePolicy::choose()` `#null`), et c'est ici que la 305 reprend son nom.
@@ -2048,8 +2070,55 @@ final readonly class RiftboundAdvanceSession
             $outcome,
             $decidedBy,
             $alternatives,
-            $ahead['scores'] ?? $this->scoresOf($profile->mainPhase, $view->candidates()),
+            [...$read, ...($ahead['scores'] ?? $this->scoresOf($profile->mainPhase, $view->candidates()))],
         );
+    }
+
+    /**
+     * <a id="la-chaine"></a>
+     * **E3/3.7 — la Main Phase d'un siège `chain:{profil}`**, ou `null` pour tout autre profil.
+     *
+     * L'arbitre ({@see ChainMainPhaseArbiter}) construit la vue sur le snapshot que cette avance vient de lire, la
+     * politique décide, et le journal reçoit `detail.chain` et `detail.versions` — sous la chaîne SEULEMENT (⚖️
+     * E3-10) : une partie `deck_plan` n'en porte aucune clef. `null` aussi quand cette avance n'a pas d'arbitre (la
+     * copie d'un pas) : le siège y joue son repli nommé ({@see self::answering()}).
+     */
+    private function chained(GameSession $session, MainPhaseView $view, ResolvedSeatProfile $profile): ?ChainTurn
+    {
+        $policy = $profile->mainPhase;
+        if (!$policy instanceof ChainMainPhasePolicy || $profile->chain === null || $this->chainArbiter === null) {
+            return null;
+        }
+        $snapshot = $this->writer->latest($session)
+            ?? throw new \LogicException('A Main Phase is decided on a written state: the session has none.');
+        $arbiter = ($this->chainArbiter)();
+        \assert($arbiter instanceof ChainMainPhaseArbiter);
+
+        return $arbiter->decide($session, $snapshot, $view, $policy, $profile->chain);
+    }
+
+    /**
+     * La politique qui répond quand la chaîne ne décide pas elle-même : le repli nommé d'un siège `chain:` (une seule
+     * action offerte, ou une avance sans arbitre), la Main Phase du profil sinon.
+     */
+    private static function answering(ResolvedSeatProfile $profile): MainPhasePolicy
+    {
+        return $profile->mainPhase instanceof ChainMainPhasePolicy && $profile->chain !== null
+            ? $profile->chain->fallback
+            : $profile->mainPhase;
+    }
+
+    /**
+     * `#la-chaine` — le repli d'un siège `chain:` décidé à la RÉSOLUTION (un deck sans Playbook v2 ou sans index) :
+     * sa raison, et rien d'autre — aucune vue n'a été construite, donc ni `chain` ni `versions`.
+     *
+     * @return array<string, string>
+     */
+    private static function fallbackDetail(ResolvedSeatProfile $profile): array
+    {
+        return $profile->mainPhase instanceof ChainFallbackMainPhasePolicy
+            ? ['chain_fallback' => $profile->mainPhase->reason()]
+            : [];
     }
 
     /**

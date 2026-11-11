@@ -245,6 +245,32 @@ final class GameSessionControllerTest extends WebTestCase
     }
 
     /**
+     * E3/3.7 — **la chaîne se demande par le payload que l'écran envoie** (ADR 0105) : `chain:uniform` est offert,
+     * la colonne le porte ; un profil inconnu derrière le préfixe est refusé en `422` à la création, rien n'est écrit.
+     * Le défaut ne bouge pas (⚖️ E3-1) — `test_a_cpu_seat_without_a_behaviour_gets_the_plugin_default`.
+     */
+    public function test_a_cpu_seat_can_ask_for_the_chain_and_an_unknown_profile_is_refused(): void
+    {
+        $client = $this->clientWithDecks();
+
+        $body = $this->post($client, ['seats' => [
+            ['deck' => $this->deckIds[0], 'controller' => 'human'],
+            ['deck' => $this->deckIds[1], 'controller' => 'cpu', 'behaviour' => 'chain:uniform'],
+        ]]);
+        self::assertResponseStatusCodeSame(201);
+        self::assertSame([null, 'chain:uniform'], array_column($body['data']['seats'], 'behaviour'));
+
+        $refused = $this->post($client, ['seats' => [
+            ['deck' => $this->deckIds[0]],
+            ['deck' => $this->deckIds[1], 'controller' => 'cpu', 'behaviour' => 'chain:inconnu'],
+        ]]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('INVALID_SEAT', $refused['error']['code']);
+        self::assertStringContainsString('chain:inconnu', $refused['error']['message']);
+        self::assertArrayNotHasKey('data', $refused, 'aucune session écrite');
+    }
+
+    /**
      * Le journal nomme **ce qui a décidé**, pas ce qu'on a demandé.
      *
      * C'est toute la raison d'être de `decidedBy` : le siège porte `deck_plan`, et tant qu'aucun

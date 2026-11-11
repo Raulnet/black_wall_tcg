@@ -105,6 +105,9 @@ final readonly class RiftboundSessionSetup implements GameSessionSetupInterface
                 .'ne peut pas jouer ce tour. Un profil de mesure : le défaut reste « Deck plan ».',
             ),
             ...$this->scoredBehaviours(),
+            // E3/3.7 — la chaîne à quatre étages, une par profil de poids (`RiftboundSeatPolicyResolver` `#chain`).
+            // Un profil de PLUS, jamais le défaut (⚖️ E3-1) : la même liste que `best_score:`, lue de la base.
+            ...$this->chainBehaviours(),
             // task-69, ⚖️ n°2 — le MÊME profil `deck_plan` avec sa politique de Main Phase nommée
             // (`RiftboundSeatPolicyResolver` `#pourquoi-un-prefixe`). Ce sont des `behaviour` de
             // MESURE, comme `keep` : ils existent pour que deux ordres se comparent, pas pour
@@ -227,6 +230,33 @@ final readonly class RiftboundSessionSetup implements GameSessionSetupInterface
                 $weights->decidedBy(),
                 sprintf('Best score — %s', $described['label'] ?? $name),
                 $described['description'] ?? sprintf('Profil « %s ».', $name),
+            );
+        }
+
+        return $behaviours;
+    }
+
+    /**
+     * `chain:{profil}` pour chaque profil de `heuristic_weights` — la liste fermée de `scoredBehaviours()`, sous le
+     * préfixe de la chaîne : ce que le résolveur sait construire est exactement ce que l'écran offre.
+     *
+     * @return list<SeatBehaviour>
+     */
+    private function chainBehaviours(): array
+    {
+        $behaviours = [];
+        foreach (array_keys($this->weights->all()) as $name) {
+            $behaviours[] = new SeatBehaviour(
+                RiftboundSeatPolicyResolver::CHAIN.$name,
+                sprintf('Chain — %s', $name),
+                sprintf(
+                    'La chaîne à quatre étages (portes, espace de décision, comparaison des lignes, tirage à '
+                    .'graine) en Main Phase, poids « %s » à l\'étage du profil ; les autres genres d\'attente '
+                    .'sont ceux de « Deck plan ». Un deck sans Playbook v2 ou sans index se replie sur la Main '
+                    .'Phase de « Deck plan », et le journal le dit. Un profil de mesure : le défaut reste '
+                    .'« Deck plan ».',
+                    $name,
+                ),
             );
         }
 

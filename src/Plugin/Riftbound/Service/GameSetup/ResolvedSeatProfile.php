@@ -121,6 +121,9 @@ final readonly class ResolvedSeatProfile
         // cinq précédentes : quelle valeur je nomme ({@see NamingPolicy} `#une-septieme-question-sous-choice`).
         // Un défaut que tout profil reçoit, et aucun `behaviour` ne le nomme (ADR 0065).
         public NamingPolicy $naming = new MostReadNamingPolicy(),
+        // E3/3.7 — **un siège `chain:{profil}`** : ses poids et son repli nommé, que l'arbitre lit quand la Main
+        // Phase est la chaîne ({@see ChainSeat}). `null` pour tout autre profil : rien n'y est lu.
+        public ?ChainSeat $chain = null,
     ) {
     }
 

@@ -34,7 +34,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  * RFT-IA-002 : « *c'est le test qui prouve 2.1 : il se joue en scénario scripté et il est le premier test de toute
  * politique nouvelle* »).
  *
- * Pour chaque fichier de `Resources/Scenarios/` et chacun des trois profils ({@see self::PROFILES}) : la partie de
+ * Pour chaque fichier de `Resources/Scenarios/` et chacun des profils ({@see self::PROFILES}) : la partie de
  * référence relève ce que le masque du siège sous test a montré de l'adversaire jusqu'à la décision (⚖️ C3,
  * `InvarianceHarness` `#le-masque`), puis le scénario est rejoué {@see self::PERMUTATIONS} fois, les ordres déclarés
  * de l'adversaire permutés sur leurs places cachées (`HiddenOrderPermuter` `#permuter`), tout le reste identique.
@@ -67,11 +67,13 @@ final class InvarianceTest extends KernelTestCase
     /** La graine du `Mt19937` qui tire les permutations : les mêmes à chaque passage. */
     public const PERMUTATION_SEED = 20261108;
 
-    /** Les trois profils d'aujourd'hui, nommés par `RiftboundSessionSetup::seatBehaviours()`. */
+    /** Les quatre profils d'aujourd'hui, nommés par `RiftboundSessionSetup::seatBehaviours()`. */
     public const PROFILES = [
         RiftboundSeatPolicyResolver::DEFAULT,
         RiftboundSeatPolicyResolver::SCORED . 'uniform',
         RiftboundSeatPolicyResolver::PLAYS_EVERYTHING,
+        // E3/3.7 — la chaîne : les scénarios jouent Lux / Garen, sans Playbook v2, donc son repli nommé.
+        RiftboundSeatPolicyResolver::CHAIN . 'uniform',
     ];
 
     /** `#plays-everything` — le motif exact d'une ligne rendue incomplète. */
@@ -106,7 +108,7 @@ final class InvarianceTest extends KernelTestCase
         self::assertSame([], $this->deviations($harness, $scenario, $reference));
     }
 
-    public function testTheThreeProfilesAreOffered(): void
+    public function testTheProfilesAreOffered(): void
     {
         $setup = self::getContainer()->get(RiftboundSessionSetup::class);
         \assert($setup instanceof RiftboundSessionSetup);

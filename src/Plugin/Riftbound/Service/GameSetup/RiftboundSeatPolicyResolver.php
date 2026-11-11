@@ -7,6 +7,8 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 use App\Core\AI\Scoring\LinearFeatureScorer;
 use App\Core\Deck\Entity\Deck;
 use App\Plugin\Riftbound\Game\AwaitingKind;
+use App\Plugin\Riftbound\Game\Decision\Chain\ChainDecision;
+use App\Plugin\Riftbound\Game\Decision\Chain\DecisionDraw;
 use App\Plugin\Riftbound\Game\Decision\Choice\BestScoreChoicePolicy;
 use App\Plugin\Riftbound\Game\Decision\Choice\FirstCardInHandPolicy;
 use App\Plugin\Riftbound\Game\Decision\Declared\DeclaredAnswers;
@@ -17,8 +19,12 @@ use App\Plugin\Riftbound\Game\Decision\Declared\DeclaredPaymentPolicy;
 use App\Plugin\Riftbound\Game\Decision\Declared\DeclaredReactionPolicy;
 use App\Plugin\Riftbound\Game\Decision\Declared\DeclaredShowdownPolicy;
 use App\Plugin\Riftbound\Game\Decision\Declared\DeclaredTargetPolicy;
+use App\Plugin\Riftbound\Game\Decision\Information\InformationBoxes;
+use App\Plugin\Riftbound\Game\Decision\Information\InformationLevel;
 use App\Plugin\Riftbound\Game\Decision\Location\FirstLocationPolicy;
 use App\Plugin\Riftbound\Game\Decision\MainPhase\BestScoreMainPhasePolicy;
+use App\Plugin\Riftbound\Game\Decision\MainPhase\ChainFallbackMainPhasePolicy;
+use App\Plugin\Riftbound\Game\Decision\MainPhase\ChainMainPhasePolicy;
 use App\Plugin\Riftbound\Game\Decision\MainPhase\HidesWhatItCannotPlayPolicy;
 use App\Plugin\Riftbound\Game\Decision\MainPhase\MainPhasePolicy;
 use App\Plugin\Riftbound\Game\Decision\MainPhase\MainPhasePolicyCatalog;
@@ -47,6 +53,8 @@ use App\Plugin\Riftbound\Game\Decision\Showdown\ShowdownPolicy;
 use App\Plugin\Riftbound\Game\Decision\Showdown\ShowdownPolicyCatalog;
 use App\Plugin\Riftbound\Game\Decision\Target\BestScoreTargetPolicy;
 use App\Plugin\Riftbound\Game\Decision\Target\FirstLegalTargetPolicy;
+use App\Plugin\Riftbound\Game\Random\RandomOperations;
+use App\Plugin\Riftbound\Game\Random\SeededRandomOperations;
 use App\Plugin\Riftbound\Service\DeckImport\RiftboundDeckListParser;
 use App\Plugin\Riftbound\Service\Simulation\ChainCriteriaFactory;
 
@@ -163,6 +171,18 @@ final readonly class RiftboundSeatPolicyResolver
      */
     public const PLAYS_EVERYTHING = 'plays_everything';
 
+    /**
+     * <a id="chain"></a>
+     * **La chaîne à quatre étages** (E3/3.7, guideline §7.5, ADR 0163) : `chain:{profil}`, un profil de
+     * `heuristic_weights` (`uniform` d'abord). Sa Main Phase est {@see ChainMainPhasePolicy}, que l'arbitre joue par
+     * `ChainViewFactory` et `decide()` ; les autres genres d'attente gardent ceux de `deck_plan`. Un deck sans
+     * Playbook v2 ou sans index du deck se replie sur la Main Phase de `deck_plan` sous un nom
+     * ({@see ChainFallbackMainPhasePolicy} `#repli-nomme`, RFT-IA-012). **Pas le défaut** (⚖️ E3-1) ; un profil
+     * inconnu derrière le préfixe tombe dans le catalogue des politiques nommées, qui lève — et l'écran le refuse en
+     * `422` avant (ADR 0105).
+     */
+    public const CHAIN = ChainMainPhasePolicy::PREFIX;
+
     public function __construct(
         private DeckPlaybookLoader $playbooks,
         private ChainCriteriaFactory $chains,
@@ -180,6 +200,9 @@ final readonly class RiftboundSeatPolicyResolver
         // task-115 — ce qu'un nom de politique de Showdown veut dire, décidé par une seule classe
         // que `RiftboundSessionSetup::seatBehaviours()` lit aussi (`#un-prefixe-trois-genres`).
         private ShowdownPolicyCatalog $showdowns,
+        // E3/3.7 — ce qu'un siège `chain:` lit hors ligne (Playbook v2, index du deck), consulté pour décider du
+        // repli à la résolution (`#chain`). `null` hors du conteneur : la chaîne se replie alors toujours, et le dit.
+        private ?SeatOfflineReadings $offline = null,
     ) {
     }
 
@@ -188,9 +211,21 @@ final readonly class RiftboundSeatPolicyResolver
      * @param Deck|null   $deck        la liste du siège, `null` si elle a été supprimée depuis
      * @param bool        $onThePlay   115/487.7 — le playbook s'indexe dessus, donc il faut le
      *                                 connaître avant de résoudre, pas après
+     * @param int|null    $seed        la graine de la partie, que le recours d'un siège `chain:` tire
+     *                                 (`#le-tirage`) ; `null` sous une partie déclarée
      */
-    public function resolve(string $behaviour, ?Deck $deck, int $seatIndex, bool $onThePlay): ResolvedSeatProfile
-    {
+    public function resolve(
+        string $behaviour,
+        ?Deck $deck,
+        int $seatIndex,
+        bool $onThePlay,
+        ?int $seed = null,
+    ): ResolvedSeatProfile {
+        $chain = $this->chainIn($behaviour);
+        if ($chain !== null) {
+            return $this->chained($chain, $deck, $onThePlay, $seed);
+        }
+
         $weights = $this->weightsIn($behaviour);
         if ($weights !== null) {
             // Le mulligan reste celui de `deck_plan`, et c'est ce qui rend la mesure lisible : un
@@ -574,6 +609,82 @@ final readonly class RiftboundSeatPolicyResolver
             planVersion: $base->planVersion,
             lookahead: BestAfterStatePolicy::uniform(),
         );
+    }
+
+    /** Les poids que `chain:{profil}` nomme, ou `null` (`#chain`) — la liste fermée de `weightsIn()`. */
+    private function chainIn(string $behaviour): ?SeatWeights
+    {
+        if (!str_starts_with($behaviour, self::CHAIN)) {
+            return null;
+        }
+
+        return $this->weights->named(substr($behaviour, strlen(self::CHAIN)));
+    }
+
+    /**
+     * `#chain` — le profil de `deck_plan` dont la Main Phase est la chaîne, ou son repli nommé.
+     *
+     * <a id="le-tirage"></a>
+     * **Le recours tire sous une `SeededRandomOperations` NEUVE, dérivée de la graine de la partie, hors du
+     * plateau** : l'opération `decision_tiebreak:{n}` porte le rang de la décision, donc chaque tirage est
+     * l'occurrence 0 d'un flux à lui, fonction pure de (graine, rang). Le plateau n'en sait rien : son
+     * `rngOperationCounts` ne bouge pas, le snapshot écrit est celui que `deck_plan` écrirait au même geste, et se
+     * rejouer depuis lui redonne le même tirage. Sans graine (une partie déclarée), {@see UnseededDraw}, qui ne
+     * déclare rien : le recours prend la première option et le dit (`first_without_seed`, ⚖️ E3-7).
+     */
+    private function chained(SeatWeights $weights, ?Deck $deck, bool $onThePlay, ?int $seed): ResolvedSeatProfile
+    {
+        $base = $this->fromPlan($deck, $onThePlay) ?? $this->profile(new UnplayableFirstTurnPolicy());
+        $missing = $this->missingReading($deck);
+        // Sans manque, la raison n'est lue que si l'arbitre constate un `D(S)` critique, et il la remplace alors.
+        $fallback = new ChainFallbackMainPhasePolicy(
+            $weights->profile,
+            $base->mainPhase,
+            $missing ?? ChainDecision::CRITICAL_SPACE,
+        );
+        $mainPhase = null === $missing
+            ? new ChainMainPhasePolicy($weights->profile, new DecisionDraw(self::drawSource($seed)))
+            : $fallback;
+
+        return new ResolvedSeatProfile(
+            mulligan: $base->mulligan,
+            mainPhase: $mainPhase,
+            payment: $base->payment,
+            reaction: $base->reaction,
+            showdown: $base->showdown,
+            target: $base->target,
+            choice: $base->choice,
+            orderTriggers: $base->orderTriggers,
+            optionalCost: $base->optionalCost,
+            mode: $base->mode,
+            predict: $base->predict,
+            location: $base->location,
+            planSlug: $base->planSlug,
+            planVersion: $base->planVersion,
+            lookahead: $base->lookahead,
+            chain: new ChainSeat($weights, $fallback),
+        );
+    }
+
+    /** `#chain` — ce qui manque au deck pour que la chaîne lise, ou `null` quand rien ne manque. */
+    private function missingReading(?Deck $deck): ?string
+    {
+        if (null === $deck || null === $this->offline) {
+            return ChainFallbackMainPhasePolicy::NO_PLAYBOOK_V2;
+        }
+        $readings = $this->offline->of($deck, InformationBoxes::fromLevel(InformationLevel::One, true));
+
+        return match (true) {
+            null === $readings['playbook'] => ChainFallbackMainPhasePolicy::NO_PLAYBOOK_V2,
+            null === $readings['deckIndex'] => ChainFallbackMainPhasePolicy::NO_DECK_INDEX,
+            default => null,
+        };
+    }
+
+    /** `#le-tirage`. */
+    private static function drawSource(?int $seed): RandomOperations
+    {
+        return null === $seed ? new UnseededDraw() : new SeededRandomOperations($seed);
     }
 
     public function chainCriterionPrefix(): string

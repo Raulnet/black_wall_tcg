@@ -120,6 +120,8 @@ services:
             $decisions: '@App\Core\Session\Service\DiscardedDecisionJournal'
             $gestures: '@riftbound.lookahead.apply_action'
             $lookahead: ~
+            # E3/3.7 — ni l'arbitre de la chaîne : un siège `chain:` joue son repli nommé sur une copie.
+            $chainArbiter: ~
 
     # <a id="le-catalogue-mutable"></a>
     # LE VECTEUR QU'UN OPTIMISEUR FAIT JOUER (task-36, tranche 2) — la SEULE mutabilité de ce

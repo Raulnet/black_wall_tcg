@@ -221,7 +221,7 @@ final class ChainMainPhasePolicyTest extends TestCase
         }
     }
 
-    /** Hors du catalogue : `chain:{profil}` se résout en 3.7, `seatBehaviours()` et le défaut ne bougent pas. */
+    /** Hors du catalogue : `chain:{profil}` se résout par son préfixe dans le résolveur (3.7), pas ici. */
     public function testTheCatalogDoesNotOfferTheChainYet(): void
     {
         $catalog = new MainPhasePolicyCatalog();

@@ -60,6 +60,8 @@ décide de ce qu'une mesure peut compter :
 | `first_served_replacement` (372) | une valeur de `decided_by`, sous `kind = choice` | plusieurs Replacements sur la même mort, dont un obligatoire : le siège applique la PREMIÈRE candidate servie (les retardés, puis les passives) — un aveu, l'ordre de lecture. Quand tous sont optionnels, c'est la politique du coût optionnel qui répond ([ADR 0102](../../../../docs/adr/0102-schema-1-70-les-regles-partielles-d-ogs-et-d-ogn.md)) |
 | `best_after:{profil}` (task-176) | une valeur de `decided_by`, sous **tout** `kind` qu'elle couvre — `pay` (383.3.a), `choice` (383.3.a.3, 371.2, 372, 437.1, 423.1.a, 355.3, 451.1), `target` (355.8), `reaction` (338.1), `discretionary` (les formes d'un jeu, 356.2.b) | le profil `plays_everything` joue chaque réponse offerte sur une copie de la partie et garde celle dont l'état score le mieux ; la ligne porte `detail.scores`, une entrée par réponse, « s'arrêter » compris. `kind` dit le genre, ce nom dit ce qui a répondu ([ADR 0103](../../../../docs/adr/0103-un-profil-regarde-un-pas-plus-loin-sur-une-copie.md)) |
 | `{ordre}+hides_what_it_cannot_play` (422) | une valeur de `decided_by`, sous `kind = discretionary` | la Main Phase de `plays_everything` : l'ordre du défaut, puis, quand il rendrait la main, cacher une carte `[Hidden]` qu'aucun `play:` n'offre |
+| `chain:{profil}` (E3/3.7) | une valeur de `decided_by`, sous `kind = discretionary` | la chaîne à quatre étages a décidé la Main Phase (`ChainMainPhasePolicy`, poids du profil de `heuristic_weights`) ; la ligne porte `detail.chain` et `detail.versions`, comme le tap de `most_runes_ready` qui prépare le geste retenu (`paysFor`). Un profil de mesure, jamais le défaut ([ADR 0169](../../../../docs/adr/0169-le-decoupage-de-e3-est-valide-sur-ses-recommandations.md)) ; les autres genres d'attente répondent par les politiques de `deck_plan` |
+| `chain_fallback:{profil}` (E3/3.7) | une valeur de `decided_by`, sous `kind = discretionary` | le repli nommé d'un siège `chain:` : la Main Phase de `deck_plan`, jouée telle quelle, et `detail.chain_fallback` dit pourquoi — `no_playbook_v2` ou `no_deck_index` (décidé à la résolution, rien n'a été lu, ni `chain` ni `versions`), `critical_space_without_gate` (`D(S)` critique sans porte, la vue a été lue : `chain` et `versions` sont là) |
 | `draws_unless_burn_out` (383.3.a.3, 414.4.b) | une valeur de `decided_by`, sous `kind = choice` | un « *you may draw N* » nu : le siège accepte, sauf si son Main Deck ne couvre pas la pioche — un Burn Out donnerait un point à l'adversaire (432.2.c). Le premier cas de l'[ADR 0158](../../../../docs/adr/0158-le-cpu-refuse-par-defaut-une-reponse-optionnelle-au-resultat-negatif.md) : un fait de la règle, jamais une pondération ; `alternatives` montre l'autre réponse ([task-232](../../../../docs/tasks/task-232-les-refus-de-radiance-6-deux-gestes-interceptes-a-leur-site.md#ecarts-232)) |
 | `only_legal_action` | une valeur de `decided_by` | la phase n'offrait qu'une action — donc **rien n'a été décidé**, et une mesure ne doit pas la compter comme une politique |
 | `null` | une valeur de `decided_by` | un humain a répondu lui-même |
@@ -85,12 +87,13 @@ prévoir. Trois choses à ne pas lire de travers :
   de plus. Son `detail` porte ce qu'aucun snapshot ne dirait : **d'où** la carte est revenue
   (`origin`), **quelles runes** avec elle, et ce qui est parti avec (`undone`, 358.5).
 
-Une quatrième ligne s'y ajoute depuis la task-15, et elle répond à ce que les trois autres ne
-peuvent pas :
+Trois clefs de `detail` répondent à ce que ces champs ne peuvent pas :
 
 | Table | Ce qu'elle dit |
 |---|---|
 | `session_decisions.detail.plan` | **quel** plan, et **quelle version** de ce plan (`{slug, version}`) |
+| `session_decisions.detail.chain` | sous `chain:{profil}` seulement, la trace de la décision (`ChainDecision::toArray()` : porte, `D(S)`, étage qui a tranché, opération du tirage, options écartées, audit) |
+| `session_decisions.detail.versions` | sous `chain:{profil}` seulement, ce que la chaîne a lu (`DecisionVersions::toArray()` : évaluateur, croyance, Playbook, Plays, classification, index du deck, graine, cases) — absent sous toute autre politique, qui ne l'a pas lu |
 
 `decided_by` nomme le critère, jamais le fichier ni sa version. Les deux sont nécessaires pour la
 même raison que `controller` et `user_id` le sont : un critère se compare au playbook *courant*, ce
