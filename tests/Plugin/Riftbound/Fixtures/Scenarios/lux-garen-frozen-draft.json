@@ -11,7 +11,7 @@
     "position": {
         "from_state": {
             "state": {
-                "schemaVersion": "1.107",
+                "schemaVersion": "1.108",
                 "matchId": "fixture:e3-1-18:lux-garen-seed-38",
                 "mode": "1v1_duel",
                 "victoryScore": 8,

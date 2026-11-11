@@ -93,6 +93,11 @@ partie sur le plateau par `Boardgame::winGame()`, le jumeau de `checkVictoryCond
 part, donc une seule façon de gagner et des mesures comparables. « *7+ units here* » se compte à la
 Location de la source (199.1, `RiftboundEffectCompiler` `#un-compte-ici`). Mesure : [task-159](../../../../../docs/tasks/task-159-les-neuf-battlefields-dogn.md#mesures).
 
+<a id="la-fin-en-overtime"></a>
+**LE TEMPS ATTEINT SE DÉCLARE, ET LE MOTEUR TERMINE LA PARTIE EN OVERTIME** (règlement de tournoi 408.2 / 408.4) : `declare_time_reached` sur `POST /action`, ou l'option `clock` d'un scénario, pose la `ModeClock` ; l'Expiration Step compte chaque tour (`Boardgame::endTurnOnTheClock()`), et la fin du dernier tour supplémentaire écrit la victoire à deux points d'écart ou la nulle (`winnerIndex` nul, `endedBy` dans `clock`), que `conclude` constate.
+Sous la variante 408.4, le plus de points gagne et une égalité passe en mort subite, close par le point suivant dans `checkVictoryCondition()`.
+Une partie que personne ne chronomètre garde une horloge inerte et ne voit jamais ce compte ([ADR 0170](../../../../../docs/adr/0170-schema-1-107-l-horloge-du-mode-dans-l-etat.md), [ADR 0173](../../../../../docs/adr/0173-schema-1-108-la-regle-d-overtime-et-le-fait-de-fin.md)).
+
 <a id="le-token-qui-a-cesse"></a>
 **UN TOKEN TUÉ RESTE TROUVABLE LE TEMPS QUE SA MORT SE TRAITE** (186.1, 808.1.d.3, schéma 1.100, task-222) : `ZoneTransfer`
 le note en arrivant au Trash, `Boardgame::findCard()` le rend hors de toute zone (`#les-tokens-qui-ont-cesse`), et le

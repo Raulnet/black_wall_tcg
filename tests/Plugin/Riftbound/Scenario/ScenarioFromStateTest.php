@@ -14,6 +14,7 @@ use App\Plugin\Riftbound\Scenario\ScenarioPositionMounter;
 use App\Plugin\Riftbound\Scenario\ScenarioReader;
 use App\Plugin\Riftbound\Scenario\ScenarioRunner;
 use App\Plugin\Riftbound\Scenario\ScenarioVerdictStatus;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundAdvanceSession;
 use App\Tests\Plugin\Riftbound\Service\GameSetup\PlayedSessionFixture;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -45,10 +46,14 @@ final class ScenarioFromStateTest extends KernelTestCase
         self::assertSame('deck_plan', $mounted->session->getSeat(0)?->getBehaviour());
         $snapshot = $mounted->session->getSnapshots()->first();
         self::assertNotFalse($snapshot);
+        // E3/3.3 — le plateau gelé, et l'option `clock` du fichier déclarée dessus (`#lhorloge`), rien d'autre.
+        $frozen = Boardgame::fromArray($scenario->position->state());
+        self::assertNotNull($scenario->clock);
+        $frozen->declareTime($scenario->clock);
         self::assertSame(
-            self::roundTrip(Boardgame::fromArray($scenario->position->state())),
+            self::roundTrip($frozen),
             self::roundTrip($snapshot->getState()),
-            'the mounted board is the frozen one',
+            'the mounted board is the frozen one, its clock declared',
         );
         self::assertSame($sessions, $this->countSessions(), 'nothing persisted');
     }
@@ -96,6 +101,65 @@ final class ScenarioFromStateTest extends KernelTestCase
             self::fail('A frozen state without seed should be refused.');
         } catch (ScenarioRunRefused $refused) {
             self::assertSame(ScenarioRunRefused::UNSEEDED_STATE, $refused->refusal);
+        }
+    }
+
+    /**
+     * E3/3.3 — l'option `clock` du fichier (le temps atteint au tour 3) est déclarée sur la position montée, et la
+     * partie, jouée par la marche du coureur, se termine en overtime à la fin du tour 6 : le tour 3 fini, trois tours.
+     */
+    public function testAScenarioWithAClockEndsInOvertime(): void
+    {
+        $this->riftboundGame();
+        $scenario = (new ScenarioReader())->read(self::FIXTURE);
+        $mounted = $this->mounter()->mount($scenario);
+        // Les réponses déclarées de l'adversaire couvrent la décision du scénario, pas une partie entière : au-delà, le
+        // siège adverse de la session en mémoire joue le défaut du plugin, et rien n'est persisté.
+        $mounted->session->getSeat(1 - $scenario->seatUnderTest->index)?->setBehaviour('deck_plan');
+        $advance = self::getContainer()->get('riftbound.scenario.advance_session');
+        \assert($advance instanceof RiftboundAdvanceSession);
+
+        for ($i = 0; $i < 5000 && $advance->advance($mounted->session) !== null; ++$i) {
+        }
+
+        $last = $mounted->session->getSnapshots()->last();
+        self::assertNotFalse($last);
+        $board = Boardgame::fromArray($last->getState());
+        self::assertTrue($board->isGameOver());
+        self::assertSame(6, $board->turnNumber());
+        self::assertSame('overtime_408_2_b', $board->clock()->endedBy());
+        self::assertSame(3, $board->clock()->timeReachedTurn());
+    }
+
+    public function testAClockOnAnAlreadyDeclaredStateIsRefused(): void
+    {
+        $this->riftboundGame();
+        $scenario = (new ScenarioReader())->read(self::FIXTURE);
+        $state = $scenario->position->state();
+        \assert($scenario->clock !== null);
+        $state['clock'] = $scenario->clock->toArray();
+        $declared = new Scenario(
+            $scenario->slug,
+            $scenario->title,
+            $scenario->source,
+            ScenarioPosition::fromState($state, 0, $scenario->position->frozenFrom()),
+            $scenario->seatUnderTest,
+            $scenario->opponentAnswers,
+            $scenario->lines,
+            $scenario->expectedProfile,
+            $scenario->decisiveHypothesis,
+            $scenario->reversalCondition,
+            $scenario->verdict,
+            $scenario->revisions,
+            formatVersion: 2,
+            clock: $scenario->clock,
+        );
+
+        try {
+            $this->mounter()->mount($declared);
+            self::fail('A clock declared twice should be refused.');
+        } catch (ScenarioRunRefused $refused) {
+            self::assertSame(ScenarioRunRefused::CLOCK_NOT_DECLARABLE, $refused->refusal);
         }
     }
 

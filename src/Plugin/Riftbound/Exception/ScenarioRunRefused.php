@@ -23,6 +23,7 @@ final class ScenarioRunRefused extends RuntimeException
     public const DECISION_NOT_REACHED = 'decision_not_reached';
     public const STEP_CEILING = 'step_ceiling';
     public const UNSEEDED_STATE = 'unseeded_state';
+    public const CLOCK_NOT_DECLARABLE = 'clock_not_declarable';
 
     private function __construct(public readonly string $refusal, string $message)
     {
@@ -84,6 +85,19 @@ final class ScenarioRunRefused extends RuntimeException
         return new self(self::UNSEEDED_STATE, sprintf(
             'Scenario "%s": the frozen state has no seed, its draws came from a declared source it does not hold.',
             $slug,
+        ));
+    }
+
+    /**
+     * L'option `clock` d'un scénario (task 3.3) que la position montée ne peut pas recevoir : un tour déjà fini, ou un
+     * état gelé dont l'horloge est déjà déclarée — le temps ne se déclare qu'une fois.
+     */
+    public static function clockNotDeclarable(string $slug, string $reason): self
+    {
+        return new self(self::CLOCK_NOT_DECLARABLE, sprintf(
+            'Scenario "%s": its clock cannot be declared on the mounted position — %s',
+            $slug,
+            $reason,
         ));
     }
 }

@@ -331,6 +331,8 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
             // piste d'un mode qui le change.
             // 194.3.a (task-159) — le score COURANT, dérivé des passives du Board.
             'victoryScore' => $this->battlefields->victoryScoreOf($board),
+            // 408.2 / 408.4 (task 3.3) — l'horloge du mode, publique et identique aux deux sièges (`#lhorloge`).
+            'clock' => $this->clock($board),
             'state' => $this->turnState($board),
             // 327-331 — la Chain, servie depuis qu'elle a un producteur (task-02 renvoyait ce
             // champ à la tranche qui pose enfin quelque chose dessus). Elle est publique : voir
@@ -363,6 +365,30 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
                 array_keys($board->players()),
             ),
         ];
+    }
+
+    /**
+     * <a id="lhorloge"></a>
+     * **L'horloge servie** (task 3.3) : le payload de `ModeClock` tel que le snapshot le porte — `{"inert": true}` pour
+     * une partie que personne n'a chronométrée —, et, déclarée, deux lectures DÉRIVÉES : `suddenDeath` (la partie
+     * continue jusqu'au point suivant) et `result` (`win` / `draw` quand l'overtime a terminé la partie, `null` sinon).
+     * La nulle n'a pas d'autre source : `GameSession::$winnerIndex` est nul aussi pour une partie en cours.
+     *
+     * @return array<string, mixed>
+     */
+    private function clock(Boardgame $board): array
+    {
+        $clock = $board->clock();
+        if ($clock->isInert()) {
+            return $clock->toArray();
+        }
+
+        $result = null;
+        if ($clock->endedBy() !== null) {
+            $result = $board->winnerIndex() === null ? 'draw' : 'win';
+        }
+
+        return [...$clock->toArray(), 'suddenDeath' => $clock->isSuddenDeath(), 'result' => $result];
     }
 
     public function apply(GameSession $session, string $actionId, int $bySeat): GameSnapshot

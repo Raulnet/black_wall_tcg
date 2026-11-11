@@ -6,11 +6,13 @@ namespace App\Tests\Plugin\Riftbound\Game\Clock;
 
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\Clock\ModeClock;
+use App\Plugin\Riftbound\Game\OvertimeRule;
 use PHPUnit\Framework\TestCase;
 
 /**
  * E3/1.6 — le plateau porte l'horloge du mode (schéma 1.107, ADR 0170) : inerte à la création, inerte à la relecture
- * d'un 1.106, l'aller-retour d'un 1.107 à l'identique, et aucune heure système nulle part.
+ * d'un 1.106, et aucune heure système nulle part. E3/3.3 (schéma 1.108, ADR 0173) : l'aller-retour d'un 1.108 déclaré à
+ * l'identique, et un 1.107 déclaré relu sous la règle standard, non terminé.
  */
 final class BoardgameClockTest extends TestCase
 {
@@ -18,7 +20,7 @@ final class BoardgameClockTest extends TestCase
 
     public function testTheSchemaIsTheOneThatCarriesTheClock(): void
     {
-        self::assertSame('1.107', $this->payload($this->game())['schemaVersion']);
+        self::assertSame('1.108', $this->payload($this->game())['schemaVersion']);
     }
 
     public function testANewGameHasAnInertClockAndWritesIt(): void
@@ -42,10 +44,16 @@ final class BoardgameClockTest extends TestCase
         self::assertSame(['inert' => true], $this->payload($read)['clock']);
     }
 
-    public function testA107PayloadWithADeclaredClockRoundTripsIdentically(): void
+    public function testA108PayloadWithADeclaredClockRoundTripsIdentically(): void
     {
         $payload = $this->payload($this->game());
-        $payload['clock'] = ['timeReachedTurn' => 5, 'timeReachedSeat' => 1, 'additionalTurnsRemaining' => 2];
+        $payload['clock'] = [
+            'timeReachedTurn' => 5,
+            'timeReachedSeat' => 1,
+            'additionalTurnsRemaining' => 2,
+            'overtimeRule' => 'single_elimination_408_4',
+            'endedBy' => null,
+        ];
         $json = json_encode($payload, JSON_THROW_ON_ERROR);
 
         $read = Boardgame::fromArray(json_decode($json, true, 512, JSON_THROW_ON_ERROR));
@@ -53,6 +61,26 @@ final class BoardgameClockTest extends TestCase
         self::assertSame($json, json_encode($read, JSON_THROW_ON_ERROR));
         self::assertTrue($read->clock()->isOvertime());
         self::assertSame(2, $read->clock()->additionalTurnsRemaining());
+        self::assertSame(OvertimeRule::SingleElimination408_4, $read->clock()->overtimeRule());
+    }
+
+    public function testA107DeclaredClockReadsUnderTheStandardRuleAndUnended(): void
+    {
+        $payload = $this->payload($this->game());
+        $payload['clock'] = ['timeReachedTurn' => 5, 'timeReachedSeat' => 1, 'additionalTurnsRemaining' => 0];
+
+        $read = Boardgame::fromArray($payload);
+
+        self::assertSame(OvertimeRule::Standard408_2, $read->clock()->overtimeRule());
+        self::assertNull($read->clock()->endedBy());
+        self::assertFalse($read->clock()->isSuddenDeath());
+        self::assertSame([
+            'timeReachedTurn' => 5,
+            'timeReachedSeat' => 1,
+            'additionalTurnsRemaining' => 0,
+            'overtimeRule' => 'standard_408_2',
+            'endedBy' => null,
+        ], $this->payload($read)['clock']);
     }
 
     public function testAnUnknownClockKeyIsRefused(): void

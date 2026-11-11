@@ -104,7 +104,13 @@ final class ModeClockTest extends TestCase
         }
 
         self::assertSame(
-            ['timeReachedTurn' => 3, 'timeReachedSeat' => 0, 'additionalTurnsRemaining' => $mode->additionalTurns()],
+            [
+                'timeReachedTurn' => 3,
+                'timeReachedSeat' => 0,
+                'additionalTurnsRemaining' => $mode->additionalTurns(),
+                'overtimeRule' => 'standard_408_2',
+                'endedBy' => null,
+            ],
             ModeClock::timeReachedAt(3, 0)->afterTurnEnded($mode)->toArray(),
         );
     }
@@ -132,6 +138,15 @@ final class ModeClockTest extends TestCase
         yield 'un siège hors de la partie' => [['timeReachedTurn' => 2, 'timeReachedSeat' => 2, 'additionalTurnsRemaining' => null]];
         yield 'un siège négatif' => [['timeReachedTurn' => 2, 'timeReachedSeat' => -1, 'additionalTurnsRemaining' => null]];
         yield 'un compte négatif' => [['timeReachedTurn' => 2, 'timeReachedSeat' => 0, 'additionalTurnsRemaining' => -1]];
+        $declared = ['timeReachedTurn' => 2, 'timeReachedSeat' => 0, 'additionalTurnsRemaining' => 0];
+        yield '1.108 : une règle inconnue' => [[...$declared, 'overtimeRule' => 'wall_clock', 'endedBy' => null]];
+        yield '1.108 : une règle sans fait de fin' => [[...$declared, 'overtimeRule' => 'standard_408_2']];
+        yield '1.108 : un fait de fin d’une autre règle' => [
+            [...$declared, 'overtimeRule' => 'standard_408_2', 'endedBy' => 'sudden_death_408_4_c_3'],
+        ];
+        yield '1.108 : une fin avant le dernier tour' => [
+            [...$declared, 'additionalTurnsRemaining' => 1, 'overtimeRule' => 'standard_408_2', 'endedBy' => 'overtime_408_2_b'],
+        ];
     }
 
     public function testADeclarationOutsideTheGameIsRefused(): void

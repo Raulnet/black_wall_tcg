@@ -9,6 +9,7 @@ use App\Plugin\Riftbound\Game\Chain\Chain;
 use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Chain\ChainItemStatus;
 use App\Plugin\Riftbound\Game\Clock\ModeClock;
+use App\Plugin\Riftbound\Game\Clock\OvertimeVerdict;
 use App\Plugin\Riftbound\Game\Combat\Showdown;
 use App\Plugin\Riftbound\Game\Delayed\DelayedAbility;
 use App\Plugin\Riftbound\Game\Delayed\DelayedQuantifier;
@@ -1524,8 +1525,14 @@ final class Boardgame implements \JsonSerializable
      * écrite toujours : `{"inert": true}` ou le fait déclaré et les tours supplémentaires restants. Un payload 1.106 se
      * lit « ***aucune horloge*** », `inert()`, lecture EXACTE : rien ne pouvait déclarer un temps. La relecture **LÈVE**
      * sur une forme inconnue (`ModeClock::fromArray()`).
+     *
+     * **1.108** (E3/3.3, [ADR 0173](../../../../docs/adr/0173-schema-1-108-la-regle-d-overtime-et-le-fait-de-fin.md))
+     * — la forme déclarée de `clock` porte en plus `overtimeRule` (la variante sous laquelle le temps a été déclaré) et
+     * `endedBy` (le fait de fin, `null` tant que l'overtime n'a rien terminé). Un `clock` déclaré 1.107 se lit sous la
+     * règle standard, non terminé, lecture EXACTE : rien ne pouvait choisir une variante ni terminer une partie. La
+     * relecture **LÈVE** sur une règle ou un fait de fin inconnus (`ModeClock::fromArray()`).
      */
-    public const SCHEMA_VERSION = '1.107';
+    public const SCHEMA_VERSION = '1.108';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 485.1: modes range 2-4 players per GameStructure.json). */
     private array $players;
@@ -1977,8 +1984,8 @@ final class Boardgame implements \JsonSerializable
 
     /**
      * <a id="lhorloge-du-mode"></a>
-     * L'horloge du mode (schéma 1.107, {@see ModeClock}) : INERTE à la création, et elle le reste tant que rien ne
-     * déclare un temps — la déclaration et le compte des tours sont la task 3.3, rien ne la fait bouger ici.
+     * L'horloge du mode (schémas 1.107-1.108, {@see ModeClock}) : INERTE à la création, et elle le reste tant que rien
+     * ne déclare un temps (`declareTime()`) ; déclarée, elle compte à chaque fin de tour (`endTurnOnTheClock()`).
      */
     private ModeClock $clock;
 
@@ -2652,6 +2659,67 @@ final class Boardgame implements \JsonSerializable
     public function clock(): ModeClock
     {
         return $this->clock;
+    }
+
+    /**
+     * `#lhorloge-du-mode` — **le temps atteint, DÉCLARÉ** (⚖️ E3-4) : par l'action de session `declare_time_reached`
+     * (le tour en cours et son Turn Player) ou par l'option `clock` d'un scénario (un tour à venir). Une seule fois : une
+     * horloge déjà déclarée, une horloge inerte passée ici, ou un tour déjà fini lèvent.
+     */
+    public function declareTime(ModeClock $declared): void
+    {
+        $turn = $declared->timeReachedTurn();
+        if (!$this->clock->isInert() || $turn === null || $turn < $this->turnNumber) {
+            throw new \LogicException(sprintf(
+                'A mode clock is declared once, at a turn not yet over: turn %s on turn %d.',
+                $turn ?? 'none',
+                $this->turnNumber,
+            ));
+        }
+
+        $this->clock = $declared;
+    }
+
+    /** Les paramètres du mode de cette partie, sous la règle d'overtime que l'horloge a fixée (la standard sinon). */
+    public function modeParameters(): ModeParameters
+    {
+        return ModeParameters::of($this->mode, $this->clock->overtimeRule() ?? OvertimeRule::Standard408_2);
+    }
+
+    /**
+     * `#lhorloge-du-mode` — **la fin d'un tour, comptée** (task 3.3), appelée par l'Expiration Step quand le Cleanup
+     * n'a pas conclu la partie. Une horloge inerte, ou armée pour un tour à venir, ne bouge pas. Le tour du déclarant
+     * fini ouvre le compte des tours supplémentaires ; le dernier fini, {@see OvertimeVerdict} tranche : une victoire
+     * ou une nulle terminent la partie ici, une égalité sous la variante à élimination directe passe en mort subite
+     * (`checkVictoryCondition()`).
+     */
+    public function endTurnOnTheClock(): void
+    {
+        $turn = $this->clock->timeReachedTurn();
+        if ($this->gameOver || $turn === null || $turn > $this->turnNumber || $this->clock->isExpired()) {
+            return;
+        }
+
+        $mode = $this->modeParameters();
+        $this->clock = $this->clock->afterTurnEnded($mode);
+        if (!$this->clock->isExpired()) {
+            return;
+        }
+
+        $verdict = OvertimeVerdict::of($mode, $this->pointsBySeat());
+        if ($verdict->suddenDeath) {
+            return;
+        }
+
+        $this->gameOver = true;
+        $this->winnerIndex = $verdict->winner;
+        $this->clock = $this->clock->endedAs($mode->overtime->ending());
+    }
+
+    /** @return list<int> */
+    private function pointsBySeat(): array
+    {
+        return array_map(static fn (Player $player): int => $player->points(), $this->players);
     }
 
     public function tokensCreated(): int
@@ -3785,6 +3853,16 @@ final class Boardgame implements \JsonSerializable
         }
         // 194.3.a (task-159) — le Victory Score COURANT, que `VictoryScore` dérive des passives du
         // Board ; `null` : celui du Mode, pour un appelant qui n'a pas le corpus.
+        // 408.4.c.3 (task 3.3) — en mort subite, le point suivant gagne : le premier siège qui mène.
+        $suddenDeath = $this->clock->overtimeRule()?->suddenDeathEnding();
+        $leader = OvertimeVerdict::leaderOf($this->pointsBySeat());
+        if ($this->clock->isSuddenDeath() && $suddenDeath !== null && $leader !== null) {
+            $this->gameOver = true;
+            $this->winnerIndex = $leader;
+            $this->clock = $this->clock->endedAs($suddenDeath);
+
+            return;
+        }
         $victoryScore ??= $this->victoryScore;
         foreach ($this->players as $player) {
             $hasMorePointsThanEveryOpponent = true;

@@ -53,6 +53,14 @@ use App\Repository\GameSnapshotRepository;
  * mais un `behaviour` qui suit le plan de son deck (`deck_plan`) se replie faute de liste, et l'explication du coureur
  * n'a pas de liste du siège à lire (`ScenarioRunner` `#sans-liste`). Retrouver les listes d'une position gelée est la
  * task 4.2, qui écrit le fichier.
+ *
+ * <a id="lhorloge"></a>
+ * ## L'horloge déclarée par le fichier
+ *
+ * **L'option `clock` d'un scénario v2 est le temps atteint DÉCLARÉ** (⚖️ E3-4, task 3.3) : sur chacune des trois
+ * positions, le plateau monté la reçoit par `Boardgame::declareTime()` avant d'être écrit, au tour que le fichier dit
+ * — le moteur compte ensuite comme pour une session, à la fin de ce tour. Un tour déjà fini, ou un état gelé dont
+ * l'horloge est déjà déclarée, sont refusés ({@see ScenarioRunRefused::CLOCK_NOT_DECLARABLE}), jamais ajustés.
  */
 final readonly class ScenarioPositionMounter
 {
@@ -167,6 +175,13 @@ final readonly class ScenarioPositionMounter
                     ->setDisplayName($decks[$position]?->getName())
                     ->setDeck($decks[$position]),
             );
+        }
+        if ($scenario->clock !== null) {
+            try {
+                $board->declareTime($scenario->clock);
+            } catch (\LogicException $e) {
+                throw ScenarioRunRefused::clockNotDeclarable($scenario->slug, $e->getMessage());
+            }
         }
         $this->writer->write($session, $board);
 

@@ -1038,3 +1038,6 @@ pas composer le Move simultané qui paie `Gravity Field` une fois ou fait pioche
 channele trois runes dont la dernière épuisée ; le Rune Deck et la Base l'affichent comme toute rune épuisée, mais rien ne
 dit au joueur que la troisième vient d'un Replacement
 ([task-232](../../../../docs/tasks/task-232-les-refus-de-radiance-6-deux-gestes-interceptes-a-leur-site.md#ecarts-232)). Remontée consignée, zéro ligne de JS.
+
+<a id="lhorloge-et-la-nulle-a-lecran"></a>
+**L'horloge du mode et la nulle** (408.2 / 408.4 — E3/3.3) : `GET /state` sert `clock` (inerte, ou le tour déclaré, les tours supplémentaires restants, `suddenDeath`, `result: win|draw`) et `declare_time_reached` s'accepte sur `POST /action`, mais l'écran n'a ni bouton pour déclarer, ni compte des tours, ni écran de fin qui dise « nulle » d'une session `finished` sans vainqueur ([3.3](../../../../docs/tasks/phase-3/E3-evaluateur/3.3-l-horloge-dans-le-moteur-temps-declare-trois-tours-fin-408-2-b.md#ecarts-3-3)). Remontée consignée, zéro ligne de JS.

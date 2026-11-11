@@ -41,7 +41,7 @@ use InvalidArgumentException;
  * - une troisième position, `from_state` (`ScenarioPosition` `#etat-gele`) ;
  * - `$referenceBand`, la lecture humaine d'une position et sa relecture (⚖️ E3-9, Q17) ;
  * - `$clock`, le temps atteint déclaré par le scénario (⚖️ E3-4) : un `ModeClock` posé par
- *   `ModeClock::timeReachedAt()`, que le moteur appliquera à la position montée (task 3.3) — ici, il est PORTÉ ;
+ *   `ModeClock::timeReachedAt()`, que `ScenarioPositionMounter` déclare sur la position montée (`#lhorloge`) ;
  * - `$draft`, un gabarit gelé (task 4.2) dont les champs requis sont encore « à écrire » : il se lit et se valide,
  *   il ne se joue pas.
  *

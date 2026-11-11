@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**173 ADR.**
+**174 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -179,3 +179,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0170](0170-schema-1-107-l-horloge-du-mode-dans-l-etat.md) | 2026-11-10 | acceptée | Schéma 1.107 — l'horloge du mode dans l'état, déclarée et jamais mesurée |
 | [0171](0171-play-schema-2-les-variables-derivees-de-e3.md) | 2026-11-10 | acceptée | `Play.schema.json` 2 — les sept variables dérivées de E3, leur case et leur lecteur |
 | [0172](0172-scenario-schema-2-la-position-gelee-et-la-bande-de-reference.md) | 2026-11-10 | acceptée | `Scenario.schema.json` 2 — la position gelée et la bande de référence |
+| [0173](0173-schema-1-108-la-regle-d-overtime-et-le-fait-de-fin.md) | 2026-11-11 | acceptée | Schéma 1.108 — la règle d'overtime et le fait de fin dans l'horloge |

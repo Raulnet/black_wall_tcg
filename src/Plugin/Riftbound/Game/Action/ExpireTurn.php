@@ -76,6 +76,12 @@ final class ExpireTurn
         // 323.1 a pu conclure la partie pendant ce Cleanup (474). Rendre la main au joueur suivant
         // relancerait alors un tour après la fin — 196 : « When a player wins the game, the game
         // ends. »
+        // L'horloge du mode (task 3.3) : le tour fini est compté, et le dernier tour supplémentaire peut conclure la
+        // partie ici, avant la passation (`Boardgame::endTurnOnTheClock()`). Une horloge inerte ne fait rien.
+        if (!$game->isGameOver()) {
+            $game->endTurnOnTheClock();
+        }
+
         if (!$game->isGameOver()) {
             // 317.3 — « The next player with their Turn queued becomes the Turn Player. » Le
             // pointeur de phase repart à Awaken avec lui, ce qui est la règle 315 qui recommence et

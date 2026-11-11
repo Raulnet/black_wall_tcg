@@ -7,6 +7,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 use App\Core\Session\Entity\GameSession;
 use App\Core\Session\Entity\GameSnapshot;
 use App\Core\Session\Entity\SeatController;
+use App\Core\Session\Entity\SessionStatus;
 use App\Core\Session\Exception\SessionActionRefusedException;
 use App\Core\Session\RecordedDecision;
 use App\Core\Session\Service\DecisionJournal;
@@ -14,6 +15,8 @@ use App\Plugin\Riftbound\Exception\TurnRuleViolationException;
 use App\Plugin\Riftbound\Game\Action\PerformMulligan;
 use App\Plugin\Riftbound\Game\AwaitingKind;
 use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\Clock\ModeClock;
+use App\Plugin\Riftbound\Game\OvertimeRule;
 use App\Plugin\Riftbound\Game\RefusalCode;
 use App\Plugin\Riftbound\Game\Replacement\ReplacementChoiceRequired;
 use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
@@ -124,12 +127,52 @@ final readonly class RiftboundApplySessionAction
 
         $board = Boardgame::fromArray($latest->getState());
 
+        $overtime = RiftboundTimeDeclaration::ruleOf($actionId);
+        if ($overtime !== null) {
+            return $this->declareTime($session, $board, $overtime);
+        }
+
         $mulliganSeat = $board->seatsAwaitingMulligan()[0] ?? null;
         if ($mulliganSeat !== null) {
             return $this->mulligan($session, $latest, $board, $mulliganSeat, $actionId, $bySeat);
         }
 
         return $this->performOrAsk($session, $latest, $actionId, $bySeat, false);
+    }
+
+    /**
+     * <a id="le-temps-declare"></a>
+     * **Le temps atteint, DÉCLARÉ à la partie** (⚖️ E3-4, task 3.3 — {@see RiftboundTimeDeclaration}) : une action de
+     * SESSION et non une décision de siège — n'importe quel siège qui tient la partie la poste, à tout moment d'une
+     * partie `in_progress`, et une seule fois. Elle écrit `ModeClock::timeReachedAt(tour courant, Turn Player)` et un
+     * snapshot, et rien d'autre : le compte des tours et la fin sont au moteur (`Boardgame::endTurnOnTheClock()`).
+     * **Elle n'entre pas au journal**, ni acceptée ni refusée : personne n'a choisi parmi une offre du jeu (le genre
+     * d'attente qu'une ligne porterait serait faux), et le fait déclaré est dans l'état.
+     *
+     * @throws SessionActionRefusedException
+     */
+    private function declareTime(GameSession $session, Boardgame $board, OvertimeRule $rule): GameSnapshot
+    {
+        $refusal = match (true) {
+            $session->getStatus() !== SessionStatus::InProgress => sprintf(
+                'Time is declared on a game in progress, not on a game in "%s".',
+                $session->getStatus()->value,
+            ),
+            !$board->clock()->isInert() => sprintf(
+                'Time was already declared reached, on turn %d.',
+                (int) $board->clock()->timeReachedTurn(),
+            ),
+            default => null,
+        };
+        if ($refusal !== null) {
+            throw new SessionActionRefusedException($refusal, $rule->rules()[0], RefusalCode::ActionNotOffered->value);
+        }
+
+        $board->declareTime(ModeClock::timeReachedAt($board->turnNumber(), $board->turnPlayerIndex(), $rule));
+        $snapshot = $this->writer->write($session, $board);
+        $this->writer->commit($session, $board);
+
+        return $snapshot;
     }
 
     /**

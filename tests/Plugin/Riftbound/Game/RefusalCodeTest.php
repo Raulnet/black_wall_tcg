@@ -360,6 +360,9 @@ final class RefusalCodeTest extends TestCase
         ],
         'src/Plugin/Riftbound/Service/GameSetup/RiftboundApplySessionAction.php' => [
             'SessionHasNoState',      // 110
+            // 408.2 / 408.4 (task 3.3) — le temps déclaré : hors d'une partie en cours, ou une seconde fois. La
+            // déclaration n'est plus offerte ; un code neuf demanderait sa ligne dans `REFUSALS` d'`api.js`.
+            'ActionNotOffered',
             'NotYourSeat',            // 117
             'propagated',             // le refus de `decisionFor()`, relayé
             'NobodyIsAwaited',        // 303

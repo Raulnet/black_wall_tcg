@@ -34,7 +34,8 @@ use PHPUnit\Framework\TestCase;
  * deux sièges recyclant deux cartes au Mulligan : les flux 114, 115, 487.5 et 417.5 y passent tous)
  * écrit par le code d'AVANT le câblage, sur `main` `95891df7`. Le test le rejoue et le compare octet
  * pour octet : une partie seedée tire ce qu'elle tirait. La fixture a suivi DEUX octets de contrat, à la main et
- * rien d'autre : la montée 1.106 → 1.107 (E3/1.6, ADR 0170) — `schemaVersion` et la clef `clock`, inerte.
+ * rien d'autre : la montée 1.106 → 1.107 (E3/1.6, ADR 0170) — `schemaVersion` et la clef `clock`, inerte —, puis
+ * 1.107 → 1.108 (E3/3.3, ADR 0173) — `schemaVersion` seul, l'horloge inerte ne changeant pas de forme.
  */
 final class BoardgameRandomOperationsTest extends TestCase
 {

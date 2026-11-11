@@ -74,6 +74,28 @@ enum OvertimeRule: string
     }
 
     /**
+     * Le fait de fin d'une partie que l'overtime termine **au terme des tours supplémentaires** (task 3.3) : 408.2.b
+     * (une avance de deux points, sinon la nulle) ; 408.4.c.1 (le plus de points). Le nom porte la règle qui a tranché,
+     * pour que l'état, le journal et l'écran disent pourquoi la partie s'est arrêtée.
+     */
+    public function ending(): string
+    {
+        return match ($this) {
+            self::Standard408_2 => 'overtime_408_2_b',
+            self::SingleElimination408_4 => 'overtime_408_4_c_1',
+        };
+    }
+
+    /** 408.4.c.3 — le fait de fin d'une partie que le point suivant a tranchée en mort subite ; `null` sous 408.2. */
+    public function suddenDeathEnding(): ?string
+    {
+        return match ($this) {
+            self::Standard408_2 => null,
+            self::SingleElimination408_4 => 'sudden_death_408_4_c_3',
+        };
+    }
+
+    /**
      * Les numéros du règlement de tournoi qui donnent ces nombres.
      *
      * @return list<string>

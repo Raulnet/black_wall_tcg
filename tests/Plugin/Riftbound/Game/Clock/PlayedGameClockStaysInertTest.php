@@ -9,8 +9,9 @@ use App\Tests\Plugin\Riftbound\Service\GameSetup\PlayedSessionFixture;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * E3/1.6 — aucune partie n'a de temps déclaré, et rien dans le moteur ne compte (la 3.3 le fera) : une partie CPU
- * contre CPU jouée jusqu'à sa fin écrit une horloge INERTE dans chacun de ses snapshots, du premier au dernier.
+ * E3/1.6, E3/3.3 — une partie où personne ne déclare le temps ne voit jamais son horloge, bien que le moteur compte
+ * désormais chaque fin de tour : une partie CPU contre CPU jouée jusqu'à sa fin écrit une horloge INERTE dans chacun de
+ * ses snapshots, du premier au dernier. C'est le garde de `game:measure` identique graine par graine.
  */
 final class PlayedGameClockStaysInertTest extends KernelTestCase
 {

@@ -12,7 +12,7 @@
 
 | Fichier | Taille | Tokens | Ancres |
 |---|---|---|---|
-| [`01-cycle-de-vie-et-contrat-detat.md`](moteur/01-cycle-de-vie-et-contrat-detat.md) | 9 Ko | ~2178 | 4 |
+| [`01-cycle-de-vie-et-contrat-detat.md`](moteur/01-cycle-de-vie-et-contrat-detat.md) | 10 Ko | ~2404 | 5 |
 | [`02-couts-non-standard-et-origines.md`](moteur/02-couts-non-standard-et-origines.md) | 21 Ko | ~5218 | 17 |
 | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md) | 37 Ko | ~9152 | 33 |
 | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md) | 28 Ko | ~6996 | 27 |
@@ -41,6 +41,7 @@
 | ### Contrat d'état pour le front (`awaiting.kind`, §12.12) | [`01-cycle-de-vie-et-contrat-detat.md`](moteur/01-cycle-de-vie-et-contrat-detat.md) | Une question à réponse unique ne se pose pas | 117, 411.1, 445, 383.3.b, 383.3.a, 309.1.a, 359.3.c, 308.1.a, 355.8, 355.5, 355.5.b, 355.9.a (+12) |
 | `#plus-de-legalactions` | [`01-cycle-de-vie-et-contrat-detat.md`](moteur/01-cycle-de-vie-et-contrat-detat.md#plus-de-legalactions) | `legalActions` N'EST PAS SERVI | 437.1.a, 355 |
 | `#gagner-par-une-instruction` | [`01-cycle-de-vie-et-contrat-detat.md`](moteur/01-cycle-de-vie-et-contrat-detat.md#gagner-par-une-instruction) | UNE INSTRUCTION FAIT GAGNER PAR LE CHEMIN DE LA 474 | 474, 199 |
+| `#la-fin-en-overtime` | [`01-cycle-de-vie-et-contrat-detat.md`](moteur/01-cycle-de-vie-et-contrat-detat.md#la-fin-en-overtime) | LE TEMPS ATTEINT SE DÉCLARE, ET LE MOTEUR TERMINE LA PARTIE EN OVERTIME | — |
 | `#le-token-qui-a-cesse` | [`01-cycle-de-vie-et-contrat-detat.md`](moteur/01-cycle-de-vie-et-contrat-detat.md#le-token-qui-a-cesse) | UN TOKEN TUÉ RESTE TROUVABLE LE TEMPS QUE SA MORT SE TRAITE | 186, 808.1.d |
 | `#les-jetons-du-reglement` | [`01-cycle-de-vie-et-contrat-detat.md`](moteur/01-cycle-de-vie-et-contrat-detat.md#les-jetons-du-reglement) | UN JETON QUE LE RÈGLEMENT ÉCRIT SE COMPILE UNE FOIS | 187 |
 | `#les-couts-non-standard` | [`02-couts-non-standard-et-origines.md`](moteur/02-couts-non-standard-et-origines.md#les-couts-non-standard) | IL Y A SEPT FORMES DE COÛT NON STANDARD (357.2), ET TROIS NE SONT PAS DANS L'ÉNUMÉRATION. | 357.2, 415, 429, 702.2.b, 443.1.a.1, 730.2, 417.6, 423 |
