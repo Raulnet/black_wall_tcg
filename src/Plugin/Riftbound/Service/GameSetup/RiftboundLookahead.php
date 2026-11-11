@@ -53,7 +53,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * (points, taille de main, Might et unités du Board), mais un effet qui pioche puis joue ce qu'il a pioché
  * produirait dans la copie ce que le vrai deck contient. C'est nommé ici plutôt que caché.
  */
-final readonly class RiftboundLookahead
+final readonly class RiftboundLookahead implements CopyStep
 {
     /** La borne de la boucle de `#retombe` — jamais atteinte par une mesure de la task-176. */
     public const MAX_STEPS = 400;
@@ -96,6 +96,20 @@ final readonly class RiftboundLookahead
         }
 
         return count($candidates) < 2 ? null : new AfterStateView($seat, $candidates);
+    }
+
+    /**
+     * <a id="un-pas-de-sequence"></a>
+     * **Un pas joué sur une copie de CE plateau, retombé** (`#retombe`) — l'extension d'un pas à une séquence
+     * (task E3/3.5, ⚖️ E3-8) : `TerminalSweep` rappelle cette méthode sur le plateau que le pas précédent a laissé, et
+     * le plateau rendu n'appartient à aucune session. `null` quand le moteur refuse le geste sur la copie : la
+     * branche se ferme, rien ne lève.
+     */
+    public function step(GameSession $session, Boardgame $board, int $seat, string $actionId): ?Boardgame
+    {
+        $state = json_decode(json_encode($board, \JSON_THROW_ON_ERROR), true, 512, \JSON_THROW_ON_ERROR);
+
+        return $this->after($session, $state, $seat, $actionId);
     }
 
     /**
