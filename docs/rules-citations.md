@@ -8,14 +8,14 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 
 | Mesure | Valeur |
 |---|---|
-| Citations retenues | 62 177 |
-| — structurelles | 6 633 |
+| Citations retenues | 62 179 |
+| — structurelles | 6 634 |
 | — documentaires | 39 039 |
-| — historiques | 16 505 |
+| — historiques | 16 506 |
 | Règles distinctes citées | 1 979 |
-| Fichiers citants | 1 713 |
-| Citations vers un numéro **inexistant** | 2 895 |
-| Candidats que la grammaire ne classe pas | 13 922 |
+| Fichiers citants | 1 715 |
+| Citations vers un numéro **inexistant** | 2 923 |
+| Candidats que la grammaire ne classe pas | 13 936 |
 
 ## Par racine
 
@@ -23,24 +23,24 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 |---|---|
 | .agent | 61 |
 | CLAUDE.md | 7 |
-| docs | 18 934 |
+| docs | 18 935 |
 | src/Plugin/Riftbound | 29 814 |
 | tests/Api | 1 755 |
-| tests/Plugin/Riftbound | 11 606 |
+| tests/Plugin/Riftbound | 11 607 |
 
 ## Ce que la grammaire écarte, et sous quel nom
 
-Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 62 177.
+Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 62 179.
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 31 089 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
-| millier | 7 511 | un séparateur de milliers (« 1 072 cartes ») |
+| carte | 31 121 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| millier | 7 537 | un séparateur de milliers (« 1 072 cartes ») |
 | tableau-de-mesure | 5 121 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| date | 5 015 | une date `AAAA-MM-JJ` |
-| pas-un-numero-du-reglement | 4 948 | un nombre hors de toute plage du règlement, sans preuve |
+| date | 5 019 | une date `AAAA-MM-JJ` |
+| pas-un-numero-du-reglement | 4 955 | un nombre hors de toute plage du règlement, sans preuve |
 | unite | 111 | une unité collée (`px`, `ms`, `Mo`…) |
-| code-http | 62 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
+| code-http | 64 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 51 | un pourcentage |
 | url | 23 | une adresse |
 | flottant | 2 | un flottant PHP (`200.0`) — aucune règle ne porte un segment `0` |
@@ -73,7 +73,7 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 | 359.3.d | — | 259 | 38 | 161 | 60 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`,… |
 | 383.4.a | Play Effects | 254 | 28 | 184 | 42 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`,… |
 | 355.2.a | — | 249 | 23 | 173 | 53 | `src/Plugin/Riftbound/Game/Play/PlayCard.php`, `tests/Plugin/Riftbound/Game/Play/PlayCardTest.php` |
-| 117 | — | 244 | 32 | 141 | 71 | `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md`,… |
+| 117 | — | 245 | 33 | 141 | 71 | `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md`,… |
 | 141.1.a.1 | Units | 243 | 13 | 183 | 47 | `docs/tasks/task-43-static.md`, `src/Plugin/Riftbound/Game/Play/TargetRequirement.php` |
 | 340.1 | — | 240 | 48 | 159 | 33 | `src/Plugin/Riftbound/Game/Play/PlayCard.php`, `src/Plugin/Riftbound/Game/Boardgame.php` |
 
@@ -198,7 +198,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 115.1.c | — | 27 | 3 | 16 | 8 | `docs/tasks/task-194-ven-rangs-2-a-29-de-sona-a-ol-poro.md`, `docs/tasks/task-195-ven-rangs-34-a-55-de-resonating-strike-a-applied-researchers.md`,… |
 | 115.2 | — | 7 | 0 | 5 | 2 | `docs/tasks/task-155-pack-of-wonders-treasure-trove-whirlwind-kayn-obelisk-rhasa-tideturner-zenith-blade-et-twisted-fate.md`,… |
 | 116 | — | 51 | 8 | 28 | 15 | `tests/Plugin/Riftbound/Service/GameSetup/RiftboundGameSetupTest.php`,… |
-| 117 | — | 244 | 32 | 141 | 71 | `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md`, `src/Plugin/Riftbound/document/deck-analyse/roadmap.md`,… |
+| 117 | — | 245 | 33 | 141 | 71 | `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md`, `src/Plugin/Riftbound/document/deck-analyse/roadmap.md`,… |
 | 117.1 | — | 85 | 20 | 51 | 14 | `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md`, `tests/Api/GameSessionActionControllerTest.php`,… |
 | 117.2 | — | 25 | 6 | 17 | 2 | `tests/Plugin/Riftbound/Game/Action/PerformMulliganTest.php`, `src/Plugin/Riftbound/Game/Action/Draw.php`,… |
 | 117.3 | — | 30 | 3 | 24 | 3 | `src/Plugin/Riftbound/document/deck-analyse/roadmap.md`, `tests/Plugin/Riftbound/Game/Action/PerformMulliganTest.php`,… |
@@ -596,7 +596,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 317 | Ending Phase | 27 | 2 | 22 | 3 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundAdvanceSession.php`, `docs/tasks/task-210-rad-rangs-6-a-34-de-scorched-earth-a-hunker-down.md`,… |
 | 317.1 | — | 27 | 2 | 9 | 16 | `docs/tasks/task-60-emetteurs-de-phase.md`, `docs/tasks/task-218-le-reliquat-de-rad-1-ce-qu-un-pas-note-pour-plus-tard.md`,… |
 | 317.1.a | — | 43 | 2 | 18 | 23 | `docs/tasks/task-60-emetteurs-de-phase.md`, `src/Plugin/Riftbound/Game/Turn/TurnTaskId.php`, `docs/tasks/task-130-le-controle-qui-change.md` |
-| 317.2 | — | 10 | 2 | 7 | 1 | `src/Plugin/Riftbound/Game/Action/ExpireTurn.php`, `src/Plugin/Riftbound/Game/Turn/TurnTaskId.php`,… |
+| 317.2 | — | 11 | 2 | 7 | 2 | `src/Plugin/Riftbound/Game/Action/ExpireTurn.php`, `src/Plugin/Riftbound/Game/Turn/TurnTaskId.php`,… |
 | 317.2.a | — | 4 | 1 | 3 | 0 | `src/Plugin/Riftbound/Game/Action/ExpireTurn.php`, `src/Plugin/Riftbound/Game/Cleanup/SpecialCleanup.php` |
 | 317.2.b | — | 26 | 0 | 19 | 7 | `tests/Plugin/Riftbound/Scenario/ReplayableScenarioTest.php`, `docs/tasks/task-05-cleanup.md`, `src/Plugin/Riftbound/Game/Cleanup/Cleanup.php` |
 | 317.2.c | — | 187 | 12 | 121 | 54 | `docs/tasks/task-23-layers-resolver-la-might-derivee.md`, `tests/Plugin/Riftbound/Scenario/ReplayableScenarioTest.php`,… |
@@ -2317,6 +2317,11 @@ Une par ligne, avec son fichier : c'est la seule section de ce rapport où le nu
 | 408.2 | documentaire | `docs/adr/0170-schema-1-107-l-horloge-du-mode-dans-l-etat.md` | 32 | pendant le tour de quel siège le temps a été atteint, 408.2) et ce qu'il reste… |
 | 408.2.a | documentaire | `docs/adr/0170-schema-1-107-l-horloge-du-mode-dans-l-etat.md` | 32 | pendant le tour de quel siège le temps a été atteint, 408.2) et ce qu'il reste… |
 | 408.2.b | documentaire | `docs/adr/0170-schema-1-107-l-horloge-du-mode-dans-l-etat.md` | 54 | `afterTurnEnded()` à la fin de chaque tour, et la fin de partie de 408.2.b… |
+| 408.2.b | documentaire | `docs/adr/0173-schema-1-108-la-regle-d-overtime-et-le-fait-de-fin.md` | 12 | points d'écart, sinon nulle (408.2.b) ; sous la variante à élimination directe… |
+| 408.4 | documentaire | `docs/adr/0173-schema-1-108-la-regle-d-overtime-et-le-fait-de-fin.md` | 12 | points d'écart, sinon nulle (408.2.b) ; sous la variante à élimination directe… |
+| 408.4.c.3 | documentaire | `docs/adr/0173-schema-1-108-la-regle-d-overtime-et-le-fait-de-fin.md` | 13 | subite jusqu'au point suivant (408.4.c.3). Le schéma 1.107 (ADR 0170) ne porte,… |
+| 408.2 | documentaire | `docs/adr/0173-schema-1-108-la-regle-d-overtime-et-le-fait-de-fin.md` | 16 | - **la variante** sous laquelle le temps a été déclaré : rien dans l'état ne… |
+| 408.4 | documentaire | `docs/adr/0173-schema-1-108-la-regle-d-overtime-et-le-fait-de-fin.md` | 16 | - **la variante** sous laquelle le temps a été déclaré : rien dans l'état ne… |
 | 390.2 | documentaire | `docs/adr/README.md` | 62 | \| [0053](0053-schema-2-158-le-instead-d-un-retarde.md) \| 2026-09-07 \|… |
 | 390.3 | documentaire | `docs/adr/README.md` | 62 | \| [0053](0053-schema-2-158-le-instead-d-un-retarde.md) \| 2026-09-07 \|… |
 | 390.2 | documentaire | `docs/adr/README.md` | 63 | \| [0054](0054-schema-1-39-un-chain-item-sans-source.md) \| 2026-09-07 \|… |
@@ -2602,7 +2607,7 @@ Une par ligne, avec son fichier : c'est la seule section de ce rapport où le nu
 | 439.2.b.1 | documentaire | `docs/rules-diff-2026-10-09.md` | 516 | \| 439.2.b.1 \| — \| Permanents will be Created at any location on the Board… |
 | 439.2.b.2 | documentaire | `docs/rules-diff-2026-10-09.md` | 517 | \| 439.2.b.2 \| — \| Spells will be Created on the Chain. \| |
 | 103.2.d | documentaire | `docs/rules-diff-2026-10-09.md` | 740 | \| 133.7.b \| 103.2.d \| |
-| 408.2.b | historique | `docs/tasks/INDEX.md` | 155 | - [ ]… |
+| 408.2.b | historique | `docs/tasks/INDEX.md` | 155 | - [x]… |
 | 237 | historique | `docs/tasks/ecrans/E1-listes-paginees/README.md` | 38 | Aucun ⚖️ d'étape : la source est une spec déjà tranchée. Les ⚖️ de la 237… |
 | 236 | historique | `docs/tasks/ecrans/E1-listes-paginees/task-237-la-pagination-de-la-liste-des-decks.md` | 5 | **Cadrée le 2026-11-01** (Raulnet, pendant la 236 : « *Et rajouter une… |
 | 236 | historique | `docs/tasks/ecrans/E1-listes-paginees/task-237-la-pagination-de-la-liste-des-decks.md` | 7 | affectée à `opus-moteur` en worktree, **en file après la 236** (un seul agent à… |
@@ -2847,6 +2852,14 @@ Une par ligne, avec son fichier : c'est la seule section de ce rapport où le nu
 | 408.2.b | historique | `docs/tasks/phase-3/E3-evaluateur/3.3-l-horloge-dans-le-moteur-temps-declare-trois-tours-fin-408-2-b.md` | 7 | Le fait qui la fonde : ⚖️ E3-4 (ADR 0169) — « *le temps atteint est un fait… |
 | 408.4 | historique | `docs/tasks/phase-3/E3-evaluateur/3.3-l-horloge-dans-le-moteur-temps-declare-trois-tours-fin-408-2-b.md` | 22 | - Le moteur : à chaque fin de tour (316, `ending`), si l'horloge n'est pas… |
 | 408.3 | historique | `docs/tasks/phase-3/E3-evaluateur/3.3-l-horloge-dans-le-moteur-temps-declare-trois-tours-fin-408-2-b.md` | 44 | Le front (consigné dans `.agent/plateau.md`) ; l'horloge murale ; le Bo3… |
+| 408.2 | historique | `docs/tasks/phase-3/E3-evaluateur/3.3-l-horloge-dans-le-moteur-temps-declare-trois-tours-fin-408-2-b.md` | 61 | `>= winningLead()` (2 sous 408.2, 1 sous 408.4 qui n'exige pas d'écart) →… |
+| 408.4 | historique | `docs/tasks/phase-3/E3-evaluateur/3.3-l-horloge-dans-le-moteur-temps-declare-trois-tours-fin-408-2-b.md` | 61 | `>= winningLead()` (2 sous 408.2, 1 sous 408.4 qui n'exige pas d'écart) →… |
+| 408.4 | historique | `docs/tasks/phase-3/E3-evaluateur/3.3-l-horloge-dans-le-moteur-temps-declare-trois-tours-fin-408-2-b.md` | 124 | que la fiche prévoyait : la **variante** d'overtime n'est écrite nulle part… |
+| 408.2 | historique | `docs/tasks/phase-3/E3-evaluateur/3.3-l-horloge-dans-le-moteur-temps-declare-trois-tours-fin-408-2-b.md` | 133 | - **Les refus portent le code existant `action_not_offered`**, avec la règle… |
+| 408.4 | historique | `docs/tasks/phase-3/E3-evaluateur/3.3-l-horloge-dans-le-moteur-temps-declare-trois-tours-fin-408-2-b.md` | 133 | - **Les refus portent le code existant `action_not_offered`**, avec la règle… |
+| 408.2 | historique | `docs/tasks/phase-3/E3-evaluateur/3.3-l-horloge-dans-le-moteur-temps-declare-trois-tours-fin-408-2-b.md` | 139 | - **Le siège de la déclaration est le Turn Player** (408.2 « *the player whose… |
+| 408.3 | historique | `docs/tasks/phase-3/E3-evaluateur/3.3-l-horloge-dans-le-moteur-temps-declare-trois-tours-fin-408-2-b.md` | 155 | - Le Bo3 (408.3, 408.4.a / c.2 / d) et l'horloge murale restent hors v1. |
+| 408.4.a | historique | `docs/tasks/phase-3/E3-evaluateur/3.3-l-horloge-dans-le-moteur-temps-declare-trois-tours-fin-408-2-b.md` | 155 | - Le Bo3 (408.3, 408.4.a / c.2 / d) et l'horloge murale restent hors v1. |
 | 408.2 | historique | `docs/tasks/phase-3/E3-evaluateur/CADRAGE.md` | 47 | \| les paramètres du mode \| `GameMode` : un cas `1v1_duel`, `victoryScore()`… |
 | 408.4 | historique | `docs/tasks/phase-3/E3-evaluateur/CADRAGE.md` | 47 | \| les paramètres du mode \| `GameMode` : un cas `1v1_duel`, `victoryScore()`… |
 | 408.2 | historique | `docs/tasks/phase-3/E3-evaluateur/CADRAGE.md` | 100 | - **Les paramètres du mode** (§6.3, `07-5-3` §9) : Victory Score, nombre de… |
@@ -4801,12 +4814,17 @@ Une par ligne, avec son fichier : c'est la seule section de ce rapport où le nu
 | 413.1 | historique | `docs/tasks/task-99-reveler-une-main-un-regard.md` | 100 | `draw` de CETTE carte (413.1 — « *takes a single card from a zone* », pas le… |
 | 416.5 | historique | `docs/tasks/task-99-reveler-une-main-un-regard.md` | 101 | du reste (416.5, ordre aléatoire) ; **la politique CPU… |
 | 408.2 | documentaire | `src/Plugin/Riftbound/.agent/database.md` | 215 | \| **1.107** \| 2026-11-10 \| E3/1.6 \| **aucune horloge** — une clef de… |
+| 408.2 | documentaire | `src/Plugin/Riftbound/.agent/moteur/01-cycle-de-vie-et-contrat-detat.md` | 97 | **LE TEMPS ATTEINT SE DÉCLARE, ET LE MOTEUR TERMINE LA PARTIE EN OVERTIME**… |
+| 408.4 | documentaire | `src/Plugin/Riftbound/.agent/moteur/01-cycle-de-vie-et-contrat-detat.md` | 97 | **LE TEMPS ATTEINT SE DÉCLARE, ET LE MOTEUR TERMINE LA PARTIE EN OVERTIME**… |
+| 408.4 | documentaire | `src/Plugin/Riftbound/.agent/moteur/01-cycle-de-vie-et-contrat-detat.md` | 98 | Sous la variante 408.4, le plus de points gagne et une égalité passe en mort… |
 | 131.4 | documentaire | `src/Plugin/Riftbound/.agent/moteur/08-cacher-et-face-cachee.md` | 39 | stocké** : une `Swift Scout` qui meurt entre l'offre et le geste fait… |
 | 131.4 | documentaire | `src/Plugin/Riftbound/.agent/moteur/15-rune-pool-et-total-cost.md` | 139 | **RIEN N'EST STOCKÉ, TOUT EST RELU** (131.4, `CostModifier`… |
 | 131.4 | documentaire | `src/Plugin/Riftbound/.agent/moteur/15-rune-pool-et-total-cost.md` | 193 | courant, et une rune dépensée entre l'offre et le paiement fait remonter le… |
 | 131.4 | documentaire | `src/Plugin/Riftbound/.agent/moteur/16-grain-du-refus-et-declenchements.md` | 156 | \| un modificateur de coût (356.4.a) \| `Noxus Hopeful` (« *[Legion] — I cost… |
 | 422.1.a | documentaire | `src/Plugin/Riftbound/.agent/plateau.md` | 945 | décision ne les lit) : `public/js/session/chain.js` (`'419.3'` → 420.3, `'444'`… |
 | 416.5 | documentaire | `src/Plugin/Riftbound/.agent/plateau.md` | 946 | → 423.1.a), `mulligan.js` (`'485.5'` → 487.5, `'416.5'` → 417.5), `reading.js`… |
+| 408.2 | documentaire | `src/Plugin/Riftbound/.agent/plateau.md` | 1043 | **L'horloge du mode et la nulle** (408.2 / 408.4 — E3/3.3) : `GET /state` sert… |
+| 408.4 | documentaire | `src/Plugin/Riftbound/.agent/plateau.md` | 1043 | **L'horloge du mode et la nulle** (408.2 / 408.4 — E3/3.3) : `GET /state` sert… |
 | 472.1.c | documentaire | `src/Plugin/Riftbound/Ast/Grammar/ActionEffectParser.php` | 24 | * 472.1.c/472.2.b), a structurally different node. Not handled here. |
 | 472.2.b | documentaire | `src/Plugin/Riftbound/Ast/Grammar/ActionEffectParser.php` | 24 | * 472.1.c/472.2.b), a structurally different node. Not handled here. |
 | 181.1 | documentaire | `src/Plugin/Riftbound/Ast/Grammar/ActionEffectParser.php` | 1797 | // couldn't..." - rule 181.1's trailing STATE modifier on the object |
@@ -4844,9 +4862,10 @@ Une par ligne, avec son fichier : c'est la seule section de ce rapport où le nu
 | 472.1.c | documentaire | `src/Plugin/Riftbound/Ast/Lexing/LexicalTokenType.php` | 15 | * another), the Layer-identifying verbs rules 472.1.c/472.2.b name explicitly |
 | 472.2.b | documentaire | `src/Plugin/Riftbound/Ast/Lexing/LexicalTokenType.php` | 15 | * another), the Layer-identifying verbs rules 472.1.c/472.2.b name explicitly |
 | 103.2.d | documentaire | `src/Plugin/Riftbound/CLAUDE.md` | 172 | dans les deux sens, 1 cassé : 133.7.b cite 103.2.d, un défaut du document… |
-| 408.2 | documentaire | `src/Plugin/Riftbound/Game/Clock/ModeClock.php` | 16 | * de quel siège, la limite de temps de la ronde a été atteinte (règlement de… |
-| 408.2.a | documentaire | `src/Plugin/Riftbound/Game/Clock/ModeClock.php` | 25 | * jouent (408.2.a) — leur nombre est `ModeParameters::additionalTurns()`, lu au… |
-| 408.2.b | documentaire | `src/Plugin/Riftbound/Game/Clock/ModeClock.php` | 27 | * appelle `afterTurnEnded()` et termine la partie (408.2.b) est la task 3.3 ;… |
+| 408.4.c.3 | documentaire | `src/Plugin/Riftbound/Game/Boardgame.php` | 3856 | // 408.4.c.3 (task 3.3) — en mort subite, le point suivant gagne : le premier… |
+| 408.2 | documentaire | `src/Plugin/Riftbound/Game/Clock/ModeClock.php` | 17 | * de quel siège, la limite de temps de la ronde a été atteinte (règlement de… |
+| 408.2.a | documentaire | `src/Plugin/Riftbound/Game/Clock/ModeClock.php` | 26 | * jouent (408.2.a) — leur nombre est `ModeParameters::additionalTurns()`, lu au… |
+| 408.4.c.3 | documentaire | `src/Plugin/Riftbound/Game/Clock/ModeClock.php` | 110 | * 408.4.c.3 — les tours supplémentaires sont épuisés, rien n'a terminé la… |
 | 408.2.b | documentaire | `src/Plugin/Riftbound/Game/Decision/Evaluation/PointTempoReader.php` | 30 | * \| `point_tempo:overtime_lead` \| `points` \| en overtime, mon écart de… |
 | 408.4 | documentaire | `src/Plugin/Riftbound/Game/Decision/Evaluation/PointTempoReader.php` | 51 | * (408.4, `winningLead() === null`), il est `unavailable (no_winning_lead)`.… |
 | 408.4 | documentaire | `src/Plugin/Riftbound/Game/Decision/Evaluation/PointTempoReader.php` | 70 | /** En overtime sous une règle qui n'exige aucun écart, 408.4 (`#overtime`). */ |
@@ -4875,15 +4894,19 @@ Une par ligne, avec son fichier : c'est la seule section de ce rapport où le nu
 | 408.4.c.3 | documentaire | `src/Plugin/Riftbound/Game/OvertimeRule.php` | 58 | /** 408.4.c.3 « players continue to play until the next point is scored ». */ |
 | 408.2.d | documentaire | `src/Plugin/Riftbound/Game/OvertimeRule.php` | 67 | /** 408.2.d « no new game is started » (`null`) ; 408.4.d « five additional… |
 | 408.4.d | documentaire | `src/Plugin/Riftbound/Game/OvertimeRule.php` | 67 | /** 408.2.d « no new game is started » (`null`) ; 408.4.d « five additional… |
-| 408.2 | structurelle | `src/Plugin/Riftbound/Game/OvertimeRule.php` | 84 | self::Standard408_2 => ['408.2', '408.2.a', '408.2.b', '408.2.d'], |
-| 408.2.a | structurelle | `src/Plugin/Riftbound/Game/OvertimeRule.php` | 84 | self::Standard408_2 => ['408.2', '408.2.a', '408.2.b', '408.2.d'], |
-| 408.2.b | structurelle | `src/Plugin/Riftbound/Game/OvertimeRule.php` | 84 | self::Standard408_2 => ['408.2', '408.2.a', '408.2.b', '408.2.d'], |
-| 408.2.d | structurelle | `src/Plugin/Riftbound/Game/OvertimeRule.php` | 84 | self::Standard408_2 => ['408.2', '408.2.a', '408.2.b', '408.2.d'], |
-| 408.4 | structurelle | `src/Plugin/Riftbound/Game/OvertimeRule.php` | 85 | self::SingleElimination408_4 => ['408.4', '408.4.c', '408.4.c.1', '408.4.c.3',… |
-| 408.4.c | structurelle | `src/Plugin/Riftbound/Game/OvertimeRule.php` | 85 | self::SingleElimination408_4 => ['408.4', '408.4.c', '408.4.c.1', '408.4.c.3',… |
-| 408.4.c.1 | structurelle | `src/Plugin/Riftbound/Game/OvertimeRule.php` | 85 | self::SingleElimination408_4 => ['408.4', '408.4.c', '408.4.c.1', '408.4.c.3',… |
-| 408.4.c.3 | structurelle | `src/Plugin/Riftbound/Game/OvertimeRule.php` | 85 | self::SingleElimination408_4 => ['408.4', '408.4.c', '408.4.c.1', '408.4.c.3',… |
-| 408.4.d | structurelle | `src/Plugin/Riftbound/Game/OvertimeRule.php` | 85 | self::SingleElimination408_4 => ['408.4', '408.4.c', '408.4.c.1', '408.4.c.3',… |
+| 408.2.b | documentaire | `src/Plugin/Riftbound/Game/OvertimeRule.php` | 77 | * Le fait de fin d'une partie que l'overtime termine **au terme des tours… |
+| 408.4.c.1 | documentaire | `src/Plugin/Riftbound/Game/OvertimeRule.php` | 78 | * (une avance de deux points, sinon la nulle) ; 408.4.c.1 (le plus de points).… |
+| 408.4.c.3 | documentaire | `src/Plugin/Riftbound/Game/OvertimeRule.php` | 89 | /** 408.4.c.3 — le fait de fin d'une partie que le point suivant a tranchée en… |
+| 408.2 | documentaire | `src/Plugin/Riftbound/Game/OvertimeRule.php` | 89 | /** 408.4.c.3 — le fait de fin d'une partie que le point suivant a tranchée en… |
+| 408.2 | structurelle | `src/Plugin/Riftbound/Game/OvertimeRule.php` | 106 | self::Standard408_2 => ['408.2', '408.2.a', '408.2.b', '408.2.d'], |
+| 408.2.a | structurelle | `src/Plugin/Riftbound/Game/OvertimeRule.php` | 106 | self::Standard408_2 => ['408.2', '408.2.a', '408.2.b', '408.2.d'], |
+| 408.2.b | structurelle | `src/Plugin/Riftbound/Game/OvertimeRule.php` | 106 | self::Standard408_2 => ['408.2', '408.2.a', '408.2.b', '408.2.d'], |
+| 408.2.d | structurelle | `src/Plugin/Riftbound/Game/OvertimeRule.php` | 106 | self::Standard408_2 => ['408.2', '408.2.a', '408.2.b', '408.2.d'], |
+| 408.4 | structurelle | `src/Plugin/Riftbound/Game/OvertimeRule.php` | 107 | self::SingleElimination408_4 => ['408.4', '408.4.c', '408.4.c.1', '408.4.c.3',… |
+| 408.4.c | structurelle | `src/Plugin/Riftbound/Game/OvertimeRule.php` | 107 | self::SingleElimination408_4 => ['408.4', '408.4.c', '408.4.c.1', '408.4.c.3',… |
+| 408.4.c.1 | structurelle | `src/Plugin/Riftbound/Game/OvertimeRule.php` | 107 | self::SingleElimination408_4 => ['408.4', '408.4.c', '408.4.c.1', '408.4.c.3',… |
+| 408.4.c.3 | structurelle | `src/Plugin/Riftbound/Game/OvertimeRule.php` | 107 | self::SingleElimination408_4 => ['408.4', '408.4.c', '408.4.c.1', '408.4.c.3',… |
+| 408.4.d | structurelle | `src/Plugin/Riftbound/Game/OvertimeRule.php` | 107 | self::SingleElimination408_4 => ['408.4', '408.4.c', '408.4.c.1', '408.4.c.3',… |
 | 131.4 | documentaire | `src/Plugin/Riftbound/Game/Play/CostModifier.php` | 19 | * 131.4. … re-evaluated whenever the cost is computed. |
 | 131.4 | documentaire | `src/Plugin/Riftbound/Game/Play/CostModifier.php` | 27 | * n'expire pas à la 317.2.c, et la 131.4 la fait réévaluer *à chaque fois qu'un… |
 | 131.4 | documentaire | `src/Plugin/Riftbound/Game/Play/CostModifier.php` | 79 | * @param BoardPredicate\|null $condition ce que la passive exige de sa SOURCE… |
@@ -4923,6 +4946,8 @@ Une par ligne, avec son fichier : c'est la seule section de ce rapport où le nu
 | 131.4 | documentaire | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php` | 3148 | // passives : `CostResolver` relit l'artefact à chaque calcul de coût (131.4, |
 | 131.4 | documentaire | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php` | 3247 | // `#rien-nest-stocke` relit l'artefact à chaque question de coût (131.4). |
 | 131.4 | documentaire | `src/Plugin/Riftbound/Service/GameSetup/RiftboundHiddenCards.php` | 49 | * geste fait remonter le prix au `[A]` de la règle (131.4, 358.2), donc le… |
+| 408.2 | documentaire | `src/Plugin/Riftbound/Service/GameSetup/RiftboundSessionProjection.php` | 334 | // 408.2 / 408.4 (task 3.3) — l'horloge du mode, publique et identique aux deux… |
+| 408.4 | documentaire | `src/Plugin/Riftbound/Service/GameSetup/RiftboundSessionProjection.php` | 334 | // 408.2 / 408.4 (task 3.3) — l'horloge du mode, publique et identique aux deux… |
 | 233 | documentaire | `src/Plugin/Riftbound/document/deck-analyse/limits.md` | 2188 | elle et `47340691`, d'autres tasks ont déplacé le compte de pas — l'écart est… |
 | 118.1.a | documentaire | `src/Plugin/Riftbound/document/deck-analyse/roadmap.md` | 98 | départ (le mulligan de 118.1.a), et le rune deck. |
 | 101.2 | documentaire | `src/Plugin/Riftbound/document/deck-analyse/roadmap.md` | 132 | les tailles ne sont pas en 101.2 / 101.4 — ces numéros n'existent pas — mais en… |
@@ -4942,6 +4967,8 @@ Une par ligne, avec son fichier : c'est la seule section de ce rapport où le nu
 | 408.2 | documentaire | `tests/Plugin/Riftbound/Game/ModeParametersTest.php` | 116 | * nomme une règle d'overtime ni ne cite `408.2` / `408.4` hors commentaire —… |
 | 408.4 | documentaire | `tests/Plugin/Riftbound/Game/ModeParametersTest.php` | 116 | * nomme une règle d'overtime ni ne cite `408.2` / `408.4` hors commentaire —… |
 | 131.4 | documentaire | `tests/Plugin/Riftbound/Game/Play/CostResolverTest.php` | 193 | * **131.4 — la condition de la passive est relue à CHAQUE calcul, sur sa… |
+| 408.2 | documentaire | `tests/Plugin/Riftbound/Game/RefusalCodeTest.php` | 363 | // 408.2 / 408.4 (task 3.3) — le temps déclaré : hors d'une partie en cours, ou… |
+| 408.4 | documentaire | `tests/Plugin/Riftbound/Game/RefusalCodeTest.php` | 363 | // 408.2 / 408.4 (task 3.3) — le temps déclaré : hors d'une partie en cours, ou… |
 | 118.1.a | documentaire | `tests/Plugin/Riftbound/Kpi/RiftboundDrawablePopulationTest.php` | 120 | // the mulligan of KPI 11 digs into what the hand left behind (rule 118.1.a),… |
 | 131.4 | structurelle | `tests/Plugin/Riftbound/Service/GameSetup/RadianceRemainderOfferedFormsTest.php` | 73 | self::assertSame([],… |
 | 131.4 | documentaire | `tests/Plugin/Riftbound/Service/GameSetup/RiftboundActivationDiscountTest.php` | 33 | * 131.4. … re-evaluated whenever the cost is computed. |
@@ -4963,6 +4990,7 @@ Une par ligne, avec son fichier : c'est la seule section de ce rapport où le nu
 | 223 | documentaire | `tests/Plugin/Riftbound/Service/GameSetup/RiftboundPlayableCardsTest.php` | 1762 | 'rad-112-167', // corpus 2026-10-11 : 15 cartes Radiance révélées après la 223 |
 | 223 | documentaire | `tests/Plugin/Riftbound/Service/GameSetup/RiftboundPlayableCardsTest.php` | 1763 | 'rad-112a-167', // corpus 2026-10-11 : 15 cartes Radiance révélées après la 223 |
 | 222 | documentaire | `tests/Plugin/Riftbound/Service/GameSetup/RiftboundPlayableCardsTest.php` | 2527 | * refus nommé de la 222). Même couche `not_executable`, un prix (2 Energy, 1… |
+| 408.2.b | documentaire | `tests/Plugin/Riftbound/Service/GameSetup/RiftboundTimeDeclarationTest.php` | 21 | * déclaré au tour 5 du siège 0, le siège 0 finit, trois tours supplémentaires,… |
 | 900 | documentaire | `tests/Plugin/Riftbound/Service/RuleImport/RiftboundRulebookParserTest.php` | 92 | #### 900. Glossary |
 
 ## Ce que la grammaire ne sait pas classer
@@ -4971,18 +4999,18 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 
 | Nombre | Occurrences | Un exemple |
 |---|---|---|
-| 155 | 269 | `docs/tasks/journal-plans-24-a-34.md` — ## Plan 25 — CADRÉ le 2026-09-24 (commit du cadrage sur main) : la… |
-| 429 | 217 | `docs/rules-diff-2026-10-09.md` — \| 141.1.a.4 \| **Units** can be **Killed.** _See_ **_rule 428. Kill_**… \|… |
-| 150 | 185 | `docs/adr/0069-schema-1-48-un-token-sans-carte-de-corpus.md` — `create_token:undescribed_types:{nom}` (150,… |
+| 155 | 271 | `docs/tasks/journal-plans-24-a-34.md` — ## Plan 25 — CADRÉ le 2026-09-24 (commit du cadrage sur main) : la… |
+| 429 | 218 | `docs/rules-diff-2026-10-09.md` — \| 141.1.a.4 \| **Units** can be **Killed.** _See_ **_rule 428. Kill_**… \|… |
+| 150 | 186 | `docs/adr/0069-schema-1-48-un-token-sans-carte-de-corpus.md` — `create_token:undescribed_types:{nom}` (150,… |
+| 108 | 181 | `docs/CLAUDE_CODE_HANDOFF.md` — **Traité cette session : les 3 mots-clés Vendetta** (108 des 239 diagnostics,… |
 | 117 | 180 | `.agent/routing.md` — `.agent/database.md`), donc le Core la relit sans rien interpréter — traduire `117` en… |
-| 108 | 180 | `docs/CLAUDE_CODE_HANDOFF.md` — **Traité cette session : les 3 mots-clés Vendetta** (108 des 239 diagnostics,… |
+| 422 | 161 | `.agent/database.md` — tout identifiant hors de la liste fermée est refusé en `422` |
 | 100 | 159 | `docs/CLAUDE_CODE_HANDOFF.md` — 100+) ressort comme "différent", noyant les vrais changements sémantiques. Si… |
 | 363 | 159 | `docs/adr/0055-schema-1-40-le-deflect-accorde.md` — Onze cartes du corpus l'accordent, toutes par une passive… |
-| 422 | 158 | `.agent/database.md` — tout identifiant hors de la liste fermée est refusé en `422` |
 | 206 | 152 | `docs/adr/0004-les-runes-qui-reviennent-d-une-reprise.md` — `.agent/moteur.md` (lignes 206–211), au commit… |
 | 101 | 148 | `CLAUDE.md` — make test-suites-check # chaque test dans exactement une suite (2 091 = 1274+217+499+101) |
 | 107 | 138 | `docs/adr/0074-les-chantiers-se-depilent-dans-lordre-des-sets.md` — Les 146 refus d'OGS + OGN (125 textes… |
-| 490 | 135 | `docs/tasks/journal-plans-24-a-34.md` — \| HS \| tasks 45 → 47 règlement (index par numéro, ingestion PDF →… |
+| 490 | 137 | `docs/tasks/journal-plans-24-a-34.md` — \| HS \| tasks 45 → 47 règlement (index par numéro, ingestion PDF →… |
 | 136 | 133 | `.agent/mesures.md` — <a id="une-seule-ecoute"></a>**`#une-seule-ecoute`** (—) →… |
 | 103 | 126 | `.agent/mesures.md` — <a id="cible-declenchee-remesure"></a>**`#cible-declenchee-remesure`** (2026-08-27) →… |
 | 115 | 126 | `docs/getdesign.md` — \| 115 \| Ordre du tour \| **Aléatoire** \| Modale de révélation \| |
