@@ -11,6 +11,8 @@ recommandation, Raulnet confirme ou tranche autrement.*
 > **Validé le 2026-11-10** ([ADR 0169](../../../adr/0169-le-decoupage-de-e3-est-valide-sur-ses-recommandations.md)) : le découpage A → F et les treize ⚖️ sur leur recommandation (Raulnet : « *Ok pour le cadrage E3, tu peux écrire les fiches* »). **Cadré le même jour** : cinquante-deux fiches (`1.1` → `5.5` — la proposition disait « cinquante », sa table en compte 18 + 19 + 7 + 3 + 5 = 52), listées dans le [README](README.md). Le texte ci-dessous est celui de la proposition, inchangé.
 >
 > **Note du 2026-11-11** ([ADR 0174](../../../adr/0174-le-balayage-terminal-a-un-budget-de-copies-par-decision-dit-dans-la-trace.md)) : la 3.7 a mesuré un pas de 8 h 54 quand l'adversaire campe à un point de la victoire (porte 2 active, balayage combinatoire). Le bloc D gagne une task d'insertion, [3.5.1](3.5.1-le-balayage-deduplique-ses-etats-et-porte-un-budget-de-copies.md) : déduplication des états, but de la porte 2 restreint, budget de copies par décision, dit dans la trace. « *Jamais par un nombre de nœuds* » (RFT-IA-007, E3-8 ci-dessous) est amendé par l'ADR ; cinquante-trois fiches.
+>
+> **Note du 2026-11-11, bis** ([ADR 0175](../../../adr/0175-le-fait-enregistre-est-le-jeu-avec-son-paiement-un-geste-de-rune-n-est-une-decision-pour-personne.md)) : la même mesure a compté 80 gestes de rune sur 92 décisions de la chaîne. Le bloc D gagne une seconde insertion, [2.12.1](2.12.1-la-chaine-ne-decide-jamais-un-geste-de-rune.md) : `add` et `undo` sortent de `A(S)`, écartés et dits. Le paiement en une étape du jeu (383.3.a) pour les deux sièges est une task de moteur d'après E3 ; cinquante-quatre fiches.
 
 <a id="ce-que-e3-doit-livrer"></a>
 ## Ce que E3 doit livrer, mot pour mot

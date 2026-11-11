@@ -52,6 +52,7 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 | [2.10](2.10-stateevaluator.md) | `StateEvaluator`, la composition des lecteurs en `array<string, Term>` (C) | V2 |
 | [2.11](2.11-optionpertinence.md) | `OptionPertinence`, le niveau 0-10 d'une option depuis les termes de son état d'arrivée (C) | V2 |
 | [2.12](2.12-optiongrouper.md) | `OptionGrouper`, de `A(S)` aux options en trois niveaux, le groupe non classé compté (D) | V2 |
+| [2.12.1](2.12.1-la-chaine-ne-decide-jamais-un-geste-de-rune.md) | La chaîne ne décide jamais un geste de rune : `add` et `undo` sortent de `A(S)`, écartés et dits (D, **insérée le 2026-11-11**, ADR 0175) | V2 |
 | [2.13](2.13-responseaudit.md) | `ResponseAudit`, la porte 4 sur les ressources publiques adverses, incertain par la classification (D) | V2 |
 | [2.14](2.14-decisionspacebuilder.md) | `DecisionSpaceBuilder`, `D(S)` depuis les pertinences et `θ` ; `D(S) = A(S)` dit quand `θ` est un aveu (D) | V2 |
 | [2.15](2.15-dominance.md) | `Dominance`, l'étage 1 sur (gain, vecteur de coût), puis les classes d'importance quand elles sont mesurées (E) | V2 |
@@ -76,13 +77,13 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 | [5.4](5.4-les-positions-de-reference-de-raulnet-q17-et-le-rapport-d-accord.md) | Les positions de référence de Raulnet (Q17) : gelées, classées, relues ; le rapport d'accord publié (F) | V5 |
 | [5.5](5.5-la-mesure-de-cloture-de-e3.md) | La mesure de clôture de E3 (A → F, avant/après), la chaîne mesurée, et le `js-e2e-full` de fin d'étape (—) | V5 |
 
-Les **cinquante-trois** tasks (cinquante-deux cadrées le 2026-11-10, la 3.5.1 insérée le 2026-11-11) sont les six blocs A → F du [`CADRAGE.md`](CADRAGE.md), validé le 2026-11-10 ([ADR 0169](../../../adr/0169-le-decoupage-de-e3-est-valide-sur-ses-recommandations.md)), au grain de l'[ADR 0167](../../../adr/0167-une-task-est-un-service-numerote-dans-sa-vague.md) : un contrat ou un service par fiche, numérotée dans sa vague. L'ordre de lancement est celui des numéros, un seul agent à la fois ; chaque task rejoue les deux `riftbound:game:measure`, qui doivent rester identiques graine par graine sur toute l'étape (le défaut ne change pas, ⚖️ E3-1), et à partir de la 3.7 publie en plus la ligne `chain:uniform` contre `deck_plan`, sans verdict. La 5.4 commence par Raulnet (Q17) ; la 5.5 ferme l'étape avec `js-e2e-full`.
+Les **cinquante-quatre** tasks (cinquante-deux cadrées le 2026-11-10, la 3.5.1 et la 2.12.1 insérées le 2026-11-11) sont les six blocs A → F du [`CADRAGE.md`](CADRAGE.md), validé le 2026-11-10 ([ADR 0169](../../../adr/0169-le-decoupage-de-e3-est-valide-sur-ses-recommandations.md)), au grain de l'[ADR 0167](../../../adr/0167-une-task-est-un-service-numerote-dans-sa-vague.md) : un contrat ou un service par fiche, numérotée dans sa vague. L'ordre de lancement est celui des numéros, un seul agent à la fois ; chaque task rejoue les deux `riftbound:game:measure`, qui doivent rester identiques graine par graine sur toute l'étape (le défaut ne change pas, ⚖️ E3-1), et à partir de la 3.7 publie en plus la ligne `chain:uniform` contre `deck_plan`, sans verdict. La 5.4 commence par Raulnet (Q17) ; la 5.5 ferme l'étape avec `js-e2e-full`.
 
 ## Vagues
 
 - **V0** décisions — rien à livrer : les ⚖️ se tranchent à la validation, en un ADR (0169) écrit par Fable
 - **V1** contrats — `1.1` → `1.18`
-- **V2** services logiques — `2.1` → `2.19`
+- **V2** services logiques — `2.1` → `2.19`, et `2.12.1` insérée le 2026-11-11 (après la 3.5.1, avant la 4.1)
 - **V3** services métier — `3.1` → `3.7`, et `3.5.1` insérée le 2026-11-11 (après la 3.7, avant la 4.1)
 - **V4** exposants — `4.1`, `4.2`, `4.3`
 - **V5** consommateurs — `5.1`, `5.2`, `5.3`, `5.4`, `5.5`
@@ -100,6 +101,8 @@ Le n° 7 couvre les étapes 1 à 3 : chacune tranche le nom et le découpage des
 **Tranchés le 2026-11-10** ([ADR 0169](../../../adr/0169-le-decoupage-de-e3-est-valide-sur-ses-recommandations.md)) sur la recommandation du [`CADRAGE.md`](CADRAGE.md#arbitrages-e3), avec les dix ⚖️ `E3-1` → `E3-10` que le découpage a fait apparaître ; le n°8 se tranche par un second ADR sur la mesure de la 5.4.
 
 **Amendé le 2026-11-11** ([ADR 0174](../../../adr/0174-le-balayage-terminal-a-un-budget-de-copies-par-decision-dit-dans-la-trace.md)) : RFT-IA-007 et le ⚖️ E3-8 — le balayage terminal déduplique ses états, restreint le but de la porte 2 au lieu qui peut scorer, et porte un **budget de copies par décision**, jamais en temps mural ; un budget atteint rend `not_found` dit et se note dans la trace, le journal et `game:measure`. Décision Raulnet après le pas de 8 h 54 mesuré par la 3.7 ; task d'insertion 3.5.1.
+
+**Amendé le 2026-11-11** ([ADR 0175](../../../adr/0175-le-fait-enregistre-est-le-jeu-avec-son-paiement-un-geste-de-rune-n-est-une-decision-pour-personne.md)) : le « *`A(S)` est l'offre entière* » de la 2.12 — un geste de rune n'est une décision pour personne, `add` et `undo` sortent de `A(S)`, écartés et dits (task d'insertion 2.12.1) ; le paiement en une étape du jeu et le retrait des taps libres de l'offre sont une task de moteur d'après E3, avec le Final Point par Conquer, sur une nouvelle ligne de base.
 
 ## Hors périmètre
 
