@@ -68,6 +68,7 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 | [3.5.1](3.5.1-le-balayage-deduplique-ses-etats-et-porte-un-budget-de-copies.md) | Le balayage déduplique ses états, restreint son but, et porte un budget de copies par décision, dit dans la trace (D, **insérée le 2026-11-11**, ADR 0174) | V3 |
 | [3.6](3.6-chainviewfactory.md) | `ChainViewFactory`, l'arbitre joue chaque option sur une copie et construit `ChainView` (E) | V3 |
 | [3.7](3.7-le-resolveur-resout-chain-profil-detail-porte-la-trace-et-les-versions.md) | `RiftboundSeatPolicyResolver` résout `chain:{profil}` ; `detail` porte la trace et `DecisionVersions` ; le repli nommé (E) | V3 |
+| [3.7.1](3.7.1-un-tap-de-paiement-ne-reconstruit-pas-la-vue.md) | Un tap de paiement ne reconstruit pas la vue : la décision engagée se lit dans le journal (E, **insérée le 2026-11-12**, défaut de la 3.7 mesuré par la 2.12.1) | V3 |
 | [4.1](4.1-game-measure-chain-uniform-contre-deck-plan-publie-sans-verdict.md) | `riftbound:game:measure --behaviour1=chain:uniform` sur les deux paires contre `deck_plan`, publié sans verdict (E) | V4 |
 | [4.2](4.2-riftbound-scenario-freeze.md) | `riftbound:scenario:freeze`, d'un snapshot d'une session à une position `from_state` suivie (F) | V4 |
 | [4.3](4.3-riftbound-scenario-agreement.md) | `riftbound:scenario:agreement`, le rapport d'accord sur les positions de référence (F) | V4 |
@@ -77,14 +78,14 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 | [5.4](5.4-les-positions-de-reference-de-raulnet-q17-et-le-rapport-d-accord.md) | Les positions de référence de Raulnet (Q17) : gelées, classées, relues ; le rapport d'accord publié (F) | V5 |
 | [5.5](5.5-la-mesure-de-cloture-de-e3.md) | La mesure de clôture de E3 (A → F, avant/après), la chaîne mesurée, et le `js-e2e-full` de fin d'étape (—) | V5 |
 
-Les **cinquante-quatre** tasks (cinquante-deux cadrées le 2026-11-10, la 3.5.1 et la 2.12.1 insérées le 2026-11-11) sont les six blocs A → F du [`CADRAGE.md`](CADRAGE.md), validé le 2026-11-10 ([ADR 0169](../../../adr/0169-le-decoupage-de-e3-est-valide-sur-ses-recommandations.md)), au grain de l'[ADR 0167](../../../adr/0167-une-task-est-un-service-numerote-dans-sa-vague.md) : un contrat ou un service par fiche, numérotée dans sa vague. L'ordre de lancement est celui des numéros, un seul agent à la fois ; chaque task rejoue les deux `riftbound:game:measure`, qui doivent rester identiques graine par graine sur toute l'étape (le défaut ne change pas, ⚖️ E3-1), et à partir de la 3.7 publie en plus la ligne `chain:uniform` contre `deck_plan`, sans verdict. La 5.4 commence par Raulnet (Q17) ; la 5.5 ferme l'étape avec `js-e2e-full`.
+Les **cinquante-cinq** tasks (cinquante-deux cadrées le 2026-11-10, la 3.5.1 et la 2.12.1 insérées le 2026-11-11, la 3.7.1 le 2026-11-12) sont les six blocs A → F du [`CADRAGE.md`](CADRAGE.md), validé le 2026-11-10 ([ADR 0169](../../../adr/0169-le-decoupage-de-e3-est-valide-sur-ses-recommandations.md)), au grain de l'[ADR 0167](../../../adr/0167-une-task-est-un-service-numerote-dans-sa-vague.md) : un contrat ou un service par fiche, numérotée dans sa vague. L'ordre de lancement est celui des numéros, un seul agent à la fois ; chaque task rejoue les deux `riftbound:game:measure`, qui doivent rester identiques graine par graine sur toute l'étape (le défaut ne change pas, ⚖️ E3-1), et à partir de la 3.7 publie en plus la ligne `chain:uniform` contre `deck_plan`, sans verdict. La 5.4 commence par Raulnet (Q17) ; la 5.5 ferme l'étape avec `js-e2e-full`.
 
 ## Vagues
 
 - **V0** décisions — rien à livrer : les ⚖️ se tranchent à la validation, en un ADR (0169) écrit par Fable
 - **V1** contrats — `1.1` → `1.18`
 - **V2** services logiques — `2.1` → `2.19`, et `2.12.1` insérée le 2026-11-11 (après la 3.5.1, avant la 4.1)
-- **V3** services métier — `3.1` → `3.7`, et `3.5.1` insérée le 2026-11-11 (après la 3.7, avant la 4.1)
+- **V3** services métier — `3.1` → `3.7`, `3.5.1` insérée le 2026-11-11 et `3.7.1` insérée le 2026-11-12 (après la 3.7, avant la 4.1)
 - **V4** exposants — `4.1`, `4.2`, `4.3`
 - **V5** consommateurs — `5.1`, `5.2`, `5.3`, `5.4`, `5.5`
 
