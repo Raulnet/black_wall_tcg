@@ -8,14 +8,14 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 
 | Mesure | Valeur |
 |---|---|
-| Citations retenues | 62 290 |
+| Citations retenues | 62 294 |
 | — structurelles | 6 636 |
 | — documentaires | 39 100 |
-| — historiques | 16 554 |
+| — historiques | 16 558 |
 | Règles distinctes citées | 1 981 |
-| Fichiers citants | 1 730 |
+| Fichiers citants | 1 732 |
 | Citations vers un numéro **inexistant** | 2 933 |
-| Candidats que la grammaire ne classe pas | 14 396 |
+| Candidats que la grammaire ne classe pas | 14 401 |
 
 ## Par racine
 
@@ -23,22 +23,22 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 |---|---|
 | .agent | 61 |
 | CLAUDE.md | 7 |
-| docs | 18 996 |
+| docs | 19 000 |
 | src/Plugin/Riftbound | 29 854 |
 | tests/Api | 1 755 |
 | tests/Plugin/Riftbound | 11 617 |
 
 ## Ce que la grammaire écarte, et sous quel nom
 
-Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 62 290.
+Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 62 294.
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 31 557 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
-| millier | 7 992 | un séparateur de milliers (« 1 072 cartes ») |
+| carte | 31 597 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| millier | 8 004 | un séparateur de milliers (« 1 072 cartes ») |
 | tableau-de-mesure | 5 744 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| pas-un-numero-du-reglement | 5 264 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 5 064 | une date `AAAA-MM-JJ` |
+| pas-un-numero-du-reglement | 5 266 | un nombre hors de toute plage du règlement, sans preuve |
+| date | 5 071 | une date `AAAA-MM-JJ` |
 | unite | 117 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 66 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 51 | un pourcentage |
@@ -328,7 +328,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 149.1 | Gear | 19 | 3 | 10 | 6 | `tests/Plugin/Riftbound/Game/Play/PlayCardTest.php`, `docs/tasks/task-38-jouer-un-gear.md`, `src/Plugin/Riftbound/Game/Play/PlayCard.php` |
 | 149.2 | Gear | 59 | 8 | 39 | 12 | `docs/tasks/task-38-jouer-un-gear.md`, `src/Plugin/Riftbound/Game/Play/PlayCard.php`,… |
 | 149.3 | — | 69 | 6 | 31 | 32 | `docs/tasks/task-38-jouer-un-gear.md`, `docs/tasks/task-220-le-reliquat-de-rad-3-lady-of-clockwork-un-type-pose-par-un-effet.md`,… |
-| 150 | Gear | 45 | 4 | 11 | 30 | `docs/tasks/task-154-sabotage-dragons-rage-udyr-warwick-dazzling-aurora-miss-fortune-stealthy-pursuer-et-cull-the-weak.md`,… |
+| 150 | Gear | 46 | 4 | 11 | 31 | `docs/tasks/task-154-sabotage-dragons-rage-udyr-warwick-dazzling-aurora-miss-fortune-stealthy-pursuer-et-cull-the-weak.md`,… |
 | 150.1 | — | 2 | 0 | 2 | 0 | `src/Plugin/Riftbound/Game/Play/PlayDestinations.php`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundActivations.php` |
 | 150.2 | Equipment | 153 | 13 | 120 | 20 | `tests/Plugin/Riftbound/Game/Layers/LayersResolverTest.php`, `src/Plugin/Riftbound/Game/Play/TargetRequirement.php`,… |
 | 150.3 | Equipment | 4 | 2 | 0 | 2 | `docs/tasks/task-30-attach-equipment-might-bonus.md`, `src/Plugin/Riftbound/Resources/Knowledge/KeywordDictionary.json` |
@@ -398,7 +398,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 174.6 | Legends | 12 | 1 | 5 | 6 | `docs/tasks/task-230-les-refus-de-radiance-4-un-fait-note-avant-l-entree.md`,… |
 | 174.7 | Legends | 4 | 0 | 0 | 4 | `docs/tasks/task-186-unl-rangs-181-a-200-de-virtuoso-a-mirror-image.md`,… |
 | 174.8 | — | 17 | 2 | 5 | 10 | `docs/tasks/task-200-ven-rangs-134-a-156-de-kayle-a-lightning-rush.md`,… |
-| 175 | Legends | 10 | 0 | 0 | 10 | `docs/tasks/task-189-void-hatchling-regarder-avant-de-reveler.md`, `docs/tasks/task-89-les-passives-qui-retirent-un-droit.md`,… |
+| 175 | Legends | 11 | 0 | 0 | 11 | `docs/tasks/task-189-void-hatchling-regarder-avant-de-reveler.md`, `docs/tasks/task-89-les-passives-qui-retirent-un-droit.md`,… |
 | 176 | Legends | 6 | 0 | 1 | 5 | `docs/tasks/task-178-les-retours-du-test-en-live.md`,… |
 | 177 | — | 11 | 0 | 0 | 11 | `docs/tasks/journal-plans-24-a-34.md`, `docs/tasks/task-172-le-panneau-des-reponses.md`,… |
 | 178 | Game Objects | 3 | 0 | 1 | 2 | `docs/adr/0091-l-optimiseur-est-synchrone-et-joue-contre-le-defaut.md`,… |
@@ -415,7 +415,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 184.3 | — | 11 | 1 | 8 | 2 | `src/Plugin/Riftbound/Game/Effect/CreatedToken.php`, `src/Plugin/Riftbound/Game/Action/CreateToken.php`, `docs/tasks/journal-plans-24-a-34.md` |
 | 185 | — | 23 | 1 | 3 | 19 | `docs/tasks/task-184-unl-rangs-144-a-163-de-maduli-a-mageseeker-investigator.md`,… |
 | 185.1 | — | 61 | 10 | 42 | 9 | `tests/Plugin/Riftbound/Service/GameSetup/RiftboundPlayableCardsTest.php`, `src/Plugin/Riftbound/Game/CardInstance.php`,… |
-| 185.1.a | — | 8 | 2 | 6 | 0 | `src/Plugin/Riftbound/Game/CardInstance.php`, `src/Plugin/Riftbound/Game/Play/TargetState.php`,… |
+| 185.1.a | — | 10 | 2 | 6 | 2 | `docs/tasks/phase-3/E3-evaluateur/1.1.1-un-jeton-en-base-est-une-unite-pour-les-faits-publics.md`, `src/Plugin/Riftbound/Game/CardInstance.php`,… |
 | 185.1.b | — | 1 | 0 | 1 | 0 | `src/Plugin/Riftbound/Game/CardInstance.php` |
 | 185.2.a | — | 20 | 3 | 11 | 6 | `src/Plugin/Riftbound/Game/Action/CreateToken.php`, `docs/tasks/task-140-un-sort-remise-son-propre-cout.md`,… |
 | 185.2.b | — | 8 | 0 | 7 | 1 | `docs/adr/0069-schema-1-48-un-token-sans-carte-de-corpus.md`, `src/Plugin/Riftbound/Game/DeclaredTokenCharacteristics.php`,… |
@@ -2612,7 +2612,7 @@ Une par ligne, avec son fichier : c'est la seule section de ce rapport où le nu
 | 439.2.b.1 | documentaire | `docs/rules-diff-2026-10-09.md` | 516 | \| 439.2.b.1 \| — \| Permanents will be Created at any location on the Board… |
 | 439.2.b.2 | documentaire | `docs/rules-diff-2026-10-09.md` | 517 | \| 439.2.b.2 \| — \| Spells will be Created on the Chain. \| |
 | 103.2.d | documentaire | `docs/rules-diff-2026-10-09.md` | 740 | \| 133.7.b \| 103.2.d \| |
-| 408.2.b | historique | `docs/tasks/INDEX.md` | 156 | - [x]… |
+| 408.2.b | historique | `docs/tasks/INDEX.md` | 158 | - [x]… |
 | 237 | historique | `docs/tasks/ecrans/E1-listes-paginees/README.md` | 38 | Aucun ⚖️ d'étape : la source est une spec déjà tranchée. Les ⚖️ de la 237… |
 | 236 | historique | `docs/tasks/ecrans/E1-listes-paginees/task-237-la-pagination-de-la-liste-des-decks.md` | 5 | **Cadrée le 2026-11-01** (Raulnet, pendant la 236 : « *Et rajouter une… |
 | 236 | historique | `docs/tasks/ecrans/E1-listes-paginees/task-237-la-pagination-de-la-liste-des-decks.md` | 7 | affectée à `opus-moteur` en worktree, **en file après la 236** (un seul agent à… |
@@ -2878,7 +2878,7 @@ Une par ligne, avec son fichier : c'est la seule section de ce rapport où le nu
 | 408.4 | historique | `docs/tasks/phase-3/E3-evaluateur/CADRAGE.md` | 228 | \| V1 \| 1.5 \| `ModeParameters` — Victory Score, nombre de champs, overtime… |
 | 408.2.b | historique | `docs/tasks/phase-3/E3-evaluateur/CADRAGE.md` | 263 | \| V3 \| 3.3 \| l'horloge dans le moteur : le temps atteint déclaré par une… |
 | 408.2.b | historique | `docs/tasks/phase-3/E3-evaluateur/CADRAGE.md` | 339 | d'un scénario), à partir de laquelle le moteur compte le tour en cours puis… |
-| 408.2.b | historique | `docs/tasks/phase-3/E3-evaluateur/README.md` | 65 | \| [3.3](3.3-l-horloge-dans-le-moteur-temps-declare-trois-tours-fin-408-2-b.md)… |
+| 408.2.b | historique | `docs/tasks/phase-3/E3-evaluateur/README.md` | 67 | \| [3.3](3.3-l-horloge-dans-le-moteur-temps-declare-trois-tours-fin-408-2-b.md)… |
 | 400.2 | historique | `docs/tasks/task-02-chain-priority-focus.md` | 21 | 400.2, 429.2 (ce qui NE passe PAS par la Chain). |
 | 428.1.a.1 | historique | `docs/tasks/task-02-chain-priority-focus.md` | 191 | dépendances sont tombées avec la task-16** — le handler `kill` (428.1.a.1) et… |
 | 422.1.a | historique | `docs/tasks/task-02-chain-priority-focus.md` | 201 | > s'ARRÊTER : une instruction qui fait choisir dans une main (422.1.a) rend son… |

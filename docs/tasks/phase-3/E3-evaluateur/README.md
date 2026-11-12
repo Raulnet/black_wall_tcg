@@ -23,6 +23,7 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 | Task | Titre | Vague |
 |---|---|---|
 | [1.1](1.1-publicfacts-porte-la-might-courante-et-l-etat-des-runes.md) | `PublicFacts` porte la Might courante de chaque unité et l'état prêt / épuisé des runes (A) | V1 |
+| [1.1.1](1.1.1-un-jeton-en-base-est-une-unite-pour-les-faits-publics.md) | Un jeton en base est une unité pour les faits publics : `base_units` et `might` le comptent (A, **insérée le 2026-11-14**, relevé de la 5.1) | V1 |
 | [1.2](1.2-les-lectures-par-lieu-statereading-scinde.md) | Les lectures par lieu : `StateReading` scindé et `BattlefieldReadings` (A) | V1 |
 | [1.3](1.3-flow-flowclass-flowwindow.md) | `Flow`, `FlowClass` et `FlowWindow`, le vocabulaire d'un flux et de sa fenêtre (A) | V1 |
 | [1.4](1.4-playgamecontext-porte-l-index-du-deck-et-la-classification.md) | `PlayGameContext` porte l'index du deck du siège et la classification (A) | V1 |
@@ -56,6 +57,7 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 | [2.13](2.13-responseaudit.md) | `ResponseAudit`, la porte 4 sur les ressources publiques adverses, incertain par la classification (D) | V2 |
 | [2.14](2.14-decisionspacebuilder.md) | `DecisionSpaceBuilder`, `D(S)` depuis les pertinences et `θ` ; `D(S) = A(S)` dit quand `θ` est un aveu (D) | V2 |
 | [2.15](2.15-dominance.md) | `Dominance`, l'étage 1 sur (gain, vecteur de coût), puis les classes d'importance quand elles sont mesurées (E) | V2 |
+| [2.15.1](2.15.1-une-dimension-non-lue-des-deux-cotes-ne-rend-pas-la-paire-incomparable.md) | Une dimension de coût non lue des deux côtés ne rend pas la paire incomparable : l'étage 1 compare enfin (E, **insérée le 2026-11-14**, relevé de la 5.1) | V2 |
 | [2.16](2.16-linecomparator.md) | `LineComparator`, les cinq étages puis le recours, chacun muet avant le précédent, et la trace (E) | V2 |
 | [2.17](2.17-decisiondraw.md) | `DecisionDraw`, le tirage à graine sous `decision_tiebreak:{n}` ; première option sans graine (E) | V2 |
 | [2.18](2.18-chainmainphasepolicy.md) | `ChainMainPhasePolicy`, la politique pure qui lit `ChainView` et rend l'identifiant et la trace (E) | V2 |
@@ -68,6 +70,7 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 | [3.5.1](3.5.1-le-balayage-deduplique-ses-etats-et-porte-un-budget-de-copies.md) | Le balayage déduplique ses états, restreint son but, et porte un budget de copies par décision, dit dans la trace (D, **insérée le 2026-11-11**, ADR 0174) | V3 |
 | [3.5.2](3.5.2-la-porte-1-restreint-son-but-au-lieu-qui-peut-scorer.md) | La porte 1 restreint son but au lieu qui peut scorer, comme la porte 2 (D, **insérée le 2026-11-12**, 105 décisions au budget mesurées par la 4.1) | V3 |
 | [3.6](3.6-chainviewfactory.md) | `ChainViewFactory`, l'arbitre joue chaque option sur une copie et construit `ChainView` (E) | V3 |
+| [3.6.1](3.6.1-le-vecteur-de-l-etage-4-ne-melange-pas-la-might-de-l-action-et-celle-du-plateau.md) | Le vecteur de l'étage 4 ne mélange pas la Might de l'action et celle du plateau (E, **insérée le 2026-11-14**, relevé de la 5.1) | V3 |
 | [3.7](3.7-le-resolveur-resout-chain-profil-detail-porte-la-trace-et-les-versions.md) | `RiftboundSeatPolicyResolver` résout `chain:{profil}` ; `detail` porte la trace et `DecisionVersions` ; le repli nommé (E) | V3 |
 | [3.7.1](3.7.1-un-tap-de-paiement-ne-reconstruit-pas-la-vue.md) | Un tap de paiement ne reconstruit pas la vue : la décision engagée se lit dans le journal (E, **insérée le 2026-11-12**, défaut de la 3.7 mesuré par la 2.12.1) | V3 |
 | [4.1](4.1-game-measure-chain-uniform-contre-deck-plan-publie-sans-verdict.md) | `riftbound:game:measure --behaviour1=chain:uniform` sur les deux paires contre `deck_plan`, publié sans verdict (E) | V4 |
@@ -80,7 +83,7 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 | [5.4](5.4-les-positions-de-reference-de-raulnet-q17-et-le-rapport-d-accord.md) | Les positions de référence de Raulnet (Q17) : gelées, classées, relues ; le rapport d'accord publié (F) | V5 |
 | [5.5](5.5-la-mesure-de-cloture-de-e3.md) | La mesure de clôture de E3 (A → F, avant/après), la chaîne mesurée, et le `js-e2e-full` de fin d'étape (—) | V5 |
 
-Les **cinquante-sept** tasks (cinquante-deux cadrées le 2026-11-10, la 3.5.1 et la 2.12.1 insérées le 2026-11-11, la 3.7.1, la 4.1.1 et la 3.5.2 le 2026-11-12) sont les six blocs A → F du [`CADRAGE.md`](CADRAGE.md), validé le 2026-11-10 ([ADR 0169](../../../adr/0169-le-decoupage-de-e3-est-valide-sur-ses-recommandations.md)), au grain de l'[ADR 0167](../../../adr/0167-une-task-est-un-service-numerote-dans-sa-vague.md) : un contrat ou un service par fiche, numérotée dans sa vague. L'ordre de lancement est celui des numéros, un seul agent à la fois ; chaque task rejoue les deux `riftbound:game:measure`, qui doivent rester identiques graine par graine sur toute l'étape (le défaut ne change pas, ⚖️ E3-1), et à partir de la 3.7 publie en plus la ligne `chain:uniform` contre `deck_plan`, sans verdict. La 5.4 commence par Raulnet (Q17) ; la 5.5 ferme l'étape avec `js-e2e-full`.
+Les **soixante** tasks (cinquante-deux cadrées le 2026-11-10, la 3.5.1 et la 2.12.1 insérées le 2026-11-11, la 3.7.1, la 4.1.1 et la 3.5.2 le 2026-11-12, la 1.1.1, la 2.15.1 et la 3.6.1 le 2026-11-14) sont les six blocs A → F du [`CADRAGE.md`](CADRAGE.md), validé le 2026-11-10 ([ADR 0169](../../../adr/0169-le-decoupage-de-e3-est-valide-sur-ses-recommandations.md)), au grain de l'[ADR 0167](../../../adr/0167-une-task-est-un-service-numerote-dans-sa-vague.md) : un contrat ou un service par fiche, numérotée dans sa vague. L'ordre de lancement est celui des numéros, un seul agent à la fois ; chaque task rejoue les deux `riftbound:game:measure`, qui doivent rester identiques graine par graine sur toute l'étape (le défaut ne change pas, ⚖️ E3-1), et à partir de la 3.7 publie en plus la ligne `chain:uniform` contre `deck_plan`, sans verdict. La 5.4 commence par Raulnet (Q17) ; la 5.5 ferme l'étape avec `js-e2e-full`.
 
 ## Vagues
 
