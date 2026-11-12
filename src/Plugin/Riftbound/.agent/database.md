@@ -94,6 +94,7 @@ Trois clefs de `detail` répondent à ce que ces champs ne peuvent pas :
 | `session_decisions.detail.plan` | **quel** plan, et **quelle version** de ce plan (`{slug, version}`) |
 | `session_decisions.detail.chain` | sous `chain:{profil}` seulement, la trace de la décision (`ChainDecision::toArray()` : porte, `D(S)`, étage qui a tranché, opération du tirage, options écartées, audit) |
 | `session_decisions.detail.versions` | sous `chain:{profil}` seulement, ce que la chaîne a lu (`DecisionVersions::toArray()` : évaluateur, croyance, Playbook, Plays, classification, index du deck, graine, cases) — absent sous toute autre politique, qui ne l'a pas lu |
+| `session_decisions.detail.copies` | sous `chain:{profil}` seulement, le budget de copies de la vue (`CopyBudget::toArray()` : copies jouées, de recherche, d'arrivée, budget, états reconnus, `exhausted_at` = la porte qui l'a atteint ou `null`) ; un budget atteint se lit aussi dans la porte de `detail.chain` (`search_budget_exhausted`, `copies_played`) ([ADR 0174](../../../../docs/adr/0174-le-balayage-terminal-a-un-budget-de-copies-par-decision-dit-dans-la-trace.md)) |
 
 `decided_by` nomme le critère, jamais le fichier ni sa version. Les deux sont nécessaires pour la
 même raison que `controller` et `user_id` le sont : un critère se compare au playbook *courant*, ce

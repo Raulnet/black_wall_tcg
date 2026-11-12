@@ -765,14 +765,8 @@ final class CombatProcess
         $player = $game->player($seatIndex);
         $battlefield = $game->battlefieldAt($battlefieldIndex);
 
-        // 473.1.b — le Final Point d'un Conquer exige d'avoir scoré TOUS les battlefields ce tour.
-        // 194.3.a — contre le Victory Score COURANT (`Cleanup::victoryScore()`, task-159).
-        $finalPointRefused = $player->points() + 1 >= $this->cleanup->victoryScore($game)
-            && !$this->hasScoredEveryBattlefield($game);
-
-        // 054.1 / 473.1 (task-166) — « *opponents can't score points* » : le Gain est retiré, le
-        // Conquer a lieu et crie quand même (383.4.c.2.c, {@see PassivePermission} `#ne-pas-marquer`).
-        $scoringForbidden = $this->restrictions->forbidsSeat($game, $seatIndex, PassivePermission::ScorePoints, $battlefieldIndex);
+        $finalPointRefused = $this->finalPointRefused($game, $seatIndex);
+        $scoringForbidden = $this->scoringForbidden($game, $battlefieldIndex, $seatIndex);
 
         if (!$finalPointRefused && !$scoringForbidden
             && $this->procedures?->drawsInsteadOfScoring($game, $seatIndex) !== true
@@ -890,6 +884,41 @@ final class CombatProcess
             static fn (CardInstance $unit): string => $unit->instanceId,
             $units,
         );
+    }
+
+    /**
+     * <a id="un-conquer-qui-marque"></a>
+     * **Un Conquer de CE siège sur CE Battlefield lui gagnerait-il un point, sur ce plateau ?** — la condition même de
+     * {@see self::conquer()}, lue sans rien conquérir : le Battlefield n'est pas déjà scoré ce tour (472 / 471.1), le
+     * Final Point n'est pas refusé (473.1.b), aucun Score n'est interdit (054.1 / 473.1), rien ne le remplace par une
+     * pioche. Le balayage terminal de la porte 2 (E3/3.5.1, `TerminalSweep#le-but`) la lit pour restreindre son but au
+     * lieu qui peut scorer, au lieu de la recalculer. Aucun effet de bord.
+     */
+    public function conquerWouldScore(Boardgame $game, int $battlefieldIndex, int $seatIndex): bool
+    {
+        return !$game->hasScoredThisTurn($battlefieldIndex)
+            && !$this->finalPointRefused($game, $seatIndex)
+            && !$this->scoringForbidden($game, $battlefieldIndex, $seatIndex)
+            && $this->procedures?->drawsInsteadOfScoring($game, $seatIndex) !== true;
+    }
+
+    /**
+     * 473.1.b — le Final Point d'un Conquer exige d'avoir scoré TOUS les battlefields ce tour ; 194.3.a — contre le
+     * Victory Score COURANT (`Cleanup::victoryScore()`, task-159).
+     */
+    private function finalPointRefused(Boardgame $game, int $seatIndex): bool
+    {
+        return $game->player($seatIndex)->points() + 1 >= $this->cleanup->victoryScore($game)
+            && !$this->hasScoredEveryBattlefield($game);
+    }
+
+    /**
+     * 054.1 / 473.1 (task-166) — « *opponents can't score points* » : le Gain est retiré, le Conquer a lieu et crie
+     * quand même (383.4.c.2.c, {@see PassivePermission} `#ne-pas-marquer`).
+     */
+    private function scoringForbidden(Boardgame $game, int $battlefieldIndex, int $seatIndex): bool
+    {
+        return $this->restrictions->forbidsSeat($game, $seatIndex, PassivePermission::ScorePoints, $battlefieldIndex);
     }
 
     /** 473.1.b.1 — « *If the player has Scored every Battlefield this turn* ». */

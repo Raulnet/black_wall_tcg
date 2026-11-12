@@ -189,10 +189,17 @@ final class ChainSeatTest extends KernelTestCase
             if ($decision->getSeatIndex() === 1 || !$mainPhase) {
                 self::assertArrayNotHasKey('versions', $detail, 'seule la chaîne écrit ses versions');
                 self::assertArrayNotHasKey('chain', $detail);
+                self::assertArrayNotHasKey('copies', $detail);
                 continue;
             }
             self::assertArrayHasKey('chain', $detail, (string) $decision->getDecidedBy());
             self::assertArrayHasKey('versions', $detail);
+            // E3/3.5.1 — le budget de copies de la vue, et la raison seulement quand il est atteint.
+            self::assertArrayHasKey('copies', $detail);
+            self::assertSame(
+                null !== $detail['copies']['exhausted_at'],
+                str_contains((string) json_encode($detail['chain']), 'search_budget_exhausted'),
+            );
             self::assertSame(['slug' => 'utrecht_rq_1_azir'], array_intersect_key(
                 (array) $detail['versions']['playbook'],
                 ['slug' => true],

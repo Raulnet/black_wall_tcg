@@ -50,9 +50,19 @@ use App\Plugin\Riftbound\Service\Playbook\PlayStore;
  *    ({@see ChainArrivals}) ;
  * 4. **la pertinence** par `OptionPertinence` (2.11), `D(S)` par `DecisionSpaceBuilder` (2.14) avec
  *    `Theta::fromTerm(deck.theta)` ;
- * 5. **les portes** ({@see ChainGates}) : balayages 1 et 2, parade, rejeu de la 3, audit de la 4 ;
+ * 5. **les portes** ({@see ChainGates}) : balayages 1 et 2, parade, rejeu de la 3, audit de la 4 — sous le
+ *    {@see CopyBudget} de la décision (`#budget-de-copies`) ;
  * 6. **les termes de l'état, seconde passe**, avec `EvaluationInputs(space, audit)` (`#deux-passes`) ;
  * 7. **`DecisionVersions`** depuis le contexte (`#versions`), la graine (`#graine`), les cases ; puis **la vue**.
+ *
+ * <a id="budget-de-copies"></a>
+ * ## Un budget de copies par décision (E3/3.5.1, ADR 0174)
+ *
+ * `build()` crée le {@see CopyBudget} de la décision — la factory est le seul endroit qui connaît toutes ses copies —
+ * et le passe aux arrivées (comptées) et aux portes (décomptées). {@see self::counted()} rend la vue AVEC son budget,
+ * pour l'arbitre qui le trace (`ChainMainPhaseArbiter#budget-atteint`) ; `build()` rend la vue seule. La valeur vient
+ * de la construction de la factory, {@see CopyBudget::PER_DECISION} par défaut : un test la réduit pour atteindre le
+ * budget sans jouer des centaines de copies.
  *
  * <a id="deux-passes"></a>
  * ## Deux passes de l'évaluateur sur l'état
@@ -128,6 +138,7 @@ final readonly class ChainViewFactory
         private RiftboundSeatOffer $seatOffer,
         private PlayStore $plays,
         private RiftboundDeckListParser $deckNames,
+        private int $copies = CopyBudget::PER_DECISION,
     ) {
     }
 
@@ -139,6 +150,19 @@ final readonly class ChainViewFactory
         SeatWeights $weights,
         int $decisionNumber,
     ): ChainView {
+        return $this->counted($session, $snapshot, $seat, $offer, $weights, $decisionNumber)->view;
+    }
+
+    /** `#budget-de-copies` — la vue, et le budget de copies que sa construction a dépensé. */
+    public function counted(
+        GameSession $session,
+        GameSnapshot $snapshot,
+        int $seat,
+        MainPhaseView $offer,
+        SeatWeights $weights,
+        int $decisionNumber,
+    ): ChainBuild {
+        $budget = new CopyBudget($this->copies);
         $position = $this->position($session, $snapshot, $seat);
         $context = $position->context;
         $deck = $context->hasPlaybook() ? $context->playbook()->values : self::withoutPlaybook();
@@ -147,11 +171,11 @@ final readonly class ChainViewFactory
         $grouping = $this->grouped($position, $offer, $plans->servedPlays());
         $candidates = [];
         foreach ($grouping->options as $option) {
-            $candidates[] = $this->arrivals->candidate($position, $option, $offer);
+            $candidates[] = $this->arrivals->candidate($position, $option, $offer, $budget);
         }
         $space = $this->space($candidates, $position->state, $deck);
         $audit = $this->gates->audit($position);
-        $gates = $this->gates->results($position, $grouping->options, $audit);
+        $gates = $this->gates->results($position, $grouping->options, $audit, $budget);
         $state = $this->evaluator->evaluate(
             $context,
             $position->history,
@@ -161,7 +185,7 @@ final readonly class ChainViewFactory
         );
         $seed = self::seedOf($snapshot);
 
-        return new ChainView(
+        return new ChainBuild(new ChainView(
             $offer,
             $candidates,
             $state,
@@ -174,7 +198,7 @@ final readonly class ChainViewFactory
             $this->versions($session, $context, $seed),
             $plans->activePlay(),
             $plans->servedPlays(),
-        );
+        ), $budget);
     }
 
     /** `#ordre` 1 — le contexte, l'historique projeté une fois, et la première passe sur l'état. */

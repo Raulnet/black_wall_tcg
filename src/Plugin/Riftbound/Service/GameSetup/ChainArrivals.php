@@ -70,10 +70,16 @@ final readonly class ChainArrivals
     ) {
     }
 
-    public function candidate(ChainPosition $position, Option $option, MainPhaseView $offer): OptionCandidate
-    {
+    /** @param CopyBudget|null $budget la copie d'arrivée y est comptée, jamais refusée (`CopyBudget#ce-qui-compte`) */
+    public function candidate(
+        ChainPosition $position,
+        Option $option,
+        MainPhaseView $offer,
+        ?CopyBudget $budget = null,
+    ): OptionCandidate {
         $actionId = $option->representative();
         $features = self::actionFeatures($offer, $actionId);
+        $budget?->arrival();
         $after = $this->lookahead->step($position->session, $position->board, $position->seat, $actionId);
         if (null === $after) {
             return new OptionCandidate($option, [], ChainLineCosts::unread(), $features);

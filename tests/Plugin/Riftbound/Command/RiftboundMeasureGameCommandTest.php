@@ -112,6 +112,42 @@ final class RiftboundMeasureGameCommandTest extends KernelTestCase
         self::assertStringContainsString($expected, (string) $why->invoke(null, $state));
     }
 
+    /**
+     * <a id="le-budget-de-copies"></a>
+     * **Deux lignes de plus** (E3/3.5.1, ADR 0174 point 4) : sous `deck_plan`, « aucune vue construite » ; sous la
+     * chaîne, le nombre de décisions au budget et la distribution des copies — lues dans `detail.copies`, jamais ailleurs.
+     */
+    public function test_the_copy_budget_lines(): void
+    {
+        $tally = new \ReflectionMethod(RiftboundMeasureGameCommand::class, 'tallyCopies');
+        $lines = new \ReflectionMethod(RiftboundMeasureGameCommand::class, 'copyLines');
+        $copies = ['views' => [], 'exhausted' => 0];
+
+        self::assertSame(
+            ['Décisions au budget de copies : aucune vue construite', 'Copies par décision : aucune vue construite'],
+            $lines->invoke(null, $copies),
+        );
+
+        $details = [
+            ['phase' => 'main'],
+            ['copies' => ['played' => 12, 'exhausted_at' => null]],
+            ['copies' => ['played' => 211, 'exhausted_at' => 'loss_to_prevent']],
+            ['copies' => ['played' => 6, 'exhausted_at' => null]],
+            ['copies' => ['played' => 30, 'exhausted_at' => null]],
+        ];
+        foreach ($details as $detail) {
+            $tally->invokeArgs(null, [$detail, &$copies]);
+        }
+
+        self::assertSame(
+            [
+                'Décisions au budget de copies : 1 sur 4 vues construites',
+                'Copies par décision : min 6 / médiane 21 / max 211',
+            ],
+            $lines->invoke(null, $copies),
+        );
+    }
+
     /** @return iterable<string, array{array<string, mixed>, string}> */
     public static function frozenStates(): iterable
     {

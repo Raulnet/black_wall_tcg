@@ -49,6 +49,17 @@ use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
  * ferme la porte avec son code et sa règle (`LegalityResult::refused()`) ; aucun refus, elle accepte. Elle se tait
  * quand aucune porte n'a trouvé.
  *
+ * <a id="budget-de-copies"></a>
+ * ## Le budget de copies de la décision (E3/3.5.1, ADR 0174)
+ *
+ * Chaque balayage reçoit le {@see CopyBudget} de la décision ; chaque essai de parade le décompte, et chaque pas du
+ * rejeu de la porte 3 aussi, sans jamais être refusé (`CopyBudget#ce-qui-compte`). Une porte qui le trouve épuisé
+ * répond `not_found` / `search_budget_exhausted`, et les suivantes de la même décision le reçoivent épuisé et répondent
+ * de même. **Un balayage de parade qui s'arrête faute de copie n'est pas une parade** : « la porte 2 ne trouve plus
+ * rien » ne se lit que sur un balayage fini. Les essais de parade s'arrêtent avec le budget ; la ligne adverse, trouvée
+ * avant, reste alors le résultat de la porte 2 (la défaite est vue, sa parade n'a pas pu être cherchée jusqu'au bout),
+ * et `detail.copies.exhausted_at` le dit.
+ *
  * <a id="porte-4"></a>
  * ## Porte 4 : l'audit, sans effet déclenché
  *
@@ -79,18 +90,22 @@ final readonly class ChainGates
     /**
      * @param list<Option> $options `A(S)` regroupé, dans l'ordre de l'offre (`#la-parade`)
      */
-    public function results(ChainPosition $position, array $options, ResponseAuditResult $audit): GateResults
-    {
-        $win = $this->swept($position, Gate::ForcedWin);
+    public function results(
+        ChainPosition $position,
+        array $options,
+        ResponseAuditResult $audit,
+        ?CopyBudget $budget = null,
+    ): GateResults {
+        $win = $this->swept($position, Gate::ForcedWin, $budget);
         $results = [GateResult::spoke(Gate::ForcedWin, $win)];
         $steps = null;
         if ($win->isFound()) {
             $results[] = GateResult::silent(Gate::LossToPrevent);
             $steps = self::by($position->seat, $win->sequence);
         } else {
-            $loss = $this->swept($position, Gate::LossToPrevent);
+            $loss = $this->swept($position, Gate::LossToPrevent, $budget);
             if ($loss->isFound()) {
-                [$loss, $steps] = $this->parried($position, $options, $loss);
+                [$loss, $steps] = $this->parried($position, $options, $loss, $budget);
             }
             $results[] = GateResult::spoke(Gate::LossToPrevent, $loss);
         }
@@ -101,7 +116,7 @@ final readonly class ChainGates
                 GateResult::silent(Gate::ResponseAudit),
             ]);
         }
-        $legality = $this->replayed($position, $steps);
+        $legality = $this->replayed($position, $steps, $budget);
 
         return new GateResults([
             ...$results,
@@ -112,7 +127,7 @@ final readonly class ChainGates
         ]);
     }
 
-    private function swept(ChainPosition $position, Gate $gate): SweepResult
+    private function swept(ChainPosition $position, Gate $gate, ?CopyBudget $budget): SweepResult
     {
         return $this->sweep->sweep(
             $position->session,
@@ -121,6 +136,7 @@ final readonly class ChainGates
             $gate,
             $position->mode,
             $position->context,
+            $budget,
         );
     }
 
@@ -131,15 +147,18 @@ final readonly class ChainGates
      *
      * @return array{SweepResult, list<array{int, string}>}
      */
-    private function parried(ChainPosition $position, array $options, SweepResult $line): array
+    private function parried(ChainPosition $position, array $options, SweepResult $line, ?CopyBudget $budget): array
     {
         foreach ($options as $option) {
             $actionId = $option->representative();
             if (RiftboundTurnEngine::PASS === $actionId) {
                 continue;
             }
+            if (false === $budget?->spend(Gate::LossToPrevent)) {
+                break;
+            }
             $after = $this->lookahead->step($position->session, $position->board, $position->seat, $actionId);
-            if (null !== $after && $this->parries($position, $after)) {
+            if (null !== $after && $this->parries($position, $after, $budget)) {
                 $parade = SweepResult::found(SweepGoal::OpponentPoint, [$actionId]);
 
                 return [$parade, self::by($position->seat, [$actionId])];
@@ -153,7 +172,7 @@ final readonly class ChainGates
         ];
     }
 
-    private function parries(ChainPosition $position, Boardgame $after): bool
+    private function parries(ChainPosition $position, Boardgame $after, ?CopyBudget $budget): bool
     {
         if ($after->isGameOver()) {
             return $after->winnerIndex() === $position->seat;
@@ -162,14 +181,17 @@ final readonly class ChainGates
             return false;
         }
 
-        return !$this->sweep->sweep(
+        $again = $this->sweep->sweep(
             $position->session,
             $after,
             $position->seat,
             Gate::LossToPrevent,
             $position->mode,
             $position->context,
-        )->isFound();
+            $budget,
+        );
+
+        return !$again->isFound() && !$again->isSearchBudgetExhausted();
     }
 
     /**
@@ -177,10 +199,11 @@ final readonly class ChainGates
      *
      * @param list<array{int, string}> $steps le siège qui joue, et le geste
      */
-    private function replayed(ChainPosition $position, array $steps): LegalityResult
+    private function replayed(ChainPosition $position, array $steps, ?CopyBudget $budget): LegalityResult
     {
         $board = $position->board;
         foreach ($steps as [$actor, $actionId]) {
+            $budget?->replayed();
             try {
                 $board = $this->lookahead->attempt($position->session, $board, $actor, $actionId);
             } catch (SessionActionRefusedException $refused) {

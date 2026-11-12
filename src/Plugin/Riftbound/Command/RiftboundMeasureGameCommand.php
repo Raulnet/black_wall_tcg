@@ -109,6 +109,16 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * explicite comme `make db-test` et `make db-e2e` : une commande qui déciderait seule d'effacer une
  * base est une commande qu'un `DATABASE_URL` mal placé transforme en accident.
  *
+ * <a id="le-budget-de-copies"></a>
+ * ## Deux lignes de plus : le budget de copies de la chaîne (E3/3.5.1, ADR 0174 point 4)
+ *
+ * Chaque pas dont `detail.copies` est présent porte UNE vue de la chaîne construite (`ChainMainPhaseArbiter#detail`).
+ * La commande en compte deux choses, après « Par graine » : **combien de décisions ont atteint leur budget**, et **la
+ * distribution des copies jouées par décision** (min, médiane, max). Sous le défaut `deck_plan`, aucune vue n'est
+ * construite et les deux lignes le disent (« aucune vue construite ») ; elles sont écrites APRÈS le tableau, jamais
+ * dedans, pour que le reste de la sortie reste identique à l'octet — une ligne de plus dans `definitionList` élargirait
+ * ses colonnes.
+ *
  * <a id="ce-quelle-ne-juge-pas"></a>
  * ## Ce que ces chiffres ne disent PAS
  *
@@ -259,6 +269,7 @@ final class RiftboundMeasureGameCommand extends Command
             'choices' => 0, 'resolutions' => 0, 'burnOuts' => 0];
         $byEffect = [];
         $unfinished = [];
+        $copies = ['views' => [], 'exhausted' => 0];
 
         foreach ($seeds as $seed) {
             $deckOne = $this->deck($game, $deckOneName);
@@ -291,6 +302,7 @@ final class RiftboundMeasureGameCommand extends Command
                     }
 
                     $this->tallyStep($step->actionId, $step->detail, $counts, $byEffect);
+                    self::tallyCopies($step->detail, $copies);
                 }
             } catch (\Throwable $exception) {
                 // <a id="un-plantage-nomme-sa-graine"></a>
@@ -341,6 +353,52 @@ final class RiftboundMeasureGameCommand extends Command
             'counts' => $counts,
             'byEffect' => $byEffect,
             'unfinished' => $unfinished,
+            'copies' => $copies,
+        ];
+    }
+
+    /**
+     * `#le-budget-de-copies` — une vue de la chaîne de plus, ses copies, et si elle a atteint son budget.
+     *
+     * @param array<string, mixed>                                $detail
+     * @param array{views: list<int>, exhausted: int}             $copies
+     */
+    private static function tallyCopies(array $detail, array &$copies): void
+    {
+        $view = $detail['copies'] ?? null;
+        if (!is_array($view) || !is_int($view['played'] ?? null)) {
+            return;
+        }
+        $copies['views'][] = $view['played'];
+        if (($view['exhausted_at'] ?? null) !== null) {
+            ++$copies['exhausted'];
+        }
+    }
+
+    /**
+     * `#le-budget-de-copies` — les deux lignes, « aucune vue construite » quand aucun siège n'est sous la chaîne.
+     *
+     * @param array{views: list<int>, exhausted: int} $copies
+     *
+     * @return array{string, string}
+     */
+    private static function copyLines(array $copies): array
+    {
+        $views = $copies['views'];
+        if ($views === []) {
+            return [
+                'Décisions au budget de copies : aucune vue construite',
+                'Copies par décision : aucune vue construite',
+            ];
+        }
+        sort($views);
+        $count = count($views);
+        $middle = intdiv($count, 2);
+        $median = $count % 2 === 1 ? (float) $views[$middle] : ($views[$middle - 1] + $views[$middle]) / 2;
+
+        return [
+            sprintf('Décisions au budget de copies : %d sur %d vues construites', $copies['exhausted'], $count),
+            sprintf('Copies par décision : min %d / médiane %s / max %d', $views[0], $median, $views[$count - 1]),
         ];
     }
 
@@ -479,6 +537,10 @@ final class RiftboundMeasureGameCommand extends Command
         // décrivent la même partie — une moyenne inchangée peut cacher deux graines qui se sont
         // échangé leur longueur.
         $io->writeln('Par graine : '.implode(',', $turns));
+
+        /** @var array{views: list<int>, exhausted: int} $copies */
+        $copies = $tally['copies'];
+        $io->writeln(self::copyLines($copies));
 
         // `#pourquoi-elle-sarrete` — une partie non finie NOMME sa graine : « sans gagnant : 1 »
         // seul obligeait à retrouver la partie en base à la main.

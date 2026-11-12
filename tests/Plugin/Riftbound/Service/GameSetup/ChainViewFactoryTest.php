@@ -9,6 +9,7 @@ use App\Core\Session\Entity\GameSession;
 use App\Core\Session\Entity\GameSnapshot;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
+use App\Plugin\Riftbound\Game\Combat\CombatProcess;
 use App\Plugin\Riftbound\Game\Decision\Belief\BeliefService;
 use App\Plugin\Riftbound\Game\Decision\Chain\ChainView;
 use App\Plugin\Riftbound\Game\Decision\Chain\Gate;
@@ -432,7 +433,17 @@ final class ChainViewFactoryTest extends KernelTestCase
                 new ChainLineCosts($might, $printed),
                 $lookahead,
             ),
-            new ChainGates(new TerminalSweep($counted, $offers, $printed, $might, new ResponseAudit()), $counted),
+            new ChainGates(
+                new TerminalSweep(
+                    $counted,
+                    $offers,
+                    $printed,
+                    $might,
+                    new ResponseAudit(),
+                    $this->service(CombatProcess::class),
+                ),
+                $counted,
+            ),
             $offers,
             $this->service(PlayStore::class),
             new RiftboundDeckListParser(),

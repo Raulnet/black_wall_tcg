@@ -128,12 +128,18 @@ final class ScenarioFilesTest extends KernelTestCase
         );
 
         self::assertSame(
-            ['lux-garen-frozen-after-mulligans', 'lux-garen-frozen-draft', 'terminal-sweep-gate-one-open'],
+            [
+                'chain-gate-two-explosive',
+                'lux-garen-frozen-after-mulligans',
+                'lux-garen-frozen-draft',
+                'terminal-sweep-gate-one-open',
+            ],
             $slugs($read),
         );
-        // E3/3.5 — la position « porte 1 ouverte » gelée pour la 5.3 est jouable, pas un gabarit.
+        // E3/3.5 — la position « porte 1 ouverte » gelée pour la 5.3 est jouable, pas un gabarit ; E3/3.5.1, la
+        // position « porte 2 explosive » aussi.
         self::assertSame(
-            ['lux-garen-frozen-after-mulligans', 'terminal-sweep-gate-one-open'],
+            ['chain-gate-two-explosive', 'lux-garen-frozen-after-mulligans', 'terminal-sweep-gate-one-open'],
             $slugs(self::playable($read)),
         );
     }

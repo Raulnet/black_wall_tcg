@@ -7,6 +7,7 @@ namespace App\Tests\Plugin\Riftbound\Service\GameSetup;
 use App\Core\Session\Entity\GameSession;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
+use App\Plugin\Riftbound\Game\Combat\CombatProcess;
 use App\Plugin\Riftbound\Game\Decision\Belief\Knowledge;
 use App\Plugin\Riftbound\Game\Decision\Belief\PublicFacts;
 use App\Plugin\Riftbound\Game\Decision\Belief\PublicTurn;
@@ -27,9 +28,11 @@ use App\Plugin\Riftbound\Scenario\ScenarioPositionKind;
 use App\Plugin\Riftbound\Scenario\ScenarioPositionMounter;
 use App\Plugin\Riftbound\Scenario\ScenarioReader;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckComposition;
+use App\Plugin\Riftbound\Service\GameSetup\CopyBudget;
 use App\Plugin\Riftbound\Service\GameSetup\CopyStep;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundLookahead;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundSeatOffer;
+use App\Plugin\Riftbound\Service\GameSetup\SweepStates;
 use App\Plugin\Riftbound\Service\GameSetup\TerminalSweep;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -52,6 +55,7 @@ final class TerminalSweepTest extends KernelTestCase
     private const SOURCES = [
         __DIR__ . '/../../../../../src/Plugin/Riftbound/Service/GameSetup/TerminalSweep.php',
         __DIR__ . '/../../../../../src/Plugin/Riftbound/Service/GameSetup/SweepSearch.php',
+        __DIR__ . '/../../../../../src/Plugin/Riftbound/Service/GameSetup/SweepStates.php',
     ];
 
     private const RUNE = 'p0:ogn-126-298:1';
@@ -59,6 +63,10 @@ final class TerminalSweepTest extends KernelTestCase
     /** Le compte des copies jouées, tenu par le test (`#copies` de la fiche). */
     /** @var \ArrayObject<string, int>|null */
     private ?\ArrayObject $copies = null;
+
+    /** Les gestes joués sur les copies, dans l'ordre (E3/3.5.1, le but restreint). */
+    /** @var \ArrayObject<int, string>|null */
+    private ?\ArrayObject $actions = null;
 
     public function testTheFrozenPositionIsAFromStateFixtureOfTheCurrentSchema(): void
     {
@@ -225,6 +233,69 @@ final class TerminalSweepTest extends KernelTestCase
     }
 
     /**
+     * `TerminalSweep#etats-distincts` (E3/3.5.1) — deux ordres des mêmes gestes mènent au même plateau, et la clef de
+     * `SweepStates` le reconnaît : deux unités prêtes posées sur le champ 0 (retouché pour être le nôtre et déjà
+     * scoré ce tour : ni Conquer ni combat), l'une puis l'autre et l'inverse. La Base et les unités d'un champ sont des zones que le moteur déclare
+     * non ordonnées ; la graine et les compteurs du hasard ne comptent pas.
+     */
+    public function testTwoOrdersOfTheSameGesturesReachOneState(): void
+    {
+        [$session, $board] = $this->mounted(static function (array &$state): void {
+            $twin = $state['players'][0]['base']['cards'][2];
+            $twin['instanceId'] = 'p0:sfd-148-221:1';
+            $state['players'][0]['base']['cards'][] = $twin;
+            $state['battlefields'][0]['controllerIndex'] = 0;
+            $state['scoredThisTurn'] = [0];
+        });
+        $lookahead = self::getContainer()->get(RiftboundLookahead::class);
+        \assert($lookahead instanceof RiftboundLookahead);
+        $first = 'move:p0:sfd-148-221:0:battlefield:0';
+        $second = 'move:p0:sfd-148-221:1:battlefield:0';
+
+        $one = $lookahead->step($session, $board, 0, $first);
+        self::assertNotNull($one);
+        $one = $lookahead->step($session, $one, 0, $second);
+        $other = $lookahead->step($session, $board, 0, $second);
+        self::assertNotNull($other);
+        $other = $lookahead->step($session, $other, 0, $first);
+        self::assertNotNull($one);
+        self::assertNotNull($other);
+
+        self::assertNotSame(json_encode($one), json_encode($other), 'the two orders differ as raw payloads');
+        self::assertSame(SweepStates::key($one), SweepStates::key($other));
+        $states = new SweepStates(Gate::ForcedWin, $budget = new CopyBudget());
+        self::assertTrue($states->isNew($one));
+        self::assertFalse($states->isNew($other));
+        self::assertSame(1, $budget->toArray()['known_states']);
+        self::assertNotSame(SweepStates::key($board), SweepStates::key($one));
+    }
+
+    /**
+     * `TerminalSweep#but-de-la-porte-2` (E3/3.5.1) — une action adverse qui ne touche pas un lieu où il peut prendre son
+     * point n'entre pas. Garen a 6 points et tient le champ 1 : notre `pass` lui donne sa tenue (7). Le champ 0 est à
+     * nous ; le conquérir serait son dernier point, que la 473.1.b refuse tant qu'il n'a pas scoré chaque champ ce tour
+     * (`CombatProcess#un-conquer-qui-marque`) : aucun champ ne peut scorer, et le Move du Mega-Mech vers le champ 0
+     * — que le but de la 3.5 aurait joué — n'est pas joué. Une seule copie : la passe.
+     */
+    public function testAnOpponentActionThatTouchesNoScoringPlaceDoesNotEnter(): void
+    {
+        [$session, $board] = $this->mounted(static function (array &$state): void {
+            $state['players'][1]['points'] = 6;
+            $state['players'][0]['points'] = 4;
+            $state['battlefields'][0]['controllerIndex'] = 0;
+        });
+        $sweep = $this->sweep();
+        $this->copies?->offsetSet('played', 0);
+        $this->actions?->exchangeArray([]);
+
+        $result = $sweep->sweep($session, $board, 0, Gate::LossToPrevent, $this->mode());
+
+        self::assertFalse($result->isFound());
+        self::assertSame(['pass'], $this->actions?->getArrayCopy());
+        self::assertSame(1, $this->copiesPlayed());
+    }
+
+    /**
      * La position gelée, montée par le chemin des scénarios (`ScenarioPositionMounter`), éventuellement retouchée.
      *
      * @param (callable(array<string, mixed>&): void)|null $variant
@@ -270,21 +341,32 @@ final class TerminalSweepTest extends KernelTestCase
         $might = $container->get(UnitMight::class);
         \assert($might instanceof UnitMight);
         $this->copies ??= new \ArrayObject(['played' => 0]);
-        $counted = new class ($lookahead, $this->copies) implements CopyStep {
-            /** @param \ArrayObject<string, int> $copies */
-            public function __construct(private readonly CopyStep $inner, private readonly \ArrayObject $copies)
-            {
+        $this->actions ??= new \ArrayObject();
+        $counted = new class ($lookahead, $this->copies, $this->actions) implements CopyStep {
+            /**
+             * @param \ArrayObject<string, int> $copies
+             * @param \ArrayObject<int, string> $actions
+             */
+            public function __construct(
+                private readonly CopyStep $inner,
+                private readonly \ArrayObject $copies,
+                private readonly \ArrayObject $actions,
+            ) {
             }
 
             public function step(GameSession $session, Boardgame $board, int $seat, string $actionId): ?Boardgame
             {
                 ++$this->copies['played'];
+                $this->actions->append($actionId);
 
                 return $this->inner->step($session, $board, $seat, $actionId);
             }
         };
 
-        return new TerminalSweep($counted, $offer, $printed, $might, new ResponseAudit());
+        $combat = $container->get(CombatProcess::class);
+        \assert($combat instanceof CombatProcess);
+
+        return new TerminalSweep($counted, $offer, $printed, $might, new ResponseAudit(), $combat);
     }
 
     private function copiesPlayed(): int
