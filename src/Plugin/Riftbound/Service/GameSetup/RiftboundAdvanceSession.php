@@ -2031,8 +2031,9 @@ final readonly class RiftboundAdvanceSession
 
         // 357.1.a / 445.2.c (`RiftboundDiscretionaryAction` `#tape-puis-pose`) — quand le Rune
         // Pool ne couvre pas encore la carte retenue, le pas de ce siège est le **tap** que la
-        // politique de paiement nomme, et non la carte. Le pas suivant rechoisira ; rien n'est
-        // mémorisé.
+        // politique de paiement nomme, et non la carte. Sous `deck_plan` le pas suivant rechoisit ;
+        // sous `chain:` la décision engagée se lit dans le journal (3.7.1, `ChainMainPhaseArbiter`
+        // `#decision-engagee`).
         $tap = $chosen === null
             ? null
             : $this->discretionaryAction->tapBefore($offer, $chosen, $profile->payment);

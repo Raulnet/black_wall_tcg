@@ -193,6 +193,13 @@ final class ChainSeatTest extends KernelTestCase
                 self::assertArrayNotHasKey('copies', $detail);
                 continue;
             }
+            // E3/3.7.1 — un tap qui poursuit un paiement, ou le jeu qui le conclut : la décision est engagée, aucune vue.
+            if (\array_key_exists('committed_by', $detail)) {
+                self::assertArrayNotHasKey('chain', $detail);
+                self::assertArrayNotHasKey('versions', $detail);
+                self::assertArrayNotHasKey('copies', $detail);
+                continue;
+            }
             self::assertArrayHasKey('chain', $detail, (string) $decision->getDecidedBy());
             self::assertArrayHasKey('versions', $detail);
             // E3/3.5.1 — le budget de copies de la vue, et la raison seulement quand il est atteint.

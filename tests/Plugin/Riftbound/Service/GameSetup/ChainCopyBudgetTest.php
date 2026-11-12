@@ -27,6 +27,7 @@ use App\Plugin\Riftbound\Service\GameSetup\PlayGameContextFactory;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundSeatOffer;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundSeatPolicyResolver;
 use App\Plugin\Riftbound\Service\Playbook\PlayStore;
+use App\Repository\SessionDecisionRepository;
 use Psr\Log\AbstractLogger;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -125,7 +126,11 @@ final class ChainCopyBudgetTest extends KernelTestCase
                 $this->records[] = [(string) $level, (string) $message, $context];
             }
         };
-        $arbiter = new ChainMainPhaseArbiter($this->factory(self::SMALL), $logger);
+        $arbiter = new ChainMainPhaseArbiter(
+            $this->factory(self::SMALL),
+            $logger,
+            $this->service(SessionDecisionRepository::class),
+        );
         $profile = $this->service(RiftboundSeatPolicyResolver::class)
             ->resolve(self::CHAIN, $session->getSeat(0)?->getDeck(), 0, true, 1);
         self::assertInstanceOf(ChainMainPhasePolicy::class, $profile->mainPhase);
@@ -180,7 +185,8 @@ final class ChainCopyBudgetTest extends KernelTestCase
         self::assertInstanceOf(ChainMainPhasePolicy::class, $profile->mainPhase);
         self::assertNotNull($profile->chain);
 
-        $turn = (new ChainMainPhaseArbiter($this->factory(), $logger))
+        $journal = $this->service(SessionDecisionRepository::class);
+        $turn = (new ChainMainPhaseArbiter($this->factory(), $logger, $journal))
             ->decide($session, $snapshot, $this->offer($snapshot), $profile->mainPhase, $profile->chain);
 
         self::assertNull($turn->detail['copies']['exhausted_at']);

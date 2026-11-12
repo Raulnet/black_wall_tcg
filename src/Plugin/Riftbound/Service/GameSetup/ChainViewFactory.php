@@ -125,7 +125,7 @@ use App\Plugin\Riftbound\Service\Playbook\PlayStore;
  * `InformationBoxes::fromLevel(One, forPlay: true)`, le niveau auquel tout siège CPU joue
  * (`DeckIndexCompiler#niveau-1`) — celui des index suivis.
  */
-final readonly class ChainViewFactory
+final readonly class ChainViewFactory implements ChainViews
 {
     public const NO_PLAYBOOK = 'no_playbook';
 

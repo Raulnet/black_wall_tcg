@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Repository;
 
+use App\Core\Session\Entity\DecisionOutcome;
 use App\Core\Session\Entity\GameSession;
 use App\Core\Session\Entity\SessionDecision;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
@@ -37,6 +38,30 @@ class SessionDecisionRepository extends ServiceEntityRepository
             ->addOrderBy('d.id', 'ASC')
             ->getQuery()
             ->getResult()
+        ;
+    }
+
+    /**
+     * La dernière décision **appliquée** d'un siège dans une partie, ou `null` quand il n'en a aucune.
+     *
+     * Une lecture du journal et rien d'autre : une politique qui se souvient de ce qu'elle a engagé le relit ici, sans
+     * qu'aucune colonne ni clef d'état ne le porte en double (on ne stocke que ce que rien ne redérive). Une décision
+     * refusée n'a rien produit, elle n'est pas la dernière.
+     */
+    public function lastOfSeat(GameSession $session, int $seatIndex): ?SessionDecision
+    {
+        return $this->createQueryBuilder('d')
+            ->andWhere('d.session = :session')
+            ->andWhere('d.seatIndex = :seat')
+            ->andWhere('d.outcome = :accepted')
+            ->setParameter('session', $session)
+            ->setParameter('seat', $seatIndex)
+            ->setParameter('accepted', DecisionOutcome::Accepted)
+            ->orderBy('d.sequence', 'DESC')
+            ->addOrderBy('d.id', 'DESC')
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult()
         ;
     }
 }
