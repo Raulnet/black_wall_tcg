@@ -8,14 +8,14 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 
 | Mesure | Valeur |
 |---|---|
-| Citations retenues | 62 256 |
+| Citations retenues | 62 267 |
 | — structurelles | 6 634 |
 | — documentaires | 39 086 |
-| — historiques | 16 536 |
-| Règles distinctes citées | 1 980 |
-| Fichiers citants | 1 725 |
+| — historiques | 16 547 |
+| Règles distinctes citées | 1 981 |
+| Fichiers citants | 1 728 |
 | Citations vers un numéro **inexistant** | 2 930 |
-| Candidats que la grammaire ne classe pas | 14 159 |
+| Candidats que la grammaire ne classe pas | 14 262 |
 
 ## Par racine
 
@@ -23,22 +23,22 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 |---|---|
 | .agent | 61 |
 | CLAUDE.md | 7 |
-| docs | 18 978 |
+| docs | 18 989 |
 | src/Plugin/Riftbound | 29 846 |
 | tests/Api | 1 755 |
 | tests/Plugin/Riftbound | 11 609 |
 
 ## Ce que la grammaire écarte, et sous quel nom
 
-Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 62 256.
+Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 62 267.
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 31 347 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
-| millier | 7 784 | un séparateur de milliers (« 1 072 cartes ») |
-| tableau-de-mesure | 5 153 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| date | 5 050 | une date `AAAA-MM-JJ` |
-| pas-un-numero-du-reglement | 5 045 | un nombre hors de toute plage du règlement, sans preuve |
+| carte | 31 436 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| millier | 7 840 | un séparateur de milliers (« 1 072 cartes ») |
+| tableau-de-mesure | 5 536 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
+| pas-un-numero-du-reglement | 5 105 | un nombre hors de toute plage du règlement, sans preuve |
+| date | 5 056 | une date `AAAA-MM-JJ` |
 | unite | 117 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 66 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 51 | un pourcentage |
@@ -531,7 +531,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 305 | — | 139 | 29 | 78 | 32 | `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md`, `src/Plugin/Riftbound/Game/Turn/RiftboundTurnEngine.php`,… |
 | 306 | — | 12 | 3 | 6 | 3 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`,… |
 | 307 | — | 6 | 1 | 3 | 2 | `src/Plugin/Riftbound/Ast/Index/Classification/Speed.php`, `docs/getdesign.md`,… |
-| 308 | — | 15 | 1 | 11 | 3 | `src/Plugin/Riftbound/Game/Play/PurposeClause.php`, `docs/adr/0062-schema-cardast-2-161-une-representation-pour-deux-grammaires.md`,… |
+| 308 | — | 16 | 1 | 11 | 4 | `src/Plugin/Riftbound/Game/Play/PurposeClause.php`, `docs/adr/0062-schema-cardast-2-161-une-representation-pour-deux-grammaires.md`,… |
 | 308.1 | — | 51 | 2 | 31 | 18 | `docs/tasks/task-200-ven-rangs-134-a-156-de-kayle-a-lightning-rush.md`, `src/Plugin/Riftbound/Game/Play/TargetRequirement.php`,… |
 | 308.1.a | — | 71 | 9 | 43 | 19 | `tests/Api/GameSessionShowdownTest.php`, `docs/tasks/task-06-move-combat-showdown.md`,… |
 | 308.2 | — | 5 | 1 | 4 | 0 | `src/Plugin/Riftbound/Game/TurnState.php`, `src/Plugin/Riftbound/Game/Action/StandardMove.php`, `src/Plugin/Riftbound/Game/PriorityAndFocus.php` |
@@ -856,6 +856,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 359.3.f.3.a | — | 8 | 0 | 6 | 2 | `docs/adr/0136-schema-1-94-la-creation-remplacee-et-l-identite-d-un-retarde.md`,… |
 | 359.3.f.3.b | — | 21 | 1 | 15 | 5 | `docs/adr/0136-schema-1-94-la-creation-remplacee-et-l-identite-d-un-retarde.md`,… |
 | 359.3.f.4 | — | 154 | 13 | 108 | 33 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`, `src/Plugin/Riftbound/Game/Effect/EffectExecutor.php`,… |
+| 361 | — | 1 | 0 | 0 | 1 | `docs/tasks/phase-3/E3-evaluateur/3.5.2-la-porte-1-restreint-son-but-au-lieu-qui-peut-scorer.md` |
 | 361.1 | — | 1 | 0 | 1 | 0 | `src/Plugin/Riftbound/Ast/Index/Classification/Cadence.php` |
 | 363 | — | 362 | 22 | 277 | 63 | `src/Plugin/Riftbound/Service/GameSetup/PassiveAbility.php`, `src/Plugin/Riftbound/Game/Layers/LayersResolver.php`,… |
 | 364 | — | 4 | 0 | 0 | 4 | `docs/tasks/task-210-rad-rangs-6-a-34-de-scorched-earth-a-hunker-down.md`, `docs/tasks/task-197-ven-rangs-82-a-98-de-profiteer-a-stargazer.md`,… |
@@ -1453,7 +1454,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 452 | — | 53 | 7 | 36 | 10 | `src/Plugin/Riftbound/Game/Action/StandardMove.php`, `tests/Plugin/Riftbound/Game/Action/StandardMoveTest.php`,… |
 | 453 | Units | 40 | 1 | 12 | 27 | `docs/tasks/task-37-move-completed.md`, `docs/tasks/task-47-impact-d-un-diff-de-regles.md`, `docs/tasks/task-53-return-et-move-d-effet.md` |
 | 454 | Units | 23 | 0 | 10 | 13 | `docs/tasks/journal-plans-24-a-34.md`, `docs/tasks/task-130-le-controle-qui-change.md`, `src/Plugin/Riftbound/Game/Effect/EffectExecutor.php` |
-| 455 | — | 109 | 14 | 74 | 21 | `src/Plugin/Riftbound/Game/Action/StandardMove.php`, `tests/Plugin/Riftbound/Game/Action/StandardMoveTest.php`,… |
+| 455 | — | 110 | 14 | 74 | 22 | `src/Plugin/Riftbound/Game/Action/StandardMove.php`, `tests/Plugin/Riftbound/Game/Action/StandardMoveTest.php`,… |
 | 456 | — | 43 | 8 | 29 | 6 | `src/Plugin/Riftbound/Game/Action/Kill.php`, `tests/Plugin/Riftbound/Game/Replacement/DeathReplacementTest.php`,… |
 | 457 | — | 45 | 22 | 22 | 1 | `src/Plugin/Riftbound/Game/Action/Recall.php`, `src/Plugin/Riftbound/Game/Effect/ExecutableEffect.php`,… |
 | 458 | Recalls | 39 | 6 | 20 | 13 | `docs/tasks/journal-plans-24-a-34.md`, `docs/tasks/task-130-le-controle-qui-change.md`, `src/Plugin/Riftbound/Game/Trigger/GameEvent.php` |
@@ -1477,7 +1478,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 464.2.a | — | 2 | 0 | 2 | 0 | `docs/rules-diff-2026-10-09.md`, `src/Plugin/Riftbound/Game/Play/PlayLocation.php` |
 | 464.2.b | — | 3 | 0 | 2 | 1 | `docs/CLAUDE_CODE_HANDOFF.md`, `docs/tasks/task-06-move-combat-showdown.md`, `src/Plugin/Riftbound/Ast/Grammar/TargetPhraseParser.php` |
 | 465 | The Steps of Combat | 25 | 1 | 16 | 8 | `src/Plugin/Riftbound/Game/Combat/Showdown.php`, `tests/Plugin/Riftbound/Scenario/ReplayableScenarioTest.php`,… |
-| 466 | Step 1: The Combat Showdown Step | 26 | 2 | 13 | 11 | `docs/tasks/task-06-move-combat-showdown.md`, `src/Plugin/Riftbound/Game/Combat/CombatStep.php`,… |
+| 466 | Step 1: The Combat Showdown Step | 27 | 2 | 13 | 12 | `docs/tasks/task-06-move-combat-showdown.md`, `src/Plugin/Riftbound/Game/Combat/CombatStep.php`,… |
 | 466.1 | Combat | 55 | 7 | 24 | 24 | `docs/tasks/task-124-la-pile-de-continuations.md`, `docs/tasks/task-225-les-textes-changes-de-rup5-six-relectures.md`,… |
 | 466.2 | — | 10 | 2 | 5 | 3 | `docs/tasks/task-24-smart-pass-showdown.md`, `docs/rules-diff-2026-10-09.md`, `docs/tasks/task-217-accompagner-rup5.md` |
 | 466.2.a | — | 2 | 1 | 1 | 0 | `docs/rules-diff-2026-10-09.md`, `src/Plugin/Riftbound/Resources/Knowledge/EventDictionary.json` |
@@ -1548,7 +1549,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 473.1 | — | 28 | 5 | 23 | 0 | `src/Plugin/Riftbound/.agent/moteur/13-permissions.md`, `src/Plugin/Riftbound/Game/Action/ScoreHolds.php`,… |
 | 473.1.a.1 | — | 3 | 0 | 2 | 1 | `docs/tasks/phase-3/E3-evaluateur/3.5-terminalsweep.md`, `src/Plugin/Riftbound/Game/Action/ScoreHolds.php`,… |
 | 473.1.b | — | 51 | 5 | 32 | 14 | `src/Plugin/Riftbound/Game/Combat/CombatProcess.php`, `docs/tasks/phase-3/E3-evaluateur/1.12-gate-et-gateresult.md`,… |
-| 473.1.b.1 | — | 9 | 0 | 6 | 3 | `src/Plugin/Riftbound/Game/Combat/CombatProcess.php`,… |
+| 473.1.b.1 | — | 11 | 0 | 6 | 5 | `src/Plugin/Riftbound/Game/Combat/CombatProcess.php`,… |
 | 473.2 | — | 8 | 1 | 6 | 1 | `src/Plugin/Riftbound/Game/Action/ScoreHolds.php`,… |
 | 473.2.a | Conquer abilities | 1 | 0 | 1 | 0 | `src/Plugin/Riftbound/Service/GameSetup/ProcedureReplacementShape.php` |
 | 473.2.b | Hold abilities | 1 | 0 | 1 | 0 | `src/Plugin/Riftbound/Service/GameSetup/ProcedureReplacementShape.php` |
@@ -1934,7 +1935,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 820.1 | Repeat | 13 | 2 | 6 | 5 | `docs/tasks/task-42-couts-additionnels.md`, `src/Plugin/Riftbound/Game/Play/AdditionalCost.php`,… |
 | 820.1.a | Repeat | 1 | 0 | 0 | 1 | `docs/tasks/task-171-les-six-battlefields-de-sfd-et-la-fin-du-set.md` |
 | 820.1.b | Repeat | 4 | 1 | 2 | 1 | `docs/tasks/task-82-executer-n-fois.md`, `src/Plugin/Riftbound/Game/Play/AdditionalCost.php`,… |
-| 820.1.c | Repeat | 52 | 6 | 42 | 4 | `src/Plugin/Riftbound/Game/Play/AdditionalCost.php`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`,… |
+| 820.1.c | Repeat | 57 | 6 | 42 | 9 | `src/Plugin/Riftbound/Game/Play/AdditionalCost.php`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`,… |
 | 820.1.c.1 | — | 25 | 3 | 14 | 8 | `docs/tasks/task-179-unl-rangs-3-a-25-de-brush-a-undying-legion.md`, `src/Plugin/Riftbound/Service/GameSetup/AdditionalCostShape.php`,… |
 | 820.1.c.2 | — | 62 | 6 | 41 | 15 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundPlayableCards.php`,… |
 | 820.1.c.3 | — | 4 | 0 | 1 | 3 | `docs/tasks/task-191-le-reliquat-d-unl-1-les-liaisons-entre-pas-et-les-couts.md`, `docs/tasks/task-206-les-couts-offerts-hors-de-la-carte-jouee.md`,… |
@@ -5007,31 +5008,31 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 
 | Nombre | Occurrences | Un exemple |
 |---|---|---|
-| 155 | 286 | `docs/tasks/journal-plans-24-a-34.md` — ## Plan 25 — CADRÉ le 2026-09-24 (commit du cadrage sur main) : la… |
-| 429 | 231 | `docs/rules-diff-2026-10-09.md` — \| 141.1.a.4 \| **Units** can be **Killed.** _See_ **_rule 428. Kill_**… \|… |
-| 150 | 193 | `docs/adr/0069-schema-1-48-un-token-sans-carte-de-corpus.md` — `create_token:undescribed_types:{nom}` (150,… |
-| 108 | 191 | `docs/CLAUDE_CODE_HANDOFF.md` — **Traité cette session : les 3 mots-clés Vendetta** (108 des 239 diagnostics,… |
+| 155 | 290 | `docs/tasks/journal-plans-24-a-34.md` — ## Plan 25 — CADRÉ le 2026-09-24 (commit du cadrage sur main) : la… |
+| 429 | 233 | `docs/rules-diff-2026-10-09.md` — \| 141.1.a.4 \| **Units** can be **Killed.** _See_ **_rule 428. Kill_**… \|… |
+| 108 | 195 | `docs/CLAUDE_CODE_HANDOFF.md` — **Traité cette session : les 3 mots-clés Vendetta** (108 des 239 diagnostics,… |
+| 150 | 194 | `docs/adr/0069-schema-1-48-un-token-sans-carte-de-corpus.md` — `create_token:undescribed_types:{nom}` (150,… |
 | 117 | 180 | `.agent/routing.md` — `.agent/database.md`), donc le Core la relit sans rien interpréter — traduire `117` en… |
 | 422 | 165 | `.agent/database.md` — tout identifiant hors de la liste fermée est refusé en `422` |
-| 100 | 159 | `docs/CLAUDE_CODE_HANDOFF.md` — 100+) ressort comme "différent", noyant les vrais changements sémantiques. Si… |
+| 100 | 162 | `docs/CLAUDE_CODE_HANDOFF.md` — 100+) ressort comme "différent", noyant les vrais changements sémantiques. Si… |
 | 363 | 159 | `docs/adr/0055-schema-1-40-le-deflect-accorde.md` — Onze cartes du corpus l'accordent, toutes par une passive… |
 | 206 | 152 | `docs/adr/0004-les-runes-qui-reviennent-d-une-reprise.md` — `.agent/moteur.md` (lignes 206–211), au commit… |
 | 101 | 148 | `CLAUDE.md` — make test-suites-check # chaque test dans exactement une suite (2 091 = 1274+217+499+101) |
 | 490 | 146 | `docs/tasks/journal-plans-24-a-34.md` — \| HS \| tasks 45 → 47 règlement (index par numéro, ingestion PDF →… |
-| 107 | 138 | `docs/adr/0074-les-chantiers-se-depilent-dans-lordre-des-sets.md` — Les 146 refus d'OGS + OGN (125 textes… |
+| 107 | 139 | `docs/adr/0074-les-chantiers-se-depilent-dans-lordre-des-sets.md` — Les 146 refus d'OGS + OGN (125 textes… |
 | 136 | 133 | `.agent/mesures.md` — <a id="une-seule-ecoute"></a>**`#une-seule-ecoute`** (—) →… |
 | 115 | 131 | `docs/getdesign.md` — \| 115 \| Ordre du tour \| **Aléatoire** \| Modale de révélation \| |
+| 124 | 128 | `.agent/mesures.md` — <a id="static-arithmetic-remesure"></a>**`#static-arithmetic-remesure`** (2026-08-30) →… |
 | 103 | 126 | `.agent/mesures.md` — <a id="cible-declenchee-remesure"></a>**`#cible-declenchee-remesure`** (2026-08-27) →… |
-| 124 | 125 | `.agent/mesures.md` — <a id="static-arithmetic-remesure"></a>**`#static-arithmetic-remesure`** (2026-08-30) →… |
-| 144 | 118 | `.agent/mesures.md` — <a id="return-et-move-remesure"></a>**`#return-et-move-remesure`** (2026-08-31) →… |
+| 144 | 120 | `.agent/mesures.md` — <a id="return-et-move-remesure"></a>**`#return-et-move-remesure`** (2026-08-31) →… |
 | 119 | 113 | `docs/adr/0030-schema-1-28-istoken-et-tokenscreated.md` — **Décideur** : tranché par les règles 180.1, 186.1… |
-| 102 | 111 | `docs/CARDAST.md` — « here » **postnominal** (102 artefacts), et que le moteur lit depuis la task-40 tranche… |
+| 102 | 112 | `docs/CARDAST.md` — « here » **postnominal** (102 artefacts), et que le moteur lit depuis la task-40 tranche… |
 | 710 | 104 | `docs/adr/0100-schema-1-69-la-note-prise-au-depart.md` — 710. Units on the board are evaluated according to… |
-| 114 | 100 | `docs/adr/0125-cardast-2-174-la-population-dun-lieu-et-le-do-this.md` — **Décideur** : la task-199 (plan 30,… |
+| 114 | 101 | `docs/adr/0125-cardast-2-174-la-population-dun-lieu-et-le-do-this.md` — **Décideur** : la task-199 (plan 30,… |
 | 195 | 96 | `docs/adr/0007-la-472-n-est-pas-la-seule-fin-de-partie.md` — **Décideur** : tranché par la règle — 431.3.c.1… |
 | 179 | 93 | `docs/adr/0073-schema-1-52-lidentite-du-fait.md` — 179), et la 359.3.e.14.a en fait une instruction… |
 | 180 | 91 | `docs/getdesign.md` — > rotation de 180°, c'est le même bord physique des deux côtés) et un libellé en toutes… |
-| 123 | 86 | `.agent/mesures.md` — <a id="deflect-remesure"></a>**`#deflect-remesure`** (2026-08-29) →… |
+| 123 | 88 | `.agent/mesures.md` — <a id="deflect-remesure"></a>**`#deflect-remesure`** (2026-08-29) →… |
 
 ## Le `CLAUDE.md` racine ne doit citer aucun numéro
 
