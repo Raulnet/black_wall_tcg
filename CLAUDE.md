@@ -265,6 +265,10 @@ make keywords-long-forms
 php bin/console riftbound:kpi:coverage
 make kpi-coverage
 
+# Le rapport d'accord des positions de référence, sorti 0 quel que soit le verdict — voir docs/tasks/phase-3/E3-evaluateur/4.3-riftbound-scenario-agreement.md
+php bin/console riftbound:scenario:agreement --format=markdown   # table | json | markdown ; écrit var/scenario-agreement-run.json
+make scenario-agreement
+
 # Le MÊME garde, une couche plus bas : — voir docs/tasks/task-27-en-garde-then-an-additional.md
 php bin/console riftbound:effects:coverage
 php bin/console riftbound:effects:coverage --refusal=targeting_effect

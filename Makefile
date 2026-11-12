@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails rules-import rules-import-all rules-index rules-check docs-check tasks-index tasks-check checklist context-size context-check check-anchors rules-diff rules-impact rules-convert moteur-index moteur-check decks-import test test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-index deck-index-check deck-analyse deck-baseline deck-position kpi-coverage effects-coverage mechanics-backlog game-measure game-simulate ai-optimize keywords-discover keywords-long-forms js js-install js-check js-test js-e2e js-e2e-full e2e-server e2e-server-stop
+.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails rules-import rules-import-all rules-index rules-check docs-check tasks-index tasks-check checklist context-size context-check check-anchors rules-diff rules-impact rules-convert moteur-index moteur-check decks-import test test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-index deck-index-check deck-analyse deck-baseline deck-position kpi-coverage scenario-agreement effects-coverage mechanics-backlog game-measure game-simulate ai-optimize keywords-discover keywords-long-forms js js-install js-check js-test js-e2e js-e2e-full e2e-server e2e-server-stop
 
 GAME ?= riftbound
 # Les quatre domaines de `phpunit.dist.xml`, listés ici parce que `test-suites-check` les
@@ -280,6 +280,13 @@ keywords-long-forms: ## Report the cards writing a keyword's definition without 
 # reported here must have a line in document/deck-analyse/limits.md#mecaniques-ecartees.
 kpi-coverage: ## List the mechanics of the 3 closed vocabularies the KPI never surface
 	docker compose exec php php bin/console riftbound:kpi:coverage $(ARGS)
+
+## scenario-agreement: The agreement report of the reference positions (two band readings, their gaps, a verdict)
+# Reads every scenario of Resources/Scenarios, compares the positions carrying `reference_band`, counts the others
+# unclassified. Exits 0 whatever the verdict: a report is not a guard, settling the scale is an ADR.
+# Writes `var/scenario-agreement-run.json` on every run. ARGS=--format=markdown prints the table a task pastes.
+scenario-agreement: ## Print the agreement report of the reference positions (always exits 0)
+	docker compose exec php php bin/console riftbound:scenario:agreement $(ARGS)
 
 ## effects-coverage: Which corpus cards the game engine can actually PLAY, and why not the rest
 # The runtime counterpart of `ast-gaps`: those three reports watch what the grammar loses going
