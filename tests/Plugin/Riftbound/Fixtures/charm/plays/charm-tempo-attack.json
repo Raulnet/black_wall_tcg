@@ -1,0 +1,66 @@
+{
+    "formatVersion": 2,
+    "id": "charm-tempo-attack",
+    "version": 1,
+    "scope": "common",
+    "status": "validated",
+    "horizon": 3,
+    "steps": [
+        {
+            "id": "develop",
+            "preconditions": [],
+            "reservation": {},
+            "cards": {
+                "families": [
+                    "buff"
+                ]
+            }
+        },
+        {
+            "id": "clear-the-way",
+            "preconditions": [],
+            "reservation": {
+                "energy": 1,
+                "power": 1
+            },
+            "cards": {
+                "families": [
+                    "movement"
+                ],
+                "side": [
+                    "opponent"
+                ]
+            }
+        }
+    ],
+    "normalLine": {
+        "keyTurns": [
+            2,
+            3
+        ]
+    },
+    "responses": {
+        "clean": {
+            "text": "Fixture 5.2 : le tempo passe.",
+            "condition": "L'unité ennemie déplacée ne revient pas avant la fin du tour."
+        },
+        "hindered": {
+            "text": "Fixture 5.2 : le tempo gêné.",
+            "condition": "Une autre unité ennemie tient encore le champ."
+        },
+        "punitive": {
+            "text": "Fixture 5.2 : le tempo puni.",
+            "condition": "L'adversaire répond et reprend le champ."
+        }
+    },
+    "links": [],
+    "abandonWhen": [],
+    "revisions": [
+        {
+            "number": 1,
+            "date": "2026-11-12",
+            "cause": "Fixture de test (task E3/5.2) : Charm (OGN-043, « Move an enemy unit. », classé movement / one_shot / opponent / neutral_open) sert l'étape `clear-the-way` — le tempo : déplacer le défenseur ennemi hors du champ attaqué, pour le conquérir ce tour. Validated ici seulement, jamais sous Resources/Plays/.",
+            "change": "Création."
+        }
+    ]
+}

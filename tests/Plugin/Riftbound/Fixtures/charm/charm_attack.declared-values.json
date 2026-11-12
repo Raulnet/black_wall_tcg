@@ -1,0 +1,14 @@
+{
+    "source": "Valeurs DÉCLARÉES DE TEST (task E3/5.2, ⚖️ E3-2) : aucune mesure ne les fonde, elles n'existent qu'ici.",
+    "bounds": {
+        "marginal": 3,
+        "relevant": 5,
+        "highly_relevant": 8
+    },
+    "theta": 5,
+    "importanceClasses": {
+        "battlefield_might": "high",
+        "base_units": "medium",
+        "hand": "low"
+    }
+}

@@ -1,0 +1,99 @@
+{
+    "formatVersion": 2,
+    "deck": "Charm Attack Fixture",
+    "archetype": "underived",
+    "entries": [
+        {
+            "name": "replay:trash:gear:kill",
+            "onThePlay": null,
+            "criterion": "chain_distance:replay:trash:gear:kill:d0",
+            "combos": [],
+            "chains": [
+                "replay:trash:gear:kill"
+            ]
+        }
+    ],
+    "plays": [
+        {
+            "id": "charm-tempo-attack",
+            "version": 1,
+            "role": "main"
+        }
+    ],
+    "deckValues": {
+        "importanceClasses": null,
+        "costPriority": null,
+        "rigidity": null,
+        "theta": null,
+        "epsilon": null,
+        "riskAttitude": null,
+        "planPrior": null
+    },
+    "derivedFrom": {
+        "derivedAt": "2026-11-12",
+        "contentFingerprint": "sha256:5252525252525252525252525252525252525252525252525252525252525252",
+        "deriver": "riftbound:playbook:derive",
+        "list": {
+            "slug": "charm_attack",
+            "fingerprint": "sha256:922870b12ac7e7dada06be1ff5fcd92fe8a3c394ffca0684dfd5b194b7d57105"
+        },
+        "values": {
+            "archetype": {
+                "measure": "none",
+                "derivation": "Aveu : cette dérivation ne fonde aucun archétype."
+            },
+            "entries[0].name": {
+                "measure": "fixture:hand-written",
+                "derivation": "Fixture de test (task E3/5.2)."
+            },
+            "entries[0].chains[0]": {
+                "measure": "fixture:hand-written",
+                "derivation": "Fixture de test (task E3/5.2)."
+            },
+            "entries[0].criterion": {
+                "measure": "fixture:hand-written",
+                "derivation": "Fixture de test (task E3/5.2)."
+            },
+            "entries[0].combos": {
+                "measure": "none",
+                "derivation": "Fixture de test (task E3/5.2)."
+            },
+            "entries[0].onThePlay": {
+                "measure": "fixture:hand-written",
+                "derivation": "Fixture de test (task E3/5.2)."
+            },
+            "plays": {
+                "measure": "fixture:hand-written",
+                "derivation": "Fixture de test (task E3/5.2) : le Play de fixture `charm-tempo-attack`, validated sous tests/Plugin/Riftbound/Fixtures/charm/plays/, jamais sous Resources/Plays/."
+            },
+            "importanceClasses": {
+                "measure": "none",
+                "derivation": "Aveu dans ce fichier : le lecteur v2 refuse une valeur structurée (task E2/1.12). La valeur DÉCLARÉE DE TEST (⚖️ E3-2) est dans charm_attack.declared-values.json, lue par le test seul."
+            },
+            "costPriority": {
+                "measure": "none",
+                "derivation": "Aveu (⚖️ E2-7) : aucune mesure ne fonde encore cette donnée du deck."
+            },
+            "rigidity": {
+                "measure": "none",
+                "derivation": "Aveu (⚖️ E2-7) : aucune mesure ne fonde encore cette donnée du deck."
+            },
+            "theta": {
+                "measure": "none",
+                "derivation": "Aveu dans ce fichier : le lecteur v2 refuse une valeur structurée (task E2/1.12). La valeur DÉCLARÉE DE TEST (⚖️ E3-2) est dans charm_attack.declared-values.json, lue par le test seul."
+            },
+            "epsilon": {
+                "measure": "none",
+                "derivation": "Aveu (⚖️ E2-7) : aucune mesure ne fonde encore cette donnée du deck."
+            },
+            "riskAttitude": {
+                "measure": "none",
+                "derivation": "Aveu (⚖️ E2-7) : aucune mesure ne fonde encore cette donnée du deck."
+            },
+            "planPrior": {
+                "measure": "none",
+                "derivation": "Aveu (⚖️ E2-7) : aucune mesure ne fonde encore cette donnée du deck."
+            }
+        }
+    }
+}

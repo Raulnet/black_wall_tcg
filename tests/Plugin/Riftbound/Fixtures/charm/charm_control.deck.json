@@ -1,0 +1,46 @@
+{
+    "deck": "Charm Control Fixture",
+    "source": "Fixture de test (task E3/5.2) : une liste partielle écrite à la main, jamais importée.",
+    "cards": [
+        {
+            "id": "ogn-043-298",
+            "name": "Charm",
+            "count": 3
+        },
+        {
+            "id": "ogn-058-298",
+            "name": "Discipline",
+            "count": 3
+        },
+        {
+            "id": "ogn-053-298",
+            "name": "Stand United",
+            "count": 3
+        },
+        {
+            "id": "ogn-128-298",
+            "name": "Challenge",
+            "count": 3
+        },
+        {
+            "id": "ogn-137-298",
+            "name": "Stormclaw Ursine",
+            "count": 2
+        },
+        {
+            "id": "ogn-065-298",
+            "name": "Wizened Elder",
+            "count": 3
+        },
+        {
+            "id": "ogn-136-298",
+            "name": "Pit Rookie",
+            "count": 2
+        },
+        {
+            "id": "ogn-147-298",
+            "name": "Wildclaw Shaman",
+            "count": 2
+        }
+    ]
+}
