@@ -21,6 +21,7 @@ use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\ModeParameters;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
+use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
 
 /**
@@ -29,9 +30,10 @@ use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
  * par le budget du tour […], jamais par un nombre de nœuds, et répond trouvé ou non trouvé, jamais « interrompu »* »
  * (RFT-IA-007, `12-9-17` §8) ; ⚖️ E3-8. Côté arbitre : il lit le {@see Boardgame} et joue sur des COPIES, par
  * {@see RiftboundLookahead::step()} (`#un-pas-de-sequence`), l'extension d'un pas à une séquence (ADR 0103). Il
- * n'importe rien de `Scoring\` ni aucun poids (RFT-IA-005). **Amendé par l'ADR 0174** (E3/3.5.1) : le balayage
- * déduplique ses états (`#etats-distincts`), la porte 2 restreint son but au lieu qui peut scorer
- * (`#but-de-la-porte-2`), et chaque décision a un budget de copies, jamais en temps mural (`#budget-de-copies`).
+ * n'importe rien de `Scoring\` ni aucun poids (RFT-IA-005). **Amendé par l'ADR 0174** : le balayage déduplique ses
+ * états (`#etats-distincts`), les deux portes bornent leur arbre par un seul but, le lieu où le siège qui agit peut
+ * prendre son point (`#le-but`), et chaque décision a un budget de copies, jamais en temps mural
+ * (`#budget-de-copies`).
  *
  * <a id="activation"></a>
  * ## L'activation, dite et jamais omise
@@ -42,30 +44,37 @@ use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
  * 4 audite, aucune ne balaie ({@see Gate::sweepGoal()}).
  *
  * <a id="le-but"></a>
- * ## Le but : les seules actions qui touchent un lieu de score ou les ressources du tour
- *
- * Sur une copie retombée en Main Phase du siège qui agit (Chain vide, aucun Showdown), l'offre du moteur
- * ({@see RiftboundSeatOffer::legalActions()}) est filtrée : un **Standard Move vers un Battlefield** (conquérir, poser
- * de la Might sur un champ contesté), un **jeu de carte** (payer : il consomme une carte et des runes ; le paiement
- * est celui que le siège CPU fait, `RiftboundLookahead#taper-d-abord`), une **activation** (377). Restent dehors :
- * `pass` (il finit le tour), les `[Add]` et leurs annulations (le paiement d'un jeu les fait déjà), un Move vers la
- * Base (il s'éloigne du point), un Move simultané (144.3 : les Moves un par un atteignent les mêmes destinations), un
- * Hide (811.1.b : rien n'y marque). La porte 1 garde ce but ; la porte 2 le restreint (`#but-de-la-porte-2`).
- *
  * <a id="but-de-la-porte-2"></a>
- * ## Le but de la porte 2 : le lieu qui peut scorer (ADR 0174, point 2)
+ * ## Le but : seules les actions qui rapprochent d'un point entrent dans l'arbre
  *
- * Du côté adverse, n'entrent que les actions qui touchent un champ où l'adversaire **peut prendre son point**. La
- * tenue (471.1) se lit au pas de notre `pass`, qui joue sa Beginning Phase : elle n'est pas une action de sa Main
- * Phase. Dans sa Main Phase, un point se prend par un Conquer, et la condition est celle du moteur,
- * `CombatProcess::conquerWouldScore()` (`#un-conquer-qui-marque` : champ pas encore scoré ce tour, Final Point non
- * refusé par la 473.1.b, Score non interdit), lue sur chaque état et jamais recalculée ici. Un **Move** entre si sa
- * destination est un tel champ ; un **jeu** (hors de sa main) ou une **activation** n'entre que si, joué sur la copie,
- * il a placé ou renforcé une unité de l'adversaire sur un tel champ (plus d'unités, ou plus de Might) — sinon sa
- * branche se ferme. Aucun champ ne peut scorer : aucune action n'entre. **Ce que la restriction exclut** : un point
- * d'EFFET pris hors de ces champs (un « *win a combat, score 1* » sur un champ déjà scoré, une capacité qui marque
- * sans conquérir), et tout geste qui ne fait que préparer (une unité jouée en Base, un buff hors des champs) ; la
- * porte 4 et l'incertain restent ce qui dit « il pourrait quand même ».
+ * Un seul but pour les deux portes (guideline §7.1 ; ADR 0174, point 2) : celui du siège qui agit — le siège à la
+ * porte 1, l'adversaire à la porte 2. Sur une copie retombée en Main Phase de ce siège (Chain vide, aucun Showdown),
+ * l'offre du moteur ({@see RiftboundSeatOffer::legalActions()}) est filtrée par **les champs où il peut prendre son
+ * point** (`goalBattlefields()`), relus sur chaque état et jamais recalculés ici :
+ *
+ * - un champ où un **Conquer** lui gagnerait un point, la condition du moteur `CombatProcess::conquerWouldScore()`
+ *   (`#un-conquer-qui-marque` : champ pas encore scoré ce tour, Final Point non refusé par la 473.1.b, Score non
+ *   interdit) ;
+ * - un champ où un **combat se gagne** — l'autre siège y a des unités (466) — quand une capacité d'une carte qu'il a en
+ *   jeu (Base, champs, Legend Zone) écoute `combat_won` (468.3, `RiftboundEffectCompiler::listeners()`). C'est par là
+ *   qu'un **point d'effet** reste trouvable : *Draven, Audacious* (« *The first time I win a combat each turn, you
+ *   score 1 point* ») fait d'un champ tenu par l'adversaire un lieu de point même quand la 473.1.b.1 refuse le
+ *   Conquer. Le balayage ne lit pas ce que la capacité fait : la copie le dit, gagnée ou non.
+ *
+ * Entrent alors : un **Standard Move** dont la destination est un tel champ ; un **jeu de carte** (payer : il consomme
+ * une carte et des runes ; le paiement est celui que le siège CPU fait, `RiftboundLookahead#taper-d-abord`) ou une
+ * **activation** (377), joués sur la copie, seulement s'ils ont **fait marquer** le siège (le jeu d'une carte dont
+ * l'effet marque), ou **placé ou renforcé** une de ses unités sur un tel champ ou une unité prête de sa Base, qu'un
+ * Move peut y porter (plus d'unités, ou plus de Might) — sinon leur branche se ferme. À la porte 2, un jeu depuis la
+ * main adverse n'entre jamais (`#porte-2`). **Aucun champ ne peut lui donner son point : aucune action n'entre**, et
+ * la réponse est `not_found` sans copie de recherche. Restent toujours dehors : `pass` (il finit le tour), les `[Add]`
+ * et leurs annulations (le paiement d'un jeu les fait déjà), un Move vers la Base (il s'éloigne du point), un Move
+ * simultané (144.3 : les Moves un par un atteignent les mêmes destinations), un Hide (811.1.b : rien n'y marque).
+ *
+ * **Ce que le but exclut, nommé** : un point d'effet qui ne passe ni par un combat gagné ni par un jeu ou une
+ * activation tentés sur un état où un champ du but existe (une capacité qui marque sans combat, un « *when I
+ * conquer* » sur un champ sans adversaire), et tout geste qui ne fait que préparer (une unité jouée épuisée en Base,
+ * une rune de plus). À la porte 2, la porte 4 et l'incertain restent ce qui dit « il pourrait quand même ».
  *
  * <a id="le-budget"></a>
  * <a id="terminaison"></a>
@@ -107,8 +116,8 @@ use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
  * avec le compte des copies jouées par la décision — **jamais `found`** : une séquence trouvée avant l'épuisement est
  * un `found` réel (la copie a gagné), un balayage arrêté n'en produit aucun. Un balayage qui reçoit un budget déjà
  * épuisé répond de même sans jouer de copie (les portes suivantes de la même décision, une parade). Le budget ne lit
- * pas l'heure : la même graine joue la même décision. Hors de la chaîne (`$budget` `null`), le balayage est celui de
- * la 3.5.
+ * pas l'heure : la même graine joue la même décision. Hors de la chaîne (`$budget` `null`), le balayage ne compte
+ * aucune copie et ne s'arrête que par le but et le budget du tour.
  *
  * <a id="trouve"></a>
  * ## Trouvé : le moteur compte
@@ -172,13 +181,14 @@ final readonly class TerminalSweep
         private UnitMight $might,
         private ResponseAudit $audit,
         private CombatProcess $combat,
+        private RiftboundEffectCompiler $effects,
     ) {
     }
 
     /**
      * @param PlayGameContext|null $context le contexte du siège, que la porte 2 lit par `ResponseAudit` (`#porte-2`)
      * @param CopyBudget|null      $budget  le budget de copies de la décision (`#budget-de-copies`) ; `null` hors de
-     *                                      la chaîne, et le balayage est alors celui de la 3.5
+     *                                      la chaîne, et le balayage ne compte alors aucune copie
      *
      * @throws \InvalidArgumentException une porte qui ne balaie pas
      */
@@ -266,8 +276,8 @@ final readonly class TerminalSweep
         SweepStates $states,
     ): SweepSearch {
         $search = new SweepSearch();
-        $scoring = $publicOnly ? $this->scoringBattlefields($board, $actor) : null;
-        $actions = $this->goalActions($board, $actor, $scoring);
+        $targets = $this->goalBattlefields($board, $actor);
+        $actions = $this->goalActions($board, $actor, $targets, $publicOnly);
         if ([] === $actions) {
             return $search->leaf($this->emptied($board, $actor));
         }
@@ -284,7 +294,7 @@ final readonly class TerminalSweep
             if ($this->reached($after, $actor)) {
                 return SweepSearch::found($sequence);
             }
-            if (!$this->reinforces($board, $after, $actor, $actionId, $scoring) || !$states->isNew($after)) {
+            if (!$this->approaches($board, $after, $actor, $actionId, $targets) || !$states->isNew($after)) {
                 continue;
             }
             if (array_sum($this->budget($after, $actor)) >= array_sum($before)) {
@@ -305,36 +315,56 @@ final readonly class TerminalSweep
     }
 
     /**
-     * `#but-de-la-porte-2` — les champs où un Conquer gagnerait un point à ce siège, lus par `CombatProcess`
-     * (`#un-conquer-qui-marque`), jamais recalculés ici.
+     * `#le-but` — les champs où ce siège peut prendre son point : un Conquer qui marque (`CombatProcess`,
+     * `#un-conquer-qui-marque`), ou un combat qu'il gagnerait sous une capacité qui écoute `combat_won`.
      *
      * @return list<int>
      */
-    private function scoringBattlefields(Boardgame $board, int $actor): array
+    private function goalBattlefields(Boardgame $board, int $actor): array
     {
-        return array_values(array_filter(
-            array_keys($board->battlefields()),
-            fn (int $index): bool => $this->combat->conquerWouldScore($board, $index, $actor),
-        ));
+        $other = $board->opponentOf($actor)->index;
+        $listens = null;
+        $targets = [];
+        foreach ($board->battlefields() as $index => $battlefield) {
+            if ($this->combat->conquerWouldScore($board, $index, $actor)) {
+                $targets[] = $index;
+                continue;
+            }
+            if ([] !== $battlefield->unitsOf($other) && ($listens ??= $this->listensToCombatWon($board, $actor))) {
+                $targets[] = $index;
+            }
+        }
+
+        return $targets;
+    }
+
+    /** `#le-but` — une carte qu'il a en jeu porte une capacité qui écoute `combat_won` (468.3). */
+    private function listensToCombatWon(Boardgame $board, int $actor): bool
+    {
+        foreach ([...$this->boardCards($board, $actor), ...$board->player($actor)->legendZone->cards()] as $card) {
+            foreach ($this->effects->listeners($card->cardId) as $listener) {
+                if (\in_array(GameEvent::CombatWon, $listener->events, true)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     /**
-     * `#but-de-la-porte-2` — un Move y entre par sa destination (`goalActions()`) ; un jeu ou une activation n'entre
-     * que s'il a placé ou renforcé une unité du siège sur un champ qui peut scorer : plus d'unités, ou plus de Might.
+     * `#le-but` — un Move y entre par sa destination (`goalActions()`) ; un jeu ou une activation n'entre que s'il a
+     * fait marquer le siège, ou placé ou renforcé une de ses unités sur un champ du but ou prête en Base.
      *
-     * @param list<int>|null $scoring `null` à la porte 1, dont le but reste celui de la 3.5
+     * @param list<int> $targets
      */
-    private function reinforces(
-        Boardgame $before,
-        Boardgame $after,
-        int $actor,
-        string $actionId,
-        ?array $scoring,
-    ): bool {
-        if (null === $scoring || null !== RiftboundTurnActions::parseMove($actionId)) {
+    private function approaches(Boardgame $before, Boardgame $after, int $actor, string $actionId, array $targets): bool
+    {
+        if (null !== RiftboundTurnActions::parseMove($actionId)
+            || $after->player($actor)->points() > $before->player($actor)->points()) {
             return true;
         }
-        foreach ($scoring as $index) {
+        foreach ([...$targets, null] as $index) {
             [$units, $might] = $this->presence($before, $actor, $index);
             [$unitsAfter, $mightAfter] = $this->presence($after, $actor, $index);
             if ($unitsAfter > $units || $mightAfter > $might) {
@@ -345,10 +375,21 @@ final readonly class TerminalSweep
         return false;
     }
 
-    /** @return array{int, int} ses unités sur ce champ, et leur Might courante */
-    private function presence(Boardgame $board, int $actor, int $index): array
+    /**
+     * @param int|null $index un champ, ou `null` pour ses unités prêtes en Base (celles qu'un Move peut y porter)
+     *
+     * @return array{int, int} ses unités à cet endroit, et leur Might courante
+     */
+    private function presence(Boardgame $board, int $actor, ?int $index): array
     {
-        $units = $board->battlefieldAt($index)->unitsOf($actor);
+        $units = null !== $index
+            ? $board->battlefieldAt($index)->unitsOf($actor)
+            : array_filter(
+                $board->player($actor)->base->cards(),
+                fn (CardInstance $card): bool => $card->controllerIndex() === $actor
+                    && !$card->isExhausted()
+                    && null !== $this->might->of($board, $card),
+            );
         $might = 0;
         foreach ($units as $unit) {
             $might += $this->might->of($board, $unit) ?? 0;
@@ -358,16 +399,16 @@ final readonly class TerminalSweep
     }
 
     /**
-     * `#le-but` — les identifiants offerts qui rapprochent d'un point ; aucun hors de la Main Phase retombée du siège.
-     * Avec `$scoring` (porte 2, `#but-de-la-porte-2`), aucun quand aucun champ ne peut scorer.
+     * `#le-but` — les identifiants offerts qui rapprochent d'un point ; aucun hors de la Main Phase retombée du siège,
+     * et aucun quand aucun champ ne peut lui donner son point.
      *
-     * @param list<int>|null $scoring
+     * @param list<int> $targets
      *
      * @return list<string>
      */
-    private function goalActions(Boardgame $board, int $actor, ?array $scoring): array
+    private function goalActions(Boardgame $board, int $actor, array $targets, bool $publicOnly): array
     {
-        if ([] === $scoring) {
+        if ([] === $targets) {
             return [];
         }
         if ($board->isGameOver()
@@ -377,10 +418,13 @@ final readonly class TerminalSweep
             || null !== $board->showdown()) {
             return [];
         }
-        $hand = array_map(static fn (CardInstance $card): string => $card->instanceId, $board->player($actor)->hand->cards());
+        $hand = $publicOnly ? array_map(
+            static fn (CardInstance $card): string => $card->instanceId,
+            $board->player($actor)->hand->cards(),
+        ) : [];
         $ids = [];
         foreach ($this->seatOffer->legalActions($this->seatOffer->of($board, $actor)) as $action) {
-            if ($this->servesTheGoal($action['id'], $hand, $scoring)) {
+            if ($this->servesTheGoal($action['id'], $hand, $targets)) {
                 $ids[] = $action['id'];
             }
         }
@@ -389,20 +433,20 @@ final readonly class TerminalSweep
     }
 
     /**
-     * @param list<string>   $hand
-     * @param list<int>|null $scoring les champs qui peuvent scorer, porte 2 seulement (`#but-de-la-porte-2`)
+     * @param list<string> $hand    la main adverse à la porte 2, que le balayage ne joue pas (`#porte-2`) ; `[]` sinon
+     * @param list<int>    $targets les champs du but (`#le-but`)
      */
-    private function servesTheGoal(string $actionId, array $hand, ?array $scoring): bool
+    private function servesTheGoal(string $actionId, array $hand, array $targets): bool
     {
         $move = RiftboundTurnActions::parseMove($actionId);
         if (null !== $move) {
             $index = PlayLocation::fromId($move['destination'])->battlefieldIndex();
 
-            return null !== $index && (null === $scoring || \in_array($index, $scoring, true));
+            return null !== $index && \in_array($index, $targets, true);
         }
         $play = RiftboundTurnActions::parsePlay($actionId);
         if (null !== $play) {
-            return null === $scoring || !\in_array($play['instanceId'], $hand, true);
+            return !\in_array($play['instanceId'], $hand, true);
         }
 
         return null !== RiftboundTurnActions::parseActivate($actionId);

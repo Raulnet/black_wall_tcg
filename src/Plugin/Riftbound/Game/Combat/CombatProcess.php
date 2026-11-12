@@ -891,8 +891,8 @@ final class CombatProcess
      * **Un Conquer de CE siège sur CE Battlefield lui gagnerait-il un point, sur ce plateau ?** — la condition même de
      * {@see self::conquer()}, lue sans rien conquérir : le Battlefield n'est pas déjà scoré ce tour (472 / 471.1), le
      * Final Point n'est pas refusé (473.1.b), aucun Score n'est interdit (054.1 / 473.1), rien ne le remplace par une
-     * pioche. Le balayage terminal de la porte 2 (E3/3.5.1, `TerminalSweep#le-but`) la lit pour restreindre son but au
-     * lieu qui peut scorer, au lieu de la recalculer. Aucun effet de bord.
+     * pioche. Le balayage terminal (portes 1 et 2, E3/3.5.1 et 3.5.2, `TerminalSweep#le-but`) la lit pour restreindre
+     * son but au lieu qui peut scorer, au lieu de la recalculer. Aucun effet de bord.
      */
     public function conquerWouldScore(Boardgame $game, int $battlefieldIndex, int $seatIndex): bool
     {

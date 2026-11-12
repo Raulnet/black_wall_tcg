@@ -30,6 +30,7 @@ use App\Plugin\Riftbound\Scenario\ScenarioReader;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckComposition;
 use App\Plugin\Riftbound\Service\GameSetup\CopyBudget;
 use App\Plugin\Riftbound\Service\GameSetup\CopyStep;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundLookahead;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundSeatOffer;
 use App\Plugin\Riftbound\Service\GameSetup\SweepStates;
@@ -59,6 +60,11 @@ final class TerminalSweepTest extends KernelTestCase
     ];
 
     private const RUNE = 'p0:ogn-126-298:1';
+
+    private const DRAVEN = 'p0:sfd-148-221:0';
+
+    /** Les copies que la 3.5 jouait sur la position gelée, avant le but restreint de la porte 1 (E3/3.5.2). */
+    private const COPIES_BEFORE_THE_GOAL = 3;
 
     /** Le compte des copies jouées, tenu par le test (`#copies` de la fiche). */
     /** @var \ArrayObject<string, int>|null */
@@ -91,7 +97,55 @@ final class TerminalSweepTest extends KernelTestCase
         self::assertSame(['play:p0:unl-095-219:0', 'move:p0:sfd-148-221:0:battlefield:1'], $result->sequence);
         self::assertFalse($result->uncertain);
         self::assertGreaterThan(0, $this->copiesPlayed());
+        self::assertLessThanOrEqual(self::COPIES_BEFORE_THE_GOAL, $this->copiesPlayed());
         $this->dump('porte 1 ouverte', $elapsed);
+    }
+
+    /**
+     * `TerminalSweep#le-but` (E3/3.5.2) — un Move vers un champ qui ne peut pas donner son point au siège n'entre pas
+     * dans l'arbre de la porte 1. Le champ 0 est vide et pas scoré ce tour : le Conquer y serait le dernier point, que
+     * la 473.1.b refuse tant que le siège n'a pas scoré chaque champ, et aucun combat ne s'y gagne. Le champ 1 reste au
+     * but par le combat que Draven y gagnerait (`combat_won`), et la ligne est trouvée sans jamais aller au champ 0.
+     */
+    public function testAMoveToAFieldThatCannotScoreDoesNotEnterGateOne(): void
+    {
+        [$session, $board] = $this->mounted();
+        $sweep = $this->sweep();
+        $this->copies?->offsetSet('played', 0);
+        $this->actions?->exchangeArray([]);
+
+        $result = $sweep->sweep($session, $board, 0, Gate::ForcedWin, $this->mode());
+
+        self::assertTrue($result->isFound());
+        self::assertNotContains('move:p0:sfd-148-221:0:battlefield:0', $this->actions?->getArrayCopy() ?? []);
+        self::assertSame($result->sequence, array_slice($this->actions?->getArrayCopy() ?? [], -2));
+    }
+
+    /**
+     * `TerminalSweep#le-but` (E3/3.5.2) — le siège a 7 points, aucun champ où un Conquer lui donnerait le dernier
+     * (473.1.b.1), et sans Draven aucune capacité qui écoute `combat_won` : aucun champ du but, aucune action
+     * n'entre, et la porte 1 rend `not_found` sans jouer une copie, comme la porte 2 sur la fixture explosive.
+     */
+    public function testGateOneWithoutAPlaceToScoreIsNotFoundWithoutACopy(): void
+    {
+        [$session, $board] = $this->mounted(static function (array &$state): void {
+            $state['players'][0]['base']['cards'] = array_values(array_filter(
+                $state['players'][0]['base']['cards'],
+                static fn (array $card): bool => self::DRAVEN !== $card['instanceId'],
+            ));
+        });
+        $sweep = $this->sweep();
+        $this->copies?->offsetSet('played', 0);
+
+        $started = hrtime(true);
+        $result = $sweep->sweep($session, $board, 0, Gate::ForcedWin, $this->mode());
+        $elapsed = (hrtime(true) - $started) / 1e6;
+
+        self::assertSame(SweepOutcome::NotFound, $result->outcome);
+        self::assertSame([], $result->sequence);
+        self::assertNotSame(SweepResult::REASON_NOT_ACTIVE, $result->reason);
+        self::assertSame(0, $this->copiesPlayed());
+        $this->dump('porte 1 sans lieu de point', $elapsed);
     }
 
     public function testOneRuneLessClosesIt(): void
@@ -366,7 +420,10 @@ final class TerminalSweepTest extends KernelTestCase
         $combat = $container->get(CombatProcess::class);
         \assert($combat instanceof CombatProcess);
 
-        return new TerminalSweep($counted, $offer, $printed, $might, new ResponseAudit(), $combat);
+        $effects = $container->get(RiftboundEffectCompiler::class);
+        \assert($effects instanceof RiftboundEffectCompiler);
+
+        return new TerminalSweep($counted, $offer, $printed, $might, new ResponseAudit(), $combat, $effects);
     }
 
     private function copiesPlayed(): int

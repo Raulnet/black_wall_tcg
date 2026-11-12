@@ -90,6 +90,8 @@ final class TextCopies
         'Game/Effect/PoolCandidates.php' => 'redundant',
         'Game/Effect/Condition/BoardPopulation.php' => 'redundant',
         'Service/GameSetup/RiftboundTargetView.php' => 'redundant',
+        // E3/3.5.2 — le balayage demande seulement SI une capacité écoute `combat_won` (`TerminalSweep#le-but`).
+        'Service/GameSetup/TerminalSweep.php' => 'redundant',
         'Game/Layers/VictoryScore.php' => 'not_on_a_unit',
     ];
 

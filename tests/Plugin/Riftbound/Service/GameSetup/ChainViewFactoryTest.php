@@ -44,6 +44,7 @@ use App\Plugin\Riftbound\Service\GameSetup\DeclaredPlay;
 use App\Plugin\Riftbound\Service\GameSetup\MainPhaseViewFactory;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundAdvanceSession;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundDiscretionaryAction;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundLookahead;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundPlayableCard;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundSeatOffer;
@@ -508,6 +509,7 @@ final class ChainViewFactoryTest extends KernelTestCase
                     $might,
                     new ResponseAudit(),
                     $this->service(CombatProcess::class),
+                    $this->service(RiftboundEffectCompiler::class),
                 ),
                 $counted,
             ),
