@@ -47,14 +47,18 @@ final readonly class ReactionViewFactory
      * référence CPU vs CPU ouvre 632 fenêtres de Reactions, donc les facturer à `pass_always`
      * fausserait la comparaison que la task-74 existe pour produire. C'est la stance de
      * `MainPhaseViewFactory` `#scored-on`, mot pour mot.
+     *
+     * @param list<RiftboundPlayableCard> $plays les cartes de la fenêtre, qui servent le montant écrit
+     *                                           d'une forme déclarée (`RiftboundActionFeatures`
+     *                                           `#le-montant-ecrit`)
      */
-    public function build(int $seatIndex, array $actions, ?Boardgame $scoredOn = null): ReactionView
+    public function build(int $seatIndex, array $actions, ?Boardgame $scoredOn = null, array $plays = []): ReactionView
     {
         // `forReactionWindow()` et non `forOffers()` : cette fenêtre porte une lecture de plus, celle
         // qui la décrit elle-même ({@see RiftboundActionFeatures} `#pourquoi-une-porte-a-part`).
         $features = $scoredOn === null
             ? []
-            : $this->features->forReactionWindow($scoredOn, $seatIndex, $actions);
+            : $this->features->forReactionWindow($scoredOn, $seatIndex, $actions, $plays);
 
         $offered = [];
         foreach ($actions as $action) {

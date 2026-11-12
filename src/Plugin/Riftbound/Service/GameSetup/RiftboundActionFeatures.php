@@ -71,14 +71,19 @@ final readonly class RiftboundActionFeatures
      * d'écrire cette méthode **une fois** pour les trois genres — la même propriété qui donne à
      * `ScoredCandidate` `#le-denominateur-commun` un seul type.
      *
-     * @param list<array<string, mixed>> $offers
+     * @param list<array<string, mixed>>   $offers
+     * @param list<RiftboundPlayableCard>  $plays  les cartes que l'offre a énumérées, celles qui
+     *                                            savent le montant qu'elles écrivent
+     *                                            (`#le-cout-est-le-total`) ; vide quand l'appelant
+     *                                            n'a aucun `play:` à servir
      *
      * @return array<string, array<string, float>>
      */
-    public function forOffers(Boardgame $board, int $seatIndex, array $offers): array
+    public function forOffers(Boardgame $board, int $seatIndex, array $offers, array $plays = []): array
     {
         $instances = $this->instancesIn($board, $offers);
         $energy = $this->energyOf($instances);
+        $offeredCards = self::byInstance($plays);
 
         $features = [];
         foreach ($offers as $offer) {
@@ -89,6 +94,7 @@ final readonly class RiftboundActionFeatures
             }
 
             $card = is_string($instanceId) ? ($instances[$instanceId] ?? null) : null;
+            $declared = self::declaredIn($offer);
 
             // 305 — un `pass` ne touche aucun objet : rien à lire, donc rien d'écrit
             // (`#absente-jamais-zero`).
@@ -107,11 +113,52 @@ final readonly class RiftboundActionFeatures
                     // La clef balayée est le VOCABULAIRE des coûts et jamais un littéral : l'offre
                     // pose `$action[$declared->value] = true` (`RiftboundTurnActions`
                     // `#une-action-par-forme`), donc un coût de plus se lit ici sans une ligne.
-                    self::declaredIn($offer),
+                    $declared,
+                    // 820.1.c — le montant que la CARTE écrit pour cette forme, demandé à la carte
+                    // offerte (`#le-cout-est-le-total`).
+                    $declared?->writtenOnTheCard() === true ? self::writtenFor($id, $instanceId, $offeredCards) : null,
                 );
         }
 
         return $features;
+    }
+
+    /**
+     * Les cartes offertes par instance, la première d'abord — l'ordre dans lequel l'offre les énumère.
+     *
+     * @param list<RiftboundPlayableCard> $plays
+     *
+     * @return array<string, RiftboundPlayableCard>
+     */
+    private static function byInstance(array $plays): array
+    {
+        $byInstance = [];
+        foreach ($plays as $play) {
+            $byInstance[$play->instanceId] ??= $play;
+        }
+
+        return $byInstance;
+    }
+
+    /**
+     * <a id="le-montant-ecrit"></a>
+     * **820.1.c — le montant que la carte offerte écrit pour la forme de CET identifiant**, ou `null`.
+     *
+     * La forme est lue par `RiftboundTurnActions::parsePlay()`, le parseur qui possède le format et
+     * celui dont `RiftboundDiscretionaryAction::perform()` tire la forme qu'il exécute : une
+     * combinaison de `[Repeat]` (`repeat.0.2`) est une clef que l'offre ne sert qu'en morceaux
+     * (`repeatInstances`), et la recomposer ici serait une seconde écriture du format. Le montant
+     * vient de `RiftboundPlayableCard::writtenCostFor()`, celui que `totalCost()` passe à la même
+     * addition : aucun second calcul, aucun littéral.
+     *
+     * @param array<string, RiftboundPlayableCard> $offeredCards
+     */
+    private static function writtenFor(string $actionId, mixed $instanceId, array $offeredCards): ?CardCost
+    {
+        $play = is_string($instanceId) ? ($offeredCards[$instanceId] ?? null) : null;
+        $form = RiftboundTurnActions::parsePlay($actionId)['additionalCost'] ?? null;
+
+        return $play === null || $form === null ? null : $play->writtenCostFor($form);
     }
 
     /**
@@ -150,12 +197,13 @@ final readonly class RiftboundActionFeatures
      *
      * @param list<array<string, mixed>> $offers ce que `RiftboundSeatOffer::reactionActions()` a
      *                                           énuméré, dans son ordre
+     * @param list<RiftboundPlayableCard>  $plays  les cartes de cette fenêtre (`forOffers()`)
      *
      * @return array<string, array<string, float>>
      */
-    public function forReactionWindow(Boardgame $board, int $seatIndex, array $offers): array
+    public function forReactionWindow(Boardgame $board, int $seatIndex, array $offers, array $plays = []): array
     {
-        $features = $this->forOffers($board, $seatIndex, $offers);
+        $features = $this->forOffers($board, $seatIndex, $offers, $plays);
 
         // 337.4 / 312.2.c — le MÊME `topChainItem()?->controllerIndex` que `ChainProcess::finalize()`
         // lit pour accorder Priority, et jamais une seconde façon de désigner « celui à qui on
@@ -184,6 +232,8 @@ final readonly class RiftboundActionFeatures
      * Les huit lectures d'un objet, celles qui s'appliquent seulement.
      *
      * @param array<string, float> $energy      le coût imprimé par identifiant de corpus
+     * @param CardCost|null        $written     820.1.c — le montant que la carte écrit pour la forme
+     *                                          déclarée, quand elle en écrit un (`#le-montant-ecrit`)
      * @param mixed                $destination la Location que cette action vise, quand elle en
      *                                          nomme une (355.2.a pour un `play:`, 144.4 pour un
      *                                          `move:`)
@@ -197,6 +247,7 @@ final readonly class RiftboundActionFeatures
         array $energy,
         mixed $destination,
         ?AdditionalCost $declared = null,
+        ?CardCost $written = null,
     ): array {
         $features = [];
 
@@ -231,22 +282,27 @@ final readonly class RiftboundActionFeatures
 
         // <a id="le-cout-est-le-total"></a>
         // **163.1 + 356 — le TOTAL de CETTE action**, et la seule lecture qui vienne du corpus
-        // (`#une-requete`). Elle valait l'imprimé seul jusqu'à la task-42, et deux formes d'un même
-        // `play:` auraient alors porté le MÊME coût : le vecteur n'aurait pas pu préférer l'une à
-        // l'autre, donc la seconde forme aurait été offerte et jamais notée.
+        // (`#une-requete`) : deux formes d'un même `play:` portent deux coûts, donc le vecteur sait
+        // préférer l'une à l'autre.
         //
-        // **Le montant vient de l'enum et jamais d'un littéral ici** : c'est la 805.1.b qui écrit
-        // `[1][C]`, et une addition recopiée serait un second endroit à tenir d'accord avec elle.
+        // **Le montant vient de là où le moteur le lit, jamais d'un littéral ici** : la 805.1.b
+        // écrit `[1][C]` dans l'enum, et un `[Repeat]` (820.1.c) écrit le sien sur la CARTE, que la
+        // carte offerte sert par `writtenCostFor()` (`#le-montant-ecrit`) — le montant que
+        // `RiftboundPlayableCard::totalCost()` passe à la même addition, donc le coût que le moteur
+        // ferait payer.
         //
-        // **Ce qu'elle ne compte toujours pas est le POWER**, et le nom de la lecture le dit : un
-        // `[Accelerate]` demande aussi 1 Power (163.2) que ce vecteur n'a jamais lu. C'est une
-        // borne antérieure à cette tranche, nommée plutôt qu'élargie en passant — l'élargir
-        // changerait ce que les vingt remesures publiées mesurent.
+        // **Une forme dont la carte n'écrit pas de montant ici n'a PAS de clef** : un appelant qui
+        // ne sert aucune carte offerte, ou une forme que la carte ne chiffre pas, laisse la
+        // lecture non mesurée (`#absente-jamais-zero`) plutôt que de chiffrer une pose gratuite.
+        //
+        // **Ce qu'elle ne compte pas est le POWER**, et le nom de la lecture le dit : un
+        // `[Accelerate]` demande aussi 1 Power (163.2) que ce vecteur ne lit pas — une borne nommée
+        // plutôt qu'élargie, l'élargir changerait ce que les remesures publiées mesurent.
         if (isset($energy[$card->cardId])) {
-            $printed = $energy[$card->cardId];
-            $features[ActionFeature::EnergyCost->value] = $declared === null
-                ? $printed
-                : (float) $declared->appliedTo(new CardCost((int) $printed, 0))->energy;
+            $total = self::energyCost($energy[$card->cardId], $declared, $written);
+            if ($total !== null) {
+                $features[ActionFeature::EnergyCost->value] = $total;
+            }
         }
 
         // 106 — le Board (107) ou une zone hors Board (108). Une lecture de ZONE et jamais du
@@ -266,6 +322,23 @@ final readonly class RiftboundActionFeatures
         }
 
         return $features;
+    }
+
+    /**
+     * 356.2 — le coût en Energy de la forme, ou `null` quand son montant écrit n'est pas servi
+     * (`#le-cout-est-le-total`).
+     */
+    private static function energyCost(float $printed, ?AdditionalCost $declared, ?CardCost $written): ?float
+    {
+        if ($declared === null) {
+            return $printed;
+        }
+
+        if ($declared->writtenOnTheCard() && $written === null) {
+            return null;
+        }
+
+        return (float) $declared->appliedTo(new CardCost((int) $printed, 0), $written)->energy;
     }
 
     /**

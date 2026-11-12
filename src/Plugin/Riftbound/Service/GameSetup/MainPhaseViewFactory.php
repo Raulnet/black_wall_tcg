@@ -61,10 +61,15 @@ final readonly class MainPhaseViewFactory
      * `first_play_then_first_move` fausserait la comparaison que la task-31 existe pour produire.
      * Le plateau n'entre donc que lorsque le profil du siège note, et l'appelant le sait
      * (`RiftboundAdvanceSession` `#scores-au-journal`).
+     *
+     * `$plays` sont les cartes que l'offre a énumérées : la lecture leur demande le montant qu'elles
+     * écrivent pour une forme déclarée (`RiftboundActionFeatures` `#le-montant-ecrit`).
+     *
+     * @param list<RiftboundPlayableCard> $plays
      */
-    public function build(int $seatIndex, array $actions, ?Boardgame $scoredOn = null): MainPhaseView
+    public function build(int $seatIndex, array $actions, ?Boardgame $scoredOn = null, array $plays = []): MainPhaseView
     {
-        $features = $scoredOn === null ? [] : $this->features->forOffers($scoredOn, $seatIndex, $actions);
+        $features = $scoredOn === null ? [] : $this->features->forOffers($scoredOn, $seatIndex, $actions, $plays);
 
         $offered = [];
         foreach ($actions as $action) {

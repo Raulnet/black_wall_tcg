@@ -13,9 +13,14 @@ use App\Plugin\Riftbound\Game\Combat\Showdown;
 use App\Plugin\Riftbound\Game\Decision\Scoring\ActionFeature;
 use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
 use App\Plugin\Riftbound\Game\Layers\LayersResolver;
+use App\Plugin\Riftbound\Game\Play\AdditionalCost;
+use App\Plugin\Riftbound\Game\Play\CardCost;
+use App\Plugin\Riftbound\Game\Play\PaymentOption;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundActionFeatures;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundHandView;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundPlayableCard;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundTurnActions;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
@@ -40,6 +45,12 @@ final class RiftboundActionFeaturesTest extends KernelTestCase
      * l'activation que cette tranche fait enfin distinguer d'une autre.
      */
     private const GEAR = 'sfd-095-221';
+
+    /**
+     * 820.1.c — `Bellows Breath`, la carte à `[Repeat]` de la liste de Viktor : « *[1][Mind]* », et
+     * « *[Repeat] [1][Mind]* » écrit sur la carte. La forme déclarée coûte donc 2 Energy.
+     */
+    private const REPEAT_SPELL = 'sfd-080-221';
 
     /**
      * **305 — un `pass` ne touche aucun objet, donc il n'a AUCUNE lecture.** C'est le cas qui
@@ -159,6 +170,46 @@ final class RiftboundActionFeaturesTest extends KernelTestCase
 
         self::assertArrayHasKey(ActionFeature::EnergyCost->value, $read);
         self::assertGreaterThan(0.0, $read[ActionFeature::EnergyCost->value]);
+    }
+
+    /**
+     * **820.1.c / 356 — une forme à `[Repeat]` porte le TOTAL que le moteur ferait payer** (E3/4.1.1,
+     * `RiftboundActionFeatures` `#le-cout-est-le-total`) : le montant écrit vient de la carte offerte,
+     * et le nombre lu est celui de `RiftboundPlayableCard::totalCost()` sous la même forme.
+     */
+    public function test_a_repeat_form_reads_the_total_the_engine_would_charge(): void
+    {
+        $board = $this->board();
+        $play = $this->repeatSpellInHand($board);
+        $actions = (new RiftboundTurnActions())->forMainPhase(RiftboundTurnActions::NOTHING, [$play], [], []);
+
+        $read = $this->features()->forOffers($board, 0, $actions, [$play]);
+
+        $engine = $play->withDeclared(AdditionalCost::Repeat, AdditionalCost::Repeat->value)->totalCost();
+        self::assertSame(2, $engine->energy, 'rule 820.1.c : [1] imprimé, [1] écrit par le Repeat');
+        self::assertSame(1.0, $read['play:p0:bellows:0'][ActionFeature::EnergyCost->value], 'la forme nue');
+        self::assertSame(
+            (float) $engine->energy,
+            $read['play:p0:bellows:0:repeat'][ActionFeature::EnergyCost->value],
+            'le coût que le moteur ferait payer',
+        );
+    }
+
+    /**
+     * **Sans la carte offerte, le montant écrit n'est pas servi : la clef est ABSENTE**
+     * (`#absente-jamais-zero`), et la lecture ne lève plus — elle levait la 820.1.c avant la 4.1.1.
+     */
+    public function test_a_repeat_form_without_its_offered_card_reads_no_energy_cost(): void
+    {
+        $board = $this->board();
+        $play = $this->repeatSpellInHand($board);
+        $actions = (new RiftboundTurnActions())->forMainPhase(RiftboundTurnActions::NOTHING, [$play], [], []);
+
+        $read = $this->features()->forOffers($board, 0, $actions);
+
+        self::assertSame(1.0, $read['play:p0:bellows:0'][ActionFeature::EnergyCost->value]);
+        self::assertArrayNotHasKey(ActionFeature::EnergyCost->value, $read['play:p0:bellows:0:repeat']);
+        self::assertSame(0.0, $read['play:p0:bellows:0:repeat'][ActionFeature::OnBoard->value], 'le reste est lu');
     }
 
     /**
@@ -325,6 +376,25 @@ final class RiftboundActionFeaturesTest extends KernelTestCase
         $item = new ChainItem('p' . $controller . ':spell:0', $controller, ChainItemKind::Spell);
         $item->finalize();
         $board->pushChainItem($item);
+    }
+
+    /** `Bellows Breath` en main, offerte nue et sous `[Repeat]` — la forme de `RiftboundPlayableCards`. */
+    private function repeatSpellInHand(Boardgame $board): RiftboundPlayableCard
+    {
+        $board->player(0)->hand->add(new CardInstance('p0:bellows:0', self::REPEAT_SPELL, 0, 0, ZoneId::Hand));
+
+        return new RiftboundPlayableCard(
+            'p0:bellows:0',
+            self::REPEAT_SPELL,
+            ['instanceId' => 'p0:bellows:0', 'cardId' => self::REPEAT_SPELL],
+            new CardCost(1, 1, ['mind']),
+            ChainItemKind::Spell,
+            [new PaymentOption()],
+            locations: [],
+            additionalCosts: [AdditionalCost::Repeat],
+            additionalOptions: [AdditionalCost::Repeat->value => [new PaymentOption()]],
+            additionalWritten: [AdditionalCost::Repeat->value => new CardCost(1, 1, ['mind'])],
+        );
     }
 
     private function features(): RiftboundActionFeatures

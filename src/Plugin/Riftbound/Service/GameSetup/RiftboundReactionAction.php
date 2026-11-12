@@ -88,6 +88,7 @@ final readonly class RiftboundReactionAction
             $seat,
             RiftboundTurnActions::answersIn($this->seatOffer->reactionActions($offer)),
             $scoredOn,
+            $this->seatOffer->reactions($offer),
         );
     }
 

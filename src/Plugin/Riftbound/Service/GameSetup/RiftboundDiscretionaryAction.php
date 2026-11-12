@@ -113,7 +113,7 @@ final readonly class RiftboundDiscretionaryAction
      */
     public function view(int $seat, array $offer, ?Boardgame $scoredOn = null): MainPhaseView
     {
-        return $this->views->build($seat, $this->seatOffer->legalActions($offer), $scoredOn);
+        return $this->views->build($seat, $this->seatOffer->legalActions($offer), $scoredOn, $offer['plays']);
     }
 
     /**

@@ -29,6 +29,7 @@ use App\Plugin\Riftbound\Game\Decision\Scoring\ActionFeature;
 use App\Plugin\Riftbound\Game\Decision\Scoring\SeatWeights;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Phase;
+use App\Plugin\Riftbound\Game\Play\AdditionalCost;
 use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
 use App\Plugin\Riftbound\Scenario\ScenarioPositionMounter;
 use App\Plugin\Riftbound\Scenario\ScenarioReader;
@@ -42,7 +43,9 @@ use App\Plugin\Riftbound\Service\GameSetup\DeclaredInputs;
 use App\Plugin\Riftbound\Service\GameSetup\DeclaredPlay;
 use App\Plugin\Riftbound\Service\GameSetup\MainPhaseViewFactory;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundAdvanceSession;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundDiscretionaryAction;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundLookahead;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundPlayableCard;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundSeatOffer;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundSessionProjection;
 use App\Plugin\Riftbound\Service\GameSetup\TerminalSweep;
@@ -71,6 +74,11 @@ final class ChainViewFactoryTest extends KernelTestCase
     private const PLACE = 'play:p0:ogn-210-298:2:base';
 
     private const MID_GAME_RANK = 40;
+
+    /** `Bellows Breath` — la carte à `[Repeat]` de la liste « Utrecht Rq 2 Viktor ». */
+    private const REPEAT_SPELL = 'sfd-080-221';
+
+    private const MIND_RUNE = 'ogn-089-298';
 
     private const STEPS = 45;
 
@@ -254,6 +262,58 @@ final class ChainViewFactoryTest extends KernelTestCase
         $this->dumpView('porte 2 sans parade', $view);
     }
 
+    /**
+     * E3/4.1.1 — la carte à `[Repeat]` de la liste de Viktor (`Bellows Breath`) offerte sous ses deux formes, sur la
+     * position gelée de la 3.5 retouchée (quatre runes Mind prêtes) : la vue notée d'un profil `best_score:uniform`
+     * (`RiftboundDiscretionaryAction::view()` avec le plateau, le chemin de `RiftboundAdvanceSession`) lit le total que
+     * le moteur ferait payer, et la vue de la chaîne se construit — les deux levaient la 820.1.c avant la 4.1.1.
+     */
+    public function testARepeatFormIsScoredAndTheChainViewIsBuilt(): void
+    {
+        [$session, $snapshot] = $this->gateOnePosition(static function (array &$state): void {
+            $hand = &$state['players'][0]['hand']['cards'];
+            $hand[] = ['cardId' => self::REPEAT_SPELL, 'instanceId' => 'p0:' . self::REPEAT_SPELL . ':0'] + $hand[0];
+            $runes = [];
+            $base = $state['players'][0]['base']['cards'][0];
+            foreach (range(0, 3) as $index) {
+                $id = 'p0:' . self::MIND_RUNE . ':' . $index;
+                $runes[] = ['cardId' => self::MIND_RUNE, 'instanceId' => $id] + $base;
+            }
+            array_push($state['players'][0]['base']['cards'], ...$runes);
+        });
+        $board = self::board($snapshot);
+        $offers = $this->service(RiftboundSeatOffer::class);
+        $offer = $offers->of($board, 0);
+        $repeat = 'play:p0:' . self::REPEAT_SPELL . ':0:' . AdditionalCost::Repeat->value;
+
+        $scored = $this->service(RiftboundDiscretionaryAction::class)->view(0, $offer, $board);
+        $read = [];
+        foreach ($scored->actions as $action) {
+            $read[$action->id] = $action->features;
+        }
+        self::assertArrayHasKey($repeat, $read, 'rule 820.1.c.1 : la forme déclarée est offerte');
+        $card = array_values(array_filter(
+            $offer['plays'],
+            static fn (RiftboundPlayableCard $play): bool => $play->cardId === self::REPEAT_SPELL,
+        ))[0];
+        self::assertSame(
+            (float) $card->withDeclared(AdditionalCost::Repeat, AdditionalCost::Repeat->value)->totalCost()->energy,
+            $read[$repeat][ActionFeature::EnergyCost->value],
+            'le coût que le moteur ferait payer',
+        );
+
+        $view = $this->timed('forme [Repeat]', fn (): ChainView => $this->factory()->build(
+            $session,
+            $snapshot,
+            0,
+            $this->offer($snapshot, 0),
+            SeatWeights::uniform(),
+            $snapshot->getSequence(),
+        ));
+        $this->assertComplete($view);
+        $this->dumpView('forme [Repeat]', $view);
+    }
+
     /** `ChainLineCosts#le-sens` — jouer une carte coûte des runes et une carte. */
     public function testTheCostIsLargerWhenTheLineSpendsMore(): void
     {
@@ -391,11 +451,10 @@ final class ChainViewFactoryTest extends KernelTestCase
         $board = self::board($snapshot);
         $offers = $this->service(RiftboundSeatOffer::class);
 
-        return $this->service(MainPhaseViewFactory::class)->build(
-            $seat,
-            $offers->legalActions($offers->of($board, $seat)),
-            $board,
-        );
+        $offer = $offers->of($board, $seat);
+
+        return $this->service(MainPhaseViewFactory::class)
+            ->build($seat, $offers->legalActions($offer), $board, $offer['plays']);
     }
 
     /**
