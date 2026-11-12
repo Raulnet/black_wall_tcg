@@ -353,7 +353,7 @@
             }
         },
         "FrozenState": {
-            "description": "Une position portée par le fichier (`formatVersion` 2, ⚖️ E3-9) : l'état gelé d'un snapshot, le siège dont la position a été gelée, et d'où il vient. Écrite par `riftbound:scenario:freeze` (task 4.2).",
+            "description": "Une position portée par le fichier (`formatVersion` 2, ⚖️ E3-9) : l'état gelé d'un snapshot, le siège dont la position a été gelée, et d'où il vient. Écrite par `riftbound:scenario:freeze` (task 4.2), qui recopie l'état tel quel — son horloge (`clock`, contrat 1.108) comprise, jamais redéclarée par l'option `clock` du scénario.",
             "type": "object",
             "additionalProperties": false,
             "required": ["state", "seat", "source"],
@@ -390,6 +390,16 @@
                             "type": "string",
                             "format": "date-time",
                             "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:Z|[+-][0-9]{2}:[0-9]{2})$"
+                        },
+                        "decks": {
+                            "description": "Les deux listes de la partie, le siège 0 puis le siège 1, par leur slug (`Resources/Decks/{slug}.txt`) — pour la lisibilité, comme le reste de la provenance : rien ne les relit pour monter la position (task 4.2). Absentes : une fixture d'avant la 4.2, ou un deck supprimé depuis.",
+                            "type": "array",
+                            "minItems": 2,
+                            "maxItems": 2,
+                            "items": {
+                                "type": "string",
+                                "pattern": "^[a-z0-9]+(?:[-_][a-z0-9]+)*$"
+                            }
                         }
                     }
                 }

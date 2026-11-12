@@ -1,0 +1,2326 @@
+{
+    "formatVersion": 2,
+    "slug": "chain-win-seed-30-rank-515",
+    "title": "Utrecht Rq 1 Azir contre Utrecht Rq 2 Viktor, rang 515 (tour 17), siège 0",
+    "source": {
+        "kind": "sheet",
+        "reference": "task E3/4.2, riftbound:scenario:freeze",
+        "locator": "session 3, rang 515",
+        "summary": "position gelée au tour 17, points 7-7 ; à écrire"
+    },
+    "position": {
+        "from_state": {
+            "state": {
+                "schemaVersion": "1.108",
+                "matchId": "measure:1794496638:30",
+                "mode": "1v1_duel",
+                "victoryScore": 8,
+                "players": [
+                    {
+                        "index": 0,
+                        "displayName": "Seat zero",
+                        "energy": 0,
+                        "powerPool": {
+                            "order": 0
+                        },
+                        "powerSpentThisTurn": 2,
+                        "points": 7,
+                        "xp": 0,
+                        "hand": {
+                            "id": "hand",
+                            "ordered": false,
+                            "cards": [
+                                {
+                                    "instanceId": "p0:sfd-163-221:2",
+                                    "cardId": "sfd-163-221",
+                                    "ownerIndex": 0,
+                                    "controllerIndex": 0,
+                                    "zone": "hand",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p0:sfd-163-221:1",
+                                    "cardId": "sfd-163-221",
+                                    "ownerIndex": 0,
+                                    "controllerIndex": 0,
+                                    "zone": "hand",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p0:ogn-213-298:0",
+                                    "cardId": "ogn-213-298",
+                                    "ownerIndex": 0,
+                                    "controllerIndex": 0,
+                                    "zone": "hand",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p0:ogn-045-298:2",
+                                    "cardId": "ogn-045-298",
+                                    "ownerIndex": 0,
+                                    "controllerIndex": 0,
+                                    "zone": "hand",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                }
+                            ]
+                        },
+                        "mainDeck": {
+                            "id": "main_deck",
+                            "ordered": true,
+                            "cards": [
+                                {
+                                    "instanceId": "p0:sfd-161-221:2",
+                                    "cardId": "sfd-161-221",
+                                    "ownerIndex": 0,
+                                    "controllerIndex": 0,
+                                    "zone": "main_deck",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p0:ogn-045-298:0",
+                                    "cardId": "ogn-045-298",
+                                    "ownerIndex": 0,
+                                    "controllerIndex": 0,
+                                    "zone": "main_deck",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p0:sfd-198-221:2",
+                                    "cardId": "sfd-198-221",
+                                    "ownerIndex": 0,
+                                    "controllerIndex": 0,
+                                    "zone": "main_deck",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p0:ogn-045-298:1",
+                                    "cardId": "ogn-045-298",
+                                    "ownerIndex": 0,
+                                    "controllerIndex": 0,
+                                    "zone": "main_deck",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p0:ogn-058-298:2",
+                                    "cardId": "ogn-058-298",
+                                    "ownerIndex": 0,
+                                    "controllerIndex": 0,
+                                    "zone": "main_deck",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p0:sfd-163-221:0",
+                                    "cardId": "sfd-163-221",
+                                    "ownerIndex": 0,
+                                    "controllerIndex": 0,
+                                    "zone": "main_deck",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p0:unl-176-219:0",
+                                    "cardId": "unl-176-219",
+                                    "ownerIndex": 0,
+                                    "controllerIndex": 0,
+                                    "zone": "main_deck",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p0:ogn-213-298:2",
+                                    "cardId": "ogn-213-298",
+                                    "ownerIndex": 0,
+                                    "controllerIndex": 0,
+                                    "zone": "main_deck",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p0:ogn-058-298:0",
+                                    "cardId": "ogn-058-298",
+                                    "ownerIndex": 0,
+                                    "controllerIndex": 0,
+                                    "zone": "main_deck",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p0:sfd-154-221:0",
+                                    "cardId": "sfd-154-221",
+                                    "ownerIndex": 0,
+                                    "controllerIndex": 0,
+                                    "zone": "main_deck",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p0:ogn-046-298:1",
+                                    "cardId": "ogn-046-298",
+                                    "ownerIndex": 0,
+                                    "controllerIndex": 0,
+                                    "zone": "main_deck",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p0:sfd-042-221:0",
+                                    "cardId": "sfd-042-221",
+                                    "ownerIndex": 0,
+                                    "controllerIndex": 0,
+                                    "zone": "main_deck",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p0:unl-053-219:0",
+                                    "cardId": "unl-053-219",
+                                    "ownerIndex": 0,
+                                    "controllerIndex": 0,
+                                    "zone": "main_deck",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p0:sfd-042-221:1",
+                                    "cardId": "sfd-042-221",
+                                    "ownerIndex": 0,
+                                    "controllerIndex": 0,
+                                    "zone": "main_deck",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p0:sfd-153-221:0",
+                                    "cardId": "sfd-153-221",
+                                    "ownerIndex": 0,
+                                    "controllerIndex": 0,
+                                    "zone": "main_deck",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p0:unl-042-219:1",
+                                    "cardId": "unl-042-219",
+                                    "ownerIndex": 0,
+                                    "controllerIndex": 0,
+                                    "zone": "main_deck",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p0:sfd-198-221:0",
+                                    "cardId": "sfd-198-221",
+                                    "ownerIndex": 0,
+                                    "controllerIndex": 0,
+                                    "zone": "main_deck",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p0:sfd-033-221:2",
+                                    "cardId": "sfd-033-221",
+                                    "ownerIndex": 0,
+                                    "controllerIndex": 0,
+                                    "zone": "main_deck",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p0:unl-039-219:1",
+                                    "cardId": "unl-039-219",
+                                    "ownerIndex": 0,
+                                    "controllerIndex": 0,
+                                    "zone": "main_deck",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p0:sfd-198-221:1",
+                                    "cardId": "sfd-198-221",
+                                    "ownerIndex": 0,
+                                    "controllerIndex": 0,
+                                    "zone": "main_deck",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p0:unl-039-219:0",
+                                    "cardId": "unl-039-219",
+                                    "ownerIndex": 0,
+                                    "controllerIndex": 0,
+                                    "zone": "main_deck",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p0:unl-042-219:0",
+                                    "cardId": "unl-042-219",
+                                    "ownerIndex": 0,
+                                    "controllerIndex": 0,
+                                    "zone": "main_deck",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p0:sfd-033-221:1",
+                                    "cardId": "sfd-033-221",
+                                    "ownerIndex": 0,
+                                    "controllerIndex": 0,
+                                    "zone": "main_deck",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p0:sfd-042-221:2",
+                                    "cardId": "sfd-042-221",
+                                    "ownerIndex": 0,
+                                    "controllerIndex": 0,
+                                    "zone": "main_deck",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p0:ogn-058-298:1",
+                                    "cardId": "ogn-058-298",
+                                    "ownerIndex": 0,
+                                    "controllerIndex": 0,
+                                    "zone": "main_deck",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p0:sfd-154-221:1",
+                                    "cardId": "sfd-154-221",
+                                    "ownerIndex": 0,
+                                    "controllerIndex": 0,
+                                    "zone": "main_deck",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                }
+                            ]
+                        },
+                        "runeDeck": {
+                            "id": "rune_deck",
+                            "ordered": true,
+                            "cards": [
+                                {
+                                    "instanceId": "p0:ven-r06:2",
+                                    "cardId": "ven-r06",
+                                    "ownerIndex": 0,
+                                    "controllerIndex": 0,
+                                    "zone": "rune_deck",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p0:ven-r06:4",
+                                    "cardId": "ven-r06",
+                                    "ownerIndex": 0,
+                                    "controllerIndex": 0,
+                                    "zone": "rune_deck",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p0:ven-r06:1",
+                                    "cardId": "ven-r06",
+                                    "ownerIndex": 0,
+                                    "controllerIndex": 0,
+                                    "zone": "rune_deck",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p0:ven-r06:3",
+                                    "cardId": "ven-r06",
+                                    "ownerIndex": 0,
+                                    "controllerIndex": 0,
+                                    "zone": "rune_deck",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p0:ven-r06:0",
+                                    "cardId": "ven-r06",
+                                    "ownerIndex": 0,
+                                    "controllerIndex": 0,
+                                    "zone": "rune_deck",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                }
+                            ]
+                        },
+                        "trash": {
+                            "id": "trash",
+                            "ordered": false,
+                            "cards": [
+                                {
+                                    "instanceId": "p0:ogn-046-298:0",
+                                    "cardId": "ogn-046-298",
+                                    "ownerIndex": 0,
+                                    "controllerIndex": 0,
+                                    "zone": "trash",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p0:ogn-046-298:2",
+                                    "cardId": "ogn-046-298",
+                                    "ownerIndex": 0,
+                                    "controllerIndex": 0,
+                                    "zone": "trash",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p0:ogn-213-298:1",
+                                    "cardId": "ogn-213-298",
+                                    "ownerIndex": 0,
+                                    "controllerIndex": 0,
+                                    "zone": "trash",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                }
+                            ]
+                        },
+                        "base": {
+                            "id": "base",
+                            "ordered": false,
+                            "cards": [
+                                {
+                                    "instanceId": "p0:ven-r02:6",
+                                    "cardId": "ven-r02",
+                                    "ownerIndex": 0,
+                                    "controllerIndex": 0,
+                                    "zone": "base",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p0:ven-r02:4",
+                                    "cardId": "ven-r02",
+                                    "ownerIndex": 0,
+                                    "controllerIndex": 0,
+                                    "zone": "base",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p0:sfd-033-221:0",
+                                    "cardId": "sfd-033-221",
+                                    "ownerIndex": 0,
+                                    "controllerIndex": 0,
+                                    "zone": "base",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p0:ven-r02:1",
+                                    "cardId": "ven-r02",
+                                    "ownerIndex": 0,
+                                    "controllerIndex": 0,
+                                    "zone": "base",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p0:ven-r02:3",
+                                    "cardId": "ven-r02",
+                                    "ownerIndex": 0,
+                                    "controllerIndex": 0,
+                                    "zone": "base",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p0:ven-r02:5",
+                                    "cardId": "ven-r02",
+                                    "ownerIndex": 0,
+                                    "controllerIndex": 0,
+                                    "zone": "base",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p0:ven-r02:0",
+                                    "cardId": "ven-r02",
+                                    "ownerIndex": 0,
+                                    "controllerIndex": 0,
+                                    "zone": "base",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p0:sfd-153-221:1",
+                                    "cardId": "sfd-153-221",
+                                    "ownerIndex": 0,
+                                    "controllerIndex": 0,
+                                    "zone": "base",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "t5:token:sand_soldier:unit:2",
+                                    "cardId": "token:sand_soldier:unit:2",
+                                    "ownerIndex": 0,
+                                    "controllerIndex": 0,
+                                    "zone": "base",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": true,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": 2,
+                                    "declared": {
+                                        "cardTypeIds": [
+                                            "unit"
+                                        ],
+                                        "might": 2,
+                                        "tags": [
+                                            "sand_soldier"
+                                        ]
+                                    }
+                                },
+                                {
+                                    "instanceId": "p0:ven-r02:2",
+                                    "cardId": "ven-r02",
+                                    "ownerIndex": 0,
+                                    "controllerIndex": 0,
+                                    "zone": "base",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "t7:token:sand_soldier:unit:2",
+                                    "cardId": "token:sand_soldier:unit:2",
+                                    "ownerIndex": 0,
+                                    "controllerIndex": 0,
+                                    "zone": "base",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": true,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": 2,
+                                    "declared": {
+                                        "cardTypeIds": [
+                                            "unit"
+                                        ],
+                                        "might": 2,
+                                        "tags": [
+                                            "sand_soldier"
+                                        ]
+                                    }
+                                },
+                                {
+                                    "instanceId": "p0:unl-039-219:2",
+                                    "cardId": "unl-039-219",
+                                    "ownerIndex": 0,
+                                    "controllerIndex": 0,
+                                    "zone": "base",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "t10:token:sand_soldier:unit:2",
+                                    "cardId": "token:sand_soldier:unit:2",
+                                    "ownerIndex": 0,
+                                    "controllerIndex": 0,
+                                    "zone": "base",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": true,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": 2,
+                                    "declared": {
+                                        "cardTypeIds": [
+                                            "unit"
+                                        ],
+                                        "might": 2,
+                                        "tags": [
+                                            "sand_soldier"
+                                        ]
+                                    }
+                                },
+                                {
+                                    "instanceId": "p0:sfd-153-221:2",
+                                    "cardId": "sfd-153-221",
+                                    "ownerIndex": 0,
+                                    "controllerIndex": 0,
+                                    "zone": "base",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "t12:token:sand_soldier:unit:2",
+                                    "cardId": "token:sand_soldier:unit:2",
+                                    "ownerIndex": 0,
+                                    "controllerIndex": 0,
+                                    "zone": "base",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": true,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": 2,
+                                    "declared": {
+                                        "cardTypeIds": [
+                                            "unit"
+                                        ],
+                                        "might": 2,
+                                        "tags": [
+                                            "sand_soldier"
+                                        ]
+                                    }
+                                }
+                            ]
+                        },
+                        "legendZone": {
+                            "id": "legend_zone",
+                            "ordered": false,
+                            "cards": [
+                                {
+                                    "instanceId": "p0:sfd-197-221:0",
+                                    "cardId": "sfd-197-221",
+                                    "ownerIndex": 0,
+                                    "controllerIndex": 0,
+                                    "zone": "legend_zone",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                }
+                            ]
+                        },
+                        "championZone": {
+                            "id": "champion_zone",
+                            "ordered": false,
+                            "cards": []
+                        },
+                        "banishment": {
+                            "id": "banishment",
+                            "ordered": false,
+                            "cards": []
+                        }
+                    },
+                    {
+                        "index": 1,
+                        "displayName": "Seat one",
+                        "energy": 0,
+                        "powerPool": [],
+                        "points": 7,
+                        "xp": 0,
+                        "hand": {
+                            "id": "hand",
+                            "ordered": false,
+                            "cards": [
+                                {
+                                    "instanceId": "p1:sfd-070-221:1",
+                                    "cardId": "sfd-070-221",
+                                    "ownerIndex": 1,
+                                    "controllerIndex": 1,
+                                    "zone": "hand",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p1:unl-165-219:1",
+                                    "cardId": "unl-165-219",
+                                    "ownerIndex": 1,
+                                    "controllerIndex": 1,
+                                    "zone": "hand",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p1:unl-165-219:0",
+                                    "cardId": "unl-165-219",
+                                    "ownerIndex": 1,
+                                    "controllerIndex": 1,
+                                    "zone": "hand",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                }
+                            ]
+                        },
+                        "mainDeck": {
+                            "id": "main_deck",
+                            "ordered": true,
+                            "cards": [
+                                {
+                                    "instanceId": "p1:sfd-070-221:0",
+                                    "cardId": "sfd-070-221",
+                                    "ownerIndex": 1,
+                                    "controllerIndex": 1,
+                                    "zone": "main_deck",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p1:sfd-155-221:1",
+                                    "cardId": "sfd-155-221",
+                                    "ownerIndex": 1,
+                                    "controllerIndex": 1,
+                                    "zone": "main_deck",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p1:ogn-116-298:1",
+                                    "cardId": "ogn-116-298",
+                                    "ownerIndex": 1,
+                                    "controllerIndex": 1,
+                                    "zone": "main_deck",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p1:unl-078-219:0",
+                                    "cardId": "unl-078-219",
+                                    "ownerIndex": 1,
+                                    "controllerIndex": 1,
+                                    "zone": "main_deck",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p1:ogn-221-298:1",
+                                    "cardId": "ogn-221-298",
+                                    "ownerIndex": 1,
+                                    "controllerIndex": 1,
+                                    "zone": "main_deck",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p1:ogn-095-298:2",
+                                    "cardId": "ogn-095-298",
+                                    "ownerIndex": 1,
+                                    "controllerIndex": 1,
+                                    "zone": "main_deck",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p1:ogn-116-298:0",
+                                    "cardId": "ogn-116-298",
+                                    "ownerIndex": 1,
+                                    "controllerIndex": 1,
+                                    "zone": "main_deck",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p1:unl-153-219:1",
+                                    "cardId": "unl-153-219",
+                                    "ownerIndex": 1,
+                                    "controllerIndex": 1,
+                                    "zone": "main_deck",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p1:ogn-095-298:0",
+                                    "cardId": "ogn-095-298",
+                                    "ownerIndex": 1,
+                                    "controllerIndex": 1,
+                                    "zone": "main_deck",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p1:ogn-221-298:0",
+                                    "cardId": "ogn-221-298",
+                                    "ownerIndex": 1,
+                                    "controllerIndex": 1,
+                                    "zone": "main_deck",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p1:ogn-220-298:0",
+                                    "cardId": "ogn-220-298",
+                                    "ownerIndex": 1,
+                                    "controllerIndex": 1,
+                                    "zone": "main_deck",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p1:unl-153-219:2",
+                                    "cardId": "unl-153-219",
+                                    "ownerIndex": 1,
+                                    "controllerIndex": 1,
+                                    "zone": "main_deck",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p1:unl-176-219:1",
+                                    "cardId": "unl-176-219",
+                                    "ownerIndex": 1,
+                                    "controllerIndex": 1,
+                                    "zone": "main_deck",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p1:ogn-209-298:0",
+                                    "cardId": "ogn-209-298",
+                                    "ownerIndex": 1,
+                                    "controllerIndex": 1,
+                                    "zone": "main_deck",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p1:sfd-176-221:0",
+                                    "cardId": "sfd-176-221",
+                                    "ownerIndex": 1,
+                                    "controllerIndex": 1,
+                                    "zone": "main_deck",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p1:sfd-081-221:0",
+                                    "cardId": "sfd-081-221",
+                                    "ownerIndex": 1,
+                                    "controllerIndex": 1,
+                                    "zone": "main_deck",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p1:sfd-176-221:1",
+                                    "cardId": "sfd-176-221",
+                                    "ownerIndex": 1,
+                                    "controllerIndex": 1,
+                                    "zone": "main_deck",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p1:sfd-155-221:0",
+                                    "cardId": "sfd-155-221",
+                                    "ownerIndex": 1,
+                                    "controllerIndex": 1,
+                                    "zone": "main_deck",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p1:ogn-213-298:1",
+                                    "cardId": "ogn-213-298",
+                                    "ownerIndex": 1,
+                                    "controllerIndex": 1,
+                                    "zone": "main_deck",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                }
+                            ]
+                        },
+                        "runeDeck": {
+                            "id": "rune_deck",
+                            "ordered": true,
+                            "cards": [
+                                {
+                                    "instanceId": "p1:ven-r06:6",
+                                    "cardId": "ven-r06",
+                                    "ownerIndex": 1,
+                                    "controllerIndex": 1,
+                                    "zone": "rune_deck",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p1:ven-r06:3",
+                                    "cardId": "ven-r06",
+                                    "ownerIndex": 1,
+                                    "controllerIndex": 1,
+                                    "zone": "rune_deck",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p1:ven-r03:4",
+                                    "cardId": "ven-r03",
+                                    "ownerIndex": 1,
+                                    "controllerIndex": 1,
+                                    "zone": "rune_deck",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p1:ven-r06:0",
+                                    "cardId": "ven-r06",
+                                    "ownerIndex": 1,
+                                    "controllerIndex": 1,
+                                    "zone": "rune_deck",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p1:ven-r06:5",
+                                    "cardId": "ven-r06",
+                                    "ownerIndex": 1,
+                                    "controllerIndex": 1,
+                                    "zone": "rune_deck",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p1:ven-r06:1",
+                                    "cardId": "ven-r06",
+                                    "ownerIndex": 1,
+                                    "controllerIndex": 1,
+                                    "zone": "rune_deck",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p1:ven-r06:2",
+                                    "cardId": "ven-r06",
+                                    "ownerIndex": 1,
+                                    "controllerIndex": 1,
+                                    "zone": "rune_deck",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                }
+                            ]
+                        },
+                        "trash": {
+                            "id": "trash",
+                            "ordered": false,
+                            "cards": [
+                                {
+                                    "instanceId": "p1:ogn-221-298:2",
+                                    "cardId": "ogn-221-298",
+                                    "ownerIndex": 1,
+                                    "controllerIndex": 1,
+                                    "zone": "trash",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p1:sfd-080-221:0",
+                                    "cardId": "sfd-080-221",
+                                    "ownerIndex": 1,
+                                    "controllerIndex": 1,
+                                    "zone": "trash",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p1:unl-153-219:0",
+                                    "cardId": "unl-153-219",
+                                    "ownerIndex": 1,
+                                    "controllerIndex": 1,
+                                    "zone": "trash",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p1:ogn-209-298:1",
+                                    "cardId": "ogn-209-298",
+                                    "ownerIndex": 1,
+                                    "controllerIndex": 1,
+                                    "zone": "trash",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p1:unl-078-219:1",
+                                    "cardId": "unl-078-219",
+                                    "ownerIndex": 1,
+                                    "controllerIndex": 1,
+                                    "zone": "trash",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p1:unl-063-219:0",
+                                    "cardId": "unl-063-219",
+                                    "ownerIndex": 1,
+                                    "controllerIndex": 1,
+                                    "zone": "trash",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p1:ogn-224-298:0",
+                                    "cardId": "ogn-224-298",
+                                    "ownerIndex": 1,
+                                    "controllerIndex": 1,
+                                    "zone": "trash",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p1:ogn-095-298:1",
+                                    "cardId": "ogn-095-298",
+                                    "ownerIndex": 1,
+                                    "controllerIndex": 1,
+                                    "zone": "trash",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p1:ogn-213-298:2",
+                                    "cardId": "ogn-213-298",
+                                    "ownerIndex": 1,
+                                    "controllerIndex": 1,
+                                    "zone": "trash",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p1:sfd-080-221:1",
+                                    "cardId": "sfd-080-221",
+                                    "ownerIndex": 1,
+                                    "controllerIndex": 1,
+                                    "zone": "trash",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p1:unl-176-219:0",
+                                    "cardId": "unl-176-219",
+                                    "ownerIndex": 1,
+                                    "controllerIndex": 1,
+                                    "zone": "trash",
+                                    "exhausted": true,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p1:ogn-209-298:2",
+                                    "cardId": "ogn-209-298",
+                                    "ownerIndex": 1,
+                                    "controllerIndex": 1,
+                                    "zone": "trash",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p1:sfd-155-221:2",
+                                    "cardId": "sfd-155-221",
+                                    "ownerIndex": 1,
+                                    "controllerIndex": 1,
+                                    "zone": "trash",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p1:ogn-213-298:0",
+                                    "cardId": "ogn-213-298",
+                                    "ownerIndex": 1,
+                                    "controllerIndex": 1,
+                                    "zone": "trash",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                }
+                            ]
+                        },
+                        "base": {
+                            "id": "base",
+                            "ordered": false,
+                            "cards": [
+                                {
+                                    "instanceId": "p1:ven-r03:1",
+                                    "cardId": "ven-r03",
+                                    "ownerIndex": 1,
+                                    "controllerIndex": 1,
+                                    "zone": "base",
+                                    "exhausted": true,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p1:ven-r03:2",
+                                    "cardId": "ven-r03",
+                                    "ownerIndex": 1,
+                                    "controllerIndex": 1,
+                                    "zone": "base",
+                                    "exhausted": true,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p1:ven-r03:0",
+                                    "cardId": "ven-r03",
+                                    "ownerIndex": 1,
+                                    "controllerIndex": 1,
+                                    "zone": "base",
+                                    "exhausted": true,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p1:ven-r06:4",
+                                    "cardId": "ven-r06",
+                                    "ownerIndex": 1,
+                                    "controllerIndex": 1,
+                                    "zone": "base",
+                                    "exhausted": true,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p1:ven-r03:3",
+                                    "cardId": "ven-r03",
+                                    "ownerIndex": 1,
+                                    "controllerIndex": 1,
+                                    "zone": "base",
+                                    "exhausted": true,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p1:unl-071-219:0",
+                                    "cardId": "unl-071-219",
+                                    "ownerIndex": 1,
+                                    "controllerIndex": 1,
+                                    "zone": "base",
+                                    "exhausted": true,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": 3
+                                },
+                                {
+                                    "instanceId": "t13:sfd-t03",
+                                    "cardId": "sfd-t03",
+                                    "ownerIndex": 1,
+                                    "controllerIndex": 1,
+                                    "zone": "base",
+                                    "exhausted": true,
+                                    "attachedToInstanceId": null,
+                                    "isToken": true,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p1:sfd-081-221:1",
+                                    "cardId": "sfd-081-221",
+                                    "ownerIndex": 1,
+                                    "controllerIndex": 1,
+                                    "zone": "base",
+                                    "exhausted": true,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": 3
+                                },
+                                {
+                                    "instanceId": "p1:sfd-176-221:2",
+                                    "cardId": "sfd-176-221",
+                                    "ownerIndex": 1,
+                                    "controllerIndex": 1,
+                                    "zone": "base",
+                                    "exhausted": true,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": 4
+                                }
+                            ]
+                        },
+                        "legendZone": {
+                            "id": "legend_zone",
+                            "ordered": false,
+                            "cards": [
+                                {
+                                    "instanceId": "p1:ogn-265-298:0",
+                                    "cardId": "ogn-265-298",
+                                    "ownerIndex": 1,
+                                    "controllerIndex": 1,
+                                    "zone": "legend_zone",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                }
+                            ]
+                        },
+                        "championZone": {
+                            "id": "champion_zone",
+                            "ordered": false,
+                            "cards": [
+                                {
+                                    "instanceId": "p1:ogn-246-298:0",
+                                    "cardId": "ogn-246-298",
+                                    "ownerIndex": 1,
+                                    "controllerIndex": 1,
+                                    "zone": "champion_zone",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null,
+                                    "chosenChampion": true
+                                }
+                            ]
+                        },
+                        "banishment": {
+                            "id": "banishment",
+                            "ordered": false,
+                            "cards": []
+                        }
+                    }
+                ],
+                "battlefields": [
+                    {
+                        "card": {
+                            "instanceId": "p0:ogn-294-298:0",
+                            "cardId": "ogn-294-298",
+                            "ownerIndex": 0,
+                            "controllerIndex": 0,
+                            "zone": "battlefield",
+                            "exhausted": false,
+                            "attachedToInstanceId": null,
+                            "isToken": false,
+                            "statusMarkers": [],
+                            "damage": 0,
+                            "buffs": 0,
+                            "empowered": false,
+                            "stunned": false,
+                            "lastObservedMight": null
+                        },
+                        "controllerIndex": null,
+                        "contestedBy": null,
+                        "facedownZone": {
+                            "id": "facedown_zone",
+                            "ordered": false,
+                            "cards": []
+                        },
+                        "units": {
+                            "id": "battlefield",
+                            "ordered": false,
+                            "cards": []
+                        }
+                    },
+                    {
+                        "card": {
+                            "instanceId": "p1:unl-210-219:0",
+                            "cardId": "unl-210-219",
+                            "ownerIndex": 1,
+                            "controllerIndex": 1,
+                            "zone": "battlefield",
+                            "exhausted": false,
+                            "attachedToInstanceId": null,
+                            "isToken": false,
+                            "statusMarkers": [],
+                            "damage": 0,
+                            "buffs": 0,
+                            "empowered": false,
+                            "stunned": false,
+                            "lastObservedMight": null
+                        },
+                        "controllerIndex": 0,
+                        "contestedBy": null,
+                        "facedownZone": {
+                            "id": "facedown_zone",
+                            "ordered": false,
+                            "cards": []
+                        },
+                        "units": {
+                            "id": "battlefield",
+                            "ordered": false,
+                            "cards": [
+                                {
+                                    "instanceId": "p0:sfd-177-221:0",
+                                    "cardId": "sfd-177-221",
+                                    "ownerIndex": 0,
+                                    "controllerIndex": 0,
+                                    "zone": "battlefield",
+                                    "exhausted": true,
+                                    "attachedToInstanceId": null,
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": 10,
+                                    "chosenChampion": true
+                                },
+                                {
+                                    "instanceId": "p0:sfd-161-221:1",
+                                    "cardId": "sfd-161-221",
+                                    "ownerIndex": 0,
+                                    "controllerIndex": 0,
+                                    "zone": "battlefield",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": "p0:sfd-177-221:0",
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                },
+                                {
+                                    "instanceId": "p0:sfd-161-221:0",
+                                    "cardId": "sfd-161-221",
+                                    "ownerIndex": 0,
+                                    "controllerIndex": 0,
+                                    "zone": "battlefield",
+                                    "exhausted": false,
+                                    "attachedToInstanceId": "p0:sfd-177-221:0",
+                                    "isToken": false,
+                                    "statusMarkers": [],
+                                    "damage": 0,
+                                    "buffs": 0,
+                                    "empowered": false,
+                                    "stunned": false,
+                                    "lastObservedMight": null
+                                }
+                            ]
+                        }
+                    }
+                ],
+                "chain": {
+                    "zone": {
+                        "id": "chain",
+                        "ordered": true,
+                        "cards": []
+                    },
+                    "items": [],
+                    "passesInSequence": 0
+                },
+                "priority": {
+                    "priority": null,
+                    "focus": null
+                },
+                "turnNumber": 17,
+                "turnPlayerIndex": 0,
+                "firstPlayerIndex": 0,
+                "currentPhase": "ending",
+                "currentStep": "ending_step",
+                "gameOver": false,
+                "winnerIndex": null,
+                "mulliganedSeats": [
+                    0,
+                    1
+                ],
+                "channelledSeats": [
+                    0,
+                    1
+                ],
+                "mainPhaseOpenedTurn": 17,
+                "recycledRunes": [
+                    {
+                        "order": 2
+                    }
+                ],
+                "floatingRunes": [],
+                "showdown": null,
+                "continuations": [],
+                "pendingTriggers": [],
+                "scoredThisTurn": [
+                    1
+                ],
+                "turnQueue": [],
+                "turnLedger": [
+                    {
+                        "event": "unit_readied",
+                        "seatIndex": 0,
+                        "sourceInstanceId": "p0:ven-r02:6",
+                        "participantInstanceIds": [],
+                        "phase": "awaken"
+                    },
+                    {
+                        "event": "unit_readied",
+                        "seatIndex": 0,
+                        "sourceInstanceId": "p0:ven-r02:4",
+                        "participantInstanceIds": [],
+                        "phase": "awaken"
+                    },
+                    {
+                        "event": "unit_readied",
+                        "seatIndex": 0,
+                        "sourceInstanceId": "p0:ven-r02:1",
+                        "participantInstanceIds": [],
+                        "phase": "awaken"
+                    },
+                    {
+                        "event": "unit_readied",
+                        "seatIndex": 0,
+                        "sourceInstanceId": "p0:sfd-177-221:0",
+                        "participantInstanceIds": [],
+                        "phase": "awaken"
+                    },
+                    {
+                        "event": "unit_readied",
+                        "seatIndex": 0,
+                        "sourceInstanceId": "t12:token:sand_soldier:unit:2",
+                        "participantInstanceIds": [],
+                        "phase": "awaken"
+                    },
+                    {
+                        "event": "unit_readied",
+                        "seatIndex": 0,
+                        "sourceInstanceId": "p0:sfd-197-221:0",
+                        "participantInstanceIds": [],
+                        "phase": "awaken"
+                    },
+                    {
+                        "event": "beginning_phase_started",
+                        "seatIndex": 0,
+                        "sourceInstanceId": null,
+                        "participantInstanceIds": [],
+                        "phase": "beginning"
+                    },
+                    {
+                        "event": "draw",
+                        "seatIndex": 0,
+                        "sourceInstanceId": null,
+                        "participantInstanceIds": [
+                            "p0:ogn-045-298:2"
+                        ],
+                        "facts": {
+                            "act_size": 1
+                        },
+                        "phase": "draw"
+                    },
+                    {
+                        "event": "main_phase_started",
+                        "seatIndex": 0,
+                        "sourceInstanceId": null,
+                        "participantInstanceIds": [],
+                        "phase": "main"
+                    },
+                    {
+                        "event": "recycle",
+                        "seatIndex": 0,
+                        "sourceInstanceId": null,
+                        "participantInstanceIds": [
+                            "p0:ven-r06:4"
+                        ],
+                        "phase": "main"
+                    },
+                    {
+                        "event": "chosen",
+                        "seatIndex": 0,
+                        "sourceInstanceId": "p0:sfd-177-221:0",
+                        "participantInstanceIds": [],
+                        "facts": {
+                            "cause_kind": "ability",
+                            "energy_spent": 0,
+                            "chosen_at": "base:0"
+                        },
+                        "phase": "main"
+                    },
+                    {
+                        "event": "ability_activated",
+                        "seatIndex": 0,
+                        "sourceInstanceId": "p0:sfd-161-221:1",
+                        "participantInstanceIds": [],
+                        "facts": {
+                            "base_energy_cost": 0,
+                            "of_gear": true
+                        },
+                        "phase": "main"
+                    },
+                    {
+                        "event": "recycle",
+                        "seatIndex": 0,
+                        "sourceInstanceId": null,
+                        "participantInstanceIds": [
+                            "p0:ven-r06:2"
+                        ],
+                        "phase": "main"
+                    },
+                    {
+                        "event": "chosen",
+                        "seatIndex": 0,
+                        "sourceInstanceId": "p0:sfd-177-221:0",
+                        "participantInstanceIds": [],
+                        "facts": {
+                            "cause_kind": "ability",
+                            "energy_spent": 0,
+                            "chosen_at": "base:0"
+                        },
+                        "phase": "main"
+                    },
+                    {
+                        "event": "ability_activated",
+                        "seatIndex": 0,
+                        "sourceInstanceId": "p0:sfd-161-221:1",
+                        "participantInstanceIds": [],
+                        "facts": {
+                            "base_energy_cost": 0,
+                            "of_gear": true
+                        },
+                        "phase": "main"
+                    },
+                    {
+                        "event": "unit_exhausted",
+                        "seatIndex": 0,
+                        "sourceInstanceId": "p0:sfd-177-221:0",
+                        "participantInstanceIds": [],
+                        "facts": {
+                            "act_size": 1
+                        },
+                        "phase": "main"
+                    },
+                    {
+                        "event": "move_completed",
+                        "seatIndex": 0,
+                        "sourceInstanceId": "p0:sfd-177-221:0",
+                        "participantInstanceIds": [],
+                        "facts": {
+                            "moved_from": "base:0"
+                        },
+                        "phase": "main"
+                    },
+                    {
+                        "event": "showdown_started",
+                        "seatIndex": 0,
+                        "sourceInstanceId": "p1:unl-210-219:0",
+                        "participantInstanceIds": [
+                            "p0:sfd-177-221:0",
+                            "p0:sfd-161-221:1",
+                            "p0:sfd-161-221:0"
+                        ],
+                        "phase": "main"
+                    },
+                    {
+                        "event": "conquered",
+                        "seatIndex": 0,
+                        "sourceInstanceId": "p1:unl-210-219:0",
+                        "participantInstanceIds": [
+                            "p0:sfd-177-221:0",
+                            "p0:sfd-161-221:1",
+                            "p0:sfd-161-221:0"
+                        ],
+                        "facts": {
+                            "open_battlefield": true,
+                            "was_uncontrolled": true,
+                            "mighty_participants": 1
+                        },
+                        "phase": "main"
+                    }
+                ],
+                "activeEffects": [],
+                "tokensCreated": 14,
+                "delayedAbilities": [],
+                "delayedAbilitiesPosted": 1,
+                "clock": {
+                    "inert": true
+                },
+                "rngSeed": 30,
+                "rngOperationCounts": {
+                    "turn_order": 1,
+                    "shuffle:main_deck:0": 1,
+                    "shuffle:rune_deck:0": 1,
+                    "battlefield_selection:0": 1,
+                    "shuffle:main_deck:1": 1,
+                    "shuffle:rune_deck:1": 1,
+                    "battlefield_selection:1": 1,
+                    "recycle:mulligan:0": 1
+                }
+            },
+            "seat": 0,
+            "source": {
+                "session": 3,
+                "rank": 515,
+                "frozen_at": "2026-11-12T15:21:06+00:00",
+                "decks": [
+                    "utrecht_rq_1_azir",
+                    "utrecht_rq_2_viktor"
+                ]
+            }
+        }
+    },
+    "seat_under_test": {
+        "index": 0,
+        "behaviour": "chain:uniform",
+        "boxes": [
+            "own_decklist",
+            "own_hand",
+            "public_information"
+        ]
+    },
+    "opponent_answers": {},
+    "lines": [
+        {
+            "name": "a-ecrire-1",
+            "actions": [
+                "à écrire"
+            ],
+            "clean": {
+                "text": "à écrire",
+                "condition": "à écrire"
+            },
+            "hindered": {
+                "text": "à écrire",
+                "condition": "à écrire"
+            },
+            "punitive": {
+                "text": "à écrire",
+                "condition": "à écrire"
+            }
+        },
+        {
+            "name": "a-ecrire-2",
+            "actions": [
+                "à écrire"
+            ],
+            "clean": {
+                "text": "à écrire",
+                "condition": "à écrire"
+            },
+            "hindered": {
+                "text": "à écrire",
+                "condition": "à écrire"
+            },
+            "punitive": {
+                "text": "à écrire",
+                "condition": "à écrire"
+            }
+        }
+    ],
+    "expected_profile": "à écrire",
+    "decisive_hypothesis": "à écrire",
+    "reversal_condition": "à écrire",
+    "verdict": {
+        "expected_line": "a-ecrire-1",
+        "confidence": "low"
+    },
+    "revisions": [
+        {
+            "date": "2026-11-12",
+            "cause": "création",
+            "change": "gelée par riftbound:scenario:freeze depuis la session 3 au rang 515, siège 0"
+        }
+    ],
+    "draft": true
+}

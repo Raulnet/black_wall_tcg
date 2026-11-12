@@ -190,11 +190,11 @@ final class InvalidScenario extends RuntimeException
         return new self(sprintf('"%s" is not an ISO date YYYY-MM-DD.', $value), $path, self::INVALID_DATE);
     }
 
-    public static function deckCount(int $count): self
+    public static function deckCount(int $count, string $path = 'position.from_start.decks'): self
     {
         return new self(
             sprintf('a Duel takes exactly two decks, %d given.', $count),
-            'position.from_start.decks',
+            $path,
             self::DECK_COUNT,
         );
     }

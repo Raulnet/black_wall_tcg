@@ -9,6 +9,7 @@ use App\Core\Evaluation\TermStatus;
 use App\Plugin\Riftbound\Game\Decision\Evaluation\EvaluationTerm;
 use App\Plugin\Riftbound\Game\Decision\Evaluation\TermNature;
 use App\Plugin\Riftbound\Scenario\Scenario;
+use App\Plugin\Riftbound\Scenario\ScenarioPositionKind;
 use App\Plugin\Riftbound\Scenario\ScenarioReader;
 use App\Plugin\Riftbound\Scenario\ScenarioRunner;
 use App\Plugin\Riftbound\Scenario\ScenarioVerdictStatus;
@@ -142,6 +143,23 @@ final class ScenarioFilesTest extends KernelTestCase
             ['chain-gate-two-explosive', 'lux-garen-frozen-after-mulligans', 'terminal-sweep-gate-one-open'],
             $slugs(self::playable($read)),
         );
+    }
+
+    /**
+     * E3/4.2 — les positions gelées par `riftbound:scenario:freeze` sont SUIVIES dans `Resources/Scenarios/` en
+     * gabarit `draft` : chacune est lue (donc validée) à chaque passage, et aucune n'entre dans les scénarios joués.
+     */
+    public function testTheTrackedFrozenDraftsAreValidatedButNotPlayed(): void
+    {
+        $read = (new ScenarioReader())->readAll(self::DIRECTORY);
+        $drafts = array_values(array_filter($read, static fn (Scenario $scenario): bool => $scenario->draft));
+        $played = array_map(static fn (array $row): string => $row[0]->slug, iterator_to_array(self::scenarioFiles()));
+
+        self::assertNotSame([], $drafts, 'the positions frozen by the task E3/4.2');
+        foreach ($drafts as $draft) {
+            self::assertSame(ScenarioPositionKind::FromState, $draft->position->kind, $draft->slug);
+            self::assertNotContains($draft->slug, $played, $draft->slug);
+        }
     }
 
     /** @return iterable<string, array{Scenario}> le nom d'une ligne est le slug, donc le nom du fichier */

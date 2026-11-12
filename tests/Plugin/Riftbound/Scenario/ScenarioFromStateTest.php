@@ -22,7 +22,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  * Task E3/1.18 — une position `from_state` se MONTE depuis le seul état écrit dans le fichier (aucune session relue,
  * ⚖️ E3-9) et se JOUE par le coureur comme un `from_snapshot`. Les sièges sont montés sans liste
  * (`ScenarioPositionMounter` `#monter-un-etat-gele`) : l'explication est le refus nommé `no_decklist`
- * (`ScenarioRunner` `#sans-liste`), ce que la task 4.2 lèvera.
+ * (`ScenarioRunner` `#sans-liste`) ; les slugs que la task 4.2 écrit dans la provenance ne sont pas relus.
  */
 final class ScenarioFromStateTest extends KernelTestCase
 {

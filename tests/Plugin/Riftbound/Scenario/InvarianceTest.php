@@ -270,9 +270,17 @@ final class InvarianceTest extends KernelTestCase
         return $codes;
     }
 
-    /** @return list<Scenario> */
+    /**
+     * Les scénarios JOUÉS du dossier : un gabarit `draft` gelé par `riftbound:scenario:freeze` (task E3/4.2) se valide
+     * et ne se joue pas (`Scenario::isPlayable()`).
+     *
+     * @return list<Scenario>
+     */
     private static function scenarioFiles(): array
     {
-        return (new ScenarioReader())->readAll(self::DIRECTORY);
+        return array_values(array_filter(
+            (new ScenarioReader())->readAll(self::DIRECTORY),
+            static fn (Scenario $scenario): bool => $scenario->isPlayable(),
+        ));
     }
 }

@@ -51,8 +51,9 @@ use App\Repository\GameSnapshotRepository;
  * **Ce qu'un état ne porte pas : les deux LISTES.** Les sièges sont montés sans deck. La règle n'en demande une qu'à
  * la 117 (`RiftboundAdvanceSession` `#ne-peut-pas-decider`), donc une position gelée après les mulligans se joue ;
  * mais un `behaviour` qui suit le plan de son deck (`deck_plan`) se replie faute de liste, et l'explication du coureur
- * n'a pas de liste du siège à lire (`ScenarioRunner` `#sans-liste`). Retrouver les listes d'une position gelée est la
- * task 4.2, qui écrit le fichier.
+ * n'a pas de liste du siège à lire (`ScenarioRunner` `#sans-liste`). `riftbound:scenario:freeze` (task 4.2) écrit
+ * les deux slugs dans la provenance (`FrozenStateSource#les-deux-decks`), pour la lisibilité : ils ne sont pas relus
+ * ici, une provenance ne se relit pas.
  *
  * <a id="lhorloge"></a>
  * ## L'horloge déclarée par le fichier

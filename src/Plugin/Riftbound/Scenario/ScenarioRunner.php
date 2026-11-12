@@ -72,7 +72,9 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * **Un siège sans liste n'a pas d'explication** (task E3/1.18) : une position `from_state` se monte sans deck
  * (`ScenarioPositionMounter` `#monter-un-etat-gele`), et le contexte de jeu exige la liste du siège. Le verdict se
  * lit quand même — la marche est celle d'un `from_snapshot` —, et l'explication est le refus NOMMÉ
- * `unavailable` / {@see self::NO_DECKLIST}, jamais un vert ni une liste inventée. La task 4.2 y remédie.
+ * `unavailable` / {@see self::NO_DECKLIST}, jamais un vert ni une liste inventée. La task 4.2 écrit les deux slugs
+ * dans la provenance (`FrozenStateSource#les-deux-decks`), pour la lisibilité : le montage ne les relit pas, et ce
+ * refus reste.
  */
 final readonly class ScenarioRunner
 {

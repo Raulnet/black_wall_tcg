@@ -56,7 +56,7 @@ final class ScenarioReader
         'position.from_start' => ['decks', 'orders', 'picks'],
         'position.from_snapshot' => ['session', 'rank'],
         'position.from_state' => ['state', 'seat', 'source'],
-        'position.from_state.source' => ['session', 'rank', 'frozen_at'],
+        'position.from_state.source' => ['session', 'rank', 'frozen_at', 'decks'],
         'reference_band' => ['band', 'reader', 'read_at', 'second_reader'],
         'reference_band.second_reader' => ['name', 'band', 'read_at'],
         'clock' => ['time_reached_at_turn', 'acting_seat'],
@@ -272,6 +272,7 @@ final class ScenarioReader
             $source->get('session')->intOrString(),
             $source->get('rank')->int(),
             ScenarioGuard::isoDateTime($source->get('frozen_at')->string(), $source->path . '.frozen_at'),
+            $source->find('decks')?->strings(),
         );
         $source->done();
         $position = ScenarioPosition::fromState($node->get('state')->payload(), $node->get('seat')->int(), $frozenFrom);

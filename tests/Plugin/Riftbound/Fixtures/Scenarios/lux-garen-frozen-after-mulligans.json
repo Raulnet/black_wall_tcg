@@ -2084,7 +2084,8 @@
             "source": {
                 "session": "fixture:played-session-seed-38",
                 "rank": 2,
-                "frozen_at": "2026-11-10T12:00:00+01:00"
+                "frozen_at": "2026-11-10T12:00:00+01:00",
+                "decks": ["lux_proving_grounds", "garen_proving_grounds"]
             }
         }
     },
@@ -2157,7 +2158,7 @@
     },
     "clock": {
         "time_reached_at_turn": 3,
-        "acting_seat": 1
+        "acting_seat": 0
     },
     "draft": false,
     "revisions": [
@@ -2165,6 +2166,11 @@
             "date": "2026-11-10",
             "cause": "création",
             "change": "la fixture v2 from_state de la task E3/1.18"
+        },
+        {
+            "date": "2026-11-12",
+            "cause": "le relevé de la task E3/3.3 : clock.acting_seat déclarait le siège 1 au tour 3, un tour du siège 0 (premier joueur 0, aucun tour inséré)",
+            "change": "acting_seat vaut le Turn Player réel du tour 3, le siège 0 ; la source porte les deux decks par slug (task E3/4.2)"
         }
     ]
 }

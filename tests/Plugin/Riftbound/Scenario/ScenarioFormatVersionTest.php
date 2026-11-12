@@ -75,6 +75,8 @@ final class ScenarioFormatVersionTest extends TestCase
         self::assertSame('fixture:played-session-seed-38', $scenario->position->frozenFrom()->session);
         self::assertSame(2, $scenario->position->frozenFrom()->rank);
         self::assertSame('2026-11-10T12:00:00+01:00', $scenario->position->frozenFrom()->frozenAt->format(DATE_ATOM));
+        // E3/4.2 — les deux decks par slug, une provenance lisible que rien ne relit pour monter la position.
+        self::assertSame(['lux_proving_grounds', 'garen_proving_grounds'], $scenario->position->frozenFrom()->decks);
         self::assertFalse($scenario->draft);
         self::assertTrue($scenario->isPlayable());
     }
@@ -110,7 +112,8 @@ final class ScenarioFormatVersionTest extends TestCase
         self::assertNotNull($clock);
         self::assertFalse($clock->isInert());
         self::assertSame(3, $clock->timeReachedTurn());
-        self::assertSame(1, $clock->timeReachedSeat());
+        // E3/4.2 — le Turn Player réel du tour 3 (premier joueur 0, aucun tour inséré), le relevé de la 3.3.
+        self::assertSame(0, $clock->timeReachedSeat());
         self::assertNull((new ScenarioReader())->read(self::DRAFT_FILE)->clock);
     }
 
@@ -226,6 +229,24 @@ final class ScenarioFormatVersionTest extends TestCase
             'clock.time_reached_at_turn',
             InvalidScenario::OUT_OF_RANGE,
         ];
+        yield 'un seul deck dans la source (E3/4.2)' => [
+            static function (array $d): array {
+                $d['position']['from_state']['source']['decks'] = ['lux_proving_grounds'];
+
+                return $d;
+            },
+            'position.from_state.source.decks',
+            InvalidScenario::DECK_COUNT,
+        ];
+        yield 'un deck nommé et non par son slug (E3/4.2)' => [
+            static function (array $d): array {
+                $d['position']['from_state']['source']['decks'][0] = 'Lux Proving Grounds';
+
+                return $d;
+            },
+            'position.from_state.source.decks[0]',
+            InvalidScenario::PATTERN,
+        ];
         yield 'frozen_at sans décalage' => [
             static function (array $d): array {
                 $d['position']['from_state']['source']['frozen_at'] = '2026-11-10T12:00:00';
@@ -235,13 +256,15 @@ final class ScenarioFormatVersionTest extends TestCase
             'position.from_state.source.frozen_at',
             InvalidScenario::INVALID_DATE,
         ];
+        // E3/4.2 : `decks` est entré dans la source (`FrozenStateSource#les-deux-decks`) ; une graine ne l'est pas,
+        // elle est dans l'état.
         yield 'clef inconnue dans la source' => [
             static function (array $d): array {
-                $d['position']['from_state']['source']['decks'] = ['a', 'b'];
+                $d['position']['from_state']['source']['seed'] = 38;
 
                 return $d;
             },
-            'position.from_state.source.decks',
+            'position.from_state.source.seed',
             InvalidScenario::UNKNOWN_KEY,
         ];
         yield 'draft qui n\'est pas un booléen' => [
