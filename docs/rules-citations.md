@@ -14,8 +14,8 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 | — historiques | 16 552 |
 | Règles distinctes citées | 1 981 |
 | Fichiers citants | 1 729 |
-| Citations vers un numéro **inexistant** | 2 930 |
-| Candidats que la grammaire ne classe pas | 14 376 |
+| Citations vers un numéro **inexistant** | 2 933 |
+| Candidats que la grammaire ne classe pas | 14 386 |
 
 ## Par racine
 
@@ -34,11 +34,11 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 31 486 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
-| millier | 7 931 | un séparateur de milliers (« 1 072 cartes ») |
+| carte | 31 520 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| millier | 7 964 | un séparateur de milliers (« 1 072 cartes ») |
 | tableau-de-mesure | 5 744 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| pas-un-numero-du-reglement | 5 208 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 5 058 | une date `AAAA-MM-JJ` |
+| pas-un-numero-du-reglement | 5 253 | un nombre hors de toute plage du règlement, sans preuve |
+| date | 5 060 | une date `AAAA-MM-JJ` |
 | unite | 117 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 66 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 51 | un pourcentage |
@@ -2869,6 +2869,7 @@ Une par ligne, avec son fichier : c'est la seule section de ce rapport où le nu
 | 408.2 | historique | `docs/tasks/phase-3/E3-evaluateur/3.4-riftboundplaygame-terms-rend-les-termes-de-stateevaluator.md` | 211 | et non `of(mode)` seul : une partie déclarée sous 408.4 se lirait sinon sous… |
 | 604.2.a | historique | `docs/tasks/phase-3/E3-evaluateur/3.5.1-le-balayage-deduplique-ses-etats-et-porte-un-budget-de-copies.md` | 7 | Le fait qui la fonde : la [mesure de la… |
 | 703.2 | historique | `docs/tasks/phase-3/E3-evaluateur/3.5.1-le-balayage-deduplique-ses-etats-et-porte-un-budget-de-copies.md` | 7 | Le fait qui la fonde : la [mesure de la… |
+| 408.2 | historique | `docs/tasks/phase-3/E3-evaluateur/4.2-riftbound-scenario-freeze.md` | 93 | (`RiftboundApplySessionAction::declareTime()`, 408.2) ; elle est recopiée avec… |
 | 408.2 | historique | `docs/tasks/phase-3/E3-evaluateur/CADRAGE.md` | 51 | \| les paramètres du mode \| `GameMode` : un cas `1v1_duel`, `victoryScore()`… |
 | 408.4 | historique | `docs/tasks/phase-3/E3-evaluateur/CADRAGE.md` | 51 | \| les paramètres du mode \| `GameMode` : un cas `1v1_duel`, `victoryScore()`… |
 | 408.2 | historique | `docs/tasks/phase-3/E3-evaluateur/CADRAGE.md` | 104 | - **Les paramètres du mode** (§6.3, `07-5-3` §9) : Victory Score, nombre de… |
@@ -4940,6 +4941,7 @@ Une par ligne, avec son fichier : c'est la seule section de ce rapport où le nu
 | 472.2.b | structurelle | `src/Plugin/Riftbound/Resources/Knowledge/Lexicon.json` | 1691 | "description": "Signals an Ability-layer keyword/text grant (rule 472.2.b, e.g.… |
 | 472.2.b | structurelle | `src/Plugin/Riftbound/Resources/Knowledge/Lexicon.json` | 1704 | "description": "Signals removal of a trait/ability (rule 472.2.b). Only 1… |
 | 459.2 | structurelle | `src/Plugin/Riftbound/Resources/Knowledge/Lexicon.json` | 1759 | "description": "A unit gains the Defender designation during Combat (rules… |
+| 408.2 | documentaire | `src/Plugin/Riftbound/Scenario/ScenarioFreezer.php` | 32 | * Player réel, 408.2). Le gabarit n'écrit donc **jamais** l'option `clock` du… |
 | 131.4 | documentaire | `src/Plugin/Riftbound/Service/GameSetup/ActivationDiscountShape.php` | 39 | * \| où vit la condition \| sur la **capacité** (131.4) \| sur le **pas**, ce… |
 | 131.4 | documentaire | `src/Plugin/Riftbound/Service/GameSetup/ActivationDiscountShape.php` | 356 | * 131.4 — ce que la remise exige du Board, relu **à chaque calcul de coût**. |
 | 131.4 | documentaire | `src/Plugin/Riftbound/Service/GameSetup/ConditionalPassiveShape.php` | 13 | * 131.4 … re-evaluated whenever the cost is computed. |
@@ -4970,6 +4972,7 @@ Une par ligne, avec son fichier : c'est la seule section de ce rapport où le nu
 | 233 | documentaire | `tests/Plugin/Riftbound/Ast/MechanicFacetTest.php` | 24 | * Deux familles de tests, et la seconde est celle qui fonde la task : le relevé… |
 | 233 | documentaire | `tests/Plugin/Riftbound/Ast/MechanicFacetTest.php` | 83 | // La famille `replay:` est un VERBE de la facette, tel que la 233 l'a écrit —… |
 | 233 | documentaire | `tests/Plugin/Riftbound/Ast/MechanicFacetTest.php` | 106 | /** Les `alternatives` d'un déclencheur, lues par `TriggerListening` comme… |
+| 999 | structurelle | `tests/Plugin/Riftbound/Command/RiftboundScenarioFreezeCommandTest.php` | 144 | $tester = $this->freeze($this->playedSession(3), ['--name' => 'nowhere',… |
 | 408.2 | documentaire | `tests/Plugin/Riftbound/Game/Decision/Evaluation/PointTempoReaderTest.php` | 101 | /** En overtime 408.2 : mon écart moins l'écart requis — atteint (≥ 0) ou non… |
 | 408.4 | documentaire | `tests/Plugin/Riftbound/Game/Decision/Evaluation/PointTempoReaderTest.php` | 124 | /** Sous 408.4, aucun écart n'est exigé : `unavailable (no_winning_lead)`. */ |
 | 487.x | documentaire | `tests/Plugin/Riftbound/Game/ModeParametersTest.php` | 101 | * 315.3.b, 431.4.a et 487.x sont des lignes du règlement de JEU : celles-là se… |
@@ -5008,11 +5011,11 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 
 | Nombre | Occurrences | Un exemple |
 |---|---|---|
-| 155 | 294 | `docs/tasks/journal-plans-24-a-34.md` — ## Plan 25 — CADRÉ le 2026-09-24 (commit du cadrage sur main) : la… |
-| 429 | 237 | `docs/rules-diff-2026-10-09.md` — \| 141.1.a.4 \| **Units** can be **Killed.** _See_ **_rule 428. Kill_**… \|… |
-| 108 | 198 | `docs/CLAUDE_CODE_HANDOFF.md` — **Traité cette session : les 3 mots-clés Vendetta** (108 des 239 diagnostics,… |
-| 150 | 196 | `docs/adr/0069-schema-1-48-un-token-sans-carte-de-corpus.md` — `create_token:undescribed_types:{nom}` (150,… |
-| 117 | 180 | `.agent/routing.md` — `.agent/database.md`), donc le Core la relit sans rien interpréter — traduire `117` en… |
+| 155 | 296 | `docs/tasks/journal-plans-24-a-34.md` — ## Plan 25 — CADRÉ le 2026-09-24 (commit du cadrage sur main) : la… |
+| 429 | 239 | `docs/rules-diff-2026-10-09.md` — \| 141.1.a.4 \| **Units** can be **Killed.** _See_ **_rule 428. Kill_**… \|… |
+| 108 | 199 | `docs/CLAUDE_CODE_HANDOFF.md` — **Traité cette session : les 3 mots-clés Vendetta** (108 des 239 diagnostics,… |
+| 150 | 197 | `docs/adr/0069-schema-1-48-un-token-sans-carte-de-corpus.md` — `create_token:undescribed_types:{nom}` (150,… |
+| 117 | 181 | `.agent/routing.md` — `.agent/database.md`), donc le Core la relit sans rien interpréter — traduire `117` en… |
 | 422 | 165 | `.agent/database.md` — tout identifiant hors de la liste fermée est refusé en `422` |
 | 100 | 165 | `docs/CLAUDE_CODE_HANDOFF.md` — 100+) ressort comme "différent", noyant les vrais changements sémantiques. Si… |
 | 363 | 159 | `docs/adr/0055-schema-1-40-le-deflect-accorde.md` — Onze cartes du corpus l'accordent, toutes par une passive… |
