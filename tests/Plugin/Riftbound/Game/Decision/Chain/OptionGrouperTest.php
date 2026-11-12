@@ -76,21 +76,63 @@ final class OptionGrouperTest extends TestCase
     {
         $lookup = new DeclaredCardLookup(
             self::LOOKUP,
-            ['add:exhaust:rune-1' => ['calm'], 'add:exhaust:rune-2' => ['fury']],
-            ['add:exhaust:rune-1' => 'exhaust', 'add:exhaust:rune-2' => 'exhaust', 'add:recycle:rune-1' => 'recycle'],
+            ['activate:unit-1:0:calm' => ['calm'], 'activate:unit-2:0:fury' => ['fury']],
+            ['activate:unit-1:0:calm' => '0', 'activate:unit-2:0:fury' => '0', 'activate:unit-1:1' => '1'],
         );
         $result = (new OptionGrouper())->group(new MainPhaseView(0, [
-            $this->action('add:exhaust:rune-1', Kind::Add, 'rune-1'),
-            $this->action('add:exhaust:rune-2', Kind::Add, 'rune-2'),
-            $this->action('add:recycle:rune-1', Kind::Add, 'rune-1'),
+            $this->action('activate:unit-1:0:calm', Kind::Activate, 'unit-1'),
+            $this->action('activate:unit-2:0:fury', Kind::Activate, 'unit-2'),
+            $this->action('activate:unit-1:1', Kind::Activate, 'unit-1'),
             $this->action('move:unit-1:bf-0', Kind::Move, 'unit-1', 'bf-0'),
             $this->action('hide:unit-2:bf-0', Kind::Hide, 'unit-2', 'bf-0'),
         ]), $lookup, null, null, []);
 
-        // deux runes de domaines différents, un recyclage, un déplacement et un Hide vers le même lieu : cinq options
+        // une capacité payée de deux domaines différents, une autre capacité, un déplacement et un Hide vers le même
+        // lieu : cinq options
         self::assertCount(5, $result->options);
         self::assertSame('calm', $result->options[0]->group->key['paid']);
         self::assertSame('hide', $result->options[4]->group->key['gesture']);
+    }
+
+    /** ADR 0175 — deux `add`, un `undo`, un jeu et la passe : deux options, trois gestes de rune écartés et dits. */
+    public function testRuneGesturesAreExcludedFromTheOptionsAndCounted(): void
+    {
+        $result = $this->group([
+            $this->action('add:exhaust:rune-1', Kind::Add, 'rune-1'),
+            $this->action('add:recycle:rune-2', Kind::Add, 'rune-2'),
+            $this->action('add:ready:rune-1', Kind::Undo, 'rune-1'),
+            $this->action('play:removal', Kind::Play, 'removal'),
+            $this->action('pass', Kind::Pass, null),
+        ]);
+
+        self::assertCount(2, $result->options);
+        self::assertSame(['play:removal', 'pass'], $result->actionIds());
+        self::assertSame([GroupingReport::RUNE_GESTURES => 3], $result->report->excluded);
+        self::assertSame(3, $result->report->excludedCount());
+        self::assertSame(0, $result->report->optionsByLevel['mechanical_equivalence']);
+        self::assertSame([GroupingReport::RUNE_GESTURES => 3], $result->report->toArray()['excluded']);
+    }
+
+    /** ADR 0175 — une offre de gestes de rune et de la passe : `A(S)` se réduit à la passe. */
+    public function testAnOfferOfRuneGesturesAndPassIsThePassAlone(): void
+    {
+        $result = $this->group([
+            $this->action('add:exhaust:rune-1', Kind::Add, 'rune-1'),
+            $this->action('add:takeback:rune-2', Kind::Undo, 'rune-2'),
+            $this->action('pass', Kind::Pass, null),
+        ]);
+
+        self::assertCount(1, $result->options);
+        self::assertTrue($result->options[0]->group->equals(OptionGroup::pass()));
+        self::assertSame([GroupingReport::RUNE_GESTURES => 2], $result->report->excluded);
+    }
+
+    /** Une offre sans geste de rune le dit aussi : la raison est présente, à zéro. */
+    public function testWithoutRuneGestureTheReasonIsZero(): void
+    {
+        $result = $this->group([$this->action('pass', Kind::Pass, null)]);
+
+        self::assertSame([GroupingReport::RUNE_GESTURES => 0], $result->report->excluded);
     }
 
     public function testPassIsAnOptionApart(): void
@@ -109,9 +151,10 @@ final class OptionGrouperTest extends TestCase
         self::assertFalse($result->report->indexRead);
         self::assertFalse($result->report->classificationRead);
         self::assertSame(
-            ['mechanical_equivalence' => 1, 'play_step' => 0, 'classification' => 0, 'unclassified' => 4, 'pass' => 1],
+            ['mechanical_equivalence' => 0, 'play_step' => 0, 'classification' => 0, 'unclassified' => 4, 'pass' => 1],
             $result->report->optionsByLevel,
         );
+        self::assertSame([GroupingReport::RUNE_GESTURES => 1], $result->report->excluded);
         self::assertSame(
             [self::CHARM => GroupingReport::NOT_READ, 'ogn-020-298' => GroupingReport::NOT_READ,
                 'ogn-021-298' => GroupingReport::NOT_READ, 'ogn-022-298' => GroupingReport::NOT_READ],
@@ -236,9 +279,15 @@ final class OptionGrouperTest extends TestCase
             );
             $ids = $result->actionIds();
             $counts = array_map(static fn (Option $o): int => $o->count(), $result->options);
-            self::assertSame(\count($offer), array_sum($counts));
+            // `add:exhaust:rune-1` et `add:ready:rune-1` : deux gestes de rune, écartés et comptés (ADR 0175)
+            self::assertSame([GroupingReport::RUNE_GESTURES => 2], $result->report->excluded);
+            self::assertSame(\count($offer), array_sum($counts) + $result->report->excludedCount());
             self::assertSame(\count($ids), \count(array_unique($ids)));
-            $offered = array_map(static fn (OfferedAction $a): string => $a->id, $offer);
+            $kept = array_filter(
+                $offer,
+                static fn (OfferedAction $a): bool => !\in_array($a->kind, [Kind::Add, Kind::Undo], true),
+            );
+            $offered = array_values(array_map(static fn (OfferedAction $a): string => $a->id, $kept));
             sort($offered);
             sort($ids);
             self::assertSame($offered, $ids);
@@ -249,7 +298,7 @@ final class OptionGrouperTest extends TestCase
     public function testAGroupingThatRepeatsAnActionIsRefused(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        $report = new GroupingReport(false, false, [], [], [], []);
+        $report = new GroupingReport(false, false, [], [], [], [], []);
 
         new GroupingResult([
             new Option(OptionGroup::pass(), ['pass']),

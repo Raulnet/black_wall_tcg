@@ -28,16 +28,23 @@ use App\Plugin\Riftbound\Game\Decision\Playbook\Index\DeckIndex;
  * | `move` (144) | `mechanical_equivalence` | carte, runes, lieu, geste |
  * | `hide` (422) | `mechanical_equivalence` | carte, runes, lieu, geste |
  * | `activate` (377) | `mechanical_equivalence` | carte, runes, capacité ({@see CardLookup::targetOf()}), geste |
- * | `add` (430.2), `undo` (430.1, 164.2.b) | `mechanical_equivalence` | carte, runes, verbe, geste |
  * | `move_group` (144.3) | `unclassified`, une option par action | l'identifiant de l'action (`#sans-carte`) |
+ * | `add` (430.2), `undo` (430.1, 164.2.b) | **aucun** : écartés de `A(S)`, comptés | `GroupingReport#ecartees` |
+ *
+ * **Un geste de rune n'est une décision pour personne (ADR 0175) ; le paiement d'un coup est l'affaire de la
+ * politique de paiement, jamais de la chaîne.** Un `[Add]` se résout aussitôt et n'ouvre rien (430.2, 430.2.a), les
+ * ressources se paient à l'étape Pay du jeu (383.3.a, 430.3) : `add` et son annulation `undo` n'entrent dans aucun
+ * groupe, et `A(S)` est l'offre **moins les gestes de rune**, leur nombre dit sous
+ * `GroupingReport::$excluded[rune_gestures]`. Une offre de gestes de rune et de la passe se réduit à la passe. Une
+ * activation (`activate`, 377) reste une option : elle pose un item sur la Chain, un `[Add]` non — deux gestes, deux
+ * préfixes.
  *
  * **Seul `play` monte aux niveaux (2) et (3)**, parce que c'est ce que l'index et la classification décrivent : un
  * usage du deck (`CardUsage`) est une carte **jouée** pour une étape, et une famille d'effet est l'effet de la carte
- * jouée. Déplacer, cacher, activer ou taper une rune n'est pas « jouer la carte » : ces gestes restent au niveau (1),
- * le plus fin, où deux exemplaires d'une même carte vers le même lieu font **une** option et deux lieux **deux**.
- * Le **geste** entre dans la clef (`OptionGroup#geste`) : déplacer et cacher la même carte vers le même lieu ne sont
- * pas une équivalence. `undo` et `add` restent deux gestes distincts : reprendre n'est pas produire
- * (`MainPhaseActionKind::Undo#pourquoi-pas-add`), et aucune annulation n'est retirée — `A(S)` est l'offre entière.
+ * jouée. Déplacer, cacher ou activer n'est pas « jouer la carte » : ces gestes restent au niveau (1), le plus fin, où
+ * deux exemplaires d'une même carte vers le même lieu font **une** option et deux lieux **deux**. Le **geste** entre
+ * dans la clef (`OptionGroup#geste`) : déplacer et cacher la même carte vers le même lieu ne sont pas une
+ * équivalence.
  *
  * Le lieu est `OfferedAction::$destination` quand l'offre en nomme un, sinon {@see CardLookup::targetOf()}
  * (`CardLookup#ce-que-l-offre-porte-deja`).
@@ -96,7 +103,12 @@ final class OptionGrouper
         $stepped = [];
         $unclassified = [];
         $withoutCard = [];
+        $runeGestures = [];
         foreach ($view->actions as $position => $action) {
+            if (self::isRuneGesture($action->kind)) {
+                $runeGestures[] = $action->id;
+                continue;
+            }
             $card = null === $action->instanceId ? null : $cards->printedCardOf($action->instanceId);
             if (MainPhaseActionKind::Pass === $action->kind) {
                 $groups[$position] = OptionGroup::pass();
@@ -123,9 +135,16 @@ final class OptionGrouper
             $alsoServes,
             $unclassified,
             $withoutCard,
+            [GroupingReport::RUNE_GESTURES => \count($runeGestures)],
         );
 
         return $this->checked(new GroupingResult($options, $report), $view);
+    }
+
+    /** `#genres` — un geste de rune (`add`, `undo`) n'entre dans aucune option (ADR 0175). */
+    private static function isRuneGesture(MainPhaseActionKind $kind): bool
+    {
+        return MainPhaseActionKind::Add === $kind || MainPhaseActionKind::Undo === $kind;
     }
 
     /** `#genres` — niveau (1) : carte, runes payées, lieu ou capacité, geste. */
@@ -259,13 +278,14 @@ final class OptionGrouper
         ));
     }
 
-    /** `GroupingResult#partition` — aucune action de l'offre n'est perdue. */
+    /** `GroupingResult#partition` — aucune action de l'offre n'est perdue : groupée, ou écartée et comptée. */
     private function checked(GroupingResult $result, MainPhaseView $view): GroupingResult
     {
-        if ($result->actionCount() !== $view->count()) {
+        if ($result->actionCount() + $result->report->excludedCount() !== $view->count()) {
             throw new \LogicException(sprintf(
-                'The options group %d actions, the offer has %d.',
+                'The options group %d actions and %d are excluded, the offer has %d.',
                 $result->actionCount(),
+                $result->report->excludedCount(),
                 $view->count(),
             ));
         }

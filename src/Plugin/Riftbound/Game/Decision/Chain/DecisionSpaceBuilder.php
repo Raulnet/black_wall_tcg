@@ -41,14 +41,15 @@ final class DecisionSpaceBuilder
     /**
      * @param list<Option>        $options    `A(S)` regroupé, dans l'ordre de l'offre
      * @param array<string, Term> $pertinence le niveau de chaque option, clefé par {@see OptionGroup::id()}
+     * @param array<string, int>  $excluded   ce que `A(S)` ne porte pas (`DecisionSpace#ecartees`), recopié
      *
      * @throws IncomparablePertinenceScale une pertinence sur une autre échelle que `θ`
      * @throws \InvalidArgumentException  `#refus`
      */
-    public function build(array $options, array $pertinence, Theta $theta): DecisionSpace
+    public function build(array $options, array $pertinence, Theta $theta, array $excluded = []): DecisionSpace
     {
         if (!$theta->isAvailable()) {
-            return new DecisionSpace($options, $options, $theta, $pertinence);
+            return new DecisionSpace($options, $options, $theta, $pertinence, $excluded);
         }
         $retained = [];
         foreach ($options as $option) {
@@ -58,7 +59,7 @@ final class DecisionSpaceBuilder
             }
         }
 
-        return new DecisionSpace($options, $retained, $theta, $pertinence);
+        return new DecisionSpace($options, $retained, $theta, $pertinence, $excluded);
     }
 
     /** `#regle` — inconnue, une pertinence atteint `θ` ; mesurée, si son niveau est au moins celui de `θ`. */

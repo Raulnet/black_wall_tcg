@@ -29,6 +29,13 @@ namespace App\Plugin\Riftbound\Game\Decision\Chain;
  * `unclassifiedCards` porte chaque carte jouée rangée au niveau `unclassified`, avec l'une des quatre raisons
  * ci-dessous ; `withoutCard` les actions dont la carte imprimée ne se lit pas (un `move_group` désigne plusieurs
  * instances), chacune seule dans son option `unclassified`, clefée par son identifiant d'action.
+ *
+ * <a id="ecartees"></a>
+ * ## Les actions écartées de `A(S)`, comptées par raison
+ *
+ * `excluded` compte les actions de l'offre qu'aucune option ne porte, par raison : {@see self::RUNE_GESTURES}, les
+ * `add` (430.2) et `undo` (430.1, 164.2.b) — un geste de rune n'est une décision pour personne (ADR 0175,
+ * `OptionGrouper#genres`). La raison est toujours présente, zéro compris : le rapport dit qu'il a regardé.
  */
 final readonly class GroupingReport
 {
@@ -44,11 +51,15 @@ final readonly class GroupingReport
     /** Des sources de ressources mais aucun effet : rien ne nomme une famille, une cadence et un côté. */
     public const NO_EFFECT = 'no_effect';
 
+    /** `#ecartees` — les gestes de rune (`add`, `undo`), écartés de `A(S)` (ADR 0175). */
+    public const RUNE_GESTURES = 'rune_gestures';
+
     /**
      * @param array<string, int>                                                    $optionsByLevel    chaque niveau
      * @param list<array{option: string, card: string, play: string, step: string}> $alsoServes
      * @param array<string, string>                                                 $unclassifiedCards carte → raison
      * @param list<string>                                                          $withoutCard       des actions
+     * @param array<string, int>                                                    $excluded          `#ecartees`
      */
     public function __construct(
         public bool $indexRead,
@@ -57,6 +68,7 @@ final readonly class GroupingReport
         public array $alsoServes,
         public array $unclassifiedCards,
         public array $withoutCard,
+        public array $excluded,
     ) {
     }
 
@@ -80,11 +92,17 @@ final readonly class GroupingReport
         return $counts;
     }
 
+    /** `#ecartees` — combien d'actions de l'offre aucune option ne porte, toutes raisons ensemble. */
+    public function excludedCount(): int
+    {
+        return array_sum($this->excluded);
+    }
+
     /**
      * @return array{
      *     indexRead: bool, classificationRead: bool, optionsByLevel: array<string, int>,
      *     alsoServes: list<array{option: string, card: string, play: string, step: string}>,
-     *     unclassifiedCards: array<string, string>, withoutCard: list<string>
+     *     unclassifiedCards: array<string, string>, withoutCard: list<string>, excluded: array<string, int>
      * }
      */
     public function toArray(): array
@@ -96,6 +114,7 @@ final readonly class GroupingReport
             'alsoServes' => $this->alsoServes,
             'unclassifiedCards' => $this->unclassifiedCards,
             'withoutCard' => $this->withoutCard,
+            'excluded' => $this->excluded,
         ];
     }
 }

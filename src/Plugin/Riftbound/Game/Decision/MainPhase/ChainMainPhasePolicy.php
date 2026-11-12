@@ -167,6 +167,7 @@ final readonly class ChainMainPhasePolicy implements MainPhasePolicy
             array_values(array_filter($view->space->retained, $kept)),
             $view->space->theta,
             $pertinence,
+            $view->space->excluded,
         );
         $options = array_values(array_filter(
             $view->options,

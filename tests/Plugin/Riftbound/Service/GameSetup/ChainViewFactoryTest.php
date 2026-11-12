@@ -13,6 +13,7 @@ use App\Plugin\Riftbound\Game\Combat\CombatProcess;
 use App\Plugin\Riftbound\Game\Decision\Belief\BeliefService;
 use App\Plugin\Riftbound\Game\Decision\Chain\ChainView;
 use App\Plugin\Riftbound\Game\Decision\Chain\Gate;
+use App\Plugin\Riftbound\Game\Decision\Chain\GroupingReport;
 use App\Plugin\Riftbound\Game\Decision\Chain\LegalityResult;
 use App\Plugin\Riftbound\Game\Decision\Chain\LineCostDimension;
 use App\Plugin\Riftbound\Game\Decision\Chain\ResponseAudit;
@@ -94,6 +95,13 @@ final class ChainViewFactoryTest extends KernelTestCase
         ));
 
         $this->assertComplete($view);
+        // `OptionGrouper#genres` (E3/2.12.1, ADR 0175) : les quatre options `add` de la 3.6 sont écartées — restent la
+        // passe et *Daring Poro*, et le compte des gestes de rune est dit
+        self::assertSame(
+            ['pass', 'unclassified (card=ogn-210-298)'],
+            array_map(static fn ($candidate): string => $candidate->option->group->label(), $view->options),
+        );
+        self::assertSame([GroupingReport::RUNE_GESTURES => 4], $view->space->excluded);
         foreach ([Gate::ForcedWin, Gate::LossToPrevent] as $gate) {
             $result = $view->gates->first($gate)->result;
             self::assertInstanceOf(SweepResult::class, $result);
@@ -246,7 +254,7 @@ final class ChainViewFactoryTest extends KernelTestCase
         $this->dumpView('porte 2 sans parade', $view);
     }
 
-    /** `ChainLineCosts#le-sens` — jouer une carte coûte des runes et une carte ; un `[Add]` ne coûte rien. */
+    /** `ChainLineCosts#le-sens` — jouer une carte coûte des runes et une carte. */
     public function testTheCostIsLargerWhenTheLineSpendsMore(): void
     {
         [$session, $snapshot] = $this->scenarioDecision();

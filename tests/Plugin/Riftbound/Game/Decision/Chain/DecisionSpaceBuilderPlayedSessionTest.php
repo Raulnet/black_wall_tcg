@@ -35,28 +35,31 @@ final class DecisionSpaceBuilderPlayedSessionTest extends KernelTestCase
 
     private const SEAT = 0;
 
-    /** rang => [actions, |A(S)| en options, |D(S)|] — la table de la fiche 2.14 (`#partie-reelle-2-14`) */
+    /**
+     * rang => [actions, |A(S)| en options, |D(S)|] — la table de la fiche 2.14 (`#partie-reelle-2-14`), refaite par la
+     * 2.12.1 : les gestes de rune ne sont plus des options (ADR 0175)
+     */
     private const TABLE = [
-        7 => [6, 4, 4],
-        8 => [6, 4, 4],
-        9 => [6, 5, 5],
-        10 => [6, 4, 4],
-        11 => [3, 2, 2],
-        36 => [12, 8, 8],
-        37 => [14, 10, 10],
-        38 => [14, 11, 11],
-        39 => [14, 11, 11],
-        40 => [14, 10, 10],
-        41 => [6, 4, 4],
-        42 => [6, 4, 4],
-        43 => [6, 4, 4],
-        44 => [6, 4, 4],
-        45 => [8, 6, 6],
-        46 => [6, 4, 4],
-        47 => [6, 4, 4],
-        48 => [6, 4, 4],
-        49 => [6, 4, 4],
-        50 => [6, 4, 4],
+        7 => [6, 2, 2],
+        8 => [6, 2, 2],
+        9 => [6, 2, 2],
+        10 => [6, 2, 2],
+        11 => [3, 1, 1],
+        36 => [12, 4, 4],
+        37 => [14, 6, 6],
+        38 => [14, 6, 6],
+        39 => [14, 6, 6],
+        40 => [14, 6, 6],
+        41 => [6, 1, 1],
+        42 => [6, 1, 1],
+        43 => [6, 1, 1],
+        44 => [6, 1, 1],
+        45 => [8, 3, 3],
+        46 => [6, 1, 1],
+        47 => [6, 1, 1],
+        48 => [6, 1, 1],
+        49 => [6, 1, 1],
+        50 => [6, 1, 1],
     ];
 
     public function testAnAvowedDeckRetainsTheWholeOfferAtEveryMainPhaseOfSeatZero(): void

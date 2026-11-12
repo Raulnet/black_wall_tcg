@@ -24,7 +24,9 @@ namespace App\Plugin\Riftbound\Game\Decision\Chain;
  * ## Les options écartées par la porte 3
  *
  * `discarded` liste les {@see OptionGroup::id()} qu'une porte 3 `refused` a retirées de l'espace avant la comparaison
- * (la séquence trouvée rejouée et refusée par le moteur écarte l'option de son premier pas).
+ * (la séquence trouvée rejouée et refusée par le moteur écarte l'option de son premier pas). `excluded` dit, à côté, ce
+ * que `A(S)` n'a jamais porté : les gestes de rune de l'offre, comptés (`DecisionSpace#ecartees`, ADR 0175) — une
+ * offre de gestes de rune et de la passe se lit `space.all = [pass]` et `excluded.rune_gestures` non nul.
  *
  * <a id="porte-4"></a>
  * ## La porte 4 ne bloque jamais
@@ -44,6 +46,9 @@ final readonly class ChainDecision
     /** @var array<string, mixed> le {@see DecisionSpace::toArray()} lu par la décision */
     public array $space;
 
+    /** @var array<string, int> `#ecartees` — {@see DecisionSpace::$excluded} */
+    public array $excluded;
+
     /**
      * @param list<string> $discarded `#ecartees`
      */
@@ -56,6 +61,7 @@ final readonly class ChainDecision
         public array $discarded,
     ) {
         $this->space = $space->toArray();
+        $this->excluded = $space->excluded;
     }
 
     /**
@@ -122,6 +128,7 @@ final readonly class ChainDecision
         ];
         $trace['action_id'] = $this->actionId;
         $trace['discarded'] = $this->discarded;
+        $trace['excluded'] = $this->excluded;
         $trace['fallback'] = $this->fallback;
         $trace['response_audit'] = $this->responseAudit()?->value;
         ksort($trace, \SORT_STRING);

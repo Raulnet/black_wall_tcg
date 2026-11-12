@@ -15,6 +15,7 @@ use App\Plugin\Riftbound\Exception\MulliganPolicyViolationException;
 use App\Plugin\Riftbound\Game\AwaitingKind;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\Decision\Chain\DecisionDraw;
+use App\Plugin\Riftbound\Game\Decision\Chain\GroupingReport;
 use App\Plugin\Riftbound\Game\Decision\MainPhase\ChainFallbackMainPhasePolicy;
 use App\Plugin\Riftbound\Game\Decision\MainPhase\ChainMainPhasePolicy;
 use App\Plugin\Riftbound\Service\DeckImport\RiftboundDeckImporter;
@@ -204,9 +205,13 @@ final class ChainSeatTest extends KernelTestCase
                 (array) $detail['versions']['playbook'],
                 ['slug' => true],
             ));
-            if ($decision->getDecidedBy() === self::CHAIN && null === $first) {
-                $first = $decision;
+            if ($decision->getDecidedBy() !== self::CHAIN) {
+                continue;
             }
+            // E3/2.12.1 (ADR 0175) — la chaîne ne décide jamais un geste de rune, et sa trace compte ceux qu'elle écarte.
+            self::assertStringStartsNotWith('add:', $decision->getActionId());
+            self::assertArrayHasKey(GroupingReport::RUNE_GESTURES, $detail['chain']['excluded']);
+            $first ??= $decision;
         }
 
         self::assertInstanceOf(SessionDecision::class, $first, 'la chaîne a décidé au moins une Main Phase');

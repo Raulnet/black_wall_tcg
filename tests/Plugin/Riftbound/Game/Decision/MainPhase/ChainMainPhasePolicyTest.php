@@ -197,8 +197,8 @@ final class ChainMainPhasePolicyTest extends TestCase
         $decided = $policy->explain($policy->decide(self::view()));
         $fallback = $policy->explain($policy->decide(self::view(retainNone: true)));
         $keys = [
-            'action_id', 'chosen', 'decided_by', 'discarded', 'draw_operation', 'fallback', 'gates', 'response_audit',
-            'space', 'stages',
+            'action_id', 'chosen', 'decided_by', 'discarded', 'draw_operation', 'excluded', 'fallback', 'gates',
+            'response_audit', 'space', 'stages',
         ];
 
         self::assertSame($keys, array_keys($decided));

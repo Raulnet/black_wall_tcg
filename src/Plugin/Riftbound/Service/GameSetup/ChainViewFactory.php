@@ -45,7 +45,8 @@ use App\Plugin\Riftbound\Service\Playbook\PlayStore;
  *
  * 1. **Le contexte** par `PlayGameContextFactory` (3.2) — `historyFor()` puis `contextOn()` (3.4), l'historique
  *    projeté une seule fois — et les termes de l'état par `StateEvaluator`, première passe (`#deux-passes`) ;
- * 2. **les options** par `OptionGrouper` (2.12), avec {@see OfferCardLookup} ;
+ * 2. **les options** par `OptionGrouper` (2.12), avec {@see OfferCardLookup} — les gestes de rune écartés et comptés
+ *    (ADR 0175, `OptionGrouper#genres`) ;
  * 3. **par option**, son représentant joué sur une copie, ses termes d'arrivée, son coût et ses `features`
  *    ({@see ChainArrivals}) ;
  * 4. **la pertinence** par `OptionPertinence` (2.11), `D(S)` par `DecisionSpaceBuilder` (2.14) avec
@@ -173,7 +174,7 @@ final readonly class ChainViewFactory
         foreach ($grouping->options as $option) {
             $candidates[] = $this->arrivals->candidate($position, $option, $offer, $budget);
         }
-        $space = $this->space($candidates, $position->state, $deck);
+        $space = $this->space($candidates, $position->state, $deck, $grouping->report->excluded);
         $audit = $this->gates->audit($position);
         $gates = $this->gates->results($position, $grouping->options, $audit, $budget);
         $state = $this->evaluator->evaluate(
@@ -259,8 +260,9 @@ final readonly class ChainViewFactory
      *
      * @param list<OptionCandidate> $candidates
      * @param array<string, Term>   $state
+     * @param array<string, int>    $excluded   les gestes de rune écartés de `A(S)` (`OptionGrouper#genres`)
      */
-    private function space(array $candidates, array $state, DeckValues $deck): DecisionSpace
+    private function space(array $candidates, array $state, DeckValues $deck, array $excluded): DecisionSpace
     {
         $scale = PertinenceScale::provisional();
         $classes = ImportanceClasses::fromTerm($deck->importanceClasses);
@@ -272,7 +274,12 @@ final readonly class ChainViewFactory
             $levels[$candidate->id()] = $pertinence->level($candidate->arrival, $state, $classes, $scale);
         }
 
-        return (new DecisionSpaceBuilder())->build($options, $levels, Theta::fromTerm($deck->theta, $scale));
+        return (new DecisionSpaceBuilder())->build(
+            $options,
+            $levels,
+            Theta::fromTerm($deck->theta, $scale),
+            $excluded,
+        );
     }
 
     /** `#versions`. */

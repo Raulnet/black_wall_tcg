@@ -51,6 +51,13 @@ use App\Plugin\Riftbound\Game\Decision\Evaluation\Theta;
  * dont la pertinence n'est pas `measured` — et {@see self::toArray()} le dit sous `retained_unrated`. La marque se
  * dérive de `pertinence`, elle ne se stocke pas.
  *
+ * <a id="ecartees"></a>
+ * ## Ce que `A(S)` ne porte pas, compté — ADR 0175
+ *
+ * `excluded` recopie `GroupingReport::$excluded` : les actions de l'offre qu'aucune option ne porte, par raison
+ * (`rune_gestures`, les `add` et `undo`). Un espace construit sans regroupeur (un test) le porte vide. Il n'entre pas
+ * dans {@see self::toArray()} : la trace de la décision le dit à côté de `discarded` (`ChainDecision#ecartees`).
+ *
  * <a id="trace"></a>
  * ## La trace est stable
  *
@@ -64,6 +71,7 @@ final readonly class DecisionSpace
      * @param list<Option>        $all        `A(S)` regroupé
      * @param list<Option>        $retained   `D(S)`
      * @param array<string, Term> $pertinence le niveau de chaque option, clefé par {@see OptionGroup::id()}
+     * @param array<string, int>  $excluded   `#ecartees`
      *
      * @throws \InvalidArgumentException `#invariants`, ou un `θ` en aveu qui filtrerait (`#aveu`)
      */
@@ -72,6 +80,7 @@ final readonly class DecisionSpace
         public array $retained,
         public Theta $theta,
         public array $pertinence,
+        public array $excluded = [],
     ) {
         $allIds = self::idsOf($all, 'A(S)');
         $retainedIds = self::idsOf($retained, 'D(S)');

@@ -13,7 +13,8 @@ namespace App\Plugin\Riftbound\Game\Decision\Chain;
  *
  * Aucune action n'est dans deux options, et aucun groupe n'est porté par deux options — ce que `DecisionSpace` refuse
  * déjà (`#invariants`). La somme des {@see Option::count()} est donc le nombre d'actions regroupées
- * ({@see self::actionCount()}), que le regroupeur compare à l'offre.
+ * ({@see self::actionCount()}) ; avec les actions écartées (`GroupingReport#ecartees`), c'est l'offre, ce que le
+ * regroupeur vérifie.
  */
 final readonly class GroupingResult
 {
