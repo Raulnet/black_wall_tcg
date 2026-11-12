@@ -8,6 +8,8 @@ numérotée dans sa vague), dans l'ordre dit ici. Il se périme le jour où la d
 remplace alors par une ligne du README qui dit « découpée le … ». Rien ici n'est tranché : les ⚖️ portent une
 recommandation, Raulnet confirme ou tranche autrement.*
 
+> **Validé le 2026-11-13** ([ADR 0176](../../../adr/0176-le-decoupage-de-e4-est-valide-sur-ses-recommandations.md)) : le découpage A → F et les neuf ⚖️ sur leur recommandation (Raulnet : « *Ok pour le cadrage E4, tu peux écrire les fiches* »). **Cadré le même jour** : trente-deux fiches (`1.1` → `5.4`), listées dans le [README](README.md). Le texte ci-dessous est celui de la proposition, inchangé.
+
 <a id="ce-que-e4-doit-livrer"></a>
 ## Ce que E4 doit livrer, mot pour mot
 

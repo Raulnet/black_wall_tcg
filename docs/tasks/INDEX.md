@@ -20,7 +20,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E1 | **1. Étage information** — `PlayGame` / `AnalyseGame`, les cases, le service de croyance et ses trois familles génériques, la source de pioche et la politique déclarée d'actions (graine `null`, tests seulement), le test d'invariance, Utrecht-A et Utrecht-B en scénarios (§2, §3.1, §9) | 41/41 | [README](phase-3/E1-etage-information/README.md) |
 | E2 | **2. Chaîne offline** — l'index général élargi, le schéma du Play et du Playbook v2, l'index du deck suivi dans git, les versions de classification (§4, §5) | 34/34 | [README](phase-3/E2-chaine-offline/README.md) |
 | E3 | **3. Évaluateur** — lectures par lieu (scission d'`on_board`), flux, termes de système, horloge du mode et paramètres du mode, phase ; portes et `D(S)` ; comparaison en cinq étages et tirage à graine (§6, §7). **Q17** se tranche ici, avant le test d'accord sur les bandes : les positions de référence au-delà d'Utrecht | 54/60 | [README](phase-3/E3-evaluateur/README.md) |
-| E4 | **4. Plans** — portefeuille, réservations, liens et horizon, frein à l'oscillation, composition du tour (§3.3, §5) | 0/0 | [README](phase-3/E4-plans/README.md) |
+| E4 | **4. Plans** — portefeuille, réservations, liens et horizon, frein à l'oscillation, composition du tour (§3.3, §5) | 0/32 | [README](phase-3/E4-plans/README.md) |
 | E5 | **5. Snapshot de l'IA et coach** — Projection conservée, modèle adverse, bluff en deux formes, gabarit de sortie et profil de qualité, revue, cas d'étude ; magasin des Plays et découverte ; mémoire du deck en dernier (§3, §8). **Q12** se tranche ici : durée de conservation du modèle d'un adversaire humain et données personnelles | 0/0 | [README](phase-3/E5-snapshot-et-coach/README.md) |
 
 ### Phase 3 — E0 : Préalables
@@ -176,7 +176,38 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 
 ### Phase 3 — E4 : Plans
 
-*Aucune task cadrée.*
+- [ ] [1.1](phase-3/E4-plans/1.1-planviability-les-quatre-classes-d-un-plan-et-leurs-conditions-nommees.md) — `PlanViability`, les quatre classes d'un plan et leurs conditions nommées · V1
+- [ ] [1.2](phase-3/E4-plans/1.2-playprogressstatus-et-playprogress-un-play-en-cours-son-etape-son-statut-et-sa-condition-d.md) — `PlayProgressStatus` et `PlayProgress`, un Play en cours, son étape, son statut et sa condition de reprise · V1
+- [ ] [1.3](phase-3/E4-plans/1.3-planrigidity-les-trois-classes-de-rigidite-d-un-deck-lues-du-playbook-ou-avouees.md) — `PlanRigidity`, les trois classes de rigidité d'un deck, lues du Playbook ou avouées · V1
+- [ ] [1.4](phase-3/E4-plans/1.4-pressureclass-les-quatre-classes-de-07-5-2-et-le-terme-pressure-rendu-sur-cette-echelle.md) — `PressureClass`, les quatre classes de `07-5-2`, et le terme `pressure` rendu sur cette échelle · V1
+- [ ] [1.5](phase-3/E4-plans/1.5-switchcause-la-cause-evenement-nommee-d-une-bascule-de-plan-un-vocabulaire-ferme.md) — `SwitchCause`, la cause-événement nommée d'une bascule de plan, un vocabulaire fermé · V1
+- [ ] [1.6](phase-3/E4-plans/1.6-planinprogress-et-portfolio-un-plan-avec-son-role-sa-viabilite-et-ses-plays-en-cours-la-li.md) — `PlanInProgress` et `Portfolio`, un plan avec son rôle, sa viabilité et ses Plays en cours ; la liste ordonnée · V1
+- [ ] [1.7](phase-3/E4-plans/1.7-affordabilityclass-et-budget-le-vecteur-b-s-sur-les-quatre-dimensions-de-reservation.md) — `AffordabilityClass` et `Budget`, le vecteur `B(S)` sur les quatre dimensions de `Reservation` · V1
+- [ ] [1.8](phase-3/E4-plans/1.8-playlinks-les-exclusions-et-habilitations-lues-du-play-et-resolues-contre-le-magasin.md) — `PlayLinks`, les exclusions et habilitations lues du Play et résolues contre le magasin · V1
+- [ ] [1.9](phase-3/E4-plans/1.9-portfolioversions-ce-que-detail-versions-gagne-la-version-du-portefeuille-et-du-deriveur-d.md) — `PortfolioVersions`, ce que `detail.versions` gagne : la version du portefeuille et du dériveur de prior · V1
+- [ ] [2.1](phase-3/E4-plans/2.1-reservationledger-le-budget-b-s-depuis-les-etapes-a-venir-du-play-actif-et-les-plans-viabl.md) — `ReservationLedger`, le budget `B(S)` depuis les étapes à venir du Play actif et les plans viables · V2
+- [ ] [2.2](phase-3/E4-plans/2.2-affordabilityreader-le-vecteur-de-cout-d-une-option-rapporte-au-budget-dimension-par-dimen.md) — `AffordabilityReader`, le vecteur de coût d'une option rapporté au budget, dimension par dimension · V2
+- [ ] [2.3](phase-3/E4-plans/2.3-planhorizonreader-un-play-dont-l-horizon-ne-tient-pas-dans-l-horloge-est-caduc.md) — `PlanHorizonReader`, un Play dont l'horizon ne tient pas dans l'horloge est caduc · V2
+- [ ] [2.4](phase-3/E4-plans/2.4-preconditionrevalidator-les-preconditions-de-l-etape-courante-revalidees-a-chaque-evenemen.md) — `PreconditionRevalidator`, les préconditions de l'étape courante revalidées à chaque événement et à la reprise · V2
+- [ ] [2.5](phase-3/E4-plans/2.5-portfolioprior-l-etat-initial-du-portefeuille-depuis-planprior-du-playbook-et-la-main-gard.md) — `PortfolioPrior`, l'état initial du portefeuille depuis `planPrior` du Playbook et la main gardée · V2
+- [ ] [2.6](phase-3/E4-plans/2.6-portfoliorebuilder-l-etat-courant-du-portefeuille-rebati-depuis-l-historique-public-et-le.md) — `PortfolioRebuilder`, l'état courant du portefeuille rebâti depuis l'historique public et le journal du siège · V2
+- [ ] [2.7](phase-3/E4-plans/2.7-portfoliostate-implements-planstate-le-portefeuille-a-la-place-de-servedplaysstate-par-ins.md) — `PortfolioState implements PlanState`, le portefeuille à la place de `ServedPlaysState`, par insertion · V2
+- [ ] [2.8](phase-3/E4-plans/2.8-switchguard-la-bascule-de-plan-cause-exigee-classe-haute-franchie-retour-a-la-classe-basse.md) — `SwitchGuard`, la bascule de plan : cause exigée, classe haute franchie, retour à la classe basse et reprise revalidée · V2
+- [ ] [2.9](phase-3/E4-plans/2.9-turncomposer-la-composition-du-tour-dans-l-ordre-des-plans-viables.md) — `TurnComposer`, la composition du tour dans l'ordre des plans viables · V2
+- [ ] [2.10](phase-3/E4-plans/2.10-portfolioreading-la-lecture-7-3-derouler-promouvoir-temporiser-critique.md) — `PortfolioReading`, la lecture §7.3 : dérouler, promouvoir, temporiser, critique · V2
+- [ ] [2.11](phase-3/E4-plans/2.11-alignmentstage-etendu-il-compte-les-plays-qu-une-option-sert-dans-la-composition.md) — `AlignmentStage` étendu : il compte les Plays qu'une option sert dans la composition · V2
+- [ ] [3.1](phase-3/E4-plans/3.1-portfoliofactory-cote-arbitre-le-portefeuille-d-une-decision-et-chainview-qui-le-porte.md) — `PortfolioFactory` côté arbitre : le portefeuille d'une décision, et `ChainView` qui le porte · V3
+- [ ] [3.2](phase-3/E4-plans/3.2-chainmainphasepolicy-lit-le-portefeuille-la-lecture-7-3-dans-la-decision-le-repli-critique.md) — `ChainMainPhasePolicy` lit le portefeuille : la lecture §7.3 dans la décision, le repli critique nommé, `detail.portfolio` · V3
+- [ ] [3.3](phase-3/E4-plans/3.3-le-frein-dans-la-politique-une-bascule-de-plan-passe-par-switchguard-une-refusee-garde-le.md) — Le frein dans la politique : une bascule de plan passe par `SwitchGuard`, une refusée garde le plan et le dit · V3
+- [ ] [3.4](phase-3/E4-plans/3.4-les-trois-plays-communs-valides-raulnet-relit-early-pressure-first-entrant-punish-score-le.md) — Les trois Plays communs validés : Raulnet relit `early-pressure`, `first-entrant-punish`, `score-lead-hold-retake` · V3
+- [ ] [3.5](phase-3/E4-plans/3.5-le-deriveur-ecrit-planprior-les-roles-des-plays-communs-par-deck-derives-de-la-ligne-de-ba.md) — Le dériveur écrit `planPrior` : les rôles des Plays communs par deck, dérivés de la ligne de base de corpus · V3
+- [ ] [4.1](phase-3/E4-plans/4.1-les-34-playbooks-reecrits-avec-plays-et-planprior-les-34-index-recompiles-le-deck-index-ch.md) — Les 34 Playbooks réécrits avec `plays` et `planPrior` ; les 34 index recompilés, le `deck-index-check` qui bouge, dit · V4
+- [ ] [4.2](phase-3/E4-plans/4.2-game-measure-imprime-la-lecture-du-portefeuille-bascules-detours-compositions-lectures-cri.md) — `game:measure` imprime la lecture du portefeuille : bascules, détours, compositions, lectures critiques · V4
+- [ ] [4.3](phase-3/E4-plans/4.3-riftbound-scenario-freeze-et-scenario-agreement-portent-le-portefeuille-un-scenario-v2-acc.md) — `riftbound:scenario:freeze` et `scenario:agreement` portent le portefeuille ; un scénario v2 accepte un `portfolio` déclaré · V4
+- [ ] [5.1](phase-3/E4-plans/5.1-un-triplet-de-scenarios-par-famille-la-meme-position-avec-la-reponse-propre-genee-punitive.md) — Un triplet de scénarios par famille : la même position avec la réponse propre, gênée, punitive · V5
+- [ ] [5.2](phase-3/E4-plans/5.2-le-detour-et-l-oscillation-en-scenarios-bascule-avec-cause-acceptee-sans-cause-refusee-ret.md) — Le détour et l'oscillation en scénarios : bascule avec cause acceptée, sans cause refusée, retour trop tôt refusé, détour complet · V5
+- [ ] [5.3](phase-3/E4-plans/5.3-la-composition-a-deux-plays-en-scenario-deux-qui-tiennent-dans-le-budget-deux-qui-s-exclue.md) — La composition à deux Plays en scénario : deux qui tiennent dans le budget, deux qui s'excluent, une habilitation · V5
+- [ ] [5.4](phase-3/E4-plans/5.4-la-mesure-de-cloture-de-e4-a-f-avant-apres-la-ligne-chain-uniform-avec-portefeuille-et-le.md) — La mesure de clôture de E4 (A → F, avant/après), la ligne `chain:uniform` avec portefeuille, et le `js-e2e-full` de fin d'étape · V5
 
 ### Phase 3 — E5 : Snapshot de l'IA et coach
 

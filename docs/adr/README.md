@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**176 ADR.**
+**177 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -182,3 +182,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0173](0173-schema-1-108-la-regle-d-overtime-et-le-fait-de-fin.md) | 2026-11-11 | acceptée | Schéma 1.108 — la règle d'overtime et le fait de fin dans l'horloge |
 | [0174](0174-le-balayage-terminal-a-un-budget-de-copies-par-decision-dit-dans-la-trace.md) | 2026-11-11 | acceptée | Le balayage terminal a un budget de copies par décision, dit dans la trace |
 | [0175](0175-le-fait-enregistre-est-le-jeu-avec-son-paiement-un-geste-de-rune-n-est-une-decision-pour-personne.md) | 2026-11-11 | acceptée | Le fait enregistré est le jeu avec son paiement ; un geste de rune n'est une décision pour personne |
+| [0176](0176-le-decoupage-de-e4-est-valide-sur-ses-recommandations.md) | 2026-11-13 | acceptée | Le découpage de E4 est validé A → F, ses neuf ⚖️ sur leur recommandation |
