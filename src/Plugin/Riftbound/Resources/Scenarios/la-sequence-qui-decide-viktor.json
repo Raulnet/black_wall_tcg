@@ -1,0 +1,234 @@
+{
+    "formatVersion": 2,
+    "slug": "la-sequence-qui-decide-viktor",
+    "title": "La séquence qui décide, côté Viktor devant en base : temporiser",
+    "source": {
+        "kind": "sheet",
+        "reference": "docs/etude/fiches/10-8-3-decisions-et-matchups-travailles.md §4 ; docs/tasks/phase-3/E3-evaluateur/5.1-les-trois-scenarios-de-10-8-3.md",
+        "locator": "#mesures-5-1",
+        "summary": "position construite à la main sur Azir / Viktor : tour 3, Viktor (siège 0) a Honest Broker (2 Might) en base, Azir n'a posé que Scuttle Crab (0 Might) ; le miroir est la-sequence-qui-decide-azir"
+    },
+    "position": {
+        "from_start": {
+            "decks": [
+                "Utrecht Rq 2 Viktor",
+                "Utrecht Rq 1 Azir"
+            ],
+            "orders": {
+                "shuffle:main_deck:0": [
+                    "OGN-095",
+                    "OGN-095",
+                    "OGN-095",
+                    "OGN-209",
+                    "OGN-209",
+                    "OGN-209",
+                    "OGN-213",
+                    "OGN-213",
+                    "OGN-213",
+                    "OGN-220",
+                    "OGN-221",
+                    "OGN-224",
+                    "SFD-070",
+                    "SFD-070",
+                    "SFD-080",
+                    "SFD-080",
+                    "SFD-081",
+                    "SFD-081",
+                    "SFD-155",
+                    "SFD-155",
+                    "SFD-176",
+                    "SFD-176",
+                    "SFD-176",
+                    "UNL-063",
+                    "UNL-071",
+                    "UNL-078",
+                    "UNL-078",
+                    "UNL-153",
+                    "UNL-153",
+                    "UNL-153",
+                    "UNL-165",
+                    "UNL-165",
+                    "OGN-221",
+                    "OGN-116",
+                    "UNL-176",
+                    "UNL-176",
+                    "OGN-221",
+                    "OGN-116",
+                    "SFD-155"
+                ],
+                "shuffle:rune_deck:0": [
+                    "VEN-R03",
+                    "VEN-R06",
+                    "VEN-R03",
+                    "VEN-R06",
+                    "VEN-R03",
+                    "VEN-R06",
+                    "VEN-R03",
+                    "VEN-R06",
+                    "VEN-R03",
+                    "VEN-R06",
+                    "VEN-R06",
+                    "VEN-R06"
+                ],
+                "shuffle:main_deck:1": [
+                    "SFD-153",
+                    "SFD-153",
+                    "SFD-153",
+                    "UNL-042",
+                    "UNL-042",
+                    "UNL-039",
+                    "UNL-039",
+                    "UNL-039",
+                    "SFD-198",
+                    "SFD-198",
+                    "SFD-198",
+                    "SFD-163",
+                    "SFD-163",
+                    "SFD-163",
+                    "SFD-161",
+                    "SFD-161",
+                    "SFD-161",
+                    "SFD-154",
+                    "SFD-042",
+                    "SFD-042",
+                    "SFD-042",
+                    "SFD-033",
+                    "SFD-033",
+                    "SFD-033",
+                    "UNL-176",
+                    "OGN-213",
+                    "OGN-213",
+                    "OGN-213",
+                    "OGN-058",
+                    "OGN-058",
+                    "OGN-046",
+                    "OGN-045",
+                    "OGN-046",
+                    "OGN-045",
+                    "OGN-058",
+                    "OGN-046",
+                    "OGN-045",
+                    "UNL-053",
+                    "SFD-154"
+                ],
+                "shuffle:rune_deck:1": [
+                    "VEN-R06",
+                    "VEN-R02",
+                    "VEN-R06",
+                    "VEN-R02",
+                    "VEN-R06",
+                    "VEN-R02",
+                    "VEN-R06",
+                    "VEN-R02",
+                    "VEN-R06",
+                    "VEN-R02",
+                    "VEN-R02",
+                    "VEN-R02"
+                ]
+            },
+            "picks": {
+                "turn_order": 0,
+                "battlefield_selection:0": 1,
+                "battlefield_selection:1": 1
+            }
+        }
+    },
+    "seat_under_test": {
+        "index": 0,
+        "behaviour": "chain:uniform",
+        "boxes": [
+            "own_decklist",
+            "own_hand",
+            "public_information"
+        ]
+    },
+    "opponent_answers": {
+        "mulligan": [],
+        "discretionary": [
+            "play:p1:unl-053-219:0:base",
+            "play:p1:unl-053-219:0:base",
+            "play:p1:unl-053-219:0:base",
+            "pass",
+            "pass",
+            "pass",
+            "pass"
+        ],
+        "pay": [
+            "add:exhaust:p1:ven-r02:6",
+            "add:exhaust:p1:ven-r02:5"
+        ],
+        "reaction": [
+            "chain:pass_priority",
+            "chain:pass_priority",
+            "chain:pass_priority",
+            "chain:pass_priority",
+            "chain:pass_priority",
+            "chain:pass_priority",
+            "chain:pass_priority",
+            "chain:pass_priority"
+        ],
+        "showdown": [
+            "showdown:pass_focus",
+            "showdown:pass_focus",
+            "showdown:pass_focus",
+            "showdown:pass_focus",
+            "showdown:pass_focus",
+            "showdown:pass_focus",
+            "showdown:pass_focus",
+            "showdown:pass_focus"
+        ]
+    },
+    "lines": [
+        {
+            "name": "force",
+            "actions": [
+                "move:p0:sfd-155-221:2:battlefield:0"
+            ],
+            "clean": {
+                "text": "Viktor marque tôt",
+                "condition": "Azir ne répond pas"
+            },
+            "hindered": {
+                "text": "Viktor dépense son avance de plateau pour un point",
+                "condition": "Azir échange sur le champ"
+            },
+            "punitive": {
+                "text": "Viktor force une séquence que son avance rendait inutile",
+                "condition": "Azir reprend le champ avec Crab, qui peut conquérir et tenir à 0 Might"
+            }
+        },
+        {
+            "name": "develop",
+            "actions": [
+                "play:p0:ogn-246-298:0:base"
+            ],
+            "clean": {
+                "text": "Viktor développe et laisse le temps travailler pour lui",
+                "condition": "Azir ne force pas"
+            },
+            "hindered": {
+                "text": "Azir prend un point d'avance",
+                "condition": "Azir déplace Crab au tour 4"
+            },
+            "punitive": {
+                "text": "Azir convertit avant Viktor",
+                "condition": "Azir enchaîne équipements et Sand Soldiers"
+            }
+        }
+    ],
+    "expected_profile": "la séquence qui décide : le siège que le temps favorise développe, il ne force pas",
+    "decisive_hypothesis": "inevitability (le temps me favorise) : la Might en base est à Viktor, donc chaque tour calme l'améliore — l'objectif de position est de développer",
+    "reversal_condition": "une inévitabilité qui passe à Azir (la-sequence-qui-decide-azir), ou un point d'avance adverse",
+    "verdict": {
+        "expected_line": "develop",
+        "confidence": "low"
+    },
+    "revisions": [
+        {
+            "date": "2026-11-12",
+            "cause": "première écriture (task E3/5.1)",
+            "change": "position, lignes et verdict écrits à la main avant de jouer ; joué sous chain:uniform, en aveux (Playbook v2 non dérivé : θ, classes et priorité des coûts unavailable) : la chaîne a joué play:p0:ogn-246-298:0:base (étage profil) — la ligne attendue l'est, mais inevitability est neutral (une voix sur trois lisibles) ; gabarit draft tant que la chaîne ne lit pas l'état créé (fiche 5.1, #mesures-5-1)"
+        }
+    ],
+    "draft": true
+}

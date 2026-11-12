@@ -136,8 +136,11 @@ final class RiftboundScenarioAgreementCommandTest extends TestCase
         self::assertSame(Command::FAILURE, $this->agreement(['--dir' => $this->project . '/nowhere'])->getStatusCode());
     }
 
-    /** Le dossier suivi aujourd'hui : le premier scénario et les trois gels de la 4.2, aucun classé (task 5.4). */
-    public function testTheTrackedDirectoryIsPendingWithFourUnclassified(): void
+    /**
+     * Le dossier suivi aujourd'hui : le premier scénario, les trois gels de la 4.2 et les six positions de `10-8-3`
+     * (E3/5.1), aucune classée (task 5.4).
+     */
+    public function testTheTrackedDirectoryIsPendingWithTenUnclassified(): void
     {
         $tester = $this->agreement(['--dir' => (string) realpath(self::TRACKED), '--format' => 'json']);
 
@@ -151,7 +154,13 @@ final class RiftboundScenarioAgreementCommandTest extends TestCase
                 'chain-budget-seed-13-rank-615',
                 'chain-budget-seed-24-rank-545',
                 'chain-win-seed-30-rank-515',
+                'la-sequence-qui-decide-azir',
+                'la-sequence-qui-decide-viktor',
                 'lux-garen-opening-placement',
+                'meme-coup-deux-positions-a',
+                'meme-coup-deux-positions-b',
+                'score-evident-variante',
+                'score-evident',
             ],
             $json['unclassified'],
         );

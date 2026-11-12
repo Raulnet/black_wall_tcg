@@ -1,0 +1,231 @@
+{
+    "formatVersion": 2,
+    "slug": "meme-coup-deux-positions-a",
+    "title": "Même coup, base adverse vide et main souple : déplacer Honest Broker est juste",
+    "source": {
+        "kind": "sheet",
+        "reference": "docs/etude/fiches/10-8-3-decisions-et-matchups-travailles.md §4 ; docs/tasks/phase-3/E3-evaluateur/5.1-les-trois-scenarios-de-10-8-3.md",
+        "locator": "#mesures-5-1",
+        "summary": "position construite à la main sur Azir / Viktor : tour 3, Azir a passé son tour 2 (base vide), la main de Viktor garde deux Carrion Dredger, Stupefy et Shadow's Call ; même champ (Rockfall Path) et même coup que meme-coup-deux-positions-b"
+    },
+    "position": {
+        "from_start": {
+            "decks": [
+                "Utrecht Rq 2 Viktor",
+                "Utrecht Rq 1 Azir"
+            ],
+            "orders": {
+                "shuffle:main_deck:0": [
+                    "OGN-095",
+                    "OGN-116",
+                    "OGN-116",
+                    "OGN-209",
+                    "OGN-209",
+                    "OGN-209",
+                    "OGN-213",
+                    "OGN-213",
+                    "OGN-213",
+                    "OGN-220",
+                    "OGN-221",
+                    "OGN-221",
+                    "OGN-221",
+                    "OGN-224",
+                    "SFD-070",
+                    "SFD-070",
+                    "SFD-080",
+                    "SFD-080",
+                    "SFD-081",
+                    "SFD-155",
+                    "SFD-155",
+                    "SFD-176",
+                    "SFD-176",
+                    "SFD-176",
+                    "UNL-063",
+                    "UNL-071",
+                    "UNL-078",
+                    "UNL-078",
+                    "UNL-153",
+                    "UNL-165",
+                    "UNL-176",
+                    "UNL-176",
+                    "OGN-095",
+                    "UNL-165",
+                    "UNL-153",
+                    "SFD-081",
+                    "OGN-095",
+                    "UNL-153",
+                    "SFD-155"
+                ],
+                "shuffle:rune_deck:0": [
+                    "VEN-R03",
+                    "VEN-R06",
+                    "VEN-R03",
+                    "VEN-R06",
+                    "VEN-R03",
+                    "VEN-R06",
+                    "VEN-R03",
+                    "VEN-R06",
+                    "VEN-R03",
+                    "VEN-R06",
+                    "VEN-R06",
+                    "VEN-R06"
+                ],
+                "shuffle:main_deck:1": [
+                    "SFD-153",
+                    "SFD-153",
+                    "SFD-153",
+                    "UNL-042",
+                    "UNL-042",
+                    "UNL-039",
+                    "UNL-039",
+                    "UNL-039",
+                    "SFD-198",
+                    "SFD-198",
+                    "SFD-198",
+                    "SFD-163",
+                    "SFD-163",
+                    "SFD-163",
+                    "SFD-161",
+                    "SFD-161",
+                    "SFD-161",
+                    "SFD-154",
+                    "SFD-042",
+                    "SFD-042",
+                    "SFD-042",
+                    "SFD-033",
+                    "SFD-033",
+                    "SFD-033",
+                    "UNL-176",
+                    "OGN-213",
+                    "OGN-213",
+                    "OGN-213",
+                    "OGN-058",
+                    "OGN-058",
+                    "OGN-046",
+                    "OGN-045",
+                    "OGN-046",
+                    "OGN-045",
+                    "OGN-058",
+                    "OGN-046",
+                    "OGN-045",
+                    "UNL-053",
+                    "SFD-154"
+                ],
+                "shuffle:rune_deck:1": [
+                    "VEN-R06",
+                    "VEN-R02",
+                    "VEN-R06",
+                    "VEN-R02",
+                    "VEN-R06",
+                    "VEN-R02",
+                    "VEN-R06",
+                    "VEN-R02",
+                    "VEN-R06",
+                    "VEN-R02",
+                    "VEN-R02",
+                    "VEN-R02"
+                ],
+                "recycle:mulligan:0": [
+                    "SFD-081",
+                    "OGN-095"
+                ]
+            },
+            "picks": {
+                "turn_order": 0,
+                "battlefield_selection:0": 1,
+                "battlefield_selection:1": 1
+            }
+        }
+    },
+    "seat_under_test": {
+        "index": 0,
+        "behaviour": "chain:uniform",
+        "boxes": [
+            "own_decklist",
+            "own_hand",
+            "public_information"
+        ]
+    },
+    "opponent_answers": {
+        "mulligan": [],
+        "discretionary": [
+            "pass",
+            "pass",
+            "pass",
+            "pass"
+        ],
+        "reaction": [
+            "chain:pass_priority",
+            "chain:pass_priority",
+            "chain:pass_priority",
+            "chain:pass_priority",
+            "chain:pass_priority",
+            "chain:pass_priority",
+            "chain:pass_priority",
+            "chain:pass_priority"
+        ],
+        "showdown": [
+            "showdown:pass_focus",
+            "showdown:pass_focus",
+            "showdown:pass_focus",
+            "showdown:pass_focus",
+            "showdown:pass_focus",
+            "showdown:pass_focus",
+            "showdown:pass_focus",
+            "showdown:pass_focus"
+        ]
+    },
+    "lines": [
+        {
+            "name": "engage",
+            "actions": [
+                "move:p0:sfd-155-221:2:battlefield:0"
+            ],
+            "clean": {
+                "text": "Viktor marque et garde des suites souples (Dredger, Stupefy) pour le tour 5",
+                "condition": "Azir n'a aucune unité pour reprendre le champ"
+            },
+            "hindered": {
+                "text": "Azir dépense son tour 4 à poser une unité pour répondre",
+                "condition": "Azir pose Azir, Sovereign"
+            },
+            "punitive": {
+                "text": "Azir reprend le champ par une embuscade",
+                "condition": "Azir pose Vi, Peacekeeper par [Ambush] — impossible sur Rockfall Path"
+            }
+        },
+        {
+            "name": "develop",
+            "actions": [
+                "play:p0:ogn-246-298:0:base"
+            ],
+            "clean": {
+                "text": "Viktor développe sans marquer",
+                "condition": "Azir ne développe pas non plus"
+            },
+            "hindered": {
+                "text": "Viktor rend le tempo d'un point gratuit",
+                "condition": "Azir développe au tour 4"
+            },
+            "punitive": {
+                "text": "Azir prend l'initiative du plateau",
+                "condition": "Azir pose deux unités avant que Viktor ne marque"
+            }
+        }
+    ],
+    "expected_profile": "même coup, sens différent : le point est juste quand l'adversaire n'a rien en base pour répondre et que la main garde des suites souples",
+    "decisive_hypothesis": "l'état créé : à l'arrivée la Might en base adverse est nulle (inevitability:base_might reste à Viktor) et la souplesse de la main reste haute — c'est l'état d'arrivée, pas le coup, qui fait le verdict",
+    "reversal_condition": "une puissance adverse en base qui attend, ou une main sans suite jouable (meme-coup-deux-positions-b)",
+    "verdict": {
+        "expected_line": "engage",
+        "confidence": "medium"
+    },
+    "revisions": [
+        {
+            "date": "2026-11-12",
+            "cause": "première écriture (task E3/5.1)",
+            "change": "position, lignes et verdict écrits à la main avant de jouer ; joué sous chain:uniform, en aveux (Playbook v2 non dérivé : θ, classes et priorité des coûts unavailable) : la chaîne a joué move:p0:sfd-155-221:2:battlefield:0 (profil ex aequo entre les deux Moves, recours first_without_seed) — la ligne attendue l'est, par le regroupement et l'ordre de l'offre ; gabarit draft tant que la chaîne ne lit pas l'état créé (fiche 5.1, #mesures-5-1)"
+        }
+    ],
+    "draft": true
+}

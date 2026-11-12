@@ -148,16 +148,21 @@ final class ScenarioFilesTest extends KernelTestCase
     /**
      * E3/4.2 — les positions gelées par `riftbound:scenario:freeze` sont SUIVIES dans `Resources/Scenarios/` en
      * gabarit `draft` : chacune est lue (donc validée) à chaque passage, et aucune n'entre dans les scénarios joués.
+     * E3/5.1 — un `draft` peut aussi être une position `from_start` au verdict écrit que la chaîne ne sait pas encore
+     * expliquer (les six scénarios de `10-8-3`, `#mesures-5-1`) : lue et validée, jamais jouée, comme un gel.
      */
     public function testTheTrackedFrozenDraftsAreValidatedButNotPlayed(): void
     {
         $read = (new ScenarioReader())->readAll(self::DIRECTORY);
         $drafts = array_values(array_filter($read, static fn (Scenario $scenario): bool => $scenario->draft));
+        $frozen = array_filter(
+            $drafts,
+            static fn (Scenario $scenario): bool => ScenarioPositionKind::FromState === $scenario->position->kind,
+        );
         $played = array_map(static fn (array $row): string => $row[0]->slug, iterator_to_array(self::scenarioFiles()));
 
-        self::assertNotSame([], $drafts, 'the positions frozen by the task E3/4.2');
+        self::assertNotSame([], $frozen, 'the positions frozen by the task E3/4.2');
         foreach ($drafts as $draft) {
-            self::assertSame(ScenarioPositionKind::FromState, $draft->position->kind, $draft->slug);
             self::assertNotContains($draft->slug, $played, $draft->slug);
         }
     }

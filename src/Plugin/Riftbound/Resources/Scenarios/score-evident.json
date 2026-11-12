@@ -1,0 +1,236 @@
+{
+    "formatVersion": 2,
+    "slug": "score-evident",
+    "title": "Viktor, tour 3 : prendre Rockfall Path avec Honest Broker est juste",
+    "source": {
+        "kind": "sheet",
+        "reference": "docs/etude/fiches/10-8-3-decisions-et-matchups-travailles.md §4 ; docs/tasks/phase-3/E3-evaluateur/5.1-les-trois-scenarios-de-10-8-3.md",
+        "locator": "#mesures-5-1",
+        "summary": "position construite à la main sur la paire mesurée Azir / Viktor (Utrecht) : tour 3, Honest Broker prêt en base, Azir n'a qu'un Sand Soldier de 2 Might ; le champ de Viktor est Rockfall Path"
+    },
+    "position": {
+        "from_start": {
+            "decks": [
+                "Utrecht Rq 2 Viktor",
+                "Utrecht Rq 1 Azir"
+            ],
+            "orders": {
+                "shuffle:main_deck:0": [
+                    "OGN-095",
+                    "OGN-095",
+                    "OGN-095",
+                    "OGN-209",
+                    "OGN-209",
+                    "OGN-209",
+                    "OGN-213",
+                    "OGN-213",
+                    "OGN-213",
+                    "OGN-220",
+                    "OGN-221",
+                    "OGN-224",
+                    "SFD-070",
+                    "SFD-070",
+                    "SFD-080",
+                    "SFD-080",
+                    "SFD-081",
+                    "SFD-081",
+                    "SFD-155",
+                    "SFD-155",
+                    "SFD-176",
+                    "SFD-176",
+                    "SFD-176",
+                    "UNL-063",
+                    "UNL-071",
+                    "UNL-078",
+                    "UNL-078",
+                    "UNL-153",
+                    "UNL-153",
+                    "UNL-153",
+                    "UNL-165",
+                    "UNL-165",
+                    "OGN-221",
+                    "OGN-116",
+                    "UNL-176",
+                    "UNL-176",
+                    "OGN-221",
+                    "OGN-116",
+                    "SFD-155"
+                ],
+                "shuffle:rune_deck:0": [
+                    "VEN-R03",
+                    "VEN-R06",
+                    "VEN-R03",
+                    "VEN-R06",
+                    "VEN-R03",
+                    "VEN-R06",
+                    "VEN-R03",
+                    "VEN-R06",
+                    "VEN-R03",
+                    "VEN-R06",
+                    "VEN-R06",
+                    "VEN-R06"
+                ],
+                "shuffle:main_deck:1": [
+                    "SFD-153",
+                    "SFD-153",
+                    "SFD-153",
+                    "UNL-042",
+                    "UNL-042",
+                    "UNL-039",
+                    "UNL-039",
+                    "UNL-039",
+                    "SFD-198",
+                    "SFD-198",
+                    "SFD-198",
+                    "SFD-163",
+                    "SFD-163",
+                    "SFD-163",
+                    "SFD-161",
+                    "SFD-161",
+                    "SFD-161",
+                    "SFD-154",
+                    "SFD-042",
+                    "SFD-042",
+                    "SFD-042",
+                    "SFD-033",
+                    "SFD-033",
+                    "SFD-033",
+                    "UNL-176",
+                    "OGN-213",
+                    "OGN-213",
+                    "OGN-213",
+                    "OGN-058",
+                    "OGN-058",
+                    "OGN-046",
+                    "OGN-045",
+                    "OGN-046",
+                    "OGN-045",
+                    "OGN-058",
+                    "OGN-046",
+                    "OGN-045",
+                    "UNL-053",
+                    "SFD-154"
+                ],
+                "shuffle:rune_deck:1": [
+                    "VEN-R06",
+                    "VEN-R02",
+                    "VEN-R06",
+                    "VEN-R02",
+                    "VEN-R06",
+                    "VEN-R02",
+                    "VEN-R06",
+                    "VEN-R02",
+                    "VEN-R06",
+                    "VEN-R02",
+                    "VEN-R02",
+                    "VEN-R02"
+                ]
+            },
+            "picks": {
+                "turn_order": 0,
+                "battlefield_selection:0": 1,
+                "battlefield_selection:1": 1
+            }
+        }
+    },
+    "seat_under_test": {
+        "index": 0,
+        "behaviour": "chain:uniform",
+        "boxes": [
+            "own_decklist",
+            "own_hand",
+            "public_information"
+        ]
+    },
+    "opponent_answers": {
+        "mulligan": [],
+        "discretionary": [
+            "play:p1:sfd-154-221:1",
+            "play:p1:sfd-154-221:1",
+            "play:p1:sfd-154-221:1",
+            "play:p1:sfd-154-221:1",
+            "pass",
+            "pass",
+            "pass",
+            "pass"
+        ],
+        "pay": [
+            "add:exhaust:p1:ven-r02:6",
+            "add:exhaust:p1:ven-r02:5",
+            "add:exhaust:p1:ven-r02:4"
+        ],
+        "reaction": [
+            "chain:pass_priority",
+            "chain:pass_priority",
+            "chain:pass_priority",
+            "chain:pass_priority",
+            "chain:pass_priority",
+            "chain:pass_priority",
+            "chain:pass_priority",
+            "chain:pass_priority"
+        ],
+        "showdown": [
+            "showdown:pass_focus",
+            "showdown:pass_focus",
+            "showdown:pass_focus",
+            "showdown:pass_focus",
+            "showdown:pass_focus",
+            "showdown:pass_focus",
+            "showdown:pass_focus",
+            "showdown:pass_focus"
+        ]
+    },
+    "lines": [
+        {
+            "name": "engage",
+            "actions": [
+                "move:p0:sfd-155-221:2:battlefield:0"
+            ],
+            "clean": {
+                "text": "Viktor conquiert Rockfall Path et marque un point au tour 3",
+                "condition": "Azir ne peut pas y poser d'unité (« Units can't be played here ») et son Sand Soldier de 2 Might ne gagne pas le combat"
+            },
+            "hindered": {
+                "text": "Honest Broker est échangé contre le Sand Soldier, le point reste acquis",
+                "condition": "Azir attaque au tour 4 avec son Sand Soldier"
+            },
+            "punitive": {
+                "text": "Azir reprend le champ et marque à son tour",
+                "condition": "Azir renforce son attaquant par une réaction (Discipline, En Garde)"
+            }
+        },
+        {
+            "name": "develop",
+            "actions": [
+                "play:p0:ogn-246-298:0:base"
+            ],
+            "clean": {
+                "text": "Viktor pose son champion et garde Honest Broker en base",
+                "condition": "Azir ne marque pas au tour 4"
+            },
+            "hindered": {
+                "text": "Viktor laisse un point gratuit sur la table",
+                "condition": "Azir prend le champ vide au tour 4"
+            },
+            "punitive": {
+                "text": "Azir mène 1-0 et tient le champ",
+                "condition": "Azir conquiert au tour 4 et tient au tour 6"
+            }
+        }
+    ],
+    "expected_profile": "le score évident : le point se prend maintenant parce que le futur créé est sûr — l'adversaire doit dépenser son tour à répondre et ne peut pas poser d'unité sur le champ",
+    "decisive_hypothesis": "point_tempo et inevitability à l'arrivée : le point pris ne se rend pas au tour 4 (Rockfall Path interdit la pose, le Sand Soldier ne fait qu'échanger), donc le tempo de points gagné reste et l'inévitabilité ne bascule pas vers Azir",
+    "reversal_condition": "un champ où l'unité seule perd sa Might en défense (la variante score-evident-variante), ou un adversaire qui peut poser sur le champ",
+    "verdict": {
+        "expected_line": "engage",
+        "confidence": "medium"
+    },
+    "revisions": [
+        {
+            "date": "2026-11-12",
+            "cause": "première écriture (task E3/5.1)",
+            "change": "position, lignes et verdict écrits à la main avant de jouer ; joué sous chain:uniform, en aveux (Playbook v2 non dérivé : θ, classes et priorité des coûts unavailable) : la chaîne a joué play:p0:ogn-246-298:0:base (étage profil), la ligne attendue ne l'est pas ; gabarit draft tant que la chaîne ne lit pas l'état créé (fiche 5.1, #mesures-5-1)"
+        }
+    ],
+    "draft": true
+}
