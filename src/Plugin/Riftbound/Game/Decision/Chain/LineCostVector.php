@@ -13,9 +13,11 @@ namespace App\Plugin\Riftbound\Game\Decision\Chain;
  * ## `null` : la dimension n'a pas été lue
  *
  * Une dimension que l'arbitre n'a pas su lire vaut `null`, et c'est une réponse distincte d'un zéro : zéro dit « la
- * ligne ne coûte rien ici », `null` dit « on ne sait pas ». L'étage 1 (dominance, 2.15) ne conclut pas sur une
- * dimension `null`. Une non-lecture s'**écrit** : une clef absente est refusée, pour qu'un oubli ne se lise jamais
- * comme un aveu.
+ * ligne ne coûte rien ici », `null` dit « on ne sait pas ». L'étage 1 (dominance, `Dominance.php#regle`) ne
+ * conclut jamais sur une dimension `null` : non lue **des deux côtés**, elle sort de la comparaison (rien ne sépare les
+ * deux options sur elle) et la raison de l'étage la nomme ; non lue **d'un seul côté**, elle rend la paire
+ * incomparable. Une non-lecture s'**écrit** : une clef absente est refusée, pour qu'un oubli ne se lise jamais comme un
+ * aveu.
  *
  * <a id="ce-qui-n-est-pas-ici"></a>
  * ## Ce qui n'est pas ici

@@ -5,17 +5,21 @@ declare(strict_types=1);
 namespace App\Tests\Plugin\Riftbound\Service\GameSetup;
 
 use App\Core\Evaluation\TermStatus;
+use App\Core\Session\Entity\DecisionOutcome;
 use App\Core\Session\Entity\GameSession;
 use App\Core\Session\Entity\GameSnapshot;
+use App\Core\Session\Entity\SessionDecision;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
 use App\Plugin\Riftbound\Game\Combat\CombatProcess;
 use App\Plugin\Riftbound\Game\Decision\Belief\BeliefService;
 use App\Plugin\Riftbound\Game\Decision\Chain\ChainView;
+use App\Plugin\Riftbound\Game\Decision\Chain\Dominance;
 use App\Plugin\Riftbound\Game\Decision\Chain\Gate;
 use App\Plugin\Riftbound\Game\Decision\Chain\GroupingReport;
 use App\Plugin\Riftbound\Game\Decision\Chain\LegalityResult;
 use App\Plugin\Riftbound\Game\Decision\Chain\LineCostDimension;
+use App\Plugin\Riftbound\Game\Decision\Chain\OptionGroup;
 use App\Plugin\Riftbound\Game\Decision\Chain\ResponseAudit;
 use App\Plugin\Riftbound\Game\Decision\Chain\SweepResult;
 use App\Plugin\Riftbound\Game\Decision\Declared\DeclaredAnswers;
@@ -31,6 +35,8 @@ use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Play\AdditionalCost;
 use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
+use App\Plugin\Riftbound\Scenario\ScenarioDecisionJournal;
+use App\Plugin\Riftbound\Scenario\ScenarioLine;
 use App\Plugin\Riftbound\Scenario\ScenarioPositionMounter;
 use App\Plugin\Riftbound\Scenario\ScenarioReader;
 use App\Plugin\Riftbound\Service\DeckImport\RiftboundDeckListParser;
@@ -63,12 +69,22 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  * Les copies jouées sont COMPTÉES ICI, par un {@see CopyAttempt} qui enveloppe `RiftboundLookahead` : la factory n'en
  * compte aucune. `CHAIN_VIEW_DUMP=1` imprime le temps d'un `build()`, ce compte, et la vue résumée (la fiche les
  * publie).
+ *
+ * E3/2.15.1 — la dominance compare sur ces vues : `flexibility`, `null` des deux côtés à la passe des arrivées
+ * (`ChainLineCosts#le-sens`), sort de la comparaison (`Dominance.php#regle`), et sur la position `score-evident` de la
+ * 5.1 l'étage 1 retire la passe.
  */
 final class ChainViewFactoryTest extends KernelTestCase
 {
     use PlayedSessionFixture;
 
     private const SCENARIO = 'lux-garen-opening-placement';
+
+    /** E3/5.1 — Viktor (siège 0) au tour 3, sous les Playbooks réels d'Utrecht. */
+    private const SCORE_EVIDENT = 'score-evident';
+
+    /** @var array{string, string} */
+    private const UTRECHT = ['utrecht_rq_1_azir', 'utrecht_rq_2_viktor'];
 
     private const GATE_ONE = __DIR__ . '/../../Fixtures/Scenarios/terminal-sweep-gate-one-open.json';
 
@@ -126,6 +142,9 @@ final class ChainViewFactoryTest extends KernelTestCase
         self::assertNull($view->activePlay);
         self::assertSame([], $view->servedPlays);
         self::assertGreaterThanOrEqual(\count($view->options), $this->copiesPlayed());
+        // E3/2.15.1 — la passe et *Daring Poro* se comparent (2 runes et une carte contre une unité en base) :
+        // aucune ne domine l'autre, et la raison dit que `flexibility` n'a pas été lue
+        $this->assertEveryPairCompares($view);
         $this->dumpView('premier scénario', $view);
     }
 
@@ -226,6 +245,9 @@ final class ChainViewFactoryTest extends KernelTestCase
         self::assertFalse($view->gates->first(Gate::ResponseAudit)->silent);
         self::assertSame(Gate::ForcedWin, $view->gates->decided());
         $this->assertComplete($view);
+        // E3/2.15.1 — l'étage 1 est silencieux derrière la porte 1 ; ses quatre options se comparent quand même, et
+        // chacune gagne sur un stock ce qu'elle perd sur un autre : aucune n'en domine une autre
+        $this->assertEveryPairCompares($view);
         $this->dumpView('porte 1 ouverte', $view);
     }
 
@@ -316,6 +338,32 @@ final class ChainViewFactoryTest extends KernelTestCase
     }
 
     /** `ChainLineCosts#le-sens` — jouer une carte coûte des runes et une carte. */
+    /**
+     * E3/2.15.1 — la question de `score-evident` (5.1), l'état depuis lequel Viktor décide : cinq options,
+     * `flexibility` non lue des deux côtés. La passe vide les ressources flottantes (`runes` 5), autant que le jeu du
+     * champion qui gagne plus, et plus que l'activation de la légende : l'étage 1 la retire, et elle seule.
+     */
+    public function testTheDominanceRemovesThePassOnTheScoreEvidentPosition(): void
+    {
+        [$session, $snapshot] = $this->scenarioDecision(self::SCORE_EVIDENT, self::UTRECHT);
+        $view = $this->factory()->build(
+            $session,
+            $snapshot,
+            0,
+            $this->offer($snapshot, 0),
+            SeatWeights::uniform(),
+            $snapshot->getSequence(),
+        );
+        $pass = OptionGroup::pass()->id();
+        $ids = array_map(static fn ($candidate): string => $candidate->id(), $view->options);
+        self::assertContains($pass, $ids);
+
+        $verdict = (new Dominance())->narrow($view->options, $view->state, $view->deck);
+
+        self::assertSame(array_values(array_diff($ids, [$pass])), $verdict->remaining);
+        self::assertStringEndsWith(self::unreadFlexibility(), (string) $verdict->reason);
+    }
+
     public function testTheCostIsLargerWhenTheLineSpendsMore(): void
     {
         [$session, $snapshot] = $this->scenarioDecision();
@@ -354,19 +402,52 @@ final class ChainViewFactoryTest extends KernelTestCase
     }
 
     /**
-     * La décision du siège 0 du premier scénario : la position montée, avancée par la marche du coureur jusqu'à sa
-     * Main Phase du tour 1, où l'offre porte la pose de *Daring Poro* — l'état DEPUIS LEQUEL Lux décide.
+     * E3/2.15.1 — chaque paire d'options se compare (`Dominance::dominates()` ne rend jamais `null`), aucune n'est
+     * retirée, et la raison nomme `flexibility`, la seule dimension qu'aucune option ne porte lue.
+     */
+    private function assertEveryPairCompares(ChainView $view): void
+    {
+        $dominance = new Dominance();
+        foreach ($view->options as $a) {
+            foreach ($view->options as $b) {
+                if ($a !== $b) {
+                    $compared = $dominance->dominates($a, $b, $view->state, $view->deck);
+                    self::assertNotNull($compared, $a->id() . ' / ' . $b->id());
+                }
+            }
+        }
+        $verdict = $dominance->narrow($view->options, $view->state, $view->deck);
+        $ids = array_map(static fn ($candidate): string => $candidate->id(), $view->options);
+        self::assertSame($ids, $verdict->remaining);
+        self::assertStringEndsWith(self::unreadFlexibility(), (string) $verdict->reason);
+    }
+
+    /** `Dominance.php#narrow` — la part de la raison qui nomme `flexibility`, non lue par aucune option. */
+    private static function unreadFlexibility(): string
+    {
+        return Dominance::UNREAD . ': [' . LineCostDimension::Flexibility->value . ']';
+    }
+
+    /**
+     * La décision du siège 0 d'un scénario : la position montée, avancée par la marche du coureur jusqu'à la Main Phase
+     * de Lux au tour 1 où l'offre porte la pose de *Daring Poro* (le premier scénario) — ou, pour une position de la
+     * 5.1, jusqu'à la ligne de journal qui est la décision du scénario (`ScenarioRunner#la-decision-du-scenario`),
+     * rendue avec le snapshot depuis lequel le pas a été joué : l'état DEPUIS LEQUEL le siège décide.
+     *
+     * @param array{string, string}|null $decks
      *
      * @return array{GameSession, GameSnapshot}
      */
-    private function scenarioDecision(): array
+    private function scenarioDecision(string $slug = self::SCENARIO, ?array $decks = null): array
     {
         $projectDir = static::getContainer()->getParameter('kernel.project_dir');
         \assert(\is_string($projectDir));
-        $this->importedDecks($this->riftboundGame());
+        $game = $this->riftboundGame();
+        null === $decks ? $this->importedDecks($game) : $this->importedDecks($game, $decks);
         $scenario = (new ScenarioReader())->read(
-            $projectDir . '/src/Plugin/Riftbound/Resources/Scenarios/' . self::SCENARIO . '.json',
+            $projectDir . '/src/Plugin/Riftbound/Resources/Scenarios/' . $slug . '.json',
         );
+        $first = array_map(static fn (ScenarioLine $line): string => $line->actions[0], $scenario->lines);
         $mounted = $this->service(ScenarioPositionMounter::class)->mount($scenario);
         $inputs = $this->service(DeclaredInputs::class);
         $play = new DeclaredPlay($mounted->random, [
@@ -374,16 +455,43 @@ final class ChainViewFactoryTest extends KernelTestCase
         ]);
         $advance = self::getContainer()->get('riftbound.scenario.advance_session');
         \assert($advance instanceof RiftboundAdvanceSession);
+        $journal = $this->service(ScenarioDecisionJournal::class);
+        $read = 0;
         for ($i = 0; $i < self::DECISION_CEILING; ++$i) {
             $snapshot = $mounted->session->getSnapshots()->last();
             self::assertInstanceOf(GameSnapshot::class, $snapshot);
-            if ($this->awaitsMainPhase($snapshot, 0)) {
+            if (self::SCENARIO === $slug && $this->awaitsMainPhase($snapshot, 0)) {
                 return [$mounted->session, $snapshot];
             }
             self::assertNotNull($advance->advance($mounted->session, $play), 'the decision is reached');
+            $rows = $journal->decisionsOf($mounted->session);
+            foreach (\array_slice($rows, $read) as $row) {
+                if (self::isTheDecision($row, $first)) {
+                    return [$mounted->session, $snapshot];
+                }
+            }
+            $read = \count($rows);
         }
 
-        self::fail('The first scenario never reaches the Main Phase of seat 0.');
+        self::fail(sprintf('The scenario %s never reaches the decision of seat 0.', $slug));
+    }
+
+    /**
+     * `ScenarioRunner#la-decision-du-scenario` — la première ligne acceptée du siège 0 dont les alternatives offrent la
+     * première action de chaque ligne.
+     *
+     * @param list<string> $first
+     */
+    private static function isTheDecision(SessionDecision $row, array $first): bool
+    {
+        $offered = array_map(
+            static fn (array $alternative): mixed => $alternative['id'] ?? null,
+            $row->getAlternatives(),
+        );
+
+        return 0 === $row->getSeatIndex()
+            && DecisionOutcome::Accepted === $row->getOutcome()
+            && [] === array_diff($first, $offered);
     }
 
     /**

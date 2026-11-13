@@ -70,8 +70,9 @@ use PHPUnit\Framework\TestCase;
  * aucune partie. L'arrivée de chaque action est donc écrite ici, sur trois stocks en différence (moi moins lui) :
  * *Charm* déplace l'unité ennemie de 2 Might hors du champ 0 (`battlefield_might:0` de −2 à 0), une unité jouée entre
  * en base (`base_units` +1), toute carte jouée quitte la main (`hand` −1). Le vecteur de coût porte ses **six**
- * dimensions lues — celui de la 3.6 laisse `flexibility` à `null` (`ChainLineCosts#le-sens`), et la dominance rendrait
- * alors chaque paire incomparable (2.15.1). `CHARM_DUMP=1` imprime les trois vues résumées (la fiche les publie).
+ * dimensions lues — celui de la 3.6 laisse `flexibility` à `null` (`ChainLineCosts#le-sens`), une dimension que la
+ * dominance ne lit alors pas (2.15.1, `Dominance.php#regle`) ; lue ici, elle compte. `CHARM_DUMP=1` imprime les trois
+ * vues résumées (la fiche les publie).
  */
 final class CharmUnderTwoDecksTest extends TestCase
 {

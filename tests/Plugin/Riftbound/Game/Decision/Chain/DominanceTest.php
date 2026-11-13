@@ -19,7 +19,9 @@ use App\Plugin\Riftbound\Game\Decision\Playbook\DeckValues;
 use PHPUnit\Framework\TestCase;
 
 /**
- * E3/2.15 — l'étage 1 : `Dominance.php#regle` (gain, coût, classes, aveu) et `#narrow` (ce que l'étage retire).
+ * E3/2.15 — l'étage 1 : `Dominance.php#regle` (gain, coût, classes, aveu) et `#narrow` (ce que l'étage retire) ;
+ * E3/2.15.1 — une dimension de coût non lue des deux côtés sort de la comparaison, d'un seul côté elle la rend
+ * incomparable, et la raison nomme les dimensions qu'aucune candidate ne porte lue.
  */
 final class DominanceTest extends TestCase
 {
@@ -59,6 +61,78 @@ final class DominanceTest extends TestCase
 
         self::assertNull(self::dominance()->dominates($a, $b, self::state(), DeckValues::notDerived()));
         self::assertNull(self::dominance()->dominates($b, $a, self::state(), DeckValues::notDerived()));
+    }
+
+    /**
+     * E3/2.15.1 — `#regle` point 1 : `flexibility` non lue des deux côtés (la passe des arrivées de la 3.6) sort de la
+     * comparaison ; les cinq autres dimensions et les gains classent, `a` domine `b`.
+     */
+    public function testACostDimensionUnreadOnBothSidesIsNotRead(): void
+    {
+        $unread = [LineCostDimension::Flexibility->value => null];
+        $a = self::candidate('a', ['points' => 3], [LineCostDimension::Runes->value => 1] + $unread);
+        $b = self::candidate('b', ['points' => 2], [LineCostDimension::Runes->value => 2] + $unread);
+
+        self::assertTrue(self::dominance()->dominates($a, $b, self::state(), DeckValues::notDerived()));
+        self::assertFalse(self::dominance()->dominates($b, $a, self::state(), DeckValues::notDerived()));
+    }
+
+    /** E3/2.15.1 — `flexibility` lue d'un côté et pas de l'autre : la paire reste incomparable, dans les deux sens. */
+    public function testACostDimensionUnreadOnOneSideOnlyIsIncomparable(): void
+    {
+        $a = self::candidate('a', ['points' => 3], [LineCostDimension::Flexibility->value => null]);
+        $b = self::candidate('b', ['points' => 2], [LineCostDimension::Flexibility->value => 1]);
+
+        self::assertNull(self::dominance()->dominates($a, $b, self::state(), DeckValues::notDerived()));
+        self::assertNull(self::dominance()->dominates($b, $a, self::state(), DeckValues::notDerived()));
+    }
+
+    /** E3/2.15.1 — six dimensions non lues des deux côtés : le gain seul juge, et la raison les nomme toutes. */
+    public function testEveryCostDimensionUnreadLeavesTheGainAlone(): void
+    {
+        $none = array_fill_keys(array_map(static fn ($d): string => $d->value, LineCostDimension::cases()), null);
+        $a = self::candidate('a', ['points' => 3], $none);
+        $b = self::candidate('b', ['points' => 2], $none);
+
+        self::assertTrue(self::dominance()->dominates($a, $b, self::state(), DeckValues::notDerived()));
+        self::assertFalse(self::dominance()->dominates($b, $a, self::state(), DeckValues::notDerived()));
+
+        $verdict = self::dominance()->narrow([$b, $a], self::state(), DeckValues::notDerived());
+        self::assertSame(StageStatus::Decided, $verdict->status);
+        self::assertSame([self::id('a')], $verdict->remaining);
+        self::assertSame(
+            self::PURE_REASON . '; unread: [runes, cards, tempo, flexibility, commitment, lost_development]',
+            $verdict->reason,
+        );
+    }
+
+    /**
+     * E3/2.15.1 — `#narrow` : la raison dit sur quoi l'étage a comparé — `unread: [flexibility]` derrière l'aveu des
+     * classes, seule avec des classes mesurées ; une dimension lue sur une partie des candidates n'est pas nommée.
+     */
+    public function testNarrowNamesTheUnreadDimensions(): void
+    {
+        $unread = [LineCostDimension::Flexibility->value => null];
+        $candidates = [
+            self::candidate('a', ['points' => 3, 'hand' => 1], $unread),
+            self::candidate('b', ['points' => 2, 'hand' => 2], $unread),
+        ];
+
+        $pure = self::dominance()->narrow($candidates, self::state(), DeckValues::notDerived());
+        self::assertSame(StageStatus::Narrowed, $pure->status);
+        self::assertSame(self::PURE_REASON . '; unread: [flexibility]', $pure->reason);
+
+        $deck = self::deck(['points' => ImportanceClass::High, 'hand' => ImportanceClass::Low]);
+        $measured = self::dominance()->narrow($candidates, self::state(), $deck);
+        self::assertSame([self::id('a')], $measured->remaining);
+        self::assertSame(Dominance::UNREAD . ': [flexibility]', $measured->reason);
+
+        $partly = self::dominance()->narrow([
+            self::candidate('a', ['points' => 3], $unread),
+            self::candidate('b', ['points' => 2]),
+        ], self::state(), DeckValues::notDerived());
+        self::assertSame([self::id('a'), self::id('b')], $partly->remaining, 'one-sided: incomparable, both stay');
+        self::assertSame(self::PURE_REASON, $partly->reason);
     }
 
     /** `#gain` — un stock mesuré d'un côté et pas de l'autre, ou absent de l'état, rend la paire incomparable. */

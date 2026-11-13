@@ -38,10 +38,12 @@ use App\Plugin\Riftbound\Game\Decision\Playbook\DeckValues;
  *
  * `a` domine `b` (au sens large) quand, dans cet ordre :
  *
- * 1. **le coût** — sur chacune des six {@see LineCostDimension}, les deux vecteurs sont lus et le coût de `a` n'est
- *    pas supérieur à celui de `b` ; une dimension `null` d'un côté ou de l'autre rend la paire **incomparable**
- *    (`null`, jamais « domine », `LineCostVector.php#non-lue`). Plus grand est plus coûteux : c'est le sens que la
- *    3.6 écrit dans le vecteur ;
+ * 1. **le coût** — sur chacune des six {@see LineCostDimension} que les deux vecteurs portent lue, le coût de `a`
+ *    n'est pas supérieur à celui de `b`. Une dimension `null` **des deux côtés** n'est **pas lue** : elle sort de la
+ *    comparaison, comme un stock qu'aucune des deux arrivées ne porte mesuré (`#gain`) — rien ne sépare les deux
+ *    options sur elle. Une dimension `null` **d'un seul côté** rend la paire **incomparable** (`null`, jamais
+ *    « domine », `LineCostVector.php#non-lue`). Six dimensions non lues des deux côtés laissent le gain seul juger.
+ *    Plus grand est plus coûteux : c'est le sens que la 3.6 écrit dans le vecteur ;
  * 2. **le gain, dominance pure** (classes d'importance en aveu, les 34 Playbooks) — le gain de `a` est au moins égal
  *    à celui de `b` sur **chaque** clef de stock comparable ;
  * 3. **le gain, classes mesurées** — les clefs dont le terme n'est pas classé par le deck gardent la règle pure (une
@@ -63,7 +65,13 @@ use App\Plugin\Riftbound\Game\Decision\Playbook\DeckValues;
  * comparaisons composante par composante et d'un ordre lexicographique par classe), donc une option au moins reste
  * toujours. `decided` si une seule reste, `narrowed` sinon — **jamais** `mute_by_default` : la dominance pure parle
  * toujours. Seule la part « classes » peut être muette, et la raison le dit :
- * `pure_dominance:importance_classes_{raison du deck}` ; avec des classes mesurées, la raison est `null`.
+ * `pure_dominance:importance_classes_{raison du deck}` ; avec des classes mesurées, cette part est absente.
+ *
+ * La raison dit aussi **sur quoi l'étage a comparé** : les dimensions de coût qu'aucune candidate ne porte lue sont
+ * nommées, dans l'ordre de {@see LineCostDimension}, en `unread: [flexibility]` — séparée de la part « classes » par
+ * `; `. Une dimension lue sur une partie des candidates seulement n'est pas nommée : elle est lue sur chaque paire qui
+ * la porte des deux côtés, et rend incomparable chaque paire qui ne la porte que d'un côté. Ni aveu ni dimension non
+ * lue : la raison est `null`.
  *
  * <a id="aucun-poids"></a>
  * ## Aucun poids — RFT-IA-005
@@ -76,7 +84,17 @@ final class Dominance
     /** Le préfixe de la raison quand les classes d'importance sont un aveu (`#narrow`). */
     public const PURE = 'pure_dominance';
 
+    /** `#narrow` — le nom de la part de la raison qui liste les dimensions de coût non lues. */
+    public const UNREAD = 'unread';
+
     private const STOCK_SCALE = 'difference';
+
+    /** `#narrow` — `unread: [flexibility, tempo]`. */
+    private const UNREAD_FORMAT = '%s: [%s]';
+
+    private const LIST_SEPARATOR = ', ';
+
+    private const PART_SEPARATOR = '; ';
 
     /**
      * `#regle` — `true` si `a` domine `b`, `false` si non, `null` si la paire est incomparable.
@@ -109,14 +127,56 @@ final class Dominance
             }
         }
         $single = array_key_first($remaining) === array_key_last($remaining);
-        $pure = self::PURE . EvaluationTerm::SUFFIX_SEPARATOR . OptionPertinence::CLASSES_PREFIX;
 
         return new StageVerdict(
             ComparisonStage::Dominance,
             $single ? StageStatus::Decided : StageStatus::Narrowed,
-            $classes->isAvailable() ? null : $pure . $classes->reason(),
+            self::reason($classes, self::unread($candidates)),
             $remaining,
         );
+    }
+
+    /**
+     * `#narrow` — la part « classes » quand elles sont un aveu, puis les dimensions non lues ; `null` sans l'une ni
+     * l'autre.
+     *
+     * @param list<string> $unread
+     */
+    private static function reason(ImportanceClasses $classes, array $unread): ?string
+    {
+        $parts = [];
+        if (!$classes->isAvailable()) {
+            $pure = self::PURE . EvaluationTerm::SUFFIX_SEPARATOR . OptionPertinence::CLASSES_PREFIX;
+            $parts[] = $pure . $classes->reason();
+        }
+        if ([] !== $unread) {
+            $parts[] = sprintf(self::UNREAD_FORMAT, self::UNREAD, implode(self::LIST_SEPARATOR, $unread));
+        }
+
+        return [] === $parts ? null : implode(self::PART_SEPARATOR, $parts);
+    }
+
+    /**
+     * `#narrow` — les dimensions de coût qu'aucune candidate ne porte lue, dans l'ordre de {@see LineCostDimension}.
+     *
+     * @param list<OptionCandidate> $candidates
+     *
+     * @return list<string>
+     */
+    private static function unread(array $candidates): array
+    {
+        $unread = [];
+        foreach (LineCostDimension::cases() as $dimension) {
+            $read = array_filter(
+                $candidates,
+                static fn (OptionCandidate $candidate): bool => null !== $candidate->cost->at($dimension),
+            );
+            if ([] === $read) {
+                $unread[] = $dimension->value;
+            }
+        }
+
+        return $unread;
     }
 
     /**
@@ -157,13 +217,19 @@ final class Dominance
         return $cost && self::gainAtLeast($gains, $classes);
     }
 
-    /** `#regle` point 1 — `null` dès qu'une dimension n'est pas lue d'un côté. */
+    /**
+     * `#regle` point 1 — une dimension non lue des deux côtés sort de la comparaison ; `null` dès qu'une dimension
+     * n'est lue que d'un côté.
+     */
     private static function costNotHigher(LineCostVector $a, LineCostVector $b): ?bool
     {
         $notHigher = true;
         foreach (LineCostDimension::cases() as $dimension) {
             $costA = $a->at($dimension);
             $costB = $b->at($dimension);
+            if (null === $costA && null === $costB) {
+                continue;
+            }
             if (null === $costA || null === $costB) {
                 return null;
             }
