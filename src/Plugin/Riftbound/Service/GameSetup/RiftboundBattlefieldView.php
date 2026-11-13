@@ -207,6 +207,9 @@ final readonly class RiftboundBattlefieldView
 
         $described = [];
         foreach ($this->cards->describe($instances) as $position => $card) {
+            // 185 / 440.2 — un jeton synthétique sert les types de sa création (`RiftboundBaseView`
+            // `#un-jeton-sur-le-plateau`).
+            $card['types'] = RiftboundBaseView::typesOf($card, $instances[$position]);
             $described[$instances[$position]->instanceId] = $card;
         }
 

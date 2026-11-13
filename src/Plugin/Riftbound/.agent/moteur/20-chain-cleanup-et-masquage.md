@@ -150,6 +150,11 @@ de `projection.state` — les deux axes de la 310, qui portent le même mot et n
 **Ce que ça ne remet pas en cause** : l'IA, elle, ne triche pas. Une politique lit une
 `MulliganView`, pas le plateau, et ce masquage-là est structurel (`MulliganView`).
 
+<a id="un-jeton-dans-la-projection"></a>
+**UN JETON SYNTHÉTIQUE EST SERVI AVEC SES TYPES** (185, 440.2) : la Base et les Battlefields de `projection` portent
+les types que l'effet a écrits sur un jeton que le corpus ne décrit pas (`RiftboundBaseView` `#un-jeton-sur-le-plateau`),
+donc un jeton unité y est une unité pour les faits publics. Mesure : [E3/1.1.1](../../../../../docs/tasks/phase-3/E3-evaluateur/1.1.1-un-jeton-en-base-est-une-unite-pour-les-faits-publics.md#mesures-1-1-1).
+
 <a id="deploy-au-cleanup"></a>
 **UN GEAR `[DEPLOY]` N'EST PAS RAPPELÉ, ET IL N'OCCUPE RIEN** (830.1.b.3 / 459.1 / 323.6, 170.11.a / 190.4, task-222) :
 `Cleanup` `#deploy-reste` est l'exception écrite dans la 459.1 (« *without deploy* ») à l'élargissement de la task-220 ; et

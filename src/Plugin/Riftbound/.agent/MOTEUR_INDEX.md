@@ -31,7 +31,7 @@
 | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md) | 35 Ko | ~8750 | 38 |
 | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md) | 23 Ko | ~5697 | 13 |
 | [`19-play-en-resolution.md`](moteur/19-play-en-resolution.md) | 18 Ko | ~4448 | 14 |
-| [`20-chain-cleanup-et-masquage.md`](moteur/20-chain-cleanup-et-masquage.md) | 12 Ko | ~3093 | 2 |
+| [`20-chain-cleanup-et-masquage.md`](moteur/20-chain-cleanup-et-masquage.md) | 13 Ko | ~3215 | 3 |
 
 ## Ancres et titres
 
@@ -575,4 +575,5 @@
 | `#pas-la-might` | [`20-chain-cleanup-et-masquage.md`](moteur/20-chain-cleanup-et-masquage.md#pas-la-might) | UN AVEU EST SÛR LÀ OÙ IL EST LU, ET PAS EN SOI | 323.4, 323.6, 432.3.c.1, 474, 321, 432.3.c |
 | ### Ce qu'une relecture externe du tour a ajouté | [`20-chain-cleanup-et-masquage.md`](moteur/20-chain-cleanup-et-masquage.md) | Une correction de règle à ne pas reperdre | 487.7, 489, 490.7, 491 |
 | ### Le masquage s'arrête à `projection`, et `state` est servi à côté | [`20-chain-cleanup-et-masquage.md`](moteur/20-chain-cleanup-et-masquage.md) | La discipline d'écriture, elle, reste entière | — |
+| `#un-jeton-dans-la-projection` | [`20-chain-cleanup-et-masquage.md`](moteur/20-chain-cleanup-et-masquage.md#un-jeton-dans-la-projection) | UN JETON SYNTHÉTIQUE EST SERVI AVEC SES TYPES | 440.2 |
 | `#deploy-au-cleanup` | [`20-chain-cleanup-et-masquage.md`](moteur/20-chain-cleanup-et-masquage.md#deploy-au-cleanup) | UN GEAR `[DEPLOY]` N'EST PAS RAPPELÉ, ET IL N'OCCUPE RIEN | 830.1.b.3, 459.1, 323, 170.11.a, 190, 323.5, 323.10 |

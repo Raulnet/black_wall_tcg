@@ -112,6 +112,39 @@ final readonly class RiftboundBaseView
         return $out;
     }
 
+    /**
+     * <a id="un-jeton-sur-le-plateau"></a>
+     * ## Un jeton synthétique est servi au plateau avec les types de sa création (task E3/1.1.1)
+     *
+     * ```
+     * 185.1.a Token Game Objects cannot lose their token nature by any means.
+     * 440.2   … the effect that creates the token defines its characteristics …
+     * ```
+     *
+     * Un jeton que le corpus ne décrit pas (Sand Soldier, Mech, Shadow Clone, Tentacle :
+     * `token:{nom}:{types}:{might}`, `RiftboundTokenIdentity` `#la-forme`) n'a aucune carte de base, et
+     * `RiftboundHandView::describe()` lui rend `types: []` (`#un-jeton-du-reglement`, borné aux jetons du
+     * règlement). Ses types existent pourtant : l'effet les a écrits sur l'objet (`DeclaredTokenCharacteristics`).
+     * **La projection du Board les sert donc** — la Base ici, les Battlefields dans `RiftboundBattlefieldView::of()`
+     * —, et un jeton unité y est une unité pour tout lecteur des faits publics (`PublicFactsReader` : `base_units`,
+     * `might`). Un jeton qui n'est pas une unité sert ses propres types (`gear`), jamais `unit`.
+     *
+     * **La correction est bornée à la PROJECTION du Board**, pas à `describe()` : l'offre du Move et la
+     * désignation lisent `describe()` directement, et la version large y déplace la partie (task-222, écart n°5).
+     * Une entrée dont le corpus ou un `BecameType` donne des types les garde : seule la liste vide d'un objet
+     * déclaré est remplacée.
+     *
+     * @param array<string, mixed> $card une entrée déjà décrite
+     *
+     * @return list<string>
+     */
+    public static function typesOf(array $card, CardInstance $instance): array
+    {
+        $types = is_array($card['types'] ?? null) ? array_values(array_map(strval(...), $card['types'])) : [];
+
+        return $types === [] && $instance->declared !== null ? $instance->declared->cardTypeIds : $types;
+    }
+
     /** @param array<string, mixed> $card une entrée déjà décrite */
     public function isRune(array $card): bool
     {
@@ -297,6 +330,8 @@ final readonly class RiftboundBaseView
         $described = $this->cards->describe($instances);
 
         foreach ($described as $position => $card) {
+            // 185 / 440.2 — un jeton synthétique sert les types de sa création (`#un-jeton-sur-le-plateau`).
+            $described[$position]['types'] = self::typesOf($card, $instances[$position]);
             // L'état épuisé vit sur l'instance et non sur la carte : 416.1.a parle de CETTE
             // rune-ci. Les deux listes sont dans le même ordre, ce que `describe()` garantit en
             // décrivant position par position.
