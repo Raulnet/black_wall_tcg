@@ -558,7 +558,14 @@ e2e-stage: ## Stage the e2e scenarios into the e2e database (skips those already
 # chaque itération. Ça ne remplace jamais le passage complet — `make test` seul lance toutes les
 # suites, et c'est lui qui fait foi avant tout merge. Le garde du découpage est
 # `make test-suites-check` : un fichier dans zéro suite cesserait de tourner en silence.
+#
+# Le cache de test est RÉCHAUFFÉ avant PHPUnit, et c'est une mesure (2026-11-13) : sur un cache froid — le premier
+# passage après un merge qui change le code — le conteneur se compile DANS le processus de la suite, et la mémoire
+# qu'il y laisse fait tomber `ResponseAuditPlayedSessionTest` sur la limite de 512 Mo vers le 700e test de `engine`.
+# Reproduit en vidant `var/cache/test` ; la relance, cache chaud, passait. Le réchauffage compile dans un processus
+# à part, qui rend sa mémoire avant que la suite ne parte.
 test: ## Run the PHPUnit suite (SUITE=engine|cardast|deck|core to run one domain only)
+	docker compose exec -T -e APP_ENV=test php php bin/console cache:warmup
 	docker compose exec -e APP_ENV=test php php ./vendor/bin/phpunit $(if $(SUITE),--testsuite $(SUITE)) $(ARGS)
 
 # Le seul contrôle qui rende le découpage sûr, et il ne vérifie qu'une chose : la somme des tests
