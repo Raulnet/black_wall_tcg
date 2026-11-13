@@ -18,6 +18,7 @@ use App\Plugin\Riftbound\Game\Decision\Evaluation\EvaluationInputs;
 use App\Plugin\Riftbound\Game\Decision\Evaluation\StateEvaluator;
 use App\Plugin\Riftbound\Game\Decision\Information\InformationBox;
 use App\Plugin\Riftbound\Game\Decision\MainPhase\MainPhaseView;
+use App\Plugin\Riftbound\Game\Decision\Scoring\StateReading;
 
 /**
  * **Une option jouée sur une copie, et ce qu'on lit à son arrivée** (task E3/3.6) — ADR 0103 : l'arbitre joue, la
@@ -31,7 +32,7 @@ use App\Plugin\Riftbound\Game\Decision\MainPhase\MainPhaseView;
  * - les termes d'arrivée sont ceux de `StateEvaluator` sur ce contexte, avec `removed` (`ChainLineCosts#retirees`) et
  *   les Plays servables du siège — ni `D(S)` ni audit à l'arrivée : `flexibility`, `pressure` et `alignment` y restent
  *   les aveux `requires:*` de l'évaluateur ;
- * - le coût (`ChainLineCosts#le-sens`) et les `features` de l'étage 4 (`#features`).
+ * - le coût (`ChainLineCosts#le-sens`) et les `features` de l'étage 4, en deux familles (`#features`).
  *
  * <a id="un-pas-de-plus"></a>
  * ## Un pas de plus, au rang suivant
@@ -44,10 +45,22 @@ use App\Plugin\Riftbound\Game\Decision\MainPhase\MainPhaseView;
  * <a id="features"></a>
  * ## Les `features` de l'étage 4
  *
- * Celles de l'action représentante (`OfferedAction::$features`, les `ActionFeature` que `BestScoreMainPhasePolicy`
- * lit), puis les `StateReading` de l'arrivée (`RiftboundLookahead::readings()`, que `BestAfterStatePolicy` lit).
- * **Une clef commune aux deux vocabulaires (`might`) garde la valeur de l'action** : c'est ce que le profil
- * `uniform` pondère aujourd'hui.
+ * Deux familles de clefs qui ne se recouvrent pas (E3/3.6.1, `OptionCandidate#etage-4`) :
+ *
+ * - les `ActionFeature` de l'action représentante (`OfferedAction::$features`, celles que
+ *   `BestScoreMainPhasePolicy` lit), **sous leur nom** — `might` est la Might de l'objet de l'action, et une option
+ *   dont l'action n'en porte pas (la passe, une activation) n'a pas de clef `might` ;
+ * - les `StateReading` de **l'arrivée de cette option** — l'état de sa copie, jamais l'état de départ —
+ *   (`RiftboundLookahead::readings()`, la lecture que `BestAfterStatePolicy` fait), **sous `state:{lecture}`**
+ *   (`StateReading::onArrival()`, `StateReading.php#dans-la-chaine`) : `state:might` est la Might du Board en
+ *   différence. Deux options dont la copie laisse le plateau égal portent la même lecture.
+ *
+ * **Le préfixe est posé ici, sur les lectures et dans ce vecteur seulement**, et non l'inverse : les clefs des
+ * `ActionFeature` restent celles de `OfferedAction::$features` et des lignes de `heuristic_weights`, que
+ * `BestScoreMainPhasePolicy` lit sans traduction, et `BestAfterStatePolicy` garde son vecteur nu ; seul le vecteur de
+ * la chaîne mêle les deux vocabulaires, donc seul lui a besoin de les séparer. Le poids d'une clef `state:*` est dit
+ * par `SeatWeights::withArrivalReadings()` (`SeatWeights.php#deux-familles`) : sous `uniform`, `might` à 1 pondère les
+ * deux familles.
  *
  * <a id="refusee-sur-la-copie"></a>
  * ## Une option que le moteur refuse sur la copie
@@ -90,7 +103,7 @@ final readonly class ChainArrivals
             $option,
             $arrival,
             $this->costs->vector($position->board, $after, $position->seat, $position->state, $arrival),
-            [...$this->readings->readings($after, $position->seat), ...$features],
+            [...$features, ...StateReading::onArrival($this->readings->readings($after, $position->seat))],
         );
     }
 

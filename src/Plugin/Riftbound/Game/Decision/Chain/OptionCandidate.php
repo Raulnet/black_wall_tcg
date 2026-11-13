@@ -31,10 +31,14 @@ use App\Plugin\Riftbound\Game\Decision\Scoring\StateReading;
  * <a id="etage-4"></a>
  * ## Le vecteur de l'étage 4 — deux vocabulaires, et seulement eux
  *
- * `features` est le vecteur que `LinearFeatureScorer` lit à l'étage 4 (§7.3, « *conservé tel quel* ») : les clefs
- * d'{@see ActionFeature} (l'objet de l'action) et de {@see StateReading} (l'état d'arrivée, `BattlefieldReadings::flat()`
- * compris). Une clef hors de ces deux vocabulaires se refuse : aucun poids de `heuristic_weights` ne la lirait, et
- * le score la tairait en silence. Une feature absente reste absente (`ActionFeature.php#absente`).
+ * `features` est le vecteur que `LinearFeatureScorer` lit à l'étage 4 (§7.3, « *conservé tel quel* ») : **deux
+ * familles de clefs qui ne se recouvrent pas** (E3/3.6.1) — les {@see ActionFeature} de l'action représentante sous
+ * leur nom (`might`, la Might de l'objet), et les {@see StateReading} de l'état d'arrivée sous
+ * {@see StateReading::arrivalKey()} (`state:might`, la Might du Board ; `BattlefieldReadings::flat()` compris,
+ * `StateReading.php#dans-la-chaine`). Une clef hors de ces deux familles se refuse — une lecture d'état sous son nom
+ * nu comprise : elle se confondrait avec la feature d'action du même nom, ou ne serait lue par aucun poids de la
+ * chaîne. Une feature absente reste absente (`ActionFeature.php#absente`) : une option sans `ActionFeature::Might`
+ * n'a pas de clef `might`.
  */
 final readonly class OptionCandidate
 {
@@ -53,12 +57,12 @@ final readonly class OptionCandidate
         self::assertTerms($arrival, 'arrival');
         $known = array_merge(
             array_map(static fn (ActionFeature $feature): string => $feature->value, ActionFeature::cases()),
-            array_map(static fn (StateReading $reading): string => $reading->value, StateReading::cases()),
+            array_map(static fn (StateReading $reading): string => $reading->arrivalKey(), StateReading::cases()),
         );
         $unknown = array_diff(array_keys($features), $known);
         if ([] !== $unknown) {
             throw new \InvalidArgumentException(sprintf(
-                'A stage-4 feature is an ActionFeature or a StateReading: %s is neither.',
+                'A stage-4 feature is an ActionFeature or an arrival StateReading: %s is neither.',
                 implode(', ', $unknown),
             ));
         }

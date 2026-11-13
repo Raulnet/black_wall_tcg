@@ -10,7 +10,9 @@ use App\Plugin\Riftbound\Game\Decision\Scoring\SeatWeights;
 /**
  * **L'étage 4 de la comparaison : le profil** — guideline §7.3 étage 4 : « *attitude et orientation, poids
  * `heuristic_weights`* », `LinearFeatureScorer` **conservé tel quel** (§13). Il est **appelé**, jamais récrit : la
- * somme pondérée de `OptionCandidate::$features` par `SeatWeights::$weights`, une option après l'autre.
+ * somme pondérée de `OptionCandidate::$features` par `SeatWeights::withArrivalReadings()` — les poids du profil, et
+ * ceux des lectures d'état sous leur clef `state:*` (`SeatWeights.php#deux-familles`, E3/3.6.1) —, une option après
+ * l'autre.
  *
  * <a id="regle"></a>
  * ## La règle
@@ -37,9 +39,10 @@ final class ProfileStage
     public function narrow(array $candidates, SeatWeights $weights): StageVerdict
     {
         $scorer = new LinearFeatureScorer();
+        $read = $weights->withArrivalReadings()->weights;
         $scores = [];
         foreach ($candidates as $candidate) {
-            $scores[$candidate->id()] = $scorer->score($candidate->features, $weights->weights);
+            $scores[$candidate->id()] = $scorer->score($candidate->features, $read);
         }
         $before = Narrowing::ids($candidates);
         $best = [] === $scores ? null : max($scores);

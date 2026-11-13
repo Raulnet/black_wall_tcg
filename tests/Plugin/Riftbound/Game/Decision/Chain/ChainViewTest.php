@@ -146,7 +146,24 @@ final class ChainViewTest extends TestCase
         self::view(state: ['board_value' => Term::measured('board_value', 1, 'difference')]);
     }
 
-    /** Le vecteur de l'étage 4 : `ActionFeature` et `StateReading`, et rien d'autre. */
+    /**
+     * E3/3.6.1 — une lecture d'état sous son nom nu se refuse : `points` n'est pas une `ActionFeature`, et une lecture
+     * d'arrivée se clefe `state:points` (`OptionCandidate#etage-4`). `might` nu reste accepté, c'est la feature
+     * d'action.
+     */
+    public function testABareStateReadingIsRefused(): void
+    {
+        [$pass] = self::options();
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage(StateReading::Points->value . ' is neither');
+
+        new OptionCandidate($pass, [], self::cost(), [
+            ActionFeature::Might->value => 1.0,
+            StateReading::Points->value => 1.0,
+        ]);
+    }
+
+    /** Le vecteur de l'étage 4 : `ActionFeature` et `StateReading` d'arrivée (`state:*`), et rien d'autre. */
     public function testAFeatureOutsideBothVocabulariesIsRefused(): void
     {
         [$pass] = self::options();
@@ -161,8 +178,9 @@ final class ChainViewTest extends TestCase
         [$pass] = self::options();
         $features = [
             ActionFeature::EnergyCost->value => 2.0,
-            StateReading::BattlefieldDeployedGear->value => 1.0,
-            StateReading::Points->value => 1.0,
+            StateReading::BattlefieldDeployedGear->arrivalKey() => 1.0,
+            StateReading::Points->arrivalKey() => 1.0,
+            StateReading::Might->arrivalKey() => 1.0,
         ];
 
         self::assertSame($features, (new OptionCandidate($pass, [], self::cost(), $features))->features);
@@ -251,7 +269,7 @@ final class ChainViewTest extends TestCase
             $option,
             ['points' => Term::measured('points', 1, 'difference')],
             self::cost(),
-            [StateReading::Points->value => 1.0],
+            [StateReading::Points->arrivalKey() => 1.0],
         );
     }
 

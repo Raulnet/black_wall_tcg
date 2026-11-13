@@ -32,6 +32,7 @@ use App\Plugin\Riftbound\Game\Decision\MainPhase\MainPhaseView;
 use App\Plugin\Riftbound\Game\Decision\Playbook\DeckValues;
 use App\Plugin\Riftbound\Game\Decision\Scoring\ActionFeature;
 use App\Plugin\Riftbound\Game\Decision\Scoring\SeatWeights;
+use App\Plugin\Riftbound\Game\Decision\Scoring\StateReading;
 use App\Plugin\Riftbound\Game\Random\DeclaredRandomOperations;
 use PHPUnit\Framework\TestCase;
 
@@ -178,6 +179,25 @@ final class LineComparatorTest extends TestCase
             array_map(static fn ($verdict): ?string => $verdict->reason, $trace->stages),
         );
         self::assertNull($trace->drawOperation);
+    }
+
+    /**
+     * E3/3.6.1 — `ChainArrivals#features` : une option sans Might d'action (la passe) ne prend plus la Might du plateau
+     * sous la clef `might`. Les deux options laissent le plateau égal (`state:might` 6) ; seule la seconde (un Move)
+     * porte la Might de son unité (2). Sous `uniform`, `might` à 1 pondère les deux familles
+     * (`SeatWeights.php#deux-familles`) : 6 contre 8, le Move — sous le vecteur mêlé de la 3.6, la passe valait 6 et
+     * le Move 2.
+     */
+    public function testTheBoardMightNeverStandsForTheMightOfAnAction(): void
+    {
+        $board = [StateReading::Might->arrivalKey() => 6.0];
+        $trace = self::compare([
+            self::candidate('a', 2, features: $board),
+            self::candidate('b', 2, features: [ActionFeature::Might->value => 2.0] + $board),
+        ]);
+
+        self::assertSame(ComparisonStage::Profile, $trace->decidedBy());
+        self::assertSame(self::id('b'), $trace->chosen);
     }
 
     /** Tout en aveu et les scores égaux : dominance pure, profil, puis le recours — la chaîne tranche encore. */

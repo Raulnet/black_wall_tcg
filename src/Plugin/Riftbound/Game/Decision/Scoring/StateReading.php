@@ -38,9 +38,23 @@ namespace App\Plugin\Riftbound\Game\Decision\Scoring;
  * choix —, les runes et l'Energy, ce que porte une carte cachée (`battlefield_hidden` compte QU'il y en a une, 107.3.f,
  * jamais laquelle). Une réponse dont le gain ne se voit qu'au-delà du pas simulé (une unité accélérée, la carte cachée
  * jouée plus tard) n'a donc que ce compte à gagner ici, et l'aveu de sa politique le dit.
+ *
+ * <a id="dans-la-chaine"></a>
+ * ## Dans le vecteur de la chaîne, une lecture d'état dit le plateau (E3/3.6.1)
+ *
+ * Le vecteur de l'étage 4 de la chaîne (`OptionCandidate#etage-4`) porte les {@see ActionFeature} de l'action et les
+ * lectures de l'état d'arrivée **côte à côte** ; `might` est un nom des deux vocabulaires (la Might de l'objet, 143.2 ;
+ * la Might du Board en différence). Dans ce vecteur-là **seulement**, une lecture d'état est donc clefée
+ * {@see self::arrivalKey()} — `state:might`, `state:points` — et les deux familles ne se recouvrent plus. Le
+ * vocabulaire lui-même, celui que `BestAfterStatePolicy` lit et que `heuristic_weights` porte, ne change pas : le
+ * préfixe est un nom de place dans le vecteur, jamais une lecture de plus. Le poids d'une clef `state:*` est dit par
+ * {@see SeatWeights::withArrivalReadings()}.
  */
 enum StateReading: string
 {
+    /** `#dans-la-chaine` — le préfixe d'une lecture d'état dans le vecteur de l'étage 4 de la chaîne. */
+    public const ARRIVAL_PREFIX = 'state:';
+
     case Points = 'points';
 
     case Hand = 'hand';
@@ -68,6 +82,34 @@ enum StateReading: string
             self::BattlefieldHidden => '811.1.b',
             self::BattlefieldDeployedGear => '830.1.b',
         };
+    }
+
+    /** `#dans-la-chaine` — la clef de cette lecture dans le vecteur de l'étage 4 de la chaîne : `state:might`. */
+    public function arrivalKey(): string
+    {
+        return self::ARRIVAL_PREFIX . $this->value;
+    }
+
+    /**
+     * `#dans-la-chaine` — un vecteur de lectures d'état (clefé par {@see self::$value}) reclefé pour la chaîne ; une
+     * clef hors du vocabulaire se refuse, elle ne nommerait aucune lecture.
+     *
+     * @param array<string, float> $readings
+     *
+     * @return array<string, float>
+     *
+     * @throws \InvalidArgumentException une clef qui n'est pas une lecture d'état
+     */
+    public static function onArrival(array $readings): array
+    {
+        $keyed = [];
+        foreach ($readings as $name => $value) {
+            $reading = self::tryFrom($name)
+                ?? throw new \InvalidArgumentException(sprintf('"%s" is not a StateReading.', $name));
+            $keyed[$reading->arrivalKey()] = $value;
+        }
+
+        return $keyed;
     }
 
     /**

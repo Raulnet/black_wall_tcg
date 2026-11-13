@@ -19,7 +19,9 @@ use App\Plugin\Riftbound\Game\Decision\Chain\Gate;
 use App\Plugin\Riftbound\Game\Decision\Chain\GroupingReport;
 use App\Plugin\Riftbound\Game\Decision\Chain\LegalityResult;
 use App\Plugin\Riftbound\Game\Decision\Chain\LineCostDimension;
+use App\Plugin\Riftbound\Game\Decision\Chain\OptionCandidate;
 use App\Plugin\Riftbound\Game\Decision\Chain\OptionGroup;
+use App\Plugin\Riftbound\Game\Decision\Chain\ProfileStage;
 use App\Plugin\Riftbound\Game\Decision\Chain\ResponseAudit;
 use App\Plugin\Riftbound\Game\Decision\Chain\SweepResult;
 use App\Plugin\Riftbound\Game\Decision\Declared\DeclaredAnswers;
@@ -31,6 +33,7 @@ use App\Plugin\Riftbound\Game\Decision\Information\InformationLevel;
 use App\Plugin\Riftbound\Game\Decision\MainPhase\MainPhaseView;
 use App\Plugin\Riftbound\Game\Decision\Scoring\ActionFeature;
 use App\Plugin\Riftbound\Game\Decision\Scoring\SeatWeights;
+use App\Plugin\Riftbound\Game\Decision\Scoring\StateReading;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Play\AdditionalCost;
@@ -73,6 +76,9 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  * E3/2.15.1 — la dominance compare sur ces vues : `flexibility`, `null` des deux côtés à la passe des arrivées
  * (`ChainLineCosts#le-sens`), sort de la comparaison (`Dominance.php#regle`), et sur la position `score-evident` de la
  * 5.1 l'étage 1 retire la passe.
+ *
+ * E3/3.6.1 — le vecteur de l'étage 4 porte deux familles de clefs : sur `la-sequence-qui-decide-viktor` (5.1), la passe
+ * n'a plus de `might` d'action, et chaque option porte la lecture de plateau de sa copie sous `state:*`.
  */
 final class ChainViewFactoryTest extends KernelTestCase
 {
@@ -89,6 +95,12 @@ final class ChainViewFactoryTest extends KernelTestCase
     private const GATE_ONE = __DIR__ . '/../../Fixtures/Scenarios/terminal-sweep-gate-one-open.json';
 
     private const PLACE = 'play:p0:ogn-210-298:2:base';
+
+    /** E3/5.1 — Viktor (siège 0) au tour 3 : la position où la chaîne passait au lieu de déplacer Honest Broker. */
+    private const SEQUENCE_VIKTOR = 'la-sequence-qui-decide-viktor';
+
+    /** E3/5.1 — Honest Broker (`sfd-155-221`) vers le premier champ. */
+    private const BROKER_MOVE = 'move:p0:sfd-155-221:2:battlefield:0';
 
     private const MID_GAME_RANK = 40;
 
@@ -364,6 +376,49 @@ final class ChainViewFactoryTest extends KernelTestCase
         self::assertStringEndsWith(self::unreadFlexibility(), (string) $verdict->reason);
     }
 
+    /**
+     * E3/3.6.1 — `ChainArrivals#features`, sur la position de la 5.1 où la chaîne passait au lieu de déplacer Honest
+     * Broker (`la-sequence-qui-decide-viktor`, la décision de Viktor qui suit le jeu du champion, rang 42,
+     * `5.1#jeton-5-1`) : la passe n'a pas de Might d'action, donc pas de clef `might` ; le Move porte la Might de son
+     * unité sous `might`. Chaque option porte les lectures de SA copie sous `state:*` — rejouée ici, jamais l'état de
+     * départ —, et la passe et le Move, qui laissent la Might du plateau égale (6), portent la même `state:might`.
+     * Sous `uniform`, le profil ne garde plus la passe (6 contre 11 ; 6 contre 5 sous le vecteur mêlé de la 3.6).
+     */
+    public function testThePassCarriesNoMightOfAnActionAfterTheChampion(): void
+    {
+        [$session, $snapshot] = $this->decisionAfterTheScenario(
+            self::SEQUENCE_VIKTOR,
+            self::UTRECHT,
+            [self::BROKER_MOVE, RiftboundTurnEngine::PASS],
+        );
+        $view = $this->factory()->build(
+            $session,
+            $snapshot,
+            0,
+            $this->offer($snapshot, 0),
+            SeatWeights::uniform(),
+            $snapshot->getSequence(),
+        );
+        $pass = $this->candidateOf($view, RiftboundTurnEngine::PASS);
+        $move = $this->candidateOf($view, self::BROKER_MOVE);
+        $boardMight = StateReading::Might->arrivalKey();
+
+        self::assertArrayNotHasKey(ActionFeature::Might->value, $pass->features);
+        self::assertArrayHasKey($boardMight, $pass->features);
+        self::assertGreaterThan(0.0, $move->features[ActionFeature::Might->value] ?? 0.0);
+        self::assertSame($pass->features[$boardMight], $move->features[$boardMight]);
+        $lookahead = $this->service(RiftboundLookahead::class);
+        foreach ([$pass, $move] as $candidate) {
+            $after = $lookahead->step($session, self::board($snapshot), 0, $candidate->option->representative());
+            self::assertNotNull($after);
+            $arrival = StateReading::onArrival($lookahead->readings($after, 0));
+            self::assertSame($arrival, array_intersect_key($candidate->features, $arrival), $candidate->id());
+        }
+        $profile = (new ProfileStage())->narrow($view->options, $view->weights);
+        self::assertNotContains($pass->id(), $profile->remaining);
+        self::assertContains($move->id(), $profile->remaining);
+    }
+
     public function testTheCostIsLargerWhenTheLineSpendsMore(): void
     {
         [$session, $snapshot] = $this->scenarioDecision();
@@ -380,6 +435,18 @@ final class ChainViewFactoryTest extends KernelTestCase
         self::assertGreaterThan(0, $place->cost->at(LineCostDimension::Runes));
         self::assertGreaterThan(0, $place->features[ActionFeature::EnergyCost->value] ?? 0.0);
         self::assertNull($place->cost->at(LineCostDimension::Flexibility));
+    }
+
+    /** L'option de la vue dont l'offre porte cette action (la passe : `pass`). */
+    private function candidateOf(ChainView $view, string $actionId): OptionCandidate
+    {
+        foreach ($view->options as $candidate) {
+            if (\in_array($actionId, $candidate->option->actionIds, true)) {
+                return $candidate;
+            }
+        }
+
+        self::fail(sprintf('No option of the view offers %s.', $actionId));
     }
 
     /** Chaque option a ses termes d'arrivée, son coût, ses features ; l'état porte la souplesse ; la vue est isolée. */
@@ -422,7 +489,11 @@ final class ChainViewFactoryTest extends KernelTestCase
         self::assertStringEndsWith(self::unreadFlexibility(), (string) $verdict->reason);
     }
 
-    /** `Dominance.php#narrow` — la part de la raison qui nomme `flexibility`, non lue par aucune option. */
+    /**
+     * `Dominance.php#narrow` — la part de la raison qui nomme `flexibility`, non lue par aucune option.
+     *
+     * @return non-empty-string
+     */
     private static function unreadFlexibility(): string
     {
         return Dominance::UNREAD . ': [' . LineCostDimension::Flexibility->value . ']';
@@ -440,14 +511,66 @@ final class ChainViewFactoryTest extends KernelTestCase
      */
     private function scenarioDecision(string $slug = self::SCENARIO, ?array $decks = null): array
     {
+        $first = $this->firstActions($slug);
+
+        return $this->walk($slug, $decks, static fn (SessionDecision $row): bool => self::isTheDecision($row, $first));
+    }
+
+    /**
+     * E3/3.6.1 — la décision du siège 0 qui SUIT celle du scénario et dont l'offre porte toutes les actions données :
+     * sur `score-evident`, après le jeu du champion, la passe et le Move d'Honest Broker (5.1, `#jeton-5-1`).
+     *
+     * @param array{string, string} $decks
+     * @param list<string>          $offered
+     *
+     * @return array{GameSession, GameSnapshot}
+     */
+    private function decisionAfterTheScenario(string $slug, array $decks, array $offered): array
+    {
+        $first = $this->firstActions($slug);
+        $passed = false;
+
+        return $this->walk($slug, $decks, static function (SessionDecision $row) use ($first, $offered, &$passed): bool {
+            if (!$passed) {
+                $passed = self::isTheDecision($row, $first);
+
+                return false;
+            }
+
+            return self::isTheDecision($row, $offered);
+        });
+    }
+
+    /** @return list<string> la première action de chaque ligne du scénario */
+    private function firstActions(string $slug): array
+    {
+        $scenario = (new ScenarioReader())->read($this->scenarioFile($slug));
+
+        return array_map(static fn (ScenarioLine $line): string => $line->actions[0], $scenario->lines);
+    }
+
+    private function scenarioFile(string $slug): string
+    {
         $projectDir = static::getContainer()->getParameter('kernel.project_dir');
         \assert(\is_string($projectDir));
+
+        return $projectDir . '/src/Plugin/Riftbound/Resources/Scenarios/' . $slug . '.json';
+    }
+
+    /**
+     * La marche du coureur jusqu'à la première ligne de journal que `$wanted` retient, rendue avec le snapshot depuis
+     * lequel le pas a été joué ; le premier scénario s'arrête à la Main Phase de Lux.
+     *
+     * @param array{string, string}|null       $decks
+     * @param \Closure(SessionDecision): bool $wanted
+     *
+     * @return array{GameSession, GameSnapshot}
+     */
+    private function walk(string $slug, ?array $decks, \Closure $wanted): array
+    {
         $game = $this->riftboundGame();
         null === $decks ? $this->importedDecks($game) : $this->importedDecks($game, $decks);
-        $scenario = (new ScenarioReader())->read(
-            $projectDir . '/src/Plugin/Riftbound/Resources/Scenarios/' . $slug . '.json',
-        );
-        $first = array_map(static fn (ScenarioLine $line): string => $line->actions[0], $scenario->lines);
+        $scenario = (new ScenarioReader())->read($this->scenarioFile($slug));
         $mounted = $this->service(ScenarioPositionMounter::class)->mount($scenario);
         $inputs = $this->service(DeclaredInputs::class);
         $play = new DeclaredPlay($mounted->random, [
@@ -466,7 +589,7 @@ final class ChainViewFactoryTest extends KernelTestCase
             self::assertNotNull($advance->advance($mounted->session, $play), 'the decision is reached');
             $rows = $journal->decisionsOf($mounted->session);
             foreach (\array_slice($rows, $read) as $row) {
-                if (self::isTheDecision($row, $first)) {
+                if ($wanted($row)) {
                     return [$mounted->session, $snapshot];
                 }
             }
