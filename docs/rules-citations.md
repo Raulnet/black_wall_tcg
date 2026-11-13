@@ -8,12 +8,12 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 
 | Mesure | Valeur |
 |---|---|
-| Citations retenues | 62 313 |
+| Citations retenues | 62 314 |
 | — structurelles | 6 636 |
-| — documentaires | 39 112 |
+| — documentaires | 39 113 |
 | — historiques | 16 565 |
 | Règles distinctes citées | 1 981 |
-| Fichiers citants | 1 735 |
+| Fichiers citants | 1 736 |
 | Citations vers un numéro **inexistant** | 2 933 |
 | Candidats que la grammaire ne classe pas | 14 496 |
 
@@ -23,22 +23,22 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 |---|---|
 | .agent | 61 |
 | CLAUDE.md | 7 |
-| docs | 19 008 |
+| docs | 19 009 |
 | src/Plugin/Riftbound | 29 863 |
 | tests/Api | 1 755 |
 | tests/Plugin/Riftbound | 11 619 |
 
 ## Ce que la grammaire écarte, et sous quel nom
 
-Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 62 313.
+Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 62 314.
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 31 977 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| carte | 31 981 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
 | millier | 8 151 | un séparateur de milliers (« 1 072 cartes ») |
 | tableau-de-mesure | 5 961 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| pas-un-numero-du-reglement | 5 320 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 5 126 | une date `AAAA-MM-JJ` |
+| pas-un-numero-du-reglement | 5 321 | un nombre hors de toute plage du règlement, sans preuve |
+| date | 5 130 | une date `AAAA-MM-JJ` |
 | unite | 117 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 66 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 51 | un pourcentage |
@@ -1549,7 +1549,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 473.1 | — | 28 | 5 | 23 | 0 | `src/Plugin/Riftbound/.agent/moteur/13-permissions.md`, `src/Plugin/Riftbound/Game/Action/ScoreHolds.php`,… |
 | 473.1.a.1 | — | 3 | 0 | 2 | 1 | `docs/tasks/phase-3/E3-evaluateur/3.5-terminalsweep.md`, `src/Plugin/Riftbound/Game/Action/ScoreHolds.php`,… |
 | 473.1.b | — | 52 | 5 | 33 | 14 | `src/Plugin/Riftbound/Game/Combat/CombatProcess.php`, `docs/tasks/phase-3/E3-evaluateur/1.12-gate-et-gateresult.md`,… |
-| 473.1.b.1 | — | 17 | 0 | 9 | 8 | `docs/tasks/phase-3/E3-evaluateur/3.5.2-la-porte-1-restreint-son-but-au-lieu-qui-peut-scorer.md`,… |
+| 473.1.b.1 | — | 18 | 0 | 10 | 8 | `docs/tasks/phase-3/E3-evaluateur/3.5.2-la-porte-1-restreint-son-but-au-lieu-qui-peut-scorer.md`,… |
 | 473.2 | — | 8 | 1 | 6 | 1 | `src/Plugin/Riftbound/Game/Action/ScoreHolds.php`,… |
 | 473.2.a | Conquer abilities | 1 | 0 | 1 | 0 | `src/Plugin/Riftbound/Service/GameSetup/ProcedureReplacementShape.php` |
 | 473.2.b | Hold abilities | 1 | 0 | 1 | 0 | `src/Plugin/Riftbound/Service/GameSetup/ProcedureReplacementShape.php` |

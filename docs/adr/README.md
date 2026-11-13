@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**177 ADR.**
+**178 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -183,3 +183,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0174](0174-le-balayage-terminal-a-un-budget-de-copies-par-decision-dit-dans-la-trace.md) | 2026-11-11 | acceptée | Le balayage terminal a un budget de copies par décision, dit dans la trace |
 | [0175](0175-le-fait-enregistre-est-le-jeu-avec-son-paiement-un-geste-de-rune-n-est-une-decision-pour-personne.md) | 2026-11-11 | acceptée | Le fait enregistré est le jeu avec son paiement ; un geste de rune n'est une décision pour personne |
 | [0176](0176-le-decoupage-de-e4-est-valide-sur-ses-recommandations.md) | 2026-11-13 | acceptée | Le découpage de E4 est validé A → F, ses neuf ⚖️ sur leur recommandation |
+| [0177](0177-la-5-3-de-e3-se-joue-apres-la-tranche-de-moteur.md) | 2026-11-13 | acceptée | La 5.3 de E3 se joue après la tranche de moteur : aucune position « porte 1 ouverte » honnête n'existe avant |
