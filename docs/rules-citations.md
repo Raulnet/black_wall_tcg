@@ -15,7 +15,7 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 | Règles distinctes citées | 1 981 |
 | Fichiers citants | 1 739 |
 | Citations vers un numéro **inexistant** | 2 935 |
-| Candidats que la grammaire ne classe pas | 14 552 |
+| Candidats que la grammaire ne classe pas | 14 559 |
 
 ## Par racine
 
@@ -34,11 +34,11 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 32 282 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
-| millier | 8 175 | un séparateur de milliers (« 1 072 cartes ») |
-| tableau-de-mesure | 6 018 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| pas-un-numero-du-reglement | 5 342 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 5 196 | une date `AAAA-MM-JJ` |
+| carte | 32 289 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| millier | 8 190 | un séparateur de milliers (« 1 072 cartes ») |
+| tableau-de-mesure | 6 076 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
+| pas-un-numero-du-reglement | 5 343 | un nombre hors de toute plage du règlement, sans preuve |
+| date | 5 197 | une date `AAAA-MM-JJ` |
 | unite | 119 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 66 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 51 | un pourcentage |
@@ -5015,8 +5015,8 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 |---|---|---|
 | 155 | 313 | `docs/tasks/journal-plans-24-a-34.md` — ## Plan 25 — CADRÉ le 2026-09-24 (commit du cadrage sur main) : la… |
 | 429 | 251 | `docs/rules-diff-2026-10-09.md` — \| 141.1.a.4 \| **Units** can be **Killed.** _See_ **_rule 428. Kill_**… \|… |
-| 108 | 206 | `docs/CLAUDE_CODE_HANDOFF.md` — **Traité cette session : les 3 mots-clés Vendetta** (108 des 239 diagnostics,… |
-| 150 | 203 | `docs/adr/0069-schema-1-48-un-token-sans-carte-de-corpus.md` — `create_token:undescribed_types:{nom}` (150,… |
+| 108 | 207 | `docs/CLAUDE_CODE_HANDOFF.md` — **Traité cette session : les 3 mots-clés Vendetta** (108 des 239 diagnostics,… |
+| 150 | 204 | `docs/adr/0069-schema-1-48-un-token-sans-carte-de-corpus.md` — `create_token:undescribed_types:{nom}` (150,… |
 | 117 | 181 | `.agent/routing.md` — `.agent/database.md`), donc le Core la relit sans rien interpréter — traduire `117` en… |
 | 100 | 166 | `docs/CLAUDE_CODE_HANDOFF.md` — 100+) ressort comme "différent", noyant les vrais changements sémantiques. Si… |
 | 422 | 165 | `.agent/database.md` — tout identifiant hors de la liste fermée est refusé en `422` |
