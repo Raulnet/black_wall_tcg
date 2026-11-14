@@ -213,6 +213,9 @@ def render(book: Rulebook, title: str, source: str, output: str) -> str:
         '- **Numéro hors forme** — cinq entrées sont imprimées autrement (table ci-dessous) : `grep` les trouve '
         'sous leur forme IMPRIMÉE, `/rules` et le parseur les adressent sous leur forme à tirets.',
         '- **Concept nommé** — les intitulés par chapitre et la table des mots-clefs donnent le numéro.',
+        '- **Un chapitre entier** — `sections/` porte un fichier par chapitre, copie mot pour mot '
+        '(`sections/07-attaques-de-carte-et-combats.md`) : le lire coûte un chapitre, pas le document. Le '
+        f'`grep` se fait sur `{name}`, qui reste la seule source.',
         '- **Aucun numéro de ligne ici**, délibérément : le numéro de règle est la seule adresse stable.', '',
         '## Comptes', '',
         '| Chapitres | Entrées | ' + ' | '.join(f'Profondeur {depth}' for depth in counts) + ' |',

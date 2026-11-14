@@ -8,6 +8,7 @@
 - **Numéro connu** — `grep -nE "^7-1-3\. " OnePiece_Regles_completes_fr_FR.md` : des TIRETS, puis un point et une espace. Un chapitre s'écrit `## 7. Titre` (`grep -nE "^## 7\. " OnePiece_Regles_completes_fr_FR.md`).
 - **Numéro hors forme** — cinq entrées sont imprimées autrement (table ci-dessous) : `grep` les trouve sous leur forme IMPRIMÉE, `/rules` et le parseur les adressent sous leur forme à tirets.
 - **Concept nommé** — les intitulés par chapitre et la table des mots-clefs donnent le numéro.
+- **Un chapitre entier** — `sections/` porte un fichier par chapitre, copie mot pour mot (`sections/07-attaques-de-carte-et-combats.md`) : le lire coûte un chapitre, pas le document. Le `grep` se fait sur `OnePiece_Regles_completes_fr_FR.md`, qui reste la seule source.
 - **Aucun numéro de ligne ici**, délibérément : le numéro de règle est la seule adresse stable.
 
 ## Comptes
