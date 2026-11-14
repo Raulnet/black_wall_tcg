@@ -15,7 +15,7 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 | Règles distinctes citées | 1 981 |
 | Fichiers citants | 1 740 |
 | Citations vers un numéro **inexistant** | 2 936 |
-| Candidats que la grammaire ne classe pas | 14 598 |
+| Candidats que la grammaire ne classe pas | 14 600 |
 
 ## Par racine
 
@@ -34,11 +34,11 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 32 366 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
-| millier | 8 214 | un séparateur de milliers (« 1 072 cartes ») |
+| carte | 32 370 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| millier | 8 218 | un séparateur de milliers (« 1 072 cartes ») |
 | tableau-de-mesure | 6 097 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
 | pas-un-numero-du-reglement | 5 352 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 5 218 | une date `AAAA-MM-JJ` |
+| date | 5 220 | une date `AAAA-MM-JJ` |
 | unite | 120 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 66 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 51 | un pourcentage |
@@ -5022,7 +5022,7 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 | 100 | 167 | `docs/CLAUDE_CODE_HANDOFF.md` — 100+) ressort comme "différent", noyant les vrais changements sémantiques. Si… |
 | 422 | 165 | `.agent/database.md` — tout identifiant hors de la liste fermée est refusé en `422` |
 | 363 | 160 | `docs/adr/0055-schema-1-40-le-deflect-accorde.md` — Onze cartes du corpus l'accordent, toutes par une passive… |
-| 206 | 156 | `docs/adr/0004-les-runes-qui-reviennent-d-une-reprise.md` — `.agent/moteur.md` (lignes 206–211), au commit… |
+| 206 | 157 | `docs/adr/0004-les-runes-qui-reviennent-d-une-reprise.md` — `.agent/moteur.md` (lignes 206–211), au commit… |
 | 101 | 148 | `CLAUDE.md` — make test-suites-check # chaque test dans exactement une suite (2 091 = 1274+217+499+101) |
 | 490 | 147 | `docs/tasks/journal-plans-24-a-34.md` — \| HS \| tasks 45 → 47 règlement (index par numéro, ingestion PDF →… |
 | 107 | 139 | `docs/adr/0074-les-chantiers-se-depilent-dans-lordre-des-sets.md` — Les 146 refus d'OGS + OGN (125 textes… |
