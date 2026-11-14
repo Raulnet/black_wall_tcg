@@ -25,6 +25,7 @@ Douze tasks (onze cadrées le 2026-11-14, la 1.1.1 insérée le même jour sur l
 |---|---|---|
 | [1.1](1.1-le-reglement-en-markdown-une-entree-par-ligne.md) | Le règlement en markdown, une entrée par ligne | V1 |
 | [1.1.1](1.1.1-rules-mk-la-recette-qui-garde-la-conversion.md) | `rules.mk`, la recette qui garde la conversion | V1 |
+| [1.1.2](1.1.2-le-reglement-sans-ligne-vide-entre-deux-entrees.md) | Le règlement sans ligne vide entre deux entrées | V1 |
 | [1.2](1.2-la-locale-de-reference-d-un-reglement-est-sur-game.md) | La locale de référence d'un règlement est sur `game` | V1 |
 | [1.3](1.3-rulereferenceextractorinterface-la-grammaire-des-renvois-appartient-au-plugin.md) | `RuleReferenceExtractorInterface`, la grammaire des renvois appartient au plugin | V1 |
 | [2.1](2.1-onepiecerulebookparser.md) | `OnePieceRulebookParser` | V2 |
@@ -39,7 +40,7 @@ Douze tasks (onze cadrées le 2026-11-14, la 1.1.1 insérée le même jour sur l
 ## Vagues
 
 - **V0** questions ouvertes et décisions — aucune task : l'ADR 0178 ouvre le chantier, les ⚖️ d'étape sont ci-dessous
-- **V1** contrats — 1.1, 1.1.1, 1.2, 1.3
+- **V1** contrats — 1.1, 1.1.1, 1.1.2, 1.2, 1.3
 - **V2** services logiques — 2.1, 2.2, 2.3, 2.4
 - **V3** services métier — rien à livrer : aucun service ne lit d'état dans cette étape
 - **V4** exposants — 4.1, 4.2
@@ -54,7 +55,8 @@ rouvrir) ; un avis contraire avant le lancement d'une fiche la réécrit.
   `pdftotext -layout`, rejouable, plutôt que le convertisseur en ligne retouché à la main : le document sort de Word,
   son texte est propre, et 480 entrées se vérifient par un compte (1.1).
 - **E0-2 — La forme du markdown.** Un chapitre est un titre `## N. Titre` ; toute autre entrée numérotée tient sur
-  **une ligne** (`1-2-1-1. texte`), sans indentation ; ni sommaire, ni numéro de page (1.1).
+  **une ligne** (`1-2-1-1. texte`), sans indentation ; ni sommaire, ni numéro de page (1.1) ; **aucune ligne vide
+  entre deux entrées** (Raulnet, 2026-11-14, 1.1.2).
 - **E0-3 — La locale de référence.** Une colonne `game.rules_locale`, écrite par l'import comme `rules_version`
   (ADR 0085), lue par `/rules` et l'API à la place de la constante `en_EN` ; un ADR (1.2, 5.1).
 - **E0-4 — La grammaire des renvois.** Un contrat Core `RuleReferenceExtractorInterface` ; la classe actuelle
