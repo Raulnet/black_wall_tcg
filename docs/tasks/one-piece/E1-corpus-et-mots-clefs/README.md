@@ -18,25 +18,44 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 
 ## Tasks
 
-*Aucune task cadrée : l'étape se cadre avec Raulnet au moment de la démarrer.*
+Treize tasks, cadrées le 2026-11-14 par Fable. **L'import des cartes est la chaîne 0.1 → 1.2 → 2.1 → 3.1 → 4.1 →
+4.2** ; les mots-clefs sont 1.3 → 2.2 → 4.3 ; l'écran est 5.1. L'étape commence après E0 (le dictionnaire cite le
+règlement) et **par Raulnet** (0.1 : la source).
+
+| Task | Titre | Vague |
+|---|---|---|
+| [0.1](0.1-la-source-des-cartes-mesuree-sur-un-set.md) | La source des cartes, mesurée sur un Set | V0 |
+| [0.2](0.2-ce-que-le-core-suppose-de-riftbound-pour-les-cartes.md) | Ce que le Core suppose de Riftbound pour les cartes | V0 |
+| [1.1](1.1-cardonepiece-et-sa-table.md) | `CardOnePiece` et sa table | V1 |
+| [1.2](1.2-le-schema-du-corpus-normalise.md) | Le schéma du corpus normalisé | V1 |
+| [1.3](1.3-le-dictionnaire-ferme-des-mots-clefs.md) | Le dictionnaire fermé des mots-clefs | V1 |
+| [1.4](1.4-card-legality-porte-restreinte-et-paire-interdite.md) | `card_legality` porte « restreinte » et « paire interdite » | V1 |
+| [2.1](2.1-onepiececardnormalizer.md) | `OnePieceCardNormalizer` | V2 |
+| [2.2](2.2-onepiecekeywordextractor.md) | `OnePieceKeywordExtractor` | V2 |
+| [3.1](3.1-onepiececardimporter.md) | `OnePieceCardImporter` | V3 |
+| [4.1](4.1-onepiece-cards-fetch.md) | `onepiece:cards:fetch` | V4 |
+| [4.2](4.2-onepiece-game-create.md) | `onepiece:game:create` | V4 |
+| [4.3](4.3-onepiece-keywords-discover.md) | `onepiece:keywords:discover` | V4 |
+| [5.1](5.1-cards-navigue-le-corpus-one-piece.md) | `/cards` navigue le corpus One Piece | V5 |
 
 ## Vagues
 
-- **V0** questions ouvertes et décisions — rien de cadré
-- **V1** contrats — rien de cadré
-- **V2** services logiques — rien de cadré
-- **V3** services métier — rien de cadré
-- **V4** exposants — rien de cadré
-- **V5** consommateurs — rien de cadré
+- **V0** questions ouvertes et décisions — 0.1, 0.2
+- **V1** contrats — 1.1, 1.2, 1.3, 1.4
+- **V2** services logiques — 2.1, 2.2
+- **V3** services métier — 3.1
+- **V4** exposants — 4.1, 4.2, 4.3
+- **V5** consommateurs — 5.1
 
 ## ⚖️ à trancher au cadrage de l'étape
 
-Recopiés de la roadmap du chantier, numéros d'origine :
+Du chantier, numéros d'origine : **OP-5** (la source → 0.1), **OP-6** (la légalité → 1.4), **OP-7** (les fuites du
+Core → 0.2), et la condition de **OP-4** (la langue → 0.1).
 
-- **OP-5** — la source des cartes : la première task (V0) mesure deux sources sur un Set, l'ADR suit la mesure.
-- **OP-6** — la légalité à trois états : `card_legality` évolue au Core, par version + ADR.
-- **OP-7** — le recensement de ce que le Core suppose de Riftbound, en tête d'étape.
-- **OP-4**, sa condition : si le corpus français est incomplet, la langue de référence bascule avant cette étape.
+De l'étape, chacun dans sa fiche avec sa recommandation : **E1-1** la source et **E1-2** la langue (0.1, **à trancher
+par Raulnet sur la mesure**) ; **E1-3** la forme du remède pour `/cards` (0.2) ; **E1-4** le nom de la table (1.1) ;
+**E1-5** un mot-clef est nommé, pas compilé (1.3) ; **E1-6** qui saisit la liste de légalité (1.4) ; **E1-7** les
+images (4.1) ; **E1-8** les bases de test (4.2).
 
 ## Hors périmètre
 

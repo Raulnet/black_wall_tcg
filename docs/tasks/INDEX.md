@@ -17,7 +17,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | Étape | Objectif | Tasks | README |
 |---|---|---|---|
 | E0 | le règlement officiel de One Piece Card Game est dans `src/Plugin/OnePiece/document/`, chargé en base par `onepiece:rules:import` (câblé dans `make db`), indexé par numéro et découpé par chapitre, avec le `CLAUDE.md` du plugin qui dit comment le chercher. | 0/11 | [README](one-piece/E0-reglement/README.md) |
-| E1 | chaque carte de One Piece Card Game est une ligne `cards` + `cards_one_piece` (CTI), rattachée à son Set, importée de façon idempotente, navigable par `/cards`, et chaque mot-clef qu'elle imprime est déclaré dans un dictionnaire fermé du plugin. | 0/0 | [README](one-piece/E1-corpus-et-mots-clefs/README.md) |
+| E1 | chaque carte de One Piece Card Game est une ligne `cards` + `cards_one_piece` (CTI), rattachée à son Set, importée de façon idempotente, navigable par `/cards`, et chaque mot-clef qu'elle imprime est déclaré dans un dictionnaire fermé du plugin. | 0/13 | [README](one-piece/E1-corpus-et-mots-clefs/README.md) |
 | E2 | un deck de One Piece Card Game se construit à l'écran ou s'importe d'une liste, et le plugin dit s'il est légal selon les règles de construction du jeu et la légalité du format. | 0/0 | [README](one-piece/E2-construction-de-deck/README.md) |
 
 ### One Piece — E0 : Règlement
@@ -36,7 +36,19 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 
 ### One Piece — E1 : Corpus et mots-clefs
 
-*Aucune task cadrée.*
+- [ ] [0.1](one-piece/E1-corpus-et-mots-clefs/0.1-la-source-des-cartes-mesuree-sur-un-set.md) — La source des cartes, mesurée sur un Set · V0
+- [ ] [0.2](one-piece/E1-corpus-et-mots-clefs/0.2-ce-que-le-core-suppose-de-riftbound-pour-les-cartes.md) — Ce que le Core suppose de Riftbound pour les cartes · V0
+- [ ] [1.1](one-piece/E1-corpus-et-mots-clefs/1.1-cardonepiece-et-sa-table.md) — `CardOnePiece` et sa table · V1
+- [ ] [1.2](one-piece/E1-corpus-et-mots-clefs/1.2-le-schema-du-corpus-normalise.md) — Le schéma du corpus normalisé · V1
+- [ ] [1.3](one-piece/E1-corpus-et-mots-clefs/1.3-le-dictionnaire-ferme-des-mots-clefs.md) — Le dictionnaire fermé des mots-clefs · V1
+- [ ] [1.4](one-piece/E1-corpus-et-mots-clefs/1.4-card-legality-porte-restreinte-et-paire-interdite.md) — `card_legality` porte « restreinte » et « paire interdite » · V1
+- [ ] [2.1](one-piece/E1-corpus-et-mots-clefs/2.1-onepiececardnormalizer.md) — `OnePieceCardNormalizer` · V2
+- [ ] [2.2](one-piece/E1-corpus-et-mots-clefs/2.2-onepiecekeywordextractor.md) — `OnePieceKeywordExtractor` · V2
+- [ ] [3.1](one-piece/E1-corpus-et-mots-clefs/3.1-onepiececardimporter.md) — `OnePieceCardImporter` · V3
+- [ ] [4.1](one-piece/E1-corpus-et-mots-clefs/4.1-onepiece-cards-fetch.md) — `onepiece:cards:fetch` · V4
+- [ ] [4.2](one-piece/E1-corpus-et-mots-clefs/4.2-onepiece-game-create.md) — `onepiece:game:create` · V4
+- [ ] [4.3](one-piece/E1-corpus-et-mots-clefs/4.3-onepiece-keywords-discover.md) — `onepiece:keywords:discover` · V4
+- [ ] [5.1](one-piece/E1-corpus-et-mots-clefs/5.1-cards-navigue-le-corpus-one-piece.md) — `/cards` navigue le corpus One Piece · V5
 
 ### One Piece — E2 : Construction de deck
 
