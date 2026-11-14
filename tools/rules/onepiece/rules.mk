@@ -5,11 +5,11 @@
 # n'importe rien de l'outillage d'un autre plugin
 # ([ADR 0064](../../../docs/adr/0064-un-plugin-ne-partage-aucun-outil-avec-un-autre.md)).
 #
-# **Elle naît avec le premier outil et grandit avec les suivants.** Aujourd'hui UN dérivé — le
-# markdown converti du PDF officiel, `OnePiece_Regles_completes_fr_FR.md` — et deux gardes. Ce
-# qu'elle ne porte PAS ENCORE, et qui y ajoutera sa ligne :
+# **Elle naît avec le premier outil et grandit avec les suivants.** Aujourd'hui DEUX dérivés — le
+# markdown converti du PDF officiel, `OnePiece_Regles_completes_fr_FR.md`, et l'index par numéro
+# qui en dérive, `RULES_INDEX.md` (task E0/2.3) — et trois gardes. Ce qu'elle ne porte PAS
+# ENCORE, et qui y ajoutera sa ligne :
 #
-#   - l'index par numéro (task E0/2.3) ;
 #   - le découpage par chapitre (task E0/2.4).
 #
 # Ce qu'elle ne portera pas tant que rien ne le demande : `diff` et `impact` (aucune seconde
@@ -25,9 +25,13 @@
 
 ONEPIECE_RULEBOOK_PDF ?= src/Plugin/OnePieceCardGame/document/OnePiece_Regles_completes_fr_FR_1.2.1.pdf
 ONEPIECE_RULEBOOK ?= src/Plugin/OnePieceCardGame/document/OnePiece_Regles_completes_fr_FR.md
+ONEPIECE_RULES_INDEX ?= src/Plugin/OnePieceCardGame/document/RULES_INDEX.md
+ONEPIECE_RULES_INDEX_TITLE ?= Index du règlement One Piece Card Game
 ONEPIECE_PDFTOTEXT := $(shell command -v pdftotext 2>/dev/null)
 
-## rules-index: Re-run the PDF → markdown conversion — today the only derivative
+## rules-index: Re-run the PDF → markdown conversion, then the index derived from the markdown
+#
+# L'index se régénère même sans `pdftotext` : il dérive du markdown SUIVI, pas du PDF.
 rules-index:
 ifeq ($(ONEPIECE_PDFTOTEXT),)
 	@echo "onepiece : pdftotext absent — la conversion du PDF n'est pas rejouée."
@@ -35,12 +39,16 @@ else
 	@python3 tools/rules/onepiece/convert-rulebook.py $(ONEPIECE_RULEBOOK_PDF) \
 		--output $(ONEPIECE_RULEBOOK) --write
 endif
+	@python3 tools/rules/onepiece/index-rulebook.py $(ONEPIECE_RULEBOOK) \
+		--output $(ONEPIECE_RULES_INDEX) --title "$(ONEPIECE_RULES_INDEX_TITLE)" --write
 
-## rules-check: The two guards — the conversion, and the tools' tests
+## rules-check: The three guards — the conversion, the index, and the tools' tests
 #
 #   convert-rulebook --check -> le markdown suivi est-il ENCORE ce que le PDF rend, octet pour
 #                               octet ? Plus rien ne lit le PDF après la conversion : c'est la
 #                               seule garde qui relie la source officielle au fichier qu'on lit.
+#   index-rulebook --check   -> l'index suivi est-il ENCORE ce que le markdown rend ? Une entrée
+#                               gagnée ou perdue le fait rougir, et il dit ce qui a bougé.
 #   unittest                 -> les MESURES du document (11 chapitres, 485 entrées, 5 numéros hors
 #                               forme publiés) et pas des seuils : elles bougeront à la révision
 #                               suivante, et c'est ce qu'un test doit faire remarquer.
@@ -51,4 +59,6 @@ else
 	@python3 tools/rules/onepiece/convert-rulebook.py $(ONEPIECE_RULEBOOK_PDF) \
 		--output $(ONEPIECE_RULEBOOK) --check
 endif
+	@python3 tools/rules/onepiece/index-rulebook.py $(ONEPIECE_RULEBOOK) \
+		--output $(ONEPIECE_RULES_INDEX) --title "$(ONEPIECE_RULES_INDEX_TITLE)" --check
 	@python3 -m unittest discover -s tools/rules/onepiece -p 'test_*.py'
