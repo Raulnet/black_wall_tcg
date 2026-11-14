@@ -3,7 +3,7 @@
 
 Un règlement se consulte par numéro et jamais par ligne : l'index dit QUEL numéro ouvrir pour une
 question (« où est défini [Bloqueur] ? », « où est l'étape de contre ? »), puis
-`grep -nE '^7-1-3\\. ' …` donne le texte. **Il ne porte aucun numéro de ligne** — un index ancré
+`grep -nE '^7\\.1\\.3\\. ' …` donne le texte. **Il ne porte aucun numéro de ligne** — un index ancré
 sur des lignes se périme en silence le jour où le document en gagne une — et un test le tient.
 
 Ce qu'il dérive du markdown `OnePiece_Regles_completes_fr_FR.md` (la sortie de
@@ -13,13 +13,15 @@ Ce qu'il dérive du markdown `OnePiece_Regles_completes_fr_FR.md` (la sortie de
 - les onze chapitres et leur nombre d'entrées ;
 - par chapitre, ses INTITULÉS de profondeur 2 et 3 (voir `is_heading`) ;
 - les mots-clefs du chapitre 10, forme imprimée → numéro de l'entrée qui la définit ;
-- les numéros imprimés hors de la forme canonique `N-N.`, forme imprimée → forme à tirets ;
+- les cinq numéros que le PDF imprime hors de sa forme `N-N.`, imprimé dans le PDF → écrit dans ce
+  document (`OFF_FORM_IN_PDF`) ;
 - les renvois d'un chapitre vers un autre.
 
-**La lecture d'une ligne est celle du convertisseur** (`classify`, importé de ce même dossier) :
-le markdown est SA sortie, et deux lectures du même format dans le même plugin dériveraient l'une
-de l'autre. Il n'importe rien de l'outillage d'un autre plugin ([ADR 0064]) ; la garde
-`tools/rules/test_boundary.py` tient la frontière.
+**Les numéros du markdown s'écrivent à POINTS** (`1.2.1.1.`, [ADR 0183]) : c'est la seule forme
+que l'index lit. **La lecture d'une ligne est celle du convertisseur** (`read_markdown`, importé de
+ce même dossier) : le markdown est SA sortie, et deux lectures du même format dans le même plugin
+dériveraient l'une de l'autre. Il n'importe rien de l'outillage d'un autre plugin ([ADR 0064]) ;
+la garde `tools/rules/test_boundary.py` tient la frontière.
 
 Le document n'est jamais modifié : il est lu, et l'index s'écrit ailleurs.
 
@@ -27,6 +29,7 @@ Le document n'est jamais modifié : il est lu, et l'index s'écrit ailleurs.
     python3 tools/rules/onepiece/index-rulebook.py REGLES.md --output INDEX.md --title TITRE --check
 
 [ADR 0064]: ../../../docs/adr/0064-un-plugin-ne-partage-aucun-outil-avec-un-autre.md
+[ADR 0183]: ../../../docs/adr/0183-les-numeros-du-reglement-one-piece-s-ecrivent-a-points.md
 """
 import argparse
 import collections
@@ -48,29 +51,40 @@ VERSION = re.compile(r'^Version\s+(\S+)\s*$')
 UPDATED = re.compile(r'^Dernière mise à jour\s*:\s*(\S+)\s*$')
 
 # LA FIN D'UNE PHRASE. Un `!` isolé en est une ; `!!` n'en est pas : c'est la fin du nom `DON!!`
-# (`3-3. Le deck DON!!`, `6-4. Phase DON!!`), et les quatre entrées du document qui finissent par
+# (`3.3. Le deck DON!!`, `6.4. Phase DON!!`), et les quatre entrées du document qui finissent par
 # un `!` finissent toutes par ce nom.
 SENTENCE_END = re.compile(r'(?:[.:;?…]|(?<!!)!)$')
 
 # Une parenthèse FINALE est retirée avant de lire la fin de phrase : `(Voir 9. Traitement des
-# règles)` termine une phrase (`1-2-2`), `carte(s)` termine un intitulé (`4-8. Jusqu'à X
+# règles)` termine une phrase (`1.2.2`), `carte(s)` termine un intitulé (`4.8. Jusqu'à X
 # carte(s)`) — c'est ce qui la PRÉCÈDE qui le dit.
 FINAL_PARENTHESIS = re.compile(r'\s*\([^()]*\)$')
 
-# LES RENVOIS — la grammaire relevée par la task E0/2.2 sur ce document, réécrite ici (le PHP de
-# l'extracteur n'est pas un module qu'un script importe) :
+# LES RENVOIS — la grammaire de `OnePieceRuleReferenceExtractor` (tasks E0/2.2 et 1.1.3), réécrite
+# ici (le PHP de l'extracteur n'est pas un module qu'un script importe) :
 #
-# - un numéro à tirets est un renvoi partout, sauf collé à gauche à une lettre, un chiffre, un
-#   signe ou un point ; le point final n'est pas capturé ;
+# - un numéro à points d'au moins deux segments est un renvoi partout, sauf collé à gauche à une
+#   lettre, un chiffre, un signe ou un point, ou précédé de `Version ` ; le point final n'est pas
+#   capturé ;
 # - un nombre seul suivi d'un point n'est un renvoi de CHAPITRE qu'après `voir`/`Voir` (mot
-#   entier) ou `«`, et seulement si le point est suivi d'une espace et d'une MAJUSCULE — le titre ;
-# - un numéro à points ne se lit que dans ce même contexte, et se rend à tirets.
-DASHED_REFERENCE = re.compile(r'(?<![\w+\-.])(\d+(?:-\d+)+)')
+#   entier) ou `«`, et seulement si le point est suivi d'une espace et d'une MAJUSCULE — le titre.
+DOTTED_REFERENCE = re.compile(r'(?<![\w+\-−.])(?<![Vv]ersion\s)(\d+(?:\.\d+)+)(?!\d)')
 CONTEXT = r'(?:(?<!\w)[Vv]oir\s+|«\s*)'
 CHAPTER_REFERENCE = re.compile(CONTEXT + r'(\d+)\.\s+(\w)')
-DOTTED_REFERENCE = re.compile(CONTEXT + r'(\d+(?:\.\d+)+)\.')
 
 KEYWORD_CHAPTER = '10'
+
+# LES CINQ NUMÉROS QUE LE PDF IMPRIME HORS DE SA FORME `N-N.` (task E0/1.1), numéro de ce document →
+# forme imprimée. Le markdown les écrit à la forme commune ([ADR 0183]), donc il ne les porte plus :
+# l'index ne lit pas le PDF (il se régénère sans `pdftotext`), il recopie ce relevé du convertisseur,
+# et un test confronte les deux là où `pdftotext` est installé.
+OFF_FORM_IN_PDF = {
+    '2.13': '2-13',
+    '3.1.3': '3-1-3',
+    '8.1.3.4': '8-1-3-4',
+    '8.4': '8.4.',
+    '8.6.3': '8.6.3.',
+}
 
 
 class MalformedDocument(Exception):
@@ -79,22 +93,22 @@ class MalformedDocument(Exception):
 
 @dataclass
 class Entry:
-    number: str           # canonique, à tirets — la clef sous laquelle `/rules` l'adresse
-    printed: str          # tel que `grep` le trouve
+    number: str           # à points, sans point final — la clef sous laquelle `/rules` l'adresse
+    printed: str          # tel que `grep` le trouve : le numéro et son point final
     text: str
     children: list[str] = field(default_factory=list)
 
     @property
     def depth(self) -> int:
-        return self.number.count('-') + 1
+        return self.number.count('.') + 1
 
     @property
     def chapter(self) -> str:
-        return self.number.split('-')[0]
+        return self.number.split('.')[0]
 
     @property
     def parent(self) -> str | None:
-        return self.number.rsplit('-', 1)[0] if '-' in self.number else None
+        return self.number.rsplit('.', 1)[0] if '.' in self.number else None
 
 
 @dataclass
@@ -118,7 +132,7 @@ def parse(markdown: str) -> Rulebook:
             continue
         body = line[3:] if line.startswith('## ') else line
         try:
-            read = convert.classify(body, previous)
+            read = convert.read_markdown(body, previous)
         except convert.NotASuccessor as refused:
             raise MalformedDocument(f'« {line[:60]} » : {refused} ne peut pas suivre {previous}')
         if read is None or (read.depth == 1) != line.startswith('## '):
@@ -140,9 +154,9 @@ def _first(pattern: re.Pattern, line: str) -> str | None:
 def is_heading(entry: Entry) -> bool:
     """UN INTITULÉ : une entrée qui a des enfants et dont le texte ne finit pas comme une phrase.
 
-    Rien dans le document ne marque un intitulé (`7-1.` est un paragraphe à la profondeur de
-    `1-1. Nombre de joueurs`) : c'est une heuristique d'aide à la lecture, dite et testée. Les
-    deux conditions sont nécessaires — `1-1-1.` finit par un point et n'a pas d'enfant, `8-4-1.
+    Rien dans le document ne marque un intitulé (`7.1.` est un paragraphe à la profondeur de
+    `1.1. Nombre de joueurs`) : c'est une heuristique d'aide à la lecture, dite et testée. Les
+    deux conditions sont nécessaires — `1.1.1.` finit par un point et n'a pas d'enfant, `8.4.1.
     Pour activer un effet, suivez la procédure suivante :` a des enfants et finit par `:`.
     """
     return bool(entry.children) and SENTENCE_END.search(FINAL_PARENTHESIS.sub('', entry.text)) is None
@@ -151,9 +165,8 @@ def is_heading(entry: Entry) -> bool:
 def references(entry: Entry) -> list[str]:
     """Les numéros que le TEXTE d'une entrée cite — son numéro de tête n'en est pas un —, dans
     l'ordre, sans doublon ni auto-renvoi."""
-    found = [*DASHED_REFERENCE.findall(entry.text),
-             *(number for number, initial in CHAPTER_REFERENCE.findall(entry.text) if initial.isupper()),
-             *(dotted.replace('.', '-') for dotted in DOTTED_REFERENCE.findall(entry.text))]
+    found = [*DOTTED_REFERENCE.findall(entry.text),
+             *(number for number, initial in CHAPTER_REFERENCE.findall(entry.text) if initial.isupper())]
 
     return [number for number in dict.fromkeys(found) if number != entry.number]
 
@@ -171,13 +184,18 @@ def under(book: Rulebook, chapter: str) -> list[Entry]:
 
 
 def keywords(book: Rulebook) -> list[Entry]:
-    """Les définitions du chapitre 10 : les entrées de profondeur 3, sous `10-1` et `10-2`."""
+    """Les définitions du chapitre 10 : les entrées de profondeur 3, sous `10.1` et `10.2`."""
     return [entry for entry in under(book, KEYWORD_CHAPTER) if entry.depth == 3]
 
 
-def off_form(book: Rulebook) -> list[Entry]:
-    """Les numéros que le document imprime autrement que `N-N.` (chapitres `N.` exclus)."""
-    return [entry for entry in book.entries.values() if entry.printed != entry.number + '.']
+def off_form(book: Rulebook) -> list[tuple[str, Entry]]:
+    """(forme imprimée dans le PDF, entrée de ce document) pour chaque numéro de `OFF_FORM_IN_PDF`.
+    Un numéro du relevé que le document ne porte pas est une erreur, pas une ligne en moins."""
+    missing = [number for number in OFF_FORM_IN_PDF if number not in book.entries]
+    if missing:
+        raise MalformedDocument(f'numéros hors forme absents du document : {", ".join(missing)}')
+
+    return [(printed, book.entries[number]) for number, printed in OFF_FORM_IN_PDF.items()]
 
 
 def cross_chapter(book: Rulebook) -> dict[tuple[str, str], list[str]]:
@@ -185,7 +203,7 @@ def cross_chapter(book: Rulebook) -> dict[tuple[str, str], list[str]]:
     pairs: dict[tuple[str, str], list[str]] = collections.defaultdict(list)
     for entry in book.entries.values():
         for cited in references(entry):
-            target = cited.split('-')[0]
+            target = cited.split('.')[0]
             if target != entry.chapter:
                 pairs[(entry.chapter, target)].append(cited)
 
@@ -208,10 +226,11 @@ def render(book: Rulebook, title: str, source: str, output: str) -> str:
         f'> Régénérer : `{command}` (ou `make rules-index GAME=onepiece`). Vérifier : la même commande '
         'avec `--check`.', '',
         '## Comment chercher', '',
-        f'- **Numéro connu** — `grep -nE "^7-1-3\\. " {name}` : des TIRETS, puis un point et une espace. Un '
-        f'chapitre s\'écrit `## 7. Titre` (`grep -nE "^## 7\\. " {name}`).',
-        '- **Numéro hors forme** — cinq entrées sont imprimées autrement (table ci-dessous) : `grep` les trouve '
-        'sous leur forme IMPRIMÉE, `/rules` et le parseur les adressent sous leur forme à tirets.',
+        f'- **Numéro connu** — `grep -nE \'^7\\.1\\.3\\. \' {name}` : des POINTS, le dernier suivi d\'une '
+        'espace. **Chaque point s\'échappe** : dans une regex, `.` est un joker, et `^7.1.3. ` lirait '
+        f'aussi la forme du PDF, `7-1-3. `. Un chapitre s\'écrit `## 7. Titre` (`grep -nE \'^## 7\\. \' {name}`).',
+        '- **Numéro hors forme** — cinq entrées sont imprimées autrement dans le PDF (table ci-dessous) : ce '
+        'document les écrit à la forme commune, et `grep`, `/rules` et le parseur les trouvent sous elle.',
         '- **Concept nommé** — les intitulés par chapitre et la table des mots-clefs donnent le numéro.',
         '- **Un chapitre entier** — `sections/` porte un fichier par chapitre, copie mot pour mot '
         '(`sections/07-attaques-de-carte-et-combats.md`) : le lire coûte un chapitre, pas le document. Le '
@@ -229,7 +248,7 @@ def render(book: Rulebook, title: str, source: str, output: str) -> str:
     lines += ['', '## Intitulés par chapitre', '',
               'Profondeurs 2 et 3. Un **intitulé** est une entrée qui a des enfants et dont le texte ne finit pas '
               'comme une phrase (`. : ; ? … !`, `DON!!` excepté, une parenthèse finale ôtée) — une heuristique d\'aide à la lecture : une '
-              'entrée de profondeur 2 qui est un paragraphe (`7-1`) n\'y figure pas, ses intitulés de profondeur '
+              'entrée de profondeur 2 qui est un paragraphe (`7.1`) n\'y figure pas, ses intitulés de profondeur '
               '3 si.', '']
     for chapter in chapters(book):
         lines += _headings(book, chapter)
@@ -262,18 +281,20 @@ def _keywords(book: Rulebook) -> list[str]:
 
 def _off_form(book: Rulebook) -> list[str]:
     lines = ['## Numéros imprimés hors forme', '',
-             'Recopiés tels que le document les imprime (défauts du document officiel, jamais corrigés).', '',
-             '| Imprimé | Canonique | Texte |', '|---|---|---|']
-    for entry in off_form(book):
-        lines.append(f'| `{entry.printed}` | `{entry.number}` | {_cell(_short(entry.text))} |')
+             'Des défauts du document officiel : le PDF les imprime sans leur point final ou avec des points '
+             'parmi des numéros à tirets. Ce document les écrit à la forme commune (ADR 0183), et '
+             '`convert-rulebook.py --anomalies` les publie.', '',
+             '| Imprimé dans le PDF | Dans ce document | Texte |', '|---|---|---|']
+    for printed, entry in off_form(book):
+        lines.append(f'| `{printed}` | `{entry.printed}` | {_cell(_short(entry.text))} |')
 
     return lines + ['']
 
 
 def _cross_chapter(book: Rulebook) -> list[str]:
     lines = ['## Renvois d\'un chapitre vers un autre', '',
-             'Les numéros que le texte d\'une entrée cite dans un AUTRE chapitre que le sien — `(voir 6-5-3-1.)`, '
-             '`« 6-6. Phase de Fin »`, `(Voir 9. Traitement des règles)`. Un chapitre cité seul apparaît sous '
+             'Les numéros que le texte d\'une entrée cite dans un AUTRE chapitre que le sien — `(voir 6.5.3.1.)`, '
+             '`« 6.6. Phase de Fin »`, `(Voir 9. Traitement des règles)`. Un chapitre cité seul apparaît sous '
              'son numéro.', '',
              '| Depuis | Vers | Renvois | Numéros cités |', '|---|---|---|---|']
     for (source, target), cited in cross_chapter(book).items():

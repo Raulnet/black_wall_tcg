@@ -118,7 +118,7 @@ class CheckAndWriteTest(unittest.TestCase):
     def test_a_modified_file_fails(self):
         path = os.path.join(self.sections, NAMES[6])
         with open(path, 'a', encoding='utf-8') as handle:
-            handle.write('7-9. Une entrée ajoutée à la main.\n')
+            handle.write('7.9. Une entrée ajoutée à la main.\n')
         code, out = self._check()
         self.assertEqual(1, code)
         self.assertIn(f'PÉRIMÉ : {NAMES[6]}', out)
@@ -168,7 +168,7 @@ class MalformedTest(unittest.TestCase):
 
     def test_a_skipped_chapter_is_refused(self):
         with self.assertRaises(splitter.MalformedDocument):
-            splitter.split('# T\n\n## 1. Un\n\n1-1. a\n\n## 3. Trois\n')
+            splitter.split('# T\n\n## 1. Un\n\n1.1. a\n\n## 3. Trois\n')
 
 
 if __name__ == '__main__':

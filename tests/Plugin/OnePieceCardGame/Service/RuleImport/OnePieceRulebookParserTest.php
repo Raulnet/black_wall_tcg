@@ -61,7 +61,7 @@ final class OnePieceRulebookParserTest extends TestCase
 
             if ($entry->kind === RuleKind::Rule) {
                 self::assertArrayHasKey((string) $entry->parentIndex, $seen, $entry->ruleIndex);
-                self::assertSame(explode('-', $entry->ruleIndex)[0], $entry->sectionIndex);
+                self::assertSame(explode('.', $entry->ruleIndex)[0], $entry->sectionIndex);
             }
 
             $seen[$entry->ruleIndex] = true;
@@ -69,29 +69,38 @@ final class OnePieceRulebookParserTest extends TestCase
     }
 
     /**
-     * ⚖️ E0-7: the five numbers printed off-form are stored in their canonical dashed form, with
-     * their parent, and reported — the text stays the document's.
+     * ADR 0183: the five numbers the PDF prints off-form (`2-13`, `3-1-3`, `8-1-3-4` without their
+     * final dot, `8.4.`, `8.6.3.` with dots) are written in the common form by the converter, so they
+     * are ordinary entries here — with their parent, and the document's text.
      */
-    public function test_the_five_off_form_numbers_are_canonical_and_reported(): void
+    public function test_the_five_numbers_printed_off_form_are_ordinary_entries(): void
     {
-        $document = $this->document();
-        $rules = $this->byIndex($this->parser->parse($document));
+        $rules = $this->byIndex($this->parser->parse($this->document()));
 
-        $expected = ['2-13' => '2', '3-1-3' => '3-1', '8-1-3-4' => '8-1-3', '8-4' => '8', '8-6-3' => '8-6'];
-        foreach ($expected as $index => $parent) {
+        $expected = [
+            '2.13' => ['2', 231],
+            '3.1.3' => ['3.1', 265],
+            '8.1.3.4' => ['8.1.3', 687],
+            '8.4' => ['8', 761],
+            '8.6.3' => ['8.6', 809],
+        ];
+        foreach ($expected as $index => [$parent, $line]) {
             self::assertArrayHasKey($index, $rules);
-            self::assertSame($parent, $rules[$index]->parentIndex);
+            self::assertSame([$parent, $line], [$rules[$index]->parentIndex, $rules[$index]->sourceLine]);
         }
-        self::assertSame('Activation et résolution', $rules['8-4']->text);
-        self::assertSame('Rareté', $rules['2-13']->text);
+        self::assertSame('Activation et résolution', $rules['8.4']->text);
+        self::assertSame('Rareté', $rules['2.13']->text);
+    }
 
-        self::assertSame([
-            ['line' => 231, 'printed' => '2-13', 'canonical' => '2-13'],
-            ['line' => 265, 'printed' => '3-1-3', 'canonical' => '3-1-3'],
-            ['line' => 687, 'printed' => '8-1-3-4', 'canonical' => '8-1-3-4'],
-            ['line' => 761, 'printed' => '8.4.', 'canonical' => '8-4'],
-            ['line' => 809, 'printed' => '8.6.3.', 'canonical' => '8-6-3'],
-        ], $this->parser->formAnomalies($document));
+    /**
+     * The PDF's dashed form is not a form of this document: a line written with it is reported.
+     */
+    public function test_a_number_written_with_dashes_is_reported_not_read(): void
+    {
+        $result = $this->parser->parse(implode("\n", ['## 1. Chapitre', '1.1. Intitulé', '1-1-1. Texte.']));
+
+        self::assertSame([['line' => 3, 'content' => '1-1-1. Texte.']], $result->unrecognised);
+        self::assertCount(2, $result->rules);
     }
 
     public function test_it_reads_three_entries_word_for_word_at_three_depths(): void
@@ -107,7 +116,7 @@ final class OnePieceRulebookParserTest extends TestCase
         self::assertNull($chapter->sectionIndex);
 
         // A bare label stays a rule with no title — the convention of the two other parsers.
-        $label = $rules['1-1'];
+        $label = $rules['1.1'];
         self::assertSame(RuleKind::Rule, $label->kind);
         self::assertSame('Nombre de joueurs', $label->text);
         self::assertNull($label->title);
@@ -116,14 +125,14 @@ final class OnePieceRulebookParserTest extends TestCase
             [$label->depth, $label->parentIndex, $label->sectionIndex, $label->sourceLine],
         );
 
-        $deep = $rules['7-1-4-1-1-3'];
+        $deep = $rules['7.1.4.1.1.3'];
         self::assertSame(
             'Si les dégâts subis sont de 2 ou plus à cause d\'un effet tel que [Double attaque], '
-                . 'répétez 7-1-4-1-1-2. autant de fois que de dégâts subis.',
+                . 'répétez 7.1.4.1.1.2. autant de fois que de dégâts subis.',
             $deep->text,
         );
         self::assertSame(
-            [6, '7-1-4-1-1', '7', 633],
+            [6, '7.1.4.1.1', '7', 633],
             [$deep->depth, $deep->parentIndex, $deep->sectionIndex, $deep->sourceLine],
         );
     }
@@ -134,16 +143,16 @@ final class OnePieceRulebookParserTest extends TestCase
             '# Titre',
             'Dernière mise à jour : 01/01/2027',
             '## 1. Chapitre',
-            '1-1. Intitulé',
+            '1.1. Intitulé',
             'une ligne de suite égarée',
-            '1-1-1. Texte.',
+            '1.1.1. Texte.',
         ]));
 
         self::assertSame(2, $result->prose);
         self::assertSame('01/01/2027', $result->version);
         self::assertSame([['line' => 5, 'content' => 'une ligne de suite égarée']], $result->unrecognised);
         self::assertSame(
-            ['1', '1-1', '1-1-1'],
+            ['1', '1.1', '1.1.1'],
             array_map(static fn (ParsedRule $rule): string => $rule->ruleIndex, $result->rules),
         );
     }
@@ -152,17 +161,17 @@ final class OnePieceRulebookParserTest extends TestCase
     {
         $result = $this->parser->parse(implode("\n", [
             '## 1. Chapitre',
-            '1-1. Intitulé',
-            '1-2-1. Un enfant sans parent.',
-            '1-1. Intitulé répété',
+            '1.1. Intitulé',
+            '1.2.1. Un enfant sans parent.',
+            '1.1. Intitulé répété',
         ]));
 
         self::assertSame([
             [
                 'line' => 3,
-                'content' => 'orphan 1-2-1: parent 1-2 is not printed above it — 1-2-1. Un enfant sans parent.',
+                'content' => 'orphan 1.2.1: parent 1.2 is not printed above it — 1.2.1. Un enfant sans parent.',
             ],
-            ['line' => 4, 'content' => 'duplicate 1-1: already printed above — 1-1. Intitulé répété'],
+            ['line' => 4, 'content' => 'duplicate 1.1: already printed above — 1.1. Intitulé répété'],
         ], $result->unrecognised);
         self::assertCount(4, $result->rules, 'A misplaced entry keeps its text: it is reported, not dropped.');
         self::assertNull($result->version);

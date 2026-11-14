@@ -12,15 +12,21 @@ déjà extrait — et écrit `OnePiece_Regles_completes_fr_FR.md` :
   entrée que le PDF replie sur plusieurs lignes est recollée sur une seule ;
 - le texte hors numérotation (le titre « Contenu des Règles complètes ») est CONSERVÉ, à sa place.
 
-**Le texte officiel n'est jamais corrigé.** Un numéro que le document écrit sans son point final
-(`2-13 Rareté`) ou avec des points (`8.4. Activation et résolution`) est recopié tel quel et
-**publié** comme anomalie (`--anomalies`) : le convertisseur sait le LIRE pour recoller l'entrée,
-il ne le RÉÉCRIT pas. Ce que le script répare est la mise en page seule — espaces de justification,
-indentation, retours à la ligne — et c'est ce qu'un test tient : la suite des caractères non blancs
-du corps extrait et celle du markdown sont identiques.
+**Les numéros s'écrivent à POINTS** ([ADR 0183]) : le PDF imprime `1-2-1-1.`, le markdown écrit
+`1.2.1.1.` — en tête d'entrée comme dans les renvois du texte (`(Voir 6-5-3-1.)` → `(Voir 6.5.3.1.)`).
+Le markdown est la forme de travail, et un numéro y est une adresse. Seuls les jetons que la task
+E0/2.2 a recensés comme renvois sont réécrits (`PDF_REFERENCE`) ; aucun autre caractère ne change.
 
-**Il n'importe rien de l'outillage d'un autre plugin** ([ADR 0064]) : ce format — numéros à
-tirets terminés par un point, `1-2-1-1-1.` — est celui de ce document, et la garde
+**Le texte officiel n'est jamais corrigé.** Un numéro que le document imprime sans son point final
+(`2-13 Rareté`) ou avec des points (`8.4. Activation et résolution`) est rendu à la forme commune
+(`2.13. Rareté`, `8.4. Activation…`) et **publié** comme anomalie (`--anomalies`) : imprimé dans le
+PDF → écrit dans le markdown. Ce que le script répare d'autre est la mise en page seule — espaces
+de justification, indentation, retours à la ligne — et c'est ce qu'un test tient : la suite des
+caractères non blancs du corps extrait et celle du markdown sont identiques une fois les numéros
+ramenés à la même forme, et un second test tient que rien d'autre qu'un numéro n'a changé.
+
+**Il n'importe rien de l'outillage d'un autre plugin** ([ADR 0064]) : ces formes — numéros à
+tirets dans le PDF, à points dans le markdown — sont celles de ce document, et la garde
 `tools/rules/test_boundary.py` tient la frontière.
 
     python3 tools/rules/onepiece/convert-rulebook.py SOURCE.pdf|SOURCE.txt --output REGLES.md --write
@@ -28,6 +34,7 @@ tirets terminés par un point, `1-2-1-1-1.` — est celui de ce document, et la 
     python3 tools/rules/onepiece/convert-rulebook.py SOURCE.pdf|SOURCE.txt --anomalies
 
 [ADR 0064]: ../../../docs/adr/0064-un-plugin-ne-partage-aucun-outil-avec-un-autre.md
+[ADR 0183]: ../../../docs/adr/0183-les-numeros-du-reglement-one-piece-s-ecrivent-a-points.md
 """
 import argparse
 import re
@@ -46,11 +53,11 @@ PAGE_NUMBER = re.compile(r'^\s*(\d+)\s*$')
 TABLE_OF_CONTENTS_LINE = re.compile(r'^.+?\s*\.{5,}\s*\d*\s*$')
 TABLE_OF_CONTENTS_TITLE = 'Table des matières'
 
-# La forme CANONIQUE d'une entrée : `1-2-1-1-1. texte` — des segments séparés par des tirets, un
-# point, une espace.
+# La forme CANONIQUE d'une entrée DANS LE PDF : `1-2-1-1-1. texte` — des segments séparés par des
+# tirets, un point, une espace.
 CANONICAL = re.compile(r'^(\d+(?:-\d+)*)\.\s+(\S.*)$')
 
-# Les deux formes NON canoniques que ce document écrit, lues pour recoller l'entrée et publiées :
+# Les deux formes NON canoniques que le PDF imprime, lues pour recoller l'entrée et publiées :
 #
 # - le point final manque : `2-13 Rareté`. Exigée : au moins un tiret ET une lettre après
 #   l'espace, parce que le document replie des phrases dont la ligne suivante commence par un
@@ -60,6 +67,16 @@ CANONICAL = re.compile(r'^(\d+(?:-\d+)*)\.\s+(\S.*)$')
 #   segments, sinon c'est la forme d'un chapitre.
 MISSING_FINAL_DOT = re.compile(r'^(\d+(?:-\d+)+)\s+([^\W\d_].*)$')
 DOTTED = re.compile(r'^(\d+(?:\.\d+)+)\.\s+(\S.*)$')
+
+# Un RENVOI du texte, tel que le PDF l'imprime : un numéro à tirets non collé à gauche à une lettre,
+# un chiffre, un signe ou un point — le recensement de la task E0/2.2, où les 45 jetons de cette
+# forme sont tous des renvois. C'est le seul jeton du texte que le convertisseur réécrit (tirets →
+# points) ; son point final, présent ou non, n'est pas touché.
+PDF_REFERENCE = re.compile(r'(?<![\w+\-−.])\d+(?:-\d+)+(?!\d)')
+
+# Une entrée DANS LE MARKDOWN, la forme que ce script écrit : `1.2.1.1. texte`, un chapitre `1. Titre`
+# (son `## ` ôté). C'est la lecture que l'index et le découpage importent d'ici.
+MARKDOWN_ENTRY = re.compile(r'^(\d+(?:\.\d+)*)\.\s+(\S.*)$')
 
 # Une référence coupée par le retour à la ligne : la ligne finit par `4-` ou `7-1-`, la suivante
 # commence par un chiffre. Le recollage se fait SANS espace — l'espace était un retour à la ligne,
@@ -73,21 +90,27 @@ ROMAN_ITEM = re.compile(r'^(?:I|II|III|IV|V|VI|VII|VIII|IX|X)\.\s')
 
 @dataclass
 class Entry:
-    number: str          # le numéro NORMALISÉ (tirets) — la clef de structure
-    printed: str         # le numéro tel que le document l'écrit, point final compris s'il y est
-    text: str
+    number: str          # le numéro à POINTS, sans point final (`1.2.1.1`) — la clef de structure
+    printed: str         # le numéro tel que le PDF l'imprime, point final compris s'il y est
+    text: str            # le texte tel que le PDF l'imprime, renvois à tirets compris
     form: str            # canonical | missing_final_dot | dotted
 
     @property
     def depth(self) -> int:
-        return self.number.count('-') + 1
+        return self.number.count('.') + 1
 
     @property
     def parent(self) -> str | None:
-        return self.number.rsplit('-', 1)[0] if '-' in self.number else None
+        return self.number.rsplit('.', 1)[0] if '.' in self.number else None
 
     def line(self) -> str:
-        return f'{self.printed} {self.text}'
+        """La ligne du markdown : le numéro à points et son point final, le texte aux renvois à points."""
+        return f'{self.number}. {written(self.text)}'
+
+
+def written(text: str) -> str:
+    """Le texte d'une entrée tel que le markdown l'écrit : chaque renvoi à tirets réécrit à points."""
+    return PDF_REFERENCE.sub(lambda match: match.group(0).replace('-', '.'), text)
 
 
 @dataclass
@@ -152,13 +175,13 @@ def is_successor(previous: str | None, candidate: str) -> bool:
     if previous is None:
         return candidate == '1'
 
-    if candidate == previous + '-1':
+    if candidate == previous + '.1':
         return True
 
-    parts = previous.split('-')
+    parts = previous.split('.')
     for depth in range(len(parts), 0, -1):
         sibling = parts[:depth - 1] + [str(int(parts[depth - 1]) + 1)]
-        if candidate == '-'.join(sibling):
+        if candidate == '.'.join(sibling):
             return True
 
     return False
@@ -169,7 +192,7 @@ class NotASuccessor(Exception):
 
 
 def classify(line: str, previous: str | None) -> Entry | None:
-    """Une ligne commence-t-elle une entrée ? La forme doit être lue ET le numéro doit être un
+    """Une ligne DU PDF commence-t-elle une entrée ? La forme doit être lue ET le numéro doit être un
     successeur possible du précédent — sinon c'est une continuation qui commence par un nombre."""
     for form, pattern in (('canonical', CANONICAL), ('missing_final_dot', MISSING_FINAL_DOT),
                           ('dotted', DOTTED)):
@@ -177,7 +200,7 @@ def classify(line: str, previous: str | None) -> Entry | None:
         if match is None:
             continue
         printed, text = match.group(1), match.group(2)
-        number = printed.replace('.', '-')
+        number = printed.replace('-', '.')
         if not is_successor(previous, number):
             raise NotASuccessor(number)
         if form != 'missing_final_dot':
@@ -186,6 +209,19 @@ def classify(line: str, previous: str | None) -> Entry | None:
         return Entry(number, printed, text, form)
 
     return None
+
+
+def read_markdown(line: str, previous: str | None) -> Entry | None:
+    """Une ligne DU MARKDOWN (son `## ` ôté) commence-t-elle une entrée ? La forme que `render`
+    écrit, une seule, et le même garde de successeur que pour le PDF."""
+    match = MARKDOWN_ENTRY.match(line)
+    if match is None:
+        return None
+    number, text = match.groups()
+    if not is_successor(previous, number):
+        raise NotASuccessor(number)
+
+    return Entry(number, number + '.', text, 'canonical')
 
 
 def join(current: str, continuation: str) -> tuple[str, bool]:
@@ -215,7 +251,8 @@ def parse(raw: str) -> Document:
             document.entries.append(entry)
             current = entry
             if entry.form != 'canonical':
-                document.anomalies.append(f'{entry.number}: {entry.form} — « {entry.printed} »')
+                document.anomalies.append(f'{entry.number}: {entry.form} — imprimé « {entry.printed} », '
+                                          f'écrit « {entry.number}. »')
             continue
         if current is None:
             document.prose.append(line)

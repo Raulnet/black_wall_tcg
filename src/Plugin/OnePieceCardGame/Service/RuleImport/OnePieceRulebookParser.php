@@ -11,7 +11,7 @@ use App\Core\Rule\Import\RulebookParserInterface;
 
 /**
  * Reads the *One Piece Card Game* « Règles complètes » — the third rulebook format of this
- * repository, and the first one numbered with DASHES.
+ * repository.
  *
  * ```
  * # ONE PIECE CARD GAME - Règles complètes     ┐
@@ -19,9 +19,16 @@ use App\Core\Rule\Import\RulebookParserInterface;
  * Dernière mise à jour : 28/08/2026            │ the third one is the revision
  * Contenu des Règles complètes                 ┘
  * ## 1. Présentation du jeu                    a chapter → a Section row, depth 1
- * 1-1. Nombre de joueurs                       a rule, depth 2, parent `1`
- * 1-2-1-1. Les deux conditions de défaite…     a rule, depth 4, parent `1-2-1`
+ * 1.1. Nombre de joueurs                       a rule, depth 2, parent `1`
+ * 1.2.1.1. Les deux conditions de défaite…     a rule, depth 4, parent `1.2.1`
  * ```
+ *
+ * **Numbers are written with DOTS** (ADR 0183): the official PDF prints `1-2-1-1.`, the tracked
+ * markdown — our working form — writes `1.2.1.1.`, so a `ruleIndex` is the number as written
+ * without its final dot, and everything shared that serves a rulebook (ancestors by
+ * `explode('.')`, the `/rules` routes, lookup by number) reads it unchanged. The five numbers the
+ * PDF prints off-form are written in the common form by the converter, which publishes them
+ * (`convert-rulebook.py --anomalies`): this document is regular, and nothing here reports them.
  *
  * **No part above the chapters**: `partIndex` is null everywhere, because the document has
  * none — not because it was lost.
@@ -30,24 +37,18 @@ use App\Core\Rule\Import\RulebookParserInterface;
  * of segments of its number, and the parent of a two-segment rule is its chapter — exactly how
  * `103.2` hangs under heading `103` in the Riftbound document. Six levels are printed.
  *
- * **An entry that is only a label (`1-1. Nombre de joueurs`) stays a Rule with `title: null`**,
+ * **An entry that is only a label (`1.1. Nombre de joueurs`) stays a Rule with `title: null`**,
  * the treatment both other parsers give a bare numbered label (Riftbound's `363. Passive
  * Abilities`): `title` is reserved to headings, which here are the chapters. Nothing in the
- * document marks a label — `7-1.` is a full paragraph at the same depth, `3-3. Le deck DON!!`
+ * document marks a label — `7.1.` is a full paragraph at the same depth, `3.3. Le deck DON!!`
  * ends on punctuation — and guessing would be the only heuristic of this parser.
- *
- * **Five numbers are printed off-form** (⚖️ E0-7): `2-13`, `3-1-3`, `8-1-3-4` without their
- * final dot, `8.4.` and `8.6.3.` with dots. Their `ruleIndex` is the canonical dashed form —
- * otherwise `8-4-1` would have no parent and `/rules` could not address `8-4` — and the text
- * stays the document's. `RulebookParseResult` has no channel for a line that was read
- * correctly but printed wrong (`unrecognised` means the opposite), so they are returned by
- * `formAnomalies()`, on this plugin's side, never by a Core field.
  *
  * **The contract is to account for every line.** A non-empty line before the first chapter is
  * header prose (counted); after it, a line that is neither a chapter nor an entry is
- * `unrecognised`. An entry whose parent was never printed, or whose number was already
- * printed, is still returned — its text is not lost — and is ALSO listed in `unrecognised`
- * with its number, since its place in the hierarchy is the thing that could not be read.
+ * `unrecognised` — a number in the PDF's dashed form included. An entry whose parent was never
+ * printed, or whose number was already printed, is still returned — its text is not lost — and
+ * is ALSO listed in `unrecognised` with its number, since its place in the hierarchy is the
+ * thing that could not be read.
  */
 final class OnePieceRulebookParser implements RulebookParserInterface
 {
@@ -55,45 +56,18 @@ final class OnePieceRulebookParser implements RulebookParserInterface
     private const CHAPTER = '/^##\s+(\d+)\.\s+(.+?)$/u';
 
     /**
-     * The three forms an entry number is printed in, canonical first. A number must be
-     * followed by `. ` — or, without its dot, by a letter: continuation-like lines such as
-     * « 1 carte du dessus » have one segment and match none.
+     * `1.2.1.1. texte` — at least two segments, a final dot, a space: continuation-like lines such
+     * as « 1 carte du dessus » have one segment and no dot, and match nothing.
      */
-    private const ENTRIES = [
-        '/^(\d+(?:-\d+)+)\.\s+(.+?)$/u',
-        '/^(\d+(?:-\d+)+)\s+(\p{L}.*?)$/u',
-        '/^(\d+(?:\.\d+)+)\.\s+(.+?)$/u',
-    ];
+    private const ENTRY = '/^(\d+(?:\.\d+)+)\.\s+(.+?)$/u';
 
     /** `Dernière mise à jour : 28/08/2026` — captured as written (⚖️ E0-6). */
     private const VERSION = '/^Derni[eè]re mise [aà] jour\s*:\s*(.+?)$/iu';
 
     public function parse(string $contents): RulebookParseResult
     {
-        return $this->read($contents)['result'];
-    }
-
-    /**
-     * The entries whose number the document prints off the canonical `N-N.` form.
-     *
-     * @return list<array{line: int, printed: string, canonical: string}>
-     */
-    public function formAnomalies(string $contents): array
-    {
-        return $this->read($contents)['anomalies'];
-    }
-
-    /**
-     * @return array{
-     *     result: RulebookParseResult,
-     *     anomalies: list<array{line: int, printed: string, canonical: string}>
-     * }
-     */
-    private function read(string $contents): array
-    {
         $rules = [];
         $unrecognised = [];
-        $anomalies = [];
         $prose = 0;
         $known = [];
 
@@ -104,9 +78,9 @@ final class OnePieceRulebookParser implements RulebookParserInterface
                 continue;
             }
 
-            $read = $this->entry($trimmed, count($rules), $sourceLine);
+            $entry = $this->entry($trimmed, count($rules), $sourceLine);
 
-            if ($read === null) {
+            if ($entry === null) {
                 // Before the first chapter, a line is the header; after it, an anomaly.
                 if ($rules === []) {
                     ++$prose;
@@ -115,11 +89,6 @@ final class OnePieceRulebookParser implements RulebookParserInterface
                 }
 
                 continue;
-            }
-
-            [$entry, $printed] = $read;
-            if ($printed !== null) {
-                $anomalies[] = ['line' => $sourceLine, 'printed' => $printed, 'canonical' => $entry->ruleIndex];
             }
 
             $problem = $this->placement($entry, $known);
@@ -131,10 +100,7 @@ final class OnePieceRulebookParser implements RulebookParserInterface
             $rules[] = $entry;
         }
 
-        return [
-            'result' => new RulebookParseResult($rules, $unrecognised, $prose, $this->version($contents)),
-            'anomalies' => $anomalies,
-        ];
+        return new RulebookParseResult($rules, $unrecognised, $prose, $this->version($contents));
     }
 
     /**
@@ -152,14 +118,12 @@ final class OnePieceRulebookParser implements RulebookParserInterface
     }
 
     /**
-     * One line read as a chapter or an entry, with its printed number when it is off-form.
-     *
-     * @return array{0: ParsedRule, 1: string|null}|null
+     * One line read as a chapter or an entry, or null.
      */
-    private function entry(string $line, int $position, int $sourceLine): ?array
+    private function entry(string $line, int $position, int $sourceLine): ?ParsedRule
     {
         if (preg_match(self::CHAPTER, $line, $matches) === 1) {
-            return [new ParsedRule(
+            return new ParsedRule(
                 ruleIndex: $matches[1],
                 kind: RuleKind::Section,
                 text: $matches[2],
@@ -171,15 +135,11 @@ final class OnePieceRulebookParser implements RulebookParserInterface
                 partIndex: null,
                 position: $position,
                 sourceLine: $sourceLine,
-            ), null];
+            );
         }
 
-        foreach (self::ENTRIES as $form => $pattern) {
-            if (preg_match($pattern, $line, $matches) === 1) {
-                $rule = $this->rule($matches[1], $matches[2], $position, $sourceLine);
-
-                return [$rule, $this->printed($form, $line)];
-            }
+        if (preg_match(self::ENTRY, $line, $matches) === 1) {
+            return $this->rule($matches[1], $matches[2], $position, $sourceLine);
         }
 
         return null;
@@ -187,32 +147,20 @@ final class OnePieceRulebookParser implements RulebookParserInterface
 
     private function rule(string $number, string $text, int $position, int $sourceLine): ParsedRule
     {
-        $segments = preg_split('/[-.]/', $number) ?: [$number];
+        $segments = explode('.', $number);
 
         return new ParsedRule(
-            ruleIndex: implode('-', $segments),
+            ruleIndex: $number,
             kind: RuleKind::Rule,
             text: $text,
             title: null,
             depth: count($segments),
-            parentIndex: implode('-', array_slice($segments, 0, -1)),
+            parentIndex: implode('.', array_slice($segments, 0, -1)),
             sectionIndex: $segments[0],
             partIndex: null,
             position: $position,
             sourceLine: $sourceLine,
         );
-    }
-
-    /**
-     * The number as the document prints it, or null when it is the canonical `N-N.` form.
-     */
-    private function printed(int $form, string $line): ?string
-    {
-        if ($form === 0) {
-            return null;
-        }
-
-        return explode(' ', $line, 2)[0];
     }
 
     /**

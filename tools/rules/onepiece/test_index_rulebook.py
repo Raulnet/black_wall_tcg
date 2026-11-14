@@ -62,24 +62,39 @@ class MeasuresTest(unittest.TestCase):
         self.assertEqual(474, sum(counts.values()))
 
     def test_twenty_four_keywords(self):
-        """7 mots-clés d'effet (10-1-1 → 10-1-7) et 17 mots-clés (10-2-1 → 10-2-17)."""
+        """7 mots-clés d'effet (10.1.1 → 10.1.7) et 17 mots-clés (10.2.1 → 10.2.17)."""
         found = {entry.number: entry.text for entry in index.keywords(self.book)}
-        self.assertEqual([f'10-1-{n}' for n in range(1, 8)] + [f'10-2-{n}' for n in range(1, 18)], list(found))
-        self.assertEqual('[Bloqueur]', found['10-1-4'])
-        self.assertEqual('KO', found['10-2-1'])
-        self.assertEqual('[DON !! xX]', found['10-2-9'])
+        self.assertEqual([f'10.1.{n}' for n in range(1, 8)] + [f'10.2.{n}' for n in range(1, 18)], list(found))
+        self.assertEqual('[Bloqueur]', found['10.1.4'])
+        self.assertEqual('KO', found['10.2.1'])
+        self.assertEqual('[DON !! xX]', found['10.2.9'])
 
     def test_five_numbers_printed_off_form(self):
-        self.assertEqual([('2-13', '2-13'), ('3-1-3', '3-1-3'), ('8-1-3-4', '8-1-3-4'), ('8.4.', '8-4'),
-                          ('8.6.3.', '8-6-3')],
-                         [(entry.printed, entry.number) for entry in index.off_form(self.book)])
+        """Imprimés hors forme dans le PDF, écrits à la forme commune ici (ADR 0183)."""
+        self.assertEqual([('2-13', '2.13.'), ('3-1-3', '3.1.3.'), ('8-1-3-4', '8.1.3.4.'), ('8.4.', '8.4.'),
+                          ('8.6.3.', '8.6.3.')],
+                         [(printed, entry.printed) for printed, entry in index.off_form(self.book)])
+        self.assertEqual('Activation et résolution', self.book.entries['8.4'].text)
+
+    def test_every_number_is_written_in_the_common_form(self):
+        """Plus aucune forme imprimée hors forme dans le document : chaque entrée est `N.N….` et son point."""
+        self.assertEqual([], [entry.number for entry in self.book.entries.values()
+                              if entry.printed != entry.number + '.' or '-' in entry.number])
+
+    @unittest.skipIf(shutil.which('pdftotext') is None, 'pdftotext absent : le relevé n\'est pas confronté au PDF')
+    def test_the_off_form_table_is_what_the_converter_reads_in_the_pdf(self):
+        """`OFF_FORM_IN_PDF` est un relevé recopié : il doit rester celui que le convertisseur lit."""
+        pdf = os.path.join(DOCUMENT, 'OnePiece_Regles_completes_fr_FR_1.2.1.pdf')
+        document = index.convert.parse(index.convert.extract(pdf))
+        self.assertEqual({entry.number: entry.printed for entry in document.entries if entry.form != 'canonical'},
+                         index.OFF_FORM_IN_PDF)
 
     def test_references_are_those_of_the_extractor(self):
-        """48 renvois dédoublonnés par entrée, 45 à tirets, 3 chapitres, 36 entrées qui citent, tous résolus
-        — les comptes de la 2.2."""
+        """48 renvois dédoublonnés par entrée, 45 à points, 3 chapitres, 36 entrées qui citent, tous résolus
+        — les comptes de la 2.2, rejoués sur la forme à points (1.1.3)."""
         cited = [(entry.number, number) for entry in self.book.entries.values() for number in index.references(entry)]
         self.assertEqual(48, len(cited))
-        self.assertEqual(45, sum('-' in number for _, number in cited))
+        self.assertEqual(45, sum('.' in number for _, number in cited))
         self.assertEqual(36, len({source for source, _ in cited}))
         self.assertEqual([], [number for _, number in cited if number not in self.book.entries])
 
@@ -88,6 +103,11 @@ class MeasuresTest(unittest.TestCase):
         self.assertEqual(16, len(pairs))
         self.assertEqual(22, sum(len(numbers) for numbers in pairs.values()))
         self.assertEqual(['9'], pairs[('1', '9')])
+
+    def test_the_version_in_the_header_is_not_a_reference(self):
+        """`Version 1.2.1` a la forme d'un numéro et l'entrée `1.2.1` existe : il ne cite rien."""
+        self.assertIn('1.2.1', self.book.entries)
+        self.assertEqual([], index.references(index.Entry('11.3.3', '', 'Version 1.2.1')))
 
 
 class HeadingTest(unittest.TestCase):
@@ -104,17 +124,17 @@ class HeadingTest(unittest.TestCase):
         headings = [e for e in self.book.entries.values() if e.depth in (2, 3) and index.is_heading(e)]
         self.assertEqual(97, len(headings))
         self.assertEqual(63, sum(entry.depth == 2 for entry in headings))
-        self.assertEqual(['7-1'], [e.number for e in self.book.entries.values()
+        self.assertEqual(['7.1'], [e.number for e in self.book.entries.values()
                                    if e.depth == 2 and not index.is_heading(e)])
 
     def test_titles_are_headings(self):
-        for number in ('1-1', '3-3', '6-4', '4-8', '4-10', '8-4', '7-1-3', '6-5-3', '10-2-9'):
+        for number in ('1.1', '3.3', '6.4', '4.8', '4.10', '8.4', '7.1.3', '6.5.3', '10.2.9'):
             self.assertTrue(self.heading(number), number)
 
     def test_paragraphs_are_not(self):
-        # `7-1` : un paragraphe ; `1-2-2` et `4-6-3` : une phrase suivie d'un renvoi entre parenthèses ;
-        # `8-4-1` : une phrase qui annonce ses enfants par `:` ; `1-1-1` : aucun enfant.
-        for number in ('7-1', '1-2-2', '4-6-3', '8-4-1', '1-1-1'):
+        # `7.1` : un paragraphe ; `1.2.2` et `4.6.3` : une phrase suivie d'un renvoi entre parenthèses ;
+        # `8.4.1` : une phrase qui annonce ses enfants par `:` ; `1.1.1` : aucun enfant.
+        for number in ('7.1', '1.2.2', '4.6.3', '8.4.1', '1.1.1'):
             self.assertFalse(self.heading(number), number)
 
     def test_no_heading_is_missed_at_depth_four_nor_without_children(self):
@@ -157,19 +177,24 @@ class TrackedIndexTest(unittest.TestCase):
         self.assertEqual(0, code, out)
 
     def test_check_fails_when_an_entry_is_added(self):
-        code, out = self.check_after(lambda markdown: markdown.rstrip('\n') + '\n\n11-3-4. Une entrée de plus.\n')
+        code, out = self.check_after(lambda markdown: markdown.rstrip('\n') + '\n\n11.3.4. Une entrée de plus.\n')
         self.assertEqual(1, code)
         self.assertIn('ne correspond plus', out)
         self.assertIn('486', out)
 
     def test_check_fails_when_an_entry_is_removed(self):
-        code, out = self.check_after(lambda markdown: re.sub(r'\n11-3-3\. [^\n]*\n', '\n', markdown))
+        code, out = self.check_after(lambda markdown: re.sub(r'\n11\.3\.3\. [^\n]*\n', '\n', markdown))
         self.assertEqual(1, code)
         self.assertIn('484', out)
 
     def test_an_entry_that_cannot_follow_is_refused(self):
         with self.assertRaises(index.MalformedDocument):
-            index.parse(read(MARKDOWN).replace('\n1-1-1. ', '\n1-1-3. ', 1))
+            index.parse(read(MARKDOWN).replace('\n1.1.1. ', '\n1.1.3. ', 1))
+
+    def test_a_dashed_entry_is_refused(self):
+        """La forme du PDF n'est plus une forme du document : une ligne `1-1-1.` n'est pas une entrée."""
+        with self.assertRaises(index.MalformedDocument):
+            index.parse(read(MARKDOWN).replace('\n1.1.1. ', '\n1-1-1. ', 1))
 
     def test_no_line_number(self):
         """Aucune adresse par ligne : ni `l. 42`, ni `ligne 42`, ni `:42:`, ni `#L42`."""

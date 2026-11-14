@@ -5,17 +5,17 @@
 
 ## 9. Traitement des règles
 
-9-1. Principes du traitement des règles
+9.1. Principes du traitement des règles
 
-9-1-1. Le traitement des règles fait référence aux procédures effectuées automatiquement selon les règles quand certains événements particuliers se sont produits ou se produisent durant la partie.
+9.1.1. Le traitement des règles fait référence aux procédures effectuées automatiquement selon les règles quand certains événements particuliers se sont produits ou se produisent durant la partie.
 
-9-1-2. Le traitement des règles est résolu immédiatement quand l'événement correspondant se produit, même si d'autres actions sont en train d'être effectuées.
+9.1.2. Le traitement des règles est résolu immédiatement quand l'événement correspondant se produit, même si d'autres actions sont en train d'être effectuées.
 
-9-2. Traitement de la défaite
+9.2. Traitement de la défaite
 
-9-2-1. Dès le moment ou le traitement des règles commence, si un ou plusieurs joueurs remplissent l'une des conditions de défaite ci-dessous, ces joueurs perdent la partie.
+9.2.1. Dès le moment ou le traitement des règles commence, si un ou plusieurs joueurs remplissent l'une des conditions de défaite ci-dessous, ces joueurs perdent la partie.
 
-9-2-1-1. Si le Leader d'un joueur subit des dégâts alors que ce joueur n'a plus de cartes dans sa Vie, ce joueur remplit une condition de défaite pour la partie.
+9.2.1.1. Si le Leader d'un joueur subit des dégâts alors que ce joueur n'a plus de cartes dans sa Vie, ce joueur remplit une condition de défaite pour la partie.
 
-9-2-1-2. Si l'un des joueurs n'a plus de cartes dans son deck, ce joueur remplit une condition de défaite pour la partie.
+9.2.1.2. Si l'un des joueurs n'a plus de cartes dans son deck, ce joueur remplit une condition de défaite pour la partie.
 
