@@ -18,12 +18,13 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 
 ## Tasks
 
-Onze tasks, cadrées le 2026-11-14 par Fable sur le document déposé par Raulnet
+Douze tasks (onze cadrées le 2026-11-14, la 1.1.1 insérée le même jour sur le relevé de la 1.1), cadrées par Fable sur le document déposé par Raulnet
 (`.local/one_piece_rule_comprehensive.pdf`, Règles complètes 1.2.1 du 28/08/2026, en français).
 
 | Task | Titre | Vague |
 |---|---|---|
 | [1.1](1.1-le-reglement-en-markdown-une-entree-par-ligne.md) | Le règlement en markdown, une entrée par ligne | V1 |
+| [1.1.1](1.1.1-rules-mk-la-recette-qui-garde-la-conversion.md) | `rules.mk`, la recette qui garde la conversion | V1 |
 | [1.2](1.2-la-locale-de-reference-d-un-reglement-est-sur-game.md) | La locale de référence d'un règlement est sur `game` | V1 |
 | [1.3](1.3-rulereferenceextractorinterface-la-grammaire-des-renvois-appartient-au-plugin.md) | `RuleReferenceExtractorInterface`, la grammaire des renvois appartient au plugin | V1 |
 | [2.1](2.1-onepiecerulebookparser.md) | `OnePieceRulebookParser` | V2 |
@@ -38,7 +39,7 @@ Onze tasks, cadrées le 2026-11-14 par Fable sur le document déposé par Raulne
 ## Vagues
 
 - **V0** questions ouvertes et décisions — aucune task : l'ADR 0178 ouvre le chantier, les ⚖️ d'étape sont ci-dessous
-- **V1** contrats — 1.1, 1.2, 1.3
+- **V1** contrats — 1.1, 1.1.1, 1.2, 1.3
 - **V2** services logiques — 2.1, 2.2, 2.3, 2.4
 - **V3** services métier — rien à livrer : aucun service ne lit d'état dans cette étape
 - **V4** exposants — 4.1, 4.2
