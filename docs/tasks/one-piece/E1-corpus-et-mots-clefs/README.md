@@ -59,7 +59,8 @@ De l'étape, chacun dans sa fiche avec sa recommandation : **E1-1** la source et
 par Raulnet sur la mesure**) ; **E1-3** la forme du remède pour `/cards` (0.2) ; **E1-4** le nom de la table (1.1) ;
 **E1-5** un mot-clef est nommé, pas compilé (1.3) ; **E1-6** qui saisit la liste de légalité (1.4) ; **E1-7** les
 images sont téléchargées, hors dépôt (2.3) ; **E1-8** les bases de test (4.2) ; **E1-9** l'impression de référence
-(2.3).
+(2.3). **E1-1 et E1-2 sont tranchés** (ADR 0182 : la liste officielle française, `fr_FR` confirmé) ; **E1-10**, les Sets
+que la source ne liste pas (`OP-01` → `OP-08`, `ST-01` → `ST-14`), reste à trancher par Raulnet sur les comptes de la 4.1.
 
 ## Hors périmètre
 

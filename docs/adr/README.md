@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**182 ADR.**
+**183 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -188,3 +188,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0179](0179-le-plugin-one-piece-vit-dans-src-plugin-onepiececardgame.md) | 2026-11-14 | acceptée | Le plugin One Piece vit dans `src/Plugin/OnePieceCardGame/` |
 | [0180](0180-la-locale-de-reference-d-un-reglement-est-sur-game.md) | 2026-11-14 | acceptée | La locale de référence d'un règlement est sur `game` |
 | [0181](0181-la-grammaire-des-renvois-d-un-reglement-appartient-au-plugin.md) | 2026-11-14 | acceptée | La grammaire des renvois d'un règlement appartient au plugin |
+| [0182](0182-la-source-des-cartes-one-piece-est-la-liste-officielle-francaise.md) | 2026-11-14 | acceptée | La source des cartes de One Piece Card Game est la liste officielle française |
