@@ -8,9 +8,8 @@ déjà extrait — et écrit `OnePiece_Regles_completes_fr_FR.md` :
 
 - un en-tête : le titre, la version et la date, recopiés tels que la page de garde les écrit ;
 - le sommaire et les numéros de page RETIRÉS — ce sont des artefacts de mise en page ;
-- `## N. Titre` par chapitre, encadré d'une ligne vide, puis **une entrée numérotée par ligne**,
-  sans indentation ni ligne vide entre deux entrées : une entrée que le PDF replie sur plusieurs
-  lignes est recollée sur une seule ;
+- `## N. Titre` par chapitre, puis **une entrée numérotée par ligne**, sans indentation : une
+  entrée que le PDF replie sur plusieurs lignes est recollée sur une seule ;
 - le texte hors numérotation (le titre « Contenu des Règles complètes ») est CONSERVÉ, à sa place.
 
 **Le texte officiel n'est jamais corrigé.** Un numéro que le document écrit sans son point final
@@ -250,18 +249,12 @@ def _check_structure(document: Document) -> None:
 
 
 def render(document: Document) -> str:
-    """Les lignes de l'en-tête sont séparées par une ligne vide, un titre de chapitre est encadré
-    par une ligne vide de chaque côté, et les entrées d'un chapitre se suivent SANS ligne vide : la
-    ligne vide ne porte rien, elle doublait la longueur du fichier (task E0/1.1.2)."""
     title, *details = document.header
-    lines = '\n\n'.join([f'# {title}', *details, *document.prose]).split('\n')
+    blocks = [f'# {title}', *details, *document.prose]
     for entry in document.entries:
-        if entry.depth == 1:
-            lines += ['', f'## {entry.line()}', '']
-        else:
-            lines.append(entry.line())
+        blocks.append(f'## {entry.line()}' if entry.depth == 1 else entry.line())
 
-    return '\n'.join(lines) + '\n'
+    return '\n\n'.join(blocks) + '\n'
 
 
 def main() -> int:
