@@ -12,6 +12,36 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 
 - [x] [task-237](ecrans/E1-listes-paginees/task-237-la-pagination-de-la-liste-des-decks.md) — La pagination de `/decks`, sur le modèle de `/cards` et de `/sessions` · V5
 
+## one-piece
+
+| Étape | Objectif | Tasks | README |
+|---|---|---|---|
+| E0 | le règlement officiel de One Piece Card Game est dans `src/Plugin/OnePiece/document/`, chargé en base par `onepiece:rules:import` (câblé dans `make db`), indexé par numéro et découpé par chapitre, avec le `CLAUDE.md` du plugin qui dit comment le chercher. | 0/11 | [README](one-piece/E0-reglement/README.md) |
+| E1 | chaque carte de One Piece Card Game est une ligne `cards` + `cards_one_piece` (CTI), rattachée à son Set, importée de façon idempotente, navigable par `/cards`, et chaque mot-clef qu'elle imprime est déclaré dans un dictionnaire fermé du plugin. | 0/0 | [README](one-piece/E1-corpus-et-mots-clefs/README.md) |
+| E2 | un deck de One Piece Card Game se construit à l'écran ou s'importe d'une liste, et le plugin dit s'il est légal selon les règles de construction du jeu et la légalité du format. | 0/0 | [README](one-piece/E2-construction-de-deck/README.md) |
+
+### One Piece — E0 : Règlement
+
+- [ ] [1.1](one-piece/E0-reglement/1.1-le-reglement-en-markdown-une-entree-par-ligne.md) — Le règlement en markdown, une entrée par ligne · V1
+- [ ] [1.2](one-piece/E0-reglement/1.2-la-locale-de-reference-d-un-reglement-est-sur-game.md) — La locale de référence d'un règlement est sur `game` · V1
+- [ ] [1.3](one-piece/E0-reglement/1.3-rulereferenceextractorinterface-la-grammaire-des-renvois-appartient-au-plugin.md) — `RuleReferenceExtractorInterface`, la grammaire des renvois appartient au plugin · V1
+- [ ] [2.1](one-piece/E0-reglement/2.1-onepiecerulebookparser.md) — `OnePieceRulebookParser` · V2
+- [ ] [2.2](one-piece/E0-reglement/2.2-onepiecerulereferenceextractor.md) — `OnePieceRuleReferenceExtractor` · V2
+- [ ] [2.3](one-piece/E0-reglement/2.3-index-rulebook-l-index-par-numero.md) — `index-rulebook.py`, l'index par numéro · V2
+- [ ] [2.4](one-piece/E0-reglement/2.4-split-rulebook-un-fichier-par-chapitre.md) — `split-rulebook.py`, un fichier par chapitre · V2
+- [ ] [4.1](one-piece/E0-reglement/4.1-onepiece-rules-import.md) — `onepiece:rules:import` · V4
+- [ ] [4.2](one-piece/E0-reglement/4.2-rules-mk-la-recette-du-reglement.md) — `rules.mk`, la recette du règlement · V4
+- [ ] [5.1](one-piece/E0-reglement/5.1-rules-et-l-api-servent-la-locale-de-reference-du-jeu.md) — `/rules` et l'API servent la locale de référence du jeu · V5
+- [ ] [5.2](one-piece/E0-reglement/5.2-le-guide-de-recherche-du-plugin.md) — Le guide de recherche du plugin · V5
+
+### One Piece — E1 : Corpus et mots-clefs
+
+*Aucune task cadrée.*
+
+### One Piece — E2 : Construction de deck
+
+*Aucune task cadrée.*
+
 ## phase-3
 
 | Étape | Objectif | Tasks | README |

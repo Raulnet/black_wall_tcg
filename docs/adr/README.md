@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**178 ADR.**
+**179 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -184,3 +184,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0175](0175-le-fait-enregistre-est-le-jeu-avec-son-paiement-un-geste-de-rune-n-est-une-decision-pour-personne.md) | 2026-11-11 | acceptée | Le fait enregistré est le jeu avec son paiement ; un geste de rune n'est une décision pour personne |
 | [0176](0176-le-decoupage-de-e4-est-valide-sur-ses-recommandations.md) | 2026-11-13 | acceptée | Le découpage de E4 est validé A → F, ses neuf ⚖️ sur leur recommandation |
 | [0177](0177-la-5-3-de-e3-se-joue-apres-la-tranche-de-moteur.md) | 2026-11-13 | acceptée | La 5.3 de E3 se joue après la tranche de moteur : aucune position « porte 1 ouverte » honnête n'existe avant |
+| [0178](0178-le-chantier-one-piece-est-ouvert-en-parallele-de-la-phase-3-borne-a-e0-e2.md) | 2026-11-14 | acceptée | Le chantier `one-piece` est ouvert en parallèle de la phase 3, borné à E0 → E2 |
