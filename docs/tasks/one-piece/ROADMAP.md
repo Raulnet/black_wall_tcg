@@ -40,7 +40,7 @@ chantier abandonné.
 
 ### E0 — Règlement
 
-- **Objectif** : le règlement officiel de One Piece Card Game est dans `src/Plugin/OnePiece/document/`, chargé en base par `onepiece:rules:import` (câblé dans `make db`), indexé par numéro et découpé par chapitre, avec le `CLAUDE.md` du plugin qui dit comment le chercher.
+- **Objectif** : le règlement officiel de One Piece Card Game est dans `src/Plugin/OnePieceCardGame/document/`, chargé en base par `onepiece:rules:import` (câblé dans `make db`), indexé par numéro et découpé par chapitre, avec le `CLAUDE.md` du plugin qui dit comment le chercher.
 - **Critère de sortie** : `make rules-index GAME=onepiece` régénère l'index, `make rules-check` est vert sans `GAME`, `/rules` et `GET /api/rules/one_piece/{numéro}` servent le jeu dans sa langue de référence, la révision déclarée par le document est sur `game.rules_version`, et la table de `CLAUDE.md` racine a sa quatrième ligne.
 - **Précédents à relire** : [task-46](../task-46-ingestion-d-un-nouveau-reglement.md),
   [task-45](../task-45-index-par-numero-de-regle.md),
@@ -74,7 +74,7 @@ chantier abandonné.
 - **Objectif** : un deck se mesure par des KPI hypergéométriques propres au plugin, situés dans une ligne de base de
   corpus suivie (`resources/deck-baseline/one_piece.json`).
 - **Critère de sortie** : `DeckAnalyseInterface` implémentée ; `make db` analyse les decks qu'il importe (ADR 0162) ;
-  chaque KPI cite la règle qui le fonde, dans `src/Plugin/OnePiece/document/deck-analyse/`.
+  chaque KPI cite la règle qui le fonde, dans `src/Plugin/OnePieceCardGame/document/deck-analyse/`.
 - **Hors périmètre** : tout KPI qui lit un effet compilé (il attend E4).
 
 ### E4 — Compilateur (non ouverte)
@@ -136,9 +136,10 @@ section par des numéros.** Rien ici n'est une règle citée ; c'est ce qui rend
 <a id="arbitrages"></a>
 ## ⚖️ du chantier — tranchés sur leur recommandation le 2026-11-14 (ADR 0178)
 
-**OP-1 — Les noms.** Chantier `one-piece`, slug de jeu `one_piece`, répertoire `src/Plugin/OnePiece/`, préfixe de
-commande et valeur de `GAME=` `onepiece`, outillage `tools/rules/onepiece/`, entité `CardOnePiece`, table
-`cards_one_piece`.
+**OP-1 — Les noms.** Chantier `one-piece`, slug de jeu `one_piece`, répertoire **`src/Plugin/OnePieceCardGame/`**
+(le nom du jeu en entier, comme `CyberpunkTCG` — [ADR 0179](../../adr/0179-le-plugin-one-piece-vit-dans-src-plugin-onepiececardgame.md),
+qui amende l'ADR 0178 sur ce seul point), préfixe de commande et valeur de `GAME=` `onepiece`, outillage
+`tools/rules/onepiece/`, classes préfixées `OnePiece`, entité `CardOnePiece`, table `card_one_piece`.
 
 **OP-2 — L'ordonnancement avec la phase 3.** La roadmap dit « phase 6 : à commencer uniquement quand Riftbound est
 stable et testé », et la règle est un seul agent à la fois. **Une exception écrite en ADR, bornée à E0 → E2** ; une

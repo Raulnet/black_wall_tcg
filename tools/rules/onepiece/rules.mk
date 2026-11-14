@@ -23,8 +23,8 @@
 # Les chemins y sont relatifs à la RACINE du dépôt : `make -f` ne change pas de répertoire.
 .PHONY: rules-index rules-check
 
-ONEPIECE_RULEBOOK_PDF ?= src/Plugin/OnePiece/document/OnePiece_Regles_completes_fr_FR_1.2.1.pdf
-ONEPIECE_RULEBOOK ?= src/Plugin/OnePiece/document/OnePiece_Regles_completes_fr_FR.md
+ONEPIECE_RULEBOOK_PDF ?= src/Plugin/OnePieceCardGame/document/OnePiece_Regles_completes_fr_FR_1.2.1.pdf
+ONEPIECE_RULEBOOK ?= src/Plugin/OnePieceCardGame/document/OnePiece_Regles_completes_fr_FR.md
 ONEPIECE_PDFTOTEXT := $(shell command -v pdftotext 2>/dev/null)
 
 ## rules-index: Re-run the PDF → markdown conversion — today the only derivative

@@ -20,7 +20,7 @@ import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
-DOCUMENT = os.path.join(ROOT, 'src', 'Plugin', 'OnePiece', 'document')
+DOCUMENT = os.path.join(ROOT, 'src', 'Plugin', 'OnePieceCardGame', 'document')
 PDF = os.path.join(DOCUMENT, 'OnePiece_Regles_completes_fr_FR_1.2.1.pdf')
 MARKDOWN = os.path.join(DOCUMENT, 'OnePiece_Regles_completes_fr_FR.md')
 
