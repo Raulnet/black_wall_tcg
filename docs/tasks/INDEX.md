@@ -16,7 +16,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 
 | Étape | Objectif | Tasks | README |
 |---|---|---|---|
-| E0 | le règlement officiel de One Piece Card Game est dans `src/Plugin/OnePieceCardGame/document/`, chargé en base par `onepiece:rules:import` (câblé dans `make db`), indexé par numéro et découpé par chapitre, avec le `CLAUDE.md` du plugin qui dit comment le chercher. | 8/15 | [README](one-piece/E0-reglement/README.md) |
+| E0 | le règlement officiel de One Piece Card Game est dans `src/Plugin/OnePieceCardGame/document/`, chargé en base par `onepiece:rules:import` (câblé dans `make db`), indexé par numéro et découpé par chapitre, avec le `CLAUDE.md` du plugin qui dit comment le chercher. | 8/17 | [README](one-piece/E0-reglement/README.md) |
 | E1 | chaque carte de One Piece Card Game est une ligne `cards` + `cards_one_piece` (CTI), rattachée à son Set, importée de façon idempotente, navigable par `/cards`, et chaque mot-clef qu'elle imprime est déclaré dans un dictionnaire fermé du plugin. | 1/15 | [README](one-piece/E1-corpus-et-mots-clefs/README.md) |
 | E2 | un deck de One Piece Card Game se construit à l'écran ou s'importe d'une liste, et le plugin dit s'il est légal selon les règles de construction du jeu et la légalité du format. | 0/0 | [README](one-piece/E2-construction-de-deck/README.md) |
 
@@ -25,17 +25,19 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [1.1](one-piece/E0-reglement/1.1-le-reglement-en-markdown-une-entree-par-ligne.md) — Le règlement en markdown, une entrée par ligne · V1
 - [x] [1.1.1](one-piece/E0-reglement/1.1.1-rules-mk-la-recette-qui-garde-la-conversion.md) — `rules.mk`, la recette qui garde la conversion · V1
 - [x] ~~[1.1.2](one-piece/E0-reglement/1.1.2-le-reglement-sans-ligne-vide-entre-deux-entrees.md) — Le règlement sans ligne vide entre deux entrées~~ · V1 — abandonnée : livrée puis annulée le jour même : sans ligne vide, l'aperçu markdown fond toutes les règles en un paragraphe (Raulnet : « on a perdu les retours à la ligne entre chaque règle »)
+- [ ] [1.1.3](one-piece/E0-reglement/1.1.3-les-numeros-du-reglement-s-ecrivent-a-points.md) — Les numéros du règlement s'écrivent à points · V1
 - [x] [1.2](one-piece/E0-reglement/1.2-la-locale-de-reference-d-un-reglement-est-sur-game.md) — La locale de référence d'un règlement est sur `game` · V1
 - [x] [1.3](one-piece/E0-reglement/1.3-rulereferenceextractorinterface-la-grammaire-des-renvois-appartient-au-plugin.md) — `RuleReferenceExtractorInterface`, la grammaire des renvois appartient au plugin · V1
 - [x] [2.1](one-piece/E0-reglement/2.1-onepiecerulebookparser.md) — `OnePieceRulebookParser` · V2
 - [x] [2.2](one-piece/E0-reglement/2.2-onepiecerulereferenceextractor.md) — `OnePieceRuleReferenceExtractor` · V2
 - [x] [2.3](one-piece/E0-reglement/2.3-index-rulebook-l-index-par-numero.md) — `index-rulebook.py`, l'index par numéro · V2
 - [x] [2.4](one-piece/E0-reglement/2.4-split-rulebook-un-fichier-par-chapitre.md) — `split-rulebook.py`, un fichier par chapitre · V2
-- [ ] [3.1](one-piece/E0-reglement/3.1-les-ancetres-d-une-regle-se-lisent-de-son-parent.md) — Les ancêtres d'une règle se lisent de son parent · V3
+- [x] ~~[3.1](one-piece/E0-reglement/3.1-les-ancetres-d-une-regle-se-lisent-de-son-parent.md) — Les ancêtres d'une règle se lisent de son parent~~ · V3 — abandonnée : ADR 0183 : les numéros du règlement One Piece s'écrivent à points, le code commun n'a plus à changer pour ce jeu
 - [ ] [4.1](one-piece/E0-reglement/4.1-onepiece-rules-import.md) — `onepiece:rules:import` · V4
 - [ ] [4.2](one-piece/E0-reglement/4.2-rules-mk-la-recette-du-reglement.md) — `rules.mk`, la recette du règlement · V4
 - [ ] [5.1](one-piece/E0-reglement/5.1-rules-et-l-api-servent-la-locale-de-reference-du-jeu.md) — `/rules` et l'API servent la locale de référence du jeu · V5
-- [ ] [5.1.1](one-piece/E0-reglement/5.1.1-un-numero-a-tirets-s-adresse-et-s-affiche.md) — Un numéro à tirets s'adresse et s'affiche · V5
+- [x] ~~[5.1.1](one-piece/E0-reglement/5.1.1-un-numero-a-tirets-s-adresse-et-s-affiche.md) — Un numéro à tirets s'adresse et s'affiche~~ · V5 — abandonnée : ADR 0183 : les numéros du règlement One Piece s'écrivent à points, le code commun n'a plus à changer pour ce jeu ; ce qui en reste vrai est la 5.1.2
+- [ ] [5.1.2](one-piece/E0-reglement/5.1.2-l-ecran-des-regles-sert-un-reglement-qui-n-est-pas-en-anglais.md) — L'écran des règles sert un règlement qui n'est pas en anglais · V5
 - [ ] [5.2](one-piece/E0-reglement/5.2-le-guide-de-recherche-du-plugin.md) — Le guide de recherche du plugin · V5
 
 ### One Piece — E1 : Corpus et mots-clefs

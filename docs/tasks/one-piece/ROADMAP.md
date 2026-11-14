@@ -153,7 +153,7 @@ tasks) ne s'estime pour un second jeu qu'après avoir lu son règlement et compt
 **OP-4 — Le document du règlement, et sa langue.** Raulnet a déposé le document le 2026-11-14 :
 `.local/one_piece_rule_comprehensive.pdf`, « ONE PIECE CARD GAME - Règles complètes », **version 1.2.1, dernière mise
 à jour 28/08/2026**, 30 pages, **en français**. Mesuré sur son extraction texte : onze chapitres, une numérotation à
-tirets (`1-2-1-1-1.`) jusqu'à six niveaux, 480 entrées numérotées, aucune « partie » au-dessus des chapitres — donc
+tirets (`1.2.1.1.1.`) jusqu'à six niveaux, 480 entrées numérotées, aucune « partie » au-dessus des chapitres — donc
 un troisième format de parseur, et un document court (Riftbound en compte 2 445).
 **`fr_FR` est la langue de référence de ce jeu**, puisque c'est le document que Raulnet lit et dépose, à condition
 que le corpus de E1 soit pris en français lui aussi (un mot-clef s'écrit `[Bloqueur]` ici, `[Blocker]` en anglais) ;

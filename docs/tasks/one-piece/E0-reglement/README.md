@@ -26,6 +26,7 @@ Douze tasks (onze cadrées le 2026-11-14, la 1.1.1 insérée le même jour sur l
 | [1.1](1.1-le-reglement-en-markdown-une-entree-par-ligne.md) | Le règlement en markdown, une entrée par ligne | V1 |
 | [1.1.1](1.1.1-rules-mk-la-recette-qui-garde-la-conversion.md) | `rules.mk`, la recette qui garde la conversion | V1 |
 | [1.1.2](1.1.2-le-reglement-sans-ligne-vide-entre-deux-entrees.md) | Le règlement sans ligne vide entre deux entrées | V1 |
+| [1.1.3](1.1.3-les-numeros-du-reglement-s-ecrivent-a-points.md) | Les numéros du règlement s'écrivent à points | V1 |
 | [1.2](1.2-la-locale-de-reference-d-un-reglement-est-sur-game.md) | La locale de référence d'un règlement est sur `game` | V1 |
 | [1.3](1.3-rulereferenceextractorinterface-la-grammaire-des-renvois-appartient-au-plugin.md) | `RuleReferenceExtractorInterface`, la grammaire des renvois appartient au plugin | V1 |
 | [2.1](2.1-onepiecerulebookparser.md) | `OnePieceRulebookParser` | V2 |
@@ -37,16 +38,17 @@ Douze tasks (onze cadrées le 2026-11-14, la 1.1.1 insérée le même jour sur l
 | [4.2](4.2-rules-mk-la-recette-du-reglement.md) | `rules.mk`, la recette du règlement | V4 |
 | [5.1](5.1-rules-et-l-api-servent-la-locale-de-reference-du-jeu.md) | `/rules` et l'API servent la locale de référence du jeu | V5 |
 | [5.1.1](5.1.1-un-numero-a-tirets-s-adresse-et-s-affiche.md) | Un numéro à tirets s'adresse et s'affiche | V5 |
+| [5.1.2](5.1.2-l-ecran-des-regles-sert-un-reglement-qui-n-est-pas-en-anglais.md) | L'écran des règles sert un règlement qui n'est pas en anglais | V5 |
 | [5.2](5.2-le-guide-de-recherche-du-plugin.md) | Le guide de recherche du plugin | V5 |
 
 ## Vagues
 
 - **V0** questions ouvertes et décisions — aucune task : l'ADR 0178 ouvre le chantier, les ⚖️ d'étape sont ci-dessous
-- **V1** contrats — 1.1, 1.1.1, 1.1.2, 1.2, 1.3
+- **V1** contrats — 1.1, 1.1.1, 1.1.2, 1.1.3, 1.2, 1.3
 - **V2** services logiques — 2.1, 2.2, 2.3, 2.4
-- **V3** services métier — 3.1
+- **V3** services métier — 3.1 (abandonnée, ADR 0183) : rien à livrer
 - **V4** exposants — 4.1, 4.2
-- **V5** consommateurs — 5.1, 5.1.1, 5.2
+- **V5** consommateurs — 5.1, 5.1.1 (abandonnée), 5.1.2, 5.2
 
 ## ⚖️ à trancher au cadrage de l'étape
 
@@ -57,7 +59,7 @@ rouvrir) ; un avis contraire avant le lancement d'une fiche la réécrit.
   `pdftotext -layout`, rejouable, plutôt que le convertisseur en ligne retouché à la main : le document sort de Word,
   son texte est propre, et 480 entrées se vérifient par un compte (1.1).
 - **E0-2 — La forme du markdown.** Un chapitre est un titre `## N. Titre` ; toute autre entrée numérotée tient sur
-  **une ligne** (`1-2-1-1. texte`), sans indentation ; ni sommaire, ni numéro de page (1.1) ; **une ligne vide
+  **une ligne** (`1.2.1.1. texte` — à points depuis l'ADR 0183), sans indentation ; ni sommaire, ni numéro de page (1.1) ; **une ligne vide
   sépare deux entrées**, sans quoi le markdown rendu les fond en un paragraphe (la 1.1.2, qui les retirait, est
   abandonnée — Raulnet, 2026-11-14).
 - **E0-3 — La locale de référence.** Une colonne `game.rules_locale`, écrite par l'import comme `rules_version`
