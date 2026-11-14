@@ -32,9 +32,11 @@ Douze tasks (onze cadrées le 2026-11-14, la 1.1.1 insérée le même jour sur l
 | [2.2](2.2-onepiecerulereferenceextractor.md) | `OnePieceRuleReferenceExtractor` | V2 |
 | [2.3](2.3-index-rulebook-l-index-par-numero.md) | `index-rulebook.py`, l'index par numéro | V2 |
 | [2.4](2.4-split-rulebook-un-fichier-par-chapitre.md) | `split-rulebook.py`, un fichier par chapitre | V2 |
+| [3.1](3.1-les-ancetres-d-une-regle-se-lisent-de-son-parent.md) | Les ancêtres d'une règle se lisent de son parent | V3 |
 | [4.1](4.1-onepiece-rules-import.md) | `onepiece:rules:import` | V4 |
 | [4.2](4.2-rules-mk-la-recette-du-reglement.md) | `rules.mk`, la recette du règlement | V4 |
 | [5.1](5.1-rules-et-l-api-servent-la-locale-de-reference-du-jeu.md) | `/rules` et l'API servent la locale de référence du jeu | V5 |
+| [5.1.1](5.1.1-un-numero-a-tirets-s-adresse-et-s-affiche.md) | Un numéro à tirets s'adresse et s'affiche | V5 |
 | [5.2](5.2-le-guide-de-recherche-du-plugin.md) | Le guide de recherche du plugin | V5 |
 
 ## Vagues
@@ -42,9 +44,9 @@ Douze tasks (onze cadrées le 2026-11-14, la 1.1.1 insérée le même jour sur l
 - **V0** questions ouvertes et décisions — aucune task : l'ADR 0178 ouvre le chantier, les ⚖️ d'étape sont ci-dessous
 - **V1** contrats — 1.1, 1.1.1, 1.1.2, 1.2, 1.3
 - **V2** services logiques — 2.1, 2.2, 2.3, 2.4
-- **V3** services métier — rien à livrer : aucun service ne lit d'état dans cette étape
+- **V3** services métier — 3.1
 - **V4** exposants — 4.1, 4.2
-- **V5** consommateurs — 5.1, 5.2
+- **V5** consommateurs — 5.1, 5.1.1, 5.2
 
 ## ⚖️ à trancher au cadrage de l'étape
 
