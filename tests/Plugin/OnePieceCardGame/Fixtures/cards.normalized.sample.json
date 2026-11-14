@@ -1,0 +1,283 @@
+{
+  "version": "1.0",
+  "source": {
+    "name": "Liste officielle des cartes One Piece Card Game, site français",
+    "url": "https://fr.onepiece-cardgame.com/cardlist/",
+    "retrievedOn": "2026-11-15"
+  },
+  "sets": [
+    {
+      "seriesId": "622116",
+      "code": "OP-16",
+      "name": "-L'HEURE DE LA BATAILLE DÉCISIVE-"
+    }
+  ],
+  "cards": [
+    {
+      "number": "OP16-001",
+      "set": "622116",
+      "name": "Portgas D. Ace",
+      "category": "leader",
+      "colors": [
+        "rouge"
+      ],
+      "types": [
+        "Équipage de Barbe Blanche"
+      ],
+      "attributes": [
+        "special"
+      ],
+      "power": 5000,
+      "cost": null,
+      "life": 5,
+      "counter": null,
+      "text": "[Activation : Principale] [Une fois par tour] Jusqu'à 1 de vos [Monkey D. Luffy] ou jusqu'à 1 de vos Personnages incluant «Équipage de Barbe Blanche» dans son type, ayant 8000 de puissance ou plus, gagne [Initiative] pour tout le tour.",
+      "triggerText": null,
+      "block": "5",
+      "keywords": [
+        {
+          "id": "activate_main"
+        },
+        {
+          "id": "once_per_turn"
+        },
+        {
+          "id": "rush"
+        }
+      ],
+      "printings": [
+        {
+          "id": "OP16-001",
+          "base": true,
+          "set": "622116",
+          "rarity": "L",
+          "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP16-001.webp?261016"
+        },
+        {
+          "id": "OP16-001_p1",
+          "base": false,
+          "set": "622116",
+          "rarity": "L",
+          "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP16-001_p1.webp?261016"
+        }
+      ]
+    },
+    {
+      "number": "OP16-022",
+      "set": "622116",
+      "name": "Monkey D. Luffy",
+      "category": "leader",
+      "colors": [
+        "vert",
+        "bleu"
+      ],
+      "types": [
+        "Impel Down",
+        "Équipage de Chapeau de paille"
+      ],
+      "attributes": [
+        "frappe"
+      ],
+      "power": 5000,
+      "cost": null,
+      "life": 4,
+      "counter": null,
+      "text": "[Activation : Principale] [Une fois par tour] Si tous vos Personnages sont de type {Impel Down}, redressez jusqu'à 2 de vos cartes DON!!.",
+      "triggerText": null,
+      "block": "5",
+      "keywords": [
+        {
+          "id": "activate_main"
+        },
+        {
+          "id": "once_per_turn"
+        }
+      ],
+      "printings": [
+        {
+          "id": "OP16-022",
+          "base": true,
+          "set": "622116",
+          "rarity": "L",
+          "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP16-022.webp?261016"
+        },
+        {
+          "id": "OP16-022_p1",
+          "base": false,
+          "set": "622116",
+          "rarity": "L",
+          "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP16-022_p1.webp?261016"
+        }
+      ]
+    },
+    {
+      "number": "OP16-034",
+      "set": "622116",
+      "name": "Monkey D. Luffy",
+      "category": "personnage",
+      "colors": [
+        "vert"
+      ],
+      "types": [
+        "Impel Down",
+        "Équipage de Chapeau de paille"
+      ],
+      "attributes": [
+        "frappe"
+      ],
+      "power": null,
+      "cost": 1,
+      "life": null,
+      "counter": 1000,
+      "text": "[DON!! x1] [Votre tour] Pour chacun de vos Personnages ayant un nom différent, ce Personnage gagne +1000 de puissance.\n[Jouée] Regardez 3 cartes du dessus de votre deck, révélez jusqu'à 1 carte de type {Impel Down} et ajoutez-la à votre main. Puis, placez les cartes restantes au-dessous de votre deck dans l'ordre de votre choix.",
+      "triggerText": null,
+      "block": "5",
+      "keywords": [
+        {
+          "id": "don_x",
+          "value": 1
+        },
+        {
+          "id": "your_turn"
+        },
+        {
+          "id": "on_play"
+        }
+      ],
+      "printings": [
+        {
+          "id": "OP16-034",
+          "base": true,
+          "set": "622116",
+          "rarity": "R",
+          "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP16-034.webp?261016"
+        },
+        {
+          "id": "OP16-034_p1",
+          "base": false,
+          "set": "622116",
+          "rarity": "R",
+          "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP16-034_p1.webp?261016"
+        }
+      ]
+    },
+    {
+      "number": "OP16-051",
+      "set": "622116",
+      "name": "Morge et Cabaji",
+      "category": "personnage",
+      "colors": [
+        "bleu"
+      ],
+      "types": [
+        "Cross Guild"
+      ],
+      "attributes": [
+        "tranche",
+        "sagesse"
+      ],
+      "power": 7000,
+      "cost": 6,
+      "life": null,
+      "counter": 1000,
+      "text": "[Jouée] Si vous avez 5 cartes ou moins dans votre main, piochez 2 cartes.",
+      "triggerText": null,
+      "block": "5",
+      "keywords": [
+        {
+          "id": "on_play"
+        }
+      ],
+      "printings": [
+        {
+          "id": "OP16-051",
+          "base": true,
+          "set": "622116",
+          "rarity": "C",
+          "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP16-051.webp?261016"
+        }
+      ]
+    },
+    {
+      "number": "OP16-019",
+      "set": "622116",
+      "name": "On va leur montrer de quoi on est capables !!",
+      "category": "evenement",
+      "colors": [
+        "rouge"
+      ],
+      "types": [
+        "Équipage de Barbe Blanche"
+      ],
+      "attributes": [],
+      "power": null,
+      "cost": 9,
+      "life": null,
+      "counter": null,
+      "text": "[Principale] Jouez jusqu'à 2 cartes Personnage de votre main ayant 8000 de puissance et incluant «Équipage de Barbe Blanche» dans leur type.",
+      "triggerText": "[Déclenchement] Votre Leader gagne +1000 de puissance pour tout le tour.",
+      "block": "5",
+      "keywords": [
+        {
+          "id": "main"
+        },
+        {
+          "id": "trigger"
+        }
+      ],
+      "printings": [
+        {
+          "id": "OP16-019",
+          "base": true,
+          "set": "622116",
+          "rarity": "C",
+          "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP16-019.webp?261016"
+        }
+      ]
+    },
+    {
+      "number": "OP16-021",
+      "set": "622116",
+      "name": "Moby Dick",
+      "category": "lieu",
+      "colors": [
+        "rouge"
+      ],
+      "types": [
+        "Équipage de Barbe Blanche"
+      ],
+      "attributes": [],
+      "power": null,
+      "cost": 1,
+      "life": null,
+      "counter": null,
+      "text": "[Jouée] Si votre Leader est de type {Équipage de Barbe Blanche}, regardez 3 cartes du dessus de votre deck et ajoutez jusqu'à 1 carte à votre main. Puis, placez les cartes restantes au-dessous de votre deck dans l'ordre de votre choix.\n[Activation : Principale] Vous pouvez placer ce Lieu dans votre Défausse : Donnez jusqu'à 1 carte DON!! épuisée à votre Leader ou à 1 de vos Personnages.",
+      "triggerText": null,
+      "block": "5",
+      "keywords": [
+        {
+          "id": "on_play"
+        },
+        {
+          "id": "activate_main"
+        }
+      ],
+      "printings": [
+        {
+          "id": "OP16-021",
+          "base": true,
+          "set": "622116",
+          "rarity": "R",
+          "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP16-021.webp?261016"
+        },
+        {
+          "id": "OP16-021_p1",
+          "base": false,
+          "set": "622116",
+          "rarity": "R",
+          "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP16-021_p1.webp?261016"
+        }
+      ]
+    }
+  ]
+}

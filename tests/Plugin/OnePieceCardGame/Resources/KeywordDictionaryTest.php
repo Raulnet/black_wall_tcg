@@ -6,6 +6,7 @@ namespace App\Tests\Plugin\OnePieceCardGame\Resources;
 
 use App\Core\Rule\Import\ParsedRule;
 use App\Plugin\OnePieceCardGame\Service\RuleImport\OnePieceRulebookParser;
+use App\Tests\Plugin\OnePieceCardGame\JsonSchemaSubset;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -16,9 +17,10 @@ use PHPUnit\Framework\TestCase;
  * MEASUREMENTS of chapter 10 (7 effect keywords, 17 keywords): a revision of the rules that adds a
  * keyword makes the reciprocal test red, and that is the result to read.
  *
- * No JSON Schema validator runs in the code (`NoopJsonSchemaValidator`): the schema is held by a
- * validator of the few Draft 2020-12 keywords it uses, and a test refuses any other keyword in
- * the schema, so that subset cannot silently stop covering it.
+ * No JSON Schema validator runs in the code (`NoopJsonSchemaValidator`): the schema is held by
+ * {@see JsonSchemaSubset}, the plugin's shared validator of the few Draft 2020-12 keywords its
+ * schemas use, and a test refuses any other keyword in the schema, so that subset cannot
+ * silently stop covering it.
  */
 final class KeywordDictionaryTest extends TestCase
 {
@@ -29,30 +31,17 @@ final class KeywordDictionaryTest extends TestCase
     /** The replayed OP-16 measure of task 0.1: each bracketed form the card texts print. */
     private const CARD_FORMS = __DIR__ . '/../Fixtures/op16-bracketed-forms.json';
 
-    private const ANNOTATIONS = ['$schema', '$id', 'title', 'description', '$comment', '$defs'];
-    private const ASSERTIONS = [
-        'type', 'const', 'enum', 'pattern', 'minLength', 'minItems', 'required', 'additionalProperties',
-        'properties', 'items', '$ref', 'anyOf',
-    ];
-
     /** @var array<string, ParsedRule>|null */
     private static ?array $rules = null;
 
     public function test_the_schema_uses_only_the_keywords_this_test_validates(): void
     {
-        $unknown = [];
-        self::collectKeywords(self::json(self::SCHEMA), '#', $unknown);
-
-        self::assertSame([], $unknown);
+        self::assertSame([], JsonSchemaSubset::unsupportedKeywords(self::json(self::SCHEMA)));
     }
 
     public function test_the_dictionary_validates_its_schema(): void
     {
-        $schema = self::json(self::SCHEMA);
-        $errors = [];
-        self::validate(self::json(self::DICTIONARY), $schema, $schema, '$', $errors);
-
-        self::assertSame([], $errors);
+        self::assertSame([], JsonSchemaSubset::validate(self::json(self::DICTIONARY), self::json(self::SCHEMA)));
         self::assertSame('1.0', self::json(self::DICTIONARY)['version']);
     }
 
@@ -72,10 +61,8 @@ final class KeywordDictionaryTest extends TestCase
         $broken['rule missing'] = $missing;
 
         foreach ($broken as $case => $keyword) {
-            $errors = [];
             $document = ['keywords' => [$keyword]] + self::json(self::DICTIONARY);
-            self::validate($document, $schema, $schema, '$', $errors);
-            self::assertNotSame([], $errors, $case);
+            self::assertNotSame([], JsonSchemaSubset::validate($document, $schema), $case);
         }
     }
 
@@ -201,128 +188,6 @@ final class KeywordDictionaryTest extends TestCase
         }
 
         return null;
-    }
-
-    /**
-     * @param array<mixed> $node
-     * @param list<string> $unknown
-     */
-    private static function collectKeywords(array $node, string $path, array &$unknown): void
-    {
-        foreach ($node as $key => $value) {
-            if (!in_array($key, [...self::ANNOTATIONS, ...self::ASSERTIONS], true)) {
-                $unknown[] = "{$path}/{$key}";
-            }
-            if (in_array($key, ['properties', '$defs'], true) && is_array($value)) {
-                foreach ($value as $name => $child) {
-                    self::collectKeywords((array) $child, "{$path}/{$key}/{$name}", $unknown);
-                }
-            } elseif ($key === 'items' && is_array($value)) {
-                self::collectKeywords($value, "{$path}/items", $unknown);
-            } elseif ($key === 'anyOf' && is_array($value)) {
-                foreach ($value as $index => $branch) {
-                    self::collectKeywords((array) $branch, "{$path}/anyOf/{$index}", $unknown);
-                }
-            }
-        }
-    }
-
-    /**
-     * A validator of the Draft 2020-12 subset {@see self::ASSERTIONS}, enough for this schema.
-     *
-     * @param array<mixed> $schema
-     * @param array<mixed> $root
-     * @param list<string> $errors
-     */
-    private static function validate(mixed $data, array $schema, array $root, string $path, array &$errors): void
-    {
-        if (isset($schema['$ref'])) {
-            $name = substr((string) $schema['$ref'], strlen('#/$defs/'));
-            self::validate($data, $root['$defs'][$name], $root, $path, $errors);
-        }
-        if (array_key_exists('const', $schema) && $data !== $schema['const']) {
-            $errors[] = "{$path}: not the constant";
-        }
-        if (isset($schema['enum']) && !in_array($data, $schema['enum'], true)) {
-            $errors[] = "{$path}: outside the enum";
-        }
-        if (isset($schema['type']) && !self::hasType($data, $schema['type'])) {
-            $errors[] = "{$path}: not of type {$schema['type']}";
-
-            return;
-        }
-        if (is_string($data)) {
-            self::validateString($data, $schema, $path, $errors);
-        }
-        if (is_array($data) && array_is_list($data) && ($schema['type'] ?? null) === 'array') {
-            if (count($data) < ($schema['minItems'] ?? 0)) {
-                $errors[] = "{$path}: too few items";
-            }
-            foreach ($data as $index => $item) {
-                self::validate($item, $schema['items'] ?? [], $root, "{$path}[{$index}]", $errors);
-            }
-        }
-        if (is_array($data) && ($schema['type'] ?? null) === 'object') {
-            self::validateObject($data, $schema, $root, $path, $errors);
-        }
-    }
-
-    /**
-     * @param array<mixed> $schema
-     * @param list<string> $errors
-     */
-    private static function validateString(string $data, array $schema, string $path, array &$errors): void
-    {
-        if (mb_strlen($data) < ($schema['minLength'] ?? 0)) {
-            $errors[] = "{$path}: too short";
-        }
-        if (isset($schema['pattern']) && preg_match('/' . $schema['pattern'] . '/u', $data) !== 1) {
-            $errors[] = "{$path}: does not match {$schema['pattern']}";
-        }
-    }
-
-    /**
-     * @param array<mixed> $data
-     * @param array<mixed> $schema
-     * @param array<mixed> $root
-     * @param list<string> $errors
-     */
-    private static function validateObject(array $data, array $schema, array $root, string $path, array &$errors): void
-    {
-        foreach ($schema['required'] ?? [] as $required) {
-            if (!array_key_exists($required, $data)) {
-                $errors[] = "{$path}: missing {$required}";
-            }
-        }
-        if (isset($schema['anyOf'])) {
-            $satisfied = array_filter(
-                $schema['anyOf'],
-                static fn (array $branch): bool => array_diff($branch['required'] ?? [], array_keys($data)) === [],
-            );
-            if ($satisfied === []) {
-                $errors[] = "{$path}: no branch of anyOf";
-            }
-        }
-        $properties = $schema['properties'] ?? [];
-        foreach ($data as $key => $value) {
-            if (isset($properties[$key])) {
-                self::validate($value, $properties[$key], $root, "{$path}.{$key}", $errors);
-            } elseif (($schema['additionalProperties'] ?? true) === false) {
-                $errors[] = "{$path}: unexpected property {$key}";
-            }
-        }
-    }
-
-    private static function hasType(mixed $data, string $type): bool
-    {
-        return match ($type) {
-            'object' => is_array($data) && ($data === [] || !array_is_list($data)),
-            'array' => is_array($data) && array_is_list($data),
-            'string' => is_string($data),
-            'boolean' => is_bool($data),
-            'integer' => is_int($data),
-            default => false,
-        };
     }
 
     /**

@@ -1,0 +1,171 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "onepiece/cards.schema.json",
+  "title": "One Piece Card Game — corpus normalisé",
+  "description": "La FRONTIÈRE entre la source et le reste : le normaliseur (E1/2.1) écrit un `cards.normalized.json` conforme à ce schéma depuis la liste officielle française (ADR 0182), et l'importeur (E1/3.1) ne lit que lui. Aucune forme du HTML de la source n'y survit : une catégorie, une couleur et un attribut y sont des valeurs des enums du plugin (`OnePieceCardCategory`, `OnePieceColor`, `OnePieceAttribute`), un `-` y est un `null`. Une carte est un NUMÉRO (2.14) ; une impression n'est pas une carte (ADR 0182), elle est rattachée à la sienne.",
+  "$comment": "Version 1.0 (one-piece E1/1.2). Ce que les étapes suivantes y ajoutent, chacune par une montée de version et un ADR : en E2, rien — la construction de deck lit le numéro (2.14.2), la catégorie et les couleurs, déjà là ; en E4, le lien de chaque carte vers son effet compilé (l'identifiant de l'artefact du compilateur), jamais une description recopiée. LA LÉGALITÉ N'Y ENTRE PAS : elle est saisie à la main dans `card_legality` (règle 6 du découpage, ⚖️ E1-6), et un fichier régénéré par le normaliseur l'écraserait. Ce que ce schéma ne peut pas tenir seul — l'unicité d'un numéro ou d'une impression, une impression qui commence par le numéro de sa carte, un Set cité qui existe dans `sets`, un mot-clef qui existe au dictionnaire `Dictionary/keywords.json` — est tenu par les tests du plugin.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "source", "sets", "cards"],
+  "properties": {
+    "version": {
+      "description": "La version de CE schéma que le fichier porte.",
+      "const": "1.0"
+    },
+    "source": {
+      "description": "D'où le corpus a été lu, et quand.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "url", "retrievedOn"],
+      "properties": {
+        "name": {"description": "Le nom de la source.", "type": "string", "minLength": 1},
+        "url": {"description": "L'adresse de la liste.", "type": "string", "pattern": "^https://\\S+$"},
+        "retrievedOn": {"description": "Le jour de la récupération, AAAA-MM-JJ.", "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"}
+      }
+    },
+    "sets": {
+      "description": "Les Sets lus, tels que le sélecteur `<select name=\"series\">` de la source les nomme.",
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "#/$defs/Set"}
+    },
+    "cards": {
+      "description": "Les cartes, une par numéro.",
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "#/$defs/Card"}
+    }
+  },
+  "$defs": {
+    "SeriesId": {
+      "description": "L'identifiant de série de la source (`622116`), la seule clef que porte TOUT Set — « Carte promo » n'a pas de code.",
+      "type": "string",
+      "pattern": "^[0-9]+$"
+    },
+    "Set": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["seriesId", "code", "name"],
+      "properties": {
+        "seriesId": {"$ref": "#/$defs/SeriesId"},
+        "code": {
+          "description": "Le code entre crochets du libellé : `OP-16`, `ST-30`, `PRB-02`, et les doubles `OP15-EB04` ; `null` pour les deux Sets qui n'en impriment pas (`622901` « Carte promo », `622801` « Carte d'autres produits »).",
+          "type": ["string", "null"],
+          "pattern": "^([A-Z]+-[0-9]{2}|[A-Z]+[0-9]{2}-[A-Z]+[0-9]{2})$"
+        },
+        "name": {"description": "Le nom du Set, sans son code.", "type": "string", "minLength": 1}
+      }
+    },
+    "CardNumber": {
+      "description": "Le numéro de carte (2.14) : un préfixe de série et trois chiffres — `OP16-001`, `ST15-005`, `EB04-054` mesurés ; `PRB01-001` et `P-001` (promo) admis sans avoir été vus.",
+      "type": "string",
+      "pattern": "^([A-Z]{2,3}[0-9]{2}|P)-[0-9]{3}$"
+    },
+    "Keyword": {
+      "description": "Un mot-clef imprimé : l'`id` d'une entrée du dictionnaire fermé (E1/1.3), et sa valeur quand l'entrée déclare un `parameter` (`[DON!! x1]` → `{id: don_x, value: 1}`). L'appartenance au dictionnaire est tenue par un test, le schéma ne pouvant pas l'énumérer sans le dupliquer.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)*$"},
+        "value": {"type": "integer", "minimum": 0}
+      }
+    },
+    "Printing": {
+      "description": "Une impression de la carte. L'impression de base est celle dont l'identifiant n'a pas de suffixe `_p` (⚖️ E1-9) ; `base` le dit et le schéma lie les deux.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "base", "set", "rarity", "image"],
+      "properties": {
+        "id": {"description": "L'identifiant de l'impression : le numéro, et `_pN` pour une impression parallèle (`_p1`, `_p3` mesurés).", "type": "string", "pattern": "^([A-Z]{2,3}[0-9]{2}|P)-[0-9]{3}(_p[0-9]+)?$"},
+        "base": {"type": "boolean"},
+        "set": {"$ref": "#/$defs/SeriesId", "description": "Le Set où la source liste CETTE impression : `ST15-005_p3` est listée dans OP-16."},
+        "rarity": {"description": "La rareté (2.13) de CETTE impression : `OP16-064` est `R`, `OP16-064_p1` est `TR`.", "type": "string", "minLength": 1},
+        "image": {"description": "L'URL absolue de l'image, son paramètre de version compris.", "type": "string", "pattern": "^https://\\S+$"}
+      },
+      "allOf": [
+        {
+          "if": {"required": ["base"], "properties": {"base": {"const": true}}},
+          "then": {"properties": {"id": {"pattern": "^[^_]+$"}}}
+        },
+        {
+          "if": {"required": ["base"], "properties": {"base": {"const": false}}},
+          "then": {"properties": {"id": {"pattern": "_p[0-9]+$"}}}
+        }
+      ]
+    },
+    "Card": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "number", "set", "name", "category", "colors", "types", "attributes", "power", "cost", "life", "counter",
+        "text", "triggerText", "block", "keywords", "printings"
+      ],
+      "properties": {
+        "number": {"$ref": "#/$defs/CardNumber"},
+        "set": {"$ref": "#/$defs/SeriesId", "description": "Le Set d'origine : celui de l'impression de base."},
+        "name": {"description": "Le nom (2.1).", "type": "string", "minLength": 1},
+        "category": {"description": "La catégorie (2.2.2), une valeur de `OnePieceCardCategory`.", "enum": ["leader", "personnage", "evenement", "lieu", "don"]},
+        "colors": {
+          "description": "Les couleurs (2.3.3), valeurs de `OnePieceColor` ; toute carte en a (2.3.2), une carte bicolore deux (2.3.4).",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 2,
+          "uniqueItems": true,
+          "items": {"enum": ["rouge", "vert", "bleu", "violet", "noir", "jaune"]}
+        },
+        "types": {
+          "description": "Les types (2.4), un par entrée — la carte les sépare par `/` (2.4.2).",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {"type": "string", "minLength": 1}
+        },
+        "attributes": {
+          "description": "Les attributs (2.5.2), valeurs de `OnePieceAttribute` (`Tranche/Sagesse` → deux).",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {"enum": ["tranche", "frappe", "distance", "special", "sagesse", "interrogation"]}
+        },
+        "power": {"description": "La puissance (2.6), `null` quand la carte n'en imprime pas.", "type": ["integer", "null"], "minimum": 0},
+        "cost": {"description": "Le coût (2.7).", "type": ["integer", "null"], "minimum": 0},
+        "life": {"description": "La Vie (2.9).", "type": ["integer", "null"], "minimum": 0},
+        "counter": {"description": "Le Contre (2.10), `null` pour `-`.", "type": ["integer", "null"], "minimum": 0},
+        "text": {"description": "Le texte (2.8), une ligne de la carte par ligne ; `null` quand il n'y en a pas.", "type": ["string", "null"], "minLength": 1},
+        "triggerText": {"description": "Le texte de `[Déclenchement]` (2.11), son intitulé compris ; `null` quand il n'y en a pas.", "type": ["string", "null"], "pattern": "^\\[Déclenchement\\] "},
+        "block": {"description": "Le numéro de bloc (2.15) tel qu'imprimé : `5`, `4`, `3`, `X`.", "type": ["string", "null"], "pattern": "^([0-9]+|X)$"},
+        "keywords": {"description": "Les mots-clefs que la carte imprime, dans l'ordre du texte.", "type": "array", "items": {"$ref": "#/$defs/Keyword"}},
+        "printings": {
+          "description": "Ses impressions : exactement une de base (⚖️ E1-9).",
+          "type": "array",
+          "minItems": 1,
+          "items": {"$ref": "#/$defs/Printing"},
+          "contains": {"properties": {"base": {"const": true}}, "required": ["base"]},
+          "minContains": 1,
+          "maxContains": 1
+        }
+      },
+      "allOf": [
+        {
+          "$comment": "Leader : une puissance (2.6.2) et une Vie (2.9.3) ; ni coût (2.7.5) ni Contre (2.10.2).",
+          "if": {"required": ["category"], "properties": {"category": {"const": "leader"}}},
+          "then": {"properties": {"power": {"type": "integer"}, "life": {"type": "integer"}, "cost": {"type": "null"}, "counter": {"type": "null"}}}
+        },
+        {
+          "$comment": "Personnage : un coût (2.7.5) ; une puissance (2.6.2) et un Contre (2.10.2) possibles, la source rend `-` pour certains ; pas de Vie (2.9.3).",
+          "if": {"required": ["category"], "properties": {"category": {"const": "personnage"}}},
+          "then": {"properties": {"cost": {"type": "integer"}, "life": {"type": "null"}}}
+        },
+        {
+          "$comment": "Événement et Lieu : un coût (2.7.5) ; ni puissance (2.6.2), ni Vie (2.9.3), ni Contre (2.10.2), ni attribut (2.5.5).",
+          "if": {"required": ["category"], "properties": {"category": {"enum": ["evenement", "lieu"]}}},
+          "then": {"properties": {"cost": {"type": "integer"}, "power": {"type": "null"}, "life": {"type": "null"}, "counter": {"type": "null"}, "attributes": {"maxItems": 0}}}
+        },
+        {
+          "$comment": "DON!! (2.2.2) : ni puissance (2.6.2), ni coût (2.7.5), ni Vie (2.9.3), ni Contre (2.10.2), ni attribut (2.5.5).",
+          "if": {"required": ["category"], "properties": {"category": {"const": "don"}}},
+          "then": {"properties": {"power": {"type": "null"}, "cost": {"type": "null"}, "life": {"type": "null"}, "counter": {"type": "null"}, "attributes": {"maxItems": 0}}}
+        }
+      ]
+    }
+  }
+}
