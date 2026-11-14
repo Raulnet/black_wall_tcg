@@ -8,14 +8,14 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 
 | Mesure | Valeur |
 |---|---|
-| Citations retenues | 62 314 |
+| Citations retenues | 62 315 |
 | — structurelles | 6 636 |
 | — documentaires | 39 113 |
-| — historiques | 16 565 |
+| — historiques | 16 566 |
 | Règles distinctes citées | 1 981 |
-| Fichiers citants | 1 736 |
-| Citations vers un numéro **inexistant** | 2 933 |
-| Candidats que la grammaire ne classe pas | 14 511 |
+| Fichiers citants | 1 737 |
+| Citations vers un numéro **inexistant** | 2 934 |
+| Candidats que la grammaire ne classe pas | 14 514 |
 
 ## Par racine
 
@@ -23,22 +23,22 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 |---|---|
 | .agent | 61 |
 | CLAUDE.md | 7 |
-| docs | 19 009 |
+| docs | 19 010 |
 | src/Plugin/Riftbound | 29 863 |
 | tests/Api | 1 755 |
 | tests/Plugin/Riftbound | 11 619 |
 
 ## Ce que la grammaire écarte, et sous quel nom
 
-Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 62 314.
+Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 62 315.
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 32 240 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
-| millier | 8 164 | un séparateur de milliers (« 1 072 cartes ») |
-| tableau-de-mesure | 5 976 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| pas-un-numero-du-reglement | 5 326 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 5 182 | une date `AAAA-MM-JJ` |
+| carte | 32 251 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| millier | 8 166 | un séparateur de milliers (« 1 072 cartes ») |
+| tableau-de-mesure | 5 985 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
+| pas-un-numero-du-reglement | 5 328 | un nombre hors de toute plage du règlement, sans preuve |
+| date | 5 186 | une date `AAAA-MM-JJ` |
 | unite | 117 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 66 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 51 | un pourcentage |
@@ -236,7 +236,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 133.4.a.2 | Unit | 15 | 1 | 8 | 6 | `docs/tasks/task-211-rad-rangs-37-a-69-de-watchful-curator-a-zero-point-inflection.md`, `src/Plugin/Riftbound/Game/Layers/FriendlyGrant.php`,… |
 | 133.5.a | Runes | 2 | 0 | 2 | 0 | `docs/getdesign.md` |
 | 133.7.a | Champion | 20 | 2 | 13 | 5 | `tests/Plugin/Riftbound/Service/GameSetup/RadianceBattlefieldsTest.php`,… |
-| 133.7.b | Signature | 10 | 0 | 4 | 6 | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md`, `docs/getdesign.md`, `docs/rules-diff-2026-10-09.md` |
+| 133.7.b | Signature | 11 | 0 | 4 | 7 | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md`, `docs/getdesign.md`, `docs/rules-diff-2026-10-09.md` |
 | 133.8 | Tags | 11 | 0 | 8 | 3 | `src/Plugin/Riftbound/Game/Play/OfferedAdditionalCost.php`, `docs/tasks/task-205-les-faits-du-tour-que-la-grammaire-perd.md`,… |
 | 133.8.a | Tags | 64 | 6 | 40 | 18 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`, `src/Plugin/Riftbound/Game/Play/TargetRequirement.php`,… |
 | 134 | Domain | 11 | 0 | 3 | 8 | `docs/tasks/journal-plans-24-a-34.md`, `docs/tasks/task-135-jouer-depuis-la-face-cachee.md`,… |
@@ -2736,6 +2736,7 @@ Une par ligne, avec son fichier : c'est la seule section de ce rapport où le nu
 | 465.2.c | historique | `docs/tasks/journal-plans-24-a-34.md` | 683 | un surcoût de cible 356.2.a.2 — task-29), `tank` (×20, une assignation 465.2.c… |
 | 477.2 | historique | `docs/tasks/journal-plans-24-a-34.md` | 775 | **⚖️ n°1 — le Might Bonus est-il une couche ou une source ?** Il n'est ni un… |
 | 477.3 | historique | `docs/tasks/journal-plans-24-a-34.md` | 776 | un effet à durée (477.3) : il vaut tant que l'attache tient (137.3.a), comme un… |
+| 103.2.d | historique | `docs/tasks/one-piece/E0-reglement/1.3-rulereferenceextractorinterface-la-grammaire-des-renvois-appartient-au-plugin.md` | 72 | * 133.7.b cites 103.2.d |
 | 235 | historique | `docs/tasks/phase-3/E0-prealables/README.md` | 30 | La 235 donne la forme et ne cadre aucune task de l'étape ; la 236 est la… |
 | 236 | historique | `docs/tasks/phase-3/E0-prealables/README.md` | 30 | La 235 donne la forme et ne cadre aucune task de l'étape ; la 236 est la… |
 | 238 | historique | `docs/tasks/phase-3/E0-prealables/README.md` | 30 | La 235 donne la forme et ne cadre aucune task de l'étape ; la 236 est la… |

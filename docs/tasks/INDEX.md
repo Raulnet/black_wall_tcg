@@ -16,7 +16,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 
 | Étape | Objectif | Tasks | README |
 |---|---|---|---|
-| E0 | le règlement officiel de One Piece Card Game est dans `src/Plugin/OnePieceCardGame/document/`, chargé en base par `onepiece:rules:import` (câblé dans `make db`), indexé par numéro et découpé par chapitre, avec le `CLAUDE.md` du plugin qui dit comment le chercher. | 3/13 | [README](one-piece/E0-reglement/README.md) |
+| E0 | le règlement officiel de One Piece Card Game est dans `src/Plugin/OnePieceCardGame/document/`, chargé en base par `onepiece:rules:import` (câblé dans `make db`), indexé par numéro et découpé par chapitre, avec le `CLAUDE.md` du plugin qui dit comment le chercher. | 4/13 | [README](one-piece/E0-reglement/README.md) |
 | E1 | chaque carte de One Piece Card Game est une ligne `cards` + `cards_one_piece` (CTI), rattachée à son Set, importée de façon idempotente, navigable par `/cards`, et chaque mot-clef qu'elle imprime est déclaré dans un dictionnaire fermé du plugin. | 0/15 | [README](one-piece/E1-corpus-et-mots-clefs/README.md) |
 | E2 | un deck de One Piece Card Game se construit à l'écran ou s'importe d'une liste, et le plugin dit s'il est légal selon les règles de construction du jeu et la légalité du format. | 0/0 | [README](one-piece/E2-construction-de-deck/README.md) |
 
@@ -26,7 +26,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [1.1.1](one-piece/E0-reglement/1.1.1-rules-mk-la-recette-qui-garde-la-conversion.md) — `rules.mk`, la recette qui garde la conversion · V1
 - [x] ~~[1.1.2](one-piece/E0-reglement/1.1.2-le-reglement-sans-ligne-vide-entre-deux-entrees.md) — Le règlement sans ligne vide entre deux entrées~~ · V1 — abandonnée : livrée puis annulée le jour même : sans ligne vide, l'aperçu markdown fond toutes les règles en un paragraphe (Raulnet : « on a perdu les retours à la ligne entre chaque règle »)
 - [x] [1.2](one-piece/E0-reglement/1.2-la-locale-de-reference-d-un-reglement-est-sur-game.md) — La locale de référence d'un règlement est sur `game` · V1
-- [ ] [1.3](one-piece/E0-reglement/1.3-rulereferenceextractorinterface-la-grammaire-des-renvois-appartient-au-plugin.md) — `RuleReferenceExtractorInterface`, la grammaire des renvois appartient au plugin · V1
+- [x] [1.3](one-piece/E0-reglement/1.3-rulereferenceextractorinterface-la-grammaire-des-renvois-appartient-au-plugin.md) — `RuleReferenceExtractorInterface`, la grammaire des renvois appartient au plugin · V1
 - [ ] [2.1](one-piece/E0-reglement/2.1-onepiecerulebookparser.md) — `OnePieceRulebookParser` · V2
 - [ ] [2.2](one-piece/E0-reglement/2.2-onepiecerulereferenceextractor.md) — `OnePieceRuleReferenceExtractor` · V2
 - [ ] [2.3](one-piece/E0-reglement/2.3-index-rulebook-l-index-par-numero.md) — `index-rulebook.py`, l'index par numéro · V2
