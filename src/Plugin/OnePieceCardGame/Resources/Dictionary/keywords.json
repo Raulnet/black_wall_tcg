@@ -1,0 +1,257 @@
+{
+  "version": "1.0",
+  "source": {
+    "document": "OnePiece_Regles_completes_fr_FR.md",
+    "revision": "1.2.1",
+    "chapter": "10"
+  },
+  "keywords": [
+    {
+      "id": "rush",
+      "printed": "[Initiative]",
+      "family": "effect_keyword",
+      "rule": "10.1.1",
+      "bracketed": true,
+      "variants": [],
+      "defined": true
+    },
+    {
+      "id": "double_attack",
+      "printed": "[Double attaque]",
+      "family": "effect_keyword",
+      "rule": "10.1.2",
+      "bracketed": true,
+      "variants": [],
+      "defined": true
+    },
+    {
+      "id": "banish",
+      "printed": "[Exil]",
+      "family": "effect_keyword",
+      "rule": "10.1.3",
+      "bracketed": true,
+      "variants": [],
+      "defined": true
+    },
+    {
+      "id": "blocker",
+      "printed": "[Bloqueur]",
+      "family": "effect_keyword",
+      "rule": "10.1.4",
+      "bracketed": true,
+      "variants": [],
+      "defined": true
+    },
+    {
+      "id": "trigger",
+      "printed": "[Déclenchement]",
+      "family": "effect_keyword",
+      "rule": "10.1.5",
+      "bracketed": true,
+      "variants": [],
+      "seeAlso": [
+        "2.11"
+      ],
+      "defined": true
+    },
+    {
+      "id": "rush_character",
+      "printed": "[Initiative : Personnage]",
+      "family": "effect_keyword",
+      "rule": "10.1.6",
+      "bracketed": true,
+      "variants": [],
+      "defined": true
+    },
+    {
+      "id": "unblockable",
+      "printed": "[Imblocable]",
+      "family": "effect_keyword",
+      "rule": "10.1.7",
+      "bracketed": true,
+      "variants": [],
+      "defined": true
+    },
+    {
+      "id": "ko",
+      "printed": "KO",
+      "family": "keyword",
+      "rule": "10.2.1",
+      "bracketed": false,
+      "variants": [],
+      "defined": true
+    },
+    {
+      "id": "activate_main",
+      "printed": "[Activation : Principale]",
+      "family": "keyword",
+      "rule": "10.2.2",
+      "bracketed": true,
+      "variants": [],
+      "defined": true
+    },
+    {
+      "id": "main",
+      "printed": "[Principale]",
+      "family": "keyword",
+      "rule": "10.2.3",
+      "bracketed": true,
+      "variants": [],
+      "defined": true
+    },
+    {
+      "id": "counter",
+      "printed": "[Contre]",
+      "family": "keyword",
+      "rule": "10.2.4",
+      "bracketed": true,
+      "variants": [],
+      "defined": true
+    },
+    {
+      "id": "when_attacking",
+      "printed": "[En attaquant]",
+      "family": "keyword",
+      "rule": "10.2.5",
+      "bracketed": true,
+      "variants": [],
+      "defined": true
+    },
+    {
+      "id": "on_play",
+      "printed": "[Jouée]",
+      "family": "keyword",
+      "rule": "10.2.6",
+      "bracketed": true,
+      "variants": [],
+      "defined": true
+    },
+    {
+      "id": "end_of_your_turn",
+      "printed": "[Fin de votre tour]",
+      "family": "keyword",
+      "rule": "10.2.7",
+      "bracketed": true,
+      "variants": [],
+      "defined": true
+    },
+    {
+      "id": "end_of_opponents_turn",
+      "printed": "[Fin du tour adverse]",
+      "family": "keyword",
+      "rule": "10.2.8",
+      "bracketed": true,
+      "variants": [],
+      "defined": true
+    },
+    {
+      "id": "don_x",
+      "printed": "[DON !! xX]",
+      "family": "keyword",
+      "rule": "10.2.9",
+      "bracketed": true,
+      "parameter": {
+        "symbol": "X",
+        "type": "integer",
+        "description": "le nombre de cartes DON!! données à la carte que la condition demande"
+      },
+      "variants": [
+        {
+          "form": "[DON!! xX]",
+          "rules": [
+            "8.3.2",
+            "8.3.2.3",
+            "10.2.9.1"
+          ],
+          "cards": [
+            "OP-16"
+          ]
+        }
+      ],
+      "seeAlso": [
+        "8.3.2.3"
+      ],
+      "defined": true
+    },
+    {
+      "id": "don_minus_x",
+      "printed": "DON!! -X",
+      "family": "keyword",
+      "rule": "10.2.10",
+      "bracketed": false,
+      "parameter": {
+        "symbol": "X",
+        "type": "integer",
+        "description": "le nombre de cartes DON!! à renvoyer au deck DON!!"
+      },
+      "variants": [],
+      "seeAlso": [
+        "8.3.1.6"
+      ],
+      "defined": true
+    },
+    {
+      "id": "your_turn",
+      "printed": "[Votre tour]",
+      "family": "keyword",
+      "rule": "10.2.11",
+      "bracketed": true,
+      "variants": [],
+      "defined": true
+    },
+    {
+      "id": "opponents_turn",
+      "printed": "[Tour adverse]",
+      "family": "keyword",
+      "rule": "10.2.12",
+      "bracketed": true,
+      "variants": [],
+      "defined": true
+    },
+    {
+      "id": "once_per_turn",
+      "printed": "[Une fois par tour]",
+      "family": "keyword",
+      "rule": "10.2.13",
+      "bracketed": true,
+      "variants": [],
+      "defined": true
+    },
+    {
+      "id": "trash",
+      "printed": "Défausser",
+      "family": "keyword",
+      "rule": "10.2.14",
+      "bracketed": false,
+      "variants": [],
+      "defined": true
+    },
+    {
+      "id": "on_block",
+      "printed": "[En bloquant]",
+      "family": "keyword",
+      "rule": "10.2.15",
+      "bracketed": true,
+      "variants": [],
+      "defined": true
+    },
+    {
+      "id": "on_opponents_attack",
+      "printed": "[Attaque adverse]",
+      "family": "keyword",
+      "rule": "10.2.16",
+      "bracketed": true,
+      "variants": [],
+      "defined": true
+    },
+    {
+      "id": "on_ko",
+      "printed": "[En cas de KO]",
+      "family": "keyword",
+      "rule": "10.2.17",
+      "bracketed": true,
+      "variants": [],
+      "defined": true
+    }
+  ]
+}

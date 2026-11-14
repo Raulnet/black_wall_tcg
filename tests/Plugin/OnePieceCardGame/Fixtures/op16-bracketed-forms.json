@@ -1,0 +1,42 @@
+{
+  "source": "POST https://fr.onepiece-cardgame.com/cardlist/ series=622116 (OP-16), rejoué une fois le 2026-11-15 par one-piece E1/1.3 : chaque forme entre crochets du texte des cartes (div .text et .trigger, 155 blocs + 23), avec son nombre d'occurrences",
+  "keywords": {
+    "[Jouée]": 74,
+    "[Déclenchement]": 27,
+    "[Activation : Principale]": 26,
+    "[Bloqueur]": 25,
+    "[En cas de KO]": 25,
+    "[Une fois par tour]": 22,
+    "[Principale]": 16,
+    "[En attaquant]": 11,
+    "[DON!! x1]": 9,
+    "[Contre]": 9,
+    "[Initiative]": 6,
+    "[Votre tour]": 5,
+    "[Fin de votre tour]": 5,
+    "[Imblocable]": 5,
+    "[Attaque adverse]": 4,
+    "[Tour adverse]": 4,
+    "[Double attaque]": 3,
+    "[Initiative : Personnage]": 1
+  },
+  "names": {
+    "[Prisonniers d'Impel Down]": 9,
+    "[Monkey D. Luffy]": 8,
+    "[Yamato]": 5,
+    "[Momonosuké Kozuki]": 4,
+    "[Kobby]": 2,
+    "[Marshall D. Teach]": 2,
+    "[Shanks]": 1,
+    "[Cornikov]": 1,
+    "[Lapikov]": 1,
+    "[Mr 3(Galdino)]": 1,
+    "[Baggy]": 1,
+    "[Nami]": 1,
+    "[Ruche]": 1,
+    "[Absalom]": 1,
+    "[Docteur Hogback]": 1,
+    "[Perona]": 1,
+    "[Tourbillon Noir]": 1
+  }
+}
