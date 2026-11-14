@@ -54,12 +54,12 @@ rules-check:   # vérifie les dérivés, et lance les tests de l'outillage
 Tout le reste est **libre, et c'est le point** : ce qu'une cible FAIT n'est pas le même d'un
 plugin à l'autre, parce que ce n'est pas le même document.
 
-| | Riftbound | Cyberpunk TCG |
-|---|---|---|
-| dérivés écrits | **3** — index, sections, recensement des citations | **2** — index, chapitres |
-| gardes posées | **5** | **3** |
-| ce qu'il a en plus | `diff`, `impact`, `convert`, `normalize` | — |
-| ce qu'il n'a pas | — | recensement (rien dans `src/` ne cite un numéro), normalisation (« une règle = une ligne » n'est pas sa forme) |
+| | Riftbound | Cyberpunk TCG | One Piece |
+|---|---|---|---|
+| dérivés écrits | **3** — index, sections, recensement des citations | **2** — index, chapitres | **1** — le markdown converti du PDF |
+| gardes posées | **5** | **3** | **2** |
+| ce qu'il a en plus | `diff`, `impact`, `convert`, `normalize` | — | `convert` (PDF → une entrée par ligne, `pdftotext`) |
+| ce qu'il n'a pas | — | recensement (rien dans `src/` ne cite un numéro), normalisation (« une règle = une ligne » n'est pas sa forme) | pas encore d'index ni de découpage ; ni recensement, ni `diff`, ni `impact` |
 
 Chaque dossier porte **son** `README.md`, qui dit d'où vient son document, ce que sa grammaire lit
 et ce qu'elle refuse : `riftbound/README.md`, `cyberpunk/README.md`.
