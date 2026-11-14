@@ -143,6 +143,13 @@ Ce que la spec laisse aux étapes suivantes, à reprendre à leur cadrage et pas
 - **E6 (plateau)** — la géométrie est un choix du projet (double page, deux rangées par joueur), la feuille de jeu
   officielle n'ayant été lue qu'en texte ; la densité sous 1 280 px n'est pas étudiée.
 
+**Ce design est celui de One Piece et de lui seul** (Raulnet, 2026-11-15 : « *c'est un design uniquement pour
+OnePiece, il ne doit pas interférer avec le design de la plateforme* »). Trois règles, tenues par un test à partir
+de la 1.5 : la feuille Ink Panel n'est chargée que par un gabarit du plugin One Piece, jamais par
+`base.html.twig` ni par un gabarit commun ou d'un autre jeu ; aucune classe `.op-*` n'existe hors d'un conteneur
+`.op-ink` ; `theme-neon-rift.css`, `app.css` et les feuilles `rb-*` ne sont pas modifiées pour elle. L'accueil, les
+decks, les règles, les sessions et tout Riftbound restent en Neon Rift, inchangés.
+
 La spec cite ses numéros de règle à tirets ; la copie du dépôt les réécrit à points (ADR 0183, fiche 1.5).
 
 <a id="ce-que-le-jeu-demande"></a>
