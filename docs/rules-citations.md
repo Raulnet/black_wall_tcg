@@ -8,14 +8,14 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 
 | Mesure | Valeur |
 |---|---|
-| Citations retenues | 62 317 |
+| Citations retenues | 62 318 |
 | — structurelles | 6 636 |
 | — documentaires | 39 113 |
-| — historiques | 16 568 |
+| — historiques | 16 569 |
 | Règles distinctes citées | 1 981 |
-| Fichiers citants | 1 738 |
+| Fichiers citants | 1 739 |
 | Citations vers un numéro **inexistant** | 2 935 |
-| Candidats que la grammaire ne classe pas | 14 550 |
+| Candidats que la grammaire ne classe pas | 14 552 |
 
 ## Par racine
 
@@ -23,22 +23,22 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 |---|---|
 | .agent | 61 |
 | CLAUDE.md | 7 |
-| docs | 19 012 |
+| docs | 19 013 |
 | src/Plugin/Riftbound | 29 863 |
 | tests/Api | 1 755 |
 | tests/Plugin/Riftbound | 11 619 |
 
 ## Ce que la grammaire écarte, et sous quel nom
 
-Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 62 317.
+Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 62 318.
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 32 280 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
-| millier | 8 167 | un séparateur de milliers (« 1 072 cartes ») |
-| tableau-de-mesure | 6 006 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| pas-un-numero-du-reglement | 5 340 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 5 195 | une date `AAAA-MM-JJ` |
+| carte | 32 282 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| millier | 8 175 | un séparateur de milliers (« 1 072 cartes ») |
+| tableau-de-mesure | 6 018 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
+| pas-un-numero-du-reglement | 5 342 | un nombre hors de toute plage du règlement, sans preuve |
+| date | 5 196 | une date `AAAA-MM-JJ` |
 | unite | 119 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 66 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 51 | un pourcentage |
@@ -1554,7 +1554,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 473.2.a | Conquer abilities | 1 | 0 | 1 | 0 | `src/Plugin/Riftbound/Service/GameSetup/ProcedureReplacementShape.php` |
 | 473.2.b | Hold abilities | 1 | 0 | 1 | 0 | `src/Plugin/Riftbound/Service/GameSetup/ProcedureReplacementShape.php` |
 | 473.2.c | — | 1 | 0 | 1 | 0 | `docs/rules-diff-2026-10-09.md` |
-| 474 | — | 30 | 6 | 23 | 1 | `src/Plugin/Riftbound/Game/Boardgame.php`, `src/Plugin/Riftbound/.agent/moteur/01-cycle-de-vie-et-contrat-detat.md`,… |
+| 474 | — | 31 | 6 | 23 | 2 | `src/Plugin/Riftbound/Game/Boardgame.php`, `src/Plugin/Riftbound/.agent/moteur/01-cycle-de-vie-et-contrat-detat.md`,… |
 | 475 | Layers | 62 | 0 | 55 | 7 | `tests/Plugin/Riftbound/Scenario/ReplayableScenarioTest.php`, `src/Plugin/Riftbound/Game/CardInstance.php`, `src/Plugin/Riftbound/Game/Boardgame.php` |
 | 476 | — | 66 | 0 | 4 | 62 | `docs/tasks/task-23-layers-resolver-la-might-derivee.md`, `docs/tasks/task-101-les-nombres-derives.md`, `docs/tasks/journal-plans-24-a-34.md` |
 | 477 | — | 17 | 0 | 5 | 12 | `docs/PROJECT_GUIDELINES.md`, `docs/tasks/task-23-layers-resolver-la-might-derivee.md`, `docs/adr/0045-schema-1-33-stunned.md` |
