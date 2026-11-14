@@ -110,8 +110,32 @@ class FormsTest(unittest.TestCase):
         markdown = convert.render(self.document)
         self.assertTrue(markdown.startswith('# ONE PIECE CARD GAME - Règles complètes\n\nVersion 9.9\n\n'
                                             'Dernière mise à jour : 01/01/2030\n\nContenu des Règles complètes\n\n'
-                                            '## 1. Présentation du jeu\n\n1-1. Nombre de joueurs\n\n'))
-        self.assertIn('\n\n## 2. Divers\n\n2-1. Des espaces de justification.\n', markdown)
+                                            '## 1. Présentation du jeu\n\n1-1. Nombre de joueurs\n1-1-1. '))
+        self.assertIn('\n1.2.1. Numéro à points I. Première étape. II. Seconde étape.\n\n## 2. Divers\n\n'
+                      '2-1. Des espaces de justification.\n', markdown)
+        self.assertFalse(markdown.endswith('\n\n'))
+
+    def test_blank_lines_only_in_the_header_and_around_a_chapter(self):
+        assert_spacing(self, convert.render(self.document), self.document)
+
+
+def assert_spacing(test: unittest.TestCase, markdown: str, document) -> None:
+    """La règle de la task E0/1.1.2 : une ligne vide sépare les lignes de l'en-tête et encadre un
+    titre `## N. Titre`, et nulle part ailleurs — jamais entre deux entrées, jamais deux de suite.
+    Hors en-tête, toute ligne non vide est un titre de chapitre ou une entrée entière."""
+    lines = markdown.split('\n')[:-1]
+    first_chapter = next(i for i, line in enumerate(lines) if line.startswith('## '))
+    head = lines[:first_chapter]
+    test.assertEqual(['' if i % 2 else line for i, line in enumerate(head)], head)
+    test.assertEqual(len(document.header) + len(document.prose), len([line for line in head if line]))
+    for index, line in enumerate(lines):
+        if line == '':
+            test.assertNotEqual('', lines[index - 1], f'deux lignes vides de suite, ligne {index + 1}')
+            if index > first_chapter - 1:
+                test.assertTrue(lines[index - 1].startswith('## ') or lines[index + 1].startswith('## '),
+                                f'ligne vide entre deux entrées, ligne {index + 1}')
+    body = [line for line in lines[first_chapter:] if line]
+    test.assertEqual([('## ' if entry.depth == 1 else '') + entry.line() for entry in document.entries], body)
 
 
 class SuccessorTest(unittest.TestCase):
@@ -150,6 +174,13 @@ class DocumentMeasuresTest(unittest.TestCase):
     def test_table_of_contents_and_page_numbers(self):
         self.assertEqual(13, len(self.document.table_of_contents))   # son titre, sa ligne d'en-tête, 11 chapitres
         self.assertEqual(list(range(1, 31)), self.document.page_numbers)
+
+    def test_blank_lines_only_in_the_header_and_around_a_chapter(self):
+        """25 lignes vides sur 514 : 3 dans l'en-tête, 2 par chapitre — contre 488 sur 977 avant la
+        task E0/1.1.2, une après chaque entrée."""
+        assert_spacing(self, self.markdown, self.document)
+        lines = self.markdown.split('\n')[:-1]
+        self.assertEqual((514, 25), (len(lines), lines.count('')))
 
     def test_eleven_chapters(self):
         chapters = [line for line in self.markdown.split('\n') if line.startswith('## ')]
