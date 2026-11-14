@@ -19,7 +19,8 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * Everything a rulebook import does is the same for every game: read a document, parse it,
  * upsert, drop what left, and report what could not be accounted for. What differs is four
  * declarations — the game, where its document lives, which locale is authoritative, and
- * which format it is written in. So the plugins declare those four things and this class
+ * which format it is written in — plus, when its document cites in a grammar of its own, how it
+ * cites. So the plugins declare those things and this class
  * does the rest; a plugin command is thirty lines of statement about its own document.
  *
  * It lives in `Core/` for the same reason `GameRule` does: every TCG ships a numbered
@@ -67,6 +68,18 @@ abstract class AbstractImportRulesCommand extends Command
     abstract protected function referenceLocale(): string;
 
     abstract protected function parser(): RulebookParserInterface;
+
+    /**
+     * How this document cites one of its own rules — the grammar belongs to the document, so a
+     * plugin whose rulebook cites otherwise overrides this (ADR 0181).
+     *
+     * Not abstract: the default is the Core's `RuleReferenceExtractor`, what every import used
+     * before the contract existed, so a command that declares nothing keeps the links it had.
+     */
+    protected function referenceExtractor(): RuleReferenceExtractorInterface
+    {
+        return new RuleReferenceExtractor();
+    }
 
     protected function configure(): void
     {
@@ -117,6 +130,7 @@ abstract class AbstractImportRulesCommand extends Command
 
         $report = $this->importer->import(
             $this->parser(),
+            $this->referenceExtractor(),
             (string) file_get_contents($path),
             $this->game($io),
             $locale,

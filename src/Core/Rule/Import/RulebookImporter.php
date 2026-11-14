@@ -30,7 +30,6 @@ final class RulebookImporter
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
         private readonly GameRuleRepository $ruleRepository,
-        private readonly RuleReferenceExtractor $referenceExtractor,
     ) {
     }
 
@@ -40,10 +39,14 @@ final class RulebookImporter
      * one parser would have meant one importer per format, and the importer knows nothing
      * about formats — it consumes `ParsedRule` and writes rows.
      *
+     * The reference extractor is an argument for the same reason: how a rule cites another is
+     * the document's grammar, so the command of the game passes it (ADR 0181).
+     *
      * @param bool $reference true for the locale that owns the structure
      */
     public function import(
         RulebookParserInterface $parser,
+        RuleReferenceExtractorInterface $references,
         string $contents,
         Game $game,
         string $locale,
@@ -95,7 +98,7 @@ final class RulebookImporter
         }
 
         if ($reference) {
-            $this->applyReferences($parsed->rules, $known, $report);
+            $this->applyReferences($references, $parsed->rules, $known, $report);
         }
 
         $this->prune($known, $seen, $locale, $reference, $report);
@@ -157,14 +160,18 @@ final class RulebookImporter
      * @param list<ParsedRule> $entries
      * @param array<string, GameRule> $known
      */
-    private function applyReferences(array $entries, array $known, RulebookImportReport $report): void
-    {
+    private function applyReferences(
+        RuleReferenceExtractorInterface $references,
+        array $entries,
+        array $known,
+        RulebookImportReport $report,
+    ): void {
         $incoming = [];
 
         foreach ($entries as $entry) {
             $resolved = [];
 
-            foreach ($this->referenceExtractor->extract($entry->text) as $target) {
+            foreach ($references->extract($entry->text) as $target) {
                 // A rule restating its own number ("as described in rule 349" inside 349)
                 // is not a link anywhere: rendered, it would be a citation pointing at the
                 // paragraph the reader is already on.

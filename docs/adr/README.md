@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**181 ADR.**
+**182 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -187,3 +187,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0178](0178-le-chantier-one-piece-est-ouvert-en-parallele-de-la-phase-3-borne-a-e0-e2.md) | 2026-11-14 | acceptée | Le chantier `one-piece` est ouvert en parallèle de la phase 3, borné à E0 → E2 |
 | [0179](0179-le-plugin-one-piece-vit-dans-src-plugin-onepiececardgame.md) | 2026-11-14 | acceptée | Le plugin One Piece vit dans `src/Plugin/OnePieceCardGame/` |
 | [0180](0180-la-locale-de-reference-d-un-reglement-est-sur-game.md) | 2026-11-14 | acceptée | La locale de référence d'un règlement est sur `game` |
+| [0181](0181-la-grammaire-des-renvois-d-un-reglement-appartient-au-plugin.md) | 2026-11-14 | acceptée | La grammaire des renvois d'un règlement appartient au plugin |

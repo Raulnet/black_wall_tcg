@@ -83,8 +83,7 @@ final class RulebookLocaleTest extends TestCase
         (new RulebookImporter(
             $this->createStub(EntityManagerInterface::class),
             $repository,
-            new RuleReferenceExtractor(),
-        ))->import($this->parser(), 'a document', $game, $locale, $reference);
+        ))->import($this->parser(), new RuleReferenceExtractor(), 'a document', $game, $locale, $reference);
     }
 
     private function parser(): RulebookParserInterface

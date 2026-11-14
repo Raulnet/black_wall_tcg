@@ -53,6 +53,7 @@ final class RulebookVersionTest extends TestCase
 
         $report = $this->importer()->import(
             $this->parser(self::REFERENCE),
+            new RuleReferenceExtractor(),
             'a document',
             $game,
             'en_EN',
@@ -76,6 +77,7 @@ final class RulebookVersionTest extends TestCase
 
         $report = $this->importer()->import(
             $this->parser(self::TRANSLATION),
+            new RuleReferenceExtractor(),
             'a document',
             $game,
             'fr_FR',
@@ -100,6 +102,7 @@ final class RulebookVersionTest extends TestCase
 
         $this->importer()->import(
             $this->parser(null),
+            new RuleReferenceExtractor(),
             'a document',
             $game,
             'en_EN',
@@ -163,7 +166,6 @@ final class RulebookVersionTest extends TestCase
         return new RulebookImporter(
             $this->createMock(EntityManagerInterface::class),
             $repository,
-            new RuleReferenceExtractor(),
         );
     }
 }

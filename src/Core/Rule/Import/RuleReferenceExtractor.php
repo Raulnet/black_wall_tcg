@@ -5,7 +5,11 @@ declare(strict_types=1);
 namespace App\Core\Rule\Import;
 
 /**
- * Finds the rules a rule cites.
+ * Finds the rules a rule cites — the Core's DEFAULT `RuleReferenceExtractorInterface`.
+ *
+ * It is the grammar of English numbered rulebooks (`rule 197`, `rules 356.2`) and the one every
+ * import command uses unless it declares its own (`AbstractImportRulesCommand::referenceExtractor()`,
+ * ADR 0181). A document that cites otherwise ships its extractor in its plugin.
  *
  * The document cites 201 times, in three forms that look like one only after you count
  * them:
@@ -25,7 +29,7 @@ namespace App\Core\Rule\Import;
  * `197.`, because a segment must be a dot followed by something to be part of the number.
  * That single subtlety is why `rule 357.2.` and `rule 197. Locations` both come out right.
  */
-final class RuleReferenceExtractor
+final class RuleReferenceExtractor implements RuleReferenceExtractorInterface
 {
     /**
      * The word boundary is spelled as a lookbehind rather than `\b`, and that is not
