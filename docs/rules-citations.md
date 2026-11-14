@@ -8,14 +8,14 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 
 | Mesure | Valeur |
 |---|---|
-| Citations retenues | 62 318 |
+| Citations retenues | 62 321 |
 | — structurelles | 6 636 |
 | — documentaires | 39 113 |
-| — historiques | 16 569 |
+| — historiques | 16 572 |
 | Règles distinctes citées | 1 981 |
-| Fichiers citants | 1 739 |
-| Citations vers un numéro **inexistant** | 2 935 |
-| Candidats que la grammaire ne classe pas | 14 580 |
+| Fichiers citants | 1 740 |
+| Citations vers un numéro **inexistant** | 2 936 |
+| Candidats que la grammaire ne classe pas | 14 596 |
 
 ## Par racine
 
@@ -23,22 +23,22 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 |---|---|
 | .agent | 61 |
 | CLAUDE.md | 7 |
-| docs | 19 013 |
+| docs | 19 016 |
 | src/Plugin/Riftbound | 29 863 |
 | tests/Api | 1 755 |
 | tests/Plugin/Riftbound | 11 619 |
 
 ## Ce que la grammaire écarte, et sous quel nom
 
-Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 62 318.
+Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 62 321.
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 32 315 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
-| millier | 8 207 | un séparateur de milliers (« 1 072 cartes ») |
-| tableau-de-mesure | 6 094 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| pas-un-numero-du-reglement | 5 350 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 5 203 | une date `AAAA-MM-JJ` |
+| carte | 32 331 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| millier | 8 213 | un séparateur de milliers (« 1 072 cartes ») |
+| tableau-de-mesure | 6 097 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
+| pas-un-numero-du-reglement | 5 351 | un nombre hors de toute plage du règlement, sans preuve |
+| date | 5 206 | une date `AAAA-MM-JJ` |
 | unite | 119 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 66 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 51 | un pourcentage |
@@ -236,7 +236,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 133.4.a.2 | Unit | 15 | 1 | 8 | 6 | `docs/tasks/task-211-rad-rangs-37-a-69-de-watchful-curator-a-zero-point-inflection.md`, `src/Plugin/Riftbound/Game/Layers/FriendlyGrant.php`,… |
 | 133.5.a | Runes | 2 | 0 | 2 | 0 | `docs/getdesign.md` |
 | 133.7.a | Champion | 20 | 2 | 13 | 5 | `tests/Plugin/Riftbound/Service/GameSetup/RadianceBattlefieldsTest.php`,… |
-| 133.7.b | Signature | 11 | 0 | 4 | 7 | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md`, `docs/getdesign.md`, `docs/rules-diff-2026-10-09.md` |
+| 133.7.b | Signature | 12 | 0 | 4 | 8 | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md`, `docs/getdesign.md`, `docs/rules-diff-2026-10-09.md` |
 | 133.8 | Tags | 11 | 0 | 8 | 3 | `src/Plugin/Riftbound/Game/Play/OfferedAdditionalCost.php`, `docs/tasks/task-205-les-faits-du-tour-que-la-grammaire-perd.md`,… |
 | 133.8.a | Tags | 64 | 6 | 40 | 18 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`, `src/Plugin/Riftbound/Game/Play/TargetRequirement.php`,… |
 | 134 | Domain | 11 | 0 | 3 | 8 | `docs/tasks/journal-plans-24-a-34.md`, `docs/tasks/task-135-jouer-depuis-la-face-cachee.md`,… |
@@ -1554,7 +1554,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 473.2.a | Conquer abilities | 1 | 0 | 1 | 0 | `src/Plugin/Riftbound/Service/GameSetup/ProcedureReplacementShape.php` |
 | 473.2.b | Hold abilities | 1 | 0 | 1 | 0 | `src/Plugin/Riftbound/Service/GameSetup/ProcedureReplacementShape.php` |
 | 473.2.c | — | 1 | 0 | 1 | 0 | `docs/rules-diff-2026-10-09.md` |
-| 474 | — | 31 | 6 | 23 | 2 | `src/Plugin/Riftbound/Game/Boardgame.php`, `src/Plugin/Riftbound/.agent/moteur/01-cycle-de-vie-et-contrat-detat.md`,… |
+| 474 | — | 32 | 6 | 23 | 3 | `src/Plugin/Riftbound/Game/Boardgame.php`, `src/Plugin/Riftbound/.agent/moteur/01-cycle-de-vie-et-contrat-detat.md`,… |
 | 475 | Layers | 62 | 0 | 55 | 7 | `tests/Plugin/Riftbound/Scenario/ReplayableScenarioTest.php`, `src/Plugin/Riftbound/Game/CardInstance.php`, `src/Plugin/Riftbound/Game/Boardgame.php` |
 | 476 | — | 66 | 0 | 4 | 62 | `docs/tasks/task-23-layers-resolver-la-might-derivee.md`, `docs/tasks/task-101-les-nombres-derives.md`, `docs/tasks/journal-plans-24-a-34.md` |
 | 477 | — | 17 | 0 | 5 | 12 | `docs/PROJECT_GUIDELINES.md`, `docs/tasks/task-23-layers-resolver-la-might-derivee.md`, `docs/adr/0045-schema-1-33-stunned.md` |
@@ -1601,7 +1601,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 482.2 | — | 2 | 0 | 2 | 0 | `src/Plugin/Riftbound/Game/Layers/ActiveEffect.php`, `src/Plugin/Riftbound/Game/Layers/LayersResolver.php` |
 | 482.3 | — | 17 | 0 | 17 | 0 | `src/Plugin/Riftbound/Game/Layers/LayersResolver.php`, `src/Plugin/Riftbound/Game/Boardgame.php`, `src/Plugin/Riftbound/Game/Layers/ActiveEffect.php` |
 | 483 | Modes of Play | 6 | 0 | 4 | 2 | `src/Plugin/Riftbound/Game/Boardgame.php`, `docs/PROJECT_GUIDELINES.md`,… |
-| 485 | — | 8 | 0 | 1 | 7 | `docs/tasks/task-148-backline-warden-party-favors-solari-shrine-lee-sin-ascetic-leona-et-mystic-reversal.md`,… |
+| 485 | — | 9 | 0 | 1 | 8 | `docs/tasks/task-148-backline-warden-party-favors-solari-shrine-lee-sin-ascetic-leona-et-mystic-reversal.md`,… |
 | 485.1 | Number of Players | 2 | 0 | 2 | 0 | `src/Plugin/Riftbound/Game/Boardgame.php`, `src/Plugin/Riftbound/Game/Chain/ChainProcess.php` |
 | 485.2.a | — | 5 | 0 | 5 | 0 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`, `src/Plugin/Riftbound/.agent/moteur/12-montants-derives.md`,… |
 | 485.3 | Victory Score | 9 | 0 | 9 | 0 | `docs/etude/fiches/07-5-3-tempo-et-tempo-de-points.md`, `docs/etude/fiches/07-bilan.md`, `docs/etude/variables.md` |
@@ -2738,6 +2738,7 @@ Une par ligne, avec son fichier : c'est la seule section de ce rapport où le nu
 | 477.3 | historique | `docs/tasks/journal-plans-24-a-34.md` | 776 | un effet à durée (477.3) : il vaut tant que l'attache tient (137.3.a), comme un… |
 | 103.2.d | historique | `docs/tasks/one-piece/E0-reglement/1.3-rulereferenceextractorinterface-la-grammaire-des-renvois-appartient-au-plugin.md` | 72 | * 133.7.b cites 103.2.d |
 | 100.1 | historique | `docs/tasks/one-piece/E0-reglement/2.1-onepiecerulebookparser.md` | 82 | `103.2` pend sous le titre `103`. Magic diffère (une règle `100.1` a… |
+| 103.2.d | historique | `docs/tasks/one-piece/E0-reglement/4.1-onepiece-rules-import.md` | 89 | \| `riftbound:rules:import` \| 2 494 \| 211 / 1 (`133.7.b cites 103.2.d`) \|… |
 | 235 | historique | `docs/tasks/phase-3/E0-prealables/README.md` | 30 | La 235 donne la forme et ne cadre aucune task de l'étape ; la 236 est la… |
 | 236 | historique | `docs/tasks/phase-3/E0-prealables/README.md` | 30 | La 235 donne la forme et ne cadre aucune task de l'étape ; la 236 est la… |
 | 238 | historique | `docs/tasks/phase-3/E0-prealables/README.md` | 30 | La 235 donne la forme et ne cadre aucune task de l'étape ; la 236 est la… |
@@ -5035,8 +5036,8 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 | 710 | 104 | `docs/adr/0100-schema-1-69-la-note-prise-au-depart.md` — 710. Units on the board are evaluated according to… |
 | 114 | 102 | `docs/adr/0125-cardast-2-174-la-population-dun-lieu-et-le-do-this.md` — **Décideur** : la task-199 (plan 30,… |
 | 195 | 96 | `docs/adr/0007-la-472-n-est-pas-la-seule-fin-de-partie.md` — **Décideur** : tranché par la règle — 431.3.c.1… |
+| 200 | 95 | `docs/CLAUDE_CODE_HANDOFF.md` — 200 fichiers / 250 diagnostics identique des deux côtés — zéro régression,… |
 | 179 | 94 | `docs/adr/0073-schema-1-52-lidentite-du-fait.md` — 179), et la 359.3.e.14.a en fait une instruction… |
-| 200 | 91 | `docs/CLAUDE_CODE_HANDOFF.md` — 200 fichiers / 250 diagnostics identique des deux côtés — zéro régression,… |
 | 180 | 91 | `docs/getdesign.md` — > rotation de 180°, c'est le même bord physique des deux côtés) et un libellé en toutes… |
 
 ## Le `CLAUDE.md` racine ne doit citer aucun numéro

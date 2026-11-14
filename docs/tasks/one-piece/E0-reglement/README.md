@@ -47,7 +47,7 @@ Douze tasks (onze cadrées le 2026-11-14, la 1.1.1 insérée le même jour sur l
 - **V1** contrats — 1.1, 1.1.1, 1.1.2, 1.1.3, 1.2, 1.3
 - **V2** services logiques — 2.1, 2.2, 2.3, 2.4
 - **V3** services métier — 3.1 (abandonnée, ADR 0183) : rien à livrer
-- **V4** exposants — 4.1, 4.2
+- **V4** exposants — 4.1 ; 4.2 abandonnée (sans objet : la recette est née en 1.1.1 et fermée par la 2.4)
 - **V5** consommateurs — 5.1, 5.1.1 (abandonnée), 5.1.2, 5.2
 
 ## ⚖️ à trancher au cadrage de l'étape

@@ -16,7 +16,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 
 | Étape | Objectif | Tasks | README |
 |---|---|---|---|
-| E0 | le règlement officiel de One Piece Card Game est dans `src/Plugin/OnePieceCardGame/document/`, chargé en base par `onepiece:rules:import` (câblé dans `make db`), indexé par numéro et découpé par chapitre, avec le `CLAUDE.md` du plugin qui dit comment le chercher. | 9/17 | [README](one-piece/E0-reglement/README.md) |
+| E0 | le règlement officiel de One Piece Card Game est dans `src/Plugin/OnePieceCardGame/document/`, chargé en base par `onepiece:rules:import` (câblé dans `make db`), indexé par numéro et découpé par chapitre, avec le `CLAUDE.md` du plugin qui dit comment le chercher. | 10/17 | [README](one-piece/E0-reglement/README.md) |
 | E1 | chaque carte de One Piece Card Game est une ligne `cards` + `cards_one_piece` (CTI), rattachée à son Set, importée de façon idempotente, navigable par `/cards`, et chaque mot-clef qu'elle imprime est déclaré dans un dictionnaire fermé du plugin. | 1/15 | [README](one-piece/E1-corpus-et-mots-clefs/README.md) |
 | E2 | un deck de One Piece Card Game se construit à l'écran ou s'importe d'une liste, et le plugin dit s'il est légal selon les règles de construction du jeu et la légalité du format. | 0/0 | [README](one-piece/E2-construction-de-deck/README.md) |
 
@@ -33,8 +33,8 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [2.3](one-piece/E0-reglement/2.3-index-rulebook-l-index-par-numero.md) — `index-rulebook.py`, l'index par numéro · V2
 - [x] [2.4](one-piece/E0-reglement/2.4-split-rulebook-un-fichier-par-chapitre.md) — `split-rulebook.py`, un fichier par chapitre · V2
 - [x] ~~[3.1](one-piece/E0-reglement/3.1-les-ancetres-d-une-regle-se-lisent-de-son-parent.md) — Les ancêtres d'une règle se lisent de son parent~~ · V3 — abandonnée : ADR 0183 : les numéros du règlement One Piece s'écrivent à points, le code commun n'a plus à changer pour ce jeu
-- [ ] [4.1](one-piece/E0-reglement/4.1-onepiece-rules-import.md) — `onepiece:rules:import` · V4
-- [ ] [4.2](one-piece/E0-reglement/4.2-rules-mk-la-recette-du-reglement.md) — `rules.mk`, la recette du règlement · V4
+- [x] [4.1](one-piece/E0-reglement/4.1-onepiece-rules-import.md) — `onepiece:rules:import` · V4
+- [x] ~~[4.2](one-piece/E0-reglement/4.2-rules-mk-la-recette-du-reglement.md) — `rules.mk`, la recette du règlement~~ · V4 — abandonnée : sans objet : la recette est née avec la 1.1.1, a reçu l'index (2.3) et le découpage (2.4), et la 2.4 a réécrit son en-tête au présent ; il ne reste rien à livrer
 - [ ] [5.1](one-piece/E0-reglement/5.1-rules-et-l-api-servent-la-locale-de-reference-du-jeu.md) — `/rules` et l'API servent la locale de référence du jeu · V5
 - [x] ~~[5.1.1](one-piece/E0-reglement/5.1.1-un-numero-a-tirets-s-adresse-et-s-affiche.md) — Un numéro à tirets s'adresse et s'affiche~~ · V5 — abandonnée : ADR 0183 : les numéros du règlement One Piece s'écrivent à points, le code commun n'a plus à changer pour ce jeu ; ce qui en reste vrai est la 5.1.2
 - [ ] [5.1.2](one-piece/E0-reglement/5.1.2-l-ecran-des-regles-sert-un-reglement-qui-n-est-pas-en-anglais.md) — L'écran des règles sert un règlement qui n'est pas en anglais · V5
