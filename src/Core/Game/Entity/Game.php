@@ -57,6 +57,21 @@ class Game
     private ?string $rulesVersion = null;
 
     /**
+     * La locale de RÉFÉRENCE du règlement que la base sert — celle qui possède la structure des
+     * numéros (`RulebookImporter`), telle que le document se nomme : `en_EN`, `fr_FR`.
+     *
+     * **Écrite comme `$rulesVersion`, au même endroit et par le même écrivain** : l'import de la
+     * locale de référence, et lui seul. Une traduction attache du texte à des numéros qu'elle ne
+     * crée pas ; la laisser écrire ici ferait dépendre la réponse de l'ordre des imports.
+     *
+     * **Nullable, et le `null` est une réponse** : ce jeu n'a importé aucun règlement. La lire
+     * pour servir un texte à la place de `GameRuleText::DEFAULT_LOCALE` n'est pas l'affaire de
+     * cette colonne (ADR 0180).
+     */
+    #[ORM\Column(length: 8, nullable: true)]
+    private ?string $rulesLocale = null;
+
+    /**
      * @var Collection<int, CardSet>
      */
     #[ORM\OneToMany(targetEntity: CardSet::class, mappedBy: 'game')]
@@ -111,6 +126,18 @@ class Game
     public function setRulesVersion(?string $rulesVersion): static
     {
         $this->rulesVersion = $rulesVersion;
+
+        return $this;
+    }
+
+    public function getRulesLocale(): ?string
+    {
+        return $this->rulesLocale;
+    }
+
+    public function setRulesLocale(?string $rulesLocale): static
+    {
+        $this->rulesLocale = $rulesLocale;
 
         return $this;
     }

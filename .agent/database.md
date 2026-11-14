@@ -73,6 +73,10 @@ dénormaliser en JSON — rien d'autre que l'import ne les écrit.
 une fois par jeu et par la seule locale de référence ; `null` est une réponse
 ([ADR 0085](../docs/adr/0085-la-revision-du-reglement-est-sur-game.md)).
 
+**`game.rules_locale` dit DANS QUELLE LANGUE le règlement servi fait foi** — la locale de référence, écrite par son
+seul import au même endroit que `rules_version` ; `null` est une réponse
+([ADR 0180](../docs/adr/0180-la-locale-de-reference-d-un-reglement-est-sur-game.md)).
+
 Deux règlements sont chargés par `make db` :
 
 | Jeu | Parties | Sections | Règles | Renvois | Langues | Révision |

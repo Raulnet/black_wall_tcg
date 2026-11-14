@@ -58,9 +58,11 @@ final class RulebookImporter
 
         // Which revision the database serves is established by the authoritative document and
         // by nothing else — a translation of an older revision would otherwise overwrite the
-        // answer with its own date, and which import ran last would decide it.
+        // answer with its own date, and which import ran last would decide it. The locale that
+        // owns the structure is the same kind of answer, with the same single writer (ADR 0180).
         if ($reference) {
             $game->setRulesVersion($parsed->version);
+            $game->setRulesLocale($locale);
         }
 
         $known = $this->existingRules($game);
