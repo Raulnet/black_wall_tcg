@@ -42,6 +42,12 @@ doctrine:
                 dir: '%kernel.project_dir%/src/Plugin/Riftbound/Entity'
                 prefix: 'App\Plugin\Riftbound\Entity'
                 alias: AppPluginRiftbound
+            AppPluginOnePieceCardGame:
+                type: attribute
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Plugin/OnePieceCardGame/Entity'
+                prefix: 'App\Plugin\OnePieceCardGame\Entity'
+                alias: AppPluginOnePieceCardGame
         controller_resolver:
             auto_mapping: false
 
