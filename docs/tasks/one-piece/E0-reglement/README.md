@@ -55,8 +55,9 @@ rouvrir) ; un avis contraire avant le lancement d'une fiche la réécrit.
   `pdftotext -layout`, rejouable, plutôt que le convertisseur en ligne retouché à la main : le document sort de Word,
   son texte est propre, et 480 entrées se vérifient par un compte (1.1).
 - **E0-2 — La forme du markdown.** Un chapitre est un titre `## N. Titre` ; toute autre entrée numérotée tient sur
-  **une ligne** (`1-2-1-1. texte`), sans indentation ; ni sommaire, ni numéro de page (1.1) ; **aucune ligne vide
-  entre deux entrées** (Raulnet, 2026-11-14, 1.1.2).
+  **une ligne** (`1-2-1-1. texte`), sans indentation ; ni sommaire, ni numéro de page (1.1) ; **une ligne vide
+  sépare deux entrées**, sans quoi le markdown rendu les fond en un paragraphe (la 1.1.2, qui les retirait, est
+  abandonnée — Raulnet, 2026-11-14).
 - **E0-3 — La locale de référence.** Une colonne `game.rules_locale`, écrite par l'import comme `rules_version`
   (ADR 0085), lue par `/rules` et l'API à la place de la constante `en_EN` ; un ADR (1.2, 5.1).
 - **E0-4 — La grammaire des renvois.** Un contrat Core `RuleReferenceExtractorInterface` ; la classe actuelle
