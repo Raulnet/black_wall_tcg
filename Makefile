@@ -87,15 +87,15 @@ rules-import: ## Import a game's rulebook as GameRule/GameRuleText rows (usage: 
 	docker compose exec php php bin/console $(GAME):rules:import
 
 ## rules-import-all: Import the rulebooks of the games that have one but no card corpus
-# Magic is a rulebook-only plugin: no `{game}:game:create`, so its import creates the `game`
-# row itself. Cyberpunk WAS the second one until 2026-09-03: its two Core Rules documents (an
-# unofficial restatement, EN + FR, index-for-index identical) were replaced by the official
-# Comprehensive Rules, whose numbering (`1.4.1`, `## 01 GAME OVERVIEW`) the numbered-markdown
-# parser does not read — measured: `cyberpunk:rules:import --dry-run` creates 0 rules and
-# removes 560. The plugin is documentation only (`.agent/plugin.md`, « Règlement seul »), so
-# it is NOT imported here (decision Raulnet, 2026-09-04); the command stays, unwired.
-rules-import-all: ## Import the Magic rulebook (the one rulebook-only plugin still imported)
+# Two rulebook-only plugins are imported here, Magic and One Piece Card Game: neither has a
+# `{game}:game:create`, so each import creates its own `game` row. One Piece's reference locale
+# is `fr_FR` — the official document is French (ADR 0180). Cyberpunk is NOT imported: its
+# official Comprehensive Rules number entries in a form the numbered-markdown parser does not
+# read (`cyberpunk:rules:import --dry-run` creates 0 rules), so the plugin stays documentation
+# only and its command unwired (ADR 0086).
+rules-import-all: ## Import the rulebooks of the rulebook-only plugins (Magic, One Piece Card Game)
 	docker compose exec php php bin/console magic:rules:import
+	docker compose exec php php bin/console onepiece:rules:import
 
 
 context-size: ## Measure the auto-loaded context, at the root and per working directory (task-62/153) — no verdict
