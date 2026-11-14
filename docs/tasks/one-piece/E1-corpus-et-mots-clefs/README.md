@@ -18,7 +18,8 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 
 ## Tasks
 
-Quinze tasks, cadrées le 2026-11-14 par Fable. **L'import des cartes est la chaîne 0.1 → 1.2 → 2.1 → 3.1 → 4.1 →
+Dix-huit tasks (quinze cadrées le 2026-11-14, trois le 2026-11-15 pour le design **Ink Panel** que Raulnet a
+déposé dans `.local/design/onepiece/` : 1.5, 5.1.1, 5.1.2), cadrées par Fable. **L'import des cartes est la chaîne 0.1 → 1.2 → 2.1 → 3.1 → 4.1 →
 4.4**, et la 4.4 est **la commande Symfony `onepiece:cards:import`** que Raulnet demande : la carte, son texte de
 règle, ses caractéristiques et son image (2.3) ; les mots-clefs sont 1.3 → 2.2 → 4.3 ; l'écran est 5.1. L'étape commence après E0 (le dictionnaire cite le
 règlement) et **par Raulnet** (0.1 : la source).
@@ -31,6 +32,7 @@ règlement) et **par Raulnet** (0.1 : la source).
 | [1.2](1.2-le-schema-du-corpus-normalise.md) | Le schéma du corpus normalisé | V1 |
 | [1.3](1.3-le-dictionnaire-ferme-des-mots-clefs.md) | Le dictionnaire fermé des mots-clefs | V1 |
 | [1.4](1.4-card-legality-porte-restreinte-et-paire-interdite.md) | `card_legality` porte « restreinte » et « paire interdite » | V1 |
+| [1.5](1.5-la-couche-de-design-ink-panel-entre-dans-le-depot.md) | La couche de design Ink Panel entre dans le dépôt | V1 |
 | [2.1](2.1-onepiececardnormalizer.md) | `OnePieceCardNormalizer` | V2 |
 | [2.2](2.2-onepiecekeywordextractor.md) | `OnePieceKeywordExtractor` | V2 |
 | [2.3](2.3-onepiececardimagedownloader.md) | `OnePieceCardImageDownloader` | V2 |
@@ -40,15 +42,17 @@ règlement) et **par Raulnet** (0.1 : la source).
 | [4.3](4.3-onepiece-keywords-discover.md) | `onepiece:keywords:discover` | V4 |
 | [4.4](4.4-onepiece-cards-import.md) | `onepiece:cards:import` | V4 |
 | [5.1](5.1-cards-navigue-le-corpus-one-piece.md) | `/cards` navigue le corpus One Piece | V5 |
+| [5.1.1](5.1.1-la-notation-ink-panel-mots-clefs-et-couleurs.md) | La notation Ink Panel, mots-clefs et couleurs | V5 |
+| [5.1.2](5.1.2-la-modale-d-apercu-de-carte-dans-la-planche.md) | La modale d'aperçu de carte dans la planche | V5 |
 
 ## Vagues
 
 - **V0** questions ouvertes et décisions — 0.1, 0.2
-- **V1** contrats — 1.1, 1.2, 1.3, 1.4
+- **V1** contrats — 1.1, 1.2, 1.3, 1.4, 1.5
 - **V2** services logiques — 2.1, 2.2, 2.3
 - **V3** services métier — 3.1
 - **V4** exposants — 4.1, 4.2, 4.3, 4.4
-- **V5** consommateurs — 5.1
+- **V5** consommateurs — 5.1, 5.1.1, 5.1.2
 
 ## ⚖️ à trancher au cadrage de l'étape
 
@@ -59,7 +63,7 @@ De l'étape, chacun dans sa fiche avec sa recommandation : **E1-1** la source et
 par Raulnet sur la mesure**) ; **E1-3** la forme du remède pour `/cards` (0.2) ; **E1-4** le nom de la table (1.1) ;
 **E1-5** un mot-clef est nommé, pas compilé (1.3) ; **E1-6** qui saisit la liste de légalité (1.4) ; **E1-7** les
 images sont téléchargées, hors dépôt (2.3) ; **E1-8** les bases de test (4.2) ; **E1-9** l'impression de référence
-(2.3). **E1-1 et E1-2 sont tranchés** (ADR 0182 : la liste officielle française, `fr_FR` confirmé) ; **E1-10**, les Sets
+(2.3) ; **E1-11** les épreuves de design dans `public/design/` (1.5). **E1-1 et E1-2 sont tranchés** (ADR 0182 : la liste officielle française, `fr_FR` confirmé) ; **E1-10**, les Sets
 que la source ne liste pas (`OP-01` → `OP-08`, `ST-01` → `ST-14`), reste à trancher par Raulnet sur les comptes de la 4.1.
 
 ## Hors périmètre

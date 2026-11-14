@@ -103,7 +103,8 @@ chantier abandonné.
   existantes.
 - **Critère de sortie** : `docs/tasks/one-piece/VALIDATION.md` cochée par Raulnet ; `make js-e2e-full` vert.
 - **Contrainte héritée** : le JS rend et envoie, il ne décide rien ; l'état vient du contrat `awaiting` /
-  `legalActions`. Le design se cadre avec la spec de `.local/design/` avant toute task.
+  `legalActions`. **Le design existe** : la couche Ink Panel, §9 (le plateau) et §10 (le combat et les demandes) de
+  sa spec — voir [§ Le design](#design).
 
 ### E7 — IA (non ouverte)
 
@@ -113,6 +114,36 @@ chantier abandonné.
   provenance ; la chaîne bat ou égale la politique d'aveu sur une paire de decks, écart publié.
 - **Dépend de** : la fermeture de la phase 3 de Riftbound. C'est le **vrai test** de ce que la phase 3 appelle
   générique.
+
+<a id="design"></a>
+## Le design : la couche *Ink Panel*
+
+Raulnet a fait préparer le design des cartes et du plateau (2026-11-14, déposé dans `.local/design/onepiece/`, hors
+dépôt comme Neon Rift) : une **planche de manga noir et blanc**, portée par un conteneur `.op-ink`, qui ne touche
+que les cartes et le plateau — le reste de l'application reste en Neon Rift. La spec (`getdesign-onepiece.md`) dit
+sa propre migration en cinq pas, et la roadmap les range ainsi :
+
+| Pas de la spec (§13) | Où il vit dans ce chantier |
+|---|---|
+| 1. Copier la feuille, les polices, les épreuves, la spec | [E1/1.5](E1-corpus-et-mots-clefs/1.5-la-couche-de-design-ink-panel-entre-dans-le-depot.md) — la spec devient `docs/getdesign-onepiece.md` |
+| 2. Grille et fiche de carte dans la planche | [E1/5.1](E1-corpus-et-mots-clefs/5.1-cards-navigue-le-corpus-one-piece.md) |
+| 3. Notation : mots-clefs liés à leur règle, couleurs | [E1/5.1.1](E1-corpus-et-mots-clefs/5.1.1-la-notation-ink-panel-mots-clefs-et-couleurs.md) |
+| 4. Modale d'aperçu dans la planche | [E1/5.1.2](E1-corpus-et-mots-clefs/5.1.2-la-modale-d-apercu-de-carte-dans-la-planche.md) |
+| 5. Le plateau (`.op-bd`, §9 et §10 de la spec) | **E6**, non ouverte — la spec est son cadrage de design |
+
+Ce que la spec laisse aux étapes suivantes, à reprendre à leur cadrage et pas avant :
+
+- **E2 (construction de deck)** — hors de la couche : une carte One Piece y est une ligne de table en Neon Rift. Deux
+  contraintes à prévoir à l'écran : le Leader est hors du deck et fixe les couleurs, la limite est de quatre
+  exemplaires par **numéro** de carte. La paire interdite (⚖️ OP-6) n'a pas encore de rendu.
+- **E5 (moteur)** — le vocabulaire `awaiting.kind` de la spec (douze valeurs, §10.3) est une cible de design sans
+  producteur : les noms se tranchent dans le plugin. L'indiscernabilité entre « rien » et « refusé » d'un
+  `[Déclenchement]` (§10.4) est une exigence que **seul le serveur** peut tenir : elle s'inscrit au cadrage du
+  moteur. La puissance effective n'apparaît que si la projection la sert ; le front ne recalcule rien.
+- **E6 (plateau)** — la géométrie est un choix du projet (double page, deux rangées par joueur), la feuille de jeu
+  officielle n'ayant été lue qu'en texte ; la densité sous 1 280 px n'est pas étudiée.
+
+La spec cite ses numéros de règle à tirets ; la copie du dépôt les réécrit à points (ADR 0183, fiche 1.5).
 
 <a id="ce-que-le-jeu-demande"></a>
 ## Ce que ce jeu demande que le dépôt n'a jamais eu à porter
