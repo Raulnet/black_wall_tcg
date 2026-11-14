@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core\Card\Entity;
 
+use App\Core\Card\Legality\CardLegalityStatus;
 use App\Core\Game\Entity\Game;
 use App\Repository\CardLegalityRepository;
 use Doctrine\ORM\Mapping as ORM;
@@ -24,10 +25,14 @@ use Doctrine\ORM\Mapping as ORM;
  * `CardLegalityResolver` therefore falls back to `Card::$banned` for a format this table says
  * nothing about, so removing the boolean is a later decision rather than a prerequisite.
  *
- * **Banned is the only state modelled, and that is a rules decision.** A "restricted" list —
- * a card legal in fewer copies than 103.2.b allows — would need a rule that fixes the number,
- * and the core rules define none. Inventing one is exactly what `PROJECT_GUIDELINES.md`
- * forbids; the column can gain a state the day a document defines it.
+ * **A row has a state, `banned` or `restricted`** (`CardLegalityStatus`, ADR 0185): a
+ * restricted card is legal in at most `$copies` copies, a number the published list fixes. Rows
+ * written before the state existed are `banned`, the migration's default, and read exactly as
+ * they did. The `$banned` flag keeps its meaning — a `banned` row with the flag off is a format
+ * entry that bans nothing (a lifted ban kept with its reason) — and a `restricted` row never
+ * carries it: three CHECK constraints hold `copies >= 1`, `copies` present exactly when the row
+ * is restricted, and a restricted row not flagged banned. Two cards that may not share a deck
+ * are not a state of one card: they live in `card_legality_pair`.
  *
  * `game` is carried rather than reached through the card, per the rule of `.agent/database.md`
  * that every game-scoped row holds its `game_id`: a format name belongs to one game, and two
@@ -66,6 +71,17 @@ class CardLegality
 
     #[ORM\Column(options: ['default' => false])]
     private bool $banned = false;
+
+    #[ORM\Column(length: 16, enumType: CardLegalityStatus::class, options: ['default' => 'banned'])]
+    private CardLegalityStatus $status = CardLegalityStatus::Banned;
+
+    /**
+     * The number of copies a restricted card is legal in, `null` for a banned one. Never below one:
+     * a card allowed in zero copies is a banned card, and two spellings of one answer would let
+     * the two disagree.
+     */
+    #[ORM\Column(nullable: true)]
+    private ?int $copies = null;
 
     /**
      * Why, in the words of whoever entered it — an announcement date, a ruling, a link. It is
@@ -124,6 +140,40 @@ class CardLegality
     public function setBanned(bool $banned): static
     {
         $this->banned = $banned;
+
+        return $this;
+    }
+
+    public function getStatus(): CardLegalityStatus
+    {
+        return $this->status;
+    }
+
+    public function setStatus(CardLegalityStatus $status): static
+    {
+        $this->status = $status;
+
+        return $this;
+    }
+
+    public function getCopies(): ?int
+    {
+        return $this->copies;
+    }
+
+    /**
+     * @throws \InvalidArgumentException below one copy — the same refusal the CHECK constraint makes
+     */
+    public function setCopies(?int $copies): static
+    {
+        if ($copies !== null && $copies < 1) {
+            throw new \InvalidArgumentException(sprintf(
+                'A restricted card is legal in at least one copy, %d given: zero copies is a ban.',
+                $copies,
+            ));
+        }
+
+        $this->copies = $copies;
 
         return $this;
     }

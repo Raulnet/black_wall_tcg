@@ -20,6 +20,20 @@ use PHPUnit\Framework\TestCase;
 final class CardLegalityResolverTest extends TestCase
 {
     /**
+     * Ce qu'un importeur ne doit jamais nommer : les deux entités de la légalité saisie à la main,
+     * leurs tables, et le drapeau. Les deux tables de l'ADR 0185 y sont par leur NOM, et non par
+     * le préfixe `CardLegality` qui les ramasserait toutes deux : un garde qui ne couvrirait la
+     * paire que par coïncidence de préfixe cesserait de la couvrir au premier renommage.
+     */
+    private const LEGALITY_WRITERS = [
+        'CardLegalityPair',
+        'card_legality_pair',
+        'CardLegality',
+        'card_legality',
+        'setBanned',
+    ];
+
+    /**
      * Sans format nommé, la seule réponse disponible est le drapeau `Card::$banned`, qui ne
      * nomme aucun format. `format` reste donc `null`, et c'est l'aveu — pas un oubli.
      */
@@ -74,16 +88,67 @@ final class CardLegalityResolverTest extends TestCase
     }
 
     /**
-     * Le pendant du garde de `CardTest` : aucun importeur ne doit écrire cette table. La
+     * ADR 0185 : un format saisi rend ses TROIS réponses — l'interdite, la restreinte avec son
+     * nombre, la paire dans les deux sens —, et la moitié « bannie » est l'objet même que
+     * `forGame()` rend, champ pour champ.
+     */
+    public function test_a_filled_format_answers_its_three_states(): void
+    {
+        $banned = $this->card(9, banned: false);
+        $restricted = $this->card(11, banned: false);
+        $one = $this->card(20, banned: false);
+        $two = $this->card(30, banned: false);
+
+        $resolver = $this->resolver(
+            hasFormat: true,
+            bannedIds: [9 => true],
+            restricted: [11 => 1],
+            pairs: [[20, 30]],
+        );
+        $legality = $resolver->forFormat(new Game(), 'standard');
+
+        self::assertEquals($resolver->forGame(new Game(), 'standard'), $legality->banned);
+        self::assertTrue($legality->banned->isBanned($banned));
+        self::assertSame(1, $legality->copiesAllowed($restricted));
+        self::assertNull($legality->copiesAllowed($banned), 'Une bannie n\'est pas une restreinte.');
+        self::assertTrue($legality->isForbiddenPair($one, $two));
+        self::assertTrue($legality->isForbiddenPair($two, $one), 'Une paire est la même dans les deux sens.');
+        self::assertFalse($legality->isForbiddenPair($one, $restricted));
+        self::assertFalse($legality->isForbiddenPair($one, $one), 'Une carte ne fait pas paire avec elle-même.');
+    }
+
+    /**
+     * Le repli est INCHANGÉ par les deux nouvelles réponses : un format jamais saisi répond par le
+     * drapeau, n'annonce aucun format, et ne restreint ni n'apparie rien — même si le dépôt en
+     * rendrait, ce qu'il ne fait pas pour un format absent.
+     */
+    public function test_the_fallback_carries_neither_restriction_nor_pair(): void
+    {
+        $card = $this->card(11, banned: true);
+
+        $legality = $this->resolver(hasFormat: false, restricted: [11 => 2], pairs: [[11, 12]])
+            ->forFormat(new Game(), 'standard');
+
+        self::assertSame(BannedCards::SOURCE_FLAG, $legality->banned->source);
+        self::assertNull($legality->banned->format);
+        self::assertTrue($legality->banned->isBanned($card));
+        self::assertSame([], $legality->restricted());
+        self::assertSame([], $legality->pairs());
+        self::assertNull($legality->copiesAllowed($card));
+    }
+
+    /**
+     * Le pendant du garde de `CardTest` : aucun importeur ne doit écrire ces tables. La
      * donnée est saisie à la main et les imports sont idempotents et rejoués — un importeur
      * qui y toucherait réinitialiserait toutes les interdictions au passage suivant, sans
      * qu'aucun autre test ne s'en aperçoive.
      *
      * Le contrôle porte sur **tous** les importeurs, trouvés en balayant les dossiers
      * `Service` dont le nom contient « Import », plutôt que sur celui des cartes : un second
-     * jeu apportera le sien, et une liste figée ne le couvrirait pas.
+     * jeu apportera le sien, et une liste figée ne le couvrirait pas. Il couvre `card_legality`
+     * ET `card_legality_pair` (ADR 0185), chacune par son nom.
      */
-    public function test_no_importer_writes_the_legality_table(): void
+    public function test_no_importer_writes_the_legality_tables(): void
     {
         $root = \dirname(__DIR__, 4);
         $importers = glob($root . '/src/Plugin/*/Service/*Import*/*.php') ?: [];
@@ -92,8 +157,10 @@ final class CardLegalityResolverTest extends TestCase
         $offenders = [];
         foreach ($importers as $importer) {
             $source = (string) file_get_contents($importer);
-            if (str_contains($source, 'CardLegality') || str_contains($source, 'setBanned')) {
-                $offenders[] = basename($importer);
+            foreach (self::LEGALITY_WRITERS as $writer) {
+                if (str_contains($source, $writer)) {
+                    $offenders[] = basename($importer) . ' (' . $writer . ')';
+                }
             }
         }
 
@@ -117,13 +184,21 @@ final class CardLegalityResolverTest extends TestCase
     }
 
     /**
-     * @param array<int, true> $bannedIds
+     * @param array<int, true>            $bannedIds
+     * @param array<int, int>             $restricted
+     * @param list<array{0: int, 1: int}> $pairs
      */
-    private function resolver(bool $hasFormat, array $bannedIds = []): CardLegalityResolver
-    {
+    private function resolver(
+        bool $hasFormat,
+        array $bannedIds = [],
+        array $restricted = [],
+        array $pairs = [],
+    ): CardLegalityResolver {
         $repository = $this->createStub(CardLegalityRepository::class);
         $repository->method('hasFormat')->willReturn($hasFormat);
         $repository->method('bannedCardIds')->willReturn($bannedIds);
+        $repository->method('restrictedCopies')->willReturn($restricted);
+        $repository->method('forbiddenPairs')->willReturn($pairs);
 
         return new CardLegalityResolver($repository);
     }

@@ -37,12 +37,13 @@ d'abord si le format a la moindre ligne ; sinon il répond par `Card::$banned`, 
 format `null` — un aveu, pas un oubli. Clefer sur le vide ferait qu'une base fraîche
 certifierait légal tout ce qu'on lui présente.
 
-**Seul l'état « banni » est modélisé.** Une liste « restreinte » — une carte légale en moins
-d'exemplaires que la limite de copies n'autorise — demanderait une règle qui fixe ce nombre,
-et aucun règlement chargé ici n'en définit. La colonne gagnera un état le jour où un document
-le définit, pas avant.
+**Une ligne porte un état, `banned` ou `restricted`** (`CardLegalityStatus`) : une carte restreinte est légale en
+`copies` exemplaires au plus, un nombre d'au moins un. **Deux cartes qui ne peuvent pas partager un deck** vivent dans
+`card_legality_pair`, normalisée (`card_a_id < card_b_id`) pour qu'une paire non ordonnée n'ait qu'une ligne.
+`CardLegalityResolver::forFormat()` rend les trois réponses, `forGame()` la seule banlist, et « la moindre ligne » du
+repli compte une restreinte ou une paire ([ADR 0185](../docs/adr/0185-card-legality-porte-restreinte-et-paire-interdite.md)).
 
-**Comme `banned`, aucun importeur n'écrit cette table**, et pour la même raison : la donnée
+**Comme `banned`, aucun importeur n'écrit ces deux tables**, et pour la même raison : la donnée
 est saisie à la main, les imports sont idempotents et rejoués. Un test balaie tous les
 dossiers d'import de tous les plugins — pas un fichier nommé, pour qu'un second jeu soit
 couvert sans qu'on y pense.
@@ -158,7 +159,8 @@ Chaque entité enfant expose `getConvertedCost(): int` pour normaliser.
 | `cards_riftbound`      | `card.id`       | Attributs Riftbound                      |
 | `game_rules`           | `game_id`       | Règlement : une ligne par numéro          |
 | `game_rule_texts`      | `game_rules.id` | Le texte d'une règle dans une langue      |
-| `card_legality`        | `game_id`       | Une carte interdite dans un format nommé  |
+| `card_legality`        | `game_id`       | Une carte interdite ou restreinte dans un format nommé |
+| `card_legality_pair`   | `game_id`       | Deux cartes qui ne partagent pas un deck dans un format nommé |
 | `card_effects`         | `card_id`       | Effets déclarés (complète les scripts Lua)|
 | `card_combos`          | `game_id`       | Combos définies                          |
 | `decks`                | `game_id`       | Decks joueurs et IA                      |

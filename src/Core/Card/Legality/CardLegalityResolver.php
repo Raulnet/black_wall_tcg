@@ -17,6 +17,10 @@ use App\Repository\CardLegalityRepository;
  * mean opposite things; keying on emptiness would make a fresh database confidently declare
  * every deck legal.
  *
+ * A format's list says three things since ADR 0185 — banned, restricted to N copies, paired with
+ * a card it may not share a deck with. `forGame()` keeps answering the first alone, in the shape
+ * every caller already reads; `forFormat()` carries the three. "Any row" counts all three.
+ *
  * Core rather than plugin, like the table: every TCG has a banlist and every TCG has formats
  * (`.agent/database.md`). Nothing here knows a rune from a mana symbol.
  */
@@ -44,6 +48,27 @@ final readonly class CardLegalityResolver
             $format,
             BannedCards::SOURCE_TABLE,
             $this->repository->bannedCardIds($game, $format),
+        );
+    }
+
+    /**
+     * The whole list of a format — its bans, its restricted cards, its forbidden pairs (ADR 0185).
+     *
+     * The same fallback as `forGame()`, keyed the same way: a format with no row in either table
+     * is answered by the flag, with nothing restricted and no pair, and its `format` stays `null`.
+     * `$legality->banned` is, field for field, what `forGame()` returns for the same arguments.
+     */
+    public function forFormat(Game $game, ?string $format = null): FormatLegality
+    {
+        $banned = $this->forGame($game, $format);
+        if ($banned->format === null) {
+            return new FormatLegality($banned);
+        }
+
+        return new FormatLegality(
+            $banned,
+            $this->repository->restrictedCopies($game, $banned->format),
+            $this->repository->forbiddenPairs($game, $banned->format),
         );
     }
 

@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**185 ADR.**
+**186 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -191,3 +191,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0182](0182-la-source-des-cartes-one-piece-est-la-liste-officielle-francaise.md) | 2026-11-14 | acceptée | La source des cartes de One Piece Card Game est la liste officielle française |
 | [0183](0183-les-numeros-du-reglement-one-piece-s-ecrivent-a-points.md) | 2026-11-14 | acceptée | Les numéros du règlement One Piece s'écrivent à points |
 | [0184](0184-ink-panel-n-habille-que-le-plateau-one-piece-en-partie.md) | 2026-11-15 | acceptée | Ink Panel n'habille que le plateau One Piece, en partie |
+| [0185](0185-card-legality-porte-restreinte-et-paire-interdite.md) | 2026-11-15 | acceptée | `card_legality` porte « restreinte » et « paire interdite » |
