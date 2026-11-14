@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "onepiece/cards-raw.schema.json",
+  "title": "One Piece Card Game — corpus brut",
+  "description": "Le BRUT suivi `cards.json` : ce que `OnePieceCardListPage` lit de la liste officielle française (ADR 0182), que la commande de récupération (E1/4.1) écrit par `OnePieceCardsRaw` et que le normaliseur (E1/2.1) lit. Chaque valeur est une CHAÎNE TELLE QU'IMPRIMÉE — un `-` reste `-`, `Vert/Bleu` reste `Vert/Bleu`, `ÉVÉNEMENTS` reste `ÉVÉNEMENTS` — et seul `trigger` peut être `null` (le bloc n'a pas de `.trigger`). Aucun vocabulaire du jeu n'y est fermé : c'est le schéma du corpus normalisé (`Cards.schema.json`) qui le fait.",
+  "$comment": "Version 1.0 (one-piece E1/2.1.1). Le fichier ne porte pas sa version : la forme `{source, retrievedOn, sets, printings}` est celle que la fiche 2.1.1 fixe ; une montée de version se fera par un champ `version` et un ADR.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["source", "retrievedOn", "sets", "printings"],
+  "properties": {
+    "source": {"description": "L'adresse de la liste, contre laquelle chaque URL d'image est résolue.", "type": "string", "pattern": "^https://\\S+$"},
+    "retrievedOn": {"description": "Le jour de la récupération, AAAA-MM-JJ.", "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"},
+    "sets": {
+      "description": "Les options du sélecteur `<select name=\"series\">` qui nomment un Set, dans l'ordre de la page.",
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "#/$defs/Set"}
+    },
+    "printings": {
+      "description": "Un bloc `<dl class=\"modalCol\">` par entrée, dans l'ordre des pages lues.",
+      "type": "array",
+      "items": {"$ref": "#/$defs/Printing"}
+    }
+  },
+  "$defs": {
+    "Set": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["seriesId", "label"],
+      "properties": {
+        "seriesId": {"description": "La `value` de l'option, ce que la récupération renvoie au formulaire.", "type": "string", "pattern": "^[0-9]+$"},
+        "label": {"description": "Le texte de l'option tel qu'imprimé, entités décodées, `<br>` en `\\n` ; le code entre crochets n'en est pas extrait.", "type": "string", "minLength": 1}
+      }
+    },
+    "Printing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "number", "rarity", "category", "name", "costLabel", "cost", "attribute", "power", "counter", "color", "block", "types", "text", "trigger", "extension", "image"],
+      "properties": {
+        "id": {"description": "L'`id` du bloc : le numéro, suivi de `_pN` pour une impression parallèle.", "type": "string", "minLength": 1},
+        "number": {"description": "Le 1er `<span>` de `.infoCol`, partagé par une parallèle et sa carte.", "type": "string", "minLength": 1},
+        "rarity": {"description": "Le 2e `<span>` de `.infoCol`.", "type": "string"},
+        "category": {"description": "Le 3e `<span>` de `.infoCol`.", "type": "string"},
+        "name": {"description": "`.cardName`.", "type": "string"},
+        "costLabel": {"description": "Le libellé `<h3>` de `.cost`, qui dit si la valeur est un coût ou une vie.", "type": "string"},
+        "cost": {"description": "`.cost` sans son libellé.", "type": "string"},
+        "attribute": {"description": "`.attribute` sans son libellé.", "type": "string"},
+        "power": {"description": "`.power` sans son libellé.", "type": "string"},
+        "counter": {"description": "`.counter` sans son libellé.", "type": "string"},
+        "color": {"description": "`.color` sans son libellé.", "type": "string"},
+        "block": {"description": "`.block` sans son libellé.", "type": "string"},
+        "types": {"description": "`.feature` sans son libellé.", "type": "string"},
+        "text": {"description": "`.text` sans son libellé, `<br>` en `\\n`.", "type": "string"},
+        "trigger": {"description": "`.trigger` sans son libellé, ou `null` quand le bloc n'en a pas.", "type": ["string", "null"]},
+        "extension": {"description": "`.getInfo` sans son libellé.", "type": "string"},
+        "image": {"description": "Le `data-src` de l'image de `.frontCol`, rendu absolu, paramètre de version compris.", "type": "string", "pattern": "^https://\\S+$"}
+      }
+    }
+  }
+}
