@@ -116,41 +116,36 @@ chantier abandonné.
   générique.
 
 <a id="design"></a>
-## Le design : la couche *Ink Panel*
+## Le design : la couche *Ink Panel*, pour le plateau en partie seul
 
-Raulnet a fait préparer le design des cartes et du plateau (2026-11-14, déposé dans `.local/design/onepiece/`, hors
-dépôt comme Neon Rift) : une **planche de manga noir et blanc**, portée par un conteneur `.op-ink`, qui ne touche
-que les cartes et le plateau — le reste de l'application reste en Neon Rift. La spec (`getdesign-onepiece.md`) dit
-sa propre migration en cinq pas, et la roadmap les range ainsi :
+Raulnet a fait préparer un design (2026-11-14, déposé dans `.local/design/onepiece/`, hors dépôt comme Neon Rift) :
+une **planche de manga noir et blanc**, portée par un conteneur `.op-ink`. **Il n'habille que le plateau de One Piece
+pendant une partie** ([ADR 0184](../../adr/0184-ink-panel-n-habille-que-le-plateau-one-piece-en-partie.md) —
+Raulnet, 2026-11-15 : « *c'est un design uniquement pour OnePiece, il ne doit pas interférer avec le design de la
+plateforme* », « *le design n'est utilisé que pour le board en partie* »).
 
-| Pas de la spec (§13) | Où il vit dans ce chantier |
-|---|---|
-| 1. Copier la feuille, les polices, les épreuves, la spec | [E1/1.5](E1-corpus-et-mots-clefs/1.5-la-couche-de-design-ink-panel-entre-dans-le-depot.md) — la spec devient `docs/getdesign-onepiece.md` |
-| 2. Grille et fiche de carte dans la planche | [E1/5.1](E1-corpus-et-mots-clefs/5.1-cards-navigue-le-corpus-one-piece.md) |
-| 3. Notation : mots-clefs liés à leur règle, couleurs | [E1/5.1.1](E1-corpus-et-mots-clefs/5.1.1-la-notation-ink-panel-mots-clefs-et-couleurs.md) |
-| 4. Modale d'aperçu dans la planche | [E1/5.1.2](E1-corpus-et-mots-clefs/5.1.2-la-modale-d-apercu-de-carte-dans-la-planche.md) |
-| 5. Le plateau (`.op-bd`, §9 et §10 de la spec) | **E6**, non ouverte — la spec est son cadrage de design |
+- **Tout le reste est Neon Rift, pour One Piece comme pour tout jeu** : le navigateur de cartes, la fiche de carte, la
+  modale d'aperçu, les decks, les règles, l'accueil, les sessions. E0, E1 et E2 ne chargent donc aucune feuille
+  Ink Panel et ne copient rien de `.local/design/onepiece/`.
+- **Il entre dans le dépôt avec le plateau, à l'étape E6** (non ouverte) : la feuille, les polices, les épreuves et
+  la spec (`docs/getdesign-onepiece.md`, numéros de règle réécrits à points — ADR 0183). Ses §8 (la carte sur le
+  plateau), §9 (le plateau) et §10 (le combat et les demandes) sont le cadrage de design de E6.
+- **Trois règles de non-interférence**, à tenir par un test dès que la couche entre : la feuille n'est chargée que
+  par le gabarit de partie du plugin One Piece, jamais par `base.html.twig` ni un gabarit commun ; aucune classe
+  `.op-*` hors d'un conteneur `.op-ink` ; `theme-neon-rift.css`, `app.css` et les feuilles `rb-*` ne sont pas
+  modifiées pour elle.
+- **L'écart avec la spec, dit** : sa §6.4 habillait aussi la grille de cartes, la fiche et la modale, et sa §13
+  commençait par eux ; ce n'est plus le plan. La source hors dépôt n'est pas réécrite ici.
 
-Ce que la spec laisse aux étapes suivantes, à reprendre à leur cadrage et pas avant :
+Ce que la spec demande aux étapes d'avant le plateau, à reprendre à leur cadrage :
 
-- **E2 (construction de deck)** — hors de la couche : une carte One Piece y est une ligne de table en Neon Rift. Deux
-  contraintes à prévoir à l'écran : le Leader est hors du deck et fixe les couleurs, la limite est de quatre
-  exemplaires par **numéro** de carte. La paire interdite (⚖️ OP-6) n'a pas encore de rendu.
 - **E5 (moteur)** — le vocabulaire `awaiting.kind` de la spec (douze valeurs, §10.3) est une cible de design sans
   producteur : les noms se tranchent dans le plugin. L'indiscernabilité entre « rien » et « refusé » d'un
-  `[Déclenchement]` (§10.4) est une exigence que **seul le serveur** peut tenir : elle s'inscrit au cadrage du
-  moteur. La puissance effective n'apparaît que si la projection la sert ; le front ne recalcule rien.
+  `[Déclenchement]` (§10.4) est une exigence que **seul le serveur** peut tenir. La puissance effective n'apparaît
+  que si la projection la sert ; le front ne recalcule rien.
 - **E6 (plateau)** — la géométrie est un choix du projet (double page, deux rangées par joueur), la feuille de jeu
-  officielle n'ayant été lue qu'en texte ; la densité sous 1 280 px n'est pas étudiée.
-
-**Ce design est celui de One Piece et de lui seul** (Raulnet, 2026-11-15 : « *c'est un design uniquement pour
-OnePiece, il ne doit pas interférer avec le design de la plateforme* »). Trois règles, tenues par un test à partir
-de la 1.5 : la feuille Ink Panel n'est chargée que par un gabarit du plugin One Piece, jamais par
-`base.html.twig` ni par un gabarit commun ou d'un autre jeu ; aucune classe `.op-*` n'existe hors d'un conteneur
-`.op-ink` ; `theme-neon-rift.css`, `app.css` et les feuilles `rb-*` ne sont pas modifiées pour elle. L'accueil, les
-decks, les règles, les sessions et tout Riftbound restent en Neon Rift, inchangés.
-
-La spec cite ses numéros de règle à tirets ; la copie du dépôt les réécrit à points (ADR 0183, fiche 1.5).
+  officielle n'ayant été lue qu'en texte ; la densité sous 1 280 px n'est pas étudiée ; `op-board-images.html` est à
+  mesurer avant d'entrer dans le dépôt.
 
 <a id="ce-que-le-jeu-demande"></a>
 ## Ce que ce jeu demande que le dépôt n'a jamais eu à porter
