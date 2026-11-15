@@ -19,7 +19,7 @@
 {% set discardedLabels = {
     q: 'Texte', category: 'Catégorie', color: 'Couleur', attribute: 'Attribut', cost_min: 'Coût min.',
     cost_max: 'Coût max.', power_min: 'Puissance min.', power_max: 'Puissance max.', counter_value: 'Contre',
-    keyword: 'Mot-clef', has_trigger: 'Déclenchement', set: 'Set', block: 'Bloc', rarity: 'Rareté',
+    keyword: 'Mot-clef', has_trigger: 'Déclenchement', set: 'Set', block: 'Bloc', rarity: 'Rareté', language: 'Langue',
 } %}
 {% if discarded is not empty %}
     <p class="small text-body-secondary mb-3" role="status" id="card-filters-discarded">
@@ -114,6 +114,8 @@
             {{ _self.checkboxes('counter_value', 'Contre', counterValues, false) }}
             {{ _self.checkboxes('block', 'Bloc', blocks, false) }}
             {{ _self.checkboxes('rarity', 'Rareté', rarities, false) }}
+            {# The language the corpus prints a card in (5.1.3): French and English do not share their types. #}
+            {{ _self.checkboxes('language', 'Langue', languages, false) }}
             {# By number of cards, the dictionary's printed form (3.2); the ones no card carries are hidden. #}
             {{ _self.checkboxes('keyword', 'Mot-clef', keywords, true, 'col-12') }}
 

@@ -7,6 +7,7 @@ namespace App\Plugin\OnePieceCardGame\Query;
 use App\Core\Card\Query\CardCatalogFilterInterface;
 use App\Plugin\OnePieceCardGame\Entity\OnePieceAttribute;
 use App\Plugin\OnePieceCardGame\Entity\OnePieceCardCategory;
+use App\Plugin\OnePieceCardGame\Entity\OnePieceCardLanguage;
 use App\Plugin\OnePieceCardGame\Entity\OnePieceColor;
 
 /**
@@ -30,6 +31,7 @@ use App\Plugin\OnePieceCardGame\Entity\OnePieceColor;
  * | `set` | a `seriesId`, digits | one Set, as the source and `CardSet::$originId` key it |
  * | `block[]` | 1 to 4 characters `[0-9A-Z]` | any of them (`block` is a `VARCHAR(4)`) |
  * | `rarity[]` | upper-case words separated by one space, at most 16 characters | any of them (`SP CARD`) |
+ * | `language[]` | `OnePieceCardLanguage` values | any of them — the language the corpus prints the card in (5.1.3) |
  *
  * **Every list is a UNION**, as `CardListFilter::$domainIds` is: browsing « red and green » means seeing either, and
  * each value is removed by its own chip. That holds for colours too — the other reading, « cards whose colours all
@@ -48,7 +50,7 @@ use App\Plugin\OnePieceCardGame\Entity\OnePieceColor;
  * **The vocabularies are not written here**: the enums of the entity (`::tryFrom`) and the dictionary's ids. A test
  * reads this directory's code and finds none of their values in it.
  *
- * **Fourteen criteria are public readonly properties**, the shape `CardListFilter` gives its own, not fourteen
+ * **Fifteen criteria are public readonly properties**, the shape `CardListFilter` gives its own, not fifteen
  * getters: the class keeps four public methods.
  */
 final readonly class OnePieceCardFilter implements CardCatalogFilterInterface
@@ -68,6 +70,7 @@ final readonly class OnePieceCardFilter implements CardCatalogFilterInterface
      * @param list<string>               $keywords   dictionary ids, sorted
      * @param list<string>               $blocks     sorted
      * @param list<string>               $rarities   sorted
+     * @param list<OnePieceCardLanguage> $languages  in the order of the enum's cases
      * @param array<string, list<string>> $discarded parameter => the values set aside, as shown
      */
     public function __construct(
@@ -84,6 +87,7 @@ final readonly class OnePieceCardFilter implements CardCatalogFilterInterface
         public ?string $setId = null,
         public array $blocks = [],
         public array $rarities = [],
+        public array $languages = [],
         private array $discarded = [],
     ) {
     }
@@ -116,6 +120,7 @@ final readonly class OnePieceCardFilter implements CardCatalogFilterInterface
             $reader->one('set', static fn (string $v): ?string => preg_match(self::SET, $v) === 1 ? $v : null),
             self::sorted($reader->many('block', $upper(self::BLOCK))),
             self::sorted($reader->many('rarity', $upper(self::RARITY))),
+            self::enums($reader, 'language', OnePieceCardLanguage::class),
             $reader->discarded(),
         );
     }
@@ -153,6 +158,7 @@ final readonly class OnePieceCardFilter implements CardCatalogFilterInterface
             'set' => $this->setId,
             'block' => $this->blocks,
             'rarity' => $this->rarities,
+            'language' => array_map(static fn (OnePieceCardLanguage $l): string => $l->value, $this->languages),
         ];
 
         return array_filter($parameters, static fn (mixed $value): bool => $value !== null && $value !== []);

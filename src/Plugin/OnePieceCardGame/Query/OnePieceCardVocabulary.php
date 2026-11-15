@@ -12,11 +12,11 @@ use Doctrine\ORM\EntityManagerInterface;
  * What the corpus of ONE game actually holds, counted per value — the raw material of the filter bar — one-piece
  * E1/3.2. Only queries; {@see OnePieceCardFiltersContext} turns them into options.
  *
- * **Three queries, whatever the corpus**, never one per option: the scalar columns (category, Counter, block,
- * rarity) and the three JSON lists (colours, attributes, keywords — unnested by `json_array_elements_text()`, a card
+ * **Three queries, whatever the corpus**, never one per option: the scalar columns (category, Counter, block, rarity,
+ * language) and the three JSON lists (colours, attributes, keywords — unnested by `json_array_elements_text()`, a card
  * counted once per value, `COUNT(DISTINCT)`) in ONE `UNION ALL`, the bounds of cost and power with the
- * `[Déclenchement]` split in a second, the Sets of the game with their card count in a third. The counts are those
- * of the whole game, not of the current filter: a bar that counted under its own filter would show zero beside every
+ * `[Déclenchement]` split in a second, the Sets of the game with their card count in a third. The counts are those of
+ * the whole game, not of the current filter: a bar that counted under its own filter would show zero beside every
  * colour but the one ticked.
  */
 final readonly class OnePieceCardVocabulary
@@ -26,6 +26,7 @@ final readonly class OnePieceCardVocabulary
         'counter_value' => 'op.counter::text',
         'block' => 'op.block',
         'rarity' => 'op.rarity',
+        'language' => 'op.language',
     ];
 
     private const LISTS = [

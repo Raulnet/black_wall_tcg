@@ -6,6 +6,7 @@ namespace App\Tests\Plugin\OnePieceCardGame\Query;
 
 use App\Plugin\OnePieceCardGame\Entity\OnePieceAttribute;
 use App\Plugin\OnePieceCardGame\Entity\OnePieceCardCategory;
+use App\Plugin\OnePieceCardGame\Entity\OnePieceCardLanguage;
 use App\Plugin\OnePieceCardGame\Entity\OnePieceColor;
 use App\Plugin\OnePieceCardGame\Query\OnePieceCardFilter;
 use App\Plugin\OnePieceCardGame\Query\OnePieceKeywordDictionary;
@@ -126,6 +127,7 @@ final class OnePieceCardFilterTest extends TestCase
     public function testARichFilterRoundTripsThroughToQueryInAStableOrder(): void
     {
         $filter = $this->filter([
+            'language' => ['en', 'fr'],
             'rarity' => ['SR'], 'block' => ['4'], 'set' => '622118', 'has_trigger' => '0', 'keyword' => ['rush'],
             'counter_value' => '2000', 'power_max' => '9000', 'power_min' => '1000', 'cost_max' => '10',
             'cost_min' => '0', 'attribute' => ['interrogation', 'tranche'], 'color' => ['noir', 'vert'],
@@ -136,8 +138,9 @@ final class OnePieceCardFilterTest extends TestCase
 
         self::assertSame([
             'game', 'q', 'category', 'color', 'attribute', 'cost_min', 'cost_max', 'power_min', 'power_max',
-            'counter_value', 'keyword', 'has_trigger', 'set', 'block', 'rarity',
+            'counter_value', 'keyword', 'has_trigger', 'set', 'block', 'rarity', 'language',
         ], array_keys($query));
+        self::assertSame(['fr', 'en'], $query['language'], 'In the order of the enum, not of the url.');
         self::assertSame(['vert', 'noir'], $query['color']);
         self::assertSame(['tranche', 'interrogation'], $query['attribute']);
         self::assertSame(0, $query['has_trigger']);
@@ -195,6 +198,17 @@ final class OnePieceCardFilterTest extends TestCase
         self::assertNotNull($this->filter(['q' => str_repeat('é', OnePieceCardFilter::SEARCH_LENGTH)])->search);
     }
 
+    /** The language (5.1.3) is a closed vocabulary like the others: a value is case-folded, an unknown one said. */
+    public function testALanguageIsReadAndAnUnknownOneIsSaid(): void
+    {
+        $filter = $this->filter(['language' => ['EN', 'de', 'en']]);
+
+        self::assertSame([OnePieceCardLanguage::English], $filter->languages);
+        self::assertSame(['language' => ['de']], $filter->discarded());
+        self::assertSame(['language' => ['en']], $filter->toQuery());
+        self::assertTrue($filter->isActive());
+    }
+
     /** The vocabularies come from their sources: every enum case and every dictionary id is accepted as is. */
     public function testTheClosedVocabulariesAreTheEnumsAndTheDictionary(): void
     {
@@ -204,11 +218,13 @@ final class OnePieceCardFilterTest extends TestCase
             'color' => $values(OnePieceColor::cases()),
             'attribute' => $values(OnePieceAttribute::cases()),
             'keyword' => self::$keywordIds,
+            'language' => $values(OnePieceCardLanguage::cases()),
         ]);
 
         self::assertSame(OnePieceCardCategory::cases(), $filter->categories);
         self::assertSame(OnePieceColor::cases(), $filter->colors);
         self::assertSame(OnePieceAttribute::cases(), $filter->attributes);
+        self::assertSame(OnePieceCardLanguage::cases(), $filter->languages);
         $sorted = self::$keywordIds;
         sort($sorted);
         self::assertSame($sorted, $filter->keywords);
@@ -223,7 +239,11 @@ final class OnePieceCardFilterTest extends TestCase
     {
         $dictionary = (new OnePieceKeywordDictionary(self::ROOT . self::DICTIONARY))->entries();
         $vocabulary = [...array_keys($dictionary), ...array_column($dictionary, 'printed')];
-        foreach ([OnePieceCardCategory::cases(), OnePieceColor::cases(), OnePieceAttribute::cases()] as $cases) {
+        $enums = [
+            OnePieceCardCategory::cases(), OnePieceColor::cases(), OnePieceAttribute::cases(),
+            OnePieceCardLanguage::cases(),
+        ];
+        foreach ($enums as $cases) {
             foreach ($cases as $case) {
                 $vocabulary[] = $case->value;
             }

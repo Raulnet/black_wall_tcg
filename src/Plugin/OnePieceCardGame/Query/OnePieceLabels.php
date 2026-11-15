@@ -6,6 +6,7 @@ namespace App\Plugin\OnePieceCardGame\Query;
 
 use App\Plugin\OnePieceCardGame\Entity\OnePieceAttribute;
 use App\Plugin\OnePieceCardGame\Entity\OnePieceCardCategory;
+use App\Plugin\OnePieceCardGame\Entity\OnePieceCardLanguage;
 use App\Plugin\OnePieceCardGame\Entity\OnePieceColor;
 
 /**
@@ -31,6 +32,7 @@ final class OnePieceLabels
     public const SET = 'Set';
     public const BLOCK = 'Bloc';
     public const RARITY = 'Rareté';
+    public const LANGUAGE = 'Langue';
     public const YES = 'Oui';
     public const NO = 'Non';
 
@@ -66,6 +68,15 @@ final class OnePieceLabels
             OnePieceAttribute::Special => 'Spécial',
             OnePieceAttribute::Wisdom => 'Sagesse',
             OnePieceAttribute::QuestionMark => '?',
+        };
+    }
+
+    /** The language a card is printed in, in the corpus (5.1.3): the name of the language, not its code. */
+    public static function language(OnePieceCardLanguage $language): string
+    {
+        return match ($language) {
+            OnePieceCardLanguage::French => 'Français',
+            OnePieceCardLanguage::English => 'Anglais',
         };
     }
 

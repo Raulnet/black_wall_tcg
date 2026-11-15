@@ -6,6 +6,7 @@ namespace App\Plugin\OnePieceCardGame\Query;
 
 use App\Plugin\OnePieceCardGame\Entity\OnePieceAttribute;
 use App\Plugin\OnePieceCardGame\Entity\OnePieceCardCategory;
+use App\Plugin\OnePieceCardGame\Entity\OnePieceCardLanguage;
 use App\Plugin\OnePieceCardGame\Entity\OnePieceColor;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\ParameterType;
@@ -66,7 +67,8 @@ final readonly class OnePieceCardCriteria
             ->json('op.keywords', 'keywords', $filter->keywords)
             ->set($filter->setId)
             ->in('op.block', 'blocks', $filter->blocks)
-            ->in('op.rarity', 'rarities', $filter->rarities);
+            ->in('op.rarity', 'rarities', $filter->rarities)
+            ->in('op.language', 'languages', self::values($filter->languages));
 
         return match ($filter->hasTrigger) {
             null => $criteria,
@@ -182,7 +184,7 @@ final readonly class OnePieceCardCriteria
     }
 
     /**
-     * @param list<OnePieceCardCategory>|list<OnePieceColor>|list<OnePieceAttribute> $cases
+     * @param list<OnePieceCardCategory>|list<OnePieceColor>|list<OnePieceAttribute>|list<OnePieceCardLanguage> $cases
      * @return list<string>
      */
     private static function values(array $cases): array

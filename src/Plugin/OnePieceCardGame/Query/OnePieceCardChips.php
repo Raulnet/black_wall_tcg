@@ -9,6 +9,7 @@ use App\Core\Game\Entity\CardSet;
 use App\Core\Game\Entity\Game;
 use App\Plugin\OnePieceCardGame\Entity\OnePieceAttribute;
 use App\Plugin\OnePieceCardGame\Entity\OnePieceCardCategory;
+use App\Plugin\OnePieceCardGame\Entity\OnePieceCardLanguage;
 use App\Plugin\OnePieceCardGame\Entity\OnePieceColor;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -69,6 +70,10 @@ final readonly class OnePieceCardChips
             ...$this->single($query, 'set', OnePieceLabels::SET, $this->setName($game, $filter->setId)),
             ...$this->each($query, 'block', OnePieceLabels::BLOCK, self::same($filter->blocks)),
             ...$this->each($query, 'rarity', OnePieceLabels::RARITY, self::same($filter->rarities)),
+            ...$this->each($query, 'language', OnePieceLabels::LANGUAGE, array_map(
+                static fn (OnePieceCardLanguage $l): array => [$l->value, OnePieceLabels::language($l)],
+                $filter->languages,
+            )),
         ];
     }
 

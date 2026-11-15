@@ -7,6 +7,7 @@ namespace App\Plugin\OnePieceCardGame\Query;
 use App\Core\Game\Entity\Game;
 use App\Plugin\OnePieceCardGame\Entity\OnePieceAttribute;
 use App\Plugin\OnePieceCardGame\Entity\OnePieceCardCategory;
+use App\Plugin\OnePieceCardGame\Entity\OnePieceCardLanguage;
 use App\Plugin\OnePieceCardGame\Entity\OnePieceColor;
 
 /**
@@ -17,9 +18,9 @@ use App\Plugin\OnePieceCardGame\Entity\OnePieceColor;
  * what the form sends, under the parameter names of 2.4.
  *
  * **Which options are offered**:
- * - the closed vocabularies (categories, colours, attributes, keywords) are offered WHOLE, zero counts included — the
- *   vocabulary is the rulebook's, and a `DON!!` category at zero says that the corpus has none, not that it does not
- *   exist; the keywords are sorted by count descending, ties in the dictionary's order;
+ * - the closed vocabularies (categories, colours, attributes, languages, keywords) are offered WHOLE, zero counts
+ *   included — the vocabulary is the rulebook's, and a `DON!!` category at zero says that the corpus has none, not that
+ *   it does not exist; the keywords are sorted by count descending, ties in the dictionary's order;
  * - the open ones (Counter values, blocks, rarities) are those REALLY present in the game, plus any value the filter
  *   ticks that is not (shown at zero, so that what the url asks is still visible); Counter values ascending, blocks
  *   ascending, rarities by count descending;
@@ -72,6 +73,10 @@ final readonly class OnePieceCardFiltersContext
             ),
             'blocks' => self::open($counts['block'], $filter->blocks, 'value', false),
             'rarities' => self::open($counts['rarity'], $filter->rarities, 'count', false),
+            'languages' => self::closed($counts['language'], $filter->languages, array_map(
+                static fn (OnePieceCardLanguage $l): array => [$l->value, OnePieceLabels::language($l)],
+                OnePieceCardLanguage::cases(),
+            )),
             'discarded' => $filter->discarded(),
         ];
     }

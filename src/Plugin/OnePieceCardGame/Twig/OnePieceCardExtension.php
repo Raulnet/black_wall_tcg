@@ -15,7 +15,8 @@ use Twig\TwigFunction;
 
 /**
  * What the card sheet of One Piece (`templates/card/one_piece/detail.html.twig`) needs and the entity does not carry:
- * the French label of a stored value, and a keyword's printed form and defining rule (one-piece E1/5.1).
+ * the French label of a stored value, a keyword's printed form and defining rule (one-piece E1/5.1), and the language
+ * of a card printed in another language than the game's reference one (5.1.3).
  *
  * The entity stores values (`rouge`, `personnage`) and keyword `id`s (`don_x`, without its value — ⚖️ E1-14); the
  * labels are `OnePieceLabels`', the printed forms and rule numbers the dictionary's — read here, never copied into
@@ -32,6 +33,7 @@ final class OnePieceCardExtension extends AbstractExtension
         return [
             new TwigFunction('one_piece_label', $this->label(...)),
             new TwigFunction('one_piece_keywords', $this->keywords(...)),
+            new TwigFunction('one_piece_foreign_language', $this->foreignLanguage(...)),
         ];
     }
 
@@ -65,5 +67,21 @@ final class OnePieceCardExtension extends AbstractExtension
             'printed' => $entries[$id]['printed'] ?? $id,
             'rule' => $entries[$id]['rule'] ?? null,
         ], $card->getKeywords());
+    }
+
+    /**
+     * The label of the card's language when it is NOT the reference language of its game, `null` when it is — so the
+     * sheet says « this card is printed in English » and nothing on a French one (5.1.3, ADR 0199).
+     *
+     * The reference is `Game::$rulesLocale` (`fr_FR`, ADR 0180), read by its language part; a game whose reference is
+     * not written (`null`, a game created without its rules) has no reference to match, so the language is SAID
+     * rather than presumed to be the reference.
+     */
+    public function foreignLanguage(CardOnePiece $card): ?string
+    {
+        $locale = $card->getGame()?->getRulesLocale();
+        $reference = $locale === null ? null : strtolower(explode('_', $locale)[0]);
+
+        return $card->getLanguage()->value === $reference ? null : OnePieceLabels::language($card->getLanguage());
     }
 }

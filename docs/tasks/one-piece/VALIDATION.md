@@ -239,6 +239,29 @@ Référence : E1/4.5 (11 URL identiques à l'octet, hors compteur)
   - Quand je coche le domaine Fury et applique
   - Alors le compteur affiche « 249 of 1409 »
 
+## 11.1. La langue d'une carte One Piece (E1)
+
+Référence : E1/5.1.3 (critère `language[]`, mention sur la fiche)
+
+- [ ] **La barre compte les cartes par langue**
+  - Quand j'ouvre `/cards?game=2` et déplie les filtres
+  - Alors le groupe « Langue » propose « Français 3385 » et « Anglais 1276 »
+- [ ] **Filtrer par langue**
+  - Quand je coche « Anglais » et applique
+  - Alors le compteur affiche « 1276 of 4661 » et une puce « Langue Anglais »
+  - Quand je retire la puce
+  - Alors le compteur revient à `4661`
+- [ ] **Une langue inconnue est dite, pas appliquée**
+  - Quand j'ouvre `/cards?game=2&language[]=de`
+  - Alors la page dit « Ignoré : Langue « de » » et le compteur affiche `4661`, sans puce
+- [ ] **La fiche d'une carte anglaise le dit**
+  - Quand j'ouvre la carte `OP01-001` (« Roronoa Zoro », un Leader)
+  - Alors la fiche affiche « Anglais » à côté de la rareté, et une ligne Langue Anglais
+  - Et le Set est « BOOSTER PACK -ROMANCE DAWN- [OP-01] », le Type « Supernovas / Straw Hat Crew »
+- [ ] **La fiche d'une carte française ne dit rien**
+  - Quand j'ouvre la carte `OP16-001`
+  - Alors la fiche n'affiche aucune langue
+
 ## 12. `/decks` liste les decks One Piece (E2)
 
 Référence : E2/4.1 (les deux listes de démonstration), E2/5.1 (`templates/deck/index.html.twig`)
