@@ -52,8 +52,9 @@ final class OnePieceCardExtension extends AbstractExtension
     }
 
     /**
-     * A card's keywords, in the order the card stores them, each with its printed form and the number of the rule
-     * that defines it. An `id` the dictionary does not know (none in the corpus, 2.4) is shown as itself, without a
+     * A card's keywords, in the order the card stores them, each with its form as THIS card prints it — the English
+     * one on an English card, the French one when none is recorded (5.1.4) — and the number of the rule that defines
+     * it. An `id` the dictionary does not know (none in the corpus, 2.4) is shown as itself, without a
      * rule: an unlinked keyword is said, never dropped.
      *
      * @return list<array{id: string, printed: string, rule: ?string}>
@@ -62,9 +63,9 @@ final class OnePieceCardExtension extends AbstractExtension
     {
         $entries = $this->dictionary->entries();
 
-        return array_map(static fn (string $id): array => [
+        return array_map(fn (string $id): array => [
             'id' => $id,
-            'printed' => $entries[$id]['printed'] ?? $id,
+            'printed' => $this->dictionary->printedIn($id, $card->getLanguage()),
             'rule' => $entries[$id]['rule'] ?? null,
         ], $card->getKeywords());
     }

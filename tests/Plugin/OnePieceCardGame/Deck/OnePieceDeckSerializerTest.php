@@ -22,6 +22,7 @@ use App\Plugin\OnePieceCardGame\Deck\Legality\OnePiecePrintings;
 use App\Plugin\OnePieceCardGame\Deck\OnePieceDeckLegality;
 use App\Plugin\OnePieceCardGame\Entity\CardOnePiece;
 use App\Plugin\OnePieceCardGame\Entity\OnePieceCardCategory;
+use App\Plugin\OnePieceCardGame\Entity\OnePieceCardLanguage;
 use App\Plugin\OnePieceCardGame\Entity\OnePieceColor;
 use App\Plugin\OnePieceCardGame\Query\OnePieceKeywordDictionary;
 use App\Repository\CardLegalityRepository;
@@ -172,6 +173,20 @@ final class OnePieceDeckSerializerTest extends TestCase
         self::assertSame(['open', 'DON!! deck — size changed by the Leader'], [$don['status'], $don['label']]);
         self::assertSame(['OP15-058'], $this->check($state, 'constructionOverrides')['culprits']);
         self::assertSame('Construction holds — 3 points to check by hand', $state['verdict']['label']);
+    }
+
+    /** A line shows a keyword as its card prints it (5.1.4): `[Rush]` on an English card, `[Initiative]` beside it. */
+    public function test_a_line_names_its_keywords_in_the_language_of_its_card(): void
+    {
+        $sections = $this->legalSections();
+        $card = $sections['main'][0]->getCard();
+        \assert($card instanceof CardOnePiece);
+        $card->setLanguage(OnePieceCardLanguage::English);
+
+        $lines = $this->state($sections)['groups'][0]['lines'];
+
+        self::assertSame([['id' => 'rush', 'printed' => '[Rush]']], $lines[0]['keywords']);
+        self::assertSame([['id' => 'rush', 'printed' => '[Initiative]']], $lines[1]['keywords']);
     }
 
     public function test_a_line_has_the_keys_of_a_catalogue_entry_first(): void

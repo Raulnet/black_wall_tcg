@@ -60,8 +60,6 @@ final readonly class OnePieceDeckLines
 
     private function entry(CardOnePiece $card, int $printings): OnePieceBuildEntry
     {
-        $printed = $this->dictionary->entries();
-
         return new OnePieceBuildEntry(
             (string) $card->getCardNumber(),
             (string) $card->getName(),
@@ -74,10 +72,7 @@ final readonly class OnePieceDeckLines
             $card->getPower(),
             $card->getCounter(),
             $card->getLife(),
-            array_map(
-                static fn (string $id): array => ['id' => $id, 'printed' => $printed[$id]['printed'] ?? $id],
-                $card->getKeywords(),
-            ),
+            $this->dictionary->carriedBy($card->getKeywords(), $card->getLanguage()),
             $card->getImgUrl(),
             $printings,
             $this->limit->of((string) $card->getCardNumber()),

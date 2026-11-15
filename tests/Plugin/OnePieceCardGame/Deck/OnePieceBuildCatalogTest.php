@@ -79,7 +79,10 @@ final class OnePieceBuildCatalogTest extends KernelTestCase
             $entityManager,
             new OnePieceCopyLimit(new DeckConstructionOverrides()),
             new OnePieceKeywordDictionary(self::DICTIONARY),
-            new OnePieceBuildVocabulary(new OnePieceCardVocabulary($entityManager), self::DICTIONARY),
+            new OnePieceBuildVocabulary(
+                new OnePieceCardVocabulary($entityManager),
+                new OnePieceKeywordDictionary(self::DICTIONARY),
+            ),
         );
     }
 
@@ -116,6 +119,22 @@ final class OnePieceBuildCatalogTest extends KernelTestCase
         self::assertSame([OnePieceColor::Red], $ace->colors);
         self::assertContains(['id' => 'rush', 'printed' => '[Initiative]'], $ace->keywords);
         self::assertSame(1, $this->entry('OP16-019', [], [OnePieceColor::Red])->printings);
+    }
+
+    /** An entry shows a keyword as its card prints it (5.1.4); the vocabulary's criteria stay French and English. */
+    public function test_an_entry_names_its_keywords_in_the_language_of_its_card(): void
+    {
+        $this->entityManager->getConnection()->executeStatement(
+            "UPDATE card_one_piece SET language = 'en' WHERE id IN"
+            . " (SELECT c.id FROM card c WHERE c.game_id = :game AND c.origin_id = 'OP16-001')",
+            ['game' => $this->game->getId()],
+        );
+
+        self::assertContains(['id' => 'rush', 'printed' => '[Rush]'], $this->entry('OP16-001', [], null)->keywords);
+        self::assertContains(
+            ['id' => 'blocker', 'printed' => '[Bloqueur]'],
+            $this->entry('OP99-002', [], [OnePieceColor::Black])->keywords,
+        );
     }
 
     public function test_a_number_without_a_base_printing_is_never_proposed(): void

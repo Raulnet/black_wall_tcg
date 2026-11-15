@@ -258,7 +258,7 @@ final class OnePieceCardCatalogTest extends KernelTestCase
             'Couleur Vert',
             'Couleur Bleu',
             'Coût 3–5',
-            'Mot-clef [Initiative]',
+            'Mot-clef [Initiative] · [Rush]',
             'Déclenchement Non',
             'Set BOOSTER -L\'HEURE DE LA BATAILLE DÉCISIVE- [OP-16]',
         ], $labels);
@@ -268,8 +268,8 @@ final class OnePieceCardCatalogTest extends KernelTestCase
         self::assertSame(array_diff_key($full, ['color' => 1]), array_diff_key($green, ['color' => 1]));
         self::assertArrayNotHasKey('cost_min', $byLabel['Coût 3–5']->query);
         self::assertArrayNotHasKey('cost_max', $byLabel['Coût 3–5']->query);
-        self::assertArrayNotHasKey('keyword', $byLabel['Mot-clef [Initiative]']->query);
-        self::assertSame($this->game->getId(), $byLabel['Mot-clef [Initiative]']->query['game']);
+        self::assertArrayNotHasKey('keyword', $byLabel['Mot-clef [Initiative] · [Rush]']->query);
+        self::assertSame($this->game->getId(), $byLabel['Mot-clef [Initiative] · [Rush]']->query['game']);
         self::assertSame(\count($full) - 1, \count($byLabel['Texte luffy']->query));
         self::assertSame(['≥ 3'], array_map(
             static fn (CardFilterChip $c): string => $c->value,
@@ -311,7 +311,7 @@ final class OnePieceCardCatalogTest extends KernelTestCase
         $keywords = $context['keywords'];
         self::assertCount(24, $keywords);
         self::assertSame('blocker', $keywords[0]['value']);
-        self::assertSame('[Bloqueur]', $keywords[0]['label']);
+        self::assertSame('[Bloqueur] · [Blocker]', $keywords[0]['label']);
         self::assertSame(array_column($keywords, 'count'), array_reverse(self::sortedCounts($keywords)));
         $rush = array_values(array_filter($keywords, static fn (array $k): bool => $k['value'] === 'rush'))[0];
         self::assertTrue($rush['selected']);

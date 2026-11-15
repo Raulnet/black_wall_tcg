@@ -36,8 +36,6 @@ final readonly class OnePieceCardChips
     public function chips(Game $game, OnePieceCardFilter $filter): array
     {
         $query = $filter->toQuery();
-        $keywords = $this->dictionary->entries();
-
         return [
             ...$this->single($query, 'q', OnePieceLabels::SEARCH, $filter->search),
             ...$this->each($query, 'category', OnePieceLabels::CATEGORY, array_map(
@@ -59,7 +57,7 @@ final readonly class OnePieceCardChips
                 $filter->counterValues,
             )),
             ...$this->each($query, 'keyword', OnePieceLabels::KEYWORD, array_map(
-                static fn (string $id): array => [$id, $keywords[$id]['printed'] ?? $id],
+                fn (string $id): array => [$id, $this->dictionary->criterion($id)],
                 $filter->keywords,
             )),
             ...$this->single($query, 'has_trigger', OnePieceLabels::HAS_TRIGGER, match ($filter->hasTrigger) {

@@ -13,7 +13,8 @@ use App\Plugin\OnePieceCardGame\Query\OnePieceLabels;
  * hypotheses 2 and 3. `printings` counts every row of the number (the base included); `limit` is the number's copy
  * limit served by the server (`OnePieceCopyLimit`, E2/2.2): four, or `null` when the tracked list lifts 5.1.2.3.
  *
- * The labels are the browser's French words ({@see OnePieceLabels}); the keyword's printed form is the dictionary's.
+ * The labels are the browser's French words ({@see OnePieceLabels}); the keyword's printed form is the dictionary's,
+ * in the card's language (5.1.4).
  */
 final readonly class OnePieceBuildEntry
 {

@@ -4,23 +4,32 @@ declare(strict_types=1);
 
 namespace App\Plugin\OnePieceCardGame\Query;
 
+use App\Plugin\OnePieceCardGame\Entity\OnePieceCardLanguage;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * The closed keyword dictionary (`Resources/Dictionary/keywords.json`, one-piece E1/1.3) as the card browser needs
- * it: the ids that `keyword[]` accepts, and what each prints and where the rules define it — one-piece E1/2.4.
+ * it: the ids that `keyword[]` accepts, and what each prints, in French and in English, and where the rules define
+ * it — one-piece E1/2.4, E1/5.1.4.
  *
  * **Why a reader of its own and not the extractor's**: `OnePieceKeywordExtractor` decodes the same file in its
  * constructor but keeps only compiled patterns, and exposes no id. This class is that same read (a path in, the file
  * decoded once at construction), kept outside {@see OnePieceCardFilter} so that the filter stays pure — the
  * catalogue (3.2) injects this and hands `ids()` to `OnePieceCardFilter::fromQuery()`, and reads `entries()` for its
- * labels.
+ * labels. It is the ONLY reader of the file for the screens: the builder's vocabulary reads it through here too.
+ *
+ * **Two labels, and which is which** (5.1.4, ADR 0201): a keyword a CARD carries is shown as that card prints it —
+ * {@see self::printedIn()}, the English form on an English card, the French one when the dictionary records no
+ * English form; a CRITERION names the keyword in the game's reference language with the English form beside it —
+ * {@see self::criterion()}, so that a search by `[Blocker]` finds `[Bloqueur]`.
  *
  * An unreadable dictionary throws at construction: that is a broken deployment, not user input.
  */
 final readonly class OnePieceKeywordDictionary
 {
-    /** @var array<string, array{printed: string, rule: string}> */
+    private const SEPARATOR = ' · ';
+
+    /** @var array<string, array{printed: string, rule: string, english: ?string}> */
     private array $entries;
 
     public function __construct(
@@ -38,9 +47,11 @@ final readonly class OnePieceKeywordDictionary
 
         $entries = [];
         foreach ($decoded['keywords'] as $entry) {
+            $english = $entry['english']['printed'] ?? null;
             $entries[(string) $entry['id']] = [
                 'printed' => (string) $entry['printed'],
                 'rule' => (string) $entry['rule'],
+                'english' => \is_string($english) && $english !== '' ? $english : null,
             ];
         }
         $this->entries = $entries;
@@ -57,12 +68,54 @@ final readonly class OnePieceKeywordDictionary
     }
 
     /**
-     * Id => its printed form and its rule number, in the dictionary's order.
+     * Id => its French printed form, its rule number and its English printed form (`null`: none recorded), in the
+     * dictionary's order.
      *
-     * @return array<string, array{printed: string, rule: string}>
+     * @return array<string, array{printed: string, rule: string, english: ?string}>
      */
     public function entries(): array
     {
         return $this->entries;
+    }
+
+    /**
+     * The form a card printed in `$language` prints this keyword with: the English one on an English card when the
+     * dictionary records it, the French one otherwise; an id the dictionary does not know is shown as itself.
+     */
+    public function printedIn(string $id, OnePieceCardLanguage $language): string
+    {
+        $entry = $this->entries[$id] ?? null;
+        if ($entry === null) {
+            return $id;
+        }
+
+        return $language === OnePieceCardLanguage::English ? $entry['english'] ?? $entry['printed'] : $entry['printed'];
+    }
+
+    /**
+     * A card's keywords as that card prints them, in the order given — the shape the builder serves (`{id, printed}`).
+     *
+     * @param list<string> $ids
+     * @return list<array{id: string, printed: string}>
+     */
+    public function carriedBy(array $ids, OnePieceCardLanguage $language): array
+    {
+        return array_map(fn (string $id): array => ['id' => $id, 'printed' => $this->printedIn($id, $language)], $ids);
+    }
+
+    /**
+     * A keyword as a CRITERION names it: the French form, then the English one when it is recorded and differs
+     * (`[Bloqueur] · [Blocker]`); an id the dictionary does not know is shown as itself.
+     */
+    public function criterion(string $id): string
+    {
+        $entry = $this->entries[$id] ?? null;
+        if ($entry === null) {
+            return $id;
+        }
+
+        return $entry['english'] === null || $entry['english'] === $entry['printed']
+            ? $entry['printed']
+            : $entry['printed'] . self::SEPARATOR . $entry['english'];
     }
 }

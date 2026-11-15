@@ -7,6 +7,7 @@ namespace App\Plugin\OnePieceCardGame\Deck\Build;
 use App\Core\Game\Entity\Game;
 use App\Plugin\OnePieceCardGame\Deck\Legality\OnePieceCopyLimit;
 use App\Plugin\OnePieceCardGame\Entity\OnePieceCardCategory;
+use App\Plugin\OnePieceCardGame\Entity\OnePieceCardLanguage;
 use App\Plugin\OnePieceCardGame\Entity\OnePieceColor;
 use App\Plugin\OnePieceCardGame\Query\OnePieceCardPages;
 use App\Plugin\OnePieceCardGame\Query\OnePieceKeywordDictionary;
@@ -90,7 +91,7 @@ final readonly class OnePieceBuildCatalog
     {
         $rows = $this->entityManager->getConnection()->fetchAllAssociative(
             'SELECT op.card_number, c.name, op.category, op.colors, op.cost, op.power, op.counter, op.life,'
-            . ' op.keywords, c.img_url, (SELECT COUNT(*) FROM card p INNER JOIN card_one_piece pp ON pp.id = p.id'
+            . ' op.keywords, op.language, c.img_url, (SELECT COUNT(*) FROM card p INNER JOIN card_one_piece pp ON pp.id = p.id'
             . ' WHERE p.game_id = c.game_id AND pp.card_number = op.card_number) AS printings '
             . $query->sql() . ' AND ' . $query->shown()
             . ' ORDER BY ' . $sort->orderBy() . ', c.id ASC'
@@ -112,11 +113,11 @@ final readonly class OnePieceBuildCatalog
     private function entry(array $row, array $limits): OnePieceBuildEntry
     {
         $number = (string) $row['card_number'];
-        $entries = $this->dictionary->entries();
-        $keywords = [];
-        foreach (self::list($row['keywords']) as $id) {
-            $keywords[] = ['id' => $id, 'printed' => $entries[$id]['printed'] ?? $id];
-        }
+        // A keyword is shown as the card prints it, in the card's language (5.1.4).
+        $keywords = $this->dictionary->carriedBy(
+            self::list($row['keywords']),
+            OnePieceCardLanguage::from((string) $row['language']),
+        );
 
         return new OnePieceBuildEntry(
             $number,

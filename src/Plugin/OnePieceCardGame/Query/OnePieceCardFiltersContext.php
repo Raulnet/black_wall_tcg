@@ -92,7 +92,7 @@ final readonly class OnePieceCardFiltersContext
         foreach ($this->dictionary->entries() as $id => $entry) {
             $options[] = [
                 'value' => $id,
-                'label' => $entry['printed'],
+                'label' => $this->dictionary->criterion($id),
                 'rule' => $entry['rule'],
                 'count' => $counts[$id] ?? 0,
                 'selected' => \in_array($id, $selected, true),

@@ -103,6 +103,35 @@ final class CardListOnePieceLanguageTest extends WebTestCase
         self::assertCount(0, $french->filter('dl dt:contains("Langue")'));
     }
 
+    /**
+     * A keyword a card carries is shown as that card prints it (5.1.4): `[Blocker]` on an English card, `[Bloqueur]`
+     * on a French one carrying the same keyword.
+     */
+    public function test_the_sheet_names_a_keyword_in_the_language_of_its_card(): void
+    {
+        $english = $this->sheet('OP99-001')->filter('ul .rb-keyword');
+        self::assertSame(['[Blocker]'], $english->each(static fn (Crawler $k): string => $k->text()));
+
+        $french = $this->sheet('OP99-010')->filter('ul .rb-keyword');
+        self::assertSame(['[Bloqueur]'], $french->each(static fn (Crawler $k): string => $k->text()));
+    }
+
+    /** A criterion stays in the reference language, the English form beside it: one search finds both cards. */
+    public function test_the_keyword_criterion_names_both_forms_and_retains_both_languages(): void
+    {
+        $form = $this->list('')->filter('form#card-filters');
+        $input = $form->filter('input[name="keyword[]"][value="blocker"]');
+        self::assertCount(1, $input);
+        self::assertStringContainsString(
+            '[Bloqueur] · [Blocker]',
+            $form->filter(sprintf('label[for="%s"]', $input->attr('id')))->text(),
+        );
+
+        $crawler = $this->list('&keyword[]=blocker');
+        self::assertCount(10, $crawler->filter('.rb-card-tile'));
+        self::assertStringContainsString('[Bloqueur] · [Blocker]', $crawler->filter('.rb-filter-chip')->text());
+    }
+
     /** A game whose reference locale is not written has nothing to match: the language is said, never presumed. */
     public function test_without_a_reference_locale_the_language_is_said(): void
     {
