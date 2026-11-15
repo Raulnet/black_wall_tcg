@@ -19,7 +19,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E0 | le règlement officiel de One Piece Card Game est dans `src/Plugin/OnePieceCardGame/document/`, chargé en base par `onepiece:rules:import` (câblé dans `make db`), indexé par numéro et découpé par chapitre, avec le `CLAUDE.md` du plugin qui dit comment le chercher. | 13/17 | [README](one-piece/E0-reglement/README.md) |
 | E1 | chaque carte de One Piece Card Game est une ligne `cards` + `cards_one_piece` (CTI), rattachée à son Set, importée de façon idempotente, navigable par `/cards`, et chaque mot-clef qu'elle imprime est déclaré dans un dictionnaire fermé du plugin. | 32/35 | [README](one-piece/E1-corpus-et-mots-clefs/README.md) |
 | E2 | un deck de One Piece Card Game se construit à l'écran ou s'importe d'une liste, et le plugin dit s'il est légal selon les règles de construction du jeu et la légalité du format. | 21/21 | [README](one-piece/E2-construction-de-deck/README.md) |
-| E3 | un deck se mesure par des KPI hypergéométriques propres au plugin, situés dans une ligne de base de corpus suivie (`resources/deck-baseline/one_piece.json`). | 5/13 | [README](one-piece/E3-analyse-de-deck/README.md) |
+| E3 | un deck se mesure par des KPI hypergéométriques propres au plugin, situés dans une ligne de base de corpus suivie (`resources/deck-baseline/one_piece.json`). | 6/13 | [README](one-piece/E3-analyse-de-deck/README.md) |
 
 ### One Piece — E0 : Règlement
 
@@ -105,7 +105,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 
 ### One Piece — E3 : Analyse de deck
 
-- [ ] [1.1](one-piece/E3-analyse-de-deck/1.1-deckanalyseresult-payloads-le-champ-opaque-d-un-second-jeu.md) — `DeckAnalyseResult::$payloads`, le champ opaque d'un second jeu · V1
+- [x] [1.1](one-piece/E3-analyse-de-deck/1.1-deckanalyseresult-payloads-le-champ-opaque-d-un-second-jeu.md) — `DeckAnalyseResult::$payloads`, le champ opaque d'un second jeu · V1
 - [x] [1.2](one-piece/E3-analyse-de-deck/1.2-le-modele-de-jeu-de-l-analyse.md) — Le modèle de jeu de l'analyse · V1
 - [x] [2.1](one-piece/E3-analyse-de-deck/2.1-onepiecedeckpopulation.md) — `OnePieceDeckPopulation` · V2
 - [x] [2.2](one-piece/E3-analyse-de-deck/2.2-onepieceturnmodel.md) — `OnePieceTurnModel` · V2
