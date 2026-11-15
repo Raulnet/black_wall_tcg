@@ -88,7 +88,10 @@ n'est listée. **E1-12, les chiffres** : `défausser` 210 cartes, `défaussez` 1
 taggé `CardCatalogInterface`, Riftbound restant sur le chemin par défaut. **E1-16** : la 4.5 passe avant la 4.2.
 **E1-17 — Le texte qui fait foi quand une réimpression diffère** : celui de
 l'impression de base, la divergence publiée (2.1.4). **E1-10, chiffres à jour après la 2.1.3** : 329 numéros dont la
-base n'est pas dans la source (216 n'ont que des parallèles, 113 que des réimpressions). **E1-11** (les épreuves de design) est sans objet ici
+base n'est pas dans la source (216 n'ont que des parallèles, 113 que des réimpressions). **E1-17, la liste à relire** (2.1.4) : 54 impressions divergentes — 30
+typographiques, 8 de structure, 1 nom, **14 formules réécrites dont 2 changent le sens en apparence** (`EB03-001_p2`,
+`EB04-031_p1`), 1 à relire (`EB04-061_p2`) ; le texte de base fait foi tant que Raulnet n'en décide pas autrement,
+carte par carte. **E1-11** (les épreuves de design) est sans objet ici
 depuis l'ADR 0184 : il se reposera au cadrage du plateau. **E1-1 et E1-2 sont tranchés** (ADR 0182 : la liste officielle française, `fr_FR` confirmé) ; **E1-10**, les Sets
 que la source ne liste pas (`OP-01` → `OP-08`, `ST-01` → `ST-14`), reste à trancher par Raulnet sur les comptes de la 4.1 — la 1.2 l'a élargi : une impression parallèle peut
 être listée sans que sa carte de base le soit (`EB04-054_p1` dans OP-16).
