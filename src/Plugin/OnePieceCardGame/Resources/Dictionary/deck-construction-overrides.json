@@ -1,0 +1,40 @@
+{
+  "version": "1.0",
+  "overrides": [
+    {
+      "number": "OP12-001",
+      "name": "Silvers Rayleigh",
+      "printed": "Vous ne pouvez pas ajouter de carte ayant un coût de 5 ou plus à votre deck selon les règles.",
+      "rule": "5.1.2.1",
+      "kind": "forbids"
+    },
+    {
+      "number": "OP13-079",
+      "name": "Imu",
+      "printed": "Vous ne pouvez pas ajouter de carte Événement ayant un coût de 2 ou plus à votre deck selon les règles.",
+      "rule": "5.1.2.1",
+      "kind": "forbids"
+    },
+    {
+      "number": "OP16-042",
+      "name": "Prisonniers d'Impel Down",
+      "printed": "Vous pouvez ajouter autant d'exemplaires de cette carte que vous le souhaitez dans votre deck selon les règles.",
+      "rule": "5.1.2.3",
+      "kind": "allows"
+    },
+    {
+      "number": "OP18-093",
+      "name": "MMA",
+      "printed": "Vous pouvez ajouter autant d'exemplaires de cette carte que vous le souhaitez dans votre deck selon les règles.",
+      "rule": "5.1.2.3",
+      "kind": "allows"
+    },
+    {
+      "number": "P-117",
+      "name": "Nami",
+      "printed": "Vous ne pouvez mettre dans votre deck que des cartes de type {East Blue} selon les règles.",
+      "rule": "5.1.2.1",
+      "kind": "forbids"
+    }
+  ]
+}
