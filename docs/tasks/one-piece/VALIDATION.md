@@ -117,6 +117,113 @@ Référence : E0/1.1.1, E0/2.3, E0/2.4 (`tools/rules/onepiece/rules.mk`)
   - Quand je lance `make rules-check`
   - Alors la sortie finit sans erreur
 
+## 8. Les cartes One Piece s'importent (E1)
+
+Référence : E1/4.4 (`onepiece:cards:import`), E1/4.5 ; tant que la 4.2 n'est pas livrée, `make db` n'importe aucune
+carte One Piece
+
+- [ ] **Le corpus entre en base sans réseau**
+  - Étant donné la base chargée par `make db`
+  - Quand je lance `make onepiece-cards-import ARGS="--no-images"`
+  - Alors la sortie finit sur `[OK] Import terminé.`
+  - Et elle dit `Cartes refusées : 0`
+- [ ] **La liste One Piece s'ouvre**
+  - Quand j'ouvre `/cards?game=3`
+  - Alors le compteur d'en-tête affiche `1647`
+  - Et la plage affiche « 1–36 of 1647 · page 1 of 46 »
+  - Et la grille montre 36 cartes One Piece, et aucune carte Riftbound
+  - Et les cartes sont rangées par numéro, `EB02-001` en premier
+  - Et leurs images viennent du site officiel (`--no-images` garde l'adresse distante : le navigateur la charge)
+
+## 9. La barre de filtres de One Piece (E1)
+
+Référence : E1/5.1 (`templates/card/one_piece/_filters.html.twig`), E1/2.4 (les paramètres), E1/3.2 (les comptes)
+
+- [ ] **La barre propose les critères du jeu, pas ceux de Riftbound**
+  - Étant donné la page `/cards?game=3`
+  - Quand j'ouvre « Filters »
+  - Alors la barre montre Texte, Set, [Déclenchement], Coût, Puissance, Catégorie, Couleur, Attribut, Contre, Bloc,
+    Rareté et Mot-clef
+  - Et elle ne montre ni « Domain », ni « Type / tag », ni « Legality », ni « Deck »
+  - Et chaque option affiche son nombre de cartes (Couleur : Rouge 300, Vert 270, Bleu 288, Violet 272, Noir 267,
+    Jaune 285)
+  - Et les mots-clefs sont écrits par leur forme imprimée (`[Bloqueur]`, `[Jouée]`), du plus au moins fréquent
+  - Et `[Fin du tour adverse]` et `Défausser`, qu'aucune carte ne porte, n'apparaissent pas
+- [ ] **Filtrer par couleur**
+  - Quand je coche « Rouge » et clique « Apply filters »
+  - Alors l'URL porte `color[]=rouge`
+  - Et le compteur affiche « 300 of 1647 »
+  - Et une puce « Couleur Rouge » est affichée
+- [ ] **Filtrer par mot-clef**
+  - Étant donné la page `/cards?game=3`
+  - Quand je coche « [Bloqueur] » et applique
+  - Alors le compteur affiche « 243 of 1647 »
+- [ ] **Filtrer par plage de coût**
+  - Étant donné la page `/cards?game=3`
+  - Quand je choisis Coût « de 2 » « à 4 » et applique
+  - Alors l'URL porte `cost_min=2&cost_max=4`
+  - Et une puce « Coût 2–4 » est affichée
+- [ ] **Combiner deux filtres**
+  - Quand j'ouvre `/cards?game=3&color[]=rouge&keyword[]=blocker&cost_min=2&cost_max=4`
+  - Alors le compteur affiche « 29 of 1647 »
+  - Et trois puces sont affichées : Couleur Rouge, Coût 2–4, Mot-clef [Bloqueur]
+  - Et la barre ouverte montre « Rouge » et « [Bloqueur] » cochés, Coût 2 à 4 choisi
+- [ ] **Une puce se retire, « Clear all » garde le jeu**
+  - Quand je clique la croix de la puce « Couleur Rouge »
+  - Alors les deux autres puces restent
+  - Quand je clique « Clear all »
+  - Alors j'arrive sur `/cards?game=3`, la liste One Piece sans filtre
+- [ ] **Paginer garde les critères**
+  - Étant donné la page `/cards?game=3&color[]=noir`
+  - Quand je clique la page 2
+  - Alors la plage affiche « 37–72 of 267 · page 2 of 8 »
+  - Et « Noir » reste coché, la puce « Couleur Noir » reste affichée
+- [ ] **Une valeur inconnue est dite, pas appliquée**
+  - Quand j'ouvre `/cards?game=3&color[]=zzz`
+  - Alors la page s'affiche, sans erreur
+  - Et elle dit « Ignoré : Couleur « zzz » »
+  - Et le compteur affiche `1647`, sans puce
+
+## 10. La fiche d'une carte One Piece (E1)
+
+Référence : E1/5.1 (`templates/card/one_piece/detail.html.twig`)
+
+- [ ] **Une fiche montre la carte entière**
+  - Étant donné la page `/cards?game=3&q=OP16-001`
+  - Quand j'ouvre la carte « Portgas D. Ace »
+  - Alors la fiche affiche le numéro `OP16-001` et la rareté `L`
+  - Et elle affiche Vie 5 et Puissance 5000, et aucun coût (un Leader n'en a pas)
+  - Et elle affiche Catégorie Leader, Couleur Rouge, Type Équipage de Barbe Blanche, Attribut Spécial, Contre —,
+    Bloc 5 et le Set « -L'HEURE DE LA BATAILLE DÉCISIVE- [OP-16] »
+  - Et le texte de la carte est affiché tel qu'imprimé
+- [ ] **Le [Déclenchement] est un bloc à part**
+  - Quand j'ouvre la carte `OP16-019` (« On va leur montrer de quoi on est capables !! », un Événement)
+  - Alors un bloc « Déclenchement » suit le texte, avec « Votre Leader gagne +1000 de puissance pour tout le tour. »
+  - Et la puissance et le Contre affichent « — »
+- [ ] **Un mot-clef mène à sa règle**
+  - Étant donné la fiche de `OP16-001`
+  - Alors ses mots-clefs sont `[Activation : Principale]`, `[Une fois par tour]` et `[Initiative]`, chacun suivi de son
+    numéro de règle
+  - Quand je clique `10.1.1` à côté de `[Initiative]`
+  - Alors j'arrive sur `/rules/10.1.1?game=3`, la règle qui définit [Initiative]
+- [ ] **Un mot-clef à valeur est écrit générique**
+  - Quand j'ouvre la carte `OP16-034` (« Monkey D. Luffy », un Personnage)
+  - Alors le mot-clef s'écrit `[DON !! xX]`, et sa valeur `x1` se lit dans le texte (⚖️ E1-14)
+
+## 11. Riftbound est comme avant, et son compteur est juste (E1)
+
+Référence : E1/4.5 (11 URL identiques à l'octet, hors compteur)
+
+- [ ] **La liste Riftbound n'a pas bougé**
+  - Quand j'ouvre `/cards?game=1`
+  - Alors la barre de filtres montre Domain, Type / tag, Legality, Order by, Per page, comme avant
+- [ ] **Son compteur ne compte que ses cartes**
+  - Étant donné les cartes One Piece importées (scénario 8)
+  - Quand j'ouvre `/cards?game=1`
+  - Alors le compteur affiche « 1409 of 1409 », et non « of 3056 »
+  - Quand je coche le domaine Fury et applique
+  - Alors le compteur affiche « 249 of 1409 »
+
 ## Limites connues, qui ne sont pas des écarts
 
 - Le fil d'Ariane d'une entrée-intitulé sans titre (`1.2` « Fin de la partie », `7.1.4` « Étape de Dégâts ») n'y

@@ -1,18 +1,129 @@
 {#
-    One Piece's filter bar — a MINIMAL placeholder (one-piece E1/4.5): the free text and the game, so that the page
-    delegated to `OnePieceCardCatalog` renders. The bar itself is E1/5.1.
+    One Piece's filter bar (one-piece E1/5.1), included by `card/index.html.twig` in place of the default one when
+    `OnePieceCardCatalog` answers for the game (E1/4.5). Its variables are `filtersContext()` (3.2) plus `filter` and
+    `game`; the field names are EXACTLY the filter's parameters (2.4), so a submitted form is the url the filter reads.
+
+    Neon Rift, the platform's design (ADR 0184): Bootstrap's form components as the default bar uses them, no class of
+    its own, no script. A plain GET form — the same `#card-filters` collapse as the default bar, opened by the page's
+    « Filters » button — where every multi-valued criterion is a group of checkboxes (an union, 2.4), every single one
+    a `<select>`; all of it native, so it works from the keyboard and without javascript. `page` is not a field:
+    submitting lands on page 1.
+
+    Every option shows its number of cards — of the GAME, not under the current filter (3.2). The ranges show the
+    game's bounds; the catalogue gives no count per value of a range. A keyword no card carries is hidden (unless the
+    url checks it); every case of a closed vocabulary is shown, zeros included, as the rulebook lists it.
+
+    What the filter DISCARDED from the url is said above the form, which may be folded: an ignored value must not
+    look like an applied one (2.4).
 #}
+{% set discardedLabels = {
+    q: 'Texte', category: 'Catégorie', color: 'Couleur', attribute: 'Attribut', cost_min: 'Coût min.',
+    cost_max: 'Coût max.', power_min: 'Puissance min.', power_max: 'Puissance max.', counter_value: 'Contre',
+    keyword: 'Mot-clef', has_trigger: 'Déclenchement', set: 'Set', block: 'Bloc', rarity: 'Rareté',
+} %}
+{% if discarded is not empty %}
+    <p class="small text-body-secondary mb-3" role="status" id="card-filters-discarded">
+        Ignoré :
+        {% for parameter, values in discarded %}
+            {{ discardedLabels[parameter] ?? parameter }} « {{ values|join(' », « ') }} »{{ not loop.last ? ' · ' }}
+        {% endfor %}
+    </p>
+{% endif %}
+
+{% macro checkboxes(name, legend, options, hideEmpty, cols = 'col-12 col-md-6 col-xl-4') %}
+    <fieldset class="{{ cols }}">
+        <legend class="form-label fs-6 mb-1">{{ legend }}</legend>
+        {% for option in options|filter(o => not hideEmpty or o.count > 0 or o.selected) %}
+            <div class="form-check form-check-inline">
+                <input class="form-check-input" type="checkbox" name="{{ name }}[]" value="{{ option.value }}"
+                       id="filter-{{ name }}-{{ loop.index }}" {{ option.selected ? 'checked' : '' }}>
+                <label class="form-check-label" for="filter-{{ name }}-{{ loop.index }}">
+                    {{ option.label }} <span class="rb-num text-body-secondary">{{ option.count }}</span>
+                </label>
+            </div>
+        {% endfor %}
+    </fieldset>
+{% endmacro %}
+
+{% macro range(name, legend, bounds, step) %}
+    <fieldset class="col-12 col-sm-6 col-md-3">
+        <legend class="form-label fs-6 mb-1">{{ legend }}</legend>
+        {% if bounds.min is null %}
+            <p class="text-body-secondary small mb-0">Aucune carte ne porte de valeur.</p>
+        {% else %}
+            <div class="d-flex gap-2">
+                {% for bound in ['min', 'max'] %}
+                    {% set selected = bound == 'min' ? bounds.selectedMin : bounds.selectedMax %}
+                    <label class="visually-hidden" for="filter-{{ name }}-{{ bound }}">
+                        {{ legend }} {{ bound == 'min' ? 'minimum' : 'maximum' }}
+                    </label>
+                    <select class="form-select" id="filter-{{ name }}-{{ bound }}" name="{{ name }}_{{ bound }}">
+                        <option value="">{{ bound == 'min' ? 'de —' : 'à —' }}</option>
+                        {% for value in range(bounds.min, bounds.max, step) %}
+                            <option value="{{ value }}" {{ selected is same as(value) ? 'selected' : '' }}>
+                                {{ value }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </fieldset>
+{% endmacro %}
+
 <form method="get" action="{{ path('app_card_index') }}" id="card-filters" class="card mb-4 collapse">
     <div class="card-body">
         <input type="hidden" name="game" value="{{ game.id }}">
         <div class="row g-3 align-items-end">
-            <div class="col-12 col-md-4">
-                <label class="form-label" for="filter-q">Name</label>
+            <div class="col-12 col-md-6 col-xl-4">
+                <label class="form-label" for="filter-q">Texte</label>
+                {# Name, card number and both printed texts (3.2): `op16-0` narrows to a Set, `KO` reads the text. #}
                 <input type="search" class="form-control" id="filter-q" name="q"
-                       value="{{ filter.search }}" placeholder="Search a card">
+                       value="{{ filter.search }}" placeholder="Nom, numéro ou texte">
             </div>
+            <div class="col-12 col-sm-6 col-xl-4">
+                <label class="form-label" for="filter-set">Set</label>
+                <select class="form-select" id="filter-set" name="set">
+                    <option value="">Tous les Sets</option>
+                    {% for option in sets %}
+                        <option value="{{ option.value }}" {{ option.selected ? 'selected' : '' }}>
+                            {{ option.label }} ({{ option.count }})
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-12 col-sm-6 col-xl-4">
+                <label class="form-label" for="filter-has-trigger">[Déclenchement]</label>
+                <select class="form-select" id="filter-has-trigger" name="has_trigger">
+                    <option value="">Avec ou sans</option>
+                    <option value="1" {{ hasTrigger.selected is same as(true) ? 'selected' : '' }}>
+                        Avec ({{ hasTrigger.with }})
+                    </option>
+                    <option value="0" {{ hasTrigger.selected is same as(false) ? 'selected' : '' }}>
+                        Sans ({{ hasTrigger.without }})
+                    </option>
+                </select>
+            </div>
+
+            {{ _self.range('cost', 'Coût', cost, 1) }}
+            {{ _self.range('power', 'Puissance', power, 1000) }}
+
+            {{ _self.checkboxes('category', 'Catégorie', categories, false) }}
+            {{ _self.checkboxes('color', 'Couleur', colors, false) }}
+            {{ _self.checkboxes('attribute', 'Attribut', attributes, false) }}
+            {{ _self.checkboxes('counter_value', 'Contre', counterValues, false) }}
+            {{ _self.checkboxes('block', 'Bloc', blocks, false) }}
+            {{ _self.checkboxes('rarity', 'Rareté', rarities, false) }}
+            {# By number of cards, the dictionary's printed form (3.2); the ones no card carries are hidden. #}
+            {{ _self.checkboxes('keyword', 'Mot-clef', keywords, true, 'col-12') }}
+
             <div class="col-12 d-flex gap-2">
                 <button type="submit" class="btn btn-primary">Apply filters</button>
+                <button class="btn btn-outline-secondary" type="button"
+                        data-bs-toggle="collapse" data-bs-target="#card-filters"
+                        aria-controls="card-filters">
+                    Hide
+                </button>
             </div>
         </div>
     </div>

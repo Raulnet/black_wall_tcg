@@ -1,0 +1,145 @@
+{#
+    One Piece card panel (one-piece E1/5.1) — what `card/show.html.twig` and `card/_preview.html.twig` include by the
+    game's slug instead of `card/_default/detail.html.twig`. Neon Rift, the platform's design (ADR 0184): the
+    components are those of `card/riftbound/detail.html.twig` — `.rb-frame`, `.rb-hud-title`, `.rb-stat`, `.rb-rules`,
+    `.rb-keyword`, `.rb-ruleref` — and nothing of Ink Panel.
+
+    Every characteristic of `CardOnePiece` (1.1). An absent one (`null`, an empty list) shows « — » in the list and is
+    left out of the stats, never « 0 »: a Leader has a life and no cost, an Event no power, and a « 0 » would print a
+    value the card does not carry. A Leader shows its LIFE where another card shows its cost.
+
+    The text comes from the source and is ESCAPED (`nl2br` after Twig's escaping, never `|raw`). The `[Déclenchement]`
+    text is its own block: it is a separate printed section of the card.
+
+    A keyword is its PRINTED form, linked to the rule that defines it in `/rules` of the card's game (the dictionary's
+    number). Stored keywords are `id`s without their value (⚖️ E1-14): `[DON !! xX]` is shown generic, and its value
+    reads in the text.
+#}
+{% set dash = '—' %}
+{% set isLeader = card.category is not null and card.category.value == 'leader' %}
+{% set keywords = one_piece_keywords(card) %}
+
+<div class="rb-frame mb-4">
+    <div class="rb-frame__body">
+        <p class="rb-hud-title">
+            <span class="rb-num">{{ card.cardNumber }}</span>
+            {% if card.rarity %}<span class="rb-keyword">{{ card.rarity }}</span>{% endif %}
+        </p>
+
+        <div class="row row-cols-2 row-cols-sm-4 g-3 mb-4">
+            {% if isLeader %}
+                <div class="col">
+                    <div class="rb-stat">
+                        <span class="rb-stat__label">Vie</span>
+                        <span class="rb-stat__value">{{ card.life ?? dash }}</span>
+                    </div>
+                </div>
+            {% elseif card.cost is not null %}
+                <div class="col">
+                    <div class="rb-stat">
+                        <span class="rb-stat__label">Coût</span>
+                        <span class="rb-stat__value">{{ card.cost }}</span>
+                    </div>
+                </div>
+            {% endif %}
+            {% if card.power is not null %}
+                <div class="col">
+                    <div class="rb-stat">
+                        <span class="rb-stat__label">Puissance</span>
+                        <span class="rb-stat__value">{{ card.power }}</span>
+                    </div>
+                </div>
+            {% endif %}
+            {% if card.counter is not null %}
+                <div class="col">
+                    <div class="rb-stat">
+                        <span class="rb-stat__label">Contre</span>
+                        <span class="rb-stat__value">+{{ card.counter }}</span>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+
+        <p class="rb-hud-title">Texte</p>
+        {% if card.text %}
+            <div class="rb-rules">{{ card.text|nl2br }}</div>
+        {% else %}
+            <p class="text-body-secondary mb-0">Cette carte n'a pas de texte.</p>
+        {% endif %}
+
+        {% if card.triggerText %}
+            <p class="rb-hud-title mt-4">Déclenchement</p>
+            <div class="rb-rules">{{ card.triggerText|nl2br }}</div>
+        {% endif %}
+
+        {% if keywords is not empty %}
+            <p class="rb-hud-title mt-4">Mots-clefs</p>
+            <ul class="list-unstyled d-flex flex-wrap gap-2 mb-0">
+                {% for keyword in keywords %}
+                    <li>
+                        <span class="rb-keyword">{{ keyword.printed }}</span>
+                        {% if keyword.rule %}
+                            <a class="rb-ruleref"
+                               href="{{ path('app_rule_show', { index: keyword.rule, game: card.game.id }) }}"
+                               title="La règle qui définit {{ keyword.printed }}">{{ keyword.rule }}</a>
+                        {% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    </div>
+</div>
+
+<div class="rb-frame">
+    <div class="rb-frame__body">
+        <p class="rb-hud-title">Carte</p>
+
+        <dl class="row g-3 mb-0">
+            <dt class="col-4 rb-label">Jeu</dt>
+            <dd class="col-8 mb-0">
+                <a href="{{ path('app_game_show', { id: card.game.id }) }}">{{ card.game.name }}</a>
+            </dd>
+
+            <dt class="col-4 rb-label">Set</dt>
+            <dd class="col-8 mb-0">
+                <a href="{{ path('app_card_index', { game: card.game.id, set: card.cardSet.originId }) }}">
+                    {{ card.cardSet.name }}
+                </a>
+            </dd>
+
+            <dt class="col-4 rb-label">Numéro</dt>
+            <dd class="col-8 mb-0 rb-num">{{ card.cardNumber ?? dash }}</dd>
+
+            <dt class="col-4 rb-label">Catégorie</dt>
+            <dd class="col-8 mb-0">{{ card.category ? one_piece_label(card.category) : dash }}</dd>
+
+            <dt class="col-4 rb-label">Couleur</dt>
+            <dd class="col-8 mb-0">
+                {{ card.colors is empty ? dash : card.colors|map(c => one_piece_label(c))|join(' / ') }}
+            </dd>
+
+            <dt class="col-4 rb-label">Type</dt>
+            <dd class="col-8 mb-0">{{ card.types is empty ? dash : card.types|join(' / ') }}</dd>
+
+            <dt class="col-4 rb-label">Attribut</dt>
+            <dd class="col-8 mb-0">
+                {{ card.attributes is empty ? dash : card.attributes|map(a => one_piece_label(a))|join(' / ') }}
+            </dd>
+
+            <dt class="col-4 rb-label">{{ isLeader ? 'Vie' : 'Coût' }}</dt>
+            <dd class="col-8 mb-0 rb-num">{{ isLeader ? (card.life ?? dash) : (card.cost ?? dash) }}</dd>
+
+            <dt class="col-4 rb-label">Puissance</dt>
+            <dd class="col-8 mb-0 rb-num">{{ card.power ?? dash }}</dd>
+
+            <dt class="col-4 rb-label">Contre</dt>
+            <dd class="col-8 mb-0 rb-num">{{ card.counter is not null ? '+' ~ card.counter : dash }}</dd>
+
+            <dt class="col-4 rb-label">Rareté</dt>
+            <dd class="col-8 mb-0">{{ card.rarity ?? dash }}</dd>
+
+            <dt class="col-4 rb-label">Bloc</dt>
+            <dd class="col-8 mb-0">{{ card.block ?? dash }}</dd>
+        </dl>
+    </div>
+</div>
