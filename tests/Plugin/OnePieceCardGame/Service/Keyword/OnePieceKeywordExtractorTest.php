@@ -149,6 +149,26 @@ final class OnePieceKeywordExtractorTest extends TestCase
         self::assertSame(['[Activation: Principale]'], self::extract('[Activation: Principale]')->undeclared);
     }
 
+    /**
+     * Attested by the list itself (2.1): the cards print a NO-BREAK SPACE U+00A0 inside their keywords —
+     * `[Activation : Principale]` before the colon, `[DON!! x1]` before the `x`, `[Initiative : Personnage]` (the 2.1
+     * measures it on the whole Set); it is read as a space, and the span is returned as printed. U+202F is not.
+     */
+    public function test_a_no_break_space_is_read_as_a_space(): void
+    {
+        $printed = "[Activation\u{A0}: Principale] [DON!!\u{A0}x1] [Initiative\u{A0}: Personnage] [Nami\u{A0}!!]";
+        $extraction = self::extract($printed);
+
+        self::assertEquals([
+            new PrintedKeyword('activate_main'),
+            new PrintedKeyword('don_x', 1),
+            new PrintedKeyword('rush_character'),
+        ], $extraction->keywords);
+        self::assertSame(["[Nami\u{A0}!!]"], $extraction->undeclared);
+        $narrow = "[Activation\u{202F}: Principale]";
+        self::assertSame([$narrow], self::extract($narrow)->undeclared);
+    }
+
     public function test_the_whole_rulebook_measures_no_false_positive(): void
     {
         $unbracketed = [];

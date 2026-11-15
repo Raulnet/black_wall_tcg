@@ -26,6 +26,14 @@ final class OnePieceCardsRawTest extends TestCase
     private const ROOT = __DIR__ . '/../../../../..';
     private const SCHEMA = self::ROOT . '/src/Plugin/OnePieceCardGame/Resources/Schema/CardsRaw.schema.json';
     private const SOURCES = self::ROOT . '/src/Plugin/OnePieceCardGame/Service/CardImport';
+    /**
+     * The READING classes (2.1.1), named: the directory also holds the image downloader (2.3), whose French prose
+     * (« au lieu de ») is not vocabulary, and the normalizer (2.1), whose whole job is the vocabulary.
+     */
+    private const READING = [
+        'OnePieceCardListPage', 'CardListPrinting', 'CardListSet', 'CardListReading', 'CardListBlockReport',
+        'CardListText', 'CardListImageUrl', 'OnePieceCardsRaw',
+    ];
     private const PAGE = __DIR__ . '/../../Fixtures/cardlist-op16-sample.html';
     private const NORMALIZED = __DIR__ . '/../../Fixtures/cards.normalized.sample.json';
 
@@ -159,10 +167,10 @@ final class OnePieceCardsRawTest extends TestCase
             'Rouge', 'Vert', 'Bleu', 'Violet', 'Noir', 'Jaune', 'Frappe', 'Tranche', 'Spécial', 'Sagesse', 'Distance',
             'leader', 'personnage', 'evenement', 'lieu', 'don', 'rouge', 'vert', 'bleu', 'violet', 'noir', 'jaune',
             'frappe', 'tranche', 'distance', 'special', 'sagesse', 'interrogation'];
-        $files = glob(self::SOURCES . '/*.php') ?: [];
+        $files = array_map(static fn (string $class): string => self::SOURCES . "/{$class}.php", self::READING);
 
-        self::assertNotSame([], $files);
         foreach ($files as $file) {
+            self::assertFileExists($file);
             foreach (token_get_all((string) file_get_contents($file)) as $token) {
                 if (!is_array($token)) {
                     continue;

@@ -7,6 +7,7 @@ namespace App\Tests\Plugin\OnePieceCardGame\Resources;
 use App\Plugin\OnePieceCardGame\Entity\OnePieceAttribute;
 use App\Plugin\OnePieceCardGame\Entity\OnePieceCardCategory;
 use App\Plugin\OnePieceCardGame\Entity\OnePieceColor;
+use App\Tests\Plugin\OnePieceCardGame\CorpusInvariants;
 use App\Tests\Plugin\OnePieceCardGame\JsonSchemaSubset;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -18,14 +19,13 @@ use PHPUnit\Framework\TestCase;
  * The fixture is six cards of OP-16 (`622116`) copied from the official French list (ADR 0182), one fetch. What the
  * schema cannot hold alone — a number or a printing id met twice, a printing that does not start with its card's
  * number, a Set cited and not listed, a base printing outside the card's Set, a keyword missing from the dictionary
- * or carrying a value it does not declare — is held here by {@see self::corpusViolations()}: the normalizer (2.1)
- * owes both.
+ * or carrying a value it does not declare — is held by {@see CorpusInvariants::violations()}: the normalizer
+ * (2.1) owes both.
  */
 final class CardsSchemaTest extends TestCase
 {
     private const ROOT = __DIR__ . '/../../../..';
     private const SCHEMA = '/src/Plugin/OnePieceCardGame/Resources/Schema/Cards.schema.json';
-    private const DICTIONARY = '/src/Plugin/OnePieceCardGame/Resources/Dictionary/keywords.json';
     private const FIXTURE = __DIR__ . '/../Fixtures/cards.normalized.sample.json';
 
     public function test_the_schema_uses_only_the_keywords_the_subset_validates(): void
@@ -38,8 +38,8 @@ final class CardsSchemaTest extends TestCase
         $fixture = self::json(self::FIXTURE);
 
         self::assertSame([], JsonSchemaSubset::validate($fixture, self::schema()));
-        self::assertSame([], self::corpusViolations($fixture));
-        self::assertSame('1.0', $fixture['version']);
+        self::assertSame([], CorpusInvariants::violations($fixture));
+        self::assertSame('1.1', $fixture['version']);
     }
 
     public function test_the_fixture_holds_what_it_promises(): void
@@ -95,22 +95,22 @@ final class CardsSchemaTest extends TestCase
         return [
             'an unknown colour' => [$card(0, ['colors' => ['rose']])],
             'three colours' => [$card(0, ['colors' => ['rouge', 'vert', 'bleu']])],
-            'a power on an Event (2.6.2)' => [$card(4, ['power' => 1000])],
-            'a Life on a Character (2.9.3)' => [$card(3, ['life' => 1])],
+            'a power on an Event (2.6.2)' => [$card(1, ['power' => 1000])],
+            'a Life on a Character (2.9.3)' => [$card(5, ['life' => 1])],
             'a Counter on a Leader (2.10.2)' => [$card(0, ['counter' => 1000])],
             'a cost on a Leader (2.7.5)' => [$card(0, ['cost' => 3])],
-            'no cost on a Stage (2.7.5)' => [$card(5, ['cost' => null])],
-            'an attribute on an Event (2.5.5)' => [$card(4, ['attributes' => ['frappe']])],
+            'a printed « - » kept as the cost of a Stage' => [$card(2, ['cost' => '-'])],
+            'an attribute on an Event (2.5.5)' => [$card(1, ['attributes' => ['frappe']])],
             'a Leader without Life (2.9.3)' => [$card(0, ['life' => null])],
             'a number without its dash' => [$card(0, ['number' => 'OP16001'])],
             'a number with a printing suffix' => [$card(0, ['number' => 'OP16-001_p1'])],
             'an unknown category' => [$card(0, ['category' => 'don!!'])],
             'a property too many on a card' => [$card(0, ['price' => 3])],
             'a property too many on the document' => [static fn (array $doc): array => ['legality' => []] + $doc],
-            'a trigger text without its heading' => [$card(4, ['triggerText' => 'Votre Leader gagne +1000.'])],
+            'a trigger text without its heading' => [$card(1, ['triggerText' => 'Votre Leader gagne +1000.'])],
             'no base printing' => [$printings(0, static fn (array $list): array => [$list[1]])],
             'two base printings' => [$printings(0, $twoBases)],
-            'a base printing with a suffix' => [$printings(3, $suffixedBase)],
+            'a base printing with a suffix' => [$printings(5, $suffixedBase)],
         ];
     }
 
@@ -124,12 +124,27 @@ final class CardsSchemaTest extends TestCase
     }
 
     /**
+     * Schema 1.1 (ADR 0186): a card of a category that CAN carry a cost (2.7.5) and prints `-` — `OP16-020`, an
+     * Event — has a `null` cost; 1.0 refused it. A Leader still has none (2.7.5), and a cost kept as `-` is refused.
+     */
+    public function test_a_category_that_can_carry_a_cost_may_print_none(): void
+    {
+        foreach ([4, 1, 2] as $index) {
+            $document = self::json(self::FIXTURE);
+            $document['cards'][$index]['cost'] = null;
+            $category = $document['cards'][$index]['category'];
+
+            self::assertSame([], JsonSchemaSubset::validate($document, self::schema()), $category);
+        }
+    }
+
+    /**
      * @return array<string, array{\Closure(array<string, mixed>): array<string, mixed>, string}>
      */
     public static function corpusRefusals(): array
     {
         $keywords = static fn (array $list): \Closure => static function (array $doc) use ($list) {
-            $doc['cards'][2]['keywords'] = $list;
+            $doc['cards'][4]['keywords'] = $list;
 
             return $doc;
         };
@@ -167,7 +182,7 @@ final class CardsSchemaTest extends TestCase
         $document = $break(self::json(self::FIXTURE));
 
         self::assertSame([], JsonSchemaSubset::validate($document, self::schema()), 'the schema alone accepts it');
-        self::assertStringContainsString($named, implode("\n", self::corpusViolations($document)));
+        self::assertStringContainsString($named, implode("\n", CorpusInvariants::violations($document)));
     }
 
     /**
@@ -195,68 +210,6 @@ final class CardsSchemaTest extends TestCase
             $broken = ['cards' => [[$key => $value] + $don]] + $document;
             self::assertNotSame([], JsonSchemaSubset::validate($broken, self::schema()), $key);
         }
-    }
-
-    /**
-     * What the schema cannot say, over the whole document.
-     *
-     * @param array<string, mixed> $document
-     *
-     * @return list<string>
-     */
-    private static function corpusViolations(array $document): array
-    {
-        $violations = [];
-        $sets = array_column($document['sets'], 'seriesId');
-        $numbers = array_column($document['cards'], 'number');
-        foreach (array_diff_assoc($numbers, array_unique($numbers)) as $number) {
-            $violations[] = "number {$number} met twice";
-        }
-        $printingIds = [];
-        foreach ($document['cards'] as $card) {
-            if (!in_array($card['set'], $sets, true)) {
-                $violations[] = "{$card['number']}: Set {$card['set']} not listed";
-            }
-            foreach ($card['printings'] as $printing) {
-                $printingIds[] = $printing['id'];
-                if (!str_starts_with($printing['id'], $card['number'])) {
-                    $violations[] = "{$card['number']}: printing {$printing['id']} is another card's";
-                }
-                if (!in_array($printing['set'], $sets, true)) {
-                    $violations[] = "{$printing['id']}: Set {$printing['set']} not listed";
-                }
-                if ($printing['base'] && $printing['set'] !== $card['set']) {
-                    $violations[] = "{$card['number']}: base printing in {$printing['set']}, card in {$card['set']}";
-                }
-            }
-            array_push($violations, ...self::keywordViolations($card));
-        }
-        foreach (array_diff_assoc($printingIds, array_unique($printingIds)) as $id) {
-            $violations[] = "printing {$id} met twice";
-        }
-
-        return $violations;
-    }
-
-    /**
-     * @param array<string, mixed> $card
-     *
-     * @return list<string>
-     */
-    private static function keywordViolations(array $card): array
-    {
-        $dictionary = array_column(self::json(self::ROOT . self::DICTIONARY)['keywords'], null, 'id');
-        $violations = [];
-        foreach ($card['keywords'] as $keyword) {
-            $entry = $dictionary[$keyword['id']] ?? null;
-            if ($entry === null) {
-                $violations[] = "{$card['number']}: keyword {$keyword['id']} is not in the dictionary";
-            } elseif (isset($entry['parameter']) !== isset($keyword['value'])) {
-                $violations[] = "{$card['number']}: keyword {$keyword['id']} value does not match its parameter";
-            }
-        }
-
-        return $violations;
     }
 
     /**

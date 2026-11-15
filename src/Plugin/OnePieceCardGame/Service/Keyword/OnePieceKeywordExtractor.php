@@ -25,12 +25,14 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  *    8.3.2.3 and the OP-16 cards print `[DON!! x1]`;
  * 2. the curly apostrophe U+2019 becomes `'` — the rulebook prints both in the same phrase (« mot-clé d'effet »
  *    10.1.1.1, « mot-clé d’effet » 10.1.2.1; 13 curly against 266 straight). No dictionary form carries an
- *    apostrophe, so this rule only makes two spellings of one cited name a single undeclared span.
+ *    apostrophe, so this rule only makes two spellings of one cited name a single undeclared span;
+ * 3. the no-break space U+00A0 becomes a space — the list prints it inside its keywords (`[Activation : Principale]`
+ *    before the colon, `[DON!! x1]` before the `x`), the dictionary and the rulebook a plain space (found by the
+ *    normalizer on OP-16, one-piece E1/2.1). It is applied first, so that rule 1 removes it before `!!` too.
  *
  * **Not normalised, because nothing attests a variant**: the spaces around `:` (all 7 bracketed colons of the
- * rulebook and the 27 of OP-16 print ` : `), the no-break spaces U+00A0 / U+202F (none in the rulebook nor in the
- * OP-16 fixture), the case (no bracketed form varies in case), the minus sign of 10.2.10 (only the hyphen-minus is
- * printed). A variant met on a card one day is a dictionary `variants` entry, or a rule added here with its source.
+ * rulebook and the 27 of OP-16 print ` : `), the narrow no-break space U+202F (printed nowhere), the case (no
+ * bracketed form varies in case), the minus sign of 10.2.10 (only the hyphen-minus is printed). A variant met on a card one day is a dictionary `variants` entry, or a rule added here with its source.
  *
  * **Bracketed entries** match a whole `[…]` span, after normalisation, exactly — so the Counter value
  * `[(Symbole) Contre]` of 2.10 is not the keyword `[Contre]`, it is undeclared. A parameter symbol stands for
@@ -188,11 +190,11 @@ final class OnePieceKeywordExtractor
     }
 
     /**
-     * The two attested rules of the class docblock, in that order.
+     * The three attested rules of the class docblock, the third applied first.
      */
     private static function normalize(string $text): string
     {
-        $text = (string) preg_replace('/\s+!!/u', '!!', $text);
+        $text = (string) preg_replace('/\s+!!/u', '!!', str_replace("\u{A0}", ' ', $text));
 
         return str_replace("\u{2019}", "'", $text);
     }

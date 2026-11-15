@@ -3,14 +3,14 @@
   "$id": "onepiece/cards.schema.json",
   "title": "One Piece Card Game — corpus normalisé",
   "description": "La FRONTIÈRE entre la source et le reste : le normaliseur (E1/2.1) écrit un `cards.normalized.json` conforme à ce schéma depuis la liste officielle française (ADR 0182), et l'importeur (E1/3.1) ne lit que lui. Aucune forme du HTML de la source n'y survit : une catégorie, une couleur et un attribut y sont des valeurs des enums du plugin (`OnePieceCardCategory`, `OnePieceColor`, `OnePieceAttribute`), un `-` y est un `null`. Une carte est un NUMÉRO (2.14) ; une impression n'est pas une carte (ADR 0182), elle est rattachée à la sienne.",
-  "$comment": "Version 1.0 (one-piece E1/1.2). Ce que les étapes suivantes y ajoutent, chacune par une montée de version et un ADR : en E2, rien — la construction de deck lit le numéro (2.14.2), la catégorie et les couleurs, déjà là ; en E4, le lien de chaque carte vers son effet compilé (l'identifiant de l'artefact du compilateur), jamais une description recopiée. LA LÉGALITÉ N'Y ENTRE PAS : elle est saisie à la main dans `card_legality` (règle 6 du découpage, ⚖️ E1-6), et un fichier régénéré par le normaliseur l'écraserait. Ce que ce schéma ne peut pas tenir seul — l'unicité d'un numéro ou d'une impression, une impression qui commence par le numéro de sa carte, un Set cité qui existe dans `sets`, un mot-clef qui existe au dictionnaire `Dictionary/keywords.json` — est tenu par les tests du plugin.",
+  "$comment": "Version 1.1 (one-piece E1/2.1, ADR 0186) : un coût imprimé `-` est `null` pour un Personnage, un Événement ou un Lieu ; version 1.0 (one-piece E1/1.2). Ce que les étapes suivantes y ajoutent, chacune par une montée de version et un ADR : en E2, rien — la construction de deck lit le numéro (2.14.2), la catégorie et les couleurs, déjà là ; en E4, le lien de chaque carte vers son effet compilé (l'identifiant de l'artefact du compilateur), jamais une description recopiée. LA LÉGALITÉ N'Y ENTRE PAS : elle est saisie à la main dans `card_legality` (règle 6 du découpage, ⚖️ E1-6), et un fichier régénéré par le normaliseur l'écraserait. Ce que ce schéma ne peut pas tenir seul — l'unicité d'un numéro ou d'une impression, une impression qui commence par le numéro de sa carte, un Set cité qui existe dans `sets`, un mot-clef qui existe au dictionnaire `Dictionary/keywords.json` — est tenu par les tests du plugin.",
   "type": "object",
   "additionalProperties": false,
   "required": ["version", "source", "sets", "cards"],
   "properties": {
     "version": {
       "description": "La version de CE schéma que le fichier porte.",
-      "const": "1.0"
+      "const": "1.1"
     },
     "source": {
       "description": "D'où le corpus a été lu, et quand.",
@@ -127,10 +127,10 @@
           "items": {"enum": ["tranche", "frappe", "distance", "special", "sagesse", "interrogation"]}
         },
         "power": {"description": "La puissance (2.6), `null` quand la carte n'en imprime pas.", "type": ["integer", "null"], "minimum": 0},
-        "cost": {"description": "Le coût (2.7).", "type": ["integer", "null"], "minimum": 0},
+        "cost": {"description": "Le coût (2.7) ; `null` quand la carte n'en imprime pas (`-`) — 2.7.5 dit quelles catégories ONT un coût, pas que chacune en imprime un.", "type": ["integer", "null"], "minimum": 0},
         "life": {"description": "La Vie (2.9).", "type": ["integer", "null"], "minimum": 0},
         "counter": {"description": "Le Contre (2.10), `null` pour `-`.", "type": ["integer", "null"], "minimum": 0},
-        "text": {"description": "Le texte (2.8), une ligne de la carte par ligne ; `null` quand il n'y en a pas.", "type": ["string", "null"], "minLength": 1},
+        "text": {"description": "Le texte (2.8), une ligne de la carte par ligne ; `null` quand la carte n'en imprime pas (`-`, 2.8.5).", "type": ["string", "null"], "minLength": 1},
         "triggerText": {"description": "Le texte de `[Déclenchement]` (2.11), son intitulé compris ; `null` quand il n'y en a pas.", "type": ["string", "null"], "pattern": "^\\[Déclenchement\\] "},
         "block": {"description": "Le numéro de bloc (2.15) tel qu'imprimé : `5`, `4`, `3`, `X`.", "type": ["string", "null"], "pattern": "^([0-9]+|X)$"},
         "keywords": {"description": "Les mots-clefs que la carte imprime, dans l'ordre du texte.", "type": "array", "items": {"$ref": "#/$defs/Keyword"}},
@@ -151,14 +151,14 @@
           "then": {"properties": {"power": {"type": "integer"}, "life": {"type": "integer"}, "cost": {"type": "null"}, "counter": {"type": "null"}}}
         },
         {
-          "$comment": "Personnage : un coût (2.7.5) ; une puissance (2.6.2) et un Contre (2.10.2) possibles, la source rend `-` pour certains ; pas de Vie (2.9.3).",
+          "$comment": "Personnage : un coût (2.7.5), une puissance (2.6.2) et un Contre (2.10.2) possibles, la source rend `-` pour certains ; pas de Vie (2.9.3).",
           "if": {"required": ["category"], "properties": {"category": {"const": "personnage"}}},
-          "then": {"properties": {"cost": {"type": "integer"}, "life": {"type": "null"}}}
+          "then": {"properties": {"life": {"type": "null"}}}
         },
         {
-          "$comment": "Événement et Lieu : un coût (2.7.5) ; ni puissance (2.6.2), ni Vie (2.9.3), ni Contre (2.10.2), ni attribut (2.5.5).",
+          "$comment": "Événement et Lieu : un coût possible (2.7.5), `-` pour `OP16-020` ; ni puissance (2.6.2), ni Vie (2.9.3), ni Contre (2.10.2), ni attribut (2.5.5).",
           "if": {"required": ["category"], "properties": {"category": {"enum": ["evenement", "lieu"]}}},
-          "then": {"properties": {"cost": {"type": "integer"}, "power": {"type": "null"}, "life": {"type": "null"}, "counter": {"type": "null"}, "attributes": {"maxItems": 0}}}
+          "then": {"properties": {"power": {"type": "null"}, "life": {"type": "null"}, "counter": {"type": "null"}, "attributes": {"maxItems": 0}}}
         },
         {
           "$comment": "DON!! (2.2.2) : ni puissance (2.6.2), ni coût (2.7.5), ni Vie (2.9.3), ni Contre (2.10.2), ni attribut (2.5.5).",
