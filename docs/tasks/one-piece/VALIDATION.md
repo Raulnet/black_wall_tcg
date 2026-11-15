@@ -1,5 +1,11 @@
 # Validation manuelle — One Piece Card Game
 
+> **Les identifiants de jeu dans les URL** — sur une base recréée par `make db` : Riftbound `game=1`, One Piece
+> `game=2`, Magic `game=3` (`make db` crée One Piece avant d'importer le règlement de Magic). Les URL de cette fiche
+> sont écrites pour cette base-là. Sur une base **migrée sans être recréée** (celle de dev au 2026-11-15), One Piece
+> est `game=3` et Magic `game=2` : `SELECT id, slug FROM game` le dit, et le sélecteur de jeu de la barre de
+> navigation évite d'avoir à le savoir.
+
 Fiche du chantier `one-piece`, cochée par Raulnet : dans le navigateur par `make checklist`, ou dans l'éditeur. Gabarit :
 [`.claude/DECOUPAGE.md`](../../../.claude/DECOUPAGE.md#gabarit-validation). Une section par scénario, numérotée, avec
 l'étape qui le livre ; **une observation par ligne**. Les scénarios de E1 et E2 arrivent avec les tasks qui les
@@ -19,7 +25,7 @@ Référence : E0/4.1, E0/5.1 ; `src/Controller/RuleController.php` (le jeu se ch
 
 - [ ] **La page du règlement sert le jeu**
   - Étant donné la base chargée par `make db`
-  - Quand j'ouvre `/rules?game=3`
+  - Quand j'ouvre `/rules?game=2`
   - Alors le titre de la page est « One Piece Card Game rules »
   - Et la révision affichée est `28/08/2026`
   - Et la table des matières liste onze chapitres, de « 1 Présentation du jeu » à « 11 Divers »
@@ -33,16 +39,16 @@ Référence : E0/4.1, E0/5.1 ; `src/Controller/RuleController.php` (le jeu se ch
 Référence : E0/1.1.3 (numéros à points, ADR 0183), E0/5.1
 
 - [ ] **Un numéro saisi ouvre sa fiche**
-  - Étant donné la page `/rules?game=3`
+  - Étant donné la page `/rules?game=2`
   - Quand je saisis `7.1.3` dans le champ de recherche et valide
-  - Alors j'arrive sur `/rules/7.1.3?game=3`
+  - Alors j'arrive sur `/rules/7.1.3?game=2`
   - Et la fiche affiche « Étape de Contre »
   - Et sa sous-règle `7.1.3.1` est listée sous « Précisions »
 - [ ] **Un mot-clef se trouve par la recherche**
   - Quand je saisis `Bloqueur` dans le champ de recherche et valide
   - Alors les résultats contiennent `10.1.4` « [Bloqueur] »
 - [ ] **Le numéro à tirets du PDF n'est pas une adresse**
-  - Quand j'ouvre `/rules/7-1-3?game=3`
+  - Quand j'ouvre `/rules/7-1-3?game=2`
   - Alors la page n'affiche pas la règle `7.1.3`
 
 ## 3. Une règle de profondeur 6 et son fil d'Ariane (E0)
@@ -50,14 +56,14 @@ Référence : E0/1.1.3 (numéros à points, ADR 0183), E0/5.1
 Référence : E0/5.1.2 (fil d'Ariane, retrait de profondeur 6), ⚖️ E0-9
 
 - [ ] **La règle la plus profonde se lit**
-  - Quand j'ouvre `/rules/7.1.4.1.1.1?game=3`
+  - Quand j'ouvre `/rules/7.1.4.1.1.1?game=2`
   - Alors le texte commence par « Si l'adversaire n'a plus de Vie »
 - [ ] **Le fil d'Ariane montre chaque ancêtre une fois**
   - Alors le fil d'Ariane commence par « 7 Attaques de carte et combats »
   - Et ce chapitre n'y apparaît qu'une fois
   - Et il se poursuit par `7.1`, `7.1.4`, `7.1.4.1`, `7.1.4.1.1`, puis `7.1.4.1.1.1`
 - [ ] **Le retrait suit la profondeur**
-  - Quand j'ouvre `/rules?game=3&section=7`
+  - Quand j'ouvre `/rules?game=2&section=7`
   - Alors `7.1.4.1.1.1` est plus en retrait que `7.1.4.1.1`
 
 ## 4. Un renvoi se suit d'un clic (E0)
@@ -65,11 +71,11 @@ Référence : E0/5.1.2 (fil d'Ariane, retrait de profondeur 6), ⚖️ E0-9
 Référence : E0/2.2 (les renvois du document), E0/5.1.2 (les liens)
 
 - [ ] **Un renvoi du texte est un lien**
-  - Quand j'ouvre `/rules/7.1.1.4?game=3`
+  - Quand j'ouvre `/rules/7.1.1.4?game=2`
   - Alors « 7.1.2 » et « 7.1.5 » sont des liens dans le texte de la règle
 - [ ] **Le lien mène à la règle citée**
   - Quand je clique sur « 7.1.2 »
-  - Alors j'arrive sur `/rules/7.1.2?game=3`
+  - Alors j'arrive sur `/rules/7.1.2?game=2`
   - Et la fiche affiche « Étape de Blocage »
 - [ ] **La règle citée sait qui la cite**
   - Alors le bloc « Voir aussi » de `7.1.2` indique que `7.1.1.4` cite cette règle
@@ -79,7 +85,7 @@ Référence : E0/2.2 (les renvois du document), E0/5.1.2 (les liens)
 Référence : E0/1.2 (ADR 0180), E0/5.1, E0/5.1.2
 
 - [ ] **La page sert la langue de référence du jeu**
-  - Quand j'ouvre `/rules/1.2.1?game=3`
+  - Quand j'ouvre `/rules/1.2.1?game=2`
   - Alors le texte est « La partie se termine lorsque l'un des deux joueurs perd la partie. … »
   - Et aucun « Pas de texte pour la locale » n'apparaît
 - [ ] **L'API dit la même langue**
@@ -96,7 +102,7 @@ Référence : E0/5.1 (22 URL identiques), E0/5.1.2 (⚖️ E0-8 : seule l'entré
   - Alors le texte de la règle est en anglais
   - Et la révision affichée est `2026-10-09`
 - [ ] **Magic n'a perdu que son doublon de fil d'Ariane**
-  - Quand j'ouvre `/rules/100.1?game=2`
+  - Quand j'ouvre `/rules/100.1?game=3`
   - Alors le texte de la règle est en anglais
   - Et « 100 General » n'apparaît qu'une fois dans le fil d'Ariane
 - [ ] **Les renvois de Riftbound restent des liens**
@@ -128,7 +134,7 @@ carte One Piece
   - Alors la sortie finit sur `[OK] Import terminé.`
   - Et elle dit `Cartes refusées : 0`
 - [ ] **La liste One Piece s'ouvre**
-  - Quand j'ouvre `/cards?game=3`
+  - Quand j'ouvre `/cards?game=2`
   - Alors le compteur d'en-tête affiche `1647`
   - Et la plage affiche « 1–36 of 1647 · page 1 of 46 »
   - Et la grille montre 36 cartes One Piece, et aucune carte Riftbound
@@ -140,7 +146,7 @@ carte One Piece
 Référence : E1/5.1 (`templates/card/one_piece/_filters.html.twig`), E1/2.4 (les paramètres), E1/3.2 (les comptes)
 
 - [ ] **La barre propose les critères du jeu, pas ceux de Riftbound**
-  - Étant donné la page `/cards?game=3`
+  - Étant donné la page `/cards?game=2`
   - Quand j'ouvre « Filters »
   - Alors la barre montre Texte, Set, [Déclenchement], Coût, Puissance, Catégorie, Couleur, Attribut, Contre, Bloc,
     Rareté et Mot-clef
@@ -155,16 +161,16 @@ Référence : E1/5.1 (`templates/card/one_piece/_filters.html.twig`), E1/2.4 (le
   - Et le compteur affiche « 300 of 1647 »
   - Et une puce « Couleur Rouge » est affichée
 - [ ] **Filtrer par mot-clef**
-  - Étant donné la page `/cards?game=3`
+  - Étant donné la page `/cards?game=2`
   - Quand je coche « [Bloqueur] » et applique
   - Alors le compteur affiche « 243 of 1647 »
 - [ ] **Filtrer par plage de coût**
-  - Étant donné la page `/cards?game=3`
+  - Étant donné la page `/cards?game=2`
   - Quand je choisis Coût « de 2 » « à 4 » et applique
   - Alors l'URL porte `cost_min=2&cost_max=4`
   - Et une puce « Coût 2–4 » est affichée
 - [ ] **Combiner deux filtres**
-  - Quand j'ouvre `/cards?game=3&color[]=rouge&keyword[]=blocker&cost_min=2&cost_max=4`
+  - Quand j'ouvre `/cards?game=2&color[]=rouge&keyword[]=blocker&cost_min=2&cost_max=4`
   - Alors le compteur affiche « 29 of 1647 »
   - Et trois puces sont affichées : Couleur Rouge, Coût 2–4, Mot-clef [Bloqueur]
   - Et la barre ouverte montre « Rouge » et « [Bloqueur] » cochés, Coût 2 à 4 choisi
@@ -172,14 +178,14 @@ Référence : E1/5.1 (`templates/card/one_piece/_filters.html.twig`), E1/2.4 (le
   - Quand je clique la croix de la puce « Couleur Rouge »
   - Alors les deux autres puces restent
   - Quand je clique « Clear all »
-  - Alors j'arrive sur `/cards?game=3`, la liste One Piece sans filtre
+  - Alors j'arrive sur `/cards?game=2`, la liste One Piece sans filtre
 - [ ] **Paginer garde les critères**
-  - Étant donné la page `/cards?game=3&color[]=noir`
+  - Étant donné la page `/cards?game=2&color[]=noir`
   - Quand je clique la page 2
   - Alors la plage affiche « 37–72 of 267 · page 2 of 8 »
   - Et « Noir » reste coché, la puce « Couleur Noir » reste affichée
 - [ ] **Une valeur inconnue est dite, pas appliquée**
-  - Quand j'ouvre `/cards?game=3&color[]=zzz`
+  - Quand j'ouvre `/cards?game=2&color[]=zzz`
   - Alors la page s'affiche, sans erreur
   - Et elle dit « Ignoré : Couleur « zzz » »
   - Et le compteur affiche `1647`, sans puce
@@ -189,7 +195,7 @@ Référence : E1/5.1 (`templates/card/one_piece/_filters.html.twig`), E1/2.4 (le
 Référence : E1/5.1 (`templates/card/one_piece/detail.html.twig`)
 
 - [ ] **Une fiche montre la carte entière**
-  - Étant donné la page `/cards?game=3&q=OP16-001`
+  - Étant donné la page `/cards?game=2&q=OP16-001`
   - Quand j'ouvre la carte « Portgas D. Ace »
   - Alors la fiche affiche le numéro `OP16-001` et la rareté `L`
   - Et elle affiche Vie 5 et Puissance 5000, et aucun coût (un Leader n'en a pas)
@@ -205,7 +211,7 @@ Référence : E1/5.1 (`templates/card/one_piece/detail.html.twig`)
   - Alors ses mots-clefs sont `[Activation : Principale]`, `[Une fois par tour]` et `[Initiative]`, chacun suivi de son
     numéro de règle
   - Quand je clique `10.1.1` à côté de `[Initiative]`
-  - Alors j'arrive sur `/rules/10.1.1?game=3`, la règle qui définit [Initiative]
+  - Alors j'arrive sur `/rules/10.1.1?game=2`, la règle qui définit [Initiative]
 - [ ] **Un mot-clef à valeur est écrit générique**
   - Quand j'ouvre la carte `OP16-034` (« Monkey D. Luffy », un Personnage)
   - Alors le mot-clef s'écrit `[DON !! xX]`, et sa valeur `x1` se lit dans le texte (⚖️ E1-14)
