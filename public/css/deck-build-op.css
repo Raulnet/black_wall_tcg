@@ -1,0 +1,128 @@
+/* ============================================================================
+ * Constructeur de deck One Piece — ajouts à Neon Rift.
+ * Spécification : getdesign-onepiece-deckbuilder.md
+ *
+ * Écran en NEON RIFT (ADR 0184 : Ink Panel n'habille que le plateau). Cette
+ * feuille n'apporte que ce que le thème n'a pas ; tout le reste est repris tel
+ * quel (.rb-deck-layout--build, .rb-filterbar, .rb-card-tile, .rb-deckgroup,
+ * .rb-legality, .rb-legend-card, .rb-meter, .rb-bars, .rb-decktext…).
+ *
+ * Aucune couleur littérale : uniquement des tokens --rb-*.
+ * Préfixes : .rb-* pour ce qui vaut pour tout jeu, .rb-op-* pour ce qui est
+ * propre à One Piece. Jamais .op-* : ce préfixe est celui de la couche Ink Panel.
+ * ========================================================================== */
+
+/* --- Les six couleurs du jeu (2.3.3), en Neon Rift ----------------------------
+   Alias des teintes déjà vérifiées en §3 de getdesign.md : aucune nouvelle valeur. */
+:root {
+  --rb-op-rouge:  var(--rb-domain-fury);
+  --rb-op-vert:   var(--rb-domain-calm);
+  --rb-op-bleu:   var(--rb-domain-mind);
+  --rb-op-violet: var(--rb-domain-chaos);
+  --rb-op-jaune:  var(--rb-domain-order);
+  /* « Noir » ne peut pas être une teinte sur un fond noir : c'est une hachure. */
+  --rb-op-noir:   repeating-linear-gradient(135deg, var(--rb-text-muted) 0 1.5px, var(--rb-void) 1.5px 4px);
+}
+
+/* Hexagone de couleur : six secteurs à place FIXE (2.3.3.1). Même signe que sur
+   la planche Ink Panel ; la position et le nom écrit portent l'information, la
+   teinte est un renfort. */
+.rb-op-hex {
+  --h-off: var(--rb-surface-3);
+  --h-rouge: var(--h-off); --h-vert: var(--h-off); --h-bleu: var(--h-off);
+  --h-violet: var(--h-off); --h-noir: var(--h-off); --h-jaune: var(--h-off);
+  position: relative; display: inline-block; flex: none;
+  width: 1.15em; height: 1.3em; vertical-align: -0.25em;
+  background: var(--rb-line-strong);
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+}
+.rb-op-hex::before, .rb-op-hex::after { content: ""; position: absolute; inset: 1.5px; clip-path: inherit; }
+.rb-op-hex::before {
+  background: conic-gradient(var(--h-rouge) 0 60deg, var(--h-vert) 0 120deg, var(--h-bleu) 0 180deg,
+                             var(--h-violet) 0 240deg, transparent 0 300deg, var(--h-jaune) 0 360deg), var(--h-off);
+}
+.rb-op-hex.has-rouge  { --h-rouge:  var(--rb-op-rouge); }
+.rb-op-hex.has-vert   { --h-vert:   var(--rb-op-vert); }
+.rb-op-hex.has-bleu   { --h-bleu:   var(--rb-op-bleu); }
+.rb-op-hex.has-violet { --h-violet: var(--rb-op-violet); }
+.rb-op-hex.has-jaune  { --h-jaune:  var(--rb-op-jaune); }
+/* le secteur noir (gauche, 240–300°) est une hachure : il lui faut son propre calque */
+.rb-op-hex.has-noir::after {
+  background: var(--rb-op-noir);
+  -webkit-mask: conic-gradient(transparent 0 240deg, var(--rb-void) 0 300deg, transparent 0);
+          mask: conic-gradient(transparent 0 240deg, var(--rb-void) 0 300deg, transparent 0);
+}
+
+/* Couleur nommée : hexagone + nom. En filtre, un bouton-bascule au contour —
+   jamais un aplat (le jaune est aussi l'accent d'action du thème). */
+.rb-op-color { display: inline-flex; align-items: center; gap: var(--rb-sp-2); font-size: var(--rb-fs-sm); white-space: nowrap; }
+button.rb-op-color {
+  padding: 3px 10px 3px 8px; background: transparent; color: var(--rb-text);
+  border: 1px solid var(--rb-line-strong); clip-path: var(--rb-cut-path-sm);
+  font-family: var(--rb-font-chrome); font-weight: 600; letter-spacing: var(--rb-track-btn, .06em); text-transform: uppercase;
+  cursor: pointer;
+}
+button.rb-op-color[aria-pressed="true"] { background: var(--rb-surface-3); border-color: var(--rb-primary); color: var(--rb-primary); }
+button.rb-op-color:disabled { opacity: .4; cursor: not-allowed; }
+
+/* --- Verdict : l'état de légalité en UNE ligne, lisible sans ouvrir le tiroir --
+   Trois états, dans cet ordre de priorité : échec > à vérifier > conforme.
+   Rail gauche + signe + mots ; jamais un fond teinté. */
+.rb-verdict {
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--rb-sp-3);
+  padding: var(--rb-sp-3) var(--rb-sp-4);
+  background: var(--rb-surface-1);
+  border-left: 3px solid var(--rb-success);
+}
+.rb-verdict__mark  { font-family: var(--rb-font-mono); font-size: 1.25rem; line-height: 1; color: var(--rb-success); }
+.rb-verdict__title { font-family: var(--rb-font-chrome); font-weight: 700; font-size: var(--rb-fs-h3); line-height: 1.2; }
+.rb-verdict__sub   { display: block; font-family: var(--rb-font-body); font-weight: 400; font-size: var(--rb-fs-sm); color: var(--rb-text-muted); }
+.rb-verdict--fail { border-left-color: var(--rb-danger-text); }
+.rb-verdict--fail .rb-verdict__mark { color: var(--rb-danger-text); }
+.rb-verdict--open { border-left-color: var(--rb-warning); }
+.rb-verdict--open .rb-verdict__mark { color: var(--rb-warning); }
+
+/* --- Compteur de deck : 47 / 50, et ce qu'il reste à faire ------------------- */
+.rb-buildcount { display: grid; grid-template-columns: 1fr auto; gap: var(--rb-sp-1) var(--rb-sp-3); align-items: baseline; }
+.rb-buildcount__n { font-family: var(--rb-font-mono); font-variant-numeric: tabular-nums; font-size: 1.5rem; line-height: 1; }
+.rb-buildcount__n small { font-size: .6em; color: var(--rb-text-muted); }
+.rb-buildcount__todo { font-size: var(--rb-fs-sm); color: var(--rb-text-muted); text-align: right; }
+.rb-buildcount .rb-meter { grid-column: 1 / -1; }
+
+/* --- Pas de quantité : − n / max +. Le maximum est écrit, pas deviné ---------- */
+.rb-quota { display: inline-flex; align-items: center; gap: 2px; font-family: var(--rb-font-mono); font-variant-numeric: tabular-nums; font-size: var(--rb-fs-sm); }
+.rb-quota__n { min-width: 3.2em; text-align: center; }
+.rb-quota__n small { color: var(--rb-text-dim); }
+.rb-quota .rb-btn-icon { width: 24px; height: 24px; }
+.rb-quota.is-full .rb-quota__n { color: var(--rb-primary); }
+.rb-quota.is-over .rb-quota__n { color: var(--rb-danger-text); }
+
+/* Vignette du catalogue : la quantité posée et le pas, sous l'illustration. */
+.rb-card-tile__build { display: flex; align-items: center; justify-content: space-between; gap: var(--rb-sp-2);
+  padding: var(--rb-sp-1) var(--rb-sp-2); background: var(--rb-surface-1); border-top: 1px solid var(--rb-line); }
+.rb-card-tile__id { font-family: var(--rb-font-mono); font-size: .6875rem; color: var(--rb-text-dim); }
+.rb-card-tile.is-indeck { border-color: var(--rb-line-strong); }
+.rb-card-tile__ph { display: grid; place-items: center; color: var(--rb-text-dim); font-family: var(--rb-font-mono); font-size: .75rem; }
+
+/* Ligne du deck : pas · coût · nom · contre. */
+.rb-buildline { display: grid; grid-template-columns: auto 22px minmax(0, 1fr) auto; align-items: center; gap: var(--rb-sp-3);
+  padding: 3px var(--rb-sp-2); border-bottom: 1px solid var(--rb-line); font-size: var(--rb-fs-sm); }
+.rb-buildline:hover, .rb-buildline:focus-within { background: var(--rb-surface-2); }
+.rb-buildline__cost { height: 22px; display: grid; place-items: center; background: var(--rb-surface-3); font-family: var(--rb-font-mono); font-size: .75rem; }
+.rb-buildline__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rb-buildline__name small { font-family: var(--rb-font-mono); color: var(--rb-text-dim); margin-left: var(--rb-sp-2); }
+.rb-buildline__ctr { font-family: var(--rb-font-mono); font-size: .75rem; color: var(--rb-text-muted); min-width: 3.5em; text-align: right; }
+.rb-buildline.is-flagged { box-shadow: inset 3px 0 0 var(--rb-warning); }
+.rb-buildline.is-failing { box-shadow: inset 3px 0 0 var(--rb-danger-text); }
+
+/* Emplacement du Leader, vide : l'étape qui commande toutes les autres. */
+.rb-leaderslot--empty { display: grid; gap: var(--rb-sp-2); justify-items: start; padding: var(--rb-sp-4);
+  border: 1px dashed var(--rb-line-strong); }
+.rb-leaderslot__meta { display: flex; flex-wrap: wrap; gap: var(--rb-sp-3); align-items: center; font-size: var(--rb-fs-sm); color: var(--rb-text-muted); }
+.rb-leaderslot__meta b { font-family: var(--rb-font-mono); font-weight: 500; color: var(--rb-text); }
+
+/* Deux petits comptes sous le deck. Des comptes, pas des KPI : aucune valeur colorée. */
+.rb-minibars { display: grid; grid-template-columns: 1fr 1fr; gap: var(--rb-sp-4); }
+.rb-minibars .rb-bars { height: 72px; }
+.rb-minibars__axis { display: flex; gap: 6px; font-family: var(--rb-font-mono); font-size: .6875rem; color: var(--rb-text-dim); }
+.rb-minibars__axis span { flex: 1 1 0; text-align: center; }
