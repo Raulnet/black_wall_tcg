@@ -11,8 +11,9 @@ propre à ce jeu.
 | Document | Ce qu'il porte |
 |---|---|
 | [`game-model.md`](game-model.md) | le modèle de jeu : deck, main de départ, repioche, Vie, pioche, DON!!, coût, Contre, Déclenchement, épuisement, et les deux tables déterministes |
+| [`kpi-draw.md`](kpi-draw.md) | la famille Pioche : ses cinq KPI, leur formule, leur règle, la forme de leur payload, et les groupes d'une carte |
 
-Les documents par famille de KPI s'ajoutent avec leur service.
+Les documents des autres familles s'ajoutent avec leur service.
 
 <a id="parametres"></a>
 ## Paramètres
@@ -25,7 +26,7 @@ Les documents par famille de KPI s'ajoutent avec leur service.
 
 | Famille | KPI | Règle | Modèle |
 |---|---|---|---|
-| Pioche | `opening_hand`, `mulligan_gain`, `seen_by_turn`, `redundancy`, `deck_exhaustion` | 5.2.1.6, 5.2.1.6.1, 6.3.1, 5.1.2.3, 1.2.1.1.2 | [pioche](game-model.md#pioche), [épuisement](game-model.md#epuisement) |
+| Pioche | `opening_hand`, `mulligan_gain`, `seen_by_turn`, `redundancy`, `deck_exhaustion` | 5.2.1.6, 5.2.1.6.1, 6.3.1, 5.1.2.3, 1.2.1.1.2 | [pioche](game-model.md#pioche), [épuisement](game-model.md#epuisement), [famille](kpi-draw.md) |
 | DON!! et coût | `don_by_turn`, `cost_curve`, `playability`, `dead_hand` | 6.4.1, 2.7 | [DON!!](game-model.md#don), [coût](game-model.md#cout) |
 | Défense | `counter_density`, `blocker_density` | 2.10, 7.1.3.1, 10.2.4, 10.1.4 | [Contre](game-model.md#contre) |
 | Vie | `life_triggers` | 5.2.1.7, 7.1.4.1.1.2, 10.1.5 | [Vie](game-model.md#vie), [Déclenchement](game-model.md#declenchement) |
