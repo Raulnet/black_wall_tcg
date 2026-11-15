@@ -18,6 +18,14 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 
 ## Tasks
 
+**Étape fermée le 2026-11-15** : 23 tasks livrées, 3 abandonnées (1.5, 5.1.1, 5.1.2 — ADR 0184). Vérification de
+fermeture jouée sur `main` : suite `core` **540 tests verts** ; `make onepiece-keywords-discover` code 0 ;
+`make js-e2e-full` **98 / 99** — le seul rouge est `session-drag` « les marques retombent », connu et antérieur au
+chantier ; `make rules-check` vert. Le critère de sortie est tenu : `make db` importe le corpus (1 647 cartes),
+`/cards` filtre par les caractéristiques du jeu et par mot-clef, le garde du vocabulaire est à zéro. Restent à
+Raulnet : cocher [`VALIDATION.md`](../VALIDATION.md), saisir la liste de légalité, télécharger les images
+(`make onepiece-cards-import`), et trancher ⚖️ E1-10, E1-12, E1-17.
+
 Dix-huit tasks (quinze cadrées le 2026-11-14, trois le 2026-11-15 pour le design **Ink Panel** que Raulnet a
 déposé dans `.local/design/onepiece/` : 1.5, 5.1.1, 5.1.2), cadrées par Fable. **L'import des cartes est la chaîne 0.1 → 1.2 → 2.1 → 3.1 → 4.1 →
 4.4**, et la 4.4 est **la commande Symfony `onepiece:cards:import`** que Raulnet demande : la carte, son texte de

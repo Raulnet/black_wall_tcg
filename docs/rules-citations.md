@@ -34,11 +34,11 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 32 694 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
-| millier | 8 525 | un séparateur de milliers (« 1 072 cartes ») |
+| carte | 32 695 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| millier | 8 526 | un séparateur de milliers (« 1 072 cartes ») |
 | tableau-de-mesure | 6 686 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
 | pas-un-numero-du-reglement | 5 594 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 5 269 | une date `AAAA-MM-JJ` |
+| date | 5 271 | une date `AAAA-MM-JJ` |
 | unite | 123 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 66 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 52 | un pourcentage |
@@ -2743,7 +2743,7 @@ Une par ligne, avec son fichier : c'est la seule section de ce rapport où le nu
 | 100.1 | historique | `docs/tasks/one-piece/E0-reglement/5.1-rules-et-l-api-servent-la-locale-de-reference-du-jeu.md` | 70 | \| 6 pages Riftbound et Magic (`/rules?game=1`, `&section=103`,… |
 | 100.1 | historique | `docs/tasks/one-piece/E0-reglement/5.1-rules-et-l-api-servent-la-locale-de-reference-du-jeu.md` | 121 | mis à `NULL` retombe sur `en_EN` ; pour Riftbound (`103.2.b`) et Magic… |
 | 100.1 | historique | `docs/tasks/one-piece/E0-reglement/5.2-le-guide-de-recherche-du-plugin.md` | 121 | La seule entrée est `docs/tasks/one-piece/VALIDATION.md`… |
-| 100.1 | historique | `docs/tasks/one-piece/VALIDATION.md` | 99 | - Quand j'ouvre `/rules/100.1?game=2` |
+| 100.1 | historique | `docs/tasks/one-piece/VALIDATION.md` | 105 | - Quand j'ouvre `/rules/100.1?game=3` |
 | 235 | historique | `docs/tasks/phase-3/E0-prealables/README.md` | 30 | La 235 donne la forme et ne cadre aucune task de l'étape ; la 236 est la… |
 | 236 | historique | `docs/tasks/phase-3/E0-prealables/README.md` | 30 | La 235 donne la forme et ne cadre aucune task de l'étape ; la 236 est la… |
 | 238 | historique | `docs/tasks/phase-3/E0-prealables/README.md` | 30 | La 235 donne la forme et ne cadre aucune task de l'étape ; la 236 est la… |
