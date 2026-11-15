@@ -184,6 +184,12 @@ button.rb-ruleref {
     padding: 0 5px;
 }
 
+/* La profondeur 6 d'un règlement. Le thème plafonne le retrait au 4e cran et
+   l'énumère jusqu'à la profondeur 5 seulement, la plus profonde qu'il ait vue ;
+   un règlement qui descend à 6 (`7.1.4.1.1.1`) retombait au retrait 0, à gauche
+   de son parent. Même valeur que le plafond du thème, pas un cran de plus. */
+.rb-rule[data-depth="6"] .rb-rule__body { padding-left: 32px; }
+
 /* ----------------------------------------------------------------------------
  * Survol croisé composition ↔ analyse (getdesign.md §12.4).
  *

@@ -6,7 +6,7 @@
     (`103.2.b. Your Main Deck can…`), donc **chaque phrase commence par un numéro** et l'œil
     se hache sur 2 332 entrées. Sorti du flux, il devient une échelle qu'on balaie.
 
-    `data-depth` porte la profondeur réelle (1 à 5) ; c'est le thème qui plafonne
+    `data-depth` porte la profondeur réelle (jusqu'à 6) ; c'est la feuille qui plafonne
     l'indentation à 4 crans — le numéro complet porte déjà toute la hiérarchie, cinq crans
     mangeraient la largeur de lecture pour 51 règles.
 
@@ -33,12 +33,13 @@
     {% endif %}
 
     {#
-        `lang="en"` sur le corps seulement : le texte du règlement reste en anglais (§12.5 —
-        le projet s'y ancre par numéro exact, une traduction maison divergerait en silence),
-        alors que le chrome autour est en français. Sans cet attribut, un lecteur d'écran
-        lirait l'anglais avec la prosodie française.
+        `lang` sur le corps seulement : le texte du règlement est servi tel quel, dans la locale
+        de référence de son jeu (§12.5 — le projet s'y ancre par numéro exact, une traduction
+        maison divergerait en silence), alors que le chrome autour a sa propre langue. Sans cet
+        attribut, un lecteur d'écran lirait le règlement avec la prosodie de l'interface. La
+        valeur suit la locale servie (`rule_lang`, `RuleLocaleResolver::languageTag()`).
     #}
-    <div class="rb-rule__body" lang="en">
+    <div class="rb-rule__body" lang="{{ locale|rule_lang }}">
         {%- if text -%}
             {{ text.text|rule_text(rule, modifier == '') }}
         {%- else -%}

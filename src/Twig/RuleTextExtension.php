@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Twig;
 
+use App\Core\Game\Entity\Game;
 use App\Core\Rule\Entity\GameRule;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Twig\Extension\AbstractExtension;
@@ -20,7 +21,7 @@ use Twig\TwigFilter;
  * |---|---|---|
  * | `**Main Deck**` | `<strong>` | a defined term — see the deliberate omission below |
  * | `_Example:_ …` | `.rb-example` block | pulled out of the sentence (§12.5) |
- * | `rule 197` | `.rb-rule__xref` link | only when the import resolved it |
+ * | `rule 197`, `voir 6.5.6.` | `.rb-rule__xref` link | only when the import resolved it |
  *
  * **Bold is not coloured and not linked, and that is the design.** The document bolds
  * 4 107 times; colouring or underlining all of them turns a page of rules into a minefield,
@@ -52,6 +53,13 @@ final class RuleTextExtension extends AbstractExtension
     private const BOLD = '/\*\*(.+?)\*\*/su';
 
     private const ITALIC = '/_(.+?)_/su';
+
+    /**
+     * A rule number taken whole, possessively, so that no backtracking can shorten it into a prefix
+     * (`6.5` out of `6.5.6`, or out of `6.5.6A`). Not preceded by a letter, a digit, a dot, or the `#`
+     * and `&` of an HTML entity the escaping wrote (`&#039;`); not followed by a letter or a digit.
+     */
+    private const BARE_NUMBER = '/(?<![0-9A-Za-z_.#&\/-])\d++(?:\.[0-9a-z]++)*+(?![0-9A-Za-z_])/u';
 
     public function __construct(
         private readonly UrlGeneratorInterface $urlGenerator,
@@ -128,6 +136,16 @@ final class RuleTextExtension extends AbstractExtension
         return $this->linkReferences($html, $rule);
     }
 
+    /**
+     * Two passes, in this order, and the first one is the one every rulebook already had.
+     *
+     * 1. The citation written `rule N` / `rules N` — the link wraps the word and the number, exactly as
+     *    it always did. This pass is kept verbatim so that a rulebook which only cites that way renders
+     *    byte for byte what it rendered (one-piece E0/5.1.2, ⚖️ E0-8).
+     * 2. Any other occurrence of a **resolved** number, whatever the sentence around it — `(voir 6.5.6.)`
+     *    in a rulebook that is not written in English. The import's list stays the only authority: a
+     *    decimal, a version or a number nobody resolved is never touched.
+     */
     private function linkReferences(string $html, ?GameRule $rule): string
     {
         $resolved = $rule?->getOutgoingRefs() ?? [];
@@ -137,24 +155,73 @@ final class RuleTextExtension extends AbstractExtension
 
         $game = $rule?->getGame();
 
-        return (string) preg_replace_callback(
+        $html = (string) preg_replace_callback(
             '/(?<![A-Za-z0-9])(rules?\s+)(\d+(?:\.[0-9a-z]+)*)/iu',
             function (array $matches) use ($resolved, $game): string {
                 if (!in_array($matches[2], $resolved, true)) {
                     return $matches[0];
                 }
 
-                return sprintf(
-                    '<a class="rb-rule__xref" href="%s">%s%s</a>',
-                    $this->urlGenerator->generate('app_rule_show', [
-                        'index' => $matches[2],
-                        'game' => $game?->getId(),
-                    ]),
-                    $matches[1],
-                    $matches[2],
-                );
+                return $this->xref($matches[2], $matches[1] . $matches[2], $game);
             },
             $html,
+        );
+
+        return $this->linkBareNumbers($html, $resolved, (string) $rule->getRuleIndex(), $game);
+    }
+
+    /**
+     * A resolved number standing anywhere in the text, outside a link and outside a tag.
+     *
+     * The text is cut on its tags — the filter escaped the source first, so every tag is one it wrote
+     * itself — and only the text between them is searched, never an attribute and never the inside of
+     * an `<a>` the first pass posed. `self::BARE_NUMBER` takes a number whole: `6.5` is not found inside
+     * `6.5.6`, and the final period of `6.5.6.` is left out of the link. The rule's own number is not
+     * a reference to itself.
+     *
+     * @param list<string> $resolved
+     */
+    private function linkBareNumbers(string $html, array $resolved, string $own, ?Game $game): string
+    {
+        $pieces = preg_split('/(<[^>]*>)/u', $html, -1, PREG_SPLIT_DELIM_CAPTURE) ?: [$html];
+        $insideLink = 0;
+
+        foreach ($pieces as $position => $piece) {
+            if (str_starts_with($piece, '<')) {
+                $insideLink += match (true) {
+                    preg_match('/^<a[\s>]/i', $piece) === 1 => 1,
+                    preg_match('/^<\/a\s*>/i', $piece) === 1 => -1,
+                    default => 0,
+                };
+
+                continue;
+            }
+
+            if ($insideLink > 0 || $piece === '') {
+                continue;
+            }
+
+            $pieces[$position] = (string) preg_replace_callback(
+                self::BARE_NUMBER,
+                fn (array $matches): string => $matches[0] !== $own && in_array($matches[0], $resolved, true)
+                    ? $this->xref($matches[0], $matches[0], $game)
+                    : $matches[0],
+                $piece,
+            );
+        }
+
+        return implode('', $pieces);
+    }
+
+    private function xref(string $index, string $label, ?Game $game): string
+    {
+        return sprintf(
+            '<a class="rb-rule__xref" href="%s">%s</a>',
+            $this->urlGenerator->generate('app_rule_show', [
+                'index' => $index,
+                'game' => $game?->getId(),
+            ]),
+            $label,
         );
     }
 }

@@ -32,4 +32,14 @@ final class RuleLocaleResolver
 
         return $game->getRulesLocale() ?? GameRuleText::DEFAULT_LOCALE;
     }
+
+    /**
+     * The `lang` attribute of a text served in `$locale` — its language subtag, lower-cased: `fr_FR` → `fr`,
+     * `en_EN` → `en`. The language only, because the stored locales are not BCP 47 (`en_EN` names no
+     * region), and the language is all a screen reader needs to pick its voice (one-piece E0/5.1.2).
+     */
+    public function languageTag(string $locale): string
+    {
+        return strtolower(explode('_', str_replace('-', '_', $locale))[0]);
+    }
 }

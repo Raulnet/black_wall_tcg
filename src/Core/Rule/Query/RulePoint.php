@@ -46,12 +46,24 @@ final readonly class RulePoint
      * even though they are not prefixes of its number, and dropping them would break the
      * trail exactly where a reader who arrived by URL needs it most — at the top.
      *
+     * **An entry appears once.** When the section *is* also a prefix of the rule's number — a
+     * rulebook with no part above its chapters (`1 / 1.2 / 1.2.1`), or one whose rules are numbered
+     * under their section (`100 / 100.2a`) — it is both a heading and the first ancestor, and the
+     * trail read « 1 Présentation du jeu / 1 Présentation du jeu / 1.2 ». The heading keeps its
+     * place, the ancestor that repeats it is dropped (one-piece E0/5.1.2).
+     *
      * @param GameRule[] $headings the part and section the rule sits under, in that order
      * @return GameRule[]
      */
     public function path(array $headings): array
     {
-        return array_merge($headings, $this->ancestors);
+        $shown = array_map(static fn (GameRule $heading): ?string => $heading->getRuleIndex(), $headings);
+        $ancestors = array_filter(
+            $this->ancestors,
+            static fn (GameRule $ancestor): bool => !in_array($ancestor->getRuleIndex(), $shown, true),
+        );
+
+        return array_merge($headings, array_values($ancestors));
     }
 
     /**

@@ -89,7 +89,7 @@
                 {% for cited in point.cites %}
                     <div class="rb-seealso__row">
                         <a class="rb-ruleref" href="{{ path('app_rule_show', { index: cited.ruleIndex, game: game.id }) }}">{{ cited.ruleIndex }}</a>
-                        <span lang="en">{{ cited.getText(locale)
+                        <span lang="{{ locale|rule_lang }}">{{ cited.getText(locale)
                             ? cited.getText(locale).label|replace({'**': '', '_': ''})|slice(0, 90)
                             : '' }}</span>
                     </div>
@@ -98,7 +98,7 @@
                     <div class="rb-seealso__row">
                         <a class="rb-ruleref" href="{{ path('app_rule_show', { index: citing.ruleIndex, game: game.id }) }}">{{ citing.ruleIndex }}</a>
                         <span><span class="rb-label">cite cette règle —</span>
-                            <span lang="en">{{ citing.getText(locale)
+                            <span lang="{{ locale|rule_lang }}">{{ citing.getText(locale)
                                 ? citing.getText(locale).label|replace({'**': '', '_': ''})|slice(0, 90)
                                 : '' }}</span></span>
                     </div>
