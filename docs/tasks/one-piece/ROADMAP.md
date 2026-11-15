@@ -26,7 +26,7 @@ chantier abandonné.
 |---|---|---|---|
 | **E0** | [Règlement](E0-reglement/README.md) | citer une règle par numéro, en base et par `/rules` | **fermée le 2026-11-15** |
 | **E1** | [Corpus et mots-clefs](E1-corpus-et-mots-clefs/README.md) — **l'import des cartes** | lister, filtrer et afficher ses cartes ; nommer chaque mot-clef imprimé ; dire ce qui est interdit | **fermée le 2026-11-15** |
-| **E2** | [Construction de deck](E2-construction-de-deck/README.md) | construire ou importer un deck et le dire légal | oui, « si possible » — palier A cadré le 2026-11-15 (huit fiches, ADR 0193) ; palier B non ouvert |
+| **E2** | [Construction de deck](E2-construction-de-deck/README.md) | construire ou importer un deck et le dire légal | oui, « si possible » — palier A livré le 2026-11-15 (huit fiches, ADR 0193) ; palier B non ouvert, à décider |
 | **E3** | Analyse de deck | mesurer un deck (KPI hypergéométriques, ligne de base de corpus) | non |
 | **E4** | Compilateur | compiler le texte de chaque carte en connaissance structurée, avec ses trois rapports de santé | non |
 | **E5** | Moteur | jouer une partie CPU contre CPU jusqu'au bout, snapshots versionnés, backlog des mécaniques publié | non |

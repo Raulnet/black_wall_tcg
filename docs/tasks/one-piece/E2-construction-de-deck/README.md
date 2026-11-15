@@ -18,6 +18,12 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 
 ## Tasks
 
+**Palier A livré le 2026-11-15** : les huit tasks sont mergées. Sur `main` : suite `core` 618 tests verts, suite `deck`
+824 verts, `make stan` vert, `make rules-check` vert ; les deux decks de démonstration s'importent et passent les
+contrôles de construction. **L'étape n'est pas fermée** : son critère de sortie demande aussi de composer un deck
+depuis le navigateur (palier B), que Raulnet décide ; restent aussi à Raulnet le contrôle de format sans règle à citer
+(3.1), une liste réelle pour le format (E2-3), et les scénarios 12 à 14 de [`VALIDATION.md`](../VALIDATION.md).
+
 Huit tasks cadrées par Fable le 2026-11-15 ([ADR 0193](../../../adr/0193-e2-one-piece-s-ouvre-sur-le-palier-a-importer-un-deck-et-le-dire-legal.md)) : le **palier A** de [`CADRAGE.md`](CADRAGE.md) — un deck
 s'importe d'une liste, se lit et se dit légal, sans toucher au constructeur de Riftbound. Le palier B (composer à
 l'écran) n'est pas ouvert : il se décide après avoir vu celui-ci. Toutes attendent le merge de
