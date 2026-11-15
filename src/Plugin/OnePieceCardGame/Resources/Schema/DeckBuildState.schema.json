@@ -1,0 +1,167 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "onepiece/deck-build-state.schema.json",
+  "title": "One Piece Card Game — l'état d'un deck tel que le constructeur le lit",
+  "description": "Ce que `Deck/Build/State/OnePieceDeckSerializer` rend (one-piece E2/3.5) : le Leader, le compteur, les lignes par catégorie, les deux comptes, la checklist de `OnePieceDeckLegality`, son verdict et le texte au format de liste. Tout ce que l'écran affiche d'un jugement vient d'ici : le front ne calcule aucun contrôle. Les libellés d'interface sont en anglais (spécification de design), le détail de la légalité reste en français dans `detail`.",
+  "$comment": "Version 1.0 (one-piece E2/3.5).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "deck", "format", "leader", "counter", "groups", "counts", "checklist", "verdict", "text"],
+  "properties": {
+    "version": {"const": "1.0"},
+    "deck": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name"],
+      "properties": {"id": {"type": ["integer", "null"]}, "name": {"type": "string"}}
+    },
+    "format": {"description": "Le format dont la légalité est lue, `null` : aucun nommé.", "type": ["string", "null"]},
+    "leader": {
+      "description": "La première ligne de la section Leader, `null` tant qu'aucun Leader n'est posé.",
+      "anyOf": [{"type": "null"}, {"$ref": "#/$defs/Line"}]
+    },
+    "counter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["count", "target", "remaining", "label"],
+      "properties": {
+        "count": {"type": "integer", "minimum": 0},
+        "target": {"const": 50},
+        "remaining": {"description": "`target - count`, négatif au-delà.", "type": "integer"},
+        "label": {"description": "« 3 more to add », « 2 over » ou « Nothing to add ».", "type": "string", "pattern": "^(?:[0-9]+ more to add|[0-9]+ over|Nothing to add)$"}
+      }
+    },
+    "groups": {
+      "description": "Dans l'ordre de `OnePieceCardCategory` ; Personnage, Événement et Lieu toujours présents.",
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["category", "label", "count", "lines"],
+        "properties": {
+          "category": {"$ref": "#/$defs/Category"},
+          "label": {"enum": ["Leaders", "Characters", "Events", "Stages", "DON!!"]},
+          "count": {"type": "integer", "minimum": 0},
+          "lines": {"type": "array", "items": {"$ref": "#/$defs/Line"}}
+        }
+      }
+    },
+    "counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["byCost", "withoutCost", "byCounter"],
+      "properties": {
+        "byCost": {"description": "Onze cases, `0` … `9` puis `10+`, toutes présentes.", "type": "array", "minItems": 11, "maxItems": 11, "items": {"$ref": "#/$defs/Bucket"}},
+        "withoutCost": {"type": "integer", "minimum": 0},
+        "byCounter": {"description": "Trois cases : `none`, `1000`, `2000`.", "type": "array", "minItems": 3, "maxItems": 3, "items": {"$ref": "#/$defs/Bucket"}}
+      }
+    },
+    "checklist": {
+      "description": "Dans l'ordre de `OnePieceDeckLegality`, jamais vide.",
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "#/$defs/Check"}
+    },
+    "verdict": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["state", "label", "failingCount", "openCount", "failingSubjects", "culprits"],
+      "properties": {
+        "state": {"enum": ["not_legal", "to_check", "legal"]},
+        "label": {"type": "string", "minLength": 1},
+        "failingCount": {"type": "integer", "minimum": 0},
+        "openCount": {"type": "integer", "minimum": 0},
+        "failingSubjects": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/Subject"}},
+        "culprits": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/Number"}}
+      }
+    },
+    "text": {"description": "Le format de `Resources/Decks/CLAUDE.md` : `# Nom`, le Leader, puis `4xOP16-002 Izo`.", "type": "string", "pattern": "^# "}
+  },
+  "$defs": {
+    "Number": {"description": "Un numéro de carte, jamais un identifiant d'impression (ADR 0191).", "type": "string", "pattern": "^(?:[A-Z]{2,3}[0-9]{2}|P)-[0-9]{3}$"},
+    "Category": {"enum": ["leader", "personnage", "evenement", "lieu", "don"]},
+    "Subject": {"enum": ["leaderCount", "deckSize", "deckCategories", "deckColours", "copiesByNumber", "donDeckSize", "formatLegality", "constructionOverrides"]},
+    "Bucket": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["bucket", "count"],
+      "properties": {"bucket": {"type": "string", "minLength": 1}, "count": {"type": "integer", "minimum": 0}}
+    },
+    "Line": {
+      "description": "Les clefs de `OnePieceBuildEntry::toArray()` (E2/3.3), puis ce que seul un deck sait. Sur une ligne, `printings` compte les lignes `deck_card` du numéro.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["number", "name", "category", "categoryLabel", "colors", "cost", "power", "counter", "life", "keywords", "image", "printings", "limit", "quantity", "failing", "failingSubjects", "override"],
+      "properties": {
+        "number": {"$ref": "#/$defs/Number"},
+        "name": {"type": "string"},
+        "category": {"$ref": "#/$defs/Category"},
+        "categoryLabel": {"type": "string", "minLength": 1},
+        "colors": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["value", "label"],
+            "properties": {"value": {"type": "string", "minLength": 1}, "label": {"type": "string", "minLength": 1}}
+          }
+        },
+        "cost": {"type": ["integer", "null"]},
+        "power": {"type": ["integer", "null"]},
+        "counter": {"type": ["integer", "null"]},
+        "life": {"type": ["integer", "null"]},
+        "keywords": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "printed"],
+            "properties": {"id": {"type": "string", "minLength": 1}, "printed": {"type": "string", "minLength": 1}}
+          }
+        },
+        "image": {"type": ["string", "null"]},
+        "printings": {"type": "integer", "minimum": 1},
+        "limit": {"description": "4, ou `null` quand la liste suivie lève 5.1.2.3 (affiché ∞).", "anyOf": [{"type": "null"}, {"const": 4}]},
+        "quantity": {"description": "Le total des impressions du numéro.", "type": "integer", "minimum": 1},
+        "failing": {"type": "boolean"},
+        "failingSubjects": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/Subject"}},
+        "override": {
+          "description": "La phrase imprimée d'une carte de la liste suivie (5.1.2.4), `null` sinon.",
+          "anyOf": [
+            {"type": "null"},
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["printed", "rule", "kind"],
+              "properties": {
+                "printed": {"type": "string", "minLength": 1},
+                "rule": {"enum": ["5.1.2", "5.1.2.1", "5.1.2.2", "5.1.2.3"]},
+                "kind": {"enum": ["allows", "forbids", "resizes"]}
+              }
+            }
+          ]
+        }
+      }
+    },
+    "Check": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["subject", "status", "rule", "label", "detail", "culprits", "actual", "expected", "shortfall"],
+      "properties": {
+        "subject": {"$ref": "#/$defs/Subject"},
+        "status": {"enum": ["pass", "fail", "open"]},
+        "rule": {"description": "`null` : aucune règle ne fonde la ligne, qui est alors `open`.", "type": ["string", "null"]},
+        "label": {"description": "Le libellé anglais du contrôle (spécification §5.2).", "type": "string", "minLength": 1},
+        "detail": {"description": "La phrase de `OnePieceDeckLegality`, en français.", "type": "string", "minLength": 1},
+        "culprits": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/Number"}},
+        "actual": {"type": ["integer", "string", "null"]},
+        "expected": {"type": ["integer", "string", "null"]},
+        "shortfall": {"description": "Ce qui manque à un contrôle de taille, « 3 more to add » ou « 2 over ».", "type": ["string", "null"]}
+      },
+      "allOf": [
+        {"if": {"properties": {"rule": {"type": "null"}}}, "then": {"properties": {"status": {"const": "open"}}}}
+      ]
+    }
+  }
+}
