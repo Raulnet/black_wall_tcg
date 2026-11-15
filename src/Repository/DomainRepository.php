@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Repository;
 
+use App\Core\Card\Entity\Card;
 use App\Core\Game\Entity\Domain;
+use App\Core\Game\Entity\Game;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -37,17 +39,27 @@ class DomainRepository extends ServiceEntityRepository
      * `findAllOrderedByName()` would leave two orders for one list, and a screen would quietly
      * pick the wrong one.
      *
+     * **Given a game, the domains at least one of ITS cards carries** (one-piece E1/4.5.1), in the same order. The
+     * vocabulary still has no `game_id`: « used by a card of this game » is the only answer the schema can give, so
+     * that is the one asked — a usage, read through `card_domain`, and nothing stored.
+     *
      * @return Domain[]
      */
-    public function findAllOrdered(): array
+    public function findAllOrdered(?Game $usedBy = null): array
     {
-        return $this->createQueryBuilder('d')
+        $builder = $this->createQueryBuilder('d')
             ->addSelect('CASE WHEN d.position IS NULL THEN 1 ELSE 0 END AS HIDDEN unranked')
             ->orderBy('unranked', 'ASC')
             ->addOrderBy('d.position', 'ASC')
             ->addOrderBy('d.name', 'ASC')
-            ->getQuery()
-            ->getResult()
         ;
+        if ($usedBy !== null) {
+            $builder->andWhere(sprintf(
+                'd.id IN (SELECT ud.id FROM %s uc JOIN uc.domains ud WHERE uc.game = :usedBy)',
+                Card::class,
+            ))->setParameter('usedBy', $usedBy);
+        }
+
+        return $builder->getQuery()->getResult();
     }
 }

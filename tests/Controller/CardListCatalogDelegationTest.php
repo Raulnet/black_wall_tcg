@@ -33,8 +33,8 @@ final class CardListCatalogDelegationTest extends WebTestCase
     /**
      * What the Riftbound list SHOWS — its heading and counter, its chips, its grid, its paging — is the same whether or
      * not another game's cards are in the database, which was false before this task: « N of M » counted the cards of
-     * every game. (The game and set selectors of the default bar list every game, as they did when Magic arrived:
-     * that is the selector, not the list.)
+     * every game. (The game selector of the default bar lists every game: that is the selector, not the list — its
+     * set and deck selectors list the shown game's own since E1/4.5.1, {@see CardListGameOptionsTest}.)
      */
     public function test_another_games_cards_change_nothing_the_riftbound_list_shows(): void
     {

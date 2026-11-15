@@ -236,19 +236,24 @@ class DeckRepository extends ServiceEntityRepository
      * garde. Filtrer sur `imported` serait une garde silencieuse — une liste construite dans
      * le builder manquerait ici sans que rien ne dise pourquoi.
      *
+     * **Un jeu donné, son seul groupe** (one-piece E1/4.5.1) : une liste bornée à un jeu n'offre que ses decks, dans
+     * la même forme et le même ordre — un jeu sans deck n'a pas de groupe, plutôt qu'un groupe vide.
+     *
      * @return array<string, list<Deck>> nom du jeu => decks, ordonnés par nom
      */
-    public function findAllGroupedByGame(): array
+    public function findAllGroupedByGame(?Game $game = null): array
     {
-        /** @var list<Deck> $decks */
-        $decks = $this->createQueryBuilder('d')
+        $builder = $this->createQueryBuilder('d')
             ->addSelect('g')
             ->innerJoin('d.game', 'g')
             ->orderBy('g.name', 'ASC')
             ->addOrderBy('d.name', 'ASC')
-            ->getQuery()
-            ->getResult()
         ;
+        if ($game !== null) {
+            $builder->andWhere('d.game = :game')->setParameter('game', $game);
+        }
+        /** @var list<Deck> $decks */
+        $decks = $builder->getQuery()->getResult();
 
         $grouped = [];
         foreach ($decks as $deck) {

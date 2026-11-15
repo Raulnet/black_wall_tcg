@@ -8,14 +8,13 @@ use App\Core\Card\Entity\Card;
 use App\Core\Card\Query\CardCatalogService;
 use App\Core\Card\Query\CardFilterChip;
 use App\Core\Card\Query\CardListFilter;
+use App\Core\Card\Query\CardListOptionsResolver;
 use App\Core\Contract\CardCatalogInterface;
 use App\Core\Game\Context\CurrentGame;
 use App\Core\Game\Entity\Game;
 use App\Repository\CardRepository;
 use App\Repository\CardSetRepository;
-use App\Repository\ClassificationRepository;
 use App\Repository\DeckRepository;
-use App\Repository\DomainRepository;
 use App\Repository\GameRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -33,8 +32,12 @@ final class CardController extends AbstractController
      *
      * **A game whose plugin ships a card catalogue gets it** (`CardCatalogService`, ADR 0189):
      * its own filter, page, chips and filter bar, read from the same query string. A game
-     * without one — and the cross-game list — keeps the path below, unchanged. Nothing here
-     * names a game: the service answers, or it does not.
+     * without one — and the cross-game list — keeps the path below. Nothing here names a
+     * game: the service answers, or it does not.
+     *
+     * **On that path, a game chosen offers its own options only** (one-piece E1/4.5.1): its
+     * sets, its decks, the domains and types its cards carry — and a criterion of the url it
+     * does not have is set aside and said (`CardListOptionsResolver`).
      */
     #[Route('', name: 'app_card_index', methods: ['GET'])]
     public function index(
@@ -42,11 +45,10 @@ final class CardController extends AbstractController
         CardRepository $cardRepository,
         CardSetRepository $cardSetRepository,
         GameRepository $gameRepository,
-        DomainRepository $domainRepository,
-        ClassificationRepository $classificationRepository,
         DeckRepository $deckRepository,
         CurrentGame $currentGame,
         CardCatalogService $cardCatalogService,
+        CardListOptionsResolver $optionsResolver,
     ): Response {
         // The game comes from the url when it names one, from the session otherwise (§8.2).
         // It goes back **through the filter** rather than around it, so a game inherited from
@@ -68,10 +70,12 @@ final class CardController extends AbstractController
         }
 
         $games = $gameRepository->findAllOrderedByName();
-        $cardSetGroups = $cardSetRepository->findAllGroupedByGame();
-        $deckGroups = $deckRepository->findAllGroupedByGame();
-        $domains = $domainRepository->findAllOrdered();
-        $classificationGroups = $classificationRepository->findAllGroupedByCategory();
+        $options = $optionsResolver->resolve($game, $filter, $query);
+        $filter = $options->filter;
+        $cardSetGroups = $options->cardSetGroups;
+        $deckGroups = $options->deckGroups;
+        $domains = $options->domains;
+        $classificationGroups = $options->classificationGroups;
 
         return $this->render('card/index.html.twig', [
             'cards' => $cardRepository->search($filter),
@@ -95,8 +99,10 @@ final class CardController extends AbstractController
             'filtersTemplate' => null,
             'filtersContext' => [],
             'game' => $game,
-            'cardSet' => $cardSet,
-            'deck' => $deck,
+            // Un Set ou un deck écarté ne nomme plus l'en-tête : la liste ne le filtre pas.
+            'cardSet' => isset($options->discarded['set']) ? null : $cardSet,
+            'deck' => isset($options->discarded['deck']) ? null : $deck,
+            'discarded' => $options->discarded,
             'games' => $games,
             'cardSetGroups' => $cardSetGroups,
             'deckGroups' => $deckGroups,
@@ -219,9 +225,10 @@ final class CardController extends AbstractController
      * how the deck sheet's "Browse this deck's cards" button lands on a list that names the
      * right game in its heading.
      *
-     * A `game` that CONTRADICTS the deck is not arbitrated: both clauses apply in `AND`, the
-     * list comes back empty, and the two chips say why. That is the §10.2 contract — never an
-     * empty list without a reason — and the same treatment a set of another game already got.
+     * A `game` that CONTRADICTS the deck or the set wins: the deck or set of another game is set
+     * aside and said above the bar (`CardListOptionsResolver`, one-piece E1/4.5.1) — the §10.2
+     * contract, never an empty list without a reason, kept by saying it rather than by an empty
+     * grid under two chips.
      */
     private function resolveGame(
         CardListFilter $filter,

@@ -25,18 +25,23 @@ class CardSetRepository extends ServiceEntityRepository
      * Grouped here rather than in the template because Twig has no `group_by`, and
      * emitting `<optgroup>` boundaries from a flat list means tracking the previous row.
      *
+     * **Given a game, only its group** (one-piece E1/4.5.1): a list scoped to a game offers that game's sets and no
+     * other, in the same shape and the same order — the group of a game that has no set is absent, not empty.
+     *
      * @return array<string, CardSet[]> game name => card sets, name-ordered
      */
-    public function findAllGroupedByGame(): array
+    public function findAllGroupedByGame(?Game $game = null): array
     {
-        $cardSets = $this->createQueryBuilder('cs')
+        $builder = $this->createQueryBuilder('cs')
             ->addSelect('g')
             ->innerJoin('cs.game', 'g')
             ->orderBy('g.name', 'ASC')
             ->addOrderBy('cs.name', 'ASC')
-            ->getQuery()
-            ->getResult()
         ;
+        if ($game !== null) {
+            $builder->andWhere('cs.game = :game')->setParameter('game', $game);
+        }
+        $cardSets = $builder->getQuery()->getResult();
 
         $grouped = [];
         foreach ($cardSets as $cardSet) {

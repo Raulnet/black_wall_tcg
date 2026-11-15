@@ -116,8 +116,20 @@
             instead, from its own template and context — the only branch of this page. The
             tags sit on the form's own lines so that the default path renders byte for byte
             what it rendered before the branch existed.
+
+            On the default path a game chosen offers ITS options only, and what the url asked that the game does not
+            have is set aside and said here, above the folded form (one-piece E1/4.5.1) — the way a plugin catalogue
+            says what its filter discarded. Nothing set aside, nothing rendered.
         #}
-        {% if filtersTemplate %}{{ include(filtersTemplate, filtersContext|merge({ filter: filter, game: game })) }}{% else %}<form method="get" action="{{ path('app_card_index') }}"
+        {% if filtersTemplate %}{{ include(filtersTemplate, filtersContext|merge({ filter: filter, game: game })) }}{% else %}{% if discarded is not empty %}<p class="small text-body-secondary mb-3" role="status" id="card-filters-discarded">
+            <span class="rb-label">Ignored</span>
+            — not in {{ game.name }}:
+            {% for parameter, labels in discarded %}
+                {{ { set: 'Set', deck: 'Deck', domain: 'Domain', type: 'Type' }[parameter] ?? parameter }}
+                “{{ labels|join('”, “') }}”{{ not loop.last ? ' ·' }}
+            {% endfor %}
+        </p>
+        {% endif %}<form method="get" action="{{ path('app_card_index') }}"
               id="card-filters" class="card mb-4 collapse">
             <div class="card-body">
                 <div class="row g-3 align-items-end">
@@ -132,6 +144,7 @@
                         <input type="search" class="form-control font-monospace" id="filter-origin"
                                name="origin" value="{{ filter.originId }}" placeholder="ogn-001">
                     </div>
+                    {% if cardSetGroups is not empty %}
                     <div class="col-12 col-sm-6 col-md-3">
                         <label class="form-label" for="filter-set">Card set</label>
                         <select class="form-select" id="filter-set" name="set">
@@ -148,6 +161,7 @@
                             {% endfor %}
                         </select>
                     </div>
+                    {% endif %}
                     {#
                         Le deck — la même forme que le `<select>` des sets, `<optgroup>` par jeu
                         compris (task-103). Pas de recherche dans la liste : §10.2 ne réserve
@@ -158,6 +172,7 @@
                         deck, battlefields, runes et sideboard : un catalogue montre la liste
                         telle qu'elle est écrite.
                     #}
+                    {% if deckGroups is not empty %}
                     <div class="col-12 col-sm-6 col-md-3">
                         <label class="form-label" for="filter-deck">Deck</label>
                         <select class="form-select" id="filter-deck" name="deck">
@@ -174,6 +189,7 @@
                             {% endfor %}
                         </select>
                     </div>
+                    {% endif %}
                     <div class="col-12 col-sm-6 col-md-3">
                         <label class="form-label" for="filter-game">Game</label>
                         <select class="form-select" id="filter-game" name="game">
@@ -225,6 +241,7 @@
                         sa règle : `colorless` n'en a pas, le règlement l'appelant « no domain »
                         (163.1.a), et lui en fabriquer un inventerait un septième domaine.
                     #}
+                    {% if domains is not empty %}
                     {% set symbolised = ['fury', 'calm', 'mind', 'body', 'order', 'chaos'] %}
                     {% set checkedDomains = domains|filter(d => d.id in filter.domainIds) %}
                     <div class="col-12 col-sm-6 col-md-3">
@@ -283,6 +300,8 @@
                             </div>
                         </div>
                     </div>
+                    {% endif %}
+                    {% if classificationGroups is not empty %}
                     <div class="col-12 col-sm-6 col-md-3">
                         <label class="form-label" for="filter-type">Type / tag</label>
                         <select class="form-select" id="filter-type" name="type">
@@ -299,6 +318,7 @@
                             {% endfor %}
                         </select>
                     </div>
+                    {% endif %}
                     <div class="col-12 col-sm-4 col-md-2">
                         <label class="form-label" for="filter-legality">Legality</label>
                         <select class="form-select" id="filter-legality" name="legality">
