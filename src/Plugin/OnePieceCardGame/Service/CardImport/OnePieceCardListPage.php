@@ -34,6 +34,8 @@ final readonly class OnePieceCardListPage
 {
     /** The page every relative URL of the list is resolved against. */
     public const PAGE_URL = 'https://fr.onepiece-cardgame.com/cardlist/';
+    /** The language of the list {@see self::PAGE_URL} serves (`OnePieceCardLanguage`, 1.2.1): its Sets' `source`. */
+    public const LANGUAGE = 'fr';
 
     /** The labelled fields of a block read exactly once each: printing property => class of its element. */
     private const FIELDS = [
@@ -70,7 +72,7 @@ final readonly class OnePieceCardListPage
         foreach (CardListText::elements($xpath, './option', $selects[0]) as $option) {
             $value = trim($option->getAttribute('value'));
             if ($value !== '') {
-                $sets[] = new CardListSet($value, CardListText::ofMarkup($option->textContent));
+                $sets[] = new CardListSet($value, CardListText::ofMarkup($option->textContent), self::LANGUAGE);
             }
         }
 

@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**201 ADR.**
+**202 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -206,4 +206,5 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0197](0197-le-constructeur-de-deck-d-un-jeu-est-un-contrat-optionnel.md) | 2026-11-15 | acceptée | Le constructeur de deck d'un jeu est un contrat optionnel |
 | [0198](0198-le-format-de-liste-one-piece-est-celui-de-onepiecetopdecks.md) | 2026-11-15 | acceptée | Le format de liste One Piece est celui de onepiecetopdecks |
 | [0199](0199-les-sets-absents-de-la-liste-francaise-viennent-de-la-liste-officielle-anglaise.md) | 2026-11-15 | acceptée | Les Sets absents de la liste française viennent de la liste officielle anglaise |
+| [0200](0200-le-corpus-one-piece-dit-la-langue-d-une-carte.md) | 2026-11-15 | acceptée | Le corpus One Piece dit la langue d'une carte : brut 1.2, normalisé 1.4 |
 | [0201](0201-le-dictionnaire-des-mots-clefs-one-piece-porte-la-forme-anglaise.md) | 2026-11-15 | acceptée | Le dictionnaire des mots-clefs One Piece porte la forme anglaise, et l'extracteur lit la langue de la carte |

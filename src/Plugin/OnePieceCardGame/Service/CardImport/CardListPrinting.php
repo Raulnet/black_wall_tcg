@@ -20,7 +20,7 @@ namespace App\Plugin\OnePieceCardGame\Service\CardImport;
  *   against the page URL, its `?version` query kept (the schema of the normalized corpus keeps it, 1.2).
  *
  * The series a printing was SERVED by is not printed in its block: the fetch knows it, and gives it to
- * {@see self::toArray()} (2.1.2, ADR 0187).
+ * {@see self::toArray()} (2.1.2, ADR 0187) — and so is the language of the list that page belongs to (1.2.1, ADR 0200).
  */
 final readonly class CardListPrinting
 {
@@ -47,13 +47,18 @@ final readonly class CardListPrinting
     }
 
     /**
-     * The printing in the raw `cards.json` (`CardsRaw.schema.json` 1.1), keys in a stable order: the series that
-     * served it first, then the order of the constructor.
+     * The printing in the raw `cards.json` (`CardsRaw.schema.json` 1.2), keys in a stable order: the series that
+     * served it and the language of its list first, then the order of the constructor.
      *
      * @return array<string, string|array{text: string, url: string}|null>
      */
-    public function toArray(string $seriesId): array
+    public function toArray(string $seriesId, string $language): array
     {
-        return ['seriesId' => $seriesId, ...get_object_vars($this), 'note' => $this->note?->toArray()];
+        return [
+            'seriesId' => $seriesId,
+            'language' => $language,
+            ...get_object_vars($this),
+            'note' => $this->note?->toArray(),
+        ];
     }
 }

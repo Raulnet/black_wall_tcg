@@ -10,7 +10,7 @@ use App\Plugin\OnePieceCardGame\Entity\CardOnePiece;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
- * **The normalized corpus (`Cards.schema.json` 1.3) → `CardSet` + `Card` + `CardOnePiece` rows** (one-piece E1/3.1,
+ * **The normalized corpus (`Cards.schema.json` 1.4) → `CardSet` + `Card` + `CardOnePiece` rows** (one-piece E1/3.1,
  * 3.1.1). No command, no network, no image download: the command (4.4) does those, around this service.
  *
  * - **One row per PRINTING** (ADR 0191), as Riftbound: `OP15-001` and `OP15-001_p1` are two rows, each in the Set of

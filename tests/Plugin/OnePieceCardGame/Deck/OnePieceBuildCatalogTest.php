@@ -20,7 +20,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * `OnePieceBuildCatalog` on the test database (one-piece E2/3.3): the six real cards of the 1.3 fixture (ten
+ * `OnePieceBuildCatalog` on the test database (one-piece E2/3.3): the six real cards of the 1.4 fixture (ten
  * printings) plus seven written here — a Character reprinted in a second Set, a cost 10 and a cost 11, a DON!!, a
  * Leader, `OP16-042` (whose limit the tracked list lifts) and one card whose base row is renamed away, so that its
  * number has no base. The fixture is imported into a SECOND game too, which no answer may show.
@@ -311,8 +311,16 @@ final class OnePieceBuildCatalogTest extends KernelTestCase
     private static function document(): array
     {
         $document = self::fixture();
-        $document['sets'][] = ['seriesId' => self::TEST_SET, 'code' => 'OP-99', 'name' => 'BOOSTER -TEST- [OP-99]'];
-        $document['sets'][] = ['seriesId' => self::REPRINT_SET, 'code' => 'PRB-99', 'name' => 'PREMIUM [PRB-99]'];
+        $document['sets'][] = [
+            'seriesId' => self::TEST_SET, 'code' => 'OP-99',
+            'name' => 'BOOSTER -TEST- [OP-99]',
+            'source' => 'fr',
+        ];
+        $document['sets'][] = [
+            'seriesId' => self::REPRINT_SET, 'code' => 'PRB-99',
+            'name' => 'PREMIUM [PRB-99]',
+            'source' => 'fr',
+        ];
         $cards = [
             ['OP99-001', 'personnage', ['noir'], 2, 3000, 1000, null, []],
             ['OP99-002', 'personnage', ['noir', 'rouge'], 10, 9000, null, null, ['blocker']],
@@ -328,7 +336,7 @@ final class OnePieceBuildCatalogTest extends KernelTestCase
                 $printings[] = self::printing($number . '_r1', false, self::REPRINT_SET);
             }
             $document['cards'][] = [
-                'number' => $number, 'set' => self::TEST_SET, 'name' => 'Carte d\'essai ' . $i,
+                'number' => $number, 'set' => self::TEST_SET, 'language' => 'fr', 'name' => 'Carte d\'essai ' . $i,
                 'category' => $category, 'colors' => $colors, 'types' => ['Essai'], 'attributes' => [],
                 'power' => $power, 'cost' => $cost, 'life' => $life, 'counter' => $counter, 'text' => 'Texte neutre.',
                 'triggerText' => null, 'block' => '4',

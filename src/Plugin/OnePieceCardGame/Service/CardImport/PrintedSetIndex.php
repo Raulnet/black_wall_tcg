@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Plugin\OnePieceCardGame\Service\CardImport;
 
+use App\Plugin\OnePieceCardGame\Entity\OnePieceCardLanguage;
+
 /**
  * **The Sets of the raw list, and the Set a printing belongs to** (one-piece E1/2.1, 2.1.3). Pure.
  *
- * A Set is a selector option (`seriesId`, `label`), whose label prefixes the product kind
+ * A Set is a selector option (`seriesId`, `label`, `source` — the language of the list that names it, 1.2.1),
+ * whose label prefixes the product kind
  * (`BOOSTER\n-L'HEURE DE LA BATAILLE DÉCISIVE- [OP-16]`, the `\n` being the source's `<br class="spInline">`;
  * `BOOSTER -SANG ROYAL- [OP-10]` without it).
  *
@@ -20,7 +23,8 @@ namespace App\Plugin\OnePieceCardGame\Service\CardImport;
  * (`OP-16`, `OP15-EB04`, `PRB-02`) or `null` when there are none (`Carte promo`); its `name`, the label ENTIRE — the
  * product kind and the code kept as printed (`BOOSTER -L'HEURE DE LA BATAILLE DÉCISIVE- [OP-16]`,
  * `DECK DE DÉMARRAGE EX -LUFFY ET ACE-[ST-30]`), the line break and every run of layout whitespace folded to one space.
- * {@see self::ordered()} gives them in the order of {@see OnePieceSetOrder}.
+ * Its `source` is copied from the raw Set (1.4, ADR 0200). {@see self::ordered()} gives them in the order of
+ * {@see OnePieceSetOrder}.
  */
 final readonly class PrintedSetIndex
 {
@@ -29,29 +33,40 @@ final readonly class PrintedSetIndex
     private const LAYOUT_SPACE = '/[ \t\r\n]+/';
 
     /**
-     * @param array<string, string> $labels seriesId => label
+     * @param array<string, string> $labels  seriesId => label
+     * @param array<string, string> $sources seriesId => language of its list
      */
-    private function __construct(private array $labels)
+    private function __construct(private array $labels, private array $sources)
     {
     }
 
     /**
-     * The raw `sets` (`seriesId`, `label`); a seriesId met twice must carry the same label.
+     * The raw `sets` (`seriesId`, `label`, `source`); a seriesId met twice must carry the same label and source, and a
+     * source is a value of {@see OnePieceCardLanguage}.
      *
      * @param list<array<string, string>> $sets
      */
     public static function fromRaw(array $sets): self
     {
         $labels = [];
+        $sources = [];
         foreach ($sets as $set) {
             $known = $labels[$set['seriesId']] ?? null;
             if ($known !== null && $known !== $set['label']) {
                 throw new \InvalidArgumentException("Le Set {$set['seriesId']} porte deux libellés.");
             }
+            $source = $sources[$set['seriesId']] ?? null;
+            if ($source !== null && $source !== $set['source']) {
+                throw new \InvalidArgumentException("Le Set {$set['seriesId']} porte deux sources.");
+            }
+            if (OnePieceCardLanguage::tryFrom($set['source']) === null) {
+                throw new \InvalidArgumentException("Le Set {$set['seriesId']} a une source ni fr ni en.");
+            }
             $labels[$set['seriesId']] = $set['label'];
+            $sources[$set['seriesId']] = $set['source'];
         }
 
-        return new self($labels);
+        return new self($labels, $sources);
     }
 
     /** The selector lists this series. */
@@ -81,7 +96,7 @@ final readonly class PrintedSetIndex
     }
 
     /**
-     * @return array{seriesId: string, code: string|null, name: string}
+     * @return array{seriesId: string, code: string|null, name: string, source: string}
      */
     public function describe(string $seriesId): array
     {
@@ -89,14 +104,14 @@ final readonly class PrintedSetIndex
         $code = preg_match(self::CODE, $label, $match) === 1 ? $match[1] : null;
         $name = trim((string) preg_replace(self::LAYOUT_SPACE, ' ', $label));
 
-        return ['seriesId' => $seriesId, 'code' => $code, 'name' => $name];
+        return ['seriesId' => $seriesId, 'code' => $code, 'name' => $name, 'source' => $this->sources[$seriesId]];
     }
 
     /**
      * These Sets described, in the order of {@see OnePieceSetOrder} — family, then number.
      *
      * @param list<string> $seriesIds
-     * @return list<array{seriesId: string, code: string|null, name: string}>
+     * @return list<array{seriesId: string, code: string|null, name: string, source: string}>
      */
     public function ordered(array $seriesIds): array
     {

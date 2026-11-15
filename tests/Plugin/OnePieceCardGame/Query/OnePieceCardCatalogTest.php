@@ -403,11 +403,15 @@ final class OnePieceCardCatalogTest extends KernelTestCase
     private static function document(): array
     {
         $document = self::fixture();
-        $document['sets'][] = ['seriesId' => self::TEST_SET, 'code' => 'OP-99', 'name' => 'BOOSTER -SET DE TEST- [OP-99]'];
+        $document['sets'][] = [
+            'seriesId' => self::TEST_SET, 'code' => 'OP-99',
+            'name' => 'BOOSTER -SET DE TEST- [OP-99]',
+            'source' => 'fr',
+        ];
         for ($i = 0; $i < self::GENERATED; ++$i) {
             $number = sprintf('OP99-%03d', $i + 1);
             $document['cards'][] = [
-                'number' => $number, 'set' => self::TEST_SET, 'name' => 'Carte d\'essai ' . $i,
+                'number' => $number, 'set' => self::TEST_SET, 'language' => 'fr', 'name' => 'Carte d\'essai ' . $i,
                 'category' => 'personnage', 'colors' => ['noir'], 'types' => ['Essai'], 'attributes' => ['distance'],
                 'power' => 1000 * ($i % 10 + 1), 'cost' => $i % 5 + 2, 'life' => null,
                 'counter' => $i % 2 === 0 ? 2000 : null, 'text' => 'Texte neutre.',

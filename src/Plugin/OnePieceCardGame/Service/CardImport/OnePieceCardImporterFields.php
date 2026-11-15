@@ -58,6 +58,7 @@ final class OnePieceCardImporterFields
         return [
             'originId' => [$card->getOriginId(), $row->printing, static fn () => $card->setOriginId($row->printing)],
             'cardNumber' => [$card->getCardNumber(), $row->number, static fn () => $card->setCardNumber($row->number)],
+            'language' => [$card->getLanguage(), $row->language, static fn () => $card->setLanguage($row->language)],
             'name' => [$card->getName(), $row->name, static fn () => $card->setName($row->name)],
             'cardSet' => [$card->getCardSet()?->getOriginId(), $row->set, static fn () => $card->setCardSet($set)],
             'category' => [$card->getCategory(), $row->category, static fn () => $card->setCategory($row->category)],

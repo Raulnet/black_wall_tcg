@@ -27,6 +27,10 @@ use Doctrine\ORM\Mapping as ORM;
  * Colours and attributes are closed vocabularies of the plugin, stored as JSON lists of their values; types and
  * keywords are open lists of strings here (the keyword vocabulary is the plugin's dictionary, not this entity's).
  * Mapping a source value to a case is the normalizer's job.
+ *
+ * **`$language` is not a characteristic of the rules**: it says in which language the corpus prints the name, the
+ * text and the types of this row (one-piece E1/1.2.1, ADR 0199, ADR 0200) — two rows of different languages do not
+ * share their types, and a reader that compares them must know it.
  */
 #[ORM\Entity]
 #[ORM\Table(name: 'card_one_piece')]
@@ -114,6 +118,10 @@ class CardOnePiece extends Card
      */
     #[ORM\Column(type: Types::JSON)]
     private array $keywords = [];
+
+    /** The language its name, text and types are printed in, in the corpus (1.2.1, ADR 0200). */
+    #[ORM\Column(length: 2, enumType: OnePieceCardLanguage::class)]
+    private OnePieceCardLanguage $language = OnePieceCardLanguage::French;
 
     /**
      * The printed cost (2.7), or `0` for a card that prints none — a Leader or a DON!! card (2.7.5).
@@ -298,6 +306,18 @@ class CardOnePiece extends Card
     public function setKeywords(array $keywords): static
     {
         $this->keywords = $keywords;
+
+        return $this;
+    }
+
+    public function getLanguage(): OnePieceCardLanguage
+    {
+        return $this->language;
+    }
+
+    public function setLanguage(OnePieceCardLanguage $language): static
+    {
+        $this->language = $language;
 
         return $this;
     }

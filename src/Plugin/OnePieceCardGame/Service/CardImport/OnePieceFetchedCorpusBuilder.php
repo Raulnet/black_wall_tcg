@@ -73,7 +73,10 @@ final readonly class OnePieceFetchedCorpusBuilder
         }
         foreach ($harvest->results as $result) {
             $bySet[$result->set->seriesId] = array_map(
-                static fn (CardListPrinting $printing): array => $printing->toArray($result->set->seriesId),
+                static fn (CardListPrinting $printing): array => $printing->toArray(
+                    $result->set->seriesId,
+                    $result->set->source,
+                ),
                 $result->reading->printings ?? [],
             );
         }

@@ -12,7 +12,10 @@ namespace App\Plugin\OnePieceCardGame\Service\CardImport;
  * of blocks of the page.
  *
  * `$seriesId` is the series whose page was read — never read in the HTML: {@see OnePieceCardListPage} leaves it
- * `null`, and the fetch names it ({@see self::forSeries()}, 2.1.2) before the printings are serialized.
+ * `null`, and the fetch names it ({@see self::forSeries()}, 2.1.2) before the printings are serialized. `$language` is
+ * the language of the list that page belongs to (`fr`, `en` — 1.2.1, ADR 0200), named by the fetch with the series: the
+ * HTML of a block does not say it either. It is a plain string here, like every value of the reading: the normalizer
+ * closes it (`OnePieceCardLanguage`).
  */
 final readonly class CardListReading
 {
@@ -24,12 +27,13 @@ final readonly class CardListReading
         public array $printings,
         public array $reports,
         public ?string $seriesId = null,
+        public ?string $language = null,
     ) {
     }
 
-    /** The same reading, as the page of that series. */
-    public function forSeries(string $seriesId): self
+    /** The same reading, as the page of that series in the list of that language. */
+    public function forSeries(string $seriesId, string $language): self
     {
-        return new self($this->printings, $this->reports, $seriesId);
+        return new self($this->printings, $this->reports, $seriesId, $language);
     }
 }

@@ -6,16 +6,17 @@ namespace App\Plugin\OnePieceCardGame\Service\CardImport;
 
 /**
  * **The raw corpus `cards.json`, the tracked copy of the official list** (one-piece E1/2.1.1) — what the fetch
- * command (4.1) writes and the normalizer (2.1) reads, closed by `Resources/Schema/CardsRaw.schema.json` (1.1,
- * ADR 0187):
+ * command (4.1) writes and the normalizer (2.1) reads, closed by `Resources/Schema/CardsRaw.schema.json` (1.2,
+ * ADR 0200):
  *
  * ```json
  * {
- *   "version": "1.1",
+ *   "version": "1.2",
  *   "source": "https://fr.onepiece-cardgame.com/cardlist/",
  *   "retrievedOn": "2026-11-15",
- *   "sets": [{"seriesId": "622116", "label": "BOOSTER\n-L'HEURE DE LA BATAILLE DÉCISIVE- [OP-16]"}],
- *   "printings": [{"seriesId": "622116", "id": "OP16-001_p1", "number": "OP16-001", "rarity": "L",
+ *   "sets": [{"seriesId": "622116", "label": "BOOSTER\n-L'HEURE DE LA BATAILLE DÉCISIVE- [OP-16]",
+ *             "source": "fr"}],
+ *   "printings": [{"seriesId": "622116", "language": "fr", "id": "OP16-001_p1", "number": "OP16-001", "rarity": "L",
  *                  "category": "LEADER", "name": "…", "costLabel": "Vie", "cost": "5", "attribute": "Spécial",
  *                  "power": "5000", "counter": "-", "color": "Rouge", "block": "5", "types": "…", "text": "…",
  *                  "trigger": null,
@@ -26,18 +27,20 @@ namespace App\Plugin\OnePieceCardGame\Service\CardImport;
  *
  * Every value is a string AS PRINTED ({@see CardListPrinting}); `trigger` may be `null`, and `note` is `null` or
  * `{text, url}` ({@see CardListNote}). `seriesId` is the series whose page SERVED the printing — the fetch knows it,
- * the HTML does not say it: the same printing served by two series is two entries, one per series. The keys are in a
+ * the HTML does not say it: the same printing served by two series is two entries, one per series. `language` is the
+ * language of the list that page belongs to, and `source` that of the list whose selector names the Set (1.2,
+ * ADR 0200) — `fr` for every page the French list serves. The keys are in a
  * stable order — the one above — so two fetches of an unchanged list give the same bytes.
  *
- * A reading that does not name its series ({@see CardListReading::forSeries()}) is refused too: it could not say
- * where its printings come from.
+ * A reading that does not name its series and its language ({@see CardListReading::forSeries()}) is refused too: it
+ * could not say where its printings come from.
  *
  * A reading that REPORTS a block is refused: the raw corpus has no place for a block it could not read, and writing
  * the others would drop that one in silence. The command shows the reports and writes nothing.
  */
 final class OnePieceCardsRaw
 {
-    public const VERSION = '1.1';
+    public const VERSION = '1.2';
 
     /**
      * @param list<CardListSet> $sets
@@ -67,8 +70,10 @@ final class OnePieceCardsRaw
             }
             $seriesId = $reading->seriesId
                 ?? throw new \InvalidArgumentException('Lecture refusée : elle ne nomme pas la série de sa page.');
+            $language = $reading->language
+                ?? throw new \InvalidArgumentException('Lecture refusée : elle ne nomme pas la langue de sa liste.');
             foreach ($reading->printings as $printing) {
-                $printings[] = $printing->toArray($seriesId);
+                $printings[] = $printing->toArray($seriesId, $language);
             }
         }
 

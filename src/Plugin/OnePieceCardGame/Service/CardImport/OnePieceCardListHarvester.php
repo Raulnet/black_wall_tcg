@@ -49,7 +49,8 @@ final readonly class OnePieceCardListHarvester
                 continue;
             }
             $this->keep($keepIn, $set->seriesId . '.html', $html);
-            $results[] = CardListSetHarvest::read($set, $this->page->printings($html)->forSeries($set->seriesId));
+            $reading = $this->page->printings($html)->forSeries($set->seriesId, $set->source);
+            $results[] = CardListSetHarvest::read($set, $reading);
         }
 
         return new CardListHarvest($sets, $results, $calls, $retrievedOn);

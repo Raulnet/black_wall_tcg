@@ -48,11 +48,11 @@ final class OnePieceCardsRawTest extends TestCase
 
         self::assertSame([], JsonSchemaSubset::validate($raw, self::json(self::SCHEMA)));
         self::assertSame(['version', 'source', 'retrievedOn', 'sets', 'printings'], array_keys($raw));
-        self::assertSame('1.1', $raw['version']);
-        self::assertSame(['seriesId', 'label'], array_keys($raw['sets'][0]));
+        self::assertSame('1.2', $raw['version']);
+        self::assertSame(['seriesId', 'label', 'source'], array_keys($raw['sets'][0]));
         self::assertSame(
-            ['seriesId', 'id', 'number', 'rarity', 'category', 'name', 'costLabel', 'cost', 'attribute', 'power',
-                'counter', 'color', 'block', 'types', 'text', 'trigger', 'extension', 'note', 'image'],
+            ['seriesId', 'language', 'id', 'number', 'rarity', 'category', 'name', 'costLabel', 'cost', 'attribute',
+                'power', 'counter', 'color', 'block', 'types', 'text', 'trigger', 'extension', 'note', 'image'],
             array_keys($raw['printings'][0]),
         );
         self::assertCount(39, $raw['sets']);
@@ -67,7 +67,7 @@ final class OnePieceCardsRawTest extends TestCase
             OnePieceCardListPage::PAGE_URL,
             '2026-11-15',
             $page->sets($html),
-            $page->printings($html)->forSeries('622116'),
+            $page->printings($html)->forSeries('622116', 'fr'),
         );
 
         self::assertSame($json(), $json());
@@ -84,6 +84,32 @@ final class OnePieceCardsRawTest extends TestCase
         $this->expectExceptionMessage('XX01-002#4 : .power absent');
 
         OnePieceCardsRaw::toArray(OnePieceCardListPage::PAGE_URL, '2026-11-15', [], $reading);
+    }
+
+    public function test_a_reading_that_names_no_language_is_refused(): void
+    {
+        $page = new OnePieceCardListPage();
+        $html = (string) file_get_contents(self::PAGE);
+        $reading = $page->printings($html);
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('ne nomme pas la langue');
+
+        OnePieceCardsRaw::toArray(
+            OnePieceCardListPage::PAGE_URL,
+            '2026-11-15',
+            $page->sets($html),
+            new CardListReading($reading->printings, [], '622116'),
+        );
+    }
+
+    /** Raw 1.2 (ADR 0200): the French list poses `fr` on each of its Sets and on each printing its pages serve. */
+    public function test_the_french_list_poses_fr_on_every_set_and_every_printing(): void
+    {
+        $raw = self::raw();
+
+        self::assertSame(['fr'], array_values(array_unique(array_column($raw['sets'], 'source'))));
+        self::assertSame(['fr'], array_values(array_unique(array_column($raw['printings'], 'language'))));
     }
 
     public function test_a_reading_that_names_no_series_is_refused(): void
@@ -111,8 +137,8 @@ final class OnePieceCardsRawTest extends TestCase
             OnePieceCardListPage::PAGE_URL,
             '2026-11-15',
             $page->sets($html),
-            $reading->forSeries('622116'),
-            $reading->forSeries('622301'),
+            $reading->forSeries('622116', 'fr'),
+            $reading->forSeries('622301', 'fr'),
         );
 
         self::assertCount(20, $raw['printings']);
@@ -258,7 +284,7 @@ final class OnePieceCardsRawTest extends TestCase
             'https://fr.onepiece-cardgame.com/cardlist/',
             '2026-11-15',
             $page->sets($html),
-            $page->printings($html)->forSeries('622116'),
+            $page->printings($html)->forSeries('622116', 'fr'),
         );
     }
 

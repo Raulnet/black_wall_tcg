@@ -55,6 +55,18 @@ final class TrackedCardsTest extends TestCase
         self::assertSame([], CorpusInvariants::violations($normalized));
     }
 
+    /** Raw 1.2 and normalized 1.4 (ADR 0200): the tracked corpus is read from the French list alone, so all `fr`. */
+    public function test_every_tracked_card_and_set_is_french(): void
+    {
+        $raw = self::decode(self::RAW);
+        $normalized = self::decode(self::NORMALIZED);
+
+        self::assertSame(['fr' => 39], array_count_values(array_column($raw['sets'], 'source')));
+        self::assertSame(['fr' => 3105], array_count_values(array_column($raw['printings'], 'language')));
+        self::assertSame(['fr' => 39], array_count_values(array_column($normalized['sets'], 'source')));
+        self::assertSame(['fr' => 1647], array_count_values(array_column($normalized['cards'], 'language')));
+    }
+
     public function test_the_counts_per_set_are_the_measures_of_the_fetch(): void
     {
         $raw = self::decode(self::RAW);

@@ -75,6 +75,7 @@ final class OnePieceCardNormalizerTest extends TestCase
         yield 'a number that is none' => ['power', '5 000'];
         yield 'a cost label' => ['costLabel', 'Prix'];
         yield 'a series no Set lists' => ['seriesId', '999999'];
+        yield 'a language that is not one of the list (1.2.1)' => ['language', 'ja'];
     }
 
     #[DataProvider('unknownValues')]
@@ -90,6 +91,34 @@ final class OnePieceCardNormalizerTest extends TestCase
         // The rest of the corpus is produced.
         self::assertSame(5, $result->report->cards);
         self::assertNotContains('OP16-051', array_column($result->document['cards'], 'number'));
+    }
+
+    /**
+     * 1.4 (ADR 0200): a card says the language of the list its BASE printing was read from, and a Set the language of
+     * the list that names it — whatever language another printing was served in.
+     */
+    public function test_a_card_takes_the_language_of_its_base_printing_and_a_set_its_source(): void
+    {
+        $raw = self::edit(self::raw(), 'OP16-051', ['language' => 'en']);
+        $raw = self::edit($raw, 'OP16-001_p1', ['language' => 'en']);
+        $raw['sets'][0]['source'] = 'en';
+        $result = self::normalize($raw);
+
+        self::assertSame('en', self::card($result, 'OP16-051')['language']);
+        self::assertSame('fr', self::card($result, 'OP16-001')['language'], 'its base printing is French');
+        $sources = array_column($result->document['sets'], 'source', 'seriesId');
+        self::assertSame(['622116' => 'fr'], $sources, 'only the Sets cited are written, with their own source');
+    }
+
+    public function test_a_set_whose_source_is_not_a_language_of_the_list_refuses_the_document(): void
+    {
+        $raw = self::raw();
+        $raw['sets'][0]['source'] = 'ja';
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('une source ni fr ni en');
+
+        self::normalize($raw);
     }
 
     public function test_a_printing_id_of_another_number_refuses_the_card(): void
@@ -153,8 +182,13 @@ final class OnePieceCardNormalizerTest extends TestCase
             $card['printings'],
         ));
         self::assertSame([
-            ['seriesId' => '622110', 'code' => 'OP-10', 'name' => 'BOOSTER -SANG ROYAL- [OP-10]'],
-            ['seriesId' => '622116', 'code' => 'OP-16', 'name' => "BOOSTER -L'HEURE DE LA BATAILLE DÉCISIVE- [OP-16]"],
+            ['seriesId' => '622110', 'code' => 'OP-10', 'name' => 'BOOSTER -SANG ROYAL- [OP-10]', 'source' => 'fr'],
+            [
+                'seriesId' => '622116',
+                'code' => 'OP-16',
+                'name' => "BOOSTER -L'HEURE DE LA BATAILLE DÉCISIVE- [OP-16]",
+                'source' => 'fr',
+            ],
         ], $result->document['sets'], 'Each Set under its selector label, entire (1.3).');
         self::assertSame([], CorpusInvariants::violations(self::decode($result->toJson())));
     }
@@ -391,7 +425,7 @@ final class OnePieceCardNormalizerTest extends TestCase
             OnePieceCardListPage::PAGE_URL,
             self::RETRIEVED_ON,
             $page->sets($html),
-            $page->printings($html)->forSeries('622116'),
+            $page->printings($html)->forSeries('622116', 'fr'),
         );
     }
 

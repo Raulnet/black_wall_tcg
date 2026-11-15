@@ -9,6 +9,7 @@ use App\Core\Game\Entity\Game;
 use App\Plugin\OnePieceCardGame\Entity\CardOnePiece;
 use App\Plugin\OnePieceCardGame\Entity\OnePieceAttribute;
 use App\Plugin\OnePieceCardGame\Entity\OnePieceCardCategory;
+use App\Plugin\OnePieceCardGame\Entity\OnePieceCardLanguage;
 use App\Plugin\OnePieceCardGame\Entity\OnePieceColor;
 use App\Plugin\OnePieceCardGame\Service\CardImport\OnePieceCardImporter;
 use App\Plugin\OnePieceCardGame\Service\CardImport\OnePieceCardImporterRefusedDocument;
@@ -152,6 +153,35 @@ final class OnePieceCardImporterTest extends KernelTestCase
             $parallel->getImgUrl(),
         );
         self::assertSame($luffy->getText(), $parallel->getText(), 'The text is the card\'s (⚖️ E1-17).');
+        self::assertSame(OnePieceCardLanguage::French, $parallel->getLanguage(), 'The language is the card\'s.');
+    }
+
+    /** 1.4 (ADR 0200): `language` is written from the corpus, and changing it is one update of that field alone. */
+    public function test_the_language_is_written_and_a_changed_one_is_only_that_field(): void
+    {
+        $this->import();
+        $document = self::document();
+        $document['cards'][0]['language'] = 'en';
+        $number = $document['cards'][0]['number'];
+        \assert(\is_string($number));
+
+        $report = $this->import($document);
+        $this->entityManager->clear();
+
+        self::assertSame(OnePieceCardLanguage::English, $this->card($number)->getLanguage());
+        self::assertSame(['language'], $report->updated[$number] ?? null);
+        self::assertSame([], $report->created);
+    }
+
+    public function test_a_card_without_a_known_language_is_refused(): void
+    {
+        $document = self::document();
+        $document['cards'][0]['language'] = 'ja';
+
+        $report = $this->import($document);
+
+        self::assertSame('language', $report->refusals[0]->field);
+        self::assertSame('ja', $report->refusals[0]->value);
     }
 
     public function test_a_second_run_on_the_same_corpus_writes_nothing(): void
@@ -192,7 +222,11 @@ final class OnePieceCardImporterTest extends KernelTestCase
     public function test_the_set_filter_takes_a_series_id_or_a_code(): void
     {
         $document = self::document();
-        $document['sets'][] = ['seriesId' => '999999', 'code' => 'XX-99', 'name' => 'BOOSTER -UN SET DE TEST- [XX-99]'];
+        $document['sets'][] = [
+            'seriesId' => '999999', 'code' => 'XX-99',
+            'name' => 'BOOSTER -UN SET DE TEST- [XX-99]',
+            'source' => 'fr',
+        ];
         $document['cards'][2]['set'] = '999999';
         $document['cards'][2]['printings'][0]['set'] = '999999';
         $document['cards'][3]['printings'][1]['set'] = '999999';

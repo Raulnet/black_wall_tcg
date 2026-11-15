@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Plugin\OnePieceCardGame\Service\CardImport;
 
+use App\Plugin\OnePieceCardGame\Entity\OnePieceCardLanguage;
 use App\Plugin\OnePieceCardGame\Service\Keyword\OnePieceKeywordExtractor;
 use App\Plugin\OnePieceCardGame\Service\Keyword\PrintedKeyword;
 
 /**
- * **The raw list (`CardsRaw.schema.json` 1.1) → the normalized corpus (`Cards.schema.json` 1.3)** (one-piece E1/2.1,
- * 2.1.3, 3.1.1). Pure and deterministic: no network, no database, no clock; the same raw document always gives the same bytes.
+ * **The raw list (`CardsRaw.schema.json` 1.2) → the normalized corpus (`Cards.schema.json` 1.4)** (one-piece E1/2.1,
+ * 2.1.3, 3.1.1, 1.2.1). Pure and deterministic: no network, no database, no clock;
+ * the same raw document always gives the same bytes.
  *
  * - **Merged before grouped.** The raw document holds every Set read, and a printing may be served by another Set
  *   than its card's (`ST15-005_p3` in OP-16): printings are grouped by their printed `number` over the whole
@@ -18,7 +20,8 @@ use App\Plugin\OnePieceCardGame\Service\Keyword\PrintedKeyword;
  *   is one printing in ONE series, {@see PrintedSetIndex::seriesOf()}; its printed `extension` is kept on it as a
  *   product label and matches nothing.
  * - **One card per number, from its BASE printing** — the id without suffix (⚖️ E1-9). Its Set is the Set of that
- *   printing. Each printing keeps its own Set, extension, rarity and image.
+ *   printing, its `language` the language of the list that printing was read from (1.2.1, ADR 0200). Each printing
+ *   keeps its own Set, extension, rarity and image.
  * - **The other printings are `_pN` (parallel) and `_rN` (reprint)**, both attached to their number (2.1.3). One
  *   that prints a characteristic different from its base is attached all the same and reported as a
  *   {@see DivergentPrinting}, with both values: the card is its BASE printing, whatever a reprint corrects
@@ -35,7 +38,7 @@ use App\Plugin\OnePieceCardGame\Service\Keyword\PrintedKeyword;
  */
 final readonly class OnePieceCardNormalizer
 {
-    public const VERSION = '1.3';
+    public const VERSION = '1.4';
     public const SOURCE_NAME = 'Liste officielle des cartes One Piece Card Game, site français';
 
     /** The raw fields a card takes from its base printing, compared on each other printing. */
@@ -108,7 +111,8 @@ final readonly class OnePieceCardNormalizer
             (string) $characteristics['text'],
             (string) $characteristics['triggerText'],
         );
-        $card = ['number' => $number, 'set' => $base['seriesId']] + $characteristics
+        $card = ['number' => $number, 'set' => $base['seriesId'], 'language' => self::language($base)->value]
+            + $characteristics
             + ['keywords' => array_map(self::keyword(...), $extraction->keywords), 'printings' => []];
         foreach ($printings as $printing) {
             $card['printings'][] = [
@@ -223,7 +227,7 @@ final readonly class OnePieceCardNormalizer
     }
 
     /**
-     * A raw printing (`CardsRaw.schema.json` 1.1) as this normalizer reads it: every field a printed string or
+     * A raw printing (`CardsRaw.schema.json` 1.2) as this normalizer reads it: every field a printed string or
      * `null`. Its `note` (2.1.2) is not read: it does not enter the normalized corpus.
      *
      * @param array<string, mixed> $printing
@@ -258,6 +262,18 @@ final readonly class OnePieceCardNormalizer
             'sets' => $sets->ordered(array_map('strval', array_keys($cited))),
             'cards' => $cards,
         ];
+    }
+
+    /**
+     * The language of the list a printing was read from, closed by {@see OnePieceCardLanguage} (1.2.1): the raw
+     * corpus keeps it as the fetch posed it.
+     *
+     * @param array<string, string|null> $printing
+     */
+    private static function language(array $printing): OnePieceCardLanguage
+    {
+        return OnePieceCardLanguage::tryFrom((string) $printing['language'])
+            ?? throw new UnclassifiedValue('language', $printing['language'], 'ni fr ni en (OnePieceCardLanguage)');
     }
 
     /**

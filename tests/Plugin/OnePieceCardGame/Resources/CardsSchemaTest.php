@@ -6,6 +6,7 @@ namespace App\Tests\Plugin\OnePieceCardGame\Resources;
 
 use App\Plugin\OnePieceCardGame\Entity\OnePieceAttribute;
 use App\Plugin\OnePieceCardGame\Entity\OnePieceCardCategory;
+use App\Plugin\OnePieceCardGame\Entity\OnePieceCardLanguage;
 use App\Plugin\OnePieceCardGame\Entity\OnePieceColor;
 use App\Tests\Plugin\OnePieceCardGame\CorpusInvariants;
 use App\Tests\Plugin\OnePieceCardGame\JsonSchemaSubset;
@@ -39,7 +40,7 @@ final class CardsSchemaTest extends TestCase
 
         self::assertSame([], JsonSchemaSubset::validate($fixture, self::schema()));
         self::assertSame([], CorpusInvariants::violations($fixture));
-        self::assertSame('1.3', $fixture['version']);
+        self::assertSame('1.4', $fixture['version']);
     }
 
     public function test_the_fixture_holds_what_it_promises(): void
@@ -66,6 +67,25 @@ final class CardsSchemaTest extends TestCase
         self::assertSame($values(OnePieceCardCategory::cases()), $card['category']['enum']);
         self::assertSame($values(OnePieceColor::cases()), $card['colors']['items']['enum']);
         self::assertSame($values(OnePieceAttribute::cases()), $card['attributes']['items']['enum']);
+    }
+
+    /**
+     * Schema 1.4 (ADR 0200): the language of a card and the source of a Set are values of `OnePieceCardLanguage`, in
+     * the normalized schema and in the raw one alike.
+     */
+    public function test_the_language_is_the_enum_of_the_plugin_in_both_schemas(): void
+    {
+        $values = array_map(
+            static fn (OnePieceCardLanguage $case): string => $case->value,
+            OnePieceCardLanguage::cases(),
+        );
+        $raw = self::json(self::ROOT . '/src/Plugin/OnePieceCardGame/Resources/Schema/CardsRaw.schema.json');
+        $fixture = self::json(self::FIXTURE);
+
+        self::assertSame($values, self::schema()['$defs']['Language']['enum']);
+        self::assertSame($values, $raw['$defs']['Language']['enum']);
+        self::assertSame(['fr'], array_values(array_unique(array_column($fixture['cards'], 'language'))));
+        self::assertSame(['fr'], array_values(array_unique(array_column($fixture['sets'], 'source'))));
     }
 
     /**
@@ -111,6 +131,17 @@ final class CardsSchemaTest extends TestCase
             'no base printing' => [$printings(0, static fn (array $list): array => [$list[1]])],
             'two base printings' => [$printings(0, $twoBases)],
             'a base printing with a suffix' => [$printings(5, $suffixedBase)],
+            'a card in a language that is not one of the list (1.4)' => [$card(0, ['language' => 'ja'])],
+            'a card without its language (1.4)' => [static function (array $doc): array {
+                unset($doc['cards'][0]['language']);
+
+                return $doc;
+            }],
+            'a Set without its source (1.4)' => [static function (array $doc): array {
+                unset($doc['sets'][0]['source']);
+
+                return $doc;
+            }],
         ];
     }
 
@@ -193,7 +224,8 @@ final class CardsSchemaTest extends TestCase
     public function test_a_synthetic_don_card_validates_and_refuses_what_its_category_does_not_carry(): void
     {
         $don = [
-            'number' => 'P-000', 'set' => '622116', 'name' => 'DON!! (synthétique)', 'category' => 'don',
+            'number' => 'P-000', 'set' => '622116', 'language' => 'fr', 'name' => 'DON!! (synthétique)',
+            'category' => 'don',
             'colors' => ['rouge'], 'types' => [], 'attributes' => [], 'power' => null, 'cost' => null,
             'life' => null, 'counter' => null, 'text' => null, 'triggerText' => null, 'block' => null,
             'keywords' => [],

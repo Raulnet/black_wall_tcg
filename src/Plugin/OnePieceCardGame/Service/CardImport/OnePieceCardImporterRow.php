@@ -6,6 +6,7 @@ namespace App\Plugin\OnePieceCardGame\Service\CardImport;
 
 use App\Plugin\OnePieceCardGame\Entity\OnePieceAttribute;
 use App\Plugin\OnePieceCardGame\Entity\OnePieceCardCategory;
+use App\Plugin\OnePieceCardGame\Entity\OnePieceCardLanguage;
 use App\Plugin\OnePieceCardGame\Entity\OnePieceColor;
 
 /**
@@ -14,7 +15,8 @@ use App\Plugin\OnePieceCardGame\Entity\OnePieceColor;
  *
  * `$printing` (`OP15-001`, `OP15-001_p1`) is the key of the row, `$set`, `$rarity` and `$image` are those of THAT
  * printing; every other value is its card's, shared by all its printings — the text included, whatever a divergent
- * reprint prints (⚖️ E1-17). `$keywords` are the dictionary identifiers, in corpus order, without repetition.
+ * reprint prints (⚖️ E1-17) — and its `$language` (1.2.1).
+ * `$keywords` are the dictionary identifiers, in corpus order, without repetition.
  */
 final readonly class OnePieceCardImporterRow
 {
@@ -30,6 +32,7 @@ final readonly class OnePieceCardImporterRow
         public ?string $rarity,
         public string $image,
         public string $number,
+        public OnePieceCardLanguage $language,
         public string $name,
         public OnePieceCardCategory $category,
         public array $colors,

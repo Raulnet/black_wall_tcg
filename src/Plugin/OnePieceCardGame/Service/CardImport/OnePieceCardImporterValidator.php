@@ -6,10 +6,11 @@ namespace App\Plugin\OnePieceCardGame\Service\CardImport;
 
 use App\Plugin\OnePieceCardGame\Entity\OnePieceAttribute;
 use App\Plugin\OnePieceCardGame\Entity\OnePieceCardCategory;
+use App\Plugin\OnePieceCardGame\Entity\OnePieceCardLanguage;
 use App\Plugin\OnePieceCardGame\Entity\OnePieceColor;
 
 /**
- * Reads the normalized corpus (`Cards.schema.json` 1.3) for {@see OnePieceCardImporter}, BEFORE anything is written
+ * Reads the normalized corpus (`Cards.schema.json` 1.4) for {@see OnePieceCardImporter}, BEFORE anything is written
  * (one-piece E1/3.1).
  *
  * **No JSON Schema validator runs in `src/`** (`NoopJsonSchemaValidator`; the subset of the tests stays in the tests).
@@ -18,7 +19,8 @@ use App\Plugin\OnePieceCardGame\Entity\OnePieceColor;
  * - the document: `version` is exactly {@see self::SCHEMA_VERSION} (another version is refused whole, never read
  *   « au mieux »), `sets` is a list of objects with a string `seriesId` listed once, a string `name` and a string or
  *   null `code`, `cards` is a list of objects;
- * - a card: a non-empty `number` and `name`; its `set` is listed in `sets`; `category`, `colors` (at least one) and
+ * - a card: a non-empty `number` and `name`; its `set` is listed in `sets`; its `language` a value of
+ *   `OnePieceCardLanguage` (1.4); `category`, `colors` (at least one) and
  *   `attributes` are values of their enum (`from()` raises); `types` a list of strings; `power`, `cost`, `life`,
  *   `counter` an integer or null; `text`, `triggerText`, `block` a string or null; `keywords` a list of `{id, value?}`
  *   with a string `id`; `printings` holds EXACTLY one `base: true`, listed in the card's Set, and every printing an
@@ -28,12 +30,13 @@ use App\Plugin\OnePieceCardGame\Entity\OnePieceColor;
  * pattern of a number, what a category may carry (power, cost, Life, Counter, attributes — the `if`/`then` of 1.2),
  * two colours at most and without repetition, a keyword known to the dictionary with a `value` iff it declares a
  * parameter, the other printings (`_pN`, `_rN` : id prefix, their Set, their rarity), the `extension` of a printing
- * (1.2, a product label nothing imports), `additionalProperties`, `source`.
+ * (1.2, a product label nothing imports), `additionalProperties`, `source`, and the `source` of a Set (1.4: the
+ * language of the list that names it — `CardSet` is the Core's and has no column for it, so it is not imported).
  */
 final readonly class OnePieceCardImporterValidator
 {
     /** The only version of `Cards.schema.json` this importer reads. */
-    public const SCHEMA_VERSION = '1.3';
+    public const SCHEMA_VERSION = '1.4';
 
     /**
      * Checks the document and returns its Sets.
@@ -93,6 +96,7 @@ final readonly class OnePieceCardImporterValidator
         $printings = $this->printings($card['printings'] ?? null, $set, $sets);
         $read = [
             'number' => $this->text($card, 'number'),
+            'language' => $this->language($card['language'] ?? null),
             'name' => $this->text($card, 'name'),
             'category' => $this->category($card['category'] ?? null),
             'colors' => $this->colors($card['colors'] ?? null),
@@ -189,6 +193,15 @@ final readonly class OnePieceCardImporterValidator
         }
 
         return ['printing' => $id, 'set' => $set, 'rarity' => $rarity, 'image' => $image];
+    }
+
+    private function language(mixed $value): OnePieceCardLanguage
+    {
+        try {
+            return OnePieceCardLanguage::from(\is_string($value) ? $value : '');
+        } catch (\ValueError) {
+            throw OnePieceCardImporterRefusedCard::of('language', $value, 'hors de OnePieceCardLanguage (fr, en)');
+        }
     }
 
     private function category(mixed $value): OnePieceCardCategory

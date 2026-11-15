@@ -1,5 +1,5 @@
 {
-  "version": "1.3",
+  "version": "1.4",
   "source": {
     "name": "Liste officielle des cartes One Piece Card Game, site français",
     "url": "https://fr.onepiece-cardgame.com/cardlist/",
@@ -9,13 +9,15 @@
     {
       "seriesId": "622116",
       "code": "OP-16",
-      "name": "BOOSTER -L'HEURE DE LA BATAILLE DÉCISIVE- [OP-16]"
+      "name": "BOOSTER -L'HEURE DE LA BATAILLE DÉCISIVE- [OP-16]",
+      "source": "fr"
     }
   ],
   "cards": [
     {
       "number": "OP16-001",
       "set": "622116",
+      "language": "fr",
       "name": "Portgas D. Ace",
       "category": "leader",
       "colors": [
@@ -67,6 +69,7 @@
     {
       "number": "OP16-019",
       "set": "622116",
+      "language": "fr",
       "name": "On va leur montrer de quoi on est capables !!",
       "category": "evenement",
       "colors": [
@@ -105,6 +108,7 @@
     {
       "number": "OP16-021",
       "set": "622116",
+      "language": "fr",
       "name": "Moby Dick",
       "category": "lieu",
       "colors": [
@@ -151,6 +155,7 @@
     {
       "number": "OP16-022",
       "set": "622116",
+      "language": "fr",
       "name": "Monkey D. Luffy",
       "category": "leader",
       "colors": [
@@ -201,6 +206,7 @@
     {
       "number": "OP16-034",
       "set": "622116",
+      "language": "fr",
       "name": "Monkey D. Luffy",
       "category": "personnage",
       "colors": [
@@ -254,6 +260,7 @@
     {
       "number": "OP16-051",
       "set": "622116",
+      "language": "fr",
       "name": "Morge et Cabaji",
       "category": "personnage",
       "colors": [

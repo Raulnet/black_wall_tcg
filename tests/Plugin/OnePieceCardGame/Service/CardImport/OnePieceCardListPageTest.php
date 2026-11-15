@@ -88,9 +88,9 @@ final class OnePieceCardListPageTest extends TestCase
     #[DataProvider('cards')]
     public function test_a_card_is_read_field_by_field(string $id, array $expected): void
     {
-        $printing = self::printing($id)->toArray('622116');
+        $printing = self::printing($id)->toArray('622116', 'fr');
         $image = "https://fr.onepiece-cardgame.com/images/cardlist/card/{$id}.webp?261016";
-        $base = ['seriesId' => '622116', 'id' => $id, 'number' => $id];
+        $base = ['seriesId' => '622116', 'language' => 'fr', 'id' => $id, 'number' => $id];
         $tail = ['extension' => "-L'HEURE DE LA BATAILLE DÉCISIVE- [OP-16]", 'note' => null, 'image' => $image];
 
         self::assertSame([...$base, ...$expected, ...$tail], $printing);
@@ -228,8 +228,8 @@ final class OnePieceCardListPageTest extends TestCase
     #[DataProvider('parallels')]
     public function test_a_parallel_prints_its_card_and_another_image(string $parallel, string $card): void
     {
-        $printed = self::printing($parallel)->toArray('622116');
-        $base = self::printing($card)->toArray('622116');
+        $printed = self::printing($parallel)->toArray('622116', 'fr');
+        $base = self::printing($card)->toArray('622116', 'fr');
 
         self::assertSame($card, $printed['number']);
         self::assertNotSame($base['image'], $printed['image']);
@@ -253,7 +253,7 @@ final class OnePieceCardListPageTest extends TestCase
         $page = new OnePieceCardListPage();
         $values = array_map(static fn (CardListSet $set): string => $set->label, $page->sets(self::html()));
         foreach ($page->printings(self::html())->printings as $printing) {
-            foreach ($printing->toArray('622116') as $value) {
+            foreach ($printing->toArray('622116', 'fr') as $value) {
                 if (\is_string($value)) {
                     $values[] = $value;
                 }
@@ -263,9 +263,9 @@ final class OnePieceCardListPageTest extends TestCase
         foreach ($values as $value) {
             self::assertDoesNotMatchRegularExpression('/[<>]|&[#a-zA-Z0-9]+;|[\t\r\f]|  |^\s|\s$| \n|\n /u', $value);
         }
-        // 39 labels, 18 strings of 10 printings (the series included), less the nine `trigger` that are null; no
-        // printing of the fixture has a note.
-        self::assertCount(39 + 10 * 18 - 9, $values);
+        // 39 labels, 19 strings of 10 printings (the series and the language included), less the nine `trigger` that
+        // are null; no printing of the fixture has a note.
+        self::assertCount(39 + 10 * 19 - 9, $values);
     }
 
     public function test_the_whitespace_rule_folds_layout_and_keeps_a_no_break_space(): void
@@ -385,7 +385,7 @@ final class OnePieceCardListPageTest extends TestCase
     public function test_a_block_without_a_note_has_a_null_note(): void
     {
         self::assertNull(self::printing('OP16-001')->note);
-        self::assertNull(self::printing('OP16-001')->toArray('622116')['note']);
+        self::assertNull(self::printing('OP16-001')->toArray('622116', 'fr')['note']);
     }
 
     public function test_the_image_url_is_made_absolute_against_the_page(): void

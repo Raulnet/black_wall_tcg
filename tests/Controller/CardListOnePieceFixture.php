@@ -20,7 +20,7 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
  * `make db-test` loads no One Piece game. The game and its cards are written inside a transaction that
  * {@see self::rollBackOnePiece()} rolls back, through the client's own kernel, which is never rebooted
  * (`disableReboot()`) — so the requests read the same connection, hence the same uncommitted rows (the technique of
- * `RulebookLocaleTest`). The cards are the six of the 1.3 fixture (OP-16: two Leaders, an Event, a Stage, two
+ * `RulebookLocaleTest`). The cards are the six of the 1.4 fixture (OP-16: two Leaders, an Event, a Stage, two
  * Characters — ten printings, ten rows since E1/3.1.1) plus {@see self::GENERATED} generated Characters in a second Set, enough for two pages of 36 — one of
  * which carries HTML in its text, to prove it is escaped.
  */
@@ -78,11 +78,15 @@ trait CardListOnePieceFixture
     {
         $document = json_decode((string) file_get_contents(self::ONE_PIECE_FIXTURE), true, 512, \JSON_THROW_ON_ERROR);
         \assert(\is_array($document));
-        $document['sets'][] = ['seriesId' => self::TEST_SET, 'code' => 'OP-99', 'name' => 'BOOSTER -SET DE TEST- [OP-99]'];
+        $document['sets'][] = [
+            'seriesId' => self::TEST_SET, 'code' => 'OP-99',
+            'name' => 'BOOSTER -SET DE TEST- [OP-99]',
+            'source' => 'fr',
+        ];
         for ($i = 0; $i < self::GENERATED; ++$i) {
             $number = sprintf('OP99-%03d', $i + 1);
             $document['cards'][] = [
-                'number' => $number, 'set' => self::TEST_SET, 'name' => 'Carte d\'essai ' . $i,
+                'number' => $number, 'set' => self::TEST_SET, 'language' => 'fr', 'name' => 'Carte d\'essai ' . $i,
                 'category' => 'personnage', 'colors' => ['noir'], 'types' => ['Essai'], 'attributes' => ['distance'],
                 'power' => 1000 * ($i % 10 + 1), 'cost' => $i % 5 + 2, 'life' => null,
                 'counter' => $i % 2 === 0 ? 2000 : null,

@@ -2,13 +2,13 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "onepiece/cards-raw.schema.json",
   "title": "One Piece Card Game — corpus brut",
-  "description": "Le BRUT suivi `cards.json` : ce que `OnePieceCardListPage` lit de la liste officielle française (ADR 0182), que la commande de récupération (E1/4.1) écrit par `OnePieceCardsRaw` et que le normaliseur (E1/2.1) lit. Chaque valeur est une CHAÎNE TELLE QU'IMPRIMÉE — un `-` reste `-`, `Vert/Bleu` reste `Vert/Bleu`, `ÉVÉNEMENTS` reste `ÉVÉNEMENTS` — — `trigger` est `null` quand le bloc n'a pas de `.trigger`, `note` quand il n'a pas de note. Aucun vocabulaire du jeu n'y est fermé : c'est le schéma du corpus normalisé (`Cards.schema.json`) qui le fait.",
-  "$comment": "Version 1.1 (one-piece E1/2.1.2, ADR 0187) : le fichier porte sa `version` ; chaque impression porte `seriesId`, la série dont la page l'a SERVIE — posée par la récupération, jamais lue dans le bloc ; une même impression servie par deux séries est deux entrées —, et `note`, la note d'errata que la source ajoute à quelques blocs (`<div class=\"getInfo remarks\">`), `null` sinon ; `extension` est le `.getInfo` qui n'est pas `.remarks`. Version 1.0 (one-piece E1/2.1.1) : la forme `{source, retrievedOn, sets, printings}`, sans version, sans série ni note.",
+  "description": "Le BRUT suivi `cards.json` : ce que `OnePieceCardListPage` lit de la liste officielle française (ADR 0182), que la commande de récupération (E1/4.1) écrit par `OnePieceCardsRaw` et que le normaliseur (E1/2.1) lit. Chaque valeur est une CHAÎNE TELLE QU'IMPRIMÉE — un `-` reste `-`, `Vert/Bleu` reste `Vert/Bleu`, `ÉVÉNEMENTS` reste `ÉVÉNEMENTS` — — `trigger` est `null` quand le bloc n'a pas de `.trigger`, `note` quand il n'a pas de note. Aucun vocabulaire du jeu n'y est fermé : c'est le schéma du corpus normalisé (`Cards.schema.json`) qui le fait. Seules la série, la langue (`language`) et la `source` d'un Set ne sont pas imprimées : la récupération les pose.",
+  "$comment": "Version 1.2 (one-piece E1/1.2.1, ADR 0200) : chaque impression porte `language` (`fr`, `en`), la langue de la liste dont la page l'a servie, et chaque Set `source`, la langue de la liste dont le sélecteur le nomme — posées par la récupération, jamais lues dans le HTML (`OnePieceCardLanguage`). Version 1.1 (one-piece E1/2.1.2, ADR 0187) : le fichier porte sa `version` ; chaque impression porte `seriesId`, la série dont la page l'a SERVIE — posée par la récupération, jamais lue dans le bloc ; une même impression servie par deux séries est deux entrées —, et `note`, la note d'errata que la source ajoute à quelques blocs (`<div class=\"getInfo remarks\">`), `null` sinon ; `extension` est le `.getInfo` qui n'est pas `.remarks`. Version 1.0 (one-piece E1/2.1.1) : la forme `{source, retrievedOn, sets, printings}`, sans version, sans série ni note.",
   "type": "object",
   "additionalProperties": false,
   "required": ["version", "source", "retrievedOn", "sets", "printings"],
   "properties": {
-    "version": {"description": "La version de CE schéma que le fichier porte.", "const": "1.1"},
+    "version": {"description": "La version de CE schéma que le fichier porte.", "const": "1.2"},
     "source": {"description": "L'adresse de la liste, contre laquelle chaque URL d'image est résolue.", "type": "string", "pattern": "^https://\\S+$"},
     "retrievedOn": {"description": "Le jour de la récupération, AAAA-MM-JJ.", "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"},
     "sets": {
@@ -24,21 +24,27 @@
     }
   },
   "$defs": {
+    "Language": {
+      "description": "Une langue de la liste officielle, une valeur de `OnePieceCardLanguage` : `fr` (la liste française, la source — ADR 0182), `en` (la liste anglaise, pour ce que la française ne sert pas — ADR 0199).",
+      "enum": ["fr", "en"]
+    },
     "Set": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["seriesId", "label"],
+      "required": ["seriesId", "label", "source"],
       "properties": {
         "seriesId": {"description": "La `value` de l'option, ce que la récupération renvoie au formulaire.", "type": "string", "pattern": "^[0-9]+$"},
-        "label": {"description": "Le texte de l'option tel qu'imprimé, entités décodées, `<br>` en `\\n` ; le code entre crochets n'en est pas extrait.", "type": "string", "minLength": 1}
+        "label": {"description": "Le texte de l'option tel qu'imprimé, entités décodées, `<br>` en `\\n` ; le code entre crochets n'en est pas extrait.", "type": "string", "minLength": 1},
+        "source": {"$ref": "#/$defs/Language", "description": "La langue de la liste dont le sélecteur nomme ce Set (1.2, ADR 0200)."}
       }
     },
     "Printing": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["seriesId", "id", "number", "rarity", "category", "name", "costLabel", "cost", "attribute", "power", "counter", "color", "block", "types", "text", "trigger", "extension", "note", "image"],
+      "required": ["seriesId", "language", "id", "number", "rarity", "category", "name", "costLabel", "cost", "attribute", "power", "counter", "color", "block", "types", "text", "trigger", "extension", "note", "image"],
       "properties": {
         "seriesId": {"description": "La série dont la page a SERVI cette impression, posée par la récupération et non lue dans le bloc ; une option de `sets`.", "type": "string", "pattern": "^[0-9]+$"},
+        "language": {"$ref": "#/$defs/Language", "description": "La langue de la liste dont la page a SERVI cette impression, posée par la récupération et non lue dans le bloc (1.2, ADR 0200)."},
         "id": {"description": "L'`id` du bloc : le numéro, suivi de `_pN` pour une impression parallèle.", "type": "string", "minLength": 1},
         "number": {"description": "Le 1er `<span>` de `.infoCol`, partagé par une parallèle et sa carte.", "type": "string", "minLength": 1},
         "rarity": {"description": "Le 2e `<span>` de `.infoCol`.", "type": "string"},
