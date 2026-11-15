@@ -15,7 +15,7 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 | Règles distinctes citées | 1 981 |
 | Fichiers citants | 1 743 |
 | Citations vers un numéro **inexistant** | 2 941 |
-| Candidats que la grammaire ne classe pas | 14 677 |
+| Candidats que la grammaire ne classe pas | 14 678 |
 
 ## Par racine
 
@@ -34,11 +34,11 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 32 461 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
-| millier | 8 284 | un séparateur de milliers (« 1 072 cartes ») |
+| carte | 32 476 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| millier | 8 290 | un séparateur de milliers (« 1 072 cartes ») |
 | tableau-de-mesure | 6 291 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| pas-un-numero-du-reglement | 5 401 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 5 238 | une date `AAAA-MM-JJ` |
+| pas-un-numero-du-reglement | 5 412 | un nombre hors de toute plage du règlement, sans preuve |
+| date | 5 240 | une date `AAAA-MM-JJ` |
 | unite | 122 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 66 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 51 | un pourcentage |
@@ -2612,7 +2612,7 @@ Une par ligne, avec son fichier : c'est la seule section de ce rapport où le nu
 | 439.2.b.1 | documentaire | `docs/rules-diff-2026-10-09.md` | 516 | \| 439.2.b.1 \| — \| Permanents will be Created at any location on the Board… |
 | 439.2.b.2 | documentaire | `docs/rules-diff-2026-10-09.md` | 517 | \| 439.2.b.2 \| — \| Spells will be Created on the Chain. \| |
 | 103.2.d | documentaire | `docs/rules-diff-2026-10-09.md` | 740 | \| 133.7.b \| 103.2.d \| |
-| 408.2.b | historique | `docs/tasks/INDEX.md` | 212 | - [x]… |
+| 408.2.b | historique | `docs/tasks/INDEX.md` | 214 | - [x]… |
 | 237 | historique | `docs/tasks/ecrans/E1-listes-paginees/README.md` | 38 | Aucun ⚖️ d'étape : la source est une spec déjà tranchée. Les ⚖️ de la 237… |
 | 236 | historique | `docs/tasks/ecrans/E1-listes-paginees/task-237-la-pagination-de-la-liste-des-decks.md` | 5 | **Cadrée le 2026-11-01** (Raulnet, pendant la 236 : « *Et rajouter une… |
 | 236 | historique | `docs/tasks/ecrans/E1-listes-paginees/task-237-la-pagination-de-la-liste-des-decks.md` | 7 | affectée à `opus-moteur` en worktree, **en file après la 236** (un seul agent à… |
