@@ -8,6 +8,7 @@ use App\Core\Deck\Entity\Deck;
 use App\Core\Game\Entity\Game;
 use App\Plugin\OnePieceCardGame\Deck\OnePieceDeckSection;
 use App\Plugin\OnePieceCardGame\OnePieceGame;
+use App\Plugin\OnePieceCardGame\Service\DeckImport\DeckListForm;
 use App\Plugin\OnePieceCardGame\Service\DeckImport\DeckListIssue;
 use App\Plugin\OnePieceCardGame\Service\DeckImport\DeckListIssueKind;
 use App\Plugin\OnePieceCardGame\Service\DeckImport\DeckListLine;
@@ -29,8 +30,10 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * `php bin/console onepiece:decks:import` — every `.txt` deck list of `Resources/Decks/` (or one `--file=`) into an
  * imported `Deck` of the One Piece game — one-piece E2/4.1.
  *
- * Each list is read by {@see OnePieceDeckListParser}, then written by {@see OnePieceDeckImporter}, and the command
- * flushes it — the importer never does. A list is REFUSED, and nothing of it is written, when:
+ * Each list, in either form of `Resources/Decks/CLAUDE.md` (E2/2.1.1), is read by {@see OnePieceDeckListParser},
+ * then written by {@see OnePieceDeckImporter}, and the command flushes it — the importer never does; a faulty place is
+ * a « ligne » of a line list or an « élément » of a JSON array ({@see DeckListForm::locus()}). A list is REFUSED,
+ * and nothing of it is written, when:
  *
  * - it has no `# name` ({@see DeckListWithoutName});
  * - the parser's report carries a refusal (an unreadable line, a zero or negative quantity, a printing id): the list
@@ -123,8 +126,8 @@ final class OnePieceImportDecksCommand extends Command
         if (OnePieceDeckImportOutcome::Refused === $result->outcome || null === $result->deck) {
             return $this->refuse($io, $base, $list->name, array_map(
                 static fn (DeckListLine $line): string => \sprintf(
-                    'ligne %d : %s ne nomme aucune carte du jeu',
-                    $line->line,
+                    '%s : %s ne nomme aucune carte du jeu',
+                    $list->form->locus($line->line),
                     $line->cardNumber,
                 ),
                 $result->unknown,
@@ -157,8 +160,8 @@ final class OnePieceImportDecksCommand extends Command
         if ([] !== $refusals) {
             return $this->refuse($io, $base, $list->name, array_map(
                 static fn (DeckListIssue $issue): string => \sprintf(
-                    'ligne %d (%s) : %s',
-                    $issue->line,
+                    '%s (%s) : %s',
+                    $list->form->locus($issue->line),
                     $issue->kind->value,
                     $issue->text,
                 ),
@@ -170,7 +173,7 @@ final class OnePieceImportDecksCommand extends Command
         }
         $names[$list->name] = $base;
         foreach ($list->report->of(DeckListIssueKind::Merged) as $issue) {
-            $io->warning(\sprintf('%s, ligne %d : additionnée (%s)', $base, $issue->line, $issue->text));
+            $io->warning(\sprintf('%s, %s : additionnée (%s)', $base, $list->form->locus($issue->line), $issue->text));
         }
 
         return $list;

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\OnePieceCardGame\Service\DeckImport;
 
+use App\Plugin\OnePieceCardGame\Service\DeckImport\DeckListForm;
 use App\Plugin\OnePieceCardGame\Service\DeckImport\DeckListIssue;
 use App\Plugin\OnePieceCardGame\Service\DeckImport\DeckListIssueKind;
 use App\Plugin\OnePieceCardGame\Service\DeckImport\DeckListWithoutName;
@@ -16,6 +17,8 @@ use PHPUnit\Framework\TestCase;
  * **A One Piece deck list, read as the format of `Resources/Decks/CLAUDE.md` writes it** (one-piece E2/2.1).
  *
  * The card numbers are real numbers of the tracked corpus (`Cards/cards.normalized.json`), one per form it prints.
+ * Since E2/2.1.1 it also reads the JSON array of onepiecetopdecks (ADR 0198): the `testJson…` cases below; the line
+ * cases above them are those of E2/2.1, unchanged.
  */
 final class OnePieceDeckListParserTest extends TestCase
 {
@@ -151,6 +154,95 @@ final class OnePieceDeckListParserTest extends TestCase
         self::assertNotSame([], $printings);
         self::assertCount(\count($printings), $list->report->of(DeckListIssueKind::PrintingId));
         self::assertCount(\count($printings), $list->report->issues);
+    }
+
+    public function testJsonOneElementPerCopyAddsUpWithoutAMergedNotice(): void
+    {
+        $list = $this->parse(
+            "\xEF\xBB\xBF \n"
+            . '["Koala","OP16-001","ST21-014","P-001","ST21-014","EB02-001","ST21-014","PRB02-001"]' . "\n",
+        );
+
+        self::assertSame(DeckListForm::JsonArray, $list->form);
+        self::assertSame('Koala', $list->name);
+        self::assertSame(
+            ['OP16-001' => 1, 'ST21-014' => 3, 'P-001' => 1, 'EB02-001' => 1, 'PRB02-001' => 1],
+            $list->quantities(),
+        );
+        self::assertSame([2, 3, 4, 6, 8], array_map(static fn ($line): int => $line->line, $list->lines));
+        self::assertTrue($list->report->isEmpty());
+    }
+
+    public function testTheLineFormStaysTheDefaultAndSaysLigne(): void
+    {
+        $list = $this->parse("# Deck\n1xOP16-001");
+
+        self::assertSame(DeckListForm::Lines, $list->form);
+        self::assertSame('ligne 4', $list->form->locus(4));
+        self::assertSame('élément 4', DeckListForm::JsonArray->locus(4));
+    }
+
+    /**
+     * @return iterable<string, array{string, DeckListIssueKind, string}>
+     */
+    public static function jsonRefusals(): iterable
+    {
+        yield 'parallel printing' => ['"OP16-001_p1"', DeckListIssueKind::PrintingId, '"OP16-001_p1"'];
+        yield 'reprint' => ['"P-001_r1"', DeckListIssueKind::PrintingId, '"P-001_r1"'];
+        yield 'empty string' => ['""', DeckListIssueKind::Unreadable, '""'];
+        yield 'a quantity in the element' => ['"4xOP16-001"', DeckListIssueKind::Unreadable, '"4xOP16-001"'];
+        yield 'lower case' => ['"op16-001"', DeckListIssueKind::Unreadable, '"op16-001"'];
+        yield 'padded' => ['" OP16-001"', DeckListIssueKind::Unreadable, '" OP16-001"'];
+        yield 'a name' => ['"Luffy"', DeckListIssueKind::Unreadable, '"Luffy"'];
+        yield 'an integer' => ['16', DeckListIssueKind::Unreadable, '16'];
+        yield 'null' => ['null', DeckListIssueKind::Unreadable, 'null'];
+        yield 'an array' => ['["OP16-001"]', DeckListIssueKind::Unreadable, '["OP16-001"]'];
+        yield 'an object' => ['{"n":4}', DeckListIssueKind::Unreadable, '{"n":4}'];
+    }
+
+    #[DataProvider('jsonRefusals')]
+    public function testJsonEveryOtherElementIsRefusedWithItsPositionInTheArray(
+        string $element,
+        DeckListIssueKind $kind,
+        string $text,
+    ): void {
+        $list = $this->parse('["Deck","ST21-014",' . $element . ',"OP16-001","ST21-014"]');
+
+        self::assertSame(['ST21-014' => 2, 'OP16-001' => 1], $list->quantities());
+        self::assertEquals([new DeckListIssue(3, $kind, $text)], $list->report->issues);
+        self::assertEquals($list->report->issues, $list->report->refusals());
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function namelessJson(): iterable
+    {
+        yield 'invalid JSON' => ['["Deck","OP16-001"', 'JSON valide'];
+        yield 'trailing comma' => ['["Deck","OP16-001",]', 'JSON valide'];
+        yield 'empty array' => ['[]', 'tableau non vide'];
+        yield 'a card first' => ['["OP16-001","ST21-014"]', 'premier élément'];
+        yield 'a printing first' => ['["OP16-001_p1","ST21-014"]', 'premier élément'];
+        yield 'a blank name' => ['["  ","OP16-001"]', 'premier élément'];
+        yield 'a number first' => ['[16,"OP16-001"]', 'premier élément'];
+    }
+
+    #[DataProvider('namelessJson')]
+    public function testJsonWithoutANameThrowsAsAFileWithoutAName(string $text, string $message): void
+    {
+        $this->expectException(DeckListWithoutName::class);
+        $this->expectExceptionMessage($message);
+
+        $this->parse($text);
+    }
+
+    public function testJsonANameOnlyIsAnEmptyListNotARefusal(): void
+    {
+        $list = $this->parse('[" Deck vide "]');
+
+        self::assertSame('Deck vide', $list->name);
+        self::assertSame([], $list->lines);
+        self::assertTrue($list->report->isEmpty());
     }
 
     private function parse(string $text): ParsedDeckList

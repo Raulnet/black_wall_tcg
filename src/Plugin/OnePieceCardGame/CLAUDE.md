@@ -20,8 +20,8 @@ la guidance de Riftbound, jamais celle-ci.
 - **Les listes de deck s'importent** : `onepiece:decks:import` (`make onepiece-decks-import`, que `make db` lance
   après `onepiece:game:create`) lit chaque `.txt` de `Resources/Decks/` dans le format de son `CLAUDE.md` et en fait
   un deck importé ; une liste que le parseur ne lit pas telle quelle, ou qui nomme un numéro inconnu, est refusée
-  entière, et la commande sort en erreur. Les deux listes suivies sont des listes de démonstration, pas des decks de
-  tournoi ([fiche E2/4.1](../../../docs/tasks/one-piece/E2-construction-de-deck/4.1-onepiece-decks-import.md)).
+  entière, et la commande sort en erreur. Le dossier suit deux listes de démonstration et une liste réelle exportée de
+  onepiecetopdecks ([fiche E2/2.1.1](../../../docs/tasks/one-piece/E2-construction-de-deck/2.1.1-le-format-de-liste-de-onepiecetopdecks.md)).
 - **Ni moteur, ni compilateur du texte de carte, ni IA**, et aucune des quatre interfaces de `.agent/plugin.md`.
 - L'avancement se lit dans la [roadmap du chantier](../../../docs/tasks/one-piece/ROADMAP.md), jamais ici.
 

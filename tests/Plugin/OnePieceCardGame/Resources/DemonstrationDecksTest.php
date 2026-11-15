@@ -16,7 +16,8 @@ use PHPUnit\Framework\TestCase;
  * modifies those rules (`deck-construction-overrides.json`).
  *
  * It reads files, never the database: it says the lists are composed as declared, not that the plugin's legality
- * (E2/3.1) agrees.
+ * (E2/3.1) agrees. It reads the `demonstration-*.txt` files only: the real list tracked beside them (E2/2.1.1) is a
+ * deck as published, whose Leader is a construction override, and `RealDeckListsTest` holds what it must hold.
  */
 final class DemonstrationDecksTest extends TestCase
 {
@@ -81,7 +82,7 @@ final class DemonstrationDecksTest extends TestCase
     public static function lists(): array
     {
         $lists = [];
-        foreach (glob(self::DECKS . '/*.txt') ?: [] as $file) {
+        foreach (glob(self::DECKS . '/demonstration-*.txt') ?: [] as $file) {
             $lists[basename($file)] = [$file];
         }
 
