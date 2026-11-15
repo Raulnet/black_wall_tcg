@@ -1,0 +1,29 @@
+{
+  "version": "1.0",
+  "exclusions": [
+    {
+      "form": "[Charlotte Anana]",
+      "reason": "card_name_misprinted",
+      "rule": "2.1.2",
+      "evidence": "Imprimé par OP11-065, une carte nommée « Charlotte Ananas », dans « un Personnage violet de type {Équipage de Big Mom} autre que [Charlotte Anana] » ; sa réimpression OP11-065_r1 imprime [Charlotte Ananas] à la même place (2.1.4, classée « orthographe d'un nom »). Le nom de la carte désignée est dans le corpus, sa graphie ici ne l'est pas."
+    },
+    {
+      "form": "[Galley-La Company]",
+      "reason": "card_name_absent_from_corpus",
+      "rule": "2.1.2",
+      "evidence": "Imprimé par EB02-032 (Icebarg) : « révélez jusqu'à 1 [Galley-La Company] et ajoutez-la à votre main […] jouez jusqu'à 1 [Galley-La Company] de votre main » — une carte qu'on révèle, ajoute à la main et joue. Aucune carte du corpus ni aucune des 3 105 impressions du brut ne porte ce nom. Galley-La Company est aussi un TYPE du corpus (« Water Seven/Galley-La Company »), mais un type se cite entre accolades (2.4.3), pas entre crochets."
+    },
+    {
+      "form": "[Onigashima]",
+      "reason": "card_name_absent_from_corpus",
+      "rule": "2.1.2",
+      "evidence": "Imprimé par EB03-044 (Black Maria) : « révélez jusqu'à 1 [Onigashima] et ajoutez-la à votre main […] jouez jusqu'à 1 [Onigashima] de votre main » — une carte qu'on révèle, ajoute à la main et joue. Aucune carte du corpus ni aucune des 3 105 impressions du brut ne porte ce nom, et aucun type du corpus ne l'est."
+    },
+    {
+      "form": "[Zo]",
+      "reason": "card_name_absent_from_corpus",
+      "rule": "2.1.2",
+      "evidence": "Imprimé par EB02-013 (Carrot) : « révélez jusqu'à 1 [Zo] et ajoutez-la à votre main […] jouez jusqu'à 1 [Zo] de votre main », et par EB03-013 (Carrot) : « jouez jusqu'à 1 [Zo] de votre main » — une carte qu'on joue de la main. Aucune carte du corpus ni aucune des 3 105 impressions du brut ne porte ce nom, et aucun type du corpus ne l'est."
+    }
+  ]
+}

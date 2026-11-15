@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "onepiece/bracket-exclusions.schema.json",
+  "title": "One Piece Card Game — les formes entre crochets qui ne sont ni un mot-clef ni un nom de carte du corpus",
+  "description": "Le fichier que lit `onepiece:keywords:discover` (one-piece E1/4.3). Chaque entrée est une AFFIRMATION vérifiée : une forme imprimée entre crochets sur une carte du corpus, qu'aucune entrée de `keywords.json` ne déclare et qui n'est le nom d'aucune carte du corpus, avec la raison pour laquelle ce n'est pas un mot-clef. Une forme qu'on ne sait pas classer n'entre pas ici : elle reste inconnue.",
+  "$comment": "Version 1.0 (one-piece E1/4.3). Les raisons sont une liste FERMÉE, chacune attestée sur le corpus le jour où elle entre ; `[(Symbole) Contre]` (2.10), `[ ]` (2.1.2) et `[DON!! xX]` ne sont imprimés que par le règlement, donc aucune raison ne les nomme encore.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "exclusions"],
+  "properties": {
+    "version": {"description": "La version de CE schéma que le fichier porte.", "const": "1.0"},
+    "exclusions": {
+      "description": "Une entrée par forme, dans l'ordre alphabétique de la forme.",
+      "type": "array",
+      "items": {"$ref": "#/$defs/Exclusion"}
+    }
+  },
+  "$defs": {
+    "Exclusion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["form", "reason", "rule", "evidence"],
+      "properties": {
+        "form": {
+          "description": "La forme telle qu'une carte l'imprime, crochets compris.",
+          "type": "string",
+          "pattern": "^\\[[^\\[\\]\\n]+\\]$"
+        },
+        "reason": {
+          "description": "`card_name_absent_from_corpus` : un nom de carte cité (2.1.2) dont aucune carte du corpus ni aucune impression du brut ne porte le nom ; `card_name_misprinted` : un nom de carte cité dont la graphie diffère de celle de la carte qu'il désigne, attestée par une autre impression.",
+          "enum": ["card_name_absent_from_corpus", "card_name_misprinted"]
+        },
+        "rule": {
+          "description": "La règle qui fonde la raison, à points (ADR 0183).",
+          "type": "string",
+          "pattern": "^[0-9]+(\\.[0-9]+)+$"
+        },
+        "evidence": {
+          "description": "Sur quoi l'affirmation se fonde, vérifiable dans le corpus : les cartes qui citent la forme et ce que leur texte en dit.",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

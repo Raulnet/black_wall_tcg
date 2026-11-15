@@ -191,8 +191,11 @@ final class OnePieceKeywordExtractor
 
     /**
      * The three attested rules of the class docblock, the third applied first.
+     *
+     * Public since one-piece E1/4.3: the discovery command compares an undeclared span with a card name and with an
+     * exclusion « à la normalisation de l'extracteur près », and a second copy of these rules would drift.
      */
-    private static function normalize(string $text): string
+    public static function normalize(string $text): string
     {
         $text = (string) preg_replace('/\s+!!/u', '!!', str_replace("\u{A0}", ' ', $text));
 
