@@ -87,6 +87,7 @@ côté Core devrait énumérer celui de tous les jeux.
 | riftbound        | Plugin\Riftbound\RiftboundPlugin          | En cours              |
 | magic            | Plugin\Magic\MagicPlugin                  | Règlement seul        |
 | cyberpunk_tcg    | Plugin\CyberpunkTCG\CyberpunkPlugin       | Règlement seul        |
+| one_piece        | Plugin\OnePieceCardGame\OnePiecePlugin    | Règlement intégré, corpus en cours |
 | flesh_and_blood  | Plugin\FleshAndBlood\FaBPlugin            | Prévu                 |
 
 **« Règlement seul » est un statut réel, pas une étape ratée.** Magic et Cyberpunk n'ont ni
@@ -94,4 +95,4 @@ entité carte, ni corpus, ni aucune des quatre interfaces — seulement un `docu
 commande `{jeu}:rules:import` de trente lignes. Cela suffit à leur donner une ligne dans
 `game` et un règlement navigable, et c'est le premier morceau utile qu'un nouveau jeu peut
 livrer : le reste du plugin se construit ensuite contre des règles qu'on peut enfin citer
-par numéro. Leur `plugin_class` ci-dessus n'existe pas encore.
+par numéro. Parmi les `plugin_class` ci-dessus, seul celui de Riftbound existe.

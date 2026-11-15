@@ -150,20 +150,32 @@ Ce que la spec demande aux étapes d'avant le plateau, à reprendre à leur cadr
 <a id="ce-que-le-jeu-demande"></a>
 ## Ce que ce jeu demande que le dépôt n'a jamais eu à porter
 
-**Écrit de mémoire, avant que le document ne soit déposé, et pas encore confronté à lui — la 5.2 de E0 remplace cette
-section par des numéros.** Rien ici n'est une règle citée ; c'est ce qui rend le chantier intéressant pour le Core.
+Chaque point cite la règle qui le fonde, dans les Règles complètes 1.2.1 (`document/OnePiece_Regles_completes_fr_FR.md`,
+numéros à points — ADR 0183) ; la comparaison avec Riftbound est une lecture du projet, pas une règle.
 
-- **Un Leader hors du deck**, qui fixe les couleurs autorisées : une contrainte de construction que le deck ne porte
-  pas lui-même.
-- **Deux decks par joueur** : le deck principal et un deck de ressources (les cartes DON!!), dont les cartes se
-  **donnent** à un Leader ou à un Personnage pour en changer la puissance le temps d'un tour — une ressource qui est
-  aussi un modificateur.
-- **La vie est une zone de cartes face cachée** qui passent en main quand le Leader subit un dégât, avec un effet
-  imprimé qui peut se déclencher à ce moment : une information cachée qui devient publique par le combat.
-- **Le combat est une suite d'étapes avec une fenêtre de riposte depuis la main**, et non une pile de réponses : le
-  modèle de fenêtre de Riftbound (Chain, Showdown) ne se transpose pas.
-- **Une légalité à trois états** — interdite, restreinte en nombre d'exemplaires, et **paire interdite** (deux cartes
-  qui ne peuvent pas partager un deck). La liste officielle les publie toutes les trois
+- **Un Leader hors du deck, qui fixe les couleurs autorisées** : un joueur joue exactement 1 carte Leader, un deck de
+  50 cartes et un deck DON!! de 10 (`5.1.2`) ; seules les couleurs figurant sur le Leader entrent au deck (`5.1.2.2`) ;
+  le Leader ne quitte jamais sa zone (`3.6.3`). Une contrainte de construction que le deck ne porte pas lui-même.
+- **Deux decks par joueur, dont un de ressources** : le deck DON!! (`3.3`) verse deux cartes par tour dans la zone de
+  Coût (`6.4.1`, une seule au premier tour du premier joueur), et une DON!! redressée se **donne** à un Leader ou un
+  Personnage (`6.5.5.1`) pour +1000 de puissance **pendant le tour de son propriétaire seulement** (`6.5.5.2`), jusqu'à
+  sa phase de Recharge suivante, qui la renvoie épuisée en zone de Coût (`6.2.3`) — une ressource qui est aussi un
+  modificateur.
+- **La Vie est une zone secrète de cartes face cachée** (`3.10.2`), autant que la valeur de Vie du Leader (`2.9.2`,
+  `5.2.1.7`) ; chaque dégât au Leader fait passer la carte du dessus en main (`7.1.4.1.1.2`). Si elle a
+  [Déclenchement], son propriétaire peut la révéler et activer l'effet au lieu de la prendre (`10.1.5.1`) ; sinon elle
+  entre en main **sans être révélée** (`10.1.5.2`) : l'information cachée ne devient publique que si le joueur le
+  choisit.
+- **Le combat est une suite de cinq étapes** — Attaque, Blocage, Contre, Dégâts, Fin du combat (`7.1.1` → `7.1.5`) —
+  avec un seul [Bloqueur] par combat (`7.1.2.1`) et **une fenêtre de riposte depuis la main** : à l'étape de Contre, le
+  joueur attaqué défausse des Personnages à [(Symbole) Contre] ou joue des Événements [Contre] (`7.1.3.1`). Aucune
+  pile de réponses : un effet dont la fenêtre s'ouvre pendant une activation se résout après elle (`8.6.3`), le joueur
+  au tour actif d'abord (`8.6.1`). Le modèle de fenêtre de Riftbound (Chain, Showdown) ne se transpose pas.
+- **Deux façons de perdre** : un dégât au Leader sans carte de Vie, ou un deck vide (`1.2.1.1.1`, `1.2.1.1.2`), lues au
+  traitement des règles suivant (`1.2.2`, chapitre `9`).
+- **La légalité de construction** que le règlement porte est une limite de 4 exemplaires par **numéro de carte**
+  (`5.1.2.3`), qu'un effet de carte peut remplacer (`5.1.2.4`). **Les trois états** — interdite, restreinte en nombre
+  d'exemplaires, paire interdite — ne viennent **pas** des Règles complètes mais de la liste officielle
   ([page officielle](https://en.onepiece-cardgame.com/rules/restriction)).
 
 <a id="arbitrages"></a>

@@ -39,7 +39,8 @@ Read the relevant one before touching anything under `src/Core/Deck/`, `src/Core
 `src/Plugin/Riftbound/Kpi/`. Cross-references between them use **named anchors**
 (`usage-bound.md#flow`), not section numbers — numbers have drifted twice.
 
-Riftbound is the only plugin with real code. Two others exist as **rulebooks only** —
+Riftbound is the only plugin with a game engine. One Piece Card Game has its rulebook and a card corpus in progress
+([its roadmap](docs/tasks/one-piece/ROADMAP.md)). Two others exist as **rulebooks only** —
 `src/Plugin/Magic/` and `src/Plugin/CyberpunkTCG/` hold a `document/` folder and a thirty-line
 import command, nothing else: no card entity, no corpus, none of the four plugin interfaces.
 That is enough to give them a `game` row and a navigable rulebook, and it is deliberately the
@@ -70,6 +71,7 @@ both.
 | Riftbound | `document/RiftboundCoreRules_en_EN.md` (5 075 l.) | `document/RULES_INDEX.md` + `document/sections/` (45 f.) | `src/Plugin/Riftbound/CLAUDE.md` |
 | Magic | `document/magic_comp_rules_2020260619.txt` (9 367 l.) | — | — |
 | Cyberpunk TCG | `document/RULE_Cyberpunk_TCG_EN_2026.md` (1 005 l., Comprehensive Rules officielles, « SEP 1, 2026 ») | `document/RULES_INDEX.md` + `document/sections/` (11 f.) | `src/Plugin/CyberpunkTCG/CLAUDE.md` |
+| One Piece Card Game | `document/OnePiece_Regles_completes_fr_FR.md` (977 l., Règles complètes officielles, « 28/08/2026 », en français) | `document/RULES_INDEX.md` + `document/sections/` (11 f.) | `src/Plugin/OnePieceCardGame/CLAUDE.md` |
 
 **Seul Magic n'a ni index ni guide de recherche** : personne ne travaille encore contre lui, il
 est en base (`make db`) et se consulte par `/rules` ou `/api/rules/{jeu}/{numéro}` — le bon accès
@@ -173,14 +175,16 @@ php bin/console riftbound:rules:import --dry-run
 php bin/console riftbound:rules:import --locale=fr_FR --dry-run   # translation only, not wired in
 php bin/console magic:rules:import                                # 3 153 rules, its own parser
 php bin/console cyberpunk:rules:import --dry-run                  # UNWIRED: 0 rules on the official document, see its docblock
+php bin/console onepiece:rules:import                             # French reference locale, its own parser
 make rules-import GAME=riftbound
-make rules-import-all                                             # magic only since 2026-09-04
+make rules-import-all                                             # magic and onepiece
 
 # The rule INDEX of a game — voir docs/tasks/task-45-index-par-numero-de-regle.md
 # Resolved by GAME=: each plugin carries its own recipe (tools/rules/{plugin}/rules.mk) and shares
 # nothing with another's (ADR 0064). Without GAME, rules-check verifies EVERY plugin.
 make rules-index GAME=riftbound
 make rules-index GAME=cyberpunk
+make rules-index GAME=onepiece
 make rules-check
 # The next three are RIFTBOUND's own and take no GAME=: comparing two revisions, crossing a diff
 # with a citation census and reading a PDF are written for its format and its corpus.

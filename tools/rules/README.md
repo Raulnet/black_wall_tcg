@@ -61,8 +61,9 @@ plugin à l'autre, parce que ce n'est pas le même document.
 | ce qu'il a en plus | `diff`, `impact`, `convert`, `normalize` | — | `convert` (PDF → une entrée par ligne, `pdftotext`) |
 | ce qu'il n'a pas | — | recensement (rien dans `src/` ne cite un numéro), normalisation (« une règle = une ligne » n'est pas sa forme) | ni recensement, ni `diff`, ni `impact` (aucune seconde révision, rien dans `src/` ne cite un numéro) |
 
-Chaque dossier porte **son** `README.md`, qui dit d'où vient son document, ce que sa grammaire lit
-et ce qu'elle refuse : `riftbound/README.md`, `cyberpunk/README.md`.
+Ce que chaque dossier lit et refuse est dit au plus près de son document : `riftbound/README.md`,
+`cyberpunk/README.md`, et pour One Piece le guide du plugin (`src/Plugin/OnePieceCardGame/CLAUDE.md`) et le docstring de
+chacun de ses outils.
 
 ## La garde de la frontière — `test_boundary.py`
 

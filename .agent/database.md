@@ -78,12 +78,13 @@ une fois par jeu et par la seule locale de référence ; `null` est une réponse
 seul import au même endroit que `rules_version` ; `null` est une réponse
 ([ADR 0180](../docs/adr/0180-la-locale-de-reference-d-un-reglement-est-sur-game.md)).
 
-Deux règlements sont chargés par `make db` :
+Trois règlements sont chargés par `make db` :
 
 | Jeu | Parties | Sections | Règles | Renvois | Langues | Révision |
 |---|---|---|---|---|---|---|
 | Riftbound | 4 | 45 | 2 445 | 211 (1 cassé) | `en_EN` | 2026-10-09 |
 | Magic | 9 | 147 | 3 153 | 1 033 | `en_EN` | June 19, 2026 |
+| One Piece Card Game | 0 | 11 | 474 | 48 | `fr_FR` | 28/08/2026 |
 
 **Les analyses de deck sont dérivées comme le règlement** : `make db` les rejoue après l'import des listes, une version
 par deck importé ([ADR 0162](../docs/adr/0162-make-db-analyse-les-decks-qu-il-importe.md)).
@@ -157,6 +158,7 @@ Chaque entité enfant expose `getConvertedCost(): int` pour normaliser.
 | `cards`                | `game_id`       | Table parente CTI                        |
 | `cards_magic`          | `card.id`       | Attributs Magic                          |
 | `cards_riftbound`      | `card.id`       | Attributs Riftbound                      |
+| `card_one_piece`       | `card.id`       | Attributs One Piece Card Game            |
 | `game_rules`           | `game_id`       | Règlement : une ligne par numéro          |
 | `game_rule_texts`      | `game_rules.id` | Le texte d'une règle dans une langue      |
 | `card_legality`        | `game_id`       | Une carte interdite ou restreinte dans un format nommé |

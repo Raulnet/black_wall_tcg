@@ -1,0 +1,96 @@
+# CLAUDE.md — plugin One Piece Card Game
+
+Ce fichier est chargé **uniquement quand on travaille dans ce répertoire**
+([ADR 0092](../../../docs/adr/0092-le-contexte-se-charge-par-domaine-de-travail.md)) : travailler sur Riftbound charge
+la guidance de Riftbound, jamais celle-ci.
+
+## Ce que ce plugin EST
+
+- **Le règlement est intégré** : les Règles complètes officielles (version 1.2.1, mise à jour du `28/08/2026`) sont en
+  base par `onepiece:rules:import`, câblé dans `make db` (`make rules-import-all`), indexées par numéro, découpées par
+  chapitre, et servies par `/rules?game=<id>` et `GET /api/rules/one_piece/{numéro}`.
+- **Le corpus de cartes est en cours** (étape E1) : l'entité `Entity/CardOnePiece` (table `card_one_piece`, CTI sous
+  `card`), les schémas du brut et du normalisé (`Resources/Schema/`), le dictionnaire fermé des mots-clefs
+  (`Resources/Dictionary/keywords.json`), la lecture de la liste officielle et l'importeur (`Service/CardImport/`),
+  l'extracteur de mots-clefs (`Service/Keyword/`), la commande `onepiece:cards:fetch`. `make db` n'importe encore
+  aucune carte.
+- **Ni moteur, ni compilateur du texte de carte, ni IA**, et aucune des quatre interfaces de `.agent/plugin.md`.
+- L'avancement se lit dans la [roadmap du chantier](../../../docs/tasks/one-piece/ROADMAP.md), jamais ici.
+
+**La langue de référence est `fr_FR`** (`game.rules_locale`,
+[ADR 0180](../../../docs/adr/0180-la-locale-de-reference-d-un-reglement-est-sur-game.md)) : le document est la
+publication française, et aucune autre langue n'est chargée. Un mot-clef s'écrit donc `[Bloqueur]`, pas `[Blocker]`.
+
+**Les numéros s'écrivent À POINTS dans tout le dépôt** (`1.2.1.1`) — le markdown, la base, `/rules`, l'index, le
+code — alors que le PDF officiel les imprime **à tirets** (`1-2-1-1.`)
+([ADR 0183](../../../docs/adr/0183-les-numeros-du-reglement-one-piece-s-ecrivent-a-points.md)). Un numéro recopié du
+PDF se réécrit avant d'être cherché.
+
+## Chercher une règle
+
+`document/OnePiece_Regles_completes_fr_FR.md` fait **977 lignes** (11 chapitres, 474 règles, jusqu'à six niveaux) et
+**n'est pas auto-chargé**. Le lire en entier coûte **≈ 16 700 tokens** et n'a aucune raison d'être.
+
+**Trois accès, dans cet ordre.**
+
+### 1. Le numéro connu — `grep`, et le piège de CE format
+
+```
+grep -nE '^7\.1\.3\. ' document/OnePiece_Regles_completes_fr_FR.md     # la seule entrée 7.1.3
+grep -nE '^7\.1\.3\.' document/OnePiece_Regles_completes_fr_FR.md      # 7.1.3 et ses sous-règles
+grep -nE '^## 7\. ' document/OnePiece_Regles_completes_fr_FR.md        # un chapitre
+```
+
+**Un numéro est le préfixe d'un autre, et le point est un joker de regex.** Le motif s'ancre (`^`), échappe chaque
+point et finit par **le point et une espace** pour ne rendre qu'une entrée. Mesuré : `^2.1.` rend 27 lignes (dont
+`2.10` → `2.17` et leurs enfants), `^2\.1\.` en rend 5 (`2.1` et ses sous-règles), `^2\.1\. ` en rend 1. Le même joker
+fait lire à `^7.1.3. ` la forme à tirets du PDF.
+
+### 2. L'index — `document/RULES_INDEX.md`
+
+**Généré, jamais édité à la main** (`make rules-index GAME=onepiece`). Il donne le **numéro** quand on ne connaît que
+le mot : les onze chapitres et leurs comptes, les intitulés de profondeur 2 et 3 par chapitre, la table des
+**24 mots-clefs** du chapitre 10 (forme imprimée → numéro), les **cinq numéros que le PDF imprime hors forme** et les
+renvois d'un chapitre vers un autre. Il ne porte aucun numéro de ligne. Puis le `grep` de l'accès 1.
+
+### 3. `Read` d'un CHAPITRE — `document/sections/`
+
+Onze fichiers, un par chapitre, **copie mot pour mot** précédée d'un bandeau : le `grep` de l'accès 1 y est aussi
+juste que sur le document, qui reste la seule source. Il sert quand on connaît le chapitre sans le numéro.
+
+| | ≈ tokens |
+|---|---|
+| le document entier | **16 662** |
+| un chapitre, en médiane (`01-presentation-du-jeu.md`) | 1 493 |
+| le plus gros (`08-activer-et-resoudre-des-effets.md`) | 3 814 |
+| le plus petit (`09-traitement-des-regles.md`) | 402 |
+
+Ne jamais éditer un fichier de `sections/` ni l'index : `make rules-index GAME=onepiece` les réécrit, `make rules-check`
+refuse un fichier périmé, manquant ou en trop. Mesure : octets / 4
+([fiche 2.4](../../../docs/tasks/one-piece/E0-reglement/2.4-split-rulebook-un-fichier-par-chapitre.md#mesures)).
+
+## L'outillage de CE règlement
+
+**Les outils de Riftbound et de Cyberpunk ne s'appliquent pas ici**, et c'est une règle
+([ADR 0064](../../../docs/adr/0064-un-plugin-ne-partage-aucun-outil-avec-un-autre.md)) : ni leurs index, ni leur
+recensement des citations, ni leur `diff`. L'outillage de ce jeu vit dans `tools/rules/onepiece/` — la conversion du
+PDF (`convert-rulebook.py`), l'index, le découpage — et n'importe rien d'un autre plugin.
+
+```bash
+make rules-index GAME=onepiece     # reconvertit le PDF, puis régénère l'index et les 11 chapitres
+make rules-check GAME=onepiece     # les quatre gardes : conversion, index, chapitres, tests
+make rules-check                   # tous les plugins — la garde d'avant-merge
+
+php bin/console onepiece:rules:import --dry-run    # 485 entrées (11 chapitres, 474 règles), 48 renvois
+```
+
+Les deux cibles `make` tournent sur l'**hôte** (Python 3 standard). **Rejouer la conversion demande `pdftotext`**
+(poppler) : sans lui, la recette le dit et vérifie quand même l'index et les chapitres. Le parseur et l'extracteur de
+renvois de ce document sont dans `Service/RuleImport/`.
+
+## Limites connues
+
+- Les renvois du texte (« voir 6.5.6. ») sont des liens dans `/rules`.
+- Le fil d'Ariane d'une entrée-intitulé sans titre (`1.2`, « Fin de la partie ») n'y montre que son numéro (⚖️ E0-9,
+  ouvert — [README de E0](../../../docs/tasks/one-piece/E0-reglement/README.md)).
+- Le règlement de tournoi et les FAQ ne sont pas intégrés.
