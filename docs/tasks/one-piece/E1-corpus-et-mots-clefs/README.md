@@ -35,6 +35,8 @@ règlement) et **par Raulnet** (0.1 : la source).
 | [1.5](1.5-la-couche-de-design-ink-panel-entre-dans-le-depot.md) | La couche de design Ink Panel entre dans le dépôt | V1 |
 | [2.1](2.1-onepiececardnormalizer.md) | `OnePieceCardNormalizer` | V2 |
 | [2.1.1](2.1.1-onepiececardlistpage-une-page-de-la-liste-officielle.md) | `OnePieceCardListPage`, une page de la liste officielle | V2 |
+| [2.1.2](2.1.2-le-brut-1-1-la-serie-d-une-impression-et-sa-note.md) | Le brut 1.1, la série d'une impression et sa note | V2 |
+| [2.1.3](2.1.3-le-normaliseur-tient-le-corpus-entier.md) | Le normaliseur tient le corpus entier | V2 |
 | [2.2](2.2-onepiecekeywordextractor.md) | `OnePieceKeywordExtractor` | V2 |
 | [2.3](2.3-onepiececardimagedownloader.md) | `OnePieceCardImageDownloader` | V2 |
 | [3.1](3.1-onepiececardimporter.md) | `OnePieceCardImporter` | V3 |
@@ -50,7 +52,7 @@ règlement) et **par Raulnet** (0.1 : la source).
 
 - **V0** questions ouvertes et décisions — 0.1, 0.2
 - **V1** contrats — 1.1, 1.2, 1.3, 1.4 ; 1.5 abandonnée (ADR 0184)
-- **V2** services logiques — 2.1, 2.1.1, 2.2, 2.3
+- **V2** services logiques — 2.1, 2.1.1, 2.1.2, 2.1.3, 2.2, 2.3
 - **V3** services métier — 3.1
 - **V4** exposants — 4.1, 4.2, 4.3, 4.4
 - **V5** consommateurs — 5.1 ; 5.1.1 et 5.1.2 abandonnées (ADR 0184)
@@ -73,7 +75,11 @@ imprimé `-` devient `null` ; recommandation prise, la 2.1 l'écrit avec son ADR
 `CardOnePiece::$keywords` est une liste d'identifiants, donc `[DON!! x1]` y devient `don_x` sans son 1 ; la valeur
 reste dans le corpus normalisé et dans le texte. Recommandation : laisser ainsi tant que rien ne lit la valeur (un
 mot-clef est nommé, pas compilé — E1-5) ; la porter demandera une version de l'entité, à décider quand `/cards`
-filtrera dessus ou au compilateur (E4). **E1-11** (les épreuves de design) est sans objet ici
+filtrera dessus ou au compilateur (E4). **E1-15 — La série fait foi pour le Set d'une impression** (mesure de la
+4.1 : 561 refus sur le libellé `extension`), tranché sur recommandation, 2.1.2 et 2.1.3. **E1-10, les chiffres** : 216
+cartes dont la base n'est pas dans la source — OP01 → OP08 162, ST01 → ST14 43, EB01 8, P 11 ; **aucune carte DON!!**
+n'est listée. **E1-12, les chiffres** : `défausser` 210 cartes, `défaussez` 104, `défausse` (verbe) 17, `Défaussez` 8,
+`défaussées` 7, `défaussée` 3 ; la zone `Défausse` 299. **E1-11** (les épreuves de design) est sans objet ici
 depuis l'ADR 0184 : il se reposera au cadrage du plateau. **E1-1 et E1-2 sont tranchés** (ADR 0182 : la liste officielle française, `fr_FR` confirmé) ; **E1-10**, les Sets
 que la source ne liste pas (`OP-01` → `OP-08`, `ST-01` → `ST-14`), reste à trancher par Raulnet sur les comptes de la 4.1 — la 1.2 l'a élargi : une impression parallèle peut
 être listée sans que sa carte de base le soit (`EB04-054_p1` dans OP-16).
