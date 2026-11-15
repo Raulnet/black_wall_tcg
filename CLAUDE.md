@@ -187,6 +187,10 @@ php bin/console onepiece:cards:fetch --from-cache=var/onepiece/onepiece-cardlist
 php bin/console onepiece:cards:import --no-images
 php bin/console onepiece:cards:import --set=OP-16                 # with its images (1 request per card, paced)
 make onepiece-cards-import ARGS="--limit-images=300"
+# Its deck lists (`Resources/Decks/*.txt`) as imported decks, after the cards in `make db`; idempotent, a refused list
+# is reported with its lines and exits non-zero
+php bin/console onepiece:decks:import --dry-run                   # --file=… for one list
+make onepiece-decks-import
 make onepiece-keywords-discover                                   # the vocabulary guard: non-zero when a printed `[…]` is unknown
 
 # The rule INDEX of a game — voir docs/tasks/task-45-index-par-numero-de-regle.md

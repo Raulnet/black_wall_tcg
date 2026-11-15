@@ -17,6 +17,11 @@ la guidance de Riftbound, jamais celle-ci.
   [ADR 0190](../../../docs/adr/0190-make-db-telecharge-les-images-one-piece-en-local.md)) ; le corpus suivi (`Cards/*.json`, schémas dans `Resources/Schema/`) vient de
   `onepiece:cards:fetch` ; `/cards?game=<id>` le filtre par le catalogue du jeu (`Query/`) ; le dictionnaire fermé
   des mots-clefs (`Resources/Dictionary/keywords.json`) est gardé par `onepiece:keywords:discover`.
+- **Les listes de deck s'importent** : `onepiece:decks:import` (`make onepiece-decks-import`, que `make db` lance
+  après `onepiece:game:create`) lit chaque `.txt` de `Resources/Decks/` dans le format de son `CLAUDE.md` et en fait
+  un deck importé ; une liste que le parseur ne lit pas telle quelle, ou qui nomme un numéro inconnu, est refusée
+  entière, et la commande sort en erreur. Les deux listes suivies sont des listes de démonstration, pas des decks de
+  tournoi ([fiche E2/4.1](../../../docs/tasks/one-piece/E2-construction-de-deck/4.1-onepiece-decks-import.md)).
 - **Ni moteur, ni compilateur du texte de carte, ni IA**, et aucune des quatre interfaces de `.agent/plugin.md`.
 - L'avancement se lit dans la [roadmap du chantier](../../../docs/tasks/one-piece/ROADMAP.md), jamais ici.
 

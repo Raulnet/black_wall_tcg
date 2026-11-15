@@ -1,0 +1,20 @@
+// Liste de démonstration, pas un deck de tournoi : composée depuis le corpus suivi pour être légale (E2/4.1).
+// Un Leader vert et bleu et 50 cartes de ces deux couleurs, au plus 4 par numéro.
+# Démonstration — Monkey D. Luffy, vert et bleu
+
+1xOP16-022 Monkey D. Luffy
+
+4xOP16-023 Arlong
+4xOP16-034 Monkey D. Luffy
+4xOP16-025 Lapikov
+4xOP16-027 Jinbe
+4xOP16-052 Monkey D. Luffy
+4xOP16-044 Emporio Ivankov
+4xOP16-049 Portgas D. Ace
+4xOP16-026 Emporio Ivankov
+4xOP16-045 Crocodile
+3xOP16-046 Jinbe
+3xOP16-048 Baggy
+2xOP16-032 Boa Hancock
+4xOP16-039 Gum Gum Twin Jet Pistol
+2xOP16-058 Les prisonniers sont hors de contrôle !!

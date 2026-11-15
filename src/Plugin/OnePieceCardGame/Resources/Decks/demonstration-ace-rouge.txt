@@ -1,0 +1,21 @@
+// Liste de démonstration, pas un deck de tournoi : composée depuis le corpus suivi pour être légale (E2/4.1).
+// Un Leader rouge et 50 cartes rouges, au plus 4 par numéro.
+# Démonstration — Portgas D. Ace, rouge
+
+1xOP16-001 Portgas D. Ace
+
+4xOP16-002 Izo
+4xOP16-010 Namur
+4xOP17-012 Blenheim
+4xOP17-016 Rakuyo
+4xOP18-014 Portgas D. Ace
+4xOP16-009 Speed Jill
+4xOP17-009 Haruta
+4xOP16-118 Portgas D. Ace
+3xOP17-015 Marco
+3xOP17-013 Portgas D. Ace
+2xOP16-004 Curiel
+2xOP16-003 Edward Newgate
+4xOP17-017 Gra ha ha ha ha !!
+2xOP17-019 J'ai aucune envie de discuter avec un avorton comme toi !
+2xOP16-021 Moby Dick

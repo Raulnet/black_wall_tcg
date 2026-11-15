@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails onepiece-game-create onepiece-cards-import rules-import rules-import-all rules-index rules-check docs-check tasks-index tasks-check checklist context-size context-check check-anchors rules-diff rules-impact rules-convert moteur-index moteur-check decks-import test test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-index deck-index-check deck-analyse deck-baseline deck-position kpi-coverage scenario-agreement effects-coverage mechanics-backlog game-measure game-simulate ai-optimize keywords-discover onepiece-keywords-discover keywords-long-forms js js-install js-check js-test js-e2e js-e2e-full e2e-server e2e-server-stop
+.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails onepiece-game-create onepiece-cards-import onepiece-decks-import rules-import rules-import-all rules-index rules-check docs-check tasks-index tasks-check checklist context-size context-check check-anchors rules-diff rules-impact rules-convert moteur-index moteur-check decks-import test test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-index deck-index-check deck-analyse deck-baseline deck-position kpi-coverage scenario-agreement effects-coverage mechanics-backlog game-measure game-simulate ai-optimize keywords-discover onepiece-keywords-discover keywords-long-forms js js-install js-check js-test js-e2e js-e2e-full e2e-server e2e-server-stop
 
 GAME ?= riftbound
 # Les quatre domaines de `phpunit.dist.xml`, listés ici parce que `test-suites-check` les
@@ -43,6 +43,7 @@ db: ## Drop, recreate the database, run all Doctrine migrations and load fixture
 	$(MAKE) card-thumbnails
 	$(MAKE) rules-import GAME=$(GAME)
 	$(MAKE) onepiece-game-create ARGS="--with-images"
+	$(MAKE) onepiece-decks-import
 	$(MAKE) rules-import GAME=onepiece
 	$(MAKE) rules-import-all
 	$(MAKE) decks-import GAME=$(GAME)
@@ -97,6 +98,14 @@ onepiece-game-create: ## Create the One Piece game and import its cards (ARGS="-
 # second apart: the whole corpus is a long run, `ARGS="--limit-images=200"` advances by pieces.
 onepiece-cards-import: ## Import the One Piece cards, texts, characteristics and images (ARGS="--set=OP-16 --no-images")
 	docker compose exec php php bin/console onepiece:cards:import $(ARGS)
+
+## onepiece-decks-import: Import the One Piece deck lists of Resources/Decks as imported decks (ARGS="--dry-run --file=…")
+# Wired into `db` right after `onepiece-game-create`: a deck line resolves into a card row, so the
+# corpus must be there. A target of its own and not `decks-import GAME=onepiece`: `db` runs that one
+# with `GAME ?= riftbound`. Idempotent; a refused list is reported, the others are imported, and the
+# exit code is non-zero. `db-test` and `db-e2e` do not import them.
+onepiece-decks-import: ## Import the One Piece deck lists as imported decks (ARGS="--dry-run --file=…")
+	docker compose exec php php bin/console onepiece:decks:import $(ARGS)
 
 ## rules-import: Import a game's rulebook as GameRule/GameRuleText rows (usage: make rules-import GAME=riftbound)
 # Requires `game-create` first: the rules hang off a game. Runs before `decks-import` only
