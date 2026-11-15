@@ -67,6 +67,7 @@ règlement) et **par Raulnet** (0.1 : la source).
 | [4.3](4.3-onepiece-keywords-discover.md) | `onepiece:keywords:discover` | V4 |
 | [4.4](4.4-onepiece-cards-import.md) | `onepiece:cards:import` | V4 |
 | [4.5](4.5-cards-delegue-au-catalogue-du-jeu.md) | `/cards` délègue au catalogue du jeu | V4 |
+| [4.5.1](4.5.1-cards-n-offre-que-les-options-du-jeu-choisi.md) | `/cards` n'offre que les options du jeu choisi | V4 |
 | [5.1](5.1-cards-navigue-le-corpus-one-piece.md) | `/cards` navigue le corpus One Piece | V5 |
 | [5.1.3](5.1.3-cards-dit-la-langue-d-une-carte.md) | `/cards` dit la langue d'une carte | V5 |
 | [5.1.4](5.1.4-un-mot-clef-s-affiche-dans-la-langue-de-sa-carte.md) | Un mot-clef s'affiche dans la langue de sa carte | V5 |
@@ -79,7 +80,7 @@ règlement) et **par Raulnet** (0.1 : la source).
 - **V1** contrats — 1.1, 1.2, 1.2.1, 1.3, 1.3.1, 1.4, 1.6 ; 1.5 abandonnée (ADR 0184)
 - **V2** services logiques — 2.1, 2.1.1, 2.1.2, 2.1.3, 2.1.4, 2.1.5, 2.1.6, 2.2, 2.3, 2.4
 - **V3** services métier — 3.1, 3.1.1, 3.2
-- **V4** exposants — 4.1, 4.1.1, 4.2, 4.3, 4.4, 4.5
+- **V4** exposants — 4.1, 4.1.1, 4.2, 4.3, 4.4, 4.5, 4.5.1
 - **V5** consommateurs — 5.1, 5.1.3, 5.1.4 ; 5.1.1 et 5.1.2 abandonnées (ADR 0184)
 
 ## ⚖️ à trancher au cadrage de l'étape
