@@ -9,6 +9,7 @@ use App\Core\Deck\Entity\Deck;
 use App\Core\Deck\Entity\DeckCard;
 use App\Core\Game\Entity\Game;
 use App\Plugin\OnePieceCardGame\Entity\CardOnePiece;
+use App\Plugin\OnePieceCardGame\Entity\OnePieceAttribute;
 use App\Plugin\OnePieceCardGame\Entity\OnePieceCardCategory;
 use App\Plugin\OnePieceCardGame\Entity\OnePieceColor;
 use App\Plugin\OnePieceCardGame\Kpi\OnePieceDeckPopulation;
@@ -53,6 +54,21 @@ final class OnePieceDemonstrationDeck
         'OP16-021' => [2, OnePieceCardCategory::Stage, 1, null, [self::BBB], ['on_play', 'activate_main']],
     ];
 
+    /**
+     * The printed power and attribute of the numbers of the list, from the tracked corpus (added by the E3/2.7, read by
+     * `OnePieceCompositionKpi` alone): a number absent from this map prints neither — the Events and the Stage.
+     *
+     * @var array<string, array{int, OnePieceAttribute}>
+     */
+    public const ACE_POWER = [
+        'OP16-002' => [2000, OnePieceAttribute::Ranged], 'OP16-010' => [2000, OnePieceAttribute::Strike],
+        'OP17-012' => [1000, OnePieceAttribute::Slash], 'OP17-016' => [2000, OnePieceAttribute::Strike],
+        'OP18-014' => [5000, OnePieceAttribute::Special], 'OP16-009' => [5000, OnePieceAttribute::Slash],
+        'OP17-009' => [5000, OnePieceAttribute::Slash], 'OP16-118' => [6000, OnePieceAttribute::Special],
+        'OP17-015' => [6000, OnePieceAttribute::Special], 'OP17-013' => [6000, OnePieceAttribute::Special],
+        'OP16-004' => [8000, OnePieceAttribute::Ranged], 'OP16-003' => [10000, OnePieceAttribute::Special],
+    ];
+
     private int $nextId = 1;
 
     /**
@@ -82,19 +98,33 @@ final class OnePieceDemonstrationDeck
      */
     public function of(array $spec, int $life = 5): OnePiecePopulation
     {
+        return (new OnePieceDeckPopulation())->of($this->deck($spec, $life));
+    }
+
+    /**
+     * The `Deck` that {@see self::of()} measures — what the legality reads (added by the E3/2.7).
+     *
+     * @param array<string, Spec> $spec
+     */
+    public function deck(array $spec = self::ACE_DECK, int $life = 5): Deck
+    {
         $deck = (new Deck())->setName('Essai')->setGame((new Game())->setName('One Piece')->setSlug('one_piece'));
-        $leader = $this->printing('OP16-001', OnePieceCardCategory::Leader)->setLife($life)->setPower(5000);
+        $leader = $this->printing('OP16-001', OnePieceCardCategory::Leader)->setLife($life)->setPower(5000)
+            ->setAttributes([OnePieceAttribute::Special]);
         $deck->addDeckCard((new DeckCard())->setCard($leader)->setQuantity(1)->setSection('leader'));
         foreach ($spec as $number => [$quantity, $category, $cost, $counter, $types, $keywords]) {
             $card = $this->printing($number, $category)->setCost($cost)->setCounter($counter)->setTypes($types)
                 ->setKeywords($keywords);
+            if (isset(self::ACE_POWER[$number])) {
+                $card->setPower(self::ACE_POWER[$number][0])->setAttributes([self::ACE_POWER[$number][1]]);
+            }
             if (\in_array('trigger', $keywords, true)) {
                 $card->setTriggerText('Activez le [Principal] de cette carte.');
             }
             $deck->addDeckCard((new DeckCard())->setCard($card)->setQuantity($quantity)->setSection('main'));
         }
 
-        return (new OnePieceDeckPopulation())->of($deck);
+        return $deck;
     }
 
     private function printing(string $number, OnePieceCardCategory $category): CardOnePiece
