@@ -135,10 +135,18 @@ carte One Piece
   - Et elle dit `Cartes refusées : 0`
 - [ ] **La liste One Piece s'ouvre**
   - Quand j'ouvre `/cards?game=2`
-  - Alors le compteur d'en-tête affiche `1647`
-  - Et la plage affiche « 1–36 of 1647 · page 1 of 46 »
+  - Alors le compteur d'en-tête affiche `2419` — une ligne par impression, 1 647 numéros (E1/3.1.1)
+  - Et la plage affiche « 1–36 of 2419 · page 1 of 68 »
   - Et la grille montre 36 cartes One Piece, et aucune carte Riftbound
-  - Et les cartes sont rangées par numéro, `EB02-001` en premier
+  - Et les cartes sont rangées par numéro, `EB02-001` en premier, les impressions d'un numéro à la suite
+- [ ] **Les Sets sont ceux du sélecteur, rangés par famille**
+  - Étant donné la page `/cards?game=2`
+  - Quand j'ouvre la liste des Sets de « Filters »
+  - Alors elle commence par « BOOSTER -LES NOUVEAUX EMPEREURS- [OP-09] » et finit par « Carte promo » puis « Carte
+    d'autres produits »
+  - Et l'ordre est `OP-09 … OP-18` (`OP14-EB04`, `OP15-EB04` entre `OP-13` et `OP-16`), `EB-02`, `EB-03`, `EB-05`,
+    `PRB-01`, `PRB-02`, `ST-15 … ST-36`
+  - Et « BOOSTER -AVENTURE SUR L'ÎLE DE DIEU- [OP15-EB04] » affiche 196 cartes
   - Et leurs images viennent du site officiel (`--no-images` garde l'adresse distante : le navigateur la charge)
 
 ## 9. La barre de filtres de One Piece (E1)
@@ -151,19 +159,19 @@ Référence : E1/5.1 (`templates/card/one_piece/_filters.html.twig`), E1/2.4 (le
   - Alors la barre montre Texte, Set, [Déclenchement], Coût, Puissance, Catégorie, Couleur, Attribut, Contre, Bloc,
     Rareté et Mot-clef
   - Et elle ne montre ni « Domain », ni « Type / tag », ni « Legality », ni « Deck »
-  - Et chaque option affiche son nombre de cartes (Couleur : Rouge 300, Vert 270, Bleu 288, Violet 272, Noir 267,
-    Jaune 285)
+  - Et chaque option affiche son nombre de cartes (Couleur : Rouge 459, Vert 396, Bleu 433, Violet 398, Noir 392,
+    Jaune 415)
   - Et les mots-clefs sont écrits par leur forme imprimée (`[Bloqueur]`, `[Jouée]`), du plus au moins fréquent
   - Et `[Fin du tour adverse]` et `Défausser`, qu'aucune carte ne porte, n'apparaissent pas
 - [ ] **Filtrer par couleur**
   - Quand je coche « Rouge » et clique « Apply filters »
   - Alors l'URL porte `color[]=rouge`
-  - Et le compteur affiche « 300 of 1647 »
+  - Et le compteur affiche « 459 of 2419 »
   - Et une puce « Couleur Rouge » est affichée
 - [ ] **Filtrer par mot-clef**
   - Étant donné la page `/cards?game=2`
   - Quand je coche « [Bloqueur] » et applique
-  - Alors le compteur affiche « 243 of 1647 »
+  - Alors le compteur affiche « 379 of 2419 »
 - [ ] **Filtrer par plage de coût**
   - Étant donné la page `/cards?game=2`
   - Quand je choisis Coût « de 2 » « à 4 » et applique
@@ -171,7 +179,7 @@ Référence : E1/5.1 (`templates/card/one_piece/_filters.html.twig`), E1/2.4 (le
   - Et une puce « Coût 2–4 » est affichée
 - [ ] **Combiner deux filtres**
   - Quand j'ouvre `/cards?game=2&color[]=rouge&keyword[]=blocker&cost_min=2&cost_max=4`
-  - Alors le compteur affiche « 29 of 1647 »
+  - Alors le compteur affiche « 49 of 2419 »
   - Et trois puces sont affichées : Couleur Rouge, Coût 2–4, Mot-clef [Bloqueur]
   - Et la barre ouverte montre « Rouge » et « [Bloqueur] » cochés, Coût 2 à 4 choisi
 - [ ] **Une puce se retire, « Clear all » garde le jeu**
@@ -182,13 +190,13 @@ Référence : E1/5.1 (`templates/card/one_piece/_filters.html.twig`), E1/2.4 (le
 - [ ] **Paginer garde les critères**
   - Étant donné la page `/cards?game=2&color[]=noir`
   - Quand je clique la page 2
-  - Alors la plage affiche « 37–72 of 267 · page 2 of 8 »
+  - Alors la plage affiche « 37–72 of 392 · page 2 of 11 »
   - Et « Noir » reste coché, la puce « Couleur Noir » reste affichée
 - [ ] **Une valeur inconnue est dite, pas appliquée**
   - Quand j'ouvre `/cards?game=2&color[]=zzz`
   - Alors la page s'affiche, sans erreur
   - Et elle dit « Ignoré : Couleur « zzz » »
-  - Et le compteur affiche `1647`, sans puce
+  - Et le compteur affiche `2419`, sans puce
 
 ## 10. La fiche d'une carte One Piece (E1)
 
@@ -200,7 +208,7 @@ Référence : E1/5.1 (`templates/card/one_piece/detail.html.twig`)
   - Alors la fiche affiche le numéro `OP16-001` et la rareté `L`
   - Et elle affiche Vie 5 et Puissance 5000, et aucun coût (un Leader n'en a pas)
   - Et elle affiche Catégorie Leader, Couleur Rouge, Type Équipage de Barbe Blanche, Attribut Spécial, Contre —,
-    Bloc 5 et le Set « -L'HEURE DE LA BATAILLE DÉCISIVE- [OP-16] »
+    Bloc 5 et le Set « BOOSTER -L'HEURE DE LA BATAILLE DÉCISIVE- [OP-16] »
   - Et le texte de la carte est affiché tel qu'imprimé
 - [ ] **Le [Déclenchement] est un bloc à part**
   - Quand j'ouvre la carte `OP16-019` (« On va leur montrer de quoi on est capables !! », un Événement)

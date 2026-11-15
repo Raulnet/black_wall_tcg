@@ -20,8 +20,8 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
  * `make db-test` loads no One Piece game. The game and its cards are written inside a transaction that
  * {@see self::rollBackOnePiece()} rolls back, through the client's own kernel, which is never rebooted
  * (`disableReboot()`) — so the requests read the same connection, hence the same uncommitted rows (the technique of
- * `RulebookLocaleTest`). The cards are the six of the 1.2 fixture (OP-16: two Leaders, an Event, a Stage, two
- * Characters) plus {@see self::GENERATED} generated Characters in a second Set, enough for two pages of 36 — one of
+ * `RulebookLocaleTest`). The cards are the six of the 1.3 fixture (OP-16: two Leaders, an Event, a Stage, two
+ * Characters — ten printings, ten rows since E1/3.1.1) plus {@see self::GENERATED} generated Characters in a second Set, enough for two pages of 36 — one of
  * which carries HTML in its text, to prove it is escaped.
  */
 trait CardListOnePieceFixture
@@ -78,7 +78,7 @@ trait CardListOnePieceFixture
     {
         $document = json_decode((string) file_get_contents(self::ONE_PIECE_FIXTURE), true, 512, \JSON_THROW_ON_ERROR);
         \assert(\is_array($document));
-        $document['sets'][] = ['seriesId' => self::TEST_SET, 'code' => 'OP-99', 'name' => 'Set de test'];
+        $document['sets'][] = ['seriesId' => self::TEST_SET, 'code' => 'OP-99', 'name' => 'BOOSTER -SET DE TEST- [OP-99]'];
         for ($i = 0; $i < self::GENERATED; ++$i) {
             $number = sprintf('OP99-%03d', $i + 1);
             $document['cards'][] = [
@@ -99,11 +99,11 @@ trait CardListOnePieceFixture
         return $document;
     }
 
-    /** The id of a card of the One Piece game, by its printed number. */
+    /** The id of a row of the One Piece game, by its printing id — a base printing's is its card's number. */
     private function onePieceCardId(Game $game, string $number): int
     {
         $id = $this->connection->fetchOne(
-            'SELECT c.id FROM card c JOIN card_one_piece op ON op.id = c.id WHERE c.game_id = ? AND op.card_number = ?',
+            'SELECT c.id FROM card c JOIN card_one_piece op ON op.id = c.id WHERE c.game_id = ? AND c.origin_id = ?',
             [$game->getId(), $number],
         );
         self::assertNotFalse($id, $number);

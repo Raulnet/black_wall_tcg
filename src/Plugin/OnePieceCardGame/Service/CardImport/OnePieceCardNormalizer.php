@@ -8,8 +8,8 @@ use App\Plugin\OnePieceCardGame\Service\Keyword\OnePieceKeywordExtractor;
 use App\Plugin\OnePieceCardGame\Service\Keyword\PrintedKeyword;
 
 /**
- * **The raw list (`CardsRaw.schema.json` 1.1) → the normalized corpus (`Cards.schema.json` 1.2)** (one-piece E1/2.1,
- * 2.1.3). Pure and deterministic: no network, no database, no clock; the same raw document always gives the same bytes.
+ * **The raw list (`CardsRaw.schema.json` 1.1) → the normalized corpus (`Cards.schema.json` 1.3)** (one-piece E1/2.1,
+ * 2.1.3, 3.1.1). Pure and deterministic: no network, no database, no clock; the same raw document always gives the same bytes.
  *
  * - **Merged before grouped.** The raw document holds every Set read, and a printing may be served by another Set
  *   than its card's (`ST15-005_p3` in OP-16): printings are grouped by their printed `number` over the whole
@@ -29,13 +29,13 @@ use App\Plugin\OnePieceCardGame\Service\Keyword\PrintedKeyword;
  * - **Keywords come from {@see OnePieceKeywordExtractor}**, on the text and the trigger: this class knows none; the
  *   bracketed spans it does not declare go to the report, never to the corpus.
  *
- * Order: cards by number, printings base first then in natural order of their id, Sets by series id, keys in the
- * order of the schema. What the schema alone checks — a number's pattern, what a category may carry — is not
+ * Order: cards by number, printings base first then in natural order of their id, Sets by family then number
+ * ({@see OnePieceSetOrder}, 3.1.1), keys in the order of the schema. What the schema alone checks — a number's pattern, what a category may carry — is not
  * re-checked here: the output is validated by the tests against the schema and the corpus invariants.
  */
 final readonly class OnePieceCardNormalizer
 {
-    public const VERSION = '1.2';
+    public const VERSION = '1.3';
     public const SOURCE_NAME = 'Liste officielle des cartes One Piece Card Game, site français';
 
     /** The raw fields a card takes from its base printing, compared on each other printing. */
@@ -251,12 +251,11 @@ final readonly class OnePieceCardNormalizer
                 $cited[$printing['set']] = true;
             }
         }
-        ksort($cited, \SORT_STRING);
 
         return [
             'version' => self::VERSION,
             'source' => ['name' => self::SOURCE_NAME, 'url' => $raw['source'], 'retrievedOn' => $raw['retrievedOn']],
-            'sets' => array_map($sets->describe(...), array_map('strval', array_keys($cited))),
+            'sets' => $sets->ordered(array_map('strval', array_keys($cited))),
             'cards' => $cards,
         ];
     }

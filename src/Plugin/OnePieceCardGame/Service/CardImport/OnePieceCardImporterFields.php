@@ -16,7 +16,7 @@ use App\Plugin\OnePieceCardGame\Entity\CardOnePiece;
  * the shared `domains` and `classifications` vocabularies (Riftbound's; nothing of this game maps to them yet), and
  * the game (a card is found by its game, so it never differs).
  *
- * **`imgUrl`, the one field with a rule of its own**: the remote URL of the base printing is written when the column
+ * **`imgUrl`, the one field with a rule of its own**: the remote URL of the row's printing is written when the column
  * is empty or holds a remote URL (`http://`, `https://`); a LOCAL path — what the command (4.4) writes once the image
  * is mirrored ({@see OnePieceCardImporter::setImageUrl()}) — is kept. The importer cannot tell whether the remote
  * image changed behind a local copy: no column keeps the URL a mirror came from, so re-downloading is the command's
@@ -56,7 +56,7 @@ final class OnePieceCardImporterFields
         $image = self::isLocal($card->getImgUrl()) ? $card->getImgUrl() : $row->image;
 
         return [
-            'originId' => [$card->getOriginId(), $row->number, static fn () => $card->setOriginId($row->number)],
+            'originId' => [$card->getOriginId(), $row->printing, static fn () => $card->setOriginId($row->printing)],
             'cardNumber' => [$card->getCardNumber(), $row->number, static fn () => $card->setCardNumber($row->number)],
             'name' => [$card->getName(), $row->name, static fn () => $card->setName($row->name)],
             'cardSet' => [$card->getCardSet()?->getOriginId(), $row->set, static fn () => $card->setCardSet($set)],

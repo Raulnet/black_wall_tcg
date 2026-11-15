@@ -13,7 +13,7 @@ use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
 /**
- * **The image of a card's base printing, mirrored outside the repository** (one-piece E1/2.3).
+ * **The image of a printing, mirrored outside the repository** (one-piece E1/2.3, 3.1.1: one image per printing).
  *
  * No network: every response is a {@see MockResponse}, and the project directory is a temporary one, so nothing
  * is written under the real `public/`. The URLs are those of the OP-16 fixture (`cards.normalized.sample.json`).
@@ -60,6 +60,21 @@ final class OnePieceCardImageDownloaderTest extends TestCase
         self::assertSame(self::URL, $requests[0][1], 'the version parameter is sent, only the file name drops it');
         self::assertContains('user-agent: ' . OnePieceCardImageDownloader::USER_AGENT, $requests[0][2]);
         self::assertContains('referer: ' . OnePieceCardImageDownloader::REFERER, $requests[0][2]);
+    }
+
+    /** One image per printing (3.1.1): a parallel and a reprint are mirrored under their own id. */
+    public function testAParallelAndAReprintAreMirroredUnderTheirOwnId(): void
+    {
+        $client = new MockHttpClient(fn () => $this->image('RIFF-webp-bytes'));
+        $downloader = new OnePieceCardImageDownloader($client, $this->projectDir);
+
+        foreach (['OP16-001_p1', 'OP16-001_r2'] as $printing) {
+            $url = str_replace('OP16-001', $printing, self::URL);
+            $result = $downloader->download($printing, $url);
+            self::assertSame(OnePieceImageDownloadStatus::Downloaded, $result->status, $printing);
+            self::assertSame("/images/game/one_piece/cards/{$printing}.webp", $result->publicPath);
+        }
+        self::assertSame(['OP16-001_p1.webp', 'OP16-001_r2.webp'], $this->mirrorFiles());
     }
 
     public function testAnImageAlreadyInTheMirrorIsNotRequestedAgain(): void
@@ -150,7 +165,8 @@ final class OnePieceCardImageDownloaderTest extends TestCase
     {
         yield 'a traversal' => ['../../../config/OP16-001'];
         yield 'a traversal in a valid-looking number' => ['OP16-001/../../x'];
-        yield 'a parallel printing id' => ['OP16-001_p1'];
+        yield 'a suffix that is neither _p nor _r' => ['OP16-001_x1'];
+        yield 'a suffix without its rank' => ['OP16-001_p'];
         yield 'lower case' => ['op16-001'];
         yield 'a trailing newline' => ["OP16-001\n"];
         yield 'empty' => [''];
@@ -164,7 +180,7 @@ final class OnePieceCardImageDownloaderTest extends TestCase
         $result = (new OnePieceCardImageDownloader($client, $this->projectDir))->download($number, self::URL);
 
         self::assertSame(OnePieceImageDownloadStatus::Refused, $result->status);
-        self::assertStringContainsString('numéro de carte', (string) $result->reason);
+        self::assertStringContainsString('identifiant d\'impression', (string) $result->reason);
         self::assertSame(0, $client->getRequestsCount());
         self::assertFalse(is_dir($this->projectDir . '/public'));
     }

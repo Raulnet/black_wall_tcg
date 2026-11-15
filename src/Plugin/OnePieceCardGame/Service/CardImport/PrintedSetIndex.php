@@ -16,15 +16,17 @@ namespace App\Plugin\OnePieceCardGame\Service\CardImport;
  * {@see self::seriesOf()} retains ONE by a rule that reads only the selector: the smallest series whose code names the
  * prefix of the card's number (`OP-16` for `OP16-…`, either half of `OP15-EB04`), else the smallest series id.
  *
- * **A Set in the corpus**: its `seriesId`; its `code`, the text between the last brackets of the label (`OP-16`,
- * `OP15-EB04`, `PRB-02`) or `null` when there are none (`Carte promo`); its `name`, the label without that code,
- * keeping only what follows the last line break — the product kind stays out when the source separates it
- * (`-L'HEURE DE LA BATAILLE DÉCISIVE-`), and stays in when it does not (`BOOSTER -SANG ROYAL-`).
+ * **A Set in the corpus** (1.3, ADR 0191): its `seriesId`; its `code`, the text between the last brackets of the label
+ * (`OP-16`, `OP15-EB04`, `PRB-02`) or `null` when there are none (`Carte promo`); its `name`, the label ENTIRE — the
+ * product kind and the code kept as printed (`BOOSTER -L'HEURE DE LA BATAILLE DÉCISIVE- [OP-16]`,
+ * `DECK DE DÉMARRAGE EX -LUFFY ET ACE-[ST-30]`), the line break and every run of layout whitespace folded to one space.
+ * {@see self::ordered()} gives them in the order of {@see OnePieceSetOrder}.
  */
 final readonly class PrintedSetIndex
 {
     private const CODE = '/\s*\[([^\[\]]+)\]\s*$/u';
     private const DOUBLE_CODE = '/^([A-Z]+[0-9]+)-([A-Z]+[0-9]+)$/';
+    private const LAYOUT_SPACE = '/[ \t\r\n]+/';
 
     /**
      * @param array<string, string> $labels seriesId => label
@@ -85,10 +87,25 @@ final readonly class PrintedSetIndex
     {
         $label = $this->labels[$seriesId] ?? throw new \OutOfBoundsException("Set {$seriesId} inconnu.");
         $code = preg_match(self::CODE, $label, $match) === 1 ? $match[1] : null;
-        $name = $code === null ? $label : (string) preg_replace(self::CODE, '', $label);
-        $lines = explode("\n", $name);
+        $name = trim((string) preg_replace(self::LAYOUT_SPACE, ' ', $label));
 
-        return ['seriesId' => $seriesId, 'code' => $code, 'name' => trim(end($lines))];
+        return ['seriesId' => $seriesId, 'code' => $code, 'name' => $name];
+    }
+
+    /**
+     * These Sets described, in the order of {@see OnePieceSetOrder} — family, then number.
+     *
+     * @param list<string> $seriesIds
+     * @return list<array{seriesId: string, code: string|null, name: string}>
+     */
+    public function ordered(array $seriesIds): array
+    {
+        $names = [];
+        foreach ($seriesIds as $seriesId) {
+            $names[$seriesId] = $this->describe($seriesId)['name'];
+        }
+
+        return array_map($this->describe(...), OnePieceSetOrder::sort($names));
     }
 
     /**

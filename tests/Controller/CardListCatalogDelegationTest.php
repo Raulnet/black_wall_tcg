@@ -79,8 +79,8 @@ final class CardListCatalogDelegationTest extends WebTestCase
 
         self::assertCount(36, $shown);
         self::assertSame([], array_diff($shown, $own));
-        self::assertSame('46', trim($crawler->filter('.rb-pagehead__count')->text()));
-        self::assertStringContainsString('1–36 of 46', $crawler->filter('.rb-pagination-range')->text());
+        self::assertSame('50', trim($crawler->filter('.rb-pagehead__count')->text()), 'One row per printing.');
+        self::assertStringContainsString('1–36 of 50', $crawler->filter('.rb-pagination-range')->text());
     }
 
     /**

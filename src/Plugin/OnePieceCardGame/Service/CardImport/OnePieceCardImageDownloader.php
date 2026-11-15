@@ -9,12 +9,12 @@ use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
- * Mirrors the image of a card's BASE printing into `public/images/game/one_piece/cards/{numéro}.{ext}`, outside the
+ * Mirrors the image of a PRINTING into `public/images/game/one_piece/cards/{impression}.{ext}`, outside the
  * repository (`.gitignore` excludes `/public/images/game/*\/cards/`), and returns the web path `Card::$imgUrl` will
  * carry — the shape the shared card templates put straight into an `<img src>` (one-piece E1/2.3, ⚖️ E1-7).
  *
- * **The caller chooses the image.** The input is a card number and the absolute URL of its base printing (⚖️ E1-9,
- * `printings[]` with `base: true` in the normalized corpus, 1.2): this service reads no corpus and picks no printing.
+ * **The caller chooses the image.** The input is a printing id (`OP16-001`, `OP16-001_p1`) and the absolute URL of
+ * its image (`printings[]` of the normalized corpus, one row per printing since 3.1.1): this service reads no corpus.
  *
  * **Politeness is split.** The service sends a generic `user-agent` and the `referer` of the card list, which is all
  * the source was measured to need (0.1) ; it never sleeps — the pause between two calls is the caller's (4.4) — and
@@ -29,8 +29,8 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  * card keeps its remote URL. Only a broken MIRROR (a directory or a file that cannot be written) throws: it would fail
  * every card the same way, and that is not an image's failure.
  *
- * **Refused, not sanitised.** The card number becomes a file name, so a number that is not shaped like one (the
- * pattern of `Cards.schema.json`, 1.2) is refused rather than cleaned ; so is any URL that is not `https` on
+ * **Refused, not sanitised.** The printing id becomes a file name, so an id that is not shaped like one (the
+ * pattern of `Cards.schema.json`) is refused rather than cleaned ; so is any URL that is not `https` on
  * {@see self::SOURCE_HOST}, and redirects are not followed, so a 3xx cannot lead elsewhere.
  */
 final class OnePieceCardImageDownloader
@@ -47,8 +47,8 @@ final class OnePieceCardImageDownloader
     /** Web path of the mirror, relative to `public/`. */
     public const PUBLIC_PATH = '/images/game/one_piece/cards';
 
-    /** The card number of `Cards.schema.json` (`number`, `printings[].id` without its `_pN`), anchored at both ends. */
-    private const NUMBER_PATTERN = '/^([A-Z]{2,3}[0-9]{2}|P)-[0-9]{3}$/D';
+    /** A printing id of `Cards.schema.json` (`printings[].id`: a number, then `_pN` or `_rN`), anchored at both ends. */
+    private const NUMBER_PATTERN = '/^([A-Z]{2,3}[0-9]{2}|P)-[0-9]{3}(_[pr][0-9]+)?$/D';
 
     /** The closed list of extensions, and the content type each must be served with. `webp` is 155 of 155 (0.1). */
     private const CONTENT_TYPES = ['webp' => 'image/webp', 'png' => 'image/png', 'jpg' => 'image/jpeg'];
@@ -60,7 +60,7 @@ final class OnePieceCardImageDownloader
     }
 
     /**
-     * @param string $number   the card number, `OP16-001` — the file name of the mirrored image
+     * @param string $number   the printing id, `OP16-001` or `OP16-001_p1` — the file name of the mirrored image
      * @param string $imageUrl the absolute URL of its base printing, version parameter included
      * @param bool   $force    request it again even when the mirror already holds it
      *
@@ -100,7 +100,7 @@ final class OnePieceCardImageDownloader
     private function refusal(string $number, string $imageUrl): ?string
     {
         if (preg_match(self::NUMBER_PATTERN, $number) !== 1) {
-            return sprintf('« %s » n\'a pas la forme d\'un numéro de carte', $number);
+            return sprintf('« %s » n\'a pas la forme d\'un identifiant d\'impression', $number);
         }
 
         $parts = parse_url($imageUrl);

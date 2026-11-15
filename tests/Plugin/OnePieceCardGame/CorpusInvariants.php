@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\OnePieceCardGame;
 
+use App\Plugin\OnePieceCardGame\Service\CardImport\OnePieceSetOrder;
+
 /**
  * **What `Cards.schema.json` cannot say, over a whole normalized corpus** (one-piece E1/1.2, extracted by the 2.1 so
  * that the schema test and the normalizer's tests hold the SAME invariants): a number or a printing id met twice, a
  * printing that does not start with its card's number, a Set cited and not listed, a base printing outside the card's
- * Set, a keyword missing from the dictionary or carrying a value it does not declare.
+ * Set, a keyword missing from the dictionary or carrying a value it does not declare, the Sets out of the order of
+ * `OnePieceSetOrder` (1.3, 3.1.1).
  *
  * A test helper and not a class of `src/`: the normalizer holds these by construction (it groups by number, lists
  * the Sets it cites, takes its keywords from the extractor over the same dictionary) and never checks itself.
@@ -51,6 +54,10 @@ final class CorpusInvariants
         }
         foreach (array_diff_assoc($printingIds, array_unique($printingIds)) as $id) {
             $violations[] = "printing {$id} met twice";
+        }
+        $ordered = OnePieceSetOrder::sort(array_column($document['sets'], 'name', 'seriesId'));
+        if (array_map('strval', $sets) !== $ordered) {
+            $violations[] = 'sets not in family then number order (1.3): ' . implode(', ', $ordered) . ' expected';
         }
 
         return $violations;

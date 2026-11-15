@@ -7,9 +7,9 @@ namespace App\Plugin\OnePieceCardGame\Service\CardImport;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
- * **What `onepiece:cards:import` prints** (one-piece E1/4.4): one row per Set — cards created / updated / unchanged,
+ * **What `onepiece:cards:import` prints** (one-piece E1/4.4): one row per Set — printings created / updated / unchanged,
  * images downloaded / already there / failed / refused / deferred —, the totals, then every LIST: the cards refused
- * with their reason, the cards in the database the corpus no longer holds, the image failures (number, reason), the
+ * with their reason, the printings in the database the corpus no longer holds, the image failures (printing, reason), the
  * thumbnails that could not be derived. A list, never only a number: those are what the next run must look at.
  */
 final readonly class OnePieceCardImportReporter
@@ -67,7 +67,7 @@ final readonly class OnePieceCardImportReporter
             ));
         }
         $io->text(\sprintf(
-            'Cartes en base absentes du corpus (gardées) : %d%s',
+            'Impressions en base absentes du corpus (gardées) : %d%s',
             \count($cards->absent),
             $cards->absent === [] ? '' : ' — ' . implode(', ', $cards->absent),
         ));
@@ -82,7 +82,7 @@ final readonly class OnePieceCardImportReporter
         ) . \sprintf(' imgUrl réécrites : %d.', $images->imageUrlsWritten));
         $io->text(\sprintf('Images en échec ou refusées : %d', \count($images->reasons)));
         if ($images->reasons !== []) {
-            $io->table(['numéro', 'issue', 'raison'], array_map(
+            $io->table(['impression', 'issue', 'raison'], array_map(
                 static fn (string $number, string $reason): array => [$number, $images->outcomes[$number], $reason],
                 array_map('strval', array_keys($images->reasons)),
                 $images->reasons,

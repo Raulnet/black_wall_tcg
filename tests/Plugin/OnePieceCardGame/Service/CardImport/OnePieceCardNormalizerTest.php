@@ -153,9 +153,9 @@ final class OnePieceCardNormalizerTest extends TestCase
             $card['printings'],
         ));
         self::assertSame([
-            ['seriesId' => '622110', 'code' => 'OP-10', 'name' => 'BOOSTER -SANG ROYAL-'],
-            ['seriesId' => '622116', 'code' => 'OP-16', 'name' => "-L'HEURE DE LA BATAILLE DÉCISIVE-"],
-        ], $result->document['sets']);
+            ['seriesId' => '622110', 'code' => 'OP-10', 'name' => 'BOOSTER -SANG ROYAL- [OP-10]'],
+            ['seriesId' => '622116', 'code' => 'OP-16', 'name' => "BOOSTER -L'HEURE DE LA BATAILLE DÉCISIVE- [OP-16]"],
+        ], $result->document['sets'], 'Each Set under its selector label, entire (1.3).');
         self::assertSame([], CorpusInvariants::violations(self::decode($result->toJson())));
     }
 

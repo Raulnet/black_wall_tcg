@@ -37,8 +37,8 @@ final class CardListOnePieceTest extends WebTestCase
     {
         $form = $this->list('')->filter('form#card-filters');
 
-        self::assertSame('2', $this->cardsOf($form, 'category[]', 'leader'));
-        self::assertSame('42', $this->cardsOf($form, 'category[]', 'personnage'));
+        self::assertSame('4', $this->cardsOf($form, 'category[]', 'leader'), 'Two Leaders, two printings each.');
+        self::assertSame('43', $this->cardsOf($form, 'category[]', 'personnage'));
         self::assertSame('0', $this->cardsOf($form, 'category[]', 'don'));
         self::assertSame('40', $this->cardsOf($form, 'color[]', 'noir'));
         self::assertSame('20', $this->cardsOf($form, 'counter_value[]', '2000'));
@@ -53,7 +53,7 @@ final class CardListOnePieceTest extends WebTestCase
         self::assertSame('1000', $this->values($form, 'power_max')[1]);
         self::assertSame('10000', $this->values($form, 'power_max')[10]);
         self::assertStringContainsString('Avec (11)', $form->filter('select[name="has_trigger"]')->text());
-        self::assertStringContainsString('Set de test [OP-99] (40)', $form->filter('select[name="set"]')->text());
+        self::assertStringContainsString('BOOSTER -SET DE TEST- [OP-99] (40)', $form->filter('select[name="set"]')->text());
         self::assertCount(0, $form->filter('input:checked'));
     }
 
@@ -64,8 +64,11 @@ final class CardListOnePieceTest extends WebTestCase
 
         self::assertCount(1, $form->filter('input[name="color[]"][value="vert"]:checked'));
         self::assertSame('1', $form->filter('select[name="cost_max"] option[selected]')->attr('value'));
-        self::assertSame([$this->onePieceCardId($this->game, 'OP16-034')], $this->tiles($crawler));
-        self::assertSame('1 of 46', trim(preg_replace('/\s+/', ' ', $crawler->filter('.rb-pagehead__count')->text())
+        self::assertSame([
+            $this->onePieceCardId($this->game, 'OP16-034'),
+            $this->onePieceCardId($this->game, 'OP16-034_p1'),
+        ], $this->tiles($crawler));
+        self::assertSame('2 of 50', trim(preg_replace('/\s+/', ' ', $crawler->filter('.rb-pagehead__count')->text())
             ?? ''));
         self::assertCount(2, $crawler->filter('.rb-filter-chip'));
     }

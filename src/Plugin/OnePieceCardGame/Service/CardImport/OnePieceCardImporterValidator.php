@@ -9,7 +9,7 @@ use App\Plugin\OnePieceCardGame\Entity\OnePieceCardCategory;
 use App\Plugin\OnePieceCardGame\Entity\OnePieceColor;
 
 /**
- * Reads the normalized corpus (`Cards.schema.json` 1.2) for {@see OnePieceCardImporter}, BEFORE anything is written
+ * Reads the normalized corpus (`Cards.schema.json` 1.3) for {@see OnePieceCardImporter}, BEFORE anything is written
  * (one-piece E1/3.1).
  *
  * **No JSON Schema validator runs in `src/`** (`NoopJsonSchemaValidator`; the subset of the tests stays in the tests).
@@ -21,8 +21,8 @@ use App\Plugin\OnePieceCardGame\Entity\OnePieceColor;
  * - a card: a non-empty `number` and `name`; its `set` is listed in `sets`; `category`, `colors` (at least one) and
  *   `attributes` are values of their enum (`from()` raises); `types` a list of strings; `power`, `cost`, `life`,
  *   `counter` an integer or null; `text`, `triggerText`, `block` a string or null; `keywords` a list of `{id, value?}`
- *   with a string `id`; `printings` holds EXACTLY one `base: true`, listed in the card's Set, with a `https://` image
- *   and a string or null rarity. The uniqueness of a number is the importer's (it sees the whole list).
+ *   with a string `id`; `printings` holds EXACTLY one `base: true`, listed in the card's Set, and every printing an
+ *   `id`, a Set listed in `sets`, a `https://` image and a string or null rarity — one row each (3.1.1). The uniqueness of a number is the importer's (it sees the whole list).
  *
  * **Left to the schema and to the corpus invariants of the tests**, which the normalizer holds by construction: the
  * pattern of a number, what a category may carry (power, cost, Life, Counter, attributes — the `if`/`then` of 1.2),
@@ -33,7 +33,7 @@ use App\Plugin\OnePieceCardGame\Entity\OnePieceColor;
 final readonly class OnePieceCardImporterValidator
 {
     /** The only version of `Cards.schema.json` this importer reads. */
-    public const SCHEMA_VERSION = '1.2';
+    public const SCHEMA_VERSION = '1.3';
 
     /**
      * Checks the document and returns its Sets.
@@ -73,13 +73,15 @@ final readonly class OnePieceCardImporterValidator
     }
 
     /**
-     * Reads one card, or names the first field that stops it.
+     * Reads one card into ONE ROW PER PRINTING (3.1.1, ADR 0191), base first, or names the first field that stops
+     * the card — a card is refused whole, never one printing of it.
      *
      * @param array<string, array{code: ?string, name: string}> $sets
+     * @return non-empty-list<OnePieceCardImporterRow>
      *
      * @throws OnePieceCardImporterRefusedCard
      */
-    public function row(mixed $card, array $sets): OnePieceCardImporterRow
+    public function rows(mixed $card, array $sets): array
     {
         if (!\is_array($card)) {
             throw OnePieceCardImporterRefusedCard::of('card', $card, 'une carte est un objet');
@@ -88,26 +90,27 @@ final readonly class OnePieceCardImporterValidator
         if (!\is_string($set) || !isset($sets[$set])) {
             throw OnePieceCardImporterRefusedCard::of('set', $set, 'aucun Set de « sets » ne porte cet identifiant');
         }
-        [$rarity, $image] = $this->basePrinting($card['printings'] ?? null, $set);
+        $printings = $this->printings($card['printings'] ?? null, $set, $sets);
+        $read = [
+            'number' => $this->text($card, 'number'),
+            'name' => $this->text($card, 'name'),
+            'category' => $this->category($card['category'] ?? null),
+            'colors' => $this->colors($card['colors'] ?? null),
+            'types' => $this->strings($card['types'] ?? null, 'types'),
+            'attributes' => $this->attributes($card['attributes'] ?? null),
+            'power' => $this->integer($card, 'power'),
+            'cost' => $this->integer($card, 'cost'),
+            'life' => $this->integer($card, 'life'),
+            'counter' => $this->integer($card, 'counter'),
+            'text' => $this->nullableText($card, 'text'),
+            'triggerText' => $this->nullableText($card, 'triggerText'),
+            'block' => $this->nullableText($card, 'block'),
+            'keywords' => $this->keywords($card['keywords'] ?? null),
+        ];
 
-        return new OnePieceCardImporterRow(
-            $this->text($card, 'number'),
-            $set,
-            $this->text($card, 'name'),
-            $this->category($card['category'] ?? null),
-            $this->colors($card['colors'] ?? null),
-            $this->strings($card['types'] ?? null, 'types'),
-            $this->attributes($card['attributes'] ?? null),
-            $this->integer($card, 'power'),
-            $this->integer($card, 'cost'),
-            $this->integer($card, 'life'),
-            $this->integer($card, 'counter'),
-            $this->nullableText($card, 'text'),
-            $this->nullableText($card, 'triggerText'),
-            $this->nullableText($card, 'block'),
-            $this->keywords($card['keywords'] ?? null),
-            $rarity,
-            $image,
+        return array_map(
+            static fn (array $printing): OnePieceCardImporterRow => new OnePieceCardImporterRow(...$printing + $read),
+            $printings,
         );
     }
 
@@ -130,9 +133,13 @@ final readonly class OnePieceCardImporterValidator
     }
 
     /**
-     * @return array{0: ?string, 1: string} the rarity and the image of the single base printing
+     * Every printing of the card, base first: exactly one base, in the card's Set; each with an id, a listed Set, a
+     * `https://` image and a string or null rarity.
+     *
+     * @param array<string, array{code: ?string, name: string}> $sets
+     * @return non-empty-list<array{printing: string, set: string, rarity: ?string, image: string}>
      */
-    private function basePrinting(mixed $printings, string $set): array
+    private function printings(mixed $printings, string $set, array $sets): array
     {
         if (!\is_array($printings) || !array_is_list($printings)) {
             throw OnePieceCardImporterRefusedCard::of('printings', $printings, 'une liste d\'impressions est attendue');
@@ -144,20 +151,44 @@ final readonly class OnePieceCardImporterValidator
         if (\count($bases) !== 1) {
             throw OnePieceCardImporterRefusedCard::of('printings', \count($bases), 'exactement une impression de base');
         }
-        [$base] = $bases;
-        if (($base['set'] ?? null) !== $set) {
-            throw OnePieceCardImporterRefusedCard::of('printings.set', $base['set'] ?? null, "hors du Set {$set}");
+        if (($bases[0]['set'] ?? null) !== $set) {
+            throw OnePieceCardImporterRefusedCard::of('printings.set', $bases[0]['set'] ?? null, "hors du Set {$set}");
         }
-        $image = $base['image'] ?? null;
+        $read = [$this->printing($bases[0], $sets)];
+        foreach ($printings as $printing) {
+            if ($printing !== $bases[0]) {
+                $read[] = $this->printing($printing, $sets);
+            }
+        }
+
+        return $read;
+    }
+
+    /**
+     * @param array<string, array{code: ?string, name: string}> $sets
+     * @return array{printing: string, set: string, rarity: ?string, image: string}
+     */
+    private function printing(mixed $printing, array $sets): array
+    {
+        $printing = \is_array($printing) ? $printing : [];
+        $id = $printing['id'] ?? null;
+        if (!\is_string($id) || $id === '') {
+            throw OnePieceCardImporterRefusedCard::of('printings.id', $id, 'une chaîne non vide est attendue');
+        }
+        $set = $printing['set'] ?? null;
+        if (!\is_string($set) || !isset($sets[$set])) {
+            throw OnePieceCardImporterRefusedCard::of('printings.set', $set, "le Set de {$id} n'est pas dans « sets »");
+        }
+        $image = $printing['image'] ?? null;
         if (!\is_string($image) || !str_starts_with($image, 'https://')) {
             throw OnePieceCardImporterRefusedCard::of('printings.image', $image, 'une URL https:// est attendue');
         }
-        $rarity = $base['rarity'] ?? null;
+        $rarity = $printing['rarity'] ?? null;
         if (!\is_string($rarity) && $rarity !== null) {
             throw OnePieceCardImporterRefusedCard::of('printings.rarity', $rarity, 'une chaîne ou null');
         }
 
-        return [$rarity, $image];
+        return ['printing' => $id, 'set' => $set, 'rarity' => $rarity, 'image' => $image];
     }
 
     private function category(mixed $value): OnePieceCardCategory

@@ -9,9 +9,12 @@ use App\Plugin\OnePieceCardGame\Entity\OnePieceCardCategory;
 use App\Plugin\OnePieceCardGame\Entity\OnePieceColor;
 
 /**
- * One card of the normalized corpus once {@see OnePieceCardImporterValidator} has read it: every value typed, the
- * three closed vocabularies as cases of their enum (one-piece E1/3.1). `$rarity` and `$image` are those of the BASE
- * printing (relevé de la 1.2); `$keywords` are the dictionary identifiers, in corpus order, without repetition.
+ * One PRINTING of the normalized corpus once {@see OnePieceCardImporterValidator} has read it — one `card` row each
+ * (one-piece E1/3.1, 3.1.1, ADR 0191): every value typed, the three closed vocabularies as cases of their enum.
+ *
+ * `$printing` (`OP15-001`, `OP15-001_p1`) is the key of the row, `$set`, `$rarity` and `$image` are those of THAT
+ * printing; every other value is its card's, shared by all its printings — the text included, whatever a divergent
+ * reprint prints (⚖️ E1-17). `$keywords` are the dictionary identifiers, in corpus order, without repetition.
  */
 final readonly class OnePieceCardImporterRow
 {
@@ -22,8 +25,11 @@ final readonly class OnePieceCardImporterRow
      * @param list<string>            $keywords
      */
     public function __construct(
-        public string $number,
+        public string $printing,
         public string $set,
+        public ?string $rarity,
+        public string $image,
+        public string $number,
         public string $name,
         public OnePieceCardCategory $category,
         public array $colors,
@@ -37,8 +43,6 @@ final readonly class OnePieceCardImporterRow
         public ?string $triggerText,
         public ?string $block,
         public array $keywords,
-        public ?string $rarity,
-        public string $image,
     ) {
     }
 }

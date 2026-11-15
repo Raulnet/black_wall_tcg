@@ -39,7 +39,7 @@ final class CardsSchemaTest extends TestCase
 
         self::assertSame([], JsonSchemaSubset::validate($fixture, self::schema()));
         self::assertSame([], CorpusInvariants::violations($fixture));
-        self::assertSame('1.2', $fixture['version']);
+        self::assertSame('1.3', $fixture['version']);
     }
 
     public function test_the_fixture_holds_what_it_promises(): void

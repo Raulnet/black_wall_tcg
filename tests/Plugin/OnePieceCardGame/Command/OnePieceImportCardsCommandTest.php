@@ -27,15 +27,18 @@ use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
 /**
- * `onepiece:cards:import` on the test database (one-piece E1/4.4): the six cards of the 1.2 fixture, their texts,
- * characteristics and images. No network — a {@see MockHttpClient} serving real WebP bytes —, a {@see MockClock}
+ * `onepiece:cards:import` on the test database (one-piece E1/4.4, 3.1.1): the six cards of the 1.3 fixture, ten
+ * printings, one row and one image each, their texts, characteristics and images. No network — a {@see MockHttpClient} serving real WebP bytes —, a {@see MockClock}
  * that sleeps by advancing, and a temporary project directory in place of `public/`, so no image lands in the
  * repository. Every test runs inside a transaction `tearDown()` rolls back.
  */
 final class OnePieceImportCardsCommandTest extends KernelTestCase
 {
     private const FIXTURE = __DIR__ . '/../Fixtures/cards.normalized.sample.json';
-    private const ALL = ['OP16-001', 'OP16-019', 'OP16-021', 'OP16-022', 'OP16-034', 'OP16-051'];
+    private const ALL = [
+        'OP16-001', 'OP16-001_p1', 'OP16-019', 'OP16-021', 'OP16-021_p1',
+        'OP16-022', 'OP16-022_p1', 'OP16-034', 'OP16-034_p1', 'OP16-051',
+    ];
     private const MIRROR = '/public/images/game/one_piece/cards';
 
     private EntityManagerInterface $entityManager;
@@ -105,7 +108,7 @@ final class OnePieceImportCardsCommandTest extends KernelTestCase
         $tester = $this->import(['--card' => 'OP16-034']);
 
         self::assertSame(Command::SUCCESS, $tester->getStatusCode(), $tester->getDisplay());
-        self::assertSame(['OP16-034'], $this->numbers());
+        self::assertSame(['OP16-034', 'OP16-034_p1'], $this->numbers());
         $this->entityManager->clear();
         $card = $this->card('OP16-034');
         $expected = self::fixtureCard('OP16-034');
@@ -117,7 +120,9 @@ final class OnePieceImportCardsCommandTest extends KernelTestCase
         self::assertSame('/images/game/one_piece/cards/OP16-034.webp', $card->getImgUrl());
         self::assertFileExists($this->project . self::MIRROR . '/OP16-034.webp');
         self::assertFileExists($this->project . self::MIRROR . '/thumb/OP16-034.webp');
-        self::assertCount(1, $this->requests);
+        self::assertSame('/images/game/one_piece/cards/OP16-034_p1.webp', $this->card('OP16-034_p1')->getImgUrl());
+        self::assertSame('OP16-034', $this->card('OP16-034_p1')->getCardNumber());
+        self::assertCount(2, $this->requests, 'One image per printing.');
         self::assertFalse($card->isBanned());
     }
 
@@ -126,8 +131,8 @@ final class OnePieceImportCardsCommandTest extends KernelTestCase
         $first = $this->import([]);
         self::assertSame(Command::SUCCESS, $first->getStatusCode(), $first->getDisplay());
         self::assertSame(self::ALL, $this->numbers());
-        self::assertCount(6, $this->requests());
-        self::assertMatchesRegularExpression('/622116\s+OP-16\s+6\s+0\s+0\s+6\s+0\s+0\s+0\s+0/u', $first->getDisplay());
+        self::assertCount(10, $this->requests());
+        self::assertMatchesRegularExpression('/622116\s+OP-16\s+10\s+0\s+0\s+10\s+0\s+0\s+0\s+0/u', $first->getDisplay());
         foreach (self::ALL as $number) {
             self::assertSame("/images/game/one_piece/cards/{$number}.webp", $this->card($number)->getImgUrl());
         }
@@ -139,7 +144,7 @@ final class OnePieceImportCardsCommandTest extends KernelTestCase
         self::assertSame(Command::SUCCESS, $second->getStatusCode());
         self::assertSame([], $this->requests, 'no image requested again');
         self::assertSame(['insertions' => 0, 'updates' => 0], $this->flushed, 'no row written');
-        self::assertMatchesRegularExpression('/622116\s+OP-16\s+0\s+0\s+6\s+0\s+6\s+0\s+0\s+0/u', $second->getDisplay());
+        self::assertMatchesRegularExpression('/622116\s+OP-16\s+0\s+0\s+10\s+0\s+10\s+0\s+0\s+0/u', $second->getDisplay());
     }
 
     public function test_a_set_by_code_or_by_series_and_an_unknown_set_is_refused(): void
@@ -162,8 +167,8 @@ final class OnePieceImportCardsCommandTest extends KernelTestCase
         self::assertSame([], $this->requests);
         self::assertSame(['insertions' => 0, 'updates' => 0], $this->flushed);
         self::assertDirectoryDoesNotExist($this->project . '/public');
-        self::assertMatchesRegularExpression('/622116\s+OP-16\s+6\s+0\s+0\s+6\s+0/u', $tester->getDisplay());
-        self::assertStringContainsString('qui seraient envoyées : 6', $tester->getDisplay());
+        self::assertMatchesRegularExpression('/622116\s+OP-16\s+10\s+0\s+0\s+10\s+0/u', $tester->getDisplay());
+        self::assertStringContainsString('qui seraient envoyées : 10', $tester->getDisplay());
     }
 
     public function test_no_images_keeps_the_remote_url(): void
@@ -186,7 +191,7 @@ final class OnePieceImportCardsCommandTest extends KernelTestCase
         $tester = $this->import(['--force' => true]);
 
         self::assertSame(Command::SUCCESS, $tester->getStatusCode());
-        self::assertCount(6, $this->requests());
+        self::assertCount(10, $this->requests());
     }
 
     public function test_an_image_failure_stops_nothing_and_exits_zero(): void
@@ -198,12 +203,13 @@ final class OnePieceImportCardsCommandTest extends KernelTestCase
         $tester = $this->import([]);
 
         self::assertSame(Command::SUCCESS, $tester->getStatusCode(), $tester->getDisplay());
-        self::assertCount(6, $this->requests());
+        self::assertCount(10, $this->requests());
         self::assertSame(self::ALL, $this->numbers());
         self::assertStringStartsWith('https://', (string) $this->card('OP16-021')->getImgUrl());
+        self::assertStringStartsWith('https://', (string) $this->card('OP16-021_p1')->getImgUrl());
         self::assertSame('/images/game/one_piece/cards/OP16-022.webp', $this->card('OP16-022')->getImgUrl());
         self::assertStringContainsString('statut HTTP 503', $tester->getDisplay());
-        self::assertMatchesRegularExpression('/622116\s+OP-16\s+6\s+0\s+0\s+5\s+0\s+1\s+0\s+0/u', $tester->getDisplay());
+        self::assertMatchesRegularExpression('/622116\s+OP-16\s+10\s+0\s+0\s+8\s+0\s+2\s+0\s+0/u', $tester->getDisplay());
     }
 
     public function test_limit_images_caps_the_requests_and_defers_the_rest(): void
@@ -212,11 +218,11 @@ final class OnePieceImportCardsCommandTest extends KernelTestCase
 
         self::assertSame(Command::SUCCESS, $tester->getStatusCode());
         self::assertCount(2, $this->requests);
-        self::assertMatchesRegularExpression('/622116\s+OP-16\s+6\s+0\s+0\s+2\s+0\s+0\s+0\s+4/u', $tester->getDisplay());
+        self::assertMatchesRegularExpression('/622116\s+OP-16\s+10\s+0\s+0\s+2\s+0\s+0\s+0\s+8/u', $tester->getDisplay());
 
         $this->requests = [];
         $this->import(['--limit-images' => '10']);
-        self::assertCount(4, $this->requests(), 'the next run takes the deferred ones');
+        self::assertCount(8, $this->requests(), 'the next run takes the deferred ones');
     }
 
     public function test_the_pause_separates_two_real_downloads_and_none_for_an_image_already_there(): void
@@ -227,18 +233,18 @@ final class OnePieceImportCardsCommandTest extends KernelTestCase
 
         $this->import(['--delay' => '2']);
 
-        self::assertCount(5, $this->requests);
+        self::assertCount(9, $this->requests);
         foreach (\array_slice($this->requests, 1) as $rank => $request) {
             self::assertEqualsWithDelta(2.0, $request['at'] - $this->requests[$rank]['at'], 0.001);
         }
-        self::assertEqualsWithDelta(8.0, (float) $this->clock->now()->format('U.u') - (float) $start, 0.001);
+        self::assertEqualsWithDelta(16.0, (float) $this->clock->now()->format('U.u') - (float) $start, 0.001);
         self::assertSame(Command::FAILURE, $this->import(['--delay' => '0.2'])->getStatusCode());
     }
 
     public function test_a_corpus_of_another_version_is_refused_before_anything_is_written(): void
     {
         $document = json_decode((string) file_get_contents(self::FIXTURE), true, flags: \JSON_THROW_ON_ERROR);
-        $document['version'] = '1.1';
+        $document['version'] = '1.2';
         $file = $this->project . '/cards.normalized.json';
         file_put_contents($file, json_encode($document, \JSON_THROW_ON_ERROR));
 
@@ -306,11 +312,11 @@ final class OnePieceImportCardsCommandTest extends KernelTestCase
         return $repository;
     }
 
-    /** @return list<string> the card numbers of the game in the database, sorted */
+    /** @return list<string> the printing ids (`Card::$originId`) of the game in the database, sorted — one row each */
     private function numbers(): array
     {
         $numbers = array_map(
-            static fn (CardOnePiece $card): string => (string) $card->getCardNumber(),
+            static fn (CardOnePiece $card): string => (string) $card->getOriginId(),
             $this->entityManager->getRepository(CardOnePiece::class)->findBy(['game' => $this->game]),
         );
         sort($numbers);
@@ -318,11 +324,12 @@ final class OnePieceImportCardsCommandTest extends KernelTestCase
         return $numbers;
     }
 
-    private function card(string $number): CardOnePiece
+    /** The row of a printing (3.1.1); a base printing's id is its card's number. */
+    private function card(string $printing): CardOnePiece
     {
         $card = $this->entityManager->getRepository(CardOnePiece::class)
-            ->findOneBy(['game' => $this->game, 'cardNumber' => $number]);
-        self::assertNotNull($card, $number);
+            ->findOneBy(['game' => $this->game, 'originId' => $printing]);
+        self::assertNotNull($card, $printing);
 
         return $card;
     }

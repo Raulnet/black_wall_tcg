@@ -23,7 +23,7 @@ use App\Plugin\OnePieceCardGame\Entity\OnePieceColor;
  * - the open ones (Counter values, blocks, rarities) are those REALLY present in the game, plus any value the filter
  *   ticks that is not (shown at zero, so that what the url asks is still visible); Counter values ascending, blocks
  *   ascending, rarities by count descending;
- * - the Sets of the game, in `seriesId` order, with their name.
+ * - the Sets of the game, by family then number (`OnePieceSetOrder`, 3.1.1), with their name.
  *
  * **Ranges** are `{min, max, selectedMin, selectedMax}`: `min`/`max` the real bounds in the game (`null` without
  * cards), the selected ones the filter's. `hasTrigger` is `{with, without, selected}`. `discarded` is

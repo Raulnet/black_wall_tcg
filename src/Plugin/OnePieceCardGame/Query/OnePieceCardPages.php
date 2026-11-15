@@ -47,7 +47,7 @@ final readonly class OnePieceCardPages
         }
 
         $ids = array_map('intval', $this->entityManager->getConnection()->fetchFirstColumn(
-            'SELECT c.id ' . $criteria->sql() . ' ORDER BY op.card_number ASC, c.id ASC'
+            'SELECT c.id ' . $criteria->sql() . ' ORDER BY op.card_number ASC, c.origin_id ASC, c.id ASC'
             . ' LIMIT ' . self::PER_PAGE . ' OFFSET ' . (($page - 1) * self::PER_PAGE),
             $criteria->parameters(),
             $criteria->types(),

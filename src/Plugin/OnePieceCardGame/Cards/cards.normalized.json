@@ -1,5 +1,5 @@
 {
-    "version": "1.2",
+    "version": "1.3",
     "source": {
         "name": "Liste officielle des cartes One Piece Card Game, site français",
         "url": "https://fr.onepiece-cardgame.com/cardlist/",
@@ -7,199 +7,199 @@
     },
     "sets": [
         {
-            "seriesId": "622015",
-            "code": "ST-15",
-            "name": "-ROUGE Edward Newgate-"
-        },
-        {
-            "seriesId": "622016",
-            "code": "ST-16",
-            "name": "-VERT Uta-"
-        },
-        {
-            "seriesId": "622017",
-            "code": "ST-17",
-            "name": "-BLEU Don Quijote Doflamingo-"
-        },
-        {
-            "seriesId": "622018",
-            "code": "ST-18",
-            "name": "-VIOLET Monkey D. Luffy-"
-        },
-        {
-            "seriesId": "622019",
-            "code": "ST-19",
-            "name": "-NOIR Smoker-"
-        },
-        {
-            "seriesId": "622020",
-            "code": "ST-20",
-            "name": "-JAUNE Charlotte Katakuri-"
-        },
-        {
-            "seriesId": "622021",
-            "code": "ST-21",
-            "name": "-GEAR 5TH-"
-        },
-        {
-            "seriesId": "622022",
-            "code": "ST-22",
-            "name": "-ACE ET NEWGATE-"
-        },
-        {
-            "seriesId": "622023",
-            "code": "ST-23",
-            "name": "-ROUGE Shanks-"
-        },
-        {
-            "seriesId": "622024",
-            "code": "ST-24",
-            "name": "-VERT Jewelry Bonney-"
-        },
-        {
-            "seriesId": "622025",
-            "code": "ST-25",
-            "name": "-BLEU Baggy-"
-        },
-        {
-            "seriesId": "622026",
-            "code": "ST-26",
-            "name": "-VIOLET/NOIR Monkey D. Luffy-"
-        },
-        {
-            "seriesId": "622027",
-            "code": "ST-27",
-            "name": "-NOIR Marshall D. Teach-"
-        },
-        {
-            "seriesId": "622028",
-            "code": "ST-28",
-            "name": "-VERT/JAUNE Yamato-"
-        },
-        {
-            "seriesId": "622029",
-            "code": "ST-29",
-            "name": "-EGG HEAD-"
-        },
-        {
-            "seriesId": "622030",
-            "code": "ST-30",
-            "name": "-LUFFY ET ACE-"
-        },
-        {
-            "seriesId": "622031",
-            "code": "ST-31",
-            "name": "-ROUGE Monkey D. Luffy-"
-        },
-        {
-            "seriesId": "622032",
-            "code": "ST-32",
-            "name": "-VERT Roronoa Zoro-"
-        },
-        {
-            "seriesId": "622033",
-            "code": "ST-33",
-            "name": "-BLEU Kuzan-"
-        },
-        {
-            "seriesId": "622034",
-            "code": "ST-34",
-            "name": "-VIOLET Charlotte Katakuri-"
-        },
-        {
-            "seriesId": "622035",
-            "code": "ST-35",
-            "name": "-ROUGE/NOIR Sabo-"
-        },
-        {
-            "seriesId": "622036",
-            "code": "ST-36",
-            "name": "-JAUNE Eustass \"Captain\" Kidd-"
-        },
-        {
             "seriesId": "622109",
             "code": "OP-09",
-            "name": "-LES NOUVEAUX EMPEREURS-"
+            "name": "BOOSTER -LES NOUVEAUX EMPEREURS- [OP-09]"
         },
         {
             "seriesId": "622110",
             "code": "OP-10",
-            "name": "BOOSTER -SANG ROYAL-"
+            "name": "BOOSTER -SANG ROYAL- [OP-10]"
         },
         {
             "seriesId": "622111",
             "code": "OP-11",
-            "name": "-DES POINGS VIFS COMME L'ÉCLAIR-"
+            "name": "BOOSTER -DES POINGS VIFS COMME L'ÉCLAIR- [OP-11]"
         },
         {
             "seriesId": "622112",
             "code": "OP-12",
-            "name": "-L'HÉRITAGE DU MAÎTRE-"
+            "name": "BOOSTER -L'HÉRITAGE DU MAÎTRE- [OP-12]"
         },
         {
             "seriesId": "622113",
             "code": "OP-13",
-            "name": "-SUCCESSEURS-"
+            "name": "BOOSTER -SUCCESSEURS- [OP-13]"
         },
         {
             "seriesId": "622114",
             "code": "OP14-EB04",
-            "name": "-LES SEPT DE LA MER D'AZUR-"
+            "name": "BOOSTER -LES SEPT DE LA MER D'AZUR- [OP14-EB04]"
         },
         {
             "seriesId": "622115",
             "code": "OP15-EB04",
-            "name": "-AVENTURE SUR L'ÎLE DE DIEU-"
+            "name": "BOOSTER -AVENTURE SUR L'ÎLE DE DIEU- [OP15-EB04]"
         },
         {
             "seriesId": "622116",
             "code": "OP-16",
-            "name": "-L'HEURE DE LA BATAILLE DÉCISIVE-"
+            "name": "BOOSTER -L'HEURE DE LA BATAILLE DÉCISIVE- [OP-16]"
         },
         {
             "seriesId": "622117",
             "code": "OP-17",
-            "name": "-LES GUERRIERS LES PLUS PUISSANTS AU MONDE-"
+            "name": "BOOSTER -LES GUERRIERS LES PLUS PUISSANTS AU MONDE- [OP-17]"
         },
         {
             "seriesId": "622118",
             "code": "OP-18",
-            "name": "-LA DOMINATION DE DIEU-"
+            "name": "BOOSTER -LA DOMINATION DE DIEU- [OP-18]"
         },
         {
             "seriesId": "622202",
             "code": "EB-02",
-            "name": "-Anime 25th Collection-"
+            "name": "EXTRA BOOSTER -Anime 25th Collection- [EB-02]"
         },
         {
             "seriesId": "622203",
             "code": "EB-03",
-            "name": "-ONE PIECE HEROINES EDITION-"
+            "name": "EXTRA BOOSTER -ONE PIECE HEROINES EDITION- [EB-03]"
         },
         {
             "seriesId": "622205",
             "code": "EB-05",
-            "name": "-ONE PIECE HEROINES EDITION vol.2-"
+            "name": "EXTRA BOOSTER -ONE PIECE HEROINES EDITION vol.2- [EB-05]"
         },
         {
             "seriesId": "622301",
             "code": "PRB-01",
-            "name": "-ONE PIECE CARD THE BEST-"
+            "name": "PREMIUM BOOSTER -ONE PIECE CARD THE BEST- [PRB-01]"
         },
         {
             "seriesId": "622302",
             "code": "PRB-02",
-            "name": "-ONE PIECE CARD THE BEST VOL.2-"
+            "name": "PREMIUM BOOSTER -ONE PIECE CARD THE BEST VOL.2- [PRB-02]"
         },
         {
-            "seriesId": "622801",
-            "code": null,
-            "name": "Carte d'autres produits"
+            "seriesId": "622015",
+            "code": "ST-15",
+            "name": "DECK POUR DÉBUTANT -ROUGE Edward Newgate- [ST-15]"
+        },
+        {
+            "seriesId": "622016",
+            "code": "ST-16",
+            "name": "DECK POUR DÉBUTANT -VERT Uta- [ST-16]"
+        },
+        {
+            "seriesId": "622017",
+            "code": "ST-17",
+            "name": "DECK POUR DÉBUTANT -BLEU Don Quijote Doflamingo- [ST-17]"
+        },
+        {
+            "seriesId": "622018",
+            "code": "ST-18",
+            "name": "DECK POUR DÉBUTANT -VIOLET Monkey D. Luffy- [ST-18]"
+        },
+        {
+            "seriesId": "622019",
+            "code": "ST-19",
+            "name": "DECK POUR DÉBUTANT -NOIR Smoker- [ST-19]"
+        },
+        {
+            "seriesId": "622020",
+            "code": "ST-20",
+            "name": "DECK POUR DÉBUTANT -JAUNE Charlotte Katakuri- [ST-20]"
+        },
+        {
+            "seriesId": "622021",
+            "code": "ST-21",
+            "name": "DECK DE DÉMARRAGE EX -GEAR 5TH- [ST-21]"
+        },
+        {
+            "seriesId": "622022",
+            "code": "ST-22",
+            "name": "DECK DE DÉMARRAGE -ACE ET NEWGATE- [ST-22]"
+        },
+        {
+            "seriesId": "622023",
+            "code": "ST-23",
+            "name": "DECK DE DÉMARRAGE -ROUGE Shanks- [ST-23]"
+        },
+        {
+            "seriesId": "622024",
+            "code": "ST-24",
+            "name": "DECK POUR DÉMARRAGE -VERT Jewelry Bonney- [ST-24]"
+        },
+        {
+            "seriesId": "622025",
+            "code": "ST-25",
+            "name": "DECK POUR DÉMARRAGE -BLEU Baggy- [ST-25]"
+        },
+        {
+            "seriesId": "622026",
+            "code": "ST-26",
+            "name": "DECK POUR DÉMARRAGE -VIOLET/NOIR Monkey D. Luffy- [ST-26]"
+        },
+        {
+            "seriesId": "622027",
+            "code": "ST-27",
+            "name": "DECK POUR DÉMARRAGE -NOIR Marshall D. Teach- [ST-27]"
+        },
+        {
+            "seriesId": "622028",
+            "code": "ST-28",
+            "name": "DECK POUR DÉMARRAGE -VERT/JAUNE Yamato- [ST-28]"
+        },
+        {
+            "seriesId": "622029",
+            "code": "ST-29",
+            "name": "DECK DE DÉMARRAGE -EGG HEAD- [ST-29]"
+        },
+        {
+            "seriesId": "622030",
+            "code": "ST-30",
+            "name": "DECK DE DÉMARRAGE EX -LUFFY ET ACE-[ST-30]"
+        },
+        {
+            "seriesId": "622031",
+            "code": "ST-31",
+            "name": "DECK POUR DÉBUTANT -ROUGE Monkey D. Luffy- [ST-31]"
+        },
+        {
+            "seriesId": "622032",
+            "code": "ST-32",
+            "name": "DECK POUR DÉBUTANT -VERT Roronoa Zoro- [ST-32]"
+        },
+        {
+            "seriesId": "622033",
+            "code": "ST-33",
+            "name": "DECK POUR DÉBUTANT -BLEU Kuzan- [ST-33]"
+        },
+        {
+            "seriesId": "622034",
+            "code": "ST-34",
+            "name": "DECK POUR DÉBUTANT -VIOLET Charlotte Katakuri- [ST-34]"
+        },
+        {
+            "seriesId": "622035",
+            "code": "ST-35",
+            "name": "DECK POUR DÉBUTANT -ROUGE/NOIR Sabo- [ST-35]"
+        },
+        {
+            "seriesId": "622036",
+            "code": "ST-36",
+            "name": "DECK POUR DÉBUTANT -JAUNE Eustass \"Captain\" Kidd- [ST-36]"
         },
         {
             "seriesId": "622901",
             "code": null,
             "name": "Carte promo"
+        },
+        {
+            "seriesId": "622801",
+            "code": null,
+            "name": "Carte d'autres produits"
         }
     ],
     "cards": [

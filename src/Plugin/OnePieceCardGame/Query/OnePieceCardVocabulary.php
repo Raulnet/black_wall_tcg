@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\OnePieceCardGame\Query;
 
+use App\Plugin\OnePieceCardGame\Service\CardImport\OnePieceSetOrder;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -90,7 +91,8 @@ final readonly class OnePieceCardVocabulary
     }
 
     /**
-     * The Sets of the game, in the order of their `seriesId`, each with its name and its number of cards.
+     * The Sets of the game, each with its name and its number of rows — one per printing (3.1.1) —, in the order of
+     * {@see OnePieceSetOrder} read off their name, the selector's label: by family, then by number (ADR 0191).
      *
      * @return list<array{value: string, label: string, count: int}>
      */
@@ -103,11 +105,19 @@ final readonly class OnePieceCardVocabulary
             $gameId,
         );
 
-        return array_map(static fn (array $row): array => [
-            'value' => (string) $row['origin_id'],
-            'label' => (string) $row['name'],
-            'count' => (int) $row['n'],
-        ], $rows);
+        $sets = [];
+        foreach ($rows as $row) {
+            $sets[(string) $row['origin_id']] = [
+                'value' => (string) $row['origin_id'],
+                'label' => (string) $row['name'],
+                'count' => (int) $row['n'],
+            ];
+        }
+
+        return array_map(
+            static fn (string $seriesId): array => $sets[$seriesId],
+            OnePieceSetOrder::sort(array_map(static fn (array $set): string => $set['label'], $sets)),
+        );
     }
 
     /** @return list<array<string, mixed>> */

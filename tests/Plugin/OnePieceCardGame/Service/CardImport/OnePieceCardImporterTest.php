@@ -23,8 +23,8 @@ use Doctrine\ORM\Events;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * `OnePieceCardImporter` on the test database (one-piece E1/3.1): the six real cards of the 1.2 fixture, imported,
- * read back field by field, re-imported without a single write, updated on one changed text, filtered by Set and by
+ * `OnePieceCardImporter` on the test database (one-piece E1/3.1, 3.1.1): the six real cards of the 1.3 fixture, ten
+ * printings, imported ONE ROW PER PRINTING, read back field by field, a base imported one row per number converging, re-imported without a single write, updated on one changed text, filtered by Set and by
  * card, dry-run, refused on an unknown schema version, refusing one faulty card while importing the others, reporting
  * a card the corpus lost without deleting it, and leaving `banned` and a mirrored `imgUrl` alone.
  *
@@ -37,7 +37,11 @@ final class OnePieceCardImporterTest extends KernelTestCase
 
     private const SET = '622116';
 
-    private const ALL = ['OP16-001', 'OP16-019', 'OP16-021', 'OP16-022', 'OP16-034', 'OP16-051'];
+    /** The ten printings of the six cards, in id order: one row each (3.1.1). */
+    private const ALL = [
+        'OP16-001', 'OP16-001_p1', 'OP16-019', 'OP16-021', 'OP16-021_p1',
+        'OP16-022', 'OP16-022_p1', 'OP16-034', 'OP16-034_p1', 'OP16-051',
+    ];
 
     private EntityManagerInterface $entityManager;
 
@@ -98,22 +102,26 @@ final class OnePieceCardImporterTest extends KernelTestCase
         self::assertSame([], $report->refusals);
         self::assertSame([], $report->absent);
         self::assertSame([self::SET], $report->setsCreated);
-        self::assertSame([self::SET => ['created' => 6, 'updated' => 0, 'unchanged' => 0]], $report->bySet());
-        self::assertSame(6, $report->written());
+        self::assertSame([self::SET => ['created' => 10, 'updated' => 0, 'unchanged' => 0]], $report->bySet());
+        self::assertSame(10, $report->written());
 
         $this->entityManager->clear();
         foreach (self::document()['cards'] as $expected) {
-            $this->assertCardMatches($expected, $this->card($expected['number']));
+            foreach ($expected['printings'] as $printing) {
+                $this->assertCardMatches($expected, $printing, $this->card($printing['id']));
+            }
         }
+        self::assertSame(10, $this->rows('card_one_piece'));
+        self::assertSame(6, $this->numbers(), 'Ten rows, six card numbers.');
         $set = $this->card('OP16-001')->getCardSet();
         self::assertNotNull($set);
         self::assertSame(self::SET, $set->getOriginId());
-        self::assertSame('-L\'HEURE DE LA BATAILLE DÉCISIVE- [OP-16]', $set->getName());
+        self::assertSame('BOOSTER -L\'HEURE DE LA BATAILLE DÉCISIVE- [OP-16]', $set->getName(), 'The label, entire.');
         self::assertSame($this->gameId, $set->getGame()?->getId());
     }
 
-    /** The closed vocabularies, the rarity of the BASE printing, the keyword identifiers (a `value` is not kept). */
-    public function test_the_columns_receive_the_enums_the_base_rarity_and_the_keyword_identifiers(): void
+    /** The closed vocabularies, the rarity and image of EACH printing, the keyword identifiers (no `value` kept). */
+    public function test_the_columns_receive_the_enums_each_printing_rarity_and_the_keyword_identifiers(): void
     {
         $this->import();
         $this->entityManager->clear();
@@ -132,10 +140,18 @@ final class OnePieceCardImporterTest extends KernelTestCase
         self::assertSame(
             'https://fr.onepiece-cardgame.com/images/cardlist/card/OP16-034.webp?261016',
             $luffy->getImgUrl(),
-            'The image is the base printing\'s, never a parallel\'s.',
+            'The base row carries the base printing\'s image.',
         );
         self::assertSame('OP16-034', $luffy->getOriginId());
         self::assertFalse($luffy->isBanned());
+
+        $parallel = $this->card('OP16-034_p1');
+        self::assertSame('OP16-034', $parallel->getCardNumber(), 'The number is shared by the printings.');
+        self::assertSame(
+            'https://fr.onepiece-cardgame.com/images/cardlist/card/OP16-034_p1.webp?261016',
+            $parallel->getImgUrl(),
+        );
+        self::assertSame($luffy->getText(), $parallel->getText(), 'The text is the card\'s (⚖️ E1-17).');
     }
 
     public function test_a_second_run_on_the_same_corpus_writes_nothing(): void
@@ -166,27 +182,33 @@ final class OnePieceCardImporterTest extends KernelTestCase
         $report = $this->import($document);
 
         self::assertSame(['OP16-019' => ['text']], $report->updated);
-        self::assertCount(5, $report->unchanged);
+        self::assertCount(9, $report->unchanged);
         self::assertSame(1, $this->flushes()['updates']);
         $this->entityManager->clear();
         self::assertSame('Un texte corrigé par la source.', $this->card('OP16-019')->getText());
     }
 
+    /** The filter covers PRINTINGS: a parallel listed in another Set is written with that Set, not with its card. */
     public function test_the_set_filter_takes_a_series_id_or_a_code(): void
     {
         $document = self::document();
-        $document['sets'][] = ['seriesId' => '999999', 'code' => 'XX-99', 'name' => '-UN SET DE TEST-'];
+        $document['sets'][] = ['seriesId' => '999999', 'code' => 'XX-99', 'name' => 'BOOSTER -UN SET DE TEST- [XX-99]'];
         $document['cards'][2]['set'] = '999999';
         $document['cards'][2]['printings'][0]['set'] = '999999';
+        $document['cards'][3]['printings'][1]['set'] = '999999';
 
         $byCode = $this->import($document, new OnePieceCardImportOptions(set: 'XX-99'));
-        self::assertSame(['OP16-021'], $byCode->created);
+        self::assertSame(['OP16-021', 'OP16-022_p1'], $byCode->created);
         self::assertSame(['999999'], $byCode->setsCreated);
 
         $bySeries = $this->import($document, new OnePieceCardImportOptions(set: self::SET));
-        self::assertSame(['OP16-001', 'OP16-019', 'OP16-022', 'OP16-034', 'OP16-051'], $bySeries->created);
+        self::assertSame(
+            ['OP16-001', 'OP16-001_p1', 'OP16-019', 'OP16-021_p1', 'OP16-022', 'OP16-034', 'OP16-034_p1', 'OP16-051'],
+            $bySeries->created,
+        );
         self::assertSame([self::SET], $bySeries->setsCreated);
-        self::assertSame('-UN SET DE TEST- [XX-99]', $this->card('OP16-021')->getCardSet()?->getName());
+        self::assertSame('BOOSTER -UN SET DE TEST- [XX-99]', $this->card('OP16-022_p1')->getCardSet()?->getName());
+        self::assertSame(self::SET, $this->card('OP16-022')->getCardSet()?->getOriginId());
 
         $this->expectException(OnePieceCardImporterRefusedDocument::class);
         $this->import($document, new OnePieceCardImportOptions(set: 'OP-99'));
@@ -196,9 +218,9 @@ final class OnePieceCardImporterTest extends KernelTestCase
     {
         $report = $this->import(null, new OnePieceCardImportOptions(card: 'OP16-034'));
 
-        self::assertSame(['OP16-034'], $report->created);
-        self::assertSame(['OP16-034' => self::SET], $report->setOf);
-        self::assertSame(1, $this->rows('card_one_piece'));
+        self::assertSame(['OP16-034', 'OP16-034_p1'], $report->created);
+        self::assertSame(['OP16-034' => self::SET, 'OP16-034_p1' => self::SET], $report->setOf);
+        self::assertSame(2, $this->rows('card_one_piece'));
 
         $this->expectException(OnePieceCardImporterRefusedDocument::class);
         $this->import(null, new OnePieceCardImportOptions(card: 'OP16-999'));
@@ -218,7 +240,7 @@ final class OnePieceCardImporterTest extends KernelTestCase
         $document = self::document();
         $document['cards'][0]['name'] = 'Ace';
         $dry = $this->import($document, new OnePieceCardImportOptions(dryRun: true));
-        self::assertSame(['OP16-001' => ['name']], $dry->updated);
+        self::assertSame(['OP16-001' => ['name'], 'OP16-001_p1' => ['name']], $dry->updated);
         $this->entityManager->clear();
         self::assertSame('Portgas D. Ace', $this->card('OP16-001')->getName());
     }
@@ -226,13 +248,13 @@ final class OnePieceCardImporterTest extends KernelTestCase
     public function test_an_unknown_schema_version_is_refused_before_any_write(): void
     {
         $document = self::document();
-        $document['version'] = '1.1';
+        $document['version'] = '1.2';
 
         try {
             $this->import($document);
-            self::fail('A 1.1 document, the previous version, must be refused.');
+            self::fail('A 1.2 document, the previous version, must be refused.');
         } catch (OnePieceCardImporterRefusedDocument $refused) {
-            self::assertStringContainsString('« 1.1 »', $refused->getMessage());
+            self::assertStringContainsString('« 1.2 »', $refused->getMessage());
             self::assertStringContainsString(
                 'version ' . OnePieceCardNormalizer::VERSION . ' de Cards.schema.json',
                 $refused->getMessage(),
@@ -249,21 +271,24 @@ final class OnePieceCardImporterTest extends KernelTestCase
         $document['cards'][5]['category'] = 'pirate';
         $document['cards'][3]['printings'][1]['base'] = true;
         $document['cards'][] = $document['cards'][1];
+        $document['cards'][4]['printings'][1]['id'] = 'OP16-001_p1';
 
         $report = $this->import($document);
 
-        self::assertSame(['OP16-001', 'OP16-021', 'OP16-034'], $report->created);
+        self::assertSame(['OP16-021', 'OP16-021_p1'], $report->created);
         $refusals = array_map(
             static fn ($refusal): array => [$refusal->number, $refusal->field, $refusal->value],
             $report->refusals,
         );
         self::assertSame([
+            ['OP16-001', 'printings.id', 'OP16-001_p1'],
             ['OP16-019', 'number', 'OP16-019'],
             ['OP16-019', 'number', 'OP16-019'],
             ['OP16-022', 'printings', '2'],
+            ['OP16-034', 'printings.id', 'OP16-001_p1'],
             ['OP16-051', 'category', 'pirate'],
-        ], $refusals);
-        self::assertSame(3, $this->rows('card_one_piece'));
+        ], $refusals, 'A printing id listed twice refuses both cards that carry it, whole.');
+        self::assertSame(2, $this->rows('card_one_piece'));
     }
 
     public function test_a_card_gone_from_the_corpus_is_reported_and_kept(): void
@@ -271,12 +296,13 @@ final class OnePieceCardImporterTest extends KernelTestCase
         $this->import();
         $document = self::document();
         array_splice($document['cards'], 2, 1);
+        array_pop($document['cards'][0]['printings']);
 
         $report = $this->import($document);
 
-        self::assertSame(['OP16-021'], $report->absent);
-        self::assertCount(5, $report->unchanged);
-        self::assertSame(6, $this->rows('card_one_piece'));
+        self::assertSame(['OP16-001_p1', 'OP16-021', 'OP16-021_p1'], $report->absent);
+        self::assertCount(7, $report->unchanged);
+        self::assertSame(10, $this->rows('card_one_piece'));
     }
 
     public function test_banned_set_by_hand_survives_a_reimport_that_updates_the_card(): void
@@ -295,14 +321,14 @@ final class OnePieceCardImporterTest extends KernelTestCase
         self::assertSame(8000, $this->card('OP16-051')->getPower());
     }
 
-    public function test_a_mirrored_image_is_kept_and_set_by_number(): void
+    public function test_a_mirrored_image_is_kept_and_set_by_printing(): void
     {
         $this->import();
         $local = '/images/game/one_piece/cards/OP16-001.webp';
 
         self::assertTrue($this->importer->setImageUrl($this->game(), 'OP16-001', $local));
         self::assertFalse($this->importer->setImageUrl($this->game(), 'OP16-001', $local), 'Already that value.');
-        self::assertFalse($this->importer->setImageUrl($this->game(), 'OP16-999', $local), 'No such card.');
+        self::assertFalse($this->importer->setImageUrl($this->game(), 'OP16-999', $local), 'No such printing.');
         $this->entityManager->flush();
 
         $report = $this->import();
@@ -315,6 +341,29 @@ final class OnePieceCardImporterTest extends KernelTestCase
         );
         $this->entityManager->clear();
         self::assertSame($local, $this->card('OP16-001')->getImgUrl());
+        self::assertStringStartsWith('https://', (string) $this->card('OP16-001_p1')->getImgUrl(), 'Its own image.');
+    }
+
+    /**
+     * A base imported one row per number (3.1, before ADR 0191) converges: its row's `originId` is the number, the id
+     * of the base printing, so it is found again as the base's row; only the other printings are created.
+     */
+    public function test_a_base_imported_one_row_per_number_converges_without_a_duplicate(): void
+    {
+        $document = self::document();
+        foreach ($document['cards'] as &$card) {
+            $card['printings'] = array_values(array_filter($card['printings'], static fn (array $p): bool => $p['base']));
+        }
+        unset($card);
+        $this->import($document);
+        $this->entityManager->clear();
+
+        $report = $this->import();
+
+        self::assertSame(['OP16-001_p1', 'OP16-021_p1', 'OP16-022_p1', 'OP16-034_p1'], $report->created);
+        self::assertSame(['OP16-001', 'OP16-019', 'OP16-021', 'OP16-022', 'OP16-034', 'OP16-051'], $report->unchanged);
+        self::assertSame(10, $this->rows('card_one_piece'));
+        self::assertSame(6, $this->numbers());
     }
 
     /** Every lookup starts with the game: another game's Set of the same series id is never reused. */
@@ -329,7 +378,7 @@ final class OnePieceCardImporterTest extends KernelTestCase
 
         self::assertSame([self::SET], $report->setsCreated);
         self::assertSame($this->gameId, $this->card('OP16-001')->getCardSet()?->getGame()?->getId());
-        self::assertSame(6, $this->rows('card_one_piece'));
+        self::assertSame(10, $this->rows('card_one_piece'));
     }
 
     /** The guard of `CardLegalityResolverTest` sweeps importers by directory: it must SEE this one. */
@@ -376,13 +425,22 @@ final class OnePieceCardImporterTest extends KernelTestCase
         return $game;
     }
 
-    private function card(string $number): CardOnePiece
+    /** The row of a printing: the key is `Card::$originId` (3.1.1); a base printing's id is its card's number. */
+    private function card(string $printing): CardOnePiece
     {
         $card = $this->entityManager->getRepository(CardOnePiece::class)
-            ->findOneBy(['game' => $this->game(), 'cardNumber' => $number]);
-        self::assertInstanceOf(CardOnePiece::class, $card, "{$number} is in the database.");
+            ->findOneBy(['game' => $this->game(), 'originId' => $printing]);
+        self::assertInstanceOf(CardOnePiece::class, $card, "{$printing} is in the database.");
 
         return $card;
+    }
+
+    private function numbers(): int
+    {
+        return (int) $this->entityManager->getConnection()->fetchOne(
+            'SELECT COUNT(DISTINCT t.card_number) FROM card_one_piece t JOIN card c ON c.id = t.id WHERE c.game_id = ?',
+            [$this->gameId],
+        );
     }
 
     private function rows(string $table): int
@@ -396,11 +454,11 @@ final class OnePieceCardImporterTest extends KernelTestCase
 
     /**
      * @param array<string, mixed> $expected a card of the fixture
+     * @param array<string, mixed> $printing one of its printings
      */
-    private function assertCardMatches(array $expected, CardOnePiece $card): void
+    private function assertCardMatches(array $expected, array $printing, CardOnePiece $card): void
     {
-        $number = $expected['number'];
-        $base = array_values(array_filter($expected['printings'], static fn (array $p): bool => $p['base']))[0];
+        $number = $printing['id'];
         $actual = [
             'number' => $card->getCardNumber(),
             'set' => $card->getCardSet()?->getOriginId(),
@@ -422,13 +480,14 @@ final class OnePieceCardImporterTest extends KernelTestCase
         ];
         $wanted = array_intersect_key($expected, $actual);
         $wanted['keywords'] = array_map(static fn (array $k): string => $k['id'], $expected['keywords']);
-        $wanted['rarity'] = $base['rarity'];
-        $wanted['image'] = $base['image'];
+        $wanted['set'] = $printing['set'];
+        $wanted['rarity'] = $printing['rarity'];
+        $wanted['image'] = $printing['image'];
         ksort($wanted);
         ksort($actual);
 
         self::assertSame($wanted, $actual, "{$number}, field by field.");
-        self::assertSame($number, $card->getOriginId());
+        self::assertSame($printing['id'], $card->getOriginId());
         self::assertSame($this->gameId, $card->getGame()?->getId());
     }
 

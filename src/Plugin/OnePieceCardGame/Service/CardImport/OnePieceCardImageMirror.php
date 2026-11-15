@@ -10,13 +10,14 @@ use Symfony\Component\Clock\ClockInterface;
 
 /**
  * **The images of an import, mirrored one after the other** (one-piece E1/4.4, ⚖️ E1-7, ⚖️ E1-9): for every
- * card the import report names (created, updated or unchanged), the image of its base printing through
+ * printing the import report names (created, updated or unchanged — one row each, 3.1.1), its image through
  * {@see OnePieceCardImageDownloader}, its thumbnail through {@see OnePieceCardThumbnailer}, then the local path in
  * `imgUrl` through {@see OnePieceCardImporter::setImageUrl()} — flushed by batches here, the importer does not.
  *
  * - **The pause is here**, the downloader never sleeps: `$delay` seconds by the injected clock before a request when
  *   a request was already sent in this run. An image already in the mirror sends none, so it costs no pause; the
- *   test for it is the downloader's own target (`PUBLIC_PATH/{numéro}.{extension of the URL}`).
+ *   test for it is the downloader's own target (`PUBLIC_PATH/{impression}.{extension of the URL}`) — the file of a base
+ *   printing (`OP15-001.webp`) is the one a mirror made when a row was a number, so it stays valid.
  * - **Strictly in series**: one request at a time, the downloader is synchronous.
  * - **A failure stops nothing**: it is recorded with its reason, the card keeps its remote URL.
  * - **`--limit-images`** caps the real requests; the images it leaves are `deferred`, never silently dropped.
@@ -36,7 +37,7 @@ final readonly class OnePieceCardImageMirror
     }
 
     /**
-     * @param array<string, string> $images number => remote URL of the base printing, the import report's
+     * @param array<string, string> $images printing id => remote URL of its image, the import report's
      */
     public function mirror(Game $game, array $images, OnePieceImageMirrorOptions $options): OnePieceImageMirrorReport
     {
@@ -112,7 +113,7 @@ final readonly class OnePieceCardImageMirror
         return true;
     }
 
-    /** The downloader's own target: `public` + `PUBLIC_PATH/{numéro}.{extension of the URL's path}`. */
+    /** The downloader's own target: `public` + `PUBLIC_PATH/{impression}.{extension of the URL's path}`. */
     private function isMirrored(string $number, string $url): bool
     {
         $path = parse_url($url, \PHP_URL_PATH);

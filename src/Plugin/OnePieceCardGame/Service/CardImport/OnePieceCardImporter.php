@@ -10,20 +10,26 @@ use App\Plugin\OnePieceCardGame\Entity\CardOnePiece;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
- * **The normalized corpus (`Cards.schema.json` 1.2) → `CardSet` + `Card` + `CardOnePiece` rows** (one-piece E1/3.1).
- * No command, no network, no image download: the command (4.4) does those, around this service.
+ * **The normalized corpus (`Cards.schema.json` 1.3) → `CardSet` + `Card` + `CardOnePiece` rows** (one-piece E1/3.1,
+ * 3.1.1). No command, no network, no image download: the command (4.4) does those, around this service.
  *
+ * - **One row per PRINTING** (ADR 0191), as Riftbound: `OP15-001` and `OP15-001_p1` are two rows, each in the Set of
+ *   its printing with its own rarity and image; `CardOnePiece::$cardNumber` is the card's number, shared by its
+ *   printings — what a rule « per card » reads (2.14.2), never the row.
  * - **Checked before anything is written**: the document by {@see OnePieceCardImporterValidator::sets()} (a version
- *   other than 1.2 is refused whole), each card by {@see OnePieceCardImporterValidator::row()}; a number listed twice
- *   refuses every card that carries it. A refused card is NAMED in the report, the others are imported.
- * - **Keys**: a Set by (game, `seriesId` in `CardSet::$originId`), a card by (game, `CardOnePiece::$cardNumber`) —
- *   `Card::$originId` carries the same number. Every lookup is `findBy(['game' => $game])`: the game first.
+ *   other than 1.3 is refused whole), each card by {@see OnePieceCardImporterValidator::rows()}; a number or a
+ *   printing id listed twice refuses every card that carries it. A refused card is NAMED in the report — all its
+ *   printings with it —, the others are imported.
+ * - **Keys**: a Set by (game, `seriesId` in `CardSet::$originId`), a row by (game, `Card::$originId`), the printing
+ *   id. Every lookup is `findBy(['game' => $game])`: the game first.
+ * - **A base imported one row per number converges**: that row's `originId` is the number, which is the id of the
+ *   base printing (`OP15-001`), so it is found again as the base printing's row and only its siblings are created.
  * - **Idempotent**: {@see OnePieceCardImporterFields} compares field by field and writes only what differs; a second
- *   run on the same corpus writes nothing and reports every card « inchangée ».
- * - **Nothing is deleted**: a card in the database that the corpus no longer holds is reported (`absent`) and stays.
+ *   run on the same corpus writes nothing and reports every printing « inchangée ».
+ * - **Nothing is deleted**: a row in the database that the corpus no longer holds is reported (`absent`) and stays.
  * - **Never written**: `Card::$banned`, `Card::$foil`, and the legality tables (`.agent/database.md`).
- * - **By batches**: one `flush()` every {@see OnePieceCardImportOptions::$batchSize} cards written, and one at the end.
- *   No `clear()`, as in the Riftbound import: it would detach the Game and the Sets the next cards point at.
+ * - **By batches**: one `flush()` every {@see OnePieceCardImportOptions::$batchSize} rows written, and one at the end.
+ *   No `clear()`, as in the Riftbound import: it would detach the Game and the Sets the next rows point at.
  */
 final readonly class OnePieceCardImporter
 {
@@ -47,16 +53,17 @@ final readonly class OnePieceCardImporter
         $sets = $this->validator->sets($document);
         /** @var list<mixed> $cards */
         $cards = $document['cards'];
-        $numbers = self::numbers($cards);
-        $scope = self::scope($sets, $numbers, $options);
-        [$rows, $refusals] = $this->rows($cards, $sets, $numbers, $scope);
+        $counts = OnePieceCardImporterScope::counts($cards);
+        $scope = OnePieceCardImporterScope::resolve($sets, $counts['numbers'], $options);
+        [$rows, $refusals] = $this->rows($cards, $sets, $counts, $scope);
 
         $cited = array_intersect_key($sets, array_flip(array_map(static fn ($row) => $row->set, $rows)));
         $syncedSets = $this->sets->sync($game, $cited, !$options->dryRun);
         $existing = $this->existing($game);
         $outcome = $this->write($game, $rows, $existing, $syncedSets['sets'], $options);
 
-        $absent = array_values(array_diff(array_keys($existing), array_keys($numbers)));
+        $known = array_map('strval', array_keys($counts['printings']));
+        $absent = array_values(array_diff(array_map('strval', array_keys($existing)), $known));
         sort($absent, \SORT_STRING);
 
         return new OnePieceCardImportReport(
@@ -65,9 +72,9 @@ final readonly class OnePieceCardImporter
             $outcome['updated'],
             $outcome['unchanged'],
             $refusals,
-            array_map('strval', $absent),
-            self::byNumber($rows, static fn (OnePieceCardImporterRow $row): string => $row->set),
-            self::byNumber($rows, static fn (OnePieceCardImporterRow $row): string => $row->image),
+            $absent,
+            self::byPrinting($rows, static fn (OnePieceCardImporterRow $row): string => $row->set),
+            self::byPrinting($rows, static fn (OnePieceCardImporterRow $row): string => $row->image),
             $syncedSets['created'],
             $syncedSets['updated'],
             $syncedSets['unchanged'],
@@ -75,14 +82,14 @@ final readonly class OnePieceCardImporter
     }
 
     /**
-     * Points the card's `imgUrl` at another URL — the local mirror the command (4.4) has just downloaded. It does not
-     * flush: the caller owns that boundary. Returns false when no card of this game has that number, or the value is
-     * already the one given.
+     * Points the row's `imgUrl` at another URL — the local mirror the command (4.4) has just downloaded. It does not
+     * flush: the caller owns that boundary. Returns false when no row of this game has that printing id, or the value
+     * is already the one given.
      */
-    public function setImageUrl(Game $game, string $number, string $imgUrl): bool
+    public function setImageUrl(Game $game, string $printing, string $imgUrl): bool
     {
         $card = $this->entityManager->getRepository(CardOnePiece::class)
-            ->findOneBy(['game' => $game, 'cardNumber' => $number]);
+            ->findOneBy(['game' => $game, 'originId' => $printing]);
         if ($card === null || $card->getImgUrl() === $imgUrl) {
             return false;
         }
@@ -107,18 +114,18 @@ final readonly class OnePieceCardImporter
         $outcome = ['created' => [], 'updated' => [], 'unchanged' => []];
         $pending = 0;
         foreach ($rows as $row) {
-            $isNew = !isset($existing[$row->number]);
-            $card = $existing[$row->number] ?? (new CardOnePiece())->setGame($game);
+            $isNew = !isset($existing[$row->printing]);
+            $card = $existing[$row->printing] ?? (new CardOnePiece())->setGame($game);
             $changed = OnePieceCardImporterFields::sync($card, $row, $sets[$row->set], !$options->dryRun);
             if ($isNew) {
-                $outcome['created'][] = $row->number;
+                $outcome['created'][] = $row->printing;
                 if (!$options->dryRun) {
                     $this->entityManager->persist($card);
                 }
             } elseif ($changed === []) {
-                $outcome['unchanged'][] = $row->number;
+                $outcome['unchanged'][] = $row->printing;
             } else {
-                $outcome['updated'][$row->number] = $changed;
+                $outcome['updated'][$row->printing] = $changed;
             }
             if ($changed !== [] && !$options->dryRun && ++$pending % $options->batchSize === 0) {
                 $this->entityManager->flush();
@@ -132,32 +139,35 @@ final readonly class OnePieceCardImporter
     }
 
     /**
-     * The cards of the scope, read, and the refusals, both in number order.
+     * The printings of the scope, read, in printing id order, and the refusals, in number order.
      *
-     * @param list<mixed>                                       $cards
-     * @param array<string, array{code: ?string, name: string}> $sets
-     * @param array<string, int>                                $numbers number => occurrences
-     * @param array{set: ?string, card: ?string}                $scope
+     * @param list<mixed>                                                    $cards
+     * @param array<string, array{code: ?string, name: string}>              $sets
+     * @param array{numbers: array<string, int>, printings: array<string, int>} $counts
+     * @param array{set: ?string, card: ?string}                             $scope
      * @return array{0: list<OnePieceCardImporterRow>, 1: list<CardRefusal>}
      */
-    private function rows(array $cards, array $sets, array $numbers, array $scope): array
+    private function rows(array $cards, array $sets, array $counts, array $scope): array
     {
         $rows = [];
         $refusals = [];
         foreach ($cards as $index => $card) {
             $number = \is_array($card) && \is_string($card['number'] ?? null) ? $card['number'] : "#{$index}";
-            $set = \is_array($card) ? ($card['set'] ?? null) : null;
-            $outOfCard = $scope['card'] !== null && $number !== $scope['card'];
-            if ($outOfCard || ($scope['set'] !== null && $set !== $scope['set'])) {
+            if (!OnePieceCardImporterScope::holds($scope, $number, $card)) {
                 continue;
             }
-            if (($numbers[$number] ?? 0) > 1) {
-                $refusals[] = new CardRefusal($number, 'number', $number, "numéro listé {$numbers[$number]} fois");
+            $twice = OnePieceCardImporterScope::listedTwice($number, $card, $counts);
+            if ($twice !== null) {
+                $refusals[] = $twice;
 
                 continue;
             }
             try {
-                $rows[$number] = $this->validator->row($card, $sets);
+                foreach ($this->validator->rows($card, $sets) as $row) {
+                    if ($scope['set'] === null || $row->set === $scope['set']) {
+                        $rows[$row->printing] = $row;
+                    }
+                }
             } catch (OnePieceCardImporterRefusedCard $refused) {
                 $refusals[] = $refused->refusal($number);
             }
@@ -171,64 +181,19 @@ final readonly class OnePieceCardImporter
     /**
      * @param list<OnePieceCardImporterRow>              $rows
      * @param callable(OnePieceCardImporterRow): string $value
-     * @return array<string, string> number => value
+     * @return array<string, string> printing id => value
      */
-    private static function byNumber(array $rows, callable $value): array
+    private static function byPrinting(array $rows, callable $value): array
     {
         $indexed = [];
         foreach ($rows as $row) {
-            $indexed[$row->number] = $value($row);
+            $indexed[$row->printing] = $value($row);
         }
 
         return $indexed;
     }
 
-    /**
-     * @param list<mixed> $cards
-     * @return array<string, int> every string number of the document => its occurrences
-     */
-    private static function numbers(array $cards): array
-    {
-        $numbers = [];
-        foreach ($cards as $card) {
-            if (\is_array($card) && \is_string($card['number'] ?? null)) {
-                $numbers[$card['number']] = ($numbers[$card['number']] ?? 0) + 1;
-            }
-        }
-
-        return $numbers;
-    }
-
-    /**
-     * Resolves `--set` (a `seriesId` or a code) and checks `--card`: an option that names nothing is refused.
-     *
-     * @param array<string, array{code: ?string, name: string}> $sets
-     * @param array<string, int>                                $numbers
-     * @return array{set: ?string, card: ?string}
-     */
-    private static function scope(array $sets, array $numbers, OnePieceCardImportOptions $options): array
-    {
-        $set = null;
-        if ($options->set !== null) {
-            foreach ($sets as $seriesId => $described) {
-                if ((string) $seriesId === $options->set || $described['code'] === $options->set) {
-                    $set = (string) $seriesId;
-                }
-            }
-            if ($set === null) {
-                throw new OnePieceCardImporterRefusedDocument(
-                    "Aucun Set du corpus n'a l'identifiant ou le code « {$options->set} ».",
-                );
-            }
-        }
-        if ($options->card !== null && !isset($numbers[$options->card])) {
-            throw new OnePieceCardImporterRefusedDocument("Aucune carte du corpus n'a le numéro « {$options->card} ».");
-        }
-
-        return ['set' => $set, 'card' => $options->card];
-    }
-
-    /** @return array<string, CardOnePiece> number => row, for this game only */
+    /** @return array<string, CardOnePiece> printing id (`Card::$originId`) => row, for this game only */
     private function existing(Game $game): array
     {
         if ($game->getId() === null) {
@@ -236,7 +201,7 @@ final readonly class OnePieceCardImporter
         }
         $indexed = [];
         foreach ($this->entityManager->getRepository(CardOnePiece::class)->findBy(['game' => $game]) as $card) {
-            $indexed[(string) $card->getCardNumber()] = $card;
+            $indexed[(string) $card->getOriginId()] = $card;
         }
 
         return $indexed;

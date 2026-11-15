@@ -36,7 +36,8 @@ final class OnePieceCreateGameCommandTest extends KernelTestCase
 {
     private const FIXTURE = __DIR__ . '/../Fixtures/cards.normalized.sample.json';
     private const MIRROR = '/public/images/game/one_piece/cards';
-    private const CARDS = 6;
+    /** Ten printings of six cards: one row per printing (3.1.1). */
+    private const CARDS = 10;
 
     private EntityManagerInterface $entityManager;
     private string $project;
@@ -104,8 +105,8 @@ final class OnePieceCreateGameCommandTest extends KernelTestCase
         }
         $display = $tester->getDisplay();
         self::assertStringContainsString('créé, id', $display);
-        self::assertMatchesRegularExpression('/622116\s+OP-16\s+6\s+0\s+0\s+0\s+0\s+0\s+0\s+6/u', $display);
-        self::assertStringContainsString('0 locale(s) sur 6', $display);
+        self::assertMatchesRegularExpression('/622116\s+OP-16\s+10\s+0\s+0\s+0\s+0\s+0\s+0\s+10/u', $display);
+        self::assertStringContainsString('0 locale(s) sur 10', $display);
         self::assertStringContainsString('make onepiece-cards-import', $display);
     }
 
@@ -162,7 +163,7 @@ final class OnePieceCreateGameCommandTest extends KernelTestCase
         self::assertSame('/images/game/one_piece/cards/OP16-019.webp', $this->card('OP16-019')->getImgUrl());
         self::assertStringStartsWith('https://', (string) $this->card('OP16-001')->getImgUrl());
         self::assertFileExists($this->project . self::MIRROR . '/thumb/OP16-019.webp');
-        self::assertStringContainsString('1 locale(s) sur 6 ; les 5 autre(s)', $tester->getDisplay());
+        self::assertStringContainsString('1 locale(s) sur 10 ; les 9 autre(s)', $tester->getDisplay());
     }
 
     public function test_with_images_downloads_and_limit_images_caps_it(): void
@@ -175,11 +176,11 @@ final class OnePieceCreateGameCommandTest extends KernelTestCase
         $all = $this->create(['--with-images' => true]);
 
         self::assertSame(Command::SUCCESS, $all->getStatusCode());
-        self::assertCount(4, $this->requests(), 'the two already mirrored are not requested again');
+        self::assertCount(8, $this->requests(), 'the two already mirrored are not requested again');
         foreach ($this->cards($this->game()) as $card) {
             self::assertStringStartsWith('/images/game/one_piece/cards/', (string) $card->getImgUrl());
         }
-        self::assertStringContainsString('6 locale(s) sur 6', $all->getDisplay());
+        self::assertStringContainsString('10 locale(s) sur 10', $all->getDisplay());
     }
 
     public function test_limit_images_without_with_images_is_refused(): void
@@ -293,11 +294,12 @@ final class OnePieceCreateGameCommandTest extends KernelTestCase
         return $this->entityManager->getRepository(CardOnePiece::class)->findBy(['game' => $game]);
     }
 
-    private function card(string $number): CardOnePiece
+    /** The row of a printing (3.1.1); a base printing's id is its card's number. */
+    private function card(string $printing): CardOnePiece
     {
         $card = $this->entityManager->getRepository(CardOnePiece::class)
-            ->findOneBy(['game' => $this->game(), 'cardNumber' => $number]);
-        self::assertNotNull($card, $number);
+            ->findOneBy(['game' => $this->game(), 'originId' => $printing]);
+        self::assertNotNull($card, $printing);
 
         return $card;
     }
