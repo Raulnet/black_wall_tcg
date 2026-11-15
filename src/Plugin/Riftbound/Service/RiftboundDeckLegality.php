@@ -127,10 +127,17 @@ final readonly class RiftboundDeckLegality implements DeckLegalityInterface
      */
     private const UNLIMITED_COPIES_MARKER = 'deck can have any number of cards named';
 
+    private const GAME_SLUG = 'riftbound';
+
     public function __construct(
         private RiftboundDomainIdentity $identity,
         private CardLegalityResolver $legality,
     ) {
+    }
+
+    public function supports(Game $game): bool
+    {
+        return $game->getSlug() === self::GAME_SLUG;
     }
 
     /**

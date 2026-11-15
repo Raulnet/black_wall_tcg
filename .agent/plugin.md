@@ -72,6 +72,7 @@ quoi répondre**. Ils suivent tous la même forme, celle de `DeckChainsInterface
 | `PlayGameInterface` | les termes qu'un siège peut évaluer de ce qu'il voit | `PlayGameService` |
 | `AnalyseGameInterface` | les termes de l'état complet | `AnalyseGameService` |
 | `CardCatalogInterface` | le filtre, la page de cartes et la barre de filtres d'un jeu dont le modèle commun ne suffit pas | `CardCatalogService` |
+| `DeckLegalityInterface` | la checklist de construction d'un deck, chaque ligne avec sa règle ([ADR 0194](../docs/adr/0194-la-legalite-d-un-deck-est-un-contrat-optionnel-resolu-par-jeu.md)) | `DeckLegalityService` |
 
 **Ne pas les implémenter est une réponse, jamais un manque** : Magic et Cyberpunk n'ont ni corpus
 ni compilateur, donc ils n'ont ni chaînes ni backlog — et l'appelant demande `supports()` avant

@@ -6,6 +6,8 @@ namespace App\Core\Contract;
 
 use App\Core\Deck\Entity\Deck;
 use App\Core\Deck\Legality\LegalityCheck;
+use App\Core\Game\Entity\Game;
+use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 
 /**
  * Ce qu'un plugin sait vérifier de la construction d'un deck, pour la checklist de §12.3.
@@ -14,9 +16,18 @@ use App\Core\Deck\Legality\LegalityCheck;
  * tailles de deck, les numéros de règle et le mode de jeu sont **la définition même** d'un
  * jeu donné. `CLAUDE.md` va plus loin que l'architecture sur ce point précis — un numéro de
  * règle écrit hors du plugin qui le possède devient faux au premier jeu suivant.
+ *
+ * **Un contrat optionnel, résolu par jeu** (`.agent/plugin.md`, ADR 0194) : chaque jeu qui sait
+ * juger la construction d'un deck en fournit une implémentation taggée, et
+ * {@see \App\Core\Deck\Service\DeckLegalityService} rend celle du jeu d'un deck ou `null`. Un
+ * jeu sans fournisseur « ne sait pas répondre » — ce qui n'est pas « ce deck est légal ».
  */
+#[AutoconfigureTag('app.deck_legality')]
 interface DeckLegalityInterface
 {
+    /** Ce jeu sait-il juger la construction d'un deck ? Comparé sur `Game::getSlug()`. */
+    public function supports(Game $game): bool;
+
     /**
      * La checklist, dans l'ordre d'affichage.
      *

@@ -6,6 +6,7 @@ namespace App\Tests\Controller;
 
 use App\Core\Deck\Entity\Deck;
 use App\Core\Deck\Entity\DeckCard;
+use App\Core\Game\Entity\Game;
 use App\Repository\CardRepository;
 use App\Repository\DeckRepository;
 use App\Repository\GameRepository;
@@ -27,6 +28,9 @@ final class DeckShowPageTest extends WebTestCase
 {
     private ?int $deckId = null;
 
+    /** Le jeu créé par un test, retiré après son deck. */
+    private ?Game $game = null;
+
     protected function tearDown(): void
     {
         if (self::$booted && $this->deckId !== null) {
@@ -43,7 +47,18 @@ final class DeckShowPageTest extends WebTestCase
             }
         }
 
+        if (self::$booted && $this->game !== null) {
+            $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+            \assert($entityManager instanceof EntityManagerInterface);
+            $game = $entityManager->find(Game::class, $this->game->getId());
+            if ($game !== null) {
+                $entityManager->remove($game);
+                $entityManager->flush();
+            }
+        }
+
         $this->deckId = null;
+        $this->game = null;
 
         parent::tearDown();
     }
@@ -75,6 +90,65 @@ final class DeckShowPageTest extends WebTestCase
         $catalogue = $client->request('GET', $href);
         self::assertResponseIsSuccessful();
         self::assertCount(1, $catalogue->filter('select#filter-deck option[selected]'));
+    }
+
+    /**
+     * La checklist d'un deck Riftbound passe désormais par `DeckLegalityService` (ADR 0194) : elle
+     * doit rester rendue, une ligne par contrainte, chacune avec sa règle.
+     */
+    public function test_a_riftbound_deck_renders_its_legality_checklist(): void
+    {
+        $client = static::createClient();
+        $deckId = $this->deckOfOneCard();
+
+        $crawler = $client->request('GET', sprintf('/decks/%d', $deckId));
+        self::assertResponseIsSuccessful();
+
+        self::assertGreaterThan(0, $crawler->filter('.rb-legality .rb-legality__row')->count());
+        self::assertGreaterThan(0, $crawler->filter('.rb-legality__rule')->count());
+        self::assertStringNotContainsString('Legality not checked', $crawler->filter('.rb-deck-aside')->text());
+    }
+
+    /**
+     * Un jeu sans fournisseur de légalité rend la page **sans checklist**, avec un état vide qui le
+     * dit : une checklist vide se lirait « ce deck est légal » (ADR 0194). Le jeu est créé pour le
+     * test, sous un slug qu'aucun plugin ne déclare : aucun fournisseur ne peut le supporter, et le
+     * test ne dépend pas de ce qu'une task future fera d'un jeu existant.
+     */
+    public function test_a_game_without_legality_provider_says_so(): void
+    {
+        $client = static::createClient();
+
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        \assert($entityManager instanceof EntityManagerInterface);
+
+        $game = new Game();
+        $game->setName('Jeu sans légalité');
+        $game->setSlug('sans-legalite-' . uniqid());
+        $entityManager->persist($game);
+        $this->game = $game;
+
+        // Une ligne au moins : un deck vide ne rend pas la colonne où vit la légalité.
+        $cards = static::getContainer()->get(CardRepository::class);
+        \assert($cards instanceof CardRepository);
+        $card = $cards->findOneBy([]);
+        if ($card === null) {
+            self::markTestSkipped('Corpus absent — lancer `make db-test`.');
+        }
+
+        $deck = (new Deck())->setName('E2 1.1 deck sans légalité')->setGame($game)->setImported(true);
+        $line = (new DeckCard())->setCard($card)->setSection('main')->setQuantity(1);
+        $deck->addDeckCard($line);
+        $entityManager->persist($line);
+        $entityManager->persist($deck);
+        $entityManager->flush();
+        $this->deckId = (int) $deck->getId();
+
+        $crawler = $client->request('GET', sprintf('/decks/%d', $this->deckId));
+        self::assertResponseIsSuccessful();
+
+        self::assertCount(0, $crawler->filter('.rb-legality'));
+        self::assertStringContainsString('Legality not checked', $crawler->filter('.rb-deck-aside')->text());
     }
 
     private function deckOfOneCard(): int

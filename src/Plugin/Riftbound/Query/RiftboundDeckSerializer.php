@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Query;
 
-use App\Core\Contract\DeckLegalityInterface;
 use App\Core\Deck\Entity\Deck;
 use App\Core\Deck\Entity\DeckCard;
 use App\Core\Deck\Legality\LegalityCheck;
@@ -12,6 +11,7 @@ use App\Plugin\Riftbound\Entity\CardRiftbound;
 use App\Plugin\Riftbound\Service\DeckBuild\RiftboundDomainIdentity;
 use App\Plugin\Riftbound\Service\DeckBuild\RiftboundGroupResolver;
 use App\Plugin\Riftbound\Service\DeckImport\RiftboundDeckListParser;
+use App\Plugin\Riftbound\Service\RiftboundDeckLegality;
 
 /**
  * The full state of a deck, as the builder renders it.
@@ -24,12 +24,14 @@ use App\Plugin\Riftbound\Service\DeckImport\RiftboundDeckListParser;
  *
  * The **labels of the legality checks come from the server**, never rebuilt from a status
  * code on the client: the rules live in `RiftboundDeckLegality`, and a client that composed
- * its own sentences would be a second place where the rules are written down.
+ * its own sentences would be a second place where the rules are written down. The builder is
+ * Riftbound's own, so it takes `RiftboundDeckLegality` by its class rather than through
+ * `DeckLegalityService`: there is no other game's legality it could ever be asked for.
  */
 final readonly class RiftboundDeckSerializer
 {
     public function __construct(
-        private DeckLegalityInterface $legality,
+        private RiftboundDeckLegality $legality,
         private RiftboundCatalogSerializer $cards,
         private RiftboundGroupResolver $groups,
         private RiftboundDomainIdentity $identity,

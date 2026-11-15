@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
-use App\Core\Contract\DeckLegalityInterface;
 use App\Core\Deck\Entity\Deck;
 use App\Core\Deck\Health\DeckAnalysisFreshness;
 use App\Core\Deck\Query\DeckAnalysisSummary;
 use App\Core\Deck\Query\DeckListFilter;
 use App\Core\Deck\Service\DeckChainsService;
+use App\Core\Deck\Service\DeckLegalityService;
 use App\Core\Game\Context\CurrentGame;
 use App\Core\Game\Entity\Classification;
 use App\Plugin\Riftbound\Query\Kpi\RiftboundKpiPage;
@@ -121,10 +121,13 @@ final class DeckController extends AbstractController
         Request $request,
         DeckCardRepository $deckCardRepository,
         DeckAnalyseRepository $analyseRepository,
-        DeckLegalityInterface $legality,
+        DeckLegalityService $legality,
         CurrentGame $currentGame,
     ): Response {
         $sections = $deckCardRepository->findByDeckGroupedBySection($deck);
+        // `null` quand le jeu n'a pas de fournisseur : la page dit « ce jeu ne sait pas juger »,
+        // jamais une checklist vide qui se lirait « légal » (ADR 0194).
+        $provider = $legality->provider($deck->getGame());
         $analysis = $analyseRepository->findLatestByDeck($deck);
         $view = $request->query->get('view');
 
@@ -133,7 +136,7 @@ final class DeckController extends AbstractController
             // Opening a deck sets the context, like opening a card does.
             'game' => $currentGame->remember($deck->getGame()),
             'sections' => $sections,
-            'legality' => $legality->checks($deck, $sections),
+            'legality' => $provider?->checks($deck, $sections),
             // Pas d'analyse = pas de colonne inventée : la vue affiche l'état « jamais
             // analysé » avec la commande, comme l'impose §14.3 pour un artefact absent.
             'analysis' => $analysis !== null ? DeckAnalysisSummary::fromAnalysis($analysis) : null,

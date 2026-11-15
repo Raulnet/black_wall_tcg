@@ -144,6 +144,21 @@
                     #}
                     <div class="rb-frame mb-3">
                         <div class="rb-frame__body">
+                            {#
+                                `legality` vaut `null` quand le jeu n'a pas de fournisseur
+                                (`DeckLegalityService`, ADR 0194) : « ce jeu ne sait pas juger »
+                                se dit, il ne se lit pas comme une checklist vide — donc légale.
+                            #}
+                            {% if legality is null %}
+                            <div class="rb-hud-title">Legality</div>
+                            <div class="rb-empty">
+                                <p class="rb-empty__title">Legality not checked</p>
+                                <p class="rb-empty__text">
+                                    This game has no deck-construction checker yet — nothing is
+                                    claimed legal or illegal.
+                                </p>
+                            </div>
+                            {% else %}
                             <div class="rb-hud-title">Legality — Duel</div>
                             <div class="rb-legality">
                                 {% for check in legality %}
@@ -156,6 +171,7 @@
                                     </div>
                                 {% endfor %}
                             </div>
+                            {% endif %}
                         </div>
                     </div>
 
