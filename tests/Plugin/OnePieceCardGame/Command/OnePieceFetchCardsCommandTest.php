@@ -174,7 +174,7 @@ final class OnePieceFetchCardsCommandTest extends TestCase
     {
         $this->fetch(['--from-cache' => $this->cache(), '--set' => ['OP-16']]);
         $raw = self::decode($this->written('cards.json'));
-        $other = ['id' => 'OP15-001', 'number' => 'OP15-001',
+        $other = ['seriesId' => '622115', 'id' => 'OP15-001', 'number' => 'OP15-001',
             'extension' => '-AVENTURE SUR L\'ÎLE DE DIEU- [OP15-EB04]'] + $raw['printings'][2];
         $stale = ['id' => 'OP16-999', 'number' => 'OP16-999'] + $raw['printings'][2];
         $raw['printings'] = [$other, $stale, ...$raw['printings']];

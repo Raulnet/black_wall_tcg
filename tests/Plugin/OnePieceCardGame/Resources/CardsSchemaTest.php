@@ -39,7 +39,7 @@ final class CardsSchemaTest extends TestCase
 
         self::assertSame([], JsonSchemaSubset::validate($fixture, self::schema()));
         self::assertSame([], CorpusInvariants::violations($fixture));
-        self::assertSame('1.1', $fixture['version']);
+        self::assertSame('1.2', $fixture['version']);
     }
 
     public function test_the_fixture_holds_what_it_promises(): void
@@ -198,7 +198,7 @@ final class CardsSchemaTest extends TestCase
             'life' => null, 'counter' => null, 'text' => null, 'triggerText' => null, 'block' => null,
             'keywords' => [],
             'printings' => [[
-                'id' => 'P-000', 'base' => true, 'set' => '622116', 'rarity' => 'DON',
+                'id' => 'P-000', 'base' => true, 'set' => '622116', 'extension' => 'Carte promo', 'rarity' => 'DON',
                 'image' => 'https://example.invalid/don.webp',
             ]],
         ];

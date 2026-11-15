@@ -1,5 +1,5 @@
 {
-  "version": "1.1",
+  "version": "1.2",
   "source": {
     "name": "Liste officielle des cartes One Piece Card Game, site français",
     "url": "https://fr.onepiece-cardgame.com/cardlist/",
@@ -50,6 +50,7 @@
           "id": "OP16-001",
           "base": true,
           "set": "622116",
+          "extension": "-L'HEURE DE LA BATAILLE DÉCISIVE- [OP-16]",
           "rarity": "L",
           "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP16-001.webp?261016"
         },
@@ -57,6 +58,7 @@
           "id": "OP16-001_p1",
           "base": false,
           "set": "622116",
+          "extension": "-L'HEURE DE LA BATAILLE DÉCISIVE- [OP-16]",
           "rarity": "L",
           "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP16-001_p1.webp?261016"
         }
@@ -94,6 +96,7 @@
           "id": "OP16-019",
           "base": true,
           "set": "622116",
+          "extension": "-L'HEURE DE LA BATAILLE DÉCISIVE- [OP-16]",
           "rarity": "C",
           "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP16-019.webp?261016"
         }
@@ -131,6 +134,7 @@
           "id": "OP16-021",
           "base": true,
           "set": "622116",
+          "extension": "-L'HEURE DE LA BATAILLE DÉCISIVE- [OP-16]",
           "rarity": "R",
           "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP16-021.webp?261016"
         },
@@ -138,6 +142,7 @@
           "id": "OP16-021_p1",
           "base": false,
           "set": "622116",
+          "extension": "-L'HEURE DE LA BATAILLE DÉCISIVE- [OP-16]",
           "rarity": "R",
           "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP16-021_p1.webp?261016"
         }
@@ -179,6 +184,7 @@
           "id": "OP16-022",
           "base": true,
           "set": "622116",
+          "extension": "-L'HEURE DE LA BATAILLE DÉCISIVE- [OP-16]",
           "rarity": "L",
           "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP16-022.webp?261016"
         },
@@ -186,6 +192,7 @@
           "id": "OP16-022_p1",
           "base": false,
           "set": "622116",
+          "extension": "-L'HEURE DE LA BATAILLE DÉCISIVE- [OP-16]",
           "rarity": "L",
           "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP16-022_p1.webp?261016"
         }
@@ -230,6 +237,7 @@
           "id": "OP16-034",
           "base": true,
           "set": "622116",
+          "extension": "-L'HEURE DE LA BATAILLE DÉCISIVE- [OP-16]",
           "rarity": "R",
           "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP16-034.webp?261016"
         },
@@ -237,6 +245,7 @@
           "id": "OP16-034_p1",
           "base": false,
           "set": "622116",
+          "extension": "-L'HEURE DE LA BATAILLE DÉCISIVE- [OP-16]",
           "rarity": "R",
           "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP16-034_p1.webp?261016"
         }
@@ -274,6 +283,7 @@
           "id": "OP16-051",
           "base": true,
           "set": "622116",
+          "extension": "-L'HEURE DE LA BATAILLE DÉCISIVE- [OP-16]",
           "rarity": "C",
           "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP16-051.webp?261016"
         }

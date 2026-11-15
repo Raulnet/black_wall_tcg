@@ -5,16 +5,16 @@ declare(strict_types=1);
 namespace App\Plugin\OnePieceCardGame\Service\CardImport;
 
 /**
- * **The Sets of the raw list, and the Set a printing belongs to** (one-piece E1/2.1). Pure.
+ * **The Sets of the raw list, and the Set a printing belongs to** (one-piece E1/2.1, 2.1.3). Pure.
  *
- * The raw list says which Set a printing is in only by its `extension`, the `.getInfo` text of its block
- * (`-L'HEURE DE LA BATAILLE DÉCISIVE- [OP-16]`); a Set is a selector option (`seriesId`, `label`), whose label
- * prefixes the product kind (`BOOSTER\n-L'HEURE DE LA BATAILLE DÉCISIVE- [OP-16]`, the `\n` being the source's
- * `<br class="spInline">`; `BOOSTER -SANG ROYAL- [OP-10]` without it).
+ * A Set is a selector option (`seriesId`, `label`), whose label prefixes the product kind
+ * (`BOOSTER\n-L'HEURE DE LA BATAILLE DÉCISIVE- [OP-16]`, the `\n` being the source's `<br class="spInline">`;
+ * `BOOSTER -SANG ROYAL- [OP-10]` without it).
  *
- * **The match**: an extension E belongs to the Set whose label is E, or ENDS with E preceded by a line break or a
- * space — byte for byte, nothing folded. Exactly one Set must match: none, or more than one, is an
- * {@see UnclassifiedValue} on `extension`, and the card is refused — never the closest label.
+ * **The Set of a printing is the series that SERVED it** — `seriesId` of the raw 1.1 (⚖️ E1-15, ADR 0187), never its
+ * printed `extension`, which stays a product label (ADR 0188). When the same printing is served by several series,
+ * {@see self::seriesOf()} retains ONE by a rule that reads only the selector: the smallest series whose code names the
+ * prefix of the card's number (`OP-16` for `OP16-…`, either half of `OP15-EB04`), else the smallest series id.
  *
  * **A Set in the corpus**: its `seriesId`; its `code`, the text between the last brackets of the label (`OP-16`,
  * `OP15-EB04`, `PRB-02`) or `null` when there are none (`Carte promo`); its `name`, the label without that code,
@@ -24,6 +24,7 @@ namespace App\Plugin\OnePieceCardGame\Service\CardImport;
 final readonly class PrintedSetIndex
 {
     private const CODE = '/\s*\[([^\[\]]+)\]\s*$/u';
+    private const DOUBLE_CODE = '/^([A-Z]+[0-9]+)-([A-Z]+[0-9]+)$/';
 
     /**
      * @param array<string, string> $labels seriesId => label
@@ -51,24 +52,30 @@ final readonly class PrintedSetIndex
         return new self($labels);
     }
 
-    public function seriesIdOf(string $extension): string
+    /** The selector lists this series. */
+    public function has(string $seriesId): bool
     {
-        $matches = [];
-        foreach ($this->labels as $seriesId => $label) {
-            if ($label === $extension || str_ends_with($label, "\n" . $extension)
-                || str_ends_with($label, ' ' . $extension)) {
-                $matches[] = (string) $seriesId;
+        return isset($this->labels[$seriesId]);
+    }
+
+    /**
+     * The ONE series a printing of that number is in, among the series that served it (all listed): the smallest
+     * whose code names the number's prefix, else the smallest — the same answer whatever order the pages were read in.
+     *
+     * @param non-empty-list<string> $served
+     */
+    public function seriesOf(string $number, array $served): string
+    {
+        usort($served, strnatcmp(...));
+        $prefix = strstr($number, '-', true);
+        foreach ($served as $seriesId) {
+            $code = $this->describe($seriesId)['code'];
+            if ($code !== null && \in_array($prefix, self::prefixes($code), true)) {
+                return $seriesId;
             }
         }
-        if (count($matches) !== 1) {
-            $reason = $matches === []
-                ? 'aucun Set du sélecteur ne porte ce libellé'
-                : \sprintf('%d Sets du sélecteur le portent (%s)', count($matches), implode(', ', $matches));
 
-            throw new UnclassifiedValue('extension', $extension, $reason);
-        }
-
-        return $matches[0];
+        return $served[0];
     }
 
     /**
@@ -82,5 +89,17 @@ final readonly class PrintedSetIndex
         $lines = explode("\n", $name);
 
         return ['seriesId' => $seriesId, 'code' => $code, 'name' => trim(end($lines))];
+    }
+
+    /**
+     * The number prefixes a Set code names: `OP-16` → `OP16`, `OP15-EB04` → `OP15` and `EB04`.
+     *
+     * @return list<string>
+     */
+    private static function prefixes(string $code): array
+    {
+        return preg_match(self::DOUBLE_CODE, $code, $halves) === 1
+            ? [$halves[1], $halves[2]]
+            : [str_replace('-', '', $code)];
     }
 }

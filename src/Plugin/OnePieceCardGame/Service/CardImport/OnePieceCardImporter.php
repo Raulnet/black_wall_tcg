@@ -10,11 +10,11 @@ use App\Plugin\OnePieceCardGame\Entity\CardOnePiece;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
- * **The normalized corpus (`Cards.schema.json` 1.1) → `CardSet` + `Card` + `CardOnePiece` rows** (one-piece E1/3.1).
+ * **The normalized corpus (`Cards.schema.json` 1.2) → `CardSet` + `Card` + `CardOnePiece` rows** (one-piece E1/3.1).
  * No command, no network, no image download: the command (4.4) does those, around this service.
  *
  * - **Checked before anything is written**: the document by {@see OnePieceCardImporterValidator::sets()} (a version
- *   other than 1.1 is refused whole), each card by {@see OnePieceCardImporterValidator::row()}; a number listed twice
+ *   other than 1.2 is refused whole), each card by {@see OnePieceCardImporterValidator::row()}; a number listed twice
  *   refuses every card that carries it. A refused card is NAMED in the report, the others are imported.
  * - **Keys**: a Set by (game, `seriesId` in `CardSet::$originId`), a card by (game, `CardOnePiece::$cardNumber`) —
  *   `Card::$originId` carries the same number. Every lookup is `findBy(['game' => $game])`: the game first.

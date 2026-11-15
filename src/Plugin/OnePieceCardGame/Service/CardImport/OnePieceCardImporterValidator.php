@@ -9,7 +9,7 @@ use App\Plugin\OnePieceCardGame\Entity\OnePieceCardCategory;
 use App\Plugin\OnePieceCardGame\Entity\OnePieceColor;
 
 /**
- * Reads the normalized corpus (`Cards.schema.json` 1.1) for {@see OnePieceCardImporter}, BEFORE anything is written
+ * Reads the normalized corpus (`Cards.schema.json` 1.2) for {@see OnePieceCardImporter}, BEFORE anything is written
  * (one-piece E1/3.1).
  *
  * **No JSON Schema validator runs in `src/`** (`NoopJsonSchemaValidator`; the subset of the tests stays in the tests).
@@ -27,12 +27,13 @@ use App\Plugin\OnePieceCardGame\Entity\OnePieceColor;
  * **Left to the schema and to the corpus invariants of the tests**, which the normalizer holds by construction: the
  * pattern of a number, what a category may carry (power, cost, Life, Counter, attributes — the `if`/`then` of 1.2),
  * two colours at most and without repetition, a keyword known to the dictionary with a `value` iff it declares a
- * parameter, the parallel printings (id prefix, their Set, their rarity), `additionalProperties`, `source`.
+ * parameter, the other printings (`_pN`, `_rN` : id prefix, their Set, their rarity), the `extension` of a printing
+ * (1.2, a product label nothing imports), `additionalProperties`, `source`.
  */
 final readonly class OnePieceCardImporterValidator
 {
     /** The only version of `Cards.schema.json` this importer reads. */
-    public const SCHEMA_VERSION = '1.1';
+    public const SCHEMA_VERSION = '1.2';
 
     /**
      * Checks the document and returns its Sets.

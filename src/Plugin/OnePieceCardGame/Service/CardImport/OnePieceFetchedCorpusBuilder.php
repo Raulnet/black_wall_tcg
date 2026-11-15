@@ -11,10 +11,10 @@ namespace App\Plugin\OnePieceCardGame\Service\CardImport;
  *
  * - **Whole** (no existing raw): the raw document is {@see OnePieceCardsRaw} over the readings, in selector order.
  * - **Merged** into an existing raw document: the printings of the Sets just read REPLACE that document's printings
- *   of the same Sets — a printing of the existing document belongs to the Set its `extension` names
- *   ({@see PrintedSetIndex}), a fresh one to the page it was read on —, every other printing is kept. Printings go
- *   Set by Set in selector order; an existing printing whose extension names no Set of the new selector is kept, at
- *   the end, in its order — the normalizer will refuse its card by name, never drop it here.
+ *   of the same Sets — a printing belongs to the series that served it, its `seriesId` (raw 1.1, ⚖️ E1-15) —,
+ *   every other printing is kept. Printings go Set by Set in selector order; an existing printing whose series is
+ *   not in the new selector is kept, at the end, in its order — the normalizer will refuse its card by name, never
+ *   drop it here.
  *
  * The `sets` written are always the new selector.
  */
@@ -64,9 +64,10 @@ final readonly class OnePieceFetchedCorpusBuilder
         $bySet = [];
         $unplaced = [];
         foreach ($existing as $printing) {
-            try {
-                $bySet[$index->seriesIdOf((string) $printing['extension'])][] = $printing;
-            } catch (UnclassifiedValue) {
+            $seriesId = \is_string($printing['seriesId'] ?? null) ? $printing['seriesId'] : '';
+            if ($index->has($seriesId)) {
+                $bySet[$seriesId][] = $printing;
+            } else {
                 $unplaced[] = $printing;
             }
         }

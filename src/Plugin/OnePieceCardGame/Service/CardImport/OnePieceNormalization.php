@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\OnePieceCardGame\Service\CardImport;
 
 /**
- * The answer of {@see OnePieceCardNormalizer}: the normalized corpus (`Resources/Schema/Cards.schema.json` 1.1) and
+ * The answer of {@see OnePieceCardNormalizer}: the normalized corpus (`Resources/Schema/Cards.schema.json` 1.2) and
  * the report of what it left out (one-piece E1/2.1).
  */
 final readonly class OnePieceNormalization

@@ -10,15 +10,11 @@ use App\Tests\Plugin\OnePieceCardGame\JsonSchemaSubset;
 use PHPUnit\Framework\TestCase;
 
 /**
- * **The TRACKED corpus, `Cards/cards.json` and `Cards/cards.normalized.json`** (one-piece E1/4.1): each validates its
- * schema (`CardsRaw.schema.json` 1.1, `Cards.schema.json` 1.1), the normalized one holds the corpus invariants, and
- * its counts per Set are the MEASURES of the list as fetched on {@see self::RETRIEVED_ON} — a re-fetch that moves
- * them moves this table, in the same diff (`4.1-onepiece-cards-fetch.md#mesures-e1-4-1`).
- *
- * **Skipped while the corpus is not tracked**: the fetch of 2026-11-15 read every page, but the extraction (2.1.1)
- * reported 7 blocks — an errata note `<div class="getInfo remarks">` beside the extension — so the command wrote
- * nothing, as it must. The table below is what that fetch normalizes to once those seven blocks are read (measured
- * with the notes removed in memory, never in a tracked file).
+ * **The TRACKED corpus, `Cards/cards.json` and `Cards/cards.normalized.json`** (one-piece E1/4.1, written by the
+ * 2.1.3): each validates its schema (`CardsRaw.schema.json` 1.1, `Cards.schema.json` 1.2), the normalized one holds
+ * the corpus invariants, and its counts per Set are the MEASURES of the list as fetched on {@see self::RETRIEVED_ON}
+ * and replayed from its cache — a re-fetch that moves them moves this table, in the same diff
+ * (`2.1.3-le-normaliseur-tient-le-corpus-entier.md#mesures-e1-2-1-3`). A missing file is a failure, never a skip.
  */
 final class TrackedCardsTest extends TestCase
 {
@@ -28,21 +24,23 @@ final class TrackedCardsTest extends TestCase
     private const SCHEMAS = self::PLUGIN . '/Resources/Schema';
     private const RETRIEVED_ON = '2026-11-15';
 
-    /** Series id => [cards whose base printing is in that Set, printings attached in that Set]. */
+    /**
+     * Series id => [cards whose base printing is in that Set, printings attached in that Set] — the Set of a printing
+     * being the series that served it (⚖️ E1-15).
+     */
     private const COUNTS = [
-        '622015' => [3, 3], '622016' => [2, 2], '622018' => [1, 1], '622019' => [3, 3], '622020' => [3, 3],
-        '622022' => [17, 31], '622023' => [4, 5], '622024' => [4, 4], '622025' => [5, 6], '622026' => [6, 7],
-        '622027' => [4, 5], '622028' => [5, 5], '622030' => [17, 34], '622109' => [66, 77], '622110' => [100, 117],
-        '622111' => [105, 130], '622112' => [96, 122], '622114' => [140, 177], '622115' => [145, 184],
-        '622116' => [118, 151], '622202' => [55, 69], '622203' => [59, 86], '622301' => [4, 11],
+        '622015' => [5, 5], '622016' => [5, 5], '622017' => [5, 5], '622018' => [5, 6], '622019' => [5, 5],
+        '622020' => [5, 5], '622021' => [16, 30], '622022' => [17, 31], '622023' => [4, 14], '622024' => [5, 5],
+        '622025' => [6, 14], '622026' => [7, 11], '622027' => [5, 15], '622028' => [5, 6], '622029' => [17, 31],
+        '622030' => [17, 34], '622031' => [5, 8], '622032' => [5, 12], '622033' => [5, 12], '622034' => [5, 11],
+        '622035' => [5, 10], '622036' => [5, 10], '622109' => [111, 139], '622110' => [116, 144],
+        '622111' => [115, 146], '622112' => [111, 144], '622113' => [116, 167], '622114' => [150, 193],
+        '622115' => [149, 195], '622116' => [119, 155], '622117' => [119, 169], '622118' => [119, 119],
+        '622202' => [61, 79], '622203' => [62, 90], '622205' => [61, 95], '622301' => [4, 11], '622302' => [18, 110],
+        '622801' => [0, 2], '622901' => [26, 83],
     ];
-
-    protected function setUp(): void
-    {
-        if (!is_file(self::RAW) || !is_file(self::NORMALIZED)) {
-            self::markTestSkipped('Corpus One Piece non suivi : la récupération du 2026-11-15 a rapporté 7 blocs.');
-        }
-    }
+    /** The raw entries (one per block served) and the normalized cards and printings, on that day. */
+    private const TOTALS = ['entries' => 3105, 'cards' => 1616, 'printings' => 2326];
 
     public function test_both_tracked_files_validate_their_schema(): void
     {
@@ -66,6 +64,14 @@ final class TrackedCardsTest extends TestCase
             array_map(static fn (array $c): array => ['cards' => $c[0], 'printings' => $c[1]], self::COUNTS),
             OnePieceFetchedCorpus::countsBySet($normalized),
         );
+        self::assertSame(self::TOTALS, [
+            'entries' => count($raw['printings']),
+            'cards' => count($normalized['cards']),
+            'printings' => array_sum(array_map(
+                static fn (array $card): int => count($card['printings']),
+                $normalized['cards'],
+            )),
+        ]);
     }
 
     /**

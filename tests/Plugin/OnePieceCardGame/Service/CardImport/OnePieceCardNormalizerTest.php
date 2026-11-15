@@ -13,6 +13,7 @@ use App\Plugin\OnePieceCardGame\Service\CardImport\OnePieceCardListPage;
 use App\Plugin\OnePieceCardGame\Service\CardImport\OnePieceCardNormalizer;
 use App\Plugin\OnePieceCardGame\Service\CardImport\OnePieceCardsRaw;
 use App\Plugin\OnePieceCardGame\Service\CardImport\OnePieceNormalization;
+use App\Plugin\OnePieceCardGame\Service\CardImport\PrintedSetIndex;
 use App\Plugin\OnePieceCardGame\Service\Keyword\OnePieceKeywordExtractor;
 use App\Tests\Plugin\OnePieceCardGame\CorpusInvariants;
 use App\Tests\Plugin\OnePieceCardGame\JsonSchemaSubset;
@@ -24,7 +25,7 @@ use PHPUnit\Framework\TestCase;
  *
  * `Fixtures/cardlist-op16-sample.html` (2.1.1) is read by {@see OnePieceCardListPage}, serialized by
  * {@see OnePieceCardsRaw}, normalized, and must be `Fixtures/cards.normalized.sample.json` (1.2) field for field —
- * and validate `Cards.schema.json` 1.1 and the corpus invariants. Every other case edits that raw document.
+ * and validate `Cards.schema.json` 1.2 and the corpus invariants. Every other case edits that raw document.
  *
  * @phpstan-type Raw array{source: string, retrievedOn: string, sets: list<array<string, string>>,
  *                         printings: list<array<string, mixed>>}
@@ -73,7 +74,7 @@ final class OnePieceCardNormalizerTest extends TestCase
         yield 'an attribute' => ['attribute', 'Feu'];
         yield 'a number that is none' => ['power', '5 000'];
         yield 'a cost label' => ['costLabel', 'Prix'];
-        yield 'an extension no Set carries' => ['extension', '-UN SET INCONNU- [OP-99]'];
+        yield 'a series no Set lists' => ['seriesId', '999999'];
     }
 
     #[DataProvider('unknownValues')]
@@ -137,7 +138,7 @@ final class OnePieceCardNormalizerTest extends TestCase
         $base = array_column($raw['printings'], null, 'id')['OP16-019'];
         // Constructed: a parallel listed on the page of the OTHER Set (OP-10), read first — the grouping is over the
         // whole document, never page by page.
-        array_unshift($raw['printings'], ['id' => 'OP16-019_p1', 'extension' => '-SANG ROYAL- [OP-10]'] + $base);
+        array_unshift($raw['printings'], ['seriesId' => '622110', 'id' => 'OP16-019_p1'] + $base);
         $result = self::normalize($raw);
         $card = self::card($result, 'OP16-019');
 
@@ -151,6 +152,111 @@ final class OnePieceCardNormalizerTest extends TestCase
             ['seriesId' => '622116', 'code' => 'OP-16', 'name' => "-L'HEURE DE LA BATAILLE DÉCISIVE-"],
         ], $result->document['sets']);
         self::assertSame([], CorpusInvariants::violations(self::decode($result->toJson())));
+    }
+
+    public function test_the_set_is_the_series_that_served_the_printing_and_its_extension_is_only_kept(): void
+    {
+        $result = self::normalize(self::edit(self::raw(), 'OP16-051', ['extension' => '-UN SET INCONNU- [OP-99]']));
+        $card = self::card($result, 'OP16-051');
+
+        self::assertSame([], $result->report->refusals);
+        self::assertSame('622116', $card['set']);
+        self::assertSame(['622116', '-UN SET INCONNU- [OP-99]'], [
+            $card['printings'][0]['set'],
+            $card['printings'][0]['extension'],
+        ]);
+    }
+
+    public function test_a_full_width_digit_is_read_as_its_ascii_digit(): void
+    {
+        $raw = self::edit(self::raw(), 'OP16-051', ['cost' => "\u{FF16}", 'power' => "\u{FF17}000"]);
+        $card = self::card(self::normalize($raw), 'OP16-051');
+
+        self::assertSame([6, 7000], [$card['cost'], $card['power']]);
+        self::assertSame("\u{FF16}", array_column($raw['printings'], null, 'id')['OP16-051']['cost']);
+    }
+
+    public function test_a_trigger_heading_followed_by_a_no_break_space_and_a_colon_is_kept_and_validates(): void
+    {
+        $trigger = "[Déclenchement]\u{A0}: Ajoutez jusqu'à 1 carte DON!! de votre deck DON!!.";
+        $result = self::normalize(self::edit(self::raw(), 'OP16-019', ['trigger' => $trigger]));
+
+        self::assertSame($trigger, self::card($result, 'OP16-019')['triggerText']);
+        self::assertSame([], JsonSchemaSubset::validate(self::decode($result->toJson()), self::json(self::SCHEMA)));
+    }
+
+    public function test_a_reprint_identical_to_its_base_is_attached_as_another_printing(): void
+    {
+        $raw = self::raw();
+        $base = array_column($raw['printings'], null, 'id')['OP16-051'];
+        $raw['printings'][] = ['seriesId' => '622302', 'id' => 'OP16-051_r1',
+            'image' => 'https://fr.onepiece-cardgame.com/images/cardlist/card/OP16-051_r1.webp?1'] + $base;
+        $result = self::normalize($raw);
+        $document = self::decode($result->toJson());
+
+        self::assertSame([['OP16-051', true, '622116'], ['OP16-051_r1', false, '622302']], array_map(
+            static fn (array $printing): array => [$printing['id'], $printing['base'], $printing['set']],
+            self::card($result, 'OP16-051')['printings'],
+        ));
+        self::assertSame([], $result->report->refusals);
+        self::assertSame([], JsonSchemaSubset::validate($document, self::json(self::SCHEMA)));
+        self::assertSame([], CorpusInvariants::violations($document));
+    }
+
+    public function test_a_reprint_that_differs_from_its_base_refuses_the_card_undecided(): void
+    {
+        $raw = self::raw();
+        $base = array_column($raw['printings'], null, 'id')['OP16-051'];
+        $raw['printings'][] = ['id' => 'OP16-051_r1', 'text' => 'Un autre texte.'] + $base;
+        $result = self::normalize($raw);
+
+        self::assertCount(1, $result->report->refusals);
+        $refusal = $result->report->refusals[0];
+        self::assertSame(['OP16-051', 'id', 'OP16-051_r1'], [$refusal->number, $refusal->field, $refusal->value]);
+        self::assertStringContainsString('(text) : non tranchée', $refusal->reason);
+        self::assertSame([], $result->report->divergentParallels);
+    }
+
+    public function test_a_reprint_without_its_base_is_an_absent_base_never_promoted(): void
+    {
+        $raw = self::raw();
+        $base = array_column($raw['printings'], null, 'id')['OP16-051'];
+        $raw['printings'][] = ['id' => 'OP16-200_r1', 'number' => 'OP16-200'] + $base;
+        $result = self::normalize($raw);
+
+        self::assertSame([['OP16-200', ['OP16-200_r1']]], array_map(
+            static fn (AbsentBase $absent): array => [$absent->number, $absent->printingIds],
+            $result->report->absentBases,
+        ));
+        self::assertNotContains('OP16-200', array_column($result->document['cards'], 'number'));
+    }
+
+    public function test_the_same_printing_served_by_two_series_is_one_printing_in_one_series(): void
+    {
+        $raw = self::raw();
+        $base = array_column($raw['printings'], null, 'id')['OP16-051'];
+        // Served first by PRB-02 and PRB-01: the series whose code names OP16 is kept.
+        array_unshift($raw['printings'], ['seriesId' => '622302'] + $base, ['seriesId' => '622301'] + $base);
+        $card = self::card(self::normalize($raw), 'OP16-051');
+        self::assertSame([['OP16-051', '622116']], array_map(
+            static fn (array $printing): array => [$printing['id'], $printing['set']],
+            $card['printings'],
+        ));
+
+        // Served by PRB-02 and PRB-01 only: no code names OP16, the smallest series id is kept.
+        $raw = self::edit(self::raw(), 'OP16-051', ['seriesId' => '622302']);
+        $raw['printings'][] = ['seriesId' => '622301'] + array_column($raw['printings'], null, 'id')['OP16-051'];
+        self::assertSame('622301', self::card(self::normalize($raw), 'OP16-051')['set']);
+    }
+
+    public function test_either_half_of_a_double_code_names_the_prefix_of_a_number(): void
+    {
+        $sets = PrintedSetIndex::fromRaw(self::raw()['sets']);
+
+        self::assertSame('622115', $sets->seriesOf('EB04-061', ['622117', '622115']));
+        self::assertSame('622115', $sets->seriesOf('OP15-001', ['622302', '622115']));
+        self::assertSame('622116', $sets->seriesOf('EB04-061', ['622302', '622116']));
+        self::assertSame('622035', $sets->seriesOf('P-105', ['622901', '622035']), 'a promo: no code, the smallest');
     }
 
     public function test_the_same_raw_document_in_any_order_gives_the_same_bytes(): void

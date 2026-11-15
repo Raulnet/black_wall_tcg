@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**188 ADR.**
+**189 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -194,3 +194,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0185](0185-card-legality-porte-restreinte-et-paire-interdite.md) | 2026-11-15 | acceptée | `card_legality` porte « restreinte » et « paire interdite » |
 | [0186](0186-le-schema-du-corpus-one-piece-passe-en-1-1.md) | 2026-11-15 | acceptée | Le schéma du corpus One Piece passe en 1.1 |
 | [0187](0187-le-brut-one-piece-passe-en-1-1.md) | 2026-11-15 | acceptée | Le brut One Piece passe en 1.1 |
+| [0188](0188-le-schema-du-corpus-one-piece-passe-en-1-2.md) | 2026-11-15 | acceptée | Le schéma du corpus One Piece passe en 1.2 |

@@ -226,13 +226,13 @@ final class OnePieceCardImporterTest extends KernelTestCase
     public function test_an_unknown_schema_version_is_refused_before_any_write(): void
     {
         $document = self::document();
-        $document['version'] = '1.0';
+        $document['version'] = '1.1';
 
         try {
             $this->import($document);
-            self::fail('A 1.0 document must be refused.');
+            self::fail('A 1.1 document, the previous version, must be refused.');
         } catch (OnePieceCardImporterRefusedDocument $refused) {
-            self::assertStringContainsString('« 1.0 »', $refused->getMessage());
+            self::assertStringContainsString('« 1.1 »', $refused->getMessage());
             self::assertStringContainsString(
                 'version ' . OnePieceCardNormalizer::VERSION . ' de Cards.schema.json',
                 $refused->getMessage(),
