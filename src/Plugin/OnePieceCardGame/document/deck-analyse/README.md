@@ -19,6 +19,25 @@ propre à ce jeu.
 
 Les documents des autres familles s'ajoutent avec leur service.
 
+<a id="utilisation"></a>
+## Utilisation
+
+`OnePieceDeckAnalyse` (`Kpi/`) est l'analyseur du jeu `one_piece`, version d'algorithme `1.0`. La commande générique
+l'appelle et écrit une version de `deck_analyse` par deck :
+
+```bash
+php bin/console app:deck:analyse --game=one_piece
+php bin/console app:deck:analyse --deck="Démonstration — Portgas D. Ace, rouge" --on-the-draw
+```
+
+- les quatorze KPI sont rangés dans la colonne `payloads` (ADR 0205), un identifiant par KPI, clefs triées ; les
+  colonnes nommées de Riftbound restent à `[]` ;
+- `cards` est la composition mesurée, `section → originId → copies`, impressions séparées ;
+- `parameters` ne porte que `onThePlay` (défaut `true`, `--on-the-draw` le passe à `false`) : une hypothèse de
+  lecture recopiée, qui ne retire aucun siège des payloads ; tout autre paramètre (`--turns`) fait refuser le deck ;
+- un deck que la population refuse (aucun Leader, plusieurs, un Leader sans Vie) est signalé par la commande et
+  enjambé, les autres decks sont analysés et la commande sort en erreur.
+
 <a id="parametres"></a>
 ## Paramètres
 
