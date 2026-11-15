@@ -21,7 +21,7 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 **Palier A livré le 2026-11-15** : les huit tasks sont mergées. Sur `main` : suite `core` 618 tests verts, suite `deck`
 824 verts, `make stan` vert, `make rules-check` vert ; les deux decks de démonstration s'importent et passent les
 contrôles de construction. **L'étape n'est pas fermée** : son critère de sortie demande aussi de composer un deck
-depuis le navigateur (palier B), que Raulnet décide ; restent aussi à Raulnet le contrôle de format sans règle à citer
+depuis le navigateur (palier B, ouvert le même jour, ci-dessous) ; restent aussi à Raulnet le contrôle de format sans règle à citer
 (3.1), une liste réelle pour le format (E2-3), et les scénarios 12 à 14 de [`VALIDATION.md`](../VALIDATION.md).
 
 Huit tasks cadrées par Fable le 2026-11-15 ([ADR 0193](../../../adr/0193-e2-one-piece-s-ouvre-sur-le-palier-a-importer-un-deck-et-le-dire-legal.md)) : le **palier A** de [`CADRAGE.md`](CADRAGE.md) — un deck
@@ -40,17 +40,33 @@ impression).
 | [3.2](3.2-onepiecedeckimporter.md) | `OnePieceDeckImporter` | V3 |
 | [4.1](4.1-onepiece-decks-import.md) | `onepiece:decks:import` | V4 |
 | [5.1](5.1-decks-et-la-page-d-un-deck-pour-one-piece.md) | `/decks` lit un deck One Piece | V5 |
+| [1.4](1.4-deckbuilderinterface-le-constructeur-de-deck-d-un-jeu.md) | `DeckBuilderInterface`, le constructeur de deck d'un jeu | V1 |
+| [1.5](1.5-la-feuille-du-constructeur-one-piece-entre-dans-le-depot.md) | La feuille du constructeur One Piece entre dans le dépôt | V1 |
+| [2.2](2.2-onepiececopylimit.md) | `OnePieceCopyLimit` | V2 |
+| [2.3](2.3-onepiecedeckverdict.md) | `OnePieceDeckVerdict` | V2 |
+| [3.3](3.3-onepiecebuildcatalog.md) | `OnePieceBuildCatalog` | V3 |
+| [3.4](3.4-onepiecedeckmutator.md) | `OnePieceDeckMutator` | V3 |
+| [3.5](3.5-onepiecedeckserializer.md) | `OnePieceDeckSerializer` | V3 |
+| [3.6](3.6-onepieceimportreview.md) | `OnePieceImportReview` | V3 |
+| [4.2](4.2-l-api-du-constructeur-one-piece.md) | L'API du constructeur One Piece | V4 |
+| [5.2](5.2-l-ecran-du-constructeur-one-piece.md) | L'écran du constructeur One Piece | V5 |
+| [5.3](5.3-l-import-d-une-liste-dans-le-constructeur.md) | L'import d'une liste dans le constructeur | V5 |
 
 **Ordre de lancement** : 1.1 ‖ 1.2 ; puis 1.3 ‖ 2.1 ; puis 3.1 ‖ 3.2 ; puis 4.1 ; puis 5.1.
+
+**Palier B ouvert le 2026-11-15** ([ADR 0196](../../../adr/0196-le-palier-b-de-e2-one-piece-est-ouvert-un-constructeur-de-deck-propre-au-jeu.md)) : Raulnet a déposé le design de l'écran dans
+`.local/design/onepiece/` (`getdesign-onepiece-deckbuilder.md`, `deck-build-op.css`, `op-deck-build.html`). Onze
+tasks : un constructeur **propre à One Piece** — son gabarit, son module JS, son API —, le constructeur de Riftbound
+n'étant pas modifié. Ordre : 1.4 ‖ 1.5 ; 2.2 ‖ 2.3 ; 3.3 ‖ 3.4 ; 3.5 ‖ 3.6 ; 4.2 ; 5.2 ; 5.3.
 
 ## Vagues
 
 - **V0** questions ouvertes et décisions — tranchées par l'ADR 0193, sans fiche
-- **V1** contrats — 1.1, 1.2, 1.3
-- **V2** services logiques — 2.1
-- **V3** services métier — 3.1, 3.2
-- **V4** exposants — 4.1
-- **V5** consommateurs — 5.1
+- **V1** contrats — 1.1, 1.2, 1.3, 1.4, 1.5
+- **V2** services logiques — 2.1, 2.2, 2.3
+- **V3** services métier — 3.1, 3.2, 3.3, 3.4, 3.5, 3.6
+- **V4** exposants — 4.1, 4.2
+- **V5** consommateurs — 5.1, 5.2, 5.3
 
 ## ⚖️ à trancher au cadrage de l'étape
 
@@ -61,4 +77,4 @@ démonstration composées depuis le corpus ; **E2-6** l'étape livre le moyen de
 
 ## Hors périmètre
 
-Toute mesure du deck (E3, non ouverte) ; les chaînes d'un deck ; le constructeur de deck à l'écran (palier B, non ouvert).
+Toute mesure du deck (E3, non ouverte) ; les chaînes d'un deck.

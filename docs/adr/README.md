@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**196 ADR.**
+**197 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -202,3 +202,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0193](0193-e2-one-piece-s-ouvre-sur-le-palier-a-importer-un-deck-et-le-dire-legal.md) | 2026-11-15 | acceptée | E2 de One Piece s'ouvre sur le palier A : importer un deck et le dire légal |
 | [0194](0194-la-legalite-d-un-deck-est-un-contrat-optionnel-resolu-par-jeu.md) | 2026-11-15 | acceptée | La légalité d'un deck est un contrat optionnel, résolu par jeu |
 | [0195](0195-la-liste-des-cartes-qui-modifient-la-construction-passe-en-1-1.md) | 2026-11-15 | acceptée | La liste des cartes qui modifient la construction passe en 1.1 |
+| [0196](0196-le-palier-b-de-e2-one-piece-est-ouvert-un-constructeur-de-deck-propre-au-jeu.md) | 2026-11-15 | acceptée | Le palier B de E2 One Piece est ouvert : un constructeur de deck propre au jeu |
