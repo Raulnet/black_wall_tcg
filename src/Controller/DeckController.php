@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Core\Card\Query\CardCatalogService;
 use App\Core\Deck\Entity\Deck;
 use App\Core\Deck\Health\DeckAnalysisFreshness;
 use App\Core\Deck\Query\DeckAnalysisSummary;
 use App\Core\Deck\Query\DeckListFilter;
+use App\Core\Deck\Service\DeckAnalyseService;
 use App\Core\Deck\Service\DeckChainsService;
 use App\Core\Deck\Service\DeckLegalityService;
 use App\Core\Game\Context\CurrentGame;
@@ -79,6 +81,9 @@ final class DeckController extends AbstractController
             // Null on a cross-game list — a state this page legitimately has, and the one the
             // selector renders as "All games".
             'game' => $currentGameEntity,
+            // « New deck » crée un deck du seul jeu qui a un constructeur : l'offrir sur la liste d'un
+            // autre jeu créerait un deck d'un jeu que l'utilisateur n'a pas choisi (one-piece E2/5.1).
+            'buildable' => $currentGameEntity === null || $currentGameEntity->getSlug() === self::BUILDABLE_GAME,
         ]);
     }
 
@@ -122,6 +127,8 @@ final class DeckController extends AbstractController
         DeckCardRepository $deckCardRepository,
         DeckAnalyseRepository $analyseRepository,
         DeckLegalityService $legality,
+        DeckAnalyseService $analyser,
+        CardCatalogService $catalogs,
         CurrentGame $currentGame,
     ): Response {
         $sections = $deckCardRepository->findByDeckGroupedBySection($deck);
@@ -140,6 +147,13 @@ final class DeckController extends AbstractController
             // Pas d'analyse = pas de colonne inventée : la vue affiche l'état « jamais
             // analysé » avec la commande, comme l'impose §14.3 pour un artefact absent.
             'analysis' => $analysis !== null ? DeckAnalysisSummary::fromAnalysis($analysis) : null,
+            // Un jeu sans analyseur n'offre ni « Analyse complète » ni « jamais analysé » : les deux
+            // mèneraient à une commande qui lève (one-piece E2/5.1).
+            'analysable' => $analyser->supports($deck),
+            // Le critère `deck` de `/cards` n'est lu que par la liste commune : la branche d'un catalogue de
+            // plugin le perd (`CardController::renderCatalog()`), et « Browse this deck's cards » y montrerait
+            // tout le corpus. Aucun contrat ne dit encore qu'un catalogue le lit (one-piece E2/5.1).
+            'browsable' => $deck->getGame() !== null && $catalogs->catalog($deck->getGame()) === null,
             'view' => in_array($view, self::VIEWS, true) ? $view : self::VIEWS[0],
         ]);
     }

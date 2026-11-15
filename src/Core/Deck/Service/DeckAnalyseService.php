@@ -98,9 +98,23 @@ final class DeckAnalyseService
     }
 
     /**
+     * Le jeu de ce deck a-t-il un analyseur ? La question que pose un écran avant d'offrir une analyse
+     * qui lèverait — la forme de `DeckChainsService::supports()` (one-piece E2/5.1).
+     */
+    public function supports(Deck $deck): bool
+    {
+        return $this->findAnalyser($deck) !== null;
+    }
+
+    /**
      * @throws UnsupportedDeckAnalyseException
      */
     private function resolveAnalyser(Deck $deck): DeckAnalyseInterface
+    {
+        return $this->findAnalyser($deck) ?? throw UnsupportedDeckAnalyseException::forDeck($deck);
+    }
+
+    private function findAnalyser(Deck $deck): ?DeckAnalyseInterface
     {
         $game = $deck->getGame();
         if ($game !== null) {
@@ -111,7 +125,7 @@ final class DeckAnalyseService
             }
         }
 
-        throw UnsupportedDeckAnalyseException::forDeck($deck);
+        return null;
     }
 
     /**

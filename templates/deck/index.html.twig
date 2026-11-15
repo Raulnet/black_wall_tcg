@@ -19,7 +19,11 @@
                 qui écrit se déclenche au préchargement du navigateur. L'action reste cachée
                 aux visiteurs anonymes, qui n'ont pas de deck à eux.
             #}
-            {% if app.user %}
+            {#
+                `buildable` est faux sur la liste d'un jeu sans constructeur : le bouton y créerait un
+                deck d'un autre jeu (one-piece E2/5.1).
+            #}
+            {% if app.user and buildable %}
                 <form method="post" action="{{ path('app_deck_new') }}" class="rb-pagehead__actions">
                     <button type="submit" class="btn btn-primary btn-sm">New deck</button>
                 </form>
@@ -228,7 +232,15 @@
                         {# Le `thead` reste affiché : il dit ce que la table contiendrait. #}
                         <tr>
                             <td colspan="6">
-                                {% if filter.isActive %}
+                                {#
+                                    Le jeu, le tri et la taille de page ne retirent aucun deck : une liste vide
+                                    sous eux seuls dit « rien d'importé pour ce jeu », et nomme sa commande
+                                    (one-piece E2/5.1) — `filter.isActive` les comptait comme des filtres.
+                                #}
+                                {% set narrowed = filter.search is not null
+                                    or filter.ownership != constant('App\\Core\\Deck\\Query\\DeckListFilter::OWNERSHIP_ALL')
+                                    or filter.analysis != constant('App\\Core\\Deck\\Query\\DeckListFilter::ANALYSIS_ALL') %}
+                                {% if narrowed %}
                                     <div class="rb-empty rb-empty--filtered">
                                         <p class="rb-empty__title">No deck matches</p>
                                         <p class="rb-empty__text">The filters above narrowed the list to nothing.</p>
@@ -239,7 +251,10 @@
                                     <div class="rb-empty">
                                         <p class="rb-empty__title">No deck imported</p>
                                         <p class="rb-empty__text">Deck lists live in the plugin resources.</p>
-                                        <code class="rb-empty__cmd">php bin/console riftbound:decks:import</code>
+                                        {# La commande du jeu filtré, aucune sur la liste inter-jeux (one-piece E2/5.1). #}
+                                        {{ include(game
+                                            ? ['deck/' ~ game.slug ~ '/_import_command.html.twig', 'deck/_default/_import_command.html.twig']
+                                            : 'deck/_default/_import_command.html.twig') }}
                                     </div>
                                 {% endif %}
                             </td>

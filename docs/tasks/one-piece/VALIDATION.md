@@ -238,6 +238,75 @@ Référence : E1/4.5 (11 URL identiques à l'octet, hors compteur)
   - Quand je coche le domaine Fury et applique
   - Alors le compteur affiche « 249 of 1409 »
 
+## 12. `/decks` liste les decks One Piece (E2)
+
+Référence : E2/4.1 (les deux listes de démonstration), E2/5.1 (`templates/deck/index.html.twig`)
+
+- [ ] **La liste du jeu montre ses deux decks de démonstration**
+  - Étant donné la base chargée par `make db`
+  - Quand j'ouvre `/decks?game=2`
+  - Alors le compteur affiche `2`
+  - Et la liste montre « Démonstration — Monkey D. Luffy, vert et bleu » et « Démonstration — Portgas D. Ace, rouge »
+  - Et chacun affiche `leader 1` et `main 50` dans la colonne Composition, et `51` cartes
+- [ ] **La liste d'un jeu sans constructeur n'offre pas « New deck »**
+  - Étant donné que je suis connecté
+  - Quand j'ouvre `/decks?game=2`
+  - Alors aucun bouton « New deck » n'est affiché
+  - Quand j'ouvre `/decks?game=1`
+  - Alors le bouton « New deck » est affiché, comme avant
+- [ ] **L'état vide nomme la commande du jeu**
+  - Quand j'ouvre `/decks?game=3` (Magic, aucun deck)
+  - Alors l'état vide dit « No deck imported », et non « No deck matches »
+  - Et il ne nomme aucune commande (Magic n'importe pas de deck), en particulier pas `riftbound:decks:import`
+
+## 13. La page d'un deck One Piece (E2)
+
+Référence : E2/3.1 (les huit contrôles), E2/5.1 (`templates/deck/one_piece/cards.html.twig`)
+
+- [ ] **Le Leader d'abord, puis le deck par catégorie**
+  - Étant donné la page `/decks?game=2`
+  - Quand j'ouvre « Démonstration — Portgas D. Ace, rouge »
+  - Alors l'en-tête affiche « 51 cards » et « 16 distinct »
+  - Et le premier groupe est « Leader 1 / 1 rule 5.1.2 », avec « Portgas D. Ace », `OP16-001`, Rouge, life 5, power 5000
+  - Et le second est « Deck 50 / 50 rule 5.1.2 », découpé en Personnage (42), Événement (6) et Lieu (2)
+  - Et chaque ligne affiche la quantité, le numéro, le nom, les couleurs, le coût, la puissance et le contre (`—`
+    quand la carte n'en porte pas, jamais `0`)
+- [ ] **La checklist dit le deck légal, contrôle par contrôle**
+  - Alors le panneau de droite s'intitule « Legality », sans « Duel »
+  - Et il porte huit lignes, chacune avec son numéro : Carte Leader 1 (5.1.2), Deck 50 cartes (5.1.2), seulement des
+    Personnages, des Événements et des Lieux (5.1.2.1), Couleurs toutes du Leader (rouge) (5.1.2.2), au plus 4 cartes
+    par numéro (5.1.2.3), Deck DON!! 10 cartes (5.1.2), aucune carte qui modifie la construction (5.1.2.4)
+  - Et la ligne du format est en `!`, avec `§20` à la place d'un numéro : aucun format saisi, aucune règle des Règles
+    complètes ne la fonde
+  - Et aucune ligne n'est en `✕`
+- [ ] **Le second deck aussi**
+  - Quand j'ouvre « Démonstration — Monkey D. Luffy, vert et bleu »
+  - Alors l'en-tête affiche « 51 cards » et « 15 distinct »
+  - Et le Leader est « Monkey D. Luffy », `OP16-022`, Vert / Bleu, life 4, power 5000
+  - Et le deck est « 50 / 50 », Personnage (44) et Événement (6), sans groupe Lieu
+  - Et la ligne des couleurs dit « Couleurs : toutes du Leader (vert, bleu) » en `✓`, et aucune ligne n'est en `✕`
+- [ ] **Ce que le jeu ne sait pas faire ne s'affiche pas**
+  - Alors l'en-tête n'offre ni « Analyse complète » ni « Browse this deck's cards » (le catalogue One Piece ne lit pas
+    le critère `deck` : le lien listerait les 2 419 cartes)
+  - Et le panneau Analysis dit « No analysis for this game », et non « Never analysed »
+- [ ] **La vue Texte est le format d'import**
+  - Quand je clique `text`
+  - Alors le bloc commence par `1xOP16-001 Portgas D. Ace`, suivi des cinquante cartes au format `4xOP17-012 Blenheim`
+- [ ] **La vue Grille montre les cartes**
+  - Quand je clique `grid`
+  - Alors le Leader reste en tête, et chaque catégorie est une grille d'illustrations avec sa quantité (les images
+    s'affichent si `make db` les a téléchargées)
+
+## 14. Les decks Riftbound sont comme avant (E2)
+
+Référence : E2/5.1
+
+- [ ] **La page d'un deck Riftbound n'a pas bougé**
+  - Quand j'ouvre `/decks?game=1` puis un deck, par exemple « Lux Proving Grounds »
+  - Alors l'en-tête offre « Analyse complète » et « Browse this deck's cards »
+  - Et la checklist s'intitule « Legality — Duel »
+  - Et la composition suit Champion Legend, Chosen Champion, Battlefields, Rune deck, Main deck, comme avant
+
 ## Limites connues, qui ne sont pas des écarts
 
 - Le fil d'Ariane d'une entrée-intitulé sans titre (`1.2` « Fin de la partie », `7.1.4` « Étape de Dégâts ») n'y

@@ -1,0 +1,146 @@
+{#
+    Composition d'un deck One Piece Card Game — one-piece E2/5.1, en Neon Rift (ADR 0184 : Ink Panel n'habille que le
+    plateau en partie). Ce gabarit, et lui seul, connaît les deux sections de `OnePieceDeckSection` et les numéros de
+    règle qui les fondent ; les libellés des valeurs stockées viennent de `one_piece_label()` (`OnePieceLabels`).
+
+    Règles complètes 5.1.2 : « exactement 1 carte Leader, un deck de 50 cartes et un deck DON!! de 10 cartes ». Le
+    Leader passe en premier — il est posé dans la zone Leader à la mise en place (5.2.1.3) et ses couleurs disent ce
+    que le deck peut contenir (5.1.2.2) —, puis le deck, groupé par catégorie dans l'ordre de `OnePieceCardCategory`.
+    Le deck DON!! n'est pas une section (⚖️ E2-2) : il n'a donc pas de groupe ici.
+
+    Une valeur que la carte ne porte pas s'affiche `—`, jamais `0` : un Événement n'a pas de puissance, une carte sans
+    contre n'en a pas (la règle de `card/one_piece/detail.html.twig`).
+#}
+{% set view = view|default('list') %}
+{% set dash = '—' %}
+{% set leaderLines = sections.leader|default([]) %}
+{% set mainLines = sections.main|default([]) %}
+{% set categories = [
+    constant('App\\Plugin\\OnePieceCardGame\\Entity\\OnePieceCardCategory::Character'),
+    constant('App\\Plugin\\OnePieceCardGame\\Entity\\OnePieceCardCategory::Event'),
+    constant('App\\Plugin\\OnePieceCardGame\\Entity\\OnePieceCardCategory::Stage'),
+] %}
+{% set mainCopies = mainLines|reduce((total, line) => total + line.quantity, 0) %}
+{% set leaderCopies = leaderLines|reduce((total, line) => total + line.quantity, 0) %}
+
+{% macro colors(card) %}{{ card.colors is empty ? '—' : card.colors|map(c => one_piece_label(c))|join(' / ') }}{% endmacro %}
+
+{% if view == 'text' %}
+    {#
+        Vue Texte : le format de `Resources/Decks/*.txt` (`4xOP16-001 Nom`), Leader en tête — l'aller-retour par
+        `onepiece:decks:import`, comme la vue Texte de Riftbound l'est pour le sien.
+    #}
+    <pre class="rb-decktext">{% for line in leaderLines %}{{ line.quantity }}x{{ line.card.cardNumber }} {{ line.card.name }}
+{% endfor %}
+{% for line in mainLines %}{{ line.quantity }}x{{ line.card.cardNumber }} {{ line.card.name }}
+{% endfor %}</pre>
+{% else %}
+    <section class="rb-deckgroup" data-deck-section="leader">
+        <div class="rb-deckgroup__head">
+            <span class="rb-deckgroup__name">Leader</span>
+            <span class="rb-deckgroup__count {{ leaderCopies != 1 ? 'rb-deckgroup__count--bad' }}">{{ leaderCopies }} / 1</span>
+            <span class="rb-deckgroup__rule">rule 5.1.2</span>
+        </div>
+        {% for line in leaderLines %}
+            {% set card = line.card %}
+            <a class="rb-legend-card text-decoration-none"
+               href="{{ path('app_card_show', { id: card.id }) }}"
+               data-card-preview="{{ path('app_card_preview', { id: card.id }) }}"
+               data-card-name="{{ card.name }}">
+                {% if card.imgUrl %}
+                    <img class="rb-legend-card__art" src="{{ card.imgUrl }}" alt="">
+                {% else %}
+                    <span class="rb-legend-card__art"></span>
+                {% endif %}
+                <span>
+                    <span class="rb-legend-card__name d-block" data-leader-name>{{ card.name }}</span>
+                    <span class="rb-deckhead__sub mt-1">
+                        <span class="rb-num">{{ card.cardNumber }}</span>
+                        <span>{{ _self.colors(card) }}</span>
+                        <span class="rb-num">life {{ card.life ?? dash }}</span>
+                        <span class="rb-num">power {{ card.power ?? dash }}</span>
+                    </span>
+                    <span class="d-block small text-body-secondary mt-2">
+                        Its colours decide which cards the deck may hold — rule 5.1.2.2.
+                    </span>
+                </span>
+            </a>
+        {% endfor %}
+    </section>
+
+    <section class="rb-deckgroup" data-deck-section="main">
+        <div class="rb-deckgroup__head">
+            <span class="rb-deckgroup__name">Deck</span>
+            <span class="rb-deckgroup__count {{ mainCopies != 50 ? 'rb-deckgroup__count--bad' }}">{{ mainCopies }} / 50</span>
+            <span class="rb-deckgroup__rule">rule 5.1.2</span>
+        </div>
+
+        {#
+            Une catégorie que le corpus ajouterait plus tard n'est jamais masquée : ce qui n'est ni Personnage, ni
+            Événement, ni Lieu se range dans un dernier groupe, sous son propre libellé.
+        #}
+        {% set others = mainLines|filter(line => line.card.category not in categories) %}
+        {% set groups = categories|map(category => {
+            label: one_piece_label(category),
+            lines: mainLines|filter(line => line.card.category == category),
+        })|merge(others is empty ? [] : [{ label: 'Other', lines: others }]) %}
+
+        {% for group in groups|filter(group => group.lines is not empty) %}
+            <div class="rb-hud-title mt-3">
+                <span>{{ group.label }}</span>
+                <span class="rb-num">{{ group.lines|reduce((total, line) => total + line.quantity, 0) }}</span>
+            </div>
+
+            {% if view == 'grid' %}
+                <div class="rb-cardgrid">
+                    {% for line in group.lines %}
+                        <a class="rb-card-tile position-relative"
+                           href="{{ path('app_card_show', { id: line.card.id }) }}"
+                           data-card-preview="{{ path('app_card_preview', { id: line.card.id }) }}"
+                           data-card-name="{{ line.card.name }}"
+                           title="{{ line.card.cardNumber }} {{ line.card.name }}">
+                            <img src="{{ line.card.imgUrl }}" alt="{{ line.card.name }}"
+                                 class="d-block w-100" loading="lazy">
+                            <span class="rb-qty">{{ line.quantity }}×</span>
+                        </a>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="rb-table-wrap rb-table-wrap--auto">
+                    <table class="table rb-table rb-table--comfy" data-deck-category>
+                        <caption class="visually-hidden">{{ group.label }}</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col" class="rb-num">#</th>
+                                <th scope="col">Number</th>
+                                <th scope="col">Card</th>
+                                <th scope="col">Colours</th>
+                                <th scope="col" class="rb-num">Cost</th>
+                                <th scope="col" class="rb-num">Power</th>
+                                <th scope="col" class="rb-num">Counter</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for line in group.lines %}
+                                {% set card = line.card %}
+                                <tr data-deck-line>
+                                    <td class="rb-num fw-semibold">{{ line.quantity }}</td>
+                                    <td class="rb-num">{{ card.cardNumber }}</td>
+                                    <th scope="row" class="fw-normal">
+                                        <a href="{{ path('app_card_show', { id: card.id }) }}"
+                                           data-card-preview="{{ path('app_card_preview', { id: card.id }) }}"
+                                           data-card-name="{{ card.name }}">{{ card.name }}</a>
+                                    </th>
+                                    <td>{{ _self.colors(card) }}</td>
+                                    <td class="rb-num">{{ card.cost ?? dash }}</td>
+                                    <td class="rb-num">{{ card.power ?? dash }}</td>
+                                    <td class="rb-num">{{ card.counter is not null ? '+' ~ card.counter : dash }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+        {% endfor %}
+    </section>
+{% endif %}

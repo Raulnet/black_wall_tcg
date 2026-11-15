@@ -124,7 +124,10 @@
                                 <p class="rb-empty__text">
                                     Deck lists are imported from the plugin resources.
                                 </p>
-                                <code class="rb-empty__cmd">php bin/console riftbound:decks:import</code>
+                                {# La commande du seul jeu chargé, aucune quand il y en a plusieurs (one-piece E2/5.1). #}
+                                {{ include(game
+                                    ? ['deck/' ~ game.slug ~ '/_import_command.html.twig', 'deck/_default/_import_command.html.twig']
+                                    : 'deck/_default/_import_command.html.twig') }}
                             </div>
                         {% endfor %}
                     </div>

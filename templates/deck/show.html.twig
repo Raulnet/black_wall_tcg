@@ -68,19 +68,24 @@
                 le seul membre.
             #}
             <div class="rb-deckhead__actions">
+                {# Pas de lien vers une analyse que le jeu ne sait pas produire (one-piece E2/5.1). #}
+                {% if analysable %}
                 <a class="btn btn-secondary" href="{{ path('app_deck_analyse', { id: deck.id }) }}">
                     Analyse complète
                 </a>
+                {% endif %}
                 {#
                     Il porte `deck` depuis la task-103, et son libellé a suivi : un bouton qui
                     filtre ne doit pas s'appeler comme celui qui ne filtrait pas. La forme est
                     celle du lien d'un set sur la fiche d'un jeu — un critère pré-sélectionné
                     dans une URL, sans une ligne de JS.
                 #}
+                {% if browsable %}
                 <a class="btn btn-secondary"
                    href="{{ path('app_card_index', { game: game.id, deck: deck.id }) }}">
                     Browse this deck's cards
                 </a>
+                {% endif %}
             </div>
         </header>
 
@@ -88,7 +93,8 @@
             <div class="rb-empty">
                 <p class="rb-empty__title">This deck has no card</p>
                 <p class="rb-empty__text">Deck lists are imported from the plugin resources.</p>
-                <code class="rb-empty__cmd">php bin/console {{ game.slug }}:decks:import</code>
+                {# La commande est celle du plugin, jamais composée du slug : `one_piece:decks:import` n'existe pas. #}
+                {{ include(['deck/' ~ game.slug ~ '/_import_command.html.twig', 'deck/_default/_import_command.html.twig']) }}
             </div>
         {% else %}
             <div class="rb-deck-layout">
@@ -159,7 +165,9 @@
                                 </p>
                             </div>
                             {% else %}
-                            <div class="rb-hud-title">Legality — Duel</div>
+                            <div class="rb-hud-title">
+                                {{- include(['deck/' ~ game.slug ~ '/_legality_title.html.twig', 'deck/_default/_legality_title.html.twig'])|trim -}}
+                            </div>
                             <div class="rb-legality">
                                 {% for check in legality %}
                                     <div class="rb-legality__row {{ check.status == 'fail' ? 'rb-legality__row--fail' }}{{ check.status == 'open' ? 'rb-legality__row--warn' }}">
@@ -177,6 +185,22 @@
 
                     {% if analysis %}
                         {{ include('deck/_analysis.html.twig', { analysis: analysis }) }}
+                    {% elseif not analysable %}
+                        {#
+                            Un jeu sans analyseur : « jamais analysé » promettrait une analyse qu'aucune
+                            commande ne produit pour ce jeu (one-piece E2/5.1).
+                        #}
+                        <div class="rb-frame">
+                            <div class="rb-frame__body">
+                                <div class="rb-hud-title">Analysis</div>
+                                <div class="rb-empty">
+                                    <p class="rb-empty__title">No analysis for this game</p>
+                                    <p class="rb-empty__text">
+                                        This game has no deck analyser yet — no KPI is computed for its decks.
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
                     {% else %}
                         <div class="rb-frame">
                             <div class="rb-frame__body">
