@@ -24,7 +24,7 @@ chantier abandonné.
 
 | Étape | Nom | Ce que le plugin sait faire à la sortie | Ouverte |
 |---|---|---|---|
-| **E0** | [Règlement](E0-reglement/README.md) | citer une règle par numéro, en base et par `/rules` | oui |
+| **E0** | [Règlement](E0-reglement/README.md) | citer une règle par numéro, en base et par `/rules` | **fermée le 2026-11-15** |
 | **E1** | [Corpus et mots-clefs](E1-corpus-et-mots-clefs/README.md) — **l'import des cartes** | lister, filtrer et afficher ses cartes ; nommer chaque mot-clef imprimé ; dire ce qui est interdit | oui |
 | **E2** | [Construction de deck](E2-construction-de-deck/README.md) | construire ou importer un deck et le dire légal | oui, « si possible » |
 | **E3** | Analyse de deck | mesurer un deck (KPI hypergéométriques, ligne de base de corpus) | non |

@@ -18,6 +18,12 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 
 ## Tasks
 
+**Étape fermée le 2026-11-15** : 13 tasks livrées, 4 abandonnées (1.1.2, 3.1, 4.2, 5.1.1), chacune avec sa raison.
+Vérification de fermeture jouée sur `main` : suite `core` **449 tests verts** ; `make js-e2e-full` **98 / 99** — le
+seul rouge est `session-drag` « les marques retombent », connu et antérieur au chantier ; `make rules-check` vert,
+`deck-index-check` compris (34 index identiques). Reste à Raulnet : cocher [`VALIDATION.md`](../VALIDATION.md) dans
+le navigateur, et trancher ⚖️ E0-9.
+
 Douze tasks (onze cadrées le 2026-11-14, la 1.1.1 insérée le même jour sur le relevé de la 1.1), cadrées par Fable sur le document déposé par Raulnet
 (`.local/one_piece_rule_comprehensive.pdf`, Règles complètes 1.2.1 du 28/08/2026, en français).
 
