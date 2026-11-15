@@ -60,7 +60,7 @@ final class OnePieceDemonstrationDeck
      *
      * @param array<string, int> $copies
      */
-    public function ace(array $copies = [], bool $only = false): OnePiecePopulation
+    public function ace(array $copies = [], bool $only = false, int $life = 5): OnePiecePopulation
     {
         $spec = [];
         foreach (self::ACE_DECK as $number => $row) {
@@ -71,22 +71,26 @@ final class OnePieceDemonstrationDeck
             $spec[$number] = $row;
         }
 
-        return $this->of($spec);
+        return $this->of($spec, $life);
     }
 
     /**
-     * Any deck of the same shape, behind the Leader OP16-001 (Life 5).
+     * Any deck of the same shape, behind the Leader OP16-001 (Life 5 unless `$life` says otherwise). A card whose
+     * keywords hold `trigger` prints a `[Déclenchement]` text, as OP17-019 does in the corpus (added by the E3/2.6).
      *
      * @param array<string, Spec> $spec
      */
-    public function of(array $spec): OnePiecePopulation
+    public function of(array $spec, int $life = 5): OnePiecePopulation
     {
         $deck = (new Deck())->setName('Essai')->setGame((new Game())->setName('One Piece')->setSlug('one_piece'));
-        $leader = $this->printing('OP16-001', OnePieceCardCategory::Leader)->setLife(5)->setPower(5000);
+        $leader = $this->printing('OP16-001', OnePieceCardCategory::Leader)->setLife($life)->setPower(5000);
         $deck->addDeckCard((new DeckCard())->setCard($leader)->setQuantity(1)->setSection('leader'));
         foreach ($spec as $number => [$quantity, $category, $cost, $counter, $types, $keywords]) {
             $card = $this->printing($number, $category)->setCost($cost)->setCounter($counter)->setTypes($types)
                 ->setKeywords($keywords);
+            if (\in_array('trigger', $keywords, true)) {
+                $card->setTriggerText('Activez le [Principal] de cette carte.');
+            }
             $deck->addDeckCard((new DeckCard())->setCard($card)->setQuantity($quantity)->setSection('main'));
         }
 
