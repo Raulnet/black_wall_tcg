@@ -12,6 +12,7 @@ use App\Core\Deck\Legality\LegalityCheck;
 use App\Core\Game\Entity\Game;
 use App\Plugin\OnePieceCardGame\Deck\Legality\DeckConstructionOverrides;
 use App\Plugin\OnePieceCardGame\Deck\Legality\OnePieceConstructionChecks;
+use App\Plugin\OnePieceCardGame\Deck\Legality\OnePieceCopyLimit;
 use App\Plugin\OnePieceCardGame\Deck\Legality\OnePieceFormatCheck;
 use App\Plugin\OnePieceCardGame\Deck\Legality\OnePieceOverrideChecks;
 use App\Plugin\OnePieceCardGame\Deck\Legality\OnePiecePrintings;
@@ -176,8 +177,11 @@ final class OnePieceDeckLegalityTest extends TestCase
         self::assertSame([(int) $ener->getId()], $signal->cardIds);
     }
 
-    /** Decision of the task: a listed card is SIGNALLED, never applied — ten OP16-042 fail 5.1.2.3 and say why. */
-    public function test_ten_copies_of_a_listed_card_fail_the_copy_limit_and_carry_the_signal(): void
+    /**
+     * ADR 0196, hypothesis 1 (E2/2.2): the lift of 5.1.2.3 is APPLIED — ten OP16-042 pass the copy limit — and the card
+     * is still signalled « à vérifier à la main ». Until E2/2.2 this test asserted the opposite (FAIL on 5.1.2.3).
+     */
+    public function test_ten_copies_of_a_card_lifting_the_copy_limit_pass_it_and_carry_the_signal(): void
     {
         $sections = $this->legalSections();
         $prisoners = $this->card('OP16-042', OnePieceCardCategory::Character);
@@ -186,8 +190,12 @@ final class OnePieceDeckLegalityTest extends TestCase
         $sections['main'][2] = $this->line($prisoners, 2);
         $checks = $this->checksFor($sections);
         $signal = $this->find($checks, 'constructionOverrides');
+        $copies = $this->find($checks, 'copiesByNumber');
 
-        self::assertSame(LegalityCheck::FAIL, $this->find($checks, 'copiesByNumber')->status);
+        self::assertSame(LegalityCheck::PASS, $copies->status);
+        self::assertSame('5.1.2.3', $copies->rule);
+        self::assertSame([], $copies->cardIds);
+        self::assertStringContainsString('sans limite : OP16-042', $copies->label);
         self::assertSame(LegalityCheck::OPEN, $signal->status);
         self::assertSame('5.1.2.4', $signal->rule);
         self::assertStringContainsString('OP16-042', $signal->label);
@@ -197,6 +205,25 @@ final class OnePieceDeckLegalityTest extends TestCase
             $signal->label,
         );
         self::assertStringContainsString('5.1.2.3', $signal->label);
+    }
+
+    /** The lift is per number: an unlimited card beside five copies of an ordinary one still fails, naming only it. */
+    public function test_five_copies_of_an_ordinary_card_beside_an_unlimited_one_still_fail(): void
+    {
+        $sections = $this->legalSections();
+        $mma = $this->card('OP18-093', OnePieceCardCategory::Character);
+        $ordinary = $sections['main'][1]->getCard();
+        \assert($ordinary instanceof CardOnePiece);
+        $sections['main'][0] = $this->line($mma, 3);
+        $sections['main'][1]->setQuantity(5);
+        $check = $this->find($this->checksFor($sections), 'copiesByNumber');
+
+        self::assertSame(LegalityCheck::FAIL, $check->status);
+        self::assertStringContainsString($ordinary->getCardNumber() . ' ×5', $check->label);
+        self::assertStringNotContainsString('OP18-093 ×', $check->label);
+        self::assertSame([(int) $ordinary->getId()], $check->cardIds);
+        self::assertSame(5, $check->actual);
+        self::assertSame(4, $check->expected);
     }
 
     /** No row for the format: the resolver's fallback answers by the flag, and the line says so. */
@@ -332,10 +359,12 @@ final class OnePieceDeckLegalityTest extends TestCase
             }
         };
 
+        $overrides = new DeckConstructionOverrides();
+
         return new OnePieceDeckLegality(
-            new OnePieceConstructionChecks(),
+            new OnePieceConstructionChecks(new OnePieceCopyLimit($overrides)),
             new OnePieceFormatCheck(new CardLegalityResolver($repository), $printings),
-            new OnePieceOverrideChecks(new DeckConstructionOverrides()),
+            new OnePieceOverrideChecks($overrides),
         );
     }
 

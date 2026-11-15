@@ -20,9 +20,10 @@ use App\Plugin\OnePieceCardGame\Entity\OnePieceColor;
  * - 5.1.2.2 — « Seules des cartes d'une couleur figurant sur la carte Leader peuvent être incluses dans le deck »;
  * - 5.1.2.3 — « pas plus de 4 cartes ayant un numéro de carte identique », counted by card number (ADR 0191).
  *
- * **No card of the tracked list is applied** (⚖️ E2-4, ADR 0193): a deck of ten `OP16-042` fails 5.1.2.3 here, and the
- * signal of {@see OnePieceOverrideChecks} says why to check it by hand. The one exception is a statement, not a
- * verdict: when the Leader resizes the DON!! deck, the DON!! line points at that signal instead of asserting ten.
+ * **One kind of the tracked list is applied, the others are not** (⚖️ E2-4, ADR 0193; ADR 0196, hypothesis 1): the
+ * copy limit is read from {@see OnePieceCopyLimit}, so ten `OP16-042` pass 5.1.2.3 while the signal of
+ * {@see OnePieceOverrideChecks} still asks to check them by hand. `forbids` and `resizes` are not applied; the one
+ * statement they cause is that a Leader resizing the DON!! deck turns the DON!! line into a pointer to that signal.
  */
 final readonly class OnePieceConstructionChecks
 {
@@ -32,15 +33,16 @@ final readonly class OnePieceConstructionChecks
     /** 5.1.2 — « un deck de 50 cartes ». */
     private const DECK_SIZE = 50;
 
-    /** 5.1.2.3 — « pas plus de 4 cartes ayant un numéro de carte identique ». */
-    private const MAX_COPIES = 4;
-
     /** 5.1.2.1 — the three categories a deck is made of. */
     private const DECK_CATEGORIES = [
         OnePieceCardCategory::Character,
         OnePieceCardCategory::Event,
         OnePieceCardCategory::Stage,
     ];
+
+    public function __construct(private OnePieceCopyLimit $limit)
+    {
+    }
 
     /**
      * @param array<string, DeckConstructionOverride> $present the listed cards this deck holds, by number
@@ -171,29 +173,51 @@ final readonly class OnePieceConstructionChecks
         return array_map(static fn (OnePieceColor $colour): string => $colour->value, $card->getColors());
     }
 
+    /** 5.1.2.3, by card number with the printings added together; a number without a limit is never over it. */
     private function copies(OnePieceDeckPiles $piles): LegalityCheck
     {
-        $over = array_filter(
-            OnePieceDeckPiles::countsByNumber($piles->main),
-            static fn (int $copies): bool => $copies > self::MAX_COPIES,
-        );
-        $named = array_map(
-            static fn (string $number, int $copies): string => sprintf('%s ×%d', $number, $copies),
-            array_keys($over),
-            $over,
-        );
+        $counts = OnePieceDeckPiles::countsByNumber($piles->main);
+        $limits = $this->limit->ofNumbers(array_map('strval', array_keys($counts)));
+        $over = [];
+        $unlimited = [];
+        foreach ($counts as $number => $copies) {
+            $limit = $limits[(string) $number];
+            if ($limit === null) {
+                $unlimited[] = (string) $number;
+            } elseif ($copies > $limit) {
+                $over[(string) $number] = $copies;
+            }
+        }
 
         return new LegalityCheck(
-            $over === []
-                ? sprintf('Au plus %d cartes par numéro de carte', self::MAX_COPIES)
-                : sprintf('Plus de %d cartes d\'un même numéro — %s', self::MAX_COPIES, implode(', ', $named)),
+            self::copiesLabel($over, $unlimited),
             $over === [] ? LegalityCheck::PASS : LegalityCheck::FAIL,
             '5.1.2.3',
             OnePieceDeckPiles::idsOfNumbers($piles->main, array_map('strval', array_keys($over))),
             'copiesByNumber',
             $over === [] ? 0 : max($over),
-            self::MAX_COPIES,
+            OnePieceCopyLimit::MAX_COPIES,
         );
+    }
+
+    /**
+     * @param array<string, int> $over      the numbers over their limit, with their copies
+     * @param list<string>       $unlimited the numbers the tracked list lifts 5.1.2.3 for
+     */
+    private static function copiesLabel(array $over, array $unlimited): string
+    {
+        $named = array_map(
+            static fn (string $number, int $copies): string => sprintf('%s ×%d', $number, $copies),
+            array_map('strval', array_keys($over)),
+            $over,
+        );
+        $label = $over === []
+            ? sprintf('Au plus %d cartes par numéro de carte', OnePieceCopyLimit::MAX_COPIES)
+            : sprintf('Plus de %d cartes d\'un même numéro — %s', OnePieceCopyLimit::MAX_COPIES, implode(', ', $named));
+
+        return $unlimited === []
+            ? $label
+            : sprintf('%s ; sans limite : %s (voir son signalement, 5.1.2.4)', $label, implode(', ', $unlimited));
     }
 
     /**

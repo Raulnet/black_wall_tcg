@@ -12,7 +12,8 @@ use App\Core\Deck\Legality\LegalityCheck;
  * 5.1.2.4: « Les effets liés aux règles de construction du deck sont considérés comme des effets permanents […] qui
  * remplacent les règles de construction ci-dessus. » The plugin compiles no card text, so it cannot apply such an
  * effect; it names the card, quotes the printed sentence and the rule it replaces, and leaves the line OPEN — the
- * other lines are computed WITHOUT the effect, which is why they may fail on a deck the card makes legal.
+ * other lines are computed WITHOUT the effect, which is why they may fail on a deck the card makes legal. The one
+ * exception is the lift of 5.1.2.3 ({@see OnePieceCopyLimit}, ADR 0196): applied by `copiesByNumber`, still signalled.
  *
  * A deck that holds none of the listed cards gets one PASS line, so the absence of a signal is read, not inferred.
  */
