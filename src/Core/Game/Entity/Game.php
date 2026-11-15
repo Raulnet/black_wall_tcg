@@ -66,7 +66,7 @@ class Game
      *
      * **Nullable, et le `null` est une réponse** : ce jeu n'a importé aucun règlement. La lire
      * pour servir un texte à la place de `GameRuleText::DEFAULT_LOCALE` n'est pas l'affaire de
-     * cette colonne (ADR 0180).
+     * cette colonne (ADR 0180) : c'est celle de `RuleLocaleResolver`.
      */
     #[ORM\Column(length: 8, nullable: true)]
     private ?string $rulesLocale = null;

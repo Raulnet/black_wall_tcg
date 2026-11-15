@@ -27,7 +27,7 @@ use Doctrine\ORM\Mapping as ORM;
 class GameRuleText
 {
     /**
-     * The locale the views read unless told otherwise.
+     * The locale the views fall back on when a game names no reference locale (`RuleLocaleResolver`, ADR 0180).
      *
      * English, and deliberately so: the rulebook is authoritative in English and this
      * project anchors itself to it **by exact number** (`PROJECT_GUIDELINES.md` §2.3). A

@@ -108,6 +108,8 @@ pas une page vide mais le règlement par défaut — `103.3.b` existe dans les t
 et n'y dit pas la même chose, « tous les jeux » n'y est pas une réponse. Le paramètre reste
 optionnel pour que `/rules/103.3.b` demeure l'URL courte et citable de §12.6 : une règle se
 cite par son numéro, jamais par un identifiant de ligne.
+**Le texte servi est celui de la locale de référence du jeu** (`game.rules_locale`, repli `en_EN`) ; seule l'API
+lit `?locale=`, et `meta.locale` nomme ce qu'elle a servi ([ADR 0180](../docs/adr/0180-la-locale-de-reference-d-un-reglement-est-sur-game.md)).
 
 Conséquence recherchée : une liste filtrée est une URL partageable, et une page peut en
 pré-sélectionner une autre par un simple lien — la fiche d'un jeu envoie vers

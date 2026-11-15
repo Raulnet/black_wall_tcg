@@ -7,8 +7,8 @@ namespace App\Controller;
 use App\Core\Game\Context\CurrentGame;
 use App\Core\Game\Entity\Game;
 use App\Core\Rule\Entity\GameRule;
-use App\Core\Rule\Entity\GameRuleText;
 use App\Core\Rule\Entity\RuleKind;
+use App\Core\Rule\Query\RuleLocaleResolver;
 use App\Core\Rule\Query\RulePointFactory;
 use App\Repository\GameRepository;
 use App\Repository\GameRuleRepository;
@@ -19,6 +19,9 @@ use Symfony\Component\Routing\Attribute\Route;
 
 /**
  * The rulebook browser (`docs/getdesign.md` §12.5) and the rule point (§12.6).
+ *
+ * **The text is served in the game's reference locale** (`RuleLocaleResolver`, ADR 0180): the page has no
+ * locale of its own to offer, a rulebook is read in the language it was imported in.
  *
  * **The unit of page is the section, not the document.** 2 332 rules on one page is a
  * document, not a screen — the number is why the table of contents is permanent and why the
@@ -45,6 +48,7 @@ final class RuleController extends AbstractController
         GameRepository $gameRepository,
         GameRuleRepository $ruleRepository,
         CurrentGame $currentGame,
+        RuleLocaleResolver $localeResolver,
     ): Response {
         $rulebooks = $gameRepository->findAllWithRules();
         $game = $this->resolveGame($request, $currentGame, $rulebooks);
@@ -52,7 +56,7 @@ final class RuleController extends AbstractController
             return $this->render('rule/empty.html.twig');
         }
 
-        $locale = GameRuleText::DEFAULT_LOCALE;
+        $locale = $localeResolver->resolve($game);
         $query = trim((string) $request->query->get('q', ''));
 
         if (preg_match(self::RULE_NUMBER, $query) === 1) {
@@ -93,13 +97,17 @@ final class RuleController extends AbstractController
         GameRuleRepository $ruleRepository,
         RulePointFactory $rulePointFactory,
         CurrentGame $currentGame,
+        RuleLocaleResolver $localeResolver,
     ): Response {
         $rulebooks = $gameRepository->findAllWithRules();
         $game = $this->resolveGame($request, $currentGame, $rulebooks);
-        $locale = GameRuleText::DEFAULT_LOCALE;
-        $rule = $game === null ? null : $ruleRepository->findOneByIndex($game, $index, $locale);
+        if ($game === null) {
+            throw $this->createNotFoundException(sprintf('No rule numbered %s.', $index));
+        }
 
-        if ($game === null || $rule === null) {
+        $locale = $localeResolver->resolve($game);
+        $rule = $ruleRepository->findOneByIndex($game, $index, $locale);
+        if ($rule === null) {
             throw $this->createNotFoundException(sprintf('No rule numbered %s.', $index));
         }
 

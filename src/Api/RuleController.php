@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Api;
 
 use App\Core\Rule\Entity\GameRule;
-use App\Core\Rule\Entity\GameRuleText;
+use App\Core\Rule\Query\RuleLocaleResolver;
 use App\Repository\GameRepository;
 use App\Repository\GameRuleRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -24,6 +24,9 @@ use Symfony\Component\Routing\Attribute\Route;
  * Keyed by **game slug and rule number**, the two things a citation actually carries. The
  * database id appears nowhere: a caller citing a rule knows `103.2.b`, never row 1 487, and
  * a URL built from ids would break on the next re-import.
+ *
+ * Served in the game's reference locale unless `?locale=` names another, and `meta.locale` always names the
+ * locale actually served (`RuleLocaleResolver`, ADR 0180).
  *
  * The rule is returned **with its context** — parents, children and cross-references, as
  * numbers — because a rule alone is one sentence at a median of 105 characters, and a caller
@@ -59,6 +62,7 @@ final class RuleController extends AbstractController
         string $gameSlug,
         GameRepository $gameRepository,
         GameRuleRepository $ruleRepository,
+        RuleLocaleResolver $localeResolver,
     ): JsonResponse {
         $game = $gameRepository->findOneBy(['slug' => $gameSlug]);
         if ($game === null) {
@@ -78,7 +82,7 @@ final class RuleController extends AbstractController
                 'rulesVersion' => $game->getRulesVersion(),
                 'rules' => $rules,
             ],
-            'meta' => ['locale' => GameRuleText::DEFAULT_LOCALE],
+            'meta' => ['locale' => $localeResolver->resolve($game)],
         ]);
     }
 
@@ -94,13 +98,15 @@ final class RuleController extends AbstractController
         Request $request,
         GameRepository $gameRepository,
         GameRuleRepository $ruleRepository,
+        RuleLocaleResolver $localeResolver,
     ): JsonResponse {
         $game = $gameRepository->findOneBy(['slug' => $gameSlug]);
         if ($game === null) {
             return $this->error('UNKNOWN_GAME', sprintf('No game with slug "%s".', $gameSlug));
         }
 
-        $locale = (string) $request->query->get('locale', GameRuleText::DEFAULT_LOCALE);
+        // `?locale=` is an explicit override; without it, the game's reference locale (ADR 0180).
+        $locale = $localeResolver->resolve($game, $request->query->getString('locale'));
         $rule = $ruleRepository->findOneByIndex($game, $index, $locale);
 
         if ($rule === null) {
