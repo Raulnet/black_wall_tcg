@@ -18,11 +18,16 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 
 ## Tasks
 
+**Étape fermée le 2026-11-15** : 21 tasks livrées (paliers A et B), aucune abandonnée. Vérification de clôture sur
+`main` (`326368b3`) : suite `core` 833 tests verts, suite `deck` 843 verts (7 sautés), `make stan` vert,
+`make rules-check` vert, `make js` 313 verts, `js-e2e-full` 100/101 — seul rouge `session-drag` « les marques
+retombent » (`session-drag.spec.js:305`), connu et étranger à l'étape. Restent à Raulnet : le contrôle de format sans
+règle à citer (3.1), et les scénarios 12 à 20 de [`VALIDATION.md`](../VALIDATION.md).
+
 **Palier A livré le 2026-11-15** : les huit tasks sont mergées. Sur `main` : suite `core` 618 tests verts, suite `deck`
 824 verts, `make stan` vert, `make rules-check` vert ; les deux decks de démonstration s'importent et passent les
-contrôles de construction. **L'étape n'est pas fermée** : son critère de sortie demande aussi de composer un deck
-depuis le navigateur (palier B, ouvert le même jour, ci-dessous) ; restent aussi à Raulnet le contrôle de format sans règle à citer
-(3.1), une liste réelle pour le format (E2-3), et les scénarios 12 à 14 de [`VALIDATION.md`](../VALIDATION.md).
+contrôles de construction. Le critère de sortie demandait aussi de composer un deck depuis le navigateur : c'est le palier B, ouvert le même
+jour, ci-dessous.
 
 Huit tasks cadrées par Fable le 2026-11-15 ([ADR 0193](../../../adr/0193-e2-one-piece-s-ouvre-sur-le-palier-a-importer-un-deck-et-le-dire-legal.md)) : le **palier A** de [`CADRAGE.md`](CADRAGE.md) — un deck
 s'importe d'une liste, se lit et se dit légal, sans toucher au constructeur de Riftbound. Le palier B (composer à
