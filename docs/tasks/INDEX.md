@@ -18,7 +18,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 |---|---|---|---|
 | E0 | le règlement officiel de One Piece Card Game est dans `src/Plugin/OnePieceCardGame/document/`, chargé en base par `onepiece:rules:import` (câblé dans `make db`), indexé par numéro et découpé par chapitre, avec le `CLAUDE.md` du plugin qui dit comment le chercher. | 13/17 | [README](one-piece/E0-reglement/README.md) |
 | E1 | chaque carte de One Piece Card Game est une ligne `cards` + `cards_one_piece` (CTI), rattachée à son Set, importée de façon idempotente, navigable par `/cards`, et chaque mot-clef qu'elle imprime est déclaré dans un dictionnaire fermé du plugin. | 23/27 | [README](one-piece/E1-corpus-et-mots-clefs/README.md) |
-| E2 | un deck de One Piece Card Game se construit à l'écran ou s'importe d'une liste, et le plugin dit s'il est légal selon les règles de construction du jeu et la légalité du format. | 7/8 | [README](one-piece/E2-construction-de-deck/README.md) |
+| E2 | un deck de One Piece Card Game se construit à l'écran ou s'importe d'une liste, et le plugin dit s'il est légal selon les règles de construction du jeu et la légalité du format. | 8/8 | [README](one-piece/E2-construction-de-deck/README.md) |
 
 ### One Piece — E0 : Règlement
 
@@ -79,7 +79,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [3.1](one-piece/E2-construction-de-deck/3.1-onepiecedecklegality.md) — `OnePieceDeckLegality` · V3
 - [x] [3.2](one-piece/E2-construction-de-deck/3.2-onepiecedeckimporter.md) — `OnePieceDeckImporter` · V3
 - [x] [4.1](one-piece/E2-construction-de-deck/4.1-onepiece-decks-import.md) — `onepiece:decks:import` · V4
-- [ ] [5.1](one-piece/E2-construction-de-deck/5.1-decks-et-la-page-d-un-deck-pour-one-piece.md) — `/decks` lit un deck One Piece · V5
+- [x] [5.1](one-piece/E2-construction-de-deck/5.1-decks-et-la-page-d-un-deck-pour-one-piece.md) — `/decks` lit un deck One Piece · V5
 
 ## phase-3
 
