@@ -12,7 +12,9 @@ la guidance de Riftbound, jamais celle-ci.
 - **Le corpus de cartes est en cours** (étape E1) : l'entité `Entity/CardOnePiece` (table `card_one_piece`, CTI sous
   `card`), les schémas du brut et du normalisé (`Resources/Schema/`), le dictionnaire fermé des mots-clefs
   (`Resources/Dictionary/keywords.json`), la lecture de la liste officielle et l'importeur (`Service/CardImport/`),
-  l'extracteur de mots-clefs (`Service/Keyword/`), la commande `onepiece:cards:fetch`. `make db` n'importe encore
+  l'extracteur de mots-clefs (`Service/Keyword/`), le corpus suivi (`Cards/cards.json`, `Cards/cards.normalized.json`),
+  les commandes `onepiece:cards:fetch` (récupération, rejouable sur un cache sans réseau) et `onepiece:cards:import`
+  (la carte, son texte, ses caractéristiques, son image — `make onepiece-cards-import`). `make db` n'importe encore
   aucune carte.
 - **Ni moteur, ni compilateur du texte de carte, ni IA**, et aucune des quatre interfaces de `.agent/plugin.md`.
 - L'avancement se lit dans la [roadmap du chantier](../../../docs/tasks/one-piece/ROADMAP.md), jamais ici.

@@ -179,6 +179,14 @@ php bin/console onepiece:rules:import                             # French refer
 make rules-import GAME=riftbound
 make rules-import-all                                             # magic and onepiece
 
+# One Piece Card Game — the card corpus: fetched ONCE from the official French list into the tracked
+# `Cards/*.json`, then imported (card, rules text, characteristics, image). `make db` does not import these cards
+# yet — voir docs/tasks/one-piece/ROADMAP.md
+php bin/console onepiece:cards:fetch --from-cache=var/onepiece/onepiece-cardlist-cache   # replay, no network
+php bin/console onepiece:cards:import --no-images
+php bin/console onepiece:cards:import --set=OP-16                 # with its images (1 request per card, paced)
+make onepiece-cards-import ARGS="--limit-images=300"
+
 # The rule INDEX of a game — voir docs/tasks/task-45-index-par-numero-de-regle.md
 # Resolved by GAME=: each plugin carries its own recipe (tools/rules/{plugin}/rules.mk) and shares
 # nothing with another's (ADR 0064). Without GAME, rules-check verifies EVERY plugin.
