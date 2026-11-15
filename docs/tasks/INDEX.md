@@ -17,7 +17,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | Étape | Objectif | Tasks | README |
 |---|---|---|---|
 | E0 | le règlement officiel de One Piece Card Game est dans `src/Plugin/OnePieceCardGame/document/`, chargé en base par `onepiece:rules:import` (câblé dans `make db`), indexé par numéro et découpé par chapitre, avec le `CLAUDE.md` du plugin qui dit comment le chercher. | 13/17 | [README](one-piece/E0-reglement/README.md) |
-| E1 | chaque carte de One Piece Card Game est une ligne `cards` + `cards_one_piece` (CTI), rattachée à son Set, importée de façon idempotente, navigable par `/cards`, et chaque mot-clef qu'elle imprime est déclaré dans un dictionnaire fermé du plugin. | 26/33 | [README](one-piece/E1-corpus-et-mots-clefs/README.md) |
+| E1 | chaque carte de One Piece Card Game est une ligne `cards` + `cards_one_piece` (CTI), rattachée à son Set, importée de façon idempotente, navigable par `/cards`, et chaque mot-clef qu'elle imprime est déclaré dans un dictionnaire fermé du plugin. | 27/33 | [README](one-piece/E1-corpus-et-mots-clefs/README.md) |
 | E2 | un deck de One Piece Card Game se construit à l'écran ou s'importe d'une liste, et le plugin dit s'il est légal selon les règles de construction du jeu et la légalité du format. | 18/20 | [README](one-piece/E2-construction-de-deck/README.md) |
 
 ### One Piece — E0 : Règlement
@@ -58,7 +58,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [2.1.3](one-piece/E1-corpus-et-mots-clefs/2.1.3-le-normaliseur-tient-le-corpus-entier.md) — Le normaliseur tient le corpus entier · V2
 - [x] [2.1.4](one-piece/E1-corpus-et-mots-clefs/2.1.4-une-reimpression-divergente-est-rattachee-et-rapportee.md) — Une réimpression divergente est rattachée et rapportée · V2
 - [x] [2.1.5](one-piece/E1-corpus-et-mots-clefs/2.1.5-onepiececardlistpage-lit-une-page-anglaise.md) — `OnePieceCardListPage` lit une page anglaise · V2
-- [ ] [2.1.6](one-piece/E1-corpus-et-mots-clefs/2.1.6-le-normaliseur-complete-le-corpus-par-la-recolte-anglaise.md) — Le normaliseur complète le corpus par la récolte anglaise · V2
+- [x] [2.1.6](one-piece/E1-corpus-et-mots-clefs/2.1.6-le-normaliseur-complete-le-corpus-par-la-recolte-anglaise.md) — Le normaliseur complète le corpus par la récolte anglaise · V2
 - [x] [2.2](one-piece/E1-corpus-et-mots-clefs/2.2-onepiecekeywordextractor.md) — `OnePieceKeywordExtractor` · V2
 - [x] [2.3](one-piece/E1-corpus-et-mots-clefs/2.3-onepiececardimagedownloader.md) — `OnePieceCardImageDownloader` · V2
 - [x] [2.4](one-piece/E1-corpus-et-mots-clefs/2.4-onepiececardfilter.md) — `OnePieceCardFilter` · V2
