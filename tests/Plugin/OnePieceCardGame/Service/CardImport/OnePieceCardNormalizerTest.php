@@ -27,7 +27,7 @@ use PHPUnit\Framework\TestCase;
  * and validate `Cards.schema.json` 1.1 and the corpus invariants. Every other case edits that raw document.
  *
  * @phpstan-type Raw array{source: string, retrievedOn: string, sets: list<array<string, string>>,
- *                         printings: list<array<string, string|null>>}
+ *                         printings: list<array<string, mixed>>}
  */
 final class OnePieceCardNormalizerTest extends TestCase
 {
@@ -265,7 +265,7 @@ final class OnePieceCardNormalizerTest extends TestCase
             OnePieceCardListPage::PAGE_URL,
             self::RETRIEVED_ON,
             $page->sets($html),
-            $page->printings($html),
+            $page->printings($html)->forSeries('622116'),
         );
     }
 

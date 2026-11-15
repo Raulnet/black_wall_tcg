@@ -11,7 +11,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * **The TRACKED corpus, `Cards/cards.json` and `Cards/cards.normalized.json`** (one-piece E1/4.1): each validates its
- * schema (`CardsRaw.schema.json` 1.0, `Cards.schema.json` 1.1), the normalized one holds the corpus invariants, and
+ * schema (`CardsRaw.schema.json` 1.1, `Cards.schema.json` 1.1), the normalized one holds the corpus invariants, and
  * its counts per Set are the MEASURES of the list as fetched on {@see self::RETRIEVED_ON} — a re-fetch that moves
  * them moves this table, in the same diff (`4.1-onepiece-cards-fetch.md#mesures-e1-4-1`).
  *

@@ -15,8 +15,12 @@ namespace App\Plugin\OnePieceCardGame\Service\CardImport;
  *   printing shares with its card (`OP16-001`) — the link the normalizer groups by;
  * - `$rarity`, `$category` are the second and third `<span>` of `.infoCol`;
  * - `$trigger` is `null` when the block has no `.trigger` element, never an empty string;
- * - `$extension` is `.getInfo`; `$image` is the `data-src` of the image in `.frontCol`, made ABSOLUTE against the
- *   page URL, its `?version` query kept (the schema of the normalized corpus keeps it, 1.2).
+ * - `$extension` is the `.getInfo` that is not `.remarks`; `$note` is the `.remarks` note ({@see CardListNote}), or
+ *   `null` when the block has none (2.1.2); `$image` is the `data-src` of the image in `.frontCol`, made ABSOLUTE
+ *   against the page URL, its `?version` query kept (the schema of the normalized corpus keeps it, 1.2).
+ *
+ * The series a printing was SERVED by is not printed in its block: the fetch knows it, and gives it to
+ * {@see self::toArray()} (2.1.2, ADR 0187).
  */
 final readonly class CardListPrinting
 {
@@ -37,17 +41,19 @@ final readonly class CardListPrinting
         public string $text,
         public ?string $trigger,
         public string $extension,
+        public ?CardListNote $note,
         public string $image,
     ) {
     }
 
     /**
-     * The printing in the raw `cards.json`, keys in a stable order — the order of the constructor.
+     * The printing in the raw `cards.json` (`CardsRaw.schema.json` 1.1), keys in a stable order: the series that
+     * served it first, then the order of the constructor.
      *
-     * @return array<string, string|null>
+     * @return array<string, string|array{text: string, url: string}|null>
      */
-    public function toArray(): array
+    public function toArray(string $seriesId): array
     {
-        return get_object_vars($this);
+        return ['seriesId' => $seriesId, ...get_object_vars($this), 'note' => $this->note?->toArray()];
     }
 }

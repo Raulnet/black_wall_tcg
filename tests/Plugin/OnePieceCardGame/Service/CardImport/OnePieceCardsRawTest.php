@@ -32,7 +32,7 @@ final class OnePieceCardsRawTest extends TestCase
      */
     private const READING = [
         'OnePieceCardListPage', 'CardListPrinting', 'CardListSet', 'CardListReading', 'CardListBlockReport',
-        'CardListText', 'CardListImageUrl', 'OnePieceCardsRaw',
+        'CardListText', 'CardListImageUrl', 'CardListNote', 'OnePieceCardsRaw',
     ];
     private const PAGE = __DIR__ . '/../../Fixtures/cardlist-op16-sample.html';
     private const NORMALIZED = __DIR__ . '/../../Fixtures/cards.normalized.sample.json';
@@ -47,11 +47,12 @@ final class OnePieceCardsRawTest extends TestCase
         $raw = self::raw();
 
         self::assertSame([], JsonSchemaSubset::validate($raw, self::json(self::SCHEMA)));
-        self::assertSame(['source', 'retrievedOn', 'sets', 'printings'], array_keys($raw));
+        self::assertSame(['version', 'source', 'retrievedOn', 'sets', 'printings'], array_keys($raw));
+        self::assertSame('1.1', $raw['version']);
         self::assertSame(['seriesId', 'label'], array_keys($raw['sets'][0]));
         self::assertSame(
-            ['id', 'number', 'rarity', 'category', 'name', 'costLabel', 'cost', 'attribute', 'power', 'counter',
-                'color', 'block', 'types', 'text', 'trigger', 'extension', 'image'],
+            ['seriesId', 'id', 'number', 'rarity', 'category', 'name', 'costLabel', 'cost', 'attribute', 'power',
+                'counter', 'color', 'block', 'types', 'text', 'trigger', 'extension', 'note', 'image'],
             array_keys($raw['printings'][0]),
         );
         self::assertCount(39, $raw['sets']);
@@ -66,7 +67,7 @@ final class OnePieceCardsRawTest extends TestCase
             OnePieceCardListPage::PAGE_URL,
             '2026-11-15',
             $page->sets($html),
-            $page->printings($html),
+            $page->printings($html)->forSeries('622116'),
         );
 
         self::assertSame($json(), $json());
@@ -85,6 +86,41 @@ final class OnePieceCardsRawTest extends TestCase
         OnePieceCardsRaw::toArray(OnePieceCardListPage::PAGE_URL, '2026-11-15', [], $reading);
     }
 
+    public function test_a_reading_that_names_no_series_is_refused(): void
+    {
+        $page = new OnePieceCardListPage();
+        $html = (string) file_get_contents(self::PAGE);
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('ne nomme pas la série');
+
+        OnePieceCardsRaw::toArray(
+            OnePieceCardListPage::PAGE_URL,
+            '2026-11-15',
+            $page->sets($html),
+            $page->printings($html),
+        );
+    }
+
+    public function test_the_same_printing_served_by_two_series_is_two_entries_each_with_its_series(): void
+    {
+        $page = new OnePieceCardListPage();
+        $html = (string) file_get_contents(self::PAGE);
+        $reading = $page->printings($html);
+        $raw = OnePieceCardsRaw::toArray(
+            OnePieceCardListPage::PAGE_URL,
+            '2026-11-15',
+            $page->sets($html),
+            $reading->forSeries('622116'),
+            $reading->forSeries('622301'),
+        );
+
+        self::assertCount(20, $raw['printings']);
+        self::assertSame([], JsonSchemaSubset::validate($raw, self::json(self::SCHEMA)));
+        $served = array_filter($raw['printings'], static fn (array $p): bool => $p['id'] === 'OP16-001');
+        self::assertSame(['622116', '622301'], array_column($served, 'seriesId'));
+    }
+
     /**
      * @param callable(array<string, mixed>): array<string, mixed> $mutilate
      */
@@ -99,7 +135,28 @@ final class OnePieceCardsRawTest extends TestCase
      */
     public static function refusals(): iterable
     {
-        yield 'a property no one declares' => [static fn (array $raw): array => [...$raw, 'version' => '1.0']];
+        yield 'a property no one declares' => [static fn (array $raw): array => [...$raw, 'corpus' => '1.1']];
+        yield 'the version 1.0' => [static fn (array $raw): array => [...$raw, 'version' => '1.0']];
+        yield 'a printing without its series' => [static function (array $raw): array {
+            unset($raw['printings'][0]['seriesId']);
+
+            return $raw;
+        }];
+        yield 'a printing without its note key' => [static function (array $raw): array {
+            unset($raw['printings'][0]['note']);
+
+            return $raw;
+        }];
+        yield 'a note as a bare string' => [static function (array $raw): array {
+            $raw['printings'][0]['note'] = 'Cartes Errata';
+
+            return $raw;
+        }];
+        yield 'a note with a relative link' => [static function (array $raw): array {
+            $raw['printings'][0]['note'] = ['text' => 'Cartes Errata', 'url' => '/topics/notice-st29.php'];
+
+            return $raw;
+        }];
         yield 'a printing without its trigger key' => [static function (array $raw): array {
             unset($raw['printings'][0]['trigger']);
 
@@ -201,7 +258,7 @@ final class OnePieceCardsRawTest extends TestCase
             'https://fr.onepiece-cardgame.com/cardlist/',
             '2026-11-15',
             $page->sets($html),
-            $page->printings($html),
+            $page->printings($html)->forSeries('622116'),
         );
     }
 

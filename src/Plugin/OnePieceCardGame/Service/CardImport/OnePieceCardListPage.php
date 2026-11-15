@@ -21,8 +21,14 @@ namespace App\Plugin\OnePieceCardGame\Service\CardImport;
  *
  * A block is READ or REPORTED, never skipped: an expected element absent or present twice (`.infoCol`,
  * `.cardName`, the nine labelled fields, `.frontCol`), a labelled field without exactly one `<h3>`, an `.infoCol`
- * without three `<span>`, a `.frontCol` without exactly one `img[data-src]`, more than one `.trigger`, or an empty
- * `id` — each is a reason of {@see CardListBlockReport}, all of them listed.
+ * without three `<span>`, a `.frontCol` without exactly one `img[data-src]`, more than one `.trigger`, more than one
+ * note, a note without exactly one `<h3>` and one `a[href]`, or an empty `id` — each is a reason of
+ * {@see CardListBlockReport}, all of them listed.
+ *
+ * **The note** (one-piece E1/2.1.2, ADR 0187): the source adds to a few blocks
+ * `<div class="getInfo remarks"><h3>Notes</h3><a href='…'>Cartes Errata</a></div>`, whose class also holds
+ * `getInfo`. The extension is therefore the `.getInfo` that is NOT `.remarks`, and the `.remarks` element, when there
+ * is one, is the printing's note: its text and its link made absolute ({@see CardListNote}).
  */
 final readonly class OnePieceCardListPage
 {
@@ -36,6 +42,11 @@ final readonly class OnePieceCardListPage
     ];
     private const BLOCKS = '//dl[contains(concat(" ", normalize-space(@class), " "), " modalCol ")]';
     private const BY_CLASS = './/*[contains(concat(" ", normalize-space(@class), " "), " %s ")]';
+    /** A class read only on the elements that do not ALSO carry the other: `.getInfo` but not `.remarks`. */
+    private const EXCLUDED = ['getInfo' => 'remarks'];
+    private const NOT_CLASS = ' and not(contains(concat(" ", normalize-space(@class), " "), " %s "))]';
+    private const NOTE = 'remarks';
+    private const LINK = './/a[normalize-space(@href) != ""]';
     private const IMAGE = './/img[normalize-space(@data-src) != ""]';
     private const INFO_SPANS = 3;
 
@@ -105,6 +116,7 @@ final readonly class OnePieceCardListPage
         $triggers = CardListText::elements($xpath, sprintf(self::BY_CLASS, 'trigger'), $dl);
         $trigger = $triggers === [] ? null : $this->one($xpath, $dl, 'trigger', true, $reasons);
         $image = $this->image($xpath, $dl, $reasons);
+        $note = $this->note($xpath, $dl, $pageUrl, $reasons);
         $values = array_map(static fn (?\DOMElement $field): string => $field === null
             ? '' : CardListText::ofElement($field), $fields);
         if ($reasons !== [] || $info === null || $name === null || $image === null || $fields['cost'] === null) {
@@ -129,6 +141,7 @@ final readonly class OnePieceCardListPage
             $values['text'],
             $trigger === null ? null : CardListText::ofElement($trigger),
             $values['extension'],
+            $note,
             CardListImageUrl::absolute(trim($image->getAttribute('data-src')), $pageUrl),
         );
     }
@@ -166,7 +179,7 @@ final readonly class OnePieceCardListPage
         bool $labelled,
         array &$reasons,
     ): ?\DOMElement {
-        $found = CardListText::elements($xpath, sprintf(self::BY_CLASS, $class), $dl);
+        $found = CardListText::elements($xpath, self::byClass($class), $dl);
         if (count($found) !== 1) {
             $reasons[] = $found === [] ? ".{$class} absent" : \sprintf('.%s présent %d fois', $class, count($found));
 
@@ -178,6 +191,44 @@ final readonly class OnePieceCardListPage
         }
 
         return $found[0];
+    }
+
+    /**
+     * The block's note, `null` when it has none: one `.remarks` at most, labelled by one `<h3>`, with one link.
+     *
+     * @param list<string> $reasons
+     */
+    private function note(\DOMXPath $xpath, \DOMElement $dl, string $pageUrl, array &$reasons): ?CardListNote
+    {
+        if (CardListText::elements($xpath, sprintf(self::BY_CLASS, self::NOTE), $dl) === []) {
+            return null;
+        }
+        $note = $this->one($xpath, $dl, self::NOTE, true, $reasons);
+        if ($note === null) {
+            return null;
+        }
+        $links = CardListText::elements($xpath, self::LINK, $note);
+        if (count($links) !== 1) {
+            $reasons[] = \sprintf('.%s porte %d a[href], 1 attendu', self::NOTE, count($links));
+
+            return null;
+        }
+
+        return new CardListNote(
+            CardListText::ofElement($note),
+            CardListImageUrl::absolute(trim($links[0]->getAttribute('href')), $pageUrl),
+        );
+    }
+
+    private static function byClass(string $class): string
+    {
+        $query = sprintf(self::BY_CLASS, $class);
+        if (!isset(self::EXCLUDED[$class])) {
+            return $query;
+        }
+        $excluded = sprintf(self::NOT_CLASS, self::EXCLUDED[$class]);
+
+        return substr($query, 0, -1) . $excluded;
     }
 
     /**

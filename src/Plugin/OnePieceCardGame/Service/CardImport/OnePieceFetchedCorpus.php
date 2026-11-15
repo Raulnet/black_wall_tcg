@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace App\Plugin\OnePieceCardGame\Service\CardImport;
 
 /**
- * The two files a fetch produces (one-piece E1/4.1): the raw `cards.json` (`CardsRaw.schema.json` 1.0) as an array
+ * The two files a fetch produces (one-piece E1/4.1): the raw `cards.json` (`CardsRaw.schema.json` 1.1) as an array
  * and as its bytes, and the normalization of it — `cards.normalized.json` and its report.
  */
 final readonly class OnePieceFetchedCorpus
 {
     /**
-     * @param array{source: string, retrievedOn: string, sets: list<array<string, string>>,
-     *              printings: list<array<string, string|null>>} $raw
+     * @param array{version?: string, source: string, retrievedOn: string, sets: list<array<string, string>>,
+     *              printings: list<array<string, mixed>>} $raw
      */
     public function __construct(
         public array $raw,

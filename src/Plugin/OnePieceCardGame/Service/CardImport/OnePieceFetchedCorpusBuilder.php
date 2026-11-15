@@ -27,8 +27,8 @@ final readonly class OnePieceFetchedCorpusBuilder
     }
 
     /**
-     * @param array{source: string, retrievedOn: string, sets: list<array<string, string>>,
-     *              printings: list<array<string, string|null>>}|null $existing
+     * @param array{version?: string, source: string, retrievedOn: string, sets: list<array<string, string>>,
+     *              printings: list<array<string, mixed>>}|null $existing
      */
     public function build(CardListHarvest $harvest, string $retrievedOn, ?array $existing = null): OnePieceFetchedCorpus
     {
@@ -54,9 +54,9 @@ final readonly class OnePieceFetchedCorpusBuilder
 
     /**
      * @param list<array<string, string>>      $sets
-     * @param list<array<string, string|null>> $existing
+     * @param list<array<string, mixed>> $existing
      *
-     * @return list<array<string, string|null>>
+     * @return list<array<string, mixed>>
      */
     private static function merged(CardListHarvest $harvest, array $sets, array $existing): array
     {
@@ -72,7 +72,7 @@ final readonly class OnePieceFetchedCorpusBuilder
         }
         foreach ($harvest->results as $result) {
             $bySet[$result->set->seriesId] = array_map(
-                static fn (CardListPrinting $printing): array => $printing->toArray(),
+                static fn (CardListPrinting $printing): array => $printing->toArray($result->set->seriesId),
                 $result->reading->printings ?? [],
             );
         }

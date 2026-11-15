@@ -58,7 +58,7 @@ final readonly class CardListHarvest
         $readings = [];
         foreach ($this->results as $result) {
             if ($result->reading !== null) {
-                $readings[] = new CardListReading($result->reading->printings, []);
+                $readings[] = new CardListReading($result->reading->printings, [], $result->set->seriesId);
             }
         }
 

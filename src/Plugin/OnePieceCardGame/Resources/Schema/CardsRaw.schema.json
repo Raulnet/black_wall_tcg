@@ -2,12 +2,13 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "onepiece/cards-raw.schema.json",
   "title": "One Piece Card Game — corpus brut",
-  "description": "Le BRUT suivi `cards.json` : ce que `OnePieceCardListPage` lit de la liste officielle française (ADR 0182), que la commande de récupération (E1/4.1) écrit par `OnePieceCardsRaw` et que le normaliseur (E1/2.1) lit. Chaque valeur est une CHAÎNE TELLE QU'IMPRIMÉE — un `-` reste `-`, `Vert/Bleu` reste `Vert/Bleu`, `ÉVÉNEMENTS` reste `ÉVÉNEMENTS` — et seul `trigger` peut être `null` (le bloc n'a pas de `.trigger`). Aucun vocabulaire du jeu n'y est fermé : c'est le schéma du corpus normalisé (`Cards.schema.json`) qui le fait.",
-  "$comment": "Version 1.0 (one-piece E1/2.1.1). Le fichier ne porte pas sa version : la forme `{source, retrievedOn, sets, printings}` est celle que la fiche 2.1.1 fixe ; une montée de version se fera par un champ `version` et un ADR.",
+  "description": "Le BRUT suivi `cards.json` : ce que `OnePieceCardListPage` lit de la liste officielle française (ADR 0182), que la commande de récupération (E1/4.1) écrit par `OnePieceCardsRaw` et que le normaliseur (E1/2.1) lit. Chaque valeur est une CHAÎNE TELLE QU'IMPRIMÉE — un `-` reste `-`, `Vert/Bleu` reste `Vert/Bleu`, `ÉVÉNEMENTS` reste `ÉVÉNEMENTS` — — `trigger` est `null` quand le bloc n'a pas de `.trigger`, `note` quand il n'a pas de note. Aucun vocabulaire du jeu n'y est fermé : c'est le schéma du corpus normalisé (`Cards.schema.json`) qui le fait.",
+  "$comment": "Version 1.1 (one-piece E1/2.1.2, ADR 0187) : le fichier porte sa `version` ; chaque impression porte `seriesId`, la série dont la page l'a SERVIE — posée par la récupération, jamais lue dans le bloc ; une même impression servie par deux séries est deux entrées —, et `note`, la note d'errata que la source ajoute à quelques blocs (`<div class=\"getInfo remarks\">`), `null` sinon ; `extension` est le `.getInfo` qui n'est pas `.remarks`. Version 1.0 (one-piece E1/2.1.1) : la forme `{source, retrievedOn, sets, printings}`, sans version, sans série ni note.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["source", "retrievedOn", "sets", "printings"],
+  "required": ["version", "source", "retrievedOn", "sets", "printings"],
   "properties": {
+    "version": {"description": "La version de CE schéma que le fichier porte.", "const": "1.1"},
     "source": {"description": "L'adresse de la liste, contre laquelle chaque URL d'image est résolue.", "type": "string", "pattern": "^https://\\S+$"},
     "retrievedOn": {"description": "Le jour de la récupération, AAAA-MM-JJ.", "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"},
     "sets": {
@@ -35,8 +36,9 @@
     "Printing": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "number", "rarity", "category", "name", "costLabel", "cost", "attribute", "power", "counter", "color", "block", "types", "text", "trigger", "extension", "image"],
+      "required": ["seriesId", "id", "number", "rarity", "category", "name", "costLabel", "cost", "attribute", "power", "counter", "color", "block", "types", "text", "trigger", "extension", "note", "image"],
       "properties": {
+        "seriesId": {"description": "La série dont la page a SERVI cette impression, posée par la récupération et non lue dans le bloc ; une option de `sets`.", "type": "string", "pattern": "^[0-9]+$"},
         "id": {"description": "L'`id` du bloc : le numéro, suivi de `_pN` pour une impression parallèle.", "type": "string", "minLength": 1},
         "number": {"description": "Le 1er `<span>` de `.infoCol`, partagé par une parallèle et sa carte.", "type": "string", "minLength": 1},
         "rarity": {"description": "Le 2e `<span>` de `.infoCol`.", "type": "string"},
@@ -52,7 +54,17 @@
         "types": {"description": "`.feature` sans son libellé.", "type": "string"},
         "text": {"description": "`.text` sans son libellé, `<br>` en `\\n`.", "type": "string"},
         "trigger": {"description": "`.trigger` sans son libellé, ou `null` quand le bloc n'en a pas.", "type": ["string", "null"]},
-        "extension": {"description": "`.getInfo` sans son libellé.", "type": "string"},
+        "extension": {"description": "Le `.getInfo` qui n'est pas `.remarks`, sans son libellé : le libellé du produit imprimé.", "type": "string"},
+        "note": {
+          "description": "La note `.remarks` du bloc (`<h3>Notes</h3><a href='…'>Cartes Errata</a>`), ou `null` quand il n'en a pas.",
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "required": ["text", "url"],
+          "properties": {
+            "text": {"description": "Son texte sans son libellé, tel qu'imprimé — l'espace sans chasse U+200B qui le suit comprise.", "type": "string", "minLength": 1},
+            "url": {"description": "Le `href` de son seul lien, rendu absolu contre la page.", "type": "string", "pattern": "^https://\\S+$"}
+          }
+        },
         "image": {"description": "Le `data-src` de l'image de `.frontCol`, rendu absolu, paramètre de version compris.", "type": "string", "pattern": "^https://\\S+$"}
       }
     }

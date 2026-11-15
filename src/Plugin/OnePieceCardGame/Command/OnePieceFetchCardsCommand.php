@@ -132,8 +132,8 @@ final class OnePieceFetchCardsCommand extends Command
     /**
      * The tracked raw corpus a `--merge` replaces Sets in; there must be one.
      *
-     * @return array{source: string, retrievedOn: string, sets: list<array<string, string>>,
-     *               printings: list<array<string, string|null>>}
+     * @return array{version?: string, source: string, retrievedOn: string, sets: list<array<string, string>>,
+     *               printings: list<array<string, mixed>>}
      */
     private function trackedRaw(): array
     {
@@ -141,8 +141,8 @@ final class OnePieceFetchCardsCommand extends Command
         if (!\is_array($raw['sets'] ?? null) || !\is_array($raw['printings'] ?? null)) {
             throw new \InvalidArgumentException('--merge : aucun brut suivi (cards.json) où remplacer des Sets.');
         }
-        /** @var array{source: string, retrievedOn: string, sets: list<array<string, string>>,
-         *             printings: list<array<string, string|null>>} $raw */
+        /** @var array{version?: string, source: string, retrievedOn: string, sets: list<array<string, string>>,
+         *             printings: list<array<string, mixed>>} $raw */
 
         return $raw;
     }

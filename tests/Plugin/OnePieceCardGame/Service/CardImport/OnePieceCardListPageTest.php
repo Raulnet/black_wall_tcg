@@ -21,6 +21,8 @@ use PHPUnit\Framework\TestCase;
 final class OnePieceCardListPageTest extends TestCase
 {
     private const FIXTURE = __DIR__ . '/../../Fixtures/cardlist-op16-sample.html';
+    private const ERRATA = __DIR__ . '/../../Fixtures/cardlist-errata-notes.html';
+    private const NOTE = '<div class="getInfo remarks"><h3>Notes</h3><a href="/a">Cartes Errata</a></div>';
     private const NBSP = "\u{A0}";
 
     public function test_the_selector_gives_39_sets_with_their_series_id(): void
@@ -86,10 +88,10 @@ final class OnePieceCardListPageTest extends TestCase
     #[DataProvider('cards')]
     public function test_a_card_is_read_field_by_field(string $id, array $expected): void
     {
-        $printing = self::printing($id)->toArray();
+        $printing = self::printing($id)->toArray('622116');
         $image = "https://fr.onepiece-cardgame.com/images/cardlist/card/{$id}.webp?261016";
-        $base = ['id' => $id, 'number' => $id];
-        $tail = ['extension' => "-L'HEURE DE LA BATAILLE DÉCISIVE- [OP-16]", 'image' => $image];
+        $base = ['seriesId' => '622116', 'id' => $id, 'number' => $id];
+        $tail = ['extension' => "-L'HEURE DE LA BATAILLE DÉCISIVE- [OP-16]", 'note' => null, 'image' => $image];
 
         self::assertSame([...$base, ...$expected, ...$tail], $printing);
     }
@@ -226,12 +228,12 @@ final class OnePieceCardListPageTest extends TestCase
     #[DataProvider('parallels')]
     public function test_a_parallel_prints_its_card_and_another_image(string $parallel, string $card): void
     {
-        $printed = self::printing($parallel)->toArray();
-        $base = self::printing($card)->toArray();
+        $printed = self::printing($parallel)->toArray('622116');
+        $base = self::printing($card)->toArray('622116');
 
         self::assertSame($card, $printed['number']);
         self::assertNotSame($base['image'], $printed['image']);
-        self::assertStringEndsWith("/{$parallel}.webp?261016", (string) $printed['image']);
+        self::assertStringEndsWith("/{$parallel}.webp?261016", self::printing($parallel)->image);
         unset($printed['id'], $printed['image'], $base['id'], $base['image']);
         self::assertSame($base, $printed);
     }
@@ -251,8 +253,8 @@ final class OnePieceCardListPageTest extends TestCase
         $page = new OnePieceCardListPage();
         $values = array_map(static fn (CardListSet $set): string => $set->label, $page->sets(self::html()));
         foreach ($page->printings(self::html())->printings as $printing) {
-            foreach ($printing->toArray() as $value) {
-                if ($value !== null) {
+            foreach ($printing->toArray('622116') as $value) {
+                if (\is_string($value)) {
                     $values[] = $value;
                 }
             }
@@ -261,8 +263,9 @@ final class OnePieceCardListPageTest extends TestCase
         foreach ($values as $value) {
             self::assertDoesNotMatchRegularExpression('/[<>]|&[#a-zA-Z0-9]+;|[\t\r\f]|  |^\s|\s$| \n|\n /u', $value);
         }
-        // 39 labels, 17 fields of 10 printings, less the nine `trigger` that are null.
-        self::assertCount(39 + 10 * 17 - 9, $values);
+        // 39 labels, 18 strings of 10 printings (the series included), less the nine `trigger` that are null; no
+        // printing of the fixture has a note.
+        self::assertCount(39 + 10 * 18 - 9, $values);
     }
 
     public function test_the_whitespace_rule_folds_layout_and_keeps_a_no_break_space(): void
@@ -331,11 +334,58 @@ final class OnePieceCardListPageTest extends TestCase
             ['.trigger présent 2 fois'],
         ];
         yield 'no image' => [['image' => null], 'XX01-002', ['.frontCol porte 0 img[data-src], 1 attendue']];
+        yield 'two extensions' => [
+            ['getInfo' => '<h3>Extension</h3>-A- [XX-01]</div><div class="getInfo"><h3>Extension</h3>-B- [XX-02]'],
+            'XX01-002',
+            ['.getInfo présent 2 fois'],
+        ];
+        yield 'two notes' => [
+            ['getInfo' => '<h3>Extension</h3>-A- [XX-01]</div>' . self::NOTE . self::NOTE . '<div>'],
+            'XX01-002',
+            ['.remarks présent 2 fois'],
+        ];
+        yield 'a note without its link' => [
+            ['getInfo' => '<h3>Extension</h3>-A- [XX-01]</div><div class="getInfo remarks"><h3>Notes</h3>Errata'],
+            'XX01-002',
+            ['.remarks porte 0 a[href], 1 attendu'],
+        ];
         yield 'every defect at once' => [
             ['id' => '', 'cardName' => null, 'cost' => null],
             '',
             ['identifiant vide', '.cardName absent', '.cost absent'],
         ];
+    }
+
+    /**
+     * The seven blocks the 4.1 reported (`.getInfo présent 2 fois`), copied as served on 2026-11-15: each is READ,
+     * its extension is the `.getInfo` that is not `.remarks`, and its note is the errata link, made absolute.
+     */
+    public function test_the_seven_blocks_with_an_errata_note_are_read_with_their_note(): void
+    {
+        $reading = (new OnePieceCardListPage())->printings((string) file_get_contents(self::ERRATA));
+        $notes = [];
+        foreach ($reading->printings as $printing) {
+            $notes[$printing->id] = [$printing->extension, $printing->note?->text, $printing->note?->url];
+        }
+
+        $errata = "Cartes Errata\u{200B}";
+        $site = 'https://fr.onepiece-cardgame.com';
+        self::assertSame([], $reading->reports);
+        self::assertSame([
+            'OP14-009' => ["-LES SEPT DE LA MER D'AZUR- [OP14-EB04]", $errata, "{$site}/topics/notice-op14-009.php"],
+            'OP14-009_p1' => ["-LES SEPT DE LA MER D'AZUR- [OP14-EB04]", $errata, "{$site}/topics/notice-op14-009.php"],
+            'OP13-057' => ['-SUCCESSEURS-[OP-13]', $errata, "{$site}/news/notice_op13-057.html"],
+            'OP13-077' => ['-SUCCESSEURS-[OP-13]', $errata, "{$site}/topics/notice_op13.php"],
+            'OP10-042' => ['-SANG ROYAL- [OP-10]', $errata, "{$site}/rules/errata_card/#errata_01"],
+            'OP10-042_p1' => ['-SANG ROYAL- [OP-10]', $errata, "{$site}/rules/errata_card/#errata_01"],
+            'ST29-016' => ['-EGG HEAD-[ST-29]', $errata, "{$site}/topics/notice-st29.php"],
+        ], $notes);
+    }
+
+    public function test_a_block_without_a_note_has_a_null_note(): void
+    {
+        self::assertNull(self::printing('OP16-001')->note);
+        self::assertNull(self::printing('OP16-001')->toArray('622116')['note']);
     }
 
     public function test_the_image_url_is_made_absolute_against_the_page(): void

@@ -42,8 +42,8 @@ final readonly class OnePieceCardNormalizer
     }
 
     /**
-     * @param array{source: string, retrievedOn: string, sets: list<array<string, string>>,
-     *              printings: list<array<string, string|null>>} $raw
+     * @param array{version?: string, source: string, retrievedOn: string, sets: list<array<string, string>>,
+     *              printings: list<array<string, mixed>>} $raw
      */
     public function normalize(array $raw): OnePieceNormalization
     {
@@ -53,7 +53,7 @@ final readonly class OnePieceCardNormalizer
         $absent = [];
         $divergent = [];
         $undeclared = [];
-        foreach (self::groups($raw['printings']) as $number => $printings) {
+        foreach (self::groups(array_map(self::printed(...), $raw['printings'])) as $number => $printings) {
             try {
                 $card = $this->card((string) $number, $printings, $sets);
             } catch (UnclassifiedValue $value) {
@@ -176,6 +176,22 @@ final readonly class OnePieceCardNormalizer
         }
 
         return $groups;
+    }
+
+    /**
+     * A raw printing (`CardsRaw.schema.json` 1.1) as this normalizer reads it: every field a printed string or
+     * `null`. The two fields of the 1.1 — `seriesId` and `note` (2.1.2, ADR 0187) — are not read here yet: the
+     * series that served a printing replaces the `extension` match in the 2.1.3.
+     *
+     * @param array<string, mixed> $printing
+     *
+     * @return array<string, string|null>
+     */
+    private static function printed(array $printing): array
+    {
+        unset($printing['seriesId'], $printing['note']);
+
+        return array_map(static fn (mixed $value): ?string => $value === null ? null : (string) $value, $printing);
     }
 
     /**

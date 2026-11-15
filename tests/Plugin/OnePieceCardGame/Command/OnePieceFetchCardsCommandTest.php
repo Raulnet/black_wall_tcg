@@ -99,6 +99,12 @@ final class OnePieceFetchCardsCommandTest extends TestCase
         self::assertSame([], CorpusInvariants::violations($normalized));
         self::assertSame('2026-11-15', $raw['retrievedOn']);
         self::assertCount(self::SELECTOR_SETS * 10, $raw['printings']);
+        // The same page served for every series: each printing is one entry PER series, with the series it was
+        // posted for (2.1.2) — and the normalizer, which does not read `seriesId` yet, still keeps it once.
+        self::assertSame(
+            array_fill_keys(array_map(static fn ($set): string => $set->seriesId, $sets), 10),
+            array_count_values(array_column($raw['printings'], 'seriesId')),
+        );
         self::assertCount(6, $normalized['cards']);
         self::assertStringContainsString('Appels à la source : 40.', $this->display($tester));
         self::assertStringContainsString('Sets lus sans aucune carte normalisée : 38', $this->display($tester));
@@ -218,7 +224,7 @@ final class OnePieceFetchCardsCommandTest extends TestCase
 
         $display = $this->display($tester);
         self::assertSame(Command::FAILURE, $tester->getStatusCode());
-        self::assertStringContainsString('bloc OP16-019#2 : .getInfo présent 2 fois', $display);
+        self::assertStringContainsString('bloc OP16-019#2 : .remarks porte 0 a[href], 1 attendu', $display);
         self::assertStringContainsString('Des blocs ont été rapportés', $display);
         self::assertDirectoryDoesNotExist($this->tracked());
         self::assertCount(9, self::decode($this->written('cards.json'))['printings']);
