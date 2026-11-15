@@ -1,7 +1,7 @@
 # One Piece — E3 : cadrage proposé
 
-**Statut :** proposé par Fable le 2026-11-15, à valider par Raulnet (« on ouvre E3 One Piece, fais le cadrage ») ; aucune
-fiche n'est écrite, aucun ADR non plus — l'ADR d'ouverture consigne la validation et les ⚖️ ci-dessous.
+**Statut :** retenu par Raulnet le 2026-11-15 sur ses recommandations, E3 avant E4 ([ADR 0204](../../../adr/0204-e3-one-piece-s-ouvre-avant-e4-l-analyse-de-deck-sans-compilateur.md)) ; les treize fiches sont dans le
+[README](README.md) — la task de V0 proposée ici est fondue dans la 4.1.
 **Source :** [`ROADMAP.md`](../ROADMAP.md#etapes) § E3, [`docs/DECK_ANALYSE.md`](../../../DECK_ANALYSE.md) (la couche
 générique), le recensement de la
 [E1/0.2](../E1-corpus-et-mots-clefs/0.2-ce-que-le-core-suppose-de-riftbound-pour-les-cartes.md#mesures-e1-0-2)

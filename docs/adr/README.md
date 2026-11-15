@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**204 ADR.**
+**205 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -210,3 +210,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0201](0201-le-dictionnaire-des-mots-clefs-one-piece-porte-la-forme-anglaise.md) | 2026-11-15 | acceptée | Le dictionnaire des mots-clefs One Piece porte la forme anglaise, et l'extracteur lit la langue de la carte |
 | [0202](0202-les-schemas-du-corpus-one-piece-lisent-la-liste-anglaise.md) | 2026-11-15 | acceptée | Les schémas du corpus One Piece lisent la liste anglaise : une note à plusieurs liens, l'intitulé `[Trigger]` |
 | [0203](0203-le-corpus-one-piece-fusionne-les-deux-listes-le-francais-gagne.md) | 2026-11-15 | acceptée | Le corpus One Piece fusionne les deux listes : le français gagne, brut 1.3, normalisé 1.5 |
+| [0204](0204-e3-one-piece-s-ouvre-avant-e4-l-analyse-de-deck-sans-compilateur.md) | 2026-11-15 | acceptée | E3 de One Piece s'ouvre avant E4 : l'analyse de deck, sans compilateur |

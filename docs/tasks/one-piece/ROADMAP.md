@@ -1,6 +1,6 @@
 # One Piece Card Game — side-roadmap
 
-**Chantier :** `one-piece` · **Statut :** validée le 2026-11-14, E0 → E2 ouvertes
+**Chantier :** `one-piece` · **Statut :** validée le 2026-11-14, E0 → E2 fermées, E3 ouverte le 2026-11-15 (ADR 0204)
 ([ADR 0178](../../adr/0178-le-chantier-one-piece-est-ouvert-en-parallele-de-la-phase-3-borne-a-e0-e2.md)) ·
 **Source :** demande Raulnet du 2026-11-14 (« nouvelle roadmap (side-roadmap), intégration du jeu de cartes One Piece
 Card Game »), [`.agent/roadmap.md`](../../../.agent/roadmap.md#phase-6--ajout-des-jeux-suivants) phase 6,
@@ -27,7 +27,7 @@ chantier abandonné.
 | **E0** | [Règlement](E0-reglement/README.md) | citer une règle par numéro, en base et par `/rules` | **fermée le 2026-11-15** |
 | **E1** | [Corpus et mots-clefs](E1-corpus-et-mots-clefs/README.md) — **l'import des cartes** | lister, filtrer et afficher ses cartes ; nommer chaque mot-clef imprimé ; dire ce qui est interdit | **fermée le 2026-11-15** |
 | **E2** | [Construction de deck](E2-construction-de-deck/README.md) | construire ou importer un deck et le dire légal | **fermée le 2026-11-15** (21 fiches ; palier A, ADR 0193 ; palier B, ADR 0196) |
-| **E3** | Analyse de deck | mesurer un deck (KPI hypergéométriques, ligne de base de corpus) | non |
+| **E3** | [Analyse de deck](E3-analyse-de-deck/README.md) | mesurer un deck (KPI hypergéométriques, ligne de base de corpus) | **ouverte le 2026-11-15**, avant E4 (treize fiches, ADR 0204) |
 | **E4** | Compilateur | compiler le texte de chaque carte en connaissance structurée, avec ses trois rapports de santé | non |
 | **E5** | Moteur | jouer une partie CPU contre CPU jusqu'au bout, snapshots versionnés, backlog des mécaniques publié | non |
 | **E6** | Plateau | jouer une partie humain contre CPU dans le navigateur | non |
@@ -69,7 +69,7 @@ chantier abandonné.
   un second jeu — c'est là que les fuites relevées en E1 se paient ; le format de liste et sa source (⚖️ au cadrage).
 - **Hors périmètre** : toute mesure du deck (E3) ; les chaînes d'un deck (`DeckChainsInterface`, après E4).
 
-### E3 — Analyse de deck (non ouverte)
+### E3 — Analyse de deck
 
 - **Objectif** : un deck se mesure par des KPI hypergéométriques propres au plugin, situés dans une ligne de base de
   corpus suivie (`resources/deck-baseline/one_piece.json`).
