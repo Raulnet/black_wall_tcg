@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**189 ADR.**
+**190 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -195,3 +195,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0186](0186-le-schema-du-corpus-one-piece-passe-en-1-1.md) | 2026-11-15 | acceptée | Le schéma du corpus One Piece passe en 1.1 |
 | [0187](0187-le-brut-one-piece-passe-en-1-1.md) | 2026-11-15 | acceptée | Le brut One Piece passe en 1.1 |
 | [0188](0188-le-schema-du-corpus-one-piece-passe-en-1-2.md) | 2026-11-15 | acceptée | Le schéma du corpus One Piece passe en 1.2 |
+| [0189](0189-le-catalogue-de-cartes-d-un-jeu-est-un-contrat-optionnel.md) | 2026-11-15 | acceptée | Le catalogue de cartes d'un jeu est un contrat optionnel |
