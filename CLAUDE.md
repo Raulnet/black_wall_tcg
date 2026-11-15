@@ -39,7 +39,7 @@ Read the relevant one before touching anything under `src/Core/Deck/`, `src/Core
 `src/Plugin/Riftbound/Kpi/`. Cross-references between them use **named anchors**
 (`usage-bound.md#flow`), not section numbers — numbers have drifted twice.
 
-Riftbound is the only plugin with a game engine. One Piece Card Game has its rulebook and a card corpus in progress
+Riftbound is the only plugin with a game engine. One Piece Card Game has its rulebook and its card corpus, both loaded by `make db`, and neither engine nor AI
 ([its roadmap](docs/tasks/one-piece/ROADMAP.md)). Two others exist as **rulebooks only** —
 `src/Plugin/Magic/` and `src/Plugin/CyberpunkTCG/` hold a `document/` folder and a thirty-line
 import command, nothing else: no card entity, no corpus, none of the four plugin interfaces.
@@ -177,11 +177,12 @@ php bin/console magic:rules:import                                # 3 153 rules,
 php bin/console cyberpunk:rules:import --dry-run                  # UNWIRED: 0 rules on the official document, see its docblock
 php bin/console onepiece:rules:import                             # French reference locale, its own parser
 make rules-import GAME=riftbound
-make rules-import-all                                             # magic and onepiece
+make rules-import-all                                             # magic only; `make db` imports onepiece's after its cards
 
 # One Piece Card Game — the card corpus: fetched ONCE from the official French list into the tracked
-# `Cards/*.json`, then imported (card, rules text, characteristics, image). `make db` does not import these cards
-# yet — voir docs/tasks/one-piece/ROADMAP.md
+# `Cards/*.json`, then imported (card, rules text, characteristics, image). `make db` creates the game and imports
+# these cards without downloading an image — voir docs/tasks/one-piece/ROADMAP.md
+php bin/console onepiece:game:create                              # what `make db` runs; --with-images downloads
 php bin/console onepiece:cards:fetch --from-cache=var/onepiece/onepiece-cardlist-cache   # replay, no network
 php bin/console onepiece:cards:import --no-images
 php bin/console onepiece:cards:import --set=OP-16                 # with its images (1 request per card, paced)

@@ -8,6 +8,7 @@ use App\Core\Card\Query\CardCatalogFilterInterface;
 use App\Core\Card\Query\CardPage;
 use App\Core\Contract\CardCatalogInterface;
 use App\Core\Game\Entity\Game;
+use App\Plugin\OnePieceCardGame\OnePieceGame;
 
 /**
  * The One Piece Card Game's own card catalogue (`CardCatalogInterface`, 1.6) — one-piece E1/3.2: the filter of 2.4,
@@ -24,8 +25,8 @@ use App\Core\Game\Entity\Game;
  */
 final readonly class OnePieceCardCatalog implements CardCatalogInterface
 {
-    /** The slug of the One Piece game in the `game` table (ADR 0179). */
-    public const GAME_SLUG = 'one_piece';
+    /** The slug of the One Piece game in the `game` table (ADR 0179), from its one source. */
+    public const GAME_SLUG = OnePieceGame::SLUG;
 
     public const FILTERS_TEMPLATE = 'card/one_piece/_filters.html.twig';
 

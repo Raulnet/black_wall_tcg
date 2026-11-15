@@ -8,11 +8,13 @@ use App\Core\Game\Entity\Game;
 use App\Plugin\OnePieceCardGame\Command\OnePieceImportCardsCommand;
 use App\Plugin\OnePieceCardGame\Entity\CardOnePiece;
 use App\Plugin\OnePieceCardGame\Entity\OnePieceCardCategory;
+use App\Plugin\OnePieceCardGame\OnePieceGame;
 use App\Plugin\OnePieceCardGame\Service\CardImport\OnePieceCardImageDownloader;
 use App\Plugin\OnePieceCardGame\Service\CardImport\OnePieceCardImageMirror;
 use App\Plugin\OnePieceCardGame\Service\CardImport\OnePieceCardImporter;
 use App\Plugin\OnePieceCardGame\Service\CardImport\OnePieceCardImportReporter;
 use App\Plugin\OnePieceCardGame\Service\CardImport\OnePieceCardThumbnailer;
+use App\Plugin\OnePieceCardGame\Service\CardImport\OnePieceCorpusImport;
 use App\Repository\GameRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Event\OnFlushEventArgs;
@@ -57,8 +59,8 @@ final class OnePieceImportCardsCommandTest extends KernelTestCase
         \assert($entityManager instanceof EntityManagerInterface);
         $this->entityManager = $entityManager;
         $this->entityManager->getConnection()->beginTransaction();
-        $this->game = $this->games()->findOneBy(['slug' => OnePieceImportCardsCommand::GAME_SLUG])
-            ?? (new Game())->setName('One Piece Card Game')->setSlug(OnePieceImportCardsCommand::GAME_SLUG);
+        $this->game = $this->games()->findOneBy(['slug' => OnePieceGame::SLUG])
+            ?? (new Game())->setName(OnePieceGame::NAME)->setSlug(OnePieceGame::SLUG);
         $this->entityManager->persist($this->game);
         $this->entityManager->flush();
         $this->entityManager->getEventManager()->addEventListener(Events::onFlush, $this);
@@ -247,7 +249,7 @@ final class OnePieceImportCardsCommandTest extends KernelTestCase
         self::assertSame([], $this->requests);
     }
 
-    public function test_without_the_game_the_command_says_to_import_the_rules_first(): void
+    public function test_without_the_game_the_command_says_to_create_it_first(): void
     {
         $this->game->setSlug('one_piece_renamed_by_test');
         $this->entityManager->flush();
@@ -255,7 +257,7 @@ final class OnePieceImportCardsCommandTest extends KernelTestCase
         $tester = $this->import([]);
 
         self::assertSame(Command::FAILURE, $tester->getStatusCode());
-        self::assertStringContainsString('onepiece:rules:import', $tester->getDisplay());
+        self::assertStringContainsString('onepiece:game:create', $tester->getDisplay());
     }
 
     /** @param array<string, mixed> $options */
@@ -277,11 +279,8 @@ final class OnePieceImportCardsCommandTest extends KernelTestCase
             $this->project,
         );
         $command = new OnePieceImportCardsCommand(
-            $this->project,
             $this->games(),
-            $importer,
-            $mirror,
-            new OnePieceCardImportReporter(),
+            new OnePieceCorpusImport($this->project, $importer, $mirror, new OnePieceCardImportReporter()),
         );
         $tester = new CommandTester($command);
         $tester->execute(['--corpus' => self::FIXTURE, ...$options]);

@@ -88,7 +88,7 @@ côté Core devrait énumérer celui de tous les jeux.
 | riftbound        | Plugin\Riftbound\RiftboundPlugin          | En cours              |
 | magic            | Plugin\Magic\MagicPlugin                  | Règlement seul        |
 | cyberpunk_tcg    | Plugin\CyberpunkTCG\CyberpunkPlugin       | Règlement seul        |
-| one_piece        | Plugin\OnePieceCardGame\OnePiecePlugin    | Règlement intégré, corpus en cours |
+| one_piece        | Plugin\OnePieceCardGame\OnePiecePlugin    | Règlement et corpus intégrés |
 | flesh_and_blood  | Plugin\FleshAndBlood\FaBPlugin            | Prévu                 |
 
 **« Règlement seul » est un statut réel, pas une étape ratée.** Magic et Cyberpunk n'ont ni

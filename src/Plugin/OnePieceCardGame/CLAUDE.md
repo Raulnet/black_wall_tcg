@@ -7,15 +7,13 @@ la guidance de Riftbound, jamais celle-ci.
 ## Ce que ce plugin EST
 
 - **Le règlement est intégré** : les Règles complètes officielles (version 1.2.1, mise à jour du `28/08/2026`) sont en
-  base par `onepiece:rules:import`, câblé dans `make db` (`make rules-import-all`), indexées par numéro, découpées par
-  chapitre, et servies par `/rules?game=<id>` et `GET /api/rules/one_piece/{numéro}`.
-- **Le corpus de cartes est en cours** (étape E1) : l'entité `Entity/CardOnePiece` (table `card_one_piece`, CTI sous
-  `card`), les schémas du brut et du normalisé (`Resources/Schema/`), le dictionnaire fermé des mots-clefs
-  (`Resources/Dictionary/keywords.json`), la lecture de la liste officielle et l'importeur (`Service/CardImport/`),
-  l'extracteur de mots-clefs (`Service/Keyword/`), le corpus suivi (`Cards/cards.json`, `Cards/cards.normalized.json`),
-  les commandes `onepiece:cards:fetch` (récupération, rejouable sur un cache sans réseau) et `onepiece:cards:import`
-  (la carte, son texte, ses caractéristiques, son image — `make onepiece-cards-import`). `make db` n'importe encore
-  aucune carte.
+  base par `onepiece:rules:import`, que `make db` lance juste après `onepiece:game:create`, indexées par numéro,
+  découpées par chapitre, et servies par `/rules?game=<id>` et `GET /api/rules/one_piece/{numéro}`.
+- **Le corpus de cartes est intégré** : `make db` crée le jeu et importe les 1 647 cartes par `onepiece:game:create`
+  (`Entity/CardOnePiece`, table `card_one_piece`, CTI sous `card`) sans télécharger d'image — `make
+  onepiece-cards-import` les télécharge ; le corpus suivi (`Cards/*.json`, schémas dans `Resources/Schema/`) vient de
+  `onepiece:cards:fetch` ; `/cards?game=<id>` le filtre par le catalogue du jeu (`Query/`) ; le dictionnaire fermé
+  des mots-clefs (`Resources/Dictionary/keywords.json`) est gardé par `onepiece:keywords:discover`.
 - **Ni moteur, ni compilateur du texte de carte, ni IA**, et aucune des quatre interfaces de `.agent/plugin.md`.
 - L'avancement se lit dans la [roadmap du chantier](../../../docs/tasks/one-piece/ROADMAP.md), jamais ici.
 

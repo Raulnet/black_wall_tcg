@@ -8,6 +8,7 @@ use App\Core\Rule\Import\AbstractImportRulesCommand;
 use App\Core\Rule\Import\RulebookImporter;
 use App\Core\Rule\Import\RulebookParserInterface;
 use App\Core\Rule\Import\RuleReferenceExtractorInterface;
+use App\Plugin\OnePieceCardGame\OnePieceGame;
 use App\Plugin\OnePieceCardGame\Service\RuleImport\OnePieceRulebookParser;
 use App\Plugin\OnePieceCardGame\Service\RuleImport\OnePieceRuleReferenceExtractor;
 use App\Repository\GameRepository;
@@ -18,9 +19,9 @@ use Symfony\Component\Console\Attribute\AsCommand;
  * `php bin/console onepiece:rules:import` — loads the *One Piece Card Game* Règles complètes:
  * 11 chapters and 474 numbered entries, revision `28/08/2026` (version 1.2.1).
  *
- * The plugin is « Règlement seul »: no card entity, no corpus, no rules engine, nothing of
- * `.agent/plugin.md`'s four interfaces. Loading the rulebook makes the rules browser and the
- * rules API serve this game, and nothing else.
+ * The game row is usually there already: `make db` runs `onepiece:game:create` first, and both
+ * name it from `OnePieceGame`, so this import finds it; it still creates it when it is missing.
+ * Loading the rulebook makes the rules browser and the rules API serve this game.
  *
  * **French is the reference locale, not a translation.** The document this repository tracks is
  * the official French publication (`OnePiece_Regles_completes_fr_FR_1.2.1.pdf`), so the structure
@@ -55,13 +56,13 @@ final class OnePieceImportRulesCommand extends AbstractImportRulesCommand
 
     protected function gameName(): string
     {
-        return 'One Piece Card Game';
+        return OnePieceGame::NAME;
     }
 
-    /** The slug the plugin is known by in the `game` table (ADR 0179). */
+    /** The slug the plugin is known by in the `game` table (ADR 0179); `onepiece:game:create` reads the same. */
     protected function gameSlug(): string
     {
-        return 'one_piece';
+        return OnePieceGame::SLUG;
     }
 
     /**

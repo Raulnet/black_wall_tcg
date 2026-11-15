@@ -93,7 +93,10 @@ final readonly class OnePieceCardImportReporter
         }
         $deferred = $images->totals()[OnePieceImageMirrorReport::DEFERRED];
         if ($deferred > 0) {
-            $io->note(\sprintf('%d image(s) reportée(s) par --limit-images : relancer les prend.', $deferred));
+            $io->note(\sprintf(
+                '%d image(s) reportée(s), la limite de téléchargements atteinte : `make onepiece-cards-import` les prend.',
+                $deferred,
+            ));
         }
     }
 }
