@@ -10,7 +10,9 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 /**
  * The entry guard of the keyword vocabulary (one-piece E1/4.3): every card of the tracked corpus read by
  * {@see OnePieceKeywordExtractor} (its text and its `[Déclenchement]` text), and every bracketed form no dictionary
- * entry declares, classified by {@see BracketClass} — a card name of the corpus, a tracked exclusion, or unknown.
+ * entry declares, classified by {@see BracketClass} — a card name of the corpus, a tracked exclusion, or unknown. A
+ * card is read in its own language (2.1.6), and a card name is one the corpus or any printing of the raw corpus
+ * prints: an English text names a French card by its English name.
  *
  * Reads tracked files only: no database, no network. Pure on {@see self::discoverIn()}: the same corpus always gives
  * the same report. A form is keyed by its normalised spelling (the extractor's rules), shown as first printed.
@@ -18,6 +20,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 final readonly class OnePieceKeywordDiscovery
 {
     private const EXAMPLES = 3;
+    private const RAW = 'cards.json';
 
     public function __construct(
         private OnePieceKeywordExtractor $extractor,
@@ -30,7 +33,22 @@ final readonly class OnePieceKeywordDiscovery
 
     public function discover(): KeywordDiscoveryReport
     {
-        return $this->discoverIn($this->corpus());
+        return $this->discoverIn($this->corpus(), $this->printedNames());
+    }
+
+    /**
+     * The names every printing of the tracked raw corpus prints (`cards.json`, next to the normalized one), whatever
+     * its language; none when there is no raw file.
+     *
+     * @return list<string>
+     */
+    public function printedNames(): array
+    {
+        $raw = @file_get_contents(\dirname($this->corpusPath) . '/' . self::RAW);
+        $document = $raw === false ? null : json_decode($raw, true, 512, \JSON_THROW_ON_ERROR);
+        $printings = \is_array($document) && \is_array($document['printings'] ?? null) ? $document['printings'] : [];
+
+        return array_values(array_unique(array_map('strval', array_column($printings, 'name'))));
     }
 
     /**
@@ -55,13 +73,15 @@ final readonly class OnePieceKeywordDiscovery
     /**
      * @param array<mixed> $corpus a normalized corpus: `cards` (`number`, `set`, `name`, `text`, `triggerText`),
      *                             and optionally `sets` (`seriesId`, `code`) and `source.retrievedOn`
+     * @param list<string> $printedNames the names the raw printings print, in either language (2.1.6): a French
+     *                                   card keeps its French name, and an English text cites it by its English one
      */
-    public function discoverIn(array $corpus): KeywordDiscoveryReport
+    public function discoverIn(array $corpus, array $printedNames = []): KeywordDiscoveryReport
     {
         $cards = \is_array($corpus['cards'] ?? null) ? $corpus['cards'] : [];
         $names = [];
-        foreach ($cards as $card) {
-            $names[OnePieceKeywordExtractor::normalize((string) $card['name'])] = true;
+        foreach ([...array_column($cards, 'name'), ...$printedNames] as $name) {
+            $names[OnePieceKeywordExtractor::normalize((string) $name)] = true;
         }
         $keywords = array_fill_keys($this->dictionary->ids(), 0);
         $sets = self::emptySets($corpus, $cards);
@@ -71,6 +91,7 @@ final readonly class OnePieceKeywordDiscovery
             $extraction = $this->extractor->extract(
                 (string) ($card['text'] ?? ''),
                 (string) ($card['triggerText'] ?? ''),
+                (string) ($card['language'] ?? OnePieceKeywordExtractor::DEFAULT_LANGUAGE),
             );
             foreach ($extraction->undeclared as $form) {
                 $key = OnePieceKeywordExtractor::normalize($form);

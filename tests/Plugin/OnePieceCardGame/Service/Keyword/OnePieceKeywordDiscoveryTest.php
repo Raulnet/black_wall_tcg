@@ -86,12 +86,13 @@ final class OnePieceKeywordDiscoveryTest extends TestCase
     }
 
     /**
-     * Schema 1.1 (one-piece E1/1.3.1): an exclusion's English form answers with the same entry. None of the four is
-     * cited by a harvested English card (their cards are EB02, EB03 and OP11), so all four carry `null`.
+     * Schema 1.1 (one-piece E1/1.3.1): an exclusion's English form answers with the same entry. None of the two is
+     * cited by a harvested English card (their cards are EB02 and EB03), so both carry `null` — the two others,
+     * `[Charlotte Anana]` and `[Galley-La Company]`, are card names since the English supplement (E1/2.1.6).
      */
     public function test_an_exclusion_answers_in_english_when_it_carries_its_english_form(): void
     {
-        self::assertSame([null, null, null, null], array_column(self::exclusions(), 'english'));
+        self::assertSame([null, null], array_column(self::exclusions(), 'english'));
 
         $entry = ['english' => ['form' => '[Zo’s friend]', 'card' => 'EB02-013']] + self::exclusions()[0];
         $path = (string) tempnam(sys_get_temp_dir(), 'exclusions');
@@ -135,25 +136,25 @@ final class OnePieceKeywordDiscoveryTest extends TestCase
     {
         $report = $this->discovery()->discover();
 
-        self::assertSame([1647, self::RETRIEVED_ON], [$report->cards, $report->retrievedOn]);
-        self::assertSame(['card_name' => 135, 'excluded' => 4, 'unknown' => 0], $report->countsByClass());
-        self::assertCount(139, $report->brackets);
+        self::assertSame([2941, self::RETRIEVED_ON], [$report->cards, $report->retrievedOn]);
+        self::assertSame(['card_name' => 218, 'excluded' => 2, 'unknown' => 0], $report->countsByClass());
+        self::assertCount(220, $report->brackets);
         self::assertSame(
-            ['[Charlotte Anana]', '[Galley-La Company]', '[Onigashima]', '[Zo]'],
+            ['[Onigashima]', '[Zo]'],
             self::sortedForms($report->of(BracketClass::Excluded)),
         );
-        self::assertSame(['end_of_opponents_turn', 'trash'], array_keys(array_filter(
+        self::assertSame(['end_of_opponents_turn'], array_keys(array_filter(
             $report->keywords,
             static fn (int $n): bool => $n === 0,
         )));
-        self::assertSame([645, 268, 243, 211], [
+        self::assertSame([1005, 551, 390, 427], [
             $report->keywords['on_play'],
             $report->keywords['trigger'],
             $report->keywords['blocker'],
             $report->keywords['ko'],
         ]);
-        self::assertCount(39, $report->sets);
-        self::assertSame(1647, array_sum(array_column($report->sets, 'cards')));
+        self::assertCount(62, $report->sets);
+        self::assertSame(2941, array_sum(array_column($report->sets, 'cards')));
     }
 
     public function test_the_verb_census_reads_case_and_position_by_its_rule(): void
@@ -186,10 +187,10 @@ final class OnePieceKeywordDiscoveryTest extends TestCase
         $forms = $this->census()->measure($discovery->corpus());
 
         self::assertSame([
-            'ko|Mettez KO|printed' => 83, 'ko|mettez KO|printed' => 64, 'ko|mis KO|printed' => 55,
+            'ko|Mettez KO|printed' => 112, 'ko|mettez KO|printed' => 72, 'ko|mis KO|printed' => 67,
             'ko|mettre KO|printed' => 9, 'ko|mettez-le KO|printed' => 3,
-            'trash|Défausse|noun' => 262, 'trash|défausser|verb' => 175, 'trash|défaussez|verb' => 89,
-            'trash|défausse|verb' => 16, 'trash|Défaussez|verb' => 8, 'trash|défaussées|verb' => 7,
+            'trash|Défausse|noun' => 297, 'trash|défausser|verb' => 210, 'trash|défaussez|verb' => 103,
+            'trash|défausse|verb' => 17, 'trash|Défaussez|verb' => 8, 'trash|défaussées|verb' => 7,
             'trash|défaussée|verb' => 3,
         ], array_combine(
             array_map(static fn (VerbForm $f): string => "{$f->keyword}|{$f->form}|{$f->reading}", $forms),

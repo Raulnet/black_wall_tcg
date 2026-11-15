@@ -29,10 +29,18 @@ final readonly class OnePieceFetchedCorpusBuilder
     /**
      * @param array{version?: string, source: string, retrievedOn: string, sets: list<array<string, string>>,
      *              printings: list<array<string, mixed>>}|null $existing
+     * @param array<string, mixed>|null $tracked the tracked raw document, whose supplements are carried when no
+     *                                           English harvest is given
      */
-    public function build(CardListHarvest $harvest, string $retrievedOn, ?array $existing = null): OnePieceFetchedCorpus
-    {
-        if (!$harvest->isFetched()) {
+    public function build(
+        CardListHarvest $harvest,
+        string $retrievedOn,
+        ?array $existing = null,
+        ?CardListHarvest $english = null,
+        ?string $englishRetrievedOn = null,
+        ?array $tracked = null,
+    ): OnePieceFetchedCorpus {
+        if (!$harvest->isFetched() || ($english !== null && !$english->isFetched())) {
             throw new \LogicException('Un relevé où un Set manque ne fait pas de corpus.');
         }
         $raw = OnePieceCardsRaw::toArray(
@@ -42,8 +50,25 @@ final readonly class OnePieceFetchedCorpusBuilder
             ...$harvest->readings(),
         );
         if ($existing !== null) {
-            $raw['printings'] = self::merged($harvest, $raw['sets'], $existing['printings']);
+            $fr = OnePieceEnglishSupplement::FRENCH;
+            $french = array_values(array_filter(
+                $existing['printings'],
+                static fn (array $printing): bool => ($printing['language'] ?? $fr) === $fr,
+            ));
+            $raw['printings'] = self::merged($harvest, $raw['sets'], $french);
         }
+        $raw = $english === null
+            ? OnePieceCardsRaw::carrySupplements($raw, $tracked ?? $existing)
+            : OnePieceCardsRaw::supplement(
+                $raw,
+                OnePieceEnglishSupplement::ENGLISH,
+                OnePieceCardListPage::PAGE_URLS[OnePieceEnglishSupplement::ENGLISH],
+                $englishRetrievedOn,
+                array_map(static fn (CardListSetHarvest $result): CardListSet => $result->set, $english->results),
+                ...$english->readings(),
+            );
+        /** @var array{version: string, source: string, retrievedOn: string, sets: list<array<string, string>>,
+         *             printings: list<array<string, mixed>>, supplements?: list<array<string, string|null>>} $raw */
 
         return new OnePieceFetchedCorpus(
             $raw,

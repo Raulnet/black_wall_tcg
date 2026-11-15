@@ -3,14 +3,14 @@
   "$id": "onepiece/cards.schema.json",
   "title": "One Piece Card Game — corpus normalisé",
   "description": "La FRONTIÈRE entre la source et le reste : le normaliseur (E1/2.1) écrit un `cards.normalized.json` conforme à ce schéma depuis la liste officielle française (ADR 0182), et l'importeur (E1/3.1) ne lit que lui. Aucune forme du HTML de la source n'y survit : une catégorie, une couleur et un attribut y sont des valeurs des enums du plugin (`OnePieceCardCategory`, `OnePieceColor`, `OnePieceAttribute`), un `-` y est un `null`. Une carte est un NUMÉRO (2.14) ; une impression n'est pas une carte (ADR 0182), elle est rattachée à la sienne.",
-  "$comment": "Version 1.4 corrigée (one-piece E1/2.1.5, ADR 0202) : `triggerText` commence par l'intitulé de la langue de la carte, `[Déclenchement]` ou `[Trigger]`. Version 1.4 (one-piece E1/1.2.1, ADR 0200) : chaque carte porte `language` (`fr`, `en`), la langue de son nom, de son texte et de ses types — celle de la liste dont son impression de base a été lue —, et chaque Set `source`, la langue de la liste dont le sélecteur le nomme (`OnePieceCardLanguage`, ADR 0199) ; aucune autre forme ne change. Version 1.3 (one-piece E1/3.1.1, ADR 0192) : le `name` d'un Set est le libellé entier du sélecteur, code compris, et `sets` est rangé par famille puis par numéro ; aucune carte ni impression ne change de forme. Version 1.2 (one-piece E1/2.1.3, ADR 0188) : le Set d'une impression est la série qui l'a SERVIE (⚖️ E1-15), et l'impression porte `extension`, le libellé de produit qu'elle imprime, qui ne rattache plus rien ; son identifiant prend le suffixe `_pN` (parallèle) ou `_rN` (réimpression) ; le déclenchement exige l'intitulé `[Déclenchement]` en tête, pas l'espace qui le suit. Version 1.1 (one-piece E1/2.1, ADR 0186) : un coût imprimé `-` est `null` pour un Personnage, un Événement ou un Lieu ; version 1.0 (one-piece E1/1.2). Ce que les étapes suivantes y ajoutent, chacune par une montée de version et un ADR : en E2, rien — la construction de deck lit le numéro (2.14.2), la catégorie et les couleurs, déjà là ; en E4, le lien de chaque carte vers son effet compilé (l'identifiant de l'artefact du compilateur), jamais une description recopiée. LA LÉGALITÉ N'Y ENTRE PAS : elle est saisie à la main dans `card_legality` (règle 6 du découpage, ⚖️ E1-6), et un fichier régénéré par le normaliseur l'écraserait. Ce que ce schéma ne peut pas tenir seul — l'unicité d'un numéro ou d'une impression, une impression qui commence par le numéro de sa carte, un Set cité qui existe dans `sets`, un mot-clef qui existe au dictionnaire `Dictionary/keywords.json` — est tenu par les tests du plugin.",
+  "$comment": "Version 1.5 (one-piece E1/2.1.6, ADR 0203) : le corpus mêle les deux listes, le français gagnant — une carte `en` est un numéro que seule la liste anglaise connaît, une carte `fr` peut avoir des impressions de Sets anglais (`source: en`) et sa base peut en être une ; `source.supplements` dit d'où vient la liste anglaise ; la version monte aussi pour la correction de la 1.4 que l'ADR 0202 avait faite sans elle. Version 1.4 corrigée (one-piece E1/2.1.5, ADR 0202) : `triggerText` commence par l'intitulé de la langue de la carte, `[Déclenchement]` ou `[Trigger]`. Version 1.4 (one-piece E1/1.2.1, ADR 0200) : chaque carte porte `language` (`fr`, `en`), la langue de son nom, de son texte et de ses types — celle de la liste dont son impression de base a été lue —, et chaque Set `source`, la langue de la liste dont le sélecteur le nomme (`OnePieceCardLanguage`, ADR 0199) ; aucune autre forme ne change. Version 1.3 (one-piece E1/3.1.1, ADR 0192) : le `name` d'un Set est le libellé entier du sélecteur, code compris, et `sets` est rangé par famille puis par numéro ; aucune carte ni impression ne change de forme. Version 1.2 (one-piece E1/2.1.3, ADR 0188) : le Set d'une impression est la série qui l'a SERVIE (⚖️ E1-15), et l'impression porte `extension`, le libellé de produit qu'elle imprime, qui ne rattache plus rien ; son identifiant prend le suffixe `_pN` (parallèle) ou `_rN` (réimpression) ; le déclenchement exige l'intitulé `[Déclenchement]` en tête, pas l'espace qui le suit. Version 1.1 (one-piece E1/2.1, ADR 0186) : un coût imprimé `-` est `null` pour un Personnage, un Événement ou un Lieu ; version 1.0 (one-piece E1/1.2). Ce que les étapes suivantes y ajoutent, chacune par une montée de version et un ADR : en E2, rien — la construction de deck lit le numéro (2.14.2), la catégorie et les couleurs, déjà là ; en E4, le lien de chaque carte vers son effet compilé (l'identifiant de l'artefact du compilateur), jamais une description recopiée. LA LÉGALITÉ N'Y ENTRE PAS : elle est saisie à la main dans `card_legality` (règle 6 du découpage, ⚖️ E1-6), et un fichier régénéré par le normaliseur l'écraserait. Ce que ce schéma ne peut pas tenir seul — l'unicité d'un numéro ou d'une impression, une impression qui commence par le numéro de sa carte, un Set cité qui existe dans `sets`, un mot-clef qui existe au dictionnaire `Dictionary/keywords.json` — est tenu par les tests du plugin.",
   "type": "object",
   "additionalProperties": false,
   "required": ["version", "source", "sets", "cards"],
   "properties": {
     "version": {
       "description": "La version de CE schéma que le fichier porte.",
-      "const": "1.4"
+      "const": "1.5"
     },
     "source": {
       "description": "D'où le corpus a été lu, et quand.",
@@ -20,7 +20,22 @@
       "properties": {
         "name": {"description": "Le nom de la source.", "type": "string", "minLength": 1},
         "url": {"description": "L'adresse de la liste.", "type": "string", "pattern": "^https://\\S+$"},
-        "retrievedOn": {"description": "Le jour de la récupération, AAAA-MM-JJ.", "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"}
+        "retrievedOn": {"description": "Le jour de la récupération, AAAA-MM-JJ.", "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"},
+        "supplements": {
+          "description": "Les listes qui complètent la source — la liste anglaise pour les Sets et les cartes que la française ne sert pas (ADR 0199) —, recopiées du brut (1.5, ADR 0203) ; absente quand il n'y en a pas.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["language", "source", "retrievedOn"],
+            "properties": {
+              "language": {"$ref": "#/$defs/Language"},
+              "source": {"description": "L'adresse de cette liste.", "type": "string", "pattern": "^https://\\S+$"},
+              "retrievedOn": {"description": "Le jour où ses pages ont été prises, AAAA-MM-JJ ; `null` quand le cache rejoué ne le dit pas.", "type": ["string", "null"], "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"}
+            }
+          }
+        }
       }
     },
     "sets": {

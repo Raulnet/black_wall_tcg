@@ -86,8 +86,41 @@ final readonly class OnePieceCardFetchReporter
             $report->divergentPrintings,
         ));
         $io->text(\sprintf('Crochets non déclarés distincts : %d', count($report->undeclaredBrackets)));
+        $this->languages($io, $report);
         $this->emptySets($io, $harvest, $corpus);
-        $this->diff($io, $harvest, $before, OnePieceFetchedCorpus::countsBySet($corpus->normalization->document));
+        $this->diff($io, $corpus, $before, OnePieceFetchedCorpus::countsBySet($corpus->normalization->document));
+    }
+
+    /** What the English supplement brought and left out (2.1.6, ADR 0203) — nothing to say without one. */
+    private function languages(SymfonyStyle $io, OnePieceNormalizationReport $report): void
+    {
+        if ($report->leftOut === []) {
+            return;
+        }
+        $io->text(\sprintf('Cartes françaises de base anglaise : %d', count($report->gainedBases)));
+        $io->text(\sprintf(
+            'Impressions anglaises laissées au français : %d d\'un Set qu\'il sert, '
+            . '%d d\'un identifiant qu\'il imprime, %d d\'une page promo dont il connaît le numéro',
+            $report->leftOut['frenchSet'] ?? 0,
+            $report->leftOut['frenchPrinting'] ?? 0,
+            $report->leftOut['frenchNumber'] ?? 0,
+        ));
+        $io->text(\sprintf(
+            'Divergences entre les deux listes : %d cartes, %d champs',
+            count($report->crossLanguage),
+            count($report->crossLanguageRows()),
+        ));
+        $io->text(\sprintf('Impressions servies sous plusieurs libellés, gardées une fois : %d', count(
+            $report->servedUnderLabels,
+        )));
+        $io->listing(array_map(
+            static fn (string $id, array $copies): string => $id . ' : ' . implode(' / ', array_map(
+                static fn (array $copy): string => "{$copy['seriesId']} « {$copy['extension']} »",
+                $copies,
+            )),
+            array_keys($report->servedUnderLabels),
+            $report->servedUnderLabels,
+        ));
     }
 
     private function emptySets(SymfonyStyle $io, CardListHarvest $harvest, OnePieceFetchedCorpus $corpus): void
@@ -110,11 +143,11 @@ final readonly class OnePieceCardFetchReporter
      * @param array<array-key, array{cards: int, printings: int}> $before
      * @param array<array-key, array{cards: int, printings: int}> $after
      */
-    private function diff(SymfonyStyle $io, CardListHarvest $harvest, array $before, array $after): void
+    private function diff(SymfonyStyle $io, OnePieceFetchedCorpus $corpus, array $before, array $after): void
     {
         $codes = [];
-        foreach ($harvest->sets as $set) {
-            $codes[$set->seriesId] = OnePieceCardListHarvester::code($set) ?? '—';
+        foreach ((array) ($corpus->normalization->document['sets'] ?? []) as $set) {
+            $codes[(string) $set['seriesId']] = $set['code'] ?? '—';
         }
         $ids = array_unique([...array_keys($before), ...array_keys($after)]);
         sort($ids, \SORT_STRING);

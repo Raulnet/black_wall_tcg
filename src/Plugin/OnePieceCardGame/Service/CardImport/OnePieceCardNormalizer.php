@@ -9,10 +9,15 @@ use App\Plugin\OnePieceCardGame\Service\Keyword\OnePieceKeywordExtractor;
 use App\Plugin\OnePieceCardGame\Service\Keyword\PrintedKeyword;
 
 /**
- * **The raw list (`CardsRaw.schema.json` 1.2) → the normalized corpus (`Cards.schema.json` 1.4)** (one-piece E1/2.1,
- * 2.1.3, 3.1.1, 1.2.1). Pure and deterministic: no network, no database, no clock;
+ * **The raw list (`CardsRaw.schema.json` 1.3) → the normalized corpus (`Cards.schema.json` 1.5)** (one-piece E1/2.1,
+ * 2.1.3, 3.1.1, 1.2.1, 2.1.6). Pure and deterministic: no network, no database, no clock;
  * the same raw document always gives the same bytes.
  *
+ * - **Two lists, and the French wins** (2.1.6, ADR 0199, ADR 0203): the English printings the raw document carries
+ *   are first folded by {@see OnePieceEnglishSupplement} — only the Sets and the numbers the French list does not
+ *   serve enter —, then a card reads its name, text and characteristics from its French printings when it has any
+ *   ({@see PrintingLanguages}). A French card whose base only the English list prints takes that base as its base
+ *   printing and keeps its French text; the neutral characteristics the two lists read differently are reported.
  * - **Merged before grouped.** The raw document holds every Set read, and a printing may be served by another Set
  *   than its card's (`ST15-005_p3` in OP-16): printings are grouped by their printed `number` over the whole
  *   document, never Set by Set.
@@ -39,7 +44,7 @@ use App\Plugin\OnePieceCardGame\Service\Keyword\PrintedKeyword;
  */
 final readonly class OnePieceCardNormalizer
 {
-    public const VERSION = '1.4';
+    public const VERSION = '1.5';
     public const SOURCE_NAME = 'Liste officielle des cartes One Piece Card Game, site français';
 
     /** The raw fields a card takes from its base printing, compared on each other printing. */
@@ -55,17 +60,21 @@ final readonly class OnePieceCardNormalizer
 
     /**
      * @param array{version?: string, source: string, retrievedOn: string, sets: list<array<string, string>>,
-     *              printings: list<array<string, mixed>>} $raw
+     *              printings: list<array<string, mixed>>, supplements?: list<array<string, string|null>>} $raw
      */
     public function normalize(array $raw): OnePieceNormalization
     {
-        $sets = PrintedSetIndex::fromRaw($raw['sets']);
+        $folded = OnePieceEnglishSupplement::fold($raw);
+        $sets = PrintedSetIndex::fromRaw($folded['sets']);
         $cards = [];
         $refusals = [];
         $absent = [];
         $divergent = [];
         $undeclared = [];
-        foreach (self::groups(array_map(self::printed(...), $raw['printings']), $sets) as $number => $printings) {
+        $gained = [];
+        $crossLanguage = [];
+        [$groups, $servedTwice] = self::groups(array_map(self::printed(...), $folded['printings']), $sets);
+        foreach ($groups as $number => $printings) {
             try {
                 $card = $this->card((string) $number, $printings, $sets);
             } catch (UnclassifiedValue $value) {
@@ -76,8 +85,14 @@ final readonly class OnePieceCardNormalizer
                 $absent[] = $card;
                 continue;
             }
-            [$cards[], $parallels, $spans] = $card;
+            [$cards[], $parallels, $spans, $gainsBase, $across] = $card;
             array_push($divergent, ...$parallels);
+            if ($gainsBase) {
+                $gained[] = (string) $number;
+            }
+            if ($across !== []) {
+                $crossLanguage[(string) $number] = $across;
+            }
             foreach ($spans as $span) {
                 $undeclared[$span][] = (string) $number;
             }
@@ -90,6 +105,10 @@ final readonly class OnePieceCardNormalizer
             $absent,
             $divergent,
             $undeclared,
+            $gained,
+            $crossLanguage,
+            $servedTwice,
+            $folded['left'],
         );
 
         return new OnePieceNormalization($this->document($raw, $sets, $cards), $report);
@@ -98,7 +117,8 @@ final readonly class OnePieceCardNormalizer
     /**
      * @param list<array<string, string|null>> $printings
      *
-     * @return AbsentBase|array{0: array<string, mixed>, 1: list<DivergentPrinting>, 2: list<string>}
+     * @return AbsentBase|array{0: array<string, mixed>, 1: list<DivergentPrinting>, 2: list<string>, 3: bool,
+     *                    4: array<string, array{fr: mixed, en: mixed}>}
      */
     private function card(string $number, array $printings, PrintedSetIndex $sets): AbsentBase|array
     {
@@ -106,9 +126,14 @@ final readonly class OnePieceCardNormalizer
         if ($base === null) {
             return new AbsentBase($number, array_map(static fn (array $p): string => (string) $p['id'], $printings));
         }
-        $divergent = self::divergences($number, $base, $printings);
-        $language = self::language($base);
-        $characteristics = PrintedCharacteristics::of($base, $language);
+        $languages = PrintingLanguages::of($printings, $base);
+        $reference = $languages->reference();
+        $divergent = [];
+        foreach ($languages->comparisons() as [$compared, $group]) {
+            array_push($divergent, ...self::divergences($number, $compared, $group));
+        }
+        $language = self::language($reference);
+        $characteristics = PrintedCharacteristics::of($reference, $language);
         $extraction = $this->keywords->extract(
             (string) $characteristics['text'],
             (string) $characteristics['triggerText'],
@@ -128,7 +153,13 @@ final readonly class OnePieceCardNormalizer
             ];
         }
 
-        return [$card, $divergent, $extraction->undeclared];
+        return [
+            $card,
+            $divergent,
+            $extraction->undeclared,
+            $languages->gainsBase(),
+            $languages->crossLanguage($characteristics),
+        ];
     }
 
     /**
@@ -196,37 +227,68 @@ final readonly class OnePieceCardNormalizer
     /**
      * The printings grouped by number — numbers sorted, each group's printings base first then in natural order of
      * their id. The same printing served several times (by one series or by several) is kept ONCE, in the series
-     * {@see PrintedSetIndex::seriesOf()} retains; two DIFFERENT printings under one id make the card a refusal.
+     * {@see PrintedSetIndex::seriesOf()} retains, with the product label (`extension`) THAT series printed: the label
+     * is not part of what a printing is (2.1.6 — `OP07-091_p1`, one image under two product labels, ADR 0203). Those
+     * served under several labels are also returned, every series and label, for the report. Two DIFFERENT printings
+     * under one id make the card a refusal.
      *
      * @param list<array<string, string|null>> $printings
      *
-     * @return array<string, list<array<string, string|null>>>
+     * @return array{0: array<string, list<array<string, string|null>>>,
+     *               1: array<string, list<array{seriesId: string, extension: string}>>}
      */
     private static function groups(array $printings, PrintedSetIndex $sets): array
     {
         $served = [];
         foreach ($printings as $printing) {
-            $series = $printing['seriesId'];
-            unset($printing['seriesId']);
-            $served[(string) $printing['number']][serialize($printing)][] = (string) $series;
+            $copy = ['seriesId' => (string) $printing['seriesId'], 'extension' => (string) $printing['extension']];
+            unset($printing['seriesId'], $printing['extension']);
+            $served[(string) $printing['number']][serialize($printing)][] = $copy;
         }
         ksort($served, \SORT_STRING);
         $groups = [];
+        $twice = [];
         foreach ($served as $number => $copies) {
             ksort($copies, \SORT_STRING);
             $group = [];
-            foreach ($copies as $printing => $series) {
+            foreach ($copies as $printing => $copied) {
                 /** @var array<string, string|null> $read */
                 $read = unserialize($printing);
-                $listed = array_values(array_filter($series, $sets->has(...)));
-                $group[] = ['seriesId' => $listed === [] ? $series[0] : $sets->seriesOf((string) $number, $listed)]
-                    + $read;
+                $kept = self::kept((string) $number, $copied, $sets);
+                $group[] = ['seriesId' => $kept['seriesId']] + $read + ['extension' => $kept['extension']];
+                if (\count(array_unique(array_column($copied, 'extension'))) > 1) {
+                    $twice[(string) $read['id']] = $copied;
+                }
             }
             usort($group, static fn (array $a, array $b): int => strnatcmp((string) $a['id'], (string) $b['id']));
             $groups[(string) $number] = $group;
         }
 
-        return $groups;
+        return [$groups, $twice];
+    }
+
+    /**
+     * The copy of a printing that is kept: the one of the series {@see PrintedSetIndex::seriesOf()} retains among
+     * the listed ones, else the first.
+     *
+     * @param non-empty-list<array{seriesId: string, extension: string}> $copies
+     *
+     * @return array{seriesId: string, extension: string}
+     */
+    private static function kept(string $number, array $copies, PrintedSetIndex $sets): array
+    {
+        $listed = array_values(array_filter(array_column($copies, 'seriesId'), $sets->has(...)));
+        if ($listed === []) {
+            return $copies[0];
+        }
+        $series = $sets->seriesOf($number, $listed);
+        foreach ($copies as $copy) {
+            if ($copy['seriesId'] === $series) {
+                return $copy;
+            }
+        }
+
+        return $copies[0];
     }
 
     /**
@@ -245,8 +307,8 @@ final readonly class OnePieceCardNormalizer
     }
 
     /**
-     * @param array{source: string, retrievedOn: string} $raw
-     * @param list<array<string, mixed>>                 $cards
+     * @param array{source: string, retrievedOn: string, supplements?: list<array<string, string|null>>} $raw
+     * @param list<array<string, mixed>>                                                               $cards
      *
      * @return array<string, mixed>
      */
@@ -259,9 +321,14 @@ final readonly class OnePieceCardNormalizer
             }
         }
 
+        $source = ['name' => self::SOURCE_NAME, 'url' => $raw['source'], 'retrievedOn' => $raw['retrievedOn']];
+        if (($raw['supplements'] ?? []) !== []) {
+            $source['supplements'] = $raw['supplements'];
+        }
+
         return [
             'version' => self::VERSION,
-            'source' => ['name' => self::SOURCE_NAME, 'url' => $raw['source'], 'retrievedOn' => $raw['retrievedOn']],
+            'source' => $source,
             'sets' => $sets->ordered(array_map('strval', array_keys($cited))),
             'cards' => $cards,
         ];

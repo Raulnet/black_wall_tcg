@@ -27,13 +27,20 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  * application of a reviewed list through the mutator, all or nothing.
  *
  * The game holds, as base printings, every number of the four real lists that the tracked corpus serves (name and
- * category from `Cards/cards.normalized.json`), plus one parallel printing — inside a transaction rolled back.
+ * category from `Cards/cards.normalized.json`) but the {@see self::WITHHELD} ones, plus one parallel printing —
+ * inside a transaction rolled back.
  */
 final class OnePieceImportReviewTest extends KernelTestCase
 {
     private const PLUGIN = __DIR__ . '/../../../../src/Plugin/OnePieceCardGame';
     private const FIXTURES = __DIR__ . '/../Fixtures/decks';
     private const KOALA = 'koala_hand_cream_11_10_2026.txt';
+
+    /**
+     * The six numbers of the real lists the tracked corpus lacked until the English supplement (E1/2.1.6) — WITHHELD
+     * from this game since, so that an unknown card is still reviewed on a real list.
+     */
+    private const WITHHELD = ['OP01-094', 'OP06-115', 'OP07-076', 'OP07-096', 'OP08-074', 'ST04-017'];
 
     private EntityManagerInterface $entityManager;
 
@@ -340,7 +347,7 @@ final class OnePieceImportReviewTest extends KernelTestCase
         );
         $cards = [];
         foreach ($corpus['cards'] as $card) {
-            if (isset($wanted[$card['number']])) {
+            if (isset($wanted[$card['number']]) && !\in_array($card['number'], self::WITHHELD, true)) {
                 $cards[$card['number']] = [$card['name'], OnePieceCardCategory::from($card['category'])];
             }
         }

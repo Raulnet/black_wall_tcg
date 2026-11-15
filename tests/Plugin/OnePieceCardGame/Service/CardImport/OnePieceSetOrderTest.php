@@ -15,7 +15,11 @@ final class OnePieceSetOrderTest extends TestCase
 {
     private const RAW = __DIR__ . '/../../../../../src/Plugin/OnePieceCardGame/Cards/cards.json';
 
-    /** The order of the fiche: `OP-09 … OP-18, EB-02, EB-03, EB-05, PRB-01, PRB-02, ST-15 … ST-36`, promo, others. */
+    /**
+     * The order of the fiche, on the 64 labels of both lists (E1/2.1.6): the English Sets the French selector does not
+     * serve take their place by number among the French ones (`OP-01` before `OP-09`, `EB-01` before `EB-02`, `ST-01`
+     * before `ST-15`); the two codeless English pages, which never enter as Sets, come last by label.
+     */
     public function test_the_tracked_sets_come_by_family_then_by_number(): void
     {
         $labels = self::labels();
@@ -26,11 +30,23 @@ final class OnePieceSetOrderTest extends TestCase
         );
 
         self::assertSame([
-            'OP-09', 'OP-10', 'OP-11', 'OP-12', 'OP-13', 'OP14-EB04', 'OP15-EB04', 'OP-16', 'OP-17', 'OP-18',
-            'EB-02', 'EB-03', 'EB-05', 'PRB-01', 'PRB-02',
-            ...array_map(static fn (int $n): string => \sprintf('ST-%02d', $n), range(15, 36)),
-            'Carte promo', "Carte d'autres produits",
+            ...array_map(static fn (int $n): string => \sprintf('OP-%02d', $n), range(1, 13)),
+            'OP14-EB04', 'OP15-EB04', 'OP-16', 'OP-17', 'OP-18',
+            'EB-01', 'EB-02', 'EB-03', 'EB-05', 'PRB-01', 'PRB-02',
+            ...array_map(static fn (int $n): string => \sprintf('ST-%02d', $n), range(1, 36)),
+            'Carte promo', "Carte d'autres produits", 'Other Product Card', 'Promotion card',
         ], $codes);
+    }
+
+    /** The English labels read as the French ones: the code between the last brackets, whatever the product kind. */
+    public function test_an_english_label_sorts_by_its_code(): void
+    {
+        self::assertSame(['1', '9', '13', '15'], OnePieceSetOrder::sort([
+            '15' => 'STARTER DECK -Red Edward.Newgate- [ST-15]',
+            '13' => 'ULTRA DECK -The Three Brothers- [ST-13]',
+            '9' => 'BOOSTER -EMPEREURS DU NOUVEAU MONDE- [OP-09]',
+            '1' => 'BOOSTER PACK -ROMANCE DAWN- [OP-01]',
+        ]));
     }
 
     public function test_the_answer_does_not_depend_on_the_order_given(): void

@@ -14,6 +14,9 @@ final readonly class CachedCardListPages implements CardListPages
 {
     public const INDEX = 'index';
 
+    /** The selector of a cache taken by hand (the English pages, 2.1.6), read when there is no `index.html`. */
+    public const HAND_INDEX = '_selector';
+
     /** The file a fetch that keeps its pages writes its day in, so a replay says when the list was read. */
     public const RETRIEVED_ON = 'retrieved-on.txt';
 
@@ -29,9 +32,16 @@ final readonly class CachedCardListPages implements CardListPages
         return rtrim($directory, '/') . '/' . $page . '.html';
     }
 
+    /**
+     * The selector: `index.html`, else `_selector.html` — the name the English pages taken by hand on 2026-11-15 keep
+     * it under (2.1.6), never written by a fetch.
+     */
     public function index(): string
     {
-        return $this->read(self::INDEX);
+        $byHand = !is_file(self::file($this->directory, self::INDEX))
+            && is_file(self::file($this->directory, self::HAND_INDEX));
+
+        return $this->read($byHand ? self::HAND_INDEX : self::INDEX);
     }
 
     public function series(string $seriesId): string

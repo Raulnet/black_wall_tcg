@@ -26,10 +26,24 @@ final readonly class OnePieceCardListHarvester
     }
 
     /**
-     * @param list<string> $selection series ids or codes (`622116`, `OP-16`); empty means every Set of the selector
+     * The same harvester reading the pages of the list in that language (2.1.6): `en` reads the English list.
      */
-    public function harvest(CardListPages $pages, array $selection, float $delay, ?string $keepIn): CardListHarvest
+    public function inLanguage(string $language): self
     {
+        return new self($this->clock, new OnePieceCardListPage($language));
+    }
+
+    /**
+     * @param list<string>|\Closure(list<CardListSet>): list<string> $selection series ids or codes (`622116`,
+     *        `OP-16`) — empty means every Set of the selector —, or what gives them from the selector once it is read
+     *        (the English supplement, {@see OnePieceEnglishSupplement::selection()})
+     */
+    public function harvest(
+        CardListPages $pages,
+        array|\Closure $selection,
+        float $delay,
+        ?string $keepIn,
+    ): CardListHarvest {
         $index = $pages->index();
         $retrievedOn = $pages->retrievedOn() ?? $this->clock->now()->format('Y-m-d');
         $this->keep($keepIn, CachedCardListPages::INDEX . '.html', $index);
@@ -37,6 +51,7 @@ final readonly class OnePieceCardListHarvester
         $calls = $pages->isRemote() ? 1 : 0;
         $sets = $this->page->sets($index);
         $results = [];
+        $selection = $selection instanceof \Closure ? $selection($sets) : $selection;
         foreach (self::select($sets, $selection) as $set) {
             if ($calls > 0 && $pages->isRemote()) {
                 $this->clock->sleep($delay);

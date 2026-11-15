@@ -14,15 +14,24 @@ namespace App\Plugin\OnePieceCardGame\Service\CardImport;
  *   its base, attached all the same (⚖️ E1-17) — {@see self::divergenceRows()} is the list a human rereads;
  * - `$undeclaredBrackets`: every bracketed span of a normalized card's text or trigger that no dictionary entry
  *   declares, as printed, with the numbers of the cards that print it — they are NOT keywords and stay out of the
- *   corpus; the discovery command (4.3) reads them.
+ *   corpus; the discovery command (4.3) reads them;
+ * - the two lists (2.1.6, ADR 0203): `$gainedBases`, the French cards whose base printing the English list brought;
+ *   `$crossLanguage`, the neutral characteristics a French card and its English reference read differently (the
+ *   French kept); `$servedUnderLabels`, the printings served under several product labels and kept once; `$leftOut`,
+ *   the English printings the French list makes redundant, counted by why ({@see OnePieceEnglishSupplement::fold()}).
  */
 final readonly class OnePieceNormalizationReport
 {
     /**
-     * @param list<CardRefusal>           $refusals
-     * @param list<AbsentBase>            $absentBases
-     * @param list<DivergentPrinting>     $divergentPrintings
-     * @param array<string, list<string>> $undeclaredBrackets span as printed => card numbers, both sorted
+     * @param list<CardRefusal>                                            $refusals
+     * @param list<AbsentBase>                                             $absentBases
+     * @param list<DivergentPrinting>                                      $divergentPrintings
+     * @param array<string, list<string>>                                  $undeclaredBrackets span as printed => card
+     *                                                                                         numbers, both sorted
+     * @param list<string>                                                 $gainedBases        card numbers, sorted
+     * @param array<string, array<string, array{fr: mixed, en: mixed}>>    $crossLanguage      number => field => both
+     * @param array<string, list<array{seriesId: string, extension: string}>> $servedUnderLabels printing id => copies
+     * @param array<string, int>                                           $leftOut            why => English printings
      */
     public function __construct(
         public int $cards,
@@ -31,7 +40,33 @@ final readonly class OnePieceNormalizationReport
         public array $absentBases,
         public array $divergentPrintings,
         public array $undeclaredBrackets,
+        public array $gainedBases = [],
+        public array $crossLanguage = [],
+        public array $servedUnderLabels = [],
+        public array $leftOut = [],
     ) {
+    }
+
+    /**
+     * One row per neutral characteristic a French card and its English reference read differently.
+     *
+     * @return list<array{number: string, field: string, fr: mixed, en: mixed}>
+     */
+    public function crossLanguageRows(): array
+    {
+        $rows = [];
+        foreach ($this->crossLanguage as $number => $fields) {
+            foreach ($fields as $field => $values) {
+                $rows[] = [
+                    'number' => (string) $number,
+                    'field' => $field,
+                    'fr' => $values['fr'],
+                    'en' => $values['en'],
+                ];
+            }
+        }
+
+        return $rows;
     }
 
     /**

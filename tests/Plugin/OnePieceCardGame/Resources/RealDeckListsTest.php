@@ -14,9 +14,10 @@ use PHPUnit\Framework\TestCase;
  * `Fixtures/decks/`, and the one of them tracked in `Resources/Decks/`.
  *
  * Each reads in the JSON-array form without a single reported element, as one Leader and fifty copies. Which of their
- * numbers the tracked corpus lacks is PINNED, as measured on 2026-11-15: three lists stay out of `Resources/Decks/`
- * for it while ⚖️ E1-10 is open, and a corpus that comes to serve those Sets turns this test red on purpose. Legality
- * is not read here (E2/3.1).
+ * numbers the tracked corpus lacks is PINNED: none since the English supplement (E1/2.1.6, ADR 0199) brought the six
+ * that `OP-01` … `OP-08` and `ST-04` print (`OP07-096`, `OP01-094`, `OP07-076`, `OP08-074`, `ST04-017`,
+ * `OP06-115`); the three lists still stay out of `Resources/Decks/` until E1/4.1.1 tracks them. Legality is not
+ * read here (E2/3.1).
  */
 final class RealDeckListsTest extends TestCase
 {
@@ -33,13 +34,10 @@ final class RealDeckListsTest extends TestCase
     public static function lists(): array
     {
         return [
-            'black_teach' => ['black_teach_sabotee_yp_11_08_2026.txt', ['OP07-096']],
+            'black_teach' => ['black_teach_sabotee_yp_11_08_2026.txt', []],
             'koala' => [self::TRACKED, []],
-            'purple_kaido' => [
-                'purple_kaido_shimomon_11_12_2026.txt',
-                ['OP01-094', 'OP07-076', 'OP08-074', 'ST04-017'],
-            ],
-            'robin' => ['robin_dalen_11_12_2026.txt', ['OP06-115']],
+            'purple_kaido' => ['purple_kaido_shimomon_11_12_2026.txt', []],
+            'robin' => ['robin_dalen_11_12_2026.txt', []],
         ];
     }
 

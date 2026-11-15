@@ -10,6 +10,7 @@ use App\Plugin\OnePieceCardGame\Service\CardImport\OnePieceCardListClient;
 use App\Plugin\OnePieceCardGame\Service\CardImport\OnePieceCardListHarvester;
 use App\Plugin\OnePieceCardGame\Service\CardImport\OnePieceCardListPage;
 use App\Plugin\OnePieceCardGame\Service\CardImport\OnePieceCardNormalizer;
+use App\Plugin\OnePieceCardGame\Service\CardImport\OnePieceEnglishSupplement;
 use App\Plugin\OnePieceCardGame\Service\CardImport\OnePieceFetchedCorpusBuilder;
 use App\Plugin\OnePieceCardGame\Service\Keyword\OnePieceKeywordExtractor;
 use App\Tests\Plugin\OnePieceCardGame\CorpusInvariants;
@@ -34,6 +35,7 @@ final class OnePieceFetchCardsCommandTest extends TestCase
     private const RAW_SCHEMA = self::PLUGIN . '/Resources/Schema/CardsRaw.schema.json';
     private const SCHEMA = self::PLUGIN . '/Resources/Schema/Cards.schema.json';
     private const PAGE = __DIR__ . '/../Fixtures/cardlist-op16-sample.html';
+    private const ENGLISH_PAGE = __DIR__ . '/../Fixtures/cardlist-en-sample.html';
     private const SELECTOR_SETS = 39;
     private const NORM = 'cards.normalized.json';
 
@@ -196,6 +198,42 @@ final class OnePieceFetchCardsCommandTest extends TestCase
         self::assertSame(Command::FAILURE, $this->fetch(['--merge' => true])->getStatusCode(), '--merge demande --set');
     }
 
+    /**
+     * E1/2.1.6: `--from-cache-en` replays the English pages the French selector does not serve (the selector kept as
+     * `_selector.html`, as the hand-taken cache), the raw document carries them with its `supplements`, the replay
+     * gives the same bytes twice; a fetch without the option carries the tracked English part as it is.
+     */
+    public function test_the_english_supplement_is_replayed_and_then_carried(): void
+    {
+        $english = $this->englishCache();
+        $options = ['--from-cache' => $this->cache(), '--set' => ['OP-16'], '--from-cache-en' => $english];
+
+        $tester = $this->fetch($options);
+
+        self::assertSame(Command::SUCCESS, $tester->getStatusCode(), $this->display($tester));
+        self::assertStringContainsString('Sets lus : 25 sur 62 au sélecteur', $this->display($tester));
+        $first = (string) file_get_contents($this->written('cards.json'));
+        $raw = self::decode($this->written('cards.json'));
+        self::assertSame('1.3', $raw['version']);
+        self::assertSame([['language' => 'en', 'source' => 'https://en.onepiece-cardgame.com/cardlist/',
+            'retrievedOn' => null]], $raw['supplements']);
+        self::assertSame(25, \count(array_filter($raw['sets'], static fn (array $s): bool => $s['source'] === 'en')));
+        self::assertSame([], JsonSchemaSubset::validate($raw, self::decode(self::RAW_SCHEMA)));
+        $normalized = self::decode($this->written(self::NORM));
+        self::assertSame([], JsonSchemaSubset::validate($normalized, self::decode(self::SCHEMA)));
+        self::assertContains('OP01-001', array_column($normalized['cards'], 'number'));
+
+        $this->fetch($options);
+        self::assertSame($first, file_get_contents($this->written('cards.json')), 'a replay gives the same bytes');
+
+        mkdir($this->tracked(), 0o775, true);
+        file_put_contents($this->tracked('cards.json'), $first);
+        $tester = $this->fetch(['--from-cache' => $this->cache(), '--set' => ['OP-16'], '--merge' => true,
+            '--write' => true]);
+        self::assertSame(Command::SUCCESS, $tester->getStatusCode(), $this->display($tester));
+        self::assertSame($first, file_get_contents($this->tracked('cards.json')), 'the English part is carried');
+    }
+
     public function test_the_output_lists_the_refusals_and_the_absent_bases(): void
     {
         $html = (string) file_get_contents(self::PAGE);
@@ -289,6 +327,25 @@ final class OnePieceFetchCardsCommandTest extends TestCase
         $page = $html ?? (string) file_get_contents(self::PAGE);
         file_put_contents($directory . '/index.html', $page);
         file_put_contents($directory . '/622116.html', $page);
+
+        return $directory;
+    }
+
+    /**
+     * An English cache as the hand-taken one: the sample selector as `_selector.html`, and the sample page for each of
+     * the 25 Sets the French sample selector does not serve or that print no code — the same six blocks each time.
+     */
+    private function englishCache(): string
+    {
+        $directory = $this->project . '/var/cache-en-' . bin2hex(random_bytes(3));
+        mkdir($directory, 0o775, true);
+        $page = (string) file_get_contents(self::ENGLISH_PAGE);
+        file_put_contents($directory . '/_selector.html', $page);
+        $french = (new OnePieceCardListPage())->sets((string) file_get_contents(self::PAGE));
+        $sets = (new OnePieceCardListPage('en'))->sets($page);
+        foreach (OnePieceEnglishSupplement::selection($french, $sets) as $seriesId) {
+            file_put_contents($directory . '/' . $seriesId . '.html', $page);
+        }
 
         return $directory;
     }

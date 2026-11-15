@@ -135,17 +135,17 @@ carte One Piece
   - Et elle dit `Cartes refusées : 0`
 - [ ] **La liste One Piece s'ouvre**
   - Quand j'ouvre `/cards?game=2`
-  - Alors le compteur d'en-tête affiche `2419` — une ligne par impression, 1 647 numéros (E1/3.1.1)
-  - Et la plage affiche « 1–36 of 2419 · page 1 of 68 »
+  - Alors le compteur d'en-tête affiche `4661` — une ligne par impression, 2 941 numéros (E1/3.1.1, E1/2.1.6)
+  - Et la plage affiche « 1–36 of 4661 · page 1 of 130 »
   - Et la grille montre 36 cartes One Piece, et aucune carte Riftbound
-  - Et les cartes sont rangées par numéro, `EB02-001` en premier, les impressions d'un numéro à la suite
+  - Et les cartes sont rangées par numéro, `EB01-001` en premier, les impressions d'un numéro à la suite
 - [ ] **Les Sets sont ceux du sélecteur, rangés par famille**
   - Étant donné la page `/cards?game=2`
   - Quand j'ouvre la liste des Sets de « Filters »
-  - Alors elle commence par « BOOSTER -LES NOUVEAUX EMPEREURS- [OP-09] » et finit par « Carte promo » puis « Carte
+  - Alors elle commence par « BOOSTER PACK -ROMANCE DAWN- [OP-01] » (un Set de la liste anglaise, E1/2.1.6) et finit par « Carte promo » puis « Carte
     d'autres produits »
-  - Et l'ordre est `OP-09 … OP-18` (`OP14-EB04`, `OP15-EB04` entre `OP-13` et `OP-16`), `EB-02`, `EB-03`, `EB-05`,
-    `PRB-01`, `PRB-02`, `ST-15 … ST-36`
+  - Et l'ordre est `OP-01 … OP-18` (`OP14-EB04`, `OP15-EB04` entre `OP-13` et `OP-16`), `EB-01`, `EB-02`, `EB-03`,
+    `EB-05`, `PRB-01`, `PRB-02`, `ST-01 … ST-36`
   - Et « BOOSTER -AVENTURE SUR L'ÎLE DE DIEU- [OP15-EB04] » affiche 196 cartes
   - Et leurs images viennent du site officiel (`--no-images` garde l'adresse distante : le navigateur la charge)
 
@@ -159,19 +159,20 @@ Référence : E1/5.1 (`templates/card/one_piece/_filters.html.twig`), E1/2.4 (le
   - Alors la barre montre Texte, Set, [Déclenchement], Coût, Puissance, Catégorie, Couleur, Attribut, Contre, Bloc,
     Rareté et Mot-clef
   - Et elle ne montre ni « Domain », ni « Type / tag », ni « Legality », ni « Deck »
-  - Et chaque option affiche son nombre de cartes (Couleur : Rouge 459, Vert 396, Bleu 433, Violet 398, Noir 392,
-    Jaune 415)
+  - Et chaque option affiche son nombre de cartes (Couleur : Rouge 867, Vert 784, Bleu 817, Violet 796, Noir 766,
+    Jaune 775)
   - Et les mots-clefs sont écrits par leur forme imprimée (`[Bloqueur]`, `[Jouée]`), du plus au moins fréquent
-  - Et `[Fin du tour adverse]` et `Défausser`, qu'aucune carte ne porte, n'apparaissent pas
+  - Et `[Fin du tour adverse]`, qu'aucune carte ne porte, n'apparaît pas ; `Défausser` y est, porté par les 10 cartes
+    anglaises qui impriment `Trash` (E1/2.1.6)
 - [ ] **Filtrer par couleur**
   - Quand je coche « Rouge » et clique « Apply filters »
   - Alors l'URL porte `color[]=rouge`
-  - Et le compteur affiche « 459 of 2419 »
+  - Et le compteur affiche « 867 of 4661 »
   - Et une puce « Couleur Rouge » est affichée
 - [ ] **Filtrer par mot-clef**
   - Étant donné la page `/cards?game=2`
   - Quand je coche « [Bloqueur] » et applique
-  - Alors le compteur affiche « 379 of 2419 »
+  - Alors le compteur affiche « 663 of 4661 »
 - [ ] **Filtrer par plage de coût**
   - Étant donné la page `/cards?game=2`
   - Quand je choisis Coût « de 2 » « à 4 » et applique
@@ -179,7 +180,7 @@ Référence : E1/5.1 (`templates/card/one_piece/_filters.html.twig`), E1/2.4 (le
   - Et une puce « Coût 2–4 » est affichée
 - [ ] **Combiner deux filtres**
   - Quand j'ouvre `/cards?game=2&color[]=rouge&keyword[]=blocker&cost_min=2&cost_max=4`
-  - Alors le compteur affiche « 49 of 2419 »
+  - Alors le compteur affiche « 79 of 4661 »
   - Et trois puces sont affichées : Couleur Rouge, Coût 2–4, Mot-clef [Bloqueur]
   - Et la barre ouverte montre « Rouge » et « [Bloqueur] » cochés, Coût 2 à 4 choisi
 - [ ] **Une puce se retire, « Clear all » garde le jeu**
@@ -190,13 +191,13 @@ Référence : E1/5.1 (`templates/card/one_piece/_filters.html.twig`), E1/2.4 (le
 - [ ] **Paginer garde les critères**
   - Étant donné la page `/cards?game=2&color[]=noir`
   - Quand je clique la page 2
-  - Alors la plage affiche « 37–72 of 392 · page 2 of 11 »
+  - Alors la plage affiche « 37–72 of 766 · page 2 of 22 »
   - Et « Noir » reste coché, la puce « Couleur Noir » reste affichée
 - [ ] **Une valeur inconnue est dite, pas appliquée**
   - Quand j'ouvre `/cards?game=2&color[]=zzz`
   - Alors la page s'affiche, sans erreur
   - Et elle dit « Ignoré : Couleur « zzz » »
-  - Et le compteur affiche `2419`, sans puce
+  - Et le compteur affiche `4661`, sans puce
 
 ## 10. La fiche d'une carte One Piece (E1)
 
@@ -287,7 +288,7 @@ Référence : E2/3.1 (les huit contrôles), E2/5.1 (`templates/deck/one_piece/ca
   - Et la ligne des couleurs dit « Couleurs : toutes du Leader (vert, bleu) » en `✓`, et aucune ligne n'est en `✕`
 - [ ] **Ce que le jeu ne sait pas faire ne s'affiche pas**
   - Alors l'en-tête n'offre ni « Analyse complète » ni « Browse this deck's cards » (le catalogue One Piece ne lit pas
-    le critère `deck` : le lien listerait les 2 419 cartes)
+    le critère `deck` : le lien listerait les 4 661 cartes)
   - Et le panneau Analysis dit « No analysis for this game », et non « Never analysed »
 - [ ] **La vue Texte est le format d'import**
   - Quand je clique `text`

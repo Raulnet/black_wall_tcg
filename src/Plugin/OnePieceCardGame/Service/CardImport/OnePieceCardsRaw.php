@@ -6,12 +6,13 @@ namespace App\Plugin\OnePieceCardGame\Service\CardImport;
 
 /**
  * **The raw corpus `cards.json`, the tracked copy of the official list** (one-piece E1/2.1.1) — what the fetch
- * command (4.1) writes and the normalizer (2.1) reads, closed by `Resources/Schema/CardsRaw.schema.json` (1.2,
- * ADR 0200):
+ * command (4.1) writes and the normalizer (2.1) reads, closed by `Resources/Schema/CardsRaw.schema.json` (1.3,
+ * ADR 0200, ADR 0203). Since 1.3 it may carry `supplements`, the other lists whose Sets and printings follow the
+ * French ones ({@see self::supplement()}, 2.1.6):
  *
  * ```json
  * {
- *   "version": "1.2",
+ *   "version": "1.3",
  *   "source": "https://fr.onepiece-cardgame.com/cardlist/",
  *   "retrievedOn": "2026-11-15",
  *   "sets": [{"seriesId": "622116", "label": "BOOSTER\n-L'HEURE DE LA BATAILLE DÉCISIVE- [OP-16]",
@@ -40,7 +41,7 @@ namespace App\Plugin\OnePieceCardGame\Service\CardImport;
  */
 final class OnePieceCardsRaw
 {
-    public const VERSION = '1.2';
+    public const VERSION = '1.3';
 
     /**
      * @param list<CardListSet> $sets
@@ -85,6 +86,74 @@ final class OnePieceCardsRaw
             'sets' => array_map(static fn (CardListSet $set): array => $set->toArray(), $sets),
             'printings' => $printings,
         ];
+    }
+
+    /**
+     * **A raw document completed by the harvest of another list** (1.3, 2.1.6, ADR 0203): its Sets and printings are
+     * appended, and `supplements` says where they were read and when (`retrievedOn` `null` when the cache they were
+     * replayed from does not say). Which of them the corpus takes is the normalizer's
+     * ({@see OnePieceEnglishSupplement}).
+     *
+     * @param array<string, mixed> $raw a document of {@see self::toArray()}
+     * @param list<CardListSet>    $sets the Sets read of that list
+     *
+     * @return array<string, mixed>
+     */
+    public static function supplement(
+        array $raw,
+        string $language,
+        string $source,
+        ?string $retrievedOn,
+        array $sets,
+        CardListReading ...$readings,
+    ): array {
+        $added = self::toArray($source, $retrievedOn ?? '0000-00-00', $sets, ...$readings);
+        /** @var list<array<string, mixed>> $supplements */
+        $supplements = \is_array($raw['supplements'] ?? null) ? $raw['supplements'] : [];
+        $supplements[] = ['language' => $language, 'source' => $source, 'retrievedOn' => $retrievedOn];
+
+        return self::withPart($raw, $added['sets'], $added['printings'], $supplements);
+    }
+
+    /**
+     * The supplements of `$from` carried into `$raw` as they are — the Sets whose `source` and the printings whose
+     * `language` is not French, and the `supplements` entries: what a French fetch keeps of the tracked English harvest
+     * when it reads no English page (the site is slow, ADR 0199).
+     *
+     * @param array<string, mixed>      $raw
+     * @param array<string, mixed>|null $from
+     *
+     * @return array<string, mixed>
+     */
+    public static function carrySupplements(array $raw, ?array $from): array
+    {
+        $supplements = \is_array($from['supplements'] ?? null) ? $from['supplements'] : [];
+        if ($supplements === []) {
+            return $raw;
+        }
+        $foreign = static fn (string $key): \Closure => static fn (mixed $entry): bool => \is_array($entry)
+            && ($entry[$key] ?? OnePieceEnglishSupplement::FRENCH) !== OnePieceEnglishSupplement::FRENCH;
+        $sets = array_values(array_filter((array) ($from['sets'] ?? []), $foreign('source')));
+        $printings = array_values(array_filter((array) ($from['printings'] ?? []), $foreign('language')));
+
+        return self::withPart($raw, $sets, $printings, $supplements);
+    }
+
+    /**
+     * @param array<string, mixed> $raw
+     * @param array<mixed>         $sets
+     * @param array<mixed>         $printings
+     * @param array<mixed>         $supplements
+     *
+     * @return array<string, mixed>
+     */
+    private static function withPart(array $raw, array $sets, array $printings, array $supplements): array
+    {
+        $raw['sets'] = [...(array) ($raw['sets'] ?? []), ...$sets];
+        $raw['printings'] = [...(array) ($raw['printings'] ?? []), ...$printings];
+        $raw['supplements'] = array_values($supplements);
+
+        return $raw;
     }
 
     /**

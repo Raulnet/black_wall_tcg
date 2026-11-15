@@ -11,7 +11,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * **The TRACKED corpus, `Cards/cards.json` and `Cards/cards.normalized.json`** (one-piece E1/4.1, written by the
- * 2.1.3): each validates its schema (`CardsRaw.schema.json` 1.1, `Cards.schema.json` 1.2), the normalized one holds
+ * 2.1.3): each validates its schema (`CardsRaw.schema.json` 1.3, `Cards.schema.json` 1.5), the normalized one holds
  * the corpus invariants, and its counts per Set are the MEASURES of the list as fetched on {@see self::RETRIEVED_ON}
  * and replayed from its cache — a re-fetch that moves them moves this table, in the same diff
  * (`2.1.3-le-normaliseur-tient-le-corpus-entier.md#mesures-e1-2-1-3`; since the 2.1.4 a divergent reprint is attached,
@@ -31,18 +31,24 @@ final class TrackedCardsTest extends TestCase
      * being the series that served it (⚖️ E1-15).
      */
     private const COUNTS = [
-        '622015' => [5, 5], '622016' => [5, 5], '622017' => [5, 5], '622018' => [5, 6], '622019' => [5, 5],
-        '622020' => [5, 5], '622021' => [17, 32], '622022' => [17, 31], '622023' => [5, 15], '622024' => [5, 5],
-        '622025' => [6, 15], '622026' => [7, 13], '622027' => [5, 15], '622028' => [5, 6], '622029' => [17, 31],
-        '622030' => [17, 34], '622031' => [5, 13], '622032' => [5, 15], '622033' => [5, 15], '622034' => [5, 14],
-        '622035' => [5, 15], '622036' => [5, 13], '622109' => [119, 151], '622110' => [119, 147],
-        '622111' => [119, 150], '622112' => [119, 153], '622113' => [120, 173], '622114' => [151, 195],
+        '569001' => [17, 17], '569002' => [17, 17], '569003' => [17, 17], '569004' => [17, 17], '569005' => [17, 17],
+        '569006' => [17, 17], '569007' => [17, 17], '569008' => [15, 15], '569009' => [15, 15], '569010' => [17, 18],
+        '569011' => [5, 14], '569012' => [17, 17], '569013' => [18, 25], '569014' => [16, 16],
+        '569101' => [121, 143], '569102' => [121, 144], '569103' => [122, 144], '569104' => [119, 138],
+        '569105' => [118, 131], '569106' => [119, 134], '569107' => [119, 136], '569108' => [119, 138],
+        '569201' => [61, 73],
+        '622015' => [5, 14], '622016' => [5, 9], '622017' => [5, 14], '622018' => [5, 15], '622019' => [5, 15],
+        '622020' => [5, 15], '622021' => [17, 32], '622022' => [17, 31], '622023' => [5, 15], '622024' => [5, 15],
+        '622025' => [6, 15], '622026' => [7, 15], '622027' => [5, 15], '622028' => [5, 15], '622029' => [17, 31],
+        '622030' => [17, 34], '622031' => [5, 15], '622032' => [5, 15], '622033' => [5, 15], '622034' => [5, 14],
+        '622035' => [5, 15], '622036' => [5, 13], '622109' => [119, 159], '622110' => [119, 151],
+        '622111' => [119, 156], '622112' => [119, 155], '622113' => [120, 175], '622114' => [151, 199],
         '622115' => [149, 196], '622116' => [119, 155], '622117' => [119, 169], '622118' => [119, 119],
-        '622202' => [61, 79], '622203' => [62, 90], '622205' => [61, 95], '622301' => [4, 11], '622302' => [18, 129],
-        '622801' => [0, 3], '622901' => [27, 91],
+        '622202' => [61, 105], '622203' => [62, 90], '622205' => [61, 96], '622301' => [4, 316],
+        '622302' => [18, 284], '622801' => [5, 79], '622901' => [75, 250],
     ];
-    /** The raw entries (one per block served) and the normalized cards and printings, on that day. */
-    private const TOTALS = ['entries' => 3105, 'cards' => 1647, 'printings' => 2419];
+    /** The raw entries (one per block served, both lists) and the normalized cards and printings, on that day. */
+    private const TOTALS = ['entries' => 5226, 'cards' => 2941, 'printings' => 4661];
 
     public function test_both_tracked_files_validate_their_schema(): void
     {
@@ -55,16 +61,29 @@ final class TrackedCardsTest extends TestCase
         self::assertSame([], CorpusInvariants::violations($normalized));
     }
 
-    /** Raw 1.2 and normalized 1.4 (ADR 0200): the tracked corpus is read from the French list alone, so all `fr`. */
-    public function test_every_tracked_card_and_set_is_french(): void
+    /**
+     * Raw 1.3 and normalized 1.5 (E1/2.1.6, ADR 0203): the tracked corpus is the French list completed by the
+     * English one — 25 English pages read (23 Sets the French selector does not serve, and the two codeless ones),
+     * 23 English Sets entered, the French winning every number both know.
+     */
+    public function test_the_tracked_corpus_says_the_language_of_each_set_and_card(): void
     {
         $raw = self::decode(self::RAW);
         $normalized = self::decode(self::NORMALIZED);
 
-        self::assertSame(['fr' => 39], array_count_values(array_column($raw['sets'], 'source')));
-        self::assertSame(['fr' => 3105], array_count_values(array_column($raw['printings'], 'language')));
-        self::assertSame(['fr' => 39], array_count_values(array_column($normalized['sets'], 'source')));
-        self::assertSame(['fr' => 1647], array_count_values(array_column($normalized['cards'], 'language')));
+        self::assertSame(['fr' => 39, 'en' => 25], array_count_values(array_column($raw['sets'], 'source')));
+        self::assertSame(
+            ['fr' => 3105, 'en' => 2121],
+            array_count_values(array_column($raw['printings'], 'language')),
+        );
+        self::assertSame(['en' => 23, 'fr' => 39], array_count_values(array_column($normalized['sets'], 'source')));
+        self::assertSame(
+            ['fr' => 1948, 'en' => 993],
+            array_count_values(array_column($normalized['cards'], 'language')),
+        );
+        self::assertSame([['language' => 'en', 'source' => 'https://en.onepiece-cardgame.com/cardlist/',
+            'retrievedOn' => null]], $raw['supplements']);
+        self::assertSame($raw['supplements'], $normalized['source']['supplements']);
     }
 
     public function test_the_counts_per_set_are_the_measures_of_the_fetch(): void

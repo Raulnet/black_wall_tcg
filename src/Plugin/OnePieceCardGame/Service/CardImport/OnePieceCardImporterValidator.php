@@ -36,7 +36,7 @@ use App\Plugin\OnePieceCardGame\Entity\OnePieceColor;
 final readonly class OnePieceCardImporterValidator
 {
     /** The only version of `Cards.schema.json` this importer reads. */
-    public const SCHEMA_VERSION = '1.4';
+    public const SCHEMA_VERSION = OnePieceCardNormalizer::VERSION;
 
     /**
      * Checks the document and returns its Sets.

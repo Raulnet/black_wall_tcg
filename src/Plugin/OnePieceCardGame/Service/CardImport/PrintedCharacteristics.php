@@ -18,7 +18,9 @@ use App\Plugin\OnePieceCardGame\Entity\OnePieceCardLanguage;
  *   printed by another font, and the raw corpus keeps it as printed;
  * - **the raw `cost` is a cost or a Life by its label, in the language of its list** (0.1, 2.1.5): `Coût` / `Cost`
  *   → `cost`, `Vie` / `Life` → `life` (2.9.3: only a Leader has one), any other label is refused — a French label on
- *   an English printing too; the other of the two is `null`;
+ *   an English printing too; the other of the two is `null`; a Life printed `-` is refused, never `null` — the
+ *   game starts by drawing that many cards (2.9.2; `ST13-001_p1`, whose French block prints its values shifted,
+ *   2.1.6);
  * - **the trigger is kept as printed, its heading included** (2.11), which the schema requires — `[Déclenchement]`
  *   (`[Trigger]` on the English list, ADR 0202) at its head, whatever follows it (`OP09-062` prints a no-break
  *   space and a colon, 2.1.3); the heading is NOT checked here — it is a keyword, and this class knows none (the
@@ -49,6 +51,11 @@ final class PrintedCharacteristics
         $label = (string) $printing['costLabel'];
         $kind = self::COST_LABELS[$language->value][$label]
             ?? throw new UnclassifiedValue('costLabel', $label, "ni un coût ni une Vie ({$language->value})");
+        if ($kind === self::LIFE && $printed === null) {
+            $reason = 'une Vie « - » : un Leader en a une (2.9.2)';
+
+            throw new UnclassifiedValue('cost', (string) $printing['cost'], $reason);
+        }
 
         return [
             'name' => (string) $printing['name'],
