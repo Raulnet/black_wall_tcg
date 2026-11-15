@@ -14,6 +14,7 @@ propre à ce jeu.
 | [`kpi-draw.md`](kpi-draw.md) | la famille Pioche : ses cinq KPI, leur formule, leur règle, la forme de leur payload, et les groupes d'une carte |
 | [`kpi-don.md`](kpi-don.md) | la famille DON!! et coût : ses quatre KPI, leur formule, leur règle, la forme de leur payload |
 | [`kpi-defense.md`](kpi-defense.md) | la famille Défense : ses deux KPI, leur formule, leur règle, la forme de leur payload |
+| [`kpi-life.md`](kpi-life.md) | la famille Vie : son KPI, sa formule, ses règles, la forme de son payload |
 
 Les documents des autres familles s'ajoutent avec leur service.
 
