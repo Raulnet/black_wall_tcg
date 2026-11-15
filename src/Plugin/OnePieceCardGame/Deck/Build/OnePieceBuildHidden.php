@@ -12,7 +12,8 @@ namespace App\Plugin\OnePieceCardGame\Deck\Build;
  * how many more entries undoing an implicit rule would reveal:
  *
  * - `byCategory` — without a Leader, every entry that is not a Leader (specification §2); with one, the Leaders and
- *   DON!! (5.1.2.1: a deck is made of Characters, Events and Stages);
+ *   DON!! (5.1.2.1: a deck is made of Characters, Events and Stages); while a deck that has one picks another
+ *   (`pick=leader`, E2/5.2.1, `$replacingLeader`), every entry that is not a Leader, without « choose one first »;
  * - `byLeaderColours` — with a Leader and « couleurs du Leader seulement » on, the deck cards none of whose colours
  *   is the Leader's (5.1.2.2). Zero otherwise.
  */
@@ -22,6 +23,7 @@ final readonly class OnePieceBuildHidden
         public int $byCategory,
         public int $byLeaderColours,
         public bool $hasLeader,
+        public bool $replacingLeader = false,
     ) {
     }
 
@@ -73,7 +75,7 @@ final readonly class OnePieceBuildHidden
             return [[
                 'reason' => 'category',
                 'count' => $this->byCategory,
-                'label' => 'pas des Leaders — posez d\'abord un Leader',
+                'label' => $this->replacingLeader ? 'pas des Leaders' : 'pas des Leaders — posez d\'abord un Leader',
                 'rule' => '5.1.2.2',
             ]];
         }

@@ -26,7 +26,11 @@ use Doctrine\ORM\EntityManagerInterface;
  *
  * **Two queries for a page, one when nothing is shown**: the counts (shown, hidden by category, hidden by the
  * Leader's colours) in one `COUNT(*) FILTER`, then the page's base rows with their number of printings. The copy
- * limits are read from the tracked list, no query.
+ * limits are read from the tracked list, no query. A third reads the Sets of its vocabulary
+ * ({@see OnePieceBuildVocabulary}, E2/5.2.1), served on every page beside the entries.
+ *
+ * **Two modes, named by the page** (`mode`): `leaders` while the deck has no Leader or the criteria pick one
+ * (`pick=leader`, E2/5.2.1) — the Leader's colours then filter nothing, so `leaderColors` is `null` —, `deck` otherwise.
  */
 final readonly class OnePieceBuildCatalog
 {
@@ -36,6 +40,7 @@ final readonly class OnePieceBuildCatalog
         private EntityManagerInterface $entityManager,
         private OnePieceCopyLimit $limit,
         private OnePieceKeywordDictionary $dictionary,
+        private OnePieceBuildVocabulary $vocabulary,
     ) {
     }
 
@@ -48,6 +53,7 @@ final readonly class OnePieceBuildCatalog
     /** @param list<OnePieceColor>|null $leaderColours the deck's Leader's colours, `null` while it has none */
     public function page(Game $game, OnePieceBuildCriteria $criteria, ?array $leaderColours): OnePieceBuildPage
     {
+        $picking = $leaderColours === null || $criteria->pickingLeader;
         $query = OnePieceBuildQuery::of($criteria, (int) $game->getId(), $leaderColours);
         $counts = $this->entityManager->getConnection()->fetchAssociative(
             'SELECT COUNT(*) FILTER (WHERE ' . $query->shown() . ') AS shown,'
@@ -61,12 +67,22 @@ final readonly class OnePieceBuildCatalog
         $hidden = new OnePieceBuildHidden(
             (int) ($counts['by_category'] ?? 0),
             (int) ($counts['by_colours'] ?? 0),
-            $leaderColours !== null,
+            !$picking,
+            $picking && $leaderColours !== null,
         );
         $page = max(1, min($criteria->page, (int) ceil($total / self::PER_PAGE)));
         $entries = $total === 0 ? [] : $this->entries($query, $criteria->sort, $page);
 
-        return new OnePieceBuildPage($entries, $total, $page, self::PER_PAGE, $hidden, $leaderColours, $criteria);
+        return new OnePieceBuildPage(
+            $entries,
+            $total,
+            $page,
+            self::PER_PAGE,
+            $hidden,
+            $picking ? null : $leaderColours,
+            $criteria,
+            $this->vocabulary->of($game),
+        );
     }
 
     /** @return list<OnePieceBuildEntry> */

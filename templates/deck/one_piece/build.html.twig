@@ -135,6 +135,15 @@
                                         value="2000" aria-pressed="false">+2000</button>
                             </span>
                         </span></span>
+                    </div>
+                    <div class="rb-filterbar__row">
+                        {# Set and keyword in lists (spec §3): the options are the page's `vocabulary` (E2/5.2.1). #}
+                        <select class="form-select form-select-sm w-auto" data-filter="set" aria-label="Set">
+                            <option value="">All Sets</option>
+                        </select>
+                        <select class="form-select form-select-sm w-auto" data-filter="keyword" aria-label="Keyword">
+                            <option value="">All keywords</option>
+                        </select>
                         <select class="form-select form-select-sm w-auto ms-auto" data-filter="sort" aria-label="Sort">
                             <option value="number">Number</option>
                             <option value="name">Name</option>

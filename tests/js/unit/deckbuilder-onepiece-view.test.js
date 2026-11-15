@@ -12,11 +12,13 @@ import assert from 'node:assert/strict';
 
 import { CATALOGUE, STATE } from './fixtures/onepiece-deck-build.js';
 import {
-    NO_RULE, barsView, catalogueCount, checklistView, counterView, entryView, groupsView, leaderView,
+    NO_RULE, barsView, catalogueCount, catalogueMode, checklistView, counterView, entryView, groupsView, leaderView,
     linesByNumber, pagerView, quotaView, verdictView,
 } from '../../../public/js/deckbuilder-onepiece/view.js';
 import { categoryLabel, colourLabel, formatCount, hiddenLabel } from '../../../public/js/deckbuilder-onepiece/labels.js';
-import { colourButtons, initialFilters, toQueryString, toggle, withValue }
+import {
+    colourButtons, initialFilters, pickingLeaderFilters, toQueryString, toggle, vocabularyOptions, withValue,
+}
     from '../../../public/js/deckbuilder-onepiece/filters.js';
 
 const state = () => structuredClone(STATE);
@@ -237,4 +239,51 @@ test('with a Leader and « Leader\'s colours only », the other colours are disa
         .map((button) => button.disabled), [false, false]);
     assert.deepEqual(colourButtons(colours, filters, null).map((button) => button.disabled), [false, false],
         'without a Leader, nothing restricts the colours');
+});
+
+test('the Set and keyword lists are the served vocabulary, in its order, and go as `set` and `keyword`', () => {
+    const { sets, keywords } = vocabularyOptions(CATALOGUE.vocabulary);
+    assert.deepEqual(sets, [
+        { value: '622116', label: "BOOSTER -L'HEURE DE LA BATAILLE DÉCISIVE- [OP-16]" },
+        { value: '622701', label: 'PREMIUM BOOSTER -ONE PIECE CARD THE BEST- [PRB-01]' },
+    ], 'the selector label, as is');
+    assert.deepEqual(keywords, [
+        { value: 'rush', label: '[Rush] · [Initiative]' },
+        { value: 'trigger', label: '[Déclenchement]' },
+    ], 'the English form when the dictionary records one, the French beside it');
+    assert.deepEqual(vocabularyOptions(undefined), { sets: [], keywords: [] });
+
+    let next = withValue(withValue(initialFilters(), 'set', '622116'), 'keyword', 'rush');
+    assert.equal(toQueryString(next), 'set=622116&keyword=rush');
+    next = withValue(next, 'set', '');
+    assert.equal(toQueryString(next), 'keyword=rush', 'the « all » option sends nothing');
+});
+
+test('« Change Leader » asks for the Leaders and writes nothing; the Leader in place stays and reads « Current »', () => {
+    const picking = pickingLeaderFilters();
+    assert.equal(toQueryString(picking), 'pick=leader');
+    assert.equal(toQueryString(toggle({ ...picking, cost: ['3'] }, 'color', 'noir')),
+        'color%5B%5D=noir&cost%5B%5D=3&pick=leader');
+    assert.equal(toQueryString({ ...initialFilters(), pickLeader: false }), '', 'without it, nothing changes');
+
+    const payload = state();
+    const leaders = { ...CATALOGUE, mode: 'leaders', leaderColors: null };
+    assert.deepEqual(catalogueMode(leaders, payload), { choosing: true, replacing: true });
+    assert.deepEqual(catalogueMode(CATALOGUE, payload), { choosing: false, replacing: false });
+    assert.deepEqual(catalogueMode(leaders, { ...payload, leader: null }), { choosing: true, replacing: false });
+    assert.deepEqual(catalogueMode(null, { ...payload, leader: null }), { choosing: true, replacing: false });
+
+    const current = entryView({ ...CATALOGUE.entries[0], number: 'OP16-001', category: 'leader' }, payload,
+        { choosing: true });
+    assert.equal(current.choosing, true);
+    assert.equal(current.current, true);
+    assert.equal(current.canChoose, false, 'choosing the Leader in place would send nothing');
+    assert.equal(current.quota, null);
+    const other = entryView({ ...CATALOGUE.entries[0], number: 'OP16-022', category: 'leader' }, payload,
+        { choosing: true });
+    assert.equal(other.canChoose, true);
+
+    assert.equal(hiddenLabel({ total: 9, reasons: [{ reason: 'category', count: 9 }] }, false, true),
+        '9 cards hidden: not Leaders');
+    assert.equal(catalogueCount({ total: 3 }, false), '3 Leaders');
 });

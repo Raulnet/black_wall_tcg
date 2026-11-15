@@ -59,6 +59,21 @@ final class OnePieceBuildCriteriaTest extends TestCase
         self::assertSame($query, OnePieceBuildCriteria::fromQuery($criteria->toQuery(), self::KEYWORDS)->toQuery());
     }
 
+    /** E2/5.2.1 — « Change Leader »: an explicit criterion, off by default, the only value `leader`. */
+    public function test_pick_leader_is_explicit_read_written_back_and_any_other_value_is_discarded(): void
+    {
+        self::assertFalse(OnePieceBuildCriteria::fromQuery([], self::KEYWORDS)->pickingLeader);
+
+        $criteria = OnePieceBuildCriteria::fromQuery(['pick' => 'leader', 'page' => '2'], self::KEYWORDS);
+        self::assertTrue($criteria->pickingLeader);
+        self::assertSame(['page' => 2, 'pick' => 'leader'], $criteria->toQuery());
+
+        $other = OnePieceBuildCriteria::fromQuery(['pick' => 'don'], self::KEYWORDS);
+        self::assertFalse($other->pickingLeader);
+        self::assertSame(['pick' => ['don']], $other->discarded());
+        self::assertSame([], $other->toQuery());
+    }
+
     public function test_what_it_cannot_read_is_discarded_and_said(): void
     {
         $criteria = OnePieceBuildCriteria::fromQuery([

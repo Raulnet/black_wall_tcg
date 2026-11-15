@@ -13,12 +13,20 @@ use App\Plugin\OnePieceCardGame\Entity\OnePieceColor;
  * `total` counts the entries SHOWN under every criterion; `hidden` what the implicit rules keep out
  * ({@see OnePieceBuildHidden}). `leaderColors` is `null` without a Leader, the colours the screen leaves enabled
  * otherwise (specification §3). `criteria` is the canonical query of the state, `discarded` what it set aside.
+ *
+ * `mode` says what the entries ARE (E2/5.2.1): `leaders` — the Leader step, or a Leader being replaced under
+ * `pick=leader` —, `deck` — the cards a deck admits. `vocabulary` is the two selectors' lists
+ * ({@see OnePieceBuildVocabulary}), the same on every page of a game.
  */
 final readonly class OnePieceBuildPage
 {
     /**
      * @param list<OnePieceBuildEntry> $entries
      * @param list<OnePieceColor>|null $leaderColours
+     * @param array{
+     *     sets: list<array{id: string, label: string}>,
+     *     keywords: list<array{id: string, printed: string, english: ?string}>
+     * } $vocabulary
      */
     public function __construct(
         public array $entries,
@@ -28,7 +36,14 @@ final readonly class OnePieceBuildPage
         public OnePieceBuildHidden $hidden,
         public ?array $leaderColours,
         public OnePieceBuildCriteria $criteria,
+        public array $vocabulary = ['sets' => [], 'keywords' => []],
     ) {
+    }
+
+    /** `leaders` or `deck` — what the entries are. */
+    public function mode(): string
+    {
+        return $this->hidden->hasLeader ? 'deck' : 'leaders';
     }
 
     public function pages(): int
@@ -40,7 +55,11 @@ final readonly class OnePieceBuildPage
      * @return array{
      *     entries: list<array<string, mixed>>, total: int, page: int, perPage: int, pages: int,
      *     hidden: array<string, mixed>, leaderColors: list<string>|null,
-     *     criteria: array<string, int|string|list<int|string>>, discarded: array<string, list<string>>
+     *     criteria: array<string, int|string|list<int|string>>, discarded: array<string, list<string>>,
+     *     mode: string, vocabulary: array{
+     *         sets: list<array{id: string, label: string}>,
+     *         keywords: list<array{id: string, printed: string, english: ?string}>
+     *     }
      * }
      */
     public function toArray(): array
@@ -57,6 +76,8 @@ final readonly class OnePieceBuildPage
                 : array_map(static fn (OnePieceColor $c): string => $c->value, $this->leaderColours),
             'criteria' => $this->criteria->toQuery(),
             'discarded' => $this->criteria->discarded(),
+            'mode' => $this->mode(),
+            'vocabulary' => $this->vocabulary,
         ];
     }
 }

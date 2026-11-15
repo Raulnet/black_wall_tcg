@@ -2,7 +2,9 @@
  * THE ONE PIECE DECK BUILDER (one-piece E2/5.2) — a deck composed in the browser, against the real API.
  *
  * The parcours of the task: create a deck under One Piece, choose a Leader, put cards until 50, watch the verdict
- * go from « Not legal » to « Construction holds », meet a fifth copy refused by the step, and « Done ».
+ * go from « Not legal » to « Construction holds », meet a fifth copy refused by the step, and « Done ». Since E2/5.2.1,
+ * between the Leader and the first card: filter by the first Set of the served list, then « Change Leader » and
+ * renounce — the original Leader is still there, on screen and in the API's state.
  *
  * <a id="ce-qui-nest-pas-eprouve"></a>
  * ## What this file does NOT prove
@@ -77,6 +79,37 @@ test('a One Piece deck is built to 50 cards, its verdict follows the server, and
             await expect(page.locator('[data-catalogue-count]')).toHaveText(/cards?$/);
             await expect(page.locator('[data-hidden-label]')).toHaveText(/cards? hidden: /);
             await expect(page.locator('[data-save-state]')).toHaveAttribute('data-state', 'saved');
+            const leader = await page.locator('[data-leader-slot] [data-leader]').getAttribute('data-leader');
+
+            // E2/5.2.1 — the Set list is the served vocabulary; choosing one asks the server, which filters.
+            const setSelect = page.locator('[data-filter="set"]');
+            const setCount = await setSelect.locator('option').count();
+            expect(setCount, 'the Sets of the game, after « All Sets »').toBeGreaterThan(1);
+            const firstSet = await setSelect.locator('option').nth(1).getAttribute('value');
+            const [filtered] = await Promise.all([
+                page.waitForResponse((r) => r.url().includes('/catalog?') && r.url().includes(`set=${firstSet}`)),
+                setSelect.selectOption(firstSet),
+            ]);
+            const filteredBody = await filtered.json();
+            expect(filteredBody.data.criteria.set).toBe(firstSet);
+            await expect(page.locator('[data-catalogue-grid] [data-tile]')).toHaveCount(filteredBody.data.entries.length);
+            await Promise.all([
+                page.waitForResponse((r) => r.url().includes('/catalog') && !r.url().includes('set=')),
+                setSelect.selectOption(''),
+            ]);
+
+            // E2/5.2.1 — « Change Leader » offers the Leaders without removing the one in place; renouncing keeps it.
+            await page.locator('[data-change-leader]').click();
+            await expect(page.locator('[data-catalogue-count]')).toHaveText(/Leaders?$/);
+            await expect(page.locator('[data-keep-leader]')).toBeVisible();
+            await expect(page.locator('[data-leader-slot] [data-leader]')).toHaveAttribute('data-leader', leader);
+            const during = await (await page.request.get(`/api/onepiece/decks/${deckId}`)).json();
+            expect(during.data.leader.number, 'opening the choice writes nothing').toBe(leader);
+            await page.locator('[data-keep-leader]').click();
+            await expect(page.locator('[data-catalogue-count]')).toHaveText(/cards?$/);
+            await expect(page.locator('[data-change-leader]')).toBeVisible();
+            const after = await (await page.request.get(`/api/onepiece/decks/${deckId}`)).json();
+            expect(after.data.leader.number, 'renouncing keeps the original Leader').toBe(leader);
 
             const numbers = await page.locator('[data-catalogue-grid] [data-tile]')
                 .evaluateAll((tiles) => tiles.slice(0, 13).map((tile) => tile.dataset.number));

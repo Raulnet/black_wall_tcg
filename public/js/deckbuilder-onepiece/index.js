@@ -13,15 +13,17 @@
 import { clear, debounce, scrollBehavior } from '../deckbuilder/dom.js';
 import { failure } from '../deckbuilder/toast.js';
 import { createApi } from './api.js';
-import { colourButtons, initialFilters, toQueryString, toggle, withValue } from './filters.js';
+import {
+    colourButtons, initialFilters, pickingLeaderFilters, toQueryString, toggle, vocabularyOptions, withValue,
+} from './filters.js';
 import { COLOUR_LABELS, hiddenLabel } from './labels.js';
 import {
     renderBars, renderChecklist, renderColourButtons, renderCounter, renderDeckGrid, renderGroups, renderLeader,
-    renderVerdict, rowNode, tileNode, el, colourNode,
+    renderOptions, renderVerdict, rowNode, tileNode, el, colourNode,
 } from './render.js';
 import {
-    barsView, catalogueCount, checklistView, counterView, entryView, groupsView, leaderView, linesByNumber,
-    pagerView, verdictView,
+    barsView, catalogueCount, catalogueMode, checklistView, counterView, entryView, groupsView, leaderView,
+    linesByNumber, pagerView, verdictView,
 } from './view.js';
 
 const COLOURS = Object.keys(COLOUR_LABELS).map((value) => ({ value, label: COLOUR_LABELS[value] }));
@@ -45,6 +47,7 @@ function boot(root) {
         catalogueView: 'grid',
         pending: 0,
         failed: false,
+        vocabularyShown: false,
         queue: Promise.resolve(),
     };
 
@@ -100,7 +103,7 @@ function boot(root) {
         renderHeader(state);
         renderVerdict(q('[data-verdict]'), verdictView(state));
         renderChecklist(q('[data-checklist]'), checklistView(state), rulesUrl);
-        renderLeader(q('[data-leader-slot]'), leaderView(state), { writable, rulesUrl });
+        renderLeaderSlot();
         renderCounter(q('[data-buildcount]'), counterView(state));
         const groups = groupsView(state, { writable });
         renderGroups(q('[data-deck-list]'), groups);
@@ -111,9 +114,18 @@ function boot(root) {
         const withoutCost = q('[data-without-cost]');
         withoutCost.hidden = !state.counts.withoutCost;
         withoutCost.textContent = `${state.counts.withoutCost} card(s) without a cost are in no bucket.`;
-        root.querySelectorAll('[data-needs-leader]').forEach((node) => {
-            node.hidden = !state.leader;
-        });
+    }
+
+    /** « Change Leader » is open while the catalogue is asked for Leaders and a Leader is in place (E2/5.2.1). */
+    function renderLeaderSlot() {
+        const picking = Boolean(screen.filters.pickLeader && screen.state.leader);
+        renderLeader(q('[data-leader-slot]'), leaderView(screen.state), { writable, rulesUrl, picking });
+    }
+
+    function setPickingLeader(picking) {
+        screen.filters = picking ? pickingLeaderFilters() : initialFilters();
+        renderLeaderSlot();
+        loadCatalogue();
     }
 
     function renderHeader(state) {
@@ -153,17 +165,27 @@ function boot(root) {
         if (!page || !state) {
             return;
         }
-        const hasLeader = Boolean(state.leader);
+        const { choosing, replacing } = catalogueMode(page, state);
         const quantities = linesByNumber(state);
-        const views = page.entries.map((entry) => entryView(entry, state, { writable, quantities }));
+        const views = page.entries.map((entry) => entryView(entry, state, { writable, quantities, choosing }));
 
-        q('[data-catalogue-count]').textContent = catalogueCount(page, hasLeader);
-        const hidden = hiddenLabel(page.hidden, hasLeader);
+        q('[data-catalogue-count]').textContent = catalogueCount(page, !choosing);
+        const hidden = hiddenLabel(page.hidden, !choosing, replacing);
         const hiddenNode = q('[data-hidden-label]');
         hiddenNode.hidden = hidden === null;
         hiddenNode.textContent = hidden ? `${hidden}.` : '';
 
         renderColourButtons(q('[data-colour-buttons]'), colourButtons(COLOURS, screen.filters, page.leaderColors));
+        // Category, cost, Counter and « Leader's colours only » do not apply to Leaders: the server ignores them.
+        root.querySelectorAll('[data-needs-leader]').forEach((node) => {
+            node.hidden = choosing;
+        });
+        if (!screen.vocabularyShown && page.vocabulary) {
+            const options = vocabularyOptions(page.vocabulary);
+            renderOptions(q('[data-filter="set"]'), options.sets, screen.filters.set);
+            renderOptions(q('[data-filter="keyword"]'), options.keywords, screen.filters.keyword);
+            screen.vocabularyShown = true;
+        }
         syncFilterControls();
 
         const grid = q('[data-catalogue-grid]');
@@ -190,6 +212,8 @@ function boot(root) {
             });
         q('[data-filter="leaderColoursOnly"]').checked = filters.leaderColoursOnly;
         q('[data-filter="sort"]').value = filters.sort;
+        q('[data-filter="set"]').value = filters.set;
+        q('[data-filter="keyword"]').value = filters.keyword;
     }
 
     function changeFilters(next) {
@@ -266,14 +290,23 @@ function boot(root) {
                 step(holder.dataset.number, Number(target.dataset.step));
             }
         } else if (target.dataset.choose && writable) {
+            // One PUT replaces the Leader in place; the cards stay, and fail if the new Leader excludes them.
             const number = target.dataset.choose;
-            write(() => api.setLeader(number));
+            write(async () => {
+                const body = await api.setLeader(number);
+                screen.filters = initialFilters();
+                screen.page = null;
+
+                return body;
+            });
         } else if (target.hasAttribute('data-change-leader') && writable) {
-            // Re-opens step zero: the cards already in the deck stay, and fail if the next Leader excludes them.
-            write(() => api.removeLeader());
+            // Asks the catalogue for Leaders; nothing is written, the Leader stays until another is chosen.
+            setPickingLeader(true);
+        } else if (target.hasAttribute('data-keep-leader')) {
+            setPickingLeader(false);
         } else if (target.dataset.culprit) {
             focusLine(target.dataset.culprit);
-        } else if (target.dataset.filter && target.dataset.filter !== 'sort') {
+        } else if (target.dataset.filter && target.tagName === 'BUTTON') {
             changeFilters(toggle(screen.filters, target.dataset.filter, target.value));
         } else if (target.dataset.deckView) {
             setDeckView(target.dataset.deckView);
@@ -297,8 +330,10 @@ function boot(root) {
     q('[data-filter="leaderColoursOnly"]').addEventListener('change', (event) => {
         changeFilters({ ...withValue(screen.filters, 'leaderColoursOnly', event.target.checked), color: [] });
     });
-    q('[data-filter="sort"]').addEventListener('change', (event) => {
-        changeFilters(withValue(screen.filters, 'sort', event.target.value));
+    ['sort', 'set', 'keyword'].forEach((key) => {
+        q(`[data-filter="${key}"]`).addEventListener('change', (event) => {
+            changeFilters(withValue(screen.filters, key, event.target.value));
+        });
     });
 
     wireRename(root, write, api);

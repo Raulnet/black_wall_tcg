@@ -34,6 +34,7 @@ const HIDDEN_REASONS = Object.freeze({
     leaderColours: "not in the Leader's colours",
     category: 'not deck cards',
     categoryWithoutLeader: 'not Leaders — choose a Leader first',
+    categoryReplacingLeader: 'not Leaders',
 });
 
 export function categoryLabel(value) {
@@ -54,25 +55,26 @@ export function formatCount(count) {
  * serves (`hidden.total`, `hidden.reasons[].count`), never from its French `label`. `null` when nothing is hidden.
  *
  * `hasLeader` only picks the wording of the `category` reason: without a Leader it hides every deck card, with
- * one it hides Leaders and DON!! (5.1.2.1) — the server already counted which.
+ * one it hides Leaders and DON!! (5.1.2.1) — the server already counted which. `replacing` is the catalogue of
+ * « Change Leader » (E2/5.2.1): it hides every deck card too, but a Leader is already there.
  */
-export function hiddenLabel(hidden, hasLeader) {
+export function hiddenLabel(hidden, hasLeader, replacing = false) {
     if (!hidden || !hidden.total) {
         return null;
     }
 
     const reasons = (hidden.reasons || [])
         .filter((reason) => reason.count > 0)
-        .map((reason) => reasonLabel(reason.reason, hasLeader));
+        .map((reason) => reasonLabel(reason.reason, hasLeader, replacing));
 
     const noun = hidden.total === 1 ? 'card hidden' : 'cards hidden';
 
     return `${formatCount(hidden.total)} ${noun}: ${reasons.join(', or ')}`;
 }
 
-function reasonLabel(reason, hasLeader) {
+function reasonLabel(reason, hasLeader, replacing) {
     if (reason === 'category' && !hasLeader) {
-        return HIDDEN_REASONS.categoryWithoutLeader;
+        return replacing ? HIDDEN_REASONS.categoryReplacingLeader : HIDDEN_REASONS.categoryWithoutLeader;
     }
 
     return Object.hasOwn(HIDDEN_REASONS, reason) ? HIDDEN_REASONS[reason] : String(reason);

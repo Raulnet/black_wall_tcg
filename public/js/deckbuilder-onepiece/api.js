@@ -4,6 +4,9 @@
  * It never touches the DOM. Every write answers with the COMPLETE state of the deck, which the screen re-renders
  * from; nothing is patched locally. The envelope is the project's (`.agent/conventions.md`): `{success, data,
  * meta}`, or `{success: false, error: {code, message, rule?}}` — a refusal keeps its rule, which the toast shows.
+ *
+ * The screen never REMOVES the Leader (E2/5.2.1): « Change Leader » asks the catalogue for Leaders, and choosing one
+ * is a single `PUT …/leader`, which replaces the one in place. `DELETE …/leader` stays on the API, unused here.
  */
 
 export class ApiError extends Error {
@@ -68,7 +71,6 @@ export function createApi(deckUrl) {
         state: () => call('GET', ''),
         setQuantity: (number, quantity) => call('PUT', `/cards/${encodeURIComponent(number)}`, { quantity }),
         setLeader: (number) => call('PUT', '/leader', { number }),
-        removeLeader: () => call('DELETE', '/leader'),
         rename: (name) => call('PATCH', '', { name }),
         catalogue,
     };

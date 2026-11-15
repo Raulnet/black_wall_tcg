@@ -25,7 +25,8 @@ use Doctrine\DBAL\ParameterType;
  * how many each implicit rule hides, under the explicit criteria the reader chose. The explicit `category[]` sits in
  * `shown()` and `hiddenByLeaderColours()` only: a Leader is hidden as « not a deck card » whatever was ticked.
  *
- * **Without a Leader** (`$leaderColours === null`) only Leaders are shown (specification §2, 5.1.2.2: no colour to
+ * **Without a Leader** (`$leaderColours === null`), or when the criteria pick one (`pick=leader`, E2/5.2.1), only
+ * Leaders are shown (specification §2, 5.1.2.2: no colour to
  * compare against yet); `category[]` and `leader_colors_only` do not apply. **With one**, Leaders and DON!! are never
  * shown (5.1.2.1), and by default a card is shown only if ONE of its colours is the Leader's (5.1.2.2, E2/3.1).
  */
@@ -121,7 +122,7 @@ final readonly class OnePieceBuildQuery
     {
         $parameters = [...$this->parameters, 'leader' => OnePieceCardCategory::Leader->value];
         $types = [...$this->types, 'leader' => ParameterType::STRING];
-        if ($leaderColours === null) {
+        if ($leaderColours === null || $criteria->pickingLeader) {
             return new self(
                 $this->clauses,
                 $parameters,

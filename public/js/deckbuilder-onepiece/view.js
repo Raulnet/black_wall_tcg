@@ -210,13 +210,26 @@ export function barsView(buckets, { counter = false } = {}) {
 }
 
 /**
- * One catalogue tile: a card NUMBER (spec §3), its quantity in the deck, and either the step (a Leader is set)
- * or the « Choose » of the Leader step.
+ * What the catalogue page shows, as the server names it (`page.mode`, E2/5.2.1): `leaders` — the Leader step, or a
+ * Leader being replaced under « Change Leader » —, `deck` — the cards a deck admits. `replacing` is the second
+ * case: a Leader is in place and stays until another is chosen.
  */
-export function entryView(entry, state, { writable = true, quantities = linesByNumber(state) } = {}) {
+export function catalogueMode(page, state) {
+    const choosing = page && page.mode ? page.mode === 'leaders' : !state.leader;
+
+    return { choosing, replacing: choosing && Boolean(state.leader) };
+}
+
+/**
+ * One catalogue tile: a card NUMBER (spec §3), its quantity in the deck, and either the step (deck cards) or the
+ * « Choose » of the Leader step — the Leader in place reads « Current », a button that sends nothing.
+ */
+export function entryView(entry, state, {
+    writable = true, quantities = linesByNumber(state), choosing = !state.leader,
+} = {}) {
     const line = quantities.get(entry.number);
     const quantity = line ? line.quantity : 0;
-    const choosing = !state.leader;
+    const current = choosing && Boolean(state.leader) && state.leader.number === entry.number;
 
     return {
         number: entry.number,
@@ -229,7 +242,8 @@ export function entryView(entry, state, { writable = true, quantities = linesByN
         counter: counterValue(entry.counter),
         inDeck: quantity > 0,
         choosing,
-        canChoose: writable && choosing,
+        current,
+        canChoose: writable && choosing && !current,
         // A line of the deck already carries the server's limit for this number; the entry carries the same one.
         quota: choosing ? null : quotaView(quantity, line ? line.limit : entry.limit, {
             writable,

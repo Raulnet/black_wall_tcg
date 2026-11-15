@@ -26,6 +26,11 @@ use App\Plugin\OnePieceCardGame\Query\OnePieceQueryReader;
  * | `keyword` | one dictionary id | the base printing carries it |
  * | `sort` | {@see OnePieceBuildSort} values, `number` when absent | the order of the page |
  * | `page` | positive integer, `1` when absent | brought back to the last page when beyond it |
+ * | `pick` | `leader` | the Leaders, even for a deck that has one (E2/5.2.1, « Change Leader ») |
+ *
+ * **`pick=leader` is the only way to see Leaders once one is set**, and it is EXPLICIT: without it, a deck with a
+ * Leader is offered deck cards, as before. Under it, `category[]` and `leader_colors_only` do not apply (a Leader is
+ * compared to no Leader), exactly as for a deck without one.
  *
  * **A value it cannot read is DISCARDED and SAID** (`discarded()`), never raised — the stance of
  * `OnePieceCardFilter`, whose reader it shares. `category[]=leader` and `category[]=don` are discarded too: neither
@@ -40,6 +45,9 @@ final readonly class OnePieceBuildCriteria
     public const COST_OPEN = 10;
 
     public const NO_COUNTER = 'none';
+
+    /** The one value of `pick`: offer the Leaders (specification §2, « Change Leader »). */
+    public const PICK_LEADER = 'leader';
 
     private const INTEGER = '/^\d{1,7}$/';
     private const SET = '/^\d{1,16}$/';
@@ -64,6 +72,7 @@ final readonly class OnePieceBuildCriteria
         public OnePieceBuildSort $sort = OnePieceBuildSort::Number,
         public int $page = 1,
         private array $discarded = [],
+        public bool $pickingLeader = false,
     ) {
     }
 
@@ -76,6 +85,9 @@ final readonly class OnePieceBuildCriteria
         $reader = new OnePieceQueryReader($query);
         $counters = $reader->many('counter_value', static fn (string $v): int|string|null
             => $v === self::NO_COUNTER ? $v : (preg_match(self::INTEGER, $v) === 1 ? (int) $v : null));
+        // Read before the arguments below: `discarded()` closes the list, and a `pick` it cannot read belongs in it.
+        $pickingLeader = $reader->one('pick', static fn (string $v): ?bool => $v === self::PICK_LEADER ? true : null)
+            ?? false;
 
         return new self(
             $reader->one('q', self::search(...)),
@@ -94,6 +106,7 @@ final readonly class OnePieceBuildCriteria
             $reader->one('page', static fn (string $v): ?int
                 => preg_match(self::INTEGER, $v) === 1 && (int) $v > 0 ? (int) $v : null) ?? 1,
             $reader->discarded(),
+            $pickingLeader,
         );
     }
 
@@ -119,6 +132,7 @@ final readonly class OnePieceBuildCriteria
             'keyword' => $this->keyword,
             'sort' => $this->sort === OnePieceBuildSort::Number ? null : $this->sort->value,
             'page' => $this->page > 1 ? $this->page : null,
+            'pick' => $this->pickingLeader ? self::PICK_LEADER : null,
         ];
 
         return array_filter($parameters, static fn (mixed $value): bool => $value !== null && $value !== []);

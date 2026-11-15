@@ -347,4 +347,15 @@ export const CATALOGUE = {
     leaderColors: ['rouge'],
     criteria: { page: 2 },
     discarded: {},
+    mode: 'deck',
+    vocabulary: {
+        sets: [
+            { id: '622116', label: "BOOSTER -L'HEURE DE LA BATAILLE DÉCISIVE- [OP-16]" },
+            { id: '622701', label: 'PREMIUM BOOSTER -ONE PIECE CARD THE BEST- [PRB-01]' },
+        ],
+        keywords: [
+            { id: 'rush', printed: '[Initiative]', english: '[Rush]' },
+            { id: 'trigger', printed: '[Déclenchement]', english: null },
+        ],
+    },
 };

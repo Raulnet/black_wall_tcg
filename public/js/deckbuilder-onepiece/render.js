@@ -112,7 +112,7 @@ export function tileNode(view) {
 }
 
 function chooseButton(view) {
-    const button = el('button', 'btn btn-secondary btn-sm', 'Choose');
+    const button = el('button', 'btn btn-secondary btn-sm', view.current ? 'Current' : 'Choose');
     button.type = 'button';
     button.dataset.choose = view.number;
     button.disabled = !view.canChoose;
@@ -193,8 +193,11 @@ export function renderDeckGrid(container, groups) {
     }));
 }
 
-/** The Leader slot (spec §2): the card with its colours, Life, Power and number — or the empty step. */
-export function renderLeader(container, view, { writable, rulesUrl }) {
+/**
+ * The Leader slot (spec §2): the card with its colours, Life, Power and number — or the empty step. While
+ * « Change Leader » is open (`picking`), the Leader stays and the slot offers to keep it (E2/5.2.1).
+ */
+export function renderLeader(container, view, { writable, rulesUrl, picking = false }) {
     clear(container);
     if (view.empty) {
         const slot = el('div', 'rb-leaderslot--empty');
@@ -237,7 +240,13 @@ export function renderLeader(container, view, { writable, rulesUrl }) {
         body.append(printed);
     }
 
-    if (writable) {
+    if (writable && picking) {
+        body.append(el('small', 'd-block mt-2', 'Choose the new Leader in the catalogue — this one stays until then.'));
+        const keep = el('button', 'btn btn-secondary btn-sm mt-2', 'Keep current Leader');
+        keep.type = 'button';
+        keep.dataset.keepLeader = '';
+        body.append(keep);
+    } else if (writable) {
         const change = el('button', 'btn btn-secondary btn-sm mt-2', 'Change Leader');
         change.type = 'button';
         change.dataset.changeLeader = '';
@@ -354,4 +363,17 @@ export function renderColourButtons(container, buttons) {
         node.disabled = button.disabled;
         container.append(node);
     });
+}
+
+/** A `<select>`'s options after its first one (« all », the template's), and its value. */
+export function renderOptions(select, options, value) {
+    while (select.options.length > 1) {
+        select.remove(1);
+    }
+    options.forEach((option) => {
+        const node = el('option', '', option.label);
+        node.value = option.value;
+        select.append(node);
+    });
+    select.value = value;
 }

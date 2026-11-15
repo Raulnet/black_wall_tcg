@@ -8,9 +8,11 @@ use App\Core\Game\Entity\Game;
 use App\Plugin\OnePieceCardGame\Deck\Build\OnePieceBuildCatalog;
 use App\Plugin\OnePieceCardGame\Deck\Build\OnePieceBuildEntry;
 use App\Plugin\OnePieceCardGame\Deck\Build\OnePieceBuildPage;
+use App\Plugin\OnePieceCardGame\Deck\Build\OnePieceBuildVocabulary;
 use App\Plugin\OnePieceCardGame\Deck\Legality\DeckConstructionOverrides;
 use App\Plugin\OnePieceCardGame\Deck\Legality\OnePieceCopyLimit;
 use App\Plugin\OnePieceCardGame\Entity\OnePieceColor;
+use App\Plugin\OnePieceCardGame\Query\OnePieceCardVocabulary;
 use App\Plugin\OnePieceCardGame\Query\OnePieceKeywordDictionary;
 use App\Plugin\OnePieceCardGame\Service\CardImport\OnePieceCardImporter;
 use App\Plugin\OnePieceCardGame\Service\CardImport\OnePieceCardImporterSets;
@@ -77,6 +79,7 @@ final class OnePieceBuildCatalogTest extends KernelTestCase
             $entityManager,
             new OnePieceCopyLimit(new DeckConstructionOverrides()),
             new OnePieceKeywordDictionary(self::DICTIONARY),
+            new OnePieceBuildVocabulary(new OnePieceCardVocabulary($entityManager), self::DICTIONARY),
         );
     }
 
@@ -244,6 +247,7 @@ final class OnePieceBuildCatalogTest extends KernelTestCase
             array_keys($array['entries'][0]),
         );
         self::assertSame(['total', 'byCategory', 'byLeaderColours', 'label', 'reasons'], array_keys($array['hidden']));
+        self::assertSame('leaders', $array['mode']);
         self::assertSame(36, $array['perPage']);
         self::assertSame(1, $array['pages']);
         self::assertSame([['value' => 'rouge', 'label' => 'Rouge']], $array['entries'][0]['colors']);
@@ -261,6 +265,52 @@ final class OnePieceBuildCatalogTest extends KernelTestCase
             ['category' => ['leader'], 'cost' => ['12'], 'sort' => ['rarity']],
             $page->toArray()['discarded'],
         );
+    }
+
+    /** E2/5.2.1 — the page carries the two selectors' lists: the game's Sets in the game's order, the dictionary. */
+    public function test_the_page_carries_the_sets_in_the_games_order_and_the_keyword_dictionary(): void
+    {
+        $vocabulary = $this->page([], null)->toArray()['vocabulary'];
+
+        self::assertSame([
+            ['id' => self::FIXTURE_SET, 'label' => "BOOSTER -L'HEURE DE LA BATAILLE DÉCISIVE- [OP-16]"],
+            ['id' => self::TEST_SET, 'label' => 'BOOSTER -TEST- [OP-99]'],
+            ['id' => self::REPRINT_SET, 'label' => 'PREMIUM [PRB-99]'],
+        ], $vocabulary['sets'], 'OP before PRB, by number within a family, the selector label as is, this game only');
+
+        $dictionary = json_decode((string) file_get_contents(self::DICTIONARY), true, 512, \JSON_THROW_ON_ERROR);
+        \assert(\is_array($dictionary) && \is_array($dictionary['keywords']));
+        self::assertSame(array_column($dictionary['keywords'], 'id'), array_column($vocabulary['keywords'], 'id'));
+        self::assertSame(
+            ['id' => 'rush', 'printed' => '[Initiative]', 'english' => '[Rush]'],
+            $vocabulary['keywords'][0],
+        );
+        self::assertSame(
+            $this->page(['category' => ['personnage']], [OnePieceColor::Red])->toArray()['vocabulary'],
+            $vocabulary,
+            'the same lists whatever the page',
+        );
+    }
+
+    /** E2/5.2.1 — « Change Leader »: `pick=leader` offers every Leader to a deck that has one. */
+    public function test_picking_a_leader_offers_the_leaders_even_with_a_leader_in_place(): void
+    {
+        $red = [OnePieceColor::Red];
+        $deckPage = $this->page([], $red);
+        self::assertSame('deck', $deckPage->mode());
+        self::assertNotContains('OP16-001', self::numbers($deckPage), 'without the criterion, nothing changes');
+
+        $page = $this->page(['pick' => 'leader', 'category' => ['personnage'], 'leader_colors_only' => '1'], $red);
+        self::assertSame(['OP16-001', 'OP16-022', 'OP99-005'], self::numbers($page), 'every colour, category ignored');
+        self::assertSame('leaders', $page->mode());
+        self::assertSame(9, $page->hidden->byCategory);
+        self::assertSame(0, $page->hidden->byLeaderColours);
+        self::assertSame('9 cartes cachées : pas des Leaders', $page->hidden->label());
+        self::assertNull($page->toArray()['leaderColors'], 'the Leader\'s colours filter nothing here');
+        self::assertSame('leader', $page->toArray()['criteria']['pick'] ?? null);
+
+        self::assertSame(['OP99-005'], self::numbers($this->page(['pick' => 'leader', 'color' => ['noir']], $red)));
+        self::assertSame('leaders', $this->page([], null)->mode());
     }
 
     public function test_no_card_of_another_game_is_ever_returned(): void

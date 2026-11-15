@@ -195,6 +195,31 @@ final class DeckOnePieceBuildApiTest extends WebTestCase
         self::assertSame(['OP16-019', 'OP16-021', 'OP16-034', 'OP16-051'], $entries);
     }
 
+    /** E2/5.2.1 — the vocabulary of the selectors, and « Change Leader » that leaves the Leader in place. */
+    public function test_the_catalog_serves_its_vocabulary_and_picks_a_leader_without_removing_the_one_in_place(): void
+    {
+        $deck = $this->deck();
+        $this->client->loginUser($this->player);
+        $this->call('PUT', $deck, '/leader', ['number' => 'OP16-001']);
+
+        $body = $this->call('GET', $deck, '/catalog');
+        self::assertSame('deck', $body['data']['mode']);
+        self::assertNotSame([], $body['data']['vocabulary']['sets']);
+        self::assertSame(['id', 'label'], array_keys($body['data']['vocabulary']['sets'][0]));
+        self::assertSame(['id', 'printed', 'english'], array_keys($body['data']['vocabulary']['keywords'][0]));
+
+        $body = $this->call('GET', $deck, '/catalog?pick=leader');
+        self::assertResponseIsSuccessful();
+        self::assertSame('leaders', $body['data']['mode']);
+        self::assertSame(['OP16-001', 'OP16-022'], array_column($body['data']['entries'], 'number'));
+        self::assertNull($body['data']['leaderColors']);
+
+        $state = $this->call('GET', $deck);
+        self::assertSame('OP16-001', $state['data']['leader']['number'], 'reading the Leaders removes nothing');
+        $state = $this->call('PUT', $deck, '/leader', ['number' => 'OP16-022']);
+        self::assertSame('OP16-022', $state['data']['leader']['number'], 'the PUT replaces the Leader in one write');
+    }
+
     public function test_a_review_writes_nothing_and_an_applicable_list_replaces_the_composition(): void
     {
         $deck = $this->deck();
