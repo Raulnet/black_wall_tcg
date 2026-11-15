@@ -4,15 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\OnePieceCardGame\Kpi;
 
-use App\Core\Card\Entity\Card;
-use App\Core\Deck\Entity\Deck;
-use App\Core\Deck\Entity\DeckCard;
-use App\Core\Game\Entity\Game;
 use App\Core\Math\Hypergeometric;
-use App\Plugin\OnePieceCardGame\Entity\CardOnePiece;
-use App\Plugin\OnePieceCardGame\Entity\OnePieceCardCategory;
-use App\Plugin\OnePieceCardGame\Entity\OnePieceColor;
-use App\Plugin\OnePieceCardGame\Kpi\OnePieceDeckPopulation;
 use App\Plugin\OnePieceCardGame\Kpi\OnePieceDrawKpi;
 use App\Plugin\OnePieceCardGame\Kpi\OnePiecePopulation;
 use App\Plugin\OnePieceCardGame\Kpi\OnePiecePopulationGroups;
@@ -20,43 +12,15 @@ use App\Plugin\OnePieceCardGame\Kpi\OnePieceTurnModel;
 use PHPUnit\Framework\TestCase;
 
 /**
- * `OnePieceDrawKpi` on `Resources/Decks/demonstration-ace-rouge.txt` built in memory (one-piece E3/2.3, ⚖️ E3-6):
- * every expected value is a fraction of binomials computed HERE, by {@see self::c()}, never by `Hypergeometric` and
- * never a float copied from the output.
+ * `OnePieceDrawKpi` on `Resources/Decks/demonstration-ace-rouge.txt` built in memory by
+ * {@see OnePieceDemonstrationDeck} (one-piece E3/2.3, ⚖️ E3-6): every expected value is a fraction of binomials
+ * computed HERE, by {@see self::c()}, never by `Hypergeometric` and never a float copied from the output.
  */
 final class OnePieceDrawKpiTest extends TestCase
 {
     private const DELTA = 1e-12;
 
-    private const BBB = 'Équipage de Barbe Blanche';
-
-    /**
-     * The 15 numbers of the list, with the characteristics of the tracked corpus (`Cards/cards.normalized.json`):
-     * copies, category, cost, Counter, types, keywords.
-     *
-     * @var array<string, array{int, OnePieceCardCategory, int, ?int, list<string>, list<string>}>
-     */
-    private const ACE_DECK = [
-        'OP16-002' => [4, OnePieceCardCategory::Character, 1, 1000, ['Pays de Wano', self::BBB], ['on_play']],
-        'OP16-010' => [4, OnePieceCardCategory::Character, 1, 2000, ['Hommes-poissons', self::BBB], ['on_play', 'ko']],
-        'OP17-012' => [4, OnePieceCardCategory::Character, 2, 1000, [self::BBB], ['blocker', 'on_ko']],
-        'OP17-016' => [4, OnePieceCardCategory::Character, 3, 2000, [self::BBB], ['on_play', 'ko']],
-        'OP18-014' => [4, OnePieceCardCategory::Character, 3, null, ["Royaume d'Alabasta", self::BBB],
-            ['when_attacking', 'rush']],
-        'OP16-009' => [4, OnePieceCardCategory::Character, 4, 1000, [self::BBB], ['on_play', 'rush']],
-        'OP17-009' => [4, OnePieceCardCategory::Character, 4, 1000, [self::BBB], ['opponents_turn', 'on_play', 'ko']],
-        'OP16-118' => [4, OnePieceCardCategory::Character, 5, 1000, [self::BBB], ['on_play', 'on_ko']],
-        'OP17-015' => [3, OnePieceCardCategory::Character, 5, 1000, [self::BBB], ['ko', 'on_ko']],
-        'OP17-013' => [3, OnePieceCardCategory::Character, 6, 1000, [self::BBB], ['on_play']],
-        'OP16-004' => [2, OnePieceCardCategory::Character, 7, 2000, [self::BBB], []],
-        'OP16-003' => [2, OnePieceCardCategory::Character, 8, null, ['Quatre Empereurs', self::BBB],
-            ['your_turn', 'double_attack', 'on_play']],
-        'OP17-017' => [4, OnePieceCardCategory::Event, 1, null, ['Quatre Empereurs', self::BBB], ['counter']],
-        'OP17-019' => [2, OnePieceCardCategory::Event, 1, null, ['Quatre Empereurs', self::BBB], ['main', 'trigger']],
-        'OP16-021' => [2, OnePieceCardCategory::Stage, 1, null, [self::BBB], ['on_play', 'activate_main']],
-    ];
-
-    private int $nextId = 1;
+    private const BBB = OnePieceDemonstrationDeck::BBB;
 
     public function test_opening_hand_is_one_minus_the_hands_without_the_card(): void
     {
@@ -246,34 +210,10 @@ final class OnePieceDrawKpiTest extends TestCase
     }
 
     /**
-     * The demonstration deck, its copies overridden by `$copies`; `$only` keeps the overridden numbers alone.
-     *
      * @param array<string, int> $copies
      */
     private function population(array $copies = [], bool $only = false): OnePiecePopulation
     {
-        $deck = (new Deck())->setName('Essai')->setGame((new Game())->setName('One Piece')->setSlug('one_piece'));
-        $leader = $this->printing('OP16-001', OnePieceCardCategory::Leader)->setLife(5)->setPower(5000);
-        $deck->addDeckCard((new DeckCard())->setCard($leader)->setQuantity(1)->setSection('leader'));
-        foreach (self::ACE_DECK as $number => [$quantity, $category, $cost, $counter, $types, $keywords]) {
-            if ($only && !isset($copies[$number])) {
-                continue;
-            }
-            $card = $this->printing($number, $category)->setCost($cost)->setCounter($counter)->setTypes($types)
-                ->setKeywords($keywords);
-            $line = (new DeckCard())->setCard($card)->setQuantity($copies[$number] ?? $quantity)->setSection('main');
-            $deck->addDeckCard($line);
-        }
-
-        return (new OnePieceDeckPopulation())->of($deck);
-    }
-
-    private function printing(string $number, OnePieceCardCategory $category): CardOnePiece
-    {
-        $card = (new CardOnePiece())->setCardNumber($number)->setCategory($category)->setColors([OnePieceColor::Red]);
-        $card->setName('Carte ' . $number)->setOriginId($number);
-        (new \ReflectionProperty(Card::class, 'id'))->setValue($card, $this->nextId++);
-
-        return $card;
+        return (new OnePieceDemonstrationDeck())->ace($copies, $only);
     }
 }
