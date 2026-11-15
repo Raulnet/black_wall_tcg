@@ -17,7 +17,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | Étape | Objectif | Tasks | README |
 |---|---|---|---|
 | E0 | le règlement officiel de One Piece Card Game est dans `src/Plugin/OnePieceCardGame/document/`, chargé en base par `onepiece:rules:import` (câblé dans `make db`), indexé par numéro et découpé par chapitre, avec le `CLAUDE.md` du plugin qui dit comment le chercher. | 13/17 | [README](one-piece/E0-reglement/README.md) |
-| E1 | chaque carte de One Piece Card Game est une ligne `cards` + `cards_one_piece` (CTI), rattachée à son Set, importée de façon idempotente, navigable par `/cards`, et chaque mot-clef qu'elle imprime est déclaré dans un dictionnaire fermé du plugin. | 22/27 | [README](one-piece/E1-corpus-et-mots-clefs/README.md) |
+| E1 | chaque carte de One Piece Card Game est une ligne `cards` + `cards_one_piece` (CTI), rattachée à son Set, importée de façon idempotente, navigable par `/cards`, et chaque mot-clef qu'elle imprime est déclaré dans un dictionnaire fermé du plugin. | 23/27 | [README](one-piece/E1-corpus-et-mots-clefs/README.md) |
 | E2 | un deck de One Piece Card Game se construit à l'écran ou s'importe d'une liste, et le plugin dit s'il est légal selon les règles de construction du jeu et la légalité du format. | 0/8 | [README](one-piece/E2-construction-de-deck/README.md) |
 
 ### One Piece — E0 : Règlement
@@ -59,7 +59,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [2.3](one-piece/E1-corpus-et-mots-clefs/2.3-onepiececardimagedownloader.md) — `OnePieceCardImageDownloader` · V2
 - [x] [2.4](one-piece/E1-corpus-et-mots-clefs/2.4-onepiececardfilter.md) — `OnePieceCardFilter` · V2
 - [x] [3.1](one-piece/E1-corpus-et-mots-clefs/3.1-onepiececardimporter.md) — `OnePieceCardImporter` · V3
-- [ ] [3.1.1](one-piece/E1-corpus-et-mots-clefs/3.1.1-une-ligne-par-impression-et-les-sets-du-selecteur.md) — Une ligne par impression, et les Sets du sélecteur · V3
+- [x] [3.1.1](one-piece/E1-corpus-et-mots-clefs/3.1.1-une-ligne-par-impression-et-les-sets-du-selecteur.md) — Une ligne par impression, et les Sets du sélecteur · V3
 - [x] [3.2](one-piece/E1-corpus-et-mots-clefs/3.2-onepiececardcatalog.md) — `OnePieceCardCatalog` · V3
 - [x] [4.1](one-piece/E1-corpus-et-mots-clefs/4.1-onepiece-cards-fetch.md) — `onepiece:cards:fetch` · V4
 - [x] [4.2](one-piece/E1-corpus-et-mots-clefs/4.2-onepiece-game-create.md) — `onepiece:game:create` · V4
