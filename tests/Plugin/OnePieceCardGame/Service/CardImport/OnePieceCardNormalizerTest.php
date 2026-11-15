@@ -95,11 +95,13 @@ final class OnePieceCardNormalizerTest extends TestCase
 
     /**
      * 1.4 (ADR 0200): a card says the language of the list its BASE printing was read from, and a Set the language of
-     * the list that names it — whatever language another printing was served in.
+     * the list that names it — whatever language another printing was served in. Since 2.1.5 a printing is read in
+     * the words of its list, so the base printing made `en` prints the English forms of its French ones.
      */
     public function test_a_card_takes_the_language_of_its_base_printing_and_a_set_its_source(): void
     {
-        $raw = self::edit(self::raw(), 'OP16-051', ['language' => 'en']);
+        $raw = self::edit(self::raw(), 'OP16-051', ['language' => 'en', 'category' => 'CHARACTER',
+            'costLabel' => 'Cost', 'attribute' => 'Slash/Wisdom', 'color' => 'Blue']);
         $raw = self::edit($raw, 'OP16-001_p1', ['language' => 'en']);
         $raw['sets'][0]['source'] = 'en';
         $result = self::normalize($raw);

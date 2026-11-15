@@ -5,8 +5,14 @@ declare(strict_types=1);
 namespace App\Plugin\OnePieceCardGame\Service\CardImport;
 
 /**
- * **Reads ONE page of the official French card list and returns its data AS PRINTED** (one-piece E1/2.1.1,
- * ADR 0182) — pure: HTML in, value objects out, no network, no database, no interpretation.
+ * **Reads ONE page of the official card list and returns its data AS PRINTED** (one-piece E1/2.1.1, ADR 0182) —
+ * pure: HTML in, value objects out, no network, no database, no interpretation.
+ *
+ * **The page's language is its caller's** (E1/2.1.5, ADR 0199): `new self()` reads the French list, `new self('en')`
+ * the English one, which the Sets the French list does not serve are taken from. Both lists render the same markup —
+ * the same classes, the same `<h3>` per field — with their own labels and values; the language is never guessed from
+ * the content. It names the list's page URL ({@see self::PAGE_URLS}), against which every relative URL is resolved,
+ * and the `source` of the Sets its selector names. A language without a page URL is refused at construction.
  *
  * The page is what `POST https://fr.onepiece-cardgame.com/cardlist/` (`freewords=&series={id}`) renders: a
  * `<select name="series">` listing the Sets, and one `<dl class="modalCol" id="…">` block per printing. Where each
@@ -28,14 +34,22 @@ namespace App\Plugin\OnePieceCardGame\Service\CardImport;
  * **The note** (one-piece E1/2.1.2, ADR 0187): the source adds to a few blocks
  * `<div class="getInfo remarks"><h3>Notes</h3><a href='…'>Cartes Errata</a></div>`, whose class also holds
  * `getInfo`. The extension is therefore the `.getInfo` that is NOT `.remarks`, and the `.remarks` element, when there
- * is one, is the printing's note: its text and its link made absolute ({@see CardListNote}).
+ * is one, is the printing's note: its text and its links made absolute ({@see CardListNote}) — one link at least, and
+ * every one kept: the English list prints two on five blocks (`OP01-016`, 2.1.5, ADR 0202).
  */
 final readonly class OnePieceCardListPage
 {
-    /** The page every relative URL of the list is resolved against. */
+    /** The page every relative URL of the French list is resolved against. */
     public const PAGE_URL = 'https://fr.onepiece-cardgame.com/cardlist/';
     /** The language of the list {@see self::PAGE_URL} serves (`OnePieceCardLanguage`, 1.2.1): its Sets' `source`. */
     public const LANGUAGE = 'fr';
+    /** The language of the English list (2.1.5, ADR 0199). */
+    public const ENGLISH = 'en';
+    /** Each list's page, by its language: the base of its relative URLs. */
+    public const PAGE_URLS = [
+        self::LANGUAGE => self::PAGE_URL,
+        self::ENGLISH => 'https://en.onepiece-cardgame.com/cardlist/',
+    ];
 
     /** The labelled fields of a block read exactly once each: printing property => class of its element. */
     private const FIELDS = [
@@ -53,8 +67,35 @@ final readonly class OnePieceCardListPage
     private const INFO_SPANS = 3;
 
     /**
-     * The Sets of the selector, in page order. An option whose `value` is empty or missing — the placeholder
-     * `Enregistrement` and the `TOUT` of the source — names no Set and is left out.
+     * @param string $language the language of the list the pages read come from — a key of {@see self::PAGE_URLS}
+     */
+    public function __construct(private string $language = self::LANGUAGE)
+    {
+        if (!isset(self::PAGE_URLS[$language])) {
+            throw new \InvalidArgumentException(\sprintf(
+                'Aucune liste officielle en « %s » : %s attendues.',
+                $language,
+                implode(', ', array_keys(self::PAGE_URLS)),
+            ));
+        }
+    }
+
+    /** The language of the list this page reads, as its caller named it. */
+    public function language(): string
+    {
+        return $this->language;
+    }
+
+    /** The page of that list, every relative URL of a block is resolved against it. */
+    public function pageUrl(): string
+    {
+        return self::PAGE_URLS[$this->language];
+    }
+
+    /**
+     * The Sets of the selector, in page order, their `source` the page's language. An option whose `value` is empty
+     * or missing — the placeholder (`Enregistrement`, `Recording`) and the `TOUT` / `ALL` of the source — names no Set
+     * and is left out.
      *
      * @return list<CardListSet>
      */
@@ -72,7 +113,7 @@ final readonly class OnePieceCardListPage
         foreach (CardListText::elements($xpath, './option', $selects[0]) as $option) {
             $value = trim($option->getAttribute('value'));
             if ($value !== '') {
-                $sets[] = new CardListSet($value, CardListText::ofMarkup($option->textContent), self::LANGUAGE);
+                $sets[] = new CardListSet($value, CardListText::ofMarkup($option->textContent), $this->language);
             }
         }
 
@@ -80,10 +121,12 @@ final readonly class OnePieceCardListPage
     }
 
     /**
-     * One answer per `<dl class="modalCol">` block, in page order: read, or reported with why.
+     * One answer per `<dl class="modalCol">` block, in page order: read, or reported with why. Relative URLs are
+     * resolved against `$pageUrl`, the page of the list by default ({@see self::pageUrl()}).
      */
-    public function printings(string $html, string $pageUrl = self::PAGE_URL): CardListReading
+    public function printings(string $html, ?string $pageUrl = null): CardListReading
     {
+        $pageUrl ??= $this->pageUrl();
         $xpath = CardListText::load($html);
         $printings = [];
         $reports = [];
@@ -196,7 +239,8 @@ final readonly class OnePieceCardListPage
     }
 
     /**
-     * The block's note, `null` when it has none: one `.remarks` at most, labelled by one `<h3>`, with one link.
+     * The block's note, `null` when it has none: one `.remarks` at most, labelled by one `<h3>`, with one link at least
+     * — every one kept, in order.
      *
      * @param list<string> $reasons
      */
@@ -210,16 +254,17 @@ final readonly class OnePieceCardListPage
             return null;
         }
         $links = CardListText::elements($xpath, self::LINK, $note);
-        if (count($links) !== 1) {
-            $reasons[] = \sprintf('.%s porte %d a[href], 1 attendu', self::NOTE, count($links));
+        if ($links === []) {
+            $reasons[] = \sprintf('.%s porte 0 a[href], 1 attendu', self::NOTE);
 
             return null;
         }
+        $urls = [];
+        foreach ($links as $link) {
+            $urls[] = CardListImageUrl::absolute(trim($link->getAttribute('href')), $pageUrl);
+        }
 
-        return new CardListNote(
-            CardListText::ofElement($note),
-            CardListImageUrl::absolute(trim($links[0]->getAttribute('href')), $pageUrl),
-        );
+        return new CardListNote(CardListText::ofElement($note), $urls[0], array_slice($urls, 1));
     }
 
     private static function byClass(string $class): string

@@ -20,7 +20,8 @@ use App\Plugin\OnePieceCardGame\Service\Keyword\PrintedKeyword;
  *   is one printing in ONE series, {@see PrintedSetIndex::seriesOf()}; its printed `extension` is kept on it as a
  *   product label and matches nothing.
  * - **One card per number, from its BASE printing** — the id without suffix (⚖️ E1-9). Its Set is the Set of that
- *   printing, its `language` the language of the list that printing was read from (1.2.1, ADR 0200). Each printing
+ *   printing, its `language` the language of the list that printing was read from (1.2.1, ADR 0200) — the language
+ *   its characteristics and keywords are read in (2.1.5): an English block is read in English words. Each printing
  *   keeps its own Set, extension, rarity and image.
  * - **The other printings are `_pN` (parallel) and `_rN` (reprint)**, both attached to their number (2.1.3). One
  *   that prints a characteristic different from its base is attached all the same and reported as a
@@ -106,12 +107,14 @@ final readonly class OnePieceCardNormalizer
             return new AbsentBase($number, array_map(static fn (array $p): string => (string) $p['id'], $printings));
         }
         $divergent = self::divergences($number, $base, $printings);
-        $characteristics = PrintedCharacteristics::of($base);
+        $language = self::language($base);
+        $characteristics = PrintedCharacteristics::of($base, $language);
         $extraction = $this->keywords->extract(
             (string) $characteristics['text'],
             (string) $characteristics['triggerText'],
+            $language->value,
         );
-        $card = ['number' => $number, 'set' => $base['seriesId'], 'language' => self::language($base)->value]
+        $card = ['number' => $number, 'set' => $base['seriesId'], 'language' => $language->value]
             + $characteristics
             + ['keywords' => array_map(self::keyword(...), $extraction->keywords), 'printings' => []];
         foreach ($printings as $printing) {

@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**202 ADR.**
+**203 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -208,3 +208,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0199](0199-les-sets-absents-de-la-liste-francaise-viennent-de-la-liste-officielle-anglaise.md) | 2026-11-15 | acceptée | Les Sets absents de la liste française viennent de la liste officielle anglaise |
 | [0200](0200-le-corpus-one-piece-dit-la-langue-d-une-carte.md) | 2026-11-15 | acceptée | Le corpus One Piece dit la langue d'une carte : brut 1.2, normalisé 1.4 |
 | [0201](0201-le-dictionnaire-des-mots-clefs-one-piece-porte-la-forme-anglaise.md) | 2026-11-15 | acceptée | Le dictionnaire des mots-clefs One Piece porte la forme anglaise, et l'extracteur lit la langue de la carte |
+| [0202](0202-les-schemas-du-corpus-one-piece-lisent-la-liste-anglaise.md) | 2026-11-15 | acceptée | Les schémas du corpus One Piece lisent la liste anglaise : une note à plusieurs liens, l'intitulé `[Trigger]` |

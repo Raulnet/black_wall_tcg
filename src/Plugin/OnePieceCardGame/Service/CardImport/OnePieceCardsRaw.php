@@ -26,8 +26,8 @@ namespace App\Plugin\OnePieceCardGame\Service\CardImport;
  * ```
  *
  * Every value is a string AS PRINTED ({@see CardListPrinting}); `trigger` may be `null`, and `note` is `null` or
- * `{text, url}` ({@see CardListNote}). `seriesId` is the series whose page SERVED the printing — the fetch knows it,
- * the HTML does not say it: the same printing served by two series is two entries, one per series. `language` is the
+ * `{text, url}`, with `otherUrls` when the note prints more than one link ({@see CardListNote}, ADR 0202).
+ * `seriesId` is the series whose page SERVED the printing — the fetch knows it, the HTML does not say it: the same printing served by two series is two entries, one per series. `language` is the
  * language of the list that page belongs to, and `source` that of the list whose selector names the Set (1.2,
  * ADR 0200) — `fr` for every page the French list serves. The keys are in a
  * stable order — the one above — so two fetches of an unchanged list give the same bytes.
@@ -46,7 +46,8 @@ final class OnePieceCardsRaw
      * @param list<CardListSet> $sets
      *
      * @return array{version: string, source: string, retrievedOn: string, sets: list<array<string, string>>,
-     *               printings: list<array<string, string|array{text: string, url: string}|null>>}
+     *               printings: list<array<string, string|array{text: string, url: string,
+     *               otherUrls?: list<string>}|null>>}
      */
     public static function toArray(
         string $source,

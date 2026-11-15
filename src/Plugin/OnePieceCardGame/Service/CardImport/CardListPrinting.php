@@ -50,7 +50,7 @@ final readonly class CardListPrinting
      * The printing in the raw `cards.json` (`CardsRaw.schema.json` 1.2), keys in a stable order: the series that
      * served it and the language of its list first, then the order of the constructor.
      *
-     * @return array<string, string|array{text: string, url: string}|null>
+     * @return array<string, string|array{text: string, url: string, otherUrls?: list<string>}|null>
      */
     public function toArray(string $seriesId, string $language): array
     {

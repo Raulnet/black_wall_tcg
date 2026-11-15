@@ -6,6 +6,7 @@ namespace App\Plugin\OnePieceCardGame\Service\CardImport;
 
 use App\Plugin\OnePieceCardGame\Entity\OnePieceAttribute;
 use App\Plugin\OnePieceCardGame\Entity\OnePieceCardCategory;
+use App\Plugin\OnePieceCardGame\Entity\OnePieceCardLanguage;
 use App\Plugin\OnePieceCardGame\Entity\OnePieceColor;
 
 /**
@@ -22,15 +23,45 @@ use App\Plugin\OnePieceCardGame\Entity\OnePieceColor;
  * - **Attribute (2.5.2)** — folded the same way (`Spécial`), several separated by `/` (`Tranche/Sagesse`, 2.5.3),
  *   `-` for none; the sixth attribute is a bare `?` (2.5.2) that no fold turns into an identifier, so it is the only
  *   entry of a table — read from the rulebook, never yet seen on the list.
+ *
+ * **By language** (E1/2.1.5, ADR 0199): the English list prints the same vocabulary in its words, which give THE SAME
+ * cases — `CHARACTER` and `PERSONNAGE`, `Red` and `Rouge`, `Slash` and `Tranche`. No fold reaches an English word
+ * from a French value, so the English forms are tables of the forms MEASURED on the 25 English pages (2 120 blocks,
+ * `#mesures-e1-2-1-5`): categories `LEADER`, `CHARACTER`, `EVENT`, `STAGE`; colours `Red`, `Green`, `Blue`, `Purple`,
+ * `Black`, `Yellow`; attributes `Slash`, `Strike`, `Ranged`, `Special`, `Wisdom`. The separator `/` and the `-` of no
+ * attribute are the same in both. Neither list has printed a DON!! card nor the `?` attribute: the first is not
+ * written, the second is a symbol, the same in both. A French form on an English printing — or the reverse — is
+ * unclassified: a form is read in the language of the list that served it, never in the other.
  */
 final class PrintedVocabulary
 {
-    /** What the list prints as a category (0.1, OP-16) => the case of 2.2.2. */
+    /** What each list prints as a category (0.1, OP-16 ; 2.1.5, the English pages) => the case of 2.2.2. */
     private const CATEGORIES = [
-        'LEADER' => OnePieceCardCategory::Leader,
-        'PERSONNAGE' => OnePieceCardCategory::Character,
-        'ÉVÉNEMENTS' => OnePieceCardCategory::Event,
-        'LIEU' => OnePieceCardCategory::Stage,
+        'fr' => [
+            'LEADER' => OnePieceCardCategory::Leader,
+            'PERSONNAGE' => OnePieceCardCategory::Character,
+            'ÉVÉNEMENTS' => OnePieceCardCategory::Event,
+            'LIEU' => OnePieceCardCategory::Stage,
+        ],
+        'en' => [
+            'LEADER' => OnePieceCardCategory::Leader,
+            'CHARACTER' => OnePieceCardCategory::Character,
+            'EVENT' => OnePieceCardCategory::Event,
+            'STAGE' => OnePieceCardCategory::Stage,
+        ],
+    ];
+
+    /** What the English list prints as a colour (2.3.3) => its case; the French form is folded. */
+    private const ENGLISH_COLORS = [
+        'Red' => OnePieceColor::Red, 'Green' => OnePieceColor::Green, 'Blue' => OnePieceColor::Blue,
+        'Purple' => OnePieceColor::Purple, 'Black' => OnePieceColor::Black, 'Yellow' => OnePieceColor::Yellow,
+    ];
+
+    /** What the English list prints as an attribute (2.5.2) => its case; the French form is folded. */
+    private const ENGLISH_ATTRIBUTES = [
+        'Slash' => OnePieceAttribute::Slash, 'Strike' => OnePieceAttribute::Strike,
+        'Ranged' => OnePieceAttribute::Ranged, 'Special' => OnePieceAttribute::Special,
+        'Wisdom' => OnePieceAttribute::Wisdom,
     ];
 
     /** The printed attributes no fold reaches (2.5.2) => their case. */
@@ -39,21 +70,31 @@ final class PrintedVocabulary
     private const SEPARATOR = '/';
     private const NONE = '-';
 
-    public static function category(string $printed): OnePieceCardCategory
-    {
-        return self::CATEGORIES[$printed]
-            ?? throw new UnclassifiedValue('category', $printed, 'catégorie hors vocabulaire');
+    public static function category(
+        string $printed,
+        OnePieceCardLanguage $language = OnePieceCardLanguage::French,
+    ): OnePieceCardCategory {
+        return self::CATEGORIES[$language->value][$printed]
+            ?? throw new UnclassifiedValue('category', $printed, "catégorie hors vocabulaire ({$language->value})");
     }
 
     /**
      * @return list<OnePieceColor>
      */
-    public static function colors(string $printed): array
-    {
+    public static function colors(
+        string $printed,
+        OnePieceCardLanguage $language = OnePieceCardLanguage::French,
+    ): array {
         $colors = [];
         foreach (self::split($printed, 'color') as $part) {
-            $colors[] = OnePieceColor::tryFrom(self::fold($part))
-                ?? throw new UnclassifiedValue('color', $printed, "couleur « {$part} » hors vocabulaire");
+            $color = $language === OnePieceCardLanguage::French
+                ? OnePieceColor::tryFrom(self::fold($part))
+                : self::ENGLISH_COLORS[$part] ?? null;
+            $colors[] = $color ?? throw new UnclassifiedValue(
+                'color',
+                $printed,
+                "couleur « {$part} » hors vocabulaire ({$language->value})",
+            );
         }
 
         return $colors;
@@ -62,15 +103,23 @@ final class PrintedVocabulary
     /**
      * @return list<OnePieceAttribute>
      */
-    public static function attributes(string $printed): array
-    {
+    public static function attributes(
+        string $printed,
+        OnePieceCardLanguage $language = OnePieceCardLanguage::French,
+    ): array {
         if ($printed === self::NONE) {
             return [];
         }
         $attributes = [];
         foreach (self::split($printed, 'attribute') as $part) {
-            $attributes[] = self::ATTRIBUTE_SYMBOLS[$part] ?? OnePieceAttribute::tryFrom(self::fold($part))
-                ?? throw new UnclassifiedValue('attribute', $printed, "attribut « {$part} » hors vocabulaire");
+            $attribute = self::ATTRIBUTE_SYMBOLS[$part] ?? ($language === OnePieceCardLanguage::French
+                ? OnePieceAttribute::tryFrom(self::fold($part))
+                : self::ENGLISH_ATTRIBUTES[$part] ?? null);
+            $attributes[] = $attribute ?? throw new UnclassifiedValue(
+                'attribute',
+                $printed,
+                "attribut « {$part} » hors vocabulaire ({$language->value})",
+            );
         }
 
         return $attributes;
