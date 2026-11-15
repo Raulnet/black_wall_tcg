@@ -17,7 +17,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | Étape | Objectif | Tasks | README |
 |---|---|---|---|
 | E0 | le règlement officiel de One Piece Card Game est dans `src/Plugin/OnePieceCardGame/document/`, chargé en base par `onepiece:rules:import` (câblé dans `make db`), indexé par numéro et découpé par chapitre, avec le `CLAUDE.md` du plugin qui dit comment le chercher. | 13/17 | [README](one-piece/E0-reglement/README.md) |
-| E1 | chaque carte de One Piece Card Game est une ligne `cards` + `cards_one_piece` (CTI), rattachée à son Set, importée de façon idempotente, navigable par `/cards`, et chaque mot-clef qu'elle imprime est déclaré dans un dictionnaire fermé du plugin. | 23/33 | [README](one-piece/E1-corpus-et-mots-clefs/README.md) |
+| E1 | chaque carte de One Piece Card Game est une ligne `cards` + `cards_one_piece` (CTI), rattachée à son Set, importée de façon idempotente, navigable par `/cards`, et chaque mot-clef qu'elle imprime est déclaré dans un dictionnaire fermé du plugin. | 24/33 | [README](one-piece/E1-corpus-et-mots-clefs/README.md) |
 | E2 | un deck de One Piece Card Game se construit à l'écran ou s'importe d'une liste, et le plugin dit s'il est légal selon les règles de construction du jeu et la légalité du format. | 17/20 | [README](one-piece/E2-construction-de-deck/README.md) |
 
 ### One Piece — E0 : Règlement
@@ -48,7 +48,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [1.2](one-piece/E1-corpus-et-mots-clefs/1.2-le-schema-du-corpus-normalise.md) — Le schéma du corpus normalisé · V1
 - [ ] [1.2.1](one-piece/E1-corpus-et-mots-clefs/1.2.1-le-corpus-dit-la-langue-d-une-carte.md) — Le corpus dit la langue d'une carte · V1
 - [x] [1.3](one-piece/E1-corpus-et-mots-clefs/1.3-le-dictionnaire-ferme-des-mots-clefs.md) — Le dictionnaire fermé des mots-clefs · V1
-- [ ] [1.3.1](one-piece/E1-corpus-et-mots-clefs/1.3.1-le-dictionnaire-des-mots-clefs-porte-la-forme-anglaise.md) — Le dictionnaire des mots-clefs porte la forme anglaise · V1
+- [x] [1.3.1](one-piece/E1-corpus-et-mots-clefs/1.3.1-le-dictionnaire-des-mots-clefs-porte-la-forme-anglaise.md) — Le dictionnaire des mots-clefs porte la forme anglaise · V1
 - [x] [1.4](one-piece/E1-corpus-et-mots-clefs/1.4-card-legality-porte-restreinte-et-paire-interdite.md) — `card_legality` porte « restreinte » et « paire interdite » · V1
 - [x] ~~[1.5](one-piece/E1-corpus-et-mots-clefs/1.5-la-couche-de-design-ink-panel-entre-dans-le-depot.md) — La couche de design Ink Panel entre dans le dépôt~~ · V1 — abandonnée : ADR 0184 : Ink Panel n'habille que le plateau en partie ; la couche entre dans le dépôt avec le plateau (E6), pas avec le corpus
 - [x] [1.6](one-piece/E1-corpus-et-mots-clefs/1.6-cardcataloginterface-le-catalogue-de-cartes-d-un-jeu.md) — `CardCatalogInterface`, le catalogue de cartes d'un jeu · V1
