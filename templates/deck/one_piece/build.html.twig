@@ -1,0 +1,48 @@
+{% extends 'base.html.twig' %}
+
+{#
+    The One Piece deck builder — PROVISIONAL (one-piece E2/1.4): it proves that `/decks/{id}/build` reaches the
+    game's own screen through `DeckBuilderInterface`. The screen itself, its JS and its API are tasks 5.2 and 4.2;
+    nothing here is loaded asynchronously and no button writes.
+#}
+{% block title %}Building {{ deck.name }}{% endblock %}
+
+{% block body %}
+    {{ include('_navbar.html.twig', { active: 'deck', currentGame: game }) }}
+
+    <main class="container py-5" id="op-deckbuilder" data-deck-id="{{ deck.id }}" data-game-slug="{{ game.slug }}"
+          data-deck-writable="{{ deck.imported ? '0' : '1' }}">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ path('app_deck_index') }}">Decks</a></li>
+                <li class="breadcrumb-item">
+                    <a href="{{ path('app_deck_show', { id: deck.id }) }}">{{ deck.name }}</a>
+                </li>
+                <li class="breadcrumb-item active" aria-current="page">Building</li>
+            </ol>
+        </nav>
+
+        <div class="rb-pagehead">
+            <h1 class="rb-pagehead__title">{{ deck.name }}</h1>
+            <span class="rb-label">{{ game.name }}</span>
+        </div>
+
+        <div class="rb-empty" data-op-builder-pending>
+            <p class="rb-empty__title">Builder en cours</p>
+            <p class="rb-empty__text">
+                L'écran de construction de {{ game.name }} arrive : ce deck se lit sur
+                <a href="{{ path('app_deck_show', { id: deck.id }) }}">sa page</a>, et une liste s'importe par commande.
+            </p>
+            {% if deck.imported %}
+                {# The rule of the Riftbound builder: an imported deck is rebuilt on every import, so it is read-only. #}
+                <p class="rb-empty__text" data-deck-readonly>Deck importé — reconstruit à chaque import, lecture seule.</p>
+            {% endif %}
+            <ul class="rb-empty__text" data-op-sections>
+                {% for section in sections %}
+                    <li data-op-section="{{ section.value }}">{{ section.label }}</li>
+                {% endfor %}
+                <li>DON!! — {{ donDeckSize }} cartes, jamais composées par une liste</li>
+            </ul>
+        </div>
+    </main>
+{% endblock %}

@@ -16,7 +16,7 @@ use Symfony\Component\DomCrawler\Crawler;
 /**
  * `/decks` and the page of a deck read a One Piece deck (one-piece E2/5.1): the Leader, then the deck by category, the
  * checklist of `OnePieceDeckLegality` — and nothing the game cannot do (no analysis link, no browse link its catalogue
- * would ignore, no « New deck » on its list, no Riftbound command in an empty state).
+ * would ignore, no Riftbound command in an empty state). Its builder is `DeckBuilderDelegationTest`'s.
  *
  * The game, its cards and the deck live in a transaction rolled back after each test ({@see CardListOnePieceFixture}):
  * `make db-test` loads no One Piece game. The deck holds the fixture's red Leader `OP16-001` and fifty black cards of
@@ -93,8 +93,8 @@ final class DeckOnePiecePagesTest extends WebTestCase
         self::assertStringContainsString('E2 5.1 One Piece deck', $list->filter('[data-deck-list]')->text());
     }
 
-    /** « New deck » creates a Riftbound deck: on the list of another game it is not offered. */
-    public function test_the_list_of_a_game_without_a_builder_offers_no_new_deck(): void
+    /** « New deck » is offered on the list of a game that has a builder — One Piece's own since E2/1.4 (ADR 0197). */
+    public function test_the_list_of_a_game_with_a_builder_offers_a_new_deck(): void
     {
         $users = static::getContainer()->get(UserRepository::class);
         \assert($users instanceof UserRepository);
@@ -105,7 +105,7 @@ final class DeckOnePiecePagesTest extends WebTestCase
         $this->client->loginUser($user);
 
         $onePiece = $this->page(sprintf('/decks?game=%d', $this->game->getId()));
-        self::assertCount(0, $onePiece->filter('form[action$="/decks/new"]'));
+        self::assertCount(1, $onePiece->filter('form[action$="/decks/new"]'));
 
         $riftbound = $this->riftboundGame();
         $list = $this->page(sprintf('/decks?game=%d', $riftbound->getId()));

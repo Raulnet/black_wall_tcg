@@ -10,10 +10,12 @@ use App\Core\Deck\Health\DeckAnalysisFreshness;
 use App\Core\Deck\Query\DeckAnalysisSummary;
 use App\Core\Deck\Query\DeckListFilter;
 use App\Core\Deck\Service\DeckAnalyseService;
+use App\Core\Deck\Service\DeckBuilderService;
 use App\Core\Deck\Service\DeckChainsService;
 use App\Core\Deck\Service\DeckLegalityService;
 use App\Core\Game\Context\CurrentGame;
 use App\Core\Game\Entity\Classification;
+use App\Core\Game\Entity\Game;
 use App\Plugin\Riftbound\Query\Kpi\RiftboundKpiPage;
 use App\Plugin\Riftbound\Query\RiftboundCatalogFilter;
 use App\Plugin\Riftbound\Query\RiftboundMechanicVocabulary;
@@ -37,7 +39,10 @@ final class DeckController extends AbstractController
     /** Les trois vues de la composition (§12.3) ; la première est la vue par défaut. */
     private const VIEWS = ['list', 'grid', 'text'];
 
-    /** Le seul plugin qui expose un catalogue — voir `build()`. */
+    /**
+     * Le jeu du constructeur PAR DÉFAUT — voir `build()`. Un autre jeu a un constructeur s'il en fournit un
+     * (`DeckBuilderInterface`, ADR 0197), sinon il n'en a pas.
+     */
     private const BUILDABLE_GAME = 'riftbound';
 
     /**
@@ -53,6 +58,7 @@ final class DeckController extends AbstractController
         GameRepository $gameRepository,
         CurrentGame $currentGame,
         DeckAnalysisFreshness $freshness,
+        DeckBuilderService $builders,
     ): Response {
         // Same contract as the cards list: the url wins, the session fills in, and the
         // resolved game goes through the filter so it stays visible as a criterion (§8.2).
@@ -71,20 +77,32 @@ final class DeckController extends AbstractController
         // Le relevé n'est fait que s'il est demandé : il coûte deux requêtes de plus, pour un
         // critère qui n'est actif que quand on arrive depuis la ligne de santé de l'accueil.
         $decks = $deckRepository->search($filter, $this->deckIdsMatching($filter, $freshness));
+        $games = $gameRepository->findAllOrderedByName();
 
         return $this->render('deck/index.html.twig', [
             'decks' => $decks,
             // Les sections de la page affichée seulement, jamais de toute la liste.
             'summaries' => $deckCardRepository->summarizeDecks($decks->items),
-            'games' => $gameRepository->findAllOrderedByName(),
+            'games' => $games,
             'filter' => $filter,
             // Null on a cross-game list — a state this page legitimately has, and the one the
             // selector renders as "All games".
             'game' => $currentGameEntity,
-            // « New deck » crée un deck du seul jeu qui a un constructeur : l'offrir sur la liste d'un
-            // autre jeu créerait un deck d'un jeu que l'utilisateur n'a pas choisi (one-piece E2/5.1).
-            'buildable' => $currentGameEntity === null || $currentGameEntity->getSlug() === self::BUILDABLE_GAME,
+            // « New deck » crée un deck du jeu courant quand il a un constructeur, celui par défaut sans jeu
+            // courant : l'offrir sur la liste d'un jeu qui n'en a pas ne mènerait qu'à un 404 (ADR 0197).
+            'buildable' => $currentGameEntity === null || $this->hasBuilder($currentGameEntity, $builders),
+            // Le lien « Build » d'une ligne suit la même règle, par le jeu du deck.
+            'buildableGameIds' => array_values(array_map(
+                static fn (Game $game): ?int => $game->getId(),
+                array_filter($games, fn (Game $game): bool => $this->hasBuilder($game, $builders)),
+            )),
         ]);
+    }
+
+    /** Ce jeu a-t-il un constructeur : celui par défaut, ou le sien (ADR 0197) ? */
+    private function hasBuilder(?Game $game, DeckBuilderService $builders): bool
+    {
+        return $game?->getSlug() === self::BUILDABLE_GAME || $builders->supports($game);
     }
 
     /**
@@ -168,6 +186,10 @@ final class DeckController extends AbstractController
      *
      * Le deck naît **avec un propriétaire** : c'est ce qui le distingue des seize listes
      * préconstruites, qu'aucune écriture ne doit atteindre (`Deck::$imported`).
+     *
+     * **Le jeu du brouillon est le jeu courant quand il a son propre constructeur** (`DeckBuilderInterface`,
+     * ADR 0197) ; sans jeu courant, ou sous le jeu du constructeur par défaut, c'est ce dernier, comme avant.
+     * Un jeu courant sans constructeur répond 404 : le brouillon serait d'un jeu que personne n'a choisi.
      */
     #[Route('/new', name: 'app_deck_new', methods: ['POST'])]
     public function create(
@@ -175,13 +197,21 @@ final class DeckController extends AbstractController
         GameRepository $gameRepository,
         EntityManagerInterface $entityManager,
         CurrentGame $currentGame,
+        DeckBuilderService $builders,
     ): Response {
         $user = $this->getUser();
         if (!$user instanceof User) {
             return $this->redirectToRoute('app_login');
         }
 
-        $game = $gameRepository->findOneBy(['slug' => self::BUILDABLE_GAME]);
+        $current = $currentGame->get();
+        if ($current !== null && !$this->hasBuilder($current, $builders)) {
+            throw $this->createNotFoundException(sprintf('No deck builder for "%s".', $current->getSlug()));
+        }
+
+        $game = $builders->supports($current)
+            ? $current
+            : $gameRepository->findOneBy(['slug' => self::BUILDABLE_GAME]);
         if ($game === null) {
             throw $this->createNotFoundException('No Riftbound game — run `make db` first.');
         }
@@ -220,6 +250,10 @@ final class DeckController extends AbstractController
      * async par `public/js/deckbuilder/`. Ce qui est rendu ici, ce sont les **vocabulaires
      * fermés** (domaines, types, sets) dont les boutons-bascule ont besoin, et les
      * `<template>` que le JS clone — jamais du HTML construit par concaténation.
+     *
+     * **Un jeu qui a son propre constructeur** (`DeckBuilderInterface`, ADR 0197) rend le gabarit et le contexte
+     * de son fournisseur ; ce qui suit est le chemin par défaut, inchangé. Un deck importé s'ouvre comme sous
+     * le chemin par défaut : l'écran se rend, et c'est l'écriture qui est refusée.
      */
     #[Route('/{id}/build', name: 'app_deck_build', methods: ['GET'], requirements: ['id' => '\d+'])]
     public function build(
@@ -229,8 +263,17 @@ final class DeckController extends AbstractController
         ClassificationRepository $classificationRepository,
         CurrentGame $currentGame,
         RiftboundMechanicVocabulary $mechanicVocabulary,
+        DeckBuilderService $builders,
     ): Response {
         $game = $deck->getGame();
+
+        $builder = $builders->builder($game);
+        if ($builder !== null) {
+            return $this->render($builder->template(), [
+                'deck' => $deck,
+                'game' => $currentGame->remember($game),
+            ] + $builder->context($deck));
+        }
 
         // Un seul plugin sert un catalogue aujourd'hui, et l'écran le dit plutôt que de
         // rendre une coque qui resterait vide sans expliquer pourquoi (`.agent/plugin.md`).

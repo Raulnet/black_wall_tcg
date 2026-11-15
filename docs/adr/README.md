@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**198 ADR.**
+**199 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -203,4 +203,5 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0194](0194-la-legalite-d-un-deck-est-un-contrat-optionnel-resolu-par-jeu.md) | 2026-11-15 | acceptée | La légalité d'un deck est un contrat optionnel, résolu par jeu |
 | [0195](0195-la-liste-des-cartes-qui-modifient-la-construction-passe-en-1-1.md) | 2026-11-15 | acceptée | La liste des cartes qui modifient la construction passe en 1.1 |
 | [0196](0196-le-palier-b-de-e2-one-piece-est-ouvert-un-constructeur-de-deck-propre-au-jeu.md) | 2026-11-15 | acceptée | Le palier B de E2 One Piece est ouvert : un constructeur de deck propre au jeu |
+| [0197](0197-le-constructeur-de-deck-d-un-jeu-est-un-contrat-optionnel.md) | 2026-11-15 | acceptée | Le constructeur de deck d'un jeu est un contrat optionnel |
 | [0198](0198-le-format-de-liste-one-piece-est-celui-de-onepiecetopdecks.md) | 2026-11-15 | acceptée | Le format de liste One Piece est celui de onepiecetopdecks |

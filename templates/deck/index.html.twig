@@ -20,8 +20,8 @@
                 aux visiteurs anonymes, qui n'ont pas de deck à eux.
             #}
             {#
-                `buildable` est faux sur la liste d'un jeu sans constructeur : le bouton y créerait un
-                deck d'un autre jeu (one-piece E2/5.1).
+                `buildable` est faux sur la liste d'un jeu sans constructeur : le bouton n'y mènerait qu'à
+                un 404 (ADR 0197).
             #}
             {% if app.user and buildable %}
                 <form method="post" action="{{ path('app_deck_new') }}" class="rb-pagehead__actions">
@@ -216,8 +216,11 @@
                                         règle dite deux fois, pas une seule.
                                     #}
                                     {% if deck.owner and deck.owner == app.user and not deck.imported %}
-                                        <a class="btn btn-secondary btn-sm"
-                                           href="{{ path('app_deck_build', { id: deck.id }) }}">Build</a>
+                                        {# Seul un jeu qui a un constructeur l'offre (ADR 0197). #}
+                                        {% if deck.game and deck.game.id in buildableGameIds %}
+                                            <a class="btn btn-secondary btn-sm"
+                                               href="{{ path('app_deck_build', { id: deck.id }) }}">Build</a>
+                                        {% endif %}
                                         <button type="button" class="rb-btn-icon"
                                                 data-delete-deck="{{ deck.id }}"
                                                 data-deck-name="{{ deck.name }}"
