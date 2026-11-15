@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails rules-import rules-import-all rules-index rules-check docs-check tasks-index tasks-check checklist context-size context-check check-anchors rules-diff rules-impact rules-convert moteur-index moteur-check decks-import test test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-index deck-index-check deck-analyse deck-baseline deck-position kpi-coverage scenario-agreement effects-coverage mechanics-backlog game-measure game-simulate ai-optimize keywords-discover keywords-long-forms js js-install js-check js-test js-e2e js-e2e-full e2e-server e2e-server-stop
+.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails onepiece-cards-import rules-import rules-import-all rules-index rules-check docs-check tasks-index tasks-check checklist context-size context-check check-anchors rules-diff rules-impact rules-convert moteur-index moteur-check decks-import test test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-index deck-index-check deck-analyse deck-baseline deck-position kpi-coverage scenario-agreement effects-coverage mechanics-backlog game-measure game-simulate ai-optimize keywords-discover keywords-long-forms js js-install js-check js-test js-e2e js-e2e-full e2e-server e2e-server-stop
 
 GAME ?= riftbound
 # Les quatre domaines de `phpunit.dist.xml`, listés ici parce que `test-suites-check` les
@@ -76,6 +76,15 @@ game-create: ## Create a game, its CardSets and import its cards (usage: make ga
 # catalogue just falls back to the full image.
 card-thumbnails: ## Generate the Riftbound card thumbnails used by the deck builder catalogue
 	docker compose exec php php bin/console riftbound:cards:thumbnails
+
+## onepiece-cards-import: Import the One Piece Card Game corpus and mirror its card images (ARGS="--set=OP-16 …")
+# A target of its own and not a `cards-import GAME=…`: no target of that name resolves by GAME
+# today (Riftbound's cards enter through `game-create`). NOT wired into `db` (⚖️ E1-16: the 4.2
+# does it, after the 4.5). The `game` row must exist — `rules-import-all` creates it. With
+# images, one request per missing image, in series, one second apart: the whole corpus is a
+# long run, `ARGS="--limit-images=200"` advances by pieces and `--no-images` skips them.
+onepiece-cards-import: ## Import the One Piece cards, texts, characteristics and images (ARGS="--set=OP-16 --no-images")
+	docker compose exec php php bin/console onepiece:cards:import $(ARGS)
 
 ## rules-import: Import a game's rulebook as GameRule/GameRuleText rows (usage: make rules-import GAME=riftbound)
 # Requires `game-create` first: the rules hang off a game. Runs before `decks-import` only
