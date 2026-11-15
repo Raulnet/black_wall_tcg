@@ -27,10 +27,10 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  *
  * **The import is `onepiece:cards:import`'s**, through the same {@see OnePieceCorpusImport}: nothing here reads a
  * card. **The images are not downloaded by default** (⚖️ E1-7): the mirror runs with a limit of zero requests, so an
- * image already in `public/images/game/one_piece/cards/` gets its local `imgUrl` back after a `make db`, and every
- * other card keeps the remote URL of the official site, which the browser loads. `--with-images` (and
- * `--limit-images`) lets the mirror download, one request a second — 1 647 images are ≈ 39 minutes, which `make db`
- * never pays.
+ * image already in `public/images/game/one_piece/cards/` gets its local `imgUrl` back, and every other card keeps the
+ * remote URL of the official site — which a browser REFUSES to show on another page (`cross-origin-resource-policy:
+ * same-site`). `--with-images` (and `--limit-images`) lets the mirror download the missing ones, one request a
+ * second; `make db` passes it, so its first run pays ≈ 39 minutes and the next ones nothing (ADR 0190).
  *
  * **Idempotent**: a second run writes no row and requests nothing. `banned` and the legality tables are never
  * written — the importer guarantees it. `--dry-run` creates no game, writes no row and requests nothing.

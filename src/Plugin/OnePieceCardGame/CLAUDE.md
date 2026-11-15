@@ -10,8 +10,9 @@ la guidance de Riftbound, jamais celle-ci.
   base par `onepiece:rules:import`, que `make db` lance juste après `onepiece:game:create`, indexées par numéro,
   découpées par chapitre, et servies par `/rules?game=<id>` et `GET /api/rules/one_piece/{numéro}`.
 - **Le corpus de cartes est intégré** : `make db` crée le jeu et importe les 1 647 cartes par `onepiece:game:create`
-  (`Entity/CardOnePiece`, table `card_one_piece`, CTI sous `card`) sans télécharger d'image — `make
-  onepiece-cards-import` les télécharge ; le corpus suivi (`Cards/*.json`, schémas dans `Resources/Schema/`) vient de
+  (`Entity/CardOnePiece`, table `card_one_piece`, CTI sous `card`) et télécharge les images manquantes dans
+  `public/images/game/one_piece/cards/` (ignoré par git — un navigateur n'affiche pas celles du site officiel,
+  [ADR 0190](../../../docs/adr/0190-make-db-telecharge-les-images-one-piece-en-local.md)) ; le corpus suivi (`Cards/*.json`, schémas dans `Resources/Schema/`) vient de
   `onepiece:cards:fetch` ; `/cards?game=<id>` le filtre par le catalogue du jeu (`Query/`) ; le dictionnaire fermé
   des mots-clefs (`Resources/Dictionary/keywords.json`) est gardé par `onepiece:keywords:discover`.
 - **Ni moteur, ni compilateur du texte de carte, ni IA**, et aucune des quatre interfaces de `.agent/plugin.md`.

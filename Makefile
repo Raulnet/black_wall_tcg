@@ -42,7 +42,7 @@ db: ## Drop, recreate the database, run all Doctrine migrations and load fixture
 	$(MAKE) game-create GAME=$(GAME)
 	$(MAKE) card-thumbnails
 	$(MAKE) rules-import GAME=$(GAME)
-	$(MAKE) onepiece-game-create
+	$(MAKE) onepiece-game-create ARGS="--with-images"
 	$(MAKE) rules-import GAME=onepiece
 	$(MAKE) rules-import-all
 	$(MAKE) decks-import GAME=$(GAME)
@@ -79,13 +79,14 @@ game-create: ## Create a game, its CardSets and import its cards (usage: make ga
 card-thumbnails: ## Generate the Riftbound card thumbnails used by the deck builder catalogue
 	docker compose exec php php bin/console riftbound:cards:thumbnails
 
-## onepiece-game-create: Create (or find) the One Piece Card Game and import its card corpus, no image downloaded
+## onepiece-game-create: Create (or find) the One Piece Card Game and import its card corpus
 # Wired into `db`, before `rules-import GAME=onepiece`, which then finds the row: both name it
 # from `OnePieceGame`. A target of its own and not `game-create GAME=onepiece`: `db` keeps
-# `GAME ?= riftbound` for every other target. It requests no image — an image already in
-# `public/images/game/one_piece/cards/` gets its local path back, every other card keeps the
-# official site's URL; `ARGS="--with-images"` downloads (≈ 39 min for the whole corpus).
-onepiece-game-create: ## Create the One Piece game and import its cards, images left remote (ARGS="--with-images --dry-run")
+# `GAME ?= riftbound` for every other target. Alone it requests no image; `db` passes
+# `ARGS="--with-images"`, because a browser cannot show the official site's images on another
+# page (ADR 0190): the first `make db` downloads the corpus into the gitignored
+# `public/images/game/one_piece/cards/` (≈ 39 min), every later one finds them on disk.
+onepiece-game-create: ## Create the One Piece game and import its cards (ARGS="--with-images --dry-run")
 	docker compose exec php php bin/console onepiece:game:create $(ARGS)
 
 ## onepiece-cards-import: Import the One Piece Card Game corpus and mirror its card images (ARGS="--set=OP-16 …")
