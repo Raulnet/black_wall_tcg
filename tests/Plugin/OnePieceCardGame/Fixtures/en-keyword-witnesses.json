@@ -1,0 +1,122 @@
+{
+  "source": "Le cache de la liste officielle anglaise (var/onepiece/onepiece-cardlist-cache-en/, 25 pages, 2 120 impressions), relu sans réseau le 2026-11-15 par one-piece E1/1.3.1 : le texte (div .text) et le texte de déclenchement (div .trigger) de chaque carte témoin d'une forme anglaise du dictionnaire, balises retirées, <br> en saut de ligne, entités décodées",
+  "bracketed": {
+    "cards": 2120,
+    "distinct": 144,
+    "cardNames": 124,
+    "keywords": {
+      "[On Play]": 725,
+      "[Trigger]": 378,
+      "[Activate: Main]": 306,
+      "[Blocker]": 272,
+      "[Once Per Turn]": 270,
+      "[When Attacking]": 264,
+      "[DON!! x1]": 215,
+      "[Main]": 151,
+      "[Counter]": 100,
+      "[Rush]": 97,
+      "[Your Turn]": 90,
+      "[On K.O.]": 69,
+      "[DON!! x2]": 68,
+      "[End of Your Turn]": 50,
+      "[Opponent's Turn]": 43,
+      "[On Your Opponent's Attack]": 29,
+      "[Double Attack]": 26,
+      "[Banish]": 24,
+      "[On Block]": 17,
+      "[DON!! x3]": 3
+    }
+  },
+  "cards": {
+    "OP01-001": {
+      "name": "Roronoa Zoro",
+      "text": "[DON!! x1] [Your Turn] All of your Characters gain +1000 power.",
+      "trigger": ""
+    },
+    "OP01-002": {
+      "name": "Trafalgar Law",
+      "text": "[Activate: Main] [Once Per Turn] ➁ (You may rest the specified number of DON!! cards in your cost area.): If you have 5 Characters, return 1 of your Characters to the owner's hand. Then, play up to 1 Character with a cost of 5 or less from your hand that is a different color than the returned Character.",
+      "trigger": ""
+    },
+    "OP01-005": {
+      "name": "Uta",
+      "text": "[On Play] Add up to 1 red Character card other than [Uta] with a cost of 3 or less from your trash to your hand.",
+      "trigger": ""
+    },
+    "OP01-007": {
+      "name": "Caribou",
+      "text": "[On K.O.] K.O. up to 1 of your opponent's Characters with 4000 power or less.",
+      "trigger": ""
+    },
+    "OP01-008": {
+      "name": "Cavendish",
+      "text": "[On Play] You may add 1 card from your Life area to your hand: This Character gains [Rush] during this turn. (This card can attack on the turn in which it is played.)",
+      "trigger": ""
+    },
+    "OP01-009": {
+      "name": "Carrot",
+      "text": "[Trigger] Play this card.",
+      "trigger": ""
+    },
+    "OP01-014": {
+      "name": "Jinbe",
+      "text": "[Blocker] (After your opponent declares an attack, you may rest this card to make it the new target of the attack.)\n[DON!! x1] [On Block] Play up to 1 red Character card with a cost of 2 or less from your hand.",
+      "trigger": ""
+    },
+    "OP01-015": {
+      "name": "Tony Tony.Chopper",
+      "text": "[DON!! x1] [When Attacking] You may trash 1 card from your hand: Add up to 1 {Straw Hat Crew} type Character card other than [Tony Tony.Chopper] with a cost of 4 or less from your trash to your hand.",
+      "trigger": ""
+    },
+    "OP01-019": {
+      "name": "Bartolomeo",
+      "text": "[Blocker] (After your opponent declares an attack, you may rest this card to make it the new target of the attack.)\n[DON!! x2] [Opponent's Turn] This Character gains +3000 power.",
+      "trigger": ""
+    },
+    "OP01-026": {
+      "name": "Gum-Gum Fire-Fist Pistol Red Hawk",
+      "text": "[Counter] Up to 1 of your Leader or Character cards gains +4000 power during this battle. Then, K.O. up to 1 of your opponent's Characters with 4000 power or less.",
+      "trigger": "[Trigger] Give up to 1 of your opponent's Leader or Character cards −10000 power during this turn."
+    },
+    "OP01-027": {
+      "name": "Round Table",
+      "text": "[Main] Give up to 1 of your opponent's Characters −10000 power during this turn.",
+      "trigger": ""
+    },
+    "OP01-067": {
+      "name": "Crocodile",
+      "text": "[Banish] (When this card deals damage, the target card is trashed without activating its Trigger.)\n[DON!! x1] Give blue Events in your hand −1 cost.",
+      "trigger": ""
+    },
+    "OP01-068": {
+      "name": "Gecko Moria",
+      "text": "[Your Turn] This Character gains [Double Attack] if you have 5 or more cards in your hand.\n(This card deals 2 damage.)",
+      "trigger": ""
+    },
+    "OP01-094": {
+      "name": "Kaido",
+      "text": "[On Play] DON!! −6 (You may return the specified number of DON!! cards from your field to your DON!! deck.): If your Leader has the {Animal Kingdom Pirates} type, K.O. all Characters other than this Character.",
+      "trigger": ""
+    },
+    "OP02-001": {
+      "name": "Edward.Newgate",
+      "text": "[End of Your Turn] Add 1 card from the top of your Life cards to your hand.",
+      "trigger": ""
+    },
+    "OP04-021": {
+      "name": "Viola",
+      "text": "[On Your Opponent's Attack] ➁ (You may rest the specified number of DON!! cards in your cost area.): Rest up to 1 of your opponent's DON!! cards.",
+      "trigger": ""
+    },
+    "OP05-085": {
+      "name": "Nefeltari Cobra",
+      "text": "[Blocker] (After your opponent declares an attack, you may rest this card to make it the new target of the attack.)\n[On Play] Trash 1 card from the top of your deck.",
+      "trigger": ""
+    },
+    "ST10-010_p2": {
+      "name": "Trafalgar Law",
+      "text": "[Blocker] (After your opponent declares an attack, you may rest this card to make it the new target of the attack.)\n[On Play] DON!! －1 (You may return the specified number of DON!! cards from your field to your DON!! deck.): If your opponent has 7 or more cards in their hand, trash 2 cards from your opponent's hand.",
+      "trigger": ""
+    }
+  }
+}

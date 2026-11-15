@@ -3,14 +3,14 @@
   "$id": "onepiece/keywords.schema.json",
   "title": "One Piece Card Game — dictionnaire fermé des mots-clefs",
   "description": "Une entrée par mot-clef du chapitre 10 des Règles complètes (10.1.N mots-clés d'effet, 10.2.N mots-clés). Un mot-clef est NOMMÉ, pas compilé (⚖️ E1-5) : aucune description d'effet, aucun texte de rappel — la définition est dans le règlement, à l'adresse `rule`.",
-  "$comment": "Version 1.0 (one-piece E1/1.3). Les étapes suivantes y ajoutent, chacune par une montée de version : en E1 la normalisation que l'extracteur (2.2) et le garde d'entrée (4.3) liront — aucune, tant que `printed` et `variants` suffisent ; en E4 le lien vers l'effet compilé de chaque mot-clef (un identifiant du dictionnaire d'effets du compilateur), jamais une description recopiée.",
+  "$comment": "Version 1.1 (one-piece E1/1.3.1, ADR 0201) : chaque entrée porte `english`, sa forme imprimée sur les cartes de la liste officielle anglaise, appuyée sur une carte témoin, ou `null` quand aucune carte anglaise récoltée ne l'imprime — jamais une traduction devinée. Version 1.0 (one-piece E1/1.3).Les étapes suivantes y ajoutent, chacune par une montée de version : en E1 la normalisation que l'extracteur (2.2) et le garde d'entrée (4.3) liront — aucune, tant que `printed` et `variants` suffisent ; en E4 le lien vers l'effet compilé de chaque mot-clef (un identifiant du dictionnaire d'effets du compilateur), jamais une description recopiée.",
   "type": "object",
   "additionalProperties": false,
   "required": ["version", "source", "keywords"],
   "properties": {
     "version": {
       "description": "La version de CE schéma que le fichier porte.",
-      "const": "1.0"
+      "const": "1.1"
     },
     "source": {
       "description": "Le document et la révision contre lesquels chaque `rule` se lit.",
@@ -39,7 +39,7 @@
     "Keyword": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "printed", "family", "rule", "bracketed", "variants", "defined"],
+      "required": ["id", "printed", "family", "rule", "bracketed", "variants", "english", "defined"],
       "properties": {
         "id": {
           "description": "L'identifiant stable que le code cite : minuscules ASCII, snake_case, le nom officiel anglais du mot-clef.",
@@ -76,6 +76,7 @@
           "type": "array",
           "items": {"$ref": "#/$defs/Variant"}
         },
+        "english": {"$ref": "#/$defs/English"},
         "seeAlso": {
           "description": "Les autres règles qui définissent aussi ce mot-clef hors du chapitre 10.",
           "type": "array",
@@ -87,6 +88,39 @@
           "const": true
         }
       }
+    },
+    "English": {
+      "description": "La forme que les cartes de la liste officielle ANGLAISE impriment (ADR 0199), ou `null` quand aucune carte anglaise récoltée ne l'imprime : le mot-clef est apparu après les Sets que seul l'anglais sert, et aucune forme n'est devinée. L'identifiant reste celui de l'entrée.",
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["printed", "card", "variants"],
+      "properties": {
+        "printed": {
+          "description": "La forme imprimée EXACTE sur la carte témoin, écrite pour X quand le mot-clef porte une valeur ; entre crochets quand `bracketed`.",
+          "type": "string",
+          "minLength": 1
+        },
+        "card": {"$ref": "#/$defs/CardNumber", "description": "Une carte anglaise qui imprime cette forme."},
+        "variants": {
+          "description": "Les autres graphies anglaises ATTESTÉES, chacune avec sa carte ; vide quand il n'y en a aucune.",
+          "type": "array",
+          "items": {"$ref": "#/$defs/EnglishVariant"}
+        }
+      }
+    },
+    "EnglishVariant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["form", "card"],
+      "properties": {
+        "form": {"description": "La graphie, écrite pour X quand le mot-clef porte une valeur.", "type": "string", "minLength": 1},
+        "card": {"$ref": "#/$defs/CardNumber", "description": "Une carte anglaise qui imprime cette graphie."}
+      }
+    },
+    "CardNumber": {
+      "description": "Le numéro d'une impression tel que la liste officielle l'écrit : `OP01-014`, `ST10-010_p2`.",
+      "type": "string",
+      "pattern": "^[A-Z]+[0-9]*-[0-9]+(_[a-z]+[0-9]+)?$"
     },
     "Variant": {
       "type": "object",

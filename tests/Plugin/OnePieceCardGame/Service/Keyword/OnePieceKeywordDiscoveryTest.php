@@ -79,10 +79,29 @@ final class OnePieceKeywordDiscoveryTest extends TestCase
         self::assertSame([], JsonSchemaSubset::validate(self::json(self::EXCLUSIONS), $schema));
         $entry = self::exclusions()[0];
         foreach ([['reason' => 'looks_like_a_name'], ['rule' => '2.1.2.'], ['form' => 'Zo'], ['note' => 'x']] as $bad) {
-            $broken = ['version' => '1.0', 'exclusions' => [$bad + $entry]];
+            $broken = ['version' => '1.1', 'exclusions' => [$bad + $entry]];
             $label = json_encode($bad, \JSON_THROW_ON_ERROR);
             self::assertNotSame([], JsonSchemaSubset::validate($broken, $schema), $label);
         }
+    }
+
+    /**
+     * Schema 1.1 (one-piece E1/1.3.1): an exclusion's English form answers with the same entry. None of the four is
+     * cited by a harvested English card (their cards are EB02, EB03 and OP11), so all four carry `null`.
+     */
+    public function test_an_exclusion_answers_in_english_when_it_carries_its_english_form(): void
+    {
+        self::assertSame([null, null, null, null], array_column(self::exclusions(), 'english'));
+
+        $entry = ['english' => ['form' => '[Zo’s friend]', 'card' => 'EB02-013']] + self::exclusions()[0];
+        $path = (string) tempnam(sys_get_temp_dir(), 'exclusions');
+        file_put_contents($path, json_encode(['version' => '1.1', 'exclusions' => [$entry]], \JSON_THROW_ON_ERROR));
+        $exclusions = new BracketExclusions($path);
+        unlink($path);
+
+        $french = (string) self::exclusions()[0]['form'];
+        self::assertSame($french, $exclusions->of("[Zo's friend]")['form'] ?? null);
+        self::assertSame($french, $exclusions->of($french)['form'] ?? null);
     }
 
     /**

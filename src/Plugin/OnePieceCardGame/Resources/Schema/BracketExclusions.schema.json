@@ -3,12 +3,12 @@
   "$id": "onepiece/bracket-exclusions.schema.json",
   "title": "One Piece Card Game — les formes entre crochets qui ne sont ni un mot-clef ni un nom de carte du corpus",
   "description": "Le fichier que lit `onepiece:keywords:discover` (one-piece E1/4.3). Chaque entrée est une AFFIRMATION vérifiée : une forme imprimée entre crochets sur une carte du corpus, qu'aucune entrée de `keywords.json` ne déclare et qui n'est le nom d'aucune carte du corpus, avec la raison pour laquelle ce n'est pas un mot-clef. Une forme qu'on ne sait pas classer n'entre pas ici : elle reste inconnue.",
-  "$comment": "Version 1.0 (one-piece E1/4.3). Les raisons sont une liste FERMÉE, chacune attestée sur le corpus le jour où elle entre ; `[(Symbole) Contre]` (2.10), `[ ]` (2.1.2) et `[DON!! xX]` ne sont imprimés que par le règlement, donc aucune raison ne les nomme encore.",
+  "$comment": "Version 1.1 (one-piece E1/1.3.1, ADR 0201) : chaque exclusion porte `english`, la forme que la liste officielle anglaise imprime à la même place avec sa carte témoin, ou `null` quand aucune carte anglaise récoltée ne la cite. Version 1.0 (one-piece E1/4.3).Les raisons sont une liste FERMÉE, chacune attestée sur le corpus le jour où elle entre ; `[(Symbole) Contre]` (2.10), `[ ]` (2.1.2) et `[DON!! xX]` ne sont imprimés que par le règlement, donc aucune raison ne les nomme encore.",
   "type": "object",
   "additionalProperties": false,
   "required": ["version", "exclusions"],
   "properties": {
-    "version": {"description": "La version de CE schéma que le fichier porte.", "const": "1.0"},
+    "version": {"description": "La version de CE schéma que le fichier porte.", "const": "1.1"},
     "exclusions": {
       "description": "Une entrée par forme, dans l'ordre alphabétique de la forme.",
       "type": "array",
@@ -19,7 +19,7 @@
     "Exclusion": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["form", "reason", "rule", "evidence"],
+      "required": ["form", "reason", "rule", "evidence", "english"],
       "properties": {
         "form": {
           "description": "La forme telle qu'une carte l'imprime, crochets compris.",
@@ -34,6 +34,24 @@
           "description": "La règle qui fonde la raison, à points (ADR 0183).",
           "type": "string",
           "pattern": "^[0-9]+(\\.[0-9]+)+$"
+        },
+        "english": {
+          "description": "La même citation telle qu'une carte de la liste officielle anglaise l'imprime, ou `null` quand aucune carte anglaise récoltée ne la cite (ADR 0199).",
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "required": ["form", "card"],
+          "properties": {
+            "form": {
+              "description": "La forme telle que la carte anglaise l'imprime, crochets compris.",
+              "type": "string",
+              "pattern": "^\\[[^\\[\\]\\n]+\\]$"
+            },
+            "card": {
+              "description": "La carte anglaise qui l'imprime.",
+              "type": "string",
+              "pattern": "^[A-Z]+[0-9]*-[0-9]+(_[a-z]+[0-9]+)?$"
+            }
+          }
         },
         "evidence": {
           "description": "Sur quoi l'affirmation se fonde, vérifiable dans le corpus : les cartes qui citent la forme et ce que leur texte en dit.",

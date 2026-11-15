@@ -30,6 +30,8 @@ final class KeywordDictionaryTest extends TestCase
     private const DOCUMENT = '/src/Plugin/OnePieceCardGame/document/';
     /** The replayed OP-16 measure of task 0.1: each bracketed form the card texts print. */
     private const CARD_FORMS = __DIR__ . '/../Fixtures/op16-bracketed-forms.json';
+    /** The English witness cards of task 1.3.1, replayed from the harvest outside the repository. */
+    private const EN_WITNESSES = __DIR__ . '/../Fixtures/en-keyword-witnesses.json';
 
     /** @var array<string, ParsedRule>|null */
     private static ?array $rules = null;
@@ -42,7 +44,7 @@ final class KeywordDictionaryTest extends TestCase
     public function test_the_dictionary_validates_its_schema(): void
     {
         self::assertSame([], JsonSchemaSubset::validate(self::json(self::DICTIONARY), self::json(self::SCHEMA)));
-        self::assertSame('1.0', self::json(self::DICTIONARY)['version']);
+        self::assertSame('1.1', self::json(self::DICTIONARY)['version']);
     }
 
     public function test_the_schema_rejects_what_it_closes(): void
@@ -167,6 +169,59 @@ final class KeywordDictionaryTest extends TestCase
         // Measured on OP-16, replayed: 35 bracketed forms, 18 keywords and 17 cited names (2.1.2).
         self::assertCount(18, $measure['keywords']);
         self::assertCount(17, $measure['names']);
+    }
+
+    /**
+     * Schema 1.1 (one-piece E1/1.3.1): every entry carries `english`, and its shape follows the French one — the same
+     * brackets, the same parameter symbol printed once. Measured on the English harvest (25 pages, 2 120 printings):
+     * three keywords are printed by no English card, and keep `null` rather than a guessed translation.
+     */
+    public function test_every_entry_has_its_english_form_or_an_avowed_null(): void
+    {
+        $absent = [];
+        $forms = [];
+        foreach (self::keywords() as $keyword) {
+            self::assertArrayHasKey('english', $keyword, $keyword['id']);
+            if ($keyword['english'] === null) {
+                $absent[] = $keyword['id'];
+                continue;
+            }
+            $shapes = [$keyword['english']['printed'], ...array_column($keyword['english']['variants'], 'form')];
+            foreach ($shapes as $shape) {
+                $forms[] = $shape;
+                self::assertSame($keyword['bracketed'], str_starts_with($shape, '[') && str_ends_with($shape, ']'));
+                if (isset($keyword['parameter'])) {
+                    self::assertSame(1, substr_count($shape, $keyword['parameter']['symbol']), $shape);
+                }
+            }
+        }
+
+        self::assertSame(['rush_character', 'unblockable', 'end_of_opponents_turn'], $absent);
+        self::assertSame(array_values(array_unique($forms)), $forms, 'no English form twice');
+        self::assertCount(22, $forms, '21 English forms and one variant');
+    }
+
+    /**
+     * Each English form is printed by the witness card it names — its text and trigger replayed from the English
+     * harvest in a tracked fixture, since the harvest itself is outside the repository.
+     */
+    public function test_every_english_form_is_printed_by_its_witness_card(): void
+    {
+        $witnesses = self::json(self::EN_WITNESSES)['cards'];
+        foreach (self::keywords() as $keyword) {
+            $shapes = $keyword['english'] === null ? [] : [$keyword['english'], ...$keyword['english']['variants']];
+            foreach ($shapes as $shape) {
+                $form = (string) ($shape['printed'] ?? $shape['form']);
+                self::assertArrayHasKey($shape['card'], $witnesses, $form);
+                $card = $witnesses[$shape['card']];
+                $pattern = preg_quote($form, '/');
+                if (isset($keyword['parameter'])) {
+                    $pattern = str_replace($keyword['parameter']['symbol'], '[0-9]+', $pattern);
+                }
+                $text = str_replace("\u{A0}", ' ', $card['text'] . "\n" . $card['trigger']);
+                self::assertMatchesRegularExpression('/' . $pattern . '/u', $text, "{$form} on {$shape['card']}");
+            }
+        }
     }
 
     /**

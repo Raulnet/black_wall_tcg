@@ -27,7 +27,9 @@ la guidance de Riftbound, jamais celle-ci.
 
 **La langue de référence est `fr_FR`** (`game.rules_locale`,
 [ADR 0180](../../../docs/adr/0180-la-locale-de-reference-d-un-reglement-est-sur-game.md)) : le document est la
-publication française, et aucune autre langue n'est chargée. Un mot-clef s'écrit donc `[Bloqueur]`, pas `[Blocker]`.
+publication française, et aucune autre langue n'est chargée. Un mot-clef s'écrit donc `[Bloqueur]`, pas `[Blocker]` ;
+le dictionnaire porte aussi la forme qu'impriment les cartes anglaises, sous le même identifiant
+([ADR 0201](../../../docs/adr/0201-le-dictionnaire-des-mots-clefs-one-piece-porte-la-forme-anglaise.md)).
 
 **Les numéros s'écrivent À POINTS dans tout le dépôt** (`1.2.1.1`) — le markdown, la base, `/rules`, l'index, le
 code — alors que le PDF officiel les imprime **à tirets** (`1-2-1-1.`)

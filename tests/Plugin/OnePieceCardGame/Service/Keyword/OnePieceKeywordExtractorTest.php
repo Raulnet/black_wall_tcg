@@ -26,6 +26,8 @@ final class OnePieceKeywordExtractorTest extends TestCase
     private const RULEBOOK = '/src/Plugin/OnePieceCardGame/document/OnePiece_Regles_completes_fr_FR.md';
     private const SOURCE_DIR = '/src/Plugin/OnePieceCardGame/Service/Keyword/';
     private const CARD_FORMS = __DIR__ . '/../../Fixtures/op16-bracketed-forms.json';
+    /** The English harvest's bracketed forms and witness cards (task 1.3.1), replayed in a tracked fixture. */
+    private const EN_WITNESSES = __DIR__ . '/../../Fixtures/en-keyword-witnesses.json';
 
     /** The 18 keyword forms of the OP-16 measure, with the entry each one is. */
     private const OP16_KEYWORDS = [
@@ -193,6 +195,63 @@ final class OnePieceKeywordExtractorTest extends TestCase
         );
     }
 
+    public function test_one_id_for_the_french_and_the_english_form_and_each_only_in_its_language(): void
+    {
+        $extractor = new OnePieceKeywordExtractor(self::ROOT . self::DICTIONARY);
+
+        self::assertEquals([new PrintedKeyword('blocker')], $extractor->extract('[Bloqueur]')->keywords);
+        self::assertEquals([new PrintedKeyword('blocker')], $extractor->extract('[Bloqueur]', '', 'fr')->keywords);
+        self::assertEquals([new PrintedKeyword('blocker')], $extractor->extract('[Blocker]', '', 'en')->keywords);
+        self::assertSame(['[Blocker]'], $extractor->extract('[Blocker]')->undeclared);
+        self::assertSame(['[Bloqueur]'], $extractor->extract('[Bloqueur]', '', 'en')->undeclared);
+        // An entry without an English form is not recognised in English, in neither language's spelling.
+        self::assertSame(['[Imblocable]'], $extractor->extract('[Imblocable]', '', 'en')->undeclared);
+
+        $this->expectException(\InvalidArgumentException::class);
+        $extractor->extract('[Blocker]', '', 'ja');
+    }
+
+    /**
+     * The English harvest, replayed from its tracked fixture: each of its 20 bracketed forms that is not the name of
+     * a harvested card is a keyword in English, and each witness card gives the entry that cites it.
+     */
+    public function test_the_english_harvest_forms_and_witness_cards_are_recognised_in_english(): void
+    {
+        $extractor = new OnePieceKeywordExtractor(self::ROOT . self::DICTIONARY);
+        $fixture = self::json(self::EN_WITNESSES);
+        foreach (array_keys($fixture['bracketed']['keywords']) as $form) {
+            $extraction = $extractor->extract((string) $form, '', 'en');
+            self::assertCount(1, $extraction->keywords, (string) $form);
+            self::assertSame([], $extraction->undeclared, (string) $form);
+        }
+        self::assertCount(20, $fixture['bracketed']['keywords']);
+
+        foreach (self::dictionary() as $entry) {
+            $shapes = $entry['english'] === null ? [] : [$entry['english'], ...$entry['english']['variants']];
+            foreach ($shapes as $shape) {
+                $card = $fixture['cards'][$shape['card']];
+                $ids = self::ids($extractor->extract($card['text'], $card['trigger'], 'en'));
+                self::assertContains($entry['id'], $ids, "{$entry['id']} on {$shape['card']}");
+            }
+        }
+    }
+
+    public function test_the_english_unbracketed_forms_read_their_value_and_leave_the_trash_zone(): void
+    {
+        $extractor = new OnePieceKeywordExtractor(self::ROOT . self::DICTIONARY);
+        $cards = self::json(self::EN_WITNESSES)['cards'];
+
+        self::assertSame(['on_ko', 'ko'], self::ids($extractor->extract($cards['OP01-007']['text'], '', 'en')));
+        $kaido = $extractor->extract($cards['OP01-094']['text'], '', 'en')->keywords;
+        self::assertContainsEquals(new PrintedKeyword('don_minus_x', 6), $kaido);
+        $fullWidth = $extractor->extract($cards['ST10-010_p2']['text'], '', 'en')->keywords;
+        self::assertContains('don_minus_x', array_map(static fn (PrintedKeyword $k): string => $k->id, $fullWidth));
+        // `Trash` at the start of a sentence is the keyword; the zone « your trash » is not read (measured: 449 cards
+        // print the lower-case word, verb and zone alike, and 17 the capitalised verb).
+        self::assertContains('trash', self::ids($extractor->extract($cards['OP05-085']['text'], '', 'en')));
+        self::assertSame([], $extractor->extract('from your trash to your hand', '', 'en')->keywords);
+    }
+
     public function test_no_keyword_form_is_written_in_the_code(): void
     {
         $forms = [];
@@ -200,6 +259,10 @@ final class OnePieceKeywordExtractorTest extends TestCase
             $forms[] = $entry['printed'];
             foreach ($entry['variants'] as $variant) {
                 $forms[] = $variant['form'];
+            }
+            if ($entry['english'] !== null) {
+                $forms[] = $entry['english']['printed'];
+                array_push($forms, ...array_column($entry['english']['variants'], 'form'));
             }
         }
         foreach (glob(self::ROOT . self::SOURCE_DIR . '*.php') ?: [] as $file) {

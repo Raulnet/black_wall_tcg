@@ -45,6 +45,15 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * 10.2.1.3), `Défausser` only in 10.2.14 and 10.2.14.1, and `DON!! -X` nowhere (X is not an integer): no false
  * positive. What it lets through: every conjugated `Défausser` (« défaussez », 10.2.14 is not read from the
  * sense of the sentence), and a `DON!! -X` printed with another minus sign.
+ *
+ * **The language of the card** (one-piece E1/1.3.1, ADR 0199 and 0201): the corpus mixes French cards and cards
+ * that only the English list serves, so `extract()` takes the card's language — `fr` (the default, every caller of
+ * the French corpus unchanged) reads `printed` and `variants`, `en` reads the entry's `english` form and its
+ * variants. The identifier is the same in both: `[Bloqueur]` on a `fr` card and `[Blocker]` on an `en` card are
+ * both `blocker`. An entry whose `english` is `null` (no harvested English card prints it) is simply not
+ * recognised in English — its French form is not tried there, nor the English one on a French card. The same
+ * normalisation applies to both languages; the English `Trash` is matched case-sensitively like `Défausser`, so the
+ * lower-case verb and the zone « your trash » are not read (the measure is in the task file).
  */
 final class OnePieceKeywordExtractor
 {
@@ -52,10 +61,13 @@ final class OnePieceKeywordExtractor
     private const BRACKET = '/\[[^\[\]\n]*\]/u';
     private const SEPARATOR = "\n";
 
-    /** @var list<array{id: string, pattern: string}> */
+    public const DEFAULT_LANGUAGE = 'fr';
+    private const ENGLISH = 'en';
+
+    /** @var array<string, list<array{id: string, pattern: string}>> language => bracketed patterns */
     private readonly array $bracketed;
 
-    /** @var list<array{id: string, pattern: string}> */
+    /** @var array<string, list<array{id: string, pattern: string}>> language => unbracketed patterns */
     private readonly array $unbracketed;
 
     public function __construct(
@@ -71,15 +83,18 @@ final class OnePieceKeywordExtractor
             throw new \RuntimeException("No keyword list in {$dictionaryPath}");
         }
 
-        $bracketed = [];
-        $unbracketed = [];
+        $bracketed = [self::DEFAULT_LANGUAGE => [], self::ENGLISH => []];
+        $unbracketed = $bracketed;
         foreach ($decoded['keywords'] as $entry) {
-            foreach (self::patterns($entry) as $pattern) {
-                if ($entry['bracketed'] === true) {
-                    $bracketed[] = ['id' => (string) $entry['id'], 'pattern' => '/^' . $pattern . '$/u'];
-                } else {
-                    $word = '/(?<![\p{L}\p{N}])' . $pattern . '(?![\p{L}\p{N}])/u';
-                    $unbracketed[] = ['id' => (string) $entry['id'], 'pattern' => $word];
+            foreach (self::formsByLanguage($entry) as $language => $forms) {
+                foreach (self::patterns($entry, $forms) as $pattern) {
+                    $id = (string) $entry['id'];
+                    if ($entry['bracketed'] === true) {
+                        $bracketed[$language][] = ['id' => $id, 'pattern' => '/^' . $pattern . '$/u'];
+                    } else {
+                        $word = '/(?<![\p{L}\p{N}])' . $pattern . '(?![\p{L}\p{N}])/u';
+                        $unbracketed[$language][] = ['id' => $id, 'pattern' => $word];
+                    }
                 }
             }
         }
@@ -87,8 +102,17 @@ final class OnePieceKeywordExtractor
         $this->unbracketed = $unbracketed;
     }
 
-    public function extract(string $text, string $trigger = ''): KeywordExtraction
-    {
+    /**
+     * @param string $language the card's language, `fr` or `en` — any other throws, a caller's defect
+     */
+    public function extract(
+        string $text,
+        string $trigger = '',
+        string $language = self::DEFAULT_LANGUAGE,
+    ): KeywordExtraction {
+        if (!isset($this->bracketed[$language])) {
+            throw new \InvalidArgumentException("No keyword form in the language {$language}");
+        }
         $source = $trigger === '' ? $text : $text . self::SEPARATOR . $trigger;
         $normalized = self::normalize($source);
         preg_match_all(self::BRACKET, $source, $printed);
@@ -97,7 +121,7 @@ final class OnePieceKeywordExtractor
         $hits = [];
         $undeclared = [];
         foreach ($spans[0] as $index => [$span, $offset]) {
-            $keyword = $this->matchBracketed($span);
+            $keyword = $this->matchBracketed($span, $language);
             if ($keyword === null) {
                 $undeclared[$span] ??= $printed[0][$index];
             } else {
@@ -109,14 +133,14 @@ final class OnePieceKeywordExtractor
             static fn (array $m): string => str_repeat(' ', \strlen($m[0])),
             $normalized,
         );
-        array_push($hits, ...$this->matchUnbracketed($masked));
+        array_push($hits, ...$this->matchUnbracketed($masked, $language));
 
         return new KeywordExtraction(self::firstAppearances($hits), array_values($undeclared));
     }
 
-    private function matchBracketed(string $span): ?PrintedKeyword
+    private function matchBracketed(string $span, string $language): ?PrintedKeyword
     {
-        foreach ($this->bracketed as $entry) {
+        foreach ($this->bracketed[$language] as $entry) {
             if (preg_match($entry['pattern'], $span, $match) === 1) {
                 return new PrintedKeyword($entry['id'], isset($match[1]) ? (int) $match[1] : null);
             }
@@ -128,10 +152,10 @@ final class OnePieceKeywordExtractor
     /**
      * @return list<array{0: int, 1: PrintedKeyword}>
      */
-    private function matchUnbracketed(string $masked): array
+    private function matchUnbracketed(string $masked, string $language): array
     {
         $hits = [];
-        foreach ($this->unbracketed as $entry) {
+        foreach ($this->unbracketed[$language] as $entry) {
             preg_match_all($entry['pattern'], $masked, $matches, \PREG_SET_ORDER | \PREG_OFFSET_CAPTURE);
             foreach ($matches as $match) {
                 $value = isset($match[1]) ? (int) $match[1][0] : null;
@@ -159,19 +183,41 @@ final class OnePieceKeywordExtractor
     }
 
     /**
-     * The regex body of each form of an entry — its printed form and its variants — normalised, quoted, and its
-     * parameter symbol (if any) turned into an integer group.
+     * The forms of an entry in each language: `fr` its printed form and its variants, `en` its `english` form and
+     * its variants — none when `english` is `null`.
      *
      * @param array<string, mixed> $entry
      *
+     * @return array<string, list<string>>
+     */
+    private static function formsByLanguage(array $entry): array
+    {
+        $french = [(string) $entry['printed']];
+        foreach ($entry['variants'] ?? [] as $variant) {
+            $french[] = (string) $variant['form'];
+        }
+        $english = [];
+        if (\is_array($entry['english'] ?? null)) {
+            $english[] = (string) $entry['english']['printed'];
+            foreach ($entry['english']['variants'] ?? [] as $variant) {
+                $english[] = (string) $variant['form'];
+            }
+        }
+
+        return [self::DEFAULT_LANGUAGE => $french, self::ENGLISH => $english];
+    }
+
+    /**
+     * The regex body of each form of an entry, normalised, quoted, and its parameter symbol (if any) turned into
+     * an integer group.
+     *
+     * @param array<string, mixed> $entry
+     * @param list<string>         $forms
+     *
      * @return list<string>
      */
-    private static function patterns(array $entry): array
+    private static function patterns(array $entry, array $forms): array
     {
-        $forms = [(string) $entry['printed']];
-        foreach ($entry['variants'] ?? [] as $variant) {
-            $forms[] = (string) $variant['form'];
-        }
         $symbol = isset($entry['parameter']) ? (string) $entry['parameter']['symbol'] : null;
 
         $patterns = [];

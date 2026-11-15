@@ -36,11 +36,12 @@ final readonly class BracketExclusions
         $entries = [];
         foreach ($decoded['exclusions'] as $entry) {
             $form = (string) $entry['form'];
-            $entries[OnePieceKeywordExtractor::normalize($form)] = [
-                'form' => $form,
-                'reason' => (string) $entry['reason'],
-                'rule' => (string) $entry['rule'],
-            ];
+            $exclusion = ['form' => $form, 'reason' => (string) $entry['reason'], 'rule' => (string) $entry['rule']];
+            $entries[OnePieceKeywordExtractor::normalize($form)] = $exclusion;
+            // Schema 1.1 (one-piece E1/1.3.1): the English form of the same citation answers with the same entry.
+            if (\is_array($entry['english'] ?? null)) {
+                $entries[OnePieceKeywordExtractor::normalize((string) $entry['english']['form'])] = $exclusion;
+            }
         }
         $this->entries = $entries;
     }
