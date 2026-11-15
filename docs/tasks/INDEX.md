@@ -17,7 +17,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | Étape | Objectif | Tasks | README |
 |---|---|---|---|
 | E0 | le règlement officiel de One Piece Card Game est dans `src/Plugin/OnePieceCardGame/document/`, chargé en base par `onepiece:rules:import` (câblé dans `make db`), indexé par numéro et découpé par chapitre, avec le `CLAUDE.md` du plugin qui dit comment le chercher. | 11/17 | [README](one-piece/E0-reglement/README.md) |
-| E1 | chaque carte de One Piece Card Game est une ligne `cards` + `cards_one_piece` (CTI), rattachée à son Set, importée de façon idempotente, navigable par `/cards`, et chaque mot-clef qu'elle imprime est déclaré dans un dictionnaire fermé du plugin. | 6/19 | [README](one-piece/E1-corpus-et-mots-clefs/README.md) |
+| E1 | chaque carte de One Piece Card Game est une ligne `cards` + `cards_one_piece` (CTI), rattachée à son Set, importée de façon idempotente, navigable par `/cards`, et chaque mot-clef qu'elle imprime est déclaré dans un dictionnaire fermé du plugin. | 7/19 | [README](one-piece/E1-corpus-et-mots-clefs/README.md) |
 | E2 | un deck de One Piece Card Game se construit à l'écran ou s'importe d'une liste, et le plugin dit s'il est légal selon les règles de construction du jeu et la légalité du format. | 0/0 | [README](one-piece/E2-construction-de-deck/README.md) |
 
 ### One Piece — E0 : Règlement
@@ -50,7 +50,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [1.4](one-piece/E1-corpus-et-mots-clefs/1.4-card-legality-porte-restreinte-et-paire-interdite.md) — `card_legality` porte « restreinte » et « paire interdite » · V1
 - [x] ~~[1.5](one-piece/E1-corpus-et-mots-clefs/1.5-la-couche-de-design-ink-panel-entre-dans-le-depot.md) — La couche de design Ink Panel entre dans le dépôt~~ · V1 — abandonnée : ADR 0184 : Ink Panel n'habille que le plateau en partie ; la couche entre dans le dépôt avec le plateau (E6), pas avec le corpus
 - [ ] [2.1](one-piece/E1-corpus-et-mots-clefs/2.1-onepiececardnormalizer.md) — `OnePieceCardNormalizer` · V2
-- [ ] [2.1.1](one-piece/E1-corpus-et-mots-clefs/2.1.1-onepiececardlistpage-une-page-de-la-liste-officielle.md) — `OnePieceCardListPage`, une page de la liste officielle · V2
+- [x] [2.1.1](one-piece/E1-corpus-et-mots-clefs/2.1.1-onepiececardlistpage-une-page-de-la-liste-officielle.md) — `OnePieceCardListPage`, une page de la liste officielle · V2
 - [x] [2.2](one-piece/E1-corpus-et-mots-clefs/2.2-onepiecekeywordextractor.md) — `OnePieceKeywordExtractor` · V2
 - [ ] [2.3](one-piece/E1-corpus-et-mots-clefs/2.3-onepiececardimagedownloader.md) — `OnePieceCardImageDownloader` · V2
 - [ ] [3.1](one-piece/E1-corpus-et-mots-clefs/3.1-onepiececardimporter.md) — `OnePieceCardImporter` · V3

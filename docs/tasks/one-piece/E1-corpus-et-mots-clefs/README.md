@@ -68,7 +68,8 @@ images sont téléchargées, hors dépôt (2.3) ; **E1-8** les bases de test (4.
 écrivent « défaussez », le dictionnaire ne porte que l'infinitif de l'intitulé, et la racine `défauss` ramasserait la
 zone « Défausse ». Recommandation : ne rien inventer ; la 4.3 **mesure** les formes conjuguées sur le corpus réel
 une fois récupéré (4.1) et Raulnet tranche sur cette liste — d'ici là seuls les mots-clefs entre crochets, `KO` et
-`DON!! -X` sont reconnus. **E1-11** (les épreuves de design) est sans objet ici
+`DON!! -X` sont reconnus. **E1-13 — Le schéma du corpus en 1.1** (relevé de la 2.1.1) : un coût ou un texte
+imprimé `-` devient `null` ; recommandation prise, la 2.1 l'écrit avec son ADR. **E1-11** (les épreuves de design) est sans objet ici
 depuis l'ADR 0184 : il se reposera au cadrage du plateau. **E1-1 et E1-2 sont tranchés** (ADR 0182 : la liste officielle française, `fr_FR` confirmé) ; **E1-10**, les Sets
 que la source ne liste pas (`OP-01` → `OP-08`, `ST-01` → `ST-14`), reste à trancher par Raulnet sur les comptes de la 4.1 — la 1.2 l'a élargi : une impression parallèle peut
 être listée sans que sa carte de base le soit (`EB04-054_p1` dans OP-16).
