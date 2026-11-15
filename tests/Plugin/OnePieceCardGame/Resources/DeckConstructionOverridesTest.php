@@ -10,7 +10,8 @@ use App\Tests\Plugin\OnePieceCardGame\JsonSchemaSubset;
 use PHPUnit\Framework\TestCase;
 
 /**
- * **The tracked list of the cards whose text replaces a deck-building rule** (one-piece E2/1.3, ⚖️ E2-4).
+ * **The tracked list of the cards whose text replaces a deck-building rule** (one-piece E2/1.3, ⚖️ E2-4; schema 1.1
+ * since E2/3.1, ADR 0195, which lists `OP15-058` against the DON!! deck of 5.1.2).
  *
  * Each entry is an affirmation read card by card: the cited sentence is printed by that card of the tracked corpus,
  * and the rule it names is a rule of the converted rulebook. The list is DATA — nothing applies the effect.
@@ -29,10 +30,10 @@ final class DeckConstructionOverridesTest extends TestCase
     private const DOCUMENT = self::PLUGIN . '/document/OnePiece_Regles_completes_fr_FR.md';
 
     /**
-     * Read and set aside by the task, each with its reason in the task file (§ Mesures) — `OP15-058` is the doubtful
-     * one (the DON!! deck is not « the deck » of 5.1.2.4.1), the others touch no rule of 5.1.2.
+     * Read and set aside by E2/1.3, each with its reason in its task file (§ Mesures): none touches a rule of 5.1.2.
+     * `OP15-058`, doubtful there, is listed since E2/3.1 (schema 1.1, ADR 0195).
      */
-    private const SET_ASIDE = ['EB02-016', 'EB02-024', 'EB04-038', 'OP15-022', 'OP15-058', 'OP18-045'];
+    private const SET_ASIDE = ['EB02-016', 'EB02-024', 'EB04-038', 'OP15-022', 'OP18-045'];
 
     public function test_the_schema_uses_only_the_keywords_this_test_validates(): void
     {
@@ -42,7 +43,7 @@ final class DeckConstructionOverridesTest extends TestCase
     public function test_the_list_validates_its_schema(): void
     {
         self::assertSame([], JsonSchemaSubset::validate(self::json(self::LIST), self::json(self::SCHEMA)));
-        self::assertSame('1.0', self::json(self::LIST)['version']);
+        self::assertSame('1.1', self::json(self::LIST)['version']);
     }
 
     public function test_the_schema_rejects_what_it_closes(): void
@@ -54,8 +55,9 @@ final class DeckConstructionOverridesTest extends TestCase
         $broken = [
             'extra property' => ['note' => 'x'] + $entry,
             'printing id instead of a number' => ['number' => 'OP12-001_p1'] + $entry,
-            'DON!! deck rule' => ['rule' => '5.1.2'] + $entry,
-            'kind outside 5.1.2.4.1' => ['kind' => 'replaces'] + $entry,
+            'DON!! deck rule with a kind of 5.1.2.4.1' => ['rule' => '5.1.2'] + $entry,
+            'resizes on a rule of the deck' => ['kind' => 'resizes'] + $entry,
+            'unknown kind' => ['kind' => 'replaces'] + $entry,
             'printed missing' => $missing,
         ];
 
@@ -63,6 +65,14 @@ final class DeckConstructionOverridesTest extends TestCase
             $document = ['overrides' => [$override]] + self::json(self::LIST);
             self::assertNotSame([], JsonSchemaSubset::validate($document, $schema), $case);
         }
+    }
+
+    public function test_the_don_deck_entry_is_accepted_only_as_resizes(): void
+    {
+        $dons = array_values(array_filter(self::overrides(), static fn (array $o): bool => $o['rule'] === '5.1.2'));
+
+        self::assertSame(['OP15-058'], array_column($dons, 'number'));
+        self::assertSame('resizes', $dons[0]['kind']);
     }
 
     public function test_every_entry_is_a_card_of_the_corpus_that_prints_the_cited_sentence(): void
@@ -108,7 +118,7 @@ final class DeckConstructionOverridesTest extends TestCase
         sort($printing, \SORT_STRING);
         sort($read, \SORT_STRING);
 
-        // Measured on the tracked corpus (1 647 cards): 11 cards, 5 listed, 6 set aside.
+        // Measured on the tracked corpus (1 647 cards): 11 cards, 6 listed, 5 set aside (5 and 6 at E2/1.3).
         self::assertSame($read, $printing);
         self::assertCount(11, $printing);
         self::assertSame([], array_intersect(array_column(self::overrides(), 'number'), self::SET_ASIDE));

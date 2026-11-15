@@ -1,5 +1,5 @@
 {
-  "version": "1.0",
+  "version": "1.1",
   "overrides": [
     {
       "number": "OP12-001",
@@ -14,6 +14,13 @@
       "printed": "Vous ne pouvez pas ajouter de carte Événement ayant un coût de 2 ou plus à votre deck selon les règles.",
       "rule": "5.1.2.1",
       "kind": "forbids"
+    },
+    {
+      "number": "OP15-058",
+      "name": "Ener",
+      "printed": "Votre deck DON!! passe à 6 cartes selon les règles.",
+      "rule": "5.1.2",
+      "kind": "resizes"
     },
     {
       "number": "OP16-042",
