@@ -36,6 +36,7 @@ impression).
 | [1.2](1.2-les-sections-d-un-deck-one-piece-et-son-format-de-liste.md) | Les sections d'un deck One Piece, son format de liste | V1 |
 | [1.3](1.3-les-cartes-qui-modifient-la-construction.md) | Les cartes qui modifient la construction, en liste suivie | V1 |
 | [2.1](2.1-onepiecedecklistparser.md) | `OnePieceDeckListParser` | V2 |
+| [2.1.1](2.1.1-le-format-de-liste-de-onepiecetopdecks.md) | Le format de liste de onepiecetopdecks | V2 |
 | [3.1](3.1-onepiecedecklegality.md) | `OnePieceDeckLegality` | V3 |
 | [3.2](3.2-onepiecedeckimporter.md) | `OnePieceDeckImporter` | V3 |
 | [4.1](4.1-onepiece-decks-import.md) | `onepiece:decks:import` | V4 |
@@ -63,7 +64,7 @@ n'étant pas modifié. Ordre : 1.4 ‖ 1.5 ; 2.2 ‖ 2.3 ; 3.3 ‖ 3.4 ; 3.5 ‖
 
 - **V0** questions ouvertes et décisions — tranchées par l'ADR 0193, sans fiche
 - **V1** contrats — 1.1, 1.2, 1.3, 1.4, 1.5
-- **V2** services logiques — 2.1, 2.2, 2.3
+- **V2** services logiques — 2.1, 2.1.1, 2.2, 2.3
 - **V3** services métier — 3.1, 3.2, 3.3, 3.4, 3.5, 3.6
 - **V4** exposants — 4.1, 4.2
 - **V5** consommateurs — 5.1, 5.2, 5.3
