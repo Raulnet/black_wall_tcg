@@ -8,11 +8,17 @@
  *
  * Writes go through ONE queue, so each reads the state the previous one left: four quick clicks on « + » send
  * 1, 2, 3, 4 and never 1, 1, 1, 1; and a click queued behind the fourth finds the step closed and sends nothing.
+ *
+ * E2/5.3: « Import a list » (`importer.js`) applies a reviewed list through the same queue, and its answer — the
+ * complete state — re-renders the screen like any other write; under 1200 px `layout.js` turns the two panels into
+ * two tabs, whose counts are the served ones.
  */
 
 import { clear, debounce, scrollBehavior } from '../deckbuilder/dom.js';
 import { failure } from '../deckbuilder/toast.js';
 import { createApi } from './api.js';
+import { installImporter } from './importer.js';
+import { installLayout } from './layout.js';
 import {
     colourButtons, initialFilters, pickingLeaderFilters, toQueryString, toggle, vocabularyOptions, withValue,
 } from './filters.js';
@@ -38,6 +44,7 @@ function boot(root) {
     const rulesUrl = root.dataset.rulesUrl || null;
     const api = createApi(root.dataset.apiUrl);
     const q = (selector) => root.querySelector(selector);
+    const layout = installLayout(root);
 
     const screen = {
         state: null,
@@ -105,6 +112,7 @@ function boot(root) {
         renderChecklist(q('[data-checklist]'), checklistView(state), rulesUrl);
         renderLeaderSlot();
         renderCounter(q('[data-buildcount]'), counterView(state));
+        layout.refresh({ deck: state.counter.count });
         const groups = groupsView(state, { writable });
         renderGroups(q('[data-deck-list]'), groups);
         renderDeckGrid(q('[data-deck-grid]'), groups);
@@ -170,6 +178,7 @@ function boot(root) {
         const views = page.entries.map((entry) => entryView(entry, state, { writable, quantities, choosing }));
 
         q('[data-catalogue-count]').textContent = catalogueCount(page, !choosing);
+        layout.refresh({ catalogue: page.total });
         const hidden = hiddenLabel(page.hidden, !choosing, replacing);
         const hiddenNode = q('[data-hidden-label]');
         hiddenNode.hidden = hidden === null;
@@ -253,6 +262,7 @@ function boot(root) {
         if (screen.deckView !== 'list') {
             setDeckView('list');
         }
+        layout.select('deck');
         const line = root.querySelector(`[data-deck-list] [data-line="${CSS.escape(number)}"]`);
         if (line) {
             line.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
@@ -337,6 +347,9 @@ function boot(root) {
     });
 
     wireRename(root, write, api);
+    if (writable) {
+        installImporter(root, { api, write });
+    }
 
     api.state()
         .then((body) => {

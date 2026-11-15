@@ -138,3 +138,27 @@ button.rb-op-color:disabled { opacity: .4; cursor: not-allowed; }
    (non téléchargée, pas de réseau) laisse le repère de l'épreuve, pas un cadre vide. */
 .rb-op-art { position: relative; overflow: hidden; }
 .rb-op-art__img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+
+/* --- Ajouts de l'écran (one-piece E2/5.3) ------------------------------------
+   « Import a list » (§7, getdesign §13.5) : le `textarea.rb-code` du thème, et
+   une gouttière de numéros de ligne que le thème n'a pas. La gouttière suit la
+   hauteur de ligne du champ (1.5) et son défilement (`importer.js`) ; le champ
+   ne replie pas (`wrap="off"`), sinon un numéro désignerait une ligne visuelle. */
+.rb-op-import { --bs-offcanvas-width: 600px; }
+.rb-op-editor { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: stretch; }
+.rb-op-editor__gutter {
+  margin: 0; padding: .375rem var(--rb-sp-2); overflow: hidden; user-select: none;
+  min-width: 4ch; text-align: right;
+  font-family: var(--rb-font-mono); font-size: var(--rb-fs-sm); line-height: 1.5;
+  color: var(--rb-text-dim); background: var(--rb-surface-1); border: 1px solid var(--rb-line); border-right: 0;
+}
+.rb-op-editor__text { resize: vertical; white-space: pre; overflow: auto; }
+/* Le lieu d'un diagnostic (« element 42 », « line 6 ») et son signe écrit. */
+.rb-op-diag__sign { font-family: var(--rb-font-chrome); font-weight: 600; white-space: nowrap; }
+.rb-op-diag__text { font-family: var(--rb-font-mono); font-size: .85em; color: var(--rb-text-muted); }
+
+/* Sous 1200 px : deux onglets FIXES (`layout.js`). `:not([hidden])` parce
+   qu'un `display` posé ici l'emporterait sur l'attribut. L'onglet choisi se lit
+   au contour et à `aria-selected`, jamais à un aplat. */
+.rb-op-tabs:not([hidden]) { display: flex; gap: var(--rb-sp-2); }
+.rb-op-tabs [aria-selected="true"] { border-color: var(--rb-primary); color: var(--rb-primary); }

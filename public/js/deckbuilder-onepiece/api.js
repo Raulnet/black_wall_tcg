@@ -7,15 +7,20 @@
  *
  * The screen never REMOVES the Leader (E2/5.2.1): « Change Leader » asks the catalogue for Leaders, and choosing one
  * is a single `PUT …/leader`, which replaces the one in place. `DELETE …/leader` stays on the API, unused here.
+ *
+ * A pasted list (E2/5.3) is first REVIEWED (`POST …/import/review`, nothing written), then APPLIED (`POST …/import`,
+ * the complete state). A refused apply keeps what the server put in `data` — the `422 LIST_NOT_APPLICABLE` carries
+ * the review there, which the import zone shows again.
  */
 
 export class ApiError extends Error {
-    constructor(code, message, status, rule = null) {
+    constructor(code, message, status, rule = null, data = null) {
         super(message);
         this.name = 'ApiError';
         this.code = code;
         this.status = status;
         this.rule = rule;
+        this.data = data;
     }
 }
 
@@ -72,6 +77,8 @@ export function createApi(deckUrl) {
         setQuantity: (number, quantity) => call('PUT', `/cards/${encodeURIComponent(number)}`, { quantity }),
         setLeader: (number) => call('PUT', '/leader', { number }),
         rename: (name) => call('PATCH', '', { name }),
+        reviewList: (text) => call('POST', '/import/review', { text }),
+        importList: (text) => call('POST', '/import', { text }),
         catalogue,
     };
 }
@@ -92,6 +99,7 @@ async function unwrap(response) {
             failure.message || 'The request was refused.',
             response.status,
             failure.rule || null,
+            (body && body.data) || null,
         );
     }
 

@@ -418,6 +418,50 @@ Référence : E2/5.2
   - Et aucun pas, aucun « Choose », aucun « Change Leader » n'est actif, le nom n'est pas éditable
   - Et le verdict, la checklist et le deck se lisent comme pour un deck à soi
 
+## 19. Importer une liste dans le constructeur (E2)
+
+Référence : E2/5.3
+
+- [ ] **La zone prévient avant d'écrire**
+  - Quand je clique « Import a list » sur un deck à moi
+  - Alors un tiroir s'ouvre à droite : un avertissement `!` dit que la liste **remplace** le deck en cours, son Leader
+    et toutes ses cartes, et que rien n'est écrit avant « Apply »
+  - Et le champ est en police mono, avec une gouttière de numéros de ligne ; « Apply » est désactivé
+  - Et sur un deck importé, le bouton « Import a list » n'existe pas
+- [ ] **Une liste réelle se revoit puis s'applique**
+  - Quand je colle le contenu de `koala_hand_cream_11_10_2026.txt` (un tableau JSON sur une ligne) et clique « Review »
+  - Alors la revue dit `✓ The list applies`, la prévisualisation dit « Leader OP12-081 · 50 cards · N card numbers »
+    et liste chaque numéro avec sa quantité
+  - Et « Apply » s'active ; si je modifie le texte, il se désactive et demande une nouvelle revue
+  - Quand je clique « Apply »
+  - Alors le tiroir se ferme, le Leader est `OP12-081`, le compteur dit `50 / 50` et le verdict suit
+- [ ] **Une liste fautive dit où, et n'écrit rien**
+  - Quand je colle `["faulty","OP12-081","OP16-001_p1","OP99-999"]` et clique « Review »
+  - Alors la revue dit `✕ The list does not apply — 2 blocking diagnostics`
+  - Et une ligne `element 3` `✕ Blocking` dit que `OP16-001_p1` nomme une impression, une ligne `element 4` que
+    `OP99-999` n'est pas dans la liste de cartes — le signe et le mot distinguent un bloquant d'un avertissement,
+    pas la couleur seule
+  - Et « Apply » reste désactivé, et le deck n'a pas changé
+- [ ] **Le format à lignes est lu aussi**
+  - Quand je colle `1xOP12-081` puis `4xOP16-001_p1` sur deux lignes et clique « Review »
+  - Alors le diagnostic dit `line 2`, et la gouttière numérote les deux lignes
+
+## 20. Le constructeur sous 1200 px (E2)
+
+Référence : E2/5.3
+
+- [ ] **Deux onglets, le verdict toujours visible**
+  - Quand je réduis la fenêtre sous 1200 px de large (1000 px)
+  - Alors deux onglets « Catalogue N » / « Deck N » apparaissent sous le verdict, et un seul panneau est montré
+  - Et le verdict reste visible sur les deux onglets
+  - Et les flèches gauche/droite passent d'un onglet à l'autre
+- [ ] **Un coupable mène à l'onglet Deck**
+  - Quand, sur l'onglet Catalogue, je clique le numéro d'un coupable dans le verdict
+  - Alors l'onglet Deck s'ouvre et sa ligne prend le focus
+- [ ] **Au-dessus de 1200 px, les deux colonnes reviennent**
+  - Quand j'élargis la fenêtre
+  - Alors les onglets disparaissent et le catalogue et le deck sont côte à côte
+
 ## Limites connues, qui ne sont pas des écarts
 
 - Le fil d'Ariane d'une entrée-intitulé sans titre (`1.2` « Fin de la partie », `7.1.4` « Étape de Dégâts ») n'y

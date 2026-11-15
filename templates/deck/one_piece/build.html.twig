@@ -9,7 +9,10 @@
     `/api/onepiece/decks/{id}` (E2/4.2) and re-rendered from each answer. Nothing here judges the deck.
 
     An imported deck opens on this screen marked read-only, as on the default path: the write is refused by the API
-    (`403 IMPORTED_DECK`), so the screen does not offer it.
+    (`403 IMPORTED_DECK`), so the screen does not offer it — « Import a list » included.
+
+    E2/5.3 adds the import zone (`#op-import`, design spec §7, getdesign §13.5) and, under 1200 px, two FIXED tabs
+    Catalogue / Deck (`layout.js`). The verdict sits above both panels, so it stays visible on either tab.
 #}
 {% block title %}Building {{ deck.name }}{% endblock %}
 
@@ -57,6 +60,11 @@
                 </div>
             </div>
             <div class="rb-deckhead__actions">
+                {% if not deck.imported %}
+                    {# Replaces the composition: the zone says so before anything is written (E2/5.3). #}
+                    <button type="button" class="btn btn-secondary" data-bs-toggle="offcanvas"
+                            data-bs-target="#op-import" aria-controls="op-import" data-import-open>Import a list</button>
+                {% endif %}
                 {# The only primary action: legality is continuous, so there is no « Validate » (spec §5.3). #}
                 <a class="btn btn-primary" href="{{ path('app_deck_show', { id: deck.id }) }}" data-done>Done</a>
             </div>
@@ -77,8 +85,20 @@
                     data-bs-target="#op-deck-status" aria-controls="op-deck-status">Deck status</button>
         </div>
 
+        {# Under 1200 px only (`layout.js`): fixed tabs, never a carousel; each says what its panel holds. #}
+        <div class="rb-brackets rb-op-tabs mt-3" role="tablist" aria-label="Deck builder panels" data-tabs hidden>
+            <button type="button" class="btn btn-secondary btn-sm" role="tab" id="op-tab-catalogue"
+                    data-tab="catalogue" aria-controls="op-panel-catalogue" aria-selected="true">
+                Catalogue <span class="rb-num" data-tab-count="catalogue">—</span>
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm" role="tab" id="op-tab-deck"
+                    data-tab="deck" aria-controls="op-panel-deck" aria-selected="false" tabindex="-1">
+                Deck <span class="rb-num" data-tab-count="deck">—</span>
+            </button>
+        </div>
+
         <div class="rb-deck-layout rb-deck-layout--build mt-4">
-            <section aria-labelledby="op-catalogue-title">
+            <section aria-labelledby="op-catalogue-title" id="op-panel-catalogue" data-panel="catalogue">
                 <h2 class="rb-hud-title" id="op-catalogue-title">Catalogue
                     <span class="rb-num text-body-secondary" data-catalogue-count></span></h2>
 
@@ -183,7 +203,7 @@
                 </div>
             </section>
 
-            <aside aria-labelledby="op-deck-title">
+            <aside aria-labelledby="op-deck-title" id="op-panel-deck" data-panel="deck">
                 <h2 class="rb-hud-title" id="op-deck-title">Deck</h2>
                 <div data-leader-slot></div>
 
@@ -239,6 +259,45 @@
                 <div class="rb-legality" data-checklist></div>
             </div>
         </div>
+
+        {% if not deck.imported %}
+            {# « Import a list » (E2/5.3): Review asks the server, which writes nothing; Apply opens only on a review
+               that says the list applies, and replaces the composition. Everything shown is the served review. #}
+            <div class="offcanvas offcanvas-end rb-op-import" tabindex="-1" id="op-import"
+                 aria-labelledby="op-import-title" data-import>
+                <div class="offcanvas-header">
+                    <h2 class="offcanvas-title rb-hud-title" id="op-import-title">Import a list</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+                </div>
+                <div class="offcanvas-body">
+                    <p class="rb-diag rb-diag--warning" data-import-warning>
+                        <span class="rb-diag__id" aria-hidden="true">!</span>
+                        <span class="rb-diag__msg">The list <strong>replaces</strong> the deck in progress — its Leader
+                            and every card. Nothing is written before « Apply ».</span>
+                    </p>
+                    <label class="form-label mt-3" for="op-import-text">List</label>
+                    <div class="rb-op-editor">
+                        <pre class="rb-op-editor__gutter" aria-hidden="true" data-import-gutter>1</pre>
+                        <textarea class="form-control rb-code rb-op-editor__text" id="op-import-text" rows="14"
+                                  wrap="off" spellcheck="false" autocomplete="off" data-import-text
+                                  aria-describedby="op-import-help"
+                                  placeholder='["Deck name","OP12-081","OP17-084","OP17-084"]'></textarea>
+                    </div>
+                    <p class="form-text" id="op-import-help">
+                        A JSON array as onepiecetopdecks serves it — the deck name, then one card number per copy — or
+                        one line per card (<code>4xOP16-002</code>). A diagnostic names its place as the server reads
+                        it: <span class="rb-num">element N</span> in the array, <span class="rb-num">line N</span>
+                        in the lines.
+                    </p>
+                    <div class="rb-formbar mt-3">
+                        <button type="button" class="btn btn-secondary btn-sm" data-import-review>Review</button>
+                        <button type="button" class="btn btn-primary btn-sm" data-import-apply disabled>Apply</button>
+                        <span class="small text-body-secondary" data-import-hint>Review the list to apply it.</span>
+                    </div>
+                    <div class="mt-3" data-import-report role="status" aria-live="polite"></div>
+                </div>
+            </div>
+        {% endif %}
     </main>
 {% endblock %}
 
