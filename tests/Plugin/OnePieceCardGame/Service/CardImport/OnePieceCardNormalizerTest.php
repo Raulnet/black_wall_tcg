@@ -8,7 +8,7 @@ use App\Plugin\OnePieceCardGame\Entity\OnePieceAttribute;
 use App\Plugin\OnePieceCardGame\Entity\OnePieceCardCategory;
 use App\Plugin\OnePieceCardGame\Entity\OnePieceColor;
 use App\Plugin\OnePieceCardGame\Service\CardImport\AbsentBase;
-use App\Plugin\OnePieceCardGame\Service\CardImport\DivergentParallel;
+use App\Plugin\OnePieceCardGame\Service\CardImport\DivergentPrinting;
 use App\Plugin\OnePieceCardGame\Service\CardImport\OnePieceCardListPage;
 use App\Plugin\OnePieceCardGame\Service\CardImport\OnePieceCardNormalizer;
 use App\Plugin\OnePieceCardGame\Service\CardImport\OnePieceCardsRaw;
@@ -42,7 +42,7 @@ final class OnePieceCardNormalizerTest extends TestCase
     /** The classes of the normalizer (2.1), read by the source test. */
     private const NORMALIZER = [
         'OnePieceCardNormalizer', 'PrintedVocabulary', 'PrintedSetIndex', 'PrintedCharacteristics',
-        'UnclassifiedValue', 'CardRefusal', 'AbsentBase', 'DivergentParallel', 'OnePieceNormalizationReport',
+        'UnclassifiedValue', 'CardRefusal', 'AbsentBase', 'DivergentPrinting', 'OnePieceNormalizationReport',
         'OnePieceNormalization',
     ];
 
@@ -58,7 +58,7 @@ final class OnePieceCardNormalizerTest extends TestCase
         self::assertSame(10, $result->report->printings);
         self::assertSame([], $result->report->refusals);
         self::assertSame([], $result->report->absentBases);
-        self::assertSame([], $result->report->divergentParallels);
+        self::assertSame([], $result->report->divergentPrintings);
         // A cited card name (2.1.2) is not a keyword: it stays out of the corpus and is reported.
         self::assertSame(['[Monkey D. Luffy]' => ['OP16-001']], $result->report->undeclaredBrackets);
     }
@@ -126,8 +126,13 @@ final class OnePieceCardNormalizerTest extends TestCase
         $card = self::card($result, 'OP16-001');
 
         // The rarity differs legitimately: it lives on the printing, and is not a divergence.
-        $divergent = [new DivergentParallel('OP16-001_p1', ['name', 'power'])];
-        self::assertEquals($divergent, $result->report->divergentParallels);
+        $divergent = [new DivergentPrinting('OP16-001', 'OP16-001_p1', DivergentPrinting::PARALLEL, [
+            'name' => ['base' => 'Portgas D. Ace', 'printing' => 'Ace'],
+            'power' => ['base' => '5000', 'printing' => '6000'],
+        ])];
+        self::assertEquals($divergent, $result->report->divergentPrintings);
+        self::assertSame(['name', 'power'], $result->report->divergentPrintings[0]->fields);
+        self::assertSame(['p' => 1], $result->report->divergencesByNature());
         self::assertSame(['Portgas D. Ace', 5000], [$card['name'], $card['power']]);
         self::assertSame('SP CARD', $card['printings'][1]['rarity']);
     }
@@ -199,22 +204,37 @@ final class OnePieceCardNormalizerTest extends TestCase
             self::card($result, 'OP16-051')['printings'],
         ));
         self::assertSame([], $result->report->refusals);
+        // Identical to its base: attached, and NOT reported.
+        self::assertSame([], $result->report->divergentPrintings);
+        self::assertSame([], $result->report->divergenceRows());
         self::assertSame([], JsonSchemaSubset::validate($document, self::json(self::SCHEMA)));
         self::assertSame([], CorpusInvariants::violations($document));
     }
 
-    public function test_a_reprint_that_differs_from_its_base_refuses_the_card_undecided(): void
+    public function test_a_reprint_that_differs_from_its_base_is_attached_and_reported_with_both_values(): void
     {
         $raw = self::raw();
         $base = array_column($raw['printings'], null, 'id')['OP16-051'];
-        $raw['printings'][] = ['id' => 'OP16-051_r1', 'text' => 'Un autre texte.'] + $base;
+        $raw['printings'][] = ['seriesId' => '622302', 'id' => 'OP16-051_r1', 'text' => 'Un autre texte.',
+            'image' => 'https://fr.onepiece-cardgame.com/images/cardlist/card/OP16-051_r1.webp?1'] + $base;
         $result = self::normalize($raw);
+        $card = self::card($result, 'OP16-051');
+        $document = self::decode($result->toJson());
 
-        self::assertCount(1, $result->report->refusals);
-        $refusal = $result->report->refusals[0];
-        self::assertSame(['OP16-051', 'id', 'OP16-051_r1'], [$refusal->number, $refusal->field, $refusal->value]);
-        self::assertStringContainsString('(text) : non tranchée', $refusal->reason);
-        self::assertSame([], $result->report->divergentParallels);
+        // ⚖️ E1-17: no refusal, the card is its BASE printing, the reprint is attached and reported.
+        self::assertSame([], $result->report->refusals);
+        self::assertSame($base['text'], $card['text']);
+        self::assertSame(['OP16-051', 'OP16-051_r1'], array_column($card['printings'], 'id'));
+        self::assertEquals([new DivergentPrinting('OP16-051', 'OP16-051_r1', DivergentPrinting::REPRINT, [
+            'text' => ['base' => $base['text'], 'printing' => 'Un autre texte.'],
+        ])], $result->report->divergentPrintings);
+        self::assertSame(['r' => 1], $result->report->divergencesByNature());
+        self::assertSame([[
+            'number' => 'OP16-051', 'printing' => 'OP16-051_r1', 'nature' => 'r', 'field' => 'text',
+            'base' => $base['text'], 'printed' => 'Un autre texte.',
+        ]], $result->report->divergenceRows());
+        self::assertSame([], JsonSchemaSubset::validate($document, self::json(self::SCHEMA)));
+        self::assertSame([], CorpusInvariants::violations($document));
     }
 
     public function test_a_reprint_without_its_base_is_an_absent_base_never_promoted(): void

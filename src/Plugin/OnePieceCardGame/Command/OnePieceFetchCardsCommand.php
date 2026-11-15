@@ -46,6 +46,7 @@ final class OnePieceFetchCardsCommand extends Command
     public const RAW = 'cards.json';
     public const NORMALIZED = 'cards.normalized.json';
     public const BRACKETS = 'undeclared-brackets.json';
+    public const DIVERGENCES = 'divergent-printings.json';
     private const MIN_DELAY = 1.0;
     private const FLAGS = \JSON_PRETTY_PRINT | \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES | \JSON_THROW_ON_ERROR;
 
@@ -173,6 +174,9 @@ final class OnePieceFetchCardsCommand extends Command
         $brackets = $corpus->normalization->report->undeclaredBrackets;
         file_put_contents($output . '/' . self::BRACKETS, json_encode($brackets, self::FLAGS) . "\n");
         $io->text(\sprintf('Crochets non déclarés : %s', $output . '/' . self::BRACKETS));
+        $divergences = $corpus->normalization->report->divergenceRows();
+        file_put_contents($output . '/' . self::DIVERGENCES, json_encode($divergences, self::FLAGS) . "\n");
+        $io->text(\sprintf('Impressions divergentes, champ par champ : %s', $output . '/' . self::DIVERGENCES));
         if ($replaces) {
             $io->success(\sprintf('Fichiers suivis remplacés : %s/{%s,%s}', $directory, self::RAW, self::NORMALIZED));
 

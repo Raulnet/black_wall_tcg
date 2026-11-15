@@ -14,7 +14,9 @@ use PHPUnit\Framework\TestCase;
  * 2.1.3): each validates its schema (`CardsRaw.schema.json` 1.1, `Cards.schema.json` 1.2), the normalized one holds
  * the corpus invariants, and its counts per Set are the MEASURES of the list as fetched on {@see self::RETRIEVED_ON}
  * and replayed from its cache — a re-fetch that moves them moves this table, in the same diff
- * (`2.1.3-le-normaliseur-tient-le-corpus-entier.md#mesures-e1-2-1-3`). A missing file is a failure, never a skip.
+ * (`2.1.3-le-normaliseur-tient-le-corpus-entier.md#mesures-e1-2-1-3`; since the 2.1.4 a divergent reprint is attached,
+ * `2.1.4-une-reimpression-divergente-est-rattachee-et-rapportee.md#mesures-e1-2-1-4`). A missing file is a failure,
+ * never a skip.
  */
 final class TrackedCardsTest extends TestCase
 {
@@ -30,17 +32,17 @@ final class TrackedCardsTest extends TestCase
      */
     private const COUNTS = [
         '622015' => [5, 5], '622016' => [5, 5], '622017' => [5, 5], '622018' => [5, 6], '622019' => [5, 5],
-        '622020' => [5, 5], '622021' => [16, 30], '622022' => [17, 31], '622023' => [4, 14], '622024' => [5, 5],
-        '622025' => [6, 14], '622026' => [7, 11], '622027' => [5, 15], '622028' => [5, 6], '622029' => [17, 31],
-        '622030' => [17, 34], '622031' => [5, 8], '622032' => [5, 12], '622033' => [5, 12], '622034' => [5, 11],
-        '622035' => [5, 10], '622036' => [5, 10], '622109' => [111, 139], '622110' => [116, 144],
-        '622111' => [115, 146], '622112' => [111, 144], '622113' => [116, 167], '622114' => [150, 193],
-        '622115' => [149, 195], '622116' => [119, 155], '622117' => [119, 169], '622118' => [119, 119],
-        '622202' => [61, 79], '622203' => [62, 90], '622205' => [61, 95], '622301' => [4, 11], '622302' => [18, 110],
-        '622801' => [0, 2], '622901' => [26, 83],
+        '622020' => [5, 5], '622021' => [17, 32], '622022' => [17, 31], '622023' => [5, 15], '622024' => [5, 5],
+        '622025' => [6, 15], '622026' => [7, 13], '622027' => [5, 15], '622028' => [5, 6], '622029' => [17, 31],
+        '622030' => [17, 34], '622031' => [5, 13], '622032' => [5, 15], '622033' => [5, 15], '622034' => [5, 14],
+        '622035' => [5, 15], '622036' => [5, 13], '622109' => [119, 151], '622110' => [119, 147],
+        '622111' => [119, 150], '622112' => [119, 153], '622113' => [120, 173], '622114' => [151, 195],
+        '622115' => [149, 196], '622116' => [119, 155], '622117' => [119, 169], '622118' => [119, 119],
+        '622202' => [61, 79], '622203' => [62, 90], '622205' => [61, 95], '622301' => [4, 11], '622302' => [18, 129],
+        '622801' => [0, 3], '622901' => [27, 91],
     ];
     /** The raw entries (one per block served) and the normalized cards and printings, on that day. */
-    private const TOTALS = ['entries' => 3105, 'cards' => 1616, 'printings' => 2326];
+    private const TOTALS = ['entries' => 3105, 'cards' => 1647, 'printings' => 2419];
 
     public function test_both_tracked_files_validate_their_schema(): void
     {

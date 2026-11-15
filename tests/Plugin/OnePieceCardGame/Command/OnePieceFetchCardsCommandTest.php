@@ -68,6 +68,8 @@ final class OnePieceFetchCardsCommandTest extends TestCase
         self::assertFileExists($this->written('cards.json'));
         self::assertFileExists($this->written('cards.normalized.json'));
         self::assertFileExists($this->written('undeclared-brackets.json'));
+        // The sample page prints no divergent printing: the list is written, empty (2.1.4).
+        self::assertSame([], self::decode($this->written('divergent-printings.json')));
         $display = $this->display($tester);
         self::assertStringContainsString('Les fichiers suivis ne sont PAS remplacés', $display);
         self::assertMatchesRegularExpression('/622116\s+OP-16\s+0 → 6\s+0 → 10\s+modifié/u', $display);

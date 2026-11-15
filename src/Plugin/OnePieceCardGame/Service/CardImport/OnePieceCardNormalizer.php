@@ -19,9 +19,10 @@ use App\Plugin\OnePieceCardGame\Service\Keyword\PrintedKeyword;
  *   product label and matches nothing.
  * - **One card per number, from its BASE printing** — the id without suffix (⚖️ E1-9). Its Set is the Set of that
  *   printing. Each printing keeps its own Set, extension, rarity and image.
- * - **The other printings are `_pN` (parallel) and `_rN` (reprint)**, both attached to their number (2.1.3). A
- *   reprint that prints a characteristic different from its base is NOT attached: whether it is the same card is
- *   undecided, and the card is refused by name. A parallel that differs is a {@see DivergentParallel}, attached.
+ * - **The other printings are `_pN` (parallel) and `_rN` (reprint)**, both attached to their number (2.1.3). One
+ *   that prints a characteristic different from its base is attached all the same and reported as a
+ *   {@see DivergentPrinting}, with both values: the card is its BASE printing, whatever a reprint corrects
+ *   (⚖️ E1-17, 2.1.4) — the divergence is published data, never a correction nor a refusal.
  * - **A number with no base printing is an {@see AbsentBase}** and stays out of the corpus (⚖️ E1-10, counted) — a
  *   reprint is never promoted to a base.
  * - **A value it cannot classify stops THAT card** ({@see CardRefusal}: number, field, value); the rest is produced.
@@ -43,7 +44,6 @@ final readonly class OnePieceCardNormalizer
         'trigger',
     ];
     private const SUFFIX = '_[pr][0-9]+';
-    private const REPRINT = '/_r[0-9]+$/';
 
     public function __construct(private OnePieceKeywordExtractor $keywords)
     {
@@ -94,7 +94,7 @@ final readonly class OnePieceCardNormalizer
     /**
      * @param list<array<string, string|null>> $printings
      *
-     * @return AbsentBase|array{0: array<string, mixed>, 1: list<DivergentParallel>, 2: list<string>}
+     * @return AbsentBase|array{0: array<string, mixed>, 1: list<DivergentPrinting>, 2: list<string>}
      */
     private function card(string $number, array $printings, PrintedSetIndex $sets): AbsentBase|array
     {
@@ -102,15 +102,7 @@ final readonly class OnePieceCardNormalizer
         if ($base === null) {
             return new AbsentBase($number, array_map(static fn (array $p): string => (string) $p['id'], $printings));
         }
-        $divergent = self::divergences($base, $printings);
-        foreach ($divergent as $printing) {
-            if (preg_match(self::REPRINT, $printing->printingId) === 1) {
-                throw new UnclassifiedValue('id', $printing->printingId, \sprintf(
-                    'réimpression qui diverge de sa base (%s) : non tranchée',
-                    implode(', ', $printing->fields),
-                ));
-            }
-        }
+        $divergent = self::divergences($number, $base, $printings);
         $characteristics = PrintedCharacteristics::of($base);
         $extraction = $this->keywords->extract(
             (string) $characteristics['text'],
@@ -172,18 +164,22 @@ final readonly class OnePieceCardNormalizer
      * @param array<string, string|null>       $base
      * @param list<array<string, string|null>> $printings
      *
-     * @return list<DivergentParallel>
+     * @return list<DivergentPrinting>
      */
-    private static function divergences(array $base, array $printings): array
+    private static function divergences(string $number, array $base, array $printings): array
     {
         $divergent = [];
         foreach ($printings as $printing) {
-            $fields = array_values(array_filter(
-                self::CHARACTERISTICS,
-                static fn (string $field): bool => $printing[$field] !== $base[$field],
-            ));
-            if ($fields !== []) {
-                $divergent[] = new DivergentParallel((string) $printing['id'], $fields);
+            $differences = [];
+            foreach (self::CHARACTERISTICS as $field) {
+                if ($printing[$field] !== $base[$field]) {
+                    $differences[$field] = ['base' => $base[$field], 'printing' => $printing[$field]];
+                }
+            }
+            if ($differences !== []) {
+                $id = (string) $printing['id'];
+                $nature = DivergentPrinting::natureOf($number, $id);
+                $divergent[] = new DivergentPrinting($number, $id, $nature, $differences);
             }
         }
 

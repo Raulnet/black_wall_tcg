@@ -10908,6 +10908,92 @@
             ]
         },
         {
+            "number": "OP09-004",
+            "set": "622109",
+            "name": "Shanks",
+            "category": "personnage",
+            "colors": [
+                "rouge"
+            ],
+            "types": [
+                "Quatre Empereurs",
+                "Équipage du Roux"
+            ],
+            "attributes": [
+                "tranche"
+            ],
+            "power": 12000,
+            "cost": 10,
+            "life": null,
+            "counter": null,
+            "text": "Tous les Personnages adverses perdent -1000 de puissance.\n[Initiative] (Cette carte peut attaquer durant le tour où elle est jouée.)",
+            "triggerText": null,
+            "block": "3",
+            "keywords": [
+                {
+                    "id": "rush"
+                }
+            ],
+            "printings": [
+                {
+                    "id": "OP09-004",
+                    "base": true,
+                    "set": "622109",
+                    "extension": "-LES NOUVEAUX EMPEREURS- [OP-09]",
+                    "rarity": "SR",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP09-004.webp?261016"
+                },
+                {
+                    "id": "OP09-004_p1",
+                    "base": false,
+                    "set": "622109",
+                    "extension": "-LES NOUVEAUX EMPEREURS- [OP-09]",
+                    "rarity": "SR",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP09-004_p1.webp?261016"
+                },
+                {
+                    "id": "OP09-004_p2",
+                    "base": false,
+                    "set": "622109",
+                    "extension": "-LES NOUVEAUX EMPEREURS- [OP-09]",
+                    "rarity": "SR",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP09-004_p2.webp?261016"
+                },
+                {
+                    "id": "OP09-004_p3",
+                    "base": false,
+                    "set": "622109",
+                    "extension": "-LES NOUVEAUX EMPEREURS- [OP-09]",
+                    "rarity": "SP CARD",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP09-004_p3.webp?261016"
+                },
+                {
+                    "id": "OP09-004_p4",
+                    "base": false,
+                    "set": "622113",
+                    "extension": "-SUCCESSEURS-[OP-13]",
+                    "rarity": "SP CARD",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP09-004_p4.webp?261016"
+                },
+                {
+                    "id": "OP09-004_p5",
+                    "base": false,
+                    "set": "622113",
+                    "extension": "-SUCCESSEURS-[OP-13]",
+                    "rarity": "SP CARD",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP09-004_p5.webp?261016"
+                },
+                {
+                    "id": "OP09-004_r1",
+                    "base": false,
+                    "set": "622302",
+                    "extension": "PREMIUM BOOSTER -ONE PIECE CARD THE BEST VOL.2- [PRB-02]",
+                    "rarity": "SR",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP09-004_r1.webp?261016"
+                }
+            ]
+        },
+        {
             "number": "OP09-005",
             "set": "622109",
             "name": "Silvers Rayleigh",
@@ -13324,6 +13410,68 @@
             ]
         },
         {
+            "number": "OP09-056",
+            "set": "622109",
+            "name": "Mr 3 (Galdino)",
+            "category": "personnage",
+            "colors": [
+                "bleu"
+            ],
+            "types": [
+                "Cross Guild",
+                "Ex-Baroque Works"
+            ],
+            "attributes": [
+                "special"
+            ],
+            "power": 2000,
+            "cost": 1,
+            "life": null,
+            "counter": 1000,
+            "text": "[Jouée] Regardez 4 cartes du dessus de votre deck, révélez jusqu'à 1 carte de type {Cross Guild} ou incluant «Baroque Works» dans son type autre que [Mr 3 (Galdino)] et ajoutez-la à votre main. Puis, placez les cartes restantes au-dessous de votre deck dans l'ordre de votre choix.",
+            "triggerText": null,
+            "block": "3",
+            "keywords": [
+                {
+                    "id": "on_play"
+                }
+            ],
+            "printings": [
+                {
+                    "id": "OP09-056",
+                    "base": true,
+                    "set": "622109",
+                    "extension": "-LES NOUVEAUX EMPEREURS- [OP-09]",
+                    "rarity": "R",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP09-056.webp?261016"
+                },
+                {
+                    "id": "OP09-056_p1",
+                    "base": false,
+                    "set": "622302",
+                    "extension": "PREMIUM BOOSTER -ONE PIECE CARD THE BEST VOL.2- [PRB-02]",
+                    "rarity": "R",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP09-056_p1.webp?261016"
+                },
+                {
+                    "id": "OP09-056_r1",
+                    "base": false,
+                    "set": "622025",
+                    "extension": "-BLEU Baggy- [ST-25]",
+                    "rarity": "R",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP09-056_r1.webp?261016"
+                },
+                {
+                    "id": "OP09-056_r2",
+                    "base": false,
+                    "set": "622302",
+                    "extension": "PREMIUM BOOSTER -ONE PIECE CARD THE BEST VOL.2- [PRB-02]",
+                    "rarity": "R",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP09-056_r2.webp?261016"
+                }
+            ]
+        },
+        {
             "number": "OP09-057",
             "set": "622109",
             "name": "Cross Guild",
@@ -13999,6 +14147,66 @@
             ]
         },
         {
+            "number": "OP09-072",
+            "set": "622109",
+            "name": "Franky",
+            "category": "personnage",
+            "colors": [
+                "violet"
+            ],
+            "types": [
+                "Équipage de Chapeau de paille"
+            ],
+            "attributes": [
+                "frappe"
+            ],
+            "power": 5000,
+            "cost": 4,
+            "life": null,
+            "counter": 1000,
+            "text": "[Bloqueur] (Après que votre adversaire a déclaré une attaque, vous pouvez épuiser cette carte pour qu'elle devienne la cible de l'attaque.)\n[Jouée] DON!! -2 ; vous pouvez défausser 1 carte de votre main : Piochez 2 cartes.",
+            "triggerText": null,
+            "block": "3",
+            "keywords": [
+                {
+                    "id": "blocker"
+                },
+                {
+                    "id": "on_play"
+                },
+                {
+                    "id": "don_minus_x",
+                    "value": 2
+                }
+            ],
+            "printings": [
+                {
+                    "id": "OP09-072",
+                    "base": true,
+                    "set": "622109",
+                    "extension": "-LES NOUVEAUX EMPEREURS- [OP-09]",
+                    "rarity": "SR",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP09-072.webp?261016"
+                },
+                {
+                    "id": "OP09-072_p1",
+                    "base": false,
+                    "set": "622109",
+                    "extension": "-LES NOUVEAUX EMPEREURS- [OP-09]",
+                    "rarity": "SR",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP09-072_p1.webp?261016"
+                },
+                {
+                    "id": "OP09-072_r1",
+                    "base": false,
+                    "set": "622302",
+                    "extension": "PREMIUM BOOSTER -ONE PIECE CARD THE BEST VOL.2- [PRB-02]",
+                    "rarity": "SR",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP09-072_r1.webp?261016"
+                }
+            ]
+        },
+        {
             "number": "OP09-073",
             "set": "622109",
             "name": "Brook",
@@ -14171,6 +14379,199 @@
                     "extension": "PREMIUM BOOSTER -ONE PIECE CARD THE BEST VOL.2- [PRB-02]",
                     "rarity": "R",
                     "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP09-076_r2.webp?261016"
+                }
+            ]
+        },
+        {
+            "number": "OP09-077",
+            "set": "622109",
+            "name": "Gum Gum Foudre",
+            "category": "evenement",
+            "colors": [
+                "violet"
+            ],
+            "types": [
+                "Quatre Empereurs",
+                "Équipage de Chapeau de paille"
+            ],
+            "attributes": [],
+            "power": null,
+            "cost": 2,
+            "life": null,
+            "counter": null,
+            "text": "[Principale] DON!! -2 (Vous pouvez renvoyer à votre deck DON!! le nombre indiqué de cartes DON!! de votre terrain.) : Mettez KO jusqu'à 1 Personnage adverse ayant 6000 de puissance ou moins.",
+            "triggerText": "[Déclenchement] Ajoutez jusqu'à 1 carte DON!! redressée de votre deck DON!!.",
+            "block": "3",
+            "keywords": [
+                {
+                    "id": "main"
+                },
+                {
+                    "id": "don_minus_x",
+                    "value": 2
+                },
+                {
+                    "id": "ko"
+                },
+                {
+                    "id": "trigger"
+                }
+            ],
+            "printings": [
+                {
+                    "id": "OP09-077",
+                    "base": true,
+                    "set": "622109",
+                    "extension": "-LES NOUVEAUX EMPEREURS- [OP-09]",
+                    "rarity": "UC",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP09-077.webp?261016"
+                },
+                {
+                    "id": "OP09-077_p1",
+                    "base": false,
+                    "set": "622302",
+                    "extension": "PREMIUM BOOSTER -ONE PIECE CARD THE BEST VOL.2- [PRB-02]",
+                    "rarity": "UC",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP09-077_p1.webp?261016"
+                },
+                {
+                    "id": "OP09-077_r1",
+                    "base": false,
+                    "set": "622026",
+                    "extension": "-VIOLET/NOIR Monkey D. Luffy- [ST-26]",
+                    "rarity": "UC",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP09-077_r1.webp?261016"
+                },
+                {
+                    "id": "OP09-077_r2",
+                    "base": false,
+                    "set": "622302",
+                    "extension": "PREMIUM BOOSTER -ONE PIECE CARD THE BEST VOL.2- [PRB-02]",
+                    "rarity": "UC",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP09-077_r2.webp?261016"
+                }
+            ]
+        },
+        {
+            "number": "OP09-078",
+            "set": "622109",
+            "name": "Gum Gum Gigant",
+            "category": "evenement",
+            "colors": [
+                "violet"
+            ],
+            "types": [
+                "Quatre Empereurs",
+                "Équipage de Chapeau de paille"
+            ],
+            "attributes": [],
+            "power": null,
+            "cost": 1,
+            "life": null,
+            "counter": null,
+            "text": "[Contre] DON!! -2 ; vous pouvez défausser 1 carte de votre main : Si votre Leader est de type {Équipage de Chapeau de paille}, jusqu'à 1 de vos Leaders ou Personnages gagne +4000 de puissance pour tout le combat. Puis, piochez 2 cartes.",
+            "triggerText": null,
+            "block": "3",
+            "keywords": [
+                {
+                    "id": "counter"
+                },
+                {
+                    "id": "don_minus_x",
+                    "value": 2
+                }
+            ],
+            "printings": [
+                {
+                    "id": "OP09-078",
+                    "base": true,
+                    "set": "622109",
+                    "extension": "-LES NOUVEAUX EMPEREURS- [OP-09]",
+                    "rarity": "R",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP09-078.webp?261016"
+                },
+                {
+                    "id": "OP09-078_p1",
+                    "base": false,
+                    "set": "622026",
+                    "extension": "-VIOLET/NOIR Monkey D. Luffy- [ST-26]",
+                    "rarity": "R",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP09-078_p1.webp?261016"
+                },
+                {
+                    "id": "OP09-078_p2",
+                    "base": false,
+                    "set": "622302",
+                    "extension": "PREMIUM BOOSTER -ONE PIECE CARD THE BEST VOL.2- [PRB-02]",
+                    "rarity": "SP R",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP09-078_p2.webp?261016"
+                },
+                {
+                    "id": "OP09-078_r1",
+                    "base": false,
+                    "set": "622302",
+                    "extension": "PREMIUM BOOSTER -ONE PIECE CARD THE BEST VOL.2- [PRB-02]",
+                    "rarity": "R",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP09-078_r1.webp?261016"
+                }
+            ]
+        },
+        {
+            "number": "OP09-079",
+            "set": "622109",
+            "name": "Gum Gum Saut à la corde",
+            "category": "evenement",
+            "colors": [
+                "violet"
+            ],
+            "types": [
+                "Quatre Empereurs",
+                "Équipage de Chapeau de paille"
+            ],
+            "attributes": [],
+            "power": null,
+            "cost": 2,
+            "life": null,
+            "counter": null,
+            "text": "[Principale] DON!! -2 (Vous pouvez renvoyer à votre deck DON!! le nombre indiqué de cartes DON!! de votre terrain.) : Épuisez jusqu'à 1 Personnage adverse ayant un coût de 5 ou moins. Puis, piochez 1 carte.",
+            "triggerText": "[Déclenchement] Ajoutez jusqu'à 1 carte DON!! redressée de votre deck DON!!.",
+            "block": "3",
+            "keywords": [
+                {
+                    "id": "main"
+                },
+                {
+                    "id": "don_minus_x",
+                    "value": 2
+                },
+                {
+                    "id": "trigger"
+                }
+            ],
+            "printings": [
+                {
+                    "id": "OP09-079",
+                    "base": true,
+                    "set": "622109",
+                    "extension": "-LES NOUVEAUX EMPEREURS- [OP-09]",
+                    "rarity": "C",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP09-079.webp?261016"
+                },
+                {
+                    "id": "OP09-079_p1",
+                    "base": false,
+                    "set": "622302",
+                    "extension": "PREMIUM BOOSTER -ONE PIECE CARD THE BEST VOL.2- [PRB-02]",
+                    "rarity": "C",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP09-079_p1.webp?261016"
+                },
+                {
+                    "id": "OP09-079_r1",
+                    "base": false,
+                    "set": "622302",
+                    "extension": "PREMIUM BOOSTER -ONE PIECE CARD THE BEST VOL.2- [PRB-02]",
+                    "rarity": "C",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP09-079_r1.webp?261016"
                 }
             ]
         },
@@ -14943,6 +15344,114 @@
                     "extension": "-NOIR Marshall D. Teach- [ST-27]",
                     "rarity": "R",
                     "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP09-095_r1.webp?261016"
+                }
+            ]
+        },
+        {
+            "number": "OP09-096",
+            "set": "622109",
+            "name": "L'avènement de mon règne !!",
+            "category": "evenement",
+            "colors": [
+                "noir"
+            ],
+            "types": [
+                "Équipage de Barbe Noire"
+            ],
+            "attributes": [],
+            "power": null,
+            "cost": 1,
+            "life": null,
+            "counter": null,
+            "text": "[Principale] Regardez 3 cartes du dessus de votre deck, révélez jusqu'à 1 carte de type {Équipage de Barbe Noire} autre que [L'avènement de mon règne !!] et ajoutez-la à votre main. Puis, placez les cartes restantes dans votre Défausse.",
+            "triggerText": "[Déclenchement] Activez l'effet [Principale] de cette carte.",
+            "block": "3",
+            "keywords": [
+                {
+                    "id": "main"
+                },
+                {
+                    "id": "trigger"
+                }
+            ],
+            "printings": [
+                {
+                    "id": "OP09-096",
+                    "base": true,
+                    "set": "622109",
+                    "extension": "-LES NOUVEAUX EMPEREURS- [OP-09]",
+                    "rarity": "R",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP09-096.webp?261016"
+                },
+                {
+                    "id": "OP09-096_p1",
+                    "base": false,
+                    "set": "622302",
+                    "extension": "PREMIUM BOOSTER -ONE PIECE CARD THE BEST VOL.2- [PRB-02]",
+                    "rarity": "SP R",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP09-096_p1.webp?261016"
+                },
+                {
+                    "id": "OP09-096_r1",
+                    "base": false,
+                    "set": "622302",
+                    "extension": "PREMIUM BOOSTER -ONE PIECE CARD THE BEST VOL.2- [PRB-02]",
+                    "rarity": "R",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP09-096_r1.webp?261016"
+                }
+            ]
+        },
+        {
+            "number": "OP09-097",
+            "set": "622109",
+            "name": "Tourbillon noir",
+            "category": "evenement",
+            "colors": [
+                "noir"
+            ],
+            "types": [
+                "Équipage de Barbe Noire"
+            ],
+            "attributes": [],
+            "power": null,
+            "cost": 2,
+            "life": null,
+            "counter": null,
+            "text": "[Contre] Annulez les effets de jusqu'à 1 Leader ou Personnage adverse et faites-lui perdre -4000 de puissance pour tout le tour.",
+            "triggerText": "[Déclenchement] Annulez les effets de jusqu'à 1 Leader ou Personnage adverse pour tout le tour.",
+            "block": "3",
+            "keywords": [
+                {
+                    "id": "counter"
+                },
+                {
+                    "id": "trigger"
+                }
+            ],
+            "printings": [
+                {
+                    "id": "OP09-097",
+                    "base": true,
+                    "set": "622109",
+                    "extension": "-LES NOUVEAUX EMPEREURS- [OP-09]",
+                    "rarity": "C",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP09-097.webp?261016"
+                },
+                {
+                    "id": "OP09-097_p1",
+                    "base": false,
+                    "set": "622302",
+                    "extension": "PREMIUM BOOSTER -ONE PIECE CARD THE BEST VOL.2- [PRB-02]",
+                    "rarity": "C",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP09-097_p1.webp?261016"
+                },
+                {
+                    "id": "OP09-097_r1",
+                    "base": false,
+                    "set": "622302",
+                    "extension": "PREMIUM BOOSTER -ONE PIECE CARD THE BEST VOL.2- [PRB-02]",
+                    "rarity": "C",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP09-097_r1.webp?261016"
                 }
             ]
         },
@@ -16643,6 +17152,61 @@
                     "extension": "-SANG ROYAL- [OP-10]",
                     "rarity": "C",
                     "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP10-017.webp?261016"
+                }
+            ]
+        },
+        {
+            "number": "OP10-018",
+            "set": "622110",
+            "name": "Igloo renforcé",
+            "category": "evenement",
+            "colors": [
+                "rouge"
+            ],
+            "types": [
+                "Punk Hazard",
+                "Équipage de Don Quijote"
+            ],
+            "attributes": [],
+            "power": null,
+            "cost": 2,
+            "life": null,
+            "counter": null,
+            "text": "[Contre] Jusqu'à 1 de vos Leaders ou Personnages gagne +3000 de puissance pour tout le combat. Puis, jusqu'à 1 Leader ou Personnage adverse perd -2000 de puissance pour tout le tour.",
+            "triggerText": "[Déclenchement] Jusqu'à 1 de vos Leaders ou Personnages gagne +1000 de puissance pour tout le tour.",
+            "block": "3",
+            "keywords": [
+                {
+                    "id": "counter"
+                },
+                {
+                    "id": "trigger"
+                }
+            ],
+            "printings": [
+                {
+                    "id": "OP10-018",
+                    "base": true,
+                    "set": "622110",
+                    "extension": "-SANG ROYAL- [OP-10]",
+                    "rarity": "C",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP10-018.webp?261016"
+                },
+                {
+                    "id": "OP10-018_p1",
+                    "base": false,
+                    "set": "622302",
+                    "extension": "PREMIUM BOOSTER -ONE PIECE CARD THE BEST VOL.2- [PRB-02]",
+                    "rarity": "C",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP10-018_p1.webp?261016"
+                },
+                {
+                    "id": "OP10-018_r1",
+                    "base": false,
+                    "set": "622302",
+                    "extension": "PREMIUM BOOSTER -ONE PIECE CARD THE BEST VOL.2- [PRB-02]",
+                    "rarity": "C",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP10-018_r1.webp?261016"
                 }
             ]
         },
@@ -20206,6 +20770,52 @@
             ]
         },
         {
+            "number": "OP10-103",
+            "set": "622110",
+            "name": "Capone \"Gang\" Bege",
+            "category": "personnage",
+            "colors": [
+                "jaune"
+            ],
+            "types": [
+                "Supernovae",
+                "Équipage du Fire Tank"
+            ],
+            "attributes": [
+                "distance"
+            ],
+            "power": null,
+            "cost": 1,
+            "life": null,
+            "counter": 2000,
+            "text": "[Jouée] Vous pouvez ajouter à votre main 1 carte du dessus ou du dessous de votre Vie : Ajoutez face visible au-dessus de votre Vie jusqu'à 1 carte Personnage de type {Supernovae} de votre main.",
+            "triggerText": null,
+            "block": "3",
+            "keywords": [
+                {
+                    "id": "on_play"
+                }
+            ],
+            "printings": [
+                {
+                    "id": "OP10-103",
+                    "base": true,
+                    "set": "622110",
+                    "extension": "-SANG ROYAL- [OP-10]",
+                    "rarity": "R",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP10-103.webp?261016"
+                },
+                {
+                    "id": "OP10-103_r1",
+                    "base": false,
+                    "set": "622036",
+                    "extension": "DECK POUR DÉBUTANT -JAUNE Eustass \"Captain\" Kidd- [ST-36]",
+                    "rarity": "R",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP10-103_r1.webp?261016"
+                }
+            ]
+        },
+        {
             "number": "OP10-104",
             "set": "622110",
             "name": "Caribou",
@@ -20686,6 +21296,77 @@
                     "extension": "-SANG ROYAL- [OP-10]",
                     "rarity": "UC",
                     "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP10-113.webp?261016"
+                }
+            ]
+        },
+        {
+            "number": "OP10-114",
+            "set": "622110",
+            "name": "X-Drake",
+            "category": "personnage",
+            "colors": [
+                "jaune"
+            ],
+            "types": [
+                "Supernovae",
+                "Marine",
+                "Équipage de Drake"
+            ],
+            "attributes": [
+                "tranche"
+            ],
+            "power": 3000,
+            "cost": 3,
+            "life": null,
+            "counter": 2000,
+            "text": "[Activation : Principale] Vous pouvez épuiser ce Personnage : Si le nombre de cartes de votre Vie est inférieur ou égal à celui de la Vie adverse, épuisez jusqu'à 1 Personnage adverse ayant un coût de 4 ou moins.",
+            "triggerText": null,
+            "block": "3",
+            "keywords": [
+                {
+                    "id": "activate_main"
+                }
+            ],
+            "printings": [
+                {
+                    "id": "OP10-114",
+                    "base": true,
+                    "set": "622110",
+                    "extension": "-SANG ROYAL- [OP-10]",
+                    "rarity": "UC",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP10-114.webp?261016"
+                },
+                {
+                    "id": "OP10-114_p1",
+                    "base": false,
+                    "set": "622302",
+                    "extension": "PREMIUM BOOSTER -ONE PIECE CARD THE BEST VOL.2- [PRB-02]",
+                    "rarity": "UC",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP10-114_p1.webp?261016"
+                },
+                {
+                    "id": "OP10-114_p2",
+                    "base": false,
+                    "set": "622302",
+                    "extension": "PREMIUM BOOSTER -ONE PIECE CARD THE BEST VOL.2- [PRB-02]",
+                    "rarity": "UC",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP10-114_p2.webp?261016"
+                },
+                {
+                    "id": "OP10-114_r1",
+                    "base": false,
+                    "set": "622302",
+                    "extension": "PREMIUM BOOSTER -ONE PIECE CARD THE BEST VOL.2- [PRB-02]",
+                    "rarity": "UC",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP10-114_r1.webp?261016"
+                },
+                {
+                    "id": "OP10-114_r2",
+                    "base": false,
+                    "set": "622036",
+                    "extension": "DECK POUR DÉBUTANT -JAUNE Eustass \"Captain\" Kidd- [ST-36]",
+                    "rarity": "UC",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP10-114_r2.webp?261016"
                 }
             ]
         },
@@ -21279,6 +21960,63 @@
                     "extension": "-DES POINGS VIFS COMME L'ÉCLAIR- [OP-11]",
                     "rarity": "R",
                     "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP11-008_p1.webp?261016"
+                }
+            ]
+        },
+        {
+            "number": "OP11-009",
+            "set": "622111",
+            "name": "Nico Robin",
+            "category": "personnage",
+            "colors": [
+                "rouge"
+            ],
+            "types": [
+                "Équipage de Chapeau de paille"
+            ],
+            "attributes": [
+                "frappe"
+            ],
+            "power": 4000,
+            "cost": 3,
+            "life": null,
+            "counter": 1000,
+            "text": "[DON!! x2] [En attaquant] Jusqu'à 1 Personnage adverse perd -2000 de puissance jusqu'à la fin de la prochaine phase de Fin de votre adversaire.",
+            "triggerText": null,
+            "block": "3",
+            "keywords": [
+                {
+                    "id": "don_x",
+                    "value": 2
+                },
+                {
+                    "id": "when_attacking"
+                }
+            ],
+            "printings": [
+                {
+                    "id": "OP11-009",
+                    "base": true,
+                    "set": "622111",
+                    "extension": "-DES POINGS VIFS COMME L'ÉCLAIR- [OP-11]",
+                    "rarity": "C",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP11-009.webp?261016"
+                },
+                {
+                    "id": "OP11-009_p1",
+                    "base": false,
+                    "set": "622901",
+                    "extension": "Pack Promo –Équipage de Chapeau de Paille",
+                    "rarity": "C",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP11-009_p1.webp?261016"
+                },
+                {
+                    "id": "OP11-009_r1",
+                    "base": false,
+                    "set": "622031",
+                    "extension": "DECK POUR DÉBUTANT -ROUGE Monkey D. Luffy- [ST-31]",
+                    "rarity": "C",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP11-009_r1.webp?261016"
                 }
             ]
         },
@@ -23568,6 +24306,99 @@
             ]
         },
         {
+            "number": "OP11-065",
+            "set": "622111",
+            "name": "Charlotte Ananas",
+            "category": "personnage",
+            "colors": [
+                "violet"
+            ],
+            "types": [
+                "Équipage de Big Mom"
+            ],
+            "attributes": [
+                "sagesse"
+            ],
+            "power": 1000,
+            "cost": 1,
+            "life": null,
+            "counter": 1000,
+            "text": "Si vous avez un Personnage violet de type {Équipage de Big Mom} autre que [Charlotte Anana], ce Personnage gagne [Bloqueur].\n(Après que votre adversaire a déclaré une attaque, vous pouvez épuiser cette carte pour qu'elle devienne la cible de l'attaque.)",
+            "triggerText": null,
+            "block": "3",
+            "keywords": [
+                {
+                    "id": "blocker"
+                }
+            ],
+            "printings": [
+                {
+                    "id": "OP11-065",
+                    "base": true,
+                    "set": "622111",
+                    "extension": "-DES POINGS VIFS COMME L'ÉCLAIR- [OP-11]",
+                    "rarity": "UC",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP11-065.webp?261016"
+                },
+                {
+                    "id": "OP11-065_r1",
+                    "base": false,
+                    "set": "622034",
+                    "extension": "DECK POUR DÉBUTANT -VIOLET Charlotte Katakuri- [ST-34]",
+                    "rarity": "UC",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP11-065_r1.webp?261016"
+                }
+            ]
+        },
+        {
+            "number": "OP11-066",
+            "set": "622111",
+            "name": "Charlotte Oven",
+            "category": "personnage",
+            "colors": [
+                "violet"
+            ],
+            "types": [
+                "Équipage de Big Mom"
+            ],
+            "attributes": [
+                "special"
+            ],
+            "power": 5000,
+            "cost": 4,
+            "life": null,
+            "counter": 1000,
+            "text": "[Activation : Principale] Vous pouvez épuiser ce Personnage : Déclarez un coût et révélez 1 carte du dessus du deck adverse. Si la carte révélée correspond au coût déclaré, mettez KO jusqu'à 1 Personnage adverse ayant un coût de base de 3 ou moins. Puis, ajoutez jusqu'à 1 carte DON!! épuisée de votre deck DON!!.",
+            "triggerText": null,
+            "block": "3",
+            "keywords": [
+                {
+                    "id": "activate_main"
+                },
+                {
+                    "id": "ko"
+                }
+            ],
+            "printings": [
+                {
+                    "id": "OP11-066",
+                    "base": true,
+                    "set": "622111",
+                    "extension": "-DES POINGS VIFS COMME L'ÉCLAIR- [OP-11]",
+                    "rarity": "R",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP11-066.webp?261016"
+                },
+                {
+                    "id": "OP11-066_r1",
+                    "base": false,
+                    "set": "622034",
+                    "extension": "DECK POUR DÉBUTANT -VIOLET Charlotte Katakuri- [ST-34]",
+                    "rarity": "R",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP11-066_r1.webp?261016"
+                }
+            ]
+        },
+        {
             "number": "OP11-067",
             "set": "622111",
             "name": "Charlotte Katakuri",
@@ -23750,6 +24581,54 @@
                     "extension": "-DES POINGS VIFS COMME L'ÉCLAIR- [OP-11]",
                     "rarity": "SR",
                     "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP11-070_p1.webp?261016"
+                }
+            ]
+        },
+        {
+            "number": "OP11-071",
+            "set": "622111",
+            "name": "Charlotte Slurp",
+            "category": "personnage",
+            "colors": [
+                "violet"
+            ],
+            "types": [
+                "Équipage de Big Mom"
+            ],
+            "attributes": [
+                "special"
+            ],
+            "power": 7000,
+            "cost": 5,
+            "life": null,
+            "counter": null,
+            "text": "[Activation : Principale] [Une fois par tour] Vous pouvez défausser 1 carte de votre main : Déclarez un coût et révélez 1 carte du dessus du deck adverse. Si la carte révélée correspond au coût déclaré, piochez 1 carte et ajoutez jusqu'à 1 carte DON!! redressée de votre deck DON!!.",
+            "triggerText": null,
+            "block": "3",
+            "keywords": [
+                {
+                    "id": "activate_main"
+                },
+                {
+                    "id": "once_per_turn"
+                }
+            ],
+            "printings": [
+                {
+                    "id": "OP11-071",
+                    "base": true,
+                    "set": "622111",
+                    "extension": "-DES POINGS VIFS COMME L'ÉCLAIR- [OP-11]",
+                    "rarity": "R",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP11-071.webp?261016"
+                },
+                {
+                    "id": "OP11-071_r1",
+                    "base": false,
+                    "set": "622034",
+                    "extension": "DECK POUR DÉBUTANT -VIOLET Charlotte Katakuri- [ST-34]",
+                    "rarity": "R",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP11-071_r1.webp?261016"
                 }
             ]
         },
@@ -26764,6 +27643,163 @@
             ]
         },
         {
+            "number": "OP12-026",
+            "set": "622112",
+            "name": "Kuina",
+            "category": "personnage",
+            "colors": [
+                "vert"
+            ],
+            "types": [
+                "East Blue",
+                "Village de Shimotsuki"
+            ],
+            "attributes": [
+                "tranche"
+            ],
+            "power": 1000,
+            "cost": 4,
+            "life": null,
+            "counter": 1000,
+            "text": "[Activation : Principale] Vous pouvez épuiser ce Personnage : Épuisez jusqu'à 1 Personnage adverse ayant un coût de base de 4 ou moins. Puis, donnez jusqu'à 3 cartes DON!! épuisées à votre Leader [Roronoa Zoro].",
+            "triggerText": null,
+            "block": "3",
+            "keywords": [
+                {
+                    "id": "activate_main"
+                }
+            ],
+            "printings": [
+                {
+                    "id": "OP12-026",
+                    "base": true,
+                    "set": "622112",
+                    "extension": "-L'HÉRITAGE DU MAÎTRE- [OP-12]",
+                    "rarity": "UC",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP12-026.webp?261016"
+                },
+                {
+                    "id": "OP12-026_r1",
+                    "base": false,
+                    "set": "622032",
+                    "extension": "DECK POUR DÉBUTANT -VERT Roronoa Zoro- [ST-32]",
+                    "rarity": "UC",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP12-026_r1.webp?261016"
+                }
+            ]
+        },
+        {
+            "number": "OP12-027",
+            "set": "622112",
+            "name": "Koshiro",
+            "category": "personnage",
+            "colors": [
+                "vert"
+            ],
+            "types": [
+                "East Blue",
+                "Village de Shimotsuki"
+            ],
+            "attributes": [
+                "tranche"
+            ],
+            "power": 1000,
+            "cost": 2,
+            "life": null,
+            "counter": 1000,
+            "text": "Si un de vos Personnages ayant un coût de 5 ou moins et l'attribut <Tranche> autre que ce Personnage est mis KO par un effet adverse, vous pouvez épuiser ce Personnage à la place.\n[Bloqueur]",
+            "triggerText": null,
+            "block": "3",
+            "keywords": [
+                {
+                    "id": "ko"
+                },
+                {
+                    "id": "blocker"
+                }
+            ],
+            "printings": [
+                {
+                    "id": "OP12-027",
+                    "base": true,
+                    "set": "622112",
+                    "extension": "-L'HÉRITAGE DU MAÎTRE- [OP-12]",
+                    "rarity": "UC",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP12-027.webp?261016"
+                },
+                {
+                    "id": "OP12-027_r1",
+                    "base": false,
+                    "set": "622032",
+                    "extension": "DECK POUR DÉBUTANT -VERT Roronoa Zoro- [ST-32]",
+                    "rarity": "UC",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP12-027_r1.webp?261016"
+                }
+            ]
+        },
+        {
+            "number": "OP12-028",
+            "set": "622112",
+            "name": "Hiyori Kozuki",
+            "category": "personnage",
+            "colors": [
+                "vert"
+            ],
+            "types": [
+                "Pays de Wano",
+                "Clan Kozuki"
+            ],
+            "attributes": [
+                "sagesse"
+            ],
+            "power": null,
+            "cost": 1,
+            "life": null,
+            "counter": 1000,
+            "text": "[Activation : Principale] Vous pouvez épuiser 1 de vos cartes DON!! et ce Personnage : Si votre Leader est [Roronoa Zoro], regardez 5 cartes du dessus de votre deck, révélez jusqu'à 1 carte ayant l'attribut <Tranche> ou jusqu'à 1 Événement vert et ajoutez-la à votre main. Puis, placez les cartes restantes au-dessous de votre deck dans l'ordre de votre choix.",
+            "triggerText": null,
+            "block": "3",
+            "keywords": [
+                {
+                    "id": "activate_main"
+                }
+            ],
+            "printings": [
+                {
+                    "id": "OP12-028",
+                    "base": true,
+                    "set": "622112",
+                    "extension": "-L'HÉRITAGE DU MAÎTRE- [OP-12]",
+                    "rarity": "R",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP12-028.webp?261016"
+                },
+                {
+                    "id": "OP12-028_p1",
+                    "base": false,
+                    "set": "622901",
+                    "extension": "Pack de Tournoi 2026 Vol.1",
+                    "rarity": "R",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP12-028_p1.webp?261016"
+                },
+                {
+                    "id": "OP12-028_p2",
+                    "base": false,
+                    "set": "622901",
+                    "extension": "Pack Winner 2026 Vol.1",
+                    "rarity": "R",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP12-028_p2.webp?261016"
+                },
+                {
+                    "id": "OP12-028_r1",
+                    "base": false,
+                    "set": "622032",
+                    "extension": "DECK POUR DÉBUTANT -VERT Roronoa Zoro- [ST-32]",
+                    "rarity": "R",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP12-028_r1.webp?261016"
+                }
+            ]
+        },
+        {
             "number": "OP12-029",
             "set": "622112",
             "name": "Kozaburo Shimotsuki",
@@ -27391,6 +28427,59 @@
             ]
         },
         {
+            "number": "OP12-043",
+            "set": "622112",
+            "name": "Kuzan",
+            "category": "personnage",
+            "colors": [
+                "bleu"
+            ],
+            "types": [
+                "Marine"
+            ],
+            "attributes": [
+                "special"
+            ],
+            "power": 8000,
+            "cost": 6,
+            "life": null,
+            "counter": null,
+            "text": "Si vous avez 5 cartes ou plus dans votre main, augmentez de +1 le coût de ce Personnage.\n[Jouée] Vous pouvez défausser 1 carte de votre main : Jusqu'à 1 Personnage adverse ne peut pas attaquer jusqu'à la fin de la prochaine phase de Fin de votre adversaire.",
+            "triggerText": null,
+            "block": "3",
+            "keywords": [
+                {
+                    "id": "on_play"
+                }
+            ],
+            "printings": [
+                {
+                    "id": "OP12-043",
+                    "base": true,
+                    "set": "622112",
+                    "extension": "-L'HÉRITAGE DU MAÎTRE- [OP-12]",
+                    "rarity": "R",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP12-043.webp?261016"
+                },
+                {
+                    "id": "OP12-043_p1",
+                    "base": false,
+                    "set": "622112",
+                    "extension": "-L'HÉRITAGE DU MAÎTRE- [OP-12]",
+                    "rarity": "R",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP12-043_p1.webp?261016"
+                },
+                {
+                    "id": "OP12-043_r1",
+                    "base": false,
+                    "set": "622033",
+                    "extension": "DECK POUR DÉBUTANT -BLEU Kuzan- [ST-33]",
+                    "rarity": "R",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP12-043_r1.webp?261016"
+                }
+            ]
+        },
+        {
             "number": "OP12-044",
             "set": "622112",
             "name": "Sakazuki",
@@ -27471,6 +28560,100 @@
                     "extension": "DECK POUR DÉBUTANT -BLEU Kuzan- [ST-33]",
                     "rarity": "C",
                     "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP12-045_r1.webp?261016"
+                }
+            ]
+        },
+        {
+            "number": "OP12-046",
+            "set": "622112",
+            "name": "Zéphyr",
+            "category": "personnage",
+            "colors": [
+                "bleu"
+            ],
+            "types": [
+                "FILM",
+                "Marine"
+            ],
+            "attributes": [
+                "frappe"
+            ],
+            "power": 5000,
+            "cost": 5,
+            "life": null,
+            "counter": 2000,
+            "text": "[Jouée] Défaussez 2 cartes de votre main.\n[Activation : Principale] Vous pouvez placer ce Personnage dans votre Défausse : Renvoyez à la main de son propriétaire jusqu'à 1 Personnage ayant un coût de 5 ou moins.",
+            "triggerText": null,
+            "block": "3",
+            "keywords": [
+                {
+                    "id": "on_play"
+                },
+                {
+                    "id": "activate_main"
+                }
+            ],
+            "printings": [
+                {
+                    "id": "OP12-046",
+                    "base": true,
+                    "set": "622112",
+                    "extension": "-L'HÉRITAGE DU MAÎTRE- [OP-12]",
+                    "rarity": "C",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP12-046.webp?261016"
+                },
+                {
+                    "id": "OP12-046_r1",
+                    "base": false,
+                    "set": "622033",
+                    "extension": "DECK POUR DÉBUTANT -BLEU Kuzan- [ST-33]",
+                    "rarity": "C",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP12-046_r1.webp?261016"
+                }
+            ]
+        },
+        {
+            "number": "OP12-047",
+            "set": "622112",
+            "name": "Sengoku",
+            "category": "personnage",
+            "colors": [
+                "bleu"
+            ],
+            "types": [
+                "Marine"
+            ],
+            "attributes": [
+                "sagesse"
+            ],
+            "power": 3000,
+            "cost": 3,
+            "life": null,
+            "counter": 1000,
+            "text": "[Jouée] Vous pouvez défausser 1 carte de votre main : Regardez 5 cartes du dessus de votre deck, révélez jusqu'à 2 cartes de type {Marine} autres que [Sengoku] et ajoutez-les à votre main. Puis, placez les cartes restantes au-dessous de votre deck dans l'ordre de votre choix.",
+            "triggerText": null,
+            "block": "3",
+            "keywords": [
+                {
+                    "id": "on_play"
+                }
+            ],
+            "printings": [
+                {
+                    "id": "OP12-047",
+                    "base": true,
+                    "set": "622112",
+                    "extension": "-L'HÉRITAGE DU MAÎTRE- [OP-12]",
+                    "rarity": "R",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP12-047.webp?261016"
+                },
+                {
+                    "id": "OP12-047_r1",
+                    "base": false,
+                    "set": "622033",
+                    "extension": "DECK POUR DÉBUTANT -BLEU Kuzan- [ST-33]",
+                    "rarity": "R",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP12-047_r1.webp?261016"
                 }
             ]
         },
@@ -29175,6 +30358,51 @@
             ]
         },
         {
+            "number": "OP12-090",
+            "set": "622112",
+            "name": "Belo Betty",
+            "category": "personnage",
+            "colors": [
+                "noir"
+            ],
+            "types": [
+                "Armée révolutionnaire"
+            ],
+            "attributes": [
+                "special"
+            ],
+            "power": 4000,
+            "cost": 3,
+            "life": null,
+            "counter": 2000,
+            "text": "[En attaquant] Vous pouvez placer dans votre Défausse 2 cartes du dessus de votre deck : Réduisez de -2 le coût de jusqu'à 1 Personnage adverse pour tout le tour.",
+            "triggerText": null,
+            "block": "3",
+            "keywords": [
+                {
+                    "id": "when_attacking"
+                }
+            ],
+            "printings": [
+                {
+                    "id": "OP12-090",
+                    "base": true,
+                    "set": "622112",
+                    "extension": "-L'HÉRITAGE DU MAÎTRE- [OP-12]",
+                    "rarity": "C",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP12-090.webp?261016"
+                },
+                {
+                    "id": "OP12-090_r1",
+                    "base": false,
+                    "set": "622035",
+                    "extension": "DECK POUR DÉBUTANT -ROUGE/NOIR Sabo- [ST-35]",
+                    "rarity": "C",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP12-090_r1.webp?261016"
+                }
+            ]
+        },
+        {
             "number": "OP12-091",
             "set": "622112",
             "name": "Poker",
@@ -29246,6 +30474,64 @@
                     "extension": "-L'HÉRITAGE DU MAÎTRE- [OP-12]",
                     "rarity": "UC",
                     "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP12-092.webp?261016"
+                }
+            ]
+        },
+        {
+            "number": "OP12-093",
+            "set": "622112",
+            "name": "Morley",
+            "category": "personnage",
+            "colors": [
+                "noir"
+            ],
+            "types": [
+                "Géants",
+                "Armée révolutionnaire"
+            ],
+            "attributes": [
+                "special"
+            ],
+            "power": 5000,
+            "cost": 4,
+            "life": null,
+            "counter": 2000,
+            "text": "Si votre Leader est de type {Armée révolutionnaire}, augmentez de +4 le coût de ce Personnage.",
+            "triggerText": null,
+            "block": "3",
+            "keywords": [],
+            "printings": [
+                {
+                    "id": "OP12-093",
+                    "base": true,
+                    "set": "622112",
+                    "extension": "-L'HÉRITAGE DU MAÎTRE- [OP-12]",
+                    "rarity": "UC",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP12-093.webp?261016"
+                },
+                {
+                    "id": "OP12-093_p1",
+                    "base": false,
+                    "set": "622901",
+                    "extension": "Pack de Tournoi 2026 Vol.1",
+                    "rarity": "UC",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP12-093_p1.webp?261016"
+                },
+                {
+                    "id": "OP12-093_p2",
+                    "base": false,
+                    "set": "622901",
+                    "extension": "Pack Winner 2026 Vol.1",
+                    "rarity": "UC",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP12-093_p2.webp?261016"
+                },
+                {
+                    "id": "OP12-093_r1",
+                    "base": false,
+                    "set": "622035",
+                    "extension": "DECK POUR DÉBUTANT -ROUGE/NOIR Sabo- [ST-35]",
+                    "rarity": "UC",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP12-093_r1.webp?261016"
                 }
             ]
         },
@@ -31029,6 +32315,51 @@
             ]
         },
         {
+            "number": "OP13-017",
+            "set": "622113",
+            "name": "Monkey D. Dragon",
+            "category": "personnage",
+            "colors": [
+                "rouge"
+            ],
+            "types": [
+                "Armée révolutionnaire"
+            ],
+            "attributes": [
+                "special"
+            ],
+            "power": 7000,
+            "cost": 6,
+            "life": null,
+            "counter": 1000,
+            "text": "[Une fois par tour] Si un de vos Personnages de type {Armée révolutionnaire} quitte le terrain à cause d'un effet adverse, vous pouvez faire perdre −2000 de puissance à ce Personnage pour tout le tour à la place.",
+            "triggerText": null,
+            "block": "4",
+            "keywords": [
+                {
+                    "id": "once_per_turn"
+                }
+            ],
+            "printings": [
+                {
+                    "id": "OP13-017",
+                    "base": true,
+                    "set": "622113",
+                    "extension": "-SUCCESSEURS-[OP-13]",
+                    "rarity": "R",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP13-017.webp?261016"
+                },
+                {
+                    "id": "OP13-017_r1",
+                    "base": false,
+                    "set": "622035",
+                    "extension": "DECK POUR DÉBUTANT -ROUGE/NOIR Sabo- [ST-35]",
+                    "rarity": "R",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP13-017_r1.webp?261016"
+                }
+            ]
+        },
+        {
             "number": "OP13-018",
             "set": "622113",
             "name": "Wapol",
@@ -31146,6 +32477,52 @@
                     "extension": "-SUCCESSEURS-[OP-13]",
                     "rarity": "UC",
                     "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP13-020.webp?261016"
+                }
+            ]
+        },
+        {
+            "number": "OP13-021",
+            "set": "622113",
+            "name": "Gum Gum Rafale",
+            "category": "evenement",
+            "colors": [
+                "rouge"
+            ],
+            "types": [
+                "Équipage de Chapeau de paille"
+            ],
+            "attributes": [],
+            "power": null,
+            "cost": 1,
+            "life": null,
+            "counter": null,
+            "text": "[Principale] Donnez jusqu'à 1 carte DON!! épuisée à 1 de vos [Monkey D. Luffy]. Puis, jusqu'à 1 Personnage adverse perd −2000 de puissance pour tout le tour.",
+            "triggerText": "[Déclenchement] Jusqu'à 1 Personnage adverse perd −2000 de puissance pour tout le tour.",
+            "block": "4",
+            "keywords": [
+                {
+                    "id": "main"
+                },
+                {
+                    "id": "trigger"
+                }
+            ],
+            "printings": [
+                {
+                    "id": "OP13-021",
+                    "base": true,
+                    "set": "622113",
+                    "extension": "-SUCCESSEURS-[OP-13]",
+                    "rarity": "C",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP13-021.webp?261016"
+                },
+                {
+                    "id": "OP13-021_r1",
+                    "base": false,
+                    "set": "622031",
+                    "extension": "DECK POUR DÉBUTANT -ROUGE Monkey D. Luffy- [ST-31]",
+                    "rarity": "C",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP13-021_r1.webp?261016"
                 }
             ]
         },
@@ -33557,6 +34934,55 @@
             ]
         },
         {
+            "number": "OP13-081",
+            "set": "622113",
+            "name": "Koala",
+            "category": "personnage",
+            "colors": [
+                "noir"
+            ],
+            "types": [
+                "Dressrosa",
+                "Armée révolutionnaire"
+            ],
+            "attributes": [
+                "frappe"
+            ],
+            "power": 6000,
+            "cost": 5,
+            "life": null,
+            "counter": 1000,
+            "text": "Si votre Leader est de type {Armée révolutionnaire}, augmentez de +3 le coût de ce Personnage.\n[Activation : Principale] [Une fois par tour] Vous pouvez placer 1 carte de votre Défausse au-dessous de votre deck : Donnez jusqu'à 1 carte DON!! épuisée à votre Leader ou à 1 de vos Personnages.",
+            "triggerText": null,
+            "block": "4",
+            "keywords": [
+                {
+                    "id": "activate_main"
+                },
+                {
+                    "id": "once_per_turn"
+                }
+            ],
+            "printings": [
+                {
+                    "id": "OP13-081",
+                    "base": true,
+                    "set": "622113",
+                    "extension": "-SUCCESSEURS-[OP-13]",
+                    "rarity": "C",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP13-081.webp?261016"
+                },
+                {
+                    "id": "OP13-081_r1",
+                    "base": false,
+                    "set": "622035",
+                    "extension": "DECK POUR DÉBUTANT -ROUGE/NOIR Sabo- [ST-35]",
+                    "rarity": "C",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP13-081_r1.webp?261016"
+                }
+            ]
+        },
+        {
             "number": "OP13-082",
             "set": "622113",
             "name": "Cinq Doyens",
@@ -35001,6 +36427,53 @@
             ]
         },
         {
+            "number": "OP13-116",
+            "set": "622113",
+            "name": "Le plus libre des hommes au monde, c'est le roi des pirates !!",
+            "category": "evenement",
+            "colors": [
+                "jaune"
+            ],
+            "types": [
+                "Supernovae",
+                "Équipage de Chapeau de paille"
+            ],
+            "attributes": [],
+            "power": null,
+            "cost": 1,
+            "life": null,
+            "counter": null,
+            "text": "[Principale] Regardez 5 cartes du dessus de votre deck, révélez jusqu'à 1 carte Personnage de type {Supernovae} et ajoutez-la à votre main. Puis, placez les cartes restantes au-dessous de votre deck dans l'ordre de votre choix.",
+            "triggerText": "[Déclenchement] Activez l'effet [Principale] de cette carte.",
+            "block": "4",
+            "keywords": [
+                {
+                    "id": "main"
+                },
+                {
+                    "id": "trigger"
+                }
+            ],
+            "printings": [
+                {
+                    "id": "OP13-116",
+                    "base": true,
+                    "set": "622113",
+                    "extension": "-SUCCESSEURS-[OP-13]",
+                    "rarity": "UC",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP13-116.webp?261016"
+                },
+                {
+                    "id": "OP13-116_r1",
+                    "base": false,
+                    "set": "622036",
+                    "extension": "DECK POUR DÉBUTANT -JAUNE Eustass \"Captain\" Kidd- [ST-36]",
+                    "rarity": "UC",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP13-116_r1.webp?261016"
+                }
+            ]
+        },
+        {
             "number": "OP13-117",
             "set": "622113",
             "name": "Gum Gum Dawn Stamp",
@@ -35846,6 +37319,63 @@
                     "extension": "OP14-EB04 Dash Pack Campaign",
                     "rarity": "R",
                     "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP14-014_p1.webp?261016"
+                }
+            ]
+        },
+        {
+            "number": "OP14-015",
+            "set": "622114",
+            "name": "Roronoa Zoro",
+            "category": "personnage",
+            "colors": [
+                "rouge"
+            ],
+            "types": [
+                "Supernovae",
+                "Équipage de Chapeau de paille"
+            ],
+            "attributes": [
+                "tranche"
+            ],
+            "power": 8000,
+            "cost": 7,
+            "life": null,
+            "counter": null,
+            "text": "[Initiative] (Cette carte peut attaquer durant le tour où elle est jouée.)\n[En attaquant] Jusqu'à 1 Personnage adverse perd −1000 de puissance pour tout le tour.",
+            "triggerText": null,
+            "block": "4",
+            "keywords": [
+                {
+                    "id": "rush"
+                },
+                {
+                    "id": "when_attacking"
+                }
+            ],
+            "printings": [
+                {
+                    "id": "OP14-015",
+                    "base": true,
+                    "set": "622114",
+                    "extension": "-LES SEPT DE LA MER D'AZUR- [OP14-EB04]",
+                    "rarity": "R",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP14-015.webp?261016"
+                },
+                {
+                    "id": "OP14-015_p1",
+                    "base": false,
+                    "set": "622114",
+                    "extension": "-LES SEPT DE LA MER D'AZUR- [OP14-EB04]",
+                    "rarity": "R",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP14-015_p1.webp?261016"
+                },
+                {
+                    "id": "OP14-015_r1",
+                    "base": false,
+                    "set": "622031",
+                    "extension": "DECK POUR DÉBUTANT -ROUGE Monkey D. Luffy- [ST-31]",
+                    "rarity": "R",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/OP14-015_r1.webp?261016"
                 }
             ]
         },
@@ -60793,6 +62323,78 @@
             ]
         },
         {
+            "number": "P-105",
+            "set": "622901",
+            "name": "Sabo",
+            "category": "personnage",
+            "colors": [
+                "noir"
+            ],
+            "types": [
+                "Armée révolutionnaire"
+            ],
+            "attributes": [
+                "special"
+            ],
+            "power": 6000,
+            "cost": 4,
+            "life": null,
+            "counter": null,
+            "text": "Si votre Leader est de type {Armée révolutionnaire}, ce Personnage gagne [Bloqueur] ; augmentez de +4 le coût de ce Personnage.\n[Jouée] Vous pouvez ajouter à votre main 1 carte du dessus ou du dessous de votre Vie : Donnez jusqu'à 1 carte DON!! épuisée à votre Leader ou à 1 de vos Personnages.",
+            "triggerText": null,
+            "block": "4",
+            "keywords": [
+                {
+                    "id": "blocker"
+                },
+                {
+                    "id": "on_play"
+                }
+            ],
+            "printings": [
+                {
+                    "id": "P-105",
+                    "base": true,
+                    "set": "622901",
+                    "extension": "Tournoi boutique 2025 Vol.4",
+                    "rarity": "P",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/P-105.webp?261016"
+                },
+                {
+                    "id": "P-105_p1",
+                    "base": false,
+                    "set": "622115",
+                    "extension": "-AVENTURE SUR L'ÎLE DE DIEU- [OP15-EB04]",
+                    "rarity": "SP CARD",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/P-105_p1.webp?261016"
+                },
+                {
+                    "id": "P-105_p2",
+                    "base": false,
+                    "set": "622901",
+                    "extension": "Pack de Tournoi 2026 Vol. 2",
+                    "rarity": "P",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/P-105_p2.webp?261016"
+                },
+                {
+                    "id": "P-105_p3",
+                    "base": false,
+                    "set": "622901",
+                    "extension": "Pack Winner 2026 Vol. 2",
+                    "rarity": "P",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/P-105_p3.webp?261016"
+                },
+                {
+                    "id": "P-105_r1",
+                    "base": false,
+                    "set": "622035",
+                    "extension": "DECK POUR DÉBUTANT -ROUGE/NOIR Sabo- [ST-35]",
+                    "rarity": "P",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/P-105_r1.webp?261016"
+                }
+            ]
+        },
+        {
             "number": "P-106",
             "set": "622901",
             "name": "Monkey D. Luffy",
@@ -63889,6 +65491,75 @@
             ]
         },
         {
+            "number": "ST21-001",
+            "set": "622021",
+            "name": "Monkey D. Luffy",
+            "category": "leader",
+            "colors": [
+                "rouge"
+            ],
+            "types": [
+                "Quatre Empereurs",
+                "Équipage de Chapeau de paille"
+            ],
+            "attributes": [
+                "frappe"
+            ],
+            "power": 5000,
+            "cost": null,
+            "life": 5,
+            "counter": null,
+            "text": "[DON!! x1] [Activation : Principale] [Une fois par tour] Donnez jusqu'à 2 cartes DON!! épuisées à 1 de vos Personnages.",
+            "triggerText": null,
+            "block": "3",
+            "keywords": [
+                {
+                    "id": "don_x",
+                    "value": 1
+                },
+                {
+                    "id": "activate_main"
+                },
+                {
+                    "id": "once_per_turn"
+                }
+            ],
+            "printings": [
+                {
+                    "id": "ST21-001",
+                    "base": true,
+                    "set": "622021",
+                    "extension": "-GEAR 5TH-[ST-21]",
+                    "rarity": "L",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/ST21-001.webp?261016"
+                },
+                {
+                    "id": "ST21-001_p1",
+                    "base": false,
+                    "set": "622021",
+                    "extension": "-GEAR 5TH-[ST-21]",
+                    "rarity": "L",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/ST21-001_p1.webp?261016"
+                },
+                {
+                    "id": "ST21-001_p2",
+                    "base": false,
+                    "set": "622801",
+                    "extension": "Lot de decks Apprenez Ensemble",
+                    "rarity": "L",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/ST21-001_p2.webp?261016"
+                },
+                {
+                    "id": "ST21-001_r1",
+                    "base": false,
+                    "set": "622031",
+                    "extension": "DECK POUR DÉBUTANT -ROUGE Monkey D. Luffy- [ST-31]",
+                    "rarity": "L",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/ST21-001_r1.webp?261016"
+                }
+            ]
+        },
+        {
             "number": "ST21-002",
             "set": "622021",
             "name": "Usopp",
@@ -65518,6 +67189,53 @@
                     "extension": "-ROUGE Shanks- [ST-23]",
                     "rarity": "C",
                     "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/ST23-003.webp?261016"
+                }
+            ]
+        },
+        {
+            "number": "ST23-004",
+            "set": "622023",
+            "name": "Monkey D. Luffy",
+            "category": "personnage",
+            "colors": [
+                "rouge"
+            ],
+            "types": [
+                "FILM",
+                "Supernovae",
+                "Équipage de Chapeau de paille"
+            ],
+            "attributes": [
+                "frappe"
+            ],
+            "power": 2000,
+            "cost": 1,
+            "life": null,
+            "counter": 1000,
+            "text": "[Activation : Principale] Vous pouvez épuiser 1 de vos cartes DON!! et ce Personnage : Jusqu'à 1 Personnage adverse perd -1000 de puissance pour tout le tour.",
+            "triggerText": null,
+            "block": "3",
+            "keywords": [
+                {
+                    "id": "activate_main"
+                }
+            ],
+            "printings": [
+                {
+                    "id": "ST23-004",
+                    "base": true,
+                    "set": "622023",
+                    "extension": "-ROUGE Shanks- [ST-23]",
+                    "rarity": "C",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/ST23-004.webp?261016"
+                },
+                {
+                    "id": "ST23-004_r1",
+                    "base": false,
+                    "set": "622031",
+                    "extension": "DECK POUR DÉBUTANT -ROUGE Monkey D. Luffy- [ST-31]",
+                    "rarity": "C",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/ST23-004_r1.webp?261016"
                 }
             ]
         },

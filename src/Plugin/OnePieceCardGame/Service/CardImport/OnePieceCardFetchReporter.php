@@ -9,7 +9,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 /**
  * **What `onepiece:cards:fetch` prints** (one-piece E1/4.1): per Set, the printings read and the blocks reported or
  * why the page could not be had; then, over the corpus, every card REFUSED (number, field, value, reason), every
- * BASE ABSENT, every divergent parallel, the count of undeclared brackets, the Sets read without a single card, and
+ * BASE ABSENT, every divergent printing (parallel or reprint), the count of undeclared brackets, the Sets read without a single card, and
  * the counts per Set before → after. A list, never only a number: the refusals are what the next tasks correct.
  */
 final readonly class OnePieceCardFetchReporter
@@ -69,11 +69,21 @@ final readonly class OnePieceCardFetchReporter
             ),
             $report->absentBases,
         ));
-        $io->text(\sprintf('Parallèles divergentes : %d', count($report->divergentParallels)));
+        $natures = $report->divergencesByNature();
+        $io->text(\sprintf(
+            'Impressions divergentes : %d (parallèles %d, réimpressions %d)',
+            count($report->divergentPrintings),
+            $natures[DivergentPrinting::PARALLEL] ?? 0,
+            $natures[DivergentPrinting::REPRINT] ?? 0,
+        ));
         $io->listing(array_map(
-            static fn (DivergentParallel $parallel): string => $parallel->printingId . ' : '
-                . implode(', ', $parallel->fields),
-            $report->divergentParallels,
+            static fn (DivergentPrinting $printing): string => \sprintf(
+                '%s (%s) : %s',
+                $printing->printingId,
+                $printing->nature,
+                implode(', ', $printing->fields),
+            ),
+            $report->divergentPrintings,
         ));
         $io->text(\sprintf('Crochets non déclarés distincts : %d', count($report->undeclaredBrackets)));
         $this->emptySets($io, $harvest, $corpus);
