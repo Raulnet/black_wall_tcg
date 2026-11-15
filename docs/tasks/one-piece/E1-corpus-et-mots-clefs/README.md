@@ -38,6 +38,7 @@ règlement) et **par Raulnet** (0.1 : la source).
 | [2.1.1](2.1.1-onepiececardlistpage-une-page-de-la-liste-officielle.md) | `OnePieceCardListPage`, une page de la liste officielle | V2 |
 | [2.1.2](2.1.2-le-brut-1-1-la-serie-d-une-impression-et-sa-note.md) | Le brut 1.1, la série d'une impression et sa note | V2 |
 | [2.1.3](2.1.3-le-normaliseur-tient-le-corpus-entier.md) | Le normaliseur tient le corpus entier | V2 |
+| [2.1.4](2.1.4-une-reimpression-divergente-est-rattachee-et-rapportee.md) | Une réimpression divergente est rattachée et rapportée | V2 |
 | [2.2](2.2-onepiecekeywordextractor.md) | `OnePieceKeywordExtractor` | V2 |
 | [2.3](2.3-onepiececardimagedownloader.md) | `OnePieceCardImageDownloader` | V2 |
 | [2.4](2.4-onepiececardfilter.md) | `OnePieceCardFilter` | V2 |
@@ -56,7 +57,7 @@ règlement) et **par Raulnet** (0.1 : la source).
 
 - **V0** questions ouvertes et décisions — 0.1, 0.2
 - **V1** contrats — 1.1, 1.2, 1.3, 1.4, 1.6 ; 1.5 abandonnée (ADR 0184)
-- **V2** services logiques — 2.1, 2.1.1, 2.1.2, 2.1.3, 2.2, 2.3, 2.4
+- **V2** services logiques — 2.1, 2.1.1, 2.1.2, 2.1.3, 2.1.4, 2.2, 2.3, 2.4
 - **V3** services métier — 3.1, 3.2
 - **V4** exposants — 4.1, 4.2, 4.3, 4.4, 4.5
 - **V5** consommateurs — 5.1 ; 5.1.1 et 5.1.2 abandonnées (ADR 0184)
@@ -85,7 +86,9 @@ cartes dont la base n'est pas dans la source — OP01 → OP08 162, ST01 → ST1
 n'est listée. **E1-12, les chiffres** : `défausser` 210 cartes, `défaussez` 104, `défausse` (verbe) 17, `Défaussez` 8,
 `défaussées` 7, `défaussée` 3 ; la zone `Défausse` 299. **E1-3 est tranché sur recommandation** (0.2 → 1.6) : un contrat Core
 taggé `CardCatalogInterface`, Riftbound restant sur le chemin par défaut. **E1-16** : la 4.5 passe avant la 4.2.
-**E1-11** (les épreuves de design) est sans objet ici
+**E1-17 — Le texte qui fait foi quand une réimpression diffère** : celui de
+l'impression de base, la divergence publiée (2.1.4). **E1-10, chiffres à jour après la 2.1.3** : 329 numéros dont la
+base n'est pas dans la source (216 n'ont que des parallèles, 113 que des réimpressions). **E1-11** (les épreuves de design) est sans objet ici
 depuis l'ADR 0184 : il se reposera au cadrage du plateau. **E1-1 et E1-2 sont tranchés** (ADR 0182 : la liste officielle française, `fr_FR` confirmé) ; **E1-10**, les Sets
 que la source ne liste pas (`OP-01` → `OP-08`, `ST-01` → `ST-14`), reste à trancher par Raulnet sur les comptes de la 4.1 — la 1.2 l'a élargi : une impression parallèle peut
 être listée sans que sa carte de base le soit (`EB04-054_p1` dans OP-16).
