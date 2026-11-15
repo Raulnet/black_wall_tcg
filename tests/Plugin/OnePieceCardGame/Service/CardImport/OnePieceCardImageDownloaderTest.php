@@ -1,0 +1,249 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Plugin\OnePieceCardGame\Service\CardImport;
+
+use App\Plugin\OnePieceCardGame\Service\CardImport\OnePieceCardImageDownloader;
+use App\Plugin\OnePieceCardGame\Service\CardImport\OnePieceImageDownloadStatus;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+use RuntimeException;
+use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpClient\Response\MockResponse;
+
+/**
+ * **The image of a card's base printing, mirrored outside the repository** (one-piece E1/2.3).
+ *
+ * No network: every response is a {@see MockResponse}, and the project directory is a temporary one, so nothing
+ * is written under the real `public/`. The URLs are those of the OP-16 fixture (`cards.normalized.sample.json`).
+ */
+final class OnePieceCardImageDownloaderTest extends TestCase
+{
+    private const URL = 'https://fr.onepiece-cardgame.com/images/cardlist/card/OP16-001.webp?261016';
+
+    private const MIRROR = '/public/images/game/one_piece/cards';
+
+    private string $projectDir;
+
+    protected function setUp(): void
+    {
+        $this->projectDir = sys_get_temp_dir() . '/onepiece-images-' . bin2hex(random_bytes(6));
+        mkdir($this->projectDir);
+    }
+
+    protected function tearDown(): void
+    {
+        $this->remove($this->projectDir);
+    }
+
+    public function testItDownloadsTheImageAndReturnsTheWebPathWithoutTheVersion(): void
+    {
+        $requests = [];
+        $client = new MockHttpClient(function (string $method, string $url, array $options) use (&$requests) {
+            $requests[] = [$method, $url, $options['headers']];
+
+            return $this->image('RIFF-webp-bytes');
+        });
+
+        $result = (new OnePieceCardImageDownloader($client, $this->projectDir))->download('OP16-001', self::URL);
+
+        self::assertSame(OnePieceImageDownloadStatus::Downloaded, $result->status);
+        self::assertSame('/images/game/one_piece/cards/OP16-001.webp', $result->publicPath);
+        self::assertTrue($result->isLocal());
+        self::assertNull($result->reason);
+        self::assertSame('RIFF-webp-bytes', file_get_contents($this->projectDir . self::MIRROR . '/OP16-001.webp'));
+        self::assertSame(['OP16-001.webp'], $this->mirrorFiles());
+
+        self::assertCount(1, $requests);
+        self::assertSame('GET', $requests[0][0]);
+        self::assertSame(self::URL, $requests[0][1], 'the version parameter is sent, only the file name drops it');
+        self::assertContains('user-agent: ' . OnePieceCardImageDownloader::USER_AGENT, $requests[0][2]);
+        self::assertContains('referer: ' . OnePieceCardImageDownloader::REFERER, $requests[0][2]);
+    }
+
+    public function testAnImageAlreadyInTheMirrorIsNotRequestedAgain(): void
+    {
+        $this->seed('OP16-001.webp', 'already-here');
+        $client = new MockHttpClient(static fn () => throw new RuntimeException('no request expected'));
+
+        $result = (new OnePieceCardImageDownloader($client, $this->projectDir))->download('OP16-001', self::URL);
+
+        self::assertSame(OnePieceImageDownloadStatus::Skipped, $result->status);
+        self::assertSame('/images/game/one_piece/cards/OP16-001.webp', $result->publicPath);
+        self::assertSame(0, $client->getRequestsCount());
+        self::assertSame('already-here', file_get_contents($this->projectDir . self::MIRROR . '/OP16-001.webp'));
+    }
+
+    public function testForceDownloadsAnImageAlreadyInTheMirror(): void
+    {
+        $this->seed('OP16-001.webp', 'old');
+        $client = new MockHttpClient($this->image('new'));
+
+        $result = (new OnePieceCardImageDownloader($client, $this->projectDir))->download('OP16-001', self::URL, true);
+
+        self::assertSame(OnePieceImageDownloadStatus::Downloaded, $result->status);
+        self::assertSame(1, $client->getRequestsCount());
+        self::assertSame('new', file_get_contents($this->projectDir . self::MIRROR . '/OP16-001.webp'));
+    }
+
+    /**
+     * @return iterable<string, array{MockResponse, string}>
+     */
+    public static function failures(): iterable
+    {
+        yield 'a 404' => [new MockResponse('not found', ['http_code' => 404]), 'statut HTTP 404'];
+        yield 'a redirect, not followed' => [
+            new MockResponse('', ['http_code' => 302, 'response_headers' => ['location' => 'https://elsewhere.test/']]),
+            'statut HTTP 302',
+        ];
+        yield 'an HTML page' => [
+            new MockResponse('<html></html>', ['response_headers' => ['content-type' => 'text/html; charset=UTF-8']]),
+            'type de contenu « text/html »',
+        ];
+        yield 'another image type than the URL names' => [
+            new MockResponse('png', ['response_headers' => ['content-type' => 'image/png']]),
+            'type de contenu « image/png » au lieu de « image/webp »',
+        ];
+        yield 'an empty body' => [
+            new MockResponse('', ['response_headers' => ['content-type' => 'image/webp']]),
+            'corps vide',
+        ];
+        yield 'a network exception' => [new MockResponse('', ['error' => 'host unreachable']), 'échec du transfert'];
+    }
+
+    #[DataProvider('failures')]
+    public function testAFailureIsReportedAndLeavesNothingInTheMirror(MockResponse $response, string $reason): void
+    {
+        $result = (new OnePieceCardImageDownloader(new MockHttpClient($response), $this->projectDir))
+            ->download('OP16-001', self::URL);
+
+        self::assertSame(OnePieceImageDownloadStatus::Failed, $result->status);
+        self::assertNull($result->publicPath);
+        self::assertFalse($result->isLocal());
+        self::assertStringContainsString($reason, (string) $result->reason);
+        self::assertSame([], $this->mirrorFiles(), 'no image, no temporary file');
+    }
+
+    public function testATransferCutMidwayLeavesNoTruncatedImageAndKeepsTheOldOne(): void
+    {
+        $this->seed('OP16-001.webp', 'complete-old-image');
+        $body = static function (): \Generator {
+            yield 'half-of-the-';
+
+            throw new RuntimeException('connection reset');
+        };
+        $response = new MockResponse($body(), ['response_headers' => ['content-type' => 'image/webp']]);
+        $client = new MockHttpClient($response);
+
+        $result = (new OnePieceCardImageDownloader($client, $this->projectDir))->download('OP16-001', self::URL, true);
+
+        self::assertSame(OnePieceImageDownloadStatus::Failed, $result->status);
+        self::assertSame(['OP16-001.webp'], $this->mirrorFiles());
+        self::assertSame('complete-old-image', file_get_contents($this->projectDir . self::MIRROR . '/OP16-001.webp'));
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function malformedNumbers(): iterable
+    {
+        yield 'a traversal' => ['../../../config/OP16-001'];
+        yield 'a traversal in a valid-looking number' => ['OP16-001/../../x'];
+        yield 'a parallel printing id' => ['OP16-001_p1'];
+        yield 'lower case' => ['op16-001'];
+        yield 'a trailing newline' => ["OP16-001\n"];
+        yield 'empty' => [''];
+    }
+
+    #[DataProvider('malformedNumbers')]
+    public function testAMalformedNumberIsRefusedWithoutARequest(string $number): void
+    {
+        $client = new MockHttpClient(static fn () => throw new RuntimeException('no request expected'));
+
+        $result = (new OnePieceCardImageDownloader($client, $this->projectDir))->download($number, self::URL);
+
+        self::assertSame(OnePieceImageDownloadStatus::Refused, $result->status);
+        self::assertStringContainsString('numéro de carte', (string) $result->reason);
+        self::assertSame(0, $client->getRequestsCount());
+        self::assertFalse(is_dir($this->projectDir . '/public'));
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function foreignUrls(): iterable
+    {
+        yield 'plain http' => ['http://fr.onepiece-cardgame.com/images/cardlist/card/OP16-001.webp?261016'];
+        yield 'another host' => ['https://en.onepiece-cardgame.com/images/cardlist/card/OP16-001.webp'];
+        yield 'a host that only ends like the source' => ['https://evil-fr.onepiece-cardgame.com/OP16-001.webp'];
+        yield 'credentials before the host' => ['https://fr.onepiece-cardgame.com@evil.test/OP16-001.webp'];
+        yield 'an explicit port' => ['https://fr.onepiece-cardgame.com:8443/images/cardlist/card/OP16-001.webp'];
+        yield 'a relative URL' => ['../images/cardlist/card/OP16-001.webp?261016'];
+        yield 'an extension outside the list' => ['https://fr.onepiece-cardgame.com/images/cardlist/card/OP16-001.svg'];
+    }
+
+    #[DataProvider('foreignUrls')]
+    public function testAUrlOutsideTheSourceIsRefusedWithoutARequest(string $url): void
+    {
+        $client = new MockHttpClient(static fn () => throw new RuntimeException('no request expected'));
+
+        $result = (new OnePieceCardImageDownloader($client, $this->projectDir))->download('OP16-001', $url);
+
+        self::assertSame(OnePieceImageDownloadStatus::Refused, $result->status);
+        self::assertNull($result->publicPath);
+        self::assertSame(0, $client->getRequestsCount());
+    }
+
+    public function testEveryBasePrintingOfTheFixtureIsAccepted(): void
+    {
+        $fixture = __DIR__ . '/../../Fixtures/cards.normalized.sample.json';
+        $corpus = json_decode((string) file_get_contents($fixture), true);
+        self::assertIsArray($corpus);
+        $client = new MockHttpClient(fn () => $this->image('img'));
+        $downloader = new OnePieceCardImageDownloader($client, $this->projectDir);
+
+        $paths = [];
+        foreach ($corpus['cards'] as $card) {
+            $base = array_values(array_filter($card['printings'], static fn (array $p): bool => $p['base']))[0];
+            $paths[] = $downloader->download($card['number'], $base['image'])->publicPath;
+        }
+
+        self::assertSame(6, $client->getRequestsCount());
+        self::assertContains('/images/game/one_piece/cards/OP16-022.webp', $paths);
+        self::assertCount(6, $this->mirrorFiles());
+    }
+
+    private function image(string $body): MockResponse
+    {
+        return new MockResponse($body, ['response_headers' => ['content-type' => 'image/webp']]);
+    }
+
+    private function seed(string $file, string $content): void
+    {
+        mkdir($this->projectDir . self::MIRROR, 0o775, true);
+        file_put_contents($this->projectDir . self::MIRROR . '/' . $file, $content);
+    }
+
+    /** @return list<string> */
+    private function mirrorFiles(): array
+    {
+        $directory = $this->projectDir . self::MIRROR;
+
+        $entries = is_dir($directory) ? scandir($directory) : [];
+
+        return array_values(array_diff($entries === false ? [] : $entries, ['.', '..']));
+    }
+
+    private function remove(string $path): void
+    {
+        if (is_dir($path)) {
+            foreach (array_diff((array) scandir($path), ['.', '..']) as $entry) {
+                $this->remove($path . '/' . $entry);
+            }
+            rmdir($path);
+        } elseif (file_exists($path)) {
+            unlink($path);
+        }
+    }
+}
