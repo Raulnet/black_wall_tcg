@@ -18,6 +18,10 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 
 ## Tasks
 
+**Étape rouverte le 2026-11-15** par six tasks insérées (1.2.1, 1.3.1, 2.1.5, 2.1.6, 4.1.1, 5.1.3) : ⚖️ E1-10 est
+tranché par Raulnet, les Sets que la liste française ne sert pas (`OP-01` à `OP-08`, `ST-01` à `ST-14`, `EB-01`)
+viennent de la liste officielle anglaise ([ADR 0199](../../../adr/0199-les-sets-absents-de-la-liste-francaise-viennent-de-la-liste-officielle-anglaise.md)). Ordre : 1.2.1 ‖ 1.3.1 ; 2.1.5 ; 2.1.6 ; 4.1.1 ‖ 5.1.3.
+
 **Étape fermée le 2026-11-15** : 23 tasks livrées, 3 abandonnées (1.5, 5.1.1, 5.1.2 — ADR 0184). Vérification de
 fermeture jouée sur `main` : suite `core` **540 tests verts** ; `make onepiece-keywords-discover` code 0 ;
 `make js-e2e-full` **98 / 99** — le seul rouge est `session-drag` « les marques retombent », connu et antérieur au
@@ -38,7 +42,9 @@ règlement) et **par Raulnet** (0.1 : la source).
 | [0.2](0.2-ce-que-le-core-suppose-de-riftbound-pour-les-cartes.md) | Ce que le Core suppose de Riftbound pour les cartes | V0 |
 | [1.1](1.1-cardonepiece-et-sa-table.md) | `CardOnePiece` et sa table | V1 |
 | [1.2](1.2-le-schema-du-corpus-normalise.md) | Le schéma du corpus normalisé | V1 |
+| [1.2.1](1.2.1-le-corpus-dit-la-langue-d-une-carte.md) | Le corpus dit la langue d'une carte | V1 |
 | [1.3](1.3-le-dictionnaire-ferme-des-mots-clefs.md) | Le dictionnaire fermé des mots-clefs | V1 |
+| [1.3.1](1.3.1-le-dictionnaire-des-mots-clefs-porte-la-forme-anglaise.md) | Le dictionnaire des mots-clefs porte la forme anglaise | V1 |
 | [1.4](1.4-card-legality-porte-restreinte-et-paire-interdite.md) | `card_legality` porte « restreinte » et « paire interdite » | V1 |
 | [1.6](1.6-cardcataloginterface-le-catalogue-de-cartes-d-un-jeu.md) | `CardCatalogInterface`, le catalogue de cartes d'un jeu | V1 |
 | [1.5](1.5-la-couche-de-design-ink-panel-entre-dans-le-depot.md) | La couche de design Ink Panel entre dans le dépôt | V1 |
@@ -47,6 +53,8 @@ règlement) et **par Raulnet** (0.1 : la source).
 | [2.1.2](2.1.2-le-brut-1-1-la-serie-d-une-impression-et-sa-note.md) | Le brut 1.1, la série d'une impression et sa note | V2 |
 | [2.1.3](2.1.3-le-normaliseur-tient-le-corpus-entier.md) | Le normaliseur tient le corpus entier | V2 |
 | [2.1.4](2.1.4-une-reimpression-divergente-est-rattachee-et-rapportee.md) | Une réimpression divergente est rattachée et rapportée | V2 |
+| [2.1.5](2.1.5-onepiececardlistpage-lit-une-page-anglaise.md) | `OnePieceCardListPage` lit une page anglaise | V2 |
+| [2.1.6](2.1.6-le-normaliseur-complete-le-corpus-par-la-recolte-anglaise.md) | Le normaliseur complète le corpus par la récolte anglaise | V2 |
 | [2.2](2.2-onepiecekeywordextractor.md) | `OnePieceKeywordExtractor` | V2 |
 | [2.3](2.3-onepiececardimagedownloader.md) | `OnePieceCardImageDownloader` | V2 |
 | [2.4](2.4-onepiececardfilter.md) | `OnePieceCardFilter` | V2 |
@@ -54,22 +62,24 @@ règlement) et **par Raulnet** (0.1 : la source).
 | [3.1.1](3.1.1-une-ligne-par-impression-et-les-sets-du-selecteur.md) | Une ligne par impression, et les Sets du sélecteur | V3 |
 | [3.2](3.2-onepiececardcatalog.md) | `OnePieceCardCatalog` | V3 |
 | [4.1](4.1-onepiece-cards-fetch.md) | `onepiece:cards:fetch` | V4 |
+| [4.1.1](4.1.1-onepiece-cards-fetch-recolte-les-sets-absents.md) | `onepiece:cards:fetch` récolte les Sets absents | V4 |
 | [4.2](4.2-onepiece-game-create.md) | `onepiece:game:create` | V4 |
 | [4.3](4.3-onepiece-keywords-discover.md) | `onepiece:keywords:discover` | V4 |
 | [4.4](4.4-onepiece-cards-import.md) | `onepiece:cards:import` | V4 |
 | [4.5](4.5-cards-delegue-au-catalogue-du-jeu.md) | `/cards` délègue au catalogue du jeu | V4 |
 | [5.1](5.1-cards-navigue-le-corpus-one-piece.md) | `/cards` navigue le corpus One Piece | V5 |
+| [5.1.3](5.1.3-cards-dit-la-langue-d-une-carte.md) | `/cards` dit la langue d'une carte | V5 |
 | [5.1.1](5.1.1-la-notation-ink-panel-mots-clefs-et-couleurs.md) | La notation Ink Panel, mots-clefs et couleurs | V5 |
 | [5.1.2](5.1.2-la-modale-d-apercu-de-carte-dans-la-planche.md) | La modale d'aperçu de carte dans la planche | V5 |
 
 ## Vagues
 
 - **V0** questions ouvertes et décisions — 0.1, 0.2
-- **V1** contrats — 1.1, 1.2, 1.3, 1.4, 1.6 ; 1.5 abandonnée (ADR 0184)
-- **V2** services logiques — 2.1, 2.1.1, 2.1.2, 2.1.3, 2.1.4, 2.2, 2.3, 2.4
+- **V1** contrats — 1.1, 1.2, 1.2.1, 1.3, 1.3.1, 1.4, 1.6 ; 1.5 abandonnée (ADR 0184)
+- **V2** services logiques — 2.1, 2.1.1, 2.1.2, 2.1.3, 2.1.4, 2.1.5, 2.1.6, 2.2, 2.3, 2.4
 - **V3** services métier — 3.1, 3.1.1, 3.2
-- **V4** exposants — 4.1, 4.2, 4.3, 4.4, 4.5
-- **V5** consommateurs — 5.1 ; 5.1.1 et 5.1.2 abandonnées (ADR 0184)
+- **V4** exposants — 4.1, 4.1.1, 4.2, 4.3, 4.4, 4.5
+- **V5** consommateurs — 5.1, 5.1.3 ; 5.1.1 et 5.1.2 abandonnées (ADR 0184)
 
 ## ⚖️ à trancher au cadrage de l'étape
 
