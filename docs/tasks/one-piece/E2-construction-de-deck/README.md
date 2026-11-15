@@ -18,22 +18,41 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 
 ## Tasks
 
-*Aucune task cadrée : l'étape se cadre avec Raulnet au moment de la démarrer.*
+Huit tasks cadrées par Fable le 2026-11-15 ([ADR 0193](../../../adr/0193-e2-one-piece-s-ouvre-sur-le-palier-a-importer-un-deck-et-le-dire-legal.md)) : le **palier A** de [`CADRAGE.md`](CADRAGE.md) — un deck
+s'importe d'une liste, se lit et se dit légal, sans toucher au constructeur de Riftbound. Le palier B (composer à
+l'écran) n'est pas ouvert : il se décide après avoir vu celui-ci. Toutes attendent le merge de
+[E1/3.1.1](../E1-corpus-et-mots-clefs/3.1.1-une-ligne-par-impression-et-les-sets-du-selecteur.md) (une ligne par
+impression).
+
+| Task | Titre | Vague |
+|---|---|---|
+| [1.1](1.1-la-legalite-d-un-deck-se-resout-par-jeu.md) | La légalité d'un deck se résout par jeu | V1 |
+| [1.2](1.2-les-sections-d-un-deck-one-piece-et-son-format-de-liste.md) | Les sections d'un deck One Piece, son format de liste | V1 |
+| [1.3](1.3-les-cartes-qui-modifient-la-construction.md) | Les cartes qui modifient la construction, en liste suivie | V1 |
+| [2.1](2.1-onepiecedecklistparser.md) | `OnePieceDeckListParser` | V2 |
+| [3.1](3.1-onepiecedecklegality.md) | `OnePieceDeckLegality` | V3 |
+| [3.2](3.2-onepiecedeckimporter.md) | `OnePieceDeckImporter` | V3 |
+| [4.1](4.1-onepiece-decks-import.md) | `onepiece:decks:import` | V4 |
+| [5.1](5.1-decks-et-la-page-d-un-deck-pour-one-piece.md) | `/decks` lit un deck One Piece | V5 |
+
+**Ordre de lancement** : 1.1 ‖ 1.2 ; puis 1.3 ‖ 2.1 ; puis 3.1 ‖ 3.2 ; puis 4.1 ; puis 5.1.
 
 ## Vagues
 
-- **V0** questions ouvertes et décisions — rien de cadré
-- **V1** contrats — rien de cadré
-- **V2** services logiques — rien de cadré
-- **V3** services métier — rien de cadré
-- **V4** exposants — rien de cadré
-- **V5** consommateurs — rien de cadré
+- **V0** questions ouvertes et décisions — tranchées par l'ADR 0193, sans fiche
+- **V1** contrats — 1.1, 1.2, 1.3
+- **V2** services logiques — 2.1
+- **V3** services métier — 3.1, 3.2
+- **V4** exposants — 4.1
+- **V5** consommateurs — 5.1
 
 ## ⚖️ à trancher au cadrage de l'étape
 
-Aucun ⚖️ de chantier ne tombe ici ; le format de liste et sa source se tranchent au cadrage de l'étape. Raulnet a
-ouvert cette étape « si possible » : son cadrage commence par dire ce que E1 a rendu possible.
+Tranchés le 2026-11-15 sur les recommandations de [`CADRAGE.md`](CADRAGE.md) ([ADR 0193](../../../adr/0193-e2-one-piece-s-ouvre-sur-le-palier-a-importer-un-deck-et-le-dire-legal.md)) : **E2-1** palier A seul ;
+**E2-2** la section `don` ne porte pas de cartes ; **E2-3** `4xOP16-001` ou `4 OP16-001`, sans liste réelle fournie ;
+**E2-4** les cartes qui modifient la construction sont signalées depuis une liste suivie ; **E2-5** deux listes de
+démonstration composées depuis le corpus ; **E2-6** l'étape livre le moyen de lire la légalité, pas la liste.
 
 ## Hors périmètre
 
-Toute mesure du deck (E3, non ouverte) ; les chaînes d'un deck.
+Toute mesure du deck (E3, non ouverte) ; les chaînes d'un deck ; le constructeur de deck à l'écran (palier B, non ouvert).

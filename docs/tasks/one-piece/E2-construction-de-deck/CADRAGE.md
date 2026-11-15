@@ -1,6 +1,6 @@
-# One Piece — E2 : cadrage proposé (à valider par Raulnet)
+# One Piece — E2 : cadrage proposé
 
-**Statut :** proposition du 2026-11-15, écrite par Fable ; **aucune fiche n'est écrite**, aucun ⚖️ n'est tranché.
+**Statut :** validé par Raulnet le 2026-11-15 sur ses recommandations ([ADR 0193](../../../adr/0193-e2-one-piece-s-ouvre-sur-le-palier-a-importer-un-deck-et-le-dire-legal.md)) ; les fiches du palier A sont dans le [README](README.md).
 **Source :** [`ROADMAP.md`](../ROADMAP.md#etapes) § E2 (« si possible la construction d'un deck »), le recensement de la
 [E1/0.2](../E1-corpus-et-mots-clefs/0.2-ce-que-le-core-suppose-de-riftbound-pour-les-cartes.md#mesures-e1-0-2)
 (colonne B : ce qui gêne la construction de deck), le chapitre 5 des Règles complètes.

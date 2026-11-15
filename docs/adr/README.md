@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**192 ADR.**
+**193 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -198,3 +198,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0189](0189-le-catalogue-de-cartes-d-un-jeu-est-un-contrat-optionnel.md) | 2026-11-15 | acceptée | Le catalogue de cartes d'un jeu est un contrat optionnel |
 | [0190](0190-make-db-telecharge-les-images-one-piece-en-local.md) | 2026-11-15 | acceptée | `make db` télécharge les images One Piece en local |
 | [0191](0191-une-ligne-de-carte-one-piece-par-impression-les-sets-sont-ceux-du-selecteur.md) | 2026-11-15 | acceptée | Une ligne de carte One Piece par impression ; les Sets sont ceux du sélecteur |
+| [0193](0193-e2-one-piece-s-ouvre-sur-le-palier-a-importer-un-deck-et-le-dire-legal.md) | 2026-11-15 | acceptée | E2 de One Piece s'ouvre sur le palier A : importer un deck et le dire légal |
