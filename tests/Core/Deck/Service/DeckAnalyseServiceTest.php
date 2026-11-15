@@ -73,6 +73,24 @@ final class DeckAnalyseServiceTest extends TestCase
     }
 
     /**
+     * Un résultat de la forme de Riftbound — ses champs nommés, rien dans `payloads` — s'écrit comme avant : la
+     * colonne `payloads` reste vide et les champs nommés sont ceux du résultat (ADR 0205).
+     */
+    public function test_a_result_with_named_fields_only_leaves_payloads_empty(): void
+    {
+        $deck = $this->deck('riftbound');
+        $service = $this->service(
+            [$this->analyser('riftbound', 'from-riftbound')],
+            $this->entityManagerWriting(),
+        );
+
+        $analyse = $service->analyse($deck);
+
+        self::assertSame([], $analyse->getPayloads());
+        self::assertSame(['source' => 'from-riftbound'], $analyse->getOpeningHandProbabilities());
+    }
+
+    /**
      * The default is a log, not an upsert: an existing analysis is left exactly as it was and
      * a new row is written beside it. This is the behaviour that makes a game 1 and a
      * post-sideboard analysis of the same deck coexist.

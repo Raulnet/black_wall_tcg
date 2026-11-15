@@ -35,6 +35,9 @@ use App\Core\Deck\Analysis\DeckAnalyseResult;
  *    corpus, and "no deck exhausts inside the window" is exactly the kind of thing a baseline
  *    exists to say. Booleans and strings have no quartile and are skipped in silence.
  *
+ * `$payloads` — the KPI of a game that does not write the named fields — is walked entry by
+ * entry, each under its own identifier, by the same four rules (`kpi()`).
+ *
  * On the Riftbound corpus this takes 31 627 raw numeric paths down to 680, and the 30 947 it
  * drops are almost entirely rule 2.
  */
@@ -46,6 +49,9 @@ final class CorpusValueWalker
      * could detect.
      */
     private const NOT_KPI = ['cards', 'parameters'];
+
+    /** The map of a second game's KPI, walked entry by entry rather than as one payload. */
+    private const PAYLOADS = 'payloads';
 
     /**
      * Every comparable value of one analysis, keyed by dotted path.
@@ -61,7 +67,7 @@ final class CorpusValueWalker
         $cardKeys = $this->cardKeys($result);
 
         $values = [];
-        foreach (get_object_vars($result) as $payload => $node) {
+        foreach ($this->kpi($result) as $payload => $node) {
             if (!\is_array($node) || \in_array($payload, self::NOT_KPI, true)) {
                 continue;
             }
@@ -72,6 +78,30 @@ final class CorpusValueWalker
         ksort($values);
 
         return $values;
+    }
+
+    /**
+     * Every payload of the analysis under the name it is distributed by: the named fields
+     * under their property name, then each entry of `$payloads` under its own KPI identifier.
+     *
+     * `$payloads` is not a KPI but a map of them — walking it as one would prefix every path of
+     * a second game with `payloads.`, a name no KPI has. An entry is therefore a payload in its
+     * own right, held to the same four rules: an entry called `cards` or `parameters` is still
+     * rule 1, and its card keys are still those of the deck's snapshot (ADR 0205).
+     *
+     * @return array<string, mixed>
+     */
+    private function kpi(DeckAnalyseResult $result): array
+    {
+        $named = get_object_vars($result);
+        unset($named[self::PAYLOADS]);
+
+        $kpi = $named;
+        foreach ($result->payloads as $identifier => $payload) {
+            $kpi[(string) $identifier] = $payload;
+        }
+
+        return $kpi;
     }
 
     /**

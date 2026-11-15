@@ -89,6 +89,9 @@ Trois règlements sont chargés par `make db` :
 **Les analyses de deck sont dérivées comme le règlement** : `make db` les rejoue après l'import des listes, une version
 par deck importé ([ADR 0162](../docs/adr/0162-make-db-analyse-les-decks-qu-il-importe.md)).
 
+**`deck_analyse.payloads` porte les KPI d'un jeu autre que Riftbound**, opaques au Core, ses colonnes nommées
+restant celles de Riftbound ([ADR 0205](../docs/adr/0205-deckanalyseresult-porte-un-champ-opaque-payloads-pour-un-second-jeu.md)).
+
 **Cyberpunk TCG n'est pas importé** : sa numérotation officielle n'est pas celle que le parseur lit, et le plugin
 est « Règlement seul » ([ADR 0086](../docs/adr/0086-cyberpunk-tcg-n-est-plus-importe.md)).
 

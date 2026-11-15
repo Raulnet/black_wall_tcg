@@ -7,7 +7,7 @@ namespace App\Tests\Core\Deck\Baseline;
 use App\Core\Deck\Analysis\DeckAnalyseResult;
 
 /**
- * Un `DeckAnalyseResult` à trente payloads dont le test ne remplit que ceux qui l'intéressent.
+ * Un `DeckAnalyseResult` à trente et un payloads (`payloads` compris) dont le test ne remplit que ceux qui l'intéressent.
  *
  * Écrit ici plutôt que dans chaque test : la couche générique de la ligne de base ne connaît
  * aucun jeu, donc ses tests n'ont aucune raison de passer par l'analyseur Riftbound — un

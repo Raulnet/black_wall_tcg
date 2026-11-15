@@ -119,6 +119,43 @@ final class CorpusValueWalkerTest extends TestCase
     }
 
     /**
+     * Le champ opaque d'un second jeu (ADR 0205) : chaque entrée de `payloads` est un KPI distribué sous son propre
+     * identifiant — jamais sous un préfixe `payloads.` —, par les mêmes quatre règles : la clef d'une carte du deck,
+     * une liste et une chaîne en sortent, une entrée `parameters` aussi.
+     */
+    public function testAnEntryOfPayloadsIsDistributedUnderItsOwnIdentifier(): void
+    {
+        $values = $this->walk(
+            [
+                'payloads' => [
+                    'opening_hand' => ['OP01-001' => 0.4, 'byGroup' => ['cost.2' => 0.5], 'size' => 5],
+                    'don_by_turn' => ['first' => [1 => 1, 2 => 3], 'order' => [1, 2], 'label' => 'x'],
+                    'parameters' => ['handSize' => 5],
+                ],
+            ],
+            ['main' => ['OP01-001' => 4]],
+        );
+
+        self::assertSame([
+            'don_by_turn.first.1' => 1.0,
+            'don_by_turn.first.2' => 3.0,
+            'opening_hand.byGroup.cost.2' => 0.5,
+            'opening_hand.size' => 5.0,
+        ], $values);
+    }
+
+    /**
+     * Riftbound inchangé : ses champs nommés rendent les mêmes chemins, et un `payloads` vide n'en ajoute aucun.
+     */
+    public function testEmptyPayloadsAddNoPathToTheNamedFields(): void
+    {
+        $named = ['floodRisk' => ['share' => 0.25], 'maxUses' => ['ceiling' => 6]];
+
+        self::assertSame($this->walk($named), $this->walk($named + ['payloads' => []]));
+        self::assertSame(['floodRisk.share' => 0.25, 'maxUses.ceiling' => 6.0], $this->walk($named));
+    }
+
+    /**
      * @param array<string, array<string, mixed>> $payloads
      * @param array<string, array<string, int>>   $cards
      *

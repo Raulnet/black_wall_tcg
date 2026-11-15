@@ -217,8 +217,13 @@ décrit : [`corpus-baseline.md`](../src/Plugin/Riftbound/document/deck-analyse/c
    `analyse(Deck, parameters)`.
 2. La classe est découverte par le tag `app.deck_analyse` (`#[AutoconfigureTag]` sur
    l'interface), rien à déclarer.
-3. Remplir les 25 payloads de `DeckAnalyseResult`, plus le snapshot `cards`, avec la forme
-   voulue par le jeu.
+3. Rendre ses KPI dans `DeckAnalyseResult::$payloads`, une map `identifiant de KPI → payload`
+   dont le jeu choisit les identifiants et la forme, plus le snapshot `cards` et les
+   `parameters`. Les vingt-huit champs nommés (`runeConsistencyByTurn`, `legendProfile`…) sont
+   ceux de Riftbound : facultatifs, ils restent à `[]` pour un autre jeu. Le Core écrit
+   `payloads` dans la colonne `deck_analyse.payloads` sans la lire, et la ligne de base
+   distribue chaque entrée sous son propre identifiant, par les quatre règles de
+   [la ligne de base](#ligne-de-base) ([ADR 0205](adr/0205-deckanalyseresult-porte-un-champ-opaque-payloads-pour-un-second-jeu.md)).
 4. Rien d'autre : `app:deck:analyse` est générique et analysera le nouveau jeu sans
    modification.
 

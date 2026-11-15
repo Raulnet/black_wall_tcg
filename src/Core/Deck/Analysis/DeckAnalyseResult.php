@@ -23,6 +23,15 @@ namespace App\Core\Deck\Analysis;
  * it would be worse than no snapshot.
  *
  * The shape of each payload is documented on the matching property of `DeckAnalyse`.
+ *
+ * **The twenty-eight named payloads are Riftbound's, and `$payloads` is everyone else's.**
+ * A second game does not fill fields named after runes and legends: it returns its KPI in
+ * `$payloads`, a map from a KPI identifier the plugin owns to a payload the Core never reads,
+ * and leaves every named field at its `[]` default. Riftbound passes every named field and
+ * leaves `$payloads` empty, so nothing it stores moves. `$cards` and `$parameters` default to
+ * `[]` too, only because an optional parameter cannot precede a required one — a plugin is
+ * still expected to fill both. The twenty-eight columns are not migrated into `$payloads`:
+ * that is the debt ADR 0205 names.
  */
 final readonly class DeckAnalyseResult
 {
@@ -57,38 +66,40 @@ final readonly class DeckAnalyseResult
      * @param array<string, mixed> $maxUses
      * @param array<string, mixed> $cards
      * @param array<string, mixed> $parameters
+     * @param array<string, array<mixed>> $payloads KPI identifier => its payload, opaque to the Core
      */
     public function __construct(
-        public array $openingHandProbabilities,
-        public array $cumulativeDrawProbabilityByTurn,
-        public array $mulliganGain,
-        public array $runeConsistencyByTurn,
-        public array $redundancyThresholds,
-        public array $comboProbabilities,
-        public array $floodRisk,
-        public array $screwRisk,
-        public array $roleDensity,
-        public array $playability,
-        public array $openingHandKeep,
-        public array $deckExhaustion,
-        public array $drawPotential,
-        public array $costCurve,
-        public array $domainBalance,
-        public array $runeEconomy,
-        public array $powerBalance,
-        public array $boardPressure,
-        public array $battlefieldSelection,
-        public array $interactionSpeed,
-        public array $combatModifiers,
-        public array $legendProfile,
-        public array $removalDensity,
-        public array $tokenPressure,
-        public array $legality,
-        public array $pointScoring,
-        public array $runePotential,
-        public array $maxUses,
-        public array $cards,
-        public array $parameters,
+        public array $openingHandProbabilities = [],
+        public array $cumulativeDrawProbabilityByTurn = [],
+        public array $mulliganGain = [],
+        public array $runeConsistencyByTurn = [],
+        public array $redundancyThresholds = [],
+        public array $comboProbabilities = [],
+        public array $floodRisk = [],
+        public array $screwRisk = [],
+        public array $roleDensity = [],
+        public array $playability = [],
+        public array $openingHandKeep = [],
+        public array $deckExhaustion = [],
+        public array $drawPotential = [],
+        public array $costCurve = [],
+        public array $domainBalance = [],
+        public array $runeEconomy = [],
+        public array $powerBalance = [],
+        public array $boardPressure = [],
+        public array $battlefieldSelection = [],
+        public array $interactionSpeed = [],
+        public array $combatModifiers = [],
+        public array $legendProfile = [],
+        public array $removalDensity = [],
+        public array $tokenPressure = [],
+        public array $legality = [],
+        public array $pointScoring = [],
+        public array $runePotential = [],
+        public array $maxUses = [],
+        public array $cards = [],
+        public array $parameters = [],
+        public array $payloads = [],
     ) {
     }
 }

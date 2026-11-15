@@ -98,6 +98,18 @@ class DeckAnalyse
     private array $parameters = [];
 
     /**
+     * The KPI of a game that does not write the named columns below: KPI identifier => payload.
+     *
+     * Opaque to the Core like every other payload, and keyed by identifiers the plugin owns. The
+     * named columns are Riftbound's KPI; a second game writes here only and leaves them at `[]`,
+     * while Riftbound leaves this one at `{}` (ADR 0205).
+     *
+     * @var array<string, array<mixed>>
+     */
+    #[ORM\Column(options: ['default' => '{}'])]
+    private array $payloads = [];
+
+    /**
      * `Deck::$revision` at the moment of the run — which state of the deck was measured.
      *
      * Not in `$parameters`, deliberately: that column holds the analyser's own assumptions
@@ -1482,6 +1494,24 @@ class DeckAnalyse
     public function setMaxUses(array $maxUses): static
     {
         $this->maxUses = $maxUses;
+
+        return $this;
+    }
+
+    /**
+     * @return array<string, array<mixed>>
+     */
+    public function getPayloads(): array
+    {
+        return $this->payloads;
+    }
+
+    /**
+     * @param array<string, array<mixed>> $payloads
+     */
+    public function setPayloads(array $payloads): static
+    {
+        $this->payloads = $payloads;
 
         return $this;
     }

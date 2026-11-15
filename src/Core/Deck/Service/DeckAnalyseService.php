@@ -188,6 +188,7 @@ final class DeckAnalyseService
             ->setMaxUses($result->maxUses)
             ->setCards($result->cards)
             ->setParameters($result->parameters)
+            ->setPayloads($result->payloads)
             ->setAlgorithmVersion($algorithmVersion)
             ->setComputedAt(new \DateTimeImmutable())
         ;
