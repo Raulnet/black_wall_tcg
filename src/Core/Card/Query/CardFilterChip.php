@@ -21,8 +21,9 @@ final readonly class CardFilterChip
     /**
      * @param string $key   libellé du critère, affiché en capitales
      * @param string $value valeur lisible (nom d'édition, de domaine…)
-     * @param array<string, int|string|list<int>> $query query string de la liste SANS ce
-     *        critère — c'est la cible de la croix de suppression
+     * @param array<string, int|string|list<int|string>> $query query string de la liste SANS ce
+     *        critère — c'est la cible de la croix de suppression (une liste de chaînes pour le
+     *        catalogue d'un jeu dont les valeurs ne sont pas des ids, `CardCatalogInterface::chips()`)
      */
     public function __construct(
         public string $key,
