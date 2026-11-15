@@ -64,8 +64,16 @@ final class DeckBuilderDelegationTest extends WebTestCase
         $screen = $this->page(sprintf('/decks/%d/build', $deck->getId()));
         self::assertCount(1, $screen->filter('#op-deckbuilder[data-deck-writable="1"]'));
         self::assertCount(0, $screen->filter('#deckbuilder'), 'Not the Riftbound builder.');
-        self::assertStringContainsString('Builder en cours', $screen->filter('[data-op-builder-pending]')->text());
-        self::assertCount(2, $screen->filter('[data-op-section]'));
+        // The screen of one-piece E2/5.2: its own module, its own sheet, its own API — nothing of the default path.
+        self::assertCount(1, $screen->filter('script[type="module"][src="/js/deckbuilder-onepiece/index.js"]'));
+        self::assertCount(1, $screen->filter('link[href="/css/deck-build-op.css"]'));
+        self::assertCount(0, $screen->filter('script[src="/js/deckbuilder/index.js"]'));
+        self::assertCount(1, $screen->filter(sprintf(
+            '#op-deckbuilder[data-api-url="/api/onepiece/decks/%d"]',
+            $deck->getId(),
+        )));
+        self::assertCount(1, $screen->filter('[data-verdict]'));
+        self::assertCount(1, $screen->filter(sprintf('a[data-done][href="/decks/%d"]', $deck->getId())));
 
         $list = $this->page(sprintf('/decks?game=%d', $this->game->getId()));
         self::assertCount(1, $list->filter(sprintf('a[href$="/decks/%d/build"]', $deck->getId())));

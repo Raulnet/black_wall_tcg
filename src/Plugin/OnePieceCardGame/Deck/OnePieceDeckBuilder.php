@@ -10,9 +10,10 @@ use App\Core\Game\Entity\Game;
 use App\Plugin\OnePieceCardGame\OnePieceGame;
 
 /**
- * The One Piece Card Game's own deck builder (`DeckBuilderInterface`, one-piece E2/1.4) — **a provisional screen**:
- * it proves the path (`/decks/new` creates a One Piece deck, `/decks/{id}/build` renders this template) and names the
- * two sections a list composes (5.1.2). The screen itself, its JS and its API are tasks 5.2 and 4.2.
+ * The One Piece Card Game's own deck builder (`DeckBuilderInterface`, one-piece E2/1.4): `/decks/new` creates a One
+ * Piece deck and `/decks/{id}/build` renders this template — a thin shell whose module
+ * (`public/js/deckbuilder-onepiece/`, E2/5.2) loads everything from `/api/onepiece/decks/{id}` (E2/4.2). The context
+ * still names the two sections a list composes (5.1.2) and the DON!! deck size; the screen reads both from the API.
  *
  * Autoconfigured by the contract's tag (`app.deck_builder`), so `DeckBuilderService::builder()` hands it out for the
  * game whose slug is {@see OnePieceGame::SLUG}, and nothing for any other.

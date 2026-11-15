@@ -308,6 +308,93 @@ Référence : E2/5.1
   - Et la checklist s'intitule « Legality — Duel »
   - Et la composition suit Champion Legend, Chosen Champion, Battlefields, Rune deck, Main deck, comme avant
 
+## 15. Le constructeur One Piece commence par le Leader (E2)
+
+Référence : E2/5.2 (`templates/deck/one_piece/build.html.twig`, `public/js/deckbuilder-onepiece/`)
+
+- [ ] **Un nouveau deck s'ouvre sur l'étape zéro**
+  - Étant donné que je suis connecté
+  - Quand j'ouvre `/decks?game=2` et que je clique « New deck »
+  - Alors l'écran « Building New deck » s'ouvre, en Neon Rift (pas de couche Ink Panel)
+  - Et le verdict sous l'en-tête est en `✕` « Not legal — … », rail rouge, sans fond teinté
+  - Et le panneau Deck dit « Choose a Leader first », avec la puce `5.1.2.2`
+  - Et le compteur dit `0 / 50` et « Leader 0 / 1 »
+  - Et le catalogue ne propose que des Leaders (« 71 Leaders »), chacun avec un bouton « Choose »
+  - Et la ligne sous les filtres dit « 1 576 cards hidden: not Leaders — choose a Leader first. »
+  - Et les filtres Category, Cost, Counter et « Leader's colours only » ne sont pas affichés
+- [ ] **Poser un Leader ouvre le catalogue à ses couleurs**
+  - Quand je clique « Choose » sous « Portgas D. Ace » (`OP16-001`, rouge — le chercher par `OP16-001`)
+  - Alors le Leader occupe la tête du panneau Deck : nom, hexagone et « Red », Life 5, Power 5000, `OP16-001`
+  - Et l'en-tête montre « Red » et « Leader OP16-001 », puis « ✓ saved »
+  - Et « Leader's colours only » est coché ; les boutons de couleur autres que Red sont désactivés
+  - Et la ligne dit « N cards hidden: not in the Leader's colours, or not deck cards. »
+  - Et chaque vignette porte son numéro et son pas `− 0 / 4 +` sous l'image, rien sur l'illustration
+  - Et les catégories et couleurs s'affichent en anglais (Character, Event, Stage ; Red…), les noms et textes des
+    cartes en français
+- [ ] **Décocher montre tout**
+  - Quand je décoche « Leader's colours only »
+  - Alors les six couleurs deviennent cliquables et la ligne des cartes cachées ne compte plus que les cartes qui ne
+    sont pas des cartes de deck
+
+## 16. Composer jusqu'à 50, et le verdict suit (E2)
+
+Référence : E2/5.2
+
+- [ ] **Le pas s'arrête à la limite servie**
+  - Quand je clique quatre fois le « + » d'une vignette
+  - Alors elle dit `4 / 4`, le nombre passe en jaune, le « + » est désactivé et son infobulle dit « 4 copies per card
+    number — rule 5.1.2.3 »
+  - Et la ligne du deck porte le même pas, son coût, son nom et son numéro, son contre (`—` s'il n'en a pas)
+- [ ] **Le deck se remplit et le verdict change de lui-même**
+  - Quand je pose douze numéros à 4 et un treizième à 2
+  - Alors le compteur dit `50 / 50` et « Nothing to add · DON!! deck 10 »
+  - Et le verdict passe en `!` « Construction holds — N point(s) to check by hand », rail orange
+  - Et sa ligne nomme « Format legality », et une carte qui modifie la construction quand il y en a une
+- [ ] **Le tiroir « Deck status »**
+  - Quand je clique « Deck status »
+  - Alors un tiroir s'ouvre à droite avec la checklist, dans l'ordre : Leader, 50 cartes, catégories, couleurs,
+    4 par numéro, DON!!, Format legality, cartes qui modifient la construction
+  - Et chaque ligne porte sa puce de règle ; « Format legality » porte `§20`
+- [ ] **Les trois vues du deck**
+  - Quand je clique `Grid`, puis `Text`
+  - Alors Grid montre les vignettes du deck avec leur pas ; Text montre `# <nom>`, `1xOP16-001 Portgas D. Ace` puis
+    les lignes au format `4xOP16-002 Izo`
+- [ ] **Les deux comptes ne sont pas des mesures**
+  - Alors « Counts » montre Cost (0 … 9, 10+) et Counter (none, +1000, +2000), une seule teinte, sans seuil
+
+## 17. Un deck en échec dit pourquoi (E2)
+
+Référence : E2/5.2
+
+- [ ] **Changer de Leader garde les cartes, et elles échouent**
+  - Quand je clique « Change Leader », puis « Choose » sous un Leader d'une autre couleur
+  - Alors les cartes posées restent dans le deck
+  - Et le verdict passe en `✕` et nomme « Every card shares a colour with the Leader » et ses coupables
+  - Et les lignes de ces cartes portent un rail rouge
+- [ ] **Un coupable mène à sa ligne**
+  - Quand je clique le numéro d'un coupable dans le verdict (ou dans la checklist du tiroir)
+  - Alors le panneau Deck défile jusqu'à sa ligne, qui prend le focus (la vue List s'affiche si une autre l'était)
+- [ ] **Le « − » répare**
+  - Quand je retire ces cartes une à une
+  - Alors le verdict revient à « Construction holds » dès que la dernière est retirée
+
+## 18. Renommer, « Done », et un deck importé (E2)
+
+Référence : E2/5.2
+
+- [ ] **Renommer en place**
+  - Quand je clique le nom du deck, tape un autre nom et appuie sur Entrée
+  - Alors le titre change et « ✓ saved » s'affiche ; Échap annule
+- [ ] **« Done » mène à la page du deck, illégal ou non**
+  - Quand je clique « Done »
+  - Alors la page du deck s'ouvre, avec la même checklist
+- [ ] **Un deck importé s'ouvre en lecture seule**
+  - Quand j'ouvre `/decks/{id}/build` d'un des deux decks de démonstration (l'URL à la main : la liste n'offre pas
+    « Build » sur un deck importé)
+  - Alors l'écran dit « Imported deck — rebuilt on every import, read-only. »
+  - Et aucun pas, aucun « Choose », aucun « Change Leader » n'est actif, le nom n'est pas éditable
+  - Et le verdict, la checklist et le deck se lisent comme pour un deck à soi
+
 ## Limites connues, qui ne sont pas des écarts
 
 - Le fil d'Ariane d'une entrée-intitulé sans titre (`1.2` « Fin de la partie », `7.1.4` « Étape de Dégâts ») n'y

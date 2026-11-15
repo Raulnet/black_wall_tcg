@@ -126,3 +126,15 @@ button.rb-op-color:disabled { opacity: .4; cursor: not-allowed; }
 .rb-minibars .rb-bars { height: 72px; }
 .rb-minibars__axis { display: flex; gap: 6px; font-family: var(--rb-font-mono); font-size: .6875rem; color: var(--rb-text-dim); }
 .rb-minibars__axis span { flex: 1 1 0; text-align: center; }
+
+/* --- Ajouts de l'écran (one-piece E2/5.2) ------------------------------------
+   Une vignette porte son numéro ET son pas `− n / 4 +` sous l'image (§3) : à la
+   colonne plancher du thème (112 px), le « + » sort de la vignette, coupé par son
+   chanfrein. La grille du constructeur prend donc une colonne plus large, et la
+   barre passe à la ligne plutôt que de couper un bouton. */
+.rb-op-buildgrid { grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); }
+.rb-card-tile__build { flex-wrap: wrap; }
+/* L'illustration se pose SUR le numéro, qui reste dessous : une image absente
+   (non téléchargée, pas de réseau) laisse le repère de l'épreuve, pas un cadre vide. */
+.rb-op-art { position: relative; overflow: hidden; }
+.rb-op-art__img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }

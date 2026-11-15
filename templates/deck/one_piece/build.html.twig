@@ -1,17 +1,32 @@
 {% extends 'base.html.twig' %}
 
 {#
-    The One Piece deck builder — PROVISIONAL (one-piece E2/1.4): it proves that `/decks/{id}/build` reaches the
-    game's own screen through `DeckBuilderInterface`. The screen itself, its JS and its API are tasks 5.2 and 4.2;
-    nothing here is loaded asynchronously and no button writes.
+    The One Piece deck builder (one-piece E2/5.2), reached through `DeckBuilderInterface` (ADR 0197) — Neon Rift,
+    not Ink Panel (ADR 0184): the theme's components and the additions of `public/css/deck-build-op.css`.
+
+    A thin shell (`.agent/routing.md`): `data-*` carries the endpoints and the deck, and EVERYTHING else — the Leader,
+    the lines, the verdict, the checklist, the catalogue — is loaded by `public/js/deckbuilder-onepiece/` from
+    `/api/onepiece/decks/{id}` (E2/4.2) and re-rendered from each answer. Nothing here judges the deck.
+
+    An imported deck opens on this screen marked read-only, as on the default path: the write is refused by the API
+    (`403 IMPORTED_DECK`), so the screen does not offer it.
 #}
 {% block title %}Building {{ deck.name }}{% endblock %}
+
+{% block stylesheets %}
+    <link rel="stylesheet" href="/css/deck-build-op.css">
+{% endblock %}
 
 {% block body %}
     {{ include('_navbar.html.twig', { active: 'deck', currentGame: game }) }}
 
-    <main class="container py-5" id="op-deckbuilder" data-deck-id="{{ deck.id }}" data-game-slug="{{ game.slug }}"
-          data-deck-writable="{{ deck.imported ? '0' : '1' }}">
+    <main class="container-fluid px-4 py-5" id="op-deckbuilder"
+          data-deck-id="{{ deck.id }}"
+          data-game-id="{{ game.id }}"
+          data-game-slug="{{ game.slug }}"
+          data-deck-writable="{{ deck.imported ? '0' : '1' }}"
+          data-api-url="{{ path('api_onepiece_deck_show', { id: deck.id }) }}"
+          data-rules-url="{{ path('app_rule_index') }}/__RULE__?game={{ game.id }}">
         <nav aria-label="breadcrumb">
             <ol class="breadcrumb">
                 <li class="breadcrumb-item"><a href="{{ path('app_deck_index') }}">Decks</a></li>
@@ -22,27 +37,202 @@
             </ol>
         </nav>
 
-        <div class="rb-pagehead">
-            <h1 class="rb-pagehead__title">{{ deck.name }}</h1>
-            <span class="rb-label">{{ game.name }}</span>
+        <div class="rb-deckhead mb-3">
+            <div class="rb-deckhead__main">
+                <h1 class="rb-deckhead__title">
+                    {% if deck.imported %}
+                        {{ deck.name }}
+                    {% else %}
+                        {# Renamed in place, as on the default path: a button that becomes a field. #}
+                        <button type="button" class="rb-cell-link" data-rename-trigger
+                                aria-label="Rename this deck">{{ deck.name }}</button>
+                        <input type="text" class="form-control" data-rename-input hidden
+                               value="{{ deck.name }}" maxlength="255" aria-label="Deck name">
+                    {% endif %}
+                </h1>
+                <div class="rb-deckhead__sub">
+                    <span class="rb-label">{{ game.name }}</span>
+                    <span class="d-inline-flex flex-wrap gap-3 align-items-center" data-deck-leader></span>
+                    <span class="rb-label" data-save-state data-state="loading" role="status">loading…</span>
+                </div>
+            </div>
+            <div class="rb-deckhead__actions">
+                {# The only primary action: legality is continuous, so there is no « Validate » (spec §5.3). #}
+                <a class="btn btn-primary" href="{{ path('app_deck_show', { id: deck.id }) }}" data-done>Done</a>
+            </div>
         </div>
 
-        <div class="rb-empty" data-op-builder-pending>
-            <p class="rb-empty__title">Builder en cours</p>
-            <p class="rb-empty__text">
-                L'écran de construction de {{ game.name }} arrive : ce deck se lit sur
-                <a href="{{ path('app_deck_show', { id: deck.id }) }}">sa page</a>, et une liste s'importe par commande.
+        {% if deck.imported %}
+            <p class="text-body-secondary small" data-deck-readonly>
+                Imported deck — rebuilt on every import, read-only.
             </p>
-            {% if deck.imported %}
-                {# The rule of the Riftbound builder: an imported deck is rebuilt on every import, so it is read-only. #}
-                <p class="rb-empty__text" data-deck-readonly>Deck importé — reconstruit à chaque import, lecture seule.</p>
-            {% endif %}
-            <ul class="rb-empty__text" data-op-sections>
-                {% for section in sections %}
-                    <li data-op-section="{{ section.value }}">{{ section.label }}</li>
-                {% endfor %}
-                <li>DON!! — {{ donDeckSize }} cartes, jamais composées par une liste</li>
-            </ul>
+        {% endif %}
+
+        {# The verdict, always visible: the handle of the « Deck status » drawer says the state without opening it. #}
+        <div class="rb-verdict" role="status" data-verdict>
+            <span class="rb-verdict__mark" aria-hidden="true" data-verdict-mark></span>
+            <span class="rb-verdict__title"><span data-verdict-label>Loading the deck…</span>
+                <span class="rb-verdict__sub" data-verdict-sub></span></span>
+            <button type="button" class="btn btn-secondary btn-sm" data-bs-toggle="offcanvas"
+                    data-bs-target="#op-deck-status" aria-controls="op-deck-status">Deck status</button>
+        </div>
+
+        <div class="rb-deck-layout rb-deck-layout--build mt-4">
+            <section aria-labelledby="op-catalogue-title">
+                <h2 class="rb-hud-title" id="op-catalogue-title">Catalogue
+                    <span class="rb-num text-body-secondary" data-catalogue-count></span></h2>
+
+                <div class="rb-filterbar mb-3">
+                    <div class="rb-filterbar__row">
+                        <input type="search" class="form-control form-control-sm w-auto flex-grow-1" data-filter="q"
+                               placeholder="Search a name or a card number" aria-label="Search the catalogue">
+                        <div class="rb-viewswitch ms-auto">
+                            <button type="button" class="rb-viewswitch__btn" data-catalogue-view="grid"
+                                    aria-pressed="true">Grid</button>
+                            <button type="button" class="rb-viewswitch__btn" data-catalogue-view="table"
+                                    aria-pressed="false">Table</button>
+                        </div>
+                    </div>
+                    <div class="rb-filterbar__row">
+                        <span class="rb-label">Colour</span>
+                        <span class="d-inline-flex flex-wrap gap-2" data-colour-buttons></span>
+                        <div class="form-check form-switch ms-2 mb-0" data-needs-leader hidden>
+                            <input class="form-check-input" type="checkbox" id="op-leader-colours"
+                                   data-filter="leaderColoursOnly" checked>
+                            <label class="form-check-label" for="op-leader-colours">Leader’s colours only</label>
+                        </div>
+                    </div>
+                    {# Only what a deck admits (5.1.2.1); Leader and DON!! are not offered. #}
+                    <div class="rb-filterbar__row" data-needs-leader hidden>
+                        <span class="rb-label">Category</span>
+                        <div class="btn-group">
+                            <button type="button" class="btn btn-secondary btn-sm" data-filter="category"
+                                    value="personnage" aria-pressed="false">Character</button>
+                            <button type="button" class="btn btn-secondary btn-sm" data-filter="category"
+                                    value="evenement" aria-pressed="false">Event</button>
+                            <button type="button" class="btn btn-secondary btn-sm" data-filter="category"
+                                    value="lieu" aria-pressed="false">Stage</button>
+                        </div>
+                        <span class="rb-label ms-3">Cost</span>
+                        {# Discrete values, never a slider (§10.2). #}
+                        <div class="btn-group">
+                            {% for cost in ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10+'] %}
+                                <button type="button" class="btn btn-secondary btn-sm" data-filter="cost"
+                                        value="{{ cost }}" aria-pressed="false">{{ cost }}</button>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <div class="rb-filterbar__row">
+                        {# `hidden` on a wrapper without a `d-*` class: Bootstrap's `d-inline-flex` is `!important`. #}
+                        <span data-needs-leader hidden><span class="d-inline-flex flex-wrap gap-2 align-items-center">
+                            <span class="rb-label">Counter</span>
+                            <span class="btn-group">
+                                <button type="button" class="btn btn-secondary btn-sm" data-filter="counter"
+                                        value="none" aria-pressed="false">None</button>
+                                <button type="button" class="btn btn-secondary btn-sm" data-filter="counter"
+                                        value="1000" aria-pressed="false">+1000</button>
+                                <button type="button" class="btn btn-secondary btn-sm" data-filter="counter"
+                                        value="2000" aria-pressed="false">+2000</button>
+                            </span>
+                        </span></span>
+                        <select class="form-select form-select-sm w-auto ms-auto" data-filter="sort" aria-label="Sort">
+                            <option value="number">Number</option>
+                            <option value="name">Name</option>
+                            <option value="cost">Cost</option>
+                            <option value="power">Power</option>
+                        </select>
+                    </div>
+                </div>
+
+                {# What the filter hides is counted and written: a shortened list must not read as exhaustive (§10.2). #}
+                <p class="text-body-secondary small mb-3" data-hidden-label hidden></p>
+
+                <div class="rb-cardgrid rb-op-buildgrid" data-catalogue-grid></div>
+                <div class="table-responsive" data-catalogue-table hidden>
+                    <table class="table table-sm align-middle">
+                        <thead>
+                            <tr>
+                                <th scope="col">Number</th>
+                                <th scope="col">Name</th>
+                                <th scope="col">Category</th>
+                                <th scope="col">Colours</th>
+                                <th scope="col">Cost</th>
+                                <th scope="col">Power</th>
+                                <th scope="col">Counter</th>
+                                <th scope="col"><span class="visually-hidden">Quantity</span></th>
+                            </tr>
+                        </thead>
+                        <tbody data-catalogue-rows></tbody>
+                    </table>
+                </div>
+                <p class="rb-empty__text" data-catalogue-empty hidden>No card matches these criteria.</p>
+
+                <div class="d-flex align-items-center gap-3 mt-3">
+                    <button type="button" class="btn btn-secondary btn-sm" data-page="previous" disabled>Previous</button>
+                    <span class="rb-num text-body-secondary" data-pager-text></span>
+                    <button type="button" class="btn btn-secondary btn-sm" data-page="next" disabled>Next</button>
+                </div>
+            </section>
+
+            <aside aria-labelledby="op-deck-title">
+                <h2 class="rb-hud-title" id="op-deck-title">Deck</h2>
+                <div data-leader-slot></div>
+
+                {# The gauge is not coloured by the state: the checklist judges (spec §4). #}
+                <div class="rb-buildcount mt-3" data-buildcount>
+                    <span class="rb-buildcount__n"><span data-count-n>0</span><small data-count-target> / 50</small></span>
+                    <span class="rb-buildcount__todo" data-count-todo></span>
+                    <div class="rb-meter" role="meter" aria-valuenow="0" aria-valuemin="0" aria-valuemax="50"
+                         aria-label="Deck size">
+                        <div class="rb-meter__fill"></div>
+                    </div>
+                </div>
+
+                <div class="d-flex align-items-center mt-3 mb-2">
+                    <div class="rb-viewswitch ms-auto">
+                        <button type="button" class="rb-viewswitch__btn" data-deck-view="list" aria-pressed="true">List</button>
+                        <button type="button" class="rb-viewswitch__btn" data-deck-view="grid" aria-pressed="false">Grid</button>
+                        <button type="button" class="rb-viewswitch__btn" data-deck-view="text" aria-pressed="false">Text</button>
+                    </div>
+                </div>
+                <div data-deck-list></div>
+                <div class="rb-cardgrid rb-op-buildgrid" data-deck-grid hidden></div>
+                {# The Text view is the import format (`4xOP16-002 Izo`): the one export that comes back intact. #}
+                <pre class="rb-decktext" data-deck-text hidden></pre>
+
+                <h3 class="rb-hud-title mt-4">Counts</h3>
+                {# Counts of the list, not measures: one hue, no threshold, no state colour (spec §4, §15.3). #}
+                <div class="rb-minibars">
+                    <div data-bars="cost">
+                        <span class="rb-label">Cost</span>
+                        <div class="rb-bars"></div>
+                        <div class="rb-minibars__axis"></div>
+                    </div>
+                    <div data-bars="counter">
+                        <span class="rb-label">Counter</span>
+                        <div class="rb-bars"></div>
+                        <div class="rb-minibars__axis"></div>
+                    </div>
+                </div>
+                <p class="small text-body-secondary mt-2 mb-0" data-without-cost hidden></p>
+                <p class="small text-body-secondary mt-2 mb-0">Counts of the list, not measures: nothing here is a threshold.</p>
+            </aside>
+        </div>
+
+        {# The « Deck status » drawer holds the legality only, as long as E3 does not exist (ADR 0196). #}
+        <div class="offcanvas offcanvas-end" tabindex="-1" id="op-deck-status" aria-labelledby="op-deck-status-title">
+            <div class="offcanvas-header">
+                <h2 class="offcanvas-title rb-hud-title" id="op-deck-status-title">Deck status</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+            </div>
+            <div class="offcanvas-body">
+                <h3 class="rb-hud-title">Legality</h3>
+                <div class="rb-legality" data-checklist></div>
+            </div>
         </div>
     </main>
+{% endblock %}
+
+{% block javascripts %}
+    <script type="module" src="/js/deckbuilder-onepiece/index.js"></script>
 {% endblock %}

@@ -1,0 +1,97 @@
+/*
+ * The only module of the One Piece deck builder that talks to the server — `/api/onepiece/decks/{id}` (E2/4.2).
+ *
+ * It never touches the DOM. Every write answers with the COMPLETE state of the deck, which the screen re-renders
+ * from; nothing is patched locally. The envelope is the project's (`.agent/conventions.md`): `{success, data,
+ * meta}`, or `{success: false, error: {code, message, rule?}}` — a refusal keeps its rule, which the toast shows.
+ */
+
+export class ApiError extends Error {
+    constructor(code, message, status, rule = null) {
+        super(message);
+        this.name = 'ApiError';
+        this.code = code;
+        this.status = status;
+        this.rule = rule;
+    }
+}
+
+export function createApi(deckUrl) {
+    let catalogueInFlight = null;
+
+    async function call(method, path, body) {
+        const init = { method, headers: { Accept: 'application/json' } };
+        if (body !== undefined) {
+            init.headers['Content-Type'] = 'application/json';
+            init.body = JSON.stringify(body);
+        }
+
+        let response;
+        try {
+            response = await fetch(`${deckUrl}${path}`, init);
+        } catch (error) {
+            throw new ApiError('NETWORK', 'The server could not be reached.', 0);
+        }
+
+        return unwrap(response);
+    }
+
+    /** A catalogue request cancels the previous one: an older answer must never overwrite a newer one. */
+    async function catalogue(query) {
+        if (catalogueInFlight) {
+            catalogueInFlight.abort();
+        }
+        const controller = new AbortController();
+        catalogueInFlight = controller;
+
+        let response;
+        try {
+            response = await fetch(`${deckUrl}/catalog${query ? `?${query}` : ''}`, {
+                signal: controller.signal,
+                headers: { Accept: 'application/json' },
+            });
+        } catch (error) {
+            if (error.name === 'AbortError') {
+                return null;
+            }
+            throw new ApiError('NETWORK', 'The catalogue could not be reached.', 0);
+        } finally {
+            if (catalogueInFlight === controller) {
+                catalogueInFlight = null;
+            }
+        }
+
+        return unwrap(response);
+    }
+
+    return {
+        state: () => call('GET', ''),
+        setQuantity: (number, quantity) => call('PUT', `/cards/${encodeURIComponent(number)}`, { quantity }),
+        setLeader: (number) => call('PUT', '/leader', { number }),
+        removeLeader: () => call('DELETE', '/leader'),
+        rename: (name) => call('PATCH', '', { name }),
+        catalogue,
+    };
+}
+
+async function unwrap(response) {
+    let body;
+    try {
+        body = await response.json();
+    } catch (error) {
+        throw new ApiError('MALFORMED', 'The server sent something that is not JSON.', response.status);
+    }
+
+    if (!response.ok || !body || body.success !== true) {
+        const failure = (body && body.error) || {};
+
+        throw new ApiError(
+            failure.code || 'UNKNOWN',
+            failure.message || 'The request was refused.',
+            response.status,
+            failure.rule || null,
+        );
+    }
+
+    return body;
+}
