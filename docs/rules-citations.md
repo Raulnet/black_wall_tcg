@@ -8,14 +8,14 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 
 | Mesure | Valeur |
 |---|---|
-| Citations retenues | 62 347 |
+| Citations retenues | 62 348 |
 | — structurelles | 6 637 |
 | — documentaires | 39 113 |
-| — historiques | 16 597 |
+| — historiques | 16 598 |
 | Règles distinctes citées | 1 981 |
-| Fichiers citants | 1 749 |
+| Fichiers citants | 1 750 |
 | Citations vers un numéro **inexistant** | 2 943 |
-| Candidats que la grammaire ne classe pas | 15 161 |
+| Candidats que la grammaire ne classe pas | 15 164 |
 
 ## Par racine
 
@@ -23,22 +23,22 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 |---|---|
 | .agent | 61 |
 | CLAUDE.md | 7 |
-| docs | 19 041 |
+| docs | 19 042 |
 | src/Plugin/Riftbound | 29 863 |
 | tests/Api | 1 756 |
 | tests/Plugin/Riftbound | 11 619 |
 
 ## Ce que la grammaire écarte, et sous quel nom
 
-Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 62 347.
+Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 62 348.
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 33 095 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
-| millier | 8 719 | un séparateur de milliers (« 1 072 cartes ») |
+| carte | 33 099 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| millier | 8 723 | un séparateur de milliers (« 1 072 cartes ») |
 | tableau-de-mesure | 6 889 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| pas-un-numero-du-reglement | 5 689 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 5 387 | une date `AAAA-MM-JJ` |
+| pas-un-numero-du-reglement | 5 690 | un nombre hors de toute plage du règlement, sans preuve |
+| date | 5 388 | une date `AAAA-MM-JJ` |
 | unite | 125 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 77 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 52 | un pourcentage |
@@ -484,7 +484,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 191.5.e | — | 3 | 0 | 2 | 1 | `docs/rules-diff-2026-10-09.md`, `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` |
 | 192 | — | 17 | 0 | 0 | 17 | `docs/tasks/task-191-le-reliquat-d-unl-1-les-liaisons-entre-pas-et-les-couts.md`, `docs/tasks/journal-plans-24-a-34.md`,… |
 | 193 | Winning | 14 | 0 | 0 | 14 | `docs/tasks/task-192-le-reliquat-d-unl-2-le-lieu-choisi-le-choix-et-les-arrets.md`,… |
-| 194 | — | 88 | 11 | 20 | 57 | `docs/tasks/task-202-endless-riches-le-passage-oblige-vers-le-trash.md`, `docs/tasks/task-197-ven-rangs-82-a-98-de-profiteer-a-stargazer.md`,… |
+| 194 | — | 89 | 11 | 20 | 58 | `docs/tasks/task-202-endless-riches-le-passage-oblige-vers-le-trash.md`, `docs/tasks/task-197-ven-rangs-82-a-98-de-profiteer-a-stargazer.md`,… |
 | 194.1.a | Holding | 5 | 0 | 3 | 2 | `docs/tasks/task-222-deploy-le-mot-clef-et-le-jeton-bomb.md`, `docs/rules-diff-2026-10-09.md`,… |
 | 194.1.b | Conquering | 2 | 0 | 2 | 0 | `docs/rules-diff-2026-10-09.md`, `src/Plugin/Riftbound/Game/Decision/Evaluation/PointTempoReader.php` |
 | 194.1.c | Spells, Triggered Abilities | 74 | 14 | 32 | 28 | `src/Plugin/Riftbound/Game/Effect/ExecutableEffect.php`, `docs/tasks/task-218-le-reliquat-de-rad-1-ce-qu-un-pas-note-pour-plus-tard.md`,… |
