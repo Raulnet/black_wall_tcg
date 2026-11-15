@@ -51,6 +51,7 @@ règlement) et **par Raulnet** (0.1 : la source).
 | [2.3](2.3-onepiececardimagedownloader.md) | `OnePieceCardImageDownloader` | V2 |
 | [2.4](2.4-onepiececardfilter.md) | `OnePieceCardFilter` | V2 |
 | [3.1](3.1-onepiececardimporter.md) | `OnePieceCardImporter` | V3 |
+| [3.1.1](3.1.1-une-ligne-par-impression-et-les-sets-du-selecteur.md) | Une ligne par impression, et les Sets du sélecteur | V3 |
 | [3.2](3.2-onepiececardcatalog.md) | `OnePieceCardCatalog` | V3 |
 | [4.1](4.1-onepiece-cards-fetch.md) | `onepiece:cards:fetch` | V4 |
 | [4.2](4.2-onepiece-game-create.md) | `onepiece:game:create` | V4 |
@@ -66,7 +67,7 @@ règlement) et **par Raulnet** (0.1 : la source).
 - **V0** questions ouvertes et décisions — 0.1, 0.2
 - **V1** contrats — 1.1, 1.2, 1.3, 1.4, 1.6 ; 1.5 abandonnée (ADR 0184)
 - **V2** services logiques — 2.1, 2.1.1, 2.1.2, 2.1.3, 2.1.4, 2.2, 2.3, 2.4
-- **V3** services métier — 3.1, 3.2
+- **V3** services métier — 3.1, 3.1.1, 3.2
 - **V4** exposants — 4.1, 4.2, 4.3, 4.4, 4.5
 - **V5** consommateurs — 5.1 ; 5.1.1 et 5.1.2 abandonnées (ADR 0184)
 
