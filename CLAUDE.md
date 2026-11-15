@@ -186,6 +186,7 @@ php bin/console onepiece:cards:fetch --from-cache=var/onepiece/onepiece-cardlist
 php bin/console onepiece:cards:import --no-images
 php bin/console onepiece:cards:import --set=OP-16                 # with its images (1 request per card, paced)
 make onepiece-cards-import ARGS="--limit-images=300"
+make onepiece-keywords-discover                                   # the vocabulary guard: non-zero when a printed `[…]` is unknown
 
 # The rule INDEX of a game — voir docs/tasks/task-45-index-par-numero-de-regle.md
 # Resolved by GAME=: each plugin carries its own recipe (tools/rules/{plugin}/rules.mk) and shares

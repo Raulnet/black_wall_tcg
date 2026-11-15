@@ -91,7 +91,12 @@ l'impression de base, la divergence publiée (2.1.4). **E1-10, chiffres à jour 
 base n'est pas dans la source (216 n'ont que des parallèles, 113 que des réimpressions). **E1-17, la liste à relire** (2.1.4) : 54 impressions divergentes — 30
 typographiques, 8 de structure, 1 nom, **14 formules réécrites dont 2 changent le sens en apparence** (`EB03-001_p2`,
 `EB04-031_p1`), 1 à relire (`EB04-061_p2`) ; le texte de base fait foi tant que Raulnet n'en décide pas autrement,
-carte par carte. **E1-11** (les épreuves de design) est sans objet ici
+carte par carte. **E1-12, la table à trancher** (4.3, sur les 1 647 cartes normalisées) :
+`défausser` 175 cartes, `défaussez` 89, `défausse` 16 (toujours « il défausse » : l'adversaire), `Défaussez` 8,
+`défaussées` 7, `défaussée` 3 ; la zone `Défausse` 262, sans aucune ambiguïté mesurée (majuscule hors début de
+phrase) ; `KO` hors crochets : `Mettez KO` 83, `mettez KO` 64, `mis KO` 55, `mettre KO` 9, `mettez-le KO` 3.
+**Le garde du vocabulaire est à zéro** : 139 formes entre crochets non déclarées = 135 noms de carte du corpus + 4
+exclusions vérifiées. **E1-11** (les épreuves de design) est sans objet ici
 depuis l'ADR 0184 : il se reposera au cadrage du plateau. **E1-1 et E1-2 sont tranchés** (ADR 0182 : la liste officielle française, `fr_FR` confirmé) ; **E1-10**, les Sets
 que la source ne liste pas (`OP-01` → `OP-08`, `ST-01` → `ST-14`), reste à trancher par Raulnet sur les comptes de la 4.1 — la 1.2 l'a élargi : une impression parallèle peut
 être listée sans que sa carte de base le soit (`EB04-054_p1` dans OP-16).
