@@ -30,16 +30,21 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  * every card the same way, and that is not an image's failure.
  *
  * **Refused, not sanitised.** The printing id becomes a file name, so an id that is not shaped like one (the
- * pattern of `Cards.schema.json`) is refused rather than cleaned ; so is any URL that is not `https` on
- * {@see self::SOURCE_HOST}, and redirects are not followed, so a 3xx cannot lead elsewhere.
+ * pattern of `Cards.schema.json`) is refused rather than cleaned ; so is any URL that is not `https` on one of the
+ * two hosts of {@see self::SOURCE_HOSTS} — the French list and, since 4.1.1, the English one that serves the Sets the
+ * French does not (ADR 0199) —, and redirects are not followed, so a 3xx cannot lead elsewhere. Both hosts mirror
+ * into the same directory, under the printing id, and each image is sent the `referer` of its own list.
  */
 final class OnePieceCardImageDownloader
 {
-    /** The only host images are fetched from: the official French card list (ADR 0182). */
-    public const SOURCE_HOST = 'fr.onepiece-cardgame.com';
-
-    /** The page the images are linked from, sent as `referer`. */
-    public const REFERER = 'https://fr.onepiece-cardgame.com/cardlist/';
+    /**
+     * The closed list of hosts images are fetched from — the official French list (ADR 0182) and the English one
+     * (ADR 0199) — each with the page its images are linked from, sent as `referer`. Any other host is refused.
+     */
+    public const SOURCE_HOSTS = [
+        'fr.onepiece-cardgame.com' => 'https://fr.onepiece-cardgame.com/cardlist/',
+        'en.onepiece-cardgame.com' => 'https://en.onepiece-cardgame.com/cardlist/',
+    ];
 
     /** A generic client name: nothing that identifies the person running the import. */
     public const USER_AGENT = 'Mozilla/5.0 (compatible; card-image-mirror)';
@@ -103,15 +108,25 @@ final class OnePieceCardImageDownloader
             return sprintf('« %s » n\'a pas la forme d\'un identifiant d\'impression', $number);
         }
 
-        $parts = parse_url($imageUrl);
-        $onSource = \is_array($parts) && ($parts['scheme'] ?? null) === 'https'
-            && ($parts['host'] ?? null) === self::SOURCE_HOST
-            && !isset($parts['port']) && !isset($parts['user']) && !isset($parts['pass']);
-        if (!$onSource) {
-            return sprintf('« %s » n\'est pas une URL https de %s', $imageUrl, self::SOURCE_HOST);
+        if (self::referer($imageUrl) === null) {
+            $hosts = implode(' ou ', array_keys(self::SOURCE_HOSTS));
+
+            return sprintf('« %s » n\'est pas une URL https de %s', $imageUrl, $hosts);
         }
 
         return null;
+    }
+
+    /** The `referer` of the list that URL's host serves, `null` when it is not an `https` URL of one of the two. */
+    private static function referer(string $imageUrl): ?string
+    {
+        $parts = parse_url($imageUrl);
+        if (!\is_array($parts) || ($parts['scheme'] ?? null) !== 'https'
+            || isset($parts['port']) || isset($parts['user']) || isset($parts['pass'])) {
+            return null;
+        }
+
+        return self::SOURCE_HOSTS[$parts['host'] ?? ''] ?? null;
     }
 
     /** The extension of the URL's PATH, lower-cased — the `?version` query is not part of the file name. */
@@ -127,7 +142,7 @@ final class OnePieceCardImageDownloader
     {
         try {
             $response = $this->httpClient->request('GET', $imageUrl, [
-                'headers' => ['user-agent' => self::USER_AGENT, 'referer' => self::REFERER],
+                'headers' => ['user-agent' => self::USER_AGENT, 'referer' => (string) self::referer($imageUrl)],
                 'max_redirects' => 0,
                 'timeout' => 30,
             ]);

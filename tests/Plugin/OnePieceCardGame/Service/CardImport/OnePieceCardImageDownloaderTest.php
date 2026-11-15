@@ -59,7 +59,44 @@ final class OnePieceCardImageDownloaderTest extends TestCase
         self::assertSame('GET', $requests[0][0]);
         self::assertSame(self::URL, $requests[0][1], 'the version parameter is sent, only the file name drops it');
         self::assertContains('user-agent: ' . OnePieceCardImageDownloader::USER_AGENT, $requests[0][2]);
-        self::assertContains('referer: ' . OnePieceCardImageDownloader::REFERER, $requests[0][2]);
+        self::assertContains('referer: https://fr.onepiece-cardgame.com/cardlist/', $requests[0][2]);
+    }
+
+    /**
+     * E1/4.1.1 (ADR 0199): an image of the English list is mirrored as a French one — same directory, same name, the
+     * printing id —, with the referer of the English list.
+     */
+    public function testAnImageOfTheEnglishListIsMirroredInTheSameDirectoryWithItsOwnReferer(): void
+    {
+        $requests = [];
+        $client = new MockHttpClient(function (string $method, string $url, array $options) use (&$requests) {
+            $requests[] = [$method, $url, $options['headers']];
+
+            return new MockResponse('PNG-en', ['response_headers' => ['content-type' => 'image/png']]);
+        });
+        $url = 'https://en.onepiece-cardgame.com/images/cardlist/card/OP01-001_p1.png?250101';
+
+        $result = (new OnePieceCardImageDownloader($client, $this->projectDir))->download('OP01-001_p1', $url);
+
+        self::assertSame(OnePieceImageDownloadStatus::Downloaded, $result->status, (string) $result->reason);
+        self::assertSame('/images/game/one_piece/cards/OP01-001_p1.png', $result->publicPath);
+        self::assertSame(['OP01-001_p1.png'], $this->mirrorFiles());
+        self::assertSame([['GET', $url]], array_map(static fn (array $r): array => [$r[0], $r[1]], $requests));
+        self::assertContains('referer: https://en.onepiece-cardgame.com/cardlist/', $requests[0][2]);
+    }
+
+    /** A file put in the mirror by hand under the printing id is the image of an English printing: nothing is asked. */
+    public function testAnEnglishImageAlreadyInTheMirrorIsNotRequestedAgain(): void
+    {
+        $this->seed('ST01-001.png', 'by-hand');
+        $client = new MockHttpClient(static fn () => throw new RuntimeException('no request expected'));
+        $url = 'https://en.onepiece-cardgame.com/images/cardlist/card/ST01-001.png?250101';
+
+        $result = (new OnePieceCardImageDownloader($client, $this->projectDir))->download('ST01-001', $url);
+
+        self::assertSame(OnePieceImageDownloadStatus::Skipped, $result->status);
+        self::assertSame('/images/game/one_piece/cards/ST01-001.png', $result->publicPath);
+        self::assertSame(0, $client->getRequestsCount());
     }
 
     /** One image per printing (3.1.1): a parallel and a reprint are mirrored under their own id. */
@@ -191,7 +228,9 @@ final class OnePieceCardImageDownloaderTest extends TestCase
     public static function foreignUrls(): iterable
     {
         yield 'plain http' => ['http://fr.onepiece-cardgame.com/images/cardlist/card/OP16-001.webp?261016'];
-        yield 'another host' => ['https://en.onepiece-cardgame.com/images/cardlist/card/OP16-001.webp'];
+        yield 'another host' => ['https://asia-en.onepiece-cardgame.com/images/cardlist/card/OP16-001.webp'];
+        yield 'the English host over http' => ['http://en.onepiece-cardgame.com/images/cardlist/card/OP16-001.webp'];
+        yield 'the bare domain' => ['https://onepiece-cardgame.com/images/cardlist/card/OP16-001.webp'];
         yield 'a host that only ends like the source' => ['https://evil-fr.onepiece-cardgame.com/OP16-001.webp'];
         yield 'credentials before the host' => ['https://fr.onepiece-cardgame.com@evil.test/OP16-001.webp'];
         yield 'an explicit port' => ['https://fr.onepiece-cardgame.com:8443/images/cardlist/card/OP16-001.webp'];
@@ -209,6 +248,10 @@ final class OnePieceCardImageDownloaderTest extends TestCase
         self::assertSame(OnePieceImageDownloadStatus::Refused, $result->status);
         self::assertNull($result->publicPath);
         self::assertSame(0, $client->getRequestsCount());
+        if (str_starts_with($url, 'https://') && !str_ends_with($url, '.svg')) {
+            $hosts = 'fr.onepiece-cardgame.com ou en.onepiece-cardgame.com';
+            self::assertStringContainsString($hosts, (string) $result->reason);
+        }
     }
 
     public function testEveryBasePrintingOfTheFixtureIsAccepted(): void

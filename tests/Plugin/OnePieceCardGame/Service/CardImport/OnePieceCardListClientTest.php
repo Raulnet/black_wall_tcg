@@ -57,6 +57,45 @@ final class OnePieceCardListClientTest extends TestCase
     }
 
     /**
+     * E1/4.1.1 (ADR 0199): the English list is asked at its own address, with its own referer, a ten-minute timeout,
+     * and the redirect its `POST` answers by followed once.
+     */
+    public function test_the_english_list_is_asked_at_its_address_with_a_long_timeout_and_one_redirect(): void
+    {
+        $seen = [];
+        $client = new MockHttpClient(static function (string $method, string $url, array $options) use (&$seen) {
+            $seen[] = [$method, $url, $options];
+
+            return new MockResponse((string) file_get_contents(self::PAGE));
+        });
+        $english = (new OnePieceCardListClient($client))->inLanguage('en');
+
+        $english->index();
+        $english->series('569101');
+
+        self::assertSame(
+            [
+                ['GET', 'https://en.onepiece-cardgame.com/cardlist/', 1],
+                ['POST', 'https://en.onepiece-cardgame.com/cardlist/', 1],
+            ],
+            array_map(static fn (array $call): array => [$call[0], $call[1], $call[2]['max_redirects']], $seen),
+        );
+        self::assertSame('freewords=&series=569101', $seen[1][2]['body']);
+        self::assertSame(600.0, (float) $seen[1][2]['timeout']);
+        self::assertStringContainsString(
+            'referer: https://en.onepiece-cardgame.com/cardlist/',
+            implode("\n", $seen[1][2]['headers']),
+        );
+        self::assertTrue($english->isRemote('569101'));
+    }
+
+    public function test_a_language_without_a_list_is_refused(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        new OnePieceCardListClient(new MockHttpClient([]), 'jp');
+    }
+
+    /**
      * @return iterable<string, array{MockResponse, string}>
      */
     public static function refusedPages(): iterable
@@ -95,7 +134,7 @@ final class OnePieceCardListClientTest extends TestCase
         mkdir($directory);
         try {
             $pages = new CachedCardListPages($directory);
-            self::assertFalse($pages->isRemote());
+            self::assertFalse($pages->isRemote('622116'));
             $this->expectException(CardListUnavailable::class);
             $this->expectExceptionMessage('absente du cache');
             $pages->series('622116');

@@ -10,7 +10,8 @@ use Symfony\Component\Clock\ClockInterface;
  * **Reads the Sets of the official list, ONE PAGE AT A TIME** (one-piece E1/4.1): the selector first
  * ({@see CardListPages::index()}), then one page per Set asked for, strictly in series and in selector order, with
  * a pause of `$delay` seconds between two calls to the source — the clock sleeps, so a test advances a mock clock
- * instead of waiting. Pages read from a cache cost no call and owe no pause.
+ * instead of waiting. Pages read from a cache cost no call and owe no pause, page by page
+ * ({@see CardListPages::isRemote()}): a resumed fetch pauses only before the pages it really asks for.
  *
  * A Set whose page cannot be had is a FAILED result, and the next Sets are still read: the report names every
  * failure at once. A Set asked for that the selector does not list is refused before any Set is fetched. When
@@ -44,19 +45,20 @@ final readonly class OnePieceCardListHarvester
         float $delay,
         ?string $keepIn,
     ): CardListHarvest {
+        $calls = $pages->isRemote(CachedCardListPages::INDEX) ? 1 : 0;
         $index = $pages->index();
         $retrievedOn = $pages->retrievedOn() ?? $this->clock->now()->format('Y-m-d');
         $this->keep($keepIn, CachedCardListPages::INDEX . '.html', $index);
         $this->keep($keepIn, CachedCardListPages::RETRIEVED_ON, $retrievedOn . "\n");
-        $calls = $pages->isRemote() ? 1 : 0;
         $sets = $this->page->sets($index);
         $results = [];
         $selection = $selection instanceof \Closure ? $selection($sets) : $selection;
         foreach (self::select($sets, $selection) as $set) {
-            if ($calls > 0 && $pages->isRemote()) {
+            $remote = $pages->isRemote($set->seriesId);
+            if ($calls > 0 && $remote) {
                 $this->clock->sleep($delay);
             }
-            $calls += $pages->isRemote() ? 1 : 0;
+            $calls += $remote ? 1 : 0;
             try {
                 $html = $pages->series($set->seriesId);
             } catch (CardListUnavailable $unavailable) {

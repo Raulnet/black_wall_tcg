@@ -11,19 +11,19 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * The four real deck lists Raulnet exported from onepiecetopdecks (one-piece E2/2.1.1, ADR 0198), copied verbatim in
- * `Fixtures/decks/`, and the one of them tracked in `Resources/Decks/`.
+ * `Fixtures/decks/`, and all four tracked in `Resources/Decks/` since E1/4.1.1.
  *
  * Each reads in the JSON-array form without a single reported element, as one Leader and fifty copies. Which of their
  * numbers the tracked corpus lacks is PINNED: none since the English supplement (E1/2.1.6, ADR 0199) brought the six
  * that `OP-01` … `OP-08` and `ST-04` print (`OP07-096`, `OP01-094`, `OP07-076`, `OP08-074`, `ST04-017`,
- * `OP06-115`); the three lists still stay out of `Resources/Decks/` until E1/4.1.1 tracks them. Legality is not
+ * `OP06-115`) — which is what lets the three others into `Resources/Decks/`, hence into `make db`. Legality is not
  * read here (E2/3.1).
  */
 final class RealDeckListsTest extends TestCase
 {
     private const PLUGIN = __DIR__ . '/../../../../src/Plugin/OnePieceCardGame';
     private const FIXTURES = __DIR__ . '/../Fixtures/decks';
-    private const TRACKED = 'koala_hand_cream_11_10_2026.txt';
+    private const KOALA = 'koala_hand_cream_11_10_2026.txt';
 
     /** @var array<string, string>|null card number => category */
     private static ?array $corpus = null;
@@ -35,7 +35,7 @@ final class RealDeckListsTest extends TestCase
     {
         return [
             'black_teach' => ['black_teach_sabotee_yp_11_08_2026.txt', []],
-            'koala' => [self::TRACKED, []],
+            'koala' => [self::KOALA, []],
             'purple_kaido' => ['purple_kaido_shimomon_11_12_2026.txt', []],
             'robin' => ['robin_dalen_11_12_2026.txt', []],
         ];
@@ -77,16 +77,17 @@ final class RealDeckListsTest extends TestCase
         self::assertNotContains(array_key_first($quantities), $absent);
     }
 
-    public function test_the_tracked_real_list_is_its_fixture_byte_for_byte_and_the_only_one_tracked(): void
+    public function test_the_four_real_lists_are_tracked_byte_for_byte_and_the_only_ones_not_demonstration(): void
     {
-        self::assertFileEquals(
-            self::FIXTURES . '/' . self::TRACKED,
-            self::PLUGIN . '/Resources/Decks/' . self::TRACKED,
-        );
+        $files = array_column(self::lists(), 0);
+        foreach ($files as $file) {
+            self::assertFileEquals(self::FIXTURES . '/' . $file, self::PLUGIN . '/Resources/Decks/' . $file);
+        }
 
         $tracked = array_map('basename', glob(self::PLUGIN . '/Resources/Decks/*.txt') ?: []);
+        sort($files);
         self::assertSame(
-            [self::TRACKED],
+            $files,
             array_values(array_filter($tracked, static fn (string $f): bool => !str_starts_with($f, 'demonstration-'))),
             'A list naming a card the corpus lacks makes onepiece:decks:import, hence make db, fail.',
         );

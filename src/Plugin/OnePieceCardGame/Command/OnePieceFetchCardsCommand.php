@@ -14,6 +14,8 @@ use App\Plugin\OnePieceCardGame\Service\CardImport\OnePieceCardListHarvester;
 use App\Plugin\OnePieceCardGame\Service\CardImport\OnePieceEnglishSupplement;
 use App\Plugin\OnePieceCardGame\Service\CardImport\OnePieceFetchedCorpus;
 use App\Plugin\OnePieceCardGame\Service\CardImport\OnePieceFetchedCorpusBuilder;
+use App\Plugin\OnePieceCardGame\Service\CardImport\ResumableCardListPages;
+use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -33,8 +35,11 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * (never in the tracked files, whatever `--write` says), so the refusals and the reports can be read in full.
  * `--from-cache` replays the pages a `--cache` kept, without the network. `--from-cache-en` replays the English
  * supplement (2.1.6, ADR 0199, ADR 0203) from its own cache — the Sets the French selector does not serve and the two
- * codeless pages, nothing else —; without it, the English part of the tracked raw corpus is carried as it is (its
- * network fetch is E1/4.1.1). The two replays give the tracked files back byte for byte.
+ * codeless pages, nothing else —; without it, the English part of the tracked raw corpus is carried as it is. The two
+ * replays give the tracked files back byte for byte. `--fetch-en` asks the English list for those same pages and
+ * no other (E1/4.1.1), one at a time with the `--delay` pause, a ten-minute timeout per call, resuming on the cache
+ * it keeps them in ({@see ResumableCardListPages}, `var/onepiece/onepiece-cardlist-cache-en` by default — the
+ * directory `--from-cache-en` then replays): a page already there is not asked again.
  *
  * Thin: the pages are read by {@see OnePieceCardListHarvester}, the corpus built by
  * {@see OnePieceFetchedCorpusBuilder}, the report printed by {@see OnePieceCardFetchReporter}.
@@ -48,6 +53,7 @@ final class OnePieceFetchCardsCommand extends Command
     public const TRACKED_DIR = '/src/Plugin/OnePieceCardGame/Cards';
     public const OUTPUT_DIR = '/var/onepiece-cards';
     public const CACHE_DIR = '/var/onepiece-cardlist-cache';
+    public const ENGLISH_CACHE_DIR = '/var/onepiece/onepiece-cardlist-cache-en';
     public const RAW = 'cards.json';
     public const NORMALIZED = 'cards.normalized.json';
     public const BRACKETS = 'undeclared-brackets.json';
@@ -62,6 +68,7 @@ final class OnePieceFetchCardsCommand extends Command
         private readonly OnePieceCardListHarvester $harvester,
         private readonly OnePieceFetchedCorpusBuilder $builder,
         private readonly OnePieceCardFetchReporter $reporter,
+        private readonly ClockInterface $clock,
     ) {
         parent::__construct();
     }
@@ -75,6 +82,7 @@ final class OnePieceFetchCardsCommand extends Command
             ->addOption('delay', null, InputOption::VALUE_REQUIRED, 'Seconds between two calls (at least 1)', '2')
             ->addOption('from-cache', null, InputOption::VALUE_REQUIRED, 'Read the pages from this directory')
             ->addOption('from-cache-en', null, InputOption::VALUE_REQUIRED, 'Read the English supplement from here')
+            ->addOption('fetch-en', null, InputOption::VALUE_OPTIONAL, 'Fetch the English supplement', false)
             ->addOption('cache', null, InputOption::VALUE_OPTIONAL, 'Keep the fetched pages here', false);
     }
 
@@ -118,19 +126,19 @@ final class OnePieceFetchCardsCommand extends Command
     }
 
     /**
-     * The English harvest `--from-cache-en` replays — only the Sets the French selector does not serve and the two
-     * codeless pages ({@see OnePieceEnglishSupplement::selection()}) — and the day its cache says, `null` when it says
-     * none. No option: no English harvest, and the tracked one is carried as it is.
+     * The English harvest `--from-cache-en` replays, or `--fetch-en` fetches resuming on its cache — only the Sets
+     * the French selector does not serve and the two codeless pages ({@see OnePieceEnglishSupplement::selection()})
+     * — and the day its cache says, `null` when it says none. No option: no English harvest, and the tracked one is
+     * carried as it is.
      *
      * @return array{0: CardListHarvest|null, 1: string|null}
      */
     private function english(InputInterface $input, CardListHarvest $french, float $delay): array
     {
-        $directory = $input->getOption('from-cache-en');
-        if (!\is_string($directory)) {
+        $pages = $this->englishPages($input->getOption('from-cache-en'), $input->getOption('fetch-en'));
+        if ($pages === null) {
             return [null, null];
         }
-        $pages = new CachedCardListPages($directory);
         $harvest = $this->harvester->inLanguage(OnePieceEnglishSupplement::ENGLISH)->harvest(
             $pages,
             static fn (array $english): array => OnePieceEnglishSupplement::selection($french->sets, $english),
@@ -139,6 +147,29 @@ final class OnePieceFetchCardsCommand extends Command
         );
 
         return [$harvest, $pages->retrievedOn()];
+    }
+
+    /**
+     * The English pages: a cache replayed, the list fetched resuming on its cache, or none.
+     */
+    private function englishPages(mixed $replay, mixed $fetch): ?CardListPages
+    {
+        if (\is_string($replay) && $fetch !== false) {
+            throw new \InvalidArgumentException('--from-cache-en relit un cache : --fetch-en n\'a rien à demander.');
+        }
+        if (\is_string($replay)) {
+            return new CachedCardListPages($replay);
+        }
+        if ($fetch === false) {
+            return null;
+        }
+        $directory = \is_string($fetch) ? $fetch : $this->projectDir . self::ENGLISH_CACHE_DIR;
+
+        return new ResumableCardListPages(
+            $this->client->inLanguage(OnePieceEnglishSupplement::ENGLISH),
+            $directory,
+            $this->clock,
+        );
     }
 
     /**

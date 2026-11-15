@@ -179,11 +179,14 @@ php bin/console onepiece:rules:import                             # French refer
 make rules-import GAME=riftbound
 make rules-import-all                                             # magic only; `make db` imports onepiece's after its cards
 
-# One Piece Card Game — the card corpus: fetched ONCE from the official French list into the tracked
-# `Cards/*.json`, then imported (card, rules text, characteristics, image). `make db` creates the game and imports
-# these cards, downloading the images not yet in the gitignored `public/images/game/one_piece/cards/` (ADR 0190)
+# One Piece Card Game — the card corpus: fetched ONCE from the official French list, completed by the English one for
+# the Sets the French does not serve (ADR 0199), into the tracked `Cards/*.json`, then imported (card, rules text,
+# characteristics, image). `make db` creates the game and imports these cards, downloading the images not yet in the
+# gitignored `public/images/game/one_piece/cards/` from either list's host (ADR 0190)
 php bin/console onepiece:game:create --with-images                # what `make db` runs; without the flag, no request
 php bin/console onepiece:cards:fetch --from-cache=var/onepiece/onepiece-cardlist-cache   # replay, no network
+php bin/console onepiece:cards:fetch --from-cache=… --from-cache-en=var/onepiece/onepiece-cardlist-cache-en   # both, no network
+php bin/console onepiece:cards:fetch --from-cache=… --fetch-en    # the English supplement only, resumed on its cache
 php bin/console onepiece:cards:import --no-images
 php bin/console onepiece:cards:import --set=OP-16                 # with its images (1 request per card, paced)
 make onepiece-cards-import ARGS="--limit-images=300"

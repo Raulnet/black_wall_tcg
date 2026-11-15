@@ -234,6 +234,110 @@ final class OnePieceFetchCardsCommandTest extends TestCase
         self::assertSame($first, file_get_contents($this->tracked('cards.json')), 'the English part is carried');
     }
 
+    /**
+     * E1/4.1.1: `--fetch-en` asks the English list for the selector and the 25 pages of the supplement only, one at a
+     * time with the pause, keeps them where `--from-cache-en` reads them, dates the cache, and its replay gives the
+     * same bytes.
+     */
+    public function test_fetch_en_asks_only_the_supplement_in_series_and_its_cache_replays(): void
+    {
+        $requests = [];
+        $client = new MockHttpClient(function (string $method, string $url, array $options) use (&$requests) {
+            $requests[] = [$method, $url, $options['body'] ?? '', $this->clock->now()->getTimestamp()];
+
+            return new MockResponse((string) file_get_contents(self::ENGLISH_PAGE));
+        });
+        $kept = $this->project . '/var/en';
+        $options = ['--from-cache' => $this->cache(), '--set' => ['OP-16']];
+
+        $tester = $this->fetch($options + ['--fetch-en' => $kept], $client);
+
+        self::assertSame(Command::SUCCESS, $tester->getStatusCode(), $this->display($tester));
+        $expected = $this->supplementSeries();
+        self::assertCount(25, $expected);
+        self::assertSame(
+            [['GET', 'https://en.onepiece-cardgame.com/cardlist/', '']],
+            array_map(static fn (array $r): array => \array_slice($r, 0, 3), \array_slice($requests, 0, 1)),
+        );
+        foreach ($expected as $rank => $seriesId) {
+            $request = $requests[$rank + 1];
+            self::assertSame(['POST', 'freewords=&series=' . $seriesId], [$request[0], $request[2]]);
+            self::assertSame(2, $request[3] - $requests[$rank][3], 'deux secondes entre deux appels');
+        }
+        self::assertCount(26, $requests, 'the selector and the 25 pages of the supplement, nothing else');
+        self::assertStringContainsString('Appels à la source : 26.', $this->display($tester));
+        self::assertSame("2026-11-15\n", file_get_contents($kept . '/retrieved-on.txt'));
+        self::assertFileExists($kept . '/index.html');
+        $fetched = (string) file_get_contents($this->written('cards.json'));
+        self::assertSame('2026-11-15', self::decode($this->written('cards.json'))['supplements'][0]['retrievedOn']);
+
+        $this->fetch($options + ['--from-cache-en' => $kept]);
+        self::assertSame($fetched, file_get_contents($this->written('cards.json')), 'its cache replays the same bytes');
+    }
+
+    /**
+     * A cache taken by hand (`_selector.html`, no day) and complete: `--fetch-en` asks nothing, writes nothing in it,
+     * and gives the bytes of its replay — the day stays `null`.
+     */
+    public function test_fetch_en_on_a_complete_hand_taken_cache_asks_nothing_and_keeps_its_form(): void
+    {
+        $english = $this->englishCache();
+        $before = scandir($english);
+        $client = new MockHttpClient(static fn () => throw new \LogicException('aucun appel attendu'));
+        $options = ['--from-cache' => $this->cache(), '--set' => ['OP-16']];
+
+        $this->fetch($options + ['--from-cache-en' => $english]);
+        $replayed = (string) file_get_contents($this->written('cards.json'));
+        $tester = $this->fetch($options + ['--fetch-en' => $english], $client);
+
+        self::assertSame(Command::SUCCESS, $tester->getStatusCode(), $this->display($tester));
+        self::assertSame(0, $client->getRequestsCount());
+        self::assertSame($before, scandir($english), 'no index.html, no retrieved-on.txt');
+        self::assertSame($replayed, file_get_contents($this->written('cards.json')));
+        self::assertStringContainsString('Appels à la source : 0.', $this->display($tester));
+    }
+
+    /** A cache missing two pages: `--fetch-en` asks those two and only those, then dates the cache. */
+    public function test_fetch_en_resumes_on_the_pages_its_cache_already_holds(): void
+    {
+        $english = $this->englishCache();
+        $missing = \array_slice($this->supplementSeries(), 3, 2);
+        foreach ($missing as $seriesId) {
+            unlink($english . '/' . $seriesId . '.html');
+        }
+        $bodies = [];
+        $client = new MockHttpClient(function (string $method, string $url, array $options) use (&$bodies) {
+            $bodies[] = [$method, $options['body'] ?? '', $this->clock->now()->getTimestamp()];
+
+            return new MockResponse((string) file_get_contents(self::ENGLISH_PAGE));
+        });
+
+        $options = ['--from-cache' => $this->cache(), '--set' => ['OP-16'], '--fetch-en' => $english];
+        $tester = $this->fetch($options, $client);
+
+        self::assertSame(Command::SUCCESS, $tester->getStatusCode(), $this->display($tester));
+        self::assertSame(
+            array_map(static fn (string $id): array => ['POST', 'freewords=&series=' . $id], $missing),
+            array_map(static fn (array $b): array => [$b[0], $b[1]], $bodies),
+        );
+        self::assertSame(2, $bodies[1][2] - $bodies[0][2], 'the pause is owed between two real calls only');
+        foreach ($missing as $seriesId) {
+            self::assertFileExists($english . '/' . $seriesId . '.html');
+        }
+        self::assertFileDoesNotExist($english . '/index.html');
+        self::assertSame("2026-11-15\n", file_get_contents($english . '/retrieved-on.txt'));
+    }
+
+    public function test_fetch_en_and_from_cache_en_are_exclusive(): void
+    {
+        $tester = $this->fetch(['--from-cache' => $this->cache(), '--set' => ['OP-16'],
+            '--from-cache-en' => $this->englishCache(), '--fetch-en' => $this->project . '/var/en']);
+
+        self::assertSame(Command::FAILURE, $tester->getStatusCode());
+        self::assertStringContainsString('--fetch-en n\'a rien à demander', $this->display($tester));
+        self::assertDirectoryDoesNotExist($this->project . '/var/en');
+    }
+
     public function test_the_output_lists_the_refusals_and_the_absent_bases(): void
     {
         $html = (string) file_get_contents(self::PAGE);
@@ -310,6 +414,7 @@ final class OnePieceFetchCardsCommandTest extends TestCase
             new OnePieceCardListHarvester($this->clock),
             new OnePieceFetchedCorpusBuilder(new OnePieceCardNormalizer($extractor)),
             new OnePieceCardFetchReporter(),
+            $this->clock,
         );
         $application = new Application();
         $application->addCommand($command);
@@ -348,6 +453,19 @@ final class OnePieceFetchCardsCommandTest extends TestCase
         }
 
         return $directory;
+    }
+
+    /**
+     * The series ids the supplement reads from the samples, in English selector order.
+     *
+     * @return list<string>
+     */
+    private function supplementSeries(): array
+    {
+        $french = (new OnePieceCardListPage())->sets((string) file_get_contents(self::PAGE));
+        $english = (new OnePieceCardListPage('en'))->sets((string) file_get_contents(self::ENGLISH_PAGE));
+
+        return OnePieceEnglishSupplement::selection($french, $english);
     }
 
     private function tracked(string $file = ''): string

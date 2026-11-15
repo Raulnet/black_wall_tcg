@@ -32,8 +32,9 @@ sections stockées sont celles de `Deck/OnePieceDeckSection` : `leader` et `main
 
 ## Ce que le dossier porte
 
-Deux listes de démonstration (`demonstration-*.txt`, forme à lignes) et une liste réelle exportée de onepiecetopdecks
-(`koala_hand_cream_11_10_2026.txt`, forme JSON, copiée telle quelle). `make db` les importe toutes : une liste qui
+Deux listes de démonstration (`demonstration-*.txt`, forme à lignes) et quatre listes réelles exportées de
+onepiecetopdecks (`koala_hand_cream_11_10_2026.txt`, `black_teach_sabotee_yp_11_08_2026.txt`,
+`purple_kaido_shimomon_11_12_2026.txt`, `robin_dalen_11_12_2026.txt`, forme JSON, copiées telles quelles). `make db` les importe toutes : une liste qui
 nomme une carte absente du corpus fait sortir `onepiece:decks:import` en erreur, et n'entre donc pas ici.
 
 Une liste exportée d'un autre outil qui ne se lit pas ouvre une fiche ; les formes ne s'élargissent pas en silence.

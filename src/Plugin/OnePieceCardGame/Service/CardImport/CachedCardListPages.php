@@ -49,7 +49,7 @@ final readonly class CachedCardListPages implements CardListPages
         return $this->read($seriesId);
     }
 
-    public function isRemote(): bool
+    public function isRemote(string $page): bool
     {
         return false;
     }

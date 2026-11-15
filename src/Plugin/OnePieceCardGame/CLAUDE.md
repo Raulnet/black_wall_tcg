@@ -13,14 +13,16 @@ la guidance de Riftbound, jamais celle-ci.
   `onepiece:game:create` (`Entity/CardOnePiece`, table `card_one_piece`, CTI sous `card`, une ligne par impression
   clefée par `Card::$originId` dans le Set du sélecteur —
   [ADR 0191](../../../docs/adr/0191-une-ligne-de-carte-one-piece-par-impression-les-sets-sont-ceux-du-selecteur.md)) et télécharge les images manquantes dans
-  `public/images/game/one_piece/cards/` (ignoré par git — un navigateur n'affiche pas celles du site officiel,
+  `public/images/game/one_piece/cards/`, de l'hôte français ou anglais et d'aucun autre (ignoré par git — un navigateur n'affiche pas celles du site officiel,
   [ADR 0190](../../../docs/adr/0190-make-db-telecharge-les-images-one-piece-en-local.md)) ; le corpus suivi (`Cards/*.json`, schémas dans `Resources/Schema/`) vient de
-  `onepiece:cards:fetch` ; `/cards?game=<id>` le filtre par le catalogue du jeu (`Query/`) ; le dictionnaire fermé
+  `onepiece:cards:fetch`, qui lit la liste française et ne demande à la liste anglaise que les Sets que la française ne
+  sert pas (`--fetch-en`, repris sur son cache ; `--from-cache-en` le rejoue —
+  [ADR 0199](../../../docs/adr/0199-les-sets-absents-de-la-liste-francaise-viennent-de-la-liste-officielle-anglaise.md)) ; `/cards?game=<id>` le filtre par le catalogue du jeu (`Query/`) ; le dictionnaire fermé
   des mots-clefs (`Resources/Dictionary/keywords.json`) est gardé par `onepiece:keywords:discover`.
 - **Les listes de deck s'importent** : `onepiece:decks:import` (`make onepiece-decks-import`, que `make db` lance
   après `onepiece:game:create`) lit chaque `.txt` de `Resources/Decks/` dans le format de son `CLAUDE.md` et en fait
   un deck importé ; une liste que le parseur ne lit pas telle quelle, ou qui nomme un numéro inconnu, est refusée
-  entière, et la commande sort en erreur. Le dossier suit deux listes de démonstration et une liste réelle exportée de
+  entière, et la commande sort en erreur. Le dossier suit deux listes de démonstration et quatre listes réelles exportées de
   onepiecetopdecks ([fiche E2/2.1.1](../../../docs/tasks/one-piece/E2-construction-de-deck/2.1.1-le-format-de-liste-de-onepiecetopdecks.md)).
 - **Ni moteur, ni compilateur du texte de carte, ni IA**, et aucune des quatre interfaces de `.agent/plugin.md`.
 - L'avancement se lit dans la [roadmap du chantier](../../../docs/tasks/one-piece/ROADMAP.md), jamais ici.
