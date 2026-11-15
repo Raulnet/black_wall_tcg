@@ -69,6 +69,12 @@ rouvrir) ; un avis contraire avant le lancement d'une fiche la réécrit.
   Piece fournit la sienne ; un ADR (1.3, 2.2).
 - **E0-5 — Le câblage dans `make db`.** `onepiece:rules:import` entre dans `rules-import-all`, à côté de Magic : le
   plugin n'a pas encore de `game:create` (4.1).
+- **E0-9 — Le fil d'Ariane d'une règle sans titre** (relevé de la 5.1.2, **ouvert, à trancher par Raulnet**) : une
+  entrée-intitulé de One Piece (`1.2`, « Fin de la partie ») n'y montre que son numéro. La faire retomber sur son
+  libellé changerait 449 des 511 pages de règle Riftbound mesurées, dont les ancêtres sans titre sont des phrases
+  entières. Recommandation : laisser ainsi (l'intitulé se lit dans le bloc « Contexte » juste dessous) ; l'alternative
+  propre est que le parseur One Piece range un intitulé dans `title`, par une marque du document — pas un repli
+  d'écran.
 - **E0-6 — La révision stockée.** `game.rules_version` reçoit la date que le document déclare, recopiée telle quelle
   (`28/08/2026`, ADR 0085) ; le numéro de version `1.2.1` se lit dans l'index et dans le nom du fichier (2.1, 2.3).
 
