@@ -51,6 +51,7 @@ impression).
 | [3.6](3.6-onepieceimportreview.md) | `OnePieceImportReview` | V3 |
 | [4.2](4.2-l-api-du-constructeur-one-piece.md) | L'API du constructeur One Piece | V4 |
 | [5.2](5.2-l-ecran-du-constructeur-one-piece.md) | L'écran du constructeur One Piece | V5 |
+| [5.2.1](5.2.1-les-listes-set-et-mot-clef-du-constructeur.md) | Les listes Set et mot-clef du constructeur | V5 |
 | [5.3](5.3-l-import-d-une-liste-dans-le-constructeur.md) | L'import d'une liste dans le constructeur | V5 |
 
 **Ordre de lancement** : 1.1 ‖ 1.2 ; puis 1.3 ‖ 2.1 ; puis 3.1 ‖ 3.2 ; puis 4.1 ; puis 5.1.
@@ -67,7 +68,7 @@ n'étant pas modifié. Ordre : 1.4 ‖ 1.5 ; 2.2 ‖ 2.3 ; 3.3 ‖ 3.4 ; 3.5 ‖
 - **V2** services logiques — 2.1, 2.1.1, 2.2, 2.3
 - **V3** services métier — 3.1, 3.2, 3.3, 3.4, 3.5, 3.6
 - **V4** exposants — 4.1, 4.2
-- **V5** consommateurs — 5.1, 5.2, 5.3
+- **V5** consommateurs — 5.1, 5.2, 5.2.1, 5.3
 
 ## ⚖️ à trancher au cadrage de l'étape
 
