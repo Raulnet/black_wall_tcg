@@ -139,9 +139,12 @@ final class OnePieceDeckMutator
     }
 
     /**
+     * Who may write, on its own: the check the four writes run first, public so that the two writes of a deck that are
+     * not about its composition — renaming and deleting it (one-piece E2/4.2) — refuse with the same two codes.
+     *
      * @throws OnePieceDeckMutationRefused
      */
-    private function refuseUnwritable(Deck $deck, User $user): void
+    public function refuseUnwritable(Deck $deck, User $user): void
     {
         if ($deck->isImported()) {
             throw new OnePieceDeckMutationRefused(

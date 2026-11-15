@@ -132,6 +132,12 @@ Retournent exclusivement du JSON. Utilisés par le JS pour les interactions dyna
 | `/api/sessions/{id}/journal`           | GET     | Journal des décisions (**écrite**) |
 | `/api/rules/{gameSlug}/{index}`       | GET     | Une règle depuis son numéro        |
 | `/api/decks/{id}/chains`              | GET     | Chaînes d'un deck (**écrite**)     |
+| `/api/onepiece/decks/{id}`            | GET · PATCH · DELETE | État, renommer, supprimer un deck One Piece (**écrite**) |
+| `/api/onepiece/decks/{id}/cards/{number}` | PUT  | Quantité d'un numéro (**écrite**)  |
+| `/api/onepiece/decks/{id}/leader`     | PUT · DELETE | Poser, retirer le Leader (**écrite**) |
+| `/api/onepiece/decks/{id}/clear`      | POST    | Vider une section ou le deck (**écrite**) |
+| `/api/onepiece/decks/{id}/catalog`    | GET     | Catalogue du constructeur pour ce deck (**écrite**) |
+| `/api/onepiece/decks/{id}/import/review` · `/import` | POST | Revoir, appliquer une liste (**écrite**) |
 | `/api/deck/{id}/profile`              | GET     | Profil analysé d'un deck           |
 | `/api/replay/{snapshotId}`            | GET     | Charger un snapshot                |
 | `/api/replay/{snapshotId}/what-if`    | POST    | Simuler une décision alternative   |
@@ -230,6 +236,12 @@ demande à `DeckChainsService` le plugin qui sait répondre (`DeckChainsInterfac
 vide — « ce jeu ne dérive pas de chaînes » et « ce deck n'en a aucune » sont deux réponses opposées.
 La charge utile de Riftbound — ses extrémités, `counted`, `selfPaired`, `link` et `powerBudget` —
 est dans [`src/Plugin/Riftbound/.agent/routing.md`](../src/Plugin/Riftbound/.agent/routing.md).
+
+**Le constructeur de One Piece a son API sous `/api/onepiece/decks/{id}`**, à côté de `/api/decks/{id}` qui reste celle
+de Riftbound : chaque écriture répond par l'état complet du deck (`DeckBuildState.schema.json`), un refus du plugin
+garde son statut et rend sa valeur en capitales pour code, un deck d'un autre jeu répond `404 UNKNOWN_DECK`, une
+écriture sans compte `401` JSON — la table des routes est dans
+[la fiche E2/4.2](../docs/tasks/one-piece/E2-construction-de-deck/4.2-l-api-du-constructeur-one-piece.md#mesures-e2-4-2).
 
 ## Format de réponse API
 
