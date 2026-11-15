@@ -1,0 +1,7 @@
+{# « Nothing imported yet » (§10.7) where no plugin names its own import command — on the default path, only the cross-game list reaches it (a game in the url is a criterion there, so its empty list is « No card matches »). No command is named: one game's command named for every game would be false. A plugin drops its own `card/<slug>/_empty.html.twig`. Included by `card/index.html.twig` at its indentation, hence no newline at the end. #}<div class="rb-empty">
+                    <p class="rb-empty__title">No card imported</p>
+                    <p class="rb-empty__text">
+                        Each game's corpus is loaded by that game's own import command, which also
+                        creates the sets it belongs to.
+                    </p>
+                </div>

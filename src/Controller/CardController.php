@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Core\Card\Entity\Card;
+use App\Core\Card\Query\CardCatalogService;
 use App\Core\Card\Query\CardFilterChip;
 use App\Core\Card\Query\CardListFilter;
+use App\Core\Contract\CardCatalogInterface;
 use App\Core\Game\Context\CurrentGame;
 use App\Core\Game\Entity\Game;
 use App\Repository\CardRepository;
@@ -28,6 +30,11 @@ final class CardController extends AbstractController
      * live in the query string, so a filtered list is a shareable url — that is how the
      * game details page links here with one of its sets already selected
      * (`/cards?game=1&set=3`), no javascript involved.
+     *
+     * **A game whose plugin ships a card catalogue gets it** (`CardCatalogService`, ADR 0189):
+     * its own filter, page, chips and filter bar, read from the same query string. A game
+     * without one — and the cross-game list — keeps the path below, unchanged. Nothing here
+     * names a game: the service answers, or it does not.
      */
     #[Route('', name: 'app_card_index', methods: ['GET'])]
     public function index(
@@ -39,14 +46,26 @@ final class CardController extends AbstractController
         ClassificationRepository $classificationRepository,
         DeckRepository $deckRepository,
         CurrentGame $currentGame,
+        CardCatalogService $cardCatalogService,
     ): Response {
         // The game comes from the url when it names one, from the session otherwise (§8.2).
         // It goes back **through the filter** rather than around it, so a game inherited from
         // the context produces the same removable chip and the same "N of 1181" counter as
         // one the reader picked here — an implicit filter has to look like a filter.
-        $filter = CardListFilter::fromQuery($currentGame->applyToQuery($request));
+        $query = $currentGame->applyToQuery($request);
+        $filter = CardListFilter::fromQuery($query);
         $cardSet = $filter->cardSetId !== null ? $cardSetRepository->find($filter->cardSetId) : null;
         $deck = $filter->deckId !== null ? $deckRepository->find($filter->deckId) : null;
+        // A set names its game, and so does a deck: arriving by either link switches
+        // the context to it.
+        $game = $currentGame->remember(
+            $this->resolveGame($filter, $gameRepository, $cardSet?->getGame(), $deck?->getGame()),
+        );
+
+        $catalog = $game !== null ? $cardCatalogService->catalog($game) : null;
+        if ($catalog !== null) {
+            return $this->renderCatalog($catalog, $game, $query, $request->query->getInt('page', 1));
+        }
 
         $games = $gameRepository->findAllOrderedByName();
         $cardSetGroups = $cardSetRepository->findAllGroupedByGame();
@@ -57,8 +76,9 @@ final class CardController extends AbstractController
         return $this->render('card/index.html.twig', [
             'cards' => $cardRepository->search($filter),
             // Dénominateur du compteur d'en-tête : « 288 of 1181 » (§10.2). Sans le total
-            // absolu, un chiffre seul ne dit pas si la liste est filtrée.
-            'total' => $cardRepository->count([]),
+            // absolu, un chiffre seul ne dit pas si la liste est filtrée. C'est celui du jeu
+            // AFFICHÉ, et celui de tous les jeux sur la liste inter-jeux.
+            'total' => $cardRepository->count($game !== null ? ['game' => $game] : []),
             'filter' => $filter,
             // Les critères actifs en puces supprimables : la barre de filtres est repliée
             // par défaut, donc c'est la seule chose qui explique une liste courte (§10.2).
@@ -69,11 +89,12 @@ final class CardController extends AbstractController
                 'domain' => $this->labels($domains),
                 'type' => $this->labels(array_merge(...array_values($classificationGroups) ?: [[]])),
             ]),
-            // A set names its game, and so does a deck: arriving by either link switches
-            // the context to it.
-            'game' => $currentGame->remember(
-                $this->resolveGame($filter, $gameRepository, $cardSet?->getGame(), $deck?->getGame()),
-            ),
+            // `game: 0` et non une url nue : sans paramètre, le jeu courant se réappliquerait
+            // et « tout effacer » paraîtrait sans effet (cf. `CardFilterChip::without`).
+            'clearQuery' => ['game' => 0],
+            'filtersTemplate' => null,
+            'filtersContext' => [],
+            'game' => $game,
             'cardSet' => $cardSet,
             'deck' => $deck,
             'games' => $games,
@@ -81,6 +102,33 @@ final class CardController extends AbstractController
             'deckGroups' => $deckGroups,
             'domains' => $domains,
             'classificationGroups' => $classificationGroups,
+        ]);
+    }
+
+    /**
+     * The list of a game that has its own catalogue: the same page, the same variable names
+     * (`cards`, `total`, `filter`, `chips`), and the plugin's filter bar in place of the
+     * default one — the only branch `card/index.html.twig` takes on them.
+     *
+     * The game is not a chip (its filter does not count it, 2.4), so « clear all » keeps it.
+     *
+     * @param array<string, mixed> $query
+     */
+    private function renderCatalog(CardCatalogInterface $catalog, Game $game, array $query, int $page): Response
+    {
+        $filter = $catalog->filter($query);
+
+        return $this->render('card/index.html.twig', [
+            'cards' => $catalog->page($game, $filter, max(1, $page)),
+            'total' => $catalog->total($game),
+            'filter' => $filter,
+            'chips' => $catalog->chips($game, $filter),
+            'clearQuery' => ['game' => $game->getId()],
+            'filtersTemplate' => $catalog->filtersTemplate(),
+            'filtersContext' => $catalog->filtersContext($game, $filter),
+            'game' => $game,
+            'cardSet' => null,
+            'deck' => null,
         ]);
     }
 

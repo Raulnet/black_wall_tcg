@@ -94,10 +94,12 @@
 
                 {# « Tout effacer » dès deux critères — §10.2. #}
                 {% if chips|length > 1 %}
-                    {# `game: 0` et non une url nue : sans paramètre, le jeu courant se réappliquerait
-                       et le bouton paraîtrait sans effet (cf. `CardFilterChip::without`). #}
+                    {# `clearQuery` vient du contrôleur : `game: 0` sur le chemin par défaut (sans
+                       paramètre, le jeu courant se réappliquerait et le bouton paraîtrait sans effet,
+                       cf. `CardFilterChip::without`) ; le jeu lui-même sous un catalogue de jeu, où le
+                       jeu n'est pas une puce. #}
                     <a class="btn btn-link btn-sm"
-                       href="{{ path('app_card_index', { game: 0 }) }}">Clear all</a>
+                       href="{{ path('app_card_index', clearQuery) }}">Clear all</a>
                 {% endif %}
             </div>
         </div>
@@ -109,8 +111,13 @@
 
             `page` is deliberately not a field — submitting the form must land on page 1,
             never on page 7 of a result set that no longer has one.
+
+            A game with its own catalogue (`CardCatalogInterface`, ADR 0189) brings its own bar
+            instead, from its own template and context — the only branch of this page. The
+            tags sit on the form's own lines so that the default path renders byte for byte
+            what it rendered before the branch existed.
         #}
-        <form method="get" action="{{ path('app_card_index') }}"
+        {% if filtersTemplate %}{{ include(filtersTemplate, filtersContext|merge({ filter: filter, game: game })) }}{% else %}<form method="get" action="{{ path('app_card_index') }}"
               id="card-filters" class="card mb-4 collapse">
             <div class="card-body">
                 <div class="row g-3 align-items-end">
@@ -335,7 +342,8 @@
                     </div>
                 </div>
             </div>
-        </form>
+        </form>{% endif %}
+
 
         {% if cards.items is empty %}
             {#
@@ -352,17 +360,19 @@
                         {% for chip in chips %}{{ chip.key|lower }} {{ chip.value }}{{ not loop.last ? ' · ' }}{% endfor %}
                     </p>
                     <a class="btn btn-primary"
-                       href="{{ path('app_card_index', { game: 0 }) }}">Clear the filters</a>
+                       href="{{ path('app_card_index', clearQuery) }}">Clear the filters</a>
                 </div>
             {% else %}
-                <div class="rb-empty">
-                    <p class="rb-empty__title">No card imported</p>
-                    <p class="rb-empty__text">
-                        The corpus is loaded by the game importer, which also creates the
-                        sets it belongs to.
-                    </p>
-                    <code class="rb-empty__cmd">php bin/console riftbound:game:create</code>
-                </div>
+                {#
+                    « Rien n'existe encore » nomme la commande qui importe le corpus, et elle est
+                    propre à chaque jeu : le plugin la dit dans `card/<slug>/_empty.html.twig`, le
+                    gabarit commun sans commande couvrant un jeu qui n'en a pas et la liste
+                    inter-jeux — une commande d'un jeu nommée pour un autre serait fausse.
+                #}
+                {{ include(
+                    game ? ['card/' ~ game.slug ~ '/_empty.html.twig', 'card/_default/_empty.html.twig']
+                        : 'card/_default/_empty.html.twig'
+                ) }}
             {% endif %}
         {% else %}
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">

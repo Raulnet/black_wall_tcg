@@ -1,0 +1,19 @@
+{#
+    One Piece's filter bar — a MINIMAL placeholder (one-piece E1/4.5): the free text and the game, so that the page
+    delegated to `OnePieceCardCatalog` renders. The bar itself is E1/5.1.
+#}
+<form method="get" action="{{ path('app_card_index') }}" id="card-filters" class="card mb-4 collapse">
+    <div class="card-body">
+        <input type="hidden" name="game" value="{{ game.id }}">
+        <div class="row g-3 align-items-end">
+            <div class="col-12 col-md-4">
+                <label class="form-label" for="filter-q">Name</label>
+                <input type="search" class="form-control" id="filter-q" name="q"
+                       value="{{ filter.search }}" placeholder="Search a card">
+            </div>
+            <div class="col-12 d-flex gap-2">
+                <button type="submit" class="btn btn-primary">Apply filters</button>
+            </div>
+        </div>
+    </div>
+</form>
