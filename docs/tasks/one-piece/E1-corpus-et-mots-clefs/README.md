@@ -32,6 +32,7 @@ règlement) et **par Raulnet** (0.1 : la source).
 | [1.2](1.2-le-schema-du-corpus-normalise.md) | Le schéma du corpus normalisé | V1 |
 | [1.3](1.3-le-dictionnaire-ferme-des-mots-clefs.md) | Le dictionnaire fermé des mots-clefs | V1 |
 | [1.4](1.4-card-legality-porte-restreinte-et-paire-interdite.md) | `card_legality` porte « restreinte » et « paire interdite » | V1 |
+| [1.6](1.6-cardcataloginterface-le-catalogue-de-cartes-d-un-jeu.md) | `CardCatalogInterface`, le catalogue de cartes d'un jeu | V1 |
 | [1.5](1.5-la-couche-de-design-ink-panel-entre-dans-le-depot.md) | La couche de design Ink Panel entre dans le dépôt | V1 |
 | [2.1](2.1-onepiececardnormalizer.md) | `OnePieceCardNormalizer` | V2 |
 | [2.1.1](2.1.1-onepiececardlistpage-une-page-de-la-liste-officielle.md) | `OnePieceCardListPage`, une page de la liste officielle | V2 |
@@ -39,11 +40,14 @@ règlement) et **par Raulnet** (0.1 : la source).
 | [2.1.3](2.1.3-le-normaliseur-tient-le-corpus-entier.md) | Le normaliseur tient le corpus entier | V2 |
 | [2.2](2.2-onepiecekeywordextractor.md) | `OnePieceKeywordExtractor` | V2 |
 | [2.3](2.3-onepiececardimagedownloader.md) | `OnePieceCardImageDownloader` | V2 |
+| [2.4](2.4-onepiececardfilter.md) | `OnePieceCardFilter` | V2 |
 | [3.1](3.1-onepiececardimporter.md) | `OnePieceCardImporter` | V3 |
+| [3.2](3.2-onepiececardcatalog.md) | `OnePieceCardCatalog` | V3 |
 | [4.1](4.1-onepiece-cards-fetch.md) | `onepiece:cards:fetch` | V4 |
 | [4.2](4.2-onepiece-game-create.md) | `onepiece:game:create` | V4 |
 | [4.3](4.3-onepiece-keywords-discover.md) | `onepiece:keywords:discover` | V4 |
 | [4.4](4.4-onepiece-cards-import.md) | `onepiece:cards:import` | V4 |
+| [4.5](4.5-cards-delegue-au-catalogue-du-jeu.md) | `/cards` délègue au catalogue du jeu | V4 |
 | [5.1](5.1-cards-navigue-le-corpus-one-piece.md) | `/cards` navigue le corpus One Piece | V5 |
 | [5.1.1](5.1.1-la-notation-ink-panel-mots-clefs-et-couleurs.md) | La notation Ink Panel, mots-clefs et couleurs | V5 |
 | [5.1.2](5.1.2-la-modale-d-apercu-de-carte-dans-la-planche.md) | La modale d'aperçu de carte dans la planche | V5 |
@@ -51,10 +55,10 @@ règlement) et **par Raulnet** (0.1 : la source).
 ## Vagues
 
 - **V0** questions ouvertes et décisions — 0.1, 0.2
-- **V1** contrats — 1.1, 1.2, 1.3, 1.4 ; 1.5 abandonnée (ADR 0184)
-- **V2** services logiques — 2.1, 2.1.1, 2.1.2, 2.1.3, 2.2, 2.3
-- **V3** services métier — 3.1
-- **V4** exposants — 4.1, 4.2, 4.3, 4.4
+- **V1** contrats — 1.1, 1.2, 1.3, 1.4, 1.6 ; 1.5 abandonnée (ADR 0184)
+- **V2** services logiques — 2.1, 2.1.1, 2.1.2, 2.1.3, 2.2, 2.3, 2.4
+- **V3** services métier — 3.1, 3.2
+- **V4** exposants — 4.1, 4.2, 4.3, 4.4, 4.5
 - **V5** consommateurs — 5.1 ; 5.1.1 et 5.1.2 abandonnées (ADR 0184)
 
 ## ⚖️ à trancher au cadrage de l'étape
@@ -79,7 +83,9 @@ filtrera dessus ou au compilateur (E4). **E1-15 — La série fait foi pour le S
 4.1 : 561 refus sur le libellé `extension`), tranché sur recommandation, 2.1.2 et 2.1.3. **E1-10, les chiffres** : 216
 cartes dont la base n'est pas dans la source — OP01 → OP08 162, ST01 → ST14 43, EB01 8, P 11 ; **aucune carte DON!!**
 n'est listée. **E1-12, les chiffres** : `défausser` 210 cartes, `défaussez` 104, `défausse` (verbe) 17, `Défaussez` 8,
-`défaussées` 7, `défaussée` 3 ; la zone `Défausse` 299. **E1-11** (les épreuves de design) est sans objet ici
+`défaussées` 7, `défaussée` 3 ; la zone `Défausse` 299. **E1-3 est tranché sur recommandation** (0.2 → 1.6) : un contrat Core
+taggé `CardCatalogInterface`, Riftbound restant sur le chemin par défaut. **E1-16** : la 4.5 passe avant la 4.2.
+**E1-11** (les épreuves de design) est sans objet ici
 depuis l'ADR 0184 : il se reposera au cadrage du plateau. **E1-1 et E1-2 sont tranchés** (ADR 0182 : la liste officielle française, `fr_FR` confirmé) ; **E1-10**, les Sets
 que la source ne liste pas (`OP-01` → `OP-08`, `ST-01` → `ST-14`), reste à trancher par Raulnet sur les comptes de la 4.1 — la 1.2 l'a élargi : une impression parallèle peut
 être listée sans que sa carte de base le soit (`EB04-054_p1` dans OP-16).

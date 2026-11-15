@@ -17,7 +17,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | Étape | Objectif | Tasks | README |
 |---|---|---|---|
 | E0 | le règlement officiel de One Piece Card Game est dans `src/Plugin/OnePieceCardGame/document/`, chargé en base par `onepiece:rules:import` (câblé dans `make db`), indexé par numéro et découpé par chapitre, avec le `CLAUDE.md` du plugin qui dit comment le chercher. | 13/17 | [README](one-piece/E0-reglement/README.md) |
-| E1 | chaque carte de One Piece Card Game est une ligne `cards` + `cards_one_piece` (CTI), rattachée à son Set, importée de façon idempotente, navigable par `/cards`, et chaque mot-clef qu'elle imprime est déclaré dans un dictionnaire fermé du plugin. | 9/21 | [README](one-piece/E1-corpus-et-mots-clefs/README.md) |
+| E1 | chaque carte de One Piece Card Game est une ligne `cards` + `cards_one_piece` (CTI), rattachée à son Set, importée de façon idempotente, navigable par `/cards`, et chaque mot-clef qu'elle imprime est déclaré dans un dictionnaire fermé du plugin. | 10/25 | [README](one-piece/E1-corpus-et-mots-clefs/README.md) |
 | E2 | un deck de One Piece Card Game se construit à l'écran ou s'importe d'une liste, et le plugin dit s'il est légal selon les règles de construction du jeu et la légalité du format. | 0/0 | [README](one-piece/E2-construction-de-deck/README.md) |
 
 ### One Piece — E0 : Règlement
@@ -43,23 +43,27 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 ### One Piece — E1 : Corpus et mots-clefs
 
 - [x] [0.1](one-piece/E1-corpus-et-mots-clefs/0.1-la-source-des-cartes-mesuree-sur-un-set.md) — La source des cartes, mesurée sur un Set · V0
-- [ ] [0.2](one-piece/E1-corpus-et-mots-clefs/0.2-ce-que-le-core-suppose-de-riftbound-pour-les-cartes.md) — Ce que le Core suppose de Riftbound pour les cartes · V0
+- [x] [0.2](one-piece/E1-corpus-et-mots-clefs/0.2-ce-que-le-core-suppose-de-riftbound-pour-les-cartes.md) — Ce que le Core suppose de Riftbound pour les cartes · V0
 - [x] [1.1](one-piece/E1-corpus-et-mots-clefs/1.1-cardonepiece-et-sa-table.md) — `CardOnePiece` et sa table · V1
 - [x] [1.2](one-piece/E1-corpus-et-mots-clefs/1.2-le-schema-du-corpus-normalise.md) — Le schéma du corpus normalisé · V1
 - [x] [1.3](one-piece/E1-corpus-et-mots-clefs/1.3-le-dictionnaire-ferme-des-mots-clefs.md) — Le dictionnaire fermé des mots-clefs · V1
 - [x] [1.4](one-piece/E1-corpus-et-mots-clefs/1.4-card-legality-porte-restreinte-et-paire-interdite.md) — `card_legality` porte « restreinte » et « paire interdite » · V1
 - [x] ~~[1.5](one-piece/E1-corpus-et-mots-clefs/1.5-la-couche-de-design-ink-panel-entre-dans-le-depot.md) — La couche de design Ink Panel entre dans le dépôt~~ · V1 — abandonnée : ADR 0184 : Ink Panel n'habille que le plateau en partie ; la couche entre dans le dépôt avec le plateau (E6), pas avec le corpus
+- [ ] [1.6](one-piece/E1-corpus-et-mots-clefs/1.6-cardcataloginterface-le-catalogue-de-cartes-d-un-jeu.md) — `CardCatalogInterface`, le catalogue de cartes d'un jeu · V1
 - [ ] [2.1](one-piece/E1-corpus-et-mots-clefs/2.1-onepiececardnormalizer.md) — `OnePieceCardNormalizer` · V2
 - [x] [2.1.1](one-piece/E1-corpus-et-mots-clefs/2.1.1-onepiececardlistpage-une-page-de-la-liste-officielle.md) — `OnePieceCardListPage`, une page de la liste officielle · V2
 - [ ] [2.1.2](one-piece/E1-corpus-et-mots-clefs/2.1.2-le-brut-1-1-la-serie-d-une-impression-et-sa-note.md) — Le brut 1.1, la série d'une impression et sa note · V2
 - [ ] [2.1.3](one-piece/E1-corpus-et-mots-clefs/2.1.3-le-normaliseur-tient-le-corpus-entier.md) — Le normaliseur tient le corpus entier · V2
 - [x] [2.2](one-piece/E1-corpus-et-mots-clefs/2.2-onepiecekeywordextractor.md) — `OnePieceKeywordExtractor` · V2
 - [x] [2.3](one-piece/E1-corpus-et-mots-clefs/2.3-onepiececardimagedownloader.md) — `OnePieceCardImageDownloader` · V2
+- [ ] [2.4](one-piece/E1-corpus-et-mots-clefs/2.4-onepiececardfilter.md) — `OnePieceCardFilter` · V2
 - [x] [3.1](one-piece/E1-corpus-et-mots-clefs/3.1-onepiececardimporter.md) — `OnePieceCardImporter` · V3
+- [ ] [3.2](one-piece/E1-corpus-et-mots-clefs/3.2-onepiececardcatalog.md) — `OnePieceCardCatalog` · V3
 - [ ] [4.1](one-piece/E1-corpus-et-mots-clefs/4.1-onepiece-cards-fetch.md) — `onepiece:cards:fetch` · V4
 - [ ] [4.2](one-piece/E1-corpus-et-mots-clefs/4.2-onepiece-game-create.md) — `onepiece:game:create` · V4
 - [ ] [4.3](one-piece/E1-corpus-et-mots-clefs/4.3-onepiece-keywords-discover.md) — `onepiece:keywords:discover` · V4
 - [ ] [4.4](one-piece/E1-corpus-et-mots-clefs/4.4-onepiece-cards-import.md) — `onepiece:cards:import` · V4
+- [ ] [4.5](one-piece/E1-corpus-et-mots-clefs/4.5-cards-delegue-au-catalogue-du-jeu.md) — `/cards` délègue au catalogue du jeu · V4
 - [ ] [5.1](one-piece/E1-corpus-et-mots-clefs/5.1-cards-navigue-le-corpus-one-piece.md) — `/cards` navigue le corpus One Piece · V5
 - [x] ~~[5.1.1](one-piece/E1-corpus-et-mots-clefs/5.1.1-la-notation-ink-panel-mots-clefs-et-couleurs.md) — La notation Ink Panel, mots-clefs et couleurs~~ · V5 — abandonnée : ADR 0184 : Ink Panel n'habille que le plateau en partie ; les mots-clefs liés à leur règle restent dus par la 5.1, en Neon Rift
 - [x] ~~[5.1.2](one-piece/E1-corpus-et-mots-clefs/5.1.2-la-modale-d-apercu-de-carte-dans-la-planche.md) — La modale d'aperçu de carte dans la planche~~ · V5 — abandonnée : ADR 0184 : Ink Panel n'habille que le plateau en partie ; la modale d'aperçu reste celle de la plateforme
