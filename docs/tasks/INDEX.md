@@ -18,7 +18,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 |---|---|---|---|
 | E0 | le règlement officiel de One Piece Card Game est dans `src/Plugin/OnePieceCardGame/document/`, chargé en base par `onepiece:rules:import` (câblé dans `make db`), indexé par numéro et découpé par chapitre, avec le `CLAUDE.md` du plugin qui dit comment le chercher. | 13/17 | [README](one-piece/E0-reglement/README.md) |
 | E1 | chaque carte de One Piece Card Game est une ligne `cards` + `cards_one_piece` (CTI), rattachée à son Set, importée de façon idempotente, navigable par `/cards`, et chaque mot-clef qu'elle imprime est déclaré dans un dictionnaire fermé du plugin. | 23/27 | [README](one-piece/E1-corpus-et-mots-clefs/README.md) |
-| E2 | un deck de One Piece Card Game se construit à l'écran ou s'importe d'une liste, et le plugin dit s'il est légal selon les règles de construction du jeu et la légalité du format. | 13/20 | [README](one-piece/E2-construction-de-deck/README.md) |
+| E2 | un deck de One Piece Card Game se construit à l'écran ou s'importe d'une liste, et le plugin dit s'il est légal selon les règles de construction du jeu et la légalité du format. | 14/20 | [README](one-piece/E2-construction-de-deck/README.md) |
 
 ### One Piece — E0 : Règlement
 
@@ -75,7 +75,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [1.1](one-piece/E2-construction-de-deck/1.1-la-legalite-d-un-deck-se-resout-par-jeu.md) — La légalité d'un deck se résout par jeu · V1
 - [x] [1.2](one-piece/E2-construction-de-deck/1.2-les-sections-d-un-deck-one-piece-et-son-format-de-liste.md) — Les sections d'un deck One Piece, son format de liste · V1
 - [x] [1.3](one-piece/E2-construction-de-deck/1.3-les-cartes-qui-modifient-la-construction.md) — Les cartes qui modifient la construction, en liste suivie · V1
-- [ ] [1.4](one-piece/E2-construction-de-deck/1.4-deckbuilderinterface-le-constructeur-de-deck-d-un-jeu.md) — `DeckBuilderInterface`, le constructeur de deck d'un jeu · V1
+- [x] [1.4](one-piece/E2-construction-de-deck/1.4-deckbuilderinterface-le-constructeur-de-deck-d-un-jeu.md) — `DeckBuilderInterface`, le constructeur de deck d'un jeu · V1
 - [x] [1.5](one-piece/E2-construction-de-deck/1.5-la-feuille-du-constructeur-one-piece-entre-dans-le-depot.md) — La feuille du constructeur One Piece entre dans le dépôt · V1
 - [x] [2.1](one-piece/E2-construction-de-deck/2.1-onepiecedecklistparser.md) — `OnePieceDeckListParser` · V2
 - [ ] [2.1.1](one-piece/E2-construction-de-deck/2.1.1-le-format-de-liste-de-onepiecetopdecks.md) — Le format de liste de onepiecetopdecks · V2
