@@ -1,0 +1,62 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\OnePieceCardGame\Ast\Cost;
+
+/**
+ * **The `Instruction` node of `CardAst.schema.json` 1.1, as an array** (one-piece E4/2.5): every field present, at
+ * `null` or `[]`, in the schema's order; `_unparsed` only when text was left.
+ */
+final class InstructionNode
+{
+    private const ORDER = ['id', 'source', 'resolved', '_unparsed', 'link', 'optional', 'condition', 'verb',
+        'predicate', 'target', 'recipient', 'from', 'to', 'modifier', 'grants', 'state', 'duration', 'phase',
+        'choices'];
+
+    /**
+     * An instruction with nothing read yet.
+     *
+     * @param array{text: string, start: int, end: int} $source
+     *
+     * @return array<string, mixed>
+     */
+    public static function blank(string $id, array $source, ?string $link, bool $optional): array
+    {
+        return [
+            'id' => $id, 'source' => $source, 'resolved' => false, 'link' => $link, 'optional' => $optional,
+            'condition' => null, 'verb' => null, 'predicate' => null, 'target' => null, 'recipient' => null,
+            'from' => null, 'to' => null, 'modifier' => null, 'grants' => [], 'state' => null, 'duration' => null,
+            'phase' => null, 'choices' => [],
+        ];
+    }
+
+    /**
+     * An instruction nothing of which could be read: its whole text in `_unparsed`.
+     *
+     * @param array{text: string, start: int, end: int} $source
+     *
+     * @return array<string, mixed>
+     */
+    public static function unreadable(string $id, array $source, ?string $link, bool $optional): array
+    {
+        return self::ordered([...self::blank($id, $source, $link, $optional), '_unparsed' => [$source]]);
+    }
+
+    /**
+     * @param array<string, mixed> $node
+     *
+     * @return array<string, mixed>
+     */
+    public static function ordered(array $node): array
+    {
+        $ordered = [];
+        foreach (self::ORDER as $key) {
+            if (\array_key_exists($key, $node)) {
+                $ordered[$key] = $node[$key];
+            }
+        }
+
+        return $ordered;
+    }
+}
