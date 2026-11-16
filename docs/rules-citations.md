@@ -15,7 +15,7 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 | Règles distinctes citées | 1 981 |
 | Fichiers citants | 1 751 |
 | Citations vers un numéro **inexistant** | 2 943 |
-| Candidats que la grammaire ne classe pas | 15 215 |
+| Candidats que la grammaire ne classe pas | 15 217 |
 
 ## Par racine
 
@@ -34,11 +34,11 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 33 543 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
-| millier | 8 792 | un séparateur de milliers (« 1 072 cartes ») |
-| tableau-de-mesure | 6 923 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| pas-un-numero-du-reglement | 5 730 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 5 450 | une date `AAAA-MM-JJ` |
+| carte | 33 555 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| millier | 8 805 | un séparateur de milliers (« 1 072 cartes ») |
+| tableau-de-mesure | 6 961 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
+| pas-un-numero-du-reglement | 5 732 | un nombre hors de toute plage du règlement, sans preuve |
+| date | 5 454 | une date `AAAA-MM-JJ` |
 | unite | 126 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 77 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 52 | un pourcentage |
@@ -5034,7 +5034,7 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 | 101 | 150 | `CLAUDE.md` — make test-suites-check # chaque test dans exactement une suite (2 091 = 1274+217+499+101) |
 | 490 | 147 | `docs/tasks/journal-plans-24-a-34.md` — \| HS \| tasks 45 → 47 règlement (index par numéro, ingestion PDF →… |
 | 107 | 140 | `docs/adr/0074-les-chantiers-se-depilent-dans-lordre-des-sets.md` — Les 146 refus d'OGS + OGN (125 textes… |
-| 103 | 136 | `.agent/mesures.md` — <a id="cible-declenchee-remesure"></a>**`#cible-declenchee-remesure`** (2026-08-27) →… |
+| 103 | 137 | `.agent/mesures.md` — <a id="cible-declenchee-remesure"></a>**`#cible-declenchee-remesure`** (2026-08-27) →… |
 | 136 | 135 | `.agent/mesures.md` — <a id="une-seule-ecoute"></a>**`#une-seule-ecoute`** (—) →… |
 | 124 | 132 | `.agent/mesures.md` — <a id="static-arithmetic-remesure"></a>**`#static-arithmetic-remesure`** (2026-08-30) →… |
 | 115 | 131 | `docs/getdesign.md` — \| 115 \| Ordre du tour \| **Aléatoire** \| Modale de révélation \| |
@@ -5055,10 +5055,10 @@ C'est une règle du dépôt, écrite dans ce fichier même : « *le moment où l
 
 | Ligne | Règle | Contexte |
 |---|---|---|
-| 366 | 340.1 | `EffectExecutor` (task-04, rule 340.1 — it resolves a Chain Item's instructions and, since |
-| 368 | 475 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
-| 368 | 482 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
-| 375 | 480 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
-| 375 | 481 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
-| 375 | 479.2 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
-| 377 | 479.4.b | cost. Snapshotting (479.4.b) is written since task-92 and moves no schema: what the rule remembers |
+| 367 | 340.1 | `EffectExecutor` (task-04, rule 340.1 — it resolves a Chain Item's instructions and, since |
+| 369 | 475 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
+| 369 | 482 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
+| 376 | 480 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
+| 376 | 481 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
+| 376 | 479.2 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
+| 378 | 479.4.b | cost. Snapshotting (479.4.b) is written since task-92 and moves no schema: what the rule remembers |
