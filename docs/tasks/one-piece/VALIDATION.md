@@ -462,6 +462,53 @@ Référence : E2/5.3
   - Quand j'élargis la fenêtre
   - Alors les onglets disparaissent et le catalogue et le deck sont côte à côte
 
+## 21. Les decks One Piece s'analysent (E3)
+
+Référence : E3/3.1, E3/4.1, [`deck-analyse/README.md`](../../../src/Plugin/OnePieceCardGame/document/deck-analyse/README.md)
+
+- [ ] **L'analyse se lance pour le jeu**
+  - Étant donné une base où les decks One Piece sont importés
+  - Quand je lance `make deck-analyse GAME=one_piece`
+  - Alors six decks sont analysés, en version d'algorithme `1.0`
+  - Et aucun n'est refusé
+- [ ] **Un paramètre que le jeu ne lit pas est refusé**
+  - Quand je lance `php bin/console app:deck:analyse --game=one_piece --turns=1-3`
+  - Alors chaque deck est signalé comme refusé
+  - Et la commande sort en erreur
+- [ ] **Les decks Riftbound s'analysent comme avant**
+  - Quand je lance `make deck-analyse GAME=riftbound`
+  - Alors chaque deck Riftbound reçoit une version de plus
+  - Et aucun n'est refusé
+
+## 22. Un deck One Piece analysé ne montre rien de faux (E3)
+
+Référence : E3/4.1
+
+- [ ] **La page du deck dit qu'il n'y a pas d'écran d'analyse**
+  - Étant donné un deck One Piece analysé
+  - Quand j'ouvre sa page depuis `/decks`
+  - Alors le panneau de droite dit « No analysis for this game »
+  - Et aucun lien « Analyse complète » n'est offert
+  - Et aucune « Rune consistency » n'est affichée
+- [ ] **L'adresse de l'analyse répond qu'elle n'existe pas**
+  - Quand j'ouvre `/decks/{id}/analyse` pour ce deck
+  - Alors la réponse est une page 404
+- [ ] **La page d'analyse d'un deck Riftbound est comme avant**
+  - Quand j'ouvre la page d'un deck Riftbound puis « Analyse complète »
+  - Alors les KPI de Riftbound s'affichent
+
+## 23. Un deck One Piece se situe dans son corpus (E3)
+
+Référence : E3/4.2, [`corpus-baseline.md`](../../../src/Plugin/OnePieceCardGame/document/deck-analyse/corpus-baseline.md)
+
+- [ ] **La position est un rang et son dénominateur**
+  - Quand je lance `make deck-position DECK="Démonstration — Portgas D. Ace, rouge" ARGS="--extremes"`
+  - Alors chaque ligne donne une valeur, un rang « sur n » et les cinq statistiques du corpus
+  - Et aucune ligne ne donne de note ni de couleur
+- [ ] **La ligne de base se régénère sans bouger**
+  - Quand je lance `make deck-baseline GAME=one_piece` puis `git diff resources/deck-baseline/one_piece.json`
+  - Alors seule la ligne `generatedAt` a changé
+
 ## Limites connues, qui ne sont pas des écarts
 
 - Le fil d'Ariane d'une entrée-intitulé sans titre (`1.2` « Fin de la partie », `7.1.4` « Étape de Dégâts ») n'y
@@ -469,6 +516,7 @@ Référence : E2/5.3
 - La barre de navigation reste en anglais (« Home, Games, Cards, Decks, Rules ») et `<html lang="en">` aussi : seul le
   texte des règles porte `lang="fr"` (E0/5.1.2).
 - Le règlement de tournoi et les FAQ ne sont pas intégrés ; aucune seconde langue n'est chargée.
-- Aucune carte One Piece n'est encore en base : le corpus est l'étape E1.
+- L'analyse de deck n'a pas d'écran : ses KPI se lisent en base et par `app:deck:position` (palier A de E3). Elle ne
+  lit aucun texte d'effet : la pioche, la recherche et le retrait par effet ne sont pas mesurés avant E4.
 
 ## Écarts constatés

@@ -18,6 +18,17 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 
 ## Tasks
 
+**Étape fermée le 2026-11-16** : 13 tasks livrées, aucune abandonnée ; le palier A est entier — un deck One Piece se
+mesure par quatorze KPI, se stocke et se situe, sans écran ni compilateur. Vérification de clôture sur `main`
+(`e731b621`) : suite `core` 899 tests verts, suite `deck` 853 verts (7 sautés), `make stan` et `make cs-check` verts,
+`make test-suites-check` 7 094 tests, `make rules-check` vert, `make js` 313 verts, `js-e2e-full` 100/101 — seul rouge
+`session-drag` « les marques retombent » (`session-drag.spec.js:305`), connu et étranger à l'étape. Deux défauts
+trouvés en chemin et corrigés : la page d'un deck One Piece offrait l'analyse de Riftbound dès que le jeu a su
+analyser (4.1) ; `CorpusPositionReader` rangeait une valeur brute contre des observations arrondies (4.2). Restent à
+Raulnet : les scénarios 21 à 23 de [`VALIDATION.md`](../VALIDATION.md), et le palier B (l'écran d'analyse), à décider.
+La seconde vague de KPI — pioche, recherche, retrait par effet — attend l'index des effets de
+[E4](../E4-compilateur/README.md).
+
 Treize tasks cadrées par Fable le 2026-11-15 ([ADR 0204](../../../adr/0204-e3-one-piece-s-ouvre-avant-e4-l-analyse-de-deck-sans-compilateur.md)) : le **palier A** de [`CADRAGE.md`](CADRAGE.md) — un deck se
 mesure, se stocke et se situe, **sans compilateur et sans écran**. Quatorze KPI en cinq familles, aucun ne lit un
 texte d'effet ; E4 (compilateur) vient après, et les KPI d'effet avec lui.
