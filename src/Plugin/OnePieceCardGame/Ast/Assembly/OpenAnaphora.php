@@ -8,12 +8,15 @@ namespace App\Plugin\OnePieceCardGame\Ast\Assembly;
  * **An anaphora no earlier selector takes up, in a form the schema accepts** (one-piece E4/3.1,
  * `document/ast/assembler.md#anaphores`).
  *
- * `CardAst.schema.json` 1.1 requires `refersTo` on every selector of category `pronoun` or `rest_of_cards` and of
- * owner `demonstrative`, whatever its `resolved` — so a selector read as `it` whose referent was not read
- * (`OP09-080`), is the replaced event the schema writes AFTER the instructions (`OP11-101`), names nothing
- * (`OP15-058`) or is a deck and not a selector (`OP05-080`, « shuffle it ») has no valid form AS AN ANAPHORA. It is rendered as what it is for the artifact: a selector that was not read — the
- * anaphoric category and owner withdrawn, `resolved: false`, and its whole printed text in `_unparsed`, which
- * {@see Diagnostics} reports. Nothing is dropped: the words stay, the claim that they are an anaphora does not.
+ * A selector read as `it` whose referent was not read (`OP09-080`), is the replaced event the schema writes AFTER the
+ * instructions (`OP11-101`), names nothing (`OP15-058`) or is a deck and not a selector (`OP05-080`, « shuffle it »)
+ * is rendered as what it is for the artifact: a selector that was not read — the anaphoric category and owner
+ * withdrawn, `resolved: false`, and its whole printed text in `_unparsed`, which {@see Diagnostics} reports. Nothing
+ * is dropped: the words stay, the claim that they are an anaphora does not.
+ *
+ * `CardAst.schema.json` 1.1 required `refersTo` of every anaphora whatever its `resolved`, which left no other form;
+ * 1.2 (E4/1.2.1) requires it only of a RESOLVED one. The rewrite stays as it is until E4/3.1.1 reads the anaphoras
+ * again, the replaced event among them: the schema permits the open anaphora, no stage writes it yet.
  */
 final class OpenAnaphora
 {

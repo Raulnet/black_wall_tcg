@@ -31,7 +31,7 @@ final class EffectFamiliesTest extends TestCase
 
         self::assertSame([], JsonSchemaSubset::unsupportedKeywords($schema));
         self::assertSame([], JsonSchemaSubset::validate($document, $schema));
-        self::assertSame('1.0', $document['version']);
+        self::assertSame('1.1', $document['version']);
         self::assertSame($document['version'], $schema['properties']['version']['const']);
         $source = ['document' => 'OnePiece_Regles_completes_fr_FR.md', 'revision' => '1.2.1'];
         self::assertSame($source, $document['source']);
@@ -66,7 +66,7 @@ final class EffectFamiliesTest extends TestCase
         self::assertSame([], array_values(array_diff(array_keys($ranged), $verbs)), 'a verb no dictionary defines');
         self::assertSame([], array_values(array_diff(array_keys($aside), $verbs)), 'a verb no dictionary defines');
         self::assertCount(8, $families->families());
-        self::assertCount(14, $aside);
+        self::assertCount(15, $aside);
     }
 
     public function testEveryIdentifierOfAPatternIsAnEntryOfItsDictionary(): void

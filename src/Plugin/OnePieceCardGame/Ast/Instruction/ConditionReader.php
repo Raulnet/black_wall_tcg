@@ -91,7 +91,7 @@ final readonly class ConditionReader
         $left = $at < $end ? [$stream->source($at, $end)] : [];
         if ($leaves === []) {
             return ['id' => $id, 'source' => $source, 'resolved' => false, '_unparsed' => [$source], 'subject' => null,
-                'predicate' => null, 'negated' => false, 'object' => null];
+                'predicate' => null, 'verb' => null, 'negated' => false, 'object' => null, 'cause' => null];
         }
         if ($operator === null) {
             $node = [...$leaves[0], 'source' => $source];
@@ -154,8 +154,8 @@ final readonly class ConditionReader
             $anaphora += $found;
         }
         $node = ['id' => $id, 'source' => $stream->source($at, $last), 'resolved' => $resolved && $predicate !== null
-            && $left === [], 'subject' => $subject->node, 'predicate' => $predicate[1] ?? null, 'negated' => $negated,
-            'object' => $object];
+            && $left === [], 'subject' => $subject->node, 'predicate' => $predicate[1] ?? null, 'verb' => null,
+            'negated' => $negated, 'object' => $object, 'cause' => null];
         if ($left !== []) {
             $node['_unparsed'] = $left;
         }
@@ -184,8 +184,8 @@ final readonly class ConditionReader
         $anaphora = $subject->anaphora === null ? [] : [(string) $subject->node['id'] => $subject->anaphora];
         $resolved = $subject->isFullyResolved() && ($subject->zone === null || $subject->direction === 'location');
         $node = ['id' => $id, 'source' => $stream->source($at, $last), 'resolved' => $resolved,
-            'subject' => $subject->node, 'predicate' => $predicate[1],
-            'negated' => $this->vocabulary->match('negation', $stream, $at) !== null, 'object' => null];
+            'subject' => $subject->node, 'predicate' => $predicate[1], 'verb' => null,
+            'negated' => $this->vocabulary->match('negation', $stream, $at) !== null, 'object' => null, 'cause' => null];
 
         return [self::ordered($node), $last, $anaphora];
     }
@@ -311,8 +311,8 @@ final readonly class ConditionReader
     private static function ordered(array $node): array
     {
         $ordered = [];
-        foreach (['id', 'source', 'resolved', '_unparsed', 'subject', 'predicate', 'negated', 'object', 'operator',
-            'operands'] as $key) {
+        foreach (['id', 'source', 'resolved', '_unparsed', 'subject', 'predicate', 'verb', 'negated', 'object', 'cause',
+            'operator', 'operands'] as $key) {
             if (\array_key_exists($key, $node)) {
                 $ordered[$key] = $node[$key];
             }

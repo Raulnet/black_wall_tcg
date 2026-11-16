@@ -1,7 +1,7 @@
 # Le parseur de coût du compilateur One Piece — `OnePieceCostParser`
 
 Le parseur de coût lit le **coût d'activation** d'un effet (8.3.1) — ce qui précède les deux points, tel que le
-segmenteur l'a découpé ([`segmenter.md`](segmenter.md)) — et en rend le nœud `Cost` du schéma `CardAst` 1.1
+segmenteur l'a découpé ([`segmenter.md`](segmenter.md)) — et en rend le nœud `Cost` du schéma `CardAst` 1.2
 ([`schema.md`](schema.md)). Il est pur : ni base, ni horloge ; le même coût rend le même nœud, à l'octet. Aucun mot
 d'une langue n'est écrit dans ses classes : toute forme imprimée vient du lexique ([`lexicon.md`](lexicon.md)), lue
 par la lecture de référence de la notation (`LexiconFormPattern`), sur des frontières de jeton.

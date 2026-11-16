@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**216 ADR.**
+**217 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -222,3 +222,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0213](0213-l-e2e-de-fermeture-d-une-etape-ne-rejoue-que-les-specs-du-plugin-de-l-etape.md) | 2026-11-16 | acceptée | L'e2e de fermeture d'une étape ne rejoue que les specs du plugin de l'étape |
 | [0214](0214-le-schema-cardast-one-piece-monte-en-1-2-une-seule-montee-dix-familles.md) | 2026-11-16 | acceptée | Le schéma `CardAst` de One Piece monte en 1.2 : une seule montée, les familles que le Set témoin a nommées |
 | [0215](0215-chaque-carte-one-piece-a-une-ligne-dans-un-registre-suivi-traitee-partielle-ou-non.md) | 2026-11-16 | acceptée | Chaque carte One Piece a une ligne dans un registre suivi : traitée, partielle ou non |
+| [0216](0216-le-schema-cardast-one-piece-1-2-permet-les-familles-du-set-temoin.md) | 2026-11-16 | acceptée | Le schéma `CardAst` de One Piece 1.2 permet les familles du Set témoin, avant qu'un parseur les produise |

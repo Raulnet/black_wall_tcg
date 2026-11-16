@@ -61,8 +61,9 @@ final class OnePieceAstIntegrity
 
     /**
      * {@see self::MODIFIER_SIGN}: the value of a `Modifier` has the sign `modifiers.json` gives its identifier (2.6.3,
-     * 2.7.6) — `power_decrease` is negative, `power_increase` positive. An identifier the table does not carry is the
-     * schema's to refuse.
+     * 2.7.6) — `power_decrease` is negative, `power_increase` positive. A value COMPUTED by a `Count` (schema 1.2,
+     * « +1000 power for every 2 Events ») carries its sign on `multiplier`, read at `value.multiplier`. An identifier
+     * the table does not carry is the schema's to refuse.
      *
      * @param array<string, string> $signs modifier id => `+` or `-`
      *
@@ -76,10 +77,14 @@ final class OnePieceAstIntegrity
         $violations = [];
         $modifier = $node['modifier'] ?? null;
         $value = $node['value'] ?? null;
+        $at = "{$path}.value";
+        if (\is_array($value) && \is_int($value['multiplier'] ?? null)) {
+            [$value, $at] = [$value['multiplier'], "{$path}.value.multiplier"];
+        }
         if (\is_string($modifier) && \is_int($value) && isset($signs[$modifier])
             && ($signs[$modifier] === '-' ? $value >= 0 : $value <= 0)) {
             $violations[] = new OnePieceAstViolation(
-                "{$path}.value",
+                $at,
                 self::MODIFIER_SIGN,
                 "{$modifier} is {$signs[$modifier]}, its value is {$value}",
             );

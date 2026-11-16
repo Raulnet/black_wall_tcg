@@ -3,12 +3,12 @@
   "$id": "onepiece/card-ast.schema.json",
   "title": "One Piece Card Game — l'artefact compilé d'un numéro de carte",
   "description": "Ce que le compilateur du texte de carte (E4, ADR 0207) écrit pour UN numéro (ADR 0206) : le texte et le `[Trigger]` de sa face anglaise (`english`, ADR 0208), chacun une LISTE ORDONNÉE d'effets (2.8.3), et ses diagnostics. L'artefact ne contient AUCUN MOT D'UNE LANGUE hors de `source`, `_unparsed` et du `text` d'une référence : des identifiants de dictionnaire (`Resources/Dictionary/`), des nombres, des numéros de carte. Chaque nœud porte le fragment du texte qu'il lit (`source`) ; un nœud qui n'a pas pu être construit EXISTE et le dit (`resolved: false`), il n'est jamais omis.",
-  "$comment": "Version 1.1 (one-piece E4/1.3.1, ADR 0210 ; 1.0 : one-piece E4/1.2). La 1.1 suit ses dictionnaires remis d'accord : un joueur est un SÉLECTEUR de catégorie `self_player` ou `opponent_player` (plus de `PlayerNode` ni de `Player`), la phase d'un `PhaseRef` a un `owner` comme une zone, la fenêtre `at_start_of_phase` porte sa phase, le filtre `has_counter` lit le (Symbole) Contre (2.10). Un artefact 1.0 est refusé (`schemaVersion`) ; aucun n'a été produit. Les vocabulaires fermés de ce schéma (`$defs` dont le nom finit par `Id` ou `Keyword`, et `Color`, `Attribute`) sont ÉGAUX aux dictionnaires qu'ils recopient, et `CardAstSchemaTest` le tient dans les deux sens : un dictionnaire qui gagne une entrée fait rougir le test tant que ce schéma ne monte pas de version. Ce que ce schéma ne peut pas tenir seul — l'unicité d'un `id`, une anaphore (`refersTo`) qui désigne un sélecteur ANTÉRIEUR de la même section, un `source` égal au fragment de la section à ses positions, le signe d'un modificateur égal à son identifiant — est le travail du validateur (E4/3.2). POINTS D'EXTENSION : E5 (l'exécution) ajoute à côté de ces nœuds ce qu'il calcule (l'ordre de résolution, l'état d'un effet continu), jamais dans un nœud lu : une montée MINEURE (1.x) ajoute un champ ou une valeur ; une montée MAJEURE (2.0) change le sens d'un champ existant, avec un ADR. Le palier B (le français) ne change RIEN à la structure : `language` gagne `fr`, une montée mineure ; les identifiants restent ceux des dictionnaires, que le lexique d'une langue relie à ses formes imprimées.",
+  "$comment": "Version 1.2 (one-piece E4/1.2.1, ADR 0216 ; 1.1 : one-piece E4/1.3.1, ADR 0210 ; 1.0 : one-piece E4/1.2). La 1.2 porte les familles que le Set témoin a nommées (ADR 0214, ⚖️ E4-11 à E4-19) — l'acteur d'un verbe (`Instruction.actor`), la cause (`Cause`, `causes.json`), la zone objet d'un verbe (`Instruction.zone`), l'anaphore par participe et `refersTo` exigé seulement d'une anaphore résolue, le fait passé comme filtre (`past_event`, `EventValue`), l'alternative (`FilterAny`, `choices` lié par `or`), le pluriel nu (`Quantity.implicit`), les valeurs calculées (`Count`, `Modifier.additional`, `CardValue`), « treat this card's name as » (`treat_name_as`, `Instruction.name`) et l'effet d'une carte comme cible (`CardEffect`) ; elle les PERMET, aucun parseur ne les produit encore. Un artefact 1.1 est refusé (`schemaVersion`). La 1.1 suivait ses dictionnaires remis d'accord : un joueur est un SÉLECTEUR de catégorie `self_player` ou `opponent_player` (plus de `PlayerNode` ni de `Player`), la phase d'un `PhaseRef` a un `owner` comme une zone, la fenêtre `at_start_of_phase` porte sa phase, le filtre `has_counter` lit le (Symbole) Contre (2.10). Un artefact 1.0 est refusé (`schemaVersion`) ; aucun n'a été produit. Les vocabulaires fermés de ce schéma (`$defs` dont le nom finit par `Id` ou `Keyword`, et `Color`, `Attribute`) sont ÉGAUX aux dictionnaires qu'ils recopient, et `CardAstSchemaTest` le tient dans les deux sens : un dictionnaire qui gagne une entrée fait rougir le test tant que ce schéma ne monte pas de version. Ce que ce schéma ne peut pas tenir seul — l'unicité d'un `id`, une anaphore (`refersTo`) qui désigne un sélecteur ANTÉRIEUR de la même section, un `source` égal au fragment de la section à ses positions, le signe d'un modificateur égal à son identifiant — est le travail du validateur (E4/3.2). POINTS D'EXTENSION : E5 (l'exécution) ajoute à côté de ces nœuds ce qu'il calcule (l'ordre de résolution, l'état d'un effet continu), jamais dans un nœud lu : une montée MINEURE (1.x) ajoute un champ ou une valeur ; une montée MAJEURE (2.0) change le sens d'un champ existant, avec un ADR. Le palier B (le français) ne change RIEN à la structure : `language` gagne `fr`, une montée mineure ; les identifiants restent ceux des dictionnaires, que le lexique d'une langue relie à ses formes imprimées.",
   "type": "object",
   "additionalProperties": false,
   "required": ["schemaVersion", "card", "language", "text", "trigger", "diagnostics"],
   "properties": {
-    "schemaVersion": {"description": "La version de CE schéma que l'artefact porte.", "const": "1.1"},
+    "schemaVersion": {"description": "La version de CE schéma que l'artefact porte.", "const": "1.2"},
     "card": {"$ref": "#/$defs/CardNumber", "description": "Le numéro de la carte compilée (2.14) : une illustration alternative n'a pas d'artefact à elle (ADR 0206)."},
     "language": {"description": "La langue du texte compilé, celle des `source` : `en`, la langue de référence (ADR 0206). Le palier B ajoutera `fr` sans changer la structure.", "enum": ["en"]},
     "text": {"description": "Les effets du texte de la carte (2.8), dans l'ordre où ils s'appliquent (2.8.3) ; vide quand la carte n'imprime pas de texte (2.8.5). Les positions des `source` se lisent dans `english.text`.", "type": "array", "items": {"$ref": "#/$defs/Effect"}},
@@ -39,12 +39,12 @@
     "CostKeyword": {"description": "Un coût écrit par un mot-clef (8.3.1.6) : rôle `cost` — `keywords.json`.", "enum": ["don_minus_x"]},
     "InstructionKeyword": {"description": "Un verbe que `keywords.json` définit (10.2.1, 10.2.14) : rôle `instruction`.", "enum": ["ko", "trash"]},
     "AnyKeyword": {"description": "N'importe quel mot-clef de `keywords.json` : ce qu'un filtre `has_keyword` ou une note entre parenthèses nomme.", "enum": ["rush", "double_attack", "banish", "blocker", "trigger", "rush_character", "unblockable", "ko", "activate_main", "main", "counter", "when_attacking", "on_play", "end_of_your_turn", "end_of_opponents_turn", "don_x", "don_minus_x", "your_turn", "opponents_turn", "once_per_turn", "trash", "on_block", "on_opponents_attack", "on_ko"]},
-    "InstructionId": {"description": "Un verbe d'instruction — `instructions.json`.", "enum": ["add", "rest", "play", "draw", "give_don", "give_modifier", "place", "reveal", "look_at", "set_active", "return", "activate", "choose", "turn_face", "negate", "shuffle", "change_attack_target", "set_value", "swap", "apply", "deal_damage", "take_extra_turn"]},
+    "InstructionId": {"description": "Un verbe d'instruction — `instructions.json`.", "enum": ["add", "rest", "play", "draw", "give_don", "give_modifier", "place", "reveal", "look_at", "set_active", "return", "activate", "choose", "turn_face", "negate", "shuffle", "change_attack_target", "set_value", "swap", "apply", "deal_damage", "take_extra_turn", "treat_name_as"]},
     "PredicateId": {"description": "Un prédicat déclaratif ou de condition — `predicates.json`.", "enum": ["gains", "has", "is", "includes", "becomes", "would", "cannot", "can", "will_not", "did", "attacks", "battles", "takes_damage", "wins_game", "loses_game"]},
     "QuantityId": {"description": "La quantité d'un sélecteur (4.8) — `selector.json`, `quantities`.", "enum": ["exactly_n", "up_to_n", "up_to_total_n", "all", "any_number", "each"]},
     "OwnerId": {"description": "Le déterminant ou le propriétaire d'un sélecteur — `selector.json`, `owners`.", "enum": ["your", "opponents", "this", "definite", "indefinite", "demonstrative", "their", "owners"]},
     "CategoryId": {"description": "La catégorie de ce qu'un sélecteur désigne — `selector.json`, `categories`.", "enum": ["card", "character", "character_card", "leader", "leader_or_character", "event", "stage", "stage_card", "don_card", "life_card", "opponent_player", "self_player", "effect", "pronoun", "rest_of_cards"]},
-    "FilterId": {"description": "La caractéristique qu'un filtre lit — `selector.json`, `filters`.", "enum": ["cost", "base_cost", "power", "base_power", "type", "type_including", "name", "other_than", "state", "color", "attribute", "has_keyword", "has_counter"]},
+    "FilterId": {"description": "La caractéristique qu'un filtre lit — `selector.json`, `filters`.", "enum": ["cost", "base_cost", "power", "base_power", "type", "type_including", "name", "other_than", "state", "color", "attribute", "has_keyword", "has_counter", "past_event"]},
     "ComparatorId": {"description": "La comparaison d'un filtre ou d'une quantité — `selector.json`, `comparators`.", "enum": ["or_less", "or_more", "equal", "between"]},
     "ZoneId": {"description": "Une zone ou un groupe de zones (3.1) : les entrées de `zones.json` de `kind` `zone` et `zone_group`.", "enum": ["deck_zone", "don_deck_zone", "hand_zone", "trash_zone", "cost_zone", "life_zone", "field"]},
     "PositionId": {"description": "Une position dans une pile : les entrées de `zones.json` de `kind` `position`.", "enum": ["top", "bottom", "top_or_bottom"]},
@@ -53,11 +53,12 @@
     "DurationId": {"description": "La durée d'un effet continu (8.1.4.2) — `durations.json`.", "enum": ["this_turn", "this_battle", "until_end_of_opponents_next_end_phase", "until_end_of_opponents_next_turn", "until_start_of_your_next_turn", "until_end_of_your_next_turn"]},
     "ModifierId": {"description": "Un modificateur signé — `modifiers.json`.", "enum": ["power_increase", "power_decrease", "cost_increase", "cost_decrease", "counter_value"]},
     "DonSymbolId": {"description": "Un symbole de coût en DON!! (8.3.1.5) — `don-symbols.json`.", "enum": ["don_rest_symbol"]},
+    "CauseId": {"description": "Ce par quoi un verbe arrive — un combat, un effet de carte (10.2.1.1, 10.2.1.3) — `causes.json`.", "enum": ["battle", "card_effect"]},
     "PhaseId": {"description": "Une phase du tour (6.2 à 6.6) — `phases.json`.", "enum": ["refresh_phase", "draw_phase", "don_phase", "main_phase", "end_phase"]},
     "Color": {"description": "Une couleur (2.3), une valeur de `OnePieceColor`.", "enum": ["rouge", "vert", "bleu", "violet", "noir", "jaune"]},
     "Attribute": {"description": "Un attribut (2.5), une valeur de `OnePieceAttribute`.", "enum": ["tranche", "frappe", "distance", "special", "sagesse", "interrogation"]},
 
-    "Link": {"description": "Le lien d'une instruction à la PRÉCÉDENTE de l'effet ; `null` (dans `Instruction.link`) quand aucun connecteur n'est imprimé — la première, ou une phrase qui s'ouvre sans connecteur, appliquée à son rang (2.8.3). `then` (« Then, ») ne lie pas : la suivante s'applique même si la précédente n'a pas pu l'être (4.10.2). `if` lie : si la précédente ne peut pas être appliquée, celle-ci non plus (4.10.1). `and` coordonne deux clauses d'une même phrase ; le règlement ne le définit pas. Vocabulaire du schéma, sans dictionnaire : trois valeurs, chacune avec sa règle ici.", "enum": ["then", "if", "and"]},
+    "Link": {"description": "Le lien d'une instruction à la PRÉCÉDENTE de l'effet ; `null` (dans `Instruction.link`) quand aucun connecteur n'est imprimé — la première, ou une phrase qui s'ouvre sans connecteur, appliquée à son rang (2.8.3). `then` (« Then, ») ne lie pas : la suivante s'applique même si la précédente n'a pas pu l'être (4.10.2). `if` lie : si la précédente ne peut pas être appliquée, celle-ci non plus (4.10.1). `and` coordonne deux clauses d'une même phrase ; le règlement ne le définit pas. `or` (1.2) ouvre une option d'une ALTERNATIVE (`choices` d'une instruction sans verbe ni prédicat, « Return … or place it … ») : le joueur de l'effet en applique une seule, un choix au sens de 8.4.4 ; la première option n'a jamais ce lien. Vocabulaire du schéma, sans dictionnaire : quatre valeurs, chacune avec sa règle ici.", "enum": ["then", "if", "and", "or"]},
     "Operator": {"description": "Ce qui unit les opérandes d'une condition composée : `and`, `or`. Vocabulaire du schéma, sans dictionnaire.", "enum": ["and", "or"]},
     "ReferenceKind": {"description": "Ce qu'une référence nomme : `name`, un nom de carte entre crochets (2.1.2) ; `type`, un type entre accolades ou un texte entre guillemets qu'un type contient (2.4.3, 2.4.3.1). Vocabulaire du schéma, sans dictionnaire.", "enum": ["name", "type"]},
     "DiagnosticCode": {"description": "Ce qu'un diagnostic rapporte, vocabulaire du schéma : `unresolved` (un nœud n'a pas pu être construit, rapport « non résolu ») ; `unparsed` (un nœud a été construit en jetant du texte, rapport « non parsé ») ; `dangling_reference` (une référence que le corpus ne porte pas, ⚖️ E4-6) ; `parenthesis_dropped` (une note explicative écartée, 2.8.4.1, ⚖️ E4-5) ; `parenthesis_unexplained` (une parenthèse qui n'est la note d'aucun mot-clef ni symbole, un écart à relire, 2.8.4.2) ; `consumed_unrepresented` (une clause lue sans être représentée).", "enum": ["unresolved", "unparsed", "dangling_reference", "parenthesis_dropped", "parenthesis_unexplained", "consumed_unrepresented"]},
@@ -138,7 +139,7 @@
     "ConditionLeaf": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "source", "resolved", "subject", "predicate", "negated", "object"],
+      "required": ["id", "source", "resolved", "subject", "predicate", "verb", "negated", "object", "cause"],
       "properties": {
         "id": {"$ref": "#/$defs/NodeId"},
         "source": {"$ref": "#/$defs/Source"},
@@ -146,8 +147,10 @@
         "_unparsed": {"$ref": "#/$defs/Unparsed"},
         "subject": {"description": "Ce dont la condition parle : un sélecteur, qui nomme aussi un joueur (catégorie `self_player` ou `opponent_player`).", "anyOf": [{"$ref": "#/$defs/Selector"}, {"type": "null"}]},
         "predicate": {"anyOf": [{"$ref": "#/$defs/PredicateId"}, {"type": "null"}]},
+        "verb": {"description": "Le verbe de l'ÉVÉNEMENT que la condition nomme au moment où il arrive (1.2) — l'événement d'une fenêtre : avec le prédicat `is`, le sujet SUBIT le verbe (« When this Character is K.O.'d », `ko`) ; sans prédicat, le sujet l'ACCOMPLIT sur `object` (« When you activate an Event », `activate`). Un fait passé sur une durée n'est pas ce verbe : c'est le filtre `past_event`.", "anyOf": [{"$ref": "#/$defs/InstructionVerb"}, {"type": "null"}]},
         "negated": {"description": "La condition est niée (« If you don't have … »).", "type": "boolean"},
-        "object": {"description": "Ce que le prédicat lit du sujet : un sélecteur (« 2 or less Life cards ») ou un filtre (« the {X} type »).", "anyOf": [{"$ref": "#/$defs/Selector"}, {"$ref": "#/$defs/Filter"}, {"type": "null"}]}
+        "object": {"description": "Ce que le prédicat lit du sujet : un sélecteur (« 2 or less Life cards ») ou un filtre (« the {X} type », un fait passé `past_event`).", "anyOf": [{"$ref": "#/$defs/Selector"}, {"$ref": "#/$defs/Filter"}, {"type": "null"}]},
+        "cause": {"description": "Ce par quoi l'événement arrive (1.2, 10.2.1.3 : « When this Character is K.O.'d by your opponent's effect »).", "anyOf": [{"$ref": "#/$defs/Cause"}, {"type": "null"}]}
       }
     },
     "ConditionCompound": {
@@ -201,10 +204,10 @@
     },
     "InstructionVerb": {"anyOf": [{"$ref": "#/$defs/InstructionId"}, {"$ref": "#/$defs/InstructionKeyword"}]},
     "Instruction": {
-      "description": "Une instruction : un verbe impératif (`verb`) ou une phrase déclarative (`predicate` : « This Character gains +1000 power »), ses sélecteurs PAR RÔLE — `target` (ce sur quoi elle porte), `recipient` (à qui elle donne), `from`, `to` —, son modificateur, sa durée (8.1.4), son caractère optionnel (8.1.2). Tous les champs sont présents.",
+      "description": "Une instruction : un verbe impératif (`verb`) ou une phrase déclarative (`predicate` : « This Character gains +1000 power »), ses sélecteurs PAR RÔLE — `actor` (qui accomplit le verbe), `target` (ce qui le SUBIT), `recipient` (à qui elle donne), `from`, `to` (des directions), `zone` (une zone objet) —, son modificateur, sa durée (8.1.4), sa cause, son caractère optionnel (8.1.2). Une instruction résolue sans verbe ni prédicat est une ALTERNATIVE : ses `choices` sont les options, chacune après la première ouverte par le lien `or`. Tous les champs sont présents.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "source", "resolved", "link", "optional", "condition", "verb", "predicate", "target", "recipient", "from", "to", "modifier", "grants", "state", "duration", "phase", "choices"],
+      "required": ["id", "source", "resolved", "link", "optional", "condition", "actor", "verb", "predicate", "target", "recipient", "from", "to", "zone", "modifier", "grants", "state", "duration", "phase", "cause", "name", "choices"],
       "properties": {
         "id": {"$ref": "#/$defs/NodeId"},
         "source": {"$ref": "#/$defs/Source"},
@@ -213,25 +216,31 @@
         "link": {"anyOf": [{"$ref": "#/$defs/Link"}, {"type": "null"}]},
         "optional": {"description": "« You may » : le joueur peut ne pas l'appliquer (8.1.2).", "type": "boolean"},
         "condition": {"description": "La condition qui ouvre la clause (« Then, if … , »), ou `null`.", "anyOf": [{"$ref": "#/$defs/Condition"}, {"type": "null"}]},
+        "actor": {"description": "Qui accomplit le verbe, ou celui que l'interdiction ou la permission vise (1.2) : un sélecteur, joueur (« Your opponent chooses », « Your opponent cannot activate ») ou carte. `null` quand le texte n'imprime pas d'acteur : à l'impératif c'est le joueur de l'effet (8.4.4.3) ; dans une phrase dont le sujet SUBIT le verbe (« cannot be K.O.'d »), ce sujet est `target`, et l'auteur, s'il est imprimé, est dans `cause`.", "anyOf": [{"$ref": "#/$defs/Selector"}, {"type": "null"}]},
         "verb": {"anyOf": [{"$ref": "#/$defs/InstructionVerb"}, {"type": "null"}]},
         "predicate": {"anyOf": [{"$ref": "#/$defs/PredicateId"}, {"type": "null"}]},
-        "target": {"anyOf": [{"$ref": "#/$defs/Selector"}, {"type": "null"}]},
+        "target": {"description": "Ce qui subit le verbe : un sélecteur, ou l'effet d'une carte (`CardEffect`, 1.2 : « Activate this card's [Main] effect »).", "anyOf": [{"$ref": "#/$defs/Selector"}, {"$ref": "#/$defs/CardEffect"}, {"type": "null"}]},
         "recipient": {"description": "À qui l'instruction donne (« give this Character up to 2 rested DON!! cards ») — `null` quand c'est `target`.", "anyOf": [{"$ref": "#/$defs/Selector"}, {"type": "null"}]},
         "from": {"anyOf": [{"$ref": "#/$defs/ZoneRef"}, {"type": "null"}]},
         "to": {"description": "La zone, la position et l'ordre d'arrivée.", "anyOf": [{"$ref": "#/$defs/ZoneRef"}, {"type": "null"}]},
+        "zone": {"description": "La zone OBJET du verbe (1.2) : ce sur quoi il porte quand c'est une zone entière et non des cartes (« shuffle your deck », 3.2.4). Ni une source ni une destination : ce n'est pas une direction.", "anyOf": [{"$ref": "#/$defs/ZoneRef"}, {"type": "null"}]},
         "modifier": {"anyOf": [{"$ref": "#/$defs/Modifier"}, {"type": "null"}]},
         "grants": {"description": "Les mots-clefs d'effet que la phrase donne (« gains [Rush] »).", "type": "array", "items": {"$ref": "#/$defs/EffectKeywordNode"}},
         "state": {"description": "L'état d'arrivée ou visé (« rest it », « face-up »).", "anyOf": [{"$ref": "#/$defs/CardStateId"}, {"type": "null"}]},
         "duration": {"anyOf": [{"$ref": "#/$defs/DurationId"}, {"type": "null"}]},
         "phase": {"description": "La phase que la clause nomme (« in your next Refresh Phase »).", "anyOf": [{"$ref": "#/$defs/PhaseRef"}, {"type": "null"}]},
-        "choices": {"description": "Pour `choose` (« Choose one: • … • … ») : une liste d'instructions par option ; `[]` sinon.", "type": "array", "items": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/Instruction"}}}
+        "cause": {"description": "Ce par quoi le verbe arrive (1.2, 10.2.1.3) : « in battle », « by your opponent's effects », « by ＜Strike＞ attribute Characters ».", "anyOf": [{"$ref": "#/$defs/Cause"}, {"type": "null"}]},
+        "name": {"description": "Pour `treat_name_as` (1.2, 2.1.3) : le nom que la carte porte en plus du sien, une référence de nom ; `null` pour tout autre verbe.", "anyOf": [{"$ref": "#/$defs/Reference"}, {"type": "null"}]},
+        "choices": {"description": "Les options : pour `choose` (« Choose one: • … • … ») et `apply` (« Apply each of the following »), une liste d'instructions par option ; pour une ALTERNATIVE (1.2 : une instruction sans verbe ni prédicat, « Return … or place it … »), au moins deux options, chacune après la première ouverte par le lien `or` ; `[]` sinon.", "type": "array", "items": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/Instruction"}}}
       },
       "allOf": [
-        {"if": {"required": ["resolved", "verb"], "properties": {"resolved": {"const": true}, "verb": {"type": "null"}}}, "then": {"properties": {"predicate": {"$ref": "#/$defs/PredicateId"}}}}
+        {"if": {"required": ["resolved", "verb", "choices"], "properties": {"resolved": {"const": true}, "verb": {"type": "null"}, "choices": {"maxItems": 0}}}, "then": {"properties": {"predicate": {"$ref": "#/$defs/PredicateId"}}}},
+        {"if": {"required": ["resolved", "verb", "predicate"], "properties": {"resolved": {"const": true}, "verb": {"type": "null"}, "predicate": {"type": "null"}}}, "then": {"properties": {"choices": {"minItems": 2}}}},
+        {"if": {"required": ["resolved", "verb"], "properties": {"resolved": {"const": true}, "verb": {"const": "treat_name_as"}}}, "then": {"properties": {"name": {"$ref": "#/$defs/Reference"}}}}
       ]
     },
     "Selector": {
-      "description": "Un sélecteur : une COMPOSITION de parties (le recensement : 577 groupes entiers, mais 18 quantités, 18 déterminants, 35 catégories, 42 filtres), jamais une forme. Un JOUEUR nommé comme tel (« you », « your opponent » sujet ou cible) est un sélecteur de catégorie `self_player` ou `opponent_player` — la seule façon dont l'artefact nomme un joueur. Une anaphore (`it`, `the rest`, `that card`) porte la catégorie `pronoun` ou `rest_of_cards`, ou le déterminant `demonstrative`, et `refersTo` : l'identifiant du sélecteur antérieur qu'elle reprend.",
+      "description": "Un sélecteur : une COMPOSITION de parties (le recensement : 577 groupes entiers, mais 18 quantités, 18 déterminants, 35 catégories, 42 filtres), jamais une forme. Un JOUEUR nommé comme tel (« you », « your opponent » sujet ou cible) est un sélecteur de catégorie `self_player` ou `opponent_player` — la seule façon dont l'artefact nomme un joueur. Une anaphore (`it`, `the rest`, `that card`) porte la catégorie `pronoun` ou `rest_of_cards`, ou le déterminant `demonstrative`, et `refersTo` : l'identifiant du sélecteur antérieur qu'elle reprend. L'anaphore PAR PARTICIPE (1.2 : « the revealed card », « The selected Character ») porte le déterminant `definite` et `refersTo` vers la cible de l'instruction dont le participe est le verbe (`reveal`, `choose`, `return`) ; le participe est lu, il n'a pas de champ. `refersTo` n'est exigé que d'une anaphore RÉSOLUE (1.2) : sans référent, elle reste une anaphore, `resolved: false` et `refersTo: null`.",
       "type": "object",
       "additionalProperties": false,
       "required": ["id", "source", "resolved", "quantity", "owner", "categories", "filters", "zone", "refersTo"],
@@ -243,36 +252,41 @@
         "quantity": {"anyOf": [{"$ref": "#/$defs/Quantity"}, {"type": "null"}]},
         "owner": {"anyOf": [{"$ref": "#/$defs/OwnerId"}, {"type": "null"}]},
         "categories": {"description": "Une ou plusieurs catégories coordonnées.", "type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/CategoryId"}},
-        "filters": {"type": "array", "items": {"$ref": "#/$defs/Filter"}},
+        "filters": {"description": "Les filtres, chacun une caractéristique ; l'alternative entre deux caractéristiques d'un même groupe (1.2) est un `FilterAny`.", "type": "array", "items": {"anyOf": [{"$ref": "#/$defs/Filter"}, {"$ref": "#/$defs/FilterAny"}]}},
         "zone": {"description": "Où se trouve ce que le sélecteur désigne (« on your field »), quand le sélecteur le dit.", "anyOf": [{"$ref": "#/$defs/ZoneRef"}, {"type": "null"}]},
         "refersTo": {"anyOf": [{"$ref": "#/$defs/NodeId"}, {"type": "null"}]}
       },
       "allOf": [
-        {"if": {"required": ["categories"], "properties": {"categories": {"contains": {"enum": ["pronoun", "rest_of_cards"]}}}}, "then": {"properties": {"refersTo": {"$ref": "#/$defs/NodeId"}}}},
-        {"if": {"required": ["owner"], "properties": {"owner": {"const": "demonstrative"}}}, "then": {"properties": {"refersTo": {"$ref": "#/$defs/NodeId"}}}}
+        {"if": {"required": ["categories", "resolved"], "properties": {"categories": {"contains": {"enum": ["pronoun", "rest_of_cards"]}}, "resolved": {"const": true}}}, "then": {"properties": {"refersTo": {"$ref": "#/$defs/NodeId"}}}},
+        {"if": {"required": ["owner", "resolved"], "properties": {"owner": {"const": "demonstrative"}, "resolved": {"const": true}}}, "then": {"properties": {"refersTo": {"$ref": "#/$defs/NodeId"}}}}
       ]
     },
     "Quantity": {
-      "description": "La quantité (4.8) : son identifiant, son nombre (`null` pour `all`, `any_number`), et sa comparaison quand le texte en donne une (« 2 or less Life cards »).",
+      "description": "La quantité (4.8) : son identifiant, son nombre (`null` pour `all`, `any_number`) ou un compte (`Count`, 1.2 : « draw cards equal to the number of … », « a card for each of … »), et sa comparaison quand le texte en donne une (« 2 or less Life cards »). Le PLURIEL NU (1.2 : « Give blue Events in your hand −1 cost ») est `all` IMPLICITE : `implicit: true`, `source: null` — aucun mot ne l'imprime.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["quantity", "value", "comparator", "source"],
+      "required": ["quantity", "value", "comparator", "implicit", "source"],
       "properties": {
         "quantity": {"$ref": "#/$defs/QuantityId"},
-        "value": {"type": ["integer", "null"], "minimum": 0},
+        "value": {"anyOf": [{"type": "integer", "minimum": 0}, {"$ref": "#/$defs/Count"}, {"type": "null"}]},
         "comparator": {"anyOf": [{"$ref": "#/$defs/ComparatorId"}, {"type": "null"}]},
-        "source": {"$ref": "#/$defs/Source"}
-      }
+        "implicit": {"description": "La quantité n'est pas imprimée : un pluriel nu, lu `all` (1.2).", "type": "boolean"},
+        "source": {"anyOf": [{"$ref": "#/$defs/Source"}, {"type": "null"}]}
+      },
+      "allOf": [
+        {"if": {"required": ["implicit"], "properties": {"implicit": {"const": true}}}, "then": {"properties": {"quantity": {"const": "all"}, "value": {"type": "null"}, "comparator": {"type": "null"}, "source": {"type": "null"}}}},
+        {"if": {"required": ["implicit"], "properties": {"implicit": {"const": false}}}, "then": {"properties": {"source": {"$ref": "#/$defs/Source"}}}}
+      ]
     },
     "Filter": {
-      "description": "Un filtre : la caractéristique lue, la comparaison, la valeur (un nombre, une référence, un état, un mot-clef, une couleur, un attribut) ; `valueMax` pour `between`. `negated` pour « without a [When Attacking] effect ».",
+      "description": "Un filtre : la caractéristique lue, la comparaison, la valeur (un nombre, une référence, un état, un mot-clef, une couleur, un attribut ; en 1.2 un compte `Count`, la même caractéristique lue sur d'autres cartes `CardValue`, un fait passé `EventValue`) ; `valueMax` pour `between`. `negated` pour « without a [When Attacking] effect », « a different color than … ».",
       "type": "object",
       "additionalProperties": false,
       "required": ["filter", "comparator", "value", "valueMax", "negated", "resolved", "source"],
       "properties": {
         "filter": {"description": "La caractéristique ; `null` seulement pour un filtre non résolu.", "anyOf": [{"$ref": "#/$defs/FilterId"}, {"type": "null"}]},
         "comparator": {"anyOf": [{"$ref": "#/$defs/ComparatorId"}, {"type": "null"}]},
-        "value": {"anyOf": [{"type": "integer"}, {"$ref": "#/$defs/Reference"}, {"$ref": "#/$defs/ReferenceAlternatives"}, {"$ref": "#/$defs/StateValue"}, {"$ref": "#/$defs/KeywordValue"}, {"$ref": "#/$defs/ColorValue"}, {"$ref": "#/$defs/AttributeValue"}, {"type": "null"}]},
+        "value": {"anyOf": [{"type": "integer"}, {"$ref": "#/$defs/Reference"}, {"$ref": "#/$defs/ReferenceAlternatives"}, {"$ref": "#/$defs/StateValue"}, {"$ref": "#/$defs/KeywordValue"}, {"$ref": "#/$defs/ColorValue"}, {"$ref": "#/$defs/AttributeValue"}, {"$ref": "#/$defs/Count"}, {"$ref": "#/$defs/CardValue"}, {"$ref": "#/$defs/EventValue"}, {"type": "null"}]},
         "valueMax": {"type": ["integer", "null"]},
         "negated": {"type": "boolean"},
         "resolved": {"type": "boolean"},
@@ -280,8 +294,77 @@
       },
       "allOf": [
         {"if": {"required": ["comparator"], "properties": {"comparator": {"const": "between"}}}, "then": {"properties": {"valueMax": {"type": "integer"}}}},
-        {"if": {"required": ["resolved"], "properties": {"resolved": {"const": true}}}, "then": {"properties": {"filter": {"$ref": "#/$defs/FilterId"}}}}
+        {"if": {"required": ["resolved"], "properties": {"resolved": {"const": true}}}, "then": {"properties": {"filter": {"$ref": "#/$defs/FilterId"}}}},
+        {"if": {"required": ["filter", "resolved"], "properties": {"filter": {"const": "past_event"}, "resolved": {"const": true}}}, "then": {"properties": {"value": {"$ref": "#/$defs/EventValue"}}}}
       ]
+    },
+    "FilterAny": {
+      "description": "Une ALTERNATIVE entre deux caractéristiques d'un même groupe (1.2, ⚖️ E4-16 : « Your Leader with the {Cross Guild} type or a type including \"Baroque Works\" », « a Character with a cost of 0 or with a cost of 8 or more ») : la carte remplit au moins un des filtres. Deux valeurs de la MÊME caractéristique restent une `ReferenceAlternatives` (« {A} or {B} type »).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["any", "resolved", "source"],
+      "properties": {
+        "any": {"type": "array", "minItems": 2, "items": {"$ref": "#/$defs/Filter"}},
+        "resolved": {"type": "boolean"},
+        "source": {"$ref": "#/$defs/Source"}
+      }
+    },
+    "Count": {
+      "description": "Une valeur CALCULÉE (1.2, ⚖️ E4-18) : le nombre de cartes que `counted` désigne, divisé par `divisor` (arrondi par défaut, 1.3.6), multiplié par `multiplier`. « +1000 power for every 2 Events in your trash » : `counted` les Événements de la défausse, `divisor` 2, `multiplier` 1000 — le signe d'un modificateur est sur `multiplier`. « equal to the number of DON!! cards … » : `divisor` 1, `multiplier` 1. Le `source` est la phrase du compte (« for every 2 Events in your trash »), pas le nombre qu'elle multiplie.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["counted", "divisor", "multiplier", "source"],
+      "properties": {
+        "counted": {"$ref": "#/$defs/Selector"},
+        "divisor": {"type": "integer", "minimum": 1},
+        "multiplier": {"type": "integer"},
+        "source": {"$ref": "#/$defs/Source"}
+      }
+    },
+    "CardValue": {
+      "description": "Une valeur lue sur D'AUTRES cartes (1.2, ⚖️ E4-18) : la caractéristique du filtre, telle que la portent les cartes que `of` désigne — « a different color than the returned Character » : filtre `color`, `negated`, `of` l'anaphore « the returned Character ». Pour `other_than`, `of` désigne les cartes exclues elles-mêmes, quand l'exclusion a un propriétaire (« other than your [Kurozumi Semimaru] »).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["of"],
+      "properties": {"of": {"$ref": "#/$defs/Selector"}}
+    },
+    "EventValue": {
+      "description": "Un FAIT PASSÉ, la valeur du filtre `past_event` (1.2, ⚖️ E4-15) : `verb` est arrivé pendant `duration` — « was played on this turn » (`play`, `this_turn`). Sans `object`, ce que le filtre qualifie a SUBI le verbe (la carte jouée) ; avec `object`, il l'a ACCOMPLI sur `object` (« you haven't drawn a card » : `draw`, `object` une carte). `cause` dit par quoi (« using this Leader's effect »). Aucune instruction antérieure n'est reprise : c'est ce qui le distingue d'une anaphore par participe.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["verb", "object", "cause", "duration"],
+      "properties": {
+        "verb": {"$ref": "#/$defs/InstructionVerb"},
+        "object": {"anyOf": [{"$ref": "#/$defs/Selector"}, {"type": "null"}]},
+        "cause": {"anyOf": [{"$ref": "#/$defs/Cause"}, {"type": "null"}]},
+        "duration": {"anyOf": [{"$ref": "#/$defs/DurationId"}, {"type": "null"}]}
+      }
+    },
+    "Cause": {
+      "description": "Ce par quoi un verbe ou un événement arrive (1.2, ⚖️ E4-12, 10.2.1.3) : `cause` (`battle` « in battle », `card_effect` « by … effects »), le PROPRIÉTAIRE de l'effet quand le texte le nomme (« by your opponent's effects » : `opponents`), et l'AUTEUR quand il est imprimé (« by ＜Strike＞ attribute Characters », « using this Leader's effect ») : un sélecteur.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cause", "owner", "agent", "source"],
+      "properties": {
+        "cause": {"$ref": "#/$defs/CauseId"},
+        "owner": {"anyOf": [{"$ref": "#/$defs/OwnerId"}, {"type": "null"}]},
+        "agent": {"anyOf": [{"$ref": "#/$defs/Selector"}, {"type": "null"}]},
+        "source": {"$ref": "#/$defs/Source"}
+      }
+    },
+    "CardEffect": {
+      "description": "L'EFFET d'une carte comme cible (1.2, ⚖️ E4-19 : « Activate this card's [Main] effect ») : la carte, un sélecteur (`of`), et la fenêtre qui désigne l'effet quand elle est imprimée (`window`), `null` sinon (« negate the effect of … »).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "source", "resolved", "of", "window"],
+      "properties": {
+        "id": {"$ref": "#/$defs/NodeId"},
+        "source": {"$ref": "#/$defs/Source"},
+        "resolved": {"type": "boolean"},
+        "_unparsed": {"$ref": "#/$defs/Unparsed"},
+        "of": {"$ref": "#/$defs/Selector"},
+        "window": {"anyOf": [{"$ref": "#/$defs/WindowKeyword"}, {"type": "null"}]}
+      }
     },
     "ReferenceAlternatives": {"description": "Plusieurs valeurs coordonnées par « or » pour la même caractéristique (« {Supernovas} or {Straw Hat Crew} type », « [A] or [B] ») : la carte en porte au moins une.", "type": "object", "additionalProperties": false, "required": ["any"], "properties": {"any": {"type": "array", "minItems": 2, "items": {"$ref": "#/$defs/Reference"}}}},
     "StateValue": {"type": "object", "additionalProperties": false, "required": ["state"], "properties": {"state": {"$ref": "#/$defs/CardStateId"}}},
@@ -318,11 +401,11 @@
       }
     },
     "Modifier": {
-      "description": "Un modificateur et sa valeur SIGNÉE (« −2000 power » → `power_decrease`, −2000).",
+      "description": "Un modificateur et sa valeur SIGNÉE (« −2000 power » → `power_decrease`, −2000), ou un compte (`Count`, 1.2 : « +1000 power for every … », le signe sur `multiplier`) ; `additional` (1.2) quand le texte dit « an additional +2000 power » : il s'ajoute à ce que l'effet a déjà donné à la même carte.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["modifier", "value", "source"],
-      "properties": {"modifier": {"$ref": "#/$defs/ModifierId"}, "value": {"type": "integer"}, "source": {"$ref": "#/$defs/Source"}}
+      "required": ["modifier", "value", "additional", "source"],
+      "properties": {"modifier": {"$ref": "#/$defs/ModifierId"}, "value": {"anyOf": [{"type": "integer"}, {"$ref": "#/$defs/Count"}]}, "additional": {"type": "boolean"}, "source": {"$ref": "#/$defs/Source"}}
     },
     "PhaseRef": {
       "description": "Une phase (6.2 à 6.6), le déterminant du joueur dont c'est le tour (« your », « their », comme celui d'une zone), et `next` quand le texte dit « next ».",

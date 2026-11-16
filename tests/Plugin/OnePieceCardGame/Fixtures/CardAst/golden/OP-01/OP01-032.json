@@ -12,7 +12,7 @@
     "triggerText": null
   },
   "artifact": {
-    "schemaVersion": "1.1",
+    "schemaVersion": "1.2",
     "card": "OP01-032",
     "language": "en",
     "text": [
@@ -64,6 +64,7 @@
             "refersTo": null
           },
           "predicate": "has",
+          "verb": null,
           "negated": false,
           "object": {
             "id": "t0.c.object",
@@ -77,6 +78,7 @@
               "quantity": "exactly_n",
               "value": 2,
               "comparator": "or_more",
+              "implicit": false,
               "source": {
                 "text": "2 or more",
                 "start": 32,
@@ -106,7 +108,8 @@
             ],
             "zone": null,
             "refersTo": null
-          }
+          },
+          "cause": null
         },
         "cost": null,
         "instructions": [
@@ -121,6 +124,7 @@
             "link": null,
             "optional": false,
             "condition": null,
+            "actor": null,
             "verb": null,
             "predicate": "gains",
             "target": {
@@ -143,9 +147,11 @@
             "recipient": null,
             "from": null,
             "to": null,
+            "zone": null,
             "modifier": {
               "modifier": "power_increase",
               "value": 2000,
+              "additional": false,
               "source": {
                 "text": "+2000 power",
                 "start": 82,
@@ -156,6 +162,8 @@
             "state": null,
             "duration": null,
             "phase": null,
+            "cause": null,
+            "name": null,
             "choices": []
           }
         ],

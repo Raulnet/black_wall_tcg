@@ -12,7 +12,7 @@
     "triggerText": null
   },
   "artifact": {
-    "schemaVersion": "1.1",
+    "schemaVersion": "1.2",
     "card": "OP01-019",
     "language": "en",
     "text": [
@@ -89,6 +89,7 @@
             "link": null,
             "optional": false,
             "condition": null,
+            "actor": null,
             "verb": null,
             "predicate": "gains",
             "target": {
@@ -111,9 +112,11 @@
             "recipient": null,
             "from": null,
             "to": null,
+            "zone": null,
             "modifier": {
               "modifier": "power_increase",
               "value": 3000,
+              "additional": false,
               "source": {
                 "text": "+3000 power",
                 "start": 166,
@@ -124,6 +127,8 @@
             "state": null,
             "duration": null,
             "phase": null,
+            "cause": null,
+            "name": null,
             "choices": []
           }
         ],

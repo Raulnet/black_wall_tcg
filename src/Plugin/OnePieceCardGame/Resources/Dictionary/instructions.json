@@ -1,5 +1,5 @@
 {
-  "version": "1.0",
+  "version": "1.1",
   "source": {
     "document": "OnePiece_Regles_completes_fr_FR.md",
     "revision": "1.2.1"
@@ -429,6 +429,27 @@
           "occurrences": 1,
           "cards": 1,
           "example": "OP05-119"
+        }
+      ]
+    },
+    {
+      "id": "treat_name_as",
+      "definition": "Donne à la carte désignée, en plus du sien, le nom que l'instruction nomme ; la carte porte ce nom par défaut, à la construction du deck et en zone secrète comprises.",
+      "rule": "2.1.3",
+      "evidence": [
+        {
+          "family": "verbs",
+          "censusForm": "Also treat this card's",
+          "occurrences": 8,
+          "cards": 8,
+          "example": "OP01-121"
+        },
+        {
+          "family": "residue",
+          "censusForm": "Also treat",
+          "occurrences": 8,
+          "cards": 8,
+          "example": "OP01-121"
         }
       ]
     }

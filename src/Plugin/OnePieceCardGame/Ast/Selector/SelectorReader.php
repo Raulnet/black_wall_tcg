@@ -78,6 +78,7 @@ final class SelectorReader
             'quantity' => $match->entry->id,
             'value' => $numbers === [] ? $match->form->value : $numbers[0]->value,
             'comparator' => $comparator,
+            'implicit' => false,
             'source' => $this->stream->source($match->first, $last),
         ];
         $draft->quantityForm = $match->form;

@@ -1,11 +1,13 @@
-# L'artefact compilé d'une carte One Piece — `CardAst.schema.json` 1.1
+# L'artefact compilé d'une carte One Piece — `CardAst.schema.json` 1.2
 
 Le compilateur du texte de carte écrit, pour chaque **numéro** de carte, un artefact JSON validé par
 [`Resources/Schema/CardAst.schema.json`](../../Resources/Schema/CardAst.schema.json). Ce document en dit la structure,
 nœud par nœud, avec la règle qui fonde chaque champ, et un exemple réel commenté. Le schéma est la source : ce qui est
 écrit ici le lit, et un champ qui n'y figure pas n'existe pas. Il a été posé par la
 [fiche E4/1.2](../../../../../docs/tasks/one-piece/E4-compilateur/1.2-cardast-schema-json.md) et suit ses dictionnaires
-en 1.1 ([ADR 0210](../../../../../docs/adr/0210-les-dictionnaires-du-compilateur-one-piece-remis-d-accord-avec-le-schema-et-le-lexique.md)) : un artefact 1.0 est refusé.
+en 1.1 ([ADR 0210](../../../../../docs/adr/0210-les-dictionnaires-du-compilateur-one-piece-remis-d-accord-avec-le-schema-et-le-lexique.md)) ;
+la **1.2** ([ADR 0216](../../../../../docs/adr/0216-le-schema-cardast-one-piece-1-2-permet-les-familles-du-set-temoin.md)) **permet** les familles que le Set témoin a nommées, que les parseurs
+apprennent une à une ([plus bas](#montee-1-2)). Un artefact d'une autre version est refusé.
 
 ## Trois principes
 
@@ -28,7 +30,7 @@ en 1.1 ([ADR 0210](../../../../../docs/adr/0210-les-dictionnaires-du-compilateur
 
 | champ | ce qu'il porte | règle |
 |---|---|---|
-| `schemaVersion` | `1.1` | ADR 0210 |
+| `schemaVersion` | `1.2` | ADR 0216 |
 | `card` | le numéro compilé ; une illustration alternative n'a pas d'artefact | 2.14, ADR 0206 |
 | `language` | `en`, la langue des `source` | ADR 0206 |
 | `text`, `trigger` | deux listes **ordonnées** d'effets : le texte, et le `[Trigger]` | 2.8.3, 2.11, 10.1.5 |
@@ -68,22 +70,28 @@ une instruction (« trash 1 card from your hand »).
 
 | champ | ce qu'il porte | règle |
 |---|---|---|
-| `link` | le lien à la précédente : `then` ne lie pas, `if` lie, `and` coordonne ; `null` quand aucun connecteur n'est imprimé | 4.10.2, 4.10.1 |
+| `link` | le lien à la précédente : `then` ne lie pas, `if` lie, `and` coordonne, `or` ouvre une option d'une alternative ; `null` quand aucun connecteur n'est imprimé | 4.10.2, 4.10.1, 8.4.4 |
 | `optional` | « You may » | 8.1.2 |
 | `condition` | la condition qui ouvre la clause (« Then, if … , ») | 4.10.1 |
+| `actor` | qui accomplit le verbe (« Your opponent chooses »), ou celui qu'une interdiction vise (« Your opponent cannot activate ») ; `null` à l'impératif (le joueur de l'effet) et quand le sujet subit le verbe | 8.4.4.3 |
 | `verb` | un verbe d'`instructions.json`, ou le mot-clef `ko` ou `trash` | 10.2.1, 10.2.14 |
 | `predicate` | une phrase déclarative (`gains`, `has`, `would`…) de `predicates.json` | — |
-| `target`, `recipient` | ce sur quoi elle porte, à qui elle donne : un sélecteur (un joueur en est un) | — |
+| `target`, `recipient` | ce qui **subit** le verbe, à qui elle donne : un sélecteur (un joueur en est un) ; `target` peut être l'effet d'une carte (`CardEffect`) | — |
 | `from`, `to` | la zone de départ (« from »), la zone d'arrivée (« to », « at ») avec sa position et son ordre | 3.1 |
-| `modifier` | un modificateur et sa valeur **signée** (`power_decrease`, −2000) | 2.6.3, 2.7.6 |
+| `zone` | la zone **objet** du verbe (« shuffle your deck ») : ni une source, ni une destination | 3.2.4 |
+| `modifier` | un modificateur, sa valeur **signée** (`power_decrease`, −2000) ou un `Count`, et `additional` | 2.6.3, 2.7.6 |
 | `grants` | les mots-clefs d'effet donnés (« gains [Rush] ») | 10.1 |
 | `state` | l'état visé ou d'arrivée | 4.4 |
 | `duration` | sa durée | 8.1.4 |
 | `phase` | la phase nommée (« in your next Refresh Phase ») | 6.2 à 6.6 |
-| `choices` | pour `choose`, une liste d'instructions par option | — |
+| `cause` | ce par quoi le verbe arrive (« in battle », « by your opponent's effects ») | 10.2.1.3 |
+| `name` | pour `treat_name_as`, le nom que la carte porte en plus du sien (une référence) | 2.1.3 |
+| `choices` | pour `choose` et `apply`, une liste d'instructions par option ; pour une **alternative** (ni verbe ni prédicat), au moins deux options, chacune après la première ouverte par `or` | 8.4.4 |
 
 Une instruction a un `verb`, un `predicate` ou les deux (« would be K.O.'d » : `ko` et `would`) ; une instruction
-résolue sans verbe a un prédicat.
+résolue sans verbe a un prédicat, ou elle est une alternative. **`target` subit toujours le verbe, `actor`
+l'accomplit** : « This Character cannot be K.O.'d » n'a pas d'acteur (le sujet est la cible), « Your opponent cannot
+activate a [Blocker] Character » a l'adversaire pour acteur et le Personnage pour cible.
 
 ### Le sélecteur — `Selector`
 
@@ -92,12 +100,12 @@ quantités, 18 déterminants, 35 catégories et 42 filtres.
 
 | champ | ce qu'il porte | règle |
 |---|---|---|
-| `quantity` | `up_to_n` (« up to 1 »), `exactly_n`, `all`…, sa valeur, et sa comparaison (« 2 or less ») | 4.8.1 |
+| `quantity` | `up_to_n` (« up to 1 »), `exactly_n`, `all`…, sa valeur (un nombre ou un `Count`), sa comparaison (« 2 or less »), et `implicit` pour un pluriel nu, lu `all` sans `source` | 4.8.1 |
 | `owner` | le déterminant ou le propriétaire (`your`, `opponents`, `this`, `demonstrative`…) | — |
 | `categories` | une ou plusieurs catégories (`leader_or_character`, `don_card`…) | 2.2 |
-| `filters` | les filtres : caractéristique, comparateur, valeur (nombre, référence, état, mot-clef, couleur, attribut), `valueMax` pour `between`, `negated` | 2.1 à 2.7 |
+| `filters` | les filtres : caractéristique, comparateur, valeur (nombre, référence, état, mot-clef, couleur, attribut, `Count`, `CardValue`, `EventValue`), `valueMax` pour `between`, `negated` ; une alternative entre deux caractéristiques est un `FilterAny` | 2.1 à 2.7 |
 | `zone` | où se trouve ce qu'il désigne (« in your hand », « on your field ») | 3.1 |
-| `refersTo` | pour une **anaphore** (`it`, `the rest`, `that card`) : l'identifiant du sélecteur antérieur qu'elle reprend | — |
+| `refersTo` | pour une **anaphore** (`it`, `the rest`, `that card`, « the revealed card ») : l'identifiant du sélecteur antérieur qu'elle reprend ; exigé d'une anaphore **résolue** seulement | — |
 
 Un nom de carte, un type entre accolades ou un texte entre guillemets sont des **références** (`Reference`) : le
 texte sans délimiteurs, et la preuve de leur résolution contre le corpus — le nombre de numéros anglais qui les
@@ -112,8 +120,12 @@ zone (`your`, `their`).
 
 ### La condition — `Condition`
 
-Une feuille — un sujet (un sélecteur), un prédicat, `negated`, et ce que le prédicat lit du sujet (un sélecteur
-« 2 or less Life cards », ou un filtre « the {X} type ») —, ou une composition `and`/`or` d'au moins deux conditions.
+Une feuille — un sujet (un sélecteur), un prédicat, le verbe d'un événement (`verb`), `negated`, ce que le prédicat
+lit du sujet (un sélecteur « 2 or less Life cards », ou un filtre « the {X} type », un fait passé `past_event`) et la
+`cause` —, ou une composition `and`/`or` d'au moins deux conditions. Le `verb` d'une feuille est l'événement d'une
+fenêtre **au moment où il arrive** : avec le prédicat `is`, le sujet le subit (« When this Character is K.O.'d ») ;
+sans prédicat, le sujet l'accomplit sur l'objet (« When you activate an Event »). Un fait passé sur une durée (« was
+played on this turn ») n'est pas ce verbe : c'est le filtre `past_event`.
 
 ### Le diagnostic — `Diagnostic`
 
@@ -139,7 +151,7 @@ en voici l'ossature, les `source` réduits au texte et les champs `null` ou vide
 
 ```jsonc
 {
-  "schemaVersion": "1.1", "card": "OP01-016", "language": "en",
+  "schemaVersion": "1.2", "card": "OP01-016", "language": "en",
   "text": [{
     "id": "t0", "category": "automatic",                        // 8.1.3.1 : une fenêtre automatique
     "windows": [{"keyword": "on_play"}],                         // [On Play], 10.2.6
@@ -168,11 +180,85 @@ en voici l'ossature, les `source` réduits au texte et les champs `null` ou vide
 }
 ```
 
+Les champs `null` des 1.2 (`actor`, `zone`, `cause`, `name`, `implicit: false`) sont retirés comme les autres.
 Ce qu'il montre : la fenêtre est un identifiant de `keywords.json`, pas `[On Play]` ; « up to 1 » est une quantité
 et non un morceau de forme ; `{Straw Hat Crew}` et `[Nami]` sont des références résolues contre le corpus ; « it » et
 « the rest » reprennent deux sélecteurs différents ; seul « Then, » est un `then`. Les dix fixtures valides couvrent
 chacune une partie du contrat (`covers`) ; les fixtures fautives (`invalid/`) disent chacune la faute qu'elles portent
 et l'erreur que le schéma rend.
+
+## La montée 1.2 — ce que le schéma permet et qu'aucun parseur ne produit encore
+
+<a id="montee-1-2"></a>
+
+La 1.2 écrit les familles que le Set témoin a nommées ([`op-01.md`](op-01.md#montee), ⚖️ E4-11 à E4-19 de
+l'[ADR 0214](../../../../../docs/adr/0214-le-schema-cardast-one-piece-monte-en-1-2-une-seule-montee-dix-familles.md)) ;
+elle les **permet**, et le compilateur n'en écrit aucune : ses artefacts ne diffèrent des 1.1 que par les champs nouveaux
+à `null` ou `false`. Chaque famille a une fixture **du contrat** (`tests/Plugin/OnePieceCardGame/Fixtures/CardAst/contract/`),
+l'artefact d'aujourd'hui d'une carte réelle où les nœuds de la famille sont écrits à la main comme le schéma les veut,
+relus contre le texte anglais ; `producedBy` nomme la task dont le parseur les produira, et cette task la déplace dans
+`valid/` (ou dans un test d'or) le jour où sa sortie lui est égale. `CardAstContractFixturesTest` les tient valides.
+
+| nœud ou champ | ce qu'il porte | carte témoin (fixture) | règle | appris par |
+|---|---|---|---|---|
+| `Instruction.actor` | l'acteur d'un verbe conjugué ou d'une interdiction, un sélecteur | `OP01-038` « Your opponent chooses 1 card », `OP01-120` « Your opponent cannot activate … » | 8.4.4.3 | 2.4.1 |
+| `Cause`, `causes.json` | `battle` ou `card_effect`, le propriétaire de l'effet, l'auteur (un sélecteur) | `OP01-024` « in battle by ＜Strike＞ attribute Characters », `OP01-099` « in battle » | 10.2.1.3 | 2.4.1 |
+| `ConditionLeaf.verb`, `ConditionLeaf.cause` | l'événement d'une fenêtre nommé par un verbe, subi ou accompli, et sa cause | `EB01-057` « When this Character is K.O.'d by your opponent's effect » | 8.3.1.8 | 2.4.1 |
+| `Instruction.zone` | la zone objet d'un verbe | `OP01-069` « then shuffle your deck » | 3.2.4 | 2.4.1 |
+| l'anaphore par participe | `definite` + `refersTo` vers la cible du verbe du participe | `OP01-063` « If the revealed card is an Event », `OP01-002` « the returned Character » | — | 2.3.2 |
+| `past_event`, `EventValue` | un fait passé : un verbe, son objet quand le qualifié l'a accompli, sa cause, sa durée | `EB03-013` « If this Character was played on this turn » | — | 2.3.2 |
+| `FilterAny` | l'alternative entre deux caractéristiques d'un groupe | `OP18-047` « with the {Cross Guild} type or a type including "Baroque Works" » | — | 2.3.2 |
+| `choices` + `Link` `or` | l'alternative entre deux actions : une instruction sans verbe ni prédicat | `OP11-050` « Return … to the owner's hand or place it at the bottom of their deck » | 8.4.4 | 2.4.2 |
+| `Quantity.implicit` | le pluriel nu, `all` sans `source` | `OP01-067` « Give blue Events in your hand −1 cost », `OP01-099` | — | 2.3.2 |
+| `Count` | une valeur calculée : un sélecteur compté (quantité `null`), un diviseur, un multiplicateur | `OP01-083` « +1000 power for every 2 Events in your trash » | 1.3.6 | 2.4.2 |
+| `Modifier.additional` | « an additional +2000 power » | `OP01-029` | — | 2.4.2 |
+| `CardValue` | la caractéristique lue sur d'autres cartes ; pour `other_than`, les cartes exclues | `OP01-002` « a different color than the returned Character », `OP01-099` « other than your [Kurozumi Semimaru] » | — | 2.3.2 |
+| `treat_name_as`, `Instruction.name` | un nom de plus pour la carte | `OP01-121` « Also treat this card's name as [Kouzuki Oden] » | 2.1.3 | 2.4.2 |
+| `CardEffect` | l'effet d'une carte comme cible, désigné par sa fenêtre | `OP01-115` « Activate this card's [Main] effect » | 8.1.1 | 2.4.2 |
+
+**Ce qu'un parseur doit savoir en les produisant**, que la table ne dit pas :
+
+- **L'identifiant** d'un nœud nouveau suit la descente : `t1.i0.actor`, `t0.i0.cause` (l'auteur), `t0.i0.count` (le
+  sélecteur compté), `t0.i1.target.of` (le sélecteur d'une `CardValue` ou d'un `CardEffect`), `t0.i0.o1.i0` (la
+  deuxième option d'une alternative). Une option de l'alternative peut reprendre la cible d'une option précédente
+  (« or place **it** » : `refersTo` vers `t0.i0.o0.i0.target`).
+- **Les sources** : la phrase du compte est celle du `Count` (« for every 2 Events in your trash »), le modificateur
+  garde la sienne ; « an additional +2000 power » est la source du modificateur entier ; un filtre écrit en relative
+  (« that has 2000 or less power », « that is a different color than … ») a pour source la relative ; un sélecteur
+  peut avoir des filtres hors de sa propre étendue (« … from your hand that is … »).
+- **L'anaphore par participe suit la règle des anaphores** ([`instruction.md`](instruction.md#anaphores)) : « the
+  revealed card » reprend la cible du `reveal`, et si cette cible est elle-même une anaphore (« reveals that card »),
+  `refersTo` nomme son référent à elle.
+- **« haven't drawn a card using this Leader's effect during this turn »** (`OP01-062`) s'écrit : une feuille de
+  sujet `self_player`, prédicat `has`, `negated`, objet le filtre `past_event` (`draw`, objet « a card », cause
+  `card_effect` d'auteur « this Leader », durée `this_turn`). Le sujet y est élidé après `and` : la condition
+  composée qui le porte attend la lecture du sujet élidé (une limite du parseur, [`instruction.md`](instruction.md#limites)).
+
+## Ce que la 1.2 laisse dehors
+
+<a id="dehors"></a>
+
+- **La règle de construction de deck** (`OP01-075`, « Under the rules of this game, you may have any number of this
+  card in your deck ») : elle relève de la légalité du deck (`deck-construction-overrides.json`), pas du `CardAst`.
+- **La fenêtre imprimée dans une clause** (« …, when your opponent activates an Event », `OP01-004`, 13 clauses) :
+  elle demande de revoir comment l'assembleur catégorise un effet, pas un champ ; reportée.
+- **Une interdiction ou une permission dont l'action n'est pas un verbe d'`instructions.json`** — « cannot attack »
+  (`OP01-051`, `OP01-085`), « can also attack your opponent's active Characters » (`OP01-021`, `OP01-112`).
+  `actor` et le prédicat `can` suffisent à la permission — `can` dit déjà « en plus de ce que la règle permet », aucun
+  drapeau pour « also » — mais **attaquer** n'est pas un verbe du dictionnaire (`predicates.json` a l'événement
+  `attacks`) : l'écrire demande de choisir entre un verbe nouveau et l'événement existant, une décision que le cadrage
+  ne donne pas.
+- **Une condition de validité dans une option** (`OP15-092`, « during your opponent's turn » dans « Apply each of the
+  following ») : `choices` reste une liste d'instructions sans `restrictions` ; un champ de plus sur chaque
+  instruction pour une carte n'est pas pris.
+- **Les comparaisons strictes et l'existence** (« less … than », « there is / there are ») : aucun comparateur strict
+  n'existe, et une condition d'existence n'a pas de sujet ; `Count` couvre « equal to (or less than) the number of ».
+- **« from your hand or trash »** (une alternative entre deux zones) : `ZoneRef.zone` reste une zone.
+
+Ce que la fiche 5.1 avait laissé « à reprendre avec la montée » : `stage_card` est redéfinie contre les cartes
+(`selector.json` 1.3, comme `character_card` en 1.1) ; `has_keyword` compté deux fois et `next` sans forme sont au
+lexique (E4/1.4.3) ; `Effect.replaces` écrit après `instructions` et le diagnostic d'une carte sans face sont à
+l'assembleur (E4/3.1.1) ; `choices` sans `restrictions` est ci-dessus.
 
 ## Comment le schéma évolue
 
@@ -183,5 +269,7 @@ et l'erreur que le schéma rend.
   existant, avec un ADR.
 - **Le palier B** ajoute `fr` à `language` : une montée mineure, aucun nœud ne change.
 
-Les formes que la 1.1 ne représente pas plus que la 1.0, et leur fréquence, sont mesurées dans la fiche
-([`#mesures-e4-1-2`](../../../../../docs/tasks/one-piece/E4-compilateur/1.2-cardast-schema-json.md#mesures-e4-1-2)).
+Les formes que la 1.0 ne représentait pas, et leur fréquence, sont mesurées dans la fiche
+([`#mesures-e4-1-2`](../../../../../docs/tasks/one-piece/E4-compilateur/1.2-cardast-schema-json.md#mesures-e4-1-2)) ;
+la montée 1.2, dans la sienne
+([`#mesures-e4-1-2-1`](../../../../../docs/tasks/one-piece/E4-compilateur/1.2.1-cardast-schema-json-1-2.md#mesures-e4-1-2-1)).

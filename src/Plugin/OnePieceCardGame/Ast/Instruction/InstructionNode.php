@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace App\Plugin\OnePieceCardGame\Ast\Instruction;
 
 /**
- * **The `Instruction` node of `CardAst.schema.json` 1.1, as an array** (one-piece E4/2.5): every field present, at
+ * **The `Instruction` node of `CardAst.schema.json` 1.2, as an array** (one-piece E4/2.5 ; 1.2 : E4/1.2.1): every field present, at
  * `null` or `[]`, in the schema's order; `_unparsed` only when text was left.
  */
 final class InstructionNode
 {
-    private const ORDER = ['id', 'source', 'resolved', '_unparsed', 'link', 'optional', 'condition', 'verb',
-        'predicate', 'target', 'recipient', 'from', 'to', 'modifier', 'grants', 'state', 'duration', 'phase',
-        'choices'];
+    private const ORDER = ['id', 'source', 'resolved', '_unparsed', 'link', 'optional', 'condition', 'actor', 'verb',
+        'predicate', 'target', 'recipient', 'from', 'to', 'zone', 'modifier', 'grants', 'state', 'duration', 'phase',
+        'cause', 'name', 'choices'];
 
     /**
      * An instruction with nothing read yet.
@@ -25,9 +25,9 @@ final class InstructionNode
     {
         return [
             'id' => $id, 'source' => $source, 'resolved' => false, 'link' => $link, 'optional' => $optional,
-            'condition' => null, 'verb' => null, 'predicate' => null, 'target' => null, 'recipient' => null,
-            'from' => null, 'to' => null, 'modifier' => null, 'grants' => [], 'state' => null, 'duration' => null,
-            'phase' => null, 'choices' => [],
+            'condition' => null, 'actor' => null, 'verb' => null, 'predicate' => null, 'target' => null,
+            'recipient' => null, 'from' => null, 'to' => null, 'zone' => null, 'modifier' => null, 'grants' => [],
+            'state' => null, 'duration' => null, 'phase' => null, 'cause' => null, 'name' => null, 'choices' => [],
         ];
     }
 

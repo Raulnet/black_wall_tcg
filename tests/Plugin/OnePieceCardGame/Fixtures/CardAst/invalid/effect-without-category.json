@@ -3,7 +3,7 @@
   "from": "OP01-016",
   "error": "$.text[0]: missing category",
   "artifact": {
-    "schemaVersion": "1.1",
+    "schemaVersion": "1.2",
     "card": "OP01-016",
     "language": "en",
     "text": [
@@ -41,6 +41,7 @@
             "link": null,
             "optional": false,
             "condition": null,
+            "actor": null,
             "verb": "look_at",
             "predicate": null,
             "target": {
@@ -55,6 +56,7 @@
                 "quantity": "exactly_n",
                 "value": 5,
                 "comparator": null,
+                "implicit": false,
                 "source": {
                   "text": "5",
                   "start": 18,
@@ -82,11 +84,14 @@
               }
             },
             "to": null,
+            "zone": null,
             "modifier": null,
             "grants": [],
             "state": null,
             "duration": null,
             "phase": null,
+            "cause": null,
+            "name": null,
             "choices": []
           },
           {
@@ -100,6 +105,7 @@
             "link": "and",
             "optional": false,
             "condition": null,
+            "actor": null,
             "verb": "reveal",
             "predicate": null,
             "target": {
@@ -114,6 +120,7 @@
                 "quantity": "up_to_n",
                 "value": 1,
                 "comparator": null,
+                "implicit": false,
                 "source": {
                   "text": "up to 1",
                   "start": 60,
@@ -172,11 +179,14 @@
             "recipient": null,
             "from": null,
             "to": null,
+            "zone": null,
             "modifier": null,
             "grants": [],
             "state": null,
             "duration": null,
             "phase": null,
+            "cause": null,
+            "name": null,
             "choices": []
           },
           {
@@ -190,6 +200,7 @@
             "link": "and",
             "optional": false,
             "condition": null,
+            "actor": null,
             "verb": "add",
             "predicate": null,
             "target": {
@@ -222,11 +233,14 @@
                 "end": 136
               }
             },
+            "zone": null,
             "modifier": null,
             "grants": [],
             "state": null,
             "duration": null,
             "phase": null,
+            "cause": null,
+            "name": null,
             "choices": []
           },
           {
@@ -240,6 +254,7 @@
             "link": "then",
             "optional": false,
             "condition": null,
+            "actor": null,
             "verb": "place",
             "predicate": null,
             "target": {
@@ -272,11 +287,14 @@
                 "end": 198
               }
             },
+            "zone": null,
             "modifier": null,
             "grants": [],
             "state": null,
             "duration": null,
             "phase": null,
+            "cause": null,
+            "name": null,
             "choices": []
           }
         ],

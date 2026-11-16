@@ -132,8 +132,8 @@ défaut du recensement, qui coupait le sujet trop tôt. Puis :
 - **un auxiliaire** (`would`, `cannot`, `can`, `will not`) suivi d'une forme de `is` (`be`) et d'un verbe est un
   **passif** (« this Character would **be K.O.'d** » : `would` et `ko`, le sujet restant la cible) ; `is` suivi d'un
   verbe aussi ; un auxiliaire suivi d'un verbe sans `be` est un **actif** (« Your opponent cannot **activate** … ») : le
-  sujet est celui qui agit, ce que le schéma 1.1 ne représente pas — son texte va dans `_unparsed`, l'objet devient la
-  cible ;
+  sujet est celui qui agit — l'`actor` que le schéma 1.2 permet et que ce parseur ne lit pas encore (E4/2.4.1) : son
+  texte va dans `_unparsed`, l'objet devient la cible ;
 - **le marqueur du repli `predicate_negation`** devant le prédicat (« do not become ») : une `Instruction` ne porte pas
   `negated`, si bien que le marqueur reste dans `_unparsed` et le nœud non résolu — jamais lu comme le positif ;
 - **les compléments** sont ceux de l'impératif.
@@ -157,7 +157,7 @@ composée —, et le nœud passe non résolu. **`negated`** est lu, jamais devin
 not, » où la forme de `did` s'ouvre sur lui. **Une condition d'existence** imprime son prédicat avant son sujet
 (« If there is a Character with a cost of 8 or more », `there is` étant une forme de `is`) : seule la première feuille
 se lit ainsi — après `and`, un prédicat sans sujet a le sujet de la première élidé (« has the {X} type and is
-active »), que le schéma 1.1 ne représente pas.
+active »), que le schéma ne représente pas.
 
 ## Les anaphores
 
@@ -208,7 +208,9 @@ l'assembleur l'appelle lui-même par `replaced()`, dont la source commence aprè
 
 <a id="limites"></a>
 
-Ce que le schéma 1.1 ne représente pas reste dans `source` et `_unparsed`, le nœud non résolu — rien n'est forcé :
+Ce que ce parseur ne lit pas reste dans `source` et `_unparsed`, le nœud non résolu — rien n'est forcé. Le schéma 1.2
+permet déjà la forme de la plupart de ces familles, que les tasks E4/2.4.1 et E4/2.4.2 apprennent au parseur
+([`schema.md`](schema.md#montee-1-2)) :
 
 - **une cause** (« by your opponent's effect », « in battle ») ;
 - **un événement passé comme filtre** (« played this turn ») ;

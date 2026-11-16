@@ -1,0 +1,261 @@
+{
+  "reason": "un fait passé résolu qui ne dit pas ce qui est arrivé",
+  "from": "contract/EB03-013",
+  "error": "$.text[0].instructions[0].condition: no branch of anyOf",
+  "artifact": {
+    "schemaVersion": "1.2",
+    "card": "EB03-013",
+    "language": "en",
+    "text": [
+      {
+        "id": "t0",
+        "source": {
+          "text": "[Activate: Main] [Once Per Turn] If this Character was played on this turn, K.O. up to 1 of your opponent's rested Characters with a cost of 5 or less. Then, play up to 1 [Zou] from your hand.",
+          "start": 0,
+          "end": 192
+        },
+        "resolved": true,
+        "category": "activated",
+        "windows": [
+          {
+            "keyword": "activate_main",
+            "source": {
+              "text": "[Activate: Main]",
+              "start": 0,
+              "end": 16
+            }
+          }
+        ],
+        "restrictions": [
+          {
+            "keyword": "once_per_turn",
+            "value": null,
+            "source": {
+              "text": "[Once Per Turn]",
+              "start": 17,
+              "end": 32
+            }
+          }
+        ],
+        "effectKeywords": [],
+        "condition": null,
+        "cost": null,
+        "instructions": [
+          {
+            "id": "t0.i0",
+            "source": {
+              "text": "If this Character was played on this turn, K.O. up to 1 of your opponent's rested Characters with a cost of 5 or less",
+              "start": 33,
+              "end": 150
+            },
+            "resolved": true,
+            "link": null,
+            "optional": false,
+            "condition": {
+              "id": "t0.i0.c",
+              "source": {
+                "text": "If this Character was played on this turn",
+                "start": 33,
+                "end": 74
+              },
+              "resolved": true,
+              "subject": {
+                "id": "t0.i0.c.subject",
+                "source": {
+                  "text": "this Character",
+                  "start": 36,
+                  "end": 50
+                },
+                "resolved": true,
+                "quantity": null,
+                "owner": "this",
+                "categories": [
+                  "character"
+                ],
+                "filters": [],
+                "zone": null,
+                "refersTo": null
+              },
+              "predicate": "is",
+              "verb": null,
+              "negated": false,
+              "object": {
+                "filter": "past_event",
+                "comparator": null,
+                "value": null,
+                "valueMax": null,
+                "negated": false,
+                "resolved": true,
+                "source": {
+                  "text": "was played on this turn",
+                  "start": 51,
+                  "end": 74
+                }
+              },
+              "cause": null
+            },
+            "actor": null,
+            "verb": "ko",
+            "predicate": null,
+            "target": {
+              "id": "t0.i0.target",
+              "source": {
+                "text": "up to 1 of your opponent's rested Characters with a cost of 5 or less",
+                "start": 81,
+                "end": 150
+              },
+              "resolved": true,
+              "quantity": {
+                "quantity": "up_to_n",
+                "value": 1,
+                "comparator": null,
+                "implicit": false,
+                "source": {
+                  "text": "up to 1 of",
+                  "start": 81,
+                  "end": 91
+                }
+              },
+              "owner": "opponents",
+              "categories": [
+                "character"
+              ],
+              "filters": [
+                {
+                  "filter": "state",
+                  "comparator": null,
+                  "value": {
+                    "state": "rested"
+                  },
+                  "valueMax": null,
+                  "negated": false,
+                  "resolved": true,
+                  "source": {
+                    "text": "rested",
+                    "start": 108,
+                    "end": 114
+                  }
+                },
+                {
+                  "filter": "cost",
+                  "comparator": "or_less",
+                  "value": 5,
+                  "valueMax": null,
+                  "negated": false,
+                  "resolved": true,
+                  "source": {
+                    "text": "with a cost of 5 or less",
+                    "start": 126,
+                    "end": 150
+                  }
+                }
+              ],
+              "zone": null,
+              "refersTo": null
+            },
+            "recipient": null,
+            "from": null,
+            "to": null,
+            "zone": null,
+            "modifier": null,
+            "grants": [],
+            "state": null,
+            "duration": null,
+            "phase": null,
+            "cause": null,
+            "name": null,
+            "choices": []
+          },
+          {
+            "id": "t0.i1",
+            "source": {
+              "text": "play up to 1 [Zou] from your hand",
+              "start": 158,
+              "end": 191
+            },
+            "resolved": true,
+            "link": "then",
+            "optional": false,
+            "condition": null,
+            "actor": null,
+            "verb": "play",
+            "predicate": null,
+            "target": {
+              "id": "t0.i1.target",
+              "source": {
+                "text": "up to 1 [Zou]",
+                "start": 163,
+                "end": 176
+              },
+              "resolved": true,
+              "quantity": {
+                "quantity": "up_to_n",
+                "value": 1,
+                "comparator": null,
+                "implicit": false,
+                "source": {
+                  "text": "up to 1",
+                  "start": 163,
+                  "end": 170
+                }
+              },
+              "owner": null,
+              "categories": [],
+              "filters": [
+                {
+                  "filter": "name",
+                  "comparator": null,
+                  "value": {
+                    "reference": "name",
+                    "text": "Zou",
+                    "target": {
+                      "cards": 1,
+                      "example": "OP08-039"
+                    }
+                  },
+                  "valueMax": null,
+                  "negated": false,
+                  "resolved": true,
+                  "source": {
+                    "text": "[Zou]",
+                    "start": 171,
+                    "end": 176
+                  }
+                }
+              ],
+              "zone": null,
+              "refersTo": null
+            },
+            "recipient": null,
+            "from": {
+              "zone": "hand_zone",
+              "owner": "your",
+              "position": null,
+              "order": null,
+              "source": {
+                "text": "from your hand",
+                "start": 177,
+                "end": 191
+              }
+            },
+            "to": null,
+            "zone": null,
+            "modifier": null,
+            "grants": [],
+            "state": null,
+            "duration": null,
+            "phase": null,
+            "cause": null,
+            "name": null,
+            "choices": []
+          }
+        ],
+        "duration": null,
+        "accordingToRules": false,
+        "replaces": null
+      }
+    ],
+    "trigger": [],
+    "diagnostics": []
+  }
+}

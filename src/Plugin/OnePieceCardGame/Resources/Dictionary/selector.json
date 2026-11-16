@@ -1,5 +1,5 @@
 {
-  "version": "1.2",
+  "version": "1.3",
   "source": {
     "document": "OnePiece_Regles_completes_fr_FR.md",
     "revision": "1.2.1"
@@ -501,8 +501,8 @@
     },
     {
       "id": "stage_card",
-      "definition": "Une carte de catégorie Lieu hors de la zone de Lieu.",
-      "rule": "2.2.6.2",
+      "definition": "Une carte de catégorie Lieu, où qu'elle soit : la zone que le sélecteur nomme ou que l'instruction implique.",
+      "rule": null,
       "evidence": [
         {
           "family": "selector_categories",
@@ -1090,6 +1090,36 @@
           "occurrences": 1,
           "cards": 1,
           "example": "OP17-118"
+        }
+      ]
+    },
+    {
+      "id": "past_event",
+      "definition": "Un fait passé : ce que le filtre qualifie a subi, ou accompli, le verbe nommé pendant la durée nommée (« that was played on this turn », « haven't drawn a card … during this turn ») ; aucune instruction antérieure n'est reprise.",
+      "rule": null,
+      "comparable": false,
+      "valuesFrom": null,
+      "evidence": [
+        {
+          "family": "residue",
+          "censusForm": "played on this turn",
+          "occurrences": 8,
+          "cards": 8,
+          "example": "EB03-013"
+        },
+        {
+          "family": "residue",
+          "censusForm": "was played on this turn",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "OP09-093"
+        },
+        {
+          "family": "residue",
+          "censusForm": "haven't drawn",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "OP01-062"
         }
       ]
     }

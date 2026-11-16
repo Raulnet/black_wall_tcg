@@ -13,7 +13,7 @@
     "triggerText": null
   },
   "artifact": {
-    "schemaVersion": "1.1",
+    "schemaVersion": "1.2",
     "card": "OP01-038",
     "language": "en",
     "text": [
@@ -62,6 +62,7 @@
             "link": null,
             "optional": false,
             "condition": null,
+            "actor": null,
             "verb": "ko",
             "predicate": null,
             "target": {
@@ -76,6 +77,7 @@
                 "quantity": "up_to_n",
                 "value": 1,
                 "comparator": null,
+                "implicit": false,
                 "source": {
                   "text": "up to 1 of",
                   "start": 33,
@@ -122,11 +124,14 @@
             "recipient": null,
             "from": null,
             "to": null,
+            "zone": null,
             "modifier": null,
             "grants": [],
             "state": null,
             "duration": null,
             "phase": null,
+            "cause": null,
+            "name": null,
             "choices": []
           }
         ],
@@ -176,6 +181,7 @@
             "link": null,
             "optional": false,
             "condition": null,
+            "actor": null,
             "verb": "choose",
             "predicate": null,
             "target": {
@@ -190,6 +196,7 @@
                 "quantity": "exactly_n",
                 "value": 1,
                 "comparator": null,
+                "implicit": false,
                 "source": {
                   "text": "1",
                   "start": 136,
@@ -217,11 +224,14 @@
               }
             },
             "to": null,
+            "zone": null,
             "modifier": null,
             "grants": [],
             "state": null,
             "duration": null,
             "phase": null,
+            "cause": null,
+            "name": null,
             "choices": []
           },
           {
@@ -235,6 +245,7 @@
             "link": "and",
             "optional": false,
             "condition": null,
+            "actor": null,
             "verb": "trash",
             "predicate": null,
             "target": {
@@ -257,11 +268,14 @@
             "recipient": null,
             "from": null,
             "to": null,
+            "zone": null,
             "modifier": null,
             "grants": [],
             "state": null,
             "duration": null,
             "phase": null,
+            "cause": null,
+            "name": null,
             "choices": []
           }
         ],

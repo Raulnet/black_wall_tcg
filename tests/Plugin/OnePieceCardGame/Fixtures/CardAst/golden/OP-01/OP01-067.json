@@ -14,7 +14,7 @@
     "triggerText": null
   },
   "artifact": {
-    "schemaVersion": "1.1",
+    "schemaVersion": "1.2",
     "card": "OP01-067",
     "language": "en",
     "text": [
@@ -82,6 +82,7 @@
             "link": null,
             "optional": false,
             "condition": null,
+            "actor": null,
             "verb": "give_modifier",
             "predicate": null,
             "target": {
@@ -130,9 +131,11 @@
             "recipient": null,
             "from": null,
             "to": null,
+            "zone": null,
             "modifier": {
               "modifier": "cost_decrease",
               "value": -1,
+              "additional": false,
               "source": {
                 "text": "−1 cost",
                 "start": 140,
@@ -143,6 +146,8 @@
             "state": null,
             "duration": null,
             "phase": null,
+            "cause": null,
+            "name": null,
             "choices": []
           }
         ],

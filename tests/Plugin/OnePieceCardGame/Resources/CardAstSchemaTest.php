@@ -11,13 +11,14 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * **`CardAst.schema.json` 1.1, the contract of a compiled card, held against real cards and against its dictionaries**
- * (one-piece E4/1.2, 1.1 by E4/1.3.1).
+ * **`CardAst.schema.json` 1.2, the contract of a compiled card, held against real cards and against its dictionaries**
+ * (one-piece E4/1.2, 1.1 by E4/1.3.1, 1.2 by E4/1.2.1).
  *
  * Each valid fixture is an artifact written by hand for a real number of the English corpus, next to the English
  * face it reads: the face is checked against `cards.normalized.json`, so a fixture cannot drift from the card it
  * claims to compile, and every `source` against the text at its positions. Each invalid fixture is a valid one with
- * one fault, and its `reason` says which. Every closed vocabulary of the schema is EQUAL to its dictionary, both
+ * one fault, and its `reason` says which — a valid one of `valid/`, or of `contract/` when `from` says so (the 1.2
+ * families, {@see CardAstContractFixturesTest}). Every closed vocabulary of the schema is EQUAL to its dictionary, both
  * ways: an entry added to a dictionary turns this red until the schema follows.
  */
 final class CardAstSchemaTest extends TestCase
@@ -53,6 +54,7 @@ final class CardAstSchemaTest extends TestCase
         'ModifierId' => ['modifiers.json', 'modifiers', null],
         'DonSymbolId' => ['don-symbols.json', 'symbols', null],
         'PhaseId' => ['phases.json', 'phases', null],
+        'CauseId' => ['causes.json', 'causes', null],
         'WindowKeyword' => ['keywords.json', 'keywords', ['role', ['automatic_window', 'activation_window']]],
         'RestrictionKeyword' => ['keywords.json', 'keywords', ['role', ['validity_condition']]],
         'EffectKeyword' => ['keywords.json', 'keywords', ['role', ['effect_keyword']]],
@@ -90,7 +92,7 @@ final class CardAstSchemaTest extends TestCase
     public function test_the_schema_uses_only_the_keywords_the_subset_validates(): void
     {
         self::assertSame([], JsonSchemaSubset::unsupportedKeywords(self::schema()));
-        self::assertSame('1.1', self::schema()['properties']['schemaVersion']['const']);
+        self::assertSame('1.2', self::schema()['properties']['schemaVersion']['const']);
     }
 
     #[DataProvider('validFixtures')]
@@ -158,7 +160,7 @@ final class CardAstSchemaTest extends TestCase
     public function test_a_faulty_artifact_is_refused_for_its_reason(string $file): void
     {
         $fixture = self::json($file);
-        $source = self::json(self::ROOT . self::FIXTURES . "valid/{$fixture['from']}.json");
+        $source = self::json(self::ROOT . self::FIXTURES . self::source($fixture['from']) . '.json');
 
         self::assertNotSame('', $fixture['reason']);
         self::assertSame([], JsonSchemaSubset::validate($source['artifact'], self::schema()));
@@ -242,6 +244,12 @@ final class CardAstSchemaTest extends TestCase
         }
 
         return self::$corpus;
+    }
+
+    /** `OP01-016` is `valid/OP01-016`; `contract/OP01-067` names its folder. */
+    private static function source(string $from): string
+    {
+        return str_contains($from, '/') ? $from : "valid/{$from}";
     }
 
     /**

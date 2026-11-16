@@ -15,7 +15,7 @@
     "unparsed"
   ],
   "artifact": {
-    "schemaVersion": "1.1",
+    "schemaVersion": "1.2",
     "card": "OP01-029",
     "language": "en",
     "text": [
@@ -54,6 +54,7 @@
             "link": null,
             "optional": false,
             "condition": null,
+            "actor": null,
             "verb": null,
             "predicate": "gains",
             "target": {
@@ -68,6 +69,7 @@
                 "quantity": "up_to_n",
                 "value": 1,
                 "comparator": null,
+                "implicit": false,
                 "source": {
                   "text": "Up to 1 of",
                   "start": 10,
@@ -85,9 +87,11 @@
             "recipient": null,
             "from": null,
             "to": null,
+            "zone": null,
             "modifier": {
               "modifier": "power_increase",
               "value": 2000,
+              "additional": false,
               "source": {
                 "text": "+2000 power",
                 "start": 58,
@@ -98,6 +102,8 @@
             "state": null,
             "duration": "this_battle",
             "phase": null,
+            "cause": null,
+            "name": null,
             "choices": []
           },
           {
@@ -143,6 +149,7 @@
                 "refersTo": null
               },
               "predicate": "has",
+              "verb": null,
               "negated": false,
               "object": {
                 "id": "t0.i1.c.object",
@@ -156,6 +163,7 @@
                   "quantity": "exactly_n",
                   "value": 2,
                   "comparator": "or_less",
+                  "implicit": false,
                   "source": {
                     "text": "2 or less",
                     "start": 108,
@@ -169,8 +177,10 @@
                 "filters": [],
                 "zone": null,
                 "refersTo": null
-              }
+              },
+              "cause": null
             },
+            "actor": null,
             "verb": null,
             "predicate": "gains",
             "target": {
@@ -193,11 +203,14 @@
             "recipient": null,
             "from": null,
             "to": null,
+            "zone": null,
             "modifier": null,
             "grants": [],
             "state": null,
             "duration": null,
             "phase": null,
+            "cause": null,
+            "name": null,
             "choices": []
           }
         ],
@@ -242,6 +255,7 @@
             "link": null,
             "optional": false,
             "condition": null,
+            "actor": null,
             "verb": null,
             "predicate": "gains",
             "target": {
@@ -256,6 +270,7 @@
                 "quantity": "up_to_n",
                 "value": 1,
                 "comparator": null,
+                "implicit": false,
                 "source": {
                   "text": "Up to 1 of",
                   "start": 10,
@@ -273,9 +288,11 @@
             "recipient": null,
             "from": null,
             "to": null,
+            "zone": null,
             "modifier": {
               "modifier": "power_increase",
               "value": 1000,
+              "additional": false,
               "source": {
                 "text": "+1000 power",
                 "start": 58,
@@ -286,6 +303,8 @@
             "state": null,
             "duration": "this_turn",
             "phase": null,
+            "cause": null,
+            "name": null,
             "choices": []
           }
         ],

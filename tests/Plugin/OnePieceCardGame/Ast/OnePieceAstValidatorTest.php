@@ -12,9 +12,9 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * `OnePieceAstValidator` (one-piece E4/3.2) against the fixtures of `CardAst.schema.json` 1.0 (E4/1.2): the ten
- * valid artifacts pass, each faulty one is refused at the path its fixture names, and each of the three checks the
- * schema cannot hold refuses a fault made for it.
+ * `OnePieceAstValidator` (one-piece E4/3.2) against the fixtures of `CardAst.schema.json` 1.2 (E4/1.2, E4/1.2.1): the
+ * ten valid artifacts and the sixteen of the 1.2 contract pass, each faulty one is refused at the path its fixture
+ * names, and each of the checks the schema cannot hold refuses a fault made for it.
  */
 final class OnePieceAstValidatorTest extends TestCase
 {
@@ -42,10 +42,30 @@ final class OnePieceAstValidatorTest extends TestCase
         }
     }
 
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function contractFixtures(): iterable
+    {
+        foreach (glob(self::ROOT . self::FIXTURES . 'contract/*.json') ?: [] as $file) {
+            yield basename($file, '.json') => [$file];
+        }
+    }
+
     public function test_the_fixtures_are_all_there(): void
     {
         self::assertCount(10, iterator_to_array(self::validFixtures()));
-        self::assertCount(12, iterator_to_array(self::invalidFixtures()));
+        self::assertCount(19, iterator_to_array(self::invalidFixtures()));
+        self::assertCount(16, iterator_to_array(self::contractFixtures()));
+    }
+
+    /** A node of the 1.2 families, written by hand ahead of the parser that will produce it, is a valid artifact. */
+    #[DataProvider('contractFixtures')]
+    public function test_a_contract_fixture_passes(string $file): void
+    {
+        $result = self::validateFixture(self::json($file));
+
+        self::assertSame([], self::strings($result));
     }
 
     #[DataProvider('validFixtures')]
@@ -61,7 +81,8 @@ final class OnePieceAstValidatorTest extends TestCase
     public function test_a_faulty_fixture_is_refused_at_its_path(string $file): void
     {
         $fixture = self::json($file);
-        $source = self::json(self::ROOT . self::FIXTURES . "valid/{$fixture['from']}.json");
+        $from = str_contains($fixture['from'], '/') ? $fixture['from'] : "valid/{$fixture['from']}";
+        $source = self::json(self::ROOT . self::FIXTURES . "{$from}.json");
         $fixture['english'] = $source['english'];
         $result = self::validateFixture($fixture);
 
@@ -140,6 +161,20 @@ final class OnePieceAstValidatorTest extends TestCase
         self::assertSame([OnePieceAstIntegrity::MODIFIER_SIGN], self::rules($result));
         self::assertSame(
             ['$.text[0].instructions[1].modifier.value: power_increase is +, its value is -1000'],
+            self::strings($result),
+        );
+    }
+
+    /** A value computed by a `Count` (schema 1.2) carries the modifier's sign on `multiplier`. */
+    public function test_a_count_of_the_wrong_sign_is_refused(): void
+    {
+        $fixture = self::json(self::ROOT . self::FIXTURES . 'contract/OP01-083.json');
+        $fixture['artifact']['text'][0]['instructions'][0]['modifier']['value']['multiplier'] = -1000;
+
+        $result = self::validateFixture($fixture);
+
+        self::assertSame(
+            ['$.text[0].instructions[0].modifier.value.multiplier: power_increase is +, its value is -1000'],
             self::strings($result),
         );
     }

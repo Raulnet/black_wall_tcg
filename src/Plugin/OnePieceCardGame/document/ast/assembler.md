@@ -118,13 +118,11 @@ ne sont pas réduites. La mesure compte les références qu'une comparaison sans
 
 <a id="anaphores"></a>
 
-Le schéma 1.1 exige `refersTo` sur tout sélecteur de catégorie `pronoun` ou `rest_of_cards` et de propriétaire
-`demonstrative`, **quel que soit son `resolved`** : un « it » qu'aucun sélecteur antérieur ne reprend n'a donc aucune
-forme valide **en tant qu'anaphore**. L'assembleur le rend pour ce qu'il est dans l'artefact — un sélecteur **non lu** :
-la catégorie et le propriétaire anaphoriques retirés, `resolved: false`, et tout son texte dans `_unparsed`, que le
-diagnostic `unparsed` rapporte. Les mots restent ; seule l'affirmation qu'ils sont une anaphore est retirée. Le plus
-petit changement du schéma qui permettrait de garder la catégorie serait de n'exiger `refersTo` que d'un sélecteur
-`resolved: true`.
+Un « it » qu'aucun sélecteur antérieur ne reprend, l'assembleur le rend pour un sélecteur **non lu** : la catégorie et
+le propriétaire anaphoriques retirés, `resolved: false`, et tout son texte dans `_unparsed`, que le diagnostic
+`unparsed` rapporte. Les mots restent ; seule l'affirmation qu'ils sont une anaphore est retirée. Le schéma 1.2
+n'exige plus `refersTo` que d'une anaphore **résolue** : il permet de garder la catégorie d'une anaphore ouverte,
+ce que l'assembleur fera quand la E4/3.1.1 relira les anaphores (l'événement remplacé compris).
 
 ## Les diagnostics
 

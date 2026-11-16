@@ -13,7 +13,7 @@
     "triggerText": null
   },
   "artifact": {
-    "schemaVersion": "1.1",
+    "schemaVersion": "1.2",
     "card": "OP01-094",
     "language": "en",
     "text": [
@@ -97,6 +97,7 @@
                 "refersTo": null
               },
               "predicate": "has",
+              "verb": null,
               "negated": false,
               "object": {
                 "filter": "type",
@@ -117,8 +118,10 @@
                   "start": 128,
                   "end": 161
                 }
-              }
+              },
+              "cause": null
             },
+            "actor": null,
             "verb": "ko",
             "predicate": null,
             "target": {
@@ -133,6 +136,7 @@
                 "quantity": "all",
                 "value": null,
                 "comparator": null,
+                "implicit": false,
                 "source": {
                   "text": "all",
                   "start": 168,
@@ -164,11 +168,14 @@
             "recipient": null,
             "from": null,
             "to": null,
+            "zone": null,
             "modifier": null,
             "grants": [],
             "state": null,
             "duration": null,
             "phase": null,
+            "cause": null,
+            "name": null,
             "choices": []
           }
         ],

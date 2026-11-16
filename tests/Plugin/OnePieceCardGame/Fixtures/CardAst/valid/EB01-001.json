@@ -12,7 +12,7 @@
     "duration_until"
   ],
   "artifact": {
-    "schemaVersion": "1.1",
+    "schemaVersion": "1.2",
     "card": "EB01-001",
     "language": "en",
     "text": [
@@ -42,6 +42,7 @@
             "link": null,
             "optional": false,
             "condition": null,
+            "actor": null,
             "verb": null,
             "predicate": "has",
             "target": {
@@ -56,6 +57,7 @@
                 "quantity": "all",
                 "value": null,
                 "comparator": null,
+                "implicit": false,
                 "source": {
                   "text": "All of",
                   "start": 0,
@@ -107,9 +109,11 @@
             "recipient": null,
             "from": null,
             "to": null,
+            "zone": null,
             "modifier": {
               "modifier": "counter_value",
               "value": 1000,
+              "additional": false,
               "source": {
                 "text": "+1000 Counter",
                 "start": 73,
@@ -120,6 +124,8 @@
             "state": null,
             "duration": null,
             "phase": null,
+            "cause": null,
+            "name": null,
             "choices": []
           }
         ],
@@ -197,6 +203,7 @@
                 "refersTo": null
               },
               "predicate": "has",
+              "verb": null,
               "negated": false,
               "object": {
                 "id": "t1.i0.c.object",
@@ -248,8 +255,10 @@
                 ],
                 "zone": null,
                 "refersTo": null
-              }
+              },
+              "cause": null
             },
+            "actor": null,
             "verb": null,
             "predicate": "gains",
             "target": {
@@ -272,9 +281,11 @@
             "recipient": null,
             "from": null,
             "to": null,
+            "zone": null,
             "modifier": {
               "modifier": "power_increase",
               "value": 1000,
+              "additional": false,
               "source": {
                 "text": "+1000 power",
                 "start": 228,
@@ -285,6 +296,8 @@
             "state": null,
             "duration": "until_start_of_your_next_turn",
             "phase": null,
+            "cause": null,
+            "name": null,
             "choices": []
           }
         ],

@@ -1,0 +1,72 @@
+{
+  "version": "1.0",
+  "source": {
+    "document": "OnePiece_Regles_completes_fr_FR.md",
+    "revision": "1.2.1"
+  },
+  "causes": [
+    {
+      "id": "battle",
+      "definition": "Le résultat d'un combat : la carte perd le combat (« in battle »), éventuellement contre l'auteur que le texte nomme.",
+      "rule": "7.1.4.1.2",
+      "evidence": [
+        {
+          "family": "residue",
+          "censusForm": "K.O.'d in battle",
+          "occurrences": 12,
+          "cards": 12,
+          "example": "OP02-100"
+        },
+        {
+          "family": "residue",
+          "censusForm": "K.O.'d in battle by <A> attribute cards",
+          "occurrences": 5,
+          "cards": 5,
+          "example": "OP03-008"
+        },
+        {
+          "family": "residue",
+          "censusForm": "K.O.'d in battle by Leaders",
+          "occurrences": 2,
+          "cards": 2,
+          "example": "OP09-025"
+        },
+        {
+          "family": "residue",
+          "censusForm": "K.O.'d in battle by <A> attribute Characters",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "OP01-024"
+        }
+      ]
+    },
+    {
+      "id": "card_effect",
+      "definition": "L'effet d'une carte (« by your opponent's effects », « using this Leader's effect »), avec son propriétaire ou son auteur quand le texte les nomme.",
+      "rule": "8.1.1",
+      "evidence": [
+        {
+          "family": "selectors",
+          "censusForm": "your opponent's effect",
+          "occurrences": 61,
+          "cards": 61,
+          "example": "EB01-057"
+        },
+        {
+          "family": "selectors",
+          "censusForm": "your opponent's effects",
+          "occurrences": 22,
+          "cards": 22,
+          "example": "EB03-018"
+        },
+        {
+          "family": "residue",
+          "censusForm": "K.O.'d by effects",
+          "occurrences": 6,
+          "cards": 6,
+          "example": "OP02-102"
+        }
+      ]
+    }
+  ]
+}

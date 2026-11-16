@@ -14,7 +14,7 @@ use App\Plugin\OnePieceCardGame\Ast\Lexicon\LexiconForm;
  */
 final class SelectorDraft
 {
-    /** @var array{quantity: string, value: ?int, comparator: ?string, source: array{text: string, start: int, end: int}}|null */
+    /** @var array{quantity: string, value: ?int, comparator: ?string, implicit: bool, source: array{text: string, start: int, end: int}}|null */
     public ?array $quantity = null;
 
     public ?LexiconForm $quantityForm = null;

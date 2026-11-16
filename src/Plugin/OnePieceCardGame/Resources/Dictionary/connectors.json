@@ -1,5 +1,5 @@
 {
-  "version": "1.0",
+  "version": "1.1",
   "source": {
     "document": "OnePiece_Regles_completes_fr_FR.md",
     "revision": "1.2.1"
@@ -70,7 +70,7 @@
     },
     {
       "id": "or",
-      "definition": "Coordonne deux valeurs dont l'une suffit : deux catégories (« Leader or Stage cards »), deux noms, deux types ; le règlement ne le définit pas.",
+      "definition": "Coordonne deux valeurs dont l'une suffit : deux catégories (« Leader or Stage cards »), deux noms, deux types, deux caractéristiques ; ou deux actions dont le joueur de l'effet n'applique qu'une (« K.O. or rest », « Return … or place it … »). Le règlement ne le définit pas.",
       "rule": null,
       "evidence": [
         {

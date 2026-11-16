@@ -409,16 +409,14 @@ final readonly class ImperativeReader
     /**
      * @param array{int, string} $match
      *
-     * @return array{modifier: string, value: int, source: array{text: string, start: int, end: int}}|null
+     * @return array{modifier: string, value: int, additional: bool, source: array{text: string, start: int, end: int}}|null
      */
     private function modifier(TokenSpan $stream, int $start, array $match): ?array
     {
         foreach ($stream->slice($start, $match[0]) as $token) {
             if ($token->kind === TokenKind::Number && $token->value !== null) {
-                return ['modifier' => $match[1], 'value' => $token->value, 'source' => $stream->source(
-                    $start,
-                    $match[0],
-                )];
+                return ['modifier' => $match[1], 'value' => $token->value, 'additional' => false,
+                    'source' => $stream->source($start, $match[0])];
             }
         }
 

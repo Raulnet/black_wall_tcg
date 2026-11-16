@@ -64,6 +64,8 @@ final class LexiconTest extends TestCase
         'keywords:end_of_opponents_turn',
         'selector:state',
         'selector:equal',
+        'instructions:treat_name_as',
+        'selector:past_event',
     ];
 
     /** @var array<string, string>|null card number => English text and [Trigger] */

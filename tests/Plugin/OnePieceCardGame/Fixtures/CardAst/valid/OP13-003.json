@@ -12,7 +12,7 @@
     "recipient"
   ],
   "artifact": {
-    "schemaVersion": "1.1",
+    "schemaVersion": "1.2",
     "card": "OP13-003",
     "language": "en",
     "text": [
@@ -54,6 +54,7 @@
             "refersTo": null
           },
           "predicate": "has",
+          "verb": null,
           "negated": false,
           "object": {
             "id": "t0.c.object",
@@ -67,6 +68,7 @@
               "quantity": "any_number",
               "value": null,
               "comparator": null,
+              "implicit": false,
               "source": {
                 "text": "any",
                 "start": 12,
@@ -90,7 +92,8 @@
               }
             },
             "refersTo": null
-          }
+          },
+          "cause": null
         },
         "cost": null,
         "instructions": [
@@ -105,6 +108,7 @@
             "link": null,
             "optional": false,
             "condition": null,
+            "actor": null,
             "verb": null,
             "predicate": "is",
             "target": {
@@ -119,6 +123,7 @@
                 "quantity": "exactly_n",
                 "value": 1,
                 "comparator": null,
+                "implicit": false,
                 "source": {
                   "text": "1",
                   "start": 43,
@@ -159,11 +164,14 @@
             },
             "from": null,
             "to": null,
+            "zone": null,
             "modifier": null,
             "grants": [],
             "state": "given",
             "duration": null,
             "phase": null,
+            "cause": null,
+            "name": null,
             "choices": []
           }
         ],
@@ -209,6 +217,7 @@
             "refersTo": null
           },
           "predicate": "has",
+          "verb": null,
           "negated": false,
           "object": {
             "id": "t1.c.object",
@@ -222,6 +231,7 @@
               "quantity": "exactly_n",
               "value": 9,
               "comparator": "or_less",
+              "implicit": false,
               "source": {
                 "text": "9 or less",
                 "start": 124,
@@ -245,7 +255,8 @@
               }
             },
             "refersTo": null
-          }
+          },
+          "cause": null
         },
         "cost": null,
         "instructions": [
@@ -260,6 +271,7 @@
             "link": null,
             "optional": false,
             "condition": null,
+            "actor": null,
             "verb": "give_modifier",
             "predicate": null,
             "target": {
@@ -282,9 +294,11 @@
             "recipient": null,
             "from": null,
             "to": null,
+            "zone": null,
             "modifier": {
               "modifier": "power_decrease",
               "value": -2000,
+              "additional": false,
               "source": {
                 "text": "−2000 power",
                 "start": 178,
@@ -295,6 +309,8 @@
             "state": null,
             "duration": null,
             "phase": null,
+            "cause": null,
+            "name": null,
             "choices": []
           }
         ],

@@ -8,7 +8,7 @@ use App\Plugin\OnePieceCardGame\Schema\JsonSchemaSubset;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
- * **Whether a compiled artifact is what `CardAst.schema.json` 1.1 describes** (one-piece E4/3.2, E4/3.1) — pure, no
+ * **Whether a compiled artifact is what `CardAst.schema.json` 1.2 describes** (one-piece E4/3.2, E4/3.1) — pure, no
  * database, and it corrects nothing.
  *
  * Two passes, in this order: the schema, by the plugin's closed subset ({@see JsonSchemaSubset} — the schema uses no

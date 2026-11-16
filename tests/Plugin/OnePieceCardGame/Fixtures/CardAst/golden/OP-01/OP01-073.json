@@ -12,7 +12,7 @@
     "triggerText": null
   },
   "artifact": {
-    "schemaVersion": "1.1",
+    "schemaVersion": "1.2",
     "card": "OP01-073",
     "language": "en",
     "text": [
@@ -79,6 +79,7 @@
             "link": null,
             "optional": false,
             "condition": null,
+            "actor": null,
             "verb": "look_at",
             "predicate": null,
             "target": {
@@ -93,6 +94,7 @@
                 "quantity": "exactly_n",
                 "value": 5,
                 "comparator": null,
+                "implicit": false,
                 "source": {
                   "text": "5",
                   "start": 134,
@@ -120,11 +122,14 @@
               }
             },
             "to": null,
+            "zone": null,
             "modifier": null,
             "grants": [],
             "state": null,
             "duration": null,
             "phase": null,
+            "cause": null,
+            "name": null,
             "choices": []
           },
           {
@@ -138,6 +143,7 @@
             "link": "and",
             "optional": false,
             "condition": null,
+            "actor": null,
             "verb": "place",
             "predicate": null,
             "target": {
@@ -170,11 +176,14 @@
                 "end": 228
               }
             },
+            "zone": null,
             "modifier": null,
             "grants": [],
             "state": null,
             "duration": null,
             "phase": null,
+            "cause": null,
+            "name": null,
             "choices": []
           }
         ],

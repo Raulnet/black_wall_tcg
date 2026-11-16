@@ -115,7 +115,7 @@ final class OnePieceSelectorParserTest extends SelectorTestCase
 
         self::assertSame(SelectorReading::Count, $read->reading);
         self::assertSame(
-            ['quantity' => 'exactly_n', 'value' => 2, 'comparator' => 'or_less',
+            ['quantity' => 'exactly_n', 'value' => 2, 'comparator' => 'or_less', 'implicit' => false,
                 'source' => ['text' => '2 or less', 'start' => 102, 'end' => 111]],
             $read->node['quantity'] ?? null,
         );

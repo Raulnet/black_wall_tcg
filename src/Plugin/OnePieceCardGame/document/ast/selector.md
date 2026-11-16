@@ -139,9 +139,9 @@ Un filtre en tête de l'étendue n'est lu seul que s'il s'ouvre sur un mot impri
 7000 power or more ») ; toute autre épithète en tête ouvre un groupe (« [Koala] or [Monkey.D.Luffy] »).
 
 **Ce qu'un possessif possède**, quand c'est un effet (« this card's [Main] effect », « your opponent's Character's
-effect ») : le schéma 1.1 n'a pas de nœud pour l'effet **d'une** carte. Rien n'est forcé — les mots possédés vont dans
-`_unparsed`, le groupe est `resolved: false` et n'est plus possessif ; la mesure les compte à part, pour la montée du
-schéma. Ce qui n'est pas un effet (« your Leader's base power », « the opponent's Character ») reste à l'appelant.
+effect ») : le schéma 1.2 l'écrit `CardEffect` ([`schema.md`](schema.md#montee-1-2)), que ce parseur ne produit pas
+encore (E4/2.4.2). Rien n'est forcé — les mots possédés vont dans `_unparsed`, le groupe est `resolved: false` et n'est
+plus possessif ; la mesure les compte à part. Ce qui n'est pas un effet (« your Leader's base power », « the opponent's Character ») reste à l'appelant.
 
 ## La frontière avec le parseur d'instructions et l'assembleur
 
@@ -175,9 +175,9 @@ schéma. Ce qui n'est pas un effet (« your Leader's base power », « the oppon
   laisse le filtre non résolu.
 - **`or` entre deux filtres** (« with a cost of 0 or with a cost of 8 or more »), **entre un nom et un type** (« [Megalo]
   or {Neptunian} type cards ») ou **entre une catégorie et un mot-clef** (« an Event or [Trigger] ») : `Selector.filters`
-  sont tous requis, et `{any: […]}` coordonne les valeurs d'**une** caractéristique (`ReferenceAlternatives`) — le
-  schéma 1.1 n'a rien pour une alternative entre deux caractéristiques. La coordination est sautée, le second filtre
-  non résolu.
+  sont tous requis, et `{any: […]}` coordonne les valeurs d'**une** caractéristique (`ReferenceAlternatives`) ;
+  l'alternative entre deux caractéristiques est le `FilterAny` du schéma 1.2, que ce parseur n'écrit pas encore
+  (E4/2.3.2). La coordination est sautée, le second filtre non résolu.
 - **`and` entre deux épithètes** (« all of your [San-Gorou] and [Sanji] Characters », « [Donquixote Rosinante] and
   {Heart Pirates} type Characters ») : c'est une réunion, pas deux filtres requis ; le groupe reste non résolu.
 - **« with both the {T} type and a [Trigger] »**, **« no base effect »**, **« Choose one »** (une quantité sans

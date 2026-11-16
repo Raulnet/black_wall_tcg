@@ -33,7 +33,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  */
 final class OnePieceAstAssembler
 {
-    public const SCHEMA_VERSION = '1.1';
+    public const SCHEMA_VERSION = '1.2';
 
     private const SECTIONS = ['text' => 'text', 'trigger' => 'triggerText'];
 
@@ -56,7 +56,7 @@ final class OnePieceAstAssembler
     }
 
     /**
-     * The artifact of a card number (`CardAst.schema.json` 1.1). A `null` face — the corpus has the number without a
+     * The artifact of a card number (`CardAst.schema.json` 1.2). A `null` face — the corpus has the number without a
      * face in the reference language — gives an artifact with no effect and one diagnostic that says so; a face with
      * no text gives an artifact with no effect and no diagnostic (2.8.5).
      *

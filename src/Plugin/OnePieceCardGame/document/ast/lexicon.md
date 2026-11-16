@@ -154,7 +154,8 @@ lexique ne dit pas comment les cartes l'impriment :
 Le lexique ne porte que des formes d'entrées : un mot qu'aucune entrée ne nomme reste un mot. La mesure les compte ;
 ce sont **ce que les dictionnaires n'ont pas** : les comparaisons à une quantité calculée (`equal to or less than the
 number of`), `the number of`, `additional`, `multicolored` (2.3.6 : une carte de plusieurs couleurs — ni une couleur ni
-un filtre que le schéma 1.1 porte) — qui attendent la montée du schéma après le Set témoin (E4/5.1). `there is`,
+un filtre que le schéma porte) — dont le schéma 1.2 porte la forme (`Count`, `Modifier.additional`) et que la
+E4/1.4.3 entre au lexique. `there is`,
 `there are` sont des formes de `predicates:is` (E4/1.4.2) : le prédicat d'une condition d'existence, imprimé avant son
 sujet.
 
