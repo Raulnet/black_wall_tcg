@@ -1,9 +1,9 @@
 # One Piece — E4 : cadrage proposé
 
-**Statut :** proposé par Fable le 2026-11-16 ; **E4-1 et E4-2 tranchés par Raulnet le même jour**
-([ADR 0206](../../../adr/0206-le-compilateur-one-piece-lit-le-texte-anglais-le-francais-est-un-plus.md) : l'anglais est
-la langue de référence du compilateur, le français un plus ; une carte se compile une fois, par numéro) ; les sept
-autres ⚖️ attendent sa validation. Aucune fiche n'est écrite.
+**Statut :** validé par Raulnet le 2026-11-16 ([ADR 0207](../../../adr/0207-e4-one-piece-s-ouvre-le-compilateur-du-texte-anglais-palier-a.md)) ;
+E4-1 et E4-2 tranchés par lui ([ADR 0206](../../../adr/0206-le-compilateur-one-piece-lit-le-texte-anglais-le-francais-est-un-plus.md) :
+l'anglais est la langue de référence du compilateur, le français un plus ; une carte se compile une fois, par
+numéro), E4-3 à E4-9 pris sur leur recommandation ; les dix-neuf fiches sont dans le [README](README.md).
 **Source :** [`ROADMAP.md`](../ROADMAP.md#etapes) § E4, [ADR 0204](../../../adr/0204-e3-one-piece-s-ouvre-avant-e4-l-analyse-de-deck-sans-compilateur.md)
 (E3 puis E4), [`docs/CARDAST.md`](../../../CARDAST.md) (ce que le pipeline de Riftbound a appris, **pour la méthode
 seulement**), les chapitres 2, 4, 8 et 10 des Règles complètes, et le corpus tel qu'il est en base.

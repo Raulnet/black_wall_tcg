@@ -20,6 +20,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E1 | chaque carte de One Piece Card Game est une ligne `cards` + `cards_one_piece` (CTI), rattachée à son Set, importée de façon idempotente, navigable par `/cards`, et chaque mot-clef qu'elle imprime est déclaré dans un dictionnaire fermé du plugin. | 32/35 | [README](one-piece/E1-corpus-et-mots-clefs/README.md) |
 | E2 | un deck de One Piece Card Game se construit à l'écran ou s'importe d'une liste, et le plugin dit s'il est légal selon les règles de construction du jeu et la légalité du format. | 21/21 | [README](one-piece/E2-construction-de-deck/README.md) |
 | E3 | un deck se mesure par des KPI hypergéométriques propres au plugin, situés dans une ligne de base de corpus suivie (`resources/deck-baseline/one_piece.json`). | 10/13 | [README](one-piece/E3-analyse-de-deck/README.md) |
+| E4 | le texte de règle de chaque carte est compilé hors ligne, de façon déterministe, en connaissance structurée validée par un schéma versionné — le pendant du `CardAst` de Riftbound, écrit pour ce jeu. | 0/19 | [README](one-piece/E4-compilateur/README.md) |
 
 ### One Piece — E0 : Règlement
 
@@ -118,6 +119,28 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [ ] [4.1](one-piece/E3-analyse-de-deck/4.1-make-db-analyse-les-decks-one-piece.md) — `make db` analyse les decks One Piece · V4
 - [ ] [4.2](one-piece/E3-analyse-de-deck/4.2-la-ligne-de-base-de-corpus-de-one-piece.md) — La ligne de base de corpus de One Piece · V4
 - [ ] [5.1](one-piece/E3-analyse-de-deck/5.1-les-limites-de-l-analyse.md) — Les limites de l'analyse · V5
+
+### One Piece — E4 : Compilateur
+
+- [ ] [0.1](one-piece/E4-compilateur/0.1-la-recolte-anglaise-complete.md) — La récolte anglaise complète · V0
+- [ ] [0.2](one-piece/E4-compilateur/0.2-le-recensement-des-formes-du-texte-anglais.md) — Le recensement des formes du texte anglais · V0
+- [ ] [1.1](one-piece/E4-compilateur/1.1-le-corpus-porte-la-face-anglaise-de-chaque-carte.md) — Le corpus porte la face anglaise de chaque carte · V1
+- [ ] [1.2](one-piece/E4-compilateur/1.2-cardast-schema-json.md) — `CardAst.schema.json` · V1
+- [ ] [1.3](one-piece/E4-compilateur/1.3-les-dictionnaires-fermes-du-compilateur.md) — Les dictionnaires fermés du compilateur · V1
+- [ ] [1.4](one-piece/E4-compilateur/1.4-le-lexique-anglais.md) — Le lexique anglais · V1
+- [ ] [2.1](one-piece/E4-compilateur/2.1-onepiecetextlexer.md) — `OnePieceTextLexer` · V2
+- [ ] [2.2](one-piece/E4-compilateur/2.2-onepieceeffectsegmenter.md) — `OnePieceEffectSegmenter` · V2
+- [ ] [2.3](one-piece/E4-compilateur/2.3-onepieceselectorparser.md) — `OnePieceSelectorParser` · V2
+- [ ] [2.4](one-piece/E4-compilateur/2.4-onepieceinstructionparser.md) — `OnePieceInstructionParser` · V2
+- [ ] [2.5](one-piece/E4-compilateur/2.5-onepiececostparser.md) — `OnePieceCostParser` · V2
+- [ ] [3.1](one-piece/E4-compilateur/3.1-onepieceastassembler.md) — `OnePieceAstAssembler` · V3
+- [ ] [3.2](one-piece/E4-compilateur/3.2-onepieceastvalidator.md) — `OnePieceAstValidator` · V3
+- [ ] [4.1](one-piece/E4-compilateur/4.1-onepiece-ast-generate.md) — `onepiece:ast:generate` · V4
+- [ ] [4.2](one-piece/E4-compilateur/4.2-les-trois-rapports-du-compilateur.md) — Les trois rapports du compilateur · V4
+- [ ] [4.3](one-piece/E4-compilateur/4.3-le-fichier-de-couverture-suivi.md) — Le fichier de couverture suivi · V4
+- [ ] [5.1](one-piece/E4-compilateur/5.1-op-01-le-set-temoin.md) — `OP-01`, le Set témoin · V5
+- [ ] [5.2](one-piece/E4-compilateur/5.2-onepiece-index-build.md) — `onepiece:index:build` · V5
+- [ ] [5.3](one-piece/E4-compilateur/5.3-la-documentation-du-pipeline.md) — La documentation du pipeline · V5
 
 ## phase-3
 
