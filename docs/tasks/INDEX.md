@@ -20,7 +20,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E1 | chaque carte de One Piece Card Game est une ligne `cards` + `cards_one_piece` (CTI), rattachée à son Set, importée de façon idempotente, navigable par `/cards`, et chaque mot-clef qu'elle imprime est déclaré dans un dictionnaire fermé du plugin. | 32/35 | [README](one-piece/E1-corpus-et-mots-clefs/README.md) |
 | E2 | un deck de One Piece Card Game se construit à l'écran ou s'importe d'une liste, et le plugin dit s'il est légal selon les règles de construction du jeu et la légalité du format. | 21/21 | [README](one-piece/E2-construction-de-deck/README.md) |
 | E3 | un deck se mesure par des KPI hypergéométriques propres au plugin, situés dans une ligne de base de corpus suivie (`resources/deck-baseline/one_piece.json`). | 13/13 | [README](one-piece/E3-analyse-de-deck/README.md) |
-| E4 | le texte de règle de chaque carte est compilé hors ligne, de façon déterministe, en connaissance structurée validée par un schéma versionné — le pendant du `CardAst` de Riftbound, écrit pour ce jeu. | 9/20 | [README](one-piece/E4-compilateur/README.md) |
+| E4 | le texte de règle de chaque carte est compilé hors ligne, de façon déterministe, en connaissance structurée validée par un schéma versionné — le pendant du `CardAst` de Riftbound, écrit pour ce jeu. | 10/20 | [README](one-piece/E4-compilateur/README.md) |
 
 ### One Piece — E0 : Règlement
 
@@ -131,7 +131,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [1.4](one-piece/E4-compilateur/1.4-le-lexique-anglais.md) — Le lexique anglais · V1
 - [x] [2.1](one-piece/E4-compilateur/2.1-onepiecetextlexer.md) — `OnePieceTextLexer` · V2
 - [ ] [2.2](one-piece/E4-compilateur/2.2-onepieceeffectsegmenter.md) — `OnePieceEffectSegmenter` · V2
-- [ ] [2.3](one-piece/E4-compilateur/2.3-onepieceselectorparser.md) — `OnePieceSelectorParser` · V2
+- [x] [2.3](one-piece/E4-compilateur/2.3-onepieceselectorparser.md) — `OnePieceSelectorParser` · V2
 - [ ] [2.4](one-piece/E4-compilateur/2.4-onepieceinstructionparser.md) — `OnePieceInstructionParser` · V2
 - [ ] [2.5](one-piece/E4-compilateur/2.5-onepiececostparser.md) — `OnePieceCostParser` · V2
 - [ ] [3.1](one-piece/E4-compilateur/3.1-onepieceastassembler.md) — `OnePieceAstAssembler` · V3
