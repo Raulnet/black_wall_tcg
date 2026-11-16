@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Plugin\OnePieceCardGame\Command;
 
 use App\Plugin\OnePieceCardGame\Ast\Generation\CardSetIndex;
+use App\Plugin\OnePieceCardGame\Ast\OnePieceAstAssembler;
 use App\Plugin\OnePieceCardGame\Ast\Report\GapsReport;
 use App\Plugin\OnePieceCardGame\Ast\Report\ReportRenderer;
 use App\Plugin\OnePieceCardGame\Ast\Report\UnparsedReport;
@@ -26,6 +27,8 @@ use Symfony\Component\Console\Tester\CommandTester;
  */
 final class OnePieceAstReportCommandsTest extends TestCase
 {
+    private const SCHEMA = OnePieceAstAssembler::SCHEMA_VERSION;
+
     private string $root;
 
     protected function setUp(): void
@@ -204,7 +207,7 @@ final class OnePieceAstReportCommandsTest extends TestCase
      */
     private function write(string $number, array $text, array $diagnostics): void
     {
-        file_put_contents($this->root . "/ast/{$number}.json", json_encode(['schemaVersion' => '1.1',
+        file_put_contents($this->root . "/ast/{$number}.json", json_encode(['schemaVersion' => self::SCHEMA,
             'card' => $number, 'language' => 'en', 'text' => $text, 'trigger' => [], 'diagnostics' => $diagnostics]));
     }
 

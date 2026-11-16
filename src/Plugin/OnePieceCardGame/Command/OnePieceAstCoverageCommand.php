@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Plugin\OnePieceCardGame\Command;
 
 use App\Plugin\OnePieceCardGame\Ast\Generation\CardSetIndex;
+use App\Plugin\OnePieceCardGame\Ast\Guard\CoverageGuard;
+use App\Plugin\OnePieceCardGame\Ast\Guard\GuardSource;
 use App\Plugin\OnePieceCardGame\Ast\Report\ArtifactShelf;
 use App\Plugin\OnePieceCardGame\Ast\Report\CompleteRun;
 use App\Plugin\OnePieceCardGame\Ast\Report\CoverageFile;
@@ -28,7 +30,10 @@ use Symfony\Component\Console\Output\OutputInterface;
  * - the tracked file absent: `--check` fails;
  * - a difference, by value or by byte: `--check` fails and names every leaf that moved.
  *
- * What it cannot see: an artifact older than the compiler — it reads the disk as the last full run left it.
+ * - artifacts of another schema version: « RIEN N'EST VÉRIFIÉ », regenerate ({@see CompleteRun}).
+ *
+ * What it cannot see: an artifact older than the compiler of the same schema version — it reads the disk as the last
+ * full run left it. The guard that recompiles, and holds before a merge, is `onepiece:ast:verify` (E4/4.3.2).
  */
 #[AsCommand(
     name: 'onepiece:ast:coverage',
@@ -42,6 +47,7 @@ final class OnePieceAstCoverageCommand extends Command
         private readonly string $projectDir,
         private readonly CardSetIndex $sets,
         private readonly CoverageFile $coverage,
+        private readonly CoverageGuard $guard,
     ) {
         parent::__construct();
     }
@@ -74,36 +80,15 @@ final class OnePieceAstCoverageCommand extends Command
 
             return Command::INVALID;
         }
+        if ($check) {
+            $verdict = $this->guard->verify($shelf, $file, 'onepiece:ast:coverage --check', GuardSource::Disk);
+            $output->writeln($verdict->render());
+
+            return $verdict->passed ? Command::SUCCESS : Command::FAILURE;
+        }
         $document = $this->coverage->build($shelf, ReportScope::of($this->sets, []));
-        $produced = $this->coverage->encode($document);
 
-        return $check ? $this->check($output, $file, $produced) : $this->write($output, $file, $document, $produced);
-    }
-
-    private function check(OutputInterface $output, string $file, string $produced): int
-    {
-        if (!is_file($file)) {
-            $output->writeln("<error>onepiece:ast:coverage --check : {$file} n'existe pas.</error>");
-
-            return Command::FAILURE;
-        }
-        $differences = $this->coverage->differences((string) file_get_contents($file), $produced);
-        if ($differences === []) {
-            $output->writeln("onepiece:ast:coverage --check : {$file} correspond aux artefacts.");
-
-            return Command::SUCCESS;
-        }
-        $output->writeln(\sprintf(
-            '<error>onepiece:ast:coverage --check : %s ne correspond plus aux artefacts — %d écart(s) ;'
-            . ' relire puis régénérer (make onepiece-ast-coverage).</error>',
-            $file,
-            \count($differences),
-        ));
-        foreach ($differences as $line) {
-            $output->writeln("  {$line}");
-        }
-
-        return Command::FAILURE;
+        return $this->write($output, $file, $document, $this->coverage->encode($document));
     }
 
     /** @param array<string, mixed> $document */

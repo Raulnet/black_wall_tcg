@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails onepiece-game-create onepiece-cards-import onepiece-decks-import rules-import rules-import-all rules-index rules-check docs-check tasks-index tasks-check checklist context-size context-check check-anchors rules-diff rules-impact rules-convert moteur-index moteur-check decks-import test test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-index deck-index-check deck-analyse deck-baseline deck-position kpi-coverage scenario-agreement effects-coverage mechanics-backlog game-measure game-simulate ai-optimize keywords-discover onepiece-keywords-discover onepiece-ast-census onepiece-ast-generate onepiece-ast-report onepiece-ast-coverage onepiece-ast-coverage-check onepiece-ast-ledger onepiece-index-build keywords-long-forms js js-install js-check js-test js-e2e js-e2e-full e2e-server e2e-server-stop
+.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails onepiece-game-create onepiece-cards-import onepiece-decks-import rules-import rules-import-all rules-index rules-check docs-check tasks-index tasks-check checklist context-size context-check check-anchors rules-diff rules-impact rules-convert moteur-index moteur-check decks-import test test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-index deck-index-check deck-analyse deck-baseline deck-position kpi-coverage scenario-agreement effects-coverage mechanics-backlog game-measure game-simulate ai-optimize keywords-discover onepiece-keywords-discover onepiece-ast-census onepiece-ast-generate onepiece-ast-report onepiece-ast-coverage onepiece-ast-coverage-check onepiece-ast-ledger onepiece-ast-verify onepiece-index-build keywords-long-forms js js-install js-check js-test js-e2e js-e2e-full e2e-server e2e-server-stop
 
 GAME ?= riftbound
 # Les quatre domaines de `phpunit.dist.xml`, listés ici parce que `test-suites-check` les
@@ -233,7 +233,8 @@ moteur-check: ## Check a game's engine anchor index against its files (usage: ma
 #
 # Sans `GAME=`, elle finit par `deck-index-check` (task E2/5.1) : le garde d'avant-merge recompile aussi les index de
 # deck suivis. Ce n'est pas un dérivé du règlement — c'est pourquoi l'appel est ici et non dans une recette de plugin —
-# et c'est le seul de ses gardes qui entre dans le conteneur `php`.
+# et c'est l'un des deux de ses gardes qui entrent dans le conteneur `php`. L'autre, `onepiece-ast-verify` (one-piece
+# E4/4.3.2), recompile le corpus One Piece et vérifie ses deux fichiers de couverture suivis.
 rules-check: ## Check every plugin's rulebook derivatives, or one (usage: make rules-check [GAME=…])
 	@$(MAKE) --no-print-directory docs-check
 	@python3 $(RULES_TOOLS)/test_boundary.py
@@ -242,6 +243,7 @@ rules-check: ## Check every plugin's rulebook derivatives, or one (usage: make r
 		$(MAKE) --no-print-directory -f $(RULES_TOOLS)/$$plugin/rules.mk rules-check || exit 1; \
 	done
 	@$(if $(RULES_GAME_GIVEN),true,$(MAKE) --no-print-directory deck-index-check)
+	@$(if $(RULES_GAME_GIVEN),true,$(MAKE) --no-print-directory onepiece-ast-verify)
 
 ## rules-diff / rules-impact / rules-convert: TROIS CIBLES DE RIFTBOUND, et elles le disent
 #
@@ -345,6 +347,18 @@ onepiece-ast-coverage-check: ## Fail when the tracked One Piece coverage no long
 # posent une question et n'écrivent rien. Aucun seuil ; câblé nulle part.
 onepiece-ast-ledger: ## The tracked One Piece ledger, card by card (ARGS="--check", "--set=OP-01 --unnamed", "--singletons")
 	docker compose exec php php bin/console onepiece:ast:ledger $(ARGS)
+
+## onepiece-ast-verify: les DEUX gardes One Piece contre ce que le compilateur produit AUJOURD'HUI (one-piece E4/4.3.2)
+# Recompile tout le corpus dans un dossier temporaire sous `var/` (retiré même en cas d'échec), en tire la couverture et
+# le registre, les compare aux deux fichiers suivis et nomme chaque écart ; ne lit pas les artefacts du disque, donc vrai
+# sur un clone neuf. Sans base ni réseau. C'est le garde d'avant-merge, appelé par `rules-check` sans `GAME=` ; sans le
+# conteneur php il DIT « RIEN N'EST VÉRIFIÉ » et sort à 0. Le modèle de forme est `deck-index-check` (ADR 0064).
+onepiece-ast-verify: ## Recompile the One Piece corpus and check the tracked coverage and ledger against it
+	@if ! docker compose ps --status running --services 2>/dev/null | grep -qx php; then \
+		echo "onepiece-ast-verify : RIEN N'EST VÉRIFIÉ — le conteneur php ne tourne pas (make start)."; \
+	else \
+		docker compose exec php php bin/console onepiece:ast:verify $(ARGS); \
+	fi
 
 ## onepiece-index-build: L'index des effets One Piece par famille, depuis les artefacts (one-piece E4/5.2)
 # `Resources/Knowledge/EffectIndex.json`, généré et ignoré par git comme les artefacts dont il dérive. Les familles sont

@@ -7,6 +7,7 @@ namespace App\Tests\Plugin\OnePieceCardGame\Command;
 use App\Plugin\OnePieceCardGame\Ast\Generation\CardSetIndex;
 use App\Plugin\OnePieceCardGame\Ast\Index\EffectFamilies;
 use App\Plugin\OnePieceCardGame\Ast\Index\EffectIndexBuilder;
+use App\Plugin\OnePieceCardGame\Ast\OnePieceAstAssembler;
 use App\Plugin\OnePieceCardGame\Command\OnePieceIndexBuildCommand;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Command\Command;
@@ -21,6 +22,8 @@ use Symfony\Component\Console\Tester\CommandTester;
  */
 final class OnePieceIndexBuildCommandTest extends TestCase
 {
+    private const SCHEMA = OnePieceAstAssembler::SCHEMA_VERSION;
+
     private string $root;
 
     protected function setUp(): void
@@ -162,7 +165,7 @@ final class OnePieceIndexBuildCommandTest extends TestCase
     /** @param list<array<string, mixed>> $text */
     private function write(string $number, array $text): void
     {
-        file_put_contents($this->root . "/ast/{$number}.json", json_encode(['schemaVersion' => '1.1',
+        file_put_contents($this->root . "/ast/{$number}.json", json_encode(['schemaVersion' => self::SCHEMA,
             'card' => $number, 'language' => 'en', 'text' => $text, 'trigger' => [], 'diagnostics' => []]));
     }
 

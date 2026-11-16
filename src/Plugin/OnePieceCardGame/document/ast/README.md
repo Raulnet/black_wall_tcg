@@ -52,6 +52,7 @@ qui tourne sur l'hôte.
 | `onepiece:ast:coverage --check` | `make onepiece-ast-coverage-check` | le garde : n'écrit rien, compare ([ci-dessous](#couverture)) |
 | `onepiece:ast:ledger` | `make onepiece-ast-ledger` | réécrit `resources/ast-coverage/one_piece.cards.json` depuis les artefacts et les attributions ([ci-dessous](#registre)) ; sortie non nulle tant qu'une attribution est périmée |
 | `onepiece:ast:ledger --check` | `make onepiece-ast-ledger ARGS=--check` | le garde du registre : n'écrit rien, compare carte par carte |
+| `onepiece:ast:verify` | `make onepiece-ast-verify` | les deux gardes contre le corpus **recompilé** dans un dossier temporaire, retiré ensuite ; n'écrit rien d'autre — celui qui fait foi avant un merge ([ci-dessous](#garde-recompile)) |
 | `onepiece:ast:ledger --status=… --set=… --family=… --card=… --unnamed --singletons` | `make onepiece-ast-ledger ARGS=…` | une question au registre, à l'écran, `--format=text\|markdown\|json` ; n'écrit rien |
 | `onepiece:index:build` | `make onepiece-index-build` | `Resources/Knowledge/EffectIndex.json` ([ci-dessous](#index)) |
 | `onepiece:ast:census` | `make onepiece-ast-census ARGS=…` | le recensement des formes, à l'écran ou dans `--output` ; `--family`, `--card`, `--format`, `--limit` ([`census.md`](census.md)) |
@@ -75,6 +76,7 @@ make onepiece-ast-generate                 # tout le corpus — les rapports, le
 make onepiece-ast-report LIMIT=20
 make onepiece-ast-coverage-check           # puis `make onepiece-ast-coverage` et `git diff` si l'écart est voulu
 make onepiece-index-build
+make onepiece-ast-verify                   # avant de rendre : les deux fichiers suivis contre le corpus recompilé
 ```
 
 ## Ce que chaque rapport voit, et ce qu'il ne voit pas
@@ -132,11 +134,28 @@ les colonnes de chacun des trois rapports **tels qu'ils les calculent** — aucu
   même quand le conteneur ne tourne pas. **Ce n'est pas un vert** : rien n'a été comparé. L'écriture
   (`onepiece:ast:coverage`) est alors refusée — un fichier suivi ne se réécrit pas depuis un mélange de runs.
 
-**Il ne voit pas un artefact plus ancien que le compilateur** : il lit le disque tel que le dernier run complet l'a
-laissé, il ne recompile rien. Un vert après une modification de code sans `onepiece:ast:generate` ne dit rien.
+- **« RIEN N'EST VÉRIFIÉ — artefacts d'une autre version du schéma : régénérer »**, sortie nulle, quand un artefact
+  du disque déclare un `schemaVersion` que le compilateur n'écrit plus : ils sont périmés, ni comparés ni refusés sur
+  une erreur de validation. Le garde du registre dit de même ; l'écriture des deux fichiers et de l'index des effets
+  est alors refusée.
 
-Le garde n'est câblé ni dans `make rules-check` ni dans `make db` : il se lance avant de rendre une task qui touche le
-compilateur.
+**Il ne voit pas un artefact plus ancien que le compilateur à version de schéma égale** : il lit le disque tel que le
+dernier run complet l'a laissé, il ne recompile rien. Un vert après une modification de code sans
+`onepiece:ast:generate` ne dit rien. C'est le garde rapide de la boucle de travail, pas celui d'avant-merge.
+
+<a id="garde-recompile"></a>
+
+**Le garde qui fait foi avant un merge est `make onepiece-ast-verify`** (`onepiece:ast:verify`) : il recompile tout le
+corpus dans un dossier temporaire sous `var/`, en tire la couverture et le registre, les compare aux deux fichiers
+suivis et nomme chaque écart comme les deux gardes ci-dessus, attributions périmées et colonne `golden` comprises,
+puis retire le dossier, même en cas d'échec. Il ne lit pas `Resources/Knowledge/CardAst/` : il dit vrai sur un clone
+neuf et ne se laisse pas tromper par des artefacts anciens — des artefacts périmés à côté de fichiers suivis justes le
+laissent vert. Une seule compilation sert aux deux comparaisons, d'où une commande à part plutôt qu'une option de
+chaque garde. Sans base ni réseau. `make rules-check` sans `GAME=` le lance après `deck-index-check` ; sans le
+conteneur `php`, la cible dit « RIEN N'EST VÉRIFIÉ » et sort à 0. **Ce qu'il ne voit pas** : ce que ne voient ni la
+couverture ni le registre — une lecture `resolved: true` fausse.
+
+Ni l'un ni l'autre n'est câblé dans `make db`.
 
 ## Le registre par carte
 
@@ -164,8 +183,10 @@ attributions et du dossier des tests d'or, sans horloge ni chemin.
 - **Le garde** (`--check`) rougit sur une carte manquante, en double ou hors du corpus, sur une ligne retouchée, sur un
   reste nouveau (nommé `unnamed` s'il n'a pas d'attribution) ou disparu, et sur une **attribution périmée** — son reste
   a disparu (la carte a progressé : retirer l'entrée), sa carte a quitté le corpus, ou sa famille n'est pas au
-  dictionnaire. Sans run complet ou sans dossier des tests d'or : « RIEN N'EST VÉRIFIÉ », sortie nulle, écriture
-  refusée.
+  dictionnaire. Il n'exige pas qu'une famille du dictionnaire porte un reste : une famille sans attribution n'est pas
+  un écart. Sans run complet, avec des artefacts d'une autre version du schéma ou sans dossier des tests d'or :
+  « RIEN N'EST VÉRIFIÉ », sortie nulle, écriture refusée. Avant un merge, c'est
+  [`make onepiece-ast-verify`](#garde-recompile) qui fait foi.
 - **`--singletons`** liste les formes non lues qu'une seule carte du corpus porte (texte comparé en minuscules, espaces
   réduites, ponctuation de bord ôtée) et les familles qu'une seule carte porte : c'est là que vivent les mécaniques
   uniques.
@@ -263,6 +284,7 @@ d'[`op-01.md`](op-01.md#set-suivant) :
    `Resources/Coverage/attributions.json`, retirer les attributions que le Set a rendues périmées, et réécrire le
    registre (`make onepiece-ast-ledger`) : **le Set sort avec zéro `unnamed`** et le garde du registre vert ;
 5. réécrire `resources/ast-coverage/one_piece.json` et publier dans la fiche, section `## Mesures`, les rapports du Set
-   avant / après et le diff des autres Sets.
+   avant / après et le diff des autres Sets ;
+6. avant de rendre, `make onepiece-ast-verify` vert : les deux fichiers suivis sont ce que le compilateur produit.
 
 Aucune carte n'est écartée parce qu'elle est moins rentable.

@@ -14,6 +14,9 @@ use App\Plugin\OnePieceCardGame\Ast\Generation\ArtifactDirectory;
  */
 final class ArtifactShelf
 {
+    /** The bytes read to find `schemaVersion`, the first key the assembler writes. */
+    private const HEAD = 512;
+
     /** @var array<string, true>|null */
     private ?array $present = null;
 
@@ -55,6 +58,31 @@ final class ArtifactShelf
     public function numbers(): array
     {
         return array_map('strval', array_keys($this->present()));
+    }
+
+    /**
+     * The `schemaVersion` each artifact here declares, counted — read from the head of each file, not decoded: a
+     * guard asks it before any report reads an artifact (one-piece E4/4.3.2). `absente` when a file declares none.
+     *
+     * @return array<string, int> version => artifacts, in version order
+     */
+    public function schemaVersions(): array
+    {
+        $versions = [];
+        foreach ($this->numbers() as $number) {
+            $head = (string) file_get_contents(
+                (new ArtifactDirectory($this->directory))->path($number),
+                false,
+                null,
+                0,
+                self::HEAD,
+            );
+            $version = preg_match('/"schemaVersion"\s*:\s*"([^"]*)"/', $head, $m) === 1 ? $m[1] : 'absente';
+            $versions[$version] = ($versions[$version] ?? 0) + 1;
+        }
+        ksort($versions, \SORT_STRING);
+
+        return $versions;
     }
 
     /** @return array<string, true> */

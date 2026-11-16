@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Plugin\OnePieceCardGame\Command;
 
 use App\Plugin\OnePieceCardGame\Ast\Generation\CardSetIndex;
+use App\Plugin\OnePieceCardGame\Ast\Guard\GuardSource;
+use App\Plugin\OnePieceCardGame\Ast\Guard\LedgerGuard;
 use App\Plugin\OnePieceCardGame\Ast\Ledger\CardLedger;
 use App\Plugin\OnePieceCardGame\Ast\Ledger\LedgerFile;
 use App\Plugin\OnePieceCardGame\Ast\Ledger\LedgerQuery;
@@ -27,7 +29,9 @@ use Symfony\Component\Console\Output\OutputInterface;
  * The guard never answers green without its sources: no complete run of artifacts, or no golden directory — « RIEN
  * N'EST VÉRIFIÉ », exit `SUCCESS`, and writing is refused (`INVALID`). It fails on a tracked file absent, on any card
  * that moved ({@see LedgerFile::differences()}), and on a STALE attribution ({@see CardLedger::stale()}) even when the
- * file matches. Writing lists the stale attributions too and exits `FAILURE` while there is one.
+ * file matches. Writing lists the stale attributions too and exits `FAILURE` while there is one. Artifacts of another
+ * schema version: « RIEN N'EST VÉRIFIÉ », regenerate ({@see CompleteRun}). The guard that recompiles the corpus
+ * instead of reading the disk, and holds before a merge, is `onepiece:ast:verify` (E4/4.3.2).
  */
 #[AsCommand(
     name: 'onepiece:ast:ledger',
@@ -46,6 +50,7 @@ final class OnePieceAstLedgerCommand extends Command
         private readonly LedgerQuery $query,
         private readonly LedgerRenderer $renderer,
         private readonly LedgerVocabulary $vocabulary,
+        private readonly LedgerGuard $guard,
     ) {
         parent::__construct();
     }
@@ -87,7 +92,10 @@ final class OnePieceAstLedgerCommand extends Command
             return Command::INVALID;
         }
         if ($check) {
-            return $this->check($output, $file, $document);
+            $verdict = $this->guard->verify($shelf, $file, 'onepiece:ast:ledger --check', GuardSource::Disk, $document);
+            $output->writeln($verdict->render());
+
+            return $verdict->passed ? Command::SUCCESS : Command::FAILURE;
         }
         foreach (self::QUESTIONS as $question) {
             if (!\in_array($input->getOption($question), [null, false], true)) {
@@ -96,34 +104,6 @@ final class OnePieceAstLedgerCommand extends Command
         }
 
         return $this->write($output, $file, $document);
-    }
-
-    /** @param array<string, mixed> $document */
-    private function check(OutputInterface $output, string $file, array $document): int
-    {
-        if (!is_file($file)) {
-            $output->writeln("<error>onepiece:ast:ledger --check : {$file} n'existe pas.</error>");
-
-            return Command::FAILURE;
-        }
-        $differences = $this->ledgerFile->differences(
-            (string) file_get_contents($file),
-            $this->ledgerFile->encode($document),
-        );
-        $stale = $this->ledger->stale($document);
-        if ($differences === [] && $stale === []) {
-            $output->writeln("onepiece:ast:ledger --check : {$file} correspond aux artefacts et aux attributions.");
-
-            return Command::SUCCESS;
-        }
-        $output->writeln(\sprintf('<error>onepiece:ast:ledger --check : %s — %d écart(s), %d attribution(s)'
-            . ' périmée(s) ; relire, retirer les attributions périmées, puis régénérer (make onepiece-ast-ledger).'
-            . '</error>', $file, \count($differences), \count($stale)));
-        foreach ([...$differences, ...$stale] as $line) {
-            $output->writeln("  {$line}");
-        }
-
-        return Command::FAILURE;
     }
 
     /** @param array<string, mixed> $document */

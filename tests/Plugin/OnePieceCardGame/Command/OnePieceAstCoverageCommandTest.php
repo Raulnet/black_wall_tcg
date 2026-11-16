@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Tests\Plugin\OnePieceCardGame\Command;
 
 use App\Plugin\OnePieceCardGame\Ast\Generation\CardSetIndex;
+use App\Plugin\OnePieceCardGame\Ast\Guard\CoverageGuard;
+use App\Plugin\OnePieceCardGame\Ast\OnePieceAstAssembler;
 use App\Plugin\OnePieceCardGame\Ast\Report\CoverageFile;
 use App\Plugin\OnePieceCardGame\Ast\Report\GapsReport;
 use App\Plugin\OnePieceCardGame\Ast\Report\UnparsedReport;
@@ -18,10 +20,12 @@ use Symfony\Component\Console\Tester\CommandTester;
  * one-piece E4/4.3 — the tracked coverage file on FIXTURE artifacts: its shape (per Set and in total, the counts of
  * the three reports as they compute them), the same bytes twice and no clock, and the guard — green when the file
  * matches, red on a value or a byte edited by hand, and « RIEN N'EST VÉRIFIÉ » (never a silent green, never a red)
- * when the artifacts are not one complete run.
+ * when the artifacts are not one complete run, or were written under another schema version (E4/4.3.2).
  */
 final class OnePieceAstCoverageCommandTest extends TestCase
 {
+    private const SCHEMA = OnePieceAstAssembler::SCHEMA_VERSION;
+
     private string $root;
 
     protected function setUp(): void
@@ -118,6 +122,30 @@ final class OnePieceAstCoverageCommandTest extends TestCase
         self::assertSame('{}', file_get_contents($this->file()));
     }
 
+    public function testArtifactsOfAnotherSchemaVersionAreNamedStaleNeitherComparedNorRefused(): void
+    {
+        $this->play([]);
+        $tracked = (string) file_get_contents($this->file());
+        foreach (['OP01-001', 'P-001'] as $number) {
+            $path = $this->root . "/ast/{$number}.json";
+            file_put_contents($path, str_replace(
+                '"schemaVersion":"' . self::SCHEMA . '"',
+                '"schemaVersion":"1.4"',
+                (string) file_get_contents($path),
+            ));
+        }
+
+        $tester = $this->tester();
+        self::assertSame(Command::SUCCESS, $tester->execute($this->input(['--check' => true])));
+        self::assertStringContainsString(
+            'RIEN N\'EST VÉRIFIÉ — artefacts d\'une autre version du schéma (1.4 : 2 artefact(s) ; le compilateur écrit '
+            . self::SCHEMA . ') : régénérer',
+            $tester->getDisplay(),
+        );
+        self::assertSame(Command::INVALID, $this->play([]));
+        self::assertSame($tracked, file_get_contents($this->file()));
+    }
+
     /**
      * @param array<string, mixed> $more
      *
@@ -142,7 +170,7 @@ final class OnePieceAstCoverageCommandTest extends TestCase
      */
     private function write(string $number, array $text, array $diagnostics): void
     {
-        file_put_contents($this->root . "/ast/{$number}.json", json_encode(['schemaVersion' => '1.1',
+        file_put_contents($this->root . "/ast/{$number}.json", json_encode(['schemaVersion' => self::SCHEMA,
             'card' => $number, 'language' => 'en', 'text' => $text, 'trigger' => [], 'diagnostics' => $diagnostics]));
     }
 
@@ -175,10 +203,14 @@ final class OnePieceAstCoverageCommandTest extends TestCase
 
     private function tester(): CommandTester
     {
+        $sets = new CardSetIndex($this->root . '/corpus.json');
+        $coverage = new CoverageFile(new UnresolvedReport(), new UnparsedReport(), new GapsReport());
+
         return new CommandTester(new OnePieceAstCoverageCommand(
             $this->root,
-            new CardSetIndex($this->root . '/corpus.json'),
-            new CoverageFile(new UnresolvedReport(), new UnparsedReport(), new GapsReport()),
+            $sets,
+            $coverage,
+            new CoverageGuard($sets, $coverage),
         ));
     }
 }

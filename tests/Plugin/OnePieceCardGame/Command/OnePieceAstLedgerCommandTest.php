@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Plugin\OnePieceCardGame\Command;
 
 use App\Plugin\OnePieceCardGame\Ast\Generation\CardSetIndex;
+use App\Plugin\OnePieceCardGame\Ast\Guard\LedgerGuard;
 use App\Plugin\OnePieceCardGame\Ast\Ledger\Attributions;
 use App\Plugin\OnePieceCardGame\Ast\Ledger\CardLedger;
 use App\Plugin\OnePieceCardGame\Ast\Ledger\GoldenCards;
@@ -12,6 +13,7 @@ use App\Plugin\OnePieceCardGame\Ast\Ledger\LedgerFile;
 use App\Plugin\OnePieceCardGame\Ast\Ledger\LedgerQuery;
 use App\Plugin\OnePieceCardGame\Ast\Ledger\LedgerRenderer;
 use App\Plugin\OnePieceCardGame\Ast\Ledger\LedgerVocabulary;
+use App\Plugin\OnePieceCardGame\Ast\OnePieceAstAssembler;
 use App\Plugin\OnePieceCardGame\Command\OnePieceAstLedgerCommand;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Command\Command;
@@ -25,6 +27,8 @@ use Symfony\Component\Console\Tester\CommandTester;
  */
 final class OnePieceAstLedgerCommandTest extends TestCase
 {
+    private const SCHEMA = OnePieceAstAssembler::SCHEMA_VERSION;
+
     private const VOCABULARY = __DIR__ . '/../../../../src/Plugin/OnePieceCardGame/Resources/Dictionary/'
         . 'card-ledger.json';
 
@@ -192,7 +196,7 @@ final class OnePieceAstLedgerCommandTest extends TestCase
      */
     private function artifact(string $number, array $text, array $diagnostics): void
     {
-        file_put_contents($this->root . "/ast/{$number}.json", json_encode(['schemaVersion' => '1.1',
+        file_put_contents($this->root . "/ast/{$number}.json", json_encode(['schemaVersion' => self::SCHEMA,
             'card' => $number, 'language' => 'en', 'text' => $text, 'trigger' => [], 'diagnostics' => $diagnostics]));
     }
 
@@ -234,18 +238,22 @@ final class OnePieceAstLedgerCommandTest extends TestCase
     {
         $vocabulary = new LedgerVocabulary(self::VOCABULARY);
 
+        $sets = new CardSetIndex($this->root . '/corpus.json');
+        $ledger = new CardLedger(
+            new Attributions($this->root . '/attributions.json'),
+            new GoldenCards($this->root . '/golden'),
+            $vocabulary,
+        );
+
         return new CommandTester(new OnePieceAstLedgerCommand(
             $this->root,
-            new CardSetIndex($this->root . '/corpus.json'),
-            new CardLedger(
-                new Attributions($this->root . '/attributions.json'),
-                new GoldenCards($this->root . '/golden'),
-                $vocabulary,
-            ),
+            $sets,
+            $ledger,
             new LedgerFile(),
             new LedgerQuery(),
             new LedgerRenderer(),
             $vocabulary,
+            new LedgerGuard($sets, $ledger, new LedgerFile()),
         ));
     }
 }
