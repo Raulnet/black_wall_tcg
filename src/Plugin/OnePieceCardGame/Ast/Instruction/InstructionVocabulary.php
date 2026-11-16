@@ -1,0 +1,203 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\OnePieceCardGame\Ast\Instruction;
+
+use App\Plugin\OnePieceCardGame\Ast\Lexicon\LexiconEntry;
+use App\Plugin\OnePieceCardGame\Ast\Lexicon\LexiconForm;
+use App\Plugin\OnePieceCardGame\Ast\Lexicon\LexiconFormPattern;
+use App\Plugin\OnePieceCardGame\Ast\Lexicon\LexiconTable;
+
+/**
+ * **What the instruction and cost parsers read of a language** (one-piece E4/2.5, extended by E4/2.4,
+ * `document/ast/instruction.md#vocabulaire`): every printed form they look for, compiled by the reference reading of
+ * the notation ({@see LexiconFormPattern}) and anchored by `\G`.
+ *
+ * **No word of a language is written here.** The verbs are the forms of `instructions` and of the keywords of role
+ * `instruction` (`K.O.`, `trash`); a verb form with a `{selector}` gap is cut into the part before the gap and the
+ * part after it. The predicates, modifiers, durations, phases and card states are their dictionaries' forms; `you may`
+ * is a form of `selector:self_player` followed by a marker of the `optional` fold; the connectors are the entries of
+ * `connectors.json`; the indefinite article is `selector:indefinite`. What is written here is dictionary identifiers,
+ * keyword roles and the names of the groups the readers ask for.
+ */
+final readonly class InstructionVocabulary
+{
+    private const CONNECTORS = ['and', 'or', 'if', 'then'];
+
+    /**
+     * @param list<VerbForm>                                           $verbs
+     * @param array<string, list<array{pattern: string, id: string}>> $groups   group => compiled forms
+     * @param list<string>                                             $optional the markers of the `optional` fold
+     * @param array<string, string>                                    $symbols  printed DON!! symbol => its id
+     * @param array<string, string>                                    $roles    keyword id => role
+     * @param array<string, string>                                    $signs    modifier id => `+` or `-`
+     */
+    public function __construct(
+        public array $verbs,
+        private array $groups,
+        private array $optional,
+        private array $symbols,
+        private array $roles,
+        private array $signs = [],
+    ) {
+    }
+
+    /** The vocabulary of a language, its roles, zone kinds and modifier signs read from the dictionaries. */
+    public static function fromDirectory(LexiconTable $table, string $directory): self
+    {
+        $roles = [];
+        foreach (self::json($directory, 'keywords.json')['keywords'] ?? [] as $keyword) {
+            $roles[(string) $keyword['id']] = (string) $keyword['role'];
+        }
+        $kinds = [];
+        foreach (self::json($directory, 'zones.json')['zones'] ?? [] as $zone) {
+            $kinds[(string) $zone['id']] = (string) $zone['kind'];
+        }
+        $signs = [];
+        foreach (self::json($directory, 'modifiers.json')['modifiers'] ?? [] as $modifier) {
+            $signs[(string) $modifier['id']] = (string) $modifier['sign'];
+        }
+
+        return self::of($table, $roles, $kinds, $signs);
+    }
+
+    /**
+     * @param array<string, string> $roles keyword id => role, from `keywords.json`
+     * @param array<string, string> $kinds zone id => kind, from `zones.json`
+     * @param array<string, string> $signs modifier id => sign, from `modifiers.json`
+     */
+    public static function of(LexiconTable $table, array $roles, array $kinds, array $signs = []): self
+    {
+        $verbs = [];
+        $groups = [];
+        $symbols = [];
+        foreach ($table->entries() as $entry) {
+            $verb = $entry->dictionary === 'instructions'
+                || ($entry->dictionary === 'keywords' && ($roles[$entry->id] ?? null) === 'instruction');
+            foreach ($table->forms($entry) as $form) {
+                if ($verb) {
+                    $verbs[] = VerbForm::of($form, $table, $entry);
+                    continue;
+                }
+                $group = self::groupOf($entry, $kinds);
+                if ($group !== null) {
+                    $groups[$group][] = ['pattern' => self::compile($form, $table, $entry), 'id' => $entry->id];
+                }
+                if ($entry->dictionary === 'don-symbols') {
+                    $symbols[$form->text] = $entry->id;
+                }
+            }
+        }
+
+        return new self(VerbForm::marked($verbs), $groups, self::markers($table), $symbols, $roles, $signs);
+    }
+
+    /** A form compiled by the reference reading and anchored by `\G`. */
+    public static function compile(LexiconForm $form, LexiconTable $table, LexiconEntry $entry): string
+    {
+        return '/\G' . substr(LexiconFormPattern::compile($form, $table, $entry), 1);
+    }
+
+    /**
+     * The longest form of a group (`and`, `or`, `if`, `then`, `self`, `destination`, `direction`, `modifier`,
+     * `duration`, `state`, `predicate`, `phase`, `indefinite`) at `$index`: the index after it and the entry id, or
+     * `null`.
+     *
+     * @return array{int, string}|null
+     */
+    public function match(string $group, TokenSpan $stream, int $index): ?array
+    {
+        $best = null;
+        foreach ($this->groups[$group] ?? [] as ['pattern' => $pattern, 'id' => $id]) {
+            $end = $stream->match($pattern, $index);
+            if ($end !== null && ($best === null || $end > $best[0])) {
+                $best = [$end, $id];
+            }
+        }
+
+        return $best;
+    }
+
+    /** The index after `you may` at `$index`, or `null`. */
+    public function optional(TokenSpan $stream, int $index): ?int
+    {
+        $self = $this->match('self', $stream, $index);
+        if ($self === null) {
+            return null;
+        }
+        $marker = $stream->skipSpace($self[0]);
+        $token = $stream->tokens[$marker] ?? null;
+        if ($marker === $self[0] || $token === null || !\in_array($token->folded, $this->optional, true)) {
+            return null;
+        }
+
+        return $marker + 1;
+    }
+
+    /** The `don-symbols.json` id a printed circled digit is a form of, or `null`. */
+    public function symbol(string $printed): ?string
+    {
+        return $this->symbols[$printed] ?? null;
+    }
+
+    /** Whether a keyword id has the role `cost` in `keywords.json` (8.3.1.6). */
+    public function isCostKeyword(?string $keyword): bool
+    {
+        return $this->hasRole($keyword, 'cost');
+    }
+
+    /** Whether a keyword id has a role in `keywords.json` (`effect_keyword` for what `gains` gives). */
+    public function hasRole(?string $keyword, string $role): bool
+    {
+        return $keyword !== null && ($this->roles[$keyword] ?? null) === $role;
+    }
+
+    /** Whether a signed value agrees with the sign `modifiers.json` gives its modifier (`power_decrease` is `-`). */
+    public function agrees(string $modifier, int $value): bool
+    {
+        $sign = $this->signs[$modifier] ?? null;
+
+        return $sign === null || ($sign === '-' ? $value < 0 : $value > 0);
+    }
+
+    /** @param array<string, string> $kinds */
+    private static function groupOf(LexiconEntry $entry, array $kinds): ?string
+    {
+        $kind = $entry->dictionary === 'zones' ? ($kinds[$entry->id] ?? null) : null;
+
+        return match (true) {
+            $entry->dictionary === 'selector' && $entry->id === 'self_player' => 'self',
+            $entry->dictionary === 'selector' && $entry->id === 'indefinite' => 'indefinite',
+            $kind === 'direction' && $entry->id === 'destination' => 'destination',
+            $kind === 'direction' => 'direction',
+            $entry->dictionary === 'modifiers' => 'modifier',
+            $entry->dictionary === 'durations' => 'duration',
+            $entry->dictionary === 'card-states' => 'state',
+            $entry->dictionary === 'predicates' => 'predicate',
+            $entry->dictionary === 'phases' => 'phase',
+            $entry->dictionary === 'connectors' && \in_array($entry->id, self::CONNECTORS, true) => $entry->id,
+            default => null,
+        };
+    }
+
+    /** @return list<string> the markers of the `optional` fold */
+    private static function markers(LexiconTable $table): array
+    {
+        foreach ($table->folds as $fold) {
+            if ($fold->id === 'optional') {
+                return $fold->markers;
+            }
+        }
+
+        return [];
+    }
+
+    /** @return array<mixed> */
+    private static function json(string $directory, string $file): array
+    {
+        $decoded = json_decode((string) file_get_contents($directory . '/' . $file), true);
+
+        return \is_array($decoded) ? $decoded : [];
+    }
+}

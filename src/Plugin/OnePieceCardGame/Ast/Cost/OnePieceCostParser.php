@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Plugin\OnePieceCardGame\Ast\Cost;
 
+use App\Plugin\OnePieceCardGame\Ast\Instruction\ImperativeReader;
+use App\Plugin\OnePieceCardGame\Ast\Instruction\InstructionVocabulary;
+use App\Plugin\OnePieceCardGame\Ast\Instruction\TokenSpan;
 use App\Plugin\OnePieceCardGame\Ast\Lexicon\OnePieceLexicon;
 use App\Plugin\OnePieceCardGame\Ast\Lexicon\UnknownLexiconLanguage;
 use App\Plugin\OnePieceCardGame\Ast\Lexing\Token;
@@ -29,7 +32,7 @@ final class OnePieceCostParser
 {
     private const SECTIONS = ['text' => 't', 'trigger' => 'g'];
 
-    /** @var array<string, CostVocabulary> */
+    /** @var array<string, InstructionVocabulary> */
     private array $vocabularies = [];
 
     public function __construct(
@@ -80,7 +83,7 @@ final class OnePieceCostParser
     ): ParsedCost {
         $actions = $tokens;
         if ($optional) {
-            $stream = new CostStream($tokens);
+            $stream = new TokenSpan($tokens);
             $after = $this->vocabulary($language)->optional($stream, $stream->skipSpace(0));
             $actions = $after === null ? $tokens : $stream->slice($after, $stream->count());
         }
@@ -103,10 +106,10 @@ final class OnePieceCostParser
         if (!isset(self::SECTIONS[$section]) || !str_starts_with($prefix, self::SECTIONS[$section])) {
             throw new \InvalidArgumentException("The prefix \"{$prefix}\" is not one of the section \"{$section}\".");
         }
-        $whole = new CostStream($span);
+        $whole = new TokenSpan($span);
         $source = $whole->source($whole->skipSpace(0), $whole->trimEnd(0, $whole->count()));
         $reading = new CostReading(
-            new CostStream($actions),
+            new TokenSpan($actions),
             $this->vocabulary($language),
             new ImperativeReader($this->selectors, $this->vocabulary($language), $language),
             "{$prefix}.k",
@@ -127,34 +130,11 @@ final class OnePieceCostParser
         );
     }
 
-    private function vocabulary(string $language): CostVocabulary
+    private function vocabulary(string $language): InstructionVocabulary
     {
-        if (isset($this->vocabularies[$language])) {
-            return $this->vocabularies[$language];
-        }
-        $roles = [];
-        foreach ($this->json('keywords.json')['keywords'] ?? [] as $keyword) {
-            $roles[(string) $keyword['id']] = (string) $keyword['role'];
-        }
-        $kinds = [];
-        foreach ($this->json('zones.json')['zones'] ?? [] as $zone) {
-            $kinds[(string) $zone['id']] = (string) $zone['kind'];
-        }
-        $supplement = "{$this->directory}/lexicon.{$language}.segmenter.json";
-
-        return $this->vocabularies[$language] = CostVocabulary::of(
+        return $this->vocabularies[$language] ??= InstructionVocabulary::fromDirectory(
             $this->lexicon->table($language),
-            $roles,
-            $kinds,
-            is_file($supplement) ? $this->json(basename($supplement)) : [],
+            $this->directory,
         );
-    }
-
-    /** @return array<mixed> */
-    private function json(string $file): array
-    {
-        $decoded = json_decode((string) file_get_contents($this->directory . '/' . $file), true);
-
-        return \is_array($decoded) ? $decoded : [];
     }
 }

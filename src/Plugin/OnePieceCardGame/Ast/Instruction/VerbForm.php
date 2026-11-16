@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace App\Plugin\OnePieceCardGame\Ast\Cost;
+namespace App\Plugin\OnePieceCardGame\Ast\Instruction;
 
 use App\Plugin\OnePieceCardGame\Ast\Lexicon\LexiconEntry;
 use App\Plugin\OnePieceCardGame\Ast\Lexicon\LexiconForm;
 use App\Plugin\OnePieceCardGame\Ast\Lexicon\LexiconTable;
 
 /**
- * **One printed form of a verb, compiled** (one-piece E4/2.5): the entry it leads to (`instructions:rest`,
+ * **One printed form of a verb, compiled** (one-piece E4/2.5, moved by E4/2.4): the entry it leads to (`instructions:rest`,
  * `keywords:ko`), the pattern of the form, and for a form with a `{selector}` gap (`turn {selector} face-up`) the
  * pattern of the part before the gap and of the part after it.
  *
@@ -20,6 +20,7 @@ use App\Plugin\OnePieceCardGame\Ast\Lexicon\LexiconTable;
 final readonly class VerbForm
 {
     private const GAP = '{selector}';
+    private const PARTICIPLE = 'past_participle';
 
     public function __construct(
         public LexiconEntry $entry,
@@ -28,6 +29,7 @@ final readonly class VerbForm
         public ?string $suffix,
         public ?string $suffixText,
         public bool $distinguishes = false,
+        public ?string $fold = null,
     ) {
     }
 
@@ -35,7 +37,14 @@ final readonly class VerbForm
     {
         $at = strpos($form->text, self::GAP);
         if ($at === false) {
-            return new self($entry, $form->text, CostVocabulary::compile($form, $table, $entry), null, null);
+            return new self(
+                $entry,
+                $form->text,
+                InstructionVocabulary::compile($form, $table, $entry),
+                null,
+                null,
+                fold: $form->fold,
+            );
         }
         $before = trim(substr($form->text, 0, $at));
         $after = trim(substr($form->text, $at + \strlen(self::GAP)));
@@ -43,9 +52,10 @@ final readonly class VerbForm
         return new self(
             $entry,
             $form->text,
-            CostVocabulary::compile(new LexiconForm($before, $form->cards), $table, $entry),
-            $after === '' ? null : CostVocabulary::compile(new LexiconForm($after, $form->cards), $table, $entry),
+            InstructionVocabulary::compile(new LexiconForm($before, $form->cards), $table, $entry),
+            $after === '' ? null : InstructionVocabulary::compile(new LexiconForm($after, $form->cards), $table, $entry),
             $after === '' ? null : $after,
+            fold: $form->fold,
         );
     }
 
@@ -67,10 +77,16 @@ final readonly class VerbForm
 
         return array_map(
             static fn (self $verb): self => \count($suffixes[$verb->entry->key()] ?? []) > 1
-                ? new self($verb->entry, $verb->text, $verb->pattern, $verb->suffix, $verb->suffixText, true)
+                ? new self($verb->entry, $verb->text, $verb->pattern, $verb->suffix, $verb->suffixText, true, $verb->fold)
                 : $verb,
             $verbs,
         );
+    }
+
+    /** Whether the form is a past participle (`placed`, `K.O.'d`): the listed fold that relates it to its verb. */
+    public function isParticiple(): bool
+    {
+        return $this->fold === self::PARTICIPLE;
     }
 
     public function hasGap(): bool

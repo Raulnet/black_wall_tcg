@@ -1,0 +1,148 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\OnePieceCardGame\Ast\Instruction;
+
+use App\Plugin\OnePieceCardGame\Ast\Selector\AnaphoraKind;
+
+/**
+ * **The selectors an anaphora may take up, in printed order** (one-piece E4/2.4,
+ * `document/ast/instruction.md#anaphores`): the targets and recipients of the instructions read so far in the effect,
+ * each with the verb that read it. Immutable: every read returns a new scope, which the caller hands to the next
+ * clause of the same effect.
+ *
+ * **The rule**: `the rest` (`rest_of_cards`) takes the latest target of a `look_at`, else of a `reveal` — the cards
+ * looked at or revealed —; `it`, `them`, `they` (`pronoun`) and `that card`, `those cards` (`demonstrative`) take
+ * the LATEST selector of the scope. A player (`self_player`, `opponent_player`) is never a referent, nor is a count or
+ * a condition's selector (they never enter the scope). A referent that is itself an anaphora is followed to its own
+ * referent, so that `refersTo` always names a selector that designates something. No candidate: the anaphora stays
+ * open (`refersTo: null`), and the caller is told.
+ */
+final readonly class AnaphoraScope
+{
+    private const PLAYERS = ['self_player', 'opponent_player'];
+    private const REST_VERBS = ['look_at', 'reveal'];
+
+    /**
+     * @param list<array{id: string, verb: ?string, referent: string}> $candidates
+     */
+    public function __construct(private array $candidates = [])
+    {
+    }
+
+    /**
+     * The scope with a selector added after the others: an instruction's target or recipient.
+     *
+     * @param array<string, mixed> $selector
+     */
+    public function with(array $selector, ?string $verb): self
+    {
+        if (array_intersect((array) ($selector['categories'] ?? []), self::PLAYERS) !== []) {
+            return $this;
+        }
+        $id = (string) $selector['id'];
+        $referent = \is_string($selector['refersTo'] ?? null) ? $selector['refersTo'] : $id;
+
+        return new self([...$this->candidates, ['id' => $id, 'verb' => $verb, 'referent' => $referent]]);
+    }
+
+    /**
+     * The scope with an instruction's selectors added, target first.
+     *
+     * @param array<string, mixed> $instruction
+     */
+    public function withInstruction(array $instruction): self
+    {
+        $scope = $this;
+        foreach (['target', 'recipient'] as $field) {
+            if (\is_array($instruction[$field] ?? null)) {
+                $verb = \is_string($instruction['verb'] ?? null) ? $instruction['verb'] : null;
+                $scope = $scope->with($instruction[$field], $verb);
+            }
+        }
+
+        return $scope;
+    }
+
+    /**
+     * The scope with a condition's subjects added (`If your Character … would be K.O.'d, … give that Character …`):
+     * a subject that designates cards is a referent for what follows the condition; its object, a count or a filter,
+     * never is.
+     *
+     * @param array<string, mixed> $condition
+     */
+    public function withCondition(array $condition): self
+    {
+        $scope = $this;
+        foreach (\is_array($condition['operands'] ?? null) ? $condition['operands'] : [$condition] as $leaf) {
+            if (\is_array($leaf['operands'] ?? null)) {
+                $scope = $scope->withCondition($leaf);
+            } elseif (\is_array($leaf['subject'] ?? null)) {
+                $scope = $scope->with($leaf['subject'], null);
+            }
+        }
+
+        return $scope;
+    }
+
+    /** The identifier an anaphora of this kind takes up, or `null` when the scope has none for it. */
+    public function referent(AnaphoraKind $kind): ?string
+    {
+        $candidates = array_reverse($this->candidates);
+        if ($kind !== AnaphoraKind::Rest) {
+            return $candidates[0]['referent'] ?? null;
+        }
+        foreach (self::REST_VERBS as $verb) {
+            foreach ($candidates as $candidate) {
+                if ($candidate['verb'] === $verb) {
+                    return $candidate['referent'];
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Fills `refersTo` of every anaphora of a node (at any depth: a target, a condition's subject), returning the
+     * node and the anaphoras left open.
+     *
+     * @param array<string, mixed>        $node
+     * @param array<string, AnaphoraKind> $anaphora selector id => kind
+     *
+     * @return array{array<string, mixed>, array<string, AnaphoraKind>}
+     */
+    public function resolve(array $node, array $anaphora): array
+    {
+        $open = [];
+        $referents = [];
+        foreach ($anaphora as $id => $kind) {
+            $referent = $this->referent($kind);
+            $referent === null ? $open[$id] = $kind : $referents[$id] = $referent;
+        }
+
+        return [self::fill($node, $referents), $open];
+    }
+
+    /**
+     * @param array<mixed>          $node
+     * @param array<string, string> $referents
+     *
+     * @return array<mixed>
+     */
+    private static function fill(array $node, array $referents): array
+    {
+        if (isset($node['id']) && \is_string($node['id']) && isset($referents[$node['id']])
+            && \array_key_exists('refersTo', $node)) {
+            $node['refersTo'] = $referents[$node['id']];
+        }
+        foreach ($node as $key => $value) {
+            if (\is_array($value)) {
+                $node[$key] = self::fill($value, $referents);
+            }
+        }
+
+        return $node;
+    }
+}

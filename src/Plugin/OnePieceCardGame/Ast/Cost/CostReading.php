@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 namespace App\Plugin\OnePieceCardGame\Ast\Cost;
 
+use App\Plugin\OnePieceCardGame\Ast\Instruction\ImperativeReader;
+use App\Plugin\OnePieceCardGame\Ast\Instruction\InstructionNode;
+use App\Plugin\OnePieceCardGame\Ast\Instruction\InstructionVocabulary;
+use App\Plugin\OnePieceCardGame\Ast\Instruction\ReadImperative;
+use App\Plugin\OnePieceCardGame\Ast\Instruction\TokenSpan;
 use App\Plugin\OnePieceCardGame\Ast\Lexing\TokenKind;
 use App\Plugin\OnePieceCardGame\Ast\Selector\AnaphoraKind;
 
@@ -15,8 +20,8 @@ use App\Plugin\OnePieceCardGame\Ast\Selector\AnaphoraKind;
 final readonly class CostReading
 {
     public function __construct(
-        private CostStream $stream,
-        private CostVocabulary $vocabulary,
+        private TokenSpan $stream,
+        private InstructionVocabulary $vocabulary,
         private ImperativeReader $reader,
         private string $id,
         private string $section,

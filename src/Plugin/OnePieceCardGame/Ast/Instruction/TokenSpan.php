@@ -2,17 +2,21 @@
 
 declare(strict_types=1);
 
-namespace App\Plugin\OnePieceCardGame\Ast\Cost;
+namespace App\Plugin\OnePieceCardGame\Ast\Instruction;
 
 use App\Plugin\OnePieceCardGame\Ast\Lexing\Token;
 use App\Plugin\OnePieceCardGame\Ast\Lexing\TokenKind;
 
 /**
- * **The tokens of an action span with their byte offsets** (one-piece E4/2.5), so that a form of the lexicon,
- * compiled by its reference reading ({@see \App\Plugin\OnePieceCardGame\Ast\Lexicon\LexiconFormPattern}) and anchored
- * by `\G`, can be matched at a token and read back as a run of WHOLE tokens.
+ * **The tokens of a span with their byte offsets** (one-piece E4/2.5, moved here by E4/2.4), so that a form of the
+ * lexicon, compiled by its reference reading ({@see \App\Plugin\OnePieceCardGame\Ast\Lexicon\LexiconFormPattern}) and
+ * anchored by `\G`, can be matched at a token and read back as a run of WHOLE tokens.
+ *
+ * A `source` is the exact fragment of the section between two positions. When the section's text is given, it is cut
+ * from it — a dropped note that the span leaves out, but that lies between two of its tokens, is then in the fragment,
+ * as the section prints it; without it, the fragment is the span's own tokens glued back.
  */
-final readonly class CostStream
+final readonly class TokenSpan
 {
     public string $text;
 
@@ -24,8 +28,9 @@ final readonly class CostStream
 
     /**
      * @param list<Token> $tokens
+     * @param string|null $section the whole section's text, which the tokens' positions index (code points)
      */
-    public function __construct(public array $tokens)
+    public function __construct(public array $tokens, private ?string $section = null)
     {
         $bytes = [];
         $indexAt = [];
@@ -95,9 +100,27 @@ final readonly class CostStream
      */
     public function source(int $from, int $to): array
     {
-        $text = implode('', array_map(static fn (Token $token): string => $token->text, $this->slice($from, $to)));
+        return $this->between($this->tokens[$from]->start, $this->tokens[$to - 1]->end);
+    }
 
-        return ['text' => $text, 'start' => $this->tokens[$from]->start, 'end' => $this->tokens[$to - 1]->end];
+    /**
+     * The `source` between two positions of the section (code points), cut from the section's text when it was given.
+     *
+     * @return array{text: string, start: int, end: int}
+     */
+    public function between(int $start, int $end): array
+    {
+        if ($this->section !== null) {
+            return ['text' => mb_substr($this->section, $start, $end - $start), 'start' => $start, 'end' => $end];
+        }
+        $text = '';
+        foreach ($this->tokens as $token) {
+            if ($token->start >= $start && $token->end <= $end) {
+                $text .= $token->text;
+            }
+        }
+
+        return ['text' => $text, 'start' => $start, 'end' => $end];
     }
 
     /** The index of the token that starts at a position (code points), or `null`. */

@@ -1,0 +1,189 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\OnePieceCardGame\Ast\Instruction;
+
+use App\Plugin\OnePieceCardGame\Ast\Lexing\TokenKind;
+use App\Plugin\OnePieceCardGame\Ast\Selector\OnePieceSelectorParser;
+use App\Plugin\OnePieceCardGame\Ast\Selector\ParsedSelector;
+use App\Plugin\OnePieceCardGame\Ast\Selector\SelectorReading;
+
+/**
+ * **A declarative sentence → an `Instruction` node with a predicate** (one-piece E4/2.4,
+ * `document/ast/instruction.md#declarative`): `Up to 1 of your Leader or Character cards gains +2000 power during this
+ * battle`, `This Character cannot be K.O.'d`, `1 DON!! card placed during your DON!! Phase is given to your Leader`.
+ *
+ * The SUBJECT is read whole by the selector parser before the predicate is looked for — the census cut it too early
+ * and refused 260 verbs. Then:
+ *
+ * - a past participle right after the subject (`placed during your DON!! Phase`) belongs to the subject when a
+ *   predicate follows it in the same sentence: it is kept in the subject's `_unparsed`
+ *   ({@see ParsedSelector::withRemainder()}), the subject's resolution unchanged;
+ * - the PREDICATE is the longest form of `predicates.json`. After an auxiliary (`would`, `cannot`, `can`,
+ *   `will not`), a form of `is` (`be`) and a verb make a PASSIVE (`would be K.O.'d`: `would` and `ko`, the subject
+ *   staying the target); a verb with no `be` is ACTIVE (`cannot activate …`): the subject is then the one who acts,
+ *   which the schema 1.1 does not represent — its text goes to `_unparsed` and the object becomes the target;
+ * - a form of `did` followed by another predicate (`don't have`) is an auxiliary whose polarity the lexicon does not
+ *   tell: the second predicate is read, the auxiliary kept in `_unparsed`, the node unresolved;
+ * - the complements are the imperative reader's ({@see ImperativeReader::complements()}).
+ *
+ * A subject followed by a conjugated verb with no predicate (`Your opponent trashes 1 card`) is read the active way.
+ * No word of a language is written here.
+ */
+final readonly class DeclarativeReader
+{
+    private const AUXILIARIES = ['would', 'cannot', 'can', 'will_not'];
+    private const BE = 'is';
+    private const DID = 'did';
+
+    public function __construct(
+        private OnePieceSelectorParser $selectors,
+        private InstructionVocabulary $vocabulary,
+        private ImperativeReader $imperatives,
+        private string $language,
+    ) {
+    }
+
+    /** Reads the declarative whose subject opens at `$index`, or `null` when no subject and predicate do. */
+    public function read(
+        TokenSpan $stream,
+        int $index,
+        string $id,
+        string $section,
+        bool $optional,
+        ?string $link,
+    ): ?ReadImperative {
+        $subject = $this->selectors->parse($stream->slice($index, $stream->count()), $id, 'target', $section, $this->language);
+        if ($subject->node === null || $subject->reading !== SelectorReading::Selection) {
+            return null;
+        }
+        $after = $index + $subject->consumed;
+        $read = $subject->isFullyResolved();
+        $at = $stream->skipSpace($after);
+        $predicate = $this->vocabulary->match('predicate', $stream, $at);
+        if ($predicate === null) {
+            $participle = $this->participle($stream, $at, $id, $section);
+            if ($participle !== null) {
+                $subject = $subject->withRemainder($stream->slice($after, $participle));
+                $at = $participle;
+                $predicate = $this->vocabulary->match('predicate', $stream, $at);
+            }
+        }
+        if ($predicate === null) {
+            return $this->active($stream, $at, $subject, $id, $section, $optional, $link, $index);
+        }
+        $draft = new ImperativeDraft($predicate[0]);
+        $draft->place($subject, 'target');
+        $draft->resolved = $read && ($subject->zone === null || $subject->direction === 'location');
+        $draft->predicate = $predicate[1];
+
+        return $this->predicate($stream, $draft, $at, $id, $section, $optional, $link, $index);
+    }
+
+    /** What follows the predicate: an auxiliary's second predicate or verb, then the complements. */
+    private function predicate(
+        TokenSpan $stream,
+        ImperativeDraft $draft,
+        int $at,
+        string $id,
+        string $section,
+        bool $optional,
+        ?string $link,
+        int $from,
+    ): ReadImperative {
+        $second = $this->vocabulary->match('predicate', $stream, $stream->skipSpace($draft->last));
+        $passive = null;
+        if ($second !== null && $draft->predicate === self::DID) {
+            $draft->left[] = $stream->source($at, $draft->last);
+            [$draft->last, $draft->predicate] = $second;
+        } elseif (\in_array($draft->predicate, self::AUXILIARIES, true)) {
+            $passive = $second !== null && $second[1] === self::BE;
+            $draft->last = $passive ? $second[0] : $draft->last;
+        } elseif ($draft->predicate === self::BE) {
+            $passive = true;
+        }
+        $read = $passive === null ? null
+            : $this->imperatives->verbAt($stream, $stream->skipSpace($draft->last), $id, $section);
+        if ($read === null) {
+            $this->imperatives->complements($stream, $draft, $id, $section);
+
+            return $this->imperatives->node($stream, $draft, null, $id, $optional, $link, $from);
+        }
+        $draft->last = $read[1];
+        if ($passive === false && $draft->target !== null) {
+            $draft->left[] = $draft->target['source'];
+            $draft->target = null;
+            $draft->anaphora = [];
+        }
+        $passive === true ? $this->imperatives->complements($stream, $draft, $id, $section)
+            : $this->imperatives->complete($stream, $draft, $id, $section, $read[2]);
+
+        return $this->imperatives->node(
+            $stream,
+            $draft,
+            $this->imperatives->decide($read[0], $draft),
+            $id,
+            $optional,
+            $link,
+            $from,
+        );
+    }
+
+    /**
+     * A subject and a conjugated verb with no predicate (`Your opponent trashes 1 card`): the verb, its object as the
+     * target, the subject — who acts, which the schema does not represent — in `_unparsed`.
+     */
+    private function active(
+        TokenSpan $stream,
+        int $at,
+        ParsedSelector $subject,
+        string $id,
+        string $section,
+        bool $optional,
+        ?string $link,
+        int $from,
+    ): ?ReadImperative {
+        $verb = $this->imperatives->verbAt($stream, $at, $id, $section);
+        if ($verb === null || $subject->node === null) {
+            return null;
+        }
+        $draft = new ImperativeDraft($verb[1]);
+        $draft->state = $verb[3];
+        $draft->left[] = $subject->node['source'];
+        $this->imperatives->complete($stream, $draft, $id, $section, $verb[2]);
+
+        return $this->imperatives->node(
+            $stream,
+            $draft,
+            $this->imperatives->decide($verb[0], $draft),
+            $id,
+            $optional,
+            $link,
+            $from,
+        );
+    }
+
+    /**
+     * The index of the predicate that follows a past participle at `$at`, in the same sentence (no comma, no period
+     * between), or `null`.
+     */
+    private function participle(TokenSpan $stream, int $at, string $id, string $section): ?int
+    {
+        $verb = $this->imperatives->verbAt($stream, $at, $id, $section);
+        if ($verb === null || $verb[4] !== true) {
+            return null;
+        }
+        for ($index = $verb[1]; $index < $stream->count(); ++$index) {
+            $kind = $stream->tokens[$index]->kind;
+            if (\in_array($kind, [TokenKind::Comma, TokenKind::Period, TokenKind::Semicolon], true)) {
+                return null;
+            }
+            if ($kind !== TokenKind::Space && $this->vocabulary->match('predicate', $stream, $index) !== null) {
+                return $index;
+            }
+        }
+
+        return null;
+    }
+}

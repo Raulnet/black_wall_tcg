@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""The guard of one-piece E4/1.4.1: no printed word of a language is written in the three first stages.
+"""The guard of one-piece E4/1.4.1: no printed word of a language is written in the grammar stages (one-piece E4/2.4 added `Ast/Instruction/`).
 
-Every string literal of `Ast/Lexing/`, `Ast/Segmentation/` and `Ast/Selector/` (docblocks and comments excluded) is
+Every string literal of `Ast/Lexing/`, `Ast/Segmentation/`, `Ast/Selector/` and `Ast/Instruction/` (docblocks and comments excluded) is
 compared, case folded, with every form of every `lexicon.{language}.json` and with every word of those forms. A literal
 that is a form or a word of one is listed, with what it also is: an IDENTIFIER of a dictionary (`then`, the id of the
 connector whose form is « Then, »), a dictionary, fold or variable name, a property name or an enum value of a schema
@@ -16,7 +16,7 @@ import re
 import sys
 
 PLUGIN = 'src/Plugin/OnePieceCardGame/'
-STAGES = ['Ast/Lexing/', 'Ast/Segmentation/', 'Ast/Selector/']
+STAGES = ['Ast/Lexing/', 'Ast/Segmentation/', 'Ast/Selector/', 'Ast/Instruction/']
 LITERAL = re.compile(r"'((?:[^'\\\n]|\\.)*)'|\"((?:[^\"\\\n]|\\.)*)\"")
 
 

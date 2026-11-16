@@ -1,0 +1,400 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\OnePieceCardGame\Ast\Instruction;
+
+use App\Plugin\OnePieceCardGame\Ast\Lexing\TokenKind;
+use App\Plugin\OnePieceCardGame\Ast\Selector\OnePieceSelectorParser;
+use App\Plugin\OnePieceCardGame\Ast\Selector\ParsedSelector;
+use App\Plugin\OnePieceCardGame\Ast\Selector\SelectorReading;
+
+/**
+ * **The one imperative reader of the plugin** (one-piece E4/2.5, moved and extended by E4/2.4,
+ * `document/ast/instruction.md#imperatif`): an action written as an imperative → an `Instruction` node. The cost
+ * parser (E4/2.5) reads each action of a cost with it; the instruction parser (E4/2.4) reads each imperative of a
+ * clause with it, and the verb after a modal of a declarative (`cannot be K.O.'d`).
+ *
+ * It reads, in this order: the VERB — the longest form of `instructions` or of a keyword of role `instruction` at the
+ * head of the span, a `{selector}` gap read by the selector parser (E4/2.3) —; the TARGET, a noun group; then, in any
+ * order and once each, the COMPLEMENTS: a zone given by its direction (`from …` → `from`, `to …` / `at …` → `to`), a
+ * RECIPIENT (`to` followed by a noun group that no zone follows), a modifier and its signed value (an indefinite
+ * article may open it: `a +1000 Counter`), a duration, a card state (`… rested`), the effect keywords given
+ * (`[Rush]`, `[Rush] and [Blocker]`) and a phase (`in your Refresh Phase`). It stops at the first token none of these
+ * opens: what follows is the caller's.
+ *
+ * It does not read a condition, a choice or an anaphora's referent: the selector is returned with `refersTo: null` and
+ * its kind in {@see ReadImperative::$anaphora}.
+ */
+final readonly class ImperativeReader
+{
+    /** The two entries the shared form `give` leads to, and what tells them apart (the lexicon's declaration). */
+    private const GIVE_MODIFIER = 'give_modifier';
+    private const GIVE_DON = 'give_don';
+    private const DON_CARD = 'don_card';
+    private const EFFECT_KEYWORD = 'effect_keyword';
+
+    public function __construct(
+        private OnePieceSelectorParser $selectors,
+        private InstructionVocabulary $vocabulary,
+        private string $language,
+    ) {
+    }
+
+    /**
+     * Reads the imperative whose verb opens at `$index`, or `null` when no verb form opens there.
+     *
+     * @param int $from where the instruction's source starts (`you may` when it opens it, else `$index`)
+     */
+    public function read(
+        TokenSpan $stream,
+        int $index,
+        string $id,
+        string $section,
+        bool $optional,
+        ?string $link,
+        int $from,
+    ): ?ReadImperative {
+        $verb = $this->verbAt($stream, $index, $id, $section);
+        if ($verb === null) {
+            return null;
+        }
+        [$ids, $end, $target, $state] = $verb;
+        $draft = new ImperativeDraft($end);
+        $draft->state = $state;
+        $this->complete($stream, $draft, $id, $section, $target);
+
+        return $this->node($stream, $draft, $this->decide($ids, $draft), $id, $optional, $link, $from);
+    }
+
+    /**
+     * Reads the object of an ELIDED verb (`rest 1 of your DON!! cards and this Character`): a noun group at `$index`
+     * that takes the verb of the action before it, or `null` when no group opens there.
+     */
+    public function readElided(
+        TokenSpan $stream,
+        int $index,
+        string $id,
+        string $section,
+        string $verb,
+        ?string $link,
+    ): ?ReadImperative {
+        $parsed = $this->selector($stream, $index, $id, 'target', $section);
+        if ($parsed->node === null || $parsed->reading !== SelectorReading::Selection) {
+            return null;
+        }
+        $draft = new ImperativeDraft($index + $parsed->consumed);
+        $draft->place($parsed, 'target');
+        $this->complements($stream, $draft, $id, $section);
+
+        return $this->node($stream, $draft, $verb, $id, false, $link, $index);
+    }
+
+    /**
+     * The longest verb form at `$index`: the entries it leads to (several for a shared form), the index after it, the
+     * selector read in its gap, the state its closing part names, and whether it is a past participle.
+     *
+     * @return array{list<string>, int, ?ParsedSelector, ?string, bool}|null
+     */
+    public function verbAt(TokenSpan $stream, int $index, string $id, string $section): ?array
+    {
+        $best = null;
+        foreach ($this->vocabulary->verbs as $form) {
+            $end = $stream->match($form->pattern, $index);
+            if ($end === null) {
+                continue;
+            }
+            $read = $form->hasGap() ? $this->gap($stream, $form, $end, $id, $section) : [$end, null, null];
+            if ($read === null || ($best !== null && $read[0] < $best[1])) {
+                continue;
+            }
+            $forms = $best !== null && $read[0] === $best[1] ? [...$best[0], $form] : [$form];
+            $best = [$forms, $read[0], $read[1] ?? $best[2] ?? null, $read[2] ?? $best[3] ?? null];
+        }
+        if ($best === null) {
+            return null;
+        }
+        $ids = array_values(array_unique(array_map(static fn (VerbForm $form): string => $form->entry->id, $best[0])));
+        $participle = array_filter($best[0], static fn (VerbForm $form): bool => $form->isParticiple()) !== [];
+
+        return [$ids, $best[1], $best[2], $best[3], $participle];
+    }
+
+    /**
+     * Reads what follows a verb into the draft: its target (the group read in the verb's gap, or the noun group that
+     * follows), then its complements.
+     */
+    public function complete(
+        TokenSpan $stream,
+        ImperativeDraft $draft,
+        string $id,
+        string $section,
+        ?ParsedSelector $target = null,
+    ): void {
+        if ($target !== null) {
+            $draft->place($target, 'target');
+        } else {
+            $start = $stream->skipSpace($draft->last);
+            $parsed = $this->selector($stream, $start, $id, 'target', $section);
+            if ($parsed->node !== null) {
+                $draft->place($parsed, 'target');
+                $draft->last = $start + $parsed->consumed;
+            }
+        }
+        $this->complements($stream, $draft, $id, $section);
+    }
+
+    /**
+     * The zones, the recipient, the modifier, the duration, the state, the keywords given and the phase, in any
+     * order, each once.
+     */
+    public function complements(TokenSpan $stream, ImperativeDraft $draft, string $id, string $section): void
+    {
+        while (($start = $stream->skipSpace($draft->last)) < $stream->count()) {
+            if ($this->complement($stream, $draft, $start, $id, $section)) {
+                continue;
+            }
+            $and = $this->vocabulary->match('and', $stream, $start);
+            $last = $draft->last;
+            if ($and === null || !$this->complement($stream, $draft, $stream->skipSpace($and[0]), $id, $section)) {
+                $draft->last = $last;
+
+                return;
+            }
+        }
+    }
+
+    /** One complement at `$start`, read into the draft; whether one was. */
+    private function complement(TokenSpan $stream, ImperativeDraft $draft, int $start, string $id, string $section): bool
+    {
+        return $this->value($stream, $draft, $start)
+            || $this->grants($stream, $draft, $start)
+            || $this->phase($stream, $draft, $start, $id, $section)
+            || $this->zone($stream, $draft, $start, $id, $section)
+            || $this->recipient($stream, $draft, $start, $id, $section);
+    }
+
+    /**
+     * The verb among the entries a form leads to: one, or the entry the complement tells (`give`: a modifier read is
+     * `give_modifier`, a DON!! card given is `give_don`); `null` when nothing tells.
+     *
+     * @param list<string> $ids
+     */
+    public function decide(array $ids, ImperativeDraft $draft): ?string
+    {
+        if (\count($ids) === 1) {
+            return $ids[0];
+        }
+        $categories = \is_array($draft->target) ? (array) ($draft->target['categories'] ?? []) : [];
+        $told = match (true) {
+            $draft->modifier !== null => self::GIVE_MODIFIER,
+            \in_array(self::DON_CARD, $categories, true) => self::GIVE_DON,
+            default => null,
+        };
+
+        return \in_array($told, $ids, true) ? $told : null;
+    }
+
+    /**
+     * The draft as an `Instruction` node, its source from `$from` to the last token read.
+     */
+    public function node(
+        TokenSpan $stream,
+        ImperativeDraft $draft,
+        ?string $verb,
+        string $id,
+        bool $optional,
+        ?string $link,
+        int $from,
+    ): ReadImperative {
+        $node = InstructionNode::blank(
+            $id,
+            $stream->source($from, $stream->trimEnd($from, $draft->last)),
+            $link,
+            $optional,
+        );
+        foreach (['target', 'recipient', 'from', 'to', 'modifier', 'grants', 'state', 'duration', 'phase',
+            'predicate'] as $field) {
+            $node[$field] = $draft->{$field};
+        }
+        $node['verb'] = $verb;
+        if ($draft->left !== []) {
+            $node['_unparsed'] = $draft->left;
+        }
+        $read = ($verb !== null || $draft->predicate !== null) && $draft->resolved && $draft->left === [];
+        $node['resolved'] = $read && $draft->anaphora === [];
+
+        return new ReadImperative(InstructionNode::ordered($node), $draft->last, $draft->anaphora, $read);
+    }
+
+    /** A duration, a modifier (an indefinite article may open it) or a card state at `$start`. */
+    private function value(TokenSpan $stream, ImperativeDraft $draft, int $start): bool
+    {
+        $duration = $draft->duration === null ? $this->vocabulary->match('duration', $stream, $start) : null;
+        if ($duration !== null) {
+            [$draft->last, $draft->duration] = $duration;
+
+            return true;
+        }
+        $at = $start;
+        $article = $this->vocabulary->match('indefinite', $stream, $start);
+        if ($article !== null && $this->vocabulary->match('modifier', $stream, $stream->skipSpace($article[0]))) {
+            $at = $stream->skipSpace($article[0]);
+        }
+        $modifier = $draft->modifier === null ? $this->vocabulary->match('modifier', $stream, $at) : null;
+        if ($modifier !== null) {
+            $draft->modifier = $this->modifier($stream, $at, $modifier);
+            $draft->resolved = $draft->resolved && $draft->modifier !== null
+                && $this->vocabulary->agrees($draft->modifier['modifier'], $draft->modifier['value']);
+            $draft->last = $modifier[0];
+
+            return true;
+        }
+        $state = $draft->state === null ? $this->vocabulary->match('state', $stream, $start) : null;
+        if ($state !== null) {
+            [$draft->last, $draft->state] = $state;
+
+            return true;
+        }
+
+        return false;
+    }
+
+    /** The effect keywords given (`[Rush]`, `[Rush] and [Blocker]`, `[Rush], [Blocker]`), at `$start`. */
+    private function grants(TokenSpan $stream, ImperativeDraft $draft, int $start): bool
+    {
+        $read = false;
+        $at = $start;
+        while (($token = $stream->tokens[$at] ?? null) !== null && $token->kind === TokenKind::Keyword
+            && $this->vocabulary->hasRole($token->keyword, self::EFFECT_KEYWORD)) {
+            $draft->grants[] = ['keyword' => (string) $token->keyword, 'source' => $stream->source($at, $at + 1)];
+            $draft->last = $at + 1;
+            $read = true;
+            $next = $stream->skipSpace($at + 1);
+            if (($stream->tokens[$next] ?? null)?->kind === TokenKind::Comma) {
+                $next = $stream->skipSpace($next + 1);
+            }
+            $joined = $this->vocabulary->match('and', $stream, $next) ?? $this->vocabulary->match('or', $stream, $next);
+            $at = $joined === null ? $next : $stream->skipSpace($joined[0]);
+        }
+
+        return $read;
+    }
+
+    /** A phase (`in your Refresh Phase`): a preposition, the owner of the turn, the phase. */
+    private function phase(TokenSpan $stream, ImperativeDraft $draft, int $start, string $id, string $section): bool
+    {
+        if ($draft->phase !== null) {
+            return false;
+        }
+        $preposition = $this->vocabulary->match('direction', $stream, $start)
+            ?? $this->vocabulary->match('destination', $stream, $start);
+        $at = $preposition === null ? $start : $stream->skipSpace($preposition[0]);
+        $owner = $this->selector($stream, $at, $id, 'phase', $section);
+        $owned = $owner->reading === SelectorReading::Determiner ? $owner->owner : null;
+        $at = $owned === null ? $at : $stream->skipSpace($at + $owner->consumed);
+        $phase = $this->vocabulary->match('phase', $stream, $at);
+        if ($phase === null) {
+            return false;
+        }
+        $draft->phase = ['phase' => $phase[1], 'owner' => $owned, 'next' => false,
+            'source' => $stream->source($start, $phase[0])];
+        $draft->last = $phase[0];
+
+        return true;
+    }
+
+    /**
+     * A gap form: the group read after its opening part, then its closing part.
+     *
+     * @return array{int, ParsedSelector, ?string}|null
+     */
+    private function gap(TokenSpan $stream, VerbForm $form, int $end, string $id, string $section): ?array
+    {
+        $start = $stream->skipSpace($end);
+        $parsed = $this->selector($stream, $start, $id, 'target', $section);
+        if ($parsed->node === null) {
+            return null;
+        }
+        $after = $start + $parsed->consumed;
+        if ($form->suffix === null) {
+            return [$after, $parsed, null];
+        }
+        $closing = $stream->skipSpace($after);
+        $close = $stream->match($form->suffix, $closing);
+        if ($close === null) {
+            return null;
+        }
+        $state = $form->distinguishes ? $this->vocabulary->match('state', $stream, $closing) : null;
+
+        return [$close, $parsed, $state === null ? null : $state[1]];
+    }
+
+    private function zone(TokenSpan $stream, ImperativeDraft $draft, int $start, string $id, string $section): bool
+    {
+        $parsed = $this->selector($stream, $start, $id, 'zone', $section);
+        if ($parsed->reading !== SelectorReading::Zone || $parsed->zone === null) {
+            return false;
+        }
+        $field = $parsed->direction === 'source' ? 'from' : ($parsed->direction === 'destination' ? 'to' : null);
+        if ($field === null || $draft->{$field} !== null) {
+            return false;
+        }
+        $draft->{$field} = $parsed->zone;
+        $draft->last = $start + $parsed->consumed;
+
+        return true;
+    }
+
+    private function recipient(
+        TokenSpan $stream,
+        ImperativeDraft $draft,
+        int $start,
+        string $id,
+        string $section,
+    ): bool {
+        $preposition = $draft->recipient === null ? $this->vocabulary->match('destination', $stream, $start) : null;
+        if ($preposition === null) {
+            return false;
+        }
+        $group = $stream->skipSpace($preposition[0]);
+        $parsed = $this->selector($stream, $group, $id, 'recipient', $section);
+        if ($parsed->node === null || $parsed->reading !== SelectorReading::Selection) {
+            return false;
+        }
+        $draft->place($parsed, 'recipient');
+        $draft->last = $group + $parsed->consumed;
+
+        return true;
+    }
+
+    /**
+     * @param array{int, string} $match
+     *
+     * @return array{modifier: string, value: int, source: array{text: string, start: int, end: int}}|null
+     */
+    private function modifier(TokenSpan $stream, int $start, array $match): ?array
+    {
+        foreach ($stream->slice($start, $match[0]) as $token) {
+            if ($token->kind === TokenKind::Number && $token->value !== null) {
+                return ['modifier' => $match[1], 'value' => $token->value, 'source' => $stream->source(
+                    $start,
+                    $match[0],
+                )];
+            }
+        }
+
+        return null;
+    }
+
+    private function selector(TokenSpan $stream, int $start, string $id, string $role, string $section): ParsedSelector
+    {
+        return $this->selectors->parse(
+            $stream->slice($start, $stream->count()),
+            $id,
+            $role,
+            $section,
+            $this->language,
+        );
+    }
+}

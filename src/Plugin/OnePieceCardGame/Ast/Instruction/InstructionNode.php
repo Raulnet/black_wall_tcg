@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Plugin\OnePieceCardGame\Ast\Cost;
+namespace App\Plugin\OnePieceCardGame\Ast\Instruction;
 
 /**
  * **The `Instruction` node of `CardAst.schema.json` 1.1, as an array** (one-piece E4/2.5): every field present, at

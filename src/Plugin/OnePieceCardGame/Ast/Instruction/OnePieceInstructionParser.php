@@ -1,0 +1,290 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\OnePieceCardGame\Ast\Instruction;
+
+use App\Plugin\OnePieceCardGame\Ast\Lexicon\OnePieceLexicon;
+use App\Plugin\OnePieceCardGame\Ast\Lexicon\UnknownLexiconLanguage;
+use App\Plugin\OnePieceCardGame\Ast\Lexing\Token;
+use App\Plugin\OnePieceCardGame\Ast\Segmentation\Clause;
+use App\Plugin\OnePieceCardGame\Ast\Segmentation\PartKind;
+use App\Plugin\OnePieceCardGame\Ast\Segmentation\SegmentPart;
+use App\Plugin\OnePieceCardGame\Ast\Selector\AnaphoraKind;
+use App\Plugin\OnePieceCardGame\Ast\Selector\OnePieceSelectorParser;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+
+/**
+ * **One clause of a One Piece card text → its `Instruction` nodes** (one-piece E4/2.4,
+ * `document/ast/instruction.md`): the stage of the compiler that UNDERSTANDS a clause the segmenter (E4/2.2) cut. Pure:
+ * no database, no clock; the same clause in the same context gives the same nodes, to the byte.
+ *
+ * A clause gives one instruction or several, in printed order: an imperative (`Draw 2 cards`, read by the one
+ * {@see ImperativeReader} of the plugin), a declarative whose subject is read whole before its predicate
+ * ({@see DeclarativeReader}), two of them joined by `and`, the object of an elided verb ({@see ClauseReading}). Its
+ * opening condition is a `Condition` ({@see ConditionReader}); its `you may` makes its first instruction optional
+ * (8.1.2); its options (`Choose one:` and the `•` lines) are the `choices` of its last instruction; an anaphora takes
+ * up an earlier selector of the effect ({@see AnaphoraScope}). Nothing is guessed and nothing is dropped: a verb that
+ * no dictionary carries gives an unresolved instruction with its text, text left gives `_unparsed`.
+ *
+ * What the parser does NOT do is the assembler's (E4/3.1): the effect's category, where a header condition goes
+ * ({@see self::condition()}, {@see self::replaced()}, or the `$header` of {@see self::parse()}), the resolution of names
+ * and types against the corpus, the diagnostics. No word of a language is written here.
+ */
+final class OnePieceInstructionParser
+{
+    /** @var array<string, InstructionVocabulary> */
+    private array $vocabularies = [];
+
+    public function __construct(
+        private readonly OnePieceLexicon $lexicon,
+        private readonly OnePieceSelectorParser $selectors,
+        #[Autowire('%kernel.project_dir%/src/Plugin/OnePieceCardGame/Resources/Dictionary')]
+        private readonly string $directory,
+    ) {
+    }
+
+    /**
+     * Reads a clause and its options.
+     *
+     * @param SegmentPart|null $header the effect's header condition (`EffectSegment::$condition`) when the assembler
+     *                                 decides it opens this clause (`[When Attacking] If …, this Leader gains …`): it
+     *                                 becomes the first instruction's condition, whose source then starts at it
+     *
+     * @throws UnknownLexiconLanguage when the language has no lexicon
+     */
+    public function parse(Clause $clause, InstructionContext $context, ?SegmentPart $header = null): ParsedClause
+    {
+        if ($header !== null && $clause->condition !== null) {
+            throw new \InvalidArgumentException('A clause that prints its own condition takes no header condition.');
+        }
+        $replaces = null;
+        $condition = $header ?? $clause->condition;
+        if ($clause->replacement && $clause->condition !== null) {
+            $replaces = $this->replaced($clause->condition->tokens, "{$context->prefix}.r", $context);
+            $condition = null;
+        }
+        $reading = $this->reading($clause->body(), $context);
+        [$reads, $trailing] = $reading->instructions($clause->link?->value, $clause->optional);
+        if ($reads === []) {
+            $reads = [new ReadImperative(InstructionNode::blank(
+                $context->id(0),
+                $this->span([], $context)->between($clause->start(), $clause->end()),
+                $clause->link?->value,
+                $clause->optional,
+            ), 0)];
+        }
+        $start = $condition !== null ? $condition->start : $this->opening($clause);
+        $parsed = $this->finish($reads, $trailing, $condition?->tokens, $start, $context);
+
+        return $this->options($clause, $parsed, $replaces);
+    }
+
+    /**
+     * Reads a condition on its own: a header condition the assembler files under `Effect.condition` (a permanent
+     * effect, 8.1.3.3.2) or a window's event.
+     *
+     * @param list<Token> $tokens the condition's tokens, `If` included
+     *
+     * @return array{array<string, mixed>, array<string, AnaphoraKind>} the `Condition` node and its open anaphoras
+     *
+     * @throws UnknownLexiconLanguage when the language has no lexicon
+     */
+    public function condition(array $tokens, string $id, InstructionContext $context): array
+    {
+        [$node, $anaphora] = $this->conditions($context->language)->read($this->span($tokens, $context), $id, $context->section);
+
+        return $context->scope->resolve($node, $anaphora);
+    }
+
+    /**
+     * Reads the event a replacement effect replaces (8.1.3.4) — `If this Character would be K.O.'d` — as the
+     * instruction the schema puts in `Effect.replaces`: a declarative with the predicate `would` (`ko` and `would`),
+     * its source after the `If`.
+     *
+     * @param list<Token> $tokens the condition's tokens, `If` included
+     *
+     * @return array<string, mixed>
+     *
+     * @throws UnknownLexiconLanguage when the language has no lexicon
+     */
+    public function replaced(array $tokens, string $id, InstructionContext $context): array
+    {
+        $span = $this->span($tokens, $context);
+        $vocabulary = $this->vocabulary($context->language);
+        $at = $span->skipSpace(0);
+        $if = $vocabulary->match('if', $span, $at);
+        $body = $span->slice($if === null ? $at : $span->skipSpace($if[0]), $span->count());
+        $single = new InstructionContext($id, $context->section, $context->text, $context->language, 0, $context->scope);
+        [$reads] = $this->reading($body, $single)->instructions(null, false);
+        $parsed = $this->finish($reads, [], null, null, $single);
+        $node = $parsed->instructions[0] ?? InstructionNode::unreadable($id, $span->source($at, $span->count()), null, false);
+        return self::renamed($node, $single->id(0), $id);
+    }
+
+    /**
+     * The anaphoras resolved, the condition set, the source of the first instruction opened at the clause, the
+     * scope grown.
+     *
+     * @param list<ReadImperative>  $reads
+     * @param array<int, TokenSpan> $trailing
+     * @param list<Token>|null      $condition
+     */
+    private function finish(
+        array $reads,
+        array $trailing,
+        ?array $condition,
+        ?int $start,
+        InstructionContext $context,
+    ): ParsedClause {
+        $scope = $context->scope;
+        $nodes = [];
+        $open = [];
+        foreach ($reads as $rank => $read) {
+            $node = $read->node;
+            $span = $rank === 0 && $condition !== null ? $this->span($condition, $context) : ($trailing[$rank] ?? null);
+            if ($span !== null) {
+                [$node['condition'], $left] = $scope->resolve(...$this->conditions($context->language)->read(
+                    $span,
+                    "{$node['id']}.c",
+                    $context->section,
+                ));
+                $open += $left;
+                $scope = $scope->withCondition($node['condition']);
+            }
+            if (isset($trailing[$rank])) {
+                $node['source'] = $trailing[$rank]->between(
+                    (int) $node['source']['start'],
+                    (int) $node['condition']['source']['end'],
+                );
+            }
+            if ($rank === 0 && $start !== null) {
+                $node['source'] = $this->span([], $context)->between($start, (int) $node['source']['end']);
+            }
+            [$node, $left] = $scope->resolve($node, $read->anaphora);
+            $node['resolved'] = $read->read && $left === [] && !isset($node['_unparsed']);
+            $nodes[] = InstructionNode::ordered($node);
+            $open += $left;
+            $scope = $scope->withInstruction($node);
+        }
+
+        return new ParsedClause($nodes, $context->next(\count($nodes), $scope), $open, self::references($nodes));
+    }
+
+    /**
+     * The options of the clause, each read in its own context, as the `choices` of its last instruction.
+     *
+     * @param array<string, mixed>|null $replaces
+     */
+    private function options(Clause $clause, ParsedClause $parsed, ?array $replaces): ParsedClause
+    {
+        $nodes = $parsed->instructions;
+        $open = $parsed->anaphora;
+        if ($clause->options !== [] && $nodes !== []) {
+            $last = \count($nodes) - 1;
+            $choices = [];
+            foreach ($clause->options as $k => $option) {
+                $context = $parsed->next->option((string) $nodes[$last]['id'], $k);
+                $choice = [];
+                foreach ($option->clauses as $optionClause) {
+                    $read = $this->parse($optionClause, $context);
+                    array_push($choice, ...$read->instructions);
+                    $open += $read->anaphora;
+                    $context = $read->next;
+                }
+                $choices[] = $choice;
+            }
+            $nodes[$last]['choices'] = $choices;
+        }
+
+        return new ParsedClause($nodes, $parsed->next, $open, self::references($nodes), $replaces);
+    }
+
+    /** Where the first instruction's source starts when no condition opens the clause: `you may`, or the body. */
+    private function opening(Clause $clause): int
+    {
+        foreach ($clause->parts as $part) {
+            if (\in_array($part->kind, [PartKind::Optional, PartKind::Body, PartKind::NoteKept], true)) {
+                return $part->start;
+            }
+        }
+
+        return $clause->start();
+    }
+
+    /** @param list<Token> $tokens */
+    private function reading(array $tokens, InstructionContext $context): ClauseReading
+    {
+        $vocabulary = $this->vocabulary($context->language);
+        $imperatives = new ImperativeReader($this->selectors, $vocabulary, $context->language);
+
+        return new ClauseReading(
+            $this->span($tokens, $context),
+            $vocabulary,
+            $imperatives,
+            new DeclarativeReader($this->selectors, $vocabulary, $imperatives, $context->language),
+            $context,
+        );
+    }
+
+    private function conditions(string $language): ConditionReader
+    {
+        return new ConditionReader($this->selectors, $this->vocabulary($language), $language);
+    }
+
+    /** @param list<Token> $tokens */
+    private function span(array $tokens, InstructionContext $context): TokenSpan
+    {
+        return new TokenSpan($tokens, $context->text);
+    }
+
+    private function vocabulary(string $language): InstructionVocabulary
+    {
+        return $this->vocabularies[$language] ??= InstructionVocabulary::fromDirectory(
+            $this->lexicon->table($language),
+            $this->directory,
+        );
+    }
+
+    /**
+     * Every `Reference` under the nodes, with the identifier of the selector that holds it.
+     *
+     * @param array<mixed> $node
+     *
+     * @return list<array{node: string, reference: string, text: string}>
+     */
+    private static function references(array $node, string $holder = ''): array
+    {
+        $found = [];
+        if (isset($node['reference'], $node['text']) && \is_string($node['reference'])) {
+            $found[] = ['node' => $holder, 'reference' => $node['reference'], 'text' => (string) $node['text']];
+        }
+        $holder = isset($node['id']) && \is_string($node['id']) ? $node['id'] : $holder;
+        foreach ($node as $value) {
+            if (\is_array($value)) {
+                array_push($found, ...self::references($value, $holder));
+            }
+        }
+
+        return $found;
+    }
+
+    /**
+     * @param array<mixed> $node
+     *
+     * @return array<mixed>
+     */
+    private static function renamed(array $node, string $from, string $to): array
+    {
+        foreach ($node as $key => $value) {
+            if ($key === 'id' || $key === 'refersTo') {
+                $node[$key] = \is_string($value) && ($value === $from || str_starts_with($value, "{$from}."))
+                    ? $to . substr($value, \strlen($from)) : $value;
+            } elseif (\is_array($value)) {
+                $node[$key] = self::renamed($value, $from, $to);
+            }
+        }
+
+        return $node;
+    }
+}
