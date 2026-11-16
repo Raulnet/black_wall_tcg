@@ -12,7 +12,7 @@
     "recipient"
   ],
   "artifact": {
-    "schemaVersion": "1.0",
+    "schemaVersion": "1.1",
     "card": "OP13-003",
     "language": "en",
     "text": [
@@ -43,7 +43,15 @@
               "start": 3,
               "end": 6
             },
-            "player": "your"
+            "resolved": true,
+            "quantity": null,
+            "owner": null,
+            "categories": [
+              "self_player"
+            ],
+            "filters": [],
+            "zone": null,
+            "refersTo": null
           },
           "predicate": "has",
           "negated": false,
@@ -190,7 +198,15 @@
               "start": 115,
               "end": 118
             },
-            "player": "your"
+            "resolved": true,
+            "quantity": null,
+            "owner": null,
+            "categories": [
+              "self_player"
+            ],
+            "filters": [],
+            "zone": null,
+            "refersTo": null
           },
           "predicate": "has",
           "negated": false,

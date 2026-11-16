@@ -11,8 +11,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * **`CardAst.schema.json` 1.0, the contract of a compiled card, held against real cards and against its dictionaries**
- * (one-piece E4/1.2).
+ * **`CardAst.schema.json` 1.1, the contract of a compiled card, held against real cards and against its dictionaries**
+ * (one-piece E4/1.2, 1.1 by E4/1.3.1).
  *
  * Each valid fixture is an artifact written by hand for a real number of the English corpus, next to the English
  * face it reads: the face is checked against `cards.normalized.json`, so a fixture cannot drift from the card it
@@ -90,7 +90,7 @@ final class CardAstSchemaTest extends TestCase
     public function test_the_schema_uses_only_the_keywords_the_subset_validates(): void
     {
         self::assertSame([], JsonSchemaSubset::unsupportedKeywords(self::schema()));
-        self::assertSame('1.0', self::schema()['properties']['schemaVersion']['const']);
+        self::assertSame('1.1', self::schema()['properties']['schemaVersion']['const']);
     }
 
     #[DataProvider('validFixtures')]
@@ -189,7 +189,30 @@ final class CardAstSchemaTest extends TestCase
         $attributes = array_map(static fn (OnePieceAttribute $a): string => $a->value, OnePieceAttribute::cases());
         self::assertSame($colors, $defs['Color']['enum']);
         self::assertSame($attributes, $defs['Attribute']['enum']);
-        self::assertSame([], array_values(array_diff($defs['Player']['enum'], $defs['OwnerId']['enum'])));
+    }
+
+    /**
+     * Schema 1.1: a player is named one way only — a selector of category `self_player` or `opponent_player` — and a
+     * zone's direction (`zones.json`, kind `direction`) is the field that holds the zone, never a value.
+     */
+    public function test_a_player_is_a_selector_and_a_direction_is_a_field(): void
+    {
+        $defs = self::schema()['$defs'];
+        $categories = array_column(self::json(self::ROOT . self::DICTIONARIES . 'selector.json')['categories'], 'id');
+        $directions = array_filter(
+            self::json(self::ROOT . self::DICTIONARIES . 'zones.json')['zones'],
+            static fn (array $zone): bool => $zone['kind'] === 'direction',
+        );
+
+        self::assertArrayNotHasKey('PlayerNode', $defs);
+        self::assertArrayNotHasKey('Player', $defs);
+        self::assertContains('self_player', $categories);
+        self::assertContains('opponent_player', $categories);
+        self::assertSame(['source', 'destination', 'location'], array_column($directions, 'id'));
+        $zoneRef = ['$ref' => '#/$defs/ZoneRef'];
+        self::assertContains($zoneRef, $defs['Instruction']['properties']['from']['anyOf']);
+        self::assertContains($zoneRef, $defs['Instruction']['properties']['to']['anyOf']);
+        self::assertContains($zoneRef, $defs['Selector']['properties']['zone']['anyOf']);
     }
 
     /**
@@ -198,7 +221,7 @@ final class CardAstSchemaTest extends TestCase
      */
     public function test_every_closed_vocabulary_says_where_it_comes_from(): void
     {
-        $named = [...array_keys(self::VOCABULARIES), ...self::OWN_VOCABULARIES, 'Color', 'Attribute', 'Player'];
+        $named = [...array_keys(self::VOCABULARIES), ...self::OWN_VOCABULARIES, 'Color', 'Attribute'];
         $withEnum = array_keys(array_filter(self::schema()['$defs'], static fn (array $def): bool => isset($def['enum'])));
         sort($named);
         sort($withEnum);

@@ -1,5 +1,5 @@
 {
-  "version": "1.0",
+  "version": "1.1",
   "source": {
     "document": "OnePiece_Regles_completes_fr_FR.md",
     "revision": "1.2.1"
@@ -370,20 +370,13 @@
           "occurrences": 1243,
           "cards": 1068,
           "example": "EB01-002"
-        },
-        {
-          "family": "selector_categories",
-          "censusForm": "Character or Stage card",
-          "occurrences": 1,
-          "cards": 1,
-          "example": "OP15-106"
         }
       ]
     },
     {
       "id": "character_card",
-      "definition": "Une carte de catégorie Personnage hors de la zone de Personnage.",
-      "rule": "2.2.4.2",
+      "definition": "Une carte de catégorie Personnage, où qu'elle soit : la zone que le sélecteur nomme ou que l'instruction implique la situe. Le texte anglais l'imprime aussi pour une carte de la zone de Personnage (« Set up to 1 of your … Character cards … as active », OP01-003 ; « All of your … Character cards … have a +1000 Counter », EB01-001), si bien que la restriction de 2.2.4.2 (« hors de la zone de Personnage ») ne s'y lit pas.",
+      "rule": null,
       "evidence": [
         {
           "family": "selector_categories",
@@ -419,13 +412,6 @@
           "occurrences": 1,
           "cards": 1,
           "example": "ST02-014"
-        },
-        {
-          "family": "selector_categories",
-          "censusForm": "Leader or Stage cards",
-          "occurrences": 11,
-          "cards": 11,
-          "example": "OP10-043"
         }
       ]
     },
@@ -489,20 +475,6 @@
           "occurrences": 2,
           "cards": 2,
           "example": "EB05-004"
-        },
-        {
-          "family": "selector_categories",
-          "censusForm": "Event or Stage card",
-          "occurrences": 2,
-          "cards": 2,
-          "example": "EB01-008"
-        },
-        {
-          "family": "selector_categories",
-          "censusForm": "Event or Stage cards",
-          "occurrences": 2,
-          "cards": 2,
-          "example": "OP03-001"
         }
       ]
     },
@@ -545,34 +517,6 @@
           "occurrences": 5,
           "cards": 5,
           "example": "OP10-057"
-        },
-        {
-          "family": "selector_categories",
-          "censusForm": "Leader or Stage cards",
-          "occurrences": 11,
-          "cards": 11,
-          "example": "OP10-043"
-        },
-        {
-          "family": "selector_categories",
-          "censusForm": "Event or Stage card",
-          "occurrences": 2,
-          "cards": 2,
-          "example": "EB01-008"
-        },
-        {
-          "family": "selector_categories",
-          "censusForm": "Event or Stage cards",
-          "occurrences": 2,
-          "cards": 2,
-          "example": "OP03-001"
-        },
-        {
-          "family": "selector_categories",
-          "censusForm": "Character or Stage card",
-          "occurrences": 1,
-          "cards": 1,
-          "example": "OP15-106"
         }
       ]
     },
@@ -629,6 +573,34 @@
           "occurrences": 425,
           "cards": 367,
           "example": "EB01-003"
+        }
+      ]
+    },
+    {
+      "id": "self_player",
+      "definition": "Le joueur qui applique l'effet, en tant que joueur (« If you have … », « you and your opponent »).",
+      "rule": "4.2.1",
+      "evidence": [
+        {
+          "family": "residue",
+          "censusForm": "you have",
+          "occurrences": 27,
+          "cards": 27,
+          "example": "EB02-026"
+        },
+        {
+          "family": "residue",
+          "censusForm": "you",
+          "occurrences": 14,
+          "cards": 13,
+          "example": "EB04-055"
+        },
+        {
+          "family": "residue",
+          "censusForm": "you don't have",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "OP03-027"
         }
       ]
     },
@@ -702,6 +674,7 @@
       "definition": "Le coût de la carte, modificateurs compris, comparé à la valeur donnée.",
       "rule": "2.7.1",
       "comparable": true,
+      "valuesFrom": null,
       "evidence": [
         {
           "family": "selector_filters",
@@ -752,6 +725,7 @@
       "definition": "Le coût tel qu'il est imprimé sur la carte, comparé à la valeur donnée.",
       "rule": "4.9.2",
       "comparable": true,
+      "valuesFrom": null,
       "evidence": [
         {
           "family": "selector_filters",
@@ -781,6 +755,7 @@
       "definition": "La puissance de la carte, modificateurs compris, comparée à la valeur donnée.",
       "rule": "2.6.1",
       "comparable": true,
+      "valuesFrom": null,
       "evidence": [
         {
           "family": "selector_filters",
@@ -831,6 +806,7 @@
       "definition": "La puissance telle qu'elle est imprimée sur la carte, comparée à la valeur donnée.",
       "rule": "4.9.2",
       "comparable": true,
+      "valuesFrom": null,
       "evidence": [
         {
           "family": "selector_filters",
@@ -874,6 +850,7 @@
       "definition": "La carte a le type nommé entre accolades, ou l'un des types coordonnés.",
       "rule": "2.4.3",
       "comparable": false,
+      "valuesFrom": null,
       "evidence": [
         {
           "family": "selector_filters",
@@ -910,6 +887,7 @@
       "definition": "L'un des types de la carte contient le texte donné entre guillemets.",
       "rule": "2.4.3.1",
       "comparable": false,
+      "valuesFrom": null,
       "evidence": [
         {
           "family": "selector_filters",
@@ -925,6 +903,7 @@
       "definition": "La carte porte le nom donné entre crochets, résolu contre le corpus.",
       "rule": "2.1.2",
       "comparable": false,
+      "valuesFrom": null,
       "evidence": [
         {
           "family": "selector_filters",
@@ -947,6 +926,7 @@
       "definition": "Exclut de la sélection la carte nommée, ou celle qui porte l'effet.",
       "rule": null,
       "comparable": false,
+      "valuesFrom": null,
       "evidence": [
         {
           "family": "selector_filters",
@@ -980,38 +960,18 @@
     },
     {
       "id": "state",
-      "definition": "La carte est dans l'état nommé (redressée, épuisée, face visible).",
+      "definition": "La carte est dans l'état nommé (redressée, épuisée, face visible) : ses valeurs sont les états de `card-states.json`, qui portent leurs formes et leurs lignes du recensement.",
       "rule": "4.4.1",
       "comparable": false,
-      "evidence": [
-        {
-          "family": "selector_filters",
-          "censusForm": "rested",
-          "occurrences": 231,
-          "cards": 218,
-          "example": "EB01-002"
-        },
-        {
-          "family": "selector_filters",
-          "censusForm": "active",
-          "occurrences": 32,
-          "cards": 32,
-          "example": "EB01-004"
-        },
-        {
-          "family": "selector_filters",
-          "censusForm": "face-up",
-          "occurrences": 5,
-          "cards": 5,
-          "example": "EB03-051"
-        }
-      ]
+      "valuesFrom": "card-states",
+      "evidence": []
     },
     {
       "id": "color",
       "definition": "La carte a la couleur nommée.",
       "rule": "2.3.1",
       "comparable": false,
+      "valuesFrom": null,
       "evidence": [
         {
           "family": "selector_filters",
@@ -1027,6 +987,7 @@
       "definition": "La carte a l'attribut nommé entre chevrons.",
       "rule": "2.5.6",
       "comparable": false,
+      "valuesFrom": null,
       "evidence": [
         {
           "family": "selector_filters",
@@ -1042,6 +1003,7 @@
       "definition": "La carte imprime le mot-clef nommé entre crochets.",
       "rule": null,
       "comparable": false,
+      "valuesFrom": null,
       "evidence": [
         {
           "family": "selector_filters",
@@ -1084,6 +1046,50 @@
           "occurrences": 1,
           "cards": 1,
           "example": "EB03-001"
+        }
+      ]
+    },
+    {
+      "id": "has_counter",
+      "definition": "La carte a un (Symbole) Contre, quelle qu'en soit la valeur ; nié (« without a Counter »), elle n'en a pas.",
+      "rule": "2.10",
+      "comparable": false,
+      "valuesFrom": null,
+      "evidence": [
+        {
+          "family": "verbs",
+          "censusForm": "… without",
+          "occurrences": 3,
+          "cards": 3,
+          "example": "EB01-001"
+        },
+        {
+          "family": "residue",
+          "censusForm": "Counter",
+          "occurrences": 3,
+          "cards": 3,
+          "example": "OP17-063"
+        },
+        {
+          "family": "residue",
+          "censusForm": "a Counter have a",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "EB01-001"
+        },
+        {
+          "family": "residue",
+          "censusForm": "without a Counter have a",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "OP17-063"
+        },
+        {
+          "family": "residue",
+          "censusForm": "you only have Characters without a Counter",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "OP17-118"
         }
       ]
     }
@@ -1268,6 +1274,68 @@
           "occurrences": 4,
           "cards": 4,
           "example": "EB03-060"
+        }
+      ]
+    }
+  ],
+  "compositions": [
+    {
+      "parts": [
+        "leader",
+        "stage_card"
+      ],
+      "evidence": [
+        {
+          "family": "selector_categories",
+          "censusForm": "Leader or Stage cards",
+          "occurrences": 11,
+          "cards": 11,
+          "example": "OP10-043"
+        }
+      ]
+    },
+    {
+      "parts": [
+        "event",
+        "stage_card"
+      ],
+      "evidence": [
+        {
+          "family": "selector_categories",
+          "censusForm": "Event or Stage card",
+          "occurrences": 2,
+          "cards": 2,
+          "example": "EB01-008"
+        }
+      ]
+    },
+    {
+      "parts": [
+        "event",
+        "stage_card"
+      ],
+      "evidence": [
+        {
+          "family": "selector_categories",
+          "censusForm": "Event or Stage cards",
+          "occurrences": 2,
+          "cards": 2,
+          "example": "OP03-001"
+        }
+      ]
+    },
+    {
+      "parts": [
+        "character_card",
+        "stage_card"
+      ],
+      "evidence": [
+        {
+          "family": "selector_categories",
+          "censusForm": "Character or Stage card",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "OP15-106"
         }
       ]
     }

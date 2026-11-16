@@ -1,10 +1,11 @@
-# L'artefact compilé d'une carte One Piece — `CardAst.schema.json` 1.0
+# L'artefact compilé d'une carte One Piece — `CardAst.schema.json` 1.1
 
 Le compilateur du texte de carte écrit, pour chaque **numéro** de carte, un artefact JSON validé par
 [`Resources/Schema/CardAst.schema.json`](../../Resources/Schema/CardAst.schema.json). Ce document en dit la structure,
 nœud par nœud, avec la règle qui fonde chaque champ, et un exemple réel commenté. Le schéma est la source : ce qui est
 écrit ici le lit, et un champ qui n'y figure pas n'existe pas. Il a été posé par la
-[fiche E4/1.2](../../../../../docs/tasks/one-piece/E4-compilateur/1.2-cardast-schema-json.md).
+[fiche E4/1.2](../../../../../docs/tasks/one-piece/E4-compilateur/1.2-cardast-schema-json.md) et suit ses dictionnaires
+en 1.1 ([ADR 0210](../../../../../docs/adr/0210-les-dictionnaires-du-compilateur-one-piece-remis-d-accord-avec-le-schema-et-le-lexique.md)) : un artefact 1.0 est refusé.
 
 ## Trois principes
 
@@ -27,7 +28,7 @@ nœud par nœud, avec la règle qui fonde chaque champ, et un exemple réel comm
 
 | champ | ce qu'il porte | règle |
 |---|---|---|
-| `schemaVersion` | `1.0` | — |
+| `schemaVersion` | `1.1` | ADR 0210 |
 | `card` | le numéro compilé ; une illustration alternative n'a pas d'artefact | 2.14, ADR 0206 |
 | `language` | `en`, la langue des `source` | ADR 0206 |
 | `text`, `trigger` | deux listes **ordonnées** d'effets : le texte, et le `[Trigger]` | 2.8.3, 2.11, 10.1.5 |
@@ -41,8 +42,8 @@ anglaise du corpus (`english.text`, `english.triggerText`, intitulé `[Trigger]`
 | champ | ce qu'il porte | règle |
 |---|---|---|
 | `category` | `automatic`, `activated`, `permanent`, `replacement` ; `null` seulement si l'effet n'est pas résolu | 8.1.3 |
-| `windows` | **une liste** : un mot-clef entre crochets de rôle fenêtre (`[Main]/[Counter]` en donne deux), ou une fenêtre sans crochets de `windows.json` avec l'événement (une condition) ou la phase qu'elle nomme | 8.1.3.1.1, 8.1.3.2.1, 8.3.1.8 |
-| `restrictions` | **une liste** de conditions de validité ; `[DON!! xN]` porte sa valeur | 10.2.9, 10.2.11 à 10.2.13 |
+| `windows` | **une liste** : un mot-clef entre crochets de rôle fenêtre (`[Main]/[Counter]` en donne deux), ou une fenêtre sans crochets de `windows.json` avec l'événement (une condition) ou la phase qu'elle nomme — `at_start_of_phase` porte toujours la sienne | 8.1.3.1.1, 8.1.3.2.1, 8.3.1.8 |
+| `restrictions` | **une liste** de conditions de validité ; `[DON!! xN]` porte sa valeur ; « during your opponent's turn » est `opponents_turn` imprimé sans crochets | 10.2.9, 10.2.11 à 10.2.13 |
 | `effectKeywords` | les mots-clefs d'effet imprimés seuls (`[Blocker]`) ; `[Trigger]` en tête de la section `trigger` | 10.1 |
 | `condition` | la condition de validité d'un effet **permanent** | 8.1.3.3.2 |
 | `cost` | le coût d'activation, ou `null` | 8.3.1 |
@@ -72,8 +73,8 @@ une instruction (« trash 1 card from your hand »).
 | `condition` | la condition qui ouvre la clause (« Then, if … , ») | 4.10.1 |
 | `verb` | un verbe d'`instructions.json`, ou le mot-clef `ko` ou `trash` | 10.2.1, 10.2.14 |
 | `predicate` | une phrase déclarative (`gains`, `has`, `would`…) de `predicates.json` | — |
-| `target`, `recipient` | ce sur quoi elle porte, à qui elle donne : un sélecteur ou un joueur | — |
-| `from`, `to` | la zone de départ, la zone d'arrivée avec sa position et son ordre | 3.1 |
+| `target`, `recipient` | ce sur quoi elle porte, à qui elle donne : un sélecteur (un joueur en est un) | — |
+| `from`, `to` | la zone de départ (« from »), la zone d'arrivée (« to », « at ») avec sa position et son ordre | 3.1 |
 | `modifier` | un modificateur et sa valeur **signée** (`power_decrease`, −2000) | 2.6.3, 2.7.6 |
 | `grants` | les mots-clefs d'effet donnés (« gains [Rush] ») | 10.1 |
 | `state` | l'état visé ou d'arrivée | 4.4 |
@@ -95,7 +96,7 @@ quantités, 18 déterminants, 35 catégories et 42 filtres.
 | `owner` | le déterminant ou le propriétaire (`your`, `opponents`, `this`, `demonstrative`…) | — |
 | `categories` | une ou plusieurs catégories (`leader_or_character`, `don_card`…) | 2.2 |
 | `filters` | les filtres : caractéristique, comparateur, valeur (nombre, référence, état, mot-clef, couleur, attribut), `valueMax` pour `between`, `negated` | 2.1 à 2.7 |
-| `zone` | où se trouve ce qu'il désigne (« on your field ») | 3.1 |
+| `zone` | où se trouve ce qu'il désigne (« in your hand », « on your field ») | 3.1 |
 | `refersTo` | pour une **anaphore** (`it`, `the rest`, `that card`) : l'identifiant du sélecteur antérieur qu'elle reprend | — |
 
 Un nom de carte, un type entre accolades ou un texte entre guillemets sont des **références** (`Reference`) : le
@@ -103,11 +104,15 @@ texte sans délimiteurs, et la preuve de leur résolution contre le corpus — l
 portent et l'un d'eux —, ou `null` quand la référence est pendante (⚖️ E4-6). Plusieurs valeurs coordonnées par
 « or » (« {Supernovas} or {Straw Hat Crew} type ») sont une seule valeur `{any: […]}`.
 
-Un joueur nommé comme tel (« you » sujet d'une condition) est un `PlayerNode` (`your`, `opponents`).
+Un joueur nommé comme tel (« you », « your opponent » sujet ou cible) est un **sélecteur** de catégorie `self_player`
+ou `opponent_player` : c'est la seule façon dont l'artefact nomme un joueur. La **direction** d'une zone (`zones.json`,
+`kind` `direction` : `source`, `destination`, `location`) n'est pas une valeur : c'est le champ qui tient la zone —
+`Instruction.from`, `Instruction.to`, `Selector.zone`. Le déterminant d'une phase (`PhaseRef.owner`) est celui d'une
+zone (`your`, `their`).
 
 ### La condition — `Condition`
 
-Une feuille — un sujet (sélecteur ou joueur), un prédicat, `negated`, et ce que le prédicat lit du sujet (un sélecteur
+Une feuille — un sujet (un sélecteur), un prédicat, `negated`, et ce que le prédicat lit du sujet (un sélecteur
 « 2 or less Life cards », ou un filtre « the {X} type ») —, ou une composition `and`/`or` d'au moins deux conditions.
 
 ### Le diagnostic — `Diagnostic`
@@ -134,7 +139,7 @@ en voici l'ossature, les `source` réduits au texte et les champs `null` ou vide
 
 ```jsonc
 {
-  "schemaVersion": "1.0", "card": "OP01-016", "language": "en",
+  "schemaVersion": "1.1", "card": "OP01-016", "language": "en",
   "text": [{
     "id": "t0", "category": "automatic",                        // 8.1.3.1 : une fenêtre automatique
     "windows": [{"keyword": "on_play"}],                         // [On Play], 10.2.6
@@ -178,5 +183,5 @@ et l'erreur que le schéma rend.
   existant, avec un ADR.
 - **Le palier B** ajoute `fr` à `language` : une montée mineure, aucun nœud ne change.
 
-Les formes que la 1.0 ne représente pas, et leur fréquence, sont mesurées dans la fiche
+Les formes que la 1.1 ne représente pas plus que la 1.0, et leur fréquence, sont mesurées dans la fiche
 ([`#mesures-e4-1-2`](../../../../../docs/tasks/one-piece/E4-compilateur/1.2-cardast-schema-json.md#mesures-e4-1-2)).

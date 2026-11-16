@@ -47,7 +47,9 @@ final class OnePieceLexiconTest extends TestCase
 
         self::assertSame(['durations:this_turn'], self::keys($table->candidates('during this turn')));
         self::assertSame(['keywords:trash', 'zones:trash_zone'], self::keys($table->candidates('trash')));
-        self::assertSame([], $table->candidates('during your opponent\'s turn'), 'no entry prints it');
+        // E4/1.3.1 ranged « during your opponent's turn » as the validity condition printed without brackets.
+        self::assertSame(['keywords:opponents_turn'], self::keys($table->candidates('during your opponent\'s turn')));
+        self::assertSame([], $table->candidates('the number of'), 'no entry prints it');
     }
 
     public function test_the_forms_of_an_entry_in_file_order(): void

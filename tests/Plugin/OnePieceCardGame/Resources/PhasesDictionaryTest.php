@@ -70,7 +70,9 @@ final class PhasesDictionaryTest extends TestCase
     {
         $others = array_column(self::json(self::DICTIONARIES . 'keywords.json')['keywords'], 'id');
         foreach (glob(self::ROOT . self::DICTIONARIES . '*.json') ?: [] as $file) {
-            if (in_array(basename($file), ['phases.json', 'keywords.json'], true)) {
+            // A lexicon NAMES entries by their identifier (E4/1.4); it defines none.
+            $name = basename($file);
+            if (in_array($name, ['phases.json', 'keywords.json'], true) || str_starts_with($name, 'lexicon.')) {
                 continue;
             }
             foreach (self::json(self::DICTIONARIES . basename($file)) as $list) {

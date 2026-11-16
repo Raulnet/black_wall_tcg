@@ -47,6 +47,7 @@ final class LexiconTest extends TestCase
         'durations' => ['durations'],
         'modifiers' => ['modifiers'],
         'don-symbols' => ['symbols'],
+        'phases' => ['phases'],
         'keywords' => ['keywords'],
     ];
 
@@ -109,7 +110,7 @@ final class LexiconTest extends TestCase
             return $d;
         }];
         yield 'an unknown dictionary' => [static function (array $d): array {
-            $d['entries'][0]['dictionary'] = 'phases';
+            $d['entries'][0]['dictionary'] = 'bracket-exclusions';
 
             return $d;
         }];

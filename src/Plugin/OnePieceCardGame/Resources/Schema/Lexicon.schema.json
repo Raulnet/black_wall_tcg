@@ -3,7 +3,7 @@
   "$id": "onepiece/lexicon.schema.json",
   "title": "One Piece Card Game — le lexique d'une langue",
   "description": "Pour une langue, les formes que les cartes impriment de chaque entrée des dictionnaires fermés du compilateur (Resources/Dictionary/, ADR 0209) et de keywords.json : lexicon.en.json, puis lexicon.fr.json au palier B, contre ce même schéma.",
-  "$comment": "Version 1.0 (one-piece E4/1.4). Une entrée est désignée par son dictionnaire et son identifiant, jamais redéfinie. Une forme est du texte imprimé dans une notation fermée (document/ast/lexicon.md#notation) : des caractères imprimés, une espace pour toute suite de blancs, `{nom}` pour une variable de la liste fermée. Chaque forme cite au moins une carte qui l'imprime (⚖️ E4-7). Ce qui se replie est un repli NOMMÉ (`folds`) ; une forme partagée par deux entrées est DÉCLARÉE (`ambiguities`) ; une entrée sans forme imprimée est LISTÉE (`unprinted`).",
+  "$comment": "Version 1.1 (one-piece E4/1.3.1, ADR 0210 ; 1.0 : one-piece E4/1.4). Une entrée est désignée par son dictionnaire et son identifiant, jamais redéfinie. Une forme est du texte imprimé dans une notation fermée (document/ast/lexicon.md#notation) : des caractères imprimés, une espace pour toute suite de blancs, `{nom}` pour une variable de la liste fermée. Chaque forme cite au moins une carte qui l'imprime (⚖️ E4-7). Ce qui se replie est un repli NOMMÉ (`folds`) ; une forme partagée par deux entrées est DÉCLARÉE (`ambiguities`) ; une entrée sans forme imprimée est LISTÉE (`unprinted`).",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -19,7 +19,7 @@
   "properties": {
     "version": {
       "description": "La version de CE schéma que le fichier porte.",
-      "const": "1.0"
+      "const": "1.1"
     },
     "language": {
       "description": "La langue du fichier, celle de son nom (`lexicon.{language}.json`).",
@@ -127,6 +127,7 @@
         "zones",
         "card-states",
         "durations",
+        "phases",
         "modifiers",
         "don-symbols",
         "keywords"

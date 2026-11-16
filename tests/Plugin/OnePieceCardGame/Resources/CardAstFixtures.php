@@ -15,7 +15,7 @@ namespace App\Tests\Plugin\OnePieceCardGame\Resources;
 final class CardAstFixtures
 {
     /** An identifier of a dictionary, a node, a card number or the schema version: nothing else may be a string. */
-    private const IDENTIFIER = '~^([a-z][a-z0-9]*(_[a-z0-9]+)*|[tg][0-9]+(\.[a-z0-9]+)*|[A-Z]+[0-9]*-[0-9]+|1\.0)$~';
+    private const IDENTIFIER = '~^([a-z][a-z0-9]*(_[a-z0-9]+)*|[tg][0-9]+(\.[a-z0-9]+)*|[A-Z]+[0-9]*-[0-9]+|1\.[0-9]+)$~';
 
     /**
      * Every `source` (and `_unparsed` fragment) that is not the text found at its positions in its section.

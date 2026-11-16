@@ -1,5 +1,5 @@
 {
-    "version": "1.0",
+    "version": "1.1",
     "language": "en",
     "source": {
         "corpus": "Cards/cards.normalized.json",
@@ -429,6 +429,12 @@
                         "EB02-005",
                         "EB03-004"
                     ]
+                },
+                {
+                    "form": "during your opponent's turn",
+                    "cards": [
+                        "OP15-092"
+                    ]
                 }
             ]
         },
@@ -571,10 +577,10 @@
         },
         {
             "dictionary": "windows",
-            "id": "at_start_of_main_phase",
+            "id": "at_start_of_phase",
             "forms": [
                 {
-                    "form": "at the start of their next Main Phase",
+                    "form": "at the start of",
                     "cards": [
                         "PRB02-005"
                     ]
@@ -2011,6 +2017,20 @@
         },
         {
             "dictionary": "selector",
+            "id": "self_player",
+            "forms": [
+                {
+                    "form": "you",
+                    "cards": [
+                        "EB02-026",
+                        "EB04-055",
+                        "OP03-027"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "selector",
             "id": "effect",
             "forms": [
                 {
@@ -2327,6 +2347,20 @@
         },
         {
             "dictionary": "selector",
+            "id": "has_counter",
+            "forms": [
+                {
+                    "form": "Counter",
+                    "cards": [
+                        "EB01-001",
+                        "OP17-063",
+                        "OP17-118"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "selector",
             "id": "or_less",
             "forms": [
                 {
@@ -2546,6 +2580,72 @@
             ]
         },
         {
+            "dictionary": "zones",
+            "id": "source",
+            "forms": [
+                {
+                    "form": "from",
+                    "cards": [
+                        "EB01-002",
+                        "EB01-009",
+                        "EB01-013"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "zones",
+            "id": "destination",
+            "forms": [
+                {
+                    "form": "to",
+                    "cards": [
+                        "EB01-019",
+                        "EB01-020",
+                        "EB01-031"
+                    ]
+                },
+                {
+                    "form": "at",
+                    "cards": [
+                        "EB01-009",
+                        "EB01-011",
+                        "EB01-030"
+                    ]
+                },
+                {
+                    "form": "back in",
+                    "cards": [
+                        "EB01-052",
+                        "OP13-105",
+                        "ST13-004"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "zones",
+            "id": "location",
+            "forms": [
+                {
+                    "form": "in",
+                    "cards": [
+                        "EB01-022",
+                        "EB01-024",
+                        "EB01-026"
+                    ]
+                },
+                {
+                    "form": "on",
+                    "cards": [
+                        "EB02-010",
+                        "EB02-013",
+                        "EB02-032"
+                    ]
+                }
+            ]
+        },
+        {
             "dictionary": "card-states",
             "id": "active",
             "forms": [
@@ -2695,6 +2795,78 @@
                         "OP07-018",
                         "OP07-099",
                         "ST10-016"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "phases",
+            "id": "refresh_phase",
+            "forms": [
+                {
+                    "form": "Refresh Phase",
+                    "cards": [
+                        "EB02-015",
+                        "EB02-021",
+                        "EB05-018"
+                    ]
+                },
+                {
+                    "form": "Refresh Phases",
+                    "cards": [
+                        "OP05-040"
+                    ],
+                    "fold": "plural",
+                    "of": "Refresh Phase"
+                }
+            ]
+        },
+        {
+            "dictionary": "phases",
+            "id": "draw_phase",
+            "forms": [
+                {
+                    "form": "Draw Phase",
+                    "cards": [
+                        "OP05-053"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "phases",
+            "id": "don_phase",
+            "forms": [
+                {
+                    "form": "DON!! Phase",
+                    "cards": [
+                        "OP13-003"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "phases",
+            "id": "main_phase",
+            "forms": [
+                {
+                    "form": "Main Phase",
+                    "cards": [
+                        "PRB02-005"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "phases",
+            "id": "end_phase",
+            "forms": [
+                {
+                    "form": "End Phase",
+                    "cards": [
+                        "EB03-017",
+                        "EB03-037",
+                        "EB04-004"
                     ]
                 }
             ]
@@ -2923,7 +3095,7 @@
         {
             "dictionary": "selector",
             "id": "state",
-            "reason": "Se lit par les formes de card-states.json (« rested », « active », « face-up ») dans un sélecteur."
+            "reason": "Ses valeurs sont les entrées de card-states.json (valuesFrom), dont les formes se lisent dans un sélecteur (« rested », « active », « face-up ») : le filtre n'a pas de forme propre."
         },
         {
             "dictionary": "selector",

@@ -3,7 +3,7 @@
   "$id": "onepiece/selector.schema.json",
   "title": "One Piece Card Game — les parties du sélecteur",
   "description": "Un sélecteur se COMPOSE (quantité, déterminant, filtres, catégorie) : chaque partie est une liste fermée, jamais le groupe nominal entier. Les noms entre crochets et les types se résolvent contre le corpus (⚖️ E4-6) : ils ne sont pas des entrées.",
-  "$comment": "Version 1.0 (one-piece E4/1.3, ADR 0209). Une entrée NOMME un élément du texte de carte et dit ce qu'il fait ; elle ne porte AUCUNE forme imprimée — c'est le lexique (E4/1.4) qui relie une forme anglaise à un identifiant. `evidence` pointe vers les lignes du recensement (E4/0.2, `onepiece:ast:census --format=json --limit=0`) que l'entrée couvre : `censusForm` est la clef NORMALISÉE de la ligne (N, {T}, [NAME]…), une adresse de mesure qu'aucun compilateur ne lit.",
+  "$comment": "Version 1.1 (one-piece E4/1.3.1, ADR 0210 ; 1.0 : one-piece E4/1.3, ADR 0209). Une entrée NOMME un élément du texte de carte et dit ce qu'il fait ; elle ne porte AUCUNE forme imprimée — c'est le lexique (E4/1.4) qui relie une forme anglaise à un identifiant. `evidence` pointe vers les lignes du recensement (E4/0.2, `onepiece:ast:census --format=json --limit=0`) que l'entrée couvre : `censusForm` est la clef NORMALISÉE de la ligne (N, {T}, [NAME]…), une adresse de mesure qu'aucun compilateur ne lit.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -13,12 +13,13 @@
     "owners",
     "categories",
     "filters",
-    "comparators"
+    "comparators",
+    "compositions"
   ],
   "properties": {
     "version": {
       "description": "La version de CE schéma que le fichier porte.",
-      "const": "1.0"
+      "const": "1.1"
     },
     "source": {
       "description": "Le document et la révision contre lesquels chaque `rule` se lit.",
@@ -77,6 +78,14 @@
       "minItems": 1,
       "items": {
         "$ref": "#/$defs/ComparatorsEntry"
+      }
+    },
+    "compositions": {
+      "description": "Les catégories COMPOSÉES que le texte coordonne (« Leader or Stage cards ») : une ligne du recensement qui nomme deux entrées n'est la preuve d'aucune des deux, elle est leur composition — l'artefact l'écrit comme plusieurs `categories`.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/Composition"
       }
     }
   },
@@ -278,6 +287,7 @@
         "definition",
         "rule",
         "comparable",
+        "valuesFrom",
         "evidence"
       ],
       "properties": {
@@ -296,10 +306,61 @@
           "description": "Vrai quand le filtre lit une valeur que `comparators` compare.",
           "type": "boolean"
         },
+        "valuesFrom": {
+          "description": "Le dictionnaire dont les entrées sont les valeurs du filtre et portent ses formes : `card-states` pour `state`, `null` sinon. Un filtre qui a ses valeurs ailleurs n'a pas de ligne du recensement à lui.",
+          "enum": [
+            "card-states",
+            null
+          ]
+        },
         "evidence": {
-          "$ref": "#/$defs/Evidence"
+          "description": "Les lignes du recensement : aucune quand `valuesFrom` les donne ailleurs.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CensusRow"
+          }
         }
-      }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "valuesFrom"
+            ],
+            "properties": {
+              "valuesFrom": {
+                "const": null
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "evidence": {
+                "minItems": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "valuesFrom"
+            ],
+            "properties": {
+              "valuesFrom": {
+                "const": "card-states"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "evidence": {
+                "maxItems": 0
+              }
+            }
+          }
+        }
+      ]
     },
     "ComparatorsEntry": {
       "type": "object",
@@ -321,6 +382,28 @@
         },
         "rule": {
           "$ref": "#/$defs/Rule"
+        },
+        "evidence": {
+          "$ref": "#/$defs/Evidence"
+        }
+      }
+    },
+    "Composition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "parts",
+        "evidence"
+      ],
+      "properties": {
+        "parts": {
+          "description": "Les catégories composées, par leur identifiant dans `categories`.",
+          "type": "array",
+          "minItems": 2,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/Id"
+          }
         },
         "evidence": {
           "$ref": "#/$defs/Evidence"

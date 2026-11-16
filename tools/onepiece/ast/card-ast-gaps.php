@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 /*
- * How often the English card text prints a form that `CardAst.schema.json` 1.0 does not represent, or represents only
- * as a node it says it could not read (one-piece E4/1.2).
+ * How often the English card text prints a form that `CardAst.schema.json` 1.1 (as 1.0) does not represent, or
+ * represents only as a node it says it could not read (one-piece E4/1.2 ; two rows added by E4/1.3.1).
  *
  *   docker compose exec -T php php tools/onepiece/ast/card-ast-gaps.php
  *
@@ -19,6 +19,9 @@ declare(strict_types=1);
 const PATTERNS = [
     'a count compared to a count' => '/(equal to or (less|more) than|less than|more than|equal to) the number/',
     '« the number of » (a count as a value)' => '/\bthe number of\b/',
+    // E4/1.3.1, point 8: the comparisons to a COMPUTED quantity, counted and left as a named rest.
+    '« equal to or less than the number of » (a value bounded by a count)' => '/equal to or less than the number of/',
+    '« there is / there are » (an existence, often counted)' => '/\b[Tt]here (is|are)\b/',
     '« for every / for each » (an amount per item)' => '/\bfor (every|each)\b/',
     'a cause (« by an effect », « in battle »)' => "/(by (an|your opponent's|your) effects?|in battle)/",
     'a past event as a filter (« played this turn », « K.O.\'d by »)'

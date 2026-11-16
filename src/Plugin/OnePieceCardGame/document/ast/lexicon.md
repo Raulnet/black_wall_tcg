@@ -121,23 +121,24 @@ lexique ne dit pas comment les cartes l'impriment :
 | `effect-categories:automatic`, `effect-categories:activated` | se lisent par leur fenêtre (un mot-clef de rôle `automatic_window` ou `activation_window`, `windows:when`) |
 | `effect-categories:permanent` | c'est l'absence de fenêtre |
 | `keywords:end_of_opponents_turn` | aucune carte anglaise n'imprime `[End of Your Opponent's Turn]` |
-| `selector:state` | se lit par les formes de `card-states` |
+| `selector:state` | ses valeurs sont les entrées de `card-states` (`valuesFrom`), qui portent les formes |
 | `selector:has_keyword` | se lit par la forme du mot-clef dans un sélecteur |
 | `selector:equal` | c'est l'absence de comparateur (« with a cost of 3 ») |
 
 ## Ce que le lexique ne porte pas
 
 Le lexique ne porte que des formes d'entrées : un mot qu'aucune entrée ne nomme reste un mot. La mesure les compte, et
-ils sont de quatre sortes :
+ils sont de deux sortes :
 
-- **la grammaire du segmenteur** (E4/2.2) : `If`, `Then,`, `and`, `or`, `You may` hors de son verbe ;
-- **les prépositions d'une zone** (`from`, `to`, `at`, `in`, `on`) : `zones.json` nomme la zone et la position, pas
-  la direction, si bien que `from your hand` se lit `from` + `your` + `hand` et que `from` n'a pas d'entrée ;
-- **le joueur sujet** (`you`) : `selector` nomme l'adversaire comme joueur (`opponent`), pas le joueur qui applique
-  l'effet ;
-- **ce que les dictionnaires n'ont pas encore** : les phases du tour (`Refresh Phase`, `Main Phase` hors de
-  `at the start of their next Main Phase`), les comparaisons à une quantité calculée (`equal to or less than the number
-  of`), `there is`, `the number of`, `during your opponent's turn`.
+- **la grammaire du segmenteur** (E4/2.2) : `If`, `Then,`, `and`, `or`, `without` (la négation d'un filtre) ;
+- **ce que les dictionnaires n'ont pas** : les comparaisons à une quantité calculée (`equal to or less than the number
+  of`), `there is`, `the number of` — qui attendent la montée du schéma après le Set témoin (E4/5.1).
+
+**Une préposition de zone se lit partout où elle est imprimée.** `from` (`zones:source`), `to`, `at`, `back in`
+(`zones:destination`), `in` et `on` (`zones:location`) disent la direction d'une zone ; mais `to` s'imprime aussi hors
+d'une zone (« equal to », « according to the rules », « give … to your Leader ») et `in` hors d'une zone (« in
+battle »). La forme ne mène à `zones:*` que devant une zone, ce que le parseur tranche (E4/2.3) ; la mesure, qui pave
+sans grammaire, les compte partout — un plafond.
 
 ## Ajouter une langue
 

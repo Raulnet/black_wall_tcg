@@ -1,5 +1,5 @@
 {
-  "version": "1.0",
+  "version": "1.1",
   "source": {
     "document": "OnePiece_Regles_completes_fr_FR.md",
     "revision": "1.2.1"
@@ -10,6 +10,7 @@
       "definition": "Une clause « quand… » : l'événement qu'elle nomme est la fenêtre d'activation d'un effet automatique.",
       "rule": "8.3.1.8",
       "category": "automatic",
+      "parameter": null,
       "evidence": [
         {
           "family": "connectors",
@@ -39,6 +40,7 @@
       "definition": "L'effet s'active au début du tour, dans la phase de Recharge.",
       "rule": "6.2.2",
       "category": "automatic",
+      "parameter": null,
       "evidence": [
         {
           "family": "residue",
@@ -50,10 +52,11 @@
       ]
     },
     {
-      "id": "at_start_of_main_phase",
-      "definition": "Ce qui est différé s'applique au début de la phase Principale nommée.",
+      "id": "at_start_of_phase",
+      "definition": "Ce qui est différé s'applique au début de la phase nommée, que la fenêtre lit dans `phases.json` (« at the start of their next Main Phase ») ; 6.5.1 le dit de la phase Principale, la seule que les cartes impriment.",
       "rule": "6.5.1",
       "category": "automatic",
+      "parameter": "phase",
       "evidence": [
         {
           "family": "residue",
@@ -69,6 +72,7 @@
       "definition": "Ce qui est différé s'applique à la fin du combat nommé.",
       "rule": "7.1.5.2",
       "category": "automatic",
+      "parameter": null,
       "evidence": [
         {
           "family": "residue",
@@ -91,6 +95,7 @@
       "definition": "Ce qui est différé s'applique à la fin du tour nommé.",
       "rule": null,
       "category": "automatic",
+      "parameter": null,
       "evidence": [
         {
           "family": "residue",
@@ -120,6 +125,7 @@
       "definition": "Ce qui est différé s'applique au début de la partie, avant le premier tour.",
       "rule": null,
       "category": "permanent",
+      "parameter": null,
       "evidence": [
         {
           "family": "residue",
@@ -135,6 +141,7 @@
       "definition": "La prochaine fois que l'événement nommé se produit pendant la durée donnée, l'effet s'y applique une fois.",
       "rule": null,
       "category": "automatic",
+      "parameter": null,
       "evidence": [
         {
           "family": "residue",

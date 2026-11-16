@@ -7,12 +7,12 @@
   },
   "covers": [
     "according_to_rules",
-    "unresolved",
+    "counter_filter",
     "counter_modifier",
     "duration_until"
   ],
   "artifact": {
-    "schemaVersion": "1.0",
+    "schemaVersion": "1.1",
     "card": "EB01-001",
     "language": "en",
     "text": [
@@ -88,12 +88,12 @@
                   }
                 },
                 {
-                  "filter": null,
+                  "filter": "has_counter",
                   "comparator": null,
                   "value": null,
                   "valueMax": null,
                   "negated": true,
-                  "resolved": false,
+                  "resolved": true,
                   "source": {
                     "text": "without a Counter",
                     "start": 48,
@@ -186,7 +186,15 @@
                   "start": 143,
                   "end": 146
                 },
-                "player": "your"
+                "resolved": true,
+                "quantity": null,
+                "owner": null,
+                "categories": [
+                  "self_player"
+                ],
+                "filters": [],
+                "zone": null,
+                "refersTo": null
               },
               "predicate": "has",
               "negated": false,
@@ -286,19 +294,6 @@
       }
     ],
     "trigger": [],
-    "diagnostics": [
-      {
-        "code": "unresolved",
-        "section": "text",
-        "node": "t0.i0.target",
-        "source": {
-          "text": "without a Counter",
-          "start": 48,
-          "end": 65
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

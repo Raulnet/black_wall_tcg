@@ -12,8 +12,9 @@ declare(strict_types=1);
  * reads, family by family, which census rows an entry's `evidence` names. A row is COVERED when an entry names it,
  * when the census reads it as a keyword of `keywords.json` (`headers`, `inline_brackets`), or when it is covered BY
  * CONSTRUCTION — the absence `—` of a quantity or an owner, a card name resolved against the corpus (⚖️ E4-6), as a
- * category (`[NAME]`) or inline (a bracket the census reads as `nom de carte`). The connectors are the segmenter's
- * grammar (E4/2.2), not a dictionary of this task: they are not measured.
+ * category (`[NAME]`) or inline (a bracket the census reads as `nom de carte`), or a COMPOSITION of entries that
+ * `selector.json` declares (`Leader or Stage cards`, E4/1.3.1): a row naming two entries is the evidence of neither.
+ * The connectors are the segmenter's grammar (E4/2.2), not a dictionary of this task: they are not measured.
  *
  * Share of occurrences = covered occurrences / (filed + unfiled occurrences). Share of cards = the census definition:
  * a card is covered when EVERY form it prints in the family is covered and it prints no unfiled form. The census
@@ -63,10 +64,17 @@ foreach ($lines as $line) {
 }
 
 $named = [];
-$walk = static function (mixed $node, string $owner) use (&$walk, &$named): void {
+$composed = [];
+$walk = static function (mixed $node, string $owner) use (&$walk, &$named, &$composed): void {
     if (!is_array($node)) {
         return;
     }
+    foreach ($node['compositions'] ?? [] as $composition) {
+        foreach ($composition['evidence'] as $row) {
+            $composed[$row['family']][$row['censusForm']] = true;
+        }
+    }
+    unset($node['compositions']);
     if (isset($node['family'], $node['censusForm'])) {
         $named[$node['family']][$node['censusForm']][] = $owner;
 
@@ -110,7 +118,10 @@ foreach (FAMILIES as $name) {
         $cardName = in_array('nom de carte', array_keys($data['details']), true);
         if (isset($named[$name][$form]) || $keyword !== []) {
             $covered += $data['occurrences'];
-        } elseif (isset(BY_CONSTRUCTION[$name][$form]) || ($name === 'inline_brackets' && $cardName)) {
+        } elseif (
+            isset(BY_CONSTRUCTION[$name][$form]) || isset($composed[$name][$form])
+            || ($name === 'inline_brackets' && $cardName)
+        ) {
             $byConstruction += $data['occurrences'];
         } else {
             $rest[] = ['form' => $form, 'occurrences' => $data['occurrences'], 'cards' => count($data['cards'])];

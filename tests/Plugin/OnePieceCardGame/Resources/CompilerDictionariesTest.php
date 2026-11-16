@@ -11,7 +11,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * **The closed dictionaries of the text compiler, held against their schemas, against each other and against the
- * rulebook** (one-piece E4/1.3, ADR 0209).
+ * rulebook** (one-piece E4/1.3, ADR 0209 ; remis d'accord par E4/1.3.1, ADR 0210).
  *
  * Each dictionary names what the English card text prints — a verb, a window, a selector part, a zone — and says what
  * it does; none carries a printed form (that is the lexicon, E4/1.4). Every identifier is defined ONCE across all of
@@ -41,6 +41,14 @@ final class CompilerDictionariesTest extends TestCase
         'durations.json' => ['Durations.schema.json', ['durations']],
         'modifiers.json' => ['Modifiers.schema.json', ['modifiers']],
         'don-symbols.json' => ['DonSymbols.schema.json', ['symbols']],
+        'phases.json' => ['Phases.schema.json', ['phases']],
+    ];
+
+    /** The version each file carries: those E4/1.3.1 changed went to 1.1 (ADR 0210). */
+    private const VERSIONS = [
+        'effect-categories.json' => '1.0', 'windows.json' => '1.1', 'instructions.json' => '1.0',
+        'predicates.json' => '1.0', 'selector.json' => '1.1', 'zones.json' => '1.1', 'card-states.json' => '1.0',
+        'durations.json' => '1.1', 'modifiers.json' => '1.0', 'don-symbols.json' => '1.0', 'phases.json' => '1.0',
     ];
 
     /** @var array<string, true>|null */
@@ -68,7 +76,8 @@ final class CompilerDictionariesTest extends TestCase
         $document = self::json(self::DICTIONARIES . $file);
 
         self::assertSame([], JsonSchemaSubset::validate($document, self::schema($file)));
-        self::assertSame('1.0', $document['version']);
+        self::assertSame(self::VERSIONS[$file], $document['version']);
+        self::assertSame(self::VERSIONS[$file], self::schema($file)['properties']['version']['const']);
         $source = ['document' => 'OnePiece_Regles_completes_fr_FR.md', 'revision' => '1.2.1'];
         self::assertSame($source, $document['source']);
     }
@@ -108,8 +117,9 @@ final class CompilerDictionariesTest extends TestCase
         $counts = array_count_values($ids);
 
         self::assertSame([], array_keys(array_filter($counts, static fn (int $n): bool => $n > 1)));
-        // Measured on the 1.0 dictionaries: 24 keywords and 120 entries.
-        self::assertCount(24 + 120, $ids);
+        // Measured: 24 keywords, the 120 entries of the 1.3, `phases.json` (5) and the four of E4/1.3.1
+        // (`source`, `destination`, `location`, `self_player`, `has_counter`).
+        self::assertCount(24 + 120 + 5 + 5, $ids);
     }
 
     public function test_every_rule_cited_exists_in_the_rulebook(): void
@@ -128,14 +138,20 @@ final class CompilerDictionariesTest extends TestCase
             self::assertArrayHasKey($keyword['roleRule'], $rules, "keywords.json {$keyword['id']} roleRule");
         }
 
-        // Measured: 68 entries cite a rule, 52 name none — the rulebook does not define them.
-        self::assertSame(68, $cited);
+        // Measured: 74 entries cite a rule, 56 name none — the rulebook does not define them. E4/1.3.1 added
+        // 4.2.1 (`self_player`) and 2.10 (`has_counter`), and withdrew 2.2.4.2 from `character_card`, which the
+        // English text prints for a Character in any zone; the five phases cite 6.2 to 6.6.
+        self::assertSame(74, $cited);
     }
 
     public function test_a_reference_names_a_keyword_of_the_role_its_dictionary_holds(): void
     {
         $roles = array_column(self::keywords(), 'role', 'id');
-        $expected = ['instructions.json' => 'instruction', 'don-symbols.json' => 'cost'];
+        // `durations.json` refers to a validity condition: « during your opponent's turn » (OP15-092), which the
+        // census files as a duration, is `opponents_turn` printed without brackets (10.2.12.1).
+        $expected = [
+            'instructions.json' => 'instruction', 'durations.json' => 'validity_condition', 'don-symbols.json' => 'cost',
+        ];
         $referenced = [];
         foreach ($expected as $file => $role) {
             foreach (self::json(self::DICTIONARIES . $file)['keywordReferences'] as $reference) {
@@ -144,7 +160,7 @@ final class CompilerDictionariesTest extends TestCase
             }
         }
 
-        self::assertSame(['ko', 'trash', 'don_minus_x'], $referenced);
+        self::assertSame(['ko', 'trash', 'opponents_turn', 'don_minus_x'], $referenced);
     }
 
     /**
@@ -194,6 +210,55 @@ final class CompilerDictionariesTest extends TestCase
 
         self::assertSame(['cost', 'base_cost', 'power', 'base_power'], array_column($comparable, 'id'));
         self::assertSame(['or_less', 'or_more', 'equal', 'between'], array_column($selector['comparators'], 'id'));
+    }
+
+    /**
+     * A window that reads a phase says so (`parameter: phase`) and names none in its identifier: the phase is an entry
+     * of `phases.json`, read from the text (E4/1.3.1).
+     */
+    public function test_a_window_names_no_phase_and_says_when_it_reads_one(): void
+    {
+        $phases = array_column(self::entries('phases.json'), 'id');
+        $reading = [];
+        foreach (self::entries('windows.json') as $window) {
+            foreach ($phases as $phase) {
+                self::assertStringNotContainsString($phase, $window['id']);
+            }
+            if ($window['parameter'] === 'phase') {
+                $reading[] = $window['id'];
+            }
+        }
+
+        self::assertSame(['at_start_of_phase'], $reading);
+    }
+
+    /**
+     * A census row that names two categories is a COMPOSITION of entries, never the evidence of each; and a filter
+     * whose values are another dictionary's entries (`state`, `card-states.json`) carries no census row of its own.
+     */
+    public function test_a_composed_category_and_a_borrowed_filter_are_said_as_such(): void
+    {
+        $selector = self::json(self::DICTIONARIES . 'selector.json');
+        $categories = array_column($selector['categories'], 'id');
+        $composed = [];
+        foreach ($selector['compositions'] as $composition) {
+            self::assertSame([], array_values(array_diff($composition['parts'], $categories)));
+            array_push($composed, ...array_column($composition['evidence'], 'censusForm'));
+        }
+        foreach ($selector['categories'] as $category) {
+            $forms = array_column($category['evidence'], 'censusForm');
+            self::assertSame([], array_values(array_intersect($forms, $composed)), $category['id']);
+        }
+        $borrowed = array_filter($selector['filters'], static fn (array $f): bool => $f['valuesFrom'] !== null);
+
+        self::assertSame(['state' => 'card-states'], array_column($borrowed, 'valuesFrom', 'id'));
+        self::assertSame([], $borrowed[array_key_first($borrowed)]['evidence']);
+        $states = self::json(self::DICTIONARIES . 'card-states.json')['states'];
+        $printed = [];
+        foreach ($states as $state) {
+            array_push($printed, ...array_column($state['evidence'], 'censusForm'));
+        }
+        self::assertSame([], array_values(array_diff(['rested', 'active', 'face-up'], $printed)));
     }
 
     /**

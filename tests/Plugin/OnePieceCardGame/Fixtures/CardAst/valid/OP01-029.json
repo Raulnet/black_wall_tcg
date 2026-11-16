@@ -14,7 +14,7 @@
     "quantity_comparator"
   ],
   "artifact": {
-    "schemaVersion": "1.0",
+    "schemaVersion": "1.1",
     "card": "OP01-029",
     "language": "en",
     "text": [
@@ -124,7 +124,15 @@
                   "start": 99,
                   "end": 102
                 },
-                "player": "your"
+                "resolved": true,
+                "quantity": null,
+                "owner": null,
+                "categories": [
+                  "self_player"
+                ],
+                "filters": [],
+                "zone": null,
+                "refersTo": null
               },
               "predicate": "has",
               "negated": false,

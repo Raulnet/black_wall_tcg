@@ -3,12 +3,12 @@
   "$id": "onepiece/card-ast.schema.json",
   "title": "One Piece Card Game — l'artefact compilé d'un numéro de carte",
   "description": "Ce que le compilateur du texte de carte (E4, ADR 0207) écrit pour UN numéro (ADR 0206) : le texte et le `[Trigger]` de sa face anglaise (`english`, ADR 0208), chacun une LISTE ORDONNÉE d'effets (2.8.3), et ses diagnostics. L'artefact ne contient AUCUN MOT D'UNE LANGUE hors de `source`, `_unparsed` et du `text` d'une référence : des identifiants de dictionnaire (`Resources/Dictionary/`), des nombres, des numéros de carte. Chaque nœud porte le fragment du texte qu'il lit (`source`) ; un nœud qui n'a pas pu être construit EXISTE et le dit (`resolved: false`), il n'est jamais omis.",
-  "$comment": "Version 1.0 (one-piece E4/1.2). Les vocabulaires fermés de ce schéma (`$defs` dont le nom finit par `Id` ou `Keyword`, et `Color`, `Attribute`, `Player`) sont ÉGAUX aux dictionnaires qu'ils recopient, et `CardAstSchemaTest` le tient dans les deux sens : un dictionnaire qui gagne une entrée fait rougir le test tant que ce schéma ne monte pas de version. Ce que ce schéma ne peut pas tenir seul — l'unicité d'un `id`, une anaphore (`refersTo`) qui désigne un sélecteur ANTÉRIEUR de la même section, un `source` égal au fragment de la section à ses positions, le signe d'un modificateur égal à son identifiant — est le travail du validateur (E4/3.2). POINTS D'EXTENSION : E5 (l'exécution) ajoute à côté de ces nœuds ce qu'il calcule (l'ordre de résolution, l'état d'un effet continu), jamais dans un nœud lu : une montée MINEURE (1.x) ajoute un champ ou une valeur ; une montée MAJEURE (2.0) change le sens d'un champ existant, avec un ADR. Le palier B (le français) ne change RIEN à la structure : `language` gagne `fr`, une montée mineure ; les identifiants restent ceux des dictionnaires, que le lexique d'une langue relie à ses formes imprimées.",
+  "$comment": "Version 1.1 (one-piece E4/1.3.1, ADR 0210 ; 1.0 : one-piece E4/1.2). La 1.1 suit ses dictionnaires remis d'accord : un joueur est un SÉLECTEUR de catégorie `self_player` ou `opponent_player` (plus de `PlayerNode` ni de `Player`), la phase d'un `PhaseRef` a un `owner` comme une zone, la fenêtre `at_start_of_phase` porte sa phase, le filtre `has_counter` lit le (Symbole) Contre (2.10). Un artefact 1.0 est refusé (`schemaVersion`) ; aucun n'a été produit. Les vocabulaires fermés de ce schéma (`$defs` dont le nom finit par `Id` ou `Keyword`, et `Color`, `Attribute`) sont ÉGAUX aux dictionnaires qu'ils recopient, et `CardAstSchemaTest` le tient dans les deux sens : un dictionnaire qui gagne une entrée fait rougir le test tant que ce schéma ne monte pas de version. Ce que ce schéma ne peut pas tenir seul — l'unicité d'un `id`, une anaphore (`refersTo`) qui désigne un sélecteur ANTÉRIEUR de la même section, un `source` égal au fragment de la section à ses positions, le signe d'un modificateur égal à son identifiant — est le travail du validateur (E4/3.2). POINTS D'EXTENSION : E5 (l'exécution) ajoute à côté de ces nœuds ce qu'il calcule (l'ordre de résolution, l'état d'un effet continu), jamais dans un nœud lu : une montée MINEURE (1.x) ajoute un champ ou une valeur ; une montée MAJEURE (2.0) change le sens d'un champ existant, avec un ADR. Le palier B (le français) ne change RIEN à la structure : `language` gagne `fr`, une montée mineure ; les identifiants restent ceux des dictionnaires, que le lexique d'une langue relie à ses formes imprimées.",
   "type": "object",
   "additionalProperties": false,
   "required": ["schemaVersion", "card", "language", "text", "trigger", "diagnostics"],
   "properties": {
-    "schemaVersion": {"description": "La version de CE schéma que l'artefact porte.", "const": "1.0"},
+    "schemaVersion": {"description": "La version de CE schéma que l'artefact porte.", "const": "1.1"},
     "card": {"$ref": "#/$defs/CardNumber", "description": "Le numéro de la carte compilée (2.14) : une illustration alternative n'a pas d'artefact à elle (ADR 0206)."},
     "language": {"description": "La langue du texte compilé, celle des `source` : `en`, la langue de référence (ADR 0206). Le palier B ajoutera `fr` sans changer la structure.", "enum": ["en"]},
     "text": {"description": "Les effets du texte de la carte (2.8), dans l'ordre où ils s'appliquent (2.8.3) ; vide quand la carte n'imprime pas de texte (2.8.5). Les positions des `source` se lisent dans `english.text`.", "type": "array", "items": {"$ref": "#/$defs/Effect"}},
@@ -32,7 +32,7 @@
     "Unparsed": {"description": "Ce que la lecture du nœud a laissé : présent seulement quand du texte a été jeté, et chaque fragment compté par le rapport « non parsé ».", "type": "array", "minItems": 1, "items": {"$ref": "#/$defs/Source"}},
 
     "EffectCategoryId": {"description": "La catégorie d'un effet (8.1.3) — `effect-categories.json`.", "enum": ["automatic", "activated", "permanent", "replacement"]},
-    "WindowId": {"description": "Une fenêtre que le texte écrit sans crochets — `windows.json`.", "enum": ["when", "at_start_of_turn", "at_start_of_main_phase", "at_end_of_battle", "at_end_of_turn", "at_start_of_game", "next_time"]},
+    "WindowId": {"description": "Une fenêtre que le texte écrit sans crochets — `windows.json`.", "enum": ["when", "at_start_of_turn", "at_start_of_phase", "at_end_of_battle", "at_end_of_turn", "at_start_of_game", "next_time"]},
     "WindowKeyword": {"description": "Une fenêtre entre crochets : un mot-clef de rôle `automatic_window` (8.1.3.1.1) ou `activation_window` (8.1.3.2.1) — `keywords.json`.", "enum": ["activate_main", "main", "counter", "when_attacking", "on_play", "end_of_your_turn", "end_of_opponents_turn", "on_block", "on_opponents_attack", "on_ko"]},
     "RestrictionKeyword": {"description": "Une condition de validité : un mot-clef de rôle `validity_condition` (10.2.9, 10.2.11 à 10.2.13) — `keywords.json`.", "enum": ["don_x", "your_turn", "opponents_turn", "once_per_turn"]},
     "EffectKeyword": {"description": "Un mot-clef d'effet (10.1) : rôle `effect_keyword` — `keywords.json`.", "enum": ["rush", "double_attack", "banish", "blocker", "trigger", "rush_character", "unblockable"]},
@@ -43,8 +43,8 @@
     "PredicateId": {"description": "Un prédicat déclaratif ou de condition — `predicates.json`.", "enum": ["gains", "has", "is", "includes", "becomes", "would", "cannot", "can", "will_not", "did", "attacks", "battles", "takes_damage", "wins_game", "loses_game"]},
     "QuantityId": {"description": "La quantité d'un sélecteur (4.8) — `selector.json`, `quantities`.", "enum": ["exactly_n", "up_to_n", "up_to_total_n", "all", "any_number", "each"]},
     "OwnerId": {"description": "Le déterminant ou le propriétaire d'un sélecteur — `selector.json`, `owners`.", "enum": ["your", "opponents", "this", "definite", "indefinite", "demonstrative", "their", "owners"]},
-    "CategoryId": {"description": "La catégorie de ce qu'un sélecteur désigne — `selector.json`, `categories`.", "enum": ["card", "character", "character_card", "leader", "leader_or_character", "event", "stage", "stage_card", "don_card", "life_card", "opponent_player", "effect", "pronoun", "rest_of_cards"]},
-    "FilterId": {"description": "La caractéristique qu'un filtre lit — `selector.json`, `filters`.", "enum": ["cost", "base_cost", "power", "base_power", "type", "type_including", "name", "other_than", "state", "color", "attribute", "has_keyword"]},
+    "CategoryId": {"description": "La catégorie de ce qu'un sélecteur désigne — `selector.json`, `categories`.", "enum": ["card", "character", "character_card", "leader", "leader_or_character", "event", "stage", "stage_card", "don_card", "life_card", "opponent_player", "self_player", "effect", "pronoun", "rest_of_cards"]},
+    "FilterId": {"description": "La caractéristique qu'un filtre lit — `selector.json`, `filters`.", "enum": ["cost", "base_cost", "power", "base_power", "type", "type_including", "name", "other_than", "state", "color", "attribute", "has_keyword", "has_counter"]},
     "ComparatorId": {"description": "La comparaison d'un filtre ou d'une quantité — `selector.json`, `comparators`.", "enum": ["or_less", "or_more", "equal", "between"]},
     "ZoneId": {"description": "Une zone ou un groupe de zones (3.1) : les entrées de `zones.json` de `kind` `zone` et `zone_group`.", "enum": ["deck_zone", "don_deck_zone", "hand_zone", "trash_zone", "cost_zone", "life_zone", "field"]},
     "PositionId": {"description": "Une position dans une pile : les entrées de `zones.json` de `kind` `position`.", "enum": ["top", "bottom", "top_or_bottom"]},
@@ -56,7 +56,6 @@
     "PhaseId": {"description": "Une phase du tour (6.2 à 6.6) — `phases.json`.", "enum": ["refresh_phase", "draw_phase", "don_phase", "main_phase", "end_phase"]},
     "Color": {"description": "Une couleur (2.3), une valeur de `OnePieceColor`.", "enum": ["rouge", "vert", "bleu", "violet", "noir", "jaune"]},
     "Attribute": {"description": "Un attribut (2.5), une valeur de `OnePieceAttribute`.", "enum": ["tranche", "frappe", "distance", "special", "sagesse", "interrogation"]},
-    "Player": {"description": "Un joueur nommé comme tel (« you », « your opponent » sujet d'une phrase) : les propriétaires `your` et `opponents` de `selector.json` — un sous-ensemble, que le test tient.", "enum": ["your", "opponents"]},
 
     "Link": {"description": "Le lien d'une instruction à la PRÉCÉDENTE de l'effet ; `null` (dans `Instruction.link`) quand aucun connecteur n'est imprimé — la première, ou une phrase qui s'ouvre sans connecteur, appliquée à son rang (2.8.3). `then` (« Then, ») ne lie pas : la suivante s'applique même si la précédente n'a pas pu l'être (4.10.2). `if` lie : si la précédente ne peut pas être appliquée, celle-ci non plus (4.10.1). `and` coordonne deux clauses d'une même phrase ; le règlement ne le définit pas. Vocabulaire du schéma, sans dictionnaire : trois valeurs, chacune avec sa règle ici.", "enum": ["then", "if", "and"]},
     "Operator": {"description": "Ce qui unit les opérandes d'une condition composée : `and`, `or`. Vocabulaire du schéma, sans dictionnaire.", "enum": ["and", "or"]},
@@ -105,9 +104,12 @@
           "properties": {
             "window": {"$ref": "#/$defs/WindowId"},
             "event": {"description": "L'événement qu'une clause « When … » nomme, écrit comme une condition.", "anyOf": [{"$ref": "#/$defs/Condition"}, {"type": "null"}]},
-            "phase": {"anyOf": [{"$ref": "#/$defs/PhaseRef"}, {"type": "null"}]},
+            "phase": {"description": "La phase qu'une fenêtre de `parameter` `phase` lit (`at_start_of_phase`), `null` pour les autres.", "anyOf": [{"$ref": "#/$defs/PhaseRef"}, {"type": "null"}]},
             "source": {"$ref": "#/$defs/Source"}
-          }
+          },
+          "allOf": [
+            {"if": {"required": ["window"], "properties": {"window": {"const": "at_start_of_phase"}}}, "then": {"properties": {"phase": {"$ref": "#/$defs/PhaseRef"}}}}
+          ]
         }
       ]
     },
@@ -142,7 +144,7 @@
         "source": {"$ref": "#/$defs/Source"},
         "resolved": {"type": "boolean"},
         "_unparsed": {"$ref": "#/$defs/Unparsed"},
-        "subject": {"description": "Ce dont la condition parle : un sélecteur ou un joueur.", "anyOf": [{"$ref": "#/$defs/Subject"}, {"type": "null"}]},
+        "subject": {"description": "Ce dont la condition parle : un sélecteur, qui nomme aussi un joueur (catégorie `self_player` ou `opponent_player`).", "anyOf": [{"$ref": "#/$defs/Selector"}, {"type": "null"}]},
         "predicate": {"anyOf": [{"$ref": "#/$defs/PredicateId"}, {"type": "null"}]},
         "negated": {"description": "La condition est niée (« If you don't have … »).", "type": "boolean"},
         "object": {"description": "Ce que le prédicat lit du sujet : un sélecteur (« 2 or less Life cards ») ou un filtre (« the {X} type »).", "anyOf": [{"$ref": "#/$defs/Selector"}, {"$ref": "#/$defs/Filter"}, {"type": "null"}]}
@@ -213,8 +215,8 @@
         "condition": {"description": "La condition qui ouvre la clause (« Then, if … , »), ou `null`.", "anyOf": [{"$ref": "#/$defs/Condition"}, {"type": "null"}]},
         "verb": {"anyOf": [{"$ref": "#/$defs/InstructionVerb"}, {"type": "null"}]},
         "predicate": {"anyOf": [{"$ref": "#/$defs/PredicateId"}, {"type": "null"}]},
-        "target": {"anyOf": [{"$ref": "#/$defs/Subject"}, {"type": "null"}]},
-        "recipient": {"description": "À qui l'instruction donne (« give this Character up to 2 rested DON!! cards ») — `null` quand c'est `target`.", "anyOf": [{"$ref": "#/$defs/Subject"}, {"type": "null"}]},
+        "target": {"anyOf": [{"$ref": "#/$defs/Selector"}, {"type": "null"}]},
+        "recipient": {"description": "À qui l'instruction donne (« give this Character up to 2 rested DON!! cards ») — `null` quand c'est `target`.", "anyOf": [{"$ref": "#/$defs/Selector"}, {"type": "null"}]},
         "from": {"anyOf": [{"$ref": "#/$defs/ZoneRef"}, {"type": "null"}]},
         "to": {"description": "La zone, la position et l'ordre d'arrivée.", "anyOf": [{"$ref": "#/$defs/ZoneRef"}, {"type": "null"}]},
         "modifier": {"anyOf": [{"$ref": "#/$defs/Modifier"}, {"type": "null"}]},
@@ -228,16 +230,8 @@
         {"if": {"required": ["resolved", "verb"], "properties": {"resolved": {"const": true}, "verb": {"type": "null"}}}, "then": {"properties": {"predicate": {"$ref": "#/$defs/PredicateId"}}}}
       ]
     },
-    "Subject": {"anyOf": [{"$ref": "#/$defs/Selector"}, {"$ref": "#/$defs/PlayerNode"}]},
-    "PlayerNode": {
-      "description": "Un joueur sujet ou cible (« you », « your opponent » quand il est nommé comme joueur).",
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["id", "source", "player"],
-      "properties": {"id": {"$ref": "#/$defs/NodeId"}, "source": {"$ref": "#/$defs/Source"}, "player": {"$ref": "#/$defs/Player"}}
-    },
     "Selector": {
-      "description": "Un sélecteur : une COMPOSITION de parties (le recensement : 577 groupes entiers, mais 18 quantités, 18 déterminants, 35 catégories, 42 filtres), jamais une forme. Une anaphore (`it`, `the rest`, `that card`) porte la catégorie `pronoun` ou `rest_of_cards`, ou le déterminant `demonstrative`, et `refersTo` : l'identifiant du sélecteur antérieur qu'elle reprend.",
+      "description": "Un sélecteur : une COMPOSITION de parties (le recensement : 577 groupes entiers, mais 18 quantités, 18 déterminants, 35 catégories, 42 filtres), jamais une forme. Un JOUEUR nommé comme tel (« you », « your opponent » sujet ou cible) est un sélecteur de catégorie `self_player` ou `opponent_player` — la seule façon dont l'artefact nomme un joueur. Une anaphore (`it`, `the rest`, `that card`) porte la catégorie `pronoun` ou `rest_of_cards`, ou le déterminant `demonstrative`, et `refersTo` : l'identifiant du sélecteur antérieur qu'elle reprend.",
       "type": "object",
       "additionalProperties": false,
       "required": ["id", "source", "resolved", "quantity", "owner", "categories", "filters", "zone", "refersTo"],
@@ -311,7 +305,7 @@
       }
     },
     "ZoneRef": {
-      "description": "Une zone (3.1), son propriétaire, la position (dessus, dessous) et l'ordre d'arrivée.",
+      "description": "Une zone (3.1), son propriétaire, la position (dessus, dessous) et l'ordre d'arrivée. Sa DIRECTION (`zones.json`, `kind` `direction`) n'est pas une valeur : c'est le champ qui la tient — `Instruction.from` (`source`, « from »), `Instruction.to` (`destination`, « to », « at »), `Selector.zone` (`location`, « in », « on »).",
       "type": "object",
       "additionalProperties": false,
       "required": ["zone", "owner", "position", "order", "source"],
@@ -331,13 +325,13 @@
       "properties": {"modifier": {"$ref": "#/$defs/ModifierId"}, "value": {"type": "integer"}, "source": {"$ref": "#/$defs/Source"}}
     },
     "PhaseRef": {
-      "description": "Une phase (6.2 à 6.6), le joueur dont c'est le tour, et `next` quand le texte dit « next ».",
+      "description": "Une phase (6.2 à 6.6), le déterminant du joueur dont c'est le tour (« your », « their », comme celui d'une zone), et `next` quand le texte dit « next ».",
       "type": "object",
       "additionalProperties": false,
-      "required": ["phase", "player", "next", "source"],
+      "required": ["phase", "owner", "next", "source"],
       "properties": {
         "phase": {"$ref": "#/$defs/PhaseId"},
-        "player": {"anyOf": [{"$ref": "#/$defs/Player"}, {"type": "null"}]},
+        "owner": {"anyOf": [{"$ref": "#/$defs/OwnerId"}, {"type": "null"}]},
         "next": {"type": "boolean"},
         "source": {"$ref": "#/$defs/Source"}
       }
