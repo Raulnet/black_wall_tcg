@@ -129,9 +129,10 @@ final readonly class FilterValues
     }
 
     /**
-     * `other than` / `other`, then a card name or names, or `this` and a category (the card itself, value null). With
-     * nothing it can read after it, the filter stands with no value: resolved when a category follows (`other
-     * Characters`), not otherwise.
+     * `other than`, then a card name or names, or `this` and a category (the card itself, value null). The elliptic
+     * `other` before a card name excludes the card itself and leaves the name to the group (`no other [Fossa]`: no
+     * card named so but this one — E4/2.3.1). With nothing it can read after it, the filter stands with no value:
+     * resolved when a category follows (`other Characters`), not otherwise.
      *
      * @return array{list<array<string, mixed>>, int}
      */
@@ -143,7 +144,11 @@ final readonly class FilterValues
             return [[self::filter('other_than', null, resolved: false)], $match->last];
         }
         $name = $forms->longest($this->stream, $next, ['selector:name']);
-        if ($name !== null && $this->stream->tokens[$next]->kind === TokenKind::CardName) {
+        $isName = $name !== null && $this->stream->tokens[$next]->kind === TokenKind::CardName;
+        if ($isName && $this->grammar->isElliptic($match)) {
+            return [[self::filter('other_than', null)], $match->last];
+        }
+        if ($isName) {
             [$value, $last] = $this->names($next);
 
             return [[self::filter('other_than', $value)], $last];

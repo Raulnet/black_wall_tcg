@@ -37,7 +37,8 @@ Le parseur lit des **parties**, jamais un groupe entier comme une forme :
    valent 1, `no` vaut 0 — « you have no other [Cavendish] Characters »). Après un nombre nu, un comparateur (`or less`, `or more`) fait du groupe un **compte**
    (`count`) : la quantité porte son comparateur, `quantity.source` le couvre (« 2 or less ») ;
 2. **le propriétaire** ou le déterminant — `your`, `your opponent's`, `this`, `the`, `a`, `that`, `their`, `the
-   owner's`… ;
+   owner's`… ; un propriétaire imprimé **avant** la quantité est suivi d'elle (« your 1 active Leader », « the 1
+   Character ») ;
 3. **les épithètes**, des filtres imprimés avant la catégorie — une forme qui s'ouvre sur une valeur (`{type} type`,
    `{type} or {type} type`, `{name}`, une couleur, `{attribute} attribute`), un état (`rested`, `active`, `face-up`),
    `other` ;
@@ -46,15 +47,22 @@ Le parseur lit des **parties**, jamais un groupe entier comme une forme :
    seconde est lu aussi avec la première (`Character or Stage card` : `Character card` ou `Stage card`) ; une paire
    qui reste non déclarée est rendue avec ses deux catégories et `resolved: false`. Un joueur (`you`, `your opponent`)
    est une catégorie, `self_player` ou `opponent_player`, sans propriétaire ;
-5. **les compléments**, des filtres imprimés après la catégorie — une forme qui s'ouvre sur un mot imprimé
-   (`with a cost of {n}`, `and {n} power`, `other than`, `with a type including {quote}`, `Counter`) et un mot-clef
-   entre crochets ; jamais un état, qui après la catégorie appartient à l'instruction (« set … as active ») ;
+5. **les compléments**, des filtres imprimés après la catégorie — un nom de carte imprimé juste après elle (« your
+   Leader [Shirahoshi] », « the Character [Captain John] », le filtre `name` du groupe), puis une forme qui s'ouvre
+   sur un mot imprimé (`with a cost of {n}`, `and {n} power`, `other than`, `with a type including {quote}`,
+   `Counter`) et un mot-clef entre crochets ; jamais un état, qui après la catégorie appartient à l'instruction
+   (« set … as active »). Deux compléments joints par la **conjonction** — la forme d'un mot du connecteur `and`
+   (`connectors.json`) — sont deux filtres, tous deux requis, ce que dit `Selector.filters` (« with 4000 base power
+   and the {Big Mom Pirates} type ») ;
 6. **la zone**, une direction (`from`, `to`, `at`, `back in`, `in`, `on`), une position (`the top of`), un
-   propriétaire, la zone, puis un ordre (`in any order`).
+   propriétaire, la zone, puis un ordre (`in any order`). Deux propriétaires joints par la coordination (« your or
+   your opponent's Life cards ») font la zone de l'un ou l'autre joueur, que les deux joueurs d'un Duel épuisent :
+   `owner: null`, comme l'article défini, la `source` couvrant les deux.
 
 Un nom de carte entre crochets lu en épithète et que rien ne suit est la **tête** du groupe (« up to 1 [Enel] with a
 cost of 7 or less ») : aucune catégorie n'est imprimée, aucune n'est inventée. Un possessif (`your Leader's`) ferme le
-groupe : ce qu'il possède est à l'appelant (`ParsedSelector::$possessive`).
+groupe : ce qu'il possède est à l'appelant (`ParsedSelector::$possessive`), sauf un effet
+([plus bas](#non-resolu)).
 
 ## Les filtres
 
@@ -71,7 +79,9 @@ vient d'un **jeton**, jamais d'un mot : un nombre (`number`), un type (`type` �
 - deux noms ou deux types joints par la coordination sont **une** valeur `{any: […]}` ; `both the {type} and
   {type} types` donne un filtre par type, tous requis ;
 - `other than` suivi d'un nom prend ce nom ; suivi de `this` et d'une catégorie, il exclut la carte qui porte l'effet
-  (valeur `null`) ;
+  (valeur `null`). La forme **elliptique** `other` — celle qu'une autre forme de la même entrée prolonge — devant un
+  nom exclut la carte qui porte l'effet et laisse le nom au groupe : « no other [Fossa] » est une carte nommée ainsi
+  autre que celle-ci (`other_than` à `null`, puis `name`), jamais une carte autre que [Fossa] ;
 - une **couleur** et un **attribut** prennent la valeur de `OnePieceColor` / `OnePieceAttribute` à laquelle la
   variable du lexique mène leur mot (`values` : `red` → `{color: rouge}`, `<Slash>` → `{attribute: tranche}`) ; un mot
   que la table ne mène à rien laisse le filtre `resolved: false`, sans valeur ;
@@ -93,7 +103,7 @@ L'étendue reçue **commence** au groupe ; le parseur dit ce qu'elle ouvre, et l
 | `count` | un **compte** : la quantité porte un comparateur (« 2 or less Life cards ») — l'objet d'une condition, jamais des cartes à choisir | `Selector` |
 | `zone` | une zone seule (« your hand », « from the top of your deck ») | aucun ; `zone` et `direction` |
 | `determiner` | un déterminant ou le possessif d'un joueur qui n'ouvre aucun groupe de cartes (« your opponent's » devant `turn`, `next End Phase` ; « this » devant `turn`) | aucun ; `owner` |
-| `filter` | un filtre en tête, plus long que tout propriétaire au même endroit (« the {Navy} type » après `has`) | aucun ; `filters` |
+| `filter` | un filtre en tête, plus long que toute quantité ou tout propriétaire au même endroit (« the {Navy} type », « 7000 power or more » après `has`) | aucun ; `filters` |
 | `none` | l'étendue n'ouvre pas de groupe : rien n'est consommé | aucun |
 
 ## Les ambiguïtés et leur critère
@@ -125,6 +135,14 @@ additional DON!! card »). Le texte sauté est rendu dans `_unparsed`, le nœud 
 suit aussi, puisque le mot sauté peut être sa négation. Un groupe sans catégorie après une quantité ou une épithète est
 rendu `resolved: false` avec ce qu'il a lu. Un nœud `resolved: true` n'a jamais de `_unparsed` de la main du parseur.
 
+Un filtre en tête de l'étendue n'est lu seul que s'il s'ouvre sur un mot imprimé, ou s'il compare un nombre (« has
+7000 power or more ») ; toute autre épithète en tête ouvre un groupe (« [Koala] or [Monkey.D.Luffy] »).
+
+**Ce qu'un possessif possède**, quand c'est un effet (« this card's [Main] effect », « your opponent's Character's
+effect ») : le schéma 1.1 n'a pas de nœud pour l'effet **d'une** carte. Rien n'est forcé — les mots possédés vont dans
+`_unparsed`, le groupe est `resolved: false` et n'est plus possessif ; la mesure les compte à part, pour la montée du
+schéma. Ce qui n'est pas un effet (« your Leader's base power », « the opponent's Character ») reste à l'appelant.
+
 ## La frontière avec le parseur d'instructions et l'assembleur
 
 <a id="frontiere"></a>
@@ -149,15 +167,22 @@ rendu `resolved: false` avec ce qu'il a lu. Un nœud `resolved: true` n'a jamais
 
 - **Les comparaisons à une quantité calculée** (« the number of », « equal to or less than the number of ») : le mot
   sauté les garde dans `_unparsed`, le nœud est non résolu, la mesure les compte.
-- **Une forme que le lexique ne porte pas** n'est pas lue : `any of` (`any` seul est une quantité, « any of your
-  Characters » l'est sans catégorie), `with the {attribute} attribute`. La mesure les nomme.
+- **Une forme que le lexique ne porte pas** n'est pas lue : `any of` (« any of your Characters », `any` seul est une
+  quantité), `with the {attribute} attribute` et `{attribute} or {attribute} attribute`, `a total of {n}` sans
+  `up to` et `a total of up to {n}`, `{n} total of` sans `up to`. La mesure les nomme.
 - **Une composition non déclarée** est lue non résolue : `selector.json` déclare celles que les cartes impriment.
 - **Un attribut sans mot** (OP04-042, OP06-026, ST32-001 impriment « your  attribute », l'attribut perdu à la récolte)
   laisse le filtre non résolu.
-- **Deux filtres coordonnés** (« with a cost of 0 or with a cost of 8 or more ») : la coordination est sautée, le
-  second filtre non résolu.
-- **Un propriétaire coordonné** (« your or your opponent's Life cards ») et **une seconde zone** (« from your trash to
-  your hand ») : l'appelant les lit.
+- **`or` entre deux filtres** (« with a cost of 0 or with a cost of 8 or more »), **entre un nom et un type** (« [Megalo]
+  or {Neptunian} type cards ») ou **entre une catégorie et un mot-clef** (« an Event or [Trigger] ») : `Selector.filters`
+  sont tous requis, et `{any: […]}` coordonne les valeurs d'**une** caractéristique (`ReferenceAlternatives`) — le
+  schéma 1.1 n'a rien pour une alternative entre deux caractéristiques. La coordination est sautée, le second filtre
+  non résolu.
+- **`and` entre deux épithètes** (« all of your [San-Gorou] and [Sanji] Characters », « [Donquixote Rosinante] and
+  {Heart Pirates} type Characters ») : c'est une réunion, pas deux filtres requis ; le groupe reste non résolu.
+- **« with both the {T} type and a [Trigger] »**, **« no base effect »**, **« Choose one »** (une quantité sans
+  catégorie, `CategoryId` n'ayant rien pour une option) : non résolus.
+- **Une seconde zone** (« from your trash to your hand ») : l'appelant la lit.
 - **Une note entre parenthèses** n'est pas écartée ici : c'est le segmenteur (E4/2.2).
 
 ## Mesurer
@@ -168,6 +193,7 @@ docker compose exec -T php php tools/onepiece/ast/selector-measure.php --json   
 docker compose exec -T php php tools/onepiece/ast/selector-measure.php --unresolved  # chaque groupe non lu entier, sur stderr
 ```
 
-Faute d'un parseur d'instructions, la mesure repère les points de départ par les formes de quantité et de
-propriétaire du lexique (`opens()`) : un banc, pas la grammaire. Ses chiffres sont publiés dans
-[la fiche E4/2.3](../../../../../docs/tasks/one-piece/E4-compilateur/2.3-onepieceselectorparser.md#mesures-e4-2-3).
+La mesure repère les points de départ par les formes de quantité et de propriétaire du lexique (`opens()`) : un banc,
+pas la grammaire ; elle compte à part les groupes non résolus parce que leur possessif possède un effet. Ses chiffres
+sont publiés dans
+[la fiche E4/2.3.1](../../../../../docs/tasks/one-piece/E4-compilateur/2.3.1-le-parseur-de-selecteurs-apres-le-parseur-d-instructions.md#mesures-e4-2-3-1).

@@ -29,11 +29,17 @@ final class ZoneReader
             return null;
         }
         $parts = [];
+        $either = false;
         foreach (['direction' => $direction, 'position' => null, 'owner' => null] as $part => $known) {
             $match = $known ?? ($at === null ? null : $forms->longest($stream, $at, $grammar->keys($part)));
             if ($match !== null) {
                 $parts[$part] = $match;
                 $at = $stream->nextWord($match->last + 1);
+            }
+            if ($match !== null && $part === 'owner' && $at !== null) {
+                $resume = $this->either($stream, $at, $grammar);
+                $either = $resume !== null;
+                $at = $resume ?? $at;
             }
         }
         $zone = $at === null ? null : $forms->longest($stream, $at, $grammar->keys('zone'));
@@ -44,7 +50,8 @@ final class ZoneReader
         $next = $stream->nextWord($last + 1);
         $order = $next === null ? null : $forms->longest($stream, $next, $grammar->keys('order'));
         $last = $order === null ? $last : $order->last;
-        $owner = isset($parts['owner']) ? SelectorGrammar::id($parts['owner']) : null;
+        $owner = isset($parts['owner']) && !$either
+            ? SelectorGrammar::id($parts['owner']) : null;
 
         return [
             'zone' => [
@@ -57,5 +64,21 @@ final class ZoneReader
             'direction' => $direction === null ? null : SelectorGrammar::id($direction),
             'last' => $last,
         ];
+    }
+
+    /**
+     * Two owners joined by the coordinator (`your or your opponent's Life cards`): the zone of either player, which a
+     * Duel's two players exhaust — no owner, as the definite article (E4/2.3.1). Where the zone resumes, or null.
+     */
+    private function either(TokenStream $stream, int $at, SelectorGrammar $grammar): ?int
+    {
+        $owner = $stream->nextWord($at + 1);
+        $coordinator = $grammar->coordinator;
+        if ($coordinator === null || $owner === null || $stream->tokens[$at]->folded !== $coordinator) {
+            return null;
+        }
+        $second = $grammar->forms->longest($stream, $owner, $grammar->keys('owner'));
+
+        return $second === null ? null : $stream->nextWord($second->last + 1);
     }
 }

@@ -15,6 +15,9 @@ final class SelectorReader
 {
     private const PLAYERS = ['self_player', 'opponent_player'];
 
+    /** The category a possessive may possess that no node of the schema 1.1 holds: the effect OF a card. */
+    private const POSSESSED = 'effect';
+
     public function __construct(
         private readonly TokenStream $stream,
         private readonly SelectorGrammar $grammar,
@@ -28,6 +31,9 @@ final class SelectorReader
         $draft = new SelectorDraft($start);
         $at = $this->quantity($start, $draft);
         $at = $at === null ? null : $this->owner($at, $draft);
+        if ($at !== null && $draft->quantity === null && $draft->owner !== null) {
+            $at = $this->quantity($at, $draft);
+        }
         $at = $this->filters->epithets($this->stream, $at, $this->grammar, $draft);
         $at = $at === null ? null : $this->category($at, $draft);
         $draft->headless = $draft->categories === [] && $draft->skipped === [] && $draft->candidates === []
@@ -35,7 +41,11 @@ final class SelectorReader
         if ($draft->categories === [] && !$draft->headless) {
             return $this->withoutCategory($draft, $id, $section);
         }
+        if ($draft->possessive && $at !== null && $this->possessed($at, $draft)) {
+            return $this->result($draft, $id, $section);
+        }
         if (!$draft->possessive) {
+            $at = $at === null ? null : $this->filters->apposition($this->stream, $at, $this->grammar, $draft);
             $at = $this->filters->complements($this->stream, $at, $this->grammar, $draft);
             if ($at !== null) {
                 $this->zone($at, $draft);
@@ -149,6 +159,29 @@ final class SelectorReader
         }
         $draft->categories = array_values(array_unique($pair));
         $draft->reach($second->last);
+    }
+
+    /**
+     * What a possessive possesses, when it is an effect (`this card's [Main] effect`, `your opponent's Character's
+     * effect`): the schema 1.1 has no node for the effect OF a card, so nothing is forced — the possessed words are
+     * kept as `_unparsed`, the group is unresolved and no longer possessive (E4/2.3.1). Anything else (`your
+     * Leader's base power`, `the opponent's Character`, `your Leader's card name`) is the caller's.
+     */
+    private function possessed(int $at, SelectorDraft $draft): bool
+    {
+        $owned = new SelectorDraft($at);
+        $next = $this->filters->epithets($this->stream, $at, $this->grammar, $owned);
+        $category = $next === null || $owned->skipped !== [] ? null
+            : $this->grammar->forms->longest($this->stream, $next, $this->grammar->keys('category'));
+        if ($category === null || $category->suffixed || $category->entry->id !== self::POSSESSED) {
+            return false;
+        }
+        $draft->skipped[] = $this->stream->source($at, $category->last);
+        $draft->resolved = false;
+        $draft->possessive = false;
+        $draft->reach($category->last);
+
+        return true;
     }
 
     private function zone(int $at, SelectorDraft $draft): void

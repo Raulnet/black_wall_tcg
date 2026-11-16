@@ -18,7 +18,8 @@ use App\Plugin\OnePieceCardGame\Ast\Lexing\TokenKind;
  *
  * Each filter carries its characteristic, its comparator, its value and its `source`. A number filter without a
  * printed comparator is `equal` (the lexicon's `unprinted` reason); `with a cost of {n} to {m}` is the compound form
- * the lexicon declares, `between`. Two card names or two types joined by the coordinator are one `{any: […]}` value.
+ * the lexicon declares, `between`. Two card names or two types joined by the coordinator are one `{any: […]}` value;
+ * two complements joined by the conjunction are two filters, both required (E4/2.3.1).
  *
  * **What is skipped is never guessed**: up to two words may stand before a filter (`with both the {T} type`), the
  * first opening no form at all but a connector (`or with a cost of 8 or more`: a connector is the caller's when it
@@ -38,20 +39,51 @@ final class FilterReader
         $isCategory = static fn (int $index): bool
             => $grammar->forms->longest($stream, $index, $grammar->keys('category')) !== null;
 
-        return $this->loop($stream, $at, $grammar, $draft, $accept, $isCategory);
+        return $this->loop($stream, $at, $grammar, $draft, $accept, $isCategory, false);
     }
 
-    /** The complements after the category; returns where the group may go on (a zone). */
-    public function complements(TokenStream $stream, ?int $at, SelectorGrammar $grammar, SelectorDraft $draft): ?int
-    {
+    /**
+     * The complements after the category; returns where the group may go on (a zone). `$first`, a filter already
+     * found at `$at` that is not a complement form (`7000 power` opening a `Filter` reading), is taken first.
+     */
+    public function complements(
+        TokenStream $stream,
+        ?int $at,
+        SelectorGrammar $grammar,
+        SelectorDraft $draft,
+        ?FormMatch $first = null,
+    ): ?int {
+        if ($first !== null && $at === $first->first) {
+            $at = $this->take($first, $stream, $grammar, $draft, null);
+        }
         $accept = static fn (LexiconForm $form, LexiconEntry $entry): bool => $grammar->isComplement($form, $entry);
 
-        return $this->loop($stream, $at, $grammar, $draft, $accept, static fn (int $index): bool => false);
+        return $this->loop($stream, $at, $grammar, $draft, $accept, static fn (int $index): bool => false, true);
+    }
+
+    /**
+     * A card name printed right after the category (`your Leader [Shirahoshi]`, `the Character [Captain John]`): the
+     * `name` filter of that group, as if printed before it (E4/2.3.1). A keyword between brackets is not a name.
+     */
+    public function apposition(TokenStream $stream, int $at, SelectorGrammar $grammar, SelectorDraft $draft): ?int
+    {
+        if ($stream->tokens[$at]->kind !== TokenKind::CardName) {
+            return $at;
+        }
+        $match = $grammar->forms->longest(
+            $stream,
+            $at,
+            $grammar->keys('filter'),
+            static fn (LexiconForm $form, LexiconEntry $entry): bool => $entry->id === 'name',
+        );
+
+        return $match === null ? $at : $this->take($match, $stream, $grammar, $draft, null);
     }
 
     /**
      * @param \Closure(LexiconForm, LexiconEntry): bool $accept
      * @param \Closure(int): bool                        $stop
+     * @param bool                                      $joins whether the conjunction joins two filters here
      */
     private function loop(
         TokenStream $stream,
@@ -60,6 +92,7 @@ final class FilterReader
         SelectorDraft $draft,
         \Closure $accept,
         \Closure $stop,
+        bool $joins,
     ): ?int {
         $skipFrom = null;
         while ($at !== null && !$stop($at)) {
@@ -71,6 +104,11 @@ final class FilterReader
             }
             if ($skipFrom !== null) {
                 return $skipFrom;
+            }
+            $joined = $joins ? $this->joined($stream, $at, $grammar, $draft, $accept) : null;
+            if ($joined !== null) {
+                $at = $joined;
+                continue;
             }
             $resume = $this->skip($stream, $at, $grammar, $draft, $accept, $stop);
             if ($resume === null) {
@@ -141,6 +179,28 @@ final class FilterReader
         }
 
         return null;
+    }
+
+    /**
+     * The conjunction between two complements (`with 4000 base power and the {X} type`): both filters are required,
+     * which is what `Selector.filters` says — nothing skipped. Only after a filter, and only when one follows.
+     *
+     * @param \Closure(LexiconForm, LexiconEntry): bool $accept
+     */
+    private function joined(
+        TokenStream $stream,
+        int $at,
+        SelectorGrammar $grammar,
+        SelectorDraft $draft,
+        \Closure $accept,
+    ): ?int {
+        if ($draft->filters === [] || $grammar->conjunction === null
+            || $stream->tokens[$at]->folded !== $grammar->conjunction) {
+            return null;
+        }
+        $next = $stream->nextWord($at + 1);
+
+        return $next !== null && $this->filterAt($stream, $next, $grammar, $accept) !== null ? $next : null;
     }
 
     private function previousWord(TokenStream $stream, int $index): int

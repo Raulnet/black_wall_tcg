@@ -204,15 +204,30 @@ final class OnePieceCostParserTest extends TestCase
 
     public function testAnIllegibleCostIsReturnedWithItsText(): void
     {
-        // OP01-031 was this test's card until `You can` became the option marker (E4/1.4.2); EB01-004's `give` is
-        // told by no complement (`your 1 active Leader −5000 power` gives neither a modifier read nor a DON!! card).
-        $parsed = self::firstCost('EB01-004');
+        // EB01-004 was this test's card until the selector parser read an owner before the quantity (E4/2.3.1): the
+        // corpus has no illegible cost left, so the text is written here — `reorganize` is no verb of the dictionaries.
+        $segment = self::segment('[Activate: Main] You may reorganize your hand: Draw 1 card.')[0];
+        self::assertNotNull($segment->cost);
+        $parsed = self::parser()->parse($segment->cost, 't0', 'text', 'en');
         $instruction = $parsed->actions()[0]['instruction'];
 
         self::assertSame(ParsedCost::UNRESOLVED, $parsed->status());
         self::assertFalse($parsed->node['resolved']);
         self::assertNull($instruction['verb']);
-        self::assertSame('your 1 active Leader −5000 power during this turn', $instruction['_unparsed'][0]['text']);
+        self::assertSame('reorganize your hand', $instruction['_unparsed'][0]['text']);
+        self::assertSame([], self::schemaErrors($parsed->node));
+    }
+
+    /** `your 1 active Leader`: the owner printed before the quantity (E4/2.3.1) — EB01-004's cost is read whole. */
+    public function testAnOwnerBeforeTheQuantityIsRead(): void
+    {
+        $parsed = self::firstCost('EB01-004');
+        $target = $parsed->actions()[0]['instruction']['target'];
+
+        self::assertSame(ParsedCost::RESOLVED, $parsed->status());
+        self::assertSame('your 1 active Leader', $target['source']['text']);
+        self::assertSame(['your', 'exactly_n', 1, ['leader']], [$target['owner'], $target['quantity']['quantity'],
+            $target['quantity']['value'], $target['categories']]);
         self::assertSame([], self::schemaErrors($parsed->node));
     }
 

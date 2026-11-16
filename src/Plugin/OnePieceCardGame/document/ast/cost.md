@@ -106,11 +106,8 @@ consommée n'a dû être jetée, qu'aucune anaphore n'est ouverte et qu'aucun te
 
 - **Une alternative** (« trash 1 card from your hand **or** rest 1 of your DON!! cards ») : `or` entre deux actions ou
   deux groupes n'est pas un séparateur ; le second membre reste dans `_unparsed`.
-- **Un mot que le lexique ne porte pas** : « You **can** trash » (aucune forme d'option ne l'imprime, l'action est
-  illisible) ; « with a [Trigger] », une couleur (« black {Navy} type »), « a total of » sans « up to » — les manques
-  du parseur de sélecteurs, que la mesure nomme.
-- **Un groupe dont le propriétaire précède la quantité** (« your 1 active Leader ») : le parseur de sélecteurs ne le
-  lit pas, et l'instruction reste sans cible.
+- **Un mot que le lexique ne porte pas** : « a total of » sans « up to », « {n} total of » (« return 2 total of your
+  currently given DON!! cards ») — les manques du parseur de sélecteurs, que la mesure nomme.
 
 ## Mesurer
 

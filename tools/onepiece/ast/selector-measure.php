@@ -22,7 +22,9 @@ declare(strict_types=1);
  *
  * Published: the starts and what each opened; of the groups (selections and counts) the fully resolved, the resolved
  * with a remainder, the unresolved; the sections whose every group is fully resolved; per part, the forms read and the
- * ones refused; the remainders, most frequent first, with a card; the time.
+ * ones refused; the remainders, most frequent first, with a card; the time. Apart: the groups left unresolved because
+ * what their possessive possesses is an effect (`this card's [Main] effect`), which the schema 1.1 has no node for
+ * (E4/2.3.1) — recognised by a pattern of this measurement.
  *
  * A measurement, never a test: nothing here is asserted.
  */
@@ -109,7 +111,7 @@ $began = hrtime(true);
 $readings = array_fill_keys(array_map(static fn (SelectorReading $r): string => $r->value, SelectorReading::cases()), 0);
 $starts = 0;
 $notes = 0;
-$groups = ['fully' => 0, 'remainder' => 0, 'unresolved' => 0];
+$groups = ['fully' => 0, 'remainder' => 0, 'unresolved' => 0, 'possessed' => 0];
 $sections = ['total' => 0, 'with_groups' => 0, 'all_fully' => 0];
 $parts = [];
 foreach (['quantity', 'owner', 'category', 'filter', 'zone'] as $part) {
@@ -214,6 +216,12 @@ function measure(ParsedSelector $read, array $span, string $card, array &$groups
     }
     $node = $read->node;
     $groups[$read->isFullyResolved() ? 'fully' : ($node['resolved'] ? 'remainder' : 'unresolved')]++;
+    // E4/2.3.1: what a possessive possesses (`this card's [Main] effect`) has no node in the schema 1.1 — left
+    // unresolved on purpose, counted apart. Recognised by the MEASUREMENT's pattern, never the parser's.
+    $possessed = $node['_unparsed'] ?? [];
+    if (count($possessed) === 1 && preg_match('/\beffects?$/u', $possessed[0]['text']) === 1) {
+        ++$groups['possessed'];
+    }
     if ($node['quantity'] !== null) {
         bump($parts['quantity']['read'], $node['quantity']['quantity'] . ' « ' . shape($node['quantity']['source']['text']) . ' »', $card);
     }
@@ -276,7 +284,9 @@ echo "\n| groupes (sélections et comptes) | nombre | part |\n|---|---|---|\n";
 echo "| tentés | {$attempted} | 100 % |\n";
 echo "| entièrement résolus | {$groups['fully']} | {$pct($groups['fully'], $attempted)} |\n";
 echo "| résolus avec reste | {$groups['remainder']} | {$pct($groups['remainder'], $attempted)} |\n";
-echo "| non résolus | {$groups['unresolved']} | {$pct($groups['unresolved'], $attempted)} |\n\n";
+echo "| non résolus | {$groups['unresolved']} | {$pct($groups['unresolved'], $attempted)} |\n";
+echo "| … dont ce qu'un possessif possède (« this card's [Main] effect », schéma 1.1) | {$groups['possessed']} | "
+    . "{$pct($groups['possessed'], $attempted)} |\n\n";
 echo "Sections à au moins un groupe : {$sections['with_groups']} ; dont tous les groupes sont entièrement résolus : "
     . "{$sections['all_fully']} ({$pct($sections['all_fully'], $sections['with_groups'])}).\n\n";
 foreach ($report['parts'] as $part => $data) {

@@ -106,19 +106,23 @@ final class OnePieceSelectorParser
 
     /**
      * A filter form that opens the span and is longer than any quantity or owner form there (`the {Navy} type`
-     * against `the`): a `Filter` reading, the filters read in a row, no group.
+     * against `the`, `7000 power` against `7000`): a `Filter` reading, the filters read in a row, no group. A number
+     * filter that opens on its value is read so too (`has 7000 power or more`, E4/2.3.1) — never an other epithet,
+     * which opens a group (`[Nami]`, `{Navy} type Characters`).
      */
     private function filterOnly(TokenStream $stream, int $start, SelectorGrammar $grammar, string $section): ?ParsedSelector
     {
         $forms = $grammar->forms;
-        $complement = static fn (LexiconForm $form, LexiconEntry $entry): bool => $grammar->isComplement($form, $entry);
+        $comparable = $grammar->vocabulary->comparable;
+        $complement = static fn (LexiconForm $form, LexiconEntry $entry): bool => $grammar->isComplement($form, $entry)
+            || \in_array($entry->id, $comparable, true);
         $filter = $forms->longest($stream, $start, $grammar->keys('filter'), $complement);
         $head = $forms->longest($stream, $start, [...$grammar->keys('quantity'), ...$grammar->keys('owner')]);
         if ($filter === null || ($head !== null && $head->last >= $filter->last)) {
             return null;
         }
         $draft = new SelectorDraft($start);
-        $this->filters->complements($stream, $start, $grammar, $draft);
+        $this->filters->complements($stream, $start, $grammar, $draft, $filter);
 
         return new ParsedSelector(
             SelectorReading::Filter,

@@ -14,20 +14,44 @@ use App\Plugin\OnePieceCardGame\Ast\Lexicon\LexiconForm;
  * **The coordinator is read off the lexicon, never written**: it is the one-word form of the connector `or`
  * (`connectors.json`). It joins two categories into a declared composition (`Leader or Stage cards`), two card names
  * into one `{any: […]}` value, and two types in a form that prints it (`{type} or {type} type`). A language whose
- * lexicon prints no such form has no coordinator, and neither reading is attempted.
+ * lexicon prints no such form has no coordinator, and neither reading is attempted. The CONJUNCTION is read the same
+ * way, off the connector `and`: between two complements, both filters are required (E4/2.3.1).
  */
 final readonly class SelectorGrammar
 {
     /** The identifier, in `connectors.json`, of the connector that coordinates two values. */
     private const COORDINATOR = 'or';
 
+    /** The identifier, in `connectors.json`, of the connector that joins two required filters (E4/2.3.1). */
+    private const CONJUNCTION = 'and';
+
     public ?string $coordinator;
+
+    /** The one-word form of the connector `and`: between two complements, both filters are required. */
+    public ?string $conjunction;
 
     public function __construct(
         public SelectorForms $forms,
         public SelectorVocabulary $vocabulary,
     ) {
-        $this->coordinator = $this->readCoordinator();
+        $this->coordinator = $this->readConnector(self::COORDINATOR);
+        $this->conjunction = $this->readConnector(self::CONJUNCTION);
+    }
+
+    /**
+     * Whether a form is the ELLIPTIC one of its entry: another form of the same entry prints it, then more words
+     * (`other` against `other than`). The full form takes what follows as its value (`other than [Nami]`); the
+     * elliptic one qualifies the head that follows (`other [Nami]`: another card named so) — E4/2.3.1.
+     */
+    public function isElliptic(FormMatch $match): bool
+    {
+        foreach ($this->forms->table->forms($match->entry) as $form) {
+            if (str_starts_with($form->text, $match->form->text . ' ')) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** @return list<string> the entry keys of a part */
@@ -90,9 +114,9 @@ final readonly class SelectorGrammar
         return $segments !== [] && $segments[0]->variable !== null;
     }
 
-    private function readCoordinator(): ?string
+    private function readConnector(string $id): ?string
     {
-        foreach ($this->forms->table->forms(new LexiconEntry('connectors', self::COORDINATOR)) as $form) {
+        foreach ($this->forms->table->forms(new LexiconEntry('connectors', $id)) as $form) {
             if (preg_match('/^\p{L}+$/u', $form->text) === 1) {
                 return $form->text;
             }

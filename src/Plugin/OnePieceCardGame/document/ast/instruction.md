@@ -210,7 +210,8 @@ Ce que le schéma 1.1 ne représente pas reste dans `source` et `_unparsed`, le 
 - **« for every », « for each »**, **« additional »**, **« treat this card's name as »** ;
 - **l'acteur** d'un verbe conjugué ou d'une interdiction (« Your opponent trashes », « you cannot ») ;
 - **une alternative** entre deux groupes ou deux actions (« … or up to 1 of … », « … or trash ») ;
-- **ce qu'un possessif possède** (« this card's [Main] effect ») ;
+- **ce qu'un possessif possède** (« this card's [Main] effect ») : le parseur de sélecteurs le garde dans le
+  `_unparsed` du groupe ([`selector.md`](selector.md#non-resolu)) ;
 - **une fenêtre différée** dans une clause (« at the end of this turn ») ;
 - **deux prédicats** (« cannot attack », « cannot become active ») : l'auxiliaire est lu, le second reste ;
 - **la négation d'une instruction** (« do not become active ») : `Instruction` n'a pas de `negated` ;

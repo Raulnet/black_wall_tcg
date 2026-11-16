@@ -362,7 +362,7 @@ final class OnePieceSelectorParserTest extends SelectorTestCase
     public static function notAGroup(): iterable
     {
         yield 'a verb' => ['Draw 2 cards.'];
-        yield 'a bare number' => ['7000 power or more'];
+        yield 'a bare number' => ['7000, and draw'];
         yield 'a comparison' => ['4 or more, draw'];
         yield 'nothing' => [''];
     }
