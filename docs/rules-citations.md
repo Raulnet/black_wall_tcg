@@ -15,7 +15,7 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 | Règles distinctes citées | 1 981 |
 | Fichiers citants | 1 752 |
 | Citations vers un numéro **inexistant** | 2 943 |
-| Candidats que la grammaire ne classe pas | 15 373 |
+| Candidats que la grammaire ne classe pas | 15 391 |
 
 ## Par racine
 
@@ -34,13 +34,13 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 33 792 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
-| millier | 8 992 | un séparateur de milliers (« 1 072 cartes ») |
+| carte | 33 817 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| millier | 9 017 | un séparateur de milliers (« 1 072 cartes ») |
 | tableau-de-mesure | 7 214 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| pas-un-numero-du-reglement | 5 868 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 5 484 | une date `AAAA-MM-JJ` |
+| pas-un-numero-du-reglement | 5 883 | un nombre hors de toute plage du règlement, sans preuve |
+| date | 5 489 | une date `AAAA-MM-JJ` |
 | unite | 132 | une unité collée (`px`, `ms`, `Mo`…) |
-| pourcentage | 82 | un pourcentage |
+| pourcentage | 83 | un pourcentage |
 | code-http | 79 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | url | 43 | une adresse |
 | flottant | 2 | un flottant PHP (`200.0`) — aucune règle ne porte un segment `0` |
@@ -5033,7 +5033,7 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 | 206 | 159 | `docs/adr/0004-les-runes-qui-reviennent-d-une-reprise.md` — `.agent/moteur.md` (lignes 206–211), au commit… |
 | 101 | 151 | `CLAUDE.md` — make test-suites-check # chaque test dans exactement une suite (2 091 = 1274+217+499+101) |
 | 490 | 147 | `docs/tasks/journal-plans-24-a-34.md` — \| HS \| tasks 45 → 47 règlement (index par numéro, ingestion PDF →… |
-| 107 | 140 | `docs/adr/0074-les-chantiers-se-depilent-dans-lordre-des-sets.md` — Les 146 refus d'OGS + OGN (125 textes… |
+| 107 | 141 | `docs/adr/0074-les-chantiers-se-depilent-dans-lordre-des-sets.md` — Les 146 refus d'OGS + OGN (125 textes… |
 | 103 | 138 | `.agent/mesures.md` — <a id="cible-declenchee-remesure"></a>**`#cible-declenchee-remesure`** (2026-08-27) →… |
 | 136 | 135 | `.agent/mesures.md` — <a id="une-seule-ecoute"></a>**`#une-seule-ecoute`** (—) →… |
 | 200 | 135 | `docs/CLAUDE_CODE_HANDOFF.md` — 200 fichiers / 250 diagnostics identique des deux côtés — zéro régression,… |
