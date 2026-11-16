@@ -3,7 +3,7 @@
   "from": "contract/OP01-024",
   "error": "$.text[0].instructions[0].cause: no branch of anyOf",
   "artifact": {
-    "schemaVersion": "1.2",
+    "schemaVersion": "1.3",
     "card": "OP01-024",
     "language": "en",
     "text": [

@@ -1,5 +1,5 @@
 {
-    "version": "1.4",
+    "version": "1.5",
     "language": "en",
     "source": {
         "corpus": "Cards/cards.normalized.json",
@@ -1313,6 +1313,34 @@
             ]
         },
         {
+            "dictionary": "instructions",
+            "id": "treat_name_as",
+            "forms": [
+                {
+                    "form": "treat {selector} name as",
+                    "cards": [
+                        "OP01-121",
+                        "OP02-042",
+                        "EB02-016"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "instructions",
+            "id": "attack",
+            "forms": [
+                {
+                    "form": "attack",
+                    "cards": [
+                        "OP01-021",
+                        "OP01-051",
+                        "OP01-085"
+                    ]
+                }
+            ]
+        },
+        {
             "dictionary": "predicates",
             "id": "gains",
             "forms": [
@@ -1354,6 +1382,14 @@
                         "EB01-001",
                         "EB01-012",
                         "EB01-022"
+                    ]
+                },
+                {
+                    "form": "that has",
+                    "cards": [
+                        "OP01-120",
+                        "OP03-002",
+                        "OP09-014"
                     ]
                 }
             ]
@@ -1408,6 +1444,14 @@
                         "EB04-045",
                         "OP15-080",
                         "OP15-092"
+                    ]
+                },
+                {
+                    "form": "that is",
+                    "cards": [
+                        "OP01-002",
+                        "EB01-020",
+                        "OP08-062"
                     ]
                 }
             ]
@@ -1553,9 +1597,9 @@
                 {
                     "form": "attack",
                     "cards": [
-                        "EB01-003",
-                        "EB01-006",
-                        "EB01-017"
+                        "OP03-040",
+                        "OP03-041",
+                        "OP03-047"
                     ]
                 },
                 {
@@ -1684,6 +1728,12 @@
                         "EB03-004"
                     ],
                     "value": 0
+                },
+                {
+                    "form": "{n} total of",
+                    "cards": [
+                        "ST28-004"
+                    ]
                 }
             ]
         },
@@ -1733,6 +1783,13 @@
                     "form": "up to {n} total of",
                     "cards": [
                         "OP07-001"
+                    ]
+                },
+                {
+                    "form": "a total of up to {n}",
+                    "cards": [
+                        "OP04-046",
+                        "OP12-116"
                     ]
                 }
             ]
@@ -1785,6 +1842,13 @@
                         "OP13-003",
                         "EB03-024",
                         "OP13-061"
+                    ]
+                },
+                {
+                    "form": "any of",
+                    "cards": [
+                        "EB02-030",
+                        "OP02-002"
                     ]
                 }
             ]
@@ -2461,6 +2525,14 @@
                     "cards": [
                         "OP18-047"
                     ]
+                },
+                {
+                    "form": "with both the {type} and {type} types",
+                    "cards": [
+                        "OP18-001",
+                        "OP18-011",
+                        "OP18-012"
+                    ]
                 }
             ]
         },
@@ -2555,6 +2627,21 @@
                         "EB05-010",
                         "EB05-016"
                     ]
+                },
+                {
+                    "form": "the {attribute} attribute",
+                    "cards": [
+                        "OP11-088",
+                        "EB05-016",
+                        "OP11-005"
+                    ]
+                },
+                {
+                    "form": "with the {attribute} attribute",
+                    "cards": [
+                        "EB05-010",
+                        "EB05-050"
+                    ]
                 }
             ]
         },
@@ -2596,6 +2683,34 @@
         },
         {
             "dictionary": "selector",
+            "id": "equal",
+            "forms": [
+                {
+                    "form": "equal to",
+                    "cards": [
+                        "OP04-048",
+                        "OP12-040",
+                        "OP15-031"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "selector",
+            "id": "past_event",
+            "forms": [
+                {
+                    "form": "on this turn",
+                    "cards": [
+                        "EB03-013",
+                        "EB04-012",
+                        "OP08-079"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "selector",
             "id": "or_less",
             "forms": [
                 {
@@ -2604,6 +2719,14 @@
                         "EB01-003",
                         "EB01-009",
                         "EB01-010"
+                    ]
+                },
+                {
+                    "form": "equal to or less than",
+                    "cards": [
+                        "OP05-102",
+                        "EB02-035",
+                        "OP08-102"
                     ]
                 }
             ]
@@ -2926,6 +3049,14 @@
                         "EB02-009",
                         "OP02-002",
                         "OP07-001"
+                    ]
+                },
+                {
+                    "form": "currently given",
+                    "cards": [
+                        "EB02-009",
+                        "OP07-001",
+                        "ST28-004"
                     ]
                 }
             ]
@@ -3312,6 +3443,108 @@
                     ]
                 }
             ]
+        },
+        {
+            "dictionary": "causes",
+            "id": "battle",
+            "forms": [
+                {
+                    "form": "in battle",
+                    "cards": [
+                        "OP02-100",
+                        "OP01-099",
+                        "OP03-079"
+                    ]
+                },
+                {
+                    "form": "in battle by",
+                    "cards": [
+                        "OP01-024",
+                        "OP03-008",
+                        "OP09-025"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "causes",
+            "id": "card_effect",
+            "forms": [
+                {
+                    "form": "by",
+                    "cards": [
+                        "EB01-057",
+                        "EB01-008",
+                        "OP02-102"
+                    ]
+                },
+                {
+                    "form": "using",
+                    "cards": [
+                        "OP01-062",
+                        "OP02-004",
+                        "EB04-016"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "values",
+            "id": "count",
+            "forms": [
+                {
+                    "form": "the number of",
+                    "cards": [
+                        "EB02-035",
+                        "OP05-102",
+                        "OP10-114"
+                    ]
+                },
+                {
+                    "form": "the total of",
+                    "cards": [
+                        "EB01-059",
+                        "EB05-051",
+                        "OP04-112"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "values",
+            "id": "for_every",
+            "forms": [
+                {
+                    "form": "for every",
+                    "cards": [
+                        "OP01-083",
+                        "OP03-001",
+                        "OP01-072"
+                    ]
+                },
+                {
+                    "form": "for each",
+                    "cards": [
+                        "EB04-011",
+                        "OP16-034",
+                        "P-024"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "values",
+            "id": "additional",
+            "forms": [
+                {
+                    "form": "an additional",
+                    "cards": [
+                        "OP01-029",
+                        "EB03-020",
+                        "OP04-095"
+                    ]
+                }
+            ]
         }
     ],
     "ambiguities": [
@@ -3389,6 +3622,21 @@
                 }
             ],
             "resolution": "La position tranche : complément d'une position ou d'une préposition de zone (« to the top of your Life cards », « from your Life cards ») c'est la zone ; compté ou désigné (« you have 2 or less Life cards », « all of your Life cards ») c'est la catégorie."
+        },
+        {
+            "form": "attack",
+            "relation": "choice",
+            "candidates": [
+                {
+                    "dictionary": "instructions",
+                    "id": "attack"
+                },
+                {
+                    "dictionary": "predicates",
+                    "id": "attacks"
+                }
+            ],
+            "resolution": "La position tranche : après un prédicat d'interdiction ou de permission (« cannot attack », « can also attack », OP01-051, OP01-021), c'est l'action qu'une instruction interdit ou permet, le verbe `attack` ; nom d'un possesseur (« When this Leader's attack deals damage », OP03-040) ou conjugué après son sujet dans une fenêtre (« When this Leader attacks », OP03-001), c'est l'événement `attacks`."
         }
     ],
     "unprinted": [
@@ -3416,21 +3664,112 @@
             "dictionary": "selector",
             "id": "state",
             "reason": "Ses valeurs sont les entrées de card-states.json (valuesFrom), dont les formes se lisent dans un sélecteur (« rested », « active », « face-up ») : le filtre n'a pas de forme propre."
+        }
+    ],
+    "overlaps": [
+        {
+            "form": "that",
+            "entry": {
+                "dictionary": "selector",
+                "id": "demonstrative"
+            },
+            "longer": [
+                {
+                    "dictionary": "predicates",
+                    "id": "has",
+                    "form": "that has"
+                },
+                {
+                    "dictionary": "predicates",
+                    "id": "is",
+                    "form": "that is"
+                }
+            ],
+            "resolution": "« that » suivi d'un groupe nominal est le démonstratif (« that card », « that Character ») ; suivi d'un prédicat, c'est le pronom d'une proposition relative (« a [Blocker] Character that has 2000 or less power », OP01-120), dont le prédicat porte la forme : la relative est la source du filtre qu'elle écrit."
         },
         {
-            "dictionary": "selector",
-            "id": "equal",
-            "reason": "C'est l'absence de comparateur : un nombre que ne suit ni « or less » ni « or more » (« with a cost of 3 »)."
+            "form": "in",
+            "entry": {
+                "dictionary": "zones",
+                "id": "location"
+            },
+            "longer": [
+                {
+                    "dictionary": "causes",
+                    "id": "battle",
+                    "form": "in battle"
+                },
+                {
+                    "dictionary": "causes",
+                    "id": "battle",
+                    "form": "in battle by"
+                }
+            ],
+            "resolution": "« in » devant une zone est le lieu ; « in battle » est la cause `battle` (OP02-100), et « in battle by » l'ouvre sur son auteur (« by ＜Strike＞ attribute Characters », OP01-024)."
         },
         {
-            "dictionary": "instructions",
-            "id": "treat_name_as",
-            "reason": "Entré au dictionnaire avec CardAst.schema.json 1.2 (E4/1.2.1, ADR 0216) ; sa forme imprimée (« Also treat this card's name as », OP01-121, 8 cartes) entre au lexique avec la E4/1.4.3, qui la cite. D'ici là aucun parseur ne lit le verbe."
+            "form": "by",
+            "entry": {
+                "dictionary": "causes",
+                "id": "card_effect"
+            },
+            "outside": [
+                "OP02-025",
+                "OP05-097",
+                "EB05-061",
+                "OP15-098"
+            ],
+            "resolution": "« by » devant un effet (« by your opponent's effects », « by an effect ») est la cause `card_effect` ; les cartes l'impriment aussi devant une différence (« the cost will be reduced by 1 », OP02-025, OP05-097) et devant un joueur sans effet nommé (« removed from the field by your opponent », EB05-061, OP15-098), où la cause n'est pas imprimée : le parseur ne lit la cause que devant un sélecteur d'effet."
         },
         {
-            "dictionary": "selector",
-            "id": "past_event",
-            "reason": "Entré au dictionnaire avec CardAst.schema.json 1.2 (E4/1.2.1, ADR 0216) ; ses formes imprimées (« was played on this turn » EB03-013, « haven't drawn … during this turn » OP01-062) entrent au lexique avec la E4/1.4.3. D'ici là aucun parseur ne lit le filtre."
+            "form": "the",
+            "entry": {
+                "dictionary": "selector",
+                "id": "definite"
+            },
+            "longer": [
+                {
+                    "dictionary": "values",
+                    "id": "count",
+                    "form": "the number of"
+                },
+                {
+                    "dictionary": "values",
+                    "id": "count",
+                    "form": "the total of"
+                }
+            ],
+            "resolution": "« the » devant un groupe nominal est le défini ; « the number of », « the total of » ouvrent un compte dont le sélecteur suit (« the number of DON!! cards on your field », EB02-035)."
+        },
+        {
+            "form": "equal to",
+            "entry": {
+                "dictionary": "selector",
+                "id": "equal"
+            },
+            "longer": [
+                {
+                    "dictionary": "selector",
+                    "id": "or_less",
+                    "form": "equal to or less than"
+                }
+            ],
+            "resolution": "« equal to » seul compare à égalité (« equal to the number of », OP12-040) ; suivi de « or less than », c'est `or_less` (OP05-102). Les deux comparent à une valeur, souvent un compte."
+        },
+        {
+            "form": "an",
+            "entry": {
+                "dictionary": "selector",
+                "id": "indefinite"
+            },
+            "longer": [
+                {
+                    "dictionary": "values",
+                    "id": "additional",
+                    "form": "an additional"
+                }
+            ],
+            "resolution": "« an » devant un groupe nominal est l'indéfini ; « an additional » devant un modificateur dit qu'il s'ajoute à celui qu'un effet précédent a donné (« gains an additional +2000 power », OP01-029). « additional » sans « an » (« give up to 1 additional DON!! card », EB04-031) n'est pas un modificateur : il reste un mot, que le schéma 1.2 ne porte pas."
         }
     ]
 }

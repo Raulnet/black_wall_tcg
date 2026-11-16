@@ -53,6 +53,8 @@ final class LexiconTest extends TestCase
         'don-symbols' => ['symbols'],
         'phases' => ['phases'],
         'connectors' => ['connectors'],
+        'causes' => ['causes'],
+        'values' => ['values'],
         'keywords' => ['keywords'],
     ];
 
@@ -63,9 +65,6 @@ final class LexiconTest extends TestCase
         'effect-categories:permanent',
         'keywords:end_of_opponents_turn',
         'selector:state',
-        'selector:equal',
-        'instructions:treat_name_as',
-        'selector:past_event',
     ];
 
     /** @var array<string, string>|null card number => English text and [Trigger] */
@@ -215,6 +214,7 @@ final class LexiconTest extends TestCase
             'trash' => 'choice',
             'rest' => 'choice',
             'Life cards' => 'choice',
+            'attack' => 'choice',
         ], $relations);
         self::assertSame(
             ['instructions:give_don', 'instructions:give_modifier'],

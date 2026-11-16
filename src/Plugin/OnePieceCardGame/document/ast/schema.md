@@ -1,4 +1,4 @@
-# L'artefact compilé d'une carte One Piece — `CardAst.schema.json` 1.2
+# L'artefact compilé d'une carte One Piece — `CardAst.schema.json` 1.3
 
 Le compilateur du texte de carte écrit, pour chaque **numéro** de carte, un artefact JSON validé par
 [`Resources/Schema/CardAst.schema.json`](../../Resources/Schema/CardAst.schema.json). Ce document en dit la structure,
@@ -7,7 +7,9 @@ nœud par nœud, avec la règle qui fonde chaque champ, et un exemple réel comm
 [fiche E4/1.2](../../../../../docs/tasks/one-piece/E4-compilateur/1.2-cardast-schema-json.md) et suit ses dictionnaires
 en 1.1 ([ADR 0210](../../../../../docs/adr/0210-les-dictionnaires-du-compilateur-one-piece-remis-d-accord-avec-le-schema-et-le-lexique.md)) ;
 la **1.2** ([ADR 0216](../../../../../docs/adr/0216-le-schema-cardast-one-piece-1-2-permet-les-familles-du-set-temoin.md)) **permet** les familles que le Set témoin a nommées, que les parseurs
-apprennent une à une ([plus bas](#montee-1-2)). Un artefact d'une autre version est refusé.
+apprennent une à une ([plus bas](#montee-1-2)) ; la **1.3**
+([ADR 0217](../../../../../docs/adr/0217-le-lexique-du-compilateur-one-piece-apres-le-schema-1-2.md)) ajoute le verbe
+`attack` à `InstructionId`. Un artefact d'une autre version est refusé.
 
 ## Trois principes
 
@@ -30,7 +32,7 @@ apprennent une à une ([plus bas](#montee-1-2)). Un artefact d'une autre version
 
 | champ | ce qu'il porte | règle |
 |---|---|---|
-| `schemaVersion` | `1.2` | ADR 0216 |
+| `schemaVersion` | `1.3` | ADR 0216, ADR 0217 |
 | `card` | le numéro compilé ; une illustration alternative n'a pas d'artefact | 2.14, ADR 0206 |
 | `language` | `en`, la langue des `source` | ADR 0206 |
 | `text`, `trigger` | deux listes **ordonnées** d'effets : le texte, et le `[Trigger]` | 2.8.3, 2.11, 10.1.5 |
@@ -215,6 +217,7 @@ relus contre le texte anglais ; `producedBy` nomme la task dont le parseur les p
 | `CardValue` | la caractéristique lue sur d'autres cartes ; pour `other_than`, les cartes exclues | `OP01-002` « a different color than the returned Character », `OP01-099` « other than your [Kurozumi Semimaru] » | — | 2.3.2 |
 | `treat_name_as`, `Instruction.name` | un nom de plus pour la carte | `OP01-121` « Also treat this card's name as [Kouzuki Oden] » | 2.1.3 | 2.4.2 |
 | `CardEffect` | l'effet d'une carte comme cible, désigné par sa fenêtre | `OP01-115` « Activate this card's [Main] effect » | 8.1.1 | 2.4.2 |
+| le verbe `attack` (1.3) | l'action d'attaquer qu'une interdiction ou une permission vise (« cannot attack », « can also attack ») ; la carte qui attaque est l'`actor`, ce qu'elle attaque la cible — l'événement d'une fenêtre reste le prédicat `attacks` | `OP01-051` « your opponent cannot attack any card other than the Character [Eustass"Captain"Kid] » | 7.1 | 2.4.1 |
 
 **Ce qu'un parseur doit savoir en les produisant**, que la table ne dit pas :
 
@@ -242,12 +245,6 @@ relus contre le texte anglais ; `producedBy` nomme la task dont le parseur les p
   card in your deck ») : elle relève de la légalité du deck (`deck-construction-overrides.json`), pas du `CardAst`.
 - **La fenêtre imprimée dans une clause** (« …, when your opponent activates an Event », `OP01-004`, 13 clauses) :
   elle demande de revoir comment l'assembleur catégorise un effet, pas un champ ; reportée.
-- **Une interdiction ou une permission dont l'action n'est pas un verbe d'`instructions.json`** — « cannot attack »
-  (`OP01-051`, `OP01-085`), « can also attack your opponent's active Characters » (`OP01-021`, `OP01-112`).
-  `actor` et le prédicat `can` suffisent à la permission — `can` dit déjà « en plus de ce que la règle permet », aucun
-  drapeau pour « also » — mais **attaquer** n'est pas un verbe du dictionnaire (`predicates.json` a l'événement
-  `attacks`) : l'écrire demande de choisir entre un verbe nouveau et l'événement existant, une décision que le cadrage
-  ne donne pas.
 - **Une condition de validité dans une option** (`OP15-092`, « during your opponent's turn » dans « Apply each of the
   following ») : `choices` reste une liste d'instructions sans `restrictions` ; un champ de plus sur chaque
   instruction pour une carte n'est pas pris.
@@ -257,7 +254,8 @@ relus contre le texte anglais ; `producedBy` nomme la task dont le parseur les p
 
 Ce que la fiche 5.1 avait laissé « à reprendre avec la montée » : `stage_card` est redéfinie contre les cartes
 (`selector.json` 1.3, comme `character_card` en 1.1) ; `has_keyword` compté deux fois et `next` sans forme sont au
-lexique (E4/1.4.3) ; `Effect.replaces` écrit après `instructions` et le diagnostic d'une carte sans face sont à
+lexique : le premier n'y est pas un défaut, le second y est un repli (E4/1.4.2,
+[`lexicon.md`](lexicon.md#replis)) ; `Effect.replaces` écrit après `instructions` et le diagnostic d'une carte sans face sont à
 l'assembleur (E4/3.1.1) ; `choices` sans `restrictions` est ci-dessus.
 
 ## Comment le schéma évolue

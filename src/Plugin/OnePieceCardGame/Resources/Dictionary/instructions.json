@@ -1,5 +1,5 @@
 {
-  "version": "1.1",
+  "version": "1.2",
   "source": {
     "document": "OnePiece_Regles_completes_fr_FR.md",
     "revision": "1.2.1"
@@ -450,6 +450,34 @@
           "occurrences": 8,
           "cards": 8,
           "example": "OP01-121"
+        }
+      ]
+    },
+    {
+      "id": "attack",
+      "definition": "Attaquer avec la carte désignée — l'action que la règle donne au joueur au tour actif en phase Principale, épuiser son Leader ou un Personnage redressé pour attaquer — comme ce qu'une instruction permet (« can also attack your opponent's active Characters ») ou interdit (« cannot attack ») ; la carte qui attaque est l'acteur, ce qu'elle attaque la cible. L'événement d'une fenêtre (« when … attacks ») est le prédicat `attacks`.",
+      "rule": "7.1",
+      "evidence": [
+        {
+          "family": "verbs",
+          "censusForm": "… cannot attack",
+          "occurrences": 35,
+          "cards": 34,
+          "example": "EB03-059"
+        },
+        {
+          "family": "verbs",
+          "censusForm": "… can attack",
+          "occurrences": 8,
+          "cards": 8,
+          "example": "EB02-019"
+        },
+        {
+          "family": "residue",
+          "censusForm": "attack",
+          "occurrences": 12,
+          "cards": 12,
+          "example": "OP01-021"
         }
       ]
     }

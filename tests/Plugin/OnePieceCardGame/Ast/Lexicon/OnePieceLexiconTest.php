@@ -49,7 +49,9 @@ final class OnePieceLexiconTest extends TestCase
         self::assertSame(['keywords:trash', 'zones:trash_zone'], self::keys($table->candidates('trash')));
         // E4/1.3.1 ranged « during your opponent's turn » as the validity condition printed without brackets.
         self::assertSame(['keywords:opponents_turn'], self::keys($table->candidates('during your opponent\'s turn')));
-        self::assertSame([], $table->candidates('the number of'), 'no entry prints it');
+        // E4/1.4.3: « the number of » opens a computed value, `values.json`.
+        self::assertSame(['values:count'], self::keys($table->candidates('the number of')));
+        self::assertSame([], $table->candidates('the end of'), 'no entry prints it');
     }
 
     public function test_the_forms_of_an_entry_in_file_order(): void
@@ -60,7 +62,7 @@ final class OnePieceLexiconTest extends TestCase
         self::assertSame(['add', 'adds', 'added'], array_map(static fn (LexiconForm $f): string => $f->text, $forms));
         self::assertSame('third_person', $forms[1]->fold);
         self::assertSame('add', $forms[1]->of);
-        self::assertSame([], $lexicon->forms('en', new LexiconEntry('selector', 'equal')));
+        self::assertSame([], $lexicon->forms('en', new LexiconEntry('selector', 'state')));
     }
 
     public function test_a_dictionary_table_keeps_the_candidates_of_other_dictionaries(): void

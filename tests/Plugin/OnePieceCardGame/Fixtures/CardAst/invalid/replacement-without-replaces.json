@@ -3,7 +3,7 @@
   "from": "EB04-030",
   "error": "$.text[0].replaces: not of type object",
   "artifact": {
-    "schemaVersion": "1.2",
+    "schemaVersion": "1.3",
     "card": "EB04-030",
     "language": "en",
     "text": [

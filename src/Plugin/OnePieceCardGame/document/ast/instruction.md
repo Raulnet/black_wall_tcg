@@ -221,7 +221,10 @@ permet déjà la forme de la plupart de ces familles, que les tasks E4/2.4.1 et 
 - **ce qu'un possessif possède** (« this card's [Main] effect ») : le parseur de sélecteurs le garde dans le
   `_unparsed` du groupe ([`selector.md`](selector.md#non-resolu)) ;
 - **une fenêtre différée** dans une clause (« at the end of this turn ») ;
-- **deux prédicats** (« cannot attack », « cannot become active ») : l'auxiliaire est lu, le second reste ;
+- **deux prédicats** (« cannot become active ») : l'auxiliaire est lu, le second reste ;
+- **le sujet d'une interdiction ou d'une permission d'attaquer** (« This Character cannot attack », « your opponent
+  cannot attack … », `OP01-051`) : `attack` est un verbe d'`instructions.json` (E4/1.4.3), lu avec le prédicat, et le
+  sujet, qui attaque, reste dans `_unparsed` — c'est l'acteur, que la E4/2.4.1 écrit ; jamais une cible ;
 - **la négation d'une instruction** (« do not become active ») : `Instruction` n'a pas de `negated` ;
 - **une condition de validité imprimée sans crochets** dans le corps d'une option (« during your opponent's turn »,
   OP15-092) : `choices` porte des `Instruction`, sans `restrictions`, et `opponents_turn` n'est pas une `DurationId`.

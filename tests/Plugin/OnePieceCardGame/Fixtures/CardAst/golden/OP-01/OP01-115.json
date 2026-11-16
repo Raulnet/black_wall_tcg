@@ -14,7 +14,7 @@
     "triggerText": "[Trigger] Activate this card's [Main] effect."
   },
   "artifact": {
-    "schemaVersion": "1.2",
+    "schemaVersion": "1.3",
     "card": "OP01-115",
     "language": "en",
     "text": [

@@ -3,14 +3,14 @@
   "$id": "onepiece/effect-families.schema.json",
   "title": "One Piece Card Game — les familles d'effets de l'index",
   "description": "La table fermée des familles que `onepiece:index:build` range (one-piece E4/5.2, ⚖️ E4-8) : chaque famille est une liste de motifs lus sur une instruction d'un artefact `CardAst` (ou sur l'événement qu'un remplacement remplace), et chaque verbe d'`instructions.json` et de ses `keywordReferences` est soit nommé par un motif, soit écarté avec sa raison. Aucune forme imprimée : un motif ne porte que des identifiants de dictionnaire.",
-  "$comment": "Version 1.1 (one-piece E4/1.2.1, ADR 0216 : le verbe `treat_name_as` écarté, avec sa raison ; 1.0 : one-piece E4/5.2). Une clef de motif PRÉSENTE contraint, `null` compris (`predicate: null` : aucun prédicat) ; une clef ABSENTE ne contraint pas. `from` et `to` comparent la zone ; `targetCategories` exige une cible aux catégories non vides, toutes dans la liste (`field` : celle de `fieldCategories`).",
+  "$comment": "Version 1.2 (one-piece E4/1.4.3, ADR 0217 : le verbe `attack` écarté, avec sa raison ; 1.1 : one-piece E4/1.2.1, ADR 0216 : le verbe `treat_name_as` écarté, avec sa raison ; 1.0 : one-piece E4/5.2). Une clef de motif PRÉSENTE contraint, `null` compris (`predicate: null` : aucun prédicat) ; une clef ABSENTE ne contraint pas. `from` et `to` comparent la zone ; `targetCategories` exige une cible aux catégories non vides, toutes dans la liste (`field` : celle de `fieldCategories`).",
   "type": "object",
   "additionalProperties": false,
   "required": ["version", "source", "fieldCategories", "families", "unclassified"],
   "properties": {
     "version": {
       "description": "La version de CE schéma que le fichier porte.",
-      "const": "1.1"
+      "const": "1.2"
     },
     "source": {
       "description": "Le document et la révision contre lesquels chaque `rule` se lit.",

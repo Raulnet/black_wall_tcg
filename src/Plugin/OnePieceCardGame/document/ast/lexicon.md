@@ -5,7 +5,11 @@ compilateur : `[On Play]` est `keywords:on_play`, `up to {n}` est `selector:up_t
 `durations:this_battle`. Les dictionnaires (`Resources/Dictionary/*.json`,
 [ADR 0209](../../../../../docs/adr/0209-les-dictionnaires-du-compilateur-one-piece-se-referent-aux-mots-clefs-par-role.md)) nomment
 une entrée et disent ce qu'elle fait ; ils ne portent aucune forme imprimée. Le lexique ne redéfinit aucune entrée : il
-la désigne par son dictionnaire et son identifiant.
+la désigne par son dictionnaire et son identifiant. Les dictionnaires qu'il couvre forment une liste fermée
+(`Lexicon.schema.json`) : les treize de la E4/1.3 et `keywords.json`, `causes.json` (« in battle », « by … effect ») et
+`values.json` (« the number of », « for every », « an additional »), qui ne sont la valeur d'aucun `enum` du schéma
+`CardAst` et nomment ce que le lexique relie aux nœuds `Cause`, `Count` et au drapeau `Modifier.additional`
+([ADR 0217](../../../../../docs/adr/0217-le-lexique-du-compilateur-one-piece-apres-le-schema-1-2.md)).
 
 | fichier | rôle |
 |---|---|
@@ -132,8 +136,55 @@ listent la forme. Le lexique rend **tous** les candidats ; il ne choisit jamais.
 | `rest` | `choice` | `instructions:rest`, `selector:rest_of_cards` | la position : après « the », les cartes restantes ; en tête de clause, le verbe |
 | `Life cards` | `choice` | `selector:life_card`, `zones:life_zone` | la position : complément d'une position ou d'une préposition, la zone ; compté ou désigné, la catégorie |
 | `with a cost of {n} to {m}` | `compound` | `selector:cost`, `selector:between` | rien : la forme porte le filtre et son comparateur |
+| `attack` | `choice` | `instructions:attack`, `predicates:attacks` | la position : après `cannot` ou `can` (« cannot attack », « can also attack »), l'action qu'une instruction interdit ou permet ; nom d'un possesseur ou conjugué après son sujet (« this Leader's attack deals damage », « When this Leader attacks »), l'événement |
 
 `rest` et `rested` ne se confondent pas : `rested` est une autre forme, celle de `card-states:rested`.
+
+**Le verbe `attack` et l'événement `attacks` se distinguent par ce qu'ils disent** : le verbe est ce qu'une instruction
+interdit ou permet de faire (« your opponent cannot attack any card other than … », OP01-051 ; « can also attack your
+opponent's active Characters », OP01-021) — la carte qui attaque en est l'acteur, ce qu'elle attaque la cible ;
+l'événement est ce qu'une fenêtre ou une condition attend (« When this Leader attacks », OP03-001). La forme `attack`
+de l'événement cite les cartes où « attack » est le nom de l'attaque (OP03-040, OP03-041, OP03-047), plus des rappels
+de [Rush] et de [Blocker] qu'elle citait avant que le verbe existe.
+
+## Les recouvrements
+
+<a id="recouvrements"></a>
+
+Une forme peut recouvrir une autre lecture sans qu'une seconde entrée la liste : elle est le début d'une forme plus
+longue d'une autre entrée (`longer`), ou les cartes l'impriment aussi hors de son entrée (`outside`). Ce n'est pas une
+ambiguïté — une seule entrée liste la forme —, mais c'est une lecture que le parseur doit trancher : le lexique la
+**déclare** (`overlaps`), et `LexiconOverlapsTest` tient chaque déclaration contre le lexique et les cartes, et la
+liste exacte.
+
+| forme | entrée | ce qui la recouvre | ce qui tranche |
+|---|---|---|---|
+| `that` | `selector:demonstrative` | `that has`, `that is` (`predicates`) | suivi d'un prédicat, le pronom d'une relative (« a [Blocker] Character that has 2000 or less power », OP01-120) ; suivi d'un nom, le démonstratif |
+| `in` | `zones:location` | `in battle`, `in battle by` (`causes:battle`) | devant une zone, le lieu ; « in battle », la cause (OP02-100) et son auteur (OP01-024) |
+| `by` | `causes:card_effect` | hors de l'entrée : « reduced by 1 » (OP02-025, OP05-097), « by your opponent » sans effet (EB05-061, OP15-098) | la cause n'est lue que devant un sélecteur d'effet |
+| `the` | `selector:definite` | `the number of`, `the total of` (`values:count`) | devant un groupe nominal, le défini ; « the number of », un compte |
+| `equal to` | `selector:equal` | `equal to or less than` (`selector:or_less`) | la plus longue l'emporte |
+| `an` | `selector:indefinite` | `an additional` (`values:additional`) | devant un modificateur, « an additional » ; « additional DON!! card » (EB04-031) n'est pas un modificateur, et reste un mot |
+
+Aucune forme ne commence par `for` hors de `for every` et `for each` : les cartes anglaises n'impriment aucune durée en
+« for » — il n'y a pas de recouvrement à déclarer.
+
+## Ce qui se lit sans forme propre
+
+<a id="compositions"></a>
+
+Trois familles que le schéma 1.2 écrit n'ont **pas de forme à elles** : elles sont la suite de formes que le lexique
+porte déjà, et une forme par carte les recopierait (la raison du repli `negation`). `LexiconOverlapsTest` tient chacune,
+sur une carte qui l'imprime, pavée exactement par les formes de ses entrées :
+
+- **l'anaphore par participe** — `the` puis le participe passé du verbe dont elle reprend la cible : « the revealed »
+  (OP01-063), « The selected » (OP01-085), « the returned » (OP01-002), « the chosen » (OP15-031), « the trashed »
+  (EB02-039) ;
+- **l'acteur d'un verbe conjugué ou d'une interdiction** — `your` et `opponent`, puis le verbe à la troisième
+  personne ou un prédicat : « Your opponent chooses » (OP01-038), « Your opponent cannot activate » (OP01-120), « This
+  Character can » (OP01-112) ;
+- **l'effet d'une carte** (`CardEffect`) — `this`, `card` et son possessif, la fenêtre entre crochets, `effect` :
+  « this card's [Main] effect » (OP01-115).
 
 ## Les entrées sans forme imprimée
 
@@ -147,25 +198,37 @@ lexique ne dit pas comment les cartes l'impriment :
 | `effect-categories:permanent` | c'est l'absence de fenêtre |
 | `keywords:end_of_opponents_turn` | aucune carte anglaise n'imprime `[End of Your Opponent's Turn]` |
 | `selector:state` | ses valeurs sont les entrées de `card-states` (`valuesFrom`), qui portent les formes |
-| `selector:equal` | c'est l'absence de comparateur (« with a cost of 3 ») |
 
 ## Ce que le lexique ne porte pas
 
 Le lexique ne porte que des formes d'entrées : un mot qu'aucune entrée ne nomme reste un mot. La mesure les compte ;
-ce sont **ce que les dictionnaires n'ont pas** : les comparaisons à une quantité calculée (`equal to or less than the
-number of`), `the number of`, `additional`, `multicolored` (2.3.6 : une carte de plusieurs couleurs — ni une couleur ni
-un filtre que le schéma porte) — dont le schéma 1.2 porte la forme (`Count`, `Modifier.additional`) et que la
-E4/1.4.3 entre au lexique. `there is`,
-`there are` sont des formes de `predicates:is` (E4/1.4.2) : le prédicat d'une condition d'existence, imprimé avant son
-sujet.
+ce sont **ce que les dictionnaires n'ont pas** : `multicolored` (2.3.6 : une carte de plusieurs couleurs — ni une
+couleur ni un filtre que le schéma porte), « additional » devant une carte DON!! (« give up to 1 additional DON!!
+card », EB04-031), « haven't » (OP01-062 : la négation collée au prédicat, que le repli `predicate_negation` ne lit
+pas), « own » (« using your own effects », OP02-004). `there is`, `there are` sont des formes de `predicates:is`
+(E4/1.4.2) : le prédicat d'une condition d'existence, imprimé avant son sujet.
+
+**Des formes imprimées que le lexique ne porte pas, parce qu'un parseur les lirait faux ou moins bien** — chacune
+mesurée ([fiche E4/1.4.3](../../../../../docs/tasks/one-piece/E4-compilateur/1.4.3-le-lexique-apres-le-schema-1-2.md#mesures-e4-1-4-3)) :
+
+| forme | entrée | ce qu'elle ferait aujourd'hui |
+|---|---|---|
+| `your opponent` | `selector:opponent_player` | avec le repli `possessive`, elle égale `your opponent's` (`selector:opponents`) : 127 groupes de plus non résolus au banc des sélecteurs |
+| `a total of {n}` | `selector:exactly_n` | le comparateur qui suit (« a total of 2 or more ») n'est plus lu : 15 groupes résolus deviennent non résolus |
+| `{attribute} or {attribute} attribute` (et `with the …`) | `selector:attribute` | le filtre ne lit qu'un attribut sur deux (EB05-057) : une lecture fausse, résolue |
+| `with both the {type} type and a {name}` | `selector:type` et `has_keyword` | le mot-clef est perdu (EB05-005) : une lecture fausse, résolue |
+| `was` | `selector:past_event` | le filtre est lu sans son événement : 8 artefacts refusés par le validateur |
+
+Le fait passé a une forme, `on this turn` (« If this Character was played on this turn », EB03-013) ; le participe
+qui la précède est le verbe, une forme d'`instructions`.
 
 **Les connecteurs sont des entrées** (`connectors.json`) : `If`, `Then,`, `and`, `or` sont des formes, que la mesure
 reconnaît partout où elles sont imprimées — un plafond, comme les prépositions ci-dessous.
 
 **Une préposition de zone se lit partout où elle est imprimée.** `from` (`zones:source`), `to`, `at`, `back in`
 (`zones:destination`), `in` et `on` (`zones:location`) disent la direction d'une zone ; mais `to` s'imprime aussi hors
-d'une zone (« equal to », « according to the rules », « give … to your Leader ») et `in` hors d'une zone (« in
-battle »). La forme ne mène à `zones:*` que devant une zone, ce que le parseur tranche (E4/2.3) ; la mesure, qui pave
+d'une zone (« according to the rules », « give … to your Leader ») ; `in battle` et `equal to` sont des formes plus
+longues ([recouvrements](#recouvrements)). La forme ne mène à `zones:*` que devant une zone, ce que le parseur tranche (E4/2.3) ; la mesure, qui pave
 sans grammaire, les compte partout — un plafond.
 
 ## Ajouter une langue

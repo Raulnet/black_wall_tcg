@@ -14,7 +14,7 @@
     "triggerText": null
   },
   "artifact": {
-    "schemaVersion": "1.2",
+    "schemaVersion": "1.3",
     "card": "OP01-051",
     "language": "en",
     "text": [
@@ -106,8 +106,13 @@
             "resolved": false,
             "_unparsed": [
               {
-                "text": "attack any card other than the Character [Eustass\"Captain\"Kid]",
-                "start": 79,
+                "text": "your opponent",
+                "start": 58,
+                "end": 71
+              },
+              {
+                "text": "the Character [Eustass\"Captain\"Kid]",
+                "start": 106,
                 "end": 141
               }
             ],
@@ -115,22 +120,46 @@
             "optional": false,
             "condition": null,
             "actor": null,
-            "verb": null,
+            "verb": "attack",
             "predicate": "cannot",
             "target": {
               "id": "t0.i0.target",
               "source": {
-                "text": "your opponent",
-                "start": 58,
-                "end": 71
+                "text": "any card other than",
+                "start": 86,
+                "end": 105
               },
-              "resolved": true,
-              "quantity": null,
+              "resolved": false,
+              "quantity": {
+                "quantity": "any_number",
+                "value": null,
+                "comparator": null,
+                "implicit": false,
+                "source": {
+                  "text": "any",
+                  "start": 86,
+                  "end": 89
+                }
+              },
               "owner": null,
               "categories": [
-                "opponent_player"
+                "card"
               ],
-              "filters": [],
+              "filters": [
+                {
+                  "filter": "other_than",
+                  "comparator": null,
+                  "value": null,
+                  "valueMax": null,
+                  "negated": false,
+                  "resolved": false,
+                  "source": {
+                    "text": "other than",
+                    "start": 95,
+                    "end": 105
+                  }
+                }
+              ],
               "zone": null,
               "refersTo": null
             },
@@ -334,8 +363,32 @@
         "section": "text",
         "node": "t0.i0",
         "source": {
-          "text": "attack any card other than the Character [Eustass\"Captain\"Kid]",
-          "start": 79,
+          "text": "your opponent",
+          "start": 58,
+          "end": 71
+        },
+        "keyword": null,
+        "symbol": null
+      },
+      {
+        "code": "unresolved",
+        "section": "text",
+        "node": "t0.i0.target",
+        "source": {
+          "text": "any card other than",
+          "start": 86,
+          "end": 105
+        },
+        "keyword": null,
+        "symbol": null
+      },
+      {
+        "code": "unparsed",
+        "section": "text",
+        "node": "t0.i0",
+        "source": {
+          "text": "the Character [Eustass\"Captain\"Kid]",
+          "start": 106,
           "end": 141
         },
         "keyword": null,

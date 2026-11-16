@@ -3,7 +3,7 @@
   "from": "OP01-016",
   "error": "$.text[0].windows[0]: no branch of anyOf",
   "artifact": {
-    "schemaVersion": "1.2",
+    "schemaVersion": "1.3",
     "card": "OP01-016",
     "language": "en",
     "text": [

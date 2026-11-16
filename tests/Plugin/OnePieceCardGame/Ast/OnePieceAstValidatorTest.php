@@ -56,7 +56,7 @@ final class OnePieceAstValidatorTest extends TestCase
     {
         self::assertCount(10, iterator_to_array(self::validFixtures()));
         self::assertCount(19, iterator_to_array(self::invalidFixtures()));
-        self::assertCount(16, iterator_to_array(self::contractFixtures()));
+        self::assertCount(17, iterator_to_array(self::contractFixtures()));
     }
 
     /** A node of the 1.2 families, written by hand ahead of the parser that will produce it, is a valid artifact. */

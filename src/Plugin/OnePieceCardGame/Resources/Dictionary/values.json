@@ -1,0 +1,79 @@
+{
+  "version": "1.0",
+  "source": {
+    "document": "OnePiece_Regles_completes_fr_FR.md",
+    "revision": "1.2.1"
+  },
+  "values": [
+    {
+      "id": "count",
+      "definition": "Une valeur calculée : le nombre de cartes que le sélecteur qui suit désigne (« the number of DON!! cards on your field », « the total of your and your opponent's Life cards ») — un `Count` de diviseur 1.",
+      "rule": null,
+      "evidence": [
+        {
+          "family": "residue",
+          "censusForm": "the number of DON!! cards",
+          "occurrences": 29,
+          "cards": 29,
+          "example": "EB02-035"
+        },
+        {
+          "family": "verbs",
+          "censusForm": "the number of your",
+          "occurrences": 4,
+          "cards": 4,
+          "example": "OP10-098"
+        },
+        {
+          "family": "residue",
+          "censusForm": "less than the total of your",
+          "occurrences": 5,
+          "cards": 5,
+          "example": "EB01-059"
+        }
+      ]
+    },
+    {
+      "id": "for_every",
+      "definition": "Une valeur calculée par carte comptée : la valeur imprimée devant vaut pour chaque groupe du sélecteur qui suit (« +1000 power for every 2 Events in your trash », « for each of your Characters ») — un `Count` dont le nombre imprimé est le diviseur ; aucune fraction inférieure à 1.",
+      "rule": "1.3.6",
+      "evidence": [
+        {
+          "family": "residue",
+          "censusForm": "for every",
+          "occurrences": 11,
+          "cards": 11,
+          "example": "EB01-014"
+        },
+        {
+          "family": "residue",
+          "censusForm": "for every card trashed",
+          "occurrences": 5,
+          "cards": 5,
+          "example": "OP03-001"
+        },
+        {
+          "family": "verbs",
+          "censusForm": "For every DON!! card",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "OP13-001"
+        }
+      ]
+    },
+    {
+      "id": "additional",
+      "definition": "Un modificateur qui s'ajoute à celui qu'un effet précédent a déjà donné (« gains an additional +2000 power during this battle ») — `Modifier.additional`. Une carte DON!! « additional » (« give up to 1 additional DON!! card ») n'est pas un modificateur, et n'est pas cette entrée.",
+      "rule": null,
+      "evidence": [
+        {
+          "family": "residue",
+          "censusForm": "an additional",
+          "occurrences": 11,
+          "cards": 11,
+          "example": "EB03-020"
+        }
+      ]
+    }
+  ]
+}

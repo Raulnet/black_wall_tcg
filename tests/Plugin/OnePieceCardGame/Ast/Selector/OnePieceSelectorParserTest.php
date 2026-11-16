@@ -257,9 +257,13 @@ final class OnePieceSelectorParserTest extends SelectorTestCase
         $counter = self::readIn('EB01-001', 'All of')->node['filters'][1] ?? [];
         $keyword = self::readIn('EB03-001', 'up to 1 of your Characters')->node['filters'][0] ?? [];
         $an = self::readIn('PRB01-001', 'Up to 1 of')->node['filters'][0] ?? [];
-        // « the <Wisdom> attribute and without [Blocker] »: the negation is read; the `and` before it, which coordinates
-        // two filters, is still skipped (no form of the 2.3's relevé), so the node stays unresolved.
-        $bare = self::readIn('EB05-010', 'the <Wisdom> attribute and')->node['filters'][1] ?? [];
+        // « one of your Characters with the <Wisdom> attribute and without [Blocker] »: since E4/1.4.3 the attribute is
+        // a form (`with the {attribute} attribute`), the group reads both filters, the second one negated.
+        $group = self::readIn('EB05-010', 'one of your Characters')->node;
+        $bare = $group['filters'][1] ?? [];
+        self::assertTrue($group['resolved'] ?? false);
+        self::assertSame(['attribute', ['attribute' => 'sagesse']], [$group['filters'][0]['filter'] ?? null,
+            $group['filters'][0]['value'] ?? null]);
 
         self::assertSame(['has_counter', true, true], [$counter['filter'], $counter['negated'], $counter['resolved']]);
         self::assertSame('without a Counter', $counter['source']['text']);
