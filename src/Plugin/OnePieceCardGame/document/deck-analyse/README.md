@@ -16,6 +16,7 @@ propre à ce jeu.
 | [`kpi-defense.md`](kpi-defense.md) | la famille Défense : ses deux KPI, leur formule, leur règle, la forme de leur payload |
 | [`kpi-life.md`](kpi-life.md) | la famille Vie : son KPI, sa formule, ses règles, la forme de son payload |
 | [`kpi-composition.md`](kpi-composition.md) | la famille Composition : ses deux KPI sans probabilité, leurs règles, la forme de leur payload |
+| [`corpus-baseline.md`](corpus-baseline.md) | la ligne de base de corpus : ce qu'elle distribue sur six decks, ce qu'un rang « sur 6 » permet de dire, et le bruit nommé |
 
 Les documents des autres familles s'ajoutent avec leur service.
 

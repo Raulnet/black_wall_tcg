@@ -40,16 +40,24 @@ final class CorpusPositionReader
      * an unmeasured field has no position, and an entry saying "0 out of 0" reads like one.
      * They are counted in `report()` instead.
      *
+     * **The value is rounded to the precision the file stores** (`method.precision`) before it
+     * is ranked. The baseline keeps its observations rounded; a game whose analyser publishes
+     * more decimals than that would otherwise rank a deck of the corpus below its own stored
+     * value — `0.99999999999893` is below the `1` it was stored as. A value already at that
+     * precision is unchanged by the rounding.
+     *
      * @return array<string, CorpusPosition>
      */
     public function positions(DeckAnalyseResult $analysis, CorpusBaseline $baseline): array
     {
         $positions = [];
-        foreach ($this->walker->values($analysis) as $path => $value) {
+        foreach ($this->walker->values($analysis) as $path => $raw) {
             $distribution = $baseline->distribution($path);
             if ($distribution === null) {
                 continue;
             }
+
+            $value = $raw === null ? null : round($raw, $baseline->precision);
 
             $positions[$path] = new CorpusPosition(
                 path: $path,

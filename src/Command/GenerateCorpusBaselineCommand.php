@@ -88,7 +88,9 @@ final class GenerateCorpusBaselineCommand extends Command
 
         $decks = $this->deckRepository->findBy(['game' => $game], ['name' => 'ASC']);
         if ($decks === []) {
-            $io->error(sprintf('Aucun deck pour « %s » — lancer `%s:decks:import` d’abord.', $slug, $slug));
+            // The import command of a game is not derivable from its slug (`one_piece` imports
+            // with `onepiece:decks:import`), so the message names the step, not a command.
+            $io->error(sprintf('Aucun deck pour « %s » — importer ses listes d’abord (`make db`).', $slug));
 
             return Command::FAILURE;
         }

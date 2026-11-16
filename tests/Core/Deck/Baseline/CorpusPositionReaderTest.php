@@ -43,6 +43,30 @@ final class CorpusPositionReaderTest extends TestCase
         self::assertEqualsWithDelta(2 / 3, $position->share(), 1e-9);
     }
 
+    /**
+     * Un analyseur qui publie plus de décimales que la ligne de base n'en garde ne fait pas
+     * passer un deck du corpus sous sa propre valeur stockée (relevé sur One Piece, E3/4.2).
+     */
+    public function testTheValueIsRankedAtThePrecisionTheBaselineStores(): void
+    {
+        $baseline = $this->baseline([
+            'a' => ['runeEconomy' => ['atLeast' => 0.999717]],
+            'b' => ['runeEconomy' => ['atLeast' => 0.99999999999893]],
+            'c' => ['runeEconomy' => ['atLeast' => 1.0]],
+        ]);
+
+        $position = $this->reader()->position(
+            AnalysisFactory::of(['runeEconomy' => ['atLeast' => 0.99999999999893]]),
+            $baseline,
+            'runeEconomy.atLeast',
+        );
+
+        self::assertNotNull($position);
+        self::assertSame(1.0, $position->value);
+        self::assertSame(3, $position->atOrBelow);
+        self::assertFalse($position->outsideRange);
+    }
+
     public function testADeckBeyondTheCorpusIsFlaggedAsSuchRatherThanCappedAtTheTop(): void
     {
         $baseline = $this->baseline([
