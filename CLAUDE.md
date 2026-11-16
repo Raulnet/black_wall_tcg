@@ -199,6 +199,8 @@ make deck-analyse GAME=one_piece                                  # its decks' a
 make onepiece-keywords-discover                                   # the vocabulary guard: non-zero when a printed `[…]` is unknown
 php bin/console onepiece:ast:generate --set=OP-01 --dry-run        # one CardAst artifact per number, from the tracked corpus
 make onepiece-ast-generate
+php bin/console onepiece:ast:report-gaps --set=OP-01 --fail-on-find   # also report-unresolved, report-unparsed: counted per Set
+make onepiece-ast-report                                          # the three, on the artifacts generate left
 
 # The rule INDEX of a game — voir docs/tasks/task-45-index-par-numero-de-regle.md
 # Resolved by GAME=: each plugin carries its own recipe (tools/rules/{plugin}/rules.mk) and shares

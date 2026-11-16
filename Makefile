@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails onepiece-game-create onepiece-cards-import onepiece-decks-import rules-import rules-import-all rules-index rules-check docs-check tasks-index tasks-check checklist context-size context-check check-anchors rules-diff rules-impact rules-convert moteur-index moteur-check decks-import test test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-index deck-index-check deck-analyse deck-baseline deck-position kpi-coverage scenario-agreement effects-coverage mechanics-backlog game-measure game-simulate ai-optimize keywords-discover onepiece-keywords-discover onepiece-ast-census onepiece-ast-generate keywords-long-forms js js-install js-check js-test js-e2e js-e2e-full e2e-server e2e-server-stop
+.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails onepiece-game-create onepiece-cards-import onepiece-decks-import rules-import rules-import-all rules-index rules-check docs-check tasks-index tasks-check checklist context-size context-check check-anchors rules-diff rules-impact rules-convert moteur-index moteur-check decks-import test test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-index deck-index-check deck-analyse deck-baseline deck-position kpi-coverage scenario-agreement effects-coverage mechanics-backlog game-measure game-simulate ai-optimize keywords-discover onepiece-keywords-discover onepiece-ast-census onepiece-ast-generate onepiece-ast-report keywords-long-forms js js-install js-check js-test js-e2e js-e2e-full e2e-server e2e-server-stop
 
 GAME ?= riftbound
 # Les quatre domaines de `phpunit.dist.xml`, listés ici parce que `test-suites-check` les
@@ -313,6 +313,14 @@ onepiece-ast-census: ## Count the printed forms of the English One Piece card te
 # `Resources/Knowledge/CardAst/` (ignoré par git) avec le journal `_run.json`. Sortie non nulle sur un refus du validateur.
 onepiece-ast-generate: ## Compile the One Piece CardAst artifacts (ARGS="--set=OP-01 --card-number=OP01-001 --dry-run --show-diagnostics")
 	docker compose exec php php bin/console onepiece:ast:generate $(ARGS)
+
+## onepiece-ast-report: Les trois rapports du compilateur One Piece, par Set — non résolu, non parsé, écarts (one-piece E4/4.2)
+# Lisent les artefacts que `onepiece-ast-generate` a laissés, rien d'autre. Un rapport, pas un garde : sortie nulle quoi
+# qu'ils trouvent, sauf avec ARGS="--fail-on-find". LIMIT borne les lignes listées, jamais les comptes.
+onepiece-ast-report: ## The three One Piece compiler reports, per Set (ARGS="--set=OP-01 --format=markdown --fail-on-find")
+	docker compose exec php php bin/console onepiece:ast:report-unresolved --limit=$(LIMIT) $(ARGS)
+	docker compose exec php php bin/console onepiece:ast:report-unparsed --limit=$(LIMIT) $(ARGS)
+	docker compose exec php php bin/console onepiece:ast:report-gaps --limit=$(LIMIT) $(ARGS)
 
 ## keywords-long-forms: Les cartes qui écrivent la définition d'un mot-clef sans le porter
 # Le JUMEAU du précédent, et le cas symétrique : un set arrive avec un mot-clef qui REBAPTISE

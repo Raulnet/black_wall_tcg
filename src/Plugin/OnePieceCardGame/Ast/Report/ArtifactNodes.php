@@ -1,0 +1,105 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\OnePieceCardGame\Ast\Report;
+
+/**
+ * **The nodes and the fragments of one artifact, read from the artifact itself** (one-piece E4/4.2): every object
+ * that carries `resolved` is a node, every entry of an `_unparsed` is a fragment. Read from the tree and not from the
+ * diagnostics, because the first report is read on `resolved` (`4.2`): a node `resolved: false` does not always have
+ * an `unresolved` diagnostic of its own — the assembler reports the CAUSE, not every ancestor it makes unresolved
+ * (`document/ast/assembler.md#diagnostics`).
+ *
+ * A node's kind is the key that holds it in the schema: an effect sits in `text` or `trigger`, an instruction in
+ * `instructions` (or a cost action's `instruction`, or a `choices` branch), a selector in `target`, `recipient`,
+ * `subject` or `object`, a filter in `filters`, a cost in `cost`, a condition in `condition`, `event` or `operands`,
+ * the replaced event of a replacement in `replaces`.
+ */
+final class ArtifactNodes
+{
+    public const SECTIONS = ['text', 'trigger'];
+
+    private const KINDS = [
+        'instructions' => 'instruction', 'instruction' => 'instruction', 'choices' => 'instruction',
+        'target' => 'selector', 'recipient' => 'selector', 'subject' => 'selector', 'object' => 'selector',
+        'filters' => 'filter', 'cost' => 'cost', 'condition' => 'condition', 'event' => 'condition',
+        'operands' => 'condition', 'replaces' => 'replaced_event',
+    ];
+    private const SKIPPED = ['source', '_unparsed'];
+
+    /** @var list<ReportNode> in post-order: a node comes after the nodes it holds */
+    public array $nodes = [];
+
+    /** @var list<ReportNode> one per `_unparsed` fragment, its node being the object that holds it */
+    public array $fragments = [];
+
+    /** @param array<string, mixed> $artifact */
+    public function __construct(array $artifact)
+    {
+        foreach (self::SECTIONS as $section) {
+            foreach ((array) ($artifact[$section] ?? []) as $effect) {
+                if (\is_array($effect)) {
+                    $this->walk($effect, $section, 'effect', null);
+                }
+            }
+        }
+    }
+
+    /**
+     * @param array<mixed> $node
+     *
+     * @return list<string> the ids of the subtree, its own included
+     */
+    private function walk(array $node, string $section, string $kind, ?string $holder): array
+    {
+        $id = \is_string($node['id'] ?? null) ? $node['id'] : null;
+        $here = $id ?? $holder;
+        foreach ((array) ($node['_unparsed'] ?? []) as $fragment) {
+            $this->fragments[] = new ReportNode($section, $here, $kind, false, (array) $fragment, []);
+        }
+        $below = [];
+        foreach ($node as $key => $value) {
+            if (\is_array($value) && !\in_array($key, self::SKIPPED, true)) {
+                array_push($below, ...$this->children($value, $section, self::KINDS[$key] ?? (string) $key, $here));
+            }
+        }
+        if (\array_key_exists('resolved', $node)) {
+            $category = \array_key_exists('category', $node) && $node['category'] === null;
+            $this->nodes[] = new ReportNode(
+                $section,
+                $id ?? $holder,
+                $kind,
+                $node['resolved'] !== false,
+                \is_array($node['source'] ?? null) ? $node['source'] : null,
+                $below,
+                $id === null,
+                $category,
+            );
+        }
+
+        return $id === null ? $below : [$id, ...$below];
+    }
+
+    /**
+     * A list (of nodes, or of `choices` branches that are lists themselves) is walked through; an object is a child.
+     *
+     * @param array<mixed> $value
+     *
+     * @return list<string>
+     */
+    private function children(array $value, string $section, string $kind, ?string $holder): array
+    {
+        if (!array_is_list($value)) {
+            return $this->walk($value, $section, $kind, $holder);
+        }
+        $ids = [];
+        foreach ($value as $item) {
+            if (\is_array($item)) {
+                array_push($ids, ...$this->children($item, $section, $kind, $holder));
+            }
+        }
+
+        return $ids;
+    }
+}

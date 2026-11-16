@@ -13,11 +13,15 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * number is one artifact (ADR 0206).
  *
  * `--set` names a Set by its `code` or by its `seriesId` (two series carry no code). Read once, on the first call.
+ * {@see bySet()} gives every Set once, in the order of the corpus' `sets[]` (the selector's), for the reports (4.2).
  */
 final class CardSetIndex
 {
     /** @var array<string, list<string>>|null set key (code and seriesId) => numbers */
     private ?array $numbers = null;
+
+    /** @var array<string, string> seriesId => label (the code, or the seriesId when the series has none), in order */
+    private array $labels = [];
 
     public function __construct(
         #[Autowire('%kernel.project_dir%/src/Plugin/OnePieceCardGame/Cards/cards.normalized.json')]
@@ -31,6 +35,23 @@ final class CardSetIndex
         return $this->index()[$set] ?? null;
     }
 
+    /**
+     * Every Set once, by its label — its `code`, or its `seriesId` when it has none — in the order of `sets[]`, with
+     * its numbers in number order; a Set no card number belongs to has an empty list.
+     *
+     * @return array<string, list<string>>
+     */
+    public function bySet(): array
+    {
+        $index = $this->index();
+        $sets = [];
+        foreach ($this->labels as $series => $label) {
+            $sets[$label] = $index[$series] ?? [];
+        }
+
+        return $sets;
+    }
+
     /** @return array<string, list<string>> */
     private function index(): array
     {
@@ -41,7 +62,9 @@ final class CardSetIndex
         $corpus = \is_array($corpus) ? $corpus : [];
         $codes = [];
         foreach ((array) ($corpus['sets'] ?? []) as $set) {
-            $codes[(string) $set['seriesId']] = \is_string($set['code'] ?? null) ? $set['code'] : null;
+            $series = (string) $set['seriesId'];
+            $codes[$series] = \is_string($set['code'] ?? null) ? $set['code'] : null;
+            $this->labels[$series] = $codes[$series] ?? $series;
         }
         $numbers = [];
         foreach ((array) ($corpus['cards'] ?? []) as $card) {
