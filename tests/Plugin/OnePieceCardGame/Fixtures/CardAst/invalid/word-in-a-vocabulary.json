@@ -3,7 +3,7 @@
   "from": "OP01-016",
   "error": "$.text[0].instructions[2].to: no branch of anyOf",
   "artifact": {
-    "schemaVersion": "1.4",
+    "schemaVersion": "1.5",
     "card": "OP01-016",
     "language": "en",
     "text": [
@@ -29,6 +29,7 @@
         "restrictions": [],
         "effectKeywords": [],
         "condition": null,
+        "replaces": null,
         "cost": null,
         "instructions": [
           {
@@ -304,8 +305,7 @@
           }
         ],
         "duration": null,
-        "accordingToRules": false,
-        "replaces": null
+        "accordingToRules": false
       }
     ],
     "trigger": [],

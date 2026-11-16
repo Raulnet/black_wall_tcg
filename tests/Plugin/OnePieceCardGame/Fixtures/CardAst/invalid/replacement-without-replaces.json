@@ -3,7 +3,7 @@
   "from": "EB04-030",
   "error": "$.text[0].replaces: not of type object",
   "artifact": {
-    "schemaVersion": "1.4",
+    "schemaVersion": "1.5",
     "card": "EB04-030",
     "language": "en",
     "text": [
@@ -20,6 +20,7 @@
         "restrictions": [],
         "effectKeywords": [],
         "condition": null,
+        "replaces": null,
         "cost": null,
         "instructions": [
           {
@@ -99,8 +100,7 @@
           }
         ],
         "duration": null,
-        "accordingToRules": false,
-        "replaces": null
+        "accordingToRules": false
       },
       {
         "id": "t1",
@@ -124,6 +124,7 @@
         "restrictions": [],
         "effectKeywords": [],
         "condition": null,
+        "replaces": null,
         "cost": {
           "id": "t1.k",
           "source": {
@@ -205,7 +206,10 @@
                   "end": 179
                 }
               },
-              "cause": null
+              "cause": null,
+              "from": null,
+              "to": null,
+              "duration": null
             },
             "actor": null,
             "verb": null,
@@ -320,8 +324,7 @@
           }
         ],
         "duration": null,
-        "accordingToRules": false,
-        "replaces": null
+        "accordingToRules": false
       }
     ],
     "trigger": [],

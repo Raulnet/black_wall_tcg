@@ -3,7 +3,7 @@
   "from": "OP01-083",
   "error": "$.text[0].instructions[0].modifier: no branch of anyOf",
   "artifact": {
-    "schemaVersion": "1.4",
+    "schemaVersion": "1.5",
     "card": "OP01-083",
     "language": "en",
     "text": [
@@ -86,8 +86,12 @@
               "end": 66
             }
           },
-          "cause": null
+          "cause": null,
+          "from": null,
+          "to": null,
+          "duration": null
         },
+        "replaces": null,
         "cost": null,
         "instructions": [
           {
@@ -181,8 +185,7 @@
           }
         ],
         "duration": null,
-        "accordingToRules": false,
-        "replaces": null
+        "accordingToRules": false
       }
     ],
     "trigger": [],

@@ -12,7 +12,9 @@ namespace App\Plugin\OnePieceCardGame\Ast;
  *   found at its positions in its section — characters, `end` excluded (`CardAst.schema.json`, `$defs/Source`);
  * - {@see self::UNIQUE_ID}: a node identifier appears once in the whole artifact;
  * - {@see self::EARLIER_REFERENT}: a selector's non-null `refersTo` names a selector met BEFORE it in the same
- *   section, depth first in the order the nodes are written — the order of the text;
+ *   section, depth first in the order the nodes are written — the order of the text —, or (schema 1.5) an
+ *   ALTERNATIVE written before it: an instruction with no verb and no predicate whose options all have a selector
+ *   for target, registered once its options are walked, so that no anaphora inside it names it;
  * - {@see self::NO_WORD}: no string outside `source`, `_unparsed` and a reference's `text` is a word of a language;
  * - {@see self::MODIFIER_SIGN}: a modifier's value has the sign `modifiers.json` gives its identifier.
  *
@@ -219,6 +221,31 @@ final class OnePieceAstIntegrity
         foreach ($node as $key => $value) {
             self::walkNodes($value, self::child($node, $key, $path), $seen, $selectors, $violations);
         }
+        if (is_string($id) && self::isAlternative($node)) {
+            $selectors[$id] = true;
+        }
+    }
+
+    /**
+     * An alternative a `refersTo` may name (schema 1.5): no verb, no predicate, and at least two options, each
+     * opening on an instruction whose target is a selector.
+     *
+     * @param array<mixed> $node
+     */
+    public static function isAlternative(array $node): bool
+    {
+        if (!array_key_exists('choices', $node) || ($node['verb'] ?? null) !== null
+            || ($node['predicate'] ?? null) !== null || !is_array($node['choices']) || count($node['choices']) < 2) {
+            return false;
+        }
+        foreach ($node['choices'] as $option) {
+            $target = is_array($option) ? ($option[0]['target'] ?? null) : null;
+            if (!is_array($target) || !array_key_exists('refersTo', $target)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**

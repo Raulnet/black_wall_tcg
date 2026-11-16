@@ -90,6 +90,36 @@ final readonly class DeclarativeReader
         return $this->predicate($stream, $draft, $at, $id, $section, $optional, $link, $index);
     }
 
+    /**
+     * The predicate at `$index` whose subject is ELIDED after `and` (E4/3.1.1): the subject given — the one of the
+     * declarative before it — is copied as this instruction's target, then read as {@see self::read()} reads it; `null`
+     * when no predicate opens at `$index`.
+     *
+     * @param array<string, mixed> $subject
+     */
+    public function readElided(
+        TokenSpan $stream,
+        int $index,
+        string $id,
+        string $section,
+        array $subject,
+    ): ?ReadImperative {
+        $predicate = $this->vocabulary->match('predicate', $stream, $index);
+        if ($predicate === null) {
+            return null;
+        }
+        $draft = new ImperativeDraft($predicate[0]);
+        $draft->target = InstructionNode::rehomed($subject, (string) $subject['id'], "{$id}.target");
+        $draft->resolved = $subject['resolved'] === true;
+        $draft->predicate = $predicate[1];
+        $negation = $this->vocabulary->match('negation', $stream, $index);
+        if ($negation !== null) {
+            $draft->left[] = $stream->source($index, $negation[0]);
+        }
+
+        return $this->predicate($stream, $draft, $index, $id, $section, false, 'and', $index);
+    }
+
     /** What follows the predicate: an auxiliary's second predicate or verb, then the complements. */
     private function predicate(
         TokenSpan $stream,

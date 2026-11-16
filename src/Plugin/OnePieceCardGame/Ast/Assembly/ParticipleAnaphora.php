@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\OnePieceCardGame\Ast\Assembly;
 
+use App\Plugin\OnePieceCardGame\Ast\OnePieceAstIntegrity;
 use App\Plugin\OnePieceCardGame\Ast\Selector\ParsedSelector;
 
 /**
@@ -21,8 +22,10 @@ use App\Plugin\OnePieceCardGame\Ast\Selector\ParsedSelector;
  * too: a group read « the card » would be a reading resolved and false. Last, an anaphora that took up the
  * participle's node
  * (`… place the revealed card at the bottom …, then …`) is followed to the participle's own referent. The targets of
- * the options of an ALTERNATIVE (E4/2.4.2) are referents inside it, never after it: « Select your Leader or 1 of your
- * … Characters. Change the attack target to the selected card » designates whichever was selected — not resolved.
+ * the options of an ALTERNATIVE (E4/2.4.2) are referents inside it, never one by one after it: « Select your Leader or
+ * 1 of your … Characters. Change the attack target to the selected card » designates whichever was selected — the
+ * alternative itself (schema 1.5, E4/3.1.1), when every option is an instruction of the participle's verb with a card
+ * target; otherwise nothing names it, and the participle is not resolved.
  */
 final class ParticipleAnaphora
 {
@@ -73,9 +76,14 @@ final class ParticipleAnaphora
         }
         if (self::isAlternative($node)) {
             // What an option of an alternative read is one option's (E4/2.4.2): a participle after it designates
-            // whichever option was applied, which no `refersTo` names.
+            // whichever option was applied — the alternative itself when its options share a verb (schema 1.5).
+            $verb = self::sharedVerb($node);
             for ($index = $before; $index < \count($this->candidates); ++$index) {
                 $this->candidates[$index]['referent'] = null;
+            }
+            if ($verb !== null) {
+                $this->candidates = \array_slice($this->candidates, 0, $before);
+                $this->candidates[] = ['verb' => $verb, 'referent' => (string) $node['id']];
             }
         }
         if (\array_key_exists('verb', $node) && \array_key_exists('target', $node) && \is_string($node['verb'])) {
@@ -129,6 +137,29 @@ final class ParticipleAnaphora
     {
         return \array_key_exists('verb', $node) && $node['verb'] === null && ($node['predicate'] ?? null) === null
             && ($node['choices'] ?? []) !== [];
+    }
+
+    /**
+     * The verb every option of an alternative opens on, when each has a card target (`OnePieceAstIntegrity`); `null`
+     * otherwise.
+     *
+     * @param array<mixed> $node
+     */
+    private static function sharedVerb(array $node): ?string
+    {
+        $verbs = [];
+        foreach ((array) $node['choices'] as $option) {
+            $first = \is_array($option) ? ($option[0] ?? null) : null;
+            $categories = (array) ($first['target']['categories'] ?? []);
+            if (!\is_array($first) || array_intersect($categories, self::PLAYERS) !== []) {
+                return null;
+            }
+            $verbs[] = $first['verb'] ?? null;
+        }
+        $verbs = array_unique($verbs);
+
+        return \count($verbs) === 1 && \is_string($verbs[0]) && OnePieceAstIntegrity::isAlternative($node)
+            ? $verbs[0] : null;
     }
 
     private function enter(mixed $selector, string $verb): void

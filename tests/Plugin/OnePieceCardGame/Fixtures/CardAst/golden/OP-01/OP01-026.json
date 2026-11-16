@@ -12,7 +12,7 @@
     "triggerText": "[Trigger] Give up to 1 of your opponent's Leader or Character cards −10000 power during this turn."
   },
   "artifact": {
-    "schemaVersion": "1.4",
+    "schemaVersion": "1.5",
     "card": "OP01-026",
     "language": "en",
     "text": [
@@ -38,6 +38,7 @@
         "restrictions": [],
         "effectKeywords": [],
         "condition": null,
+        "replaces": null,
         "cost": null,
         "instructions": [
           {
@@ -175,8 +176,7 @@
           }
         ],
         "duration": null,
-        "accordingToRules": false,
-        "replaces": null
+        "accordingToRules": false
       }
     ],
     "trigger": [
@@ -202,6 +202,7 @@
           }
         ],
         "condition": null,
+        "replaces": null,
         "cost": null,
         "instructions": [
           {
@@ -270,8 +271,7 @@
           }
         ],
         "duration": null,
-        "accordingToRules": false,
-        "replaces": null
+        "accordingToRules": false
       }
     ],
     "diagnostics": []

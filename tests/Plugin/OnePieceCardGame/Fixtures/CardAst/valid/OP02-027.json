@@ -12,7 +12,7 @@
     "permanent_condition"
   ],
   "artifact": {
-    "schemaVersion": "1.4",
+    "schemaVersion": "1.5",
     "card": "OP02-027",
     "language": "en",
     "text": [
@@ -81,8 +81,12 @@
               "end": 37
             }
           },
-          "cause": null
+          "cause": null,
+          "from": null,
+          "to": null,
+          "duration": null
         },
+        "replaces": null,
         "cost": null,
         "instructions": [
           {
@@ -151,8 +155,7 @@
           }
         ],
         "duration": null,
-        "accordingToRules": false,
-        "replaces": null
+        "accordingToRules": false
       }
     ],
     "trigger": [],

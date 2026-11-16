@@ -3,7 +3,7 @@
   "from": "OP11-050",
   "error": "$.text[0].instructions[0].choices: too few items",
   "artifact": {
-    "schemaVersion": "1.4",
+    "schemaVersion": "1.5",
     "card": "OP11-050",
     "language": "en",
     "text": [
@@ -29,6 +29,7 @@
         "restrictions": [],
         "effectKeywords": [],
         "condition": null,
+        "replaces": null,
         "cost": {
           "id": "t0.k",
           "source": {
@@ -243,8 +244,7 @@
           }
         ],
         "duration": null,
-        "accordingToRules": false,
-        "replaces": null
+        "accordingToRules": false
       }
     ],
     "trigger": [],

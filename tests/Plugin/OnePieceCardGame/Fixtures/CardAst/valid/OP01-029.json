@@ -17,7 +17,7 @@
     "additional"
   ],
   "artifact": {
-    "schemaVersion": "1.4",
+    "schemaVersion": "1.5",
     "card": "OP01-029",
     "language": "en",
     "text": [
@@ -43,6 +43,7 @@
         "restrictions": [],
         "effectKeywords": [],
         "condition": null,
+        "replaces": null,
         "cost": null,
         "instructions": [
           {
@@ -175,7 +176,10 @@
                 "zone": null,
                 "refersTo": null
               },
-              "cause": null
+              "cause": null,
+              "from": null,
+              "to": null,
+              "duration": null
             },
             "actor": null,
             "verb": null,
@@ -221,8 +225,7 @@
           }
         ],
         "duration": null,
-        "accordingToRules": false,
-        "replaces": null
+        "accordingToRules": false
       }
     ],
     "trigger": [
@@ -248,6 +251,7 @@
           }
         ],
         "condition": null,
+        "replaces": null,
         "cost": null,
         "instructions": [
           {
@@ -316,8 +320,7 @@
           }
         ],
         "duration": null,
-        "accordingToRules": false,
-        "replaces": null
+        "accordingToRules": false
       }
     ],
     "diagnostics": []

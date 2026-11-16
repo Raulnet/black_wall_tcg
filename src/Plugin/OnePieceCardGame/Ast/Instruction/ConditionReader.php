@@ -34,6 +34,8 @@ final readonly class ConditionReader
     private const INCLUDES = 'includes';
     private const BE = 'is';
     private const AUXILIARIES = ['would', 'cannot', 'can', 'will_not'];
+    /** What an event carries around its verb (schema 1.5): none printed. */
+    private const NO_COMPLEMENTS = ['cause' => null, 'from' => null, 'to' => null, 'duration' => null];
 
     private CauseReader $causes;
 
@@ -98,7 +100,8 @@ final readonly class ConditionReader
         $left = $at < $end ? [$stream->source($at, $end)] : [];
         if ($leaves === []) {
             return ['id' => $id, 'source' => $source, 'resolved' => false, '_unparsed' => [$source], 'subject' => null,
-                'predicate' => null, 'verb' => null, 'negated' => false, 'object' => null, 'cause' => null];
+                'predicate' => null, 'verb' => null, 'negated' => false, 'object' => null, 'cause' => null,
+                'from' => null, 'to' => null, 'duration' => null];
         }
         if ($operator === null) {
             $node = [...$leaves[0], 'source' => $source];
@@ -160,17 +163,17 @@ final readonly class ConditionReader
             $resolved = $resolved && $read;
             $anaphora += $found;
         }
-        [$verb, $cause] = [null, null];
+        [$verb, $around] = [null, self::NO_COMPLEMENTS];
         $event = $object === null && $left === [] ? $this->event($stream, $last, $predicate[1] ?? null, $id, $section)
             : null;
         if ($event !== null) {
-            [$verb, $object, $last, $read, $found, $cause, $left] = $event;
+            [$verb, $object, $last, $read, $found, $around, $left] = $event;
             [$resolved, $anaphora] = [$resolved && $read, $anaphora + $found];
         }
         $node = ['id' => $id, 'source' => $stream->source($at, $last), 'resolved' => $resolved
             && ($predicate !== null || $verb !== null) && $left === [], 'subject' => $subject->node,
             'predicate' => $predicate[1] ?? null, 'verb' => $verb, 'negated' => $negated, 'object' => $object,
-            'cause' => $cause];
+            ...$around];
         if ($left !== []) {
             $node['_unparsed'] = $left;
         }
@@ -182,12 +185,15 @@ final readonly class ConditionReader
      * The EVENT a leaf names by a verb (E4/2.4.1, `ConditionLeaf.verb`), when its predicate read nothing: after `is`
      * (or an auxiliary and `be`), a past participle the subject UNDERGOES (`this Character is K.O.'d`); with no
      * predicate, a conjugated verb the subject ACCOMPLISHES on an object read after it (`you activate an Event`) —
-     * a verb with no object (`a [Trigger] activates`) is not read, its subject being what is activated. Then its
-     * cause (`by your opponent's effect`). The verb, the object, the index after them, whether the object was read
-     * whole, its anaphoras, the cause, the text the cause could not hold; `null` when no event is printed there.
+     * a verb with no object (`a [Trigger] activates`) is not read, its subject being what is activated. Then, in any
+     * order and each once, its cause (`by your opponent's effect`), the zone it leaves or reaches (`from the field`,
+     * `to your DON!! deck`, schema 1.5) and its duration (`during this turn`). The verb, the object, the index after
+     * them, whether the object was read whole, its anaphoras, the complements, the text the cause could not hold;
+     * `null` when no event is printed there.
      *
      * @return array{string, array<string, mixed>|null, int, bool, array<string, AnaphoraKind>,
-     *               array<string, mixed>|null, list<array{text: string, start: int, end: int}>}|null
+     *               array{cause: mixed, from: mixed, to: mixed, duration: ?string},
+     *               list<array{text: string, start: int, end: int}>}|null
      */
     private function event(TokenSpan $stream, int $last, ?string $predicate, string $id, string $section): ?array
     {
@@ -211,11 +217,40 @@ final readonly class ConditionReader
                 return null;
             }
         }
-        $cause = $this->causes->read($stream, $stream->skipSpace($end), $id, $section);
-        $end = $cause[1] ?? $end;
+        [$around, $end, $left] = $this->complements($stream, $end, $id, $section);
 
-        return $this->closes($stream, $end)
-            ? [$verb[0][0], $object, $end, $read, $found, $cause[0] ?? null, $cause[2] ?? []] : null;
+        return $this->closes($stream, $end) ? [$verb[0][0], $object, $end, $read, $found, $around, $left] : null;
+    }
+
+    /**
+     * The complements of an event, in any order and each once: its cause, its zones by their direction, its duration.
+     *
+     * @return array{array{cause: mixed, from: mixed, to: mixed, duration: ?string}, int,
+     *               list<array{text: string, start: int, end: int}>}
+     */
+    private function complements(TokenSpan $stream, int $end, string $id, string $section): array
+    {
+        [$around, $left] = [self::NO_COMPLEMENTS, []];
+        while (($at = $stream->skipSpace($end)) < $stream->count()) {
+            $cause = $around['cause'] === null ? $this->causes->read($stream, $at, $id, $section) : null;
+            $duration = $around['duration'] === null ? $this->vocabulary->match('duration', $stream, $at) : null;
+            $zone = $this->selector($stream, $at, $id, 'zone', $section);
+            $field = match ($zone->reading === SelectorReading::Zone ? $zone->direction : null) {
+                'source' => 'from', 'destination' => 'to', default => null,
+            };
+            if ($cause !== null) {
+                [$around['cause'], $end] = $cause;
+                array_push($left, ...$cause[2]);
+            } elseif ($duration !== null) {
+                [$end, $around['duration']] = $duration;
+            } elseif ($field !== null && $around[$field] === null && $zone->zone !== null) {
+                [$around[$field], $end] = [$zone->zone, $at + $zone->consumed];
+            } else {
+                break;
+            }
+        }
+
+        return [$around, $end, $left];
     }
 
     /**
@@ -255,7 +290,8 @@ final readonly class ConditionReader
         $resolved = $subject->isFullyResolved() && ($subject->zone === null || $subject->direction === 'location');
         $node = ['id' => $id, 'source' => $stream->source($at, $last), 'resolved' => $resolved,
             'subject' => $subject->node, 'predicate' => $predicate[1], 'verb' => null,
-            'negated' => $this->vocabulary->match('negation', $stream, $at) !== null, 'object' => null, 'cause' => null];
+            'negated' => $this->vocabulary->match('negation', $stream, $at) !== null, 'object' => null,
+            ...self::NO_COMPLEMENTS];
 
         return [self::ordered($node), $last, $anaphora];
     }
@@ -296,8 +332,42 @@ final readonly class ConditionReader
 
             return [$filter, $at + $parsed->consumed, $filter['resolved'] === true, []];
         }
+        $any = $parsed->reading === SelectorReading::Filter && \count($parsed->filters) === 2
+            ? $this->alternative($stream, $at, $at + $parsed->consumed, $parsed->filters[0], $id, $section) : null;
 
-        return [null, $last, true, []];
+        return $any === null ? [null, $last, true, []] : [$any, $at + $parsed->consumed, true, []];
+    }
+
+    /**
+     * Two filters joined by `or` as the object of a leaf (schema 1.5, E4/3.1.1: « If your Leader has the {FILM} type
+     * or the <Strike> attribute »): a `FilterAny` when the first is resolved and the one `or` opens is a filter read
+     * whole up to `$end`; `null` otherwise.
+     *
+     * @param array<string, mixed> $first
+     *
+     * @return array<string, mixed>|null
+     */
+    private function alternative(
+        TokenSpan $stream,
+        int $at,
+        int $end,
+        array $first,
+        string $id,
+        string $section,
+    ): ?array {
+        $after = $stream->indexOf((int) $first['source']['end']);
+        $or = $after === null ? null : $this->vocabulary->match('or', $stream, $stream->skipSpace($after));
+        if ($or === null || $first['resolved'] !== true) {
+            return null;
+        }
+        $start = $stream->skipSpace($or[0]);
+        $second = $this->selector($stream, $start, $id, 'object', $section);
+        if ($second->reading !== SelectorReading::Filter || \count($second->filters) !== 1
+            || $start + $second->consumed !== $end || $second->filters[0]['resolved'] !== true) {
+            return null;
+        }
+
+        return ['any' => [$first, $second->filters[0]], 'resolved' => true, 'source' => $stream->source($at, $end)];
     }
 
     /**
@@ -385,7 +455,7 @@ final readonly class ConditionReader
     {
         $ordered = [];
         foreach (['id', 'source', 'resolved', '_unparsed', 'subject', 'predicate', 'verb', 'negated', 'object', 'cause',
-            'operator', 'operands'] as $key) {
+            'from', 'to', 'duration', 'operator', 'operands'] as $key) {
             if (\array_key_exists($key, $node)) {
                 $ordered[$key] = $node[$key];
             }

@@ -3,7 +3,7 @@
   "from": "golden/OP-01/OP01-121",
   "error": "$.text[0].instructions[0].name: not of type object",
   "artifact": {
-    "schemaVersion": "1.4",
+    "schemaVersion": "1.5",
     "card": "OP01-121",
     "language": "en",
     "text": [
@@ -20,6 +20,7 @@
         "restrictions": [],
         "effectKeywords": [],
         "condition": null,
+        "replaces": null,
         "cost": null,
         "instructions": [
           {
@@ -69,8 +70,7 @@
           }
         ],
         "duration": null,
-        "accordingToRules": true,
-        "replaces": null
+        "accordingToRules": true
       },
       {
         "id": "t1",
@@ -94,11 +94,11 @@
           }
         ],
         "condition": null,
+        "replaces": null,
         "cost": null,
         "instructions": [],
         "duration": null,
-        "accordingToRules": false,
-        "replaces": null
+        "accordingToRules": false
       },
       {
         "id": "t2",
@@ -122,11 +122,11 @@
           }
         ],
         "condition": null,
+        "replaces": null,
         "cost": null,
         "instructions": [],
         "duration": null,
-        "accordingToRules": false,
-        "replaces": null
+        "accordingToRules": false
       }
     ],
     "trigger": [],

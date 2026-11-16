@@ -184,7 +184,7 @@ final class OnePieceAstAssemblerTest extends TestCase
 
         self::assertSame([], $artifact['text']);
         self::assertSame([], $artifact['trigger']);
-        self::assertSame([Diagnostics::make(Diagnostics::UNRESOLVED, 'text', null, null)], $artifact['diagnostics']);
+        self::assertSame([Diagnostics::make(Diagnostics::NO_FACE, 'text', null, null)], $artifact['diagnostics']);
         self::assertValid($artifact, ['text' => null, 'triggerText' => null]);
     }
 
@@ -192,7 +192,7 @@ final class OnePieceAstAssemblerTest extends TestCase
     {
         $artifact = self::assemble('EB01-005', new CardFace('en', null, null));
 
-        self::assertSame(['schemaVersion' => '1.4', 'card' => 'EB01-005', 'language' => 'en', 'text' => [],
+        self::assertSame(['schemaVersion' => '1.5', 'card' => 'EB01-005', 'language' => 'en', 'text' => [],
             'trigger' => [], 'diagnostics' => []], $artifact);
     }
 

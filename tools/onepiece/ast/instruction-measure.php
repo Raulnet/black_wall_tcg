@@ -62,6 +62,13 @@ const FAMILIES = [
     // instruction carries no `restrictions`, and `opponents_turn` is no `DurationId`.
     'condition de validité dans une instruction (« during your opponent\'s turn »)' => '/\bduring your opponent\'s turn\b/i',
     'alternative entre deux groupes ou deux actions (« or up to 1 of … », « or trash »)' => '/^or\b/i',
+    // E4/3.1.1: the families the sheets named without filing them, now in `card-ledger.json` 1.2.
+    'permission bornée dans le temps (« on the turn in which it is played »)' => '/\bon the turn in which\b/i',
+    '« unless »' => '/\bunless\b/i',
+    'fenêtre différée (« the next time you … »)' => '/\bthe next time\b/i',
+    '« become active in … Refresh Phase »' => '/\bbecome active\b/i',
+    '« multicolored »' => '/\bmulticolou?red\b/i',
+    'sujet coordonné (« you and your opponent have a total of »)' => '/\byou and your opponent\b/i',
 ];
 
 $dictionary = $root . '/src/Plugin/OnePieceCardGame/Resources/Dictionary';
@@ -266,7 +273,9 @@ foreach ($corpus['cards'] as $card) {
                     ++$m['instructions'];
                     bump($m['verbs'], $node['verb'] ?? '(aucun verbe)');
                     bump($m['predicates'], $node['predicate'] ?? '(aucun prédicat)');
-                    bump($m['byVerb'][$node['verb'] ?? $node['predicate'] ?? '(rien lu)'], $status);
+                    // An alternative's container (E4/2.4.2) reads its options, not nothing: its own row (E4/3.1.1).
+                    $read = $node['verb'] ?? $node['predicate'] ?? ($node['choices'] !== [] ? '(alternative)' : '(rien lu)');
+                    bump($m['byVerb'][$read], $status);
                     $node['choices'] !== [] && ++$m['choices'];
                     $errors = JsonSchemaSubset::validate(withoutHandoff($node), $instructionSchema);
                     $errors === [] ? ++$m['schemaValid'] : $m['schemaErrors'][] = "{$number} {$node['id']} : " . $errors[0];
@@ -335,7 +344,7 @@ foreach ([ParsedClause::PARTIAL => 'résolues avec reste', ParsedClause::UNRESOL
 echo $line(['sections dont toutes les clauses sont entièrement résolues', $m['sectionsClean'], $share($m['sectionsClean'], $m['sections'])]);
 echo $line(['cartes dont toutes les clauses sont entièrement résolues', $cleanCards, $share($cleanCards, $cards)]);
 echo $line(['clauses dont les sources et les restes recouvrent le corps', $m['covered'], $share($m['covered'], $m['clauses'])]);
-echo $line(['nœuds `Instruction` acceptés par le schéma 1.1', "{$m['schemaValid']} / {$m['instructions']}", $share($m['schemaValid'], $m['instructions'])]);
+echo $line(['nœuds `Instruction` acceptés par le schéma', "{$m['schemaValid']} / {$m['instructions']}", $share($m['schemaValid'], $m['instructions'])]);
 echo $line(['conditions lues (instruction, effet, composées)', $m['conditions'], '']);
 echo $line(['… dont non résolues', $m['conditionsUnresolved'], $share($m['conditionsUnresolved'], $m['conditions'])]);
 echo $line(['événements remplacés (`replaces`)', $m['replaces'], '']);
@@ -358,7 +367,7 @@ foreach ($m['predicates'] as $predicate => $count) {
     echo $line(["`{$predicate}`", $count]);
 }
 
-echo "\n", $line(['famille que le schéma 1.1 ne représente pas (reconnue dans un reste)', 'clauses', 'cartes']);
+echo "\n", $line(['famille que le schéma ne représente pas (reconnue dans un reste)', 'clauses', 'cartes']);
 echo $line(['---', '---:', '---:']);
 arsort($m['families']);
 foreach ($m['families'] as $family => $count) {

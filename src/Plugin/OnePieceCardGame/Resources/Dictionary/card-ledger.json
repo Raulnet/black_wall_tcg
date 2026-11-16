@@ -1,5 +1,5 @@
 {
-  "version": "1.1",
+  "version": "1.2",
   "states": [
     {"id": "no_text", "definition": "L'artefact ne porte aucun effet et aucun reste : rien à compiler."},
     {"id": "treated", "definition": "Tous ses effets sont résolus et aucun reste : traitée, pas vérifiée — la colonne `golden` dit si quelqu'un l'a relue."},
@@ -25,7 +25,7 @@
       "id": "also_permission",
       "definition": "« also » : une permission donnée en plus de la règle (« can also attack your opponent's active Characters »).",
       "example": {"card": "OP01-021", "text": "also attack your opponent's active Characters"},
-      "unblockedBy": {"kind": "task", "ref": "one-piece E4/2.4.2", "note": "Le drapeau `Instruction.also`, schéma 1.4 (ADR 0219) — une décision de Fable, à confirmer par Raulnet."}
+      "unblockedBy": {"kind": "task", "ref": "one-piece E4/2.4.2", "note": "Le drapeau `Instruction.also`, schéma 1.4 (ADR 0219) — confirmé par Raulnet avec sa réserve : il ne se lève qu'entre un auxiliaire et son verbe et en tête de « Also treat this card's name as » ; un « also » ailleurs reste (E4/3.1.1)."}
     },
     {
       "id": "cause",
@@ -43,7 +43,7 @@
       "id": "passive_event",
       "definition": "Un événement au passif dans une fenêtre (« When your opponent's Character is K.O.'d ») : le verbe que la fenêtre attend, subi par son sujet (`ConditionLeaf.verb`).",
       "example": {"card": "OP01-061", "text": "K.O.'d"},
-      "unblockedBy": {"kind": "task", "ref": "one-piece E4/2.4.1", "note": "`ConditionLeaf.verb`, schéma 1.2 (⚖️ E4-11) : la E4/2.4.1 le lit ; ce qui reste suit l'événement (une zone, une durée) et attend la E4/3.1.1."}
+      "unblockedBy": {"kind": "task", "ref": "one-piece E4/3.1.1", "note": "`ConditionLeaf.verb` (schéma 1.2), lu par la E4/2.4.1 ; la zone quittée ou atteinte et la durée qui le suivent (`ConditionLeaf.from`, `to`, `duration`, schéma 1.5, ADR 0220) par la E4/3.1.1. Reste l'événement d'un effet que l'assembleur classe permanent (« If a Character is rested by your effect », `OP07-031`) : `window_in_clause`."}
     },
     {
       "id": "past_event_filter",
@@ -97,13 +97,13 @@
       "id": "relative_clause",
       "definition": "Une proposition relative sur une cible (« that has 2000 or less power during this battle »).",
       "example": {"card": "OP01-120", "text": "that has 2000 or less power during this battle"},
-      "unblockedBy": {"kind": "decision", "ref": null, "note": "Aucune forme au lexique ; aucune fiche de la montée 1.2 ne la nomme."}
+      "unblockedBy": {"kind": "task", "ref": "one-piece E4/2.3.2", "note": "`that has` / `that is` sont au lexique (1.4.3) et la E4/2.3.2 lit la relative comme un filtre du groupe ; une relative qu'aucun filtre ne porte reste au groupe, non résolue."}
     },
     {
       "id": "alternative",
       "definition": "Une alternative entre deux groupes ou deux actions (« K.O. … or return … »).",
       "example": {"card": "OP05-096", "text": ", or return it to the owner's hand"},
-      "unblockedBy": {"kind": "decision", "ref": null, "note": "`choices` avec un lien `or`, schéma 1.2 (⚖️ E4-16) : la E4/2.4.2 lit deux actions ou deux groupes entiers ; deux destinataires, deux zones, deux verbes pour un objet, deux groupes d'une seule quantité attendent une décision de représentation."}
+      "unblockedBy": {"kind": "decision", "ref": null, "note": "`choices` avec un lien `or`, schéma 1.2 (⚖️ E4-16) : la E4/2.4.2 lit deux actions ou deux groupes entiers, et une anaphore qui les suit reprend l'alternative (schéma 1.5, E4/3.1.1). Restent ici deux groupes d'une seule quantité et le texte laissé après la dernière option ; deux zones, deux destinataires et deux verbes pour un objet ont chacun leur famille. Chacun attend une décision de représentation."}
     },
     {
       "id": "characteristic_or",
@@ -128,6 +128,60 @@
       "definition": "Une règle de construction du deck (« you may have any number of this card in your deck »), pas une instruction de partie.",
       "example": {"card": "OP01-075", "text": "you may have any number of this card in your deck"},
       "unblockedBy": {"kind": "outside", "ref": "⚖️ E4-19", "note": "Hors du `CardAst` : elle relève de la légalité du deck (`deck-construction-overrides.json`)."}
+    },
+    {
+      "id": "time_permission",
+      "definition": "Une permission d'attaquer bornée dans le temps (« can attack Characters on the turn in which it is played ») : la condition de temps porte sur l'attaque (7.1), que l'instruction `attack` conditionne.",
+      "example": {"card": "OP07-032", "text": "This Character can attack Characters on the turn in which it is played"},
+      "unblockedBy": {"kind": "decision", "ref": null, "note": "L'instruction `attack` (`can`) est lue ; « on the turn in which it is played » n'est ni une `duration` ni un fait passé du sujet : la forme n'a pas de représentation décidée (les instructions `attack` qui l'impriment la laissent)."}
+    },
+    {
+      "id": "unless",
+      "definition": "« unless » : une interdiction levée par une condition (« cannot attack unless your opponent has … »).",
+      "example": {"card": "EB04-005", "text": "This Character cannot attack unless"},
+      "unblockedBy": {"kind": "decision", "ref": null, "note": "Une condition qui LÈVE une instruction n'a pas de lien au schéma (`Link` : `then`, `if`, `and`, `or`) ; la négation de la condition n'est pas la condition niée."}
+    },
+    {
+      "id": "deferred_window",
+      "definition": "Une fenêtre différée imprimée dans une clause (« the next time you play … ») : l'effet s'applique à un événement à venir.",
+      "example": {"card": "OP02-025", "text": "the next time you play a {Land of Wano} type Character card"},
+      "unblockedBy": {"kind": "decision", "ref": "⚖️ E4-19", "note": "Comme la fenêtre imprimée dans une clause : revoir comment l'assembleur catégorise un effet ; « the next time you » se lit aujourd'hui comme un acteur non résolu."}
+    },
+    {
+      "id": "alternative_zone",
+      "definition": "Une alternative entre deux zones d'un même verbe (« from your hand or trash »).",
+      "example": {"card": "EB01-060", "text": "from your hand or trash"},
+      "unblockedBy": {"kind": "decision", "ref": null, "note": "`ZoneRef.zone` est une zone (`schema.md#dehors`) : deux zones demandent une zone alternative ou deux options, à décider."}
+    },
+    {
+      "id": "alternative_recipient",
+      "definition": "Une alternative entre deux destinataires (« to your Leader or 1 of your Characters »).",
+      "example": {"card": "EB01-002", "text": "to your Leader or 1 of your Characters"},
+      "unblockedBy": {"kind": "decision", "ref": null, "note": "`recipient` est un sélecteur ; deux destinataires demandent un `FilterAny` de groupes ou deux options, à décider."}
+    },
+    {
+      "id": "alternative_verb",
+      "definition": "Une alternative entre deux verbes pour un même objet (« K.O. or rest up to 1 of your opponent's Characters »).",
+      "example": {"card": "EB05-043", "text": "K.O. or rest up to 1 of your opponent's Characters with a cost of 6 or less"},
+      "unblockedBy": {"kind": "decision", "ref": null, "note": "Une option sans objet n'est pas lue (E4/2.4.2) ; recopier l'objet dans chaque option, ou une option qui le reprend, est à décider."}
+    },
+    {
+      "id": "refresh_active",
+      "definition": "Une carte qui ne redevient pas active à la phase de Remise en jeu (« will not become active in your opponent's next Refresh Phase »).",
+      "example": {"card": "EB05-018", "text": "will not become active in your opponent's next Refresh Phase"},
+      "unblockedBy": {"kind": "decision", "ref": null, "note": "Deux prédicats (`will not` puis `become`) et la négation d'une instruction : `Instruction` n'a pas de `negated` ; à décider."}
+    },
+    {
+      "id": "multicolored",
+      "definition": "« multicolored » : une carte de deux couleurs ou plus (« If your Leader is multicolored »).",
+      "example": {"card": "EB02-026", "text": "If your Leader is multicolored"},
+      "unblockedBy": {"kind": "decision", "ref": null, "note": "Aucun filtre ne compte les couleurs d'une carte ; une valeur de plus de `color`, ou un filtre, à décider."}
+    },
+    {
+      "id": "coordinated_subject",
+      "definition": "Un sujet coordonné (« you and your opponent have a total of 4 or less Life cards ») : le total est celui des deux joueurs.",
+      "example": {"card": "OP04-116", "text": "you and your opponent have a total of 4 or less Life cards"},
+      "unblockedBy": {"kind": "decision", "ref": null, "note": "`ConditionReader` ne compose pas deux sujets, et `a total of {n}` reste hors du lexique tant qu'il les couperait en deux feuilles dont la seconde serait résolue et fausse (E4/2.3.2)."}
     }
   ]
 }

@@ -72,8 +72,7 @@ final class GapsReport
     {
         foreach ((array) ($artifact['diagnostics'] ?? []) as $diagnostic) {
             $code = (string) $diagnostic['code'];
-            $category = $code === 'unresolved' && $diagnostic['node'] === null ? 'no_face' : null;
-            $category ??= self::FROM_CODE[$code] ?? null;
+            $category = $code === 'no_face' ? 'no_face' : self::FROM_CODE[$code] ?? null;
             if ($category === null) {
                 continue;
             }

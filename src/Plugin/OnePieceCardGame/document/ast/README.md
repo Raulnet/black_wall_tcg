@@ -88,8 +88,11 @@ finit par une section « Ce que ce rapport ne voit pas ». Un numéro est compt�
 **`report-unresolved` — un nœud n'a pas pu être construit.** Il se lit sur le champ `resolved`, pas sur le code de
 diagnostic : un nœud `resolved: false` est rangé `cause` (il porte son propre diagnostic `unresolved`), `unparsed` (il
 garde un `_unparsed`), `ancestor` (il ne l'est que parce qu'un nœud qu'il contient l'est) ou `silent` (rapporté nulle
-part — un défaut des diagnostics). Il compte à part les filtres sans identifiant, les effets sans catégorie et les
-cartes sans face anglaise. **Il ne voit pas** : un nœud `resolved: true` au sens faux ; le texte qu'un nœud construit a
+part — un défaut des diagnostics). Chaque nœud a un **genre**, la clef qui le tient au schéma (une instruction, une
+option d'alternative comprise ; un sélecteur, qu'il soit cible, acteur, auteur d'une cause, compté ou possesseur ; un
+filtre, d'un `FilterAny` compris ; l'effet d'une carte, `card_effect`), et un test tient que chaque clef du schéma qui
+porte un nœud a le sien. Il compte à part les filtres sans identifiant, les effets sans catégorie et les cartes sans
+face anglaise (le code `no_face`). **Il ne voit pas** : un nœud `resolved: true` au sens faux ; le texte qu'un nœud construit a
 laissé (`report-unparsed`) ; un texte consommé sans être représenté et une carte refusée par le validateur
 (`report-gaps`) ; un artefact plus ancien que le compilateur.
 
@@ -199,7 +202,10 @@ règle là où le règlement la définit, `null` sinon. Les verbes qu'aucune fam
   ([`instruction.md`](instruction.md#acteur)), et « Your opponent returns … DON!! cards » un acteur ; une carte dont un
   autre effet n'est pas résolu reste à part, et le coût « DON!! −X » n'est pas un effet. Aucun motif ne lit encore la
   cause ni l'acteur. `protection` range aussi le verbe `leave` interdit ou remplacé (« cannot be removed from the
-  field », 4.11 — `effect-families.json` 1.3) : quitter le terrain réunit le K.O. et tout autre départ.
+  field », 4.11 — `effect-families.json` 1.3) : quitter le terrain réunit le K.O. et tout autre départ, et la E4/3.1.1
+  l'a relue comme une seule famille (l'interdiction ou le remplacement d'un départ du terrain, le K.O. compris). Le
+  bénéficiaire ne se lit pas dans la famille mais dans le propriétaire de la cible que l'entrée porte : « All of your
+  opponent's Characters cannot be removed from the field by your effects » (`OP14-079`) protège les cartes adverses.
 
 Chaque entrée porte la carte, l'identifiant de l'effet, ses fenêtres et son coût (sans le texte imprimé), et les nœuds
 reconnus avec le propriétaire de leur cible. Deux constructions rendent les mêmes octets.

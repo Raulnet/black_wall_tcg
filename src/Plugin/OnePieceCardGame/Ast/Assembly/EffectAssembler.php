@@ -53,14 +53,16 @@ final class EffectAssembler
             $left[] = self::fragment($segment->condition);
         }
         $cost = $this->cost($segment, $context);
+        // The replaced event is printed before what replaces it (schema 1.5): its target is a referent of the clauses.
+        $context = $replaces === null ? $context : self::scoped($context, $context->scope->withInstruction($replaces));
         [$instructions, $clauseReplaces] = $this->clauses($segment, $context, $header);
         $replaces ??= $clauseReplaces;
         $node = [
             'id' => $context->prefix, 'source' => self::source($text, $segment->start, $segment->readEnd()),
             'resolved' => false, '_unparsed' => $left, 'category' => $category, 'windows' => $windows,
             'restrictions' => self::restrictions($segment), 'effectKeywords' => self::keywords($segment),
-            'condition' => $condition, 'cost' => $cost, 'instructions' => $instructions, 'duration' => null,
-            'accordingToRules' => self::accordingToRules($segment), 'replaces' => $replaces,
+            'condition' => $condition, 'replaces' => $replaces, 'cost' => $cost, 'instructions' => $instructions,
+            'duration' => null, 'accordingToRules' => self::accordingToRules($segment),
         ];
         if ($left === []) {
             unset($node['_unparsed']);

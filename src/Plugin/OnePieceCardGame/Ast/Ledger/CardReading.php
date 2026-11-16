@@ -93,8 +93,7 @@ final readonly class CardReading
     {
         $remainders = [];
         foreach ((array) ($artifact['diagnostics'] ?? []) as $diagnostic) {
-            $faceless = \is_array($diagnostic) && ($diagnostic['node'] ?? null) === null;
-            if ($faceless && $diagnostic['code'] === 'unresolved') {
+            if (\is_array($diagnostic) && $diagnostic['code'] === 'no_face') {
                 $remainders[] = new Remainder((string) $diagnostic['section'], null, 'no_face', '');
             }
         }

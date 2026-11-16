@@ -13,7 +13,7 @@
     "keyword_instruction"
   ],
   "artifact": {
-    "schemaVersion": "1.4",
+    "schemaVersion": "1.5",
     "card": "OP04-038",
     "language": "en",
     "text": [
@@ -47,6 +47,7 @@
         "restrictions": [],
         "effectKeywords": [],
         "condition": null,
+        "replaces": null,
         "cost": null,
         "instructions": [
           {
@@ -190,8 +191,7 @@
           }
         ],
         "duration": null,
-        "accordingToRules": false,
-        "replaces": null
+        "accordingToRules": false
       }
     ],
     "trigger": [
@@ -217,6 +217,7 @@
           }
         ],
         "condition": null,
+        "replaces": null,
         "cost": null,
         "instructions": [
           {
@@ -276,8 +277,7 @@
           }
         ],
         "duration": null,
-        "accordingToRules": false,
-        "replaces": null
+        "accordingToRules": false
       }
     ],
     "diagnostics": []

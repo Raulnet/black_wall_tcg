@@ -45,9 +45,10 @@ puis, **effet par effet dans l'ordre du texte** (2.8.3), les parties de l'effet 
 
 **Les sélecteurs d'un coût n'entrent pas dans la portée des clauses** : ce qu'on paie n'est pas ce que l'effet désigne
 ensuite, et la règle du « dernier sélecteur » donnerait au `it` d'une clause la cible du coût quand l'objet de la clause
-n'a pas été lu (`OP09-080` : « rest this Stage: … add up to 1 DON!! card … and rest it »). L'événement remplacé
-n'y entre pas non plus : le schéma l'écrit **après** les instructions (`Effect.replaces`), et une anaphore ne reprend
-qu'un sélecteur antérieur.
+n'a pas été lu (`OP09-080` : « rest this Stage: … add up to 1 DON!! card … and rest it »). **L'événement remplacé y
+entre** (schéma 1.5) : il est imprimé avant ce qui le remplace et le schéma l'écrit avant les instructions
+(`Effect.replaces`), si bien que « … would be removed from the field …, you may add **it** to the top of your Life
+cards … instead » (`OP11-101`) reprend sa cible.
 
 L'`Effect` porte tous ses champs : `source` va du premier jeton de l'effet à la fin de ce qu'il lit, sans les notes qui
 le suivent (`EffectSegment::readEnd()`) ; `duration` reste `null` (aucun étage ne lit une durée de l'effet entier) ;
@@ -121,13 +122,17 @@ ne sont pas réduites. La mesure compte les références qu'une comparaison sans
 
 Un « it » qu'aucun sélecteur antérieur ne reprend, l'assembleur le rend pour un sélecteur **non lu** : la catégorie et
 le propriétaire anaphoriques retirés, `resolved: false`, et tout son texte dans `_unparsed`, que le diagnostic
-`unparsed` rapporte. Les mots restent ; seule l'affirmation qu'ils sont une anaphore est retirée. Le schéma 1.2
-n'exige plus `refersTo` que d'une anaphore **résolue** : il permet de garder la catégorie d'une anaphore ouverte,
-ce que l'assembleur fera quand la E4/3.1.1 relira les anaphores (l'événement remplacé compris).
+`unparsed` rapporte. Les mots restent ; seule l'affirmation qu'ils sont une anaphore est retirée. Relu par la E4/3.1.1,
+ce choix reste : le schéma permettrait de garder la catégorie d'une anaphore ouverte, mais trois anaphores seulement
+restent sans référent au corpus, chacune un défaut d'un autre étage — un coût dont l'objet n'est pas une carte
+(`OP05-080`, « shuffle it » : un deck), une cible de clause non lue (`OP09-080`), un « it » qui ne nomme rien
+(`OP15-058`) — et les dire non lues est ce qu'elles sont.
 
-**Une option d'une alternative** (E4/2.4.2) n'est un référent qu'à l'intérieur de l'alternative : « Select your Leader
-or 1 of your … Characters. Change the attack target to **the selected card** » désigne celle qui a été choisie, qu'aucun
-`refersTo` ne nomme — le participe n'est pas résolu ; le parseur d'instructions fait de même pour un « it ».
+**Une option d'une alternative** (E4/2.4.2) n'est un référent qu'à l'intérieur de l'alternative ; après elle, ce qui
+la reprend nomme **l'alternative** (schéma 1.5, E4/3.1.1) — ce que l'option appliquée a désigné : « Select your Leader
+or 1 of your … Characters. Change the attack target to **the selected card** » (`OP14-060`) reprend `t0.i0`, le
+conteneur, parce que ses deux options sont des `choose` à cible de cartes ; sans verbe commun, ou avec une option dont
+la cible est un joueur, le participe n'est pas résolu. Le parseur d'instructions fait de même pour un « it ».
 
 **L'anaphore par participe** (« the revealed card », « The selected Character », E4/2.3.2) : le parseur de
 sélecteurs lit le groupe (`definite`, sa catégorie) et lui laisse le verbe du participe ; `ParticipleAnaphora` lui donne
@@ -166,9 +171,8 @@ puissent pas se contredire. Ils sont rangés par section, puis par position :
 | `parenthesis_unexplained` | parenthèse gardée comme écart à relire (2.8.4.2) | `null` |
 | `consumed_unrepresented` | suite de jetons d'un corps de clause qu'aucune source d'instruction ni aucun `_unparsed` ne couvre, blancs et connecteurs entre deux instructions mis à part | l'instruction qui la précède |
 
-**Une carte sans face** dans la langue de référence rend un artefact sans effet et **un** diagnostic `unresolved`,
-section `text`, `node` et `source` à `null` : le schéma n'a pas de code qui dise « pas de face », et c'est le nœud
-entier qui n'a pas pu être construit. **Une carte sans texte** rend deux listes vides et aucun diagnostic (2.8.5).
+**Une carte sans face** dans la langue de référence rend un artefact sans effet et **un** diagnostic `no_face` (schéma
+1.5), section `text`, `node` et `source` à `null` ; les trois rapports et le registre lisent ce code. **Une carte sans texte** rend deux listes vides et aucun diagnostic (2.8.5).
 
 ## Ce que l'assembleur ne fait pas
 

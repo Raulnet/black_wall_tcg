@@ -12,7 +12,7 @@
     "triggerText": null
   },
   "artifact": {
-    "schemaVersion": "1.4",
+    "schemaVersion": "1.5",
     "card": "OP01-078",
     "language": "en",
     "text": [
@@ -38,11 +38,11 @@
           }
         ],
         "condition": null,
+        "replaces": null,
         "cost": null,
         "instructions": [],
         "duration": null,
-        "accordingToRules": false,
-        "replaces": null
+        "accordingToRules": false
       },
       {
         "id": "t1",
@@ -84,6 +84,7 @@
         ],
         "effectKeywords": [],
         "condition": null,
+        "replaces": null,
         "cost": null,
         "instructions": [
           {
@@ -162,7 +163,10 @@
                 },
                 "refersTo": null
               },
-              "cause": null
+              "cause": null,
+              "from": null,
+              "to": null,
+              "duration": null
             },
             "actor": null,
             "verb": "draw",
@@ -209,8 +213,7 @@
           }
         ],
         "duration": null,
-        "accordingToRules": false,
-        "replaces": null
+        "accordingToRules": false
       }
     ],
     "trigger": [],

@@ -186,7 +186,7 @@ final class OnePieceAstReportCommandsTest extends TestCase
             $diagnostic('unresolved', 't1.i0.target', 'target'),
         ]);
         $this->write('P-001', [], [
-            $diagnostic('unresolved', null),
+            $diagnostic('no_face', null),
             $diagnostic('dangling_reference', 't0.i0.target', '[Nobody]'),
             $diagnostic('parenthesis_unexplained', null, '(s)'),
             $diagnostic('consumed_unrepresented', 't0.i0', 'and'),

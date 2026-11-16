@@ -14,9 +14,12 @@ use App\Plugin\OnePieceCardGame\Ast\Selector\AnaphoraKind;
  *
  * **The rule**: `the rest` (`rest_of_cards`) takes the latest target of a `look_at`, else of a `reveal` — the cards
  * looked at or revealed —; `it`, `them`, `they` (`pronoun`) and `that card`, `those cards` (`demonstrative`) take
- * the LATEST selector of the scope. A player (`self_player`, `opponent_player`) is never a referent, nor is a count or
- * a condition's selector (they never enter the scope). A referent that is itself an anaphora is followed to its own
- * referent, so that `refersTo` always names a selector that designates something. No candidate: the anaphora stays
+ * the LATEST selector of the scope. A player (`self_player`, `opponent_player`) is never the referent of a card, nor
+ * is a count or a condition's object (they never enter the scope); the one anaphora that takes up a player is a
+ * pronoun ACTOR (`If your opponent has 9 or more cards in their hand, they trash 4 cards`, E4/3.1.1): it takes the
+ * latest selector of the scope, players included. After an ALTERNATIVE, a pronoun takes up the alternative itself —
+ * what the option applied designated (schema 1.5) — when every option has a card target. A referent that is itself
+ * an anaphora is followed to its own referent, so that `refersTo` always names a selector that designates something. No candidate: the anaphora stays
  * open (`refersTo: null`), and the caller is told.
  */
 final readonly class AnaphoraScope
@@ -25,8 +28,9 @@ final readonly class AnaphoraScope
     private const REST_VERBS = ['look_at', 'reveal'];
 
     /**
-     * @param list<array{id: string, verb: ?string, referent: ?string}> $candidates a `null` referent closes the
-     *                                                                   ones before it (an alternative, E4/2.4.2)
+     * @param list<array{id: string, verb: ?string, referent: ?string, player?: bool}> $candidates a `null`
+     *     referent closes the ones before it (an alternative none of whose options it can name, E4/2.4.2); a
+     *     player is a candidate for a pronoun actor only
      */
     public function __construct(private array $candidates = [])
     {
@@ -39,10 +43,10 @@ final readonly class AnaphoraScope
      */
     public function with(array $selector, ?string $verb): self
     {
-        if (array_intersect((array) ($selector['categories'] ?? []), self::PLAYERS) !== []) {
-            return $this;
-        }
         $id = (string) $selector['id'];
+        if (array_intersect((array) ($selector['categories'] ?? []), self::PLAYERS) !== []) {
+            return new self([...$this->candidates, ['id' => $id, 'verb' => null, 'referent' => $id, 'player' => true]]);
+        }
         $referent = \is_string($selector['refersTo'] ?? null) ? $selector['refersTo'] : $id;
 
         return new self([...$this->candidates, ['id' => $id, 'verb' => $verb, 'referent' => $referent]]);
@@ -111,16 +115,26 @@ final readonly class AnaphoraScope
             $open += $left;
             $scope = $scope->withInstruction($option);
         }
-        // After the alternative, a pronoun designates whichever option was applied: no candidate names it.
-        $after = new self([...$this->candidates, ['id' => (string) $container['id'], 'verb' => null, 'referent' => null]]);
+        // After the alternative, a pronoun designates whichever option was applied: the alternative itself (schema
+        // 1.5), when every option has a card target; else nothing names it.
+        $id = (string) $container['id'];
+        $after = new self([...$this->candidates, ['id' => $id, 'verb' => null,
+            'referent' => self::designates($container) ? $id : null]]);
 
         return [$container, $open, $after];
     }
 
-    /** The identifier an anaphora of this kind takes up, or `null` when the scope has none for it. */
-    public function referent(AnaphoraKind $kind): ?string
+    /**
+     * The identifier an anaphora of this kind takes up, or `null` when the scope has none for it; a pronoun ACTOR
+     * takes a player as well.
+     */
+    public function referent(AnaphoraKind $kind, bool $actor = false): ?string
     {
-        $candidates = array_reverse($this->candidates);
+        $players = $actor && $kind === AnaphoraKind::Pronoun;
+        $candidates = array_values(array_filter(
+            array_reverse($this->candidates),
+            static fn (array $candidate): bool => $players || !($candidate['player'] ?? false),
+        ));
         if ($kind !== AnaphoraKind::Rest) {
             return $candidates[0]['referent'] ?? null;
         }
@@ -149,11 +163,30 @@ final readonly class AnaphoraScope
         $open = [];
         $referents = [];
         foreach ($anaphora as $id => $kind) {
-            $referent = $this->referent($kind);
+            $referent = $this->referent($kind, str_ends_with((string) $id, '.actor'));
             $referent === null ? $open[$id] = $kind : $referents[$id] = $referent;
         }
 
         return [self::fill($node, $referents), $open];
+    }
+
+    /**
+     * Whether every option of an alternative opens on an instruction whose target designates cards: a selector,
+     * neither a player nor the effect of a card.
+     *
+     * @param array<string, mixed> $container
+     */
+    private static function designates(array $container): bool
+    {
+        foreach ((array) $container['choices'] as $option) {
+            $target = \is_array($option) ? ($option[0]['target'] ?? null) : null;
+            if (!\is_array($target) || !\array_key_exists('refersTo', $target)
+                || array_intersect((array) ($target['categories'] ?? []), self::PLAYERS) !== []) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**

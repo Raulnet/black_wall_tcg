@@ -12,7 +12,7 @@
     "recipient"
   ],
   "artifact": {
-    "schemaVersion": "1.4",
+    "schemaVersion": "1.5",
     "card": "OP13-003",
     "language": "en",
     "text": [
@@ -93,8 +93,12 @@
             },
             "refersTo": null
           },
-          "cause": null
+          "cause": null,
+          "from": null,
+          "to": null,
+          "duration": null
         },
+        "replaces": null,
         "cost": null,
         "instructions": [
           {
@@ -177,8 +181,7 @@
           }
         ],
         "duration": null,
-        "accordingToRules": false,
-        "replaces": null
+        "accordingToRules": false
       },
       {
         "id": "t1",
@@ -257,8 +260,12 @@
             },
             "refersTo": null
           },
-          "cause": null
+          "cause": null,
+          "from": null,
+          "to": null,
+          "duration": null
         },
+        "replaces": null,
         "cost": null,
         "instructions": [
           {
@@ -317,8 +324,7 @@
           }
         ],
         "duration": null,
-        "accordingToRules": false,
-        "replaces": null
+        "accordingToRules": false
       }
     ],
     "trigger": [],

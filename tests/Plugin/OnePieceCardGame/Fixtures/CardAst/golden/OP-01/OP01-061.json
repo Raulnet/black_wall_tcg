@@ -12,7 +12,7 @@
     "triggerText": null
   },
   "artifact": {
-    "schemaVersion": "1.4",
+    "schemaVersion": "1.5",
     "card": "OP01-061",
     "language": "en",
     "text": [
@@ -57,7 +57,10 @@
               "verb": "ko",
               "negated": false,
               "object": null,
-              "cause": null
+              "cause": null,
+              "from": null,
+              "to": null,
+              "duration": null
             },
             "phase": null,
             "source": {
@@ -98,6 +101,7 @@
         ],
         "effectKeywords": [],
         "condition": null,
+        "replaces": null,
         "cost": null,
         "instructions": [
           {
@@ -212,8 +216,7 @@
           }
         ],
         "duration": null,
-        "accordingToRules": false,
-        "replaces": null
+        "accordingToRules": false
       }
     ],
     "trigger": [],

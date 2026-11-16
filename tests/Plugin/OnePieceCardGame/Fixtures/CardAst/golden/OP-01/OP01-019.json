@@ -12,7 +12,7 @@
     "triggerText": null
   },
   "artifact": {
-    "schemaVersion": "1.4",
+    "schemaVersion": "1.5",
     "card": "OP01-019",
     "language": "en",
     "text": [
@@ -38,11 +38,11 @@
           }
         ],
         "condition": null,
+        "replaces": null,
         "cost": null,
         "instructions": [],
         "duration": null,
-        "accordingToRules": false,
-        "replaces": null
+        "accordingToRules": false
       },
       {
         "id": "t1",
@@ -76,6 +76,7 @@
         ],
         "effectKeywords": [],
         "condition": null,
+        "replaces": null,
         "cost": null,
         "instructions": [
           {
@@ -134,8 +135,7 @@
           }
         ],
         "duration": null,
-        "accordingToRules": false,
-        "replaces": null
+        "accordingToRules": false
       }
     ],
     "trigger": [],

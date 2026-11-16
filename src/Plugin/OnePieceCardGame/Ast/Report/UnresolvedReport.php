@@ -15,7 +15,7 @@ namespace App\Plugin\OnePieceCardGame\Ast\Report;
  * - `silent` — none of the three: unresolved and reported nowhere, a defect of the assembler's diagnostics.
  *
  * A filter (and any node without an id) is counted apart, `anonymous`: the assembler reports it on the node that holds
- * it. A card with no English face is one `unresolved` diagnostic with no node (`no_face`).
+ * it. A card with no English face is its own diagnostic code, `no_face` (schema 1.5), with no node.
  */
 final class UnresolvedReport
 {
@@ -51,8 +51,8 @@ final class UnresolvedReport
         $total = $report->total();
         $report->found = $total['nodes'] + $total['anonymous'] + $total['no_face'];
         $report->seen[] = \sprintf(
-            'Diagnostics `unresolved` : %d — %d sur un nœud `cause`, %d sans nœud (pas de face anglaise). Nœuds'
-            . ' `resolved: false` : %d, dont %d sans diagnostic `unresolved` à eux.',
+            'Diagnostics `unresolved` : %d — %d sur un nœud `cause` ; cartes sans face anglaise (`no_face`) : %d.'
+            . ' Nœuds `resolved: false` : %d, dont %d sans diagnostic `unresolved` à eux.',
             $diagnostics,
             $total['cause'],
             $total['no_face'],
@@ -79,13 +79,11 @@ final class UnresolvedReport
         $unresolved = 0;
         foreach ((array) ($artifact['diagnostics'] ?? []) as $diagnostic) {
             $codes[(string) ($diagnostic['node'] ?? '')][(string) $diagnostic['code']] = true;
-            if ($diagnostic['code'] === 'unresolved') {
-                ++$unresolved;
-                if ($diagnostic['node'] === null) {
-                    $report->count($set, 'no_face');
-                    $report->row(['card' => $number, 'set' => $set, 'section' => (string) $diagnostic['section'],
-                        'node' => '-', 'kind' => 'card', 'class' => 'no_face', 'source' => '']);
-                }
+            $unresolved += (int) ($diagnostic['code'] === 'unresolved');
+            if ($diagnostic['code'] === 'no_face') {
+                $report->count($set, 'no_face');
+                $report->row(['card' => $number, 'set' => $set, 'section' => (string) $diagnostic['section'],
+                    'node' => '-', 'kind' => 'card', 'class' => 'no_face', 'source' => '']);
             }
         }
         $report->count($set, 'cards');
@@ -97,7 +95,7 @@ final class UnresolvedReport
             $report->count($set, 'all_resolved', (int) $allResolved);
         }
         $failed = array_filter($tree->nodes, static fn (ReportNode $n): bool => !$n->resolved);
-        $report->count($set, 'cards_unresolved', (int) ($failed !== [] || isset($codes['']['unresolved'])));
+        $report->count($set, 'cards_unresolved', (int) ($failed !== [] || isset($codes['']['no_face'])));
         foreach ($failed as $node) {
             $this->node($report, $set, $number, $node, $codes);
         }

@@ -32,6 +32,8 @@ final class Diagnostics
     public const DROPPED = 'parenthesis_dropped';
     public const UNEXPLAINED = 'parenthesis_unexplained';
     public const UNREPRESENTED = 'consumed_unrepresented';
+    /** A card with no face in the reference language (schema 1.5): no node, no source. */
+    public const NO_FACE = 'no_face';
 
     private const SKIPPED = ['source', '_unparsed'];
 

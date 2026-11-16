@@ -33,6 +33,9 @@ final readonly class ClauseReading
     /** The `values.json` identifier of `also` (E4/2.4.2). */
     private const ALSO = 'also';
 
+    /** The `instructions.json` identifier `also` may open (ADR 0219). */
+    private const TREAT_NAME_AS = 'treat_name_as';
+
     private Alternative $alternative;
 
     public function __construct(
@@ -58,8 +61,8 @@ final readonly class ClauseReading
         while ($at < $this->span->count()) {
             $rank = \count($reads);
             // A verb that read a NAME (`treat_name_as`) has no elided object: what follows `and` is another name.
-            $previous = $reads === [] || $reads[$rank - 1]->node['name'] !== null ? null : $reads[$rank - 1]->node['verb'];
-            $read = $this->one($at, $this->context->id($rank), $link, $rank === 0 && $optional, $previous);
+            $before = $reads[$rank - 1]->node ?? null;
+            $read = $this->one($at, $this->context->id($rank), $link, $rank === 0 && $optional, $before);
             if ($read === null) {
                 $reads = $this->left($reads, $at, ...$opening);
                 break;
@@ -78,7 +81,7 @@ final readonly class ClauseReading
                 break;
             }
             [$next, $link] = $this->separator($at);
-            if ($link === null || $this->probe($next, $read->node['name'] === null ? $read->node['verb'] : null) === null) {
+            if ($link === null || $this->probe($next, $read->node) === null) {
                 $reads = $this->left($reads, $at, ...$opening);
                 break;
             }
@@ -88,9 +91,17 @@ final readonly class ClauseReading
         return [$reads, $trailing];
     }
 
-    /** One instruction at `$at`: `you may`, then an imperative, a declarative, or the object of an elided verb. */
-    private function one(int $at, string $id, ?string $link, bool $optional, ?string $previous): ?ReadImperative
+    /**
+     * One instruction at `$at`: `you may`, then an imperative, a declarative, a predicate whose subject is elided, or
+     * the object of an elided verb.
+     *
+     * @param array<string, mixed>|null $before the instruction read before it in the clause
+     */
+    private function one(int $at, string $id, ?string $link, bool $optional, ?array $before): ?ReadImperative
     {
+        // A verb that read a NAME (`treat_name_as`) has no elided object: what follows `and` is another name.
+        $previous = $before === null || $before['name'] !== null || !\is_string($before['verb']) ? null
+            : $before['verb'];
         $from = $at;
         $wasOptional = $optional;
         $after = $this->vocabulary->optional($this->span, $at);
@@ -102,6 +113,7 @@ final readonly class ClauseReading
         $read = $this->imperatives->read($this->span, $at, $id, $section, $optional, $link, $from)
             ?? $this->also($at, $id, $optional, $link, $from)
             ?? $this->declaratives->read($this->span, $at, $id, $section, $optional, $link)
+            ?? ($link === self::AND && !$optional ? $this->elidedSubject($at, $id, $before) : null)
             ?? ($previous !== null && $link !== null && !$optional
                 ? $this->imperatives->readElided($this->span, $at, $id, $section, $previous, $link) : null);
         if ($read === null && $after !== null) {
@@ -129,7 +141,29 @@ final readonly class ClauseReading
             $from,
         );
 
-        return $read?->with([...$read->node, 'also' => true], $read->anaphora, $read->read);
+        // `also` is the flag only where the corpus prints it with the sense « in addition to the rule » (ADR 0219,
+        // Raulnet's reserve: « also » may say AND or OR): at the head of `treat … name as`; anywhere else it is left.
+        return $read !== null && $read->node['verb'] === self::TREAT_NAME_AS
+            ? $read->with([...$read->node, 'also' => true], $read->anaphora, $read->read) : null;
+    }
+
+    /**
+     * A predicate whose SUBJECT is elided after `and` (E4/3.1.1): `This Character cannot be removed from the field by
+     * your opponent's effects and gains [Blocker]` — the subject of the declarative before it (its actor, else its
+     * target), copied under this instruction's identifier as an elided actor is (E4/2.4.1). Only after a
+     * declarative: an imperative has no subject to share.
+     *
+     * @param array<string, mixed>|null $before
+     */
+    private function elidedSubject(int $at, string $id, ?array $before): ?ReadImperative
+    {
+        if ($before === null || $before['predicate'] === null) {
+            return null;
+        }
+        $subject = \is_array($before['actor']) ? $before['actor'] : $before['target'];
+
+        return \is_array($subject) && !\array_key_exists('of', $subject)
+            ? $this->declaratives->readElided($this->span, $at, $id, $this->context->section, $subject) : null;
     }
 
     /**
@@ -157,10 +191,14 @@ final readonly class ClauseReading
         return $read->with($node, $read->anaphora, $read->read);
     }
 
-    /** Whether an instruction opens at `$at` after `and` (read and dropped: only its existence counts). */
-    private function probe(int $at, mixed $previous): ?ReadImperative
+    /**
+     * Whether an instruction opens at `$at` after `and` (read and dropped: only its existence counts).
+     *
+     * @param array<string, mixed> $before
+     */
+    private function probe(int $at, array $before): ?ReadImperative
     {
-        return $this->one($at, $this->context->id(0), 'and', false, \is_string($previous) ? $previous : null);
+        return $this->one($at, $this->context->id(0), self::AND, false, $before);
     }
 
     /**

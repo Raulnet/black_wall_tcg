@@ -35,7 +35,11 @@ final class AlternativeAndValuesTest extends InstructionTestCase
     }
 
     /** `reveal up to 1 red Event or up to 1 Character card …`: the elided verb; what follows takes up neither. */
-    public function testTwoGroupsAreTwoOptionsAndAPronounAfterThemIsOpen(): void
+    /**
+     * `reveal up to 1 [Monkey.D.Luffy] or 1 red Event and add it to your hand`: the pronoun after the alternative takes
+     * up the alternative itself — whichever option was applied (schema 1.5, E4/3.1.1) —, never its first option.
+     */
+    public function testTwoGroupsAreTwoOptionsAndAPronounAfterThemTakesUpTheAlternative(): void
     {
         $nodes = self::nodes('OP12-017');
         [[$first], [$second]] = $nodes['t0.i1']['choices'];
@@ -44,8 +48,8 @@ final class AlternativeAndValuesTest extends InstructionTestCase
         self::assertSame(['up_to_n', 'up_to_n'], [$first['target']['quantity']['quantity'],
             $second['target']['quantity']['quantity']]);
         self::assertTrue($nodes['t0.i1']['resolved']);
-        self::assertNull($nodes['t0.i2']['target']['refersTo']);
-        self::assertFalse($nodes['t0.i2']['resolved']);
+        self::assertSame('t0.i1', $nodes['t0.i2']['target']['refersTo']);
+        self::assertTrue($nodes['t0.i2']['resolved']);
     }
 
     /**
