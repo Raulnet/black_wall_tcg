@@ -148,12 +148,16 @@ final class DeckController extends AbstractController
         DeckAnalyseService $analyser,
         CardCatalogService $catalogs,
         CurrentGame $currentGame,
+        RiftboundKpiPage $page,
     ): Response {
         $sections = $deckCardRepository->findByDeckGroupedBySection($deck);
         // `null` quand le jeu n'a pas de fournisseur : la page dit « ce jeu ne sait pas juger »,
         // jamais une checklist vide qui se lirait « légal » (ADR 0194).
         $provider = $legality->provider($deck->getGame());
-        $analysis = $analyseRepository->findLatestByDeck($deck);
+        // Savoir analyser un deck ne donne pas un écran pour le montrer : seule la page de Riftbound lit une analyse
+        // stockée, et celle d'un autre jeu y rendrait un résumé vide (one-piece E3/4.1, ADR 0204).
+        $shown = $page->supports($deck->getGame()) && $analyser->supports($deck);
+        $analysis = $shown ? $analyseRepository->findLatestByDeck($deck) : null;
         $view = $request->query->get('view');
 
         return $this->render('deck/show.html.twig', [
@@ -165,9 +169,9 @@ final class DeckController extends AbstractController
             // Pas d'analyse = pas de colonne inventée : la vue affiche l'état « jamais
             // analysé » avec la commande, comme l'impose §14.3 pour un artefact absent.
             'analysis' => $analysis !== null ? DeckAnalysisSummary::fromAnalysis($analysis) : null,
-            // Un jeu sans analyseur n'offre ni « Analyse complète » ni « jamais analysé » : les deux
-            // mèneraient à une commande qui lève (one-piece E2/5.1).
-            'analysable' => $analyser->supports($deck),
+            // Un jeu sans page d'analyse n'offre ni « Analyse complète » ni « jamais analysé », qu'il sache ou non
+            // analyser un deck : le lien mènerait à un 404 (one-piece E2/5.1, E3/4.1).
+            'analysable' => $shown,
             // Le critère `deck` de `/cards` n'est lu que par la liste commune : la branche d'un catalogue de
             // plugin le perd (`CardController::renderCatalog()`), et « Browse this deck's cards » y montrerait
             // tout le corpus. Aucun contrat ne dit encore qu'un catalogue le lit (one-piece E2/5.1).
@@ -331,7 +335,17 @@ final class DeckController extends AbstractController
         RiftboundKpiPage $page,
         CurrentGame $currentGame,
         DeckChainsService $chains,
+        DeckAnalyseService $analyser,
     ): Response {
+        // La page lit les colonnes nommées de Riftbound : l'analyse qu'un autre jeu SAIT produire y serait une page à
+        // moitié vide (one-piece E3/4.1), d'où un 404, comme le constructeur d'un jeu qui n'en a pas. Un jeu sans
+        // analyseur n'a aucune analyse stockée à mal lire, et garde la page « jamais analysé » d'avant.
+        if ($analyser->supports($deck) && !$page->supports($deck->getGame())) {
+            throw $this->createNotFoundException(
+                sprintf('No analysis page for "%s" yet.', $deck->getGame()?->getSlug() ?? 'unknown game'),
+            );
+        }
+
         $analysis = $analyseRepository->findLatestByDeck($deck);
 
         return $this->render('deck/analyse.html.twig', [

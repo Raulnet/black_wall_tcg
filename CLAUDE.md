@@ -195,6 +195,7 @@ make onepiece-cards-import ARGS="--limit-images=300"
 # is reported with its lines and exits non-zero
 php bin/console onepiece:decks:import --dry-run                   # --file=… for one list
 make onepiece-decks-import
+make deck-analyse GAME=one_piece                                  # its decks' analysis, also run by `make db`
 make onepiece-keywords-discover                                   # the vocabulary guard: non-zero when a printed `[…]` is unknown
 
 # The rule INDEX of a game — voir docs/tasks/task-45-index-par-numero-de-regle.md

@@ -36,9 +36,14 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * php bin/console app:deck:analyse --deck=12              # one deck, by id
  * php bin/console app:deck:analyse --deck="Zed Champion Deck"
  * php bin/console app:deck:analyse --game=riftbound       # one game
+ * php bin/console app:deck:analyse --game=one_piece
  * php bin/console app:deck:analyse --deck=12 --replace    # redo v3 instead of writing v4
  * php bin/console app:deck:analyse --deck=12 --on-the-draw
  * ```
+ *
+ * **The parameters are the analyser's, not the command's**: `--turns` and `--on-the-draw` are handed over as they are,
+ * and a game whose analyser does not read one refuses it, deck by deck — One Piece's reads `onThePlay` only and
+ * refuses `--turns` (one-piece E3/4.1).
  */
 #[AsCommand(
     name: 'app:deck:analyse',
@@ -78,14 +83,16 @@ final class AnalyseDecksCommand extends Command
             'turns',
             null,
             InputOption::VALUE_REQUIRED,
-            'Analysis window, e.g. "1,2,3,4,5,6" or "1-12" — the analyser\'s default applies when absent',
+            'Analysis window, e.g. "1,2,3,4,5,6" or "1-12" — the analyser\'s default applies when absent;'
+            . ' a game whose analyser fixes its turns refuses it',
         );
 
         $this->addOption(
             'on-the-draw',
             null,
             InputOption::VALUE_NONE,
-            'Analyse as the player going second (one extra rune on turn 1)',
+            'Analyse as the player going second — what that changes is the game analyser\'s;'
+            . ' a game whose analyser does not read it refuses it',
         );
     }
 
@@ -102,7 +109,7 @@ final class AnalyseDecksCommand extends Command
         }
 
         if ($decks === []) {
-            $io->error('No deck matches — run `php bin/console riftbound:decks:import` first.');
+            $io->error('No deck matches — import the game\'s deck lists first (`make db` imports every game\'s).');
 
             return Command::FAILURE;
         }

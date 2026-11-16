@@ -6,6 +6,8 @@ namespace App\Plugin\Riftbound\Query\Kpi;
 
 use App\Core\Deck\Entity\DeckAnalyse;
 use App\Core\Deck\Query\DeckAnalysisSummary;
+use App\Core\Game\Entity\Game;
+use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckAnalyse;
 
 /**
  * La page `/decks/{id}/analyse` — les vingt-sept KPI groupés par famille (`getdesign.md`
@@ -33,6 +35,16 @@ final readonly class RiftboundKpiPage
         private RiftboundPermissionKpiView $permission = new RiftboundPermissionKpiView(),
         private RiftboundUsageBoundView $bound = new RiftboundUsageBoundView(),
     ) {
+    }
+
+    /**
+     * Cette page rend-elle l'analyse de ce jeu ? Seulement celle de Riftbound : elle lit les colonnes nommées que
+     * `RiftboundDeckAnalyse` remplit, et l'analyse stockée d'un autre jeu y rendrait des familles vides. Un jeu qui
+     * sait analyser un deck n'a pas pour autant d'écran d'analyse (one-piece E3/4.1, ADR 0204).
+     */
+    public function supports(?Game $game): bool
+    {
+        return $game?->getSlug() === RiftboundDeckAnalyse::GAME_SLUG;
     }
 
     /**

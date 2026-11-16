@@ -68,7 +68,7 @@
                 le seul membre.
             #}
             <div class="rb-deckhead__actions">
-                {# Pas de lien vers une analyse que le jeu ne sait pas produire (one-piece E2/5.1). #}
+                {# Pas de lien vers une page d'analyse que le jeu n'a pas (one-piece E2/5.1, E3/4.1). #}
                 {% if analysable %}
                 <a class="btn btn-secondary" href="{{ path('app_deck_analyse', { id: deck.id }) }}">
                     Analyse complète
@@ -187,8 +187,8 @@
                         {{ include('deck/_analysis.html.twig', { analysis: analysis }) }}
                     {% elseif not analysable %}
                         {#
-                            Un jeu sans analyseur : « jamais analysé » promettrait une analyse qu'aucune
-                            commande ne produit pour ce jeu (one-piece E2/5.1).
+                            Un jeu sans page d'analyse : « jamais analysé » promettrait un écran que ce jeu
+                            n'a pas, qu'il sache ou non calculer ses KPI (one-piece E2/5.1, E3/4.1).
                         #}
                         <div class="rb-frame">
                             <div class="rb-frame__body">
@@ -196,7 +196,7 @@
                                 <div class="rb-empty">
                                     <p class="rb-empty__title">No analysis for this game</p>
                                     <p class="rb-empty__text">
-                                        This game has no deck analyser yet — no KPI is computed for its decks.
+                                        This game has no analysis screen yet — no KPI of its decks is shown here.
                                     </p>
                                 </div>
                             </div>

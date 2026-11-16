@@ -44,6 +44,7 @@ db: ## Drop, recreate the database, run all Doctrine migrations and load fixture
 	$(MAKE) rules-import GAME=$(GAME)
 	$(MAKE) onepiece-game-create ARGS="--with-images"
 	$(MAKE) onepiece-decks-import
+	$(MAKE) deck-analyse GAME=one_piece
 	$(MAKE) rules-import GAME=onepiece
 	$(MAKE) rules-import-all
 	$(MAKE) decks-import GAME=$(GAME)
@@ -374,8 +375,8 @@ ai-optimize: ## Tune a weight vector and write a `measured` profile (NAME=... AR
 	docker compose exec php php bin/console riftbound:ai:optimize --name=$(NAME) $(ARGS)
 
 ## deck-analyse: Analyse every deck of a game and store one analysis version per deck
-# Derived like the rules and the AI profiles, so `db` replays it after `decks-import` (ADR 0162);
-# `db-test` and `db-e2e` deliberately do not.
+# Derived like the rules and the AI profiles, so `db` replays it after each game's deck import (ADR 0162),
+# Riftbound's and One Piece's (`GAME=one_piece`, the game's slug); `db-test` and `db-e2e` deliberately do not.
 deck-analyse: ## Analyse every deck of a game, one stored version per deck (GAME=riftbound)
 	docker compose exec php php bin/console app:deck:analyse --game=$(GAME) --no-debug
 

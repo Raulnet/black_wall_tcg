@@ -7,6 +7,7 @@ namespace App\Tests\Controller;
 use App\Core\Card\Entity\Card;
 use App\Core\Deck\Entity\Deck;
 use App\Core\Deck\Entity\DeckCard;
+use App\Core\Deck\Service\DeckAnalyseService;
 use App\Core\Game\Entity\Game;
 use App\Repository\GameRepository;
 use App\Repository\UserRepository;
@@ -73,6 +74,54 @@ final class DeckOnePiecePagesTest extends WebTestCase
         self::assertCount(0, $crawler->filter('a[href$="/build"], a[href$="/analyse"]'));
     }
 
+    /**
+     * A One Piece deck WITH a stored analysis reads as before E3/3.1 (one-piece E3/4.1, ADR 0204): its game knows how
+     * to analyse a deck, not how to show the analysis — the summary column reads Riftbound's named columns, and would
+     * be a frame of dashes.
+     */
+    public function test_an_analysed_deck_shows_no_summary_and_no_analysis_link(): void
+    {
+        $deck = $this->deck();
+        $this->analyse($deck);
+
+        $crawler = $this->page(sprintf('/decks/%d', $deck));
+
+        self::assertStringNotContainsString('Analyse complète', $crawler->filter('.rb-deckhead__actions')->text());
+        self::assertStringContainsString('No analysis for this game', $crawler->filter('.rb-deck-aside')->text());
+        self::assertStringNotContainsString('Rune consistency', $crawler->filter('.rb-deck-aside')->text());
+        self::assertStringNotContainsString('Analysis ·', $crawler->filter('.rb-deck-aside')->text());
+        self::assertCount(0, $crawler->filter('a[href$="/analyse"]'));
+    }
+
+    /** The analysis page renders Riftbound's twenty-seven KPI: a One Piece deck, analysed or not, gets a 404. */
+    public function test_the_analysis_page_of_a_one_piece_deck_is_a_404(): void
+    {
+        $deck = $this->deck();
+        $this->client->request('GET', sprintf('/decks/%d/analyse', $deck));
+        self::assertResponseStatusCodeSame(404);
+
+        $this->analyse($deck);
+        $this->client->request('GET', sprintf('/decks/%d/analyse', $deck));
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    /** The list's analysis criterion is generic and true for One Piece: analysed is neither missing nor outdated. */
+    public function test_the_list_criterion_sees_an_analysed_deck_as_current(): void
+    {
+        $deck = $this->deck();
+        $missing = sprintf('/decks?game=%d&analysis=missing', $this->game->getId());
+        self::assertStringContainsString('E2 5.1 One Piece deck', $this->page($missing)->filter('main')->text());
+
+        $this->analyse($deck);
+        $list = $this->page(sprintf('/decks?game=%d', $this->game->getId()));
+        self::assertStringContainsString('E2 5.1 One Piece deck', $list->filter('[data-deck-list]')->text());
+        self::assertStringNotContainsString('Rune consistency', $list->filter('main')->text());
+        foreach (['missing', 'outdated'] as $criterion) {
+            $url = sprintf('/decks?game=%d&analysis=%s', $this->game->getId(), $criterion);
+            self::assertStringNotContainsString('E2 5.1 One Piece deck', $this->page($url)->filter('main')->text());
+        }
+    }
+
     public function test_the_text_view_is_the_import_format(): void
     {
         $crawler = $this->page(sprintf('/decks/%d?view=text', $this->deck()));
@@ -124,6 +173,19 @@ final class DeckOnePiecePagesTest extends WebTestCase
         self::assertStringContainsString('Analyse complète', $crawler->filter('.rb-deckhead__actions')->text());
         self::assertSame('Legality — Duel', trim($crawler->filter('.rb-deck-aside .rb-hud-title')->first()->text()));
         self::assertStringContainsString('Never analysed', $crawler->filter('.rb-deck-aside')->text());
+    }
+
+    /** A real analysis, the one `app:deck:analyse` stores — One Piece's analyser, not a hand-written row. */
+    private function analyse(int $deckId): void
+    {
+        $service = static::getContainer()->get(DeckAnalyseService::class);
+        \assert($service instanceof DeckAnalyseService);
+        $deck = $this->entityManager()->find(Deck::class, $deckId);
+        self::assertNotNull($deck);
+        self::assertTrue($service->supports($deck), 'One Piece has an analyser since E3/3.1.');
+
+        $service->analyse($deck);
+        $this->entityManager()->clear();
     }
 
     private function deck(): int

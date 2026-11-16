@@ -6,6 +6,8 @@ namespace App\Plugin\Riftbound\Query;
 
 use App\Core\Deck\Entity\DeckAnalyse;
 use App\Core\Deck\Query\DeckAnalysisSummary;
+use App\Core\Game\Entity\Game;
+use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckAnalyse;
 
 /**
  * L'analyse d'un deck, telle que la colonne du builder la dessine.
@@ -22,6 +24,15 @@ use App\Core\Deck\Query\DeckAnalysisSummary;
  */
 final readonly class RiftboundAnalysisSerializer
 {
+    /**
+     * Cette réponse sait-elle dire l'analyse de ce jeu ? Seulement celle de Riftbound, pour la raison de
+     * `RiftboundKpiPage::supports()` : elle lit les colonnes nommées de Riftbound (one-piece E3/4.1, ADR 0204).
+     */
+    public function supports(?Game $game): bool
+    {
+        return $game?->getSlug() === RiftboundDeckAnalyse::GAME_SLUG;
+    }
+
     /**
      * @return array<string, mixed>
      */

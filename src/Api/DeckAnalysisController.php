@@ -44,6 +44,10 @@ final class DeckAnalysisController extends AbstractController
     #[Route('', name: 'api_deck_analysis_show', methods: ['GET'])]
     public function show(Deck $deck): JsonResponse
     {
+        if ($this->unreadable($deck)) {
+            return $this->unsupported($deck);
+        }
+
         $analysis = $this->repository->findLatestByDeck($deck);
         if ($analysis === null) {
             // Jamais analysé n'est pas une erreur : c'est l'état d'un deck qu'on vient de
@@ -79,6 +83,10 @@ final class DeckAnalysisController extends AbstractController
     #[Route('', name: 'api_deck_analysis_run', methods: ['POST'])]
     public function run(Deck $deck, Request $request): JsonResponse
     {
+        if ($this->unreadable($deck)) {
+            return $this->unsupported($deck);
+        }
+
         $payload = json_decode($request->getContent(), true);
         $expected = is_array($payload) && isset($payload['revision']) ? (int) $payload['revision'] : null;
 
@@ -114,5 +122,26 @@ final class DeckAnalysisController extends AbstractController
             'data' => $this->serializer->analysis($analysis, $deck->getRevision(), $deck->getRevision()),
             'meta' => ['revision' => $deck->getRevision()],
         ]);
+    }
+
+    /**
+     * Un jeu qui SAIT analyser un deck sans que cette réponse sache dire son analyse : elle lit les colonnes nommées de
+     * Riftbound, et l'analyse de One Piece y serait une liste de KPI à `null`, calculée puis stockée pour rien
+     * (one-piece E3/4.1). Un jeu sans analyseur garde ses réponses d'avant — `null` au `GET`, l'erreur au `POST`.
+     */
+    private function unreadable(Deck $deck): bool
+    {
+        return $this->analyses->supports($deck) && !$this->serializer->supports($deck->getGame());
+    }
+
+    /** La réponse d'un jeu sans analyseur, `UNSUPPORTED_GAME` en `404`, pour celui dont l'analyse ne se dit pas ici. */
+    private function unsupported(Deck $deck): JsonResponse
+    {
+        $slug = $deck->getGame()?->getSlug() ?? 'unknown game';
+
+        return $this->json([
+            'success' => false,
+            'error' => ['code' => 'UNSUPPORTED_GAME', 'message' => sprintf('No analysis response for "%s" yet.', $slug)],
+        ], Response::HTTP_NOT_FOUND);
     }
 }
