@@ -1,9 +1,9 @@
 # One Piece — E4 : cadrage proposé de la montée du schéma `CardAst` en 1.2
 
-**Chantier :** one-piece · **Étape :** E4 (palier A, en cours) · **Statut :** proposé par Fable le 2026-11-16, **à valider par Raulnet** · **Suit :** [`CADRAGE.md`](CADRAGE.md), [fiche 5.1](5.1-op-01-le-set-temoin.md)
+**Chantier :** one-piece · **Étape :** E4 (palier A, en cours) · **Statut :** validé par Raulnet le 2026-11-16 ([ADR 0214](../../../adr/0214-le-schema-cardast-one-piece-monte-en-1-2-une-seule-montee-dix-familles.md)) · **Suit :** [`CADRAGE.md`](CADRAGE.md), [fiche 5.1](5.1-op-01-le-set-temoin.md)
 
-Ce document ne décide rien : il propose, point par point, ce que le schéma de One Piece doit apprendre à porter avant
-que les Sets suivants soient menés. Aucune fiche n'est écrite tant qu'il n'est pas validé.
+Ce que le schéma de One Piece apprend à porter avant que les Sets suivants soient menés. Les recommandations ci-dessous
+sont prises ; les fiches sont dans ce dossier.
 
 ## Pourquoi maintenant
 
@@ -110,7 +110,8 @@ Fiches insérées dans le palier A, numérotées par vague ([ADR 0167](../../../
 | `2.4.1` | le parseur d'instructions : l'acteur, la cause, la zone objet | `1.4.3` |
 | `2.4.2` | le parseur d'instructions : l'alternative entre deux actions, les valeurs calculées, « additional », « treat … name as », l'effet d'une carte | `2.4.1`, `2.3.2` |
 | `3.1.1` | l'assembleur et le validateur à la forme 1.2 ; les trois rapports et le fichier de couverture remesurés | `2.4.2` |
-| `4.3.1` | le garde de couverture **recompile** dans un dossier temporaire et entre dans `make rules-check` | `3.1.1` |
+| `4.3.1` | le **registre par carte** suivi dans git — une ligne par numéro, son état, ses restes nommés ([ADR 0215](../../../adr/0215-chaque-carte-one-piece-a-une-ligne-dans-un-registre-suivi-traitee-partielle-ou-non.md)) ; lancé de front avec la `1.2.1` | `4.3` |
+| `4.3.2` | les gardes de couverture **recompilent** dans un dossier temporaire et entrent dans `make rules-check` | `4.3.1`, `3.1.1` |
 | `5.1.0` | `OP-01` rejoué sur la 1.2 : restes renommés, tests d'or relus | `3.1.1` |
 | `5.1.1` … | un Set par task, dans l'ordre du sélecteur (⚖️ E4-4) : `OP-02`, `OP-03`… | `5.1.0` |
 

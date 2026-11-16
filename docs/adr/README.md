@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**214 ADR.**
+**216 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -220,3 +220,5 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0211](0211-le-lexique-du-compilateur-one-piece-porte-les-connecteurs-la-negation-et-les-valeurs.md) | 2026-11-16 | acceptée | Le lexique du compilateur One Piece porte les connecteurs, la négation et les valeurs |
 | [0212](0212-le-lexique-du-compilateur-one-piece-porte-la-negation-d-un-predicat-et-les-mots-qui-valent-un-nombre.md) | 2026-11-16 | acceptée | Le lexique du compilateur One Piece porte la négation d'un prédicat, `next`, et les mots qui valent un nombre |
 | [0213](0213-l-e2e-de-fermeture-d-une-etape-ne-rejoue-que-les-specs-du-plugin-de-l-etape.md) | 2026-11-16 | acceptée | L'e2e de fermeture d'une étape ne rejoue que les specs du plugin de l'étape |
+| [0214](0214-le-schema-cardast-one-piece-monte-en-1-2-une-seule-montee-dix-familles.md) | 2026-11-16 | acceptée | Le schéma `CardAst` de One Piece monte en 1.2 : une seule montée, les familles que le Set témoin a nommées |
+| [0215](0215-chaque-carte-one-piece-a-une-ligne-dans-un-registre-suivi-traitee-partielle-ou-non.md) | 2026-11-16 | acceptée | Chaque carte One Piece a une ligne dans un registre suivi : traitée, partielle ou non |

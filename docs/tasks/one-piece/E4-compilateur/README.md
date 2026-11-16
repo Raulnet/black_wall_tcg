@@ -22,43 +22,59 @@ Vingt-trois tasks, dont dix-neuf cadrées par Fable le 2026-11-16 et quatre ins�
 texte **anglais** de chaque **numéro** de carte ([ADR 0206](../../../adr/0206-le-compilateur-one-piece-lit-le-texte-anglais-le-francais-est-un-plus.md)). Les tasks de Set s'insèrent après le Set témoin
 (`5.1.1`, `5.1.2`…), une par Set, dans l'ordre du sélecteur ; leur nombre n'est pas promis.
 
+**Dix tasks insérées le 2026-11-16, les vingt-trois premières livrées** ([ADR 0214](../../../adr/0214-le-schema-cardast-one-piece-monte-en-1-2-une-seule-montee-dix-familles.md),
+[`CADRAGE-SCHEMA-1.2.md`](CADRAGE-SCHEMA-1.2.md)) : la montée du schéma en 1.2 (`1.2.1`, `1.4.3`, `2.3.2`, `2.4.1`,
+`2.4.2`, `3.1.1`), le **registre par carte** (`4.3.1`, [ADR 0215](../../../adr/0215-chaque-carte-one-piece-a-une-ligne-dans-un-registre-suivi-traitee-partielle-ou-non.md)), les gardes qui recompilent (`4.3.2`),
+`OP-01` rejoué (`5.1.0`) et le premier Set suivant (`5.1.1`, `OP-02`).
+
 | Task | Titre | Vague |
 |---|---|---|
 | [0.1](0.1-la-recolte-anglaise-complete.md) | La récolte anglaise complète | V0 |
 | [0.2](0.2-le-recensement-des-formes-du-texte-anglais.md) | Le recensement des formes du texte anglais | V0 |
 | [1.1](1.1-le-corpus-porte-la-face-anglaise-de-chaque-carte.md) | Le corpus porte la face anglaise de chaque carte | V1 |
 | [1.2](1.2-cardast-schema-json.md) | `CardAst.schema.json` | V1 |
+| [1.2.1](1.2.1-cardast-schema-json-1-2.md) | `CardAst.schema.json` 1.2 | V1 |
 | [1.3](1.3-les-dictionnaires-fermes-du-compilateur.md) | Les dictionnaires fermés du compilateur | V1 |
 | [1.3.1](1.3.1-les-dictionnaires-apres-le-schema-et-le-lexique.md) | Les dictionnaires après le schéma et le lexique | V1 |
 | [1.4](1.4-le-lexique-anglais.md) | Le lexique anglais | V1 |
 | [1.4.1](1.4.1-le-lexique-apres-le-lexeur-le-segmenteur-et-les-selecteurs.md) | Le lexique après le lexeur, le segmenteur et les sélecteurs | V1 |
 | [1.4.2](1.4.2-le-lexique-apres-le-parseur-d-instructions.md) | Le lexique après le parseur d'instructions | V1 |
+| [1.4.3](1.4.3-le-lexique-apres-le-schema-1-2.md) | Le lexique après le schéma 1.2 | V1 |
 | [2.1](2.1-onepiecetextlexer.md) | `OnePieceTextLexer` | V2 |
 | [2.2](2.2-onepieceeffectsegmenter.md) | `OnePieceEffectSegmenter` | V2 |
 | [2.3](2.3-onepieceselectorparser.md) | `OnePieceSelectorParser` | V2 |
 | [2.3.1](2.3.1-le-parseur-de-selecteurs-apres-le-parseur-d-instructions.md) | Le parseur de sélecteurs après le parseur d'instructions | V2 |
+| [2.3.2](2.3.2-le-parseur-de-selecteurs-sur-le-schema-1-2.md) | Le parseur de sélecteurs sur le schéma 1.2 | V2 |
 | [2.4](2.4-onepieceinstructionparser.md) | `OnePieceInstructionParser` | V2 |
+| [2.4.1](2.4.1-le-parseur-d-instructions-l-acteur-la-cause-la-zone.md) | Le parseur d'instructions : l'acteur, la cause, la zone objet | V2 |
+| [2.4.2](2.4.2-le-parseur-d-instructions-l-alternative-et-les-valeurs-calculees.md) | Le parseur d'instructions : l'alternative et les valeurs calculées | V2 |
 | [2.5](2.5-onepiececostparser.md) | `OnePieceCostParser` | V2 |
 | [3.1](3.1-onepieceastassembler.md) | `OnePieceAstAssembler` | V3 |
+| [3.1.1](3.1.1-l-assembleur-et-les-rapports-sur-le-schema-1-2.md) | L'assembleur et les rapports sur le schéma 1.2 | V3 |
 | [3.2](3.2-onepieceastvalidator.md) | `OnePieceAstValidator` | V3 |
 | [4.1](4.1-onepiece-ast-generate.md) | `onepiece:ast:generate` | V4 |
 | [4.2](4.2-les-trois-rapports-du-compilateur.md) | Les trois rapports du compilateur | V4 |
 | [4.3](4.3-le-fichier-de-couverture-suivi.md) | Le fichier de couverture suivi | V4 |
+| [4.3.1](4.3.1-le-registre-par-carte.md) | Le registre par carte | V4 |
+| [4.3.2](4.3.2-les-gardes-de-couverture-recompilent.md) | Les gardes de couverture recompilent | V4 |
 | [5.1](5.1-op-01-le-set-temoin.md) | `OP-01`, le Set témoin | V5 |
+| [5.1.0](5.1.0-op-01-rejoue-sur-le-schema-1-2.md) | `OP-01` rejoué sur le schéma 1.2 | V5 |
+| [5.1.1](5.1.1-op-02.md) | `OP-02` | V5 |
 | [5.2](5.2-onepiece-index-build.md) | `onepiece:index:build` | V5 |
 | [5.3](5.3-la-documentation-du-pipeline.md) | La documentation du pipeline | V5 |
 
 **Ordre de lancement** : 0.1 ; puis 0.2 ‖ 1.1 ; puis 1.3 ; 1.2 ‖ 1.4 ; 1.3.1 ‖ 3.2 ; 2.1 ; 2.2 ‖ 2.3 ; 2.4 ‖ 2.5 ; 3.1 ‖ 3.2 ; 4.1 ;
 4.2 ; 4.3 ; 5.1 ; les tasks de Set ; 5.2 ; 5.3.
+Puis : 1.2.1 ‖ 4.3.1 ; 1.4.3 ; 2.3.2 ‖ 2.4.1 ; 2.4.2 ; 3.1.1 ; 4.3.2 ; 5.1.0 ; 5.1.1 et les Sets suivants.
 
 ## Vagues
 
 - **V0** questions ouvertes et décisions — 0.1, 0.2 ; les ⚖️ sont tranchés par les ADR 0206 et 0207
-- **V1** contrats — 1.1, 1.2, 1.3, 1.3.1, 1.4, 1.4.1, 1.4.2
-- **V2** services logiques — 2.1, 2.2, 2.3, 2.3.1, 2.4, 2.5
-- **V3** services métier — 3.1, 3.2
-- **V4** exposants — 4.1, 4.2, 4.3
-- **V5** consommateurs — 5.1, 5.2, 5.3
+- **V1** contrats — 1.1, 1.2, 1.2.1, 1.3, 1.3.1, 1.4, 1.4.1, 1.4.2, 1.4.3
+- **V2** services logiques — 2.1, 2.2, 2.3, 2.3.1, 2.3.2, 2.4, 2.4.1, 2.4.2, 2.5
+- **V3** services métier — 3.1, 3.1.1, 3.2
+- **V4** exposants — 4.1, 4.2, 4.3, 4.3.1, 4.3.2
+- **V5** consommateurs — 5.1, 5.1.0, 5.1.1, 5.2, 5.3
 
 ## ⚖️ à trancher au cadrage de l'étape
 
@@ -67,6 +83,7 @@ carte se compile une fois, par numéro. **E4-3** à **E4-9** pris le 2026-11-16 
 [`CADRAGE.md`](CADRAGE.md) ([ADR 0207](../../../adr/0207-e4-one-piece-s-ouvre-le-compilateur-du-texte-anglais-palier-a.md)) : artefacts générés, couverture suivie ; `OP-01` Set témoin puis un Set par
 task ; parenthèses écartées et comptées ; noms et types résolus contre le corpus ; vocabulaire relevé avant d'être
 écrit ; tests d'or par Set et index des effets ; fermeture en deux temps.
+**E4-10** à **E4-19** pris le 2026-11-16 sur les recommandations de [`CADRAGE-SCHEMA-1.2.md`](CADRAGE-SCHEMA-1.2.md#a-trancher) ([ADR 0214](../../../adr/0214-le-schema-cardast-one-piece-monte-en-1-2-une-seule-montee-dix-familles.md)).
 
 ## Hors périmètre
 
