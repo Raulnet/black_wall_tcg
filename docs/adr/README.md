@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**222 ADR.**
+**223 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -228,3 +228,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0219](0219-leave-et-also-entrent-dans-le-schema-cardast-one-piece-1-4.md) | 2026-11-16 | acceptée | `leave` et `also` entrent dans le schéma `CardAst` One Piece 1.4 |
 | [0220](0220-le-schema-cardast-one-piece-1-5-l-alternative-reprise-et-l-evenement-qui-change-de-zone.md) | 2026-11-16 | acceptée | Le schéma `CardAst` One Piece 1.5 : une anaphore reprend l'alternative, l'événement change de zone |
 | [0221](0221-une-forme-longue-qui-dit-la-meme-chose-qu-un-mot-clef-one-piece-se-compile-en-ce-mot-clef.md) | 2026-11-16 | acceptée | Une forme longue qui dit la même chose qu'un mot-clef One Piece se compile en ce mot-clef |
+| [0223](0223-le-moteur-one-piece-commence-en-draft-sur-les-decks-en-place-pendant-que-l-ast-se-termine.md) | 2026-11-17 | acceptée | Le moteur One Piece commence en Draft, sur les decks en place, pendant que l'AST se termine |
