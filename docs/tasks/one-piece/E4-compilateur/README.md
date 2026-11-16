@@ -27,6 +27,8 @@ texte **anglais** de chaque **numéro** de carte ([ADR 0206](../../../adr/0206-l
 `2.4.2`, `3.1.1`), le **registre par carte** (`4.3.1`, [ADR 0215](../../../adr/0215-chaque-carte-one-piece-a-une-ligne-dans-un-registre-suivi-traitee-partielle-ou-non.md)), les gardes qui recompilent (`4.3.2`),
 `OP-01` rejoué (`5.1.0`) et le premier Set suivant (`5.1.1`, `OP-02`).
 
+**Une onzième le même jour** ([ADR 0221](../../../adr/0221-une-forme-longue-qui-dit-la-meme-chose-qu-un-mot-clef-one-piece-se-compile-en-ce-mot-clef.md)) : la `2.4.3`, les conditions de l'attaque et les formes longues d'un mot-clef.
+
 | Task | Titre | Vague |
 |---|---|---|
 | [0.1](0.1-la-recolte-anglaise-complete.md) | La récolte anglaise complète | V0 |
@@ -48,6 +50,7 @@ texte **anglais** de chaque **numéro** de carte ([ADR 0206](../../../adr/0206-l
 | [2.4](2.4-onepieceinstructionparser.md) | `OnePieceInstructionParser` | V2 |
 | [2.4.1](2.4.1-le-parseur-d-instructions-l-acteur-la-cause-la-zone.md) | Le parseur d'instructions : l'acteur, la cause, la zone objet | V2 |
 | [2.4.2](2.4.2-le-parseur-d-instructions-l-alternative-et-les-valeurs-calculees.md) | Le parseur d'instructions : l'alternative et les valeurs calculées | V2 |
+| [2.4.3](2.4.3-les-conditions-de-l-attaque-et-les-formes-longues-d-un-mot-clef.md) | Les conditions de l'attaque et les formes longues d'un mot-clef | V2 |
 | [2.5](2.5-onepiececostparser.md) | `OnePieceCostParser` | V2 |
 | [3.1](3.1-onepieceastassembler.md) | `OnePieceAstAssembler` | V3 |
 | [3.1.1](3.1.1-l-assembleur-et-les-rapports-sur-le-schema-1-2.md) | L'assembleur et les rapports sur le schéma 1.2 | V3 |
@@ -65,13 +68,13 @@ texte **anglais** de chaque **numéro** de carte ([ADR 0206](../../../adr/0206-l
 
 **Ordre de lancement** : 0.1 ; puis 0.2 ‖ 1.1 ; puis 1.3 ; 1.2 ‖ 1.4 ; 1.3.1 ‖ 3.2 ; 2.1 ; 2.2 ‖ 2.3 ; 2.4 ‖ 2.5 ; 3.1 ‖ 3.2 ; 4.1 ;
 4.2 ; 4.3 ; 5.1 ; les tasks de Set ; 5.2 ; 5.3.
-Puis : 1.2.1 ‖ 4.3.1 ; 1.4.3 ; 2.3.2 ‖ 2.4.1 ; 2.4.2 ; 3.1.1 ; 4.3.2 ; 5.1.0 ; 5.1.1 et les Sets suivants.
+Puis : 1.2.1 ‖ 4.3.1 ; 1.4.3 ; 2.3.2 ‖ 2.4.1 ; 2.4.2 ; 3.1.1 ; 4.3.2 ; 2.4.3 ; 5.1.0 ; 5.1.1 et les Sets suivants.
 
 ## Vagues
 
 - **V0** questions ouvertes et décisions — 0.1, 0.2 ; les ⚖️ sont tranchés par les ADR 0206 et 0207
 - **V1** contrats — 1.1, 1.2, 1.2.1, 1.3, 1.3.1, 1.4, 1.4.1, 1.4.2, 1.4.3
-- **V2** services logiques — 2.1, 2.2, 2.3, 2.3.1, 2.3.2, 2.4, 2.4.1, 2.4.2, 2.5
+- **V2** services logiques — 2.1, 2.2, 2.3, 2.3.1, 2.3.2, 2.4, 2.4.1, 2.4.2, 2.4.3, 2.5
 - **V3** services métier — 3.1, 3.1.1, 3.2
 - **V4** exposants — 4.1, 4.2, 4.3, 4.3.1, 4.3.2
 - **V5** consommateurs — 5.1, 5.1.0, 5.1.1, 5.2, 5.3

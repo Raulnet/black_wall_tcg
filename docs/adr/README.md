@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**221 ADR.**
+**222 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -227,3 +227,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0218](0218-le-lexique-du-compilateur-one-piece-apres-le-parseur-de-selecteurs-1-2.md) | 2026-11-16 | acceptée | Le lexique du compilateur One Piece reçoit les formes que le parseur de sélecteurs 1.2 lit en entier |
 | [0219](0219-leave-et-also-entrent-dans-le-schema-cardast-one-piece-1-4.md) | 2026-11-16 | acceptée | `leave` et `also` entrent dans le schéma `CardAst` One Piece 1.4 |
 | [0220](0220-le-schema-cardast-one-piece-1-5-l-alternative-reprise-et-l-evenement-qui-change-de-zone.md) | 2026-11-16 | acceptée | Le schéma `CardAst` One Piece 1.5 : une anaphore reprend l'alternative, l'événement change de zone |
+| [0221](0221-une-forme-longue-qui-dit-la-meme-chose-qu-un-mot-clef-one-piece-se-compile-en-ce-mot-clef.md) | 2026-11-16 | acceptée | Une forme longue qui dit la même chose qu'un mot-clef One Piece se compile en ce mot-clef |
