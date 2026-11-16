@@ -39,7 +39,8 @@ Read the relevant one before touching anything under `src/Core/Deck/`, `src/Core
 `src/Plugin/Riftbound/Kpi/`. Cross-references between them use **named anchors**
 (`usage-bound.md#flow`), not section numbers — numbers have drifted twice.
 
-Riftbound is the only plugin with a game engine. One Piece Card Game has its rulebook and its card corpus, both loaded by `make db`, a deck analysis, and neither engine nor AI
+Riftbound is the only plugin with a game engine. One Piece Card Game has its rulebook and its card corpus, both loaded by `make db`, a deck analysis, an offline compiler of its English card text
+([its entry point](src/Plugin/OnePieceCardGame/document/ast/README.md)), and neither engine nor AI
 ([its roadmap](docs/tasks/one-piece/ROADMAP.md)). Two others exist as **rulebooks only** —
 `src/Plugin/Magic/` and `src/Plugin/CyberpunkTCG/` hold a `document/` folder and a thirty-line
 import command, nothing else: no card entity, no corpus, none of the four plugin interfaces.
@@ -197,6 +198,7 @@ php bin/console onepiece:decks:import --dry-run                   # --file=… f
 make onepiece-decks-import
 make deck-analyse GAME=one_piece                                  # its decks' analysis, also run by `make db`
 make onepiece-keywords-discover                                   # the vocabulary guard: non-zero when a printed `[…]` is unknown
+make onepiece-ast-census ARGS="--family=verbs"                   # the printed forms of the English text, from its cache
 php bin/console onepiece:ast:generate --set=OP-01 --dry-run        # one CardAst artifact per number, from the tracked corpus
 make onepiece-ast-generate
 php bin/console onepiece:ast:report-gaps --set=OP-01 --fail-on-find   # also report-unresolved, report-unparsed: counted per Set

@@ -30,7 +30,10 @@ la guidance de Riftbound, jamais celle-ci.
   (`resources/deck-baseline/one_piece.json`) distribue ; elle ne lit aucun texte d'effet. Elle est documentée dans
   [`document/deck-analyse/`](document/deck-analyse/README.md), ses limites dans
   [`limits.md`](document/deck-analyse/limits.md).
-- **Ni moteur, ni compilateur du texte de carte, ni IA**, et aucune des quatre interfaces obligatoires de
+- **Le texte anglais de chaque carte se compile hors ligne** (`Ast/`, `onepiece:ast:generate`) en un artefact validé
+  par numéro, avec ses rapports, sa couverture suivie et l'index des effets ; le point d'entrée, avant tout travail
+  sous `Ast/`, est [`document/ast/README.md`](document/ast/README.md).
+- **Ni moteur, ni IA**, et aucune des quatre interfaces obligatoires de
   `.agent/plugin.md` ; le plugin implémente les contrats optionnels du catalogue, de la légalité et du constructeur de
   deck.
 - L'avancement se lit dans la [roadmap du chantier](../../../docs/tasks/one-piece/ROADMAP.md), jamais ici.
