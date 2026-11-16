@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\OnePieceCardGame;
 
+use App\Plugin\OnePieceCardGame\Schema\JsonSchemaSubset;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 

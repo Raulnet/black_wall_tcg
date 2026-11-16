@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Plugin\OnePieceCardGame;
+namespace App\Plugin\OnePieceCardGame\Schema;
 
 /**
- * **A validator of the Draft 2020-12 keywords the One Piece schemas use, and of nothing else** (one-piece E1/1.2).
+ * **A validator of the Draft 2020-12 keywords the One Piece schemas use, and of nothing else** (one-piece E1/1.2,
+ * promoted from `tests/` to the plugin by E4/3.2).
  *
- * No JSON Schema validator runs in the code (`NoopJsonSchemaValidator` accepts everything), so the plugin's schemas
- * (`Keywords.schema.json`, `Cards.schema.json`) are held in their tests by this subset. It is CLOSED on purpose:
- * {@see self::unsupportedKeywords()} lists any schema keyword outside {@see self::ANNOTATIONS} and
+ * No JSON Schema validator runs in the Core (`NoopJsonSchemaValidator` accepts everything), so the plugin's schemas
+ * are held by this subset — in their tests, and since E4/3.2 in production by `OnePieceAstValidator`. It is CLOSED
+ * on purpose: {@see self::unsupportedKeywords()} lists any schema keyword outside {@see self::ANNOTATIONS} and
  * {@see self::ASSERTIONS}, and each schema test asserts that list is empty — a keyword this class does not evaluate
- * would otherwise pass in silence. Each assertion keyword has its own accept/refuse case in
- * `JsonSchemaSubsetTest`.
+ * would otherwise pass in silence. Each assertion keyword has its own accept/refuse case in `JsonSchemaSubsetTest`.
  *
- * Extracted from the 1.3 dictionary test, which carried it privately; `anyOf` is now evaluated in full (a branch
- * passes when it raises no error), not only through its `required`.
+ * `additionalProperties` is evaluated as `false` only, the one form the plugin's schemas write. A plugin's tool, never
+ * another's (ADR 0064).
  */
 final class JsonSchemaSubset
 {
@@ -67,13 +67,29 @@ final class JsonSchemaSubset
     }
 
     /**
-     * Every error of the document against the schema; an empty list means valid.
+     * Every error of the document against the schema, as `{path}: {message}`; an empty list means valid.
      *
      * @param array<mixed> $schema
      *
      * @return list<string>
      */
     public static function validate(mixed $data, array $schema): array
+    {
+        return array_map(
+            static fn (array $violation): string => "{$violation['path']}: {$violation['message']}",
+            self::violations($data, $schema),
+        );
+    }
+
+    /**
+     * The same errors, each with the JSON path of the faulty value and the schema keyword it breaks — in the order
+     * the document is walked, depth first, so two runs give the same list.
+     *
+     * @param array<mixed> $schema
+     *
+     * @return list<array{path: string, keyword: string, message: string}>
+     */
+    public static function violations(mixed $data, array $schema): array
     {
         $errors = [];
         self::check($data, $schema, $schema, '$', $errors);
@@ -84,7 +100,7 @@ final class JsonSchemaSubset
     /**
      * @param array<mixed> $schema
      * @param array<mixed> $root
-     * @param list<string> $errors
+     * @param list<array{path: string, keyword: string, message: string}> $errors
      */
     private static function check(mixed $data, array $schema, array $root, string $path, array &$errors): void
     {
@@ -93,15 +109,15 @@ final class JsonSchemaSubset
             self::check($data, $root['$defs'][$name], $root, $path, $errors);
         }
         if (array_key_exists('const', $schema) && $data !== $schema['const']) {
-            $errors[] = "{$path}: not the constant";
+            $errors[] = self::fault($path, 'const', 'not the constant');
         }
         if (isset($schema['enum']) && !in_array($data, $schema['enum'], true)) {
-            $errors[] = "{$path}: outside the enum";
+            $errors[] = self::fault($path, 'enum', 'outside the enum');
         }
         $types = (array) ($schema['type'] ?? []);
         $matchesType = static fn (string $type): bool => self::hasType($data, $type);
         if ($types !== [] && array_filter($types, $matchesType) === []) {
-            $errors[] = "{$path}: not of type " . implode('|', $types);
+            $errors[] = self::fault($path, 'type', 'not of type ' . implode('|', $types));
 
             return;
         }
@@ -110,7 +126,7 @@ final class JsonSchemaSubset
             self::checkString($data, $schema, $path, $errors);
         }
         if (is_int($data) && isset($schema['minimum']) && $data < $schema['minimum']) {
-            $errors[] = "{$path}: below the minimum";
+            $errors[] = self::fault($path, 'minimum', 'below the minimum');
         }
         if (is_array($data) && array_is_list($data) && ($types === [] || in_array('array', $types, true))) {
             self::checkArray($data, $schema, $root, $path, $errors);
@@ -126,7 +142,7 @@ final class JsonSchemaSubset
      *
      * @param array<mixed> $schema
      * @param array<mixed> $root
-     * @param list<string> $errors
+     * @param list<array{path: string, keyword: string, message: string}> $errors
      */
     private static function checkApplicators(
         mixed $data,
@@ -144,7 +160,7 @@ final class JsonSchemaSubset
                 static fn (array $branch): bool => self::errorsOf($data, $branch, $root) === [],
             );
             if ($passing === []) {
-                $errors[] = "{$path}: no branch of anyOf";
+                $errors[] = self::fault($path, 'anyOf', 'no branch of anyOf');
             }
         }
         if (isset($schema['if'], $schema['then']) && self::errorsOf($data, $schema['if'], $root) === []) {
@@ -154,17 +170,17 @@ final class JsonSchemaSubset
 
     /**
      * @param array<mixed> $schema
-     * @param list<string> $errors
+     * @param list<array{path: string, keyword: string, message: string}> $errors
      */
     private static function checkString(string $data, array $schema, string $path, array &$errors): void
     {
         if (mb_strlen($data) < ($schema['minLength'] ?? 0)) {
-            $errors[] = "{$path}: too short";
+            $errors[] = self::fault($path, 'minLength', 'too short');
         }
         // `~` and not `/` as delimiter: a pattern such as `^https://` holds slashes, which would end the regex.
         $pattern = isset($schema['pattern']) ? '~' . str_replace('~', '\\~', $schema['pattern']) . '~u' : null;
         if ($pattern !== null && preg_match($pattern, $data) !== 1) {
-            $errors[] = "{$path}: does not match {$schema['pattern']}";
+            $errors[] = self::fault($path, 'pattern', "does not match {$schema['pattern']}");
         }
     }
 
@@ -172,19 +188,19 @@ final class JsonSchemaSubset
      * @param list<mixed> $data
      * @param array<mixed> $schema
      * @param array<mixed> $root
-     * @param list<string> $errors
+     * @param list<array{path: string, keyword: string, message: string}> $errors
      */
     private static function checkArray(array $data, array $schema, array $root, string $path, array &$errors): void
     {
         if (count($data) < ($schema['minItems'] ?? 0)) {
-            $errors[] = "{$path}: too few items";
+            $errors[] = self::fault($path, 'minItems', 'too few items');
         }
         if (isset($schema['maxItems']) && count($data) > $schema['maxItems']) {
-            $errors[] = "{$path}: too many items";
+            $errors[] = self::fault($path, 'maxItems', 'too many items');
         }
         $encoded = array_map(static fn (mixed $item): string => (string) json_encode($item), $data);
         if (($schema['uniqueItems'] ?? false) === true && count(array_unique($encoded)) !== count($data)) {
-            $errors[] = "{$path}: duplicate items";
+            $errors[] = self::fault($path, 'uniqueItems', 'duplicate items');
         }
         if (isset($schema['contains'])) {
             $matching = count(array_filter(
@@ -192,10 +208,10 @@ final class JsonSchemaSubset
                 static fn (mixed $item): bool => self::errorsOf($item, $schema['contains'], $root) === [],
             ));
             if ($matching < ($schema['minContains'] ?? 1)) {
-                $errors[] = "{$path}: too few items match contains";
+                $errors[] = self::fault($path, 'minContains', 'too few items match contains');
             }
             if (isset($schema['maxContains']) && $matching > $schema['maxContains']) {
-                $errors[] = "{$path}: too many items match contains";
+                $errors[] = self::fault($path, 'maxContains', 'too many items match contains');
             }
         }
         foreach ($data as $index => $item) {
@@ -209,13 +225,13 @@ final class JsonSchemaSubset
      * @param array<mixed> $data
      * @param array<mixed> $schema
      * @param array<mixed> $root
-     * @param list<string> $errors
+     * @param list<array{path: string, keyword: string, message: string}> $errors
      */
     private static function checkObject(array $data, array $schema, array $root, string $path, array &$errors): void
     {
         foreach ($schema['required'] ?? [] as $required) {
             if (!array_key_exists($required, $data)) {
-                $errors[] = "{$path}: missing {$required}";
+                $errors[] = self::fault($path, 'required', "missing {$required}");
             }
         }
         $properties = $schema['properties'] ?? [];
@@ -223,16 +239,24 @@ final class JsonSchemaSubset
             if (isset($properties[$key])) {
                 self::check($value, $properties[$key], $root, "{$path}.{$key}", $errors);
             } elseif (($schema['additionalProperties'] ?? true) === false) {
-                $errors[] = "{$path}: unexpected property {$key}";
+                $errors[] = self::fault($path, 'additionalProperties', "unexpected property {$key}");
             }
         }
+    }
+
+    /**
+     * @return array{path: string, keyword: string, message: string}
+     */
+    private static function fault(string $path, string $keyword, string $message): array
+    {
+        return ['path' => $path, 'keyword' => $keyword, 'message' => $message];
     }
 
     /**
      * @param array<mixed> $schema
      * @param array<mixed> $root
      *
-     * @return list<string>
+     * @return list<array{path: string, keyword: string, message: string}>
      */
     private static function errorsOf(mixed $data, array $schema, array $root): array
     {

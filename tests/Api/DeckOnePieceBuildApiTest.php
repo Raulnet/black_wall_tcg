@@ -6,9 +6,9 @@ namespace App\Tests\Api;
 
 use App\Core\Deck\Entity\Deck;
 use App\Core\Game\Entity\Game;
+use App\Plugin\OnePieceCardGame\Schema\JsonSchemaSubset;
 use App\Repository\UserRepository;
 use App\Tests\Controller\CardListOnePieceFixture;
-use App\Tests\Plugin\OnePieceCardGame\JsonSchemaSubset;
 use App\User\Entity\User;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 

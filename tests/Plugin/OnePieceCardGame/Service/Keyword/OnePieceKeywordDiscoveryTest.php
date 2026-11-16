@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Plugin\OnePieceCardGame\Service\Keyword;
 
 use App\Plugin\OnePieceCardGame\Query\OnePieceKeywordDictionary;
+use App\Plugin\OnePieceCardGame\Schema\JsonSchemaSubset;
 use App\Plugin\OnePieceCardGame\Service\Keyword\BracketClass;
 use App\Plugin\OnePieceCardGame\Service\Keyword\BracketExclusions;
 use App\Plugin\OnePieceCardGame\Service\Keyword\OnePieceKeywordDiscovery;
@@ -12,7 +13,6 @@ use App\Plugin\OnePieceCardGame\Service\Keyword\OnePieceKeywordExtractor;
 use App\Plugin\OnePieceCardGame\Service\Keyword\OnePieceVerbFormCensus;
 use App\Plugin\OnePieceCardGame\Service\Keyword\UndeclaredBracket;
 use App\Plugin\OnePieceCardGame\Service\Keyword\VerbForm;
-use App\Tests\Plugin\OnePieceCardGame\JsonSchemaSubset;
 use PHPUnit\Framework\TestCase;
 
 /**

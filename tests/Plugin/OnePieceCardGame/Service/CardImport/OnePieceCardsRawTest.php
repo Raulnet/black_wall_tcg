@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\OnePieceCardGame\Service\CardImport;
 
+use App\Plugin\OnePieceCardGame\Schema\JsonSchemaSubset;
 use App\Plugin\OnePieceCardGame\Service\CardImport\CardListBlockReport;
 use App\Plugin\OnePieceCardGame\Service\CardImport\CardListReading;
 use App\Plugin\OnePieceCardGame\Service\CardImport\OnePieceCardListPage;
 use App\Plugin\OnePieceCardGame\Service\CardImport\OnePieceCardsRaw;
-use App\Tests\Plugin\OnePieceCardGame\JsonSchemaSubset;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 

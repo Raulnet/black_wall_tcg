@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\OnePieceCardGame\Service\CardImport;
 
+use App\Plugin\OnePieceCardGame\Schema\JsonSchemaSubset;
 use App\Plugin\OnePieceCardGame\Service\CardImport\CardListSet;
 use App\Plugin\OnePieceCardGame\Service\CardImport\OnePieceCardListPage;
 use App\Plugin\OnePieceCardGame\Service\CardImport\OnePieceCardNormalizer;
@@ -12,7 +13,6 @@ use App\Plugin\OnePieceCardGame\Service\CardImport\OnePieceEnglishSupplement;
 use App\Plugin\OnePieceCardGame\Service\CardImport\OnePieceNormalization;
 use App\Plugin\OnePieceCardGame\Service\Keyword\OnePieceKeywordExtractor;
 use App\Tests\Plugin\OnePieceCardGame\CorpusInvariants;
-use App\Tests\Plugin\OnePieceCardGame\JsonSchemaSubset;
 use PHPUnit\Framework\TestCase;
 
 /**

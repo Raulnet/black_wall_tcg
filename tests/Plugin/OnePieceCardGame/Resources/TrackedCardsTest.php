@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\OnePieceCardGame\Resources;
 
+use App\Plugin\OnePieceCardGame\Schema\JsonSchemaSubset;
 use App\Plugin\OnePieceCardGame\Service\CardImport\OnePieceFetchedCorpus;
 use App\Tests\Plugin\OnePieceCardGame\CorpusInvariants;
-use App\Tests\Plugin\OnePieceCardGame\JsonSchemaSubset;
 use PHPUnit\Framework\TestCase;
 
 /**

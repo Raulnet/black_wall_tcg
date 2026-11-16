@@ -8,8 +8,8 @@ use App\Plugin\OnePieceCardGame\Entity\OnePieceAttribute;
 use App\Plugin\OnePieceCardGame\Entity\OnePieceCardCategory;
 use App\Plugin\OnePieceCardGame\Entity\OnePieceCardLanguage;
 use App\Plugin\OnePieceCardGame\Entity\OnePieceColor;
+use App\Plugin\OnePieceCardGame\Schema\JsonSchemaSubset;
 use App\Tests\Plugin\OnePieceCardGame\CorpusInvariants;
-use App\Tests\Plugin\OnePieceCardGame\JsonSchemaSubset;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 

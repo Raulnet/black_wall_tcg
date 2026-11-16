@@ -25,9 +25,9 @@ use App\Plugin\OnePieceCardGame\Entity\OnePieceCardCategory;
 use App\Plugin\OnePieceCardGame\Entity\OnePieceCardLanguage;
 use App\Plugin\OnePieceCardGame\Entity\OnePieceColor;
 use App\Plugin\OnePieceCardGame\Query\OnePieceKeywordDictionary;
+use App\Plugin\OnePieceCardGame\Schema\JsonSchemaSubset;
 use App\Repository\CardLegalityRepository;
 use App\Repository\DeckCardRepository;
-use App\Tests\Plugin\OnePieceCardGame\JsonSchemaSubset;
 use PHPUnit\Framework\TestCase;
 
 /**

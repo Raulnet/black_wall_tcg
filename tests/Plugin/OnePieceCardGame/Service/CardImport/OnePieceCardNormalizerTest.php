@@ -7,6 +7,7 @@ namespace App\Tests\Plugin\OnePieceCardGame\Service\CardImport;
 use App\Plugin\OnePieceCardGame\Entity\OnePieceAttribute;
 use App\Plugin\OnePieceCardGame\Entity\OnePieceCardCategory;
 use App\Plugin\OnePieceCardGame\Entity\OnePieceColor;
+use App\Plugin\OnePieceCardGame\Schema\JsonSchemaSubset;
 use App\Plugin\OnePieceCardGame\Service\CardImport\AbsentBase;
 use App\Plugin\OnePieceCardGame\Service\CardImport\DivergentPrinting;
 use App\Plugin\OnePieceCardGame\Service\CardImport\OnePieceCardListPage;
@@ -16,7 +17,6 @@ use App\Plugin\OnePieceCardGame\Service\CardImport\OnePieceNormalization;
 use App\Plugin\OnePieceCardGame\Service\CardImport\PrintedSetIndex;
 use App\Plugin\OnePieceCardGame\Service\Keyword\OnePieceKeywordExtractor;
 use App\Tests\Plugin\OnePieceCardGame\CorpusInvariants;
-use App\Tests\Plugin\OnePieceCardGame\JsonSchemaSubset;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 

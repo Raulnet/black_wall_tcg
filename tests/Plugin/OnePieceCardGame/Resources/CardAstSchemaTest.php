@@ -6,7 +6,7 @@ namespace App\Tests\Plugin\OnePieceCardGame\Resources;
 
 use App\Plugin\OnePieceCardGame\Entity\OnePieceAttribute;
 use App\Plugin\OnePieceCardGame\Entity\OnePieceColor;
-use App\Tests\Plugin\OnePieceCardGame\JsonSchemaSubset;
+use App\Plugin\OnePieceCardGame\Schema\JsonSchemaSubset;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Plugin\OnePieceCardGame\Command;
 
 use App\Plugin\OnePieceCardGame\Command\OnePieceFetchCardsCommand;
+use App\Plugin\OnePieceCardGame\Schema\JsonSchemaSubset;
 use App\Plugin\OnePieceCardGame\Service\CardImport\OnePieceCardFetchReporter;
 use App\Plugin\OnePieceCardGame\Service\CardImport\OnePieceCardListClient;
 use App\Plugin\OnePieceCardGame\Service\CardImport\OnePieceCardListHarvester;
@@ -14,7 +15,6 @@ use App\Plugin\OnePieceCardGame\Service\CardImport\OnePieceEnglishSupplement;
 use App\Plugin\OnePieceCardGame\Service\CardImport\OnePieceFetchedCorpusBuilder;
 use App\Plugin\OnePieceCardGame\Service\Keyword\OnePieceKeywordExtractor;
 use App\Tests\Plugin\OnePieceCardGame\CorpusInvariants;
-use App\Tests\Plugin\OnePieceCardGame\JsonSchemaSubset;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Console\Application;
