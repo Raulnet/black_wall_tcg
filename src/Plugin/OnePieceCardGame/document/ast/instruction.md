@@ -1,0 +1,222 @@
+# Le parseur d'instructions du compilateur du texte One Piece
+
+Le parseur d'instructions **comprend une clause** : une clause que le segmenteur a découpée
+([`segmenter.md`](segmenter.md)) donne un ou plusieurs nœuds `Instruction` au format exact de [`schema.md`](schema.md)
+— tous les champs présents, à `null` ou `[]` —, avec la `Condition` qui l'ouvre quand elle en porte une. Il est pur — ni
+base, ni horloge — et la même clause, dans le même contexte, rend les mêmes nœuds à l'octet.
+
+| fichier | rôle |
+|---|---|
+| `Ast/Instruction/OnePieceInstructionParser.php` | `parse(Clause, InstructionContext, ?SegmentPart)` → `ParsedClause` ; `condition()` ; `replaced()` |
+| `Ast/Instruction/InstructionContext.php` | où la clause se lit : préfixe de l'effet, rang de la première instruction, section et son texte, langue, portée des anaphores |
+| `Ast/Instruction/ParsedClause.php` | ce qui est rendu : les instructions, le contexte de la clause suivante, les anaphores sans référent, les références à résoudre, l'événement remplacé |
+| `Ast/Instruction/ClauseReading.php` | le corps d'une clause, de gauche à droite |
+| `Ast/Instruction/ImperativeReader.php` | **le seul lecteur d'impératif du plugin** : le verbe, la cible, les compléments |
+| `Ast/Instruction/DeclarativeReader.php` | la phrase déclarative : le sujet, le prédicat, l'auxiliaire |
+| `Ast/Instruction/ConditionReader.php` | la condition : feuille ou composée |
+| `Ast/Instruction/AnaphoraScope.php` | les sélecteurs qu'une anaphore peut reprendre, et la règle qui choisit |
+| `Ast/Instruction/InstructionVocabulary.php`, `VerbForm.php`, `TokenSpan.php` | ce que les lecteurs lisent du lexique, compilé ; les jetons et leurs positions |
+| `Ast/Instruction/ImperativeDraft.php`, `ReadImperative.php`, `InstructionNode.php` | l'instruction en cours de lecture, lue, et sa forme au schéma |
+| `tools/onepiece/ast/instruction-measure.php` | la mesure sur le corpus suivi |
+
+**Aucun mot d'une langue n'est écrit dans le code.** Les verbes sont les formes d'`instructions.json` et des mots-clefs
+de rôle `instruction` ; les prédicats, les modificateurs, les durées, les phases et les états sont les formes de leurs
+dictionnaires ; les connecteurs sont ceux de `connectors.json` ; `you may` est `selector:self_player` suivi d'un
+marqueur du repli `optional` ; l'article d'un modificateur est `selector:indefinite`. Une forme que le lexique ne porte
+pas n'est pas lue : le texte reste dans `_unparsed`, et la mesure le nomme. Le garde
+`python3 tools/onepiece/ast/grammar-literals.py` couvre `Ast/Instruction/`.
+
+## L'entrée et la sortie
+
+<a id="contrat"></a>
+
+```php
+$context = new InstructionContext($prefix, $section, $sectionText, $language);   // `t1`, `text`, la face anglaise, `en`
+$parsed  = $parser->parse(Clause $clause, InstructionContext $context, ?SegmentPart $header = null): ParsedClause;
+$context = $parsed->next;                                                         // la clause suivante du même effet
+[$node, $open] = $parser->condition(array $tokens, string $id, InstructionContext $context);  // une condition seule
+$replaces      = $parser->replaced(array $tokens, string $id, InstructionContext $context);   // l'événement remplacé
+```
+
+- Les instructions d'une clause sont `{prefix}.i{n}`, `n` comptant depuis `InstructionContext::$first` ; un sélecteur
+  sous elles `{…}.target`, `{…}.recipient` ; la condition `{…}.c`, son sujet `{…}.c.subject`, son objet `{…}.c.object`,
+  les opérandes d'une composée `{…}.c.c0`, `{…}.c.c1` ; l'option `k` d'une liste `{…}.o{k}.i{m}` ; l'événement remplacé
+  `{prefix}.r`. Le préfixe doit ouvrir sur la lettre de la section (`t`, `g`), sinon le contexte est refusé.
+- Le `source` de la première instruction part du début de la clause — sa condition, son `you may` ou son corps — et
+  va jusqu'à la fin de ce qu'elle lit ; les positions sont celles de la section, en points de code, et le texte est
+  coupé dans la section : une note écartée entre deux jetons y figure telle qu'imprimée.
+- `ParsedClause::$next` est le contexte de la clause suivante : le rang après celles-ci, la portée grandie de leurs
+  sélecteurs. L'assembleur lit les clauses d'un effet dans l'ordre, en passant ce contexte de l'une à l'autre ; il ne
+  lit pas lui-même les clauses d'une option, que `parse()` lit avec la clause qui les annonce.
+- `ParsedClause::$anaphora` nomme les anaphores restées sans référent, `$references` chaque `Reference` lue (un nom, un
+  type) avec le sélecteur qui la porte, `$replaces` l'événement remplacé quand la clause close par `instead` l'imprime
+  dans sa propre condition, et `status()` dit `resolved` (tout nœud résolu, aucun reste), `partial` (un verbe ou un
+  prédicat lu, du texte ou un nœud laissé) ou `unresolved` (ni verbe ni prédicat).
+
+## L'ordre de lecture
+
+<a id="corps"></a>
+
+Le corps (`Clause::body()`) se lit de gauche à droite. À chaque pas, dans cet ordre :
+
+1. **`you may`** — l'instruction qu'il ouvre est optionnelle (8.1.2) ; en tête de clause, c'est le drapeau du
+   segmenteur ;
+2. **un impératif** — une forme de verbe ouvre l'étendue ([`#imperatif`](#imperatif)) ;
+3. **une déclarative** — un groupe nominal, puis un prédicat ([`#declarative`](#declarative)) ;
+4. **après `and`, le verbe élidé** — un groupe nominal qu'aucun prédicat ne suit est l'objet du verbe de l'instruction
+   précédente (« K.O. up to 1 … **and up to 1 of your opponent's Characters** … ») : une seconde instruction de même
+   verbe, dont la source est le groupe.
+
+Après une instruction :
+
+- **`if`** ouvre une condition qui court jusqu'à la fin du corps (« Draw 1 card **if you have 5 or less cards in your
+  hand** ») : c'est la condition de cette instruction, dont la source s'étend sur elle ;
+- **`and`** (une virgule devant permise) ouvre l'instruction suivante, `link: and`, quand l'une des lectures 2 à 4
+  s'ouvre derrière lui ;
+- **tout autre texte** reste : il va dans le `_unparsed` de la dernière instruction, qui passe `resolved: false`.
+
+Un corps qui n'ouvre aucune instruction rend **une** instruction non résolue qui porte tout son texte dans `_unparsed`.
+
+<a id="and"></a>
+
+**` and ` entre deux clauses, ou dans une liste.** Le critère est **ce qui suit** : dans un groupe nominal, `and` est
+au parseur de sélecteurs, qui le lit dans une forme (`Leader and Character cards`, `and a cost of {n}`, `and a
+{name}`) ; après une instruction complète, `and` ouvre une instruction seulement si une instruction s'ouvre derrière —
+un verbe, un sujet suivi d'un prédicat, ou l'objet d'un verbe élidé. Entre deux **compléments** d'une même instruction
+(« gains [Blocker] **and** +3000 power »), `and` lie le second au premier, sans instruction nouvelle. Le connecteur
+lu entre deux instructions est le `link` de la seconde.
+
+## L'impératif
+
+<a id="imperatif"></a>
+
+`ImperativeReader` lit, dans cet ordre : **le verbe** (la plus longue forme, une forme à trou `{selector}` lisant son
+groupe, une forme partagée — `give` — tranchée par son complément) ; **la cible**, un groupe nominal ; puis **les
+compléments**, dans n'importe quel ordre et chacun une fois :
+
+- une **zone** et sa direction (`from` → `from`, `to` / `at` → `to`) ;
+- un **destinataire** — une préposition de destination suivie d'un groupe que nulle zone ne suit (« to your
+  Leader ») ;
+- un **modificateur** et sa valeur signée, celle du jeton nombre ; son signe doit être celui que `modifiers.json`
+  donne à son identifiant, sinon l'instruction n'est pas résolue ; un article indéfini peut l'ouvrir (« have **a**
+  +1000 Counter ») ;
+- une **durée** de `durations.json` (8.1.4) ;
+- un **état** de `card-states.json` imprimé après le groupe ou la zone (« … from your trash **rested** ») ;
+- les **mots-clefs donnés** — des jetons mot-clef de rôle `effect_keyword`, joints par `and`, `or` ou une virgule
+  (`grants`) ;
+- une **phase** — une préposition, le propriétaire du tour (un déterminant lu par le parseur de sélecteurs), une forme
+  de `phases.json` (`PhaseRef`, `next: false`).
+
+Le parseur de coûts ([`cost.md`](cost.md#lecteur)) lit chaque action d'un coût avec ce même lecteur.
+
+## La déclarative
+
+<a id="declarative"></a>
+
+`DeclarativeReader` lit **le sujet en entier** par le parseur de sélecteurs avant de chercher le prédicat — c'est le
+défaut du recensement, qui coupait le sujet trop tôt. Puis :
+
+- **un participe passé** juste après le sujet (« 1 DON!! card **placed during your DON!! Phase** is given … ») appartient
+  au sujet quand un prédicat le suit dans la même phrase : il est rattaché au sujet par `ParsedSelector::withRemainder()`
+  — dans sa source et son `_unparsed` —, la résolution du sujet inchangée ;
+- **le prédicat** est la plus longue forme de `predicates.json` ; le sujet est la `target` ;
+- **un auxiliaire** (`would`, `cannot`, `can`, `will not`) suivi d'une forme de `is` (`be`) et d'un verbe est un
+  **passif** (« this Character would **be K.O.'d** » : `would` et `ko`, le sujet restant la cible) ; `is` suivi d'un
+  verbe aussi ; un auxiliaire suivi d'un verbe sans `be` est un **actif** (« Your opponent cannot **activate** … ») : le
+  sujet est celui qui agit, ce que le schéma 1.1 ne représente pas — son texte va dans `_unparsed`, l'objet devient la
+  cible ;
+- **une forme de `did`** suivie d'un autre prédicat (« don't have ») est un auxiliaire dont le lexique ne dit pas la
+  polarité : le second prédicat est lu, l'auxiliaire gardé dans `_unparsed`, le nœud non résolu ;
+- **les compléments** sont ceux de l'impératif.
+
+Un sujet suivi d'un verbe conjugué sans prédicat (« Your opponent **trashes** 1 card ») se lit comme l'actif.
+
+## La condition
+
+<a id="condition"></a>
+
+`ConditionReader` lit l'étendue entière comme une condition. Le `if` qui l'ouvre est dans la source du nœud, pas une
+partie. Une **feuille** est un sujet (un groupe nominal, un joueur compris), un prédicat, et ce que le prédicat lit du
+sujet : un groupe ou un compte (« 2 or less Life cards »), ou **un** filtre (« the {X} type »). Un état imprimé après
+l'objet (« any DON!! cards **given** ») est un filtre `state` de l'objet. Un sujet possessif suivi d'une forme de
+filtre qui imprime elle-même le verbe (« your Leader's **type includes** "X" ») donne le prédicat `includes` (2.4.3.1)
+et ce filtre pour objet. Deux feuilles jointes par `and` ou `or` sont une **composée** ; une seconde feuille sans
+prédicat ne compose pas. Ce qu'aucune feuille ne lit va dans `_unparsed` — de la feuille, ou du dernier opérande d'une
+composée —, et le nœud passe non résolu. `negated` n'est jamais deviné : il reste `false`.
+
+## Les anaphores
+
+<a id="anaphores"></a>
+
+La portée (`AnaphoraScope`) tient, dans l'ordre imprimé, les cibles et les destinataires des instructions lues dans
+l'effet, avec le verbe qui les a lus, et les **sujets** des conditions qui désignent des cartes (« If your Character …
+would be K.O.'d, … give **that Character** … »). **La règle** :
+
+- `the rest` (`rest_of_cards`) reprend la dernière cible d'un `look_at`, sinon d'un `reveal` — les cartes regardées
+  ou révélées ;
+- `it`, `them`, `they` (`pronoun`) et `that card`, `those cards` (`demonstrative`) reprennent le **dernier** sélecteur
+  de la portée ;
+- un joueur (`self_player`, `opponent_player`) n'est jamais un référent, ni un compte, ni l'objet d'une condition ;
+- un référent qui est lui-même une anaphore est suivi jusqu'au sien : `refersTo` nomme toujours un sélecteur qui
+  désigne quelque chose ;
+- sans candidat, l'anaphore reste ouverte (`refersTo: null`), l'instruction non résolue, et `ParsedClause::$anaphora` la
+  nomme.
+
+La portée de l'effet est celle de l'assembleur : il la reçoit dans `ParsedClause::$next`, et y ajoute lui-même ce qu'il
+place hors des clauses (`AnaphoraScope::withCondition()` pour un `Effect.condition`).
+
+## Les options, le remplacement
+
+<a id="options"></a>
+
+**Une liste d'options** (`Clause::$options`, « Choose one: », « Apply each of the following ») est le `choices` de la
+dernière instruction de la clause qui l'annonce : une liste d'instructions par option, chaque option lue dans son propre
+contexte (`{instruction}.o{k}`), sa portée celle d'avant la liste.
+
+**Une clause de remplacement** (close par `instead`, 8.1.3.4) : quand sa propre condition imprime l'événement remplacé,
+`parse()` le rend dans `ParsedClause::$replaces`, instruction `{prefix}.r` au prédicat `would`, et la clause n'a plus de
+condition. Quand l'événement est la condition d'en-tête de l'effet (« If this Character would be K.O.'d, … instead »),
+l'assembleur l'appelle lui-même par `replaced()`, dont la source commence après le `If`.
+
+## La frontière avec l'assembleur
+
+<a id="frontiere"></a>
+
+- **La catégorie d'un effet** et **la place d'une condition d'en-tête** sont à l'assembleur (E4/3.1) : il la passe à
+  `parse()` comme `$header` quand elle ouvre la première clause (une fenêtre ou un coût la précède), la lit par
+  `condition()` pour l'`Effect.condition` d'un effet permanent, par `replaced()` pour un remplacement.
+- **Les références** (un nom, un type) gardent `target: null` ; l'assembleur les résout contre le corpus.
+- **Les diagnostics** (non résolu, non parsé, référence pendante) se dérivent des nœuds rendus.
+- **La fenêtre écrite dans un corps** (« When … , » après un coût) n'est pas lue ici.
+
+## Ce que le parseur ne lit pas
+
+<a id="limites"></a>
+
+Ce que le schéma 1.1 ne représente pas reste dans `source` et `_unparsed`, le nœud non résolu — rien n'est forcé :
+
+- **une cause** (« by your opponent's effect », « in battle ») ;
+- **un événement passé comme filtre** (« played this turn ») ;
+- **un compte calculé ou comparé** (« the number of », « equal to or less than », « less … than ») ;
+- **« for every », « for each »**, **« additional »**, **« treat this card's name as »** ;
+- **l'acteur** d'un verbe conjugué ou d'une interdiction (« Your opponent trashes », « you cannot ») ;
+- **une alternative** entre deux groupes ou deux actions (« … or up to 1 of … », « … or trash ») ;
+- **ce qu'un possessif possède** (« this card's [Main] effect ») ;
+- **une fenêtre différée** dans une clause (« at the end of this turn ») ;
+- **deux prédicats** (« cannot attack », « cannot become active ») : l'auxiliaire est lu, le second reste ;
+- **la polarité d'un auxiliaire** (« don't »).
+
+Les formes que le lexique ne porte pas, et les groupes que le parseur de sélecteurs ne lit pas entiers, sont nommés par
+la mesure.
+
+## Mesurer
+
+```bash
+docker compose exec -T php php tools/onepiece/ast/instruction-measure.php            # Markdown
+docker compose exec -T php php tools/onepiece/ast/instruction-measure.php --json     # la même chose, en JSON
+```
+
+Le banc lit les sections anglaises du corpus suivi, place les conditions d'en-tête comme l'assembleur doit le
+faire, et reconnaît les familles que le schéma ne représente pas **dans les restes**, par des motifs écrits dans la
+mesure et jamais dans le parseur. Ses chiffres sont publiés dans
+[la fiche E4/2.4](../../../../../docs/tasks/one-piece/E4-compilateur/2.4-onepieceinstructionparser.md#mesures-e4-2-4).

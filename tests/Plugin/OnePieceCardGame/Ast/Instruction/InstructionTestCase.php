@@ -93,6 +93,10 @@ abstract class InstructionTestCase extends TestCase
         foreach (self::segments($text) as $segment) {
             $context = self::context($segment, $section, $text);
             $header = self::place($segment) === 'clause' ? $segment->condition : null;
+            if ($segment->condition !== null && self::place($segment) === 'effect') {
+                $condition = self::parser()->condition($segment->condition->tokens, "{$context->prefix}.c", $context)[0];
+                $context = new InstructionContext($context->prefix, $section, $text, 'en', 0, $context->scope->withCondition($condition));
+            }
             foreach ($segment->clauses as $index => $clause) {
                 $parsed = self::parser()->parse($clause, $context, $index === 0 ? $header : null);
                 $clauses[] = $parsed;

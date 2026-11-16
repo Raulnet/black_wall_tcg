@@ -10,10 +10,10 @@ par la lecture de référence de la notation (`LexiconFormPattern`), sur des fro
 |---|---|
 | `Ast/Cost/OnePieceCostParser.php` | le point d'entrée : un `SegmentCost` (ou ses jetons) → `ParsedCost` |
 | `Ast/Cost/CostReading.php` | les actions d'un coût, de gauche à droite, et leurs séparateurs |
-| `Ast/Cost/ImperativeReader.php` | **le lecteur d'action** : une action écrite à l'impératif → une `Instruction` |
-| `Ast/Cost/ImperativeDraft.php`, `ReadImperative.php`, `InstructionNode.php` | l'instruction en cours de lecture, lue, et sa forme au schéma |
-| `Ast/Cost/CostVocabulary.php`, `VerbForm.php` | ce que le parseur lit du lexique d'une langue, compilé |
-| `Ast/Cost/CostStream.php` | les jetons d'un coût et leurs positions en octets, pour faire correspondre une forme |
+| `Ast/Instruction/ImperativeReader.php` | **le lecteur d'action**, celui du parseur d'instructions ([`instruction.md`](instruction.md#imperatif)) : une action écrite à l'impératif → une `Instruction` |
+| `Ast/Instruction/ImperativeDraft.php`, `ReadImperative.php`, `InstructionNode.php` | l'instruction en cours de lecture, lue, et sa forme au schéma |
+| `Ast/Instruction/InstructionVocabulary.php`, `VerbForm.php` | ce que le parseur lit du lexique d'une langue, compilé |
+| `Ast/Instruction/TokenSpan.php` | les jetons d'un coût et leurs positions en octets, pour faire correspondre une forme |
 | `Ast/Cost/ParsedCost.php` | le nœud `Cost`, les anaphores rencontrées, le statut de la lecture |
 
 ## L'entrée et la sortie
@@ -58,8 +58,9 @@ le groupe seul. C'est une lecture de la coordination, pas une hypothèse : sans 
 
 <a id="lecteur"></a>
 
-`ImperativeReader` est le **strict nécessaire** pour lire une action à l'impératif. Il est rangé à part pour que le
-parseur d'instructions (E4/2.4) le reprenne ou le remplace. Il lit, dans cet ordre :
+`ImperativeReader` est **le seul lecteur d'impératif du plugin** : il vit sous `Ast/Instruction/`, avec le parseur
+d'instructions qui lit de lui chaque impératif d'une clause ([`instruction.md`](instruction.md#imperatif)), et le
+parseur de coûts l'appelle pour chaque action. Il lit, dans cet ordre :
 
 1. **le verbe** — la plus longue forme, en tête de l'étendue, d'une entrée d'`instructions.json` ou d'un mot-clef de
    rôle `instruction` (`ko`, `trash`) ; une forme à trou `{selector}` (`set {selector} as active`,
@@ -72,8 +73,10 @@ parseur d'instructions (E4/2.4) le reprenne ou le remplace. Il lit, dans cet ord
 3. **les compléments**, dans n'importe quel ordre, chacun une fois : une zone et sa direction (`source` → `from`,
    `destination` → `to`, la zone rendue à part par le parseur de sélecteurs) ; un **destinataire** (`recipient`) — une
    préposition de destination suivie d'un groupe que nulle zone ne suit (« give 1 active DON!! card **to 1 of your
-   Leader** ») ; un modificateur de `modifiers.json` et sa valeur signée, celle du jeton nombre ; une durée de
-   `durations.json`.
+   Leader** ») ; un modificateur de `modifiers.json` et sa valeur signée, celle du jeton nombre, du signe que le
+   dictionnaire donne à son identifiant ; une durée de `durations.json` ; un état de `card-states.json` imprimé après
+   le groupe ou la zone (« … Life cards **face-up** ») ; les mots-clefs donnés et une phase, que le corps d'une clause
+   imprime et un coût non. Deux compléments peuvent être joints par `and`.
 
 Il s'arrête au premier jeton qu'aucune de ces parties n'ouvre : ce qui reste jusqu'au séparateur suivant est le
 `_unparsed` de l'instruction, qui passe `resolved: false`. **Une forme partagée** (`give` : `give_don` ou
@@ -81,16 +84,16 @@ Il s'arrête au premier jeton qu'aucune de ces parties n'ouvre : ce qui reste ju
 `give_modifier`, une carte DON!! donnée `give_don` ; sinon le verbe reste `null`.
 
 Une instruction est résolue quand son verbe l'est, que chacun de ses sélecteurs est entièrement résolu, qu'aucune zone
-consommée n'a dû être jetée, et qu'aucun texte ne reste. Ses champs `condition`, `predicate`, `grants`, `phase` et
-`choices` restent à `null` ou `[]`.
+consommée n'a dû être jetée, qu'aucune anaphore n'est ouverte et qu'aucun texte ne reste. Dans un coût, ses champs
+`condition`, `predicate` et `choices` restent à `null` ou `[]`.
 
 ## La frontière avec le parseur d'instructions et l'assembleur
 
 <a id="frontiere"></a>
 
-- **Le parseur d'instructions (E4/2.4)** lit le corps des clauses ; le lecteur d'action ne lit que des impératifs
-  sans condition, sans phrase déclarative, sans choix. La 2.4 peut appeler `ImperativeReader::read()` et
-  `readElided()` tels quels, ou les remplacer.
+- **Le parseur d'instructions (E4/2.4)** lit le corps des clauses avec ce même lecteur, et y ajoute ce qu'un coût
+  n'imprime pas : la condition, la phrase déclarative, les options, la résolution des anaphores
+  ([`instruction.md`](instruction.md)).
 - **L'anaphore** (« shuffle **it** ») est rendue avec `refersTo: null` et sa sorte dans `ParsedCost::$anaphora` ;
   l'instruction est non résolue. Le schéma exige `refersTo` pour une anaphore : un tel nœud n'est pas encore un nœud
   d'artefact, et l'appelant qui connaît les sélecteurs précédents le complète.
@@ -108,8 +111,6 @@ consommée n'a dû être jetée, et qu'aucun texte ne reste. Ses champs `conditi
   du parseur de sélecteurs, que la mesure nomme.
 - **Un groupe dont le propriétaire précède la quantité** (« your 1 active Leader ») : le parseur de sélecteurs ne le
   lit pas, et l'instruction reste sans cible.
-- **Un état d'arrivée après une zone** (« … to your cost area **rested** », « … Life cards **face-up** » hors d'une
-  forme à trou) : il reste dans `_unparsed`.
 
 ## Mesurer
 

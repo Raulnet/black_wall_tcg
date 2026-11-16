@@ -173,7 +173,9 @@ function readSection(OnePieceInstructionParser $parser, $segmented, string $sect
             if ($place === 'replaces') {
                 $headers[] = ['kind' => 'replaces', 'node' => $parser->replaced($segment->condition->tokens, "{$context->prefix}.r", $context)];
             } elseif ($place === 'effect') {
-                $headers[] = ['kind' => 'condition', 'node' => $parser->condition($segment->condition->tokens, "{$context->prefix}.c", $context)[0]];
+                $node = $parser->condition($segment->condition->tokens, "{$context->prefix}.c", $context)[0];
+                $headers[] = ['kind' => 'condition', 'node' => $node];
+                $context = new InstructionContext($context->prefix, $section, $text, LANGUAGE, 0, $context->scope->withCondition($node));
             } else {
                 $header = $segment->condition;
             }
