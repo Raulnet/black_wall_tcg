@@ -15,7 +15,7 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 | Règles distinctes citées | 1 981 |
 | Fichiers citants | 1 752 |
 | Citations vers un numéro **inexistant** | 2 943 |
-| Candidats que la grammaire ne classe pas | 15 269 |
+| Candidats que la grammaire ne classe pas | 15 280 |
 
 ## Par racine
 
@@ -34,11 +34,11 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 33 633 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
-| millier | 8 888 | un séparateur de milliers (« 1 072 cartes ») |
+| carte | 33 647 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| millier | 8 889 | un séparateur de milliers (« 1 072 cartes ») |
 | tableau-de-mesure | 7 113 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| pas-un-numero-du-reglement | 5 765 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 5 465 | une date `AAAA-MM-JJ` |
+| pas-un-numero-du-reglement | 5 767 | un nombre hors de toute plage du règlement, sans preuve |
+| date | 5 467 | une date `AAAA-MM-JJ` |
 | unite | 129 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 79 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 53 | un pourcentage |
@@ -5045,7 +5045,7 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 | 114 | 102 | `docs/adr/0125-cardast-2-174-la-population-dun-lieu-et-le-do-this.md` — **Décideur** : la task-199 (plan 30,… |
 | 195 | 101 | `docs/adr/0007-la-472-n-est-pas-la-seule-fin-de-partie.md` — **Décideur** : tranché par la règle — 431.3.c.1… |
 | 179 | 98 | `docs/adr/0073-schema-1-52-lidentite-du-fait.md` — 179), et la 359.3.e.14.a en fait une instruction… |
-| 120 | 95 | `.agent/ai.md` — (méthodes < 50 lignes, lignes < 120 caractères, < 10 méthodes par classe, ≤ 10 |
+| 120 | 96 | `.agent/ai.md` — (méthodes < 50 lignes, lignes < 120 caractères, < 10 méthodes par classe, ≤ 10 |
 
 ## Le `CLAUDE.md` racine ne doit citer aucun numéro
 
