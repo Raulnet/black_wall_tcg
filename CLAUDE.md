@@ -187,6 +187,7 @@ php bin/console onepiece:game:create --with-images                # what `make d
 php bin/console onepiece:cards:fetch --from-cache=var/onepiece/onepiece-cardlist-cache   # replay, no network
 php bin/console onepiece:cards:fetch --from-cache=… --from-cache-en=var/onepiece/onepiece-cardlist-cache-en   # both, no network
 php bin/console onepiece:cards:fetch --from-cache=… --fetch-en    # the English supplement only, resumed on its cache
+php bin/console onepiece:cards:fetch --from-cache=… --fetch-en-all   # every English Set into that cache; the corpus still takes the supplement
 php bin/console onepiece:cards:import --no-images
 php bin/console onepiece:cards:import --set=OP-16                 # with its images (1 request per card, paced)
 make onepiece-cards-import ARGS="--limit-images=300"

@@ -18,15 +18,23 @@ use Symfony\Component\Clock\ClockInterface;
  * cache's day as it was — `null` for the hand-taken cache —, so its replay gives the same bytes.
  *
  * A page the source refuses is not written: it stays missing, and the next run asks it again.
+ *
+ * `$dates` says which pages, once fetched, date the cache (E4/0.1): every page by default. The whole English harvest
+ * (`--fetch-en-all`) dates it only by the selector and the pages of the supplement — the cache's day is the day of
+ * the pages the corpus reads, so a page fetched for nothing else never moves the replayed bytes.
  */
 final class ResumableCardListPages implements CardListPages
 {
     private bool $dated = false;
 
+    /**
+     * @param (\Closure(string): bool)|null $dates whether fetching that page dates the cache; `null`: every page
+     */
     public function __construct(
         private readonly CardListPages $source,
         private readonly string $directory,
         private readonly ClockInterface $clock,
+        private readonly ?\Closure $dates = null,
     ) {
         if (!is_dir($directory) && !mkdir($directory, 0o775, true) && !is_dir($directory)) {
             throw new \RuntimeException(\sprintf('Impossible de créer le cache : %s', $directory));
@@ -76,7 +84,7 @@ final class ResumableCardListPages implements CardListPages
     private function kept(string $page, string $html): string
     {
         $this->write(CachedCardListPages::file($this->directory, $page), $html);
-        if (!$this->dated) {
+        if (!$this->dated && ($this->dates === null || ($this->dates)($page) === true)) {
             $this->write(
                 rtrim($this->directory, '/') . '/' . CachedCardListPages::RETRIEVED_ON,
                 $this->clock->now()->format('Y-m-d') . "\n",

@@ -69,4 +69,23 @@ final readonly class CardListHarvest
 
         return $readings;
     }
+
+    /**
+     * The same harvest restricted to these Sets (E4/0.1: the supplement out of the whole English harvest), its calls
+     * and its day unchanged — the selector stays whole.
+     *
+     * @param list<string> $seriesIds
+     */
+    public function only(array $seriesIds): self
+    {
+        return new self(
+            $this->sets,
+            array_values(array_filter(
+                $this->results,
+                static fn (CardListSetHarvest $result): bool => \in_array($result->set->seriesId, $seriesIds, true),
+            )),
+            $this->calls,
+            $this->retrievedOn,
+        );
+    }
 }

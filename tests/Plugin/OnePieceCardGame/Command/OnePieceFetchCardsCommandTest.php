@@ -328,6 +328,82 @@ final class OnePieceFetchCardsCommandTest extends TestCase
         self::assertSame("2026-11-15\n", file_get_contents($english . '/retrieved-on.txt'));
     }
 
+    /**
+     * E4/0.1: `--fetch-en-all` on the hand-taken cache asks exactly the English pages it lacks — every Set of the
+     * selector outside the supplement —, in series with the pause, keeps them, leaves the cache undated (no page of
+     * the supplement was fetched), and the corpus is the bytes of the replay; a second pass asks nothing.
+     */
+    public function test_fetch_en_all_asks_exactly_the_missing_pages_and_keeps_the_replayed_bytes(): void
+    {
+        $english = $this->englishCache();
+        $options = ['--from-cache' => $this->cache(), '--set' => ['OP-16']];
+        $this->fetch($options + ['--from-cache-en' => $english]);
+        $replayed = [file_get_contents($this->written('cards.json')), file_get_contents($this->written(self::NORM))];
+        $bodies = [];
+        $client = new MockHttpClient(function (string $method, string $url, array $options) use (&$bodies) {
+            $bodies[] = [$method, $options['body'] ?? '', $this->clock->now()->getTimestamp()];
+
+            return new MockResponse((string) file_get_contents(self::ENGLISH_PAGE));
+        });
+
+        $tester = $this->fetch($options + ['--fetch-en-all' => $english], $client);
+
+        self::assertSame(Command::SUCCESS, $tester->getStatusCode(), $this->display($tester));
+        $all = array_map(
+            static fn ($set): string => $set->seriesId,
+            (new OnePieceCardListPage('en'))->sets((string) file_get_contents(self::ENGLISH_PAGE)),
+        );
+        $missing = array_values(array_diff($all, $this->supplementSeries()));
+        self::assertCount(\count($all) - 25, $missing);
+        self::assertSame(
+            array_map(static fn (string $id): array => ['POST', 'freewords=&series=' . $id], $missing),
+            array_map(static fn (array $b): array => [$b[0], $b[1]], $bodies),
+        );
+        foreach (\array_slice($bodies, 1) as $rank => $body) {
+            self::assertSame(2, $body[2] - $bodies[$rank][2], 'deux secondes entre deux appels');
+        }
+        foreach ($all as $seriesId) {
+            self::assertFileExists($english . '/' . $seriesId . '.html');
+        }
+        self::assertFileDoesNotExist($english . '/retrieved-on.txt', 'no page of the supplement was fetched');
+        self::assertFileDoesNotExist($english . '/index.html');
+        self::assertStringContainsString(\sprintf('Appels à la source : %d.', \count($missing)), $this->display($tester));
+        self::assertSame(
+            $replayed,
+            [file_get_contents($this->written('cards.json')), file_get_contents($this->written(self::NORM))],
+        );
+
+        $again = new MockHttpClient(static fn () => throw new \LogicException('aucun appel attendu'));
+        $second = $this->fetch($options + ['--fetch-en-all' => $english], $again);
+        self::assertSame(Command::SUCCESS, $second->getStatusCode(), $this->display($second));
+        self::assertSame(0, $again->getRequestsCount());
+        self::assertSame($replayed[0], file_get_contents($this->written('cards.json')));
+    }
+
+    /** A supplement page missing too: fetching it dates the cache, a page outside the supplement does not. */
+    public function test_fetch_en_all_is_dated_only_by_a_page_of_the_supplement(): void
+    {
+        $english = $this->englishCache();
+        unlink($english . '/' . $this->supplementSeries()[0] . '.html');
+        $client = new MockHttpClient(static fn () => new MockResponse((string) file_get_contents(self::ENGLISH_PAGE)));
+
+        $options = ['--from-cache' => $this->cache(), '--set' => ['OP-16'], '--fetch-en-all' => $english];
+        $tester = $this->fetch($options, $client);
+
+        self::assertSame(Command::SUCCESS, $tester->getStatusCode(), $this->display($tester));
+        self::assertSame("2026-11-15\n", file_get_contents($english . '/retrieved-on.txt'));
+    }
+
+    public function test_fetch_en_all_and_fetch_en_are_exclusive(): void
+    {
+        $tester = $this->fetch(['--from-cache' => $this->cache(), '--set' => ['OP-16'],
+            '--fetch-en' => $this->project . '/var/en', '--fetch-en-all' => $this->project . '/var/en']);
+
+        self::assertSame(Command::FAILURE, $tester->getStatusCode());
+        self::assertStringContainsString('--fetch-en est en trop', $this->display($tester));
+        self::assertDirectoryDoesNotExist($this->project . '/var/en');
+    }
+
     public function test_fetch_en_and_from_cache_en_are_exclusive(): void
     {
         $tester = $this->fetch(['--from-cache' => $this->cache(), '--set' => ['OP-16'],

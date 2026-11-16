@@ -39,7 +39,10 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * replays give the tracked files back byte for byte. `--fetch-en` asks the English list for those same pages and
  * no other (E1/4.1.1), one at a time with the `--delay` pause, a ten-minute timeout per call, resuming on the cache
  * it keeps them in ({@see ResumableCardListPages}, `var/onepiece/onepiece-cardlist-cache-en` by default — the
- * directory `--from-cache-en` then replays): a page already there is not asked again.
+ * directory `--from-cache-en` then replays): a page already there is not asked again. `--fetch-en-all` (E4/0.1) asks
+ * the English list for EVERY Set of its selector, on the same cache, with the same pause and the same client: the
+ * corpus still takes only the supplement out of it — the rule of ADR 0203 does not move —, and only the selector and
+ * the supplement's pages date the cache, so its replay gives the tracked files back byte for byte.
  *
  * Thin: the pages are read by {@see OnePieceCardListHarvester}, the corpus built by
  * {@see OnePieceFetchedCorpusBuilder}, the report printed by {@see OnePieceCardFetchReporter}.
@@ -83,6 +86,7 @@ final class OnePieceFetchCardsCommand extends Command
             ->addOption('from-cache', null, InputOption::VALUE_REQUIRED, 'Read the pages from this directory')
             ->addOption('from-cache-en', null, InputOption::VALUE_REQUIRED, 'Read the English supplement from here')
             ->addOption('fetch-en', null, InputOption::VALUE_OPTIONAL, 'Fetch the English supplement', false)
+            ->addOption('fetch-en-all', null, InputOption::VALUE_OPTIONAL, 'Fetch every English Set', false)
             ->addOption('cache', null, InputOption::VALUE_OPTIONAL, 'Keep the fetched pages here', false);
     }
 
@@ -95,17 +99,17 @@ final class OnePieceFetchCardsCommand extends Command
             $merge = (bool) $input->getOption('merge');
             $existing = $merge ? $this->trackedRaw() : null;
             $harvest = $this->harvester->harvest($pages, $selection, $delay, $keepIn);
-            [$english, $englishOn] = $this->english($input, $harvest, $delay);
+            [$english, $englishOn, $englishAll] = $this->english($input, $harvest, $delay);
             $trackedRaw = $english === null ? $this->carried($tracked . '/' . self::RAW) : null;
         } catch (\InvalidArgumentException | CardListUnavailable | \JsonException $exception) {
             $io->error($exception->getMessage());
 
             return Command::FAILURE;
         }
-        foreach (array_filter([$harvest, $english]) as $read) {
+        foreach (array_filter([$harvest, $englishAll ?? $english]) as $read) {
             $this->reporter->harvest($io, $read);
         }
-        if (!$harvest->isFetched() || ($english !== null && !$english->isFetched())) {
+        if (!$harvest->isFetched() || ($englishAll ?? $english)?->isFetched() === false) {
             $io->error('Un Set n\'a pas pu être récupéré : rien n\'est écrit.');
 
             return Command::FAILURE;
@@ -121,6 +125,11 @@ final class OnePieceFetchCardsCommand extends Command
 
             return Command::FAILURE;
         }
+        if ($englishAll?->isComplete() === false) {
+            $io->error('Une page anglaise hors du supplément rapporte des blocs : le corpus ne la lit pas.');
+
+            return Command::FAILURE;
+        }
 
         return Command::SUCCESS;
     }
@@ -129,46 +138,70 @@ final class OnePieceFetchCardsCommand extends Command
      * The English harvest `--from-cache-en` replays, or `--fetch-en` fetches resuming on its cache — only the Sets
      * the French selector does not serve and the two codeless pages ({@see OnePieceEnglishSupplement::selection()})
      * — and the day its cache says, `null` when it says none. No option: no English harvest, and the tracked one is
-     * carried as it is.
+     * carried as it is. `--fetch-en-all` fetches every English Set and gives the whole harvest third, the supplement
+     * first: the corpus reads nothing else.
      *
-     * @return array{0: CardListHarvest|null, 1: string|null}
+     * @return array{0: CardListHarvest|null, 1: string|null, 2: CardListHarvest|null}
      */
     private function english(InputInterface $input, CardListHarvest $french, float $delay): array
     {
-        $pages = $this->englishPages($input->getOption('from-cache-en'), $input->getOption('fetch-en'));
+        $all = $input->getOption('fetch-en-all') !== false;
+        /** @var \ArrayObject<int, string> $supplement the supplement's series ids, once the selector is read */
+        $supplement = new \ArrayObject();
+        $pages = $this->englishPages($input, static function (string $page) use ($supplement): bool {
+            return $page === CachedCardListPages::INDEX || \in_array($page, $supplement->getArrayCopy(), true);
+        });
         if ($pages === null) {
-            return [null, null];
+            return [null, null, null];
         }
         $harvest = $this->harvester->inLanguage(OnePieceEnglishSupplement::ENGLISH)->harvest(
             $pages,
-            static fn (array $english): array => OnePieceEnglishSupplement::selection($french->sets, $english),
+            static function (array $english) use ($french, $all, $supplement): array {
+                $supplement->exchangeArray(OnePieceEnglishSupplement::selection($french->sets, $english));
+
+                return $all ? [] : array_values($supplement->getArrayCopy());
+            },
             $delay,
             null,
         );
+        if (!$all) {
+            return [$harvest, $pages->retrievedOn(), null];
+        }
 
-        return [$harvest, $pages->retrievedOn()];
+        return [$harvest->only(array_values($supplement->getArrayCopy())), $pages->retrievedOn(), $harvest];
     }
 
     /**
-     * The English pages: a cache replayed, the list fetched resuming on its cache, or none.
+     * The English pages: a cache replayed, the list fetched resuming on its cache — the whole list dating it only by
+     * the pages `$dates` names —, or none.
+     *
+     * @param \Closure(string): bool $dates
      */
-    private function englishPages(mixed $replay, mixed $fetch): ?CardListPages
+    private function englishPages(InputInterface $input, \Closure $dates): ?CardListPages
     {
-        if (\is_string($replay) && $fetch !== false) {
+        $replay = $input->getOption('from-cache-en');
+        $fetch = $input->getOption('fetch-en');
+        $all = $input->getOption('fetch-en-all');
+        if ($fetch !== false && $all !== false) {
+            throw new \InvalidArgumentException('--fetch-en-all demande déjà le supplément : --fetch-en est en trop.');
+        }
+        if (\is_string($replay) && ($fetch !== false || $all !== false)) {
             throw new \InvalidArgumentException('--from-cache-en relit un cache : --fetch-en n\'a rien à demander.');
         }
         if (\is_string($replay)) {
             return new CachedCardListPages($replay);
         }
-        if ($fetch === false) {
+        if ($fetch === false && $all === false) {
             return null;
         }
-        $directory = \is_string($fetch) ? $fetch : $this->projectDir . self::ENGLISH_CACHE_DIR;
+        $asked = $all !== false ? $all : $fetch;
+        $directory = \is_string($asked) ? $asked : $this->projectDir . self::ENGLISH_CACHE_DIR;
 
         return new ResumableCardListPages(
             $this->client->inLanguage(OnePieceEnglishSupplement::ENGLISH),
             $directory,
             $this->clock,
+            $all !== false ? $dates : null,
         );
     }
 
