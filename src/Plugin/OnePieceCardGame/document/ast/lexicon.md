@@ -1,0 +1,169 @@
+# Le lexique du compilateur du texte One Piece
+
+Le lexique dit, **pour une langue**, quelles formes les cartes impriment de chaque entrée des dictionnaires fermés du
+compilateur : `[On Play]` est `keywords:on_play`, `up to {n}` est `selector:up_to_n`, `during this battle` est
+`durations:this_battle`. Les dictionnaires (`Resources/Dictionary/*.json`,
+[ADR 0209](../../../../../docs/adr/0209-les-dictionnaires-du-compilateur-one-piece-se-referent-aux-mots-clefs-par-role.md)) nomment
+une entrée et disent ce qu'elle fait ; ils ne portent aucune forme imprimée. Le lexique ne redéfinit aucune entrée : il
+la désigne par son dictionnaire et son identifiant.
+
+| fichier | rôle |
+|---|---|
+| `Resources/Dictionary/lexicon.en.json` | le lexique anglais, langue de référence ([ADR 0206](../../../../../docs/adr/0206-le-compilateur-one-piece-lit-le-texte-anglais-le-francais-est-un-plus.md)) |
+| `Resources/Schema/Lexicon.schema.json` | le schéma d'un lexique, de **n'importe quelle** langue |
+| `Ast/Lexicon/OnePieceLexicon.php` | le service de lecture : pour une langue, la table forme → candidats et les formes d'une entrée |
+| `Ast/Lexicon/LexiconFormPattern.php` | la lecture de référence de la notation : une forme compilée en expression PCRE |
+| `tools/onepiece/ast/lexicon-coverage.php` | la mesure : ce que le lexique reconnaît du recensement et de cent textes réels |
+
+Le service rend des **tables** ; il ne lit aucun texte de carte, ce qui est le travail du lexeur (E4/2.1).
+
+## La notation d'une forme
+
+<a id="notation"></a>
+
+Une forme est **du texte imprimé**, dans une notation fermée qui n'est pas une expression régulière :
+
+- un caractère s'écrit tel que la carte l'imprime : `K.O.`, `[Activate: Main]`, `DON!! −{n}`, `your opponent's` ;
+- **une** espace représente toute suite de blancs de la carte ; une forme ne commence ni ne finit par une espace et
+  n'en écrit jamais deux de suite ;
+- `{nom}` est une **variable**, et son nom est pris dans une liste fermée par le schéma : `n`, `m`, `type`, `quote`,
+  `name`, `attribute`, `color`, `selector`. Une accolade hors d'une variable est refusée (`{Navy}` s'écrit `{type}`) ;
+- une forme qui commence (finit) par une lettre ou un chiffre ne commence (finit) jamais au milieu d'un mot :
+  `trash` ne lit pas `trashed`, `card` ne lit pas `cards`.
+
+Trois exemples :
+
+| forme | ce qu'elle lit | entrée |
+|---|---|---|
+| `with a cost of {n}` | « with a cost of 3 » | `selector:cost` |
+| `set {selector} as active` | « set up to 2 of your DON!! cards as active » | `instructions:set_active` |
+| `[DON!! x{n}]` | « [DON!! x1] » | `keywords:don_x` |
+
+Une forme cite **au moins une carte qui l'imprime** (`cards`), vérifiée par le test du lexique sur la face anglaise du
+corpus suivi (`Cards/cards.normalized.json`) : aucune forme n'entre sans carte (⚖️ E4-7), et rien n'est complété par
+symétrie — `{n} base power` n'est pas une forme, parce que toutes les cartes qui l'impriment l'impriment après `with` ou `and`.
+
+<a id="variables"></a>
+
+**Les variables** sont définies par le fichier de la langue, pas par une classe, en quatre sortes :
+
+| sorte | variables | ce qu'elle lit |
+|---|---|---|
+| `integer` | `n`, `m` | des chiffres |
+| `delimited` | `type` `{…}`, `quote` `"…"`, `name` `[…]`, `attribute` `<…>` ou `＜…＞` | une portée entre deux délimiteurs, résolue contre le corpus par les parseurs (⚖️ E4-6) |
+| `words` | `color` | l'un des mots que le fichier liste (`red`, `green`… en anglais) |
+| `gap` | `selector` | ce que lit une autre grammaire (le sélecteur, E4/2.3), entre deux parties d'une forme discontinue |
+
+Un mot-clef imprimé l'emporte sur `{name}` : à longueur égale, la forme qui imprime le plus de caractères gagne, et
+`[Blocker]` en imprime plus que `{name}`.
+
+## Les replis
+
+<a id="replis"></a>
+
+Le recensement (E4/0.2) ne replie que des valeurs : ni la casse, ni le pluriel, ni la personne d'un verbe. C'est ici
+que cela se décide, et chaque repli est **nommé** dans le fichier de la langue (`folds`). Deux sortes :
+
+**Les replis `read`** s'appliquent quand une forme est compilée ; ils ne sont jamais listés.
+
+| repli | ce qu'il fait | exemple |
+|---|---|---|
+| `sentence_case` | une forme écrite en minuscule se lit aussi capitalisée — jamais l'inverse | `up to {n} of` lit « Up to 1 of » ; `Character` ne lit pas « character » |
+| `typography` | l'apostrophe courbe est l'apostrophe droite, l'espace insécable une espace | `your opponent's` lit « your opponent’s » |
+| `minus_sign` | les quatre signes moins que les cartes impriment se lisent comme U+2212 | `−{n} power` lit « －2000 power », « -2000 power », « –2000 power » |
+| `optional` | « may » devant une forme d'`instructions` ou de `keywords` mène à la même entrée | `add` lit « may add », `trash` lit « may trash » |
+| `possessive` | « 's » après une forme de `selector` mène à la même entrée | `Leader` lit « Leader's » |
+
+`optional` ne dit pas que l'instruction est optionnelle : l'option est lue par le segmenteur (E4/2.2), le lexique dit
+seulement que le verbe est le même.
+
+**Les replis `listed`** relient deux formes **listées** d'une même entrée ; ils ne génèrent rien. Une forme qui en
+porte un nomme la forme qu'elle replie (`of`), et le test tient qu'elle en est la suite par l'un des suffixes déclarés.
+
+| repli | suffixes | exemples |
+|---|---|---|
+| `plural` | `s` | `cards` de `card`, `Characters` de `Character`, `Life cards` de `Life card` |
+| `third_person` | `s`, `es`, `'s` | `trashes` de `trash`, `adds` de `add`, `K.O.'s` de `K.O.` |
+| `past_participle` | `ed`, `d`, `'d` | `revealed` de `reveal`, `placed` de `place`, `K.O.'d` de `K.O.` |
+
+Un pluriel qu'aucune carte n'imprime n'est pas une forme : `Leaders` est listé parce qu'OP09-025 l'imprime, alors que
+`gives` ou `selects` ne le sont pas. Une forme irrégulière (`chosen`, OP11-066) est une forme de base de son entrée.
+
+## Les formes ambiguës
+
+<a id="ambiguites"></a>
+
+Une forme que deux entrées listent est **déclarée** (`ambiguities`), avec ses candidats et ce qui la tranche ; le test
+refuse une forme partagée sans déclaration, et une déclaration dont les candidats ne sont pas exactement les entrées qui
+listent la forme. Le lexique rend **tous** les candidats ; il ne choisit jamais. Deux relations :
+
+- `choice` — la forme est **l'une** de ses entrées, et le parseur tranche ;
+- `compound` — la forme est **toutes** ses entrées à la fois.
+
+| forme | relation | candidats | ce qui tranche |
+|---|---|---|---|
+| `give` | `choice` | `instructions:give_don`, `instructions:give_modifier` | le complément : une carte DON!! donnée à une carte, ou un modificateur signé |
+| `trash` | `choice` | `keywords:trash`, `zones:trash_zone` | la position : après un déterminant ou une préposition de zone, la défausse ; en tête de clause, le verbe |
+| `rest` | `choice` | `instructions:rest`, `selector:rest_of_cards` | la position : après « the », les cartes restantes ; en tête de clause, le verbe |
+| `Life cards` | `choice` | `selector:life_card`, `zones:life_zone` | la position : complément d'une position ou d'une préposition, la zone ; compté ou désigné, la catégorie |
+| `with a cost of {n} to {m}` | `compound` | `selector:cost`, `selector:between` | rien : la forme porte le filtre et son comparateur |
+
+`rest` et `rested` ne se confondent pas : `rested` est une autre forme, celle de `card-states:rested`.
+
+## Les entrées sans forme imprimée
+
+Une entrée de dictionnaire a au moins une forme, ou elle est listée dans `unprinted` avec sa raison — et le test du
+lexique tient cette liste lui-même, de sorte qu'une entrée ajoutée à un dictionnaire le fait échouer tant que le
+lexique ne dit pas comment les cartes l'impriment :
+
+| entrée | raison |
+|---|---|
+| `effect-categories:automatic`, `effect-categories:activated` | se lisent par leur fenêtre (un mot-clef de rôle `automatic_window` ou `activation_window`, `windows:when`) |
+| `effect-categories:permanent` | c'est l'absence de fenêtre |
+| `keywords:end_of_opponents_turn` | aucune carte anglaise n'imprime `[End of Your Opponent's Turn]` |
+| `selector:state` | se lit par les formes de `card-states` |
+| `selector:has_keyword` | se lit par la forme du mot-clef dans un sélecteur |
+| `selector:equal` | c'est l'absence de comparateur (« with a cost of 3 ») |
+
+## Ce que le lexique ne porte pas
+
+Le lexique ne porte que des formes d'entrées : un mot qu'aucune entrée ne nomme reste un mot. La mesure les compte, et
+ils sont de quatre sortes :
+
+- **la grammaire du segmenteur** (E4/2.2) : `If`, `Then,`, `and`, `or`, `You may` hors de son verbe ;
+- **les prépositions d'une zone** (`from`, `to`, `at`, `in`, `on`) : `zones.json` nomme la zone et la position, pas
+  la direction, si bien que `from your hand` se lit `from` + `your` + `hand` et que `from` n'a pas d'entrée ;
+- **le joueur sujet** (`you`) : `selector` nomme l'adversaire comme joueur (`opponent`), pas le joueur qui applique
+  l'effet ;
+- **ce que les dictionnaires n'ont pas encore** : les phases du tour (`Refresh Phase`, `Main Phase` hors de
+  `at the start of their next Main Phase`), les comparaisons à une quantité calculée (`equal to or less than the number
+  of`), `there is`, `the number of`, `during your opponent's turn`.
+
+## Ajouter une langue
+
+<a id="ajouter-une-langue"></a>
+
+Une langue est **un fichier**, jamais une classe : `lexicon.fr.json` (palier B) s'écrit à côté de `lexicon.en.json`,
+contre le même schéma, et `OnePieceLexicon::table('fr')` le lit sans qu'une ligne de PHP change.
+
+1. Écrire `Resources/Dictionary/lexicon.{langue}.json` : `language`, `source.face` (la face du corpus que la langue
+   lit), les huit variables avec les mots de la langue (`color`), les replis que la langue imprime — ses suffixes, ses
+   marqueurs — puis, pour chaque entrée, les formes que les cartes de cette langue impriment, chacune avec ses cartes.
+2. Déclarer ses ambiguïtés et ses entrées sans forme : elles ne sont pas celles de l'anglais.
+3. Donner à la langue son test, sur le modèle de `tests/Plugin/OnePieceCardGame/Resources/LexiconTest.php` (sa liste
+   d'entrées sans forme, ses ambiguïtés, ses cartes vérifiées sur la face qu'elle lit).
+4. Mesurer ce qu'elle reconnaît.
+
+Une langue sans fichier est refusée (`UnknownLexiconLanguage`), jamais remplacée par une autre.
+
+## Mesurer
+
+```bash
+docker compose exec -T php php tools/onepiece/ast/lexicon-coverage.php            # Markdown
+docker compose exec -T php php tools/onepiece/ast/lexicon-coverage.php --json     # la même chose, en JSON
+```
+
+La mesure lit le cache de la liste anglaise (`var/onepiece/onepiece-cardlist-cache-en/`), sans réseau ni base. Elle
+pave chaque ligne du recensement, une valeur imprimée rendue à chaque classe (`N` → `1`, `{T}` → `{Navy}`), et cent
+textes tirés à graine fixe, notes entre parenthèses écartées (⚖️ E4-5). Ses chiffres sont publiés dans
+[la fiche E4/1.4](../../../../../docs/tasks/one-piece/E4-compilateur/1.4-le-lexique-anglais.md#mesures-e4-1-4).

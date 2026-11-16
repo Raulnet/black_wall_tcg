@@ -1,0 +1,2939 @@
+{
+    "version": "1.0",
+    "language": "en",
+    "source": {
+        "corpus": "Cards/cards.normalized.json",
+        "face": "english",
+        "dictionaries": "Resources/Dictionary/"
+    },
+    "variables": {
+        "n": {
+            "kind": "integer",
+            "description": "Un entier imprimé : un compte, un coût, une puissance."
+        },
+        "m": {
+            "kind": "integer",
+            "description": "Le second entier d'une forme qui en imprime deux."
+        },
+        "type": {
+            "kind": "delimited",
+            "open": [
+                "{"
+            ],
+            "close": [
+                "}"
+            ],
+            "description": "Un type entre accolades, résolu contre le corpus (E4-6)."
+        },
+        "quote": {
+            "kind": "delimited",
+            "open": [
+                "\""
+            ],
+            "close": [
+                "\""
+            ],
+            "description": "Un texte entre guillemets droits, contenu dans un type ou un nom."
+        },
+        "name": {
+            "kind": "delimited",
+            "open": [
+                "["
+            ],
+            "close": [
+                "]"
+            ],
+            "description": "Un nom de carte entre crochets, résolu contre le corpus (E4-6) ; un mot-clef imprimé l'emporte, étant une forme littérale."
+        },
+        "attribute": {
+            "kind": "delimited",
+            "open": [
+                "<",
+                "＜"
+            ],
+            "close": [
+                ">",
+                "＞"
+            ],
+            "description": "Un attribut entre chevrons, ou leurs formes pleine chasse."
+        },
+        "color": {
+            "kind": "words",
+            "words": [
+                "red",
+                "green",
+                "blue",
+                "purple",
+                "black",
+                "yellow"
+            ],
+            "description": "Une couleur, telle que l'anglais l'imprime."
+        },
+        "selector": {
+            "kind": "gap",
+            "description": "Ce que lit la grammaire du sélecteur (E4/2.3), entre deux parties d'une forme discontinue."
+        }
+    },
+    "folds": [
+        {
+            "id": "sentence_case",
+            "kind": "read",
+            "description": "Une forme écrite en minuscule se lit aussi capitalisée, en tête de phrase ou de ligne (« Up to 1 », « Your », « Draw »)."
+        },
+        {
+            "id": "typography",
+            "kind": "read",
+            "description": "L'apostrophe courbe se lit comme l'apostrophe droite, l'espace insécable comme une espace.",
+            "equivalents": [
+                [
+                    "'",
+                    "’"
+                ],
+                [
+                    " ",
+                    " "
+                ]
+            ]
+        },
+        {
+            "id": "minus_sign",
+            "kind": "read",
+            "description": "Les quatre signes moins que les cartes impriment devant un nombre se lisent comme U+2212.",
+            "equivalents": [
+                [
+                    "−",
+                    "－",
+                    "–",
+                    "-"
+                ]
+            ]
+        },
+        {
+            "id": "optional",
+            "kind": "read",
+            "description": "« may » devant le verbe d'une instruction en fait la forme optionnelle de la même instruction (« you may add », « … may trash ») ; l'option elle-même est lue par le segmenteur (E4/2.2).",
+            "markers": [
+                "may"
+            ],
+            "dictionaries": [
+                "instructions",
+                "keywords"
+            ]
+        },
+        {
+            "id": "possessive",
+            "kind": "read",
+            "description": "« 's » après une forme du sélecteur en fait le possessif de la même entrée (« your Leader's », « this card's »).",
+            "suffixes": [
+                "'s"
+            ],
+            "dictionaries": [
+                "selector"
+            ]
+        },
+        {
+            "id": "plural",
+            "kind": "listed",
+            "description": "Le pluriel d'une catégorie, d'une zone ou d'un effet : sa forme singulière suivie de « s ». Les deux formes sont listées, chacune avec ses cartes.",
+            "suffixes": [
+                "s"
+            ]
+        },
+        {
+            "id": "third_person",
+            "kind": "listed",
+            "description": "La troisième personne d'un verbe : l'impératif suivi de « s », « es » ou « 's » (« trashes », « K.O.'s »). Elle mène à la même entrée que l'impératif.",
+            "suffixes": [
+                "s",
+                "es",
+                "'s"
+            ]
+        },
+        {
+            "id": "past_participle",
+            "kind": "listed",
+            "description": "Le participe passé d'un verbe régulier : l'impératif suivi de « ed », « d » ou « 'd » (« revealed », « placed », « K.O.'d »). Il mène à la même entrée.",
+            "suffixes": [
+                "ed",
+                "d",
+                "'d"
+            ]
+        }
+    ],
+    "entries": [
+        {
+            "dictionary": "keywords",
+            "id": "rush",
+            "forms": [
+                {
+                    "form": "[Rush]",
+                    "cards": [
+                        "EB01-003",
+                        "EB01-036",
+                        "EB01-045"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "keywords",
+            "id": "double_attack",
+            "forms": [
+                {
+                    "form": "[Double Attack]",
+                    "cards": [
+                        "EB02-018",
+                        "EB03-050",
+                        "EB04-023"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "keywords",
+            "id": "banish",
+            "forms": [
+                {
+                    "form": "[Banish]",
+                    "cards": [
+                        "OP01-067",
+                        "OP01-121",
+                        "OP02-095"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "keywords",
+            "id": "blocker",
+            "forms": [
+                {
+                    "form": "[Blocker]",
+                    "cards": [
+                        "EB01-006",
+                        "EB01-017",
+                        "EB01-034"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "keywords",
+            "id": "trigger",
+            "forms": [
+                {
+                    "form": "[Trigger]",
+                    "cards": [
+                        "EB01-010",
+                        "EB01-020",
+                        "EB01-028"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "keywords",
+            "id": "rush_character",
+            "forms": [
+                {
+                    "form": "[Rush: Character]",
+                    "cards": [
+                        "EB04-007",
+                        "EB04-011",
+                        "OP15-093"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "keywords",
+            "id": "unblockable",
+            "forms": [
+                {
+                    "form": "[Unblockable]",
+                    "cards": [
+                        "EB04-024",
+                        "OP15-047",
+                        "OP15-070"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "keywords",
+            "id": "ko",
+            "forms": [
+                {
+                    "form": "K.O.",
+                    "cards": [
+                        "EB01-010",
+                        "EB01-016",
+                        "EB01-037"
+                    ]
+                },
+                {
+                    "form": "K.O.'s",
+                    "cards": [
+                        "OP02-094",
+                        "OP04-086"
+                    ],
+                    "fold": "third_person",
+                    "of": "K.O."
+                },
+                {
+                    "form": "K.O.'d",
+                    "cards": [
+                        "EB01-008",
+                        "EB01-047",
+                        "EB01-057"
+                    ],
+                    "fold": "past_participle",
+                    "of": "K.O."
+                }
+            ]
+        },
+        {
+            "dictionary": "keywords",
+            "id": "activate_main",
+            "forms": [
+                {
+                    "form": "[Activate: Main]",
+                    "cards": [
+                        "EB01-007",
+                        "EB01-011",
+                        "EB01-013"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "keywords",
+            "id": "main",
+            "forms": [
+                {
+                    "form": "[Main]",
+                    "cards": [
+                        "EB01-020",
+                        "EB01-039",
+                        "EB01-051"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "keywords",
+            "id": "counter",
+            "forms": [
+                {
+                    "form": "[Counter]",
+                    "cards": [
+                        "EB01-009",
+                        "EB01-010",
+                        "EB01-019"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "keywords",
+            "id": "when_attacking",
+            "forms": [
+                {
+                    "form": "[When Attacking]",
+                    "cards": [
+                        "EB01-001",
+                        "EB01-003",
+                        "EB01-004"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "keywords",
+            "id": "on_play",
+            "forms": [
+                {
+                    "form": "[On Play]",
+                    "cards": [
+                        "EB01-002",
+                        "EB01-012",
+                        "EB01-015"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "keywords",
+            "id": "end_of_your_turn",
+            "forms": [
+                {
+                    "form": "[End of Your Turn]",
+                    "cards": [
+                        "EB01-021",
+                        "EB01-022",
+                        "EB03-018"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "keywords",
+            "id": "don_x",
+            "forms": [
+                {
+                    "form": "[DON!! x{n}]",
+                    "cards": [
+                        "EB01-001",
+                        "EB01-006",
+                        "EB01-014"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "keywords",
+            "id": "don_minus_x",
+            "forms": [
+                {
+                    "form": "DON!! −{n}",
+                    "cards": [
+                        "EB01-031",
+                        "EB01-033",
+                        "EB01-034"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "keywords",
+            "id": "your_turn",
+            "forms": [
+                {
+                    "form": "[Your Turn]",
+                    "cards": [
+                        "EB01-014",
+                        "EB01-058",
+                        "EB02-005"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "keywords",
+            "id": "opponents_turn",
+            "forms": [
+                {
+                    "form": "[Opponent's Turn]",
+                    "cards": [
+                        "EB02-003",
+                        "EB02-005",
+                        "EB03-004"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "keywords",
+            "id": "once_per_turn",
+            "forms": [
+                {
+                    "form": "[Once Per Turn]",
+                    "cards": [
+                        "EB01-002",
+                        "EB01-007",
+                        "EB01-008"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "keywords",
+            "id": "trash",
+            "forms": [
+                {
+                    "form": "trash",
+                    "cards": [
+                        "EB02-056",
+                        "EB03-028",
+                        "EB05-002"
+                    ]
+                },
+                {
+                    "form": "trashes",
+                    "cards": [
+                        "EB02-045",
+                        "OP01-102",
+                        "OP01-114"
+                    ],
+                    "fold": "third_person",
+                    "of": "trash"
+                },
+                {
+                    "form": "trashed",
+                    "cards": [
+                        "EB02-039",
+                        "OP01-067",
+                        "OP01-121"
+                    ],
+                    "fold": "past_participle",
+                    "of": "trash"
+                }
+            ]
+        },
+        {
+            "dictionary": "keywords",
+            "id": "on_block",
+            "forms": [
+                {
+                    "form": "[On Block]",
+                    "cards": [
+                        "EB04-053",
+                        "OP01-014",
+                        "OP01-039"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "keywords",
+            "id": "on_opponents_attack",
+            "forms": [
+                {
+                    "form": "[On Your Opponent's Attack]",
+                    "cards": [
+                        "EB01-002",
+                        "EB01-034",
+                        "EB01-037"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "keywords",
+            "id": "on_ko",
+            "forms": [
+                {
+                    "form": "[On K.O.]",
+                    "cards": [
+                        "EB01-036",
+                        "EB02-036",
+                        "EB02-048"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "effect-categories",
+            "id": "replacement",
+            "forms": [
+                {
+                    "form": "instead",
+                    "cards": [
+                        "EB01-008",
+                        "EB02-030",
+                        "EB03-001"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "windows",
+            "id": "when",
+            "forms": [
+                {
+                    "form": "when",
+                    "cards": [
+                        "EB01-047",
+                        "EB01-057",
+                        "EB02-023"
+                    ]
+                },
+                {
+                    "form": "whenever",
+                    "cards": [
+                        "OP08-043",
+                        "OP13-057"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "windows",
+            "id": "at_start_of_turn",
+            "forms": [
+                {
+                    "form": "at the start of your turn",
+                    "cards": [
+                        "OP11-040"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "windows",
+            "id": "at_start_of_main_phase",
+            "forms": [
+                {
+                    "form": "at the start of their next Main Phase",
+                    "cards": [
+                        "PRB02-005"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "windows",
+            "id": "at_end_of_battle",
+            "forms": [
+                {
+                    "form": "at the end of this battle",
+                    "cards": [
+                        "OP02-064"
+                    ]
+                },
+                {
+                    "form": "at the end of a battle",
+                    "cards": [
+                        "OP04-047",
+                        "ST08-013"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "windows",
+            "id": "at_end_of_turn",
+            "forms": [
+                {
+                    "form": "at the end of this turn",
+                    "cards": [
+                        "EB02-015",
+                        "OP03-005",
+                        "OP04-009"
+                    ]
+                },
+                {
+                    "form": "at the end of the turn",
+                    "cards": [
+                        "OP15-022"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "windows",
+            "id": "at_start_of_game",
+            "forms": [
+                {
+                    "form": "at the start of the game",
+                    "cards": [
+                        "OP13-079"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "windows",
+            "id": "next_time",
+            "forms": [
+                {
+                    "form": "the next time",
+                    "cards": [
+                        "OP02-025",
+                        "OP12-061"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "instructions",
+            "id": "add",
+            "forms": [
+                {
+                    "form": "add",
+                    "cards": [
+                        "EB01-019",
+                        "EB01-021",
+                        "EB01-031"
+                    ]
+                },
+                {
+                    "form": "adds",
+                    "cards": [
+                        "OP12-081",
+                        "OP13-108",
+                        "P-009"
+                    ],
+                    "fold": "third_person",
+                    "of": "add"
+                },
+                {
+                    "form": "added",
+                    "cards": [
+                        "OP05-107",
+                        "ST13-003"
+                    ],
+                    "fold": "past_participle",
+                    "of": "add"
+                }
+            ]
+        },
+        {
+            "dictionary": "instructions",
+            "id": "rest",
+            "forms": [
+                {
+                    "form": "rest",
+                    "cards": [
+                        "EB01-015",
+                        "EB02-018",
+                        "EB02-019"
+                    ]
+                },
+                {
+                    "form": "rests",
+                    "cards": [
+                        "PRB02-005"
+                    ],
+                    "fold": "third_person",
+                    "of": "rest"
+                }
+            ]
+        },
+        {
+            "dictionary": "instructions",
+            "id": "play",
+            "forms": [
+                {
+                    "form": "play",
+                    "cards": [
+                        "EB01-009",
+                        "EB01-013",
+                        "EB01-020"
+                    ]
+                },
+                {
+                    "form": "plays",
+                    "cards": [
+                        "OP04-024",
+                        "OP12-081",
+                        "OP13-119"
+                    ],
+                    "fold": "third_person",
+                    "of": "play"
+                },
+                {
+                    "form": "played",
+                    "cards": [
+                        "EB01-003",
+                        "EB01-036",
+                        "EB01-045"
+                    ],
+                    "fold": "past_participle",
+                    "of": "play"
+                }
+            ]
+        },
+        {
+            "dictionary": "instructions",
+            "id": "draw",
+            "forms": [
+                {
+                    "form": "draw",
+                    "cards": [
+                        "EB01-011",
+                        "EB01-013",
+                        "EB01-022"
+                    ]
+                },
+                {
+                    "form": "draws",
+                    "cards": [
+                        "OP06-047",
+                        "OP07-090"
+                    ],
+                    "fold": "third_person",
+                    "of": "draw"
+                }
+            ]
+        },
+        {
+            "dictionary": "instructions",
+            "id": "give_don",
+            "forms": [
+                {
+                    "form": "give",
+                    "cards": [
+                        "EB01-002",
+                        "EB01-007",
+                        "EB02-003"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "instructions",
+            "id": "give_modifier",
+            "forms": [
+                {
+                    "form": "give",
+                    "cards": [
+                        "EB01-002",
+                        "EB01-004",
+                        "EB01-006"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "instructions",
+            "id": "place",
+            "forms": [
+                {
+                    "form": "place",
+                    "cards": [
+                        "EB01-009",
+                        "EB01-011",
+                        "EB01-019"
+                    ]
+                },
+                {
+                    "form": "places",
+                    "cards": [
+                        "EB03-026",
+                        "EB04-022",
+                        "EB04-025"
+                    ],
+                    "fold": "third_person",
+                    "of": "place"
+                },
+                {
+                    "form": "placed",
+                    "cards": [
+                        "OP07-091",
+                        "OP13-003",
+                        "P-046"
+                    ],
+                    "fold": "past_participle",
+                    "of": "place"
+                }
+            ]
+        },
+        {
+            "dictionary": "instructions",
+            "id": "reveal",
+            "forms": [
+                {
+                    "form": "reveal",
+                    "cards": [
+                        "EB01-019",
+                        "EB01-029",
+                        "EB02-008"
+                    ]
+                },
+                {
+                    "form": "reveals",
+                    "cards": [
+                        "OP01-063",
+                        "OP01-105",
+                        "OP07-090"
+                    ],
+                    "fold": "third_person",
+                    "of": "reveal"
+                },
+                {
+                    "form": "revealed",
+                    "cards": [
+                        "EB01-029",
+                        "OP01-063",
+                        "OP04-011"
+                    ],
+                    "fold": "past_participle",
+                    "of": "reveal"
+                }
+            ]
+        },
+        {
+            "dictionary": "instructions",
+            "id": "look_at",
+            "forms": [
+                {
+                    "form": "look at",
+                    "cards": [
+                        "EB01-009",
+                        "EB01-019",
+                        "EB01-052"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "instructions",
+            "id": "set_active",
+            "forms": [
+                {
+                    "form": "set {selector} as active",
+                    "cards": [
+                        "EB01-012",
+                        "EB01-021",
+                        "EB01-034"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "instructions",
+            "id": "return",
+            "forms": [
+                {
+                    "form": "return",
+                    "cards": [
+                        "EB01-020",
+                        "EB01-021",
+                        "EB01-026"
+                    ]
+                },
+                {
+                    "form": "returns",
+                    "cards": [
+                        "EB01-028",
+                        "OP02-085",
+                        "OP02-089"
+                    ],
+                    "fold": "third_person",
+                    "of": "return"
+                },
+                {
+                    "form": "returned",
+                    "cards": [
+                        "EB01-020",
+                        "EB02-023",
+                        "EB02-035"
+                    ],
+                    "fold": "past_participle",
+                    "of": "return"
+                }
+            ]
+        },
+        {
+            "dictionary": "instructions",
+            "id": "activate",
+            "forms": [
+                {
+                    "form": "activate",
+                    "cards": [
+                        "EB01-020",
+                        "EB01-051",
+                        "EB02-008"
+                    ]
+                },
+                {
+                    "form": "activates",
+                    "cards": [
+                        "OP01-004",
+                        "OP05-109",
+                        "OP06-044"
+                    ],
+                    "fold": "third_person",
+                    "of": "activate"
+                },
+                {
+                    "form": "activated",
+                    "cards": [
+                        "OP07-038",
+                        "OP09-001",
+                        "OP10-042"
+                    ],
+                    "fold": "past_participle",
+                    "of": "activate"
+                }
+            ]
+        },
+        {
+            "dictionary": "instructions",
+            "id": "choose",
+            "forms": [
+                {
+                    "form": "choose",
+                    "cards": [
+                        "EB01-052",
+                        "EB02-045",
+                        "EB02-051"
+                    ]
+                },
+                {
+                    "form": "chooses",
+                    "cards": [
+                        "OP01-038",
+                        "OP17-049",
+                        "OP17-099"
+                    ],
+                    "fold": "third_person",
+                    "of": "choose"
+                },
+                {
+                    "form": "chosen",
+                    "cards": [
+                        "OP11-066",
+                        "OP11-071",
+                        "OP11-073"
+                    ]
+                },
+                {
+                    "form": "select",
+                    "cards": [
+                        "EB01-038",
+                        "EB01-061",
+                        "OP01-085"
+                    ]
+                },
+                {
+                    "form": "selected",
+                    "cards": [
+                        "EB01-038",
+                        "EB01-061",
+                        "EB02-021"
+                    ],
+                    "fold": "past_participle",
+                    "of": "select"
+                }
+            ]
+        },
+        {
+            "dictionary": "instructions",
+            "id": "turn_face",
+            "forms": [
+                {
+                    "form": "turn {selector} face-up",
+                    "cards": [
+                        "EB01-040",
+                        "EB02-060",
+                        "EB03-053"
+                    ]
+                },
+                {
+                    "form": "turn {selector} face-down",
+                    "cards": [
+                        "EB01-052",
+                        "EB03-051",
+                        "EB05-011"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "instructions",
+            "id": "negate",
+            "forms": [
+                {
+                    "form": "negate",
+                    "cards": [
+                        "EB05-021",
+                        "EB05-029",
+                        "OP06-074"
+                    ]
+                },
+                {
+                    "form": "negated",
+                    "cards": [
+                        "OP05-100",
+                        "OP06-083",
+                        "OP09-081"
+                    ],
+                    "fold": "past_participle",
+                    "of": "negate"
+                }
+            ]
+        },
+        {
+            "dictionary": "instructions",
+            "id": "shuffle",
+            "forms": [
+                {
+                    "form": "shuffle",
+                    "cards": [
+                        "OP01-069",
+                        "OP01-098",
+                        "OP02-030"
+                    ]
+                },
+                {
+                    "form": "shuffles",
+                    "cards": [
+                        "OP06-047"
+                    ],
+                    "fold": "third_person",
+                    "of": "shuffle"
+                }
+            ]
+        },
+        {
+            "dictionary": "instructions",
+            "id": "change_attack_target",
+            "forms": [
+                {
+                    "form": "change the attack target to",
+                    "cards": [
+                        "EB01-038",
+                        "OP14-060"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "instructions",
+            "id": "set_value",
+            "forms": [
+                {
+                    "form": "set {selector} to {n}",
+                    "cards": [
+                        "EB04-010",
+                        "OP03-091",
+                        "OP07-002"
+                    ]
+                },
+                {
+                    "form": "set",
+                    "cards": [
+                        "OP18-028"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "instructions",
+            "id": "swap",
+            "forms": [
+                {
+                    "form": "swap",
+                    "cards": [
+                        "OP14-001",
+                        "OP14-009",
+                        "OP14-017"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "instructions",
+            "id": "apply",
+            "forms": [
+                {
+                    "form": "apply",
+                    "cards": [
+                        "OP15-092",
+                        "OP18-004"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "instructions",
+            "id": "deal_damage",
+            "forms": [
+                {
+                    "form": "deal {n} damage",
+                    "cards": [
+                        "EB03-055",
+                        "OP06-116"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "instructions",
+            "id": "take_extra_turn",
+            "forms": [
+                {
+                    "form": "take an extra turn",
+                    "cards": [
+                        "OP05-119"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "predicates",
+            "id": "gains",
+            "forms": [
+                {
+                    "form": "gain",
+                    "cards": [
+                        "EB01-024",
+                        "EB02-007",
+                        "EB03-037"
+                    ]
+                },
+                {
+                    "form": "gains",
+                    "cards": [
+                        "EB01-001",
+                        "EB01-003",
+                        "EB01-014"
+                    ],
+                    "fold": "third_person",
+                    "of": "gain"
+                }
+            ]
+        },
+        {
+            "dictionary": "predicates",
+            "id": "has",
+            "forms": [
+                {
+                    "form": "has",
+                    "cards": [
+                        "EB01-002",
+                        "EB01-003",
+                        "EB01-012"
+                    ]
+                },
+                {
+                    "form": "have",
+                    "cards": [
+                        "EB01-001",
+                        "EB01-012",
+                        "EB01-022"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "predicates",
+            "id": "is",
+            "forms": [
+                {
+                    "form": "is",
+                    "cards": [
+                        "EB01-003",
+                        "EB01-020",
+                        "EB01-036"
+                    ]
+                },
+                {
+                    "form": "are",
+                    "cards": [
+                        "EB02-010",
+                        "EB02-035",
+                        "EB04-045"
+                    ]
+                },
+                {
+                    "form": "was",
+                    "cards": [
+                        "EB03-013",
+                        "EB04-012",
+                        "OP08-079"
+                    ]
+                },
+                {
+                    "form": "be",
+                    "cards": [
+                        "EB01-008",
+                        "EB02-011",
+                        "EB02-030"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "predicates",
+            "id": "includes",
+            "forms": [
+                {
+                    "form": "includes",
+                    "cards": [
+                        "OP16-015"
+                    ]
+                },
+                {
+                    "form": "include",
+                    "cards": [
+                        "OP11-080",
+                        "OP12-001",
+                        "OP13-079"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "predicates",
+            "id": "becomes",
+            "forms": [
+                {
+                    "form": "becomes",
+                    "cards": [
+                        "EB01-061",
+                        "EB04-003",
+                        "EB04-004"
+                    ]
+                },
+                {
+                    "form": "become",
+                    "cards": [
+                        "EB02-015",
+                        "EB02-021",
+                        "EB05-018"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "predicates",
+            "id": "would",
+            "forms": [
+                {
+                    "form": "would",
+                    "cards": [
+                        "EB01-008",
+                        "EB02-030",
+                        "EB03-001"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "predicates",
+            "id": "cannot",
+            "forms": [
+                {
+                    "form": "cannot",
+                    "cards": [
+                        "EB02-011",
+                        "EB03-017",
+                        "EB03-018"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "predicates",
+            "id": "can",
+            "forms": [
+                {
+                    "form": "can",
+                    "cards": [
+                        "EB01-003",
+                        "EB01-036",
+                        "EB01-045"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "predicates",
+            "id": "will_not",
+            "forms": [
+                {
+                    "form": "will not",
+                    "cards": [
+                        "EB02-015",
+                        "EB02-021",
+                        "EB05-018"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "predicates",
+            "id": "did",
+            "forms": [
+                {
+                    "form": "do",
+                    "cards": [
+                        "OP03-043",
+                        "OP05-038",
+                        "OP07-036"
+                    ]
+                },
+                {
+                    "form": "don't",
+                    "cards": [
+                        "OP01-044",
+                        "OP01-050",
+                        "OP03-027"
+                    ]
+                },
+                {
+                    "form": "do not",
+                    "cards": [
+                        "OP05-040",
+                        "OP05-099",
+                        "OP09-051"
+                    ]
+                },
+                {
+                    "form": "did",
+                    "cards": [
+                        "OP09-059"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "predicates",
+            "id": "attacks",
+            "forms": [
+                {
+                    "form": "attack",
+                    "cards": [
+                        "EB01-003",
+                        "EB01-006",
+                        "EB01-017"
+                    ]
+                },
+                {
+                    "form": "attacks",
+                    "cards": [
+                        "OP03-001",
+                        "OP07-057",
+                        "OP09-001"
+                    ],
+                    "fold": "third_person",
+                    "of": "attack"
+                },
+                {
+                    "form": "attacked",
+                    "cards": [
+                        "OP03-001",
+                        "OP17-040"
+                    ],
+                    "fold": "past_participle",
+                    "of": "attack"
+                }
+            ]
+        },
+        {
+            "dictionary": "predicates",
+            "id": "battles",
+            "forms": [
+                {
+                    "form": "battles",
+                    "cards": [
+                        "OP02-094",
+                        "OP04-047",
+                        "OP04-086"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "predicates",
+            "id": "takes_damage",
+            "forms": [
+                {
+                    "form": "take damage",
+                    "cards": [
+                        "EB05-052",
+                        "OP13-002"
+                    ]
+                },
+                {
+                    "form": "take {n} damage",
+                    "cards": [
+                        "OP14-115"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "predicates",
+            "id": "wins_game",
+            "forms": [
+                {
+                    "form": "win the game",
+                    "cards": [
+                        "OP03-040",
+                        "OP09-118",
+                        "P-117"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "predicates",
+            "id": "loses_game",
+            "forms": [
+                {
+                    "form": "lose",
+                    "cards": [
+                        "OP15-022"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "selector",
+            "id": "exactly_n",
+            "forms": [
+                {
+                    "form": "{n}",
+                    "cards": [
+                        "EB01-002",
+                        "EB01-003",
+                        "EB01-004"
+                    ]
+                },
+                {
+                    "form": "{n} of",
+                    "cards": [
+                        "EB01-002",
+                        "EB01-007",
+                        "EB01-011"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "selector",
+            "id": "up_to_n",
+            "forms": [
+                {
+                    "form": "up to {n}",
+                    "cards": [
+                        "EB01-002",
+                        "EB01-007",
+                        "EB01-009"
+                    ]
+                },
+                {
+                    "form": "up to {n} of",
+                    "cards": [
+                        "EB01-002",
+                        "EB01-004",
+                        "EB01-006"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "selector",
+            "id": "up_to_total_n",
+            "forms": [
+                {
+                    "form": "up to a total of {n}",
+                    "cards": [
+                        "EB05-014",
+                        "OP15-101",
+                        "OP18-061"
+                    ]
+                },
+                {
+                    "form": "up to a total of {n} of",
+                    "cards": [
+                        "EB01-053",
+                        "EB02-007",
+                        "OP02-089"
+                    ]
+                },
+                {
+                    "form": "up to {n} total of",
+                    "cards": [
+                        "OP07-001"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "selector",
+            "id": "all",
+            "forms": [
+                {
+                    "form": "all",
+                    "cards": [
+                        "OP01-094",
+                        "OP02-024",
+                        "OP04-048"
+                    ]
+                },
+                {
+                    "form": "all of",
+                    "cards": [
+                        "EB01-001",
+                        "EB01-024",
+                        "EB01-052"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "selector",
+            "id": "any_number",
+            "forms": [
+                {
+                    "form": "any number of",
+                    "cards": [
+                        "OP01-075",
+                        "OP03-001",
+                        "OP06-014"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "selector",
+            "id": "each",
+            "forms": [
+                {
+                    "form": "each of",
+                    "cards": [
+                        "EB04-011",
+                        "OP04-004",
+                        "OP07-075"
+                    ]
+                },
+                {
+                    "form": "each",
+                    "cards": [
+                        "EB03-026",
+                        "OP05-058",
+                        "OP08-001"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "selector",
+            "id": "your",
+            "forms": [
+                {
+                    "form": "your",
+                    "cards": [
+                        "EB01-001",
+                        "EB01-002",
+                        "EB01-003"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "selector",
+            "id": "opponents",
+            "forms": [
+                {
+                    "form": "your opponent's",
+                    "cards": [
+                        "EB01-002",
+                        "EB01-004",
+                        "EB01-006"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "selector",
+            "id": "this",
+            "forms": [
+                {
+                    "form": "this",
+                    "cards": [
+                        "EB01-001",
+                        "EB01-003",
+                        "EB01-006"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "selector",
+            "id": "definite",
+            "forms": [
+                {
+                    "form": "the",
+                    "cards": [
+                        "EB01-001",
+                        "EB01-003",
+                        "EB01-006"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "selector",
+            "id": "indefinite",
+            "forms": [
+                {
+                    "form": "a",
+                    "cards": [
+                        "EB01-001",
+                        "EB01-020",
+                        "EB01-029"
+                    ]
+                },
+                {
+                    "form": "an",
+                    "cards": [
+                        "EB01-006",
+                        "EB01-008",
+                        "EB01-017"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "selector",
+            "id": "demonstrative",
+            "forms": [
+                {
+                    "form": "that",
+                    "cards": [
+                        "EB01-020",
+                        "EB03-020",
+                        "OP01-002"
+                    ]
+                },
+                {
+                    "form": "these",
+                    "cards": [
+                        "OP12-016"
+                    ]
+                },
+                {
+                    "form": "those",
+                    "cards": [
+                        "OP01-105"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "selector",
+            "id": "their",
+            "forms": [
+                {
+                    "form": "their",
+                    "cards": [
+                        "EB01-028",
+                        "EB01-052",
+                        "EB02-045"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "selector",
+            "id": "owners",
+            "forms": [
+                {
+                    "form": "the owner's",
+                    "cards": [
+                        "EB01-020",
+                        "EB01-021",
+                        "EB01-026"
+                    ]
+                },
+                {
+                    "form": "its owner's",
+                    "cards": [
+                        "OP15-003",
+                        "OP15-010",
+                        "OP15-012"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "selector",
+            "id": "card",
+            "forms": [
+                {
+                    "form": "card",
+                    "cards": [
+                        "EB01-002",
+                        "EB01-003",
+                        "EB01-006"
+                    ]
+                },
+                {
+                    "form": "cards",
+                    "cards": [
+                        "EB01-009",
+                        "EB01-019",
+                        "EB01-022"
+                    ],
+                    "fold": "plural",
+                    "of": "card"
+                }
+            ]
+        },
+        {
+            "dictionary": "selector",
+            "id": "character",
+            "forms": [
+                {
+                    "form": "Character",
+                    "cards": [
+                        "EB01-001",
+                        "EB01-003",
+                        "EB01-008"
+                    ]
+                },
+                {
+                    "form": "Characters",
+                    "cards": [
+                        "EB01-002",
+                        "EB01-004",
+                        "EB01-006"
+                    ],
+                    "fold": "plural",
+                    "of": "Character"
+                }
+            ]
+        },
+        {
+            "dictionary": "selector",
+            "id": "character_card",
+            "forms": [
+                {
+                    "form": "Character card",
+                    "cards": [
+                        "EB01-009",
+                        "EB01-013",
+                        "EB01-019"
+                    ]
+                },
+                {
+                    "form": "Character cards",
+                    "cards": [
+                        "EB01-001",
+                        "EB01-031",
+                        "EB02-059"
+                    ],
+                    "fold": "plural",
+                    "of": "Character card"
+                }
+            ]
+        },
+        {
+            "dictionary": "selector",
+            "id": "leader",
+            "forms": [
+                {
+                    "form": "Leader",
+                    "cards": [
+                        "EB01-001",
+                        "EB01-002",
+                        "EB01-004"
+                    ]
+                },
+                {
+                    "form": "Leaders",
+                    "cards": [
+                        "OP09-025",
+                        "P-007",
+                        "ST02-014"
+                    ],
+                    "fold": "plural",
+                    "of": "Leader"
+                }
+            ]
+        },
+        {
+            "dictionary": "selector",
+            "id": "leader_or_character",
+            "forms": [
+                {
+                    "form": "Leader or Character card",
+                    "cards": [
+                        "ST01-017"
+                    ]
+                },
+                {
+                    "form": "Leader or Character cards",
+                    "cards": [
+                        "EB01-002",
+                        "EB01-019",
+                        "EB01-028"
+                    ],
+                    "fold": "plural",
+                    "of": "Leader or Character card"
+                },
+                {
+                    "form": "Leader and Character cards",
+                    "cards": [
+                        "EB02-007",
+                        "EB03-037",
+                        "OP04-031"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "selector",
+            "id": "event",
+            "forms": [
+                {
+                    "form": "Event",
+                    "cards": [
+                        "EB01-008",
+                        "EB05-007",
+                        "OP01-004"
+                    ]
+                },
+                {
+                    "form": "Events",
+                    "cards": [
+                        "EB01-027",
+                        "EB04-034",
+                        "EB05-023"
+                    ],
+                    "fold": "plural",
+                    "of": "Event"
+                },
+                {
+                    "form": "Event card",
+                    "cards": [
+                        "EB03-010",
+                        "EB03-031",
+                        "EB04-029"
+                    ]
+                },
+                {
+                    "form": "Event cards",
+                    "cards": [
+                        "EB05-004",
+                        "EB05-008"
+                    ],
+                    "fold": "plural",
+                    "of": "Event card"
+                }
+            ]
+        },
+        {
+            "dictionary": "selector",
+            "id": "stage",
+            "forms": [
+                {
+                    "form": "Stage",
+                    "cards": [
+                        "EB02-009",
+                        "EB02-041",
+                        "EB02-060"
+                    ]
+                },
+                {
+                    "form": "Stages",
+                    "cards": [
+                        "OP02-118",
+                        "OP03-096",
+                        "OP05-104"
+                    ],
+                    "fold": "plural",
+                    "of": "Stage"
+                }
+            ]
+        },
+        {
+            "dictionary": "selector",
+            "id": "stage_card",
+            "forms": [
+                {
+                    "form": "Stage card",
+                    "cards": [
+                        "EB01-008",
+                        "EB03-048",
+                        "OP13-069"
+                    ]
+                },
+                {
+                    "form": "Stage cards",
+                    "cards": [
+                        "OP03-001",
+                        "OP10-043",
+                        "OP10-044"
+                    ],
+                    "fold": "plural",
+                    "of": "Stage card"
+                }
+            ]
+        },
+        {
+            "dictionary": "selector",
+            "id": "don_card",
+            "forms": [
+                {
+                    "form": "DON!! card",
+                    "cards": [
+                        "EB01-002",
+                        "EB01-007",
+                        "EB01-021"
+                    ]
+                },
+                {
+                    "form": "DON!! cards",
+                    "cards": [
+                        "EB01-012",
+                        "EB01-014",
+                        "EB01-031"
+                    ],
+                    "fold": "plural",
+                    "of": "DON!! card"
+                }
+            ]
+        },
+        {
+            "dictionary": "selector",
+            "id": "life_card",
+            "forms": [
+                {
+                    "form": "Life card",
+                    "cards": [
+                        "EB01-059",
+                        "EB01-060",
+                        "EB03-051"
+                    ]
+                },
+                {
+                    "form": "Life cards",
+                    "cards": [
+                        "EB01-058",
+                        "EB02-052",
+                        "EB02-054"
+                    ],
+                    "fold": "plural",
+                    "of": "Life card"
+                }
+            ]
+        },
+        {
+            "dictionary": "selector",
+            "id": "opponent_player",
+            "forms": [
+                {
+                    "form": "opponent",
+                    "cards": [
+                        "EB01-003",
+                        "EB01-006",
+                        "EB01-017"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "selector",
+            "id": "effect",
+            "forms": [
+                {
+                    "form": "effect",
+                    "cards": [
+                        "EB01-008",
+                        "EB01-020",
+                        "EB01-051"
+                    ]
+                },
+                {
+                    "form": "effects",
+                    "cards": [
+                        "EB03-018",
+                        "EB04-016",
+                        "EB04-057"
+                    ],
+                    "fold": "plural",
+                    "of": "effect"
+                }
+            ]
+        },
+        {
+            "dictionary": "selector",
+            "id": "pronoun",
+            "forms": [
+                {
+                    "form": "it",
+                    "cards": [
+                        "EB01-003",
+                        "EB01-006",
+                        "EB01-017"
+                    ]
+                },
+                {
+                    "form": "them",
+                    "cards": [
+                        "EB01-052",
+                        "EB02-023",
+                        "EB03-023"
+                    ]
+                },
+                {
+                    "form": "they",
+                    "cards": [
+                        "EB05-028",
+                        "OP04-096",
+                        "OP05-099"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "selector",
+            "id": "rest_of_cards",
+            "forms": [
+                {
+                    "form": "rest",
+                    "cards": [
+                        "EB01-009",
+                        "EB01-019",
+                        "EB02-008"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "selector",
+            "id": "cost",
+            "forms": [
+                {
+                    "form": "with a cost of {n}",
+                    "cards": [
+                        "EB01-001",
+                        "EB01-009",
+                        "EB01-013"
+                    ]
+                },
+                {
+                    "form": "and a cost of {n}",
+                    "cards": [
+                        "EB01-043",
+                        "EB02-047",
+                        "OP03-090"
+                    ]
+                },
+                {
+                    "form": "with a cost of {n} to {m}",
+                    "cards": [
+                        "EB03-060",
+                        "OP05-088",
+                        "OP05-091"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "selector",
+            "id": "base_cost",
+            "forms": [
+                {
+                    "form": "with a base cost of {n}",
+                    "cards": [
+                        "EB03-001",
+                        "EB03-021",
+                        "EB03-036"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "selector",
+            "id": "power",
+            "forms": [
+                {
+                    "form": "with {n} power",
+                    "cards": [
+                        "EB02-007",
+                        "EB02-022",
+                        "EB02-027"
+                    ]
+                },
+                {
+                    "form": "and {n} power",
+                    "cards": [
+                        "EB05-010",
+                        "OP06-062",
+                        "OP16-019"
+                    ]
+                },
+                {
+                    "form": "{n} power",
+                    "cards": [
+                        "EB02-039",
+                        "OP05-004",
+                        "OP05-005"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "selector",
+            "id": "base_power",
+            "forms": [
+                {
+                    "form": "with {n} base power",
+                    "cards": [
+                        "EB01-010",
+                        "EB01-011",
+                        "EB03-004"
+                    ]
+                },
+                {
+                    "form": "and {n} base power",
+                    "cards": [
+                        "OP17-112",
+                        "OP18-041"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "selector",
+            "id": "type",
+            "forms": [
+                {
+                    "form": "{type} type",
+                    "cards": [
+                        "EB01-001",
+                        "EB01-009",
+                        "EB01-013"
+                    ]
+                },
+                {
+                    "form": "{type} or {type} type",
+                    "cards": [
+                        "EB03-012",
+                        "EB03-015",
+                        "EB03-024"
+                    ]
+                },
+                {
+                    "form": "{type}, {type}, or {type} type",
+                    "cards": [
+                        "OP05-076",
+                        "OP11-117"
+                    ]
+                },
+                {
+                    "form": "the {type} type",
+                    "cards": [
+                        "EB01-012",
+                        "EB01-020",
+                        "EB01-028"
+                    ]
+                },
+                {
+                    "form": "the {type} or {type} type",
+                    "cards": [
+                        "EB01-002",
+                        "EB02-011",
+                        "EB02-055"
+                    ]
+                },
+                {
+                    "form": "both the {type} and {type} types",
+                    "cards": [
+                        "OP18-001",
+                        "OP18-011",
+                        "OP18-012"
+                    ]
+                },
+                {
+                    "form": "with the {type} type",
+                    "cards": [
+                        "OP18-047"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "selector",
+            "id": "type_including",
+            "forms": [
+                {
+                    "form": "a type including {quote}",
+                    "cards": [
+                        "OP13-064",
+                        "OP16-005",
+                        "OP17-012"
+                    ]
+                },
+                {
+                    "form": "with a type including {quote}",
+                    "cards": [
+                        "EB01-043",
+                        "EB02-047",
+                        "EB03-038"
+                    ]
+                },
+                {
+                    "form": "type includes {quote}",
+                    "cards": [
+                        "EB01-027",
+                        "EB01-034",
+                        "EB01-035"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "selector",
+            "id": "name",
+            "forms": [
+                {
+                    "form": "{name}",
+                    "cards": [
+                        "EB01-012",
+                        "EB01-013",
+                        "EB01-033"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "selector",
+            "id": "other_than",
+            "forms": [
+                {
+                    "form": "other than",
+                    "cards": [
+                        "EB01-013",
+                        "EB01-033",
+                        "EB01-042"
+                    ]
+                },
+                {
+                    "form": "other",
+                    "cards": [
+                        "EB01-012",
+                        "EB02-018",
+                        "EB04-031"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "selector",
+            "id": "color",
+            "forms": [
+                {
+                    "form": "{color}",
+                    "cards": [
+                        "EB02-044",
+                        "EB02-059",
+                        "EB04-015"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "selector",
+            "id": "attribute",
+            "forms": [
+                {
+                    "form": "{attribute} attribute",
+                    "cards": [
+                        "EB03-014",
+                        "EB05-010",
+                        "EB05-016"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "selector",
+            "id": "or_less",
+            "forms": [
+                {
+                    "form": "or less",
+                    "cards": [
+                        "EB01-003",
+                        "EB01-009",
+                        "EB01-010"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "selector",
+            "id": "or_more",
+            "forms": [
+                {
+                    "form": "or more",
+                    "cards": [
+                        "EB01-001",
+                        "EB01-021",
+                        "EB01-029"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "selector",
+            "id": "between",
+            "forms": [
+                {
+                    "form": "with a cost of {n} to {m}",
+                    "cards": [
+                        "EB03-060",
+                        "OP05-088",
+                        "OP05-091"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "zones",
+            "id": "deck_zone",
+            "forms": [
+                {
+                    "form": "deck",
+                    "cards": [
+                        "EB01-009",
+                        "EB01-011",
+                        "EB01-019"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "zones",
+            "id": "don_deck_zone",
+            "forms": [
+                {
+                    "form": "DON!! deck",
+                    "cards": [
+                        "EB01-021",
+                        "EB01-031",
+                        "EB01-033"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "zones",
+            "id": "hand_zone",
+            "forms": [
+                {
+                    "form": "hand",
+                    "cards": [
+                        "EB01-002",
+                        "EB01-008",
+                        "EB01-013"
+                    ]
+                },
+                {
+                    "form": "hands",
+                    "cards": [
+                        "OP05-058"
+                    ],
+                    "fold": "plural",
+                    "of": "hand"
+                }
+            ]
+        },
+        {
+            "dictionary": "zones",
+            "id": "trash_zone",
+            "forms": [
+                {
+                    "form": "trash",
+                    "cards": [
+                        "EB01-027",
+                        "EB01-031",
+                        "EB01-043"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "zones",
+            "id": "cost_zone",
+            "forms": [
+                {
+                    "form": "cost area",
+                    "cards": [
+                        "OP01-002",
+                        "OP01-003",
+                        "OP01-041"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "zones",
+            "id": "life_zone",
+            "forms": [
+                {
+                    "form": "Life cards",
+                    "cards": [
+                        "EB01-040",
+                        "EB01-050",
+                        "EB01-057"
+                    ]
+                },
+                {
+                    "form": "Life area",
+                    "cards": [
+                        "EB01-052",
+                        "OP01-008",
+                        "OP01-013"
+                    ]
+                },
+                {
+                    "form": "Life",
+                    "cards": [
+                        "OP03-040",
+                        "OP03-041",
+                        "OP03-043"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "zones",
+            "id": "field",
+            "forms": [
+                {
+                    "form": "field",
+                    "cards": [
+                        "EB01-031",
+                        "EB01-033",
+                        "EB01-034"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "zones",
+            "id": "top",
+            "forms": [
+                {
+                    "form": "the top of",
+                    "cards": [
+                        "EB01-009",
+                        "EB01-019",
+                        "EB01-029"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "zones",
+            "id": "bottom",
+            "forms": [
+                {
+                    "form": "the bottom of",
+                    "cards": [
+                        "EB01-009",
+                        "EB01-011",
+                        "EB01-019"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "zones",
+            "id": "top_or_bottom",
+            "forms": [
+                {
+                    "form": "the top or bottom of",
+                    "cards": [
+                        "EB01-053",
+                        "EB01-056",
+                        "EB02-023"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "zones",
+            "id": "any_order",
+            "forms": [
+                {
+                    "form": "in any order",
+                    "cards": [
+                        "EB01-009",
+                        "EB01-019",
+                        "EB01-030"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "card-states",
+            "id": "active",
+            "forms": [
+                {
+                    "form": "active",
+                    "cards": [
+                        "EB01-004",
+                        "EB01-028",
+                        "EB02-015"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "card-states",
+            "id": "rested",
+            "forms": [
+                {
+                    "form": "rested",
+                    "cards": [
+                        "EB01-002",
+                        "EB01-007",
+                        "EB01-014"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "card-states",
+            "id": "given",
+            "forms": [
+                {
+                    "form": "given",
+                    "cards": [
+                        "EB02-009",
+                        "OP02-002",
+                        "OP07-001"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "card-states",
+            "id": "face_up",
+            "forms": [
+                {
+                    "form": "face-up",
+                    "cards": [
+                        "EB01-053",
+                        "EB02-057",
+                        "EB03-051"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "card-states",
+            "id": "face_down",
+            "forms": [
+                {
+                    "form": "face-down",
+                    "cards": [
+                        "OP10-119",
+                        "OP11-101",
+                        "OP12-117"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "durations",
+            "id": "this_turn",
+            "forms": [
+                {
+                    "form": "during this turn",
+                    "cards": [
+                        "EB01-002",
+                        "EB01-003",
+                        "EB01-004"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "durations",
+            "id": "this_battle",
+            "forms": [
+                {
+                    "form": "during this battle",
+                    "cards": [
+                        "EB01-019",
+                        "EB01-028",
+                        "EB02-059"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "durations",
+            "id": "until_end_of_opponents_next_end_phase",
+            "forms": [
+                {
+                    "form": "until the end of your opponent's next End Phase",
+                    "cards": [
+                        "EB03-017",
+                        "EB03-037",
+                        "EB04-004"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "durations",
+            "id": "until_end_of_opponents_next_turn",
+            "forms": [
+                {
+                    "form": "until the end of your opponent's next turn",
+                    "cards": [
+                        "EB02-010",
+                        "EB02-011",
+                        "EB02-041"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "durations",
+            "id": "until_start_of_your_next_turn",
+            "forms": [
+                {
+                    "form": "until the start of your next turn",
+                    "cards": [
+                        "EB01-001",
+                        "OP02-004",
+                        "OP02-120"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "durations",
+            "id": "until_end_of_your_next_turn",
+            "forms": [
+                {
+                    "form": "until the end of your next turn",
+                    "cards": [
+                        "OP07-018",
+                        "OP07-099",
+                        "ST10-016"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "modifiers",
+            "id": "power_increase",
+            "forms": [
+                {
+                    "form": "+{n} power",
+                    "cards": [
+                        "EB01-001",
+                        "EB01-003",
+                        "EB01-014"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "modifiers",
+            "id": "power_decrease",
+            "forms": [
+                {
+                    "form": "−{n} power",
+                    "cards": [
+                        "EB01-002",
+                        "EB01-004",
+                        "EB01-006"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "modifiers",
+            "id": "cost_increase",
+            "forms": [
+                {
+                    "form": "+{n} cost",
+                    "cards": [
+                        "EB02-041",
+                        "EB03-042",
+                        "EB04-046"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "modifiers",
+            "id": "cost_decrease",
+            "forms": [
+                {
+                    "form": "−{n} cost",
+                    "cards": [
+                        "EB01-042",
+                        "EB01-046",
+                        "EB01-048"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "modifiers",
+            "id": "counter_value",
+            "forms": [
+                {
+                    "form": "+{n} Counter",
+                    "cards": [
+                        "EB01-001",
+                        "OP17-063",
+                        "OP17-118"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "don-symbols",
+            "id": "don_rest_symbol",
+            "forms": [
+                {
+                    "form": "①",
+                    "cards": [
+                        "OP01-093",
+                        "OP03-022",
+                        "OP05-032"
+                    ]
+                },
+                {
+                    "form": "②",
+                    "cards": [
+                        "OP02-032",
+                        "OP03-020",
+                        "OP03-077"
+                    ]
+                },
+                {
+                    "form": "③",
+                    "cards": [
+                        "OP01-042",
+                        "OP02-030",
+                        "OP03-021"
+                    ]
+                },
+                {
+                    "form": "➀",
+                    "cards": [
+                        "OP01-041",
+                        "OP01-060",
+                        "OP02-035"
+                    ]
+                },
+                {
+                    "form": "➁",
+                    "cards": [
+                        "OP01-002",
+                        "OP03-066",
+                        "OP04-001"
+                    ]
+                },
+                {
+                    "form": "➃",
+                    "cards": [
+                        "OP01-003"
+                    ]
+                }
+            ]
+        }
+    ],
+    "ambiguities": [
+        {
+            "form": "with a cost of {n} to {m}",
+            "relation": "compound",
+            "candidates": [
+                {
+                    "dictionary": "selector",
+                    "id": "cost"
+                },
+                {
+                    "dictionary": "selector",
+                    "id": "between"
+                }
+            ],
+            "resolution": "La forme porte les deux à la fois : le filtre cost et le comparateur between, de bornes {n} et {m}."
+        },
+        {
+            "form": "give",
+            "relation": "choice",
+            "candidates": [
+                {
+                    "dictionary": "instructions",
+                    "id": "give_don"
+                },
+                {
+                    "dictionary": "instructions",
+                    "id": "give_modifier"
+                }
+            ],
+            "resolution": "Le complément tranche : une carte DON!! donnée à un Leader ou un Personnage (« give up to 1 rested DON!! card to your Leader ») est give_don ; un modificateur signé (« give … −2000 power ») est give_modifier."
+        },
+        {
+            "form": "trash",
+            "relation": "choice",
+            "candidates": [
+                {
+                    "dictionary": "keywords",
+                    "id": "trash"
+                },
+                {
+                    "dictionary": "zones",
+                    "id": "trash_zone"
+                }
+            ],
+            "resolution": "La position tranche : après un déterminant ou une préposition de zone (« from your trash », « in your trash ») c'est la défausse ; en tête de clause, ou après « may », c'est le verbe."
+        },
+        {
+            "form": "rest",
+            "relation": "choice",
+            "candidates": [
+                {
+                    "dictionary": "instructions",
+                    "id": "rest"
+                },
+                {
+                    "dictionary": "selector",
+                    "id": "rest_of_cards"
+                }
+            ],
+            "resolution": "La position tranche : après le déterminant « the » (« place the rest at the bottom ») ce sont les cartes restantes ; en tête de clause, ou après « may », c'est le verbe."
+        },
+        {
+            "form": "Life cards",
+            "relation": "choice",
+            "candidates": [
+                {
+                    "dictionary": "selector",
+                    "id": "life_card"
+                },
+                {
+                    "dictionary": "zones",
+                    "id": "life_zone"
+                }
+            ],
+            "resolution": "La position tranche : complément d'une position ou d'une préposition de zone (« to the top of your Life cards », « from your Life cards ») c'est la zone ; compté ou désigné (« you have 2 or less Life cards », « all of your Life cards ») c'est la catégorie."
+        }
+    ],
+    "unprinted": [
+        {
+            "dictionary": "effect-categories",
+            "id": "automatic",
+            "reason": "Se lit par sa fenêtre : un mot-clef de rôle automatic_window (« [On Play] ») ou une entrée de windows.json (« when »)."
+        },
+        {
+            "dictionary": "effect-categories",
+            "id": "activated",
+            "reason": "Se lit par sa fenêtre : un mot-clef de rôle activation_window (« [Activate: Main] », « [Main] », « [Counter] »)."
+        },
+        {
+            "dictionary": "effect-categories",
+            "id": "permanent",
+            "reason": "C'est l'absence de fenêtre : une ligne sans en-tête ni « when »."
+        },
+        {
+            "dictionary": "keywords",
+            "id": "end_of_opponents_turn",
+            "reason": "Aucune carte anglaise n'imprime « [End of Your Opponent's Turn] » (ADR 0209)."
+        },
+        {
+            "dictionary": "selector",
+            "id": "state",
+            "reason": "Se lit par les formes de card-states.json (« rested », « active », « face-up ») dans un sélecteur."
+        },
+        {
+            "dictionary": "selector",
+            "id": "has_keyword",
+            "reason": "Se lit par la forme du mot-clef (keywords.json) dans un sélecteur (« with a [Trigger] », « your [Blocker] Characters »)."
+        },
+        {
+            "dictionary": "selector",
+            "id": "equal",
+            "reason": "C'est l'absence de comparateur : un nombre que ne suit ni « or less » ni « or more » (« with a cost of 3 »)."
+        }
+    ]
+}

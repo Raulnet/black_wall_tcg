@@ -1,0 +1,459 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "onepiece/lexicon.schema.json",
+  "title": "One Piece Card Game — le lexique d'une langue",
+  "description": "Pour une langue, les formes que les cartes impriment de chaque entrée des dictionnaires fermés du compilateur (Resources/Dictionary/, ADR 0209) et de keywords.json : lexicon.en.json, puis lexicon.fr.json au palier B, contre ce même schéma.",
+  "$comment": "Version 1.0 (one-piece E4/1.4). Une entrée est désignée par son dictionnaire et son identifiant, jamais redéfinie. Une forme est du texte imprimé dans une notation fermée (document/ast/lexicon.md#notation) : des caractères imprimés, une espace pour toute suite de blancs, `{nom}` pour une variable de la liste fermée. Chaque forme cite au moins une carte qui l'imprime (⚖️ E4-7). Ce qui se replie est un repli NOMMÉ (`folds`) ; une forme partagée par deux entrées est DÉCLARÉE (`ambiguities`) ; une entrée sans forme imprimée est LISTÉE (`unprinted`).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "language",
+    "source",
+    "variables",
+    "folds",
+    "entries",
+    "ambiguities",
+    "unprinted"
+  ],
+  "properties": {
+    "version": {
+      "description": "La version de CE schéma que le fichier porte.",
+      "const": "1.0"
+    },
+    "language": {
+      "description": "La langue du fichier, celle de son nom (`lexicon.{language}.json`).",
+      "type": "string",
+      "pattern": "^[a-z]{2}$"
+    },
+    "source": {
+      "description": "Où se vérifient les cartes citées, et où vivent les entrées.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "corpus",
+        "face",
+        "dictionaries"
+      ],
+      "properties": {
+        "corpus": {
+          "description": "Le corpus suivi dont le texte vérifie chaque forme, relatif au plugin.",
+          "type": "string",
+          "minLength": 1
+        },
+        "face": {
+          "description": "La face du corpus que la langue lit (`english` pour l'anglais).",
+          "type": "string",
+          "minLength": 1
+        },
+        "dictionaries": {
+          "description": "Le dossier des dictionnaires, relatif au plugin.",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "variables": {
+      "description": "Les variables de la notation : leurs NOMS sont fermés par ce schéma, leur définition est celle de la langue (les mots d'une couleur sont anglais ici).",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "n": {
+          "$ref": "#/$defs/Variable"
+        },
+        "m": {
+          "$ref": "#/$defs/Variable"
+        },
+        "type": {
+          "$ref": "#/$defs/Variable"
+        },
+        "quote": {
+          "$ref": "#/$defs/Variable"
+        },
+        "name": {
+          "$ref": "#/$defs/Variable"
+        },
+        "attribute": {
+          "$ref": "#/$defs/Variable"
+        },
+        "color": {
+          "$ref": "#/$defs/Variable"
+        },
+        "selector": {
+          "$ref": "#/$defs/Variable"
+        }
+      }
+    },
+    "folds": {
+      "description": "Les replis nommés : ce que le lexique traite comme la même forme.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/Fold"
+      }
+    },
+    "entries": {
+      "description": "Les entrées qui ont une forme imprimée dans cette langue, chacune avec ses formes.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/Entry"
+      }
+    },
+    "ambiguities": {
+      "description": "Les formes que plusieurs entrées listent, déclarées avec ce qui les tranche.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Ambiguity"
+      }
+    },
+    "unprinted": {
+      "description": "Les entrées sans forme imprimée propre dans cette langue, et pourquoi.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Unprinted"
+      }
+    }
+  },
+  "$defs": {
+    "Dictionary": {
+      "description": "Un dictionnaire du plugin, par le nom de son fichier sans `.json`.",
+      "enum": [
+        "effect-categories",
+        "windows",
+        "instructions",
+        "predicates",
+        "selector",
+        "zones",
+        "card-states",
+        "durations",
+        "modifiers",
+        "don-symbols",
+        "keywords"
+      ]
+    },
+    "Id": {
+      "description": "Un identifiant de dictionnaire, ou d'un repli : minuscules ASCII, snake_case.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)*$"
+    },
+    "CardNumber": {
+      "description": "Le numéro d'une carte du corpus.",
+      "type": "string",
+      "pattern": "^[A-Z]+[0-9]*-[0-9]+$"
+    },
+    "Form": {
+      "description": "Une forme dans la notation fermée : des caractères imprimés sans accolade ni blanc, séparés par UNE espace, et `{nom}` pour une variable de la liste fermée.",
+      "type": "string",
+      "pattern": "^(?:[^{}\\s]|\\{(?:n|m|type|quote|name|attribute|color|selector)\\})+(?: (?:[^{}\\s]|\\{(?:n|m|type|quote|name|attribute|color|selector)\\})+)*$"
+    },
+    "Strings": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "Variable": {
+      "description": "La définition d'une variable dans une langue.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "description"
+      ],
+      "properties": {
+        "kind": {
+          "description": "integer : des chiffres ; delimited : une portée entre `open` et `close` ; words : l'un des `words` ; gap : ce que lit une autre grammaire.",
+          "enum": [
+            "integer",
+            "delimited",
+            "words",
+            "gap"
+          ]
+        },
+        "open": {
+          "$ref": "#/$defs/Strings"
+        },
+        "close": {
+          "$ref": "#/$defs/Strings"
+        },
+        "words": {
+          "$ref": "#/$defs/Strings"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "delimited"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "open",
+              "close"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "words"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "words"
+            ]
+          }
+        }
+      ]
+    },
+    "Fold": {
+      "description": "Un repli nommé. `read` : appliqué à la compilation d'une forme, jamais listé ; `listed` : la relation entre deux formes listées d'une même entrée, la seconde étant la première suivie d'un des `suffixes`.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "description"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "kind": {
+          "enum": [
+            "read",
+            "listed"
+          ]
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        },
+        "equivalents": {
+          "description": "Des groupes de caractères qui se lisent comme le premier du groupe, seul à s'écrire dans une forme.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "markers": {
+          "description": "Des mots qui peuvent précéder une forme des `dictionaries` (`read`).",
+          "$ref": "#/$defs/Strings"
+        },
+        "suffixes": {
+          "description": "Ce qui suit une forme : en `read`, ce qui peut la suivre pour les `dictionaries` ; en `listed`, ce qui sépare une forme de celle qu'elle replie.",
+          "$ref": "#/$defs/Strings"
+        },
+        "dictionaries": {
+          "description": "Les dictionnaires dont les formes acceptent `markers` ou `suffixes` (`read`).",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/Dictionary"
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "listed"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "suffixes"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "markers"
+            ]
+          },
+          "then": {
+            "required": [
+              "dictionaries"
+            ]
+          }
+        }
+      ]
+    },
+    "Entry": {
+      "description": "Une entrée d'un dictionnaire et les formes que les cartes de la langue en impriment.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "dictionary",
+        "id",
+        "forms"
+      ],
+      "properties": {
+        "dictionary": {
+          "$ref": "#/$defs/Dictionary"
+        },
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "forms": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/PrintedForm"
+          }
+        }
+      }
+    },
+    "PrintedForm": {
+      "description": "Une forme et les cartes qui l'impriment ; `fold` et `of` disent, ensemble, qu'elle replie une autre forme de la même entrée par un repli `listed`.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "form",
+        "cards"
+      ],
+      "properties": {
+        "form": {
+          "$ref": "#/$defs/Form"
+        },
+        "cards": {
+          "description": "Au moins une carte qui imprime la forme, vérifiée contre le corpus par le test du lexique.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/CardNumber"
+          }
+        },
+        "fold": {
+          "$ref": "#/$defs/Id"
+        },
+        "of": {
+          "$ref": "#/$defs/Form"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "fold"
+            ]
+          },
+          "then": {
+            "required": [
+              "of"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "of"
+            ]
+          },
+          "then": {
+            "required": [
+              "fold"
+            ]
+          }
+        }
+      ]
+    },
+    "Reference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "dictionary",
+        "id"
+      ],
+      "properties": {
+        "dictionary": {
+          "$ref": "#/$defs/Dictionary"
+        },
+        "id": {
+          "$ref": "#/$defs/Id"
+        }
+      }
+    },
+    "Ambiguity": {
+      "description": "Une forme que plusieurs entrées listent. `choice` : elle est L'UNE d'elles, le parseur tranche ; `compound` : elle est TOUTES à la fois.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "form",
+        "relation",
+        "candidates",
+        "resolution"
+      ],
+      "properties": {
+        "form": {
+          "$ref": "#/$defs/Form"
+        },
+        "relation": {
+          "enum": [
+            "choice",
+            "compound"
+          ]
+        },
+        "candidates": {
+          "type": "array",
+          "minItems": 2,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/Reference"
+          }
+        },
+        "resolution": {
+          "description": "Ce sur quoi le parseur tranche, en clair (ou ce que la forme porte, pour un `compound`).",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "Unprinted": {
+      "description": "Une entrée sans forme imprimée propre dans la langue, et la raison.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "dictionary",
+        "id",
+        "reason"
+      ],
+      "properties": {
+        "dictionary": {
+          "$ref": "#/$defs/Dictionary"
+        },
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

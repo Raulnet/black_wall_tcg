@@ -1,0 +1,73 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\OnePieceCardGame\Ast\Lexicon;
+
+/**
+ * **A printed form of a dictionary entry** (one-piece E4/1.4): the text the cards print, in the closed notation of
+ * `document/ast/lexicon.md#notation` — printed characters, a space for any run of white space, `{name}` for a variable
+ * the lexicon declares (`up to {n}`, `with a cost of {n}`, `set {selector} as active`).
+ *
+ * `$cards` are the card numbers that print it (at least one, verified against the tracked corpus by the lexicon
+ * test). `$fold` names the LISTED fold that relates it to another form of the same entry, `$of` (`cards` is the
+ * `plural` of `card`, `trashes` the `third_person` of `trash`); both are null for a base form.
+ */
+final readonly class LexiconForm
+{
+    /**
+     * @param list<string> $cards
+     */
+    public function __construct(
+        public string $text,
+        public array $cards,
+        public ?string $fold = null,
+        public ?string $of = null,
+    ) {
+    }
+
+    /**
+     * The form cut by the notation, left to right. A `{` that does not open a declared variable name is a
+     * {@see \InvalidArgumentException}: the notation is closed.
+     *
+     * @param list<string> $variables the variable names the lexicon declares
+     *
+     * @return list<LexiconSegment>
+     */
+    public function segments(array $variables): array
+    {
+        $parts = preg_split('/(\{[a-z]+\}| )/', $this->text, -1, \PREG_SPLIT_DELIM_CAPTURE | \PREG_SPLIT_NO_EMPTY);
+        $segments = [];
+        foreach ($parts === false ? [] : $parts as $part) {
+            if ($part === ' ') {
+                $segments[] = new LexiconSegment(' ', null, true);
+                continue;
+            }
+            if (preg_match('/^\{([a-z]+)\}$/', $part, $match) === 1) {
+                if (!\in_array($match[1], $variables, true)) {
+                    throw new \InvalidArgumentException("Unknown variable {$part} in the form \"{$this->text}\".");
+                }
+                $segments[] = new LexiconSegment($part, $match[1]);
+                continue;
+            }
+            if (str_contains($part, '{') || str_contains($part, '}')) {
+                throw new \InvalidArgumentException("A brace outside a variable in the form \"{$this->text}\".");
+            }
+            $segments[] = new LexiconSegment($part);
+        }
+
+        return $segments;
+    }
+
+    /** @param list<string> $variables */
+    public function hasVariable(array $variables): bool
+    {
+        foreach ($this->segments($variables) as $segment) {
+            if ($segment->variable !== null) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+}
