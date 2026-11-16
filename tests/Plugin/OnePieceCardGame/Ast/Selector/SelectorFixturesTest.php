@@ -1,0 +1,178 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Plugin\OnePieceCardGame\Ast\Selector;
+
+use App\Plugin\OnePieceCardGame\Ast\Selector\SelectorReading;
+use PHPUnit\Framework\Attributes\DataProvider;
+
+/**
+ * **Every selector of the ten hand-written fixtures, read by the parser and compared to the fixture** (one-piece
+ * E4/2.3). The fixtures are the target.
+ *
+ * **Excluded from the comparison, and only these**: `refersTo` (the caller resolves an anaphora, it knows the earlier
+ * selectors) and every `Reference.target` (the assembler resolves a name or a type against the corpus, E4/3.1) — both
+ * are set to null on the two sides. Everything else is compared: `id`, `source`, `resolved`, `_unparsed`, the quantity,
+ * the owner, the categories, each filter whole, the zone.
+ *
+ * Three selectors are not read as the fixture writes them, each for a named reason, held by its own test below so that
+ * the day the reason goes, the test says so:
+ *
+ * - `OP13-003 t0.c.object` (`any DON!! cards on your field`): the lexicon prints `any number of` for `any_number`, not
+ *   `any` alone — a form to add;
+ * - `EB01-001 t0.i0.target` (`… Character cards without a Counter`): `without`, the negation of a filter, is no form
+ *   of the lexicon — the filter is read, unresolved, the negation is not;
+ * - `OP13-003 t0.i0.target` (`1 DON!! card placed during your DON!! Phase`): the participle is the caller's to place —
+ *   the parser stops at `card`, and {@see \App\Plugin\OnePieceCardGame\Ast\Selector\ParsedSelector::withRemainder()}
+ *   gives the fixture once the caller hands it the remainder.
+ */
+final class SelectorFixturesTest extends SelectorTestCase
+{
+    private const NOT_AS_WRITTEN = ['OP13-003 t0.c.object', 'EB01-001 t0.i0.target', 'OP13-003 t0.i0.target'];
+
+    /** @return iterable<string, array{string, array<string, mixed>}> */
+    public static function selectors(): iterable
+    {
+        foreach (glob(self::FIXTURES . '/*.json') ?: [] as $file) {
+            $fixture = json_decode((string) file_get_contents($file), true);
+            foreach (self::collect($fixture['artifact']) as $selector) {
+                $key = "{$fixture['card']} {$selector['id']}";
+                if (!\in_array($key, self::NOT_AS_WRITTEN, true)) {
+                    yield $key => [$fixture['card'], $selector];
+                }
+            }
+        }
+    }
+
+    /** @param array<string, mixed> $expected */
+    #[DataProvider('selectors')]
+    public function testTheParserReadsTheFixture(string $card, array $expected): void
+    {
+        $read = $this->readFixture($card, $expected);
+
+        self::assertNotNull($read['node']);
+        self::assertEquals(self::comparable($expected), self::comparable($read['node']));
+    }
+
+    public function testEverySelectorOfTheFixturesIsCounted(): void
+    {
+        $all = 0;
+        foreach (glob(self::FIXTURES . '/*.json') ?: [] as $file) {
+            $all += \count(self::collect(json_decode((string) file_get_contents($file), true)['artifact']));
+        }
+
+        self::assertSame($all, iterator_count(self::selectors()) + \count(self::NOT_AS_WRITTEN));
+    }
+
+    public function testAnyAloneIsNotAFormOfTheLexicon(): void
+    {
+        $read = $this->readFixture('OP13-003', self::find('OP13-003', 't0.c.object'));
+
+        self::assertSame(SelectorReading::None, $read['parsed']->reading);
+        self::assertSame(0, $read['parsed']->consumed);
+    }
+
+    public function testWithoutIsNotAFormOfTheLexicon(): void
+    {
+        $expected = self::find('EB01-001', 't0.i0.target');
+        $node = $this->readFixture('EB01-001', $expected)['node'];
+
+        self::assertNotNull($node);
+        self::assertFalse($node['resolved']);
+        self::assertSame('without a', $node['_unparsed'][0]['text']);
+        self::assertSame(['has_counter', false, false], [
+            $node['filters'][1]['filter'], $node['filters'][1]['negated'], $node['filters'][1]['resolved'],
+        ]);
+        // Everything else is the fixture's: the quantity, the owner, the category, the type filter, the source.
+        $expected['resolved'] = false;
+        $expected['_unparsed'] = $node['_unparsed'];
+        $expected['filters'][1]['negated'] = false;
+        $expected['filters'][1]['resolved'] = false;
+        self::assertEquals(self::comparable($expected), self::comparable($node));
+    }
+
+    public function testTheCallerHandsTheParticipleAsARemainder(): void
+    {
+        $expected = self::find('OP13-003', 't0.i0.target');
+        $text = self::face('OP13-003');
+        $tokens = self::from(self::tokens($text), $expected['source']['start']);
+        $parsed = self::parser()->parse($tokens, 't0.i0', 'target', 'text', 'en');
+
+        self::assertSame('1 DON!! card', $parsed->node['source']['text'] ?? null);
+        $remainder = array_values(array_filter(
+            \array_slice($tokens, $parsed->consumed),
+            static fn ($token): bool => $token->end <= $expected['source']['end'],
+        ));
+        $node = $parsed->withRemainder($remainder)->node;
+
+        self::assertEquals(self::comparable($expected), self::comparable((array) $node));
+    }
+
+    /**
+     * @param array<string, mixed> $expected
+     *
+     * @return array{parsed: \App\Plugin\OnePieceCardGame\Ast\Selector\ParsedSelector, node: ?array<string, mixed>}
+     */
+    private function readFixture(string $card, array $expected): array
+    {
+        $section = str_starts_with($expected['id'], 'g') ? 'trigger' : 'text';
+        $text = self::face($card, $section === 'trigger' ? 'triggerText' : 'text');
+        $cut = strrpos($expected['id'], '.');
+        $parsed = self::parser()->parse(
+            self::from(self::tokens($text), $expected['source']['start']),
+            substr($expected['id'], 0, (int) $cut),
+            substr($expected['id'], (int) $cut + 1),
+            $section,
+            'en',
+        );
+
+        return ['parsed' => $parsed, 'node' => $parsed->node];
+    }
+
+    /** @return array<string, mixed> */
+    private static function find(string $card, string $id): array
+    {
+        $fixture = json_decode((string) file_get_contents(self::FIXTURES . "/{$card}.json"), true);
+        foreach (self::collect($fixture['artifact']) as $selector) {
+            if ($selector['id'] === $id) {
+                return $selector;
+            }
+        }
+        self::fail("{$card} has no selector {$id}.");
+    }
+
+    /**
+     * Every `Selector` node of an artifact, depth first.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private static function collect(mixed $node): array
+    {
+        if (!\is_array($node)) {
+            return [];
+        }
+        $found = isset($node['categories'], $node['id']) && \array_key_exists('refersTo', $node) ? [$node] : [];
+        foreach ($node as $child) {
+            array_push($found, ...self::collect($child));
+        }
+
+        return $found;
+    }
+
+    /** The node with `refersTo` and every reference `target` set to null: what the parser does not fill. */
+    private static function comparable(mixed $node): mixed
+    {
+        if (!\is_array($node)) {
+            return $node;
+        }
+        if (\array_key_exists('refersTo', $node)) {
+            $node['refersTo'] = null;
+        }
+        if (isset($node['reference']) && \array_key_exists('target', $node)) {
+            $node['target'] = null;
+        }
+
+        return array_map(self::comparable(...), $node);
+    }
+}

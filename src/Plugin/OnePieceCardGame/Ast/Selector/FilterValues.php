@@ -1,0 +1,197 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\OnePieceCardGame\Ast\Selector;
+
+use App\Plugin\OnePieceCardGame\Ast\Lexing\Token;
+use App\Plugin\OnePieceCardGame\Ast\Lexing\TokenKind;
+
+/**
+ * **The value of a filter, read off the tokens its form spans** (one-piece E4/2.3): a number and its comparator, a
+ * reference (a type, a card name, a text between quotes — `target: null`, the assembler resolves it, E4/3.1), a
+ * state, a keyword. The VALUE comes from the token, never from a word: `{n}` is a `number` token, `{type}` a `type`
+ * token, `{name}` a `card_name` (a `keyword` token there is the keyword filter `has_keyword`).
+ *
+ * A colour and an attribute are read as filters but left `resolved: false` with no value: the lexicon lists the
+ * colour words (`red`…) without the identifier each one is (`rouge`…), and prints no attribute word at all.
+ */
+final readonly class FilterValues
+{
+    private const UNMAPPED = ['color', 'attribute'];
+
+    public function __construct(
+        private TokenStream $stream,
+        private SelectorGrammar $grammar,
+    ) {
+    }
+
+    /**
+     * @return array{list<array<string, mixed>>, int} the filters (without `source`) and the last token read
+     */
+    public function read(FormMatch $match): array
+    {
+        $id = $match->entry->id;
+        if ($match->entry->dictionary === 'card-states') {
+            return [[self::filter('state', ['state' => $id])], $match->last];
+        }
+        if (\in_array($id, $this->grammar->vocabulary->comparable, true)) {
+            return $this->number($match);
+        }
+
+        return match ($id) {
+            'name' => $this->name($match),
+            'other_than' => $this->otherThan($match),
+            'type' => [$this->types($match), $match->last],
+            'type_including' => [[self::filter('type_including', $this->references($match, TokenKind::Quote)[0]
+                ?? null)], $match->last],
+            default => [[self::filter($id, null, resolved: !\in_array($id, self::UNMAPPED, true))], $match->last],
+        };
+    }
+
+    /** @return array{list<array<string, mixed>>, int} */
+    private function number(FormMatch $match): array
+    {
+        $numbers = array_map(
+            static fn (Token $token): ?int => $token->value,
+            $this->stream->ofKind($match->first, $match->last, TokenKind::Number),
+        );
+        $ambiguity = $this->grammar->forms->table->ambiguities[$match->form->text] ?? null;
+        if ($ambiguity !== null && $ambiguity->relation === 'compound') {
+            return [[self::filter($match->entry->id, $numbers[0] ?? null, 'between', $numbers[1] ?? null)], $match->last];
+        }
+        $last = $match->last;
+        $comparator = 'equal';
+        $next = $this->stream->nextWord($last + 1);
+        $read = $next === null ? null
+            : $this->grammar->forms->longest($this->stream, $next, $this->grammar->keys('comparator'));
+        if ($read !== null && $read->entry->id !== 'between') {
+            $comparator = $read->entry->id;
+            $last = $read->last;
+        }
+
+        return [[self::filter($match->entry->id, $numbers[0] ?? null, $comparator)], $last];
+    }
+
+    /**
+     * `{name}`: a card name (`name`), or a keyword between brackets (`has_keyword`).
+     *
+     * @return array{list<array<string, mixed>>, int}
+     */
+    private function name(FormMatch $match): array
+    {
+        $token = $this->stream->tokens[$match->first];
+        if ($token->kind === TokenKind::Keyword) {
+            return [[self::filter('has_keyword', ['keyword' => $token->keyword])], $match->last];
+        }
+        [$value, $last] = $this->names($match->first);
+
+        return [[self::filter('name', $value)], $last];
+    }
+
+    /**
+     * `other than` / `other`, then a card name or names, or `this` and a category (the card itself, value null). With
+     * nothing it can read after it, the filter stands with no value: resolved when a category follows (`other
+     * Characters`), not otherwise.
+     *
+     * @return array{list<array<string, mixed>>, int}
+     */
+    private function otherThan(FormMatch $match): array
+    {
+        $forms = $this->grammar->forms;
+        $next = $this->stream->nextWord($match->last + 1);
+        if ($next === null) {
+            return [[self::filter('other_than', null, resolved: false)], $match->last];
+        }
+        $name = $forms->longest($this->stream, $next, ['selector:name']);
+        if ($name !== null && $this->stream->tokens[$next]->kind === TokenKind::CardName) {
+            [$value, $last] = $this->names($next);
+
+            return [[self::filter('other_than', $value)], $last];
+        }
+        $this_ = $forms->longest($this->stream, $next, ['selector:this']);
+        $after = $this_ === null ? null : $this->stream->nextWord($this_->last + 1);
+        $category = $after === null ? null : $forms->longest($this->stream, $after, $this->grammar->keys('category'));
+        if ($category !== null) {
+            return [[self::filter('other_than', null)], $category->last];
+        }
+        $resolved = $forms->longest($this->stream, $next, $this->grammar->keys('category')) !== null;
+
+        return [[self::filter('other_than', null, resolved: $resolved)], $match->last];
+    }
+
+    /**
+     * One card name, or several joined by the coordinator (`[A] or [B]`): one reference, or `{any: […]}`.
+     *
+     * @return array{array<string, mixed>, int}
+     */
+    private function names(int $first): array
+    {
+        $references = [self::reference('name', $this->stream->tokens[$first])];
+        $last = $first;
+        while ($this->grammar->coordinator !== null) {
+            $or = $this->stream->nextWord($last + 1);
+            if ($or === null) {
+                break;
+            }
+            $name = $this->stream->nextWord($or + 1);
+            if ($name === null || $this->stream->tokens[$or]->folded !== $this->grammar->coordinator
+                || $this->stream->tokens[$name]->kind !== TokenKind::CardName) {
+                break;
+            }
+            $references[] = self::reference('name', $this->stream->tokens[$name]);
+            $last = $name;
+        }
+
+        return [\count($references) === 1 ? $references[0] : ['any' => $references], $last];
+    }
+
+    /**
+     * `{type} type`, `{type} or {type} type` (one value, `any`), `both the {type} and {type} types` (one filter per
+     * type: they are all required).
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function types(FormMatch $match): array
+    {
+        $references = $this->references($match, TokenKind::Type);
+        if (\count($references) > 1 && $this->grammar->coordinates($match->form)) {
+            return [self::filter('type', ['any' => $references])];
+        }
+
+        return array_map(static fn (array $reference): array => self::filter('type', $reference), $references);
+    }
+
+    /** @return list<array{reference: string, text: string, target: null}> */
+    private function references(FormMatch $match, TokenKind $kind): array
+    {
+        return array_map(
+            static fn (Token $token): array => self::reference('type', $token),
+            $this->stream->ofKind($match->first, $match->last, $kind),
+        );
+    }
+
+    /** @return array{reference: string, text: string, target: null} */
+    private static function reference(string $kind, Token $token): array
+    {
+        return ['reference' => $kind, 'text' => (string) $token->inner, 'target' => null];
+    }
+
+    /** @return array<string, mixed> */
+    private static function filter(
+        string $filter,
+        mixed $value,
+        ?string $comparator = null,
+        ?int $valueMax = null,
+        bool $resolved = true,
+    ): array {
+        return [
+            'filter' => $filter,
+            'comparator' => $comparator,
+            'value' => $value,
+            'valueMax' => $valueMax,
+            'negated' => false,
+            'resolved' => $resolved,
+        ];
+    }
+}

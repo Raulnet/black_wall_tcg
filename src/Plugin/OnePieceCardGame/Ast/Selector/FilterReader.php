@@ -1,0 +1,171 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\OnePieceCardGame\Ast\Selector;
+
+use App\Plugin\OnePieceCardGame\Ast\Lexicon\LexiconEntry;
+use App\Plugin\OnePieceCardGame\Ast\Lexicon\LexiconForm;
+use App\Plugin\OnePieceCardGame\Ast\Lexing\TokenKind;
+
+/**
+ * **The filters of a selector** (one-piece E4/2.3, `document/ast/selector.md#filtres`), read in two places:
+ *
+ * - **epithets**, before the category — a form that opens on a value (`{type} type`, `{name}`, a colour,
+ *   `{attribute} attribute`), a state (`rested`), `other` ({@see SelectorGrammar::isEpithet()});
+ * - **complements**, after it — a form that opens on a printed word (`with a cost of {n}`, `other than`, `Counter`),
+ *   and a keyword between brackets (`with [Blocker]`) ({@see SelectorGrammar::isComplement()}).
+ *
+ * Each filter carries its characteristic, its comparator, its value and its `source`. A number filter without a
+ * printed comparator is `equal` (the lexicon's `unprinted` reason); `with a cost of {n} to {m}` is the compound form
+ * the lexicon declares, `between`. Two card names or two types joined by the coordinator are one `{any: […]}` value.
+ *
+ * **What is skipped is never guessed**: up to two words may stand before a filter (`without a Counter`, `with a
+ * [Trigger]` — `without` and `with` alone are forms of no entry), the first opening no form at all, the second at most
+ * an owner (`a`); one word opening no form may stand before the category, when no epithet has been read (`the number
+ * of DON!! cards`, `up to 1 additional DON!! card`). What is skipped is kept as `_unparsed` and the node is
+ * `resolved: false`; a filter after a skip is `resolved: false` too, since the word skipped may be its negation.
+ */
+final class FilterReader
+{
+    private const MAX_SKIPPED = 2;
+
+    /** The epithets before the category; returns where the category is expected. */
+    public function epithets(TokenStream $stream, ?int $at, SelectorGrammar $grammar, SelectorDraft $draft): ?int
+    {
+        $accept = static fn (LexiconForm $form, LexiconEntry $entry): bool => $grammar->isEpithet($form, $entry);
+        $isCategory = static fn (int $index): bool
+            => $grammar->forms->longest($stream, $index, $grammar->keys('category')) !== null;
+
+        return $this->loop($stream, $at, $grammar, $draft, $accept, $isCategory);
+    }
+
+    /** The complements after the category; returns where the group may go on (a zone). */
+    public function complements(TokenStream $stream, ?int $at, SelectorGrammar $grammar, SelectorDraft $draft): ?int
+    {
+        $accept = static fn (LexiconForm $form, LexiconEntry $entry): bool => $grammar->isComplement($form, $entry);
+
+        return $this->loop($stream, $at, $grammar, $draft, $accept, static fn (int $index): bool => false);
+    }
+
+    /**
+     * @param \Closure(LexiconForm, LexiconEntry): bool $accept
+     * @param \Closure(int): bool                        $stop
+     */
+    private function loop(
+        TokenStream $stream,
+        ?int $at,
+        SelectorGrammar $grammar,
+        SelectorDraft $draft,
+        \Closure $accept,
+        \Closure $stop,
+    ): ?int {
+        $skipFrom = null;
+        while ($at !== null && !$stop($at)) {
+            $match = $this->filterAt($stream, $at, $grammar, $accept);
+            if ($match !== null) {
+                $at = $this->take($match, $stream, $grammar, $draft, $skipFrom);
+                $skipFrom = null;
+                continue;
+            }
+            if ($skipFrom !== null) {
+                return $skipFrom;
+            }
+            $resume = $this->skip($stream, $at, $grammar, $draft, $accept, $stop);
+            if ($resume === null) {
+                return $at;
+            }
+            $draft->skipped[] = $stream->source($at, $this->previousWord($stream, $resume));
+            $draft->resolved = false;
+            $skipFrom = $at;
+            $at = $resume;
+        }
+
+        return $at;
+    }
+
+    /** @param \Closure(LexiconForm, LexiconEntry): bool $accept */
+    private function filterAt(TokenStream $stream, int $at, SelectorGrammar $grammar, \Closure $accept): ?FormMatch
+    {
+        $keyword = $stream->tokens[$at]->kind === TokenKind::Keyword;
+        $filter = static fn (LexiconForm $form, LexiconEntry $entry): bool => $accept($form, $entry)
+            || ($keyword && $entry->id === 'name');
+
+        return $grammar->forms->longest($stream, $at, [...$grammar->keys('filter'), ...$grammar->keys('state')], $filter);
+    }
+
+    /**
+     * Where the group resumes after one or two skippable words, when a filter (or what `$stop` waits for) follows
+     * them; null when nothing may be skipped here. Nothing is skipped before the first part of a group.
+     *
+     * @param \Closure(LexiconForm, LexiconEntry): bool $accept
+     * @param \Closure(int): bool                        $stop
+     */
+    private function skip(
+        TokenStream $stream,
+        int $at,
+        SelectorGrammar $grammar,
+        SelectorDraft $draft,
+        \Closure $accept,
+        \Closure $stop,
+    ): ?int {
+        if ($draft->isEmpty() && $draft->categories === []) {
+            return null;
+        }
+        $owners = $grammar->keys('owner');
+        $word = $at;
+        for ($skipped = 1; $skipped <= self::MAX_SKIPPED && $word !== null; ++$skipped) {
+            if ($stream->tokens[$word]->kind !== TokenKind::Word
+                || $grammar->forms->opensAnotherForm($stream, $word, $owners)) {
+                return null;
+            }
+            $owner = $grammar->forms->longest($stream, $word, $owners) !== null;
+            if ($owner && $skipped === 1) {
+                return null;
+            }
+            $next = $stream->nextWord($word + 1);
+            if ($next !== null && $this->filterAt($stream, $next, $grammar, $accept) !== null) {
+                return $next;
+            }
+            if ($next !== null && !$owner && $draft->filters === [] && $stop($next)) {
+                return $next;
+            }
+            $word = $next;
+        }
+
+        return null;
+    }
+
+    private function previousWord(TokenStream $stream, int $index): int
+    {
+        $previous = $index - 1;
+        while ($previous > 0 && $stream->tokens[$previous]->kind === TokenKind::Space) {
+            --$previous;
+        }
+
+        return $previous;
+    }
+
+    /** Builds the filter(s) a match reads, adds them to the draft, and returns the next word. */
+    private function take(
+        FormMatch $match,
+        TokenStream $stream,
+        SelectorGrammar $grammar,
+        SelectorDraft $draft,
+        ?int $skipFrom,
+    ): ?int {
+        $values = new FilterValues($stream, $grammar);
+        [$filters, $last] = $values->read($match);
+        foreach ($filters as $filter) {
+            $from = $skipFrom ?? $match->first;
+            $filter['source'] = $stream->source($from, $last);
+            if ($skipFrom !== null) {
+                $filter['resolved'] = false;
+            }
+            $draft->filters[] = $filter;
+        }
+        $draft->reach($last);
+
+        return $stream->nextWord($last + 1);
+    }
+}

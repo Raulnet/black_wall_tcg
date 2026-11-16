@@ -1,0 +1,139 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\OnePieceCardGame\Ast\Selector;
+
+use App\Plugin\OnePieceCardGame\Ast\Lexicon\LexiconEntry;
+use App\Plugin\OnePieceCardGame\Ast\Lexicon\LexiconForm;
+use App\Plugin\OnePieceCardGame\Ast\Lexicon\LexiconFormPattern;
+use App\Plugin\OnePieceCardGame\Ast\Lexicon\LexiconTable;
+
+/**
+ * **Every form of one language's lexicon, compiled once and matched on a span of tokens** (one-piece E4/2.3). A form
+ * is compiled by the reference reading of the notation ({@see LexiconFormPattern}), anchored where the match must
+ * start; it counts only when it ends on a token boundary. Among the forms of the entries asked for, the LONGEST match
+ * wins; at equal length, the form that prints the most characters (the lexicon's own rule: `[Blocker]` beats
+ * `{name}`), then the file order.
+ *
+ * No word is written here: the forms, the folds and the possessive suffix are the language file's.
+ */
+final class SelectorForms
+{
+    /** @var array<string, list<array{LexiconEntry, LexiconForm, string, int}>> entry key => [entry, form, PCRE, printed length] */
+    private array $patterns = [];
+
+    /** @var list<string> the `read` suffixes the lexicon lets follow a form of the selector (the possessive) */
+    private array $suffixes = [];
+
+    /** @var array<string, string> a character of an `equivalents` fold => the first of its group */
+    private array $equivalents = [];
+
+    public function __construct(public readonly LexiconTable $table)
+    {
+        foreach ($table->entries() as $entry) {
+            foreach ($table->forms($entry) as $form) {
+                $compiled = LexiconFormPattern::compile($form, $table, $entry);
+                $anchored = '/\G' . substr($compiled, 1, -2) . '/u';
+                $printed = \strlen((string) preg_replace('/\{[a-z]+\}/', '', $form->text));
+                $this->patterns[$entry->key()][] = [$entry, $form, $anchored, $printed];
+            }
+        }
+        foreach ($table->folds as $fold) {
+            if ($fold->kind === 'read' && \in_array('selector', $fold->dictionaries, true)) {
+                array_push($this->suffixes, ...$fold->suffixes);
+            }
+            foreach ($fold->equivalents as $group) {
+                foreach ($group as $character) {
+                    $this->equivalents[$character] = $group[0];
+                }
+            }
+        }
+    }
+
+    /**
+     * The longest form of the given entries that starts at token `$index`, or null.
+     *
+     * @param list<string>                     $keys   entry keys (`selector:up_to_n`…)
+     * @param (\Closure(LexiconForm, LexiconEntry): bool)|null $accept which of their forms may be read here
+     */
+    public function longest(TokenStream $stream, int $index, array $keys, ?\Closure $accept = null): ?FormMatch
+    {
+        $best = null;
+        $bestLength = -1;
+        $bestPrinted = -1;
+        $offset = $stream->byteStart($index);
+        foreach ($keys as $key) {
+            foreach ($this->patterns[$key] ?? [] as [$entry, $form, $pattern, $printed]) {
+                if ($accept !== null && !$accept($form, $entry)) {
+                    continue;
+                }
+                if (preg_match($pattern, $stream->text, $match, 0, $offset) !== 1 || $match[0] === '') {
+                    continue;
+                }
+                $length = \strlen($match[0]);
+                $last = $stream->tokenEndingAt($offset + $length);
+                if ($last === null || $length < $bestLength || ($length === $bestLength && $printed <= $bestPrinted)) {
+                    continue;
+                }
+                $best = new FormMatch($entry, $form, $index, $last, $this->suffixed($match[0], $form));
+                $bestLength = $length;
+                $bestPrinted = $printed;
+            }
+        }
+
+        return $best;
+    }
+
+    /**
+     * Whether a whole text is exactly one form of the given entries; the entry it is, or null.
+     *
+     * @param list<string> $keys
+     */
+    public function whole(string $text, array $keys): ?LexiconEntry
+    {
+        foreach ($keys as $key) {
+            foreach ($this->patterns[$key] ?? [] as [$entry, , $pattern]) {
+                if (preg_match($pattern, $text, $match) === 1 && $match[0] === $text) {
+                    return $entry;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Whether ANY form of the lexicon, outside the given entries, starts at token `$index`: such a word is a part of
+     * another grammar (a verb, a predicate, a duration…) and is never skipped as the text of a group.
+     *
+     * @param list<string> $except entry keys not to consider
+     */
+    public function opensAnotherForm(TokenStream $stream, int $index, array $except): bool
+    {
+        $keys = array_values(array_diff(array_keys($this->patterns), $except));
+
+        return $this->longest($stream, $index, $keys) !== null;
+    }
+
+    /** @return list<string> every entry key of one dictionary */
+    public function keysOf(string $dictionary): array
+    {
+        return array_values(array_filter(
+            array_keys($this->patterns),
+            static fn (string $key): bool => str_starts_with($key, $dictionary . ':'),
+        ));
+    }
+
+    private function suffixed(string $matched, LexiconForm $form): bool
+    {
+        $folded = strtr($matched, $this->equivalents);
+        foreach ($this->suffixes as $suffix) {
+            if (str_ends_with($folded, $suffix) && !str_ends_with($form->text, $suffix)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+}

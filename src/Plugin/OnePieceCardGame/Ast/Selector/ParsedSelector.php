@@ -1,0 +1,144 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\OnePieceCardGame\Ast\Selector;
+
+use App\Plugin\OnePieceCardGame\Ast\Lexicon\LexiconEntry;
+use App\Plugin\OnePieceCardGame\Ast\Lexing\Token;
+use App\Plugin\OnePieceCardGame\Ast\Lexing\TokenKind;
+
+/**
+ * **What the selector parser read at the head of a span** (one-piece E4/2.3, `document/ast/selector.md`).
+ *
+ * - `$reading` — what the span opens ({@see SelectorReading});
+ * - `$consumed` — how many tokens of the span were read, ZONE INCLUDED: the caller resumes at that index;
+ * - `$node` — the `Selector` node, in the exact shape of `CardAst.schema.json` 1.1 (every field present), for a
+ *   `Selection` or a `Count`; null otherwise. Its `refersTo` is always null: see `$anaphora`;
+ * - `$zone`, `$direction` — the `ZoneRef` read in the group or as the group, and the `zones.json` direction it was
+ *   printed with (`source`, `destination`, `location`, or null when no preposition was printed). The direction is
+ *   not a value of the artifact but the FIELD that holds the zone: a `location` zone is already in `$node['zone']`; a
+ *   `source` or `destination` zone is NOT, and the caller sets it as `Instruction.from` or `Instruction.to`;
+ * - `$owner` — for a `Determiner`, the owner it reads;
+ * - `$anaphora` — set when the node is an anaphora (`it`, `the rest`, `that card`): the schema then requires
+ *   `refersTo`, which only the caller can fill ({@see self::withReferent()});
+ * - `$possessive` — the group ended on the possessive `'s` (`your Leader's`): what it owns follows;
+ * - `$candidates` — for a form the lexicon declares ambiguous and the position could not decide, every candidate;
+ * - `$filters` — for a `Filter` reading (`the {Navy} type` after `has`), the `Filter` nodes read.
+ */
+final readonly class ParsedSelector
+{
+    /**
+     * @param array<string, mixed>|null $node
+     * @param array<string, mixed>|null $zone
+     * @param list<LexiconEntry>        $candidates
+     * @param list<array<string, mixed>> $filters    for a `Filter` reading, the filters read
+     */
+    public function __construct(
+        public SelectorReading $reading,
+        public int $consumed,
+        public string $section,
+        public ?array $node = null,
+        public ?array $zone = null,
+        public ?string $direction = null,
+        public ?string $owner = null,
+        public ?AnaphoraKind $anaphora = null,
+        public bool $possessive = false,
+        public array $candidates = [],
+        public array $filters = [],
+    ) {
+    }
+
+    /** @param list<LexiconEntry> $candidates */
+    public static function none(string $section, array $candidates = []): self
+    {
+        return new self(SelectorReading::None, 0, $section, candidates: $candidates);
+    }
+
+    /** Whether a node was read, resolved, with no text left. */
+    public function isFullyResolved(): bool
+    {
+        return $this->node !== null && $this->node['resolved'] === true && !isset($this->node['_unparsed']);
+    }
+
+    /**
+     * The node with its anaphora resolved: `refersTo` set to the identifier of the earlier selector the caller found.
+     *
+     * @return array<string, mixed>
+     */
+    public function withReferent(string $referent): array
+    {
+        if ($this->node === null) {
+            throw new \LogicException('No selector node to resolve.');
+        }
+
+        return [...$this->node, 'refersTo' => $referent];
+    }
+
+    /**
+     * The same reading, its node extended over tokens the CALLER knows belong to the group (a participle the
+     * instruction parser places: `1 DON!! card placed during your DON!! Phase`), kept as `_unparsed`. The tokens are
+     * the ones that follow the consumed span, in order; leading white space is kept in the source, not in the
+     * fragment. Resolution is unchanged: the caller says the text is the group's, not that it was read.
+     *
+     * @param list<Token> $tokens
+     */
+    public function withRemainder(array $tokens): self
+    {
+        if ($this->node === null || $tokens === []) {
+            return $this;
+        }
+        $stream = new TokenStream($tokens);
+        $first = $stream->nextWord(0);
+        $last = \count($tokens) - 1;
+        while ($last >= 0 && $tokens[$last]->kind === TokenKind::Space) {
+            --$last;
+        }
+        if ($first === null || $last < $first) {
+            return $this;
+        }
+        $node = $this->node;
+        $remainder = $stream->source($first, $last);
+        $node['source'] = [
+            'text' => $node['source']['text'] . $stream->source(0, $last)['text'],
+            'start' => $node['source']['start'],
+            'end' => $remainder['end'],
+        ];
+        $node['_unparsed'] = [...($node['_unparsed'] ?? []), $remainder];
+
+        return new self(
+            $this->reading,
+            $this->consumed + $last + 1,
+            $this->section,
+            self::ordered($node),
+            $this->zone,
+            $this->direction,
+            $this->owner,
+            $this->anaphora,
+            $this->possessive,
+            $this->candidates,
+            $this->filters,
+        );
+    }
+
+    /**
+     * The node's keys in the schema's order.
+     *
+     * @param array<string, mixed> $node
+     *
+     * @return array<string, mixed>
+     */
+    public static function ordered(array $node): array
+    {
+        $order = ['id', 'source', 'resolved', '_unparsed', 'quantity', 'owner', 'categories', 'filters', 'zone',
+            'refersTo'];
+        $ordered = [];
+        foreach ($order as $key) {
+            if (\array_key_exists($key, $node)) {
+                $ordered[$key] = $node[$key];
+            }
+        }
+
+        return $ordered;
+    }
+}
