@@ -201,6 +201,8 @@ php bin/console onepiece:ast:generate --set=OP-01 --dry-run        # one CardAst
 make onepiece-ast-generate
 php bin/console onepiece:ast:report-gaps --set=OP-01 --fail-on-find   # also report-unresolved, report-unparsed: counted per Set
 make onepiece-ast-report                                          # the three, on the artifacts generate left
+php bin/console onepiece:ast:coverage --check                      # the tracked per-Set coverage (resources/ast-coverage/one_piece.json)
+make onepiece-ast-coverage                                        # rewrites it; make onepiece-ast-coverage-check is its guard
 
 # The rule INDEX of a game — voir docs/tasks/task-45-index-par-numero-de-regle.md
 # Resolved by GAME=: each plugin carries its own recipe (tools/rules/{plugin}/rules.mk) and shares

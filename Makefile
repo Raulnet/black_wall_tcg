@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails onepiece-game-create onepiece-cards-import onepiece-decks-import rules-import rules-import-all rules-index rules-check docs-check tasks-index tasks-check checklist context-size context-check check-anchors rules-diff rules-impact rules-convert moteur-index moteur-check decks-import test test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-index deck-index-check deck-analyse deck-baseline deck-position kpi-coverage scenario-agreement effects-coverage mechanics-backlog game-measure game-simulate ai-optimize keywords-discover onepiece-keywords-discover onepiece-ast-census onepiece-ast-generate onepiece-ast-report keywords-long-forms js js-install js-check js-test js-e2e js-e2e-full e2e-server e2e-server-stop
+.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails onepiece-game-create onepiece-cards-import onepiece-decks-import rules-import rules-import-all rules-index rules-check docs-check tasks-index tasks-check checklist context-size context-check check-anchors rules-diff rules-impact rules-convert moteur-index moteur-check decks-import test test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-index deck-index-check deck-analyse deck-baseline deck-position kpi-coverage scenario-agreement effects-coverage mechanics-backlog game-measure game-simulate ai-optimize keywords-discover onepiece-keywords-discover onepiece-ast-census onepiece-ast-generate onepiece-ast-report onepiece-ast-coverage onepiece-ast-coverage-check keywords-long-forms js js-install js-check js-test js-e2e js-e2e-full e2e-server e2e-server-stop
 
 GAME ?= riftbound
 # Les quatre domaines de `phpunit.dist.xml`, listés ici parce que `test-suites-check` les
@@ -321,6 +321,22 @@ onepiece-ast-report: ## The three One Piece compiler reports, per Set (ARGS="--s
 	docker compose exec php php bin/console onepiece:ast:report-unresolved --limit=$(LIMIT) $(ARGS)
 	docker compose exec php php bin/console onepiece:ast:report-unparsed --limit=$(LIMIT) $(ARGS)
 	docker compose exec php php bin/console onepiece:ast:report-gaps --limit=$(LIMIT) $(ARGS)
+
+## onepiece-ast-coverage: Écrit la couverture SUIVIE du compilateur One Piece, par Set (one-piece E4/4.3)
+# `resources/ast-coverage/one_piece.json`, depuis les artefacts d'un `onepiece-ast-generate` complet : relire son diff,
+# un compte qui bouge est le résultat. Aucun seuil. Refuse d'écrire sans artefacts ou après un run partiel.
+onepiece-ast-coverage: ## Write the tracked One Piece compiler coverage (resources/ast-coverage/one_piece.json)
+	docker compose exec php php bin/console onepiece:ast:coverage $(ARGS)
+
+## onepiece-ast-coverage-check: le garde — échoue quand le fichier suivi ne correspond plus aux artefacts (E4/4.3)
+# N'écrit rien et nomme chaque compte qui a bougé. Les artefacts sont ignorés par git : sans eux (ou sans run complet,
+# ou sans conteneur) il DIT « RIEN N'EST VÉRIFIÉ » et sort à 0. Câblé nulle part : ni `rules-check`, ni `make db`.
+onepiece-ast-coverage-check: ## Fail when the tracked One Piece coverage no longer matches the artifacts
+	@if ! docker compose ps --status running --services 2>/dev/null | grep -qx php; then \
+		echo "onepiece-ast-coverage-check : RIEN N'EST VÉRIFIÉ — le conteneur php ne tourne pas (make start)."; \
+	else \
+		docker compose exec php php bin/console onepiece:ast:coverage --check $(ARGS); \
+	fi
 
 ## keywords-long-forms: Les cartes qui écrivent la définition d'un mot-clef sans le porter
 # Le JUMEAU du précédent, et le cas symétrique : un set arrive avec un mot-clef qui REBAPTISE

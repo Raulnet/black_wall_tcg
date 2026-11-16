@@ -1,0 +1,2154 @@
+{
+    "game": "one_piece",
+    "version": "1.0",
+    "source": "onepiece:ast:coverage — onepiece:ast:generate, puis les trois onepiece:ast:report-*",
+    "total": {
+        "numbers": 2941,
+        "artifacts": 2941,
+        "withoutDiagnostic": 1554,
+        "unresolved": {
+            "cards": 2941,
+            "with_text": 2648,
+            "all_resolved": 1653,
+            "cards_unresolved": 995,
+            "nodes": 2526,
+            "cause": 113,
+            "unparsed": 1160,
+            "ancestor": 1253,
+            "silent": 0,
+            "anonymous": 36,
+            "no_category": 21,
+            "no_face": 0
+        },
+        "unparsed": {
+            "cards": 2941,
+            "cards_unparsed": 967,
+            "fragments": 1182,
+            "characters": 44199
+        },
+        "gaps": {
+            "abandoned": 0,
+            "missing": 0,
+            "no_face": 0,
+            "dangling_reference": 0,
+            "parenthesis_kept": 1,
+            "consumed_unrepresented": 0,
+            "parenthesis_dropped": 529
+        },
+        "found": {
+            "unresolved": 2562,
+            "unparsed": 1182,
+            "gaps": 1
+        }
+    },
+    "bySet": {
+        "OP-01": {
+            "numbers": 121,
+            "artifacts": 121,
+            "withoutDiagnostic": 65,
+            "unresolved": {
+                "cards": 121,
+                "with_text": 105,
+                "all_resolved": 76,
+                "cards_unresolved": 29,
+                "nodes": 69,
+                "cause": 2,
+                "unparsed": 32,
+                "ancestor": 35,
+                "silent": 0,
+                "anonymous": 0,
+                "no_category": 1,
+                "no_face": 0
+            },
+            "unparsed": {
+                "cards": 121,
+                "cards_unparsed": 29,
+                "fragments": 33,
+                "characters": 1040
+            },
+            "gaps": {
+                "abandoned": 0,
+                "missing": 0,
+                "no_face": 0,
+                "dangling_reference": 0,
+                "parenthesis_kept": 0,
+                "consumed_unrepresented": 0,
+                "parenthesis_dropped": 37
+            }
+        },
+        "OP-02": {
+            "numbers": 121,
+            "artifacts": 121,
+            "withoutDiagnostic": 65,
+            "unresolved": {
+                "cards": 121,
+                "with_text": 101,
+                "all_resolved": 70,
+                "cards_unresolved": 31,
+                "nodes": 71,
+                "cause": 3,
+                "unparsed": 33,
+                "ancestor": 35,
+                "silent": 0,
+                "anonymous": 0,
+                "no_category": 0,
+                "no_face": 0
+            },
+            "unparsed": {
+                "cards": 121,
+                "cards_unparsed": 31,
+                "fragments": 38,
+                "characters": 1312
+            },
+            "gaps": {
+                "abandoned": 0,
+                "missing": 0,
+                "no_face": 0,
+                "dangling_reference": 0,
+                "parenthesis_kept": 1,
+                "consumed_unrepresented": 0,
+                "parenthesis_dropped": 32
+            }
+        },
+        "OP-03": {
+            "numbers": 122,
+            "artifacts": 122,
+            "withoutDiagnostic": 71,
+            "unresolved": {
+                "cards": 122,
+                "with_text": 107,
+                "all_resolved": 78,
+                "cards_unresolved": 29,
+                "nodes": 69,
+                "cause": 2,
+                "unparsed": 31,
+                "ancestor": 36,
+                "silent": 0,
+                "anonymous": 1,
+                "no_category": 1,
+                "no_face": 0
+            },
+            "unparsed": {
+                "cards": 122,
+                "cards_unparsed": 28,
+                "fragments": 32,
+                "characters": 878
+            },
+            "gaps": {
+                "abandoned": 0,
+                "missing": 0,
+                "no_face": 0,
+                "dangling_reference": 0,
+                "parenthesis_kept": 0,
+                "consumed_unrepresented": 0,
+                "parenthesis_dropped": 33
+            }
+        },
+        "OP-04": {
+            "numbers": 119,
+            "artifacts": 119,
+            "withoutDiagnostic": 53,
+            "unresolved": {
+                "cards": 119,
+                "with_text": 111,
+                "all_resolved": 73,
+                "cards_unresolved": 38,
+                "nodes": 92,
+                "cause": 4,
+                "unparsed": 41,
+                "ancestor": 47,
+                "silent": 0,
+                "anonymous": 0,
+                "no_category": 0,
+                "no_face": 0
+            },
+            "unparsed": {
+                "cards": 119,
+                "cards_unparsed": 36,
+                "fragments": 41,
+                "characters": 1543
+            },
+            "gaps": {
+                "abandoned": 0,
+                "missing": 0,
+                "no_face": 0,
+                "dangling_reference": 0,
+                "parenthesis_kept": 0,
+                "consumed_unrepresented": 0,
+                "parenthesis_dropped": 40
+            }
+        },
+        "OP-05": {
+            "numbers": 118,
+            "artifacts": 118,
+            "withoutDiagnostic": 57,
+            "unresolved": {
+                "cards": 118,
+                "with_text": 112,
+                "all_resolved": 77,
+                "cards_unresolved": 35,
+                "nodes": 92,
+                "cause": 4,
+                "unparsed": 41,
+                "ancestor": 47,
+                "silent": 0,
+                "anonymous": 0,
+                "no_category": 0,
+                "no_face": 0
+            },
+            "unparsed": {
+                "cards": 118,
+                "cards_unparsed": 34,
+                "fragments": 42,
+                "characters": 1309
+            },
+            "gaps": {
+                "abandoned": 0,
+                "missing": 0,
+                "no_face": 0,
+                "dangling_reference": 0,
+                "parenthesis_kept": 0,
+                "consumed_unrepresented": 0,
+                "parenthesis_dropped": 27
+            }
+        },
+        "OP-06": {
+            "numbers": 119,
+            "artifacts": 119,
+            "withoutDiagnostic": 51,
+            "unresolved": {
+                "cards": 119,
+                "with_text": 112,
+                "all_resolved": 61,
+                "cards_unresolved": 51,
+                "nodes": 141,
+                "cause": 7,
+                "unparsed": 63,
+                "ancestor": 71,
+                "silent": 0,
+                "anonymous": 1,
+                "no_category": 0,
+                "no_face": 0
+            },
+            "unparsed": {
+                "cards": 119,
+                "cards_unparsed": 49,
+                "fragments": 64,
+                "characters": 1961
+            },
+            "gaps": {
+                "abandoned": 0,
+                "missing": 0,
+                "no_face": 0,
+                "dangling_reference": 0,
+                "parenthesis_kept": 0,
+                "consumed_unrepresented": 0,
+                "parenthesis_dropped": 28
+            }
+        },
+        "OP-07": {
+            "numbers": 119,
+            "artifacts": 119,
+            "withoutDiagnostic": 61,
+            "unresolved": {
+                "cards": 119,
+                "with_text": 113,
+                "all_resolved": 77,
+                "cards_unresolved": 36,
+                "nodes": 97,
+                "cause": 4,
+                "unparsed": 50,
+                "ancestor": 43,
+                "silent": 0,
+                "anonymous": 2,
+                "no_category": 1,
+                "no_face": 0
+            },
+            "unparsed": {
+                "cards": 119,
+                "cards_unparsed": 36,
+                "fragments": 50,
+                "characters": 1689
+            },
+            "gaps": {
+                "abandoned": 0,
+                "missing": 0,
+                "no_face": 0,
+                "dangling_reference": 0,
+                "parenthesis_kept": 0,
+                "consumed_unrepresented": 0,
+                "parenthesis_dropped": 31
+            }
+        },
+        "OP-08": {
+            "numbers": 119,
+            "artifacts": 119,
+            "withoutDiagnostic": 68,
+            "unresolved": {
+                "cards": 119,
+                "with_text": 109,
+                "all_resolved": 72,
+                "cards_unresolved": 37,
+                "nodes": 90,
+                "cause": 5,
+                "unparsed": 39,
+                "ancestor": 46,
+                "silent": 0,
+                "anonymous": 3,
+                "no_category": 0,
+                "no_face": 0
+            },
+            "unparsed": {
+                "cards": 119,
+                "cards_unparsed": 34,
+                "fragments": 39,
+                "characters": 1672
+            },
+            "gaps": {
+                "abandoned": 0,
+                "missing": 0,
+                "no_face": 0,
+                "dangling_reference": 0,
+                "parenthesis_kept": 0,
+                "consumed_unrepresented": 0,
+                "parenthesis_dropped": 22
+            }
+        },
+        "OP-09": {
+            "numbers": 119,
+            "artifacts": 119,
+            "withoutDiagnostic": 65,
+            "unresolved": {
+                "cards": 119,
+                "with_text": 109,
+                "all_resolved": 70,
+                "cards_unresolved": 39,
+                "nodes": 107,
+                "cause": 8,
+                "unparsed": 47,
+                "ancestor": 52,
+                "silent": 0,
+                "anonymous": 1,
+                "no_category": 3,
+                "no_face": 0
+            },
+            "unparsed": {
+                "cards": 119,
+                "cards_unparsed": 36,
+                "fragments": 48,
+                "characters": 1858
+            },
+            "gaps": {
+                "abandoned": 0,
+                "missing": 0,
+                "no_face": 0,
+                "dangling_reference": 0,
+                "parenthesis_kept": 0,
+                "consumed_unrepresented": 0,
+                "parenthesis_dropped": 19
+            }
+        },
+        "OP-10": {
+            "numbers": 119,
+            "artifacts": 119,
+            "withoutDiagnostic": 78,
+            "unresolved": {
+                "cards": 119,
+                "with_text": 108,
+                "all_resolved": 76,
+                "cards_unresolved": 32,
+                "nodes": 77,
+                "cause": 3,
+                "unparsed": 37,
+                "ancestor": 37,
+                "silent": 0,
+                "anonymous": 0,
+                "no_category": 1,
+                "no_face": 0
+            },
+            "unparsed": {
+                "cards": 119,
+                "cards_unparsed": 32,
+                "fragments": 38,
+                "characters": 1623
+            },
+            "gaps": {
+                "abandoned": 0,
+                "missing": 0,
+                "no_face": 0,
+                "dangling_reference": 0,
+                "parenthesis_kept": 0,
+                "consumed_unrepresented": 0,
+                "parenthesis_dropped": 11
+            }
+        },
+        "OP-11": {
+            "numbers": 119,
+            "artifacts": 119,
+            "withoutDiagnostic": 60,
+            "unresolved": {
+                "cards": 119,
+                "with_text": 98,
+                "all_resolved": 49,
+                "cards_unresolved": 49,
+                "nodes": 123,
+                "cause": 7,
+                "unparsed": 61,
+                "ancestor": 55,
+                "silent": 0,
+                "anonymous": 1,
+                "no_category": 4,
+                "no_face": 0
+            },
+            "unparsed": {
+                "cards": 119,
+                "cards_unparsed": 49,
+                "fragments": 61,
+                "characters": 2062
+            },
+            "gaps": {
+                "abandoned": 0,
+                "missing": 0,
+                "no_face": 0,
+                "dangling_reference": 0,
+                "parenthesis_kept": 0,
+                "consumed_unrepresented": 0,
+                "parenthesis_dropped": 15
+            }
+        },
+        "OP-12": {
+            "numbers": 119,
+            "artifacts": 119,
+            "withoutDiagnostic": 65,
+            "unresolved": {
+                "cards": 119,
+                "with_text": 95,
+                "all_resolved": 48,
+                "cards_unresolved": 47,
+                "nodes": 135,
+                "cause": 10,
+                "unparsed": 64,
+                "ancestor": 61,
+                "silent": 0,
+                "anonymous": 2,
+                "no_category": 2,
+                "no_face": 0
+            },
+            "unparsed": {
+                "cards": 119,
+                "cards_unparsed": 47,
+                "fragments": 67,
+                "characters": 2351
+            },
+            "gaps": {
+                "abandoned": 0,
+                "missing": 0,
+                "no_face": 0,
+                "dangling_reference": 0,
+                "parenthesis_kept": 0,
+                "consumed_unrepresented": 0,
+                "parenthesis_dropped": 9
+            }
+        },
+        "OP-13": {
+            "numbers": 120,
+            "artifacts": 120,
+            "withoutDiagnostic": 68,
+            "unresolved": {
+                "cards": 120,
+                "with_text": 104,
+                "all_resolved": 56,
+                "cards_unresolved": 48,
+                "nodes": 110,
+                "cause": 4,
+                "unparsed": 51,
+                "ancestor": 55,
+                "silent": 0,
+                "anonymous": 0,
+                "no_category": 2,
+                "no_face": 0
+            },
+            "unparsed": {
+                "cards": 120,
+                "cards_unparsed": 49,
+                "fragments": 53,
+                "characters": 2121
+            },
+            "gaps": {
+                "abandoned": 0,
+                "missing": 0,
+                "no_face": 0,
+                "dangling_reference": 0,
+                "parenthesis_kept": 0,
+                "consumed_unrepresented": 0,
+                "parenthesis_dropped": 5
+            }
+        },
+        "OP14-EB04": {
+            "numbers": 151,
+            "artifacts": 151,
+            "withoutDiagnostic": 80,
+            "unresolved": {
+                "cards": 151,
+                "with_text": 143,
+                "all_resolved": 79,
+                "cards_unresolved": 64,
+                "nodes": 169,
+                "cause": 12,
+                "unparsed": 68,
+                "ancestor": 89,
+                "silent": 0,
+                "anonymous": 4,
+                "no_category": 0,
+                "no_face": 0
+            },
+            "unparsed": {
+                "cards": 151,
+                "cards_unparsed": 58,
+                "fragments": 69,
+                "characters": 2300
+            },
+            "gaps": {
+                "abandoned": 0,
+                "missing": 0,
+                "no_face": 0,
+                "dangling_reference": 0,
+                "parenthesis_kept": 0,
+                "consumed_unrepresented": 0,
+                "parenthesis_dropped": 11
+            }
+        },
+        "OP15-EB04": {
+            "numbers": 149,
+            "artifacts": 149,
+            "withoutDiagnostic": 71,
+            "unresolved": {
+                "cards": 149,
+                "with_text": 143,
+                "all_resolved": 78,
+                "cards_unresolved": 65,
+                "nodes": 165,
+                "cause": 3,
+                "unparsed": 80,
+                "ancestor": 82,
+                "silent": 0,
+                "anonymous": 3,
+                "no_category": 1,
+                "no_face": 0
+            },
+            "unparsed": {
+                "cards": 149,
+                "cards_unparsed": 64,
+                "fragments": 82,
+                "characters": 3576
+            },
+            "gaps": {
+                "abandoned": 0,
+                "missing": 0,
+                "no_face": 0,
+                "dangling_reference": 0,
+                "parenthesis_kept": 0,
+                "consumed_unrepresented": 0,
+                "parenthesis_dropped": 17
+            }
+        },
+        "OP-16": {
+            "numbers": 119,
+            "artifacts": 119,
+            "withoutDiagnostic": 66,
+            "unresolved": {
+                "cards": 119,
+                "with_text": 110,
+                "all_resolved": 67,
+                "cards_unresolved": 43,
+                "nodes": 108,
+                "cause": 3,
+                "unparsed": 50,
+                "ancestor": 55,
+                "silent": 0,
+                "anonymous": 1,
+                "no_category": 2,
+                "no_face": 0
+            },
+            "unparsed": {
+                "cards": 119,
+                "cards_unparsed": 43,
+                "fragments": 50,
+                "characters": 2208
+            },
+            "gaps": {
+                "abandoned": 0,
+                "missing": 0,
+                "no_face": 0,
+                "dangling_reference": 0,
+                "parenthesis_kept": 0,
+                "consumed_unrepresented": 0,
+                "parenthesis_dropped": 12
+            }
+        },
+        "OP-17": {
+            "numbers": 119,
+            "artifacts": 119,
+            "withoutDiagnostic": 65,
+            "unresolved": {
+                "cards": 119,
+                "with_text": 113,
+                "all_resolved": 72,
+                "cards_unresolved": 41,
+                "nodes": 110,
+                "cause": 5,
+                "unparsed": 53,
+                "ancestor": 52,
+                "silent": 0,
+                "anonymous": 0,
+                "no_category": 0,
+                "no_face": 0
+            },
+            "unparsed": {
+                "cards": 119,
+                "cards_unparsed": 41,
+                "fragments": 53,
+                "characters": 2696
+            },
+            "gaps": {
+                "abandoned": 0,
+                "missing": 0,
+                "no_face": 0,
+                "dangling_reference": 0,
+                "parenthesis_kept": 0,
+                "consumed_unrepresented": 0,
+                "parenthesis_dropped": 14
+            }
+        },
+        "OP-18": {
+            "numbers": 119,
+            "artifacts": 119,
+            "withoutDiagnostic": 54,
+            "unresolved": {
+                "cards": 119,
+                "with_text": 112,
+                "all_resolved": 63,
+                "cards_unresolved": 49,
+                "nodes": 128,
+                "cause": 3,
+                "unparsed": 58,
+                "ancestor": 67,
+                "silent": 0,
+                "anonymous": 9,
+                "no_category": 0,
+                "no_face": 0
+            },
+            "unparsed": {
+                "cards": 119,
+                "cards_unparsed": 46,
+                "fragments": 58,
+                "characters": 2179
+            },
+            "gaps": {
+                "abandoned": 0,
+                "missing": 0,
+                "no_face": 0,
+                "dangling_reference": 0,
+                "parenthesis_kept": 0,
+                "consumed_unrepresented": 0,
+                "parenthesis_dropped": 18
+            }
+        },
+        "EB-01": {
+            "numbers": 61,
+            "artifacts": 61,
+            "withoutDiagnostic": 33,
+            "unresolved": {
+                "cards": 61,
+                "with_text": 55,
+                "all_resolved": 38,
+                "cards_unresolved": 17,
+                "nodes": 43,
+                "cause": 1,
+                "unparsed": 20,
+                "ancestor": 22,
+                "silent": 0,
+                "anonymous": 0,
+                "no_category": 0,
+                "no_face": 0
+            },
+            "unparsed": {
+                "cards": 61,
+                "cards_unparsed": 16,
+                "fragments": 20,
+                "characters": 613
+            },
+            "gaps": {
+                "abandoned": 0,
+                "missing": 0,
+                "no_face": 0,
+                "dangling_reference": 0,
+                "parenthesis_kept": 0,
+                "consumed_unrepresented": 0,
+                "parenthesis_dropped": 16
+            }
+        },
+        "EB-02": {
+            "numbers": 61,
+            "artifacts": 61,
+            "withoutDiagnostic": 34,
+            "unresolved": {
+                "cards": 61,
+                "with_text": 55,
+                "all_resolved": 29,
+                "cards_unresolved": 26,
+                "nodes": 72,
+                "cause": 4,
+                "unparsed": 32,
+                "ancestor": 36,
+                "silent": 0,
+                "anonymous": 1,
+                "no_category": 1,
+                "no_face": 0
+            },
+            "unparsed": {
+                "cards": 61,
+                "cards_unparsed": 25,
+                "fragments": 32,
+                "characters": 1114
+            },
+            "gaps": {
+                "abandoned": 0,
+                "missing": 0,
+                "no_face": 0,
+                "dangling_reference": 0,
+                "parenthesis_kept": 0,
+                "consumed_unrepresented": 0,
+                "parenthesis_dropped": 1
+            }
+        },
+        "EB-03": {
+            "numbers": 62,
+            "artifacts": 62,
+            "withoutDiagnostic": 33,
+            "unresolved": {
+                "cards": 62,
+                "with_text": 59,
+                "all_resolved": 34,
+                "cards_unresolved": 25,
+                "nodes": 56,
+                "cause": 0,
+                "unparsed": 28,
+                "ancestor": 28,
+                "silent": 0,
+                "anonymous": 1,
+                "no_category": 0,
+                "no_face": 0
+            },
+            "unparsed": {
+                "cards": 62,
+                "cards_unparsed": 25,
+                "fragments": 28,
+                "characters": 1086
+            },
+            "gaps": {
+                "abandoned": 0,
+                "missing": 0,
+                "no_face": 0,
+                "dangling_reference": 0,
+                "parenthesis_kept": 0,
+                "consumed_unrepresented": 0,
+                "parenthesis_dropped": 4
+            }
+        },
+        "EB-05": {
+            "numbers": 61,
+            "artifacts": 61,
+            "withoutDiagnostic": 36,
+            "unresolved": {
+                "cards": 61,
+                "with_text": 55,
+                "all_resolved": 31,
+                "cards_unresolved": 24,
+                "nodes": 65,
+                "cause": 4,
+                "unparsed": 25,
+                "ancestor": 36,
+                "silent": 0,
+                "anonymous": 2,
+                "no_category": 0,
+                "no_face": 0
+            },
+            "unparsed": {
+                "cards": 61,
+                "cards_unparsed": 21,
+                "fragments": 25,
+                "characters": 1034
+            },
+            "gaps": {
+                "abandoned": 0,
+                "missing": 0,
+                "no_face": 0,
+                "dangling_reference": 0,
+                "parenthesis_kept": 0,
+                "consumed_unrepresented": 0,
+                "parenthesis_dropped": 1
+            }
+        },
+        "PRB-01": {
+            "numbers": 4,
+            "artifacts": 4,
+            "withoutDiagnostic": 1,
+            "unresolved": {
+                "cards": 4,
+                "with_text": 4,
+                "all_resolved": 2,
+                "cards_unresolved": 2,
+                "nodes": 4,
+                "cause": 0,
+                "unparsed": 2,
+                "ancestor": 2,
+                "silent": 0,
+                "anonymous": 0,
+                "no_category": 0,
+                "no_face": 0
+            },
+            "unparsed": {
+                "cards": 4,
+                "cards_unparsed": 2,
+                "fragments": 2,
+                "characters": 126
+            },
+            "gaps": {
+                "abandoned": 0,
+                "missing": 0,
+                "no_face": 0,
+                "dangling_reference": 0,
+                "parenthesis_kept": 0,
+                "consumed_unrepresented": 0,
+                "parenthesis_dropped": 2
+            }
+        },
+        "PRB-02": {
+            "numbers": 18,
+            "artifacts": 18,
+            "withoutDiagnostic": 5,
+            "unresolved": {
+                "cards": 18,
+                "with_text": 18,
+                "all_resolved": 9,
+                "cards_unresolved": 9,
+                "nodes": 19,
+                "cause": 1,
+                "unparsed": 10,
+                "ancestor": 8,
+                "silent": 0,
+                "anonymous": 0,
+                "no_category": 1,
+                "no_face": 0
+            },
+            "unparsed": {
+                "cards": 18,
+                "cards_unparsed": 9,
+                "fragments": 11,
+                "characters": 573
+            },
+            "gaps": {
+                "abandoned": 0,
+                "missing": 0,
+                "no_face": 0,
+                "dangling_reference": 0,
+                "parenthesis_kept": 0,
+                "consumed_unrepresented": 0,
+                "parenthesis_dropped": 4
+            }
+        },
+        "ST-01": {
+            "numbers": 17,
+            "artifacts": 17,
+            "withoutDiagnostic": 8,
+            "unresolved": {
+                "cards": 17,
+                "with_text": 13,
+                "all_resolved": 6,
+                "cards_unresolved": 7,
+                "nodes": 18,
+                "cause": 2,
+                "unparsed": 8,
+                "ancestor": 8,
+                "silent": 0,
+                "anonymous": 0,
+                "no_category": 0,
+                "no_face": 0
+            },
+            "unparsed": {
+                "cards": 17,
+                "cards_unparsed": 7,
+                "fragments": 9,
+                "characters": 209
+            },
+            "gaps": {
+                "abandoned": 0,
+                "missing": 0,
+                "no_face": 0,
+                "dangling_reference": 0,
+                "parenthesis_kept": 0,
+                "consumed_unrepresented": 0,
+                "parenthesis_dropped": 3
+            }
+        },
+        "ST-02": {
+            "numbers": 17,
+            "artifacts": 17,
+            "withoutDiagnostic": 12,
+            "unresolved": {
+                "cards": 17,
+                "with_text": 13,
+                "all_resolved": 12,
+                "cards_unresolved": 1,
+                "nodes": 4,
+                "cause": 1,
+                "unparsed": 1,
+                "ancestor": 2,
+                "silent": 0,
+                "anonymous": 0,
+                "no_category": 0,
+                "no_face": 0
+            },
+            "unparsed": {
+                "cards": 17,
+                "cards_unparsed": 1,
+                "fragments": 1,
+                "characters": 72
+            },
+            "gaps": {
+                "abandoned": 0,
+                "missing": 0,
+                "no_face": 0,
+                "dangling_reference": 0,
+                "parenthesis_kept": 0,
+                "consumed_unrepresented": 0,
+                "parenthesis_dropped": 4
+            }
+        },
+        "ST-03": {
+            "numbers": 17,
+            "artifacts": 17,
+            "withoutDiagnostic": 10,
+            "unresolved": {
+                "cards": 17,
+                "with_text": 13,
+                "all_resolved": 10,
+                "cards_unresolved": 3,
+                "nodes": 8,
+                "cause": 0,
+                "unparsed": 3,
+                "ancestor": 5,
+                "silent": 0,
+                "anonymous": 0,
+                "no_category": 0,
+                "no_face": 0
+            },
+            "unparsed": {
+                "cards": 17,
+                "cards_unparsed": 3,
+                "fragments": 3,
+                "characters": 38
+            },
+            "gaps": {
+                "abandoned": 0,
+                "missing": 0,
+                "no_face": 0,
+                "dangling_reference": 0,
+                "parenthesis_kept": 0,
+                "consumed_unrepresented": 0,
+                "parenthesis_dropped": 5
+            }
+        },
+        "ST-04": {
+            "numbers": 17,
+            "artifacts": 17,
+            "withoutDiagnostic": 7,
+            "unresolved": {
+                "cards": 17,
+                "with_text": 13,
+                "all_resolved": 12,
+                "cards_unresolved": 1,
+                "nodes": 3,
+                "cause": 0,
+                "unparsed": 1,
+                "ancestor": 2,
+                "silent": 0,
+                "anonymous": 0,
+                "no_category": 0,
+                "no_face": 0
+            },
+            "unparsed": {
+                "cards": 17,
+                "cards_unparsed": 1,
+                "fragments": 1,
+                "characters": 13
+            },
+            "gaps": {
+                "abandoned": 0,
+                "missing": 0,
+                "no_face": 0,
+                "dangling_reference": 0,
+                "parenthesis_kept": 0,
+                "consumed_unrepresented": 0,
+                "parenthesis_dropped": 11
+            }
+        },
+        "ST-05": {
+            "numbers": 17,
+            "artifacts": 17,
+            "withoutDiagnostic": 8,
+            "unresolved": {
+                "cards": 17,
+                "with_text": 13,
+                "all_resolved": 11,
+                "cards_unresolved": 2,
+                "nodes": 4,
+                "cause": 0,
+                "unparsed": 2,
+                "ancestor": 2,
+                "silent": 0,
+                "anonymous": 0,
+                "no_category": 0,
+                "no_face": 0
+            },
+            "unparsed": {
+                "cards": 17,
+                "cards_unparsed": 2,
+                "fragments": 2,
+                "characters": 49
+            },
+            "gaps": {
+                "abandoned": 0,
+                "missing": 0,
+                "no_face": 0,
+                "dangling_reference": 0,
+                "parenthesis_kept": 0,
+                "consumed_unrepresented": 0,
+                "parenthesis_dropped": 9
+            }
+        },
+        "ST-06": {
+            "numbers": 17,
+            "artifacts": 17,
+            "withoutDiagnostic": 12,
+            "unresolved": {
+                "cards": 17,
+                "with_text": 13,
+                "all_resolved": 10,
+                "cards_unresolved": 3,
+                "nodes": 6,
+                "cause": 0,
+                "unparsed": 3,
+                "ancestor": 3,
+                "silent": 0,
+                "anonymous": 0,
+                "no_category": 0,
+                "no_face": 0
+            },
+            "unparsed": {
+                "cards": 17,
+                "cards_unparsed": 3,
+                "fragments": 3,
+                "characters": 81
+            },
+            "gaps": {
+                "abandoned": 0,
+                "missing": 0,
+                "no_face": 0,
+                "dangling_reference": 0,
+                "parenthesis_kept": 0,
+                "consumed_unrepresented": 0,
+                "parenthesis_dropped": 3
+            }
+        },
+        "ST-07": {
+            "numbers": 17,
+            "artifacts": 17,
+            "withoutDiagnostic": 9,
+            "unresolved": {
+                "cards": 17,
+                "with_text": 13,
+                "all_resolved": 9,
+                "cards_unresolved": 4,
+                "nodes": 13,
+                "cause": 2,
+                "unparsed": 5,
+                "ancestor": 6,
+                "silent": 0,
+                "anonymous": 0,
+                "no_category": 0,
+                "no_face": 0
+            },
+            "unparsed": {
+                "cards": 17,
+                "cards_unparsed": 4,
+                "fragments": 5,
+                "characters": 146
+            },
+            "gaps": {
+                "abandoned": 0,
+                "missing": 0,
+                "no_face": 0,
+                "dangling_reference": 0,
+                "parenthesis_kept": 0,
+                "consumed_unrepresented": 0,
+                "parenthesis_dropped": 5
+            }
+        },
+        "ST-08": {
+            "numbers": 15,
+            "artifacts": 15,
+            "withoutDiagnostic": 10,
+            "unresolved": {
+                "cards": 15,
+                "with_text": 11,
+                "all_resolved": 8,
+                "cards_unresolved": 3,
+                "nodes": 7,
+                "cause": 0,
+                "unparsed": 4,
+                "ancestor": 3,
+                "silent": 0,
+                "anonymous": 0,
+                "no_category": 0,
+                "no_face": 0
+            },
+            "unparsed": {
+                "cards": 15,
+                "cards_unparsed": 3,
+                "fragments": 4,
+                "characters": 109
+            },
+            "gaps": {
+                "abandoned": 0,
+                "missing": 0,
+                "no_face": 0,
+                "dangling_reference": 0,
+                "parenthesis_kept": 0,
+                "consumed_unrepresented": 0,
+                "parenthesis_dropped": 2
+            }
+        },
+        "ST-09": {
+            "numbers": 15,
+            "artifacts": 15,
+            "withoutDiagnostic": 12,
+            "unresolved": {
+                "cards": 15,
+                "with_text": 11,
+                "all_resolved": 10,
+                "cards_unresolved": 1,
+                "nodes": 2,
+                "cause": 0,
+                "unparsed": 1,
+                "ancestor": 1,
+                "silent": 0,
+                "anonymous": 0,
+                "no_category": 0,
+                "no_face": 0
+            },
+            "unparsed": {
+                "cards": 15,
+                "cards_unparsed": 1,
+                "fragments": 1,
+                "characters": 9
+            },
+            "gaps": {
+                "abandoned": 0,
+                "missing": 0,
+                "no_face": 0,
+                "dangling_reference": 0,
+                "parenthesis_kept": 0,
+                "consumed_unrepresented": 0,
+                "parenthesis_dropped": 2
+            }
+        },
+        "ST-10": {
+            "numbers": 17,
+            "artifacts": 17,
+            "withoutDiagnostic": 5,
+            "unresolved": {
+                "cards": 17,
+                "with_text": 17,
+                "all_resolved": 10,
+                "cards_unresolved": 7,
+                "nodes": 14,
+                "cause": 0,
+                "unparsed": 7,
+                "ancestor": 7,
+                "silent": 0,
+                "anonymous": 0,
+                "no_category": 0,
+                "no_face": 0
+            },
+            "unparsed": {
+                "cards": 17,
+                "cards_unparsed": 7,
+                "fragments": 7,
+                "characters": 203
+            },
+            "gaps": {
+                "abandoned": 0,
+                "missing": 0,
+                "no_face": 0,
+                "dangling_reference": 0,
+                "parenthesis_kept": 0,
+                "consumed_unrepresented": 0,
+                "parenthesis_dropped": 9
+            }
+        },
+        "ST-11": {
+            "numbers": 5,
+            "artifacts": 5,
+            "withoutDiagnostic": 3,
+            "unresolved": {
+                "cards": 5,
+                "with_text": 5,
+                "all_resolved": 4,
+                "cards_unresolved": 1,
+                "nodes": 3,
+                "cause": 1,
+                "unparsed": 0,
+                "ancestor": 2,
+                "silent": 0,
+                "anonymous": 0,
+                "no_category": 0,
+                "no_face": 0
+            },
+            "unparsed": {
+                "cards": 5,
+                "cards_unparsed": 0,
+                "fragments": 0,
+                "characters": 0
+            },
+            "gaps": {
+                "abandoned": 0,
+                "missing": 0,
+                "no_face": 0,
+                "dangling_reference": 0,
+                "parenthesis_kept": 0,
+                "consumed_unrepresented": 0,
+                "parenthesis_dropped": 1
+            }
+        },
+        "ST-12": {
+            "numbers": 17,
+            "artifacts": 17,
+            "withoutDiagnostic": 11,
+            "unresolved": {
+                "cards": 17,
+                "with_text": 13,
+                "all_resolved": 9,
+                "cards_unresolved": 4,
+                "nodes": 11,
+                "cause": 1,
+                "unparsed": 3,
+                "ancestor": 7,
+                "silent": 0,
+                "anonymous": 1,
+                "no_category": 0,
+                "no_face": 0
+            },
+            "unparsed": {
+                "cards": 17,
+                "cards_unparsed": 3,
+                "fragments": 3,
+                "characters": 61
+            },
+            "gaps": {
+                "abandoned": 0,
+                "missing": 0,
+                "no_face": 0,
+                "dangling_reference": 0,
+                "parenthesis_kept": 0,
+                "consumed_unrepresented": 0,
+                "parenthesis_dropped": 2
+            }
+        },
+        "ST-13": {
+            "numbers": 18,
+            "artifacts": 18,
+            "withoutDiagnostic": 11,
+            "unresolved": {
+                "cards": 18,
+                "with_text": 18,
+                "all_resolved": 13,
+                "cards_unresolved": 5,
+                "nodes": 16,
+                "cause": 1,
+                "unparsed": 7,
+                "ancestor": 8,
+                "silent": 0,
+                "anonymous": 0,
+                "no_category": 0,
+                "no_face": 0
+            },
+            "unparsed": {
+                "cards": 18,
+                "cards_unparsed": 5,
+                "fragments": 7,
+                "characters": 330
+            },
+            "gaps": {
+                "abandoned": 0,
+                "missing": 0,
+                "no_face": 0,
+                "dangling_reference": 0,
+                "parenthesis_kept": 0,
+                "consumed_unrepresented": 0,
+                "parenthesis_dropped": 4
+            }
+        },
+        "ST-14": {
+            "numbers": 16,
+            "artifacts": 16,
+            "withoutDiagnostic": 13,
+            "unresolved": {
+                "cards": 16,
+                "with_text": 14,
+                "all_resolved": 12,
+                "cards_unresolved": 2,
+                "nodes": 4,
+                "cause": 0,
+                "unparsed": 2,
+                "ancestor": 2,
+                "silent": 0,
+                "anonymous": 0,
+                "no_category": 0,
+                "no_face": 0
+            },
+            "unparsed": {
+                "cards": 16,
+                "cards_unparsed": 2,
+                "fragments": 2,
+                "characters": 88
+            },
+            "gaps": {
+                "abandoned": 0,
+                "missing": 0,
+                "no_face": 0,
+                "dangling_reference": 0,
+                "parenthesis_kept": 0,
+                "consumed_unrepresented": 0,
+                "parenthesis_dropped": 2
+            }
+        },
+        "ST-15": {
+            "numbers": 5,
+            "artifacts": 5,
+            "withoutDiagnostic": 1,
+            "unresolved": {
+                "cards": 5,
+                "with_text": 5,
+                "all_resolved": 1,
+                "cards_unresolved": 4,
+                "nodes": 8,
+                "cause": 0,
+                "unparsed": 4,
+                "ancestor": 4,
+                "silent": 0,
+                "anonymous": 0,
+                "no_category": 0,
+                "no_face": 0
+            },
+            "unparsed": {
+                "cards": 5,
+                "cards_unparsed": 4,
+                "fragments": 5,
+                "characters": 156
+            },
+            "gaps": {
+                "abandoned": 0,
+                "missing": 0,
+                "no_face": 0,
+                "dangling_reference": 0,
+                "parenthesis_kept": 0,
+                "consumed_unrepresented": 0,
+                "parenthesis_dropped": 2
+            }
+        },
+        "ST-16": {
+            "numbers": 5,
+            "artifacts": 5,
+            "withoutDiagnostic": 3,
+            "unresolved": {
+                "cards": 5,
+                "with_text": 5,
+                "all_resolved": 3,
+                "cards_unresolved": 2,
+                "nodes": 4,
+                "cause": 0,
+                "unparsed": 2,
+                "ancestor": 2,
+                "silent": 0,
+                "anonymous": 0,
+                "no_category": 0,
+                "no_face": 0
+            },
+            "unparsed": {
+                "cards": 5,
+                "cards_unparsed": 2,
+                "fragments": 2,
+                "characters": 118
+            },
+            "gaps": {
+                "abandoned": 0,
+                "missing": 0,
+                "no_face": 0,
+                "dangling_reference": 0,
+                "parenthesis_kept": 0,
+                "consumed_unrepresented": 0,
+                "parenthesis_dropped": 2
+            }
+        },
+        "ST-17": {
+            "numbers": 5,
+            "artifacts": 5,
+            "withoutDiagnostic": 3,
+            "unresolved": {
+                "cards": 5,
+                "with_text": 5,
+                "all_resolved": 4,
+                "cards_unresolved": 1,
+                "nodes": 2,
+                "cause": 0,
+                "unparsed": 1,
+                "ancestor": 1,
+                "silent": 0,
+                "anonymous": 0,
+                "no_category": 0,
+                "no_face": 0
+            },
+            "unparsed": {
+                "cards": 5,
+                "cards_unparsed": 1,
+                "fragments": 1,
+                "characters": 23
+            },
+            "gaps": {
+                "abandoned": 0,
+                "missing": 0,
+                "no_face": 0,
+                "dangling_reference": 0,
+                "parenthesis_kept": 0,
+                "consumed_unrepresented": 0,
+                "parenthesis_dropped": 1
+            }
+        },
+        "ST-18": {
+            "numbers": 5,
+            "artifacts": 5,
+            "withoutDiagnostic": 3,
+            "unresolved": {
+                "cards": 5,
+                "with_text": 5,
+                "all_resolved": 5,
+                "cards_unresolved": 0,
+                "nodes": 0,
+                "cause": 0,
+                "unparsed": 0,
+                "ancestor": 0,
+                "silent": 0,
+                "anonymous": 0,
+                "no_category": 0,
+                "no_face": 0
+            },
+            "unparsed": {
+                "cards": 5,
+                "cards_unparsed": 0,
+                "fragments": 0,
+                "characters": 0
+            },
+            "gaps": {
+                "abandoned": 0,
+                "missing": 0,
+                "no_face": 0,
+                "dangling_reference": 0,
+                "parenthesis_kept": 0,
+                "consumed_unrepresented": 0,
+                "parenthesis_dropped": 2
+            }
+        },
+        "ST-19": {
+            "numbers": 5,
+            "artifacts": 5,
+            "withoutDiagnostic": 1,
+            "unresolved": {
+                "cards": 5,
+                "with_text": 5,
+                "all_resolved": 2,
+                "cards_unresolved": 3,
+                "nodes": 6,
+                "cause": 0,
+                "unparsed": 3,
+                "ancestor": 3,
+                "silent": 0,
+                "anonymous": 0,
+                "no_category": 0,
+                "no_face": 0
+            },
+            "unparsed": {
+                "cards": 5,
+                "cards_unparsed": 3,
+                "fragments": 3,
+                "characters": 91
+            },
+            "gaps": {
+                "abandoned": 0,
+                "missing": 0,
+                "no_face": 0,
+                "dangling_reference": 0,
+                "parenthesis_kept": 0,
+                "consumed_unrepresented": 0,
+                "parenthesis_dropped": 1
+            }
+        },
+        "ST-20": {
+            "numbers": 5,
+            "artifacts": 5,
+            "withoutDiagnostic": 2,
+            "unresolved": {
+                "cards": 5,
+                "with_text": 5,
+                "all_resolved": 2,
+                "cards_unresolved": 3,
+                "nodes": 8,
+                "cause": 1,
+                "unparsed": 4,
+                "ancestor": 3,
+                "silent": 0,
+                "anonymous": 0,
+                "no_category": 0,
+                "no_face": 0
+            },
+            "unparsed": {
+                "cards": 5,
+                "cards_unparsed": 3,
+                "fragments": 4,
+                "characters": 61
+            },
+            "gaps": {
+                "abandoned": 0,
+                "missing": 0,
+                "no_face": 0,
+                "dangling_reference": 0,
+                "parenthesis_kept": 0,
+                "consumed_unrepresented": 0,
+                "parenthesis_dropped": 1
+            }
+        },
+        "ST-21": {
+            "numbers": 17,
+            "artifacts": 17,
+            "withoutDiagnostic": 11,
+            "unresolved": {
+                "cards": 17,
+                "with_text": 13,
+                "all_resolved": 8,
+                "cards_unresolved": 5,
+                "nodes": 14,
+                "cause": 2,
+                "unparsed": 6,
+                "ancestor": 6,
+                "silent": 0,
+                "anonymous": 0,
+                "no_category": 0,
+                "no_face": 0
+            },
+            "unparsed": {
+                "cards": 17,
+                "cards_unparsed": 5,
+                "fragments": 6,
+                "characters": 183
+            },
+            "gaps": {
+                "abandoned": 0,
+                "missing": 0,
+                "no_face": 0,
+                "dangling_reference": 0,
+                "parenthesis_kept": 0,
+                "consumed_unrepresented": 0,
+                "parenthesis_dropped": 2
+            }
+        },
+        "ST-22": {
+            "numbers": 17,
+            "artifacts": 17,
+            "withoutDiagnostic": 11,
+            "unresolved": {
+                "cards": 17,
+                "with_text": 12,
+                "all_resolved": 8,
+                "cards_unresolved": 4,
+                "nodes": 8,
+                "cause": 0,
+                "unparsed": 4,
+                "ancestor": 4,
+                "silent": 0,
+                "anonymous": 0,
+                "no_category": 0,
+                "no_face": 0
+            },
+            "unparsed": {
+                "cards": 17,
+                "cards_unparsed": 4,
+                "fragments": 4,
+                "characters": 137
+            },
+            "gaps": {
+                "abandoned": 0,
+                "missing": 0,
+                "no_face": 0,
+                "dangling_reference": 0,
+                "parenthesis_kept": 0,
+                "consumed_unrepresented": 0,
+                "parenthesis_dropped": 2
+            }
+        },
+        "ST-23": {
+            "numbers": 5,
+            "artifacts": 5,
+            "withoutDiagnostic": 2,
+            "unresolved": {
+                "cards": 5,
+                "with_text": 5,
+                "all_resolved": 3,
+                "cards_unresolved": 2,
+                "nodes": 4,
+                "cause": 0,
+                "unparsed": 2,
+                "ancestor": 2,
+                "silent": 0,
+                "anonymous": 0,
+                "no_category": 0,
+                "no_face": 0
+            },
+            "unparsed": {
+                "cards": 5,
+                "cards_unparsed": 2,
+                "fragments": 2,
+                "characters": 34
+            },
+            "gaps": {
+                "abandoned": 0,
+                "missing": 0,
+                "no_face": 0,
+                "dangling_reference": 0,
+                "parenthesis_kept": 0,
+                "consumed_unrepresented": 0,
+                "parenthesis_dropped": 1
+            }
+        },
+        "ST-24": {
+            "numbers": 5,
+            "artifacts": 5,
+            "withoutDiagnostic": 2,
+            "unresolved": {
+                "cards": 5,
+                "with_text": 5,
+                "all_resolved": 3,
+                "cards_unresolved": 2,
+                "nodes": 4,
+                "cause": 0,
+                "unparsed": 2,
+                "ancestor": 2,
+                "silent": 0,
+                "anonymous": 0,
+                "no_category": 0,
+                "no_face": 0
+            },
+            "unparsed": {
+                "cards": 5,
+                "cards_unparsed": 2,
+                "fragments": 2,
+                "characters": 74
+            },
+            "gaps": {
+                "abandoned": 0,
+                "missing": 0,
+                "no_face": 0,
+                "dangling_reference": 0,
+                "parenthesis_kept": 0,
+                "consumed_unrepresented": 0,
+                "parenthesis_dropped": 1
+            }
+        },
+        "ST-25": {
+            "numbers": 6,
+            "artifacts": 6,
+            "withoutDiagnostic": 2,
+            "unresolved": {
+                "cards": 6,
+                "with_text": 6,
+                "all_resolved": 4,
+                "cards_unresolved": 2,
+                "nodes": 6,
+                "cause": 0,
+                "unparsed": 3,
+                "ancestor": 3,
+                "silent": 0,
+                "anonymous": 0,
+                "no_category": 0,
+                "no_face": 0
+            },
+            "unparsed": {
+                "cards": 6,
+                "cards_unparsed": 2,
+                "fragments": 3,
+                "characters": 104
+            },
+            "gaps": {
+                "abandoned": 0,
+                "missing": 0,
+                "no_face": 0,
+                "dangling_reference": 0,
+                "parenthesis_kept": 0,
+                "consumed_unrepresented": 0,
+                "parenthesis_dropped": 2
+            }
+        },
+        "ST-26": {
+            "numbers": 7,
+            "artifacts": 7,
+            "withoutDiagnostic": 2,
+            "unresolved": {
+                "cards": 7,
+                "with_text": 5,
+                "all_resolved": 3,
+                "cards_unresolved": 2,
+                "nodes": 6,
+                "cause": 0,
+                "unparsed": 3,
+                "ancestor": 3,
+                "silent": 0,
+                "anonymous": 1,
+                "no_category": 0,
+                "no_face": 0
+            },
+            "unparsed": {
+                "cards": 7,
+                "cards_unparsed": 2,
+                "fragments": 3,
+                "characters": 181
+            },
+            "gaps": {
+                "abandoned": 0,
+                "missing": 0,
+                "no_face": 0,
+                "dangling_reference": 0,
+                "parenthesis_kept": 0,
+                "consumed_unrepresented": 0,
+                "parenthesis_dropped": 5
+            }
+        },
+        "ST-27": {
+            "numbers": 5,
+            "artifacts": 5,
+            "withoutDiagnostic": 3,
+            "unresolved": {
+                "cards": 5,
+                "with_text": 5,
+                "all_resolved": 4,
+                "cards_unresolved": 1,
+                "nodes": 2,
+                "cause": 0,
+                "unparsed": 1,
+                "ancestor": 1,
+                "silent": 0,
+                "anonymous": 0,
+                "no_category": 0,
+                "no_face": 0
+            },
+            "unparsed": {
+                "cards": 5,
+                "cards_unparsed": 1,
+                "fragments": 1,
+                "characters": 31
+            },
+            "gaps": {
+                "abandoned": 0,
+                "missing": 0,
+                "no_face": 0,
+                "dangling_reference": 0,
+                "parenthesis_kept": 0,
+                "consumed_unrepresented": 0,
+                "parenthesis_dropped": 2
+            }
+        },
+        "ST-28": {
+            "numbers": 5,
+            "artifacts": 5,
+            "withoutDiagnostic": 4,
+            "unresolved": {
+                "cards": 5,
+                "with_text": 5,
+                "all_resolved": 4,
+                "cards_unresolved": 1,
+                "nodes": 3,
+                "cause": 0,
+                "unparsed": 1,
+                "ancestor": 2,
+                "silent": 0,
+                "anonymous": 0,
+                "no_category": 0,
+                "no_face": 0
+            },
+            "unparsed": {
+                "cards": 5,
+                "cards_unparsed": 1,
+                "fragments": 1,
+                "characters": 68
+            },
+            "gaps": {
+                "abandoned": 0,
+                "missing": 0,
+                "no_face": 0,
+                "dangling_reference": 0,
+                "parenthesis_kept": 0,
+                "consumed_unrepresented": 0,
+                "parenthesis_dropped": 1
+            }
+        },
+        "ST-29": {
+            "numbers": 17,
+            "artifacts": 17,
+            "withoutDiagnostic": 9,
+            "unresolved": {
+                "cards": 17,
+                "with_text": 15,
+                "all_resolved": 10,
+                "cards_unresolved": 5,
+                "nodes": 10,
+                "cause": 0,
+                "unparsed": 5,
+                "ancestor": 5,
+                "silent": 0,
+                "anonymous": 0,
+                "no_category": 0,
+                "no_face": 0
+            },
+            "unparsed": {
+                "cards": 17,
+                "cards_unparsed": 5,
+                "fragments": 5,
+                "characters": 302
+            },
+            "gaps": {
+                "abandoned": 0,
+                "missing": 0,
+                "no_face": 0,
+                "dangling_reference": 0,
+                "parenthesis_kept": 0,
+                "consumed_unrepresented": 0,
+                "parenthesis_dropped": 4
+            }
+        },
+        "ST-30": {
+            "numbers": 17,
+            "artifacts": 17,
+            "withoutDiagnostic": 7,
+            "unresolved": {
+                "cards": 17,
+                "with_text": 15,
+                "all_resolved": 8,
+                "cards_unresolved": 7,
+                "nodes": 17,
+                "cause": 0,
+                "unparsed": 7,
+                "ancestor": 10,
+                "silent": 0,
+                "anonymous": 2,
+                "no_category": 0,
+                "no_face": 0
+            },
+            "unparsed": {
+                "cards": 17,
+                "cards_unparsed": 7,
+                "fragments": 7,
+                "characters": 197
+            },
+            "gaps": {
+                "abandoned": 0,
+                "missing": 0,
+                "no_face": 0,
+                "dangling_reference": 0,
+                "parenthesis_kept": 0,
+                "consumed_unrepresented": 0,
+                "parenthesis_dropped": 5
+            }
+        },
+        "ST-31": {
+            "numbers": 5,
+            "artifacts": 5,
+            "withoutDiagnostic": 1,
+            "unresolved": {
+                "cards": 5,
+                "with_text": 5,
+                "all_resolved": 3,
+                "cards_unresolved": 2,
+                "nodes": 6,
+                "cause": 0,
+                "unparsed": 3,
+                "ancestor": 3,
+                "silent": 0,
+                "anonymous": 0,
+                "no_category": 0,
+                "no_face": 0
+            },
+            "unparsed": {
+                "cards": 5,
+                "cards_unparsed": 2,
+                "fragments": 3,
+                "characters": 199
+            },
+            "gaps": {
+                "abandoned": 0,
+                "missing": 0,
+                "no_face": 0,
+                "dangling_reference": 0,
+                "parenthesis_kept": 0,
+                "consumed_unrepresented": 0,
+                "parenthesis_dropped": 4
+            }
+        },
+        "ST-32": {
+            "numbers": 5,
+            "artifacts": 5,
+            "withoutDiagnostic": 1,
+            "unresolved": {
+                "cards": 5,
+                "with_text": 5,
+                "all_resolved": 1,
+                "cards_unresolved": 4,
+                "nodes": 14,
+                "cause": 1,
+                "unparsed": 6,
+                "ancestor": 7,
+                "silent": 0,
+                "anonymous": 0,
+                "no_category": 0,
+                "no_face": 0
+            },
+            "unparsed": {
+                "cards": 5,
+                "cards_unparsed": 4,
+                "fragments": 6,
+                "characters": 135
+            },
+            "gaps": {
+                "abandoned": 0,
+                "missing": 0,
+                "no_face": 0,
+                "dangling_reference": 0,
+                "parenthesis_kept": 0,
+                "consumed_unrepresented": 0,
+                "parenthesis_dropped": 2
+            }
+        },
+        "ST-33": {
+            "numbers": 5,
+            "artifacts": 5,
+            "withoutDiagnostic": 2,
+            "unresolved": {
+                "cards": 5,
+                "with_text": 5,
+                "all_resolved": 3,
+                "cards_unresolved": 2,
+                "nodes": 4,
+                "cause": 0,
+                "unparsed": 2,
+                "ancestor": 2,
+                "silent": 0,
+                "anonymous": 0,
+                "no_category": 0,
+                "no_face": 0
+            },
+            "unparsed": {
+                "cards": 5,
+                "cards_unparsed": 2,
+                "fragments": 2,
+                "characters": 118
+            },
+            "gaps": {
+                "abandoned": 0,
+                "missing": 0,
+                "no_face": 0,
+                "dangling_reference": 0,
+                "parenthesis_kept": 0,
+                "consumed_unrepresented": 0,
+                "parenthesis_dropped": 2
+            }
+        },
+        "ST-34": {
+            "numbers": 5,
+            "artifacts": 5,
+            "withoutDiagnostic": 3,
+            "unresolved": {
+                "cards": 5,
+                "with_text": 5,
+                "all_resolved": 3,
+                "cards_unresolved": 2,
+                "nodes": 4,
+                "cause": 0,
+                "unparsed": 2,
+                "ancestor": 2,
+                "silent": 0,
+                "anonymous": 0,
+                "no_category": 0,
+                "no_face": 0
+            },
+            "unparsed": {
+                "cards": 5,
+                "cards_unparsed": 2,
+                "fragments": 2,
+                "characters": 103
+            },
+            "gaps": {
+                "abandoned": 0,
+                "missing": 0,
+                "no_face": 0,
+                "dangling_reference": 0,
+                "parenthesis_kept": 0,
+                "consumed_unrepresented": 0,
+                "parenthesis_dropped": 0
+            }
+        },
+        "ST-35": {
+            "numbers": 5,
+            "artifacts": 5,
+            "withoutDiagnostic": 1,
+            "unresolved": {
+                "cards": 5,
+                "with_text": 5,
+                "all_resolved": 2,
+                "cards_unresolved": 3,
+                "nodes": 6,
+                "cause": 0,
+                "unparsed": 3,
+                "ancestor": 3,
+                "silent": 0,
+                "anonymous": 0,
+                "no_category": 0,
+                "no_face": 0
+            },
+            "unparsed": {
+                "cards": 5,
+                "cards_unparsed": 3,
+                "fragments": 3,
+                "characters": 29
+            },
+            "gaps": {
+                "abandoned": 0,
+                "missing": 0,
+                "no_face": 0,
+                "dangling_reference": 0,
+                "parenthesis_kept": 0,
+                "consumed_unrepresented": 0,
+                "parenthesis_dropped": 1
+            }
+        },
+        "ST-36": {
+            "numbers": 5,
+            "artifacts": 5,
+            "withoutDiagnostic": 3,
+            "unresolved": {
+                "cards": 5,
+                "with_text": 5,
+                "all_resolved": 3,
+                "cards_unresolved": 2,
+                "nodes": 4,
+                "cause": 0,
+                "unparsed": 2,
+                "ancestor": 2,
+                "silent": 0,
+                "anonymous": 0,
+                "no_category": 0,
+                "no_face": 0
+            },
+            "unparsed": {
+                "cards": 5,
+                "cards_unparsed": 2,
+                "fragments": 2,
+                "characters": 130
+            },
+            "gaps": {
+                "abandoned": 0,
+                "missing": 0,
+                "no_face": 0,
+                "dangling_reference": 0,
+                "parenthesis_kept": 0,
+                "consumed_unrepresented": 0,
+                "parenthesis_dropped": 0
+            }
+        },
+        "622901": {
+            "numbers": 75,
+            "artifacts": 75,
+            "withoutDiagnostic": 38,
+            "unresolved": {
+                "cards": 75,
+                "with_text": 66,
+                "all_resolved": 42,
+                "cards_unresolved": 24,
+                "nodes": 56,
+                "cause": 2,
+                "unparsed": 28,
+                "ancestor": 26,
+                "silent": 0,
+                "anonymous": 0,
+                "no_category": 1,
+                "no_face": 0
+            },
+            "unparsed": {
+                "cards": 75,
+                "cards_unparsed": 24,
+                "fragments": 28,
+                "characters": 1255
+            },
+            "gaps": {
+                "abandoned": 0,
+                "missing": 0,
+                "no_face": 0,
+                "dangling_reference": 0,
+                "parenthesis_kept": 0,
+                "consumed_unrepresented": 0,
+                "parenthesis_dropped": 15
+            }
+        },
+        "622801": {
+            "numbers": 5,
+            "artifacts": 5,
+            "withoutDiagnostic": 3,
+            "unresolved": {
+                "cards": 5,
+                "with_text": 5,
+                "all_resolved": 3,
+                "cards_unresolved": 2,
+                "nodes": 5,
+                "cause": 0,
+                "unparsed": 3,
+                "ancestor": 2,
+                "silent": 0,
+                "anonymous": 0,
+                "no_category": 0,
+                "no_face": 0
+            },
+            "unparsed": {
+                "cards": 5,
+                "cards_unparsed": 2,
+                "fragments": 3,
+                "characters": 138
+            },
+            "gaps": {
+                "abandoned": 0,
+                "missing": 0,
+                "no_face": 0,
+                "dangling_reference": 0,
+                "parenthesis_kept": 0,
+                "consumed_unrepresented": 0,
+                "parenthesis_dropped": 0
+            }
+        }
+    }
+}
