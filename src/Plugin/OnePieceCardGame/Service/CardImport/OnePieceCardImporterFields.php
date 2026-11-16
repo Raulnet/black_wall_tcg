@@ -83,6 +83,30 @@ final class OnePieceCardImporterFields
             'block' => [$card->getBlock(), $row->block, static fn () => $card->setBlock($row->block)],
             'keywords' => [$card->getKeywords(), $row->keywords, static fn () => $card->setKeywords($row->keywords)],
             'imgUrl' => [$card->getImgUrl(), $image, static fn () => $card->setImgUrl($image)],
+        ] + self::english($card, $row->english);
+    }
+
+    /**
+     * The four columns of the English face (E4/1.1, ADR 0208), all `null` when the row has none.
+     *
+     * @return array<string, array{0: mixed, 1: mixed, 2: callable(): mixed}>
+     */
+    private static function english(CardOnePiece $card, ?OnePieceEnglishFace $face): array
+    {
+        $name = $face?->name;
+        $types = $face?->types;
+        $text = $face?->text;
+        $trigger = $face?->triggerText;
+
+        return [
+            'englishName' => [$card->getEnglishName(), $name, static fn () => $card->setEnglishName($name)],
+            'englishTypes' => [$card->getEnglishTypes(), $types, static fn () => $card->setEnglishTypes($types)],
+            'englishText' => [$card->getEnglishText(), $text, static fn () => $card->setEnglishText($text)],
+            'englishTriggerText' => [
+                $card->getEnglishTriggerText(),
+                $trigger,
+                static fn () => $card->setEnglishTriggerText($trigger),
+            ],
         ];
     }
 }

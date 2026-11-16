@@ -67,6 +67,12 @@ final readonly class OnePieceCardImportReporter
             ));
         }
         $io->text(\sprintf(
+            'Numéros avec une face anglaise : %d ; sans : %d%s',
+            \count($cards->withEnglishFace),
+            \count($cards->withoutEnglishFace),
+            $cards->withoutEnglishFace === [] ? '' : ' — ' . implode(', ', $cards->withoutEnglishFace),
+        ));
+        $io->text(\sprintf(
             'Impressions en base absentes du corpus (gardées) : %d%s',
             \count($cards->absent),
             $cards->absent === [] ? '' : ' — ' . implode(', ', $cards->absent),

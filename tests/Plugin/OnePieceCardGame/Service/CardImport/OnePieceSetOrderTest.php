@@ -72,13 +72,28 @@ final class OnePieceSetOrderTest extends TestCase
         self::assertSame(['5', '6'], OnePieceSetOrder::sort(['6' => 'BOOSTER -A- [OP-01]', '5' => 'BOOSTER -B- [OP-01]']));
     }
 
-    /** @return array<string, string> seriesId => label, the `<br>` folded as the corpus does */
+    /**
+     * seriesId => label, the `<br>` folded as the corpus does — the French Sets and the English ones whose code the
+     * French selector does not serve: since the raw 1.4 (E4/1.1) carries the whole English list, its other Sets are
+     * left out here as the supplement leaves them out.
+     *
+     * @return array<string, string>
+     */
     private static function labels(): array
     {
         $raw = json_decode((string) file_get_contents(self::RAW), true, 512, \JSON_THROW_ON_ERROR);
+        $french = [];
+        foreach ($raw['sets'] as $set) {
+            if ($set['source'] === 'fr') {
+                $french[self::code(str_replace("\n", ' ', $set['label']))] = true;
+            }
+        }
         $labels = [];
         foreach ($raw['sets'] as $set) {
-            $labels[(string) $set['seriesId']] = str_replace("\n", ' ', $set['label']);
+            $label = str_replace("\n", ' ', $set['label']);
+            if ($set['source'] === 'fr' || !isset($french[self::code($label)])) {
+                $labels[(string) $set['seriesId']] = $label;
+            }
         }
 
         return $labels;

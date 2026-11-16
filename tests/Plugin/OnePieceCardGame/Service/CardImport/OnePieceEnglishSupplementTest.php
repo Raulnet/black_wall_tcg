@@ -167,6 +167,83 @@ final class OnePieceEnglishSupplementTest extends TestCase
         self::assertSame(['color' => ['fr' => 'Rouge', 'en' => 'Rouge']], $result->report->crossLanguage['OP01-016']);
     }
 
+    /**
+     * E4/1.1 (ADR 0208): the English face is read from EVERY English printing, those the fold leaves to the French
+     * included — OP16-019's comes from the English OP-16, a Set the corpus does not take —; a French card gets the face
+     * of its English base, an English card is its own face.
+     */
+    public function test_every_card_gets_its_english_face_from_the_whole_english_list(): void
+    {
+        $result = self::normalize(self::raw());
+        $cards = array_column($result->document['cards'], null, 'number');
+        $english = self::printings(
+            new OnePieceCardListPage('en'),
+            (string) file_get_contents(self::ENGLISH_PAGE),
+            '569101',
+            'en',
+        );
+
+        self::assertSame($english['OP01-026']['name'], $cards['OP16-019']['english']['name'] ?? null);
+        self::assertNotSame($cards['OP16-019']['name'], $cards['OP16-019']['english']['name'] ?? null);
+        self::assertSame($english['OP01-016']['name'], $cards['OP01-016']['english']['name'] ?? null);
+        foreach (['OP01-026', 'P-001'] as $number) {
+            $own = array_intersect_key($cards[$number], array_flip(['name', 'types', 'text', 'triggerText']));
+            self::assertSame($own, $cards[$number]['english'], "{$number} is its own English face");
+        }
+        self::assertSame([], $result->report->english->faceless);
+        self::assertSame([], $result->report->english->divergent);
+        self::assertSame([], JsonSchemaSubset::validate($result->document, self::schema('Cards.schema.json')));
+    }
+
+    /** A number the English list does not serve has no face — `null`, reported —, never a copy of the French. */
+    public function test_a_number_the_english_list_does_not_serve_has_a_null_face_reported(): void
+    {
+        $raw = self::raw();
+        $raw['printings'] = array_values(array_filter(
+            $raw['printings'],
+            static fn (array $p): bool => $p['language'] === 'fr' || $p['number'] !== 'OP16-019',
+        ));
+
+        $result = self::normalize($raw);
+
+        self::assertNull(array_column($result->document['cards'], null, 'number')['OP16-019']['english']);
+        self::assertSame(['OP16-019'], $result->report->english->faceless);
+        self::assertSame([], JsonSchemaSubset::validate($result->document, self::schema('Cards.schema.json')));
+    }
+
+    /**
+     * Two English printings of a number that print different texts: the face is the reference's, the other is
+     * reported with both values; the same id served twice with two faces leaves the number without one, named.
+     */
+    public function test_divergent_english_printings_are_reported_never_chosen_in_silence(): void
+    {
+        $raw = self::raw();
+        foreach ($raw['printings'] as $index => $printing) {
+            if ($printing['id'] === 'OP16-019_p9') {
+                $raw['printings'][$index]['text'] = 'Another text.';
+            }
+        }
+
+        $result = self::normalize($raw);
+
+        $face = array_column($result->document['cards'], null, 'number')['OP16-019']['english'];
+        self::assertNotSame('Another text.', $face['text'] ?? null);
+        self::assertSame(
+            [['OP16-019', 'OP16-019_p9', 'p', ['text']]],
+            array_map(
+                static fn ($d): array => [$d->number, $d->printingId, $d->nature, $d->fields],
+                $result->report->english->divergent,
+            ),
+        );
+        self::assertSame('Another text.', $result->report->english->divergenceRows()[0]['printed']);
+
+        $raw['printings'][] = ['text' => 'A third text.'] + self::moved($raw['printings'][2], 'OP16-019', '569801');
+        $twice = self::normalize($raw);
+        self::assertNull(array_column($twice->document['cards'], null, 'number')['OP16-019']['english']);
+        self::assertSame(['OP16-019'], array_map(static fn ($r) => $r->number, $twice->report->english->refusals));
+        self::assertSame([], $twice->report->refusals, 'the card itself stands');
+    }
+
     public function test_the_supplemented_raw_document_validates_its_schema(): void
     {
         self::assertSame([], JsonSchemaSubset::validate(self::raw(), self::schema('CardsRaw.schema.json')));

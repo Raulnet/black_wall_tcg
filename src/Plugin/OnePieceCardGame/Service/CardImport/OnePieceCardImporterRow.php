@@ -16,7 +16,8 @@ use App\Plugin\OnePieceCardGame\Entity\OnePieceColor;
  * `$printing` (`OP15-001`, `OP15-001_p1`) is the key of the row, `$set`, `$rarity` and `$image` are those of THAT
  * printing; every other value is its card's, shared by all its printings — the text included, whatever a divergent
  * reprint prints (⚖️ E1-17) — and its `$language` (1.2.1).
- * `$keywords` are the dictionary identifiers, in corpus order, without repetition.
+ * `$keywords` are the dictionary identifiers, in corpus order, without repetition. `$english` is the card's English
+ * face (1.6, E4/1.1), `null` when the English list does not serve its number.
  */
 final readonly class OnePieceCardImporterRow
 {
@@ -46,6 +47,7 @@ final readonly class OnePieceCardImporterRow
         public ?string $triggerText,
         public ?string $block,
         public array $keywords,
+        public ?OnePieceEnglishFace $english = null,
     ) {
     }
 }

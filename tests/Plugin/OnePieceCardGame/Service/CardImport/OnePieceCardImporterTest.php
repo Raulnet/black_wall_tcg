@@ -173,6 +173,43 @@ final class OnePieceCardImporterTest extends KernelTestCase
         self::assertSame([], $report->created);
     }
 
+    /**
+     * 1.6 (E4/1.1, ADR 0208): the English face is written on EVERY printing of its number, a rerun writes nothing, a
+     * changed face is an update of those columns alone, and the report counts the numbers with and without one.
+     */
+    public function test_the_english_face_is_written_on_each_printing_and_idempotent(): void
+    {
+        $document = self::document();
+        $document['cards'][0]['english'] = [
+            'name' => 'Portgas.D.Ace',
+            'types' => ['Whitebeard Pirates'],
+            'text' => 'An English text.',
+            'triggerText' => null,
+        ];
+
+        $report = $this->import($document);
+        $this->entityManager->clear();
+
+        foreach (['OP16-001', 'OP16-001_p1'] as $printing) {
+            $card = $this->card($printing);
+            self::assertSame(
+                ['Portgas.D.Ace', ['Whitebeard Pirates'], 'An English text.', null],
+                [$card->getEnglishName(), $card->getEnglishTypes(), $card->getEnglishText(),
+                    $card->getEnglishTriggerText()],
+                $printing,
+            );
+        }
+        self::assertNull($this->card('OP16-019')->getEnglishName(), 'a null face is four null columns');
+        self::assertSame(['OP16-001'], $report->withEnglishFace);
+        self::assertCount(5, $report->withoutEnglishFace);
+
+        self::assertSame([], $this->import($document)->updated, 'a rerun writes nothing');
+        $document['cards'][0]['english']['text'] = 'A corrected text.';
+        $report = $this->import($document);
+        self::assertSame(['englishText'], $report->updated['OP16-001'] ?? null);
+        self::assertSame(['englishText'], $report->updated['OP16-001_p1'] ?? null);
+    }
+
     public function test_a_card_without_a_known_language_is_refused(): void
     {
         $document = self::document();

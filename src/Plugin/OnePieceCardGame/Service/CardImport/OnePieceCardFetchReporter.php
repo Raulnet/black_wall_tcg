@@ -86,6 +86,14 @@ final readonly class OnePieceCardFetchReporter
             $report->divergentPrintings,
         ));
         $io->text(\sprintf('Crochets non déclarés distincts : %d', count($report->undeclaredBrackets)));
+        $io->text(\sprintf(
+            'Face anglaise : %d cartes avec, %d sans%s ; %d impressions anglaises divergentes, %d faces illisibles',
+            $report->cards - count($report->english->faceless),
+            count($report->english->faceless),
+            $report->english->faceless === [] ? '' : ' (' . implode(', ', $report->english->faceless) . ')',
+            count($report->english->divergent),
+            count($report->english->refusals),
+        ));
         $this->languages($io, $report);
         $this->emptySets($io, $harvest, $corpus);
         $this->diff($io, $corpus, $before, OnePieceFetchedCorpus::countsBySet($corpus->normalization->document));

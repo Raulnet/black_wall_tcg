@@ -33,16 +33,18 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * tracked → fetched, are printed either way. A Set that could not be had makes the command fail and write nothing.
  * A block the extraction reported makes it fail too, but the corpus of what WAS read is still written under `var/`
  * (never in the tracked files, whatever `--write` says), so the refusals and the reports can be read in full.
- * `--from-cache` replays the pages a `--cache` kept, without the network. `--from-cache-en` replays the English
- * supplement (2.1.6, ADR 0199, ADR 0203) from its own cache — the Sets the French selector does not serve and the two
- * codeless pages, nothing else —; without it, the English part of the tracked raw corpus is carried as it is. The two
- * replays give the tracked files back byte for byte. `--fetch-en` asks the English list for those same pages and
- * no other (E1/4.1.1), one at a time with the `--delay` pause, a ten-minute timeout per call, resuming on the cache
- * it keeps them in ({@see ResumableCardListPages}, `var/onepiece/onepiece-cardlist-cache-en` by default — the
- * directory `--from-cache-en` then replays): a page already there is not asked again. `--fetch-en-all` (E4/0.1) asks
- * the English list for EVERY Set of its selector, on the same cache, with the same pause and the same client: the
- * corpus still takes only the supplement out of it — the rule of ADR 0203 does not move —, and only the selector and
- * the supplement's pages date the cache, so its replay gives the tracked files back byte for byte.
+ * `--from-cache` replays the pages a `--cache` kept, without the network. `--from-cache-en` replays the WHOLE English
+ * list from its own cache (E4/1.1, ADR 0208): the corpus still takes its cards and printings only from the supplement
+ * — the Sets the French selector does not serve and the two codeless pages (2.1.6, ADR 0199, ADR 0203) —, and the
+ * English face of every card from every page; without it, the English part of the tracked raw corpus is carried as
+ * it is. The two replays give the tracked files back byte for byte. `--fetch-en-all` (E4/0.1) asks the English list
+ * for every Set of its selector, one at a time with the `--delay` pause, a ten-minute timeout per call, resuming on
+ * the cache it keeps them in ({@see ResumableCardListPages}, `var/onepiece/onepiece-cardlist-cache-en` by default —
+ * the directory `--from-cache-en` then replays): a page already there is not asked again, and only the selector and
+ * the supplement's pages date the cache. `--fetch-en` (E1/4.1.1) asks the supplement's pages and no other: its harvest
+ * has no face for the cards the French serves, so it never replaces the tracked files. A block that a page outside the
+ * supplement reports is not in the raw corpus — it would only have given an English face — and makes the command
+ * fail once the corpus is written.
  *
  * Thin: the pages are read by {@see OnePieceCardListHarvester}, the corpus built by
  * {@see OnePieceFetchedCorpusBuilder}, the report printed by {@see OnePieceCardFetchReporter}.
@@ -62,6 +64,7 @@ final class OnePieceFetchCardsCommand extends Command
     public const BRACKETS = 'undeclared-brackets.json';
     public const DIVERGENCES = 'divergent-printings.json';
     public const CROSS_LANGUAGE = 'cross-language-divergences.json';
+    public const ENGLISH_FACES = 'english-face-divergences.json';
     private const MIN_DELAY = 1.0;
     private const FLAGS = \JSON_PRETTY_PRINT | \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES | \JSON_THROW_ON_ERROR;
 
@@ -99,34 +102,39 @@ final class OnePieceFetchCardsCommand extends Command
             $merge = (bool) $input->getOption('merge');
             $existing = $merge ? $this->trackedRaw() : null;
             $harvest = $this->harvester->harvest($pages, $selection, $delay, $keepIn);
-            [$english, $englishOn, $englishAll] = $this->english($input, $harvest, $delay);
+            [$english, $englishOn, $supplement, $whole] = $this->english($input, $harvest, $delay);
             $trackedRaw = $english === null ? $this->carried($tracked . '/' . self::RAW) : null;
         } catch (\InvalidArgumentException | CardListUnavailable | \JsonException $exception) {
             $io->error($exception->getMessage());
 
             return Command::FAILURE;
         }
-        foreach (array_filter([$harvest, $englishAll ?? $english]) as $read) {
+        foreach (array_filter([$harvest, $english]) as $read) {
             $this->reporter->harvest($io, $read);
         }
-        if (!$harvest->isFetched() || ($englishAll ?? $english)?->isFetched() === false) {
+        if (!$harvest->isFetched() || $english?->isFetched() === false) {
             $io->error('Un Set n\'a pas pu être récupéré : rien n\'est écrit.');
 
             return Command::FAILURE;
         }
         $corpus = $this->builder->build($harvest, $harvest->retrievedOn, $existing, $english, $englishOn, $trackedRaw);
-        $complete = $harvest->isComplete() && ($english === null || $english->isComplete());
+        $complete = $harvest->isComplete() && ($supplement === null || $supplement->isComplete());
         $before = OnePieceFetchedCorpus::countsBySet($this->decode($tracked . '/' . self::NORMALIZED) ?? []);
         $this->reporter->corpus($io, $harvest, $corpus, $before);
-        $replaces = $complete && $input->getOption('write') && ($selection === [] || $merge);
+        $replaces = $complete && $whole && $input->getOption('write') && ($selection === [] || $merge);
         $this->write($io, $corpus, $replaces ? $tracked : $this->projectDir . self::OUTPUT_DIR, $replaces);
+        if (!$whole) {
+            $io->note('--fetch-en ne lit que le supplément : la face anglaise des cartes que le français sert n\'est '
+                . 'pas lue, et les fichiers suivis ne sont pas remplacés (--fetch-en-all, --from-cache-en).');
+        }
         if (!$complete) {
             $io->error('Des blocs ont été rapportés : le corpus écrit sous var/ les omet, les fichiers suivis restent.');
 
             return Command::FAILURE;
         }
-        if ($englishAll?->isComplete() === false) {
-            $io->error('Une page anglaise hors du supplément rapporte des blocs : le corpus ne la lit pas.');
+        if ($english?->isComplete() === false) {
+            $io->error('Une page anglaise hors du supplément rapporte des blocs : ils ne sont pas dans le brut, qui '
+                . 'n\'en aurait lu qu\'une face anglaise.');
 
             return Command::FAILURE;
         }
@@ -135,24 +143,26 @@ final class OnePieceFetchCardsCommand extends Command
     }
 
     /**
-     * The English harvest `--from-cache-en` replays, or `--fetch-en` fetches resuming on its cache — only the Sets
-     * the French selector does not serve and the two codeless pages ({@see OnePieceEnglishSupplement::selection()})
-     * — and the day its cache says, `null` when it says none. No option: no English harvest, and the tracked one is
-     * carried as it is. `--fetch-en-all` fetches every English Set and gives the whole harvest third, the supplement
-     * first: the corpus reads nothing else.
+     * The English harvest the raw document carries (E4/1.1, ADR 0208): `--from-cache-en` replays EVERY Set of the
+     * English selector, `--fetch-en-all` fetches them resuming on its cache — the corpus takes its cards and printings
+     * only from the supplement ({@see OnePieceEnglishSupplement::selection()}), the English face of every card from the
+     * whole list. `--fetch-en` asks the supplement alone, and its harvest is not whole (`3: false`): the tracked files
+     * are never replaced by it. Second, the day the cache says (`null` when it says none); third, the supplement out of
+     * the harvest, whose blocks decide whether the corpus is complete. No option: no English harvest, and the tracked
+     * one is carried as it is.
      *
-     * @return array{0: CardListHarvest|null, 1: string|null, 2: CardListHarvest|null}
+     * @return array{0: CardListHarvest|null, 1: string|null, 2: CardListHarvest|null, 3: bool}
      */
     private function english(InputInterface $input, CardListHarvest $french, float $delay): array
     {
-        $all = $input->getOption('fetch-en-all') !== false;
+        $all = $input->getOption('fetch-en') === false;
         /** @var \ArrayObject<int, string> $supplement the supplement's series ids, once the selector is read */
         $supplement = new \ArrayObject();
         $pages = $this->englishPages($input, static function (string $page) use ($supplement): bool {
             return $page === CachedCardListPages::INDEX || \in_array($page, $supplement->getArrayCopy(), true);
         });
         if ($pages === null) {
-            return [null, null, null];
+            return [null, null, null, true];
         }
         $harvest = $this->harvester->inLanguage(OnePieceEnglishSupplement::ENGLISH)->harvest(
             $pages,
@@ -164,11 +174,7 @@ final class OnePieceFetchCardsCommand extends Command
             $delay,
             null,
         );
-        if (!$all) {
-            return [$harvest, $pages->retrievedOn(), null];
-        }
-
-        return [$harvest->only(array_values($supplement->getArrayCopy())), $pages->retrievedOn(), $harvest];
+        return [$harvest, $pages->retrievedOn(), $harvest->only(array_values($supplement->getArrayCopy())), $all];
     }
 
     /**
@@ -295,6 +301,9 @@ final class OnePieceFetchCardsCommand extends Command
         $across = $corpus->normalization->report->crossLanguageRows();
         file_put_contents($output . '/' . self::CROSS_LANGUAGE, json_encode($across, self::FLAGS) . "\n");
         $io->text(\sprintf('Divergences entre les deux listes : %s', $output . '/' . self::CROSS_LANGUAGE));
+        $faces = $corpus->normalization->report->english->divergenceRows();
+        file_put_contents($output . '/' . self::ENGLISH_FACES, json_encode($faces, self::FLAGS) . "\n");
+        $io->text(\sprintf('Faces anglaises divergentes, champ par champ : %s', $output . '/' . self::ENGLISH_FACES));
         if ($replaces) {
             $io->success(\sprintf('Fichiers suivis remplacés : %s/{%s,%s}', $directory, self::RAW, self::NORMALIZED));
 

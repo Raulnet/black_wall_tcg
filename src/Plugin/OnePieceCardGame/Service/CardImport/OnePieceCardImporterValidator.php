@@ -110,6 +110,7 @@ final readonly class OnePieceCardImporterValidator
             'triggerText' => $this->nullableText($card, 'triggerText'),
             'block' => $this->nullableText($card, 'block'),
             'keywords' => $this->keywords($card['keywords'] ?? null),
+            'english' => $this->english($card),
         ];
 
         return array_map(
@@ -294,6 +295,31 @@ final readonly class OnePieceCardImporterValidator
         }
 
         return $value;
+    }
+
+    /**
+     * The English face (1.6, E4/1.1): `null` or an object with a non-empty `name`, a list of `types`, and a string or
+     * null `text` and `triggerText`. The key is required by the schema, which the normalizer holds; the importer
+     * reads an absent key as no face — it writes nothing it would have to invent, as for any other nullable column.
+     *
+     * @param array<mixed> $card
+     */
+    private function english(array $card): ?OnePieceEnglishFace
+    {
+        $face = $card['english'] ?? null;
+        if ($face === null) {
+            return null;
+        }
+        if (!\is_array($face)) {
+            throw OnePieceCardImporterRefusedCard::of('english', $face, 'un objet ou null');
+        }
+
+        return new OnePieceEnglishFace(
+            $this->text($face, 'name'),
+            $this->strings($face['types'] ?? null, 'english.types'),
+            $this->nullableText($face, 'text'),
+            $this->nullableText($face, 'triggerText'),
+        );
     }
 
     /** @param array<mixed> $card */

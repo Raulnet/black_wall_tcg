@@ -40,7 +40,7 @@ final class CardsSchemaTest extends TestCase
 
         self::assertSame([], JsonSchemaSubset::validate($fixture, self::schema()));
         self::assertSame([], CorpusInvariants::violations($fixture));
-        self::assertSame('1.5', $fixture['version']);
+        self::assertSame('1.6', $fixture['version']);
     }
 
     public function test_the_fixture_holds_what_it_promises(): void
@@ -137,6 +137,16 @@ final class CardsSchemaTest extends TestCase
 
                 return $doc;
             }],
+            'a card without its English face (1.6)' => [static function (array $doc): array {
+                unset($doc['cards'][0]['english']);
+
+                return $doc;
+            }],
+            'an English face without its name (1.6)' => [$card(0, ['english' => ['types' => [], 'text' => null,
+                'triggerText' => null]])],
+            'an English trigger under the French heading (1.6)' => [$card(0, ['english' => ['name' => 'Ace',
+                'types' => [], 'text' => null, 'triggerText' => '[Déclenchement] Piochez 1 carte.']])],
+            'an English face as a string (1.6)' => [$card(0, ['english' => 'Portgas.D.Ace'])],
             'a Set without its source (1.4)' => [static function (array $doc): array {
                 unset($doc['sets'][0]['source']);
 
@@ -228,7 +238,7 @@ final class CardsSchemaTest extends TestCase
             'category' => 'don',
             'colors' => ['rouge'], 'types' => [], 'attributes' => [], 'power' => null, 'cost' => null,
             'life' => null, 'counter' => null, 'text' => null, 'triggerText' => null, 'block' => null,
-            'keywords' => [],
+            'english' => null, 'keywords' => [],
             'printings' => [[
                 'id' => 'P-000', 'base' => true, 'set' => '622116', 'extension' => 'Carte promo', 'rarity' => 'DON',
                 'image' => 'https://example.invalid/don.webp',

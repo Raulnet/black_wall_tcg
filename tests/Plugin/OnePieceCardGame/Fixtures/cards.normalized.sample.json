@@ -1,5 +1,5 @@
 {
-  "version": "1.5",
+  "version": "1.6",
   "source": {
     "name": "Liste officielle des cartes One Piece Card Game, site français",
     "url": "https://fr.onepiece-cardgame.com/cardlist/",
@@ -36,6 +36,7 @@
       "text": "[Activation : Principale] [Une fois par tour] Jusqu'à 1 de vos [Monkey D. Luffy] ou jusqu'à 1 de vos Personnages incluant «Équipage de Barbe Blanche» dans son type, ayant 8000 de puissance ou plus, gagne [Initiative] pour tout le tour.",
       "triggerText": null,
       "block": "5",
+      "english": null,
       "keywords": [
         {
           "id": "activate_main"
@@ -86,6 +87,7 @@
       "text": "[Principale] Jouez jusqu'à 2 cartes Personnage de votre main ayant 8000 de puissance et incluant «Équipage de Barbe Blanche» dans leur type.",
       "triggerText": "[Déclenchement] Votre Leader gagne +1000 de puissance pour tout le tour.",
       "block": "5",
+      "english": null,
       "keywords": [
         {
           "id": "main"
@@ -125,6 +127,7 @@
       "text": "[Jouée] Si votre Leader est de type {Équipage de Barbe Blanche}, regardez 3 cartes du dessus de votre deck et ajoutez jusqu'à 1 carte à votre main. Puis, placez les cartes restantes au-dessous de votre deck dans l'ordre de votre choix.\n[Activation : Principale] Vous pouvez placer ce Lieu dans votre Défausse : Donnez jusqu'à 1 carte DON!! épuisée à votre Leader ou à 1 de vos Personnages.",
       "triggerText": null,
       "block": "5",
+      "english": null,
       "keywords": [
         {
           "id": "on_play"
@@ -176,6 +179,7 @@
       "text": "[Activation : Principale] [Une fois par tour] Si tous vos Personnages sont de type {Impel Down}, redressez jusqu'à 2 de vos cartes DON!!.",
       "triggerText": null,
       "block": "5",
+      "english": null,
       "keywords": [
         {
           "id": "activate_main"
@@ -226,6 +230,7 @@
       "text": "[DON!! x1] [Votre tour] Pour chacun de vos Personnages ayant un nom différent, ce Personnage gagne +1000 de puissance.\n[Jouée] Regardez 3 cartes du dessus de votre deck, révélez jusqu'à 1 carte de type {Impel Down} et ajoutez-la à votre main. Puis, placez les cartes restantes au-dessous de votre deck dans l'ordre de votre choix.",
       "triggerText": null,
       "block": "5",
+      "english": null,
       "keywords": [
         {
           "id": "don_x",
@@ -280,6 +285,7 @@
       "text": "[Jouée] Si vous avez 5 cartes ou moins dans votre main, piochez 2 cartes.",
       "triggerText": null,
       "block": "5",
+      "english": null,
       "keywords": [
         {
           "id": "on_play"

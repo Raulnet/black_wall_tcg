@@ -11,7 +11,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * **The TRACKED corpus, `Cards/cards.json` and `Cards/cards.normalized.json`** (one-piece E1/4.1, written by the
- * 2.1.3): each validates its schema (`CardsRaw.schema.json` 1.3, `Cards.schema.json` 1.5), the normalized one holds
+ * 2.1.3): each validates its schema (`CardsRaw.schema.json` 1.4, `Cards.schema.json` 1.6), the normalized one holds
  * the corpus invariants, and its counts per Set are the MEASURES of the list as fetched on {@see self::RETRIEVED_ON}
  * and replayed from its cache — a re-fetch that moves them moves this table, in the same diff
  * (`2.1.3-le-normaliseur-tient-le-corpus-entier.md#mesures-e1-2-1-3`; since the 2.1.4 a divergent reprint is attached,
@@ -48,7 +48,7 @@ final class TrackedCardsTest extends TestCase
         '622302' => [18, 284], '622801' => [5, 79], '622901' => [75, 250],
     ];
     /** The raw entries (one per block served, both lists) and the normalized cards and printings, on that day. */
-    private const TOTALS = ['entries' => 5226, 'cards' => 2941, 'printings' => 4661];
+    private const TOTALS = ['entries' => 8183, 'cards' => 2941, 'printings' => 4661];
 
     public function test_both_tracked_files_validate_their_schema(): void
     {
@@ -62,18 +62,18 @@ final class TrackedCardsTest extends TestCase
     }
 
     /**
-     * Raw 1.3 and normalized 1.5 (E1/2.1.6, ADR 0203): the tracked corpus is the French list completed by the
-     * English one — 25 English pages read (23 Sets the French selector does not serve, and the two codeless ones),
-     * 23 English Sets entered, the French winning every number both know.
+     * Raw 1.4 and normalized 1.6 (E1/2.1.6, ADR 0203; E4/1.1, ADR 0208): the tracked corpus is the French list
+     * completed by the English one — the 62 English pages carried, 23 English Sets entered (the Sets the French
+     * selector does not serve), the French winning every number both know.
      */
     public function test_the_tracked_corpus_says_the_language_of_each_set_and_card(): void
     {
         $raw = self::decode(self::RAW);
         $normalized = self::decode(self::NORMALIZED);
 
-        self::assertSame(['fr' => 39, 'en' => 25], array_count_values(array_column($raw['sets'], 'source')));
+        self::assertSame(['fr' => 39, 'en' => 62], array_count_values(array_column($raw['sets'], 'source')));
         self::assertSame(
-            ['fr' => 3105, 'en' => 2121],
+            ['fr' => 3105, 'en' => 5078],
             array_count_values(array_column($raw['printings'], 'language')),
         );
         self::assertSame(['en' => 23, 'fr' => 39], array_count_values(array_column($normalized['sets'], 'source')));
@@ -84,6 +84,24 @@ final class TrackedCardsTest extends TestCase
         self::assertSame([['language' => 'en', 'source' => 'https://en.onepiece-cardgame.com/cardlist/',
             'retrievedOn' => null]], $raw['supplements']);
         self::assertSame($raw['supplements'], $normalized['source']['supplements']);
+    }
+
+    /**
+     * E4/1.1 (ADR 0208): every card of the tracked corpus has an English face — the English list serves every number
+     * the corpus holds —, and the face of a card the corpus knows only in English is its own name, types and texts.
+     */
+    public function test_every_tracked_card_has_its_english_face(): void
+    {
+        $cards = self::decode(self::NORMALIZED)['cards'];
+        $fields = array_flip(['name', 'types', 'text', 'triggerText']);
+
+        self::assertSame([], array_values(array_filter($cards, static fn (array $c): bool => $c['english'] === null)));
+        foreach ($cards as $card) {
+            if ($card['language'] === 'en') {
+                self::assertSame(array_intersect_key($card, $fields), $card['english'], $card['number']);
+            }
+        }
+        self::assertSame('Portgas.D.Ace', self::card($cards, 'OP16-001')['english']['name'] ?? null);
     }
 
     public function test_the_counts_per_set_are_the_measures_of_the_fetch(): void
@@ -105,6 +123,21 @@ final class TrackedCardsTest extends TestCase
                 $normalized['cards'],
             )),
         ]);
+    }
+
+    /**
+     * @param list<array<string, mixed>> $cards
+     *
+     * @return array<string, mixed>
+     */
+    private static function card(array $cards, string $number): array
+    {
+        foreach ($cards as $card) {
+            if ($card['number'] === $number) {
+                return $card;
+            }
+        }
+        self::fail("{$number} absent du corpus suivi");
     }
 
     /**

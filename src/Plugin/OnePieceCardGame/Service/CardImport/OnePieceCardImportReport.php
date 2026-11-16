@@ -14,7 +14,9 @@ namespace App\Plugin\OnePieceCardGame\Service\CardImport;
  *   deleted; computed against the whole document, whatever the filters;
  * - `$setOf`: printing => `seriesId`, and `$images`: printing => remote URL of its image, for every printing of the
  *   three first lists — what the command needs to mirror the images and report per Set;
- * - `$setsCreated`, `$setsUpdated`, `$setsUnchanged`: the `seriesId` of the Sets the scope cites.
+ * - `$setsCreated`, `$setsUpdated`, `$setsUnchanged`: the `seriesId` of the Sets the scope cites;
+ * - `$withEnglishFace`, `$withoutEnglishFace` (E4/1.1, ADR 0208): the card numbers of the scope, by NUMBER and not by
+ *   printing, with and without an English face.
  */
 final readonly class OnePieceCardImportReport
 {
@@ -29,6 +31,8 @@ final readonly class OnePieceCardImportReport
      * @param list<string>                $setsCreated
      * @param list<string>                $setsUpdated
      * @param list<string>                $setsUnchanged
+     * @param list<string>                $withEnglishFace    the card NUMBERS of the scope with an English face
+     * @param list<string>                $withoutEnglishFace the card numbers of the scope without one
      */
     public function __construct(
         public bool $dryRun,
@@ -42,6 +46,8 @@ final readonly class OnePieceCardImportReport
         public array $setsCreated,
         public array $setsUpdated,
         public array $setsUnchanged,
+        public array $withEnglishFace = [],
+        public array $withoutEnglishFace = [],
     ) {
     }
 

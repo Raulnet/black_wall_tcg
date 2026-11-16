@@ -41,7 +41,7 @@ namespace App\Plugin\OnePieceCardGame\Service\CardImport;
  */
 final class OnePieceCardsRaw
 {
-    public const VERSION = '1.3';
+    public const VERSION = '1.4';
 
     /**
      * @param list<CardListSet> $sets

@@ -9,8 +9,8 @@ use App\Plugin\OnePieceCardGame\Service\Keyword\OnePieceKeywordExtractor;
 use App\Plugin\OnePieceCardGame\Service\Keyword\PrintedKeyword;
 
 /**
- * **The raw list (`CardsRaw.schema.json` 1.3) → the normalized corpus (`Cards.schema.json` 1.5)** (one-piece E1/2.1,
- * 2.1.3, 3.1.1, 1.2.1, 2.1.6). Pure and deterministic: no network, no database, no clock;
+ * **The raw list (`CardsRaw.schema.json` 1.4) → the normalized corpus (`Cards.schema.json` 1.6)** (one-piece E1/2.1,
+ * 2.1.3, 3.1.1, 1.2.1, 2.1.6, E4/1.1). Pure and deterministic: no network, no database, no clock;
  * the same raw document always gives the same bytes.
  *
  * - **Two lists, and the French wins** (2.1.6, ADR 0199, ADR 0203): the English printings the raw document carries
@@ -35,6 +35,10 @@ use App\Plugin\OnePieceCardGame\Service\Keyword\PrintedKeyword;
  * - **A number with no base printing is an {@see AbsentBase}** and stays out of the corpus (⚖️ E1-10, counted) — a
  *   reprint is never promoted to a base.
  * - **A value it cannot classify stops THAT card** ({@see CardRefusal}: number, field, value); the rest is produced.
+ * - **Every card carries its English face** (E4/1.1, ADR 0208): `english`, read by {@see OnePieceEnglishFaces} from
+ *   EVERY English printing of the raw document — the whole English list, before the fold —, the card's own fields
+ *   for an `en` card, `null` when the English list does not serve the number; the display still reads the card's
+ *   own fields (« le français gagne », ADR 0203).
  * - **Keywords come from {@see OnePieceKeywordExtractor}**, on the text and the trigger: this class knows none; the
  *   bracketed spans it does not declare go to the report, never to the corpus.
  *
@@ -44,7 +48,7 @@ use App\Plugin\OnePieceCardGame\Service\Keyword\PrintedKeyword;
  */
 final readonly class OnePieceCardNormalizer
 {
-    public const VERSION = '1.5';
+    public const VERSION = '1.6';
     public const SOURCE_NAME = 'Liste officielle des cartes One Piece Card Game, site français';
 
     /** The raw fields a card takes from its base printing, compared on each other printing. */
@@ -64,6 +68,7 @@ final readonly class OnePieceCardNormalizer
      */
     public function normalize(array $raw): OnePieceNormalization
     {
+        $faces = OnePieceEnglishFaces::of(array_map(self::printed(...), $raw['printings']));
         $folded = OnePieceEnglishSupplement::fold($raw);
         $sets = PrintedSetIndex::fromRaw($folded['sets']);
         $cards = [];
@@ -73,10 +78,11 @@ final readonly class OnePieceCardNormalizer
         $undeclared = [];
         $gained = [];
         $crossLanguage = [];
+        $faceless = [];
         [$groups, $servedTwice] = self::groups(array_map(self::printed(...), $folded['printings']), $sets);
         foreach ($groups as $number => $printings) {
             try {
-                $card = $this->card((string) $number, $printings, $sets);
+                $card = $this->card((string) $number, $printings, $sets, $faces);
             } catch (UnclassifiedValue $value) {
                 $refusals[] = new CardRefusal((string) $number, $value->field, $value->value, $value->reason);
                 continue;
@@ -86,6 +92,9 @@ final readonly class OnePieceCardNormalizer
                 continue;
             }
             [$cards[], $parallels, $spans, $gainsBase, $across] = $card;
+            if (end($cards)['english'] === null) {
+                $faceless[] = (string) $number;
+            }
             array_push($divergent, ...$parallels);
             if ($gainsBase) {
                 $gained[] = (string) $number;
@@ -109,6 +118,7 @@ final readonly class OnePieceCardNormalizer
             $crossLanguage,
             $servedTwice,
             $folded['left'],
+            new OnePieceEnglishFaceReport($faceless, $faces->divergent, $faces->refusals),
         );
 
         return new OnePieceNormalization($this->document($raw, $sets, $cards), $report);
@@ -120,8 +130,12 @@ final readonly class OnePieceCardNormalizer
      * @return AbsentBase|array{0: array<string, mixed>, 1: list<DivergentPrinting>, 2: list<string>, 3: bool,
      *                    4: array<string, array{fr: mixed, en: mixed}>}
      */
-    private function card(string $number, array $printings, PrintedSetIndex $sets): AbsentBase|array
-    {
+    private function card(
+        string $number,
+        array $printings,
+        PrintedSetIndex $sets,
+        OnePieceEnglishFaces $faces,
+    ): AbsentBase|array {
         $base = self::base($number, $printings, $sets);
         if ($base === null) {
             return new AbsentBase($number, array_map(static fn (array $p): string => (string) $p['id'], $printings));
@@ -141,6 +155,7 @@ final readonly class OnePieceCardNormalizer
         );
         $card = ['number' => $number, 'set' => $base['seriesId'], 'language' => $language->value]
             + $characteristics
+            + ['english' => self::english($number, $language, $characteristics, $faces)]
             + ['keywords' => array_map(self::keyword(...), $extraction->keywords), 'printings' => []];
         foreach ($printings as $printing) {
             $card['printings'][] = [
@@ -332,6 +347,36 @@ final readonly class OnePieceCardNormalizer
             'sets' => $sets->ordered(array_map('strval', array_keys($cited))),
             'cards' => $cards,
         ];
+    }
+
+    /**
+     * **The English face of the card** (E4/1.1, ADR 0208), one form for every card: an `en` card IS its English face
+     * — its own name, types, text and trigger, never read a second time —, a `fr` card has the face
+     * {@see OnePieceEnglishFaces} read from the whole English list, `null` when that list does not serve its number.
+     *
+     * @param array<string, mixed> $characteristics
+     *
+     * @return array{name: string, types: list<string>, text: string|null, triggerText: string|null}|null
+     */
+    private static function english(
+        string $number,
+        OnePieceCardLanguage $language,
+        array $characteristics,
+        OnePieceEnglishFaces $faces,
+    ): ?array {
+        if ($language === OnePieceCardLanguage::English) {
+            /** @var array{name: string, types: list<string>, text: string|null, triggerText: string|null} $own */
+            $own = [
+                'name' => $characteristics['name'],
+                'types' => $characteristics['types'],
+                'text' => $characteristics['text'],
+                'triggerText' => $characteristics['triggerText'],
+            ];
+
+            return $own;
+        }
+
+        return $faces->face($number);
     }
 
     /**

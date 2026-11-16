@@ -79,6 +79,25 @@ final class PrintedCharacteristics
         ];
     }
 
+    /**
+     * **The face of a printing** (E4/1.1, ADR 0208): what a language prints differently — name, types, text, trigger
+     * —, each read by the same rule as in {@see self::of()}, and nothing else read, so a characteristic of another
+     * kind never stops a face.
+     *
+     * @param array<string, string|null> $printing a raw printing (`CardsRaw.schema.json`)
+     *
+     * @return array{name: string, types: list<string>, text: string|null, triggerText: string|null}
+     */
+    public static function face(array $printing): array
+    {
+        return [
+            'name' => (string) $printing['name'],
+            'types' => PrintedVocabulary::types((string) $printing['types']),
+            'text' => self::text('text', (string) $printing['text']),
+            'triggerText' => $printing['trigger'] === null ? null : self::text('trigger', $printing['trigger']),
+        ];
+    }
+
     private static function number(string $field, string $printed): ?int
     {
         if ($printed === self::NONE) {

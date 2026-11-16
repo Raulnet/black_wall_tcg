@@ -199,9 +199,10 @@ final class OnePieceFetchCardsCommandTest extends TestCase
     }
 
     /**
-     * E1/2.1.6: `--from-cache-en` replays the English pages the French selector does not serve (the selector kept as
-     * `_selector.html`, as the hand-taken cache), the raw document carries them with its `supplements`, the replay
-     * gives the same bytes twice; a fetch without the option carries the tracked English part as it is.
+     * E1/2.1.6, E4/1.1: `--from-cache-en` replays the WHOLE English list (the selector kept as `_selector.html`, as
+     * the hand-taken cache), the raw document carries it with its `supplements`, the replay gives the same bytes
+     * twice; a fetch without the option carries the tracked English part as it is. A cache that lacks a page of the
+     * list is refused, nothing written.
      */
     public function test_the_english_supplement_is_replayed_and_then_carried(): void
     {
@@ -211,13 +212,18 @@ final class OnePieceFetchCardsCommandTest extends TestCase
         $tester = $this->fetch($options);
 
         self::assertSame(Command::SUCCESS, $tester->getStatusCode(), $this->display($tester));
-        self::assertStringContainsString('Sets lus : 25 sur 62 au sélecteur', $this->display($tester));
+        self::assertStringContainsString('Sets lus : 62 sur 62 au sélecteur', $this->display($tester));
         $first = (string) file_get_contents($this->written('cards.json'));
         $raw = self::decode($this->written('cards.json'));
-        self::assertSame('1.3', $raw['version']);
+        self::assertSame('1.4', $raw['version']);
         self::assertSame([['language' => 'en', 'source' => 'https://en.onepiece-cardgame.com/cardlist/',
             'retrievedOn' => null]], $raw['supplements']);
-        self::assertSame(25, \count(array_filter($raw['sets'], static fn (array $s): bool => $s['source'] === 'en')));
+        self::assertSame(62, \count(array_filter($raw['sets'], static fn (array $s): bool => $s['source'] === 'en')));
+        $partial = $this->fetch(['--from-cache' => $this->cache(), '--set' => ['OP-16'],
+            '--from-cache-en' => $this->englishCache(false)]);
+        self::assertSame(Command::FAILURE, $partial->getStatusCode());
+        self::assertStringContainsString('rien n\'est écrit', $this->display($partial));
+        $this->fetch($options);
         self::assertSame([], JsonSchemaSubset::validate($raw, self::decode(self::RAW_SCHEMA)));
         $normalized = self::decode($this->written(self::NORM));
         self::assertSame([], JsonSchemaSubset::validate($normalized, self::decode(self::SCHEMA)));
@@ -270,14 +276,39 @@ final class OnePieceFetchCardsCommandTest extends TestCase
         self::assertFileExists($kept . '/index.html');
         $fetched = (string) file_get_contents($this->written('cards.json'));
         self::assertSame('2026-11-15', self::decode($this->written('cards.json'))['supplements'][0]['retrievedOn']);
+        self::assertStringContainsString('--fetch-en ne lit que le supplément', $this->display($tester));
 
-        $this->fetch($options + ['--from-cache-en' => $kept]);
-        self::assertSame($fetched, file_get_contents($this->written('cards.json')), 'its cache replays the same bytes');
+        $again = new MockHttpClient(static fn () => throw new \LogicException('aucun appel attendu'));
+        $this->fetch($options + ['--fetch-en' => $kept], $again);
+        self::assertSame(0, $again->getRequestsCount());
+        self::assertSame($fetched, file_get_contents($this->written('cards.json')), 'its cache gives the same bytes');
+    }
+
+    /** E4/1.1: `--fetch-en` reads the supplement only, so it never replaces the tracked files, `--write` or not. */
+    public function test_fetch_en_never_replaces_the_tracked_files(): void
+    {
+        $client = new MockHttpClient(static fn () => throw new \LogicException('aucun appel attendu'));
+        $french = $this->cache();
+        $page = (string) file_get_contents(self::PAGE);
+        foreach ((new OnePieceCardListPage())->sets($page) as $set) {
+            file_put_contents($french . '/' . $set->seriesId . '.html', $page);
+        }
+
+        $tester = $this->fetch(['--from-cache' => $french, '--fetch-en' => $this->englishCache(false),
+            '--write' => true], $client);
+
+        self::assertSame(Command::SUCCESS, $tester->getStatusCode(), $this->display($tester));
+        self::assertFileDoesNotExist($this->tracked('cards.json'));
+        self::assertFileExists($this->written('cards.json'));
+
+        $whole = $this->fetch(['--from-cache' => $french, '--from-cache-en' => $this->englishCache(), '--write' => true]);
+        self::assertSame(Command::SUCCESS, $whole->getStatusCode(), $this->display($whole));
+        self::assertFileExists($this->tracked('cards.json'), 'the whole list replaces them');
     }
 
     /**
      * A cache taken by hand (`_selector.html`, no day) and complete: `--fetch-en` asks nothing, writes nothing in it,
-     * and gives the bytes of its replay — the day stays `null`.
+     * and its corpus is the replay's restricted to the supplement — the day stays `null`.
      */
     public function test_fetch_en_on_a_complete_hand_taken_cache_asks_nothing_and_keeps_its_form(): void
     {
@@ -287,13 +318,22 @@ final class OnePieceFetchCardsCommandTest extends TestCase
         $options = ['--from-cache' => $this->cache(), '--set' => ['OP-16']];
 
         $this->fetch($options + ['--from-cache-en' => $english]);
-        $replayed = (string) file_get_contents($this->written('cards.json'));
+        $replayed = self::decode($this->written('cards.json'));
         $tester = $this->fetch($options + ['--fetch-en' => $english], $client);
 
         self::assertSame(Command::SUCCESS, $tester->getStatusCode(), $this->display($tester));
         self::assertSame(0, $client->getRequestsCount());
         self::assertSame($before, scandir($english), 'no index.html, no retrieved-on.txt');
-        self::assertSame($replayed, file_get_contents($this->written('cards.json')));
+        $supplement = $this->supplementSeries();
+        $fetched = self::decode($this->written('cards.json'));
+        self::assertSame(
+            array_values(array_filter(
+                $replayed['printings'],
+                static fn (array $p): bool => $p['language'] === 'fr' || \in_array($p['seriesId'], $supplement, true),
+            )),
+            $fetched['printings'],
+        );
+        self::assertNull($fetched['supplements'][0]['retrievedOn']);
         self::assertStringContainsString('Appels à la source : 0.', $this->display($tester));
     }
 
@@ -335,10 +375,8 @@ final class OnePieceFetchCardsCommandTest extends TestCase
      */
     public function test_fetch_en_all_asks_exactly_the_missing_pages_and_keeps_the_replayed_bytes(): void
     {
-        $english = $this->englishCache();
+        $english = $this->englishCache(false);
         $options = ['--from-cache' => $this->cache(), '--set' => ['OP-16']];
-        $this->fetch($options + ['--from-cache-en' => $english]);
-        $replayed = [file_get_contents($this->written('cards.json')), file_get_contents($this->written(self::NORM))];
         $bodies = [];
         $client = new MockHttpClient(function (string $method, string $url, array $options) use (&$bodies) {
             $bodies[] = [$method, $options['body'] ?? '', $this->clock->now()->getTimestamp()];
@@ -368,10 +406,14 @@ final class OnePieceFetchCardsCommandTest extends TestCase
         self::assertFileDoesNotExist($english . '/retrieved-on.txt', 'no page of the supplement was fetched');
         self::assertFileDoesNotExist($english . '/index.html');
         self::assertStringContainsString(\sprintf('Appels à la source : %d.', \count($missing)), $this->display($tester));
+        $fetched = [file_get_contents($this->written('cards.json')), file_get_contents($this->written(self::NORM))];
+        $this->fetch($options + ['--from-cache-en' => $english]);
         self::assertSame(
-            $replayed,
+            $fetched,
             [file_get_contents($this->written('cards.json')), file_get_contents($this->written(self::NORM))],
+            'the completed cache replays the same bytes',
         );
+        $replayed = $fetched;
 
         $again = new MockHttpClient(static fn () => throw new \LogicException('aucun appel attendu'));
         $second = $this->fetch($options + ['--fetch-en-all' => $english], $again);
@@ -513,10 +555,11 @@ final class OnePieceFetchCardsCommandTest extends TestCase
     }
 
     /**
-     * An English cache as the hand-taken one: the sample selector as `_selector.html`, and the sample page for each of
-     * the 25 Sets the French sample selector does not serve or that print no code — the same six blocks each time.
+     * An English cache as the hand-taken one: the sample selector as `_selector.html`, and the sample page — the same
+     * six blocks each time — for every Set of the English selector (the whole list, E4/0.1), or, `$whole` false, for
+     * the 25 Sets of the supplement only: those the French sample selector does not serve or that print no code.
      */
-    private function englishCache(): string
+    private function englishCache(bool $whole = true): string
     {
         $directory = $this->project . '/var/cache-en-' . bin2hex(random_bytes(3));
         mkdir($directory, 0o775, true);
@@ -524,7 +567,10 @@ final class OnePieceFetchCardsCommandTest extends TestCase
         file_put_contents($directory . '/_selector.html', $page);
         $french = (new OnePieceCardListPage())->sets((string) file_get_contents(self::PAGE));
         $sets = (new OnePieceCardListPage('en'))->sets($page);
-        foreach (OnePieceEnglishSupplement::selection($french, $sets) as $seriesId) {
+        $series = $whole
+            ? array_map(static fn ($set): string => $set->seriesId, $sets)
+            : OnePieceEnglishSupplement::selection($french, $sets);
+        foreach ($series as $seriesId) {
             file_put_contents($directory . '/' . $seriesId . '.html', $page);
         }
 

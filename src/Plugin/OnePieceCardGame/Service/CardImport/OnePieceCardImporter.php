@@ -10,14 +10,16 @@ use App\Plugin\OnePieceCardGame\Entity\CardOnePiece;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
- * **The normalized corpus (`Cards.schema.json` 1.4) → `CardSet` + `Card` + `CardOnePiece` rows** (one-piece E1/3.1,
- * 3.1.1). No command, no network, no image download: the command (4.4) does those, around this service.
+ * **The normalized corpus (`Cards.schema.json` 1.6) → `CardSet` + `Card` + `CardOnePiece` rows** (one-piece E1/3.1,
+ * 3.1.1, E4/1.1). No command, no network, no image download: the command (4.4) does those, around this service.
+ * Each printing of a number carries the card's English face (ADR 0208); the report counts the numbers with and
+ * without one.
  *
  * - **One row per PRINTING** (ADR 0191), as Riftbound: `OP15-001` and `OP15-001_p1` are two rows, each in the Set of
  *   its printing with its own rarity and image; `CardOnePiece::$cardNumber` is the card's number, shared by its
  *   printings — what a rule « per card » reads (2.14.2), never the row.
  * - **Checked before anything is written**: the document by {@see OnePieceCardImporterValidator::sets()} (a version
- *   other than 1.3 is refused whole), each card by {@see OnePieceCardImporterValidator::rows()}; a number or a
+ *   other than {@see OnePieceCardImporterValidator::SCHEMA_VERSION} is refused whole), each card by {@see OnePieceCardImporterValidator::rows()}; a number or a
  *   printing id listed twice refuses every card that carries it. A refused card is NAMED in the report — all its
  *   printings with it —, the others are imported.
  * - **Keys**: a Set by (game, `seriesId` in `CardSet::$originId`), a row by (game, `Card::$originId`), the printing
@@ -78,7 +80,29 @@ final readonly class OnePieceCardImporter
             $syncedSets['created'],
             $syncedSets['updated'],
             $syncedSets['unchanged'],
+            ...self::englishFaces($rows),
         );
+    }
+
+    /**
+     * The card numbers of the rows, with an English face and without one (E4/1.1), each sorted — every printing of a
+     * number carries the same face.
+     *
+     * @param list<OnePieceCardImporterRow> $rows
+     * @return array{withEnglishFace: list<string>, withoutEnglishFace: list<string>}
+     */
+    private static function englishFaces(array $rows): array
+    {
+        $numbers = [];
+        foreach ($rows as $row) {
+            $numbers[$row->number] = $row->english !== null;
+        }
+        ksort($numbers, \SORT_STRING);
+
+        return [
+            'withEnglishFace' => array_map('strval', array_keys(array_filter($numbers))),
+            'withoutEnglishFace' => array_map('strval', array_keys(array_filter($numbers, static fn ($has) => !$has))),
+        ];
     }
 
     /**

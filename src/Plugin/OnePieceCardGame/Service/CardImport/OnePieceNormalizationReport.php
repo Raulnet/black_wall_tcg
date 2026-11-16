@@ -18,7 +18,9 @@ namespace App\Plugin\OnePieceCardGame\Service\CardImport;
  * - the two lists (2.1.6, ADR 0203): `$gainedBases`, the French cards whose base printing the English list brought;
  *   `$crossLanguage`, the neutral characteristics a French card and its English reference read differently (the
  *   French kept); `$servedUnderLabels`, the printings served under several product labels and kept once; `$leftOut`,
- *   the English printings the French list makes redundant, counted by why ({@see OnePieceEnglishSupplement::fold()}).
+ *   the English printings the French list makes redundant, counted by why ({@see OnePieceEnglishSupplement::fold()});
+ * - `$english` (E4/1.1): the cards with no English face, the English printings whose face diverges, the faces that
+ *   do not read ({@see OnePieceEnglishFaceReport}).
  */
 final readonly class OnePieceNormalizationReport
 {
@@ -44,6 +46,7 @@ final readonly class OnePieceNormalizationReport
         public array $crossLanguage = [],
         public array $servedUnderLabels = [],
         public array $leftOut = [],
+        public OnePieceEnglishFaceReport $english = new OnePieceEnglishFaceReport(),
     ) {
     }
 

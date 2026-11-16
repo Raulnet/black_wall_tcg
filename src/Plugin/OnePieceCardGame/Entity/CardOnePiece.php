@@ -124,6 +124,25 @@ class CardOnePiece extends Card
     private OnePieceCardLanguage $language = OnePieceCardLanguage::French;
 
     /**
+     * **The English face** of the card (one-piece E4/1.1, ADR 0208): name, types, text and `[Trigger]` text as the
+     * English list prints them — what the compiler reads (ADR 0206), never what a screen shows. The same on every
+     * printing of a number (ADR 0191); for a card the corpus only knows in English, its own name, types and texts.
+     * `$englishName` is `null` exactly when the English list does not serve the number, and the three others with it.
+     */
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $englishName = null;
+
+    /** @var list<string>|null */
+    #[ORM\Column(type: Types::JSON, nullable: true)]
+    private ?array $englishTypes = null;
+
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    private ?string $englishText = null;
+
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    private ?string $englishTriggerText = null;
+
+    /**
      * The printed cost (2.7), or `0` for a card that prints none — a Leader or a DON!! card (2.7.5).
      */
     public function getConvertedCost(): int
@@ -318,6 +337,56 @@ class CardOnePiece extends Card
     public function setLanguage(OnePieceCardLanguage $language): static
     {
         $this->language = $language;
+
+        return $this;
+    }
+
+    public function getEnglishName(): ?string
+    {
+        return $this->englishName;
+    }
+
+    public function setEnglishName(?string $englishName): static
+    {
+        $this->englishName = $englishName;
+
+        return $this;
+    }
+
+    /** @return list<string>|null */
+    public function getEnglishTypes(): ?array
+    {
+        return $this->englishTypes;
+    }
+
+    /** @param list<string>|null $englishTypes */
+    public function setEnglishTypes(?array $englishTypes): static
+    {
+        $this->englishTypes = $englishTypes;
+
+        return $this;
+    }
+
+    public function getEnglishText(): ?string
+    {
+        return $this->englishText;
+    }
+
+    public function setEnglishText(?string $englishText): static
+    {
+        $this->englishText = $englishText;
+
+        return $this;
+    }
+
+    public function getEnglishTriggerText(): ?string
+    {
+        return $this->englishTriggerText;
+    }
+
+    public function setEnglishTriggerText(?string $englishTriggerText): static
+    {
+        $this->englishTriggerText = $englishTriggerText;
 
         return $this;
     }
