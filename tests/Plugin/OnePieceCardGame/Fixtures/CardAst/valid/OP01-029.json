@@ -12,7 +12,6 @@
     "anaphora",
     "player_subject",
     "quantity_comparator",
-    "unresolved",
     "unparsed"
   ],
   "artifact": {
@@ -296,18 +295,6 @@
       }
     ],
     "diagnostics": [
-      {
-        "code": "unresolved",
-        "section": "text",
-        "node": "t0.i1",
-        "source": {
-          "text": "an additional +2000 power",
-          "start": 146,
-          "end": 171
-        },
-        "keyword": null,
-        "symbol": null
-      },
       {
         "code": "unparsed",
         "section": "text",

@@ -26,17 +26,16 @@ use PHPUnit\Framework\TestCase;
  * (one-piece E4/3.1). Every artifact the tests produce is passed to the validator: one it refuses is a defect of the
  * assembler.
  *
- * One fixture is not produced as written, for a named reason held by its own test: `OP01-029 t0.i1` (« that card gains
- * **an additional** +2000 power »). The schema 1.1 does not represent « additional » and the lexicon carries no form for
- * it, so the instruction parser keeps « an additional +2000 power » in `_unparsed` and leaves the instruction
- * unresolved; the fixture, written before the parser, ranges the modifier and reports « additional » as consumed and
- * not represented. The fixture is corrected by one-piece E4/1.4.2 to the form produced here.
+ * All ten are produced as written. `OP01-029 t0.i1` (« that card gains **an additional** +2000 power ») keeps its own
+ * test for what it says: the schema 1.1 does not represent « additional » and the lexicon carries no form for it, so
+ * the instruction parser keeps « an additional +2000 power » in `_unparsed` and leaves the instruction unresolved —
+ * and the fixture says exactly that since one-piece E4/1.4.2.
  */
 final class OnePieceAstAssemblerTest extends TestCase
 {
     private const PLUGIN = __DIR__ . '/../../../../../src/Plugin/OnePieceCardGame';
     private const FIXTURES = __DIR__ . '/../../Fixtures/CardAst/valid';
-    private const NOT_AS_WRITTEN = ['OP01-029'];
+    private const NOT_AS_WRITTEN = [];
 
     private static ?TrackedCardCorpus $corpus = null;
 
@@ -64,7 +63,7 @@ final class OnePieceAstAssemblerTest extends TestCase
     public function testTheTenFixturesAreCompared(): void
     {
         self::assertCount(10, glob(self::FIXTURES . '/*.json') ?: []);
-        self::assertSame(9, iterator_count(self::fixtures()));
+        self::assertSame(10, iterator_count(self::fixtures()));
     }
 
     /** `OP01-029`: everything is the fixture's but the instruction that prints « an additional ». */
