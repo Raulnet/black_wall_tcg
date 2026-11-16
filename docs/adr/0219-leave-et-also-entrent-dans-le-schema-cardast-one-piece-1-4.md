@@ -2,8 +2,8 @@
 
 **Date** : 2026-11-16
 **Statut** : acceptée
-**Décideur** : la fiche E4/2.4.2 ; **le drapeau `also` est une décision de Fable, donnée au lancement de la task, à
-confirmer par Raulnet** ; `leave` est la lecture du règlement par l'agent de la task, que Fable relit — forme rédigée par
+**Décideur** : la fiche E4/2.4.2 ; **le drapeau `also` est une décision de Fable, donnée au lancement de la task,
+confirmée par Raulnet le 2026-11-16** (« *Pour moi Drapeau also, Mais also peu aussi dire AND ou OR* ») ; `leave` est la lecture du règlement par l'agent de la task, que Fable relit — forme rédigée par
 l'agent de la task
 **Task** : `docs/tasks/one-piece/E4-compilateur/2.4.2-le-parseur-d-instructions-l-alternative-et-les-valeurs-calculees.md`
 
@@ -49,6 +49,8 @@ Chaque fichier changé monte de version ; un fichier de la version précédente 
   `passive_event`, `for_every`, `number_of` et `alternative` disent au présent ce qui les débloque et ce qui reste.
 
 ## Conséquences
+
+- **La réserve de Raulnet** : « also » peut aussi vouloir dire « et » ou « ou ». Le drapeau ne se lève donc qu'aux deux places où le corpus l'imprime avec le sens « en plus de la règle » — entre un auxiliaire et son verbe (« can also attack ») et en tête de « Also treat this card's name as » : 23 occurrences sur 23, recensées le 2026-11-16, aucune hors de ces deux places. Un « also » imprimé ailleurs n'est **pas** lu comme le drapeau : il reste en `_unparsed`, garde le nœud non résolu et sort `unnamed` au registre, jusqu'à ce que quelqu'un dise ce qu'il coordonne. Un test le tient (fiche 3.1.1).
 
 - Les artefacts sont régénérés en 1.4 ; toutes les fixtures et tous les tests d'or portent `also` et `schemaVersion`
   1.4. 54 instructions lisent `leave` (46 résolues), 23 lèvent `also` (22 résolues) ; « removed from the field »
