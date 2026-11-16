@@ -198,6 +198,7 @@ php bin/console onepiece:decks:import --dry-run                   # --file=… f
 make onepiece-decks-import
 make deck-analyse GAME=one_piece                                  # its decks' analysis, also run by `make db`
 make onepiece-keywords-discover                                   # the vocabulary guard: non-zero when a printed `[…]` is unknown
+make onepiece-keywords-long-forms                                 # the cards printing a declared keyword long form, and its neighbours
 make onepiece-ast-verify                                          # recompiles the corpus, checks both tracked coverage files
 make onepiece-ast-census ARGS="--family=verbs"                   # the printed forms of the English text, from its cache
 php bin/console onepiece:ast:generate --set=OP-01 --dry-run        # one CardAst artifact per number, from the tracked corpus

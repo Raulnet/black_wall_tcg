@@ -3,7 +3,7 @@
   "from": "golden/OP-01/OP01-067",
   "error": "$.text[1].instructions[0].target: no branch of anyOf",
   "artifact": {
-    "schemaVersion": "1.5",
+    "schemaVersion": "1.6",
     "card": "OP01-067",
     "language": "en",
     "text": [
@@ -25,7 +25,8 @@
               "text": "[Banish]",
               "start": 0,
               "end": 8
-            }
+            },
+            "longForm": false
           }
         ],
         "condition": null,
@@ -146,6 +147,8 @@
             "grants": [],
             "state": null,
             "duration": null,
+            "circumstance": null,
+            "unless": null,
             "phase": null,
             "cause": null,
             "name": null,

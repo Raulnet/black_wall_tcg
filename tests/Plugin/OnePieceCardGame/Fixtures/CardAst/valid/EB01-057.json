@@ -13,7 +13,7 @@
     "passive_event"
   ],
   "artifact": {
-    "schemaVersion": "1.5",
+    "schemaVersion": "1.6",
     "card": "EB01-057",
     "language": "en",
     "text": [
@@ -156,6 +156,8 @@
             "grants": [],
             "state": null,
             "duration": null,
+            "circumstance": null,
+            "unless": null,
             "phase": null,
             "cause": null,
             "name": null,
@@ -183,7 +185,8 @@
               "text": "[Blocker]",
               "start": 131,
               "end": 140
-            }
+            },
+            "longForm": false
           }
         ],
         "condition": null,

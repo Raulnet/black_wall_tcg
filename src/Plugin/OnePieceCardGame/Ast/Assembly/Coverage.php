@@ -13,7 +13,8 @@ use App\Plugin\OnePieceCardGame\Ast\Segmentation\EffectSegment;
  * tokens of each clause body (`Clause::body()`, the options' clauses included) that lie neither inside the source of
  * an `Instruction` of the effect nor inside an `_unparsed` fragment, white space set aside — and a connector printed
  * between two instructions (`and`, a comma) is represented by the second one's `link`, so it is set aside too. Each
- * stretch of such tokens is one diagnostic, on the instruction that precedes it.
+ * stretch of such tokens is one diagnostic, on the instruction that precedes it. A keyword read from its LONG FORM
+ * (`longForm`, schema 1.6) represents its source: the card that carries it has no instruction left.
  */
 final class Coverage
 {
@@ -96,7 +97,7 @@ final class Coverage
     }
 
     /**
-     * Every instruction's extent, every `_unparsed` fragment.
+     * Every instruction's extent, every `_unparsed` fragment, every long-form keyword's source.
      *
      * @param list<array{start: int, end: int, link: ?string, id: string}> $instructions
      * @param list<array{int, int}>                                        $fragments
@@ -112,6 +113,10 @@ final class Coverage
                 'start' => (int) $node['source']['start'], 'end' => (int) $node['source']['end'],
                 'link' => \is_string($node['link'] ?? null) ? $node['link'] : null, 'id' => $node['id'],
             ];
+        }
+        if (($node['longForm'] ?? false) === true) {
+            // A keyword the card carries in its long form (schema 1.6) represents the words it was read from.
+            $fragments[] = [(int) $node['source']['start'], (int) $node['source']['end']];
         }
         foreach ((array) ($node['_unparsed'] ?? []) as $fragment) {
             $fragments[] = [(int) $fragment['start'], (int) $fragment['end']];

@@ -12,7 +12,9 @@ namespace App\Plugin\OnePieceCardGame\Ast\Lexicon;
  * `$cards` are the card numbers that print it (at least one, verified against the tracked corpus by the lexicon
  * test). `$fold` names the LISTED fold that relates it to another form of the same entry, `$of` (`cards` is the
  * `plural` of `card`, `trashes` the `third_person` of `trash`); both are null for a base form. `$value` is the number
- * a printed character stands for (a circled digit of `don-symbols`: `➁` is 2), null for any other form.
+ * a printed character stands for (a circled digit of `don-symbols`: `➁` is 2), null for any other form. `$longForm`
+ * says the form of a `keywords` entry is the keyword's LONG FORM (ADR 0221, one-piece E4/2.4.3): the words that say
+ * exactly what the keyword says, declared in `keywords.json`, read as the keyword.
  */
 final readonly class LexiconForm
 {
@@ -25,6 +27,7 @@ final readonly class LexiconForm
         public ?string $fold = null,
         public ?string $of = null,
         public ?int $value = null,
+        public bool $longForm = false,
     ) {
     }
 

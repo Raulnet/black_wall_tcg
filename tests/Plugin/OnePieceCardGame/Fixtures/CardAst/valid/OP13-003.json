@@ -12,7 +12,7 @@
     "recipient"
   ],
   "artifact": {
-    "schemaVersion": "1.5",
+    "schemaVersion": "1.6",
     "card": "OP13-003",
     "language": "en",
     "text": [
@@ -174,6 +174,8 @@
             "grants": [],
             "state": "given",
             "duration": null,
+            "circumstance": null,
+            "unless": null,
             "phase": null,
             "cause": null,
             "name": null,
@@ -317,6 +319,8 @@
             "grants": [],
             "state": null,
             "duration": null,
+            "circumstance": null,
+            "unless": null,
             "phase": null,
             "cause": null,
             "name": null,

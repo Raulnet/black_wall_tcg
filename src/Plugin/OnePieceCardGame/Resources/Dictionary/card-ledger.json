@@ -131,15 +131,15 @@
     },
     {
       "id": "time_permission",
-      "definition": "Une permission d'attaquer bornée dans le temps (« can attack Characters on the turn in which it is played ») : la condition de temps porte sur l'attaque (7.1), que l'instruction `attack` conditionne.",
+      "definition": "Une condition de l'attaque bornée au tour où la carte est jouée (3.7.4) : « can attack Characters on the turn in which it is played » est la forme longue de [Rush: Character] (10.1.6.1) ; « cannot attack a Leader on the turn in which it is played » une interdiction dans cette circonstance.",
       "example": {"card": "OP07-032", "text": "This Character can attack Characters on the turn in which it is played"},
-      "unblockedBy": {"kind": "decision", "ref": null, "note": "L'instruction `attack` (`can`) est lue ; « on the turn in which it is played » n'est ni une `duration` ni un fait passé du sujet : la forme n'a pas de représentation décidée (les instructions `attack` qui l'impriment la laissent)."}
+      "unblockedBy": {"kind": "task", "ref": "one-piece E4/2.4.3", "note": "Décision de Raulnet (ADR 0221) : une forme longue qui dit exactement ce que dit un mot-clef se compile en ce mot-clef, déclarée dans `keywords.json` 1.3 — portée par la carte (`effectKeywords`) ou accordée (`gains`), `longForm: true` ; ce que le mot-clef ne dit pas est la circonstance d'une instruction (`Instruction.circumstance`, `circumstances.json`), schéma 1.6 (ADR 0222)."}
     },
     {
       "id": "unless",
       "definition": "« unless » : une interdiction levée par une condition (« cannot attack unless your opponent has … »).",
       "example": {"card": "EB04-005", "text": "This Character cannot attack unless"},
-      "unblockedBy": {"kind": "decision", "ref": null, "note": "Une condition qui LÈVE une instruction n'a pas de lien au schéma (`Link` : `then`, `if`, `and`, `or`) ; la négation de la condition n'est pas la condition niée."}
+      "unblockedBy": {"kind": "task", "ref": "one-piece E4/2.4.3", "note": "`Instruction.unless`, schéma 1.6 (ADR 0222) : la `Condition` qui lève l'interdiction, lue telle qu'imprimée, jamais niée ; `connectors:unless`. Reste ce que la condition imprime et que le parseur ne lit pas (« with a base power of 5000 or more », EB04-005)."}
     },
     {
       "id": "deferred_window",

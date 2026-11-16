@@ -57,7 +57,8 @@ final readonly class ConditionReader
     {
         $from = $stream->skipSpace(0);
         $end = $stream->trimEnd($from, $stream->count());
-        $if = $this->vocabulary->match('if', $stream, $from);
+        // `unless` opens the exception of a prohibition (schema 1.6), read as printed like an `if` condition.
+        $if = $this->vocabulary->match('if', $stream, $from) ?? $this->vocabulary->match('unless', $stream, $from);
         $at = $if === null ? $from : $stream->skipSpace($if[0]);
         $leaves = [];
         $operator = null;

@@ -13,7 +13,7 @@
     "keyword_instruction"
   ],
   "artifact": {
-    "schemaVersion": "1.5",
+    "schemaVersion": "1.6",
     "card": "OP04-038",
     "language": "en",
     "text": [
@@ -100,6 +100,8 @@
             "grants": [],
             "state": null,
             "duration": null,
+            "circumstance": null,
+            "unless": null,
             "phase": null,
             "cause": null,
             "name": null,
@@ -184,6 +186,8 @@
             "grants": [],
             "state": null,
             "duration": null,
+            "circumstance": null,
+            "unless": null,
             "phase": null,
             "cause": null,
             "name": null,
@@ -213,7 +217,8 @@
               "text": "[Trigger]",
               "start": 0,
               "end": 9
-            }
+            },
+            "longForm": false
           }
         ],
         "condition": null,
@@ -270,6 +275,8 @@
             "grants": [],
             "state": null,
             "duration": null,
+            "circumstance": null,
+            "unless": null,
             "phase": null,
             "cause": null,
             "name": null,

@@ -5,16 +5,16 @@
     "total": {
         "numbers": 2941,
         "artifacts": 2941,
-        "withoutDiagnostic": 1901,
+        "withoutDiagnostic": 1910,
         "unresolved": {
             "cards": 2941,
             "with_text": 2648,
-            "all_resolved": 2047,
-            "cards_unresolved": 601,
-            "nodes": 1450,
+            "all_resolved": 2057,
+            "cards_unresolved": 591,
+            "nodes": 1430,
             "cause": 85,
-            "unparsed": 669,
-            "ancestor": 696,
+            "unparsed": 659,
+            "ancestor": 686,
             "silent": 0,
             "anonymous": 13,
             "no_category": 21,
@@ -22,9 +22,9 @@
         },
         "unparsed": {
             "cards": 2941,
-            "cards_unparsed": 564,
-            "fragments": 674,
-            "characters": 30304
+            "cards_unparsed": 554,
+            "fragments": 664,
+            "characters": 29898
         },
         "gaps": {
             "abandoned": 0,
@@ -36,8 +36,8 @@
             "parenthesis_dropped": 529
         },
         "found": {
-            "unresolved": 1463,
-            "unparsed": 674,
+            "unresolved": 1443,
+            "unparsed": 664,
             "gaps": 2
         }
     },
@@ -117,12 +117,12 @@
             "unresolved": {
                 "cards": 122,
                 "with_text": 107,
-                "all_resolved": 92,
-                "cards_unresolved": 15,
-                "nodes": 35,
+                "all_resolved": 93,
+                "cards_unresolved": 14,
+                "nodes": 33,
                 "cause": 2,
-                "unparsed": 17,
-                "ancestor": 16,
+                "unparsed": 16,
+                "ancestor": 15,
                 "silent": 0,
                 "anonymous": 0,
                 "no_category": 1,
@@ -130,9 +130,9 @@
             },
             "unparsed": {
                 "cards": 122,
-                "cards_unparsed": 14,
-                "fragments": 18,
-                "characters": 616
+                "cards_unparsed": 13,
+                "fragments": 17,
+                "characters": 583
             },
             "gaps": {
                 "abandoned": 0,
@@ -147,16 +147,16 @@
         "OP-04": {
             "numbers": 119,
             "artifacts": 119,
-            "withoutDiagnostic": 69,
+            "withoutDiagnostic": 70,
             "unresolved": {
                 "cards": 119,
                 "with_text": 111,
-                "all_resolved": 92,
-                "cards_unresolved": 19,
-                "nodes": 44,
+                "all_resolved": 93,
+                "cards_unresolved": 18,
+                "nodes": 42,
                 "cause": 2,
-                "unparsed": 20,
-                "ancestor": 22,
+                "unparsed": 19,
+                "ancestor": 21,
                 "silent": 0,
                 "anonymous": 0,
                 "no_category": 0,
@@ -164,9 +164,9 @@
             },
             "unparsed": {
                 "cards": 119,
-                "cards_unparsed": 18,
-                "fragments": 20,
-                "characters": 932
+                "cards_unparsed": 17,
+                "fragments": 19,
+                "characters": 896
             },
             "gaps": {
                 "abandoned": 0,
@@ -249,16 +249,16 @@
         "OP-07": {
             "numbers": 119,
             "artifacts": 119,
-            "withoutDiagnostic": 73,
+            "withoutDiagnostic": 74,
             "unresolved": {
                 "cards": 119,
                 "with_text": 113,
-                "all_resolved": 92,
-                "cards_unresolved": 21,
-                "nodes": 56,
+                "all_resolved": 93,
+                "cards_unresolved": 20,
+                "nodes": 54,
                 "cause": 4,
-                "unparsed": 29,
-                "ancestor": 23,
+                "unparsed": 28,
+                "ancestor": 22,
                 "silent": 0,
                 "anonymous": 1,
                 "no_category": 1,
@@ -266,9 +266,9 @@
             },
             "unparsed": {
                 "cards": 119,
-                "cards_unparsed": 20,
-                "fragments": 29,
-                "characters": 1133
+                "cards_unparsed": 19,
+                "fragments": 28,
+                "characters": 1100
             },
             "gaps": {
                 "abandoned": 0,
@@ -385,16 +385,16 @@
         "OP-11": {
             "numbers": 119,
             "artifacts": 119,
-            "withoutDiagnostic": 77,
+            "withoutDiagnostic": 80,
             "unresolved": {
                 "cards": 119,
                 "with_text": 98,
-                "all_resolved": 67,
-                "cards_unresolved": 31,
-                "nodes": 74,
+                "all_resolved": 70,
+                "cards_unresolved": 28,
+                "nodes": 68,
                 "cause": 6,
-                "unparsed": 38,
-                "ancestor": 30,
+                "unparsed": 35,
+                "ancestor": 27,
                 "silent": 0,
                 "anonymous": 1,
                 "no_category": 4,
@@ -402,9 +402,9 @@
             },
             "unparsed": {
                 "cards": 119,
-                "cards_unparsed": 30,
-                "fragments": 38,
-                "characters": 1158
+                "cards_unparsed": 27,
+                "fragments": 35,
+                "characters": 1056
             },
             "gaps": {
                 "abandoned": 0,
@@ -487,16 +487,16 @@
         "OP14-EB04": {
             "numbers": 151,
             "artifacts": 151,
-            "withoutDiagnostic": 110,
+            "withoutDiagnostic": 111,
             "unresolved": {
                 "cards": 151,
                 "with_text": 143,
-                "all_resolved": 111,
-                "cards_unresolved": 32,
-                "nodes": 72,
+                "all_resolved": 112,
+                "cards_unresolved": 31,
+                "nodes": 70,
                 "cause": 2,
-                "unparsed": 34,
-                "ancestor": 36,
+                "unparsed": 33,
+                "ancestor": 35,
                 "silent": 0,
                 "anonymous": 0,
                 "no_category": 0,
@@ -504,9 +504,9 @@
             },
             "unparsed": {
                 "cards": 151,
-                "cards_unparsed": 31,
-                "fragments": 34,
-                "characters": 1373
+                "cards_unparsed": 30,
+                "fragments": 33,
+                "characters": 1340
             },
             "gaps": {
                 "abandoned": 0,
@@ -521,16 +521,16 @@
         "OP15-EB04": {
             "numbers": 149,
             "artifacts": 149,
-            "withoutDiagnostic": 90,
+            "withoutDiagnostic": 91,
             "unresolved": {
                 "cards": 149,
                 "with_text": 143,
-                "all_resolved": 97,
-                "cards_unresolved": 46,
-                "nodes": 121,
+                "all_resolved": 98,
+                "cards_unresolved": 45,
+                "nodes": 119,
                 "cause": 3,
-                "unparsed": 59,
-                "ancestor": 59,
+                "unparsed": 58,
+                "ancestor": 58,
                 "silent": 0,
                 "anonymous": 3,
                 "no_category": 1,
@@ -538,9 +538,9 @@
             },
             "unparsed": {
                 "cards": 149,
-                "cards_unparsed": 45,
-                "fragments": 61,
-                "characters": 2652
+                "cards_unparsed": 44,
+                "fragments": 60,
+                "characters": 2549
             },
             "gaps": {
                 "abandoned": 0,
@@ -691,16 +691,16 @@
         "EB-02": {
             "numbers": 61,
             "artifacts": 61,
-            "withoutDiagnostic": 44,
+            "withoutDiagnostic": 45,
             "unresolved": {
                 "cards": 61,
                 "with_text": 55,
-                "all_resolved": 39,
-                "cards_unresolved": 16,
-                "nodes": 41,
+                "all_resolved": 40,
+                "cards_unresolved": 15,
+                "nodes": 39,
                 "cause": 3,
-                "unparsed": 20,
-                "ancestor": 18,
+                "unparsed": 19,
+                "ancestor": 17,
                 "silent": 0,
                 "anonymous": 0,
                 "no_category": 1,
@@ -708,9 +708,9 @@
             },
             "unparsed": {
                 "cards": 61,
-                "cards_unparsed": 13,
-                "fragments": 20,
-                "characters": 753
+                "cards_unparsed": 12,
+                "fragments": 19,
+                "characters": 720
             },
             "gaps": {
                 "abandoned": 0,
@@ -2085,16 +2085,16 @@
         "622901": {
             "numbers": 75,
             "artifacts": 75,
-            "withoutDiagnostic": 48,
+            "withoutDiagnostic": 49,
             "unresolved": {
                 "cards": 75,
                 "with_text": 66,
-                "all_resolved": 52,
-                "cards_unresolved": 14,
-                "nodes": 31,
+                "all_resolved": 53,
+                "cards_unresolved": 13,
+                "nodes": 29,
                 "cause": 2,
-                "unparsed": 14,
-                "ancestor": 15,
+                "unparsed": 13,
+                "ancestor": 14,
                 "silent": 0,
                 "anonymous": 0,
                 "no_category": 1,
@@ -2102,9 +2102,9 @@
             },
             "unparsed": {
                 "cards": 75,
-                "cards_unparsed": 13,
-                "fragments": 14,
-                "characters": 788
+                "cards_unparsed": 12,
+                "fragments": 13,
+                "characters": 755
             },
             "gaps": {
                 "abandoned": 0,

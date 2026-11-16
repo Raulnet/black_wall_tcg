@@ -1,5 +1,5 @@
 {
-  "version": "1.2",
+  "version": "1.3",
   "source": {
     "document": "OnePiece_Regles_completes_fr_FR.md",
     "revision": "1.2.1",
@@ -16,7 +16,8 @@
       "english": {
         "printed": "[Rush]",
         "card": "OP01-008",
-        "variants": []
+        "variants": [],
+        "longForms": []
       },
       "role": "effect_keyword",
       "roleRule": "10.1.1.1",
@@ -32,7 +33,8 @@
       "english": {
         "printed": "[Double Attack]",
         "card": "OP01-068",
-        "variants": []
+        "variants": [],
+        "longForms": []
       },
       "role": "effect_keyword",
       "roleRule": "10.1.2.1",
@@ -48,7 +50,8 @@
       "english": {
         "printed": "[Banish]",
         "card": "OP01-067",
-        "variants": []
+        "variants": [],
+        "longForms": []
       },
       "role": "effect_keyword",
       "roleRule": "10.1.3.1",
@@ -64,7 +67,8 @@
       "english": {
         "printed": "[Blocker]",
         "card": "OP01-014",
-        "variants": []
+        "variants": [],
+        "longForms": []
       },
       "role": "effect_keyword",
       "roleRule": "10.1.4.1",
@@ -80,7 +84,8 @@
       "english": {
         "printed": "[Trigger]",
         "card": "OP01-009",
-        "variants": []
+        "variants": [],
+        "longForms": []
       },
       "role": "effect_keyword",
       "roleRule": "10.1.5.1",
@@ -99,7 +104,21 @@
       "english": {
         "printed": "[Rush: Character]",
         "card": "EB04-011",
-        "variants": []
+        "variants": [],
+        "longForms": [
+          {
+            "form": "can attack Characters on the turn in which it is played",
+            "card": "OP07-032",
+            "stem": "can attack",
+            "distinct": "« Characters » : la permission ne vaut que contre les Personnages adverses, jamais contre le Leader (10.1.6.1). Sans lui, ce serait la forme de [Rush] (10.1.1.1), qu'aucune carte n'imprime hors de son rappel ; une autre cible (« active Characters », « your opponent's Leader ») ou une interdiction (« cannot attack a Leader on the turn in which it is played », OP03-004) n'est pas ce mot-clef."
+          },
+          {
+            "form": "can attack Characters on the turn in which they are played",
+            "card": "OP11-001",
+            "stem": "can attack",
+            "distinct": "La forme précédente pour un sujet pluriel (« Your {SWORD} type Characters ») : la même permission, accordée à chacun. « Characters » : la permission ne vaut que contre les Personnages adverses, jamais contre le Leader (10.1.6.1). Sans lui, ce serait la forme de [Rush] (10.1.1.1), qu'aucune carte n'imprime hors de son rappel ; une autre cible (« active Characters », « your opponent's Leader ») ou une interdiction (« cannot attack a Leader on the turn in which it is played », OP03-004) n'est pas ce mot-clef."
+          }
+        ]
       },
       "role": "effect_keyword",
       "roleRule": "10.1.6.1",
@@ -115,7 +134,8 @@
       "english": {
         "printed": "[Unblockable]",
         "card": "OP16-032",
-        "variants": []
+        "variants": [],
+        "longForms": []
       },
       "role": "effect_keyword",
       "roleRule": "10.1.7.1",
@@ -131,7 +151,8 @@
       "english": {
         "printed": "K.O.",
         "card": "OP01-007",
-        "variants": []
+        "variants": [],
+        "longForms": []
       },
       "role": "instruction",
       "roleRule": "10.2.1.2",
@@ -147,7 +168,8 @@
       "english": {
         "printed": "[Activate: Main]",
         "card": "OP01-002",
-        "variants": []
+        "variants": [],
+        "longForms": []
       },
       "role": "activation_window",
       "roleRule": "8.1.3.2.1",
@@ -163,7 +185,8 @@
       "english": {
         "printed": "[Main]",
         "card": "OP01-027",
-        "variants": []
+        "variants": [],
+        "longForms": []
       },
       "role": "activation_window",
       "roleRule": "8.1.3.2.1",
@@ -179,7 +202,8 @@
       "english": {
         "printed": "[Counter]",
         "card": "OP01-026",
-        "variants": []
+        "variants": [],
+        "longForms": []
       },
       "role": "activation_window",
       "roleRule": "10.2.4.1",
@@ -195,7 +219,8 @@
       "english": {
         "printed": "[When Attacking]",
         "card": "OP01-015",
-        "variants": []
+        "variants": [],
+        "longForms": []
       },
       "role": "automatic_window",
       "roleRule": "8.1.3.1.1",
@@ -211,7 +236,8 @@
       "english": {
         "printed": "[On Play]",
         "card": "OP01-005",
-        "variants": []
+        "variants": [],
+        "longForms": []
       },
       "role": "automatic_window",
       "roleRule": "8.1.3.1.1",
@@ -227,7 +253,8 @@
       "english": {
         "printed": "[End of Your Turn]",
         "card": "OP02-001",
-        "variants": []
+        "variants": [],
+        "longForms": []
       },
       "role": "automatic_window",
       "roleRule": "8.1.3.1.1",
@@ -272,7 +299,8 @@
       "english": {
         "printed": "[DON!! xX]",
         "card": "OP01-001",
-        "variants": []
+        "variants": [],
+        "longForms": []
       },
       "role": "validity_condition",
       "roleRule": "8.3.2.3",
@@ -301,7 +329,8 @@
             "form": "DON!! －X",
             "card": "ST10-010_p2"
           }
-        ]
+        ],
+        "longForms": []
       },
       "role": "cost",
       "roleRule": "8.3.1.6",
@@ -320,7 +349,8 @@
       "english": {
         "printed": "[Your Turn]",
         "card": "OP01-001",
-        "variants": []
+        "variants": [],
+        "longForms": []
       },
       "role": "validity_condition",
       "roleRule": "8.3.2.4",
@@ -336,7 +366,8 @@
       "english": {
         "printed": "[Opponent's Turn]",
         "card": "OP01-019",
-        "variants": []
+        "variants": [],
+        "longForms": []
       },
       "role": "validity_condition",
       "roleRule": "8.3.2.5",
@@ -352,7 +383,8 @@
       "english": {
         "printed": "[Once Per Turn]",
         "card": "OP01-002",
-        "variants": []
+        "variants": [],
+        "longForms": []
       },
       "role": "validity_condition",
       "roleRule": "10.2.13.1",
@@ -368,7 +400,8 @@
       "english": {
         "printed": "Trash",
         "card": "OP05-085",
-        "variants": []
+        "variants": [],
+        "longForms": []
       },
       "role": "instruction",
       "roleRule": "10.2.14.1",
@@ -384,7 +417,8 @@
       "english": {
         "printed": "[On Block]",
         "card": "OP01-014",
-        "variants": []
+        "variants": [],
+        "longForms": []
       },
       "role": "automatic_window",
       "roleRule": "8.1.3.1.1",
@@ -400,7 +434,8 @@
       "english": {
         "printed": "[On Your Opponent's Attack]",
         "card": "OP04-021",
-        "variants": []
+        "variants": [],
+        "longForms": []
       },
       "role": "automatic_window",
       "roleRule": "7.1.1.3",
@@ -416,7 +451,8 @@
       "english": {
         "printed": "[On K.O.]",
         "card": "OP01-007",
-        "variants": []
+        "variants": [],
+        "longForms": []
       },
       "role": "automatic_window",
       "roleRule": "8.1.3.1.1",

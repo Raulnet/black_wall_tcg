@@ -12,7 +12,9 @@ d'aucun `enum` du schéma `CardAst` et nomment ce que le lexique relie aux nœud
 `Modifier.additional` et `Instruction.also`
 ([ADR 0217](../../../../../docs/adr/0217-le-lexique-du-compilateur-one-piece-apres-le-schema-1-2.md),
 [ADR 0219](../../../../../docs/adr/0219-leave-et-also-entrent-dans-le-schema-cardast-one-piece-1-4.md)). Le verbe
-`leave` (4.11) a la forme `removed` (« cannot be removed from the field »), lue après un auxiliaire et `be`.
+`leave` (4.11) a la forme `removed` (« cannot be removed from the field »), lue après un auxiliaire et `be`. La 1.8
+([ADR 0222](../../../../../docs/adr/0222-le-schema-cardast-one-piece-1-6-la-circonstance-l-exception-et-la-forme-longue.md)) ajoute le dictionnaire `circumstances` (« on the turn in which it is played », 3.7.4),
+le connecteur `unless` et les [formes longues](#formes-longues) d'un mot-clef.
 
 | fichier | rôle |
 |---|---|
@@ -140,6 +142,7 @@ listent la forme. Le lexique rend **tous** les candidats ; il ne choisit jamais.
 | `Life cards` | `choice` | `selector:life_card`, `zones:life_zone` | la position : complément d'une position ou d'une préposition, la zone ; compté ou désigné, la catégorie |
 | `with a cost of {n} to {m}` | `compound` | `selector:cost`, `selector:between` | rien : la forme porte le filtre et son comparateur |
 | `{n} or less power`, `{n} or more power`, `with {n} or more power` | `compound` | `selector:power`, `selector:or_less` / `selector:or_more` | rien : le comparateur est imprimé entre le nombre et « power » (OP01-120, ST01-002, OP09-019 — lexique 1.6, [ADR 0218](../../../../../docs/adr/0218-le-lexique-du-compilateur-one-piece-apres-le-parseur-de-selecteurs-1-2.md)) |
+| `any` | `choice` | `selector:any_number`, `selector:each` | le prédicat de l'instruction : sous une interdiction (`cannot`), personne ne choisit — `each` (« cannot attack any card other than … », OP01-051) ; ailleurs, un choix ou un existentiel — `any_number` (lexique 1.8) |
 | `attack` | `choice` | `instructions:attack`, `predicates:attacks` | la position : après `cannot` ou `can` (« cannot attack », « can also attack »), l'action qu'une instruction interdit ou permet ; nom d'un possesseur ou conjugué après son sujet (« this Leader's attack deals damage », « When this Leader attacks »), l'événement |
 
 `rest` et `rested` ne se confondent pas : `rested` est une autre forme, celle de `card-states:rested`.
@@ -168,10 +171,22 @@ liste exacte.
 | `by` | `causes:card_effect` | hors de l'entrée : « reduced by 1 » (OP02-025, OP05-097), « by your opponent » sans effet (EB05-061, OP15-098) | la cause n'est lue que devant un sélecteur d'effet |
 | `the` | `selector:definite` | `the number of`, `the total of` (`values:count`) | devant un groupe nominal, le défini ; « the number of », un compte |
 | `equal to` | `selector:equal` | `equal to or less than` (`selector:or_less`) | la plus longue l'emporte |
+| `can` | `predicates:can` | les formes longues de `keywords:rush_character` (« can attack Characters on the turn in which it is played ») | la plus longue l'emporte, lue après le sujet avant tout prédicat ; « can » seul est l'auxiliaire d'une permission |
 | `an` | `selector:indefinite` | `an additional` (`values:additional`) | devant un modificateur, « an additional » ; « additional DON!! card » (EB04-031) n'est pas un modificateur, et reste un mot |
 
 Aucune forme ne commence par `for` hors de `for every`, `for each` et `for each of` : les cartes anglaises n'impriment aucune durée en
 « for » — il n'y a pas de recouvrement à déclarer.
+
+## Les formes longues d'un mot-clef
+
+<a id="formes-longues"></a>
+
+Une forme d'une entrée de `keywords` peut être sa **forme longue** (`longForm: true`, [ADR 0221](../../../../../docs/adr/0221-une-forme-longue-qui-dit-la-meme-chose-qu-un-mot-clef-one-piece-se-compile-en-ce-mot-clef.md)) :
+le texte en toutes lettres qui dit exactement ce que dit le mot-clef, et que le parseur lit comme lui. Elle n'entre ici
+que **déclarée** dans `keywords.json` (`english.longForms`), avec une carte qui l'imprime hors de son rappel — un test
+tient les deux listes égales. `rush_character` en a deux : « can attack Characters on the turn in which it is
+played » et son pluriel « … they are played ». La forme ouvre sur l'auxiliaire (`can`), qu'elle recouvre
+([recouvrements](#recouvrements)) : le rappel du mot-clef l'imprime ainsi mot pour mot.
 
 ## Ce qui se lit sans forme propre
 

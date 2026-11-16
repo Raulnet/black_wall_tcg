@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails onepiece-game-create onepiece-cards-import onepiece-decks-import rules-import rules-import-all rules-index rules-check docs-check tasks-index tasks-check checklist context-size context-check check-anchors rules-diff rules-impact rules-convert moteur-index moteur-check decks-import test test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-index deck-index-check deck-analyse deck-baseline deck-position kpi-coverage scenario-agreement effects-coverage mechanics-backlog game-measure game-simulate ai-optimize keywords-discover onepiece-keywords-discover onepiece-ast-census onepiece-ast-generate onepiece-ast-report onepiece-ast-coverage onepiece-ast-coverage-check onepiece-ast-ledger onepiece-ast-verify onepiece-index-build keywords-long-forms js js-install js-check js-test js-e2e js-e2e-full e2e-server e2e-server-stop
+.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails onepiece-game-create onepiece-cards-import onepiece-decks-import rules-import rules-import-all rules-index rules-check docs-check tasks-index tasks-check checklist context-size context-check check-anchors rules-diff rules-impact rules-convert moteur-index moteur-check decks-import test test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-index deck-index-check deck-analyse deck-baseline deck-position kpi-coverage scenario-agreement effects-coverage mechanics-backlog game-measure game-simulate ai-optimize keywords-discover onepiece-keywords-discover onepiece-keywords-long-forms onepiece-ast-census onepiece-ast-generate onepiece-ast-report onepiece-ast-coverage onepiece-ast-coverage-check onepiece-ast-ledger onepiece-ast-verify onepiece-index-build keywords-long-forms js js-install js-check js-test js-e2e js-e2e-full e2e-server e2e-server-stop
 
 GAME ?= riftbound
 # Les quatre domaines de `phpunit.dist.xml`, listés ici parce que `test-suites-check` les
@@ -302,6 +302,13 @@ keywords-discover: ## Report the corpus' bracketed terms (ARGS=--write to append
 # (1.0) n'admet aucune entrée `defined: false`.
 onepiece-keywords-discover: ## The One Piece bracketed forms no dictionary declares; fails on an unknown (ARGS="--all --verb-forms")
 	docker compose exec php php bin/console onepiece:keywords:discover $(ARGS)
+
+## onepiece-keywords-long-forms: Les formes longues des mots-clefs One Piece, et les formes voisines non déclarées (E4/2.4.3)
+# Le garde des formes longues (ADR 0221) : les cartes qui impriment une forme longue que `keywords.json` déclare, et à
+# part celles qui impriment une forme VOISINE (même amorce, autre fin), parenthèses écartées. Un rapport, pas une porte :
+# sortie nulle quoi qu'il trouve, sauf avec ARGS="--fail-on-neighbour". Ne réécrit rien. ARGS="--format=json".
+onepiece-keywords-long-forms: ## The One Piece cards printing a declared keyword long form, and the neighbouring forms
+	docker compose exec php php bin/console onepiece:keywords:long-forms $(ARGS)
 
 ## onepiece-ast-census: Le recensement des formes du texte anglais One Piece, famille par famille (one-piece E4/0.2)
 # Une MESURE en lecture seule : la liste anglaise entière, relue de son cache (`var/onepiece/onepiece-cardlist-cache-en`,

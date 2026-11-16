@@ -12,7 +12,7 @@
     "triggerText": null
   },
   "artifact": {
-    "schemaVersion": "1.5",
+    "schemaVersion": "1.6",
     "card": "OP01-079",
     "language": "en",
     "text": [
@@ -34,7 +34,8 @@
               "text": "[Blocker]",
               "start": 0,
               "end": 9
-            }
+            },
+            "longForm": false
           }
         ],
         "condition": null,
@@ -191,6 +192,8 @@
             "grants": [],
             "state": null,
             "duration": null,
+            "circumstance": null,
+            "unless": null,
             "phase": null,
             "cause": null,
             "name": null,

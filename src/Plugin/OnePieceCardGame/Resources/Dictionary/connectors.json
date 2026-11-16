@@ -1,5 +1,5 @@
 {
-  "version": "1.1",
+  "version": "1.2",
   "source": {
     "document": "OnePiece_Regles_completes_fr_FR.md",
     "revision": "1.2.1"
@@ -100,6 +100,27 @@
           "occurrences": 1,
           "cards": 1,
           "example": "EB01-001"
+        }
+      ]
+    },
+    {
+      "id": "unless",
+      "definition": "Ouvre l'exception d'une interdiction : l'instruction qu'il suit ne vaut pas quand la condition qu'il ouvre est vraie — « cannot attack unless X » permet l'attaque quand X est vrai. La condition se lit telle qu'imprimée, jamais niée.",
+      "rule": null,
+      "evidence": [
+        {
+          "family": "residue",
+          "censusForm": "unless",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "EB04-005"
+        },
+        {
+          "family": "residue",
+          "censusForm": "unless there is",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "EB04-051"
         }
       ]
     }

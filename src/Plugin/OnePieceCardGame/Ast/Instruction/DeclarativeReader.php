@@ -41,6 +41,8 @@ final readonly class DeclarativeReader
     private const BE = 'is';
     private const DID = 'did';
     private const ALSO = 'also';
+    private const GAINS = 'gains';
+    private const LONG_FORM = 'long_form';
 
     public function __construct(
         private OnePieceSelectorParser $selectors,
@@ -66,6 +68,14 @@ final readonly class DeclarativeReader
         $after = $index + $subject->consumed;
         $read = $subject->isFullyResolved();
         $at = $stream->skipSpace($after);
+        $long = $this->vocabulary->match(self::LONG_FORM, $stream, $at);
+        if ($long !== null) {
+            $draft = new ImperativeDraft($long[0]);
+            $draft->place($subject, 'target');
+            $draft->resolved = $read && ($subject->zone === null || $subject->direction === 'location');
+
+            return $this->longForm($stream, $draft, [$at, ...$long], $id, $section, $optional, $link, $index);
+        }
         $predicate = $this->vocabulary->match('predicate', $stream, $at);
         if ($predicate === null) {
             $participle = $this->participle($stream, $at, $id, $section);
@@ -121,6 +131,34 @@ final readonly class DeclarativeReader
     }
 
     /** What follows the predicate: an auxiliary's second predicate or verb, then the complements. */
+    /**
+     * **A keyword's LONG FORM** (ADR 0221, one-piece E4/2.4.3): « This Character can attack Characters on the turn in
+     * which it is played » says exactly what `[Rush: Character]` says (10.1.6.1), and is read as that keyword GIVEN to
+     * the subject — the predicate `gains`, as « gains [Rush] » — its source the words in full and its node marked
+     * `longForm`. Only the forms `keywords.json` declares, which the lexicon carries (`longForm`); a form that says
+     * almost the same is not one. The complements follow (a duration). Whether the card itself carries the keyword is
+     * the assembler's (`CarriedLongForm`).
+     *
+     * @param array{int, int, string} $long where the form starts, where it ends, the keyword id
+     */
+    private function longForm(
+        TokenSpan $stream,
+        ImperativeDraft $draft,
+        array $long,
+        string $id,
+        string $section,
+        bool $optional,
+        ?string $link,
+        int $from,
+    ): ReadImperative {
+        [$start, $end, $keyword] = $long;
+        $draft->predicate = self::GAINS;
+        $draft->grants[] = ['keyword' => $keyword, 'source' => $stream->source($start, $end), 'longForm' => true];
+        $this->imperatives->complements($stream, $draft, $id, $section);
+
+        return $this->imperatives->node($stream, $draft, null, $id, $optional, $link, $from);
+    }
+
     private function predicate(
         TokenSpan $stream,
         ImperativeDraft $draft,

@@ -35,6 +35,10 @@ final readonly class ImperativeReader
     private const EFFECT_KEYWORD = 'effect_keyword';
     private const TREAT_NAME_AS = 'treat_name_as';
     private const NAME = 'name';
+    /** The predicate id of a prohibition and the two quantities it tells apart (`predicates`, `selector`). */
+    private const CANNOT = 'cannot';
+    private const ANY_NUMBER = 'any_number';
+    private const EACH = 'each';
 
     private CauseReader $causes;
     private ValueReader $values;
@@ -288,10 +292,11 @@ final readonly class ImperativeReader
             $optional,
         );
         foreach (['also', 'actor', 'target', 'recipient', 'from', 'to', 'zone', 'modifier', 'grants', 'state',
-            'duration', 'phase', 'cause', 'name', 'predicate'] as $field) {
+            'duration', 'circumstance', 'phase', 'cause', 'name', 'predicate'] as $field) {
             $node[$field] = $draft->{$field};
         }
         $node['verb'] = $verb;
+        $node['target'] = $this->prohibited($node['target'], $draft->predicate);
         if ($draft->left !== []) {
             $node['_unparsed'] = $draft->left;
         }
@@ -299,6 +304,25 @@ final readonly class ImperativeReader
         $node['resolved'] = $read && $draft->anaphora === [];
 
         return new ReadImperative(InstructionNode::ordered($node), $draft->last, $draft->anaphora, $read);
+    }
+
+    /**
+     * **« any » under a prohibition is `each`** (one-piece E4/2.4.3, decided with Raulnet): « your opponent cannot
+     * attack any card other than … » (OP01-051) lets nobody choose — the prohibition holds for each of those cards.
+     * The lexicon declares the printed form `any` ambiguous between `any_number` and `each` and says the predicate
+     * tells; the selector parser reads `any_number`, and only a `cannot` turns a quantity printed with a form `each`
+     * also lists into `each`. « any number of » is no form of `each` and never moves.
+     */
+    private function prohibited(mixed $target, ?string $predicate): mixed
+    {
+        $quantity = \is_array($target) ? ($target['quantity'] ?? null) : null;
+        if ($predicate !== self::CANNOT || !\is_array($quantity) || $quantity['quantity'] !== self::ANY_NUMBER
+            || !$this->vocabulary->spells(self::EACH, (string) ($quantity['source']['text'] ?? ''))) {
+            return $target;
+        }
+        $target['quantity']['quantity'] = self::EACH;
+
+        return $target;
     }
 
     /**
@@ -322,12 +346,22 @@ final readonly class ImperativeReader
         $draft->last = $at + 1;
     }
 
-    /** A duration, a modifier (an indefinite article may open it) or a card state at `$start`. */
+    /**
+     * A duration, a circumstance (`on the turn in which it is played`, 3.7.4 — schema 1.6), a modifier (an indefinite
+     * article may open it) or a card state at `$start`.
+     */
     private function value(TokenSpan $stream, ImperativeDraft $draft, int $start): bool
     {
         $duration = $draft->duration === null ? $this->vocabulary->match('duration', $stream, $start) : null;
         if ($duration !== null) {
             [$draft->last, $draft->duration] = $duration;
+
+            return true;
+        }
+        $circumstance = $draft->circumstance === null
+            ? $this->vocabulary->match('circumstance', $stream, $start) : null;
+        if ($circumstance !== null) {
+            [$draft->last, $draft->circumstance] = $circumstance;
 
             return true;
         }
@@ -356,7 +390,9 @@ final readonly class ImperativeReader
         $at = $start;
         while (($token = $stream->tokens[$at] ?? null) !== null && $token->kind === TokenKind::Keyword
             && $this->vocabulary->hasRole($token->keyword, self::EFFECT_KEYWORD)) {
-            $draft->grants[] = ['keyword' => (string) $token->keyword, 'source' => $stream->source($at, $at + 1)];
+            $draft->grants[] = [
+                'keyword' => (string) $token->keyword, 'source' => $stream->source($at, $at + 1), 'longForm' => false,
+            ];
             $draft->last = $at + 1;
             $read = true;
             $next = $stream->skipSpace($at + 1);

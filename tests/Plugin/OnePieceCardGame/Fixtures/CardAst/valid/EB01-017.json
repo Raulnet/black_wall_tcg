@@ -10,7 +10,7 @@
     "parenthesis_dropped"
   ],
   "artifact": {
-    "schemaVersion": "1.5",
+    "schemaVersion": "1.6",
     "card": "EB01-017",
     "language": "en",
     "text": [
@@ -32,7 +32,8 @@
               "text": "[Blocker]",
               "start": 0,
               "end": 9
-            }
+            },
+            "longForm": false
           }
         ],
         "condition": null,

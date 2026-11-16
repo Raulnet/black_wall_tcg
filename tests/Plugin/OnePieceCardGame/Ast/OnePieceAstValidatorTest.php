@@ -66,7 +66,8 @@ final class OnePieceAstValidatorTest extends TestCase
         self::assertCount(21, iterator_to_array(self::validFixtures()));
         self::assertCount(19, iterator_to_array(self::invalidFixtures()));
         self::assertCount(0, glob(self::ROOT . self::FIXTURES . 'contract/*.json') ?: []);
-        self::assertCount(17, iterator_to_array(self::contractFixtures()));
+        // 17 until E4/2.4.3, which added its four golden cards (`producedBy` 2.4.3).
+        self::assertCount(21, iterator_to_array(self::contractFixtures()));
     }
 
     /**

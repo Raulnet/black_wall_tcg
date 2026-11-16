@@ -1,4 +1,4 @@
-# L'artefact compilé d'une carte One Piece — `CardAst.schema.json` 1.5
+# L'artefact compilé d'une carte One Piece — `CardAst.schema.json` 1.6
 
 Le compilateur du texte de carte écrit, pour chaque **numéro** de carte, un artefact JSON validé par
 [`Resources/Schema/CardAst.schema.json`](../../Resources/Schema/CardAst.schema.json). Ce document en dit la structure,
@@ -14,7 +14,9 @@ apprennent une à une ([plus bas](#montee-1-2)) ; la **1.3**
 `leave` et le drapeau `also` ; la **1.5**
 ([ADR 0220](../../../../../docs/adr/0220-le-schema-cardast-one-piece-1-5-l-alternative-reprise-et-l-evenement-qui-change-de-zone.md))
 l'anaphore qui reprend une alternative, la zone et la durée d'un événement, `replaces` avant `instructions` et le code
-`no_face` ([plus bas](#montee-1-5)). Un artefact d'une autre version est refusé.
+`no_face` ([plus bas](#montee-1-5)) ; la **1.6** ([ADR 0222](../../../../../docs/adr/0222-le-schema-cardast-one-piece-1-6-la-circonstance-l-exception-et-la-forme-longue.md)) la circonstance et l'exception
+d'une interdiction, et la marque d'un mot-clef lu de sa forme longue ([plus bas](#montee-1-6)). Un artefact d'une
+autre version est refusé.
 
 ## Trois principes
 
@@ -37,7 +39,7 @@ l'anaphore qui reprend une alternative, la zone et la durée d'un événement, `
 
 | champ | ce qu'il porte | règle |
 |---|---|---|
-| `schemaVersion` | `1.5` | ADR 0216, ADR 0217, ADR 0219, ADR 0220 |
+| `schemaVersion` | `1.6` | ADR 0216, ADR 0217, ADR 0219, ADR 0220, ADR 0222 |
 | `card` | le numéro compilé ; une illustration alternative n'a pas d'artefact | 2.14, ADR 0206 |
 | `language` | `en`, la langue des `source` | ADR 0206 |
 | `text`, `trigger` | deux listes **ordonnées** d'effets : le texte, et le `[Trigger]` | 2.8.3, 2.11, 10.1.5 |
@@ -53,7 +55,7 @@ anglaise du corpus (`english.text`, `english.triggerText`, intitulé `[Trigger]`
 | `category` | `automatic`, `activated`, `permanent`, `replacement` ; `null` seulement si l'effet n'est pas résolu | 8.1.3 |
 | `windows` | **une liste** : un mot-clef entre crochets de rôle fenêtre (`[Main]/[Counter]` en donne deux), ou une fenêtre sans crochets de `windows.json` avec l'événement (une condition) ou la phase qu'elle nomme — `at_start_of_phase` porte toujours la sienne | 8.1.3.1.1, 8.1.3.2.1, 8.3.1.8 |
 | `restrictions` | **une liste** de conditions de validité ; `[DON!! xN]` porte sa valeur ; « during your opponent's turn » est `opponents_turn` imprimé sans crochets | 10.2.9, 10.2.11 à 10.2.13 |
-| `effectKeywords` | les mots-clefs d'effet imprimés seuls (`[Blocker]`) ; `[Trigger]` en tête de la section `trigger` | 10.1 |
+| `effectKeywords` | les mots-clefs d'effet imprimés seuls (`[Blocker]`) ; `[Trigger]` en tête de la section `trigger` ; un mot-clef que la carte porte écrit en toutes lettres, sa forme longue (`longForm: true`, 1.6) | 10.1 |
 | `condition` | la condition de validité d'un effet **permanent** | 8.1.3.3.2 |
 | `replaces` | pour un remplacement, l'événement remplacé, écrit comme une instruction au prédicat `would` — **avant** les instructions, l'ordre où il est imprimé (1.5) : une anaphore des instructions peut reprendre sa cible | 8.1.3.4 |
 | `cost` | le coût d'activation, ou `null` | 8.3.1 |
@@ -87,9 +89,11 @@ une instruction (« trash 1 card from your hand »).
 | `from`, `to` | la zone de départ (« from »), la zone d'arrivée (« to », « at ») avec sa position et son ordre | 3.1 |
 | `zone` | la zone **objet** du verbe (« shuffle your deck ») : ni une source, ni une destination | 3.2.4 |
 | `modifier` | un modificateur, sa valeur **signée** (`power_decrease`, −2000) ou un `Count`, et `additional` | 2.6.3, 2.7.6 |
-| `grants` | les mots-clefs d'effet donnés (« gains [Rush] ») | 10.1 |
+| `grants` | les mots-clefs d'effet donnés (« gains [Rush] »), ou la forme longue d'un mot-clef accordée à ce que le sujet désigne (`longForm: true`, 1.6) | 10.1 |
 | `state` | l'état visé ou d'arrivée | 4.4 |
 | `duration` | sa durée | 8.1.4 |
+| `circumstance` | la circonstance où une interdiction ou une permission vaut (`circumstances.json`) — « on the turn in which it is played » : pas une durée (1.6) | 3.7.4 |
+| `unless` | l'exception d'une interdiction, une `Condition` lue **telle qu'imprimée**, jamais niée (1.6) | — |
 | `phase` | la phase nommée (« in your next Refresh Phase ») | 6.2 à 6.6 |
 | `cause` | ce par quoi le verbe arrive (« in battle », « by your opponent's effects ») | 10.2.1.3 |
 | `name` | pour `treat_name_as`, le nom que la carte porte en plus du sien (une référence) | 2.1.3 |
@@ -279,6 +283,31 @@ le tient sur le corpus entier.
 **Le drapeau `also` ne se lève qu'aux deux places où le corpus l'imprime** (ADR 0219, réserve de Raulnet : « *also
 peut aussi dire AND ou OR* ») : entre un auxiliaire et son verbe, et en tête de « Also treat this card's name as ». Un
 « also » ailleurs — qui coordonne deux groupes ou deux actions — reste dans `_unparsed`, et le nœud non résolu.
+
+## La montée 1.6 — la circonstance, l'exception, la forme longue
+
+<a id="montee-1-6"></a>
+
+La 1.6 ([ADR 0222](../../../../../docs/adr/0222-le-schema-cardast-one-piece-1-6-la-circonstance-l-exception-et-la-forme-longue.md)) écrit les conditions de l'attaque qu'une instruction `attack` portait sans les
+représenter, et la décision de Raulnet qu'une forme longue se compile en son mot-clef ([ADR 0221](../../../../../docs/adr/0221-une-forme-longue-qui-dit-la-meme-chose-qu-un-mot-clef-one-piece-se-compile-en-ce-mot-clef.md)) :
+
+| nœud ou champ | ce qu'il porte | carte témoin |
+|---|---|---|
+| `Instruction.circumstance` | la circonstance d'une interdiction ou d'une permission, `circumstances.json` (`turn_played`, 3.7.4) | `OP03-004` « This Character cannot attack a Leader on the turn in which it is played » |
+| `Instruction.unless` | l'exception d'une interdiction : la `Condition` sous laquelle elle ne vaut pas, imprimée après `unless` (identifiant `{instruction}.u`) | `EB04-051` « … cannot attack unless there is a Character with 12000 base power or more » |
+| `EffectKeywordNode.longForm` | le mot-clef est lu de sa forme longue, déclarée dans `keywords.json` ; `source` est le texte en toutes lettres | `OP07-032` (porté), `OP11-001` (accordé) |
+
+**`circumstance` n'est pas `duration`** : une durée dit combien de temps un effet dure à partir de son application
+(8.1.4) ; la circonstance dit quand ce qu'il interdit ou permet est concerné — l'interdiction d'`OP03-004` vaut en
+permanence, et ne porte que sur le tour où la carte est jouée. **`unless` n'est pas une condition niée** : « cannot
+attack unless X » permet l'attaque quand X est vrai ; X s'écrit tel qu'imprimé, et qui lit le nœud lève
+l'interdiction quand X tient.
+
+**Une forme longue porte son mot-clef de deux façons.** Quand l'effet ne dit rien d'autre — permanent, sans fenêtre,
+sans condition de validité, sans condition ni coût — et que le sujet est la carte elle-même, la carte **porte** le
+mot-clef : il s'écrit dans `effectKeywords`, comme un `[Rush: Character]` imprimé, et l'effet n'a plus d'instruction.
+Sinon le mot-clef est **accordé** à ce que le sujet désigne, comme « gains [Rush] » : prédicat `gains`, `grants`, sous
+la condition de l'effet ou pour sa durée.
 
 ## Ce que la 1.2 laisse dehors
 

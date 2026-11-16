@@ -12,7 +12,7 @@
     "permanent_condition"
   ],
   "artifact": {
-    "schemaVersion": "1.5",
+    "schemaVersion": "1.6",
     "card": "OP02-027",
     "language": "en",
     "text": [
@@ -139,6 +139,8 @@
             "grants": [],
             "state": null,
             "duration": null,
+            "circumstance": null,
+            "unless": null,
             "phase": null,
             "cause": {
               "cause": "card_effect",

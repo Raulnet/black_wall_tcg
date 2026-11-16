@@ -33,6 +33,7 @@ final class CardAstContractFixturesTest extends TestCase
     private const FAMILIES = [
         'E4-11' => ['2.4.1'], 'E4-12' => ['2.4.1'], 'E4-13' => ['2.4.1'], 'E4-14' => ['2.3.2'], 'E4-15' => ['2.3.2'],
         'E4-16' => ['2.3.2', '2.4.2'], 'E4-17' => ['2.3.2'], 'E4-18' => ['2.3.2', '2.4.2'], 'E4-19' => ['2.4.2'],
+        'ADR-0221' => ['2.4.3'], 'ADR-0222' => ['2.4.3'],
     ];
 
     /** What the contract fixtures, together, must show: every node and field the 1.2 adds. */

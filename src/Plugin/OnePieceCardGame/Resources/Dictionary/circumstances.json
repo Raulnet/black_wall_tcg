@@ -1,0 +1,23 @@
+{
+  "version": "1.0",
+  "source": {
+    "document": "OnePiece_Regles_completes_fr_FR.md",
+    "revision": "1.2.1"
+  },
+  "circumstances": [
+    {
+      "id": "turn_played",
+      "definition": "Le tour où la carte a été jouée : une carte jouée ne peut pas attaquer durant ce tour, sauf indication contraire (3.7.4) ; une interdiction ou une permission peut ne valoir que pendant lui (« cannot attack a Leader on the turn in which it is played »).",
+      "rule": "3.7.4",
+      "evidence": [
+        {
+          "family": "residue",
+          "censusForm": "on the turn in which",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "OP03-004"
+        }
+      ]
+    }
+  ]
+}

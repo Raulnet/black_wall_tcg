@@ -81,6 +81,9 @@ Après une instruction :
   derrière lui : l'instruction lue devient la première option d'un conteneur ([`#alternative`](#alternative)) ;
 - **`if`** ouvre une condition qui court jusqu'à la fin du corps (« Draw 1 card **if you have 5 or less cards in your
   hand** ») : c'est la condition de cette instruction, dont la source s'étend sur elle ;
+- **`unless`** ouvre de même l'**exception** d'une interdiction (« This Character cannot attack **unless there is a
+  Character with 12000 base power or more** ») : `Instruction.unless`, identifiant `{instruction}.u`, la condition lue
+  telle qu'imprimée ([`#attaque`](#attaque)) ;
 - **`and`** (une virgule devant permise) ouvre l'instruction suivante, `link: and`, quand l'une des lectures 2 à 5
   s'ouvre derrière lui ;
 - **tout autre texte** reste : il va dans le `_unparsed` de la dernière instruction, qui passe `resolved: false`.
@@ -165,7 +168,8 @@ sujet est l'acteur.
   l'action d'attaquer une unité adverse ou le leader, et donc ces cartes donnent une condition à la réalisation de
   l'attaque* ») : l'attaque est celle que la règle définit (7.1) ; une instruction `attack` dit ce qu'une interdiction
   ou une permission en fait, et porte toujours un prédicat, `can` ou `cannot` — la carte qui attaque est l'`actor`, ce
-  qu'elle attaque la `target`. Un test le tient sur le corpus entier (`SchemaOneFiveReadingsTest`) ;
+  qu'elle attaque la `target`. Un test le tient sur le corpus entier (`SchemaOneFiveReadingsTest`) ; ses
+  conditions sont dans [`#attaque`](#attaque) ;
 - **l'acteur** est le sujet d'un verbe conjugué (« Your opponent trashes »), ou d'une interdiction ou d'une permission
   (« This Leader cannot attack », « you cannot play Character cards ») ; un sujet passif (« This Character cannot be
   K.O.'d ») reste la cible. Le sélecteur du sujet est renommé `{instruction}.actor`, son anaphore avec lui. Un impératif
@@ -181,6 +185,47 @@ sujet est l'acteur.
   (« your own effects », « effects of Characters without … ») laisse ce surplus dans `_unparsed` ;
 - **la zone objet** d'un verbe est une zone imprimée sans préposition à la place de la cible (« shuffle your deck »,
   « reveals their hand ») : `zone`, ni `from` ni `to` (3.2.4).
+
+## Les conditions de l'attaque et les formes longues d'un mot-clef
+
+<a id="attaque"></a>
+
+Une carte jouée ne peut pas attaquer durant le tour où elle a été jouée, sauf indication contraire (3.7.4) ; `[Rush]`
+lève l'interdiction (10.1.1.1), `[Rush: Character]` la lève contre les Personnages adverses seulement, jamais contre le
+Leader (10.1.6.1). Ce qu'une instruction `attack` ajoute à l'attaque de la règle (7.1) se lit ainsi (E4/2.4.3,
+[ADR 0222](../../../../../docs/adr/0222-le-schema-cardast-one-piece-1-6-la-circonstance-l-exception-et-la-forme-longue.md)) :
+
+- **la circonstance** (`circumstances.json`) : « This Character cannot attack a Leader **on the turn in which it is
+  played** » (`OP03-004`) — `circumstance: turn_played`, un complément lu comme la durée et distinct d'elle : la
+  durée dit combien de temps l'effet dure, la circonstance quand ce qu'il interdit est concerné ;
+- **l'exception** : « This Character cannot attack **unless** your opponent has … » (`EB04-005`, `EB04-051`) — la
+  condition après `unless`, lue telle qu'imprimée, jamais niée : l'attaque est permise quand elle est vraie ;
+- **la provocation** : « your opponent cannot attack any card other than the Character [X] » (`OP01-051`, `OP17-044`)
+  restreint les cibles permises à X ;
+- **« any » sous une interdiction est `each`** (décidé avec Raulnet) : personne ne choisit, l'interdiction vaut pour
+  chacune des cartes désignées. Le lexique déclare la forme `any` ambiguë entre `any_number` et `each`, et le prédicat
+  tranche : le parseur de sélecteurs lit `any_number`, et seul `cannot` fait d'une quantité imprimée par une forme que
+  `each` liste aussi un `each` (`ImperativeReader`). « any number of » n'est forme que d'`any_number` et ne bouge
+  jamais ; un existentiel (« If you have any DON!! cards given », « If any of your Characters would be K.O.'d ») non
+  plus.
+
+<a id="formes-longues"></a>
+
+**Une forme longue se compile en son mot-clef** ([ADR 0221](../../../../../docs/adr/0221-une-forme-longue-qui-dit-la-meme-chose-qu-un-mot-clef-one-piece-se-compile-en-ce-mot-clef.md)) : « This Character **can attack
+Characters on the turn in which it is played** » dit exactement ce que dit `[Rush: Character]`, son rappel imprimé mot
+pour mot (`EB04-011`). L'équivalence se **déclare**, forme par forme, dans `keywords.json` (`english.longForms` : la
+forme, une carte qui l'imprime hors de son rappel, son amorce, ce qui la distingue d'une voisine) et se lit par le
+lexique (la forme de l'entrée `keywords:rush_character`, marquée `longForm`) ; elle ne se devine jamais. Le lecteur de
+la déclarative (`DeclarativeReader`) la cherche juste après le sujet, avant tout prédicat : elle sort en mot-clef
+**accordé** au sujet — prédicat `gains`, `grants` avec `longForm: true`, la source du mot-clef étant la forme —, puis
+ses compléments (une durée). L'assembleur (`CarriedLongForm`) en fait le mot-clef **porté** par la carte —
+`effectKeywords`, la source étant la phrase entière, plus d'instruction — quand le sujet est la carte elle-même et que
+l'effet ne dit rien d'autre (permanent, sans fenêtre, condition de validité, condition, coût ni durée). Une forme qui
+dit **presque** la même chose n'est pas le mot-clef : « can attack » sans « Characters » serait `[Rush]`, qu'aucune
+carte n'imprime hors de son rappel ; « cannot attack a Leader on the turn … » est une interdiction dans une
+circonstance. Le texte entre parenthèses d'un mot-clef est son rappel, écarté avant ce parseur : il n'est jamais lu
+comme une forme longue. Le garde `onepiece:keywords:long-forms` liste les cartes qui impriment une forme déclarée et,
+à part, une forme **voisine** (même amorce, autre fin) — [`README.md`](README.md#commandes).
 
 ## L'alternative
 

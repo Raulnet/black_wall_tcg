@@ -13,7 +13,7 @@
     "triggerText": null
   },
   "artifact": {
-    "schemaVersion": "1.5",
+    "schemaVersion": "1.6",
     "card": "OP01-013",
     "language": "en",
     "text": [
@@ -131,6 +131,8 @@
                 "grants": [],
                 "state": null,
                 "duration": null,
+                "circumstance": null,
+                "unless": null,
                 "phase": null,
                 "cause": null,
                 "name": null,
@@ -189,6 +191,8 @@
             "grants": [],
             "state": null,
             "duration": "this_turn",
+            "circumstance": null,
+            "unless": null,
             "phase": null,
             "cause": null,
             "name": null,
@@ -276,6 +280,8 @@
             "grants": [],
             "state": null,
             "duration": null,
+            "circumstance": null,
+            "unless": null,
             "phase": null,
             "cause": null,
             "name": null,

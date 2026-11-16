@@ -56,6 +56,8 @@ final class ImperativeDraft
 
     public ?string $state = null;
     public ?string $duration = null;
+    /** The circumstance a prohibition or a permission holds in (`circumstances.json`, schema 1.6). */
+    public ?string $circumstance = null;
     public ?string $predicate = null;
     public bool $resolved = true;
 

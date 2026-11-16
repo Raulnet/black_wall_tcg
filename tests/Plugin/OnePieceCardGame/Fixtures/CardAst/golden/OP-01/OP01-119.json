@@ -14,7 +14,7 @@
     "triggerText": "[Trigger] Add up to 1 DON!! card from your DON!! deck and set it as active."
   },
   "artifact": {
-    "schemaVersion": "1.5",
+    "schemaVersion": "1.6",
     "card": "OP01-119",
     "language": "en",
     "text": [
@@ -102,6 +102,8 @@
             "grants": [],
             "state": null,
             "duration": "this_battle",
+            "circumstance": null,
+            "unless": null,
             "phase": null,
             "cause": null,
             "name": null,
@@ -226,6 +228,8 @@
             "grants": [],
             "state": null,
             "duration": null,
+            "circumstance": null,
+            "unless": null,
             "phase": null,
             "cause": null,
             "name": null,
@@ -271,6 +275,8 @@
             "grants": [],
             "state": null,
             "duration": null,
+            "circumstance": null,
+            "unless": null,
             "phase": null,
             "cause": null,
             "name": null,
@@ -300,7 +306,8 @@
               "text": "[Trigger]",
               "start": 0,
               "end": 9
-            }
+            },
+            "longForm": false
           }
         ],
         "condition": null,
@@ -367,6 +374,8 @@
             "grants": [],
             "state": null,
             "duration": null,
+            "circumstance": null,
+            "unless": null,
             "phase": null,
             "cause": null,
             "name": null,
@@ -412,6 +421,8 @@
             "grants": [],
             "state": null,
             "duration": null,
+            "circumstance": null,
+            "unless": null,
             "phase": null,
             "cause": null,
             "name": null,

@@ -3,7 +3,7 @@
   "from": "OP18-047",
   "error": "$.text[0].instructions[0].target: no branch of anyOf",
   "artifact": {
-    "schemaVersion": "1.5",
+    "schemaVersion": "1.6",
     "card": "OP18-047",
     "language": "en",
     "text": [
@@ -107,11 +107,14 @@
                   "text": "[Unblockable]",
                   "start": 92,
                   "end": 105
-                }
+                },
+                "longForm": false
               }
             ],
             "state": null,
             "duration": "this_turn",
+            "circumstance": null,
+            "unless": null,
             "phase": null,
             "cause": null,
             "name": null,

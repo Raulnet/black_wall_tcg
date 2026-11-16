@@ -49,8 +49,10 @@ final readonly class ClauseReading
     }
 
     /**
-     * @return array{list<ReadImperative>, array<int, TokenSpan>} the instructions, and for an instruction whose body
-     *                                                             ends on `if …`, the span of that condition
+     * @return array{list<ReadImperative>, array<int, array{string, TokenSpan}>} the instructions, and for an
+     *                                                                           instruction whose body ends on
+     *                                                                           `if …` or `unless …`, the field it
+     *                                                                           fills and the span of that condition
      */
     public function instructions(?string $link, bool $optional): array
     {
@@ -76,8 +78,12 @@ final readonly class ClauseReading
             if ($at >= $this->span->count()) {
                 break;
             }
-            if ($this->vocabulary->match('if', $this->span, $at) !== null) {
-                $trailing[$rank] = new TokenSpan($this->span->slice($at, $this->span->count()), $this->context->text);
+            $opens = $this->trailing($at);
+            if ($opens !== null) {
+                $trailing[$rank] = [$opens, new TokenSpan(
+                    $this->span->slice($at, $this->span->count()),
+                    $this->context->text,
+                )];
                 break;
             }
             [$next, $link] = $this->separator($at);
@@ -89,6 +95,22 @@ final readonly class ClauseReading
         }
 
         return [$reads, $trailing];
+    }
+
+    /**
+     * The field a condition that runs to the end of the body fills: `if` its condition (« Draw 1 card if … »),
+     * `unless` the exception of a prohibition (« cannot attack unless … », schema 1.6) — read as printed, never
+     * negated.
+     */
+    private function trailing(int $at): ?string
+    {
+        foreach (['if' => 'condition', 'unless' => 'unless'] as $connector => $field) {
+            if ($this->vocabulary->match($connector, $this->span, $at) !== null) {
+                return $field;
+            }
+        }
+
+        return null;
     }
 
     /**

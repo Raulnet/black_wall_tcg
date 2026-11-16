@@ -44,7 +44,7 @@ final class KeywordDictionaryTest extends TestCase
     public function test_the_dictionary_validates_its_schema(): void
     {
         self::assertSame([], JsonSchemaSubset::validate(self::json(self::DICTIONARY), self::json(self::SCHEMA)));
-        self::assertSame('1.2', self::json(self::DICTIONARY)['version']);
+        self::assertSame('1.3', self::json(self::DICTIONARY)['version']);
     }
 
     public function test_the_schema_rejects_what_it_closes(): void
@@ -224,6 +224,42 @@ final class KeywordDictionaryTest extends TestCase
                 self::assertMatchesRegularExpression('/' . $pattern . '/u', $text, "{$form} on {$shape['card']}");
             }
         }
+    }
+
+    /**
+     * **A long form is declared, never guessed** (ADR 0221, E4/2.4.3): every long form `keywords.json` declares is a
+     * form of the same keyword in the lexicon, marked `longForm`, and the other way round; and its card prints it
+     * OUTSIDE any parenthesis — a keyword's reminder is never its long form.
+     */
+    public function test_every_long_form_is_the_lexicons_and_printed_outside_a_reminder(): void
+    {
+        [$declared, $lexicon] = [[], []];
+        $cards = self::json('/src/Plugin/OnePieceCardGame/Cards/cards.normalized.json')['cards'];
+        $corpus = array_column($cards, null, 'number');
+        foreach (self::keywords() as $keyword) {
+            foreach ($keyword['english']['longForms'] ?? [] as $long) {
+                $declared[] = "{$keyword['id']}: {$long['form']}";
+                self::assertStringStartsWith($long['stem'] . ' ', $long['form']);
+                $text = (string) $corpus[$long['card']]['english']['text'];
+                $outside = (string) preg_replace('/\([^()]*\)/u', ' ', $text);
+                self::assertStringContainsString($long['form'], $outside, $long['card']);
+            }
+        }
+        $document = self::json('/src/Plugin/OnePieceCardGame/Resources/Dictionary/lexicon.en.json');
+        foreach ($document['entries'] as $entry) {
+            foreach ($entry['forms'] as $form) {
+                if (($form['longForm'] ?? false) === true) {
+                    self::assertSame('keywords', $entry['dictionary']);
+                    $lexicon[] = "{$entry['id']}: {$form['form']}";
+                }
+            }
+        }
+
+        self::assertSame($declared, $lexicon);
+        self::assertSame([
+            'rush_character: can attack Characters on the turn in which it is played',
+            'rush_character: can attack Characters on the turn in which they are played',
+        ], $declared);
     }
 
     /**

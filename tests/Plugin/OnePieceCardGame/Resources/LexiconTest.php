@@ -54,6 +54,7 @@ final class LexiconTest extends TestCase
         'phases' => ['phases'],
         'connectors' => ['connectors'],
         'causes' => ['causes'],
+        'circumstances' => ['circumstances'],
         'values' => ['values'],
         'keywords' => ['keywords'],
     ];
@@ -218,6 +219,7 @@ final class LexiconTest extends TestCase
             '{n} or less power' => 'compound',
             '{n} or more power' => 'compound',
             'with {n} or more power' => 'compound',
+            'any' => 'choice',
         ], $relations);
         self::assertSame(
             ['instructions:give_don', 'instructions:give_modifier'],

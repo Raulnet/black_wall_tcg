@@ -24,7 +24,7 @@ use App\Plugin\OnePieceCardGame\Ast\Lexicon\LexiconTable;
  */
 final readonly class InstructionVocabulary
 {
-    private const CONNECTORS = ['and', 'or', 'if', 'then'];
+    private const CONNECTORS = ['and', 'or', 'if', 'then', 'unless'];
 
     /**
      * The `read` folds whose markers a reader asks for as a group (E4/1.4.2): the negation of a predicate (a condition
@@ -83,6 +83,10 @@ final readonly class InstructionVocabulary
             $verb = $entry->dictionary === 'instructions'
                 || ($entry->dictionary === 'keywords' && ($roles[$entry->id] ?? null) === 'instruction');
             foreach ($table->forms($entry) as $form) {
+                if ($entry->dictionary === 'keywords' && $form->longForm) {
+                    $groups['long_form'][] = ['pattern' => self::compile($form, $table, $entry), 'id' => $entry->id];
+                    continue;
+                }
                 if ($verb) {
                     $verbs[] = VerbForm::of($form, $table, $entry);
                     continue;
@@ -117,7 +121,8 @@ final readonly class InstructionVocabulary
     /**
      * The longest form of a group (`and`, `or`, `if`, `then`, `self`, `destination`, `direction`, `modifier`,
      * `duration`, `state`, `predicate`, `phase`, `cause`, `indefinite`, the `values` entries — `count`, `for_every`,
-     * `additional`, `also` —, and the markers `negation` and `next`) at `$index`: the index after it and the entry id,
+     * `additional`, `also` —, `circumstance`, `unless`, `long_form` — the long forms of a keyword, ADR 0221 —, and the
+     * markers `negation` and `next`) at `$index`: the index after it and the entry id,
      * or `null`.
      *
      * @return array{int, string}|null
@@ -133,6 +138,21 @@ final readonly class InstructionVocabulary
         }
 
         return $best;
+    }
+
+    /**
+     * Whether a whole printed text is one form of a group (`each`: the quantity a prohibition reads, E4/2.4.3) — the
+     * lexicon's ambiguity `any` (`any_number` or `each`) is told by the predicate, never by this text alone.
+     */
+    public function spells(string $group, string $text): bool
+    {
+        foreach ($this->groups[$group] ?? [] as ['pattern' => $pattern]) {
+            if (preg_match($pattern, $text, $match) === 1 && $match[0] === $text) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** The index after `you may` at `$index`, or `null`. */
@@ -189,6 +209,8 @@ final readonly class InstructionVocabulary
             $kind === 'direction' => 'direction',
             $entry->dictionary === 'modifiers' => 'modifier',
             $entry->dictionary === 'durations' => 'duration',
+            $entry->dictionary === 'circumstances' => 'circumstance',
+            $entry->dictionary === 'selector' && $entry->id === 'each' => 'each',
             $entry->dictionary === 'card-states' => 'state',
             $entry->dictionary === 'predicates' => 'predicate',
             $entry->dictionary === 'phases' => 'phase',

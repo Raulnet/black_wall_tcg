@@ -33,6 +33,9 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  */
 final class OnePieceInstructionParser
 {
+    /** The suffix of the id of a condition an instruction carries, by field (schema 1.6 for `unless`). */
+    private const SUFFIXES = ['condition' => '.c', 'unless' => '.u'];
+
     /** @var array<string, InstructionVocabulary> */
     private array $vocabularies = [];
 
@@ -132,8 +135,8 @@ final class OnePieceInstructionParser
      * scope grown.
      *
      * @param list<ReadImperative>  $reads
-     * @param array<int, TokenSpan> $trailing
-     * @param list<Token>|null      $condition
+     * @param array<int, array{string, TokenSpan}> $trailing the field (`condition`, `unless`) and its span
+     * @param list<Token>|null                     $condition
      */
     private function finish(
         array $reads,
@@ -147,20 +150,21 @@ final class OnePieceInstructionParser
         $open = [];
         foreach ($reads as $rank => $read) {
             $node = $read->node;
-            $span = $rank === 0 && $condition !== null ? $this->span($condition, $context) : ($trailing[$rank] ?? null);
-            if ($span !== null) {
-                [$node['condition'], $left] = $scope->resolve(...$this->conditions($context->language)->read(
+            [$field, $span] = $rank === 0 && $condition !== null ? ['condition', $this->span($condition, $context)]
+                : ($trailing[$rank] ?? [null, null]);
+            if ($span !== null && $field !== null) {
+                [$node[$field], $left] = $scope->resolve(...$this->conditions($context->language)->read(
                     $span,
-                    "{$node['id']}.c",
+                    $node['id'] . self::SUFFIXES[$field],
                     $context->section,
                 ));
                 $open += $left;
-                $scope = $scope->withCondition($node['condition']);
+                $scope = $scope->withCondition($node[$field]);
             }
             if (isset($trailing[$rank])) {
-                $node['source'] = $trailing[$rank]->between(
+                $node['source'] = $trailing[$rank][1]->between(
                     (int) $node['source']['start'],
-                    (int) $node['condition']['source']['end'],
+                    (int) $node[$field]['source']['end'],
                 );
             }
             if ($rank === 0 && $start !== null) {

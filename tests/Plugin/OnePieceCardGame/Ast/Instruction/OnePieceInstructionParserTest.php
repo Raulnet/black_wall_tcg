@@ -195,7 +195,8 @@ final class OnePieceInstructionParserTest extends InstructionTestCase
     {
         $read = self::nodes('EB04-030')['t1.i0'];
 
-        self::assertSame([['keyword' => 'rush', 'source' => ['text' => '[Rush]', 'start' => 202, 'end' => 208]]], $read['grants']);
+        self::assertSame([['keyword' => 'rush', 'source' => ['text' => '[Rush]', 'start' => 202, 'end' => 208],
+            'longForm' => false]], $read['grants']);
         self::assertSame('gains', $read['predicate']);
     }
 

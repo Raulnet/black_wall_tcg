@@ -15,7 +15,7 @@
     "optional"
   ],
   "artifact": {
-    "schemaVersion": "1.5",
+    "schemaVersion": "1.6",
     "card": "EB04-030",
     "language": "en",
     "text": [
@@ -72,6 +72,8 @@
           "grants": [],
           "state": null,
           "duration": null,
+          "circumstance": null,
+          "unless": null,
           "phase": null,
           "cause": null,
           "name": null,
@@ -149,6 +151,8 @@
             "grants": [],
             "state": null,
             "duration": null,
+            "circumstance": null,
+            "unless": null,
             "phase": null,
             "cause": null,
             "name": null,
@@ -299,11 +303,14 @@
                   "text": "[Rush]",
                   "start": 202,
                   "end": 208
-                }
+                },
+                "longForm": false
               }
             ],
             "state": null,
             "duration": "this_turn",
+            "circumstance": null,
+            "unless": null,
             "phase": null,
             "cause": null,
             "name": null,
@@ -373,6 +380,8 @@
             "grants": [],
             "state": null,
             "duration": null,
+            "circumstance": null,
+            "unless": null,
             "phase": null,
             "cause": null,
             "name": null,

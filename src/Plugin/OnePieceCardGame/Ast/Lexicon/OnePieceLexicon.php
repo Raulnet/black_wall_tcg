@@ -138,6 +138,7 @@ final readonly class OnePieceLexicon
                     isset($form['fold']) ? self::string($form['fold']) : null,
                     isset($form['of']) ? self::string($form['of']) : null,
                     \is_int($form['value'] ?? null) ? $form['value'] : null,
+                    ($form['longForm'] ?? false) === true,
                 );
             }
             $entries[$entry->key()] = [$entry, $forms];

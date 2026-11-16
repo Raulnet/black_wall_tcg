@@ -17,7 +17,7 @@
     "triggerText": null
   },
   "artifact": {
-    "schemaVersion": "1.5",
+    "schemaVersion": "1.6",
     "card": "OP01-121",
     "language": "en",
     "text": [
@@ -77,6 +77,8 @@
             "grants": [],
             "state": null,
             "duration": null,
+            "circumstance": null,
+            "unless": null,
             "phase": null,
             "cause": null,
             "name": {
@@ -111,7 +113,8 @@
               "text": "[Double Attack]",
               "start": 70,
               "end": 85
-            }
+            },
+            "longForm": false
           }
         ],
         "condition": null,
@@ -139,7 +142,8 @@
               "text": "[Banish]",
               "start": 114,
               "end": 122
-            }
+            },
+            "longForm": false
           }
         ],
         "condition": null,

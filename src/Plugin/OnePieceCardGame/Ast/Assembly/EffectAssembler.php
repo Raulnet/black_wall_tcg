@@ -68,7 +68,7 @@ final class EffectAssembler
             unset($node['_unparsed']);
         }
         $node = BarePlural::resolve(ParticipleAnaphora::resolve($node));
-        $node = $this->references->resolve(OpenAnaphora::close($node));
+        $node = CarriedLongForm::carry($this->references->resolve(OpenAnaphora::close($node)));
         $ownFailure = $category === null || ($category === EffectCategory::REPLACEMENT && $replaces === null);
         $node['resolved'] = !$ownFailure && $left === [] && self::allResolved($node);
 
@@ -205,7 +205,7 @@ final class EffectAssembler
     private static function keywords(EffectSegment $segment): array
     {
         return array_map(static fn (SegmentPart $part): array => [
-            'keyword' => (string) $part->keyword, 'source' => self::fragment($part),
+            'keyword' => (string) $part->keyword, 'source' => self::fragment($part), 'longForm' => false,
         ], $segment->effectKeywords);
     }
 

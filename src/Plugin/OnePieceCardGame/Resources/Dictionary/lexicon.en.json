@@ -1,5 +1,5 @@
 {
-    "version": "1.7",
+    "version": "1.8",
     "language": "en",
     "source": {
         "corpus": "Cards/cards.normalized.json",
@@ -397,6 +397,23 @@
                         "EB04-011",
                         "OP15-093"
                     ]
+                },
+                {
+                    "form": "can attack Characters on the turn in which it is played",
+                    "cards": [
+                        "EB02-019",
+                        "OP07-032",
+                        "OP11-027"
+                    ],
+                    "longForm": true
+                },
+                {
+                    "form": "can attack Characters on the turn in which they are played",
+                    "cards": [
+                        "OP04-096",
+                        "OP11-001"
+                    ],
+                    "longForm": true
                 }
             ]
         },
@@ -1887,6 +1904,14 @@
                         "OP05-058",
                         "OP08-001"
                     ]
+                },
+                {
+                    "form": "any",
+                    "cards": [
+                        "OP01-051",
+                        "OP17-044",
+                        "EB03-024"
+                    ]
                 }
             ]
         },
@@ -3248,6 +3273,18 @@
             ]
         },
         {
+            "dictionary": "circumstances",
+            "id": "turn_played",
+            "forms": [
+                {
+                    "form": "on the turn in which it is played",
+                    "cards": [
+                        "OP03-004"
+                    ]
+                }
+            ]
+        },
+        {
             "dictionary": "phases",
             "id": "refresh_phase",
             "forms": [
@@ -3519,6 +3556,20 @@
             ]
         },
         {
+            "dictionary": "connectors",
+            "id": "unless",
+            "forms": [
+                {
+                    "form": "unless",
+                    "cards": [
+                        "EB04-005",
+                        "EB04-051",
+                        "OP08-043"
+                    ]
+                }
+            ]
+        },
+        {
             "dictionary": "causes",
             "id": "battle",
             "forms": [
@@ -3778,6 +3829,21 @@
                 }
             ],
             "resolution": "La forme porte les deux à la fois : le filtre power et son comparateur, imprimé entre le nombre et « power »."
+        },
+        {
+            "form": "any",
+            "relation": "choice",
+            "candidates": [
+                {
+                    "dictionary": "selector",
+                    "id": "any_number"
+                },
+                {
+                    "dictionary": "selector",
+                    "id": "each"
+                }
+            ],
+            "resolution": "Le prédicat de l'instruction tranche : sous une interdiction (`cannot`), personne ne choisit — « your opponent cannot attack any card other than … » interdit l'attaque contre chacune de ces cartes, `each` (OP01-051) ; ailleurs, un choix ou un existentiel, `any_number` (« If you have any DON!! cards given », OP13-061). « any number of » n'est qu'à `any_number`."
         }
     ],
     "unprinted": [
@@ -3911,6 +3977,26 @@
                 }
             ],
             "resolution": "« an » devant un groupe nominal est l'indéfini ; « an additional » devant un modificateur dit qu'il s'ajoute à celui qu'un effet précédent a donné (« gains an additional +2000 power », OP01-029). « additional » sans « an » (« give up to 1 additional DON!! card », EB04-031) n'est pas un modificateur : il reste un mot, que le schéma 1.2 ne porte pas."
+        },
+        {
+            "form": "can",
+            "entry": {
+                "dictionary": "predicates",
+                "id": "can"
+            },
+            "longer": [
+                {
+                    "dictionary": "keywords",
+                    "id": "rush_character",
+                    "form": "can attack Characters on the turn in which it is played"
+                },
+                {
+                    "dictionary": "keywords",
+                    "id": "rush_character",
+                    "form": "can attack Characters on the turn in which they are played"
+                }
+            ],
+            "resolution": "La plus longue l'emporte : « can attack Characters on the turn in which it is played » est la forme longue de [Rush: Character] (10.1.6.1, keywords.json), lue après le sujet avant tout prédicat ; « can » seul est l'auxiliaire d'une permission (« This Character can also attack … »)."
         }
     ]
 }

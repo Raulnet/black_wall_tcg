@@ -12,8 +12,8 @@ final class InstructionNode
 {
     private const ORDER = ['id', 'source', 'resolved', '_unparsed', 'link', 'optional', 'also', 'condition', 'actor',
         'verb',
-        'predicate', 'target', 'recipient', 'from', 'to', 'zone', 'modifier', 'grants', 'state', 'duration', 'phase',
-        'cause', 'name', 'choices'];
+        'predicate', 'target', 'recipient', 'from', 'to', 'zone', 'modifier', 'grants', 'state', 'duration',
+        'circumstance', 'unless', 'phase', 'cause', 'name', 'choices'];
 
     /**
      * An instruction with nothing read yet.
@@ -28,7 +28,8 @@ final class InstructionNode
             'id' => $id, 'source' => $source, 'resolved' => false, 'link' => $link, 'optional' => $optional,
             'also' => false, 'condition' => null, 'actor' => null, 'verb' => null, 'predicate' => null, 'target' => null,
             'recipient' => null, 'from' => null, 'to' => null, 'zone' => null, 'modifier' => null, 'grants' => [],
-            'state' => null, 'duration' => null, 'phase' => null, 'cause' => null, 'name' => null, 'choices' => [],
+            'state' => null, 'duration' => null, 'circumstance' => null, 'unless' => null, 'phase' => null,
+            'cause' => null, 'name' => null, 'choices' => [],
         ];
     }
 

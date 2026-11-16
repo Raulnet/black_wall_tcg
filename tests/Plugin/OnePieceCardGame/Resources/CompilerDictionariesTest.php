@@ -48,18 +48,20 @@ final class CompilerDictionariesTest extends TestCase
         'connectors.json' => ['Connectors.schema.json', ['connectors']],
         'causes.json' => ['Causes.schema.json', ['causes']],
         'values.json' => ['Values.schema.json', ['values']],
+        'circumstances.json' => ['Circumstances.schema.json', ['circumstances']],
     ];
 
     /**
      * The version each file carries: E4/1.3.1 (ADR 0210) took four to 1.1, E4/1.4.1 (ADR 0211) `selector` to 1.2,
      * E4/1.2.1 (ADR 0216) `instructions` and `connectors` to 1.1, `selector` to 1.3, and wrote `causes` 1.0; E4/1.4.3
-     * (ADR 0217) `instructions` to 1.2 and wrote `values` 1.0.
+     * (ADR 0217) `instructions` to 1.2 and wrote `values` 1.0; E4/2.4.3 (ADR 0222) `connectors` to 1.2 and wrote
+     * `circumstances` 1.0.
      */
     private const VERSIONS = [
         'effect-categories.json' => '1.0', 'windows.json' => '1.1', 'instructions.json' => '1.3',
         'predicates.json' => '1.0', 'selector.json' => '1.3', 'zones.json' => '1.1', 'card-states.json' => '1.0',
         'durations.json' => '1.1', 'modifiers.json' => '1.0', 'don-symbols.json' => '1.0', 'phases.json' => '1.0',
-        'connectors.json' => '1.1', 'causes.json' => '1.0', 'values.json' => '1.1',
+        'connectors.json' => '1.2', 'causes.json' => '1.0', 'values.json' => '1.1', 'circumstances.json' => '1.0',
     ];
 
     /** The links of `CardAst.schema.json` (`Link`), each a connector — the schema keeps its own vocabulary. */
@@ -135,8 +137,9 @@ final class CompilerDictionariesTest extends TestCase
         // (`source`, `destination`, `location`, `self_player`, `has_counter`), `connectors.json` (5, E4/1.4.1), and
         // the four of E4/1.2.1 (`treat_name_as`, `past_event`, `causes.json`'s `battle` and `card_effect`), and the
         // four of E4/1.4.3 (`attack`, `values.json`'s `count`, `for_every` and `additional`), and the two of E4/2.4.2
-        // (`leave`, `values.json`'s `also`).
-        self::assertCount(24 + 120 + 5 + 5 + 5 + 4 + 4 + 2, $ids);
+        // (`leave`, `values.json`'s `also`), and the two of E4/2.4.3 (`connectors.json`'s `unless`,
+        // `circumstances.json`'s `turn_played`).
+        self::assertCount(24 + 120 + 5 + 5 + 5 + 4 + 4 + 2 + 2, $ids);
     }
 
     public function test_every_rule_cited_exists_in_the_rulebook(): void
@@ -161,8 +164,9 @@ final class CompilerDictionariesTest extends TestCase
         // (`then`), 4.10.1 (`if`) and 8.1.3.3.3 (`according_to_rules`); `and` and `or` name none. E4/1.2.1 added
         // 2.1.3 (`treat_name_as`), 7.1.4.1.2 (`battle`) and 8.1.1 (`card_effect`), and withdrew 2.2.6.2 from
         // `stage_card`, printed for a Stage on the field (OP10-057) — `past_event` names none. E4/1.4.3 added 7.1
-        // (`attack`) and 1.3.6 (`for_every`); `count` and `additional` name none.
-        self::assertSame(82, $cited);
+        // (`attack`) and 1.3.6 (`for_every`); `count` and `additional` name none. E4/2.4.3 added 3.7.4
+        // (`turn_played`); `unless` names none.
+        self::assertSame(83, $cited);
     }
 
     public function test_a_reference_names_a_keyword_of_the_role_its_dictionary_holds(): void
