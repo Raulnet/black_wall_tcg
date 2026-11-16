@@ -1,7 +1,9 @@
 # One Piece — E4 : cadrage proposé
 
-**Statut :** proposé par Fable le 2026-11-16, à valider par Raulnet (« En attendant on peut cadrer E4 ») ; aucune
-fiche n'est écrite, aucun ADR non plus — l'ADR d'ouverture consignera la validation et les ⚖️ ci-dessous.
+**Statut :** proposé par Fable le 2026-11-16 ; **E4-1 et E4-2 tranchés par Raulnet le même jour**
+([ADR 0206](../../../adr/0206-le-compilateur-one-piece-lit-le-texte-anglais-le-francais-est-un-plus.md) : l'anglais est
+la langue de référence du compilateur, le français un plus ; une carte se compile une fois, par numéro) ; les sept
+autres ⚖️ attendent sa validation. Aucune fiche n'est écrite.
 **Source :** [`ROADMAP.md`](../ROADMAP.md#etapes) § E4, [ADR 0204](../../../adr/0204-e3-one-piece-s-ouvre-avant-e4-l-analyse-de-deck-sans-compilateur.md)
 (E3 puis E4), [`docs/CARDAST.md`](../../../CARDAST.md) (ce que le pipeline de Riftbound a appris, **pour la méthode
 seulement**), les chapitres 2, 4, 8 et 10 des Règles complètes, et le corpus tel qu'il est en base.
@@ -78,25 +80,26 @@ texte de la carte ─► lexeur ─► segmenteur ─► grammaire ─► assemb
 
 ## ⚖️ à trancher
 
-- **E4-1 — Les deux langues.** Trois voies :
-  - **A — un artefact indépendant de la langue, un lexique par langue, le français d'abord (recommandé)** : la
-    structure compilée ne contient aucun mot français ni anglais ; le lexeur et les tables de formes sont paramétrés
-    par la langue de la carte (`card_one_piece.language`). Le **palier A** compile les 1 761 textes français — la
-    langue de référence du règlement, donc celle où chaque forme se cite. Le **palier B** ajoute le lexique anglais
-    pour les 843 autres, sur la même grammaire.
-  - **B — les deux langues de front** : chaque forme s'écrit deux fois dès le premier jour, et une erreur de
-    structure se paie deux fois.
-  - **C — traduire les cartes anglaises** : écarté, il n'y a ni source ni LLM (guideline).
-- **E4-2 — Le grain.** Recommandation : une carte se compile **par numéro**, depuis le texte que le corpus normalisé
-  retient pour ce numéro ; une réimpression au texte divergent est déjà rapportée par la E1/2.1.4 et n'est pas
-  compilée une seconde fois.
+- **E4-1 — Les deux langues. Tranché par Raulnet** ([ADR 0206](../../../adr/0206-le-compilateur-one-piece-lit-le-texte-anglais-le-francais-est-un-plus.md)) :
+  **l'anglais est la langue de référence**, comme pour les autres jeux ; le français est un plus. La structure
+  compilée ne contient aucun mot d'une langue ; le lexeur et les tables de formes sont paramétrés par la langue. Le
+  **palier A** compile le texte anglais de chaque carte ; le **palier B** ajoute le lexique français sur la même
+  grammaire. **Conséquence en amont** : le corpus ne porte l'anglais que pour 993 cartes sur 2 941 — la liste
+  officielle anglaise sert tous les Sets, 25 de ses pages sont en cache. Il faut donc récolter le reste et faire
+  porter au corpus la **face anglaise** de chaque carte (nom, types, texte, `[Trigger]`) à côté de la française ;
+  l'affichage garde « le français gagne » (ADR 0203). Une carte que la liste anglaise ne sert pas est rapportée,
+  jamais traduite.
+- **E4-2 — Le grain. Tranché par Raulnet** (même ADR) : une carte se compile **une fois, par numéro**. Le corpus
+  compte 4 661 impressions pour 2 941 numéros : les 1 720 doubles (illustrations alternatives, réimpressions) ne
+  donnent lieu à aucun second travail. Une réimpression au texte divergent est déjà rapportée par la E1/2.1.4 et
+  n'est pas compilée à part.
 - **E4-3 — Où vivent les artefacts.** Recommandation : **générés, non suivis** (`Resources/Knowledge/CardAst/`,
   ignoré par git, comme Riftbound) ; ce qui est **suivi** est un fichier de couverture par Set
   (`resources/ast-coverage/one_piece.json` : cartes, résolues, non parsées, écarts), que la régénération fait bouger
   par un diff — le même garde que la ligne de base de deck.
-- **E4-4 — L'ordre d'avancée.** Recommandation : un **Set témoin** d'abord, `OP-16` (155 blocs, le Set déjà mesuré
-  en E1), mené de bout en bout — lexeur, segmenteur, grammaire, rapports — jusqu'à ce que ses trois rapports soient à
-  zéro ou que chaque reste soit nommé ; puis les Sets français **dans l'ordre du sélecteur**, un Set par task,
+- **E4-4 — L'ordre d'avancée.** Recommandation : un **Set témoin** d'abord, `OP-01` (le premier Set, déjà
+  en cache en anglais : la grammaire peut commencer pendant que la récolte se complète), mené de bout en bout — lexeur, segmenteur, grammaire, rapports — jusqu'à ce que ses trois rapports soient à
+  zéro ou que chaque reste soit nommé ; puis les Sets **dans l'ordre du sélecteur**, un Set par task,
   couverture publiée à chaque livraison. Aucune carte n'est écartée parce qu'elle est moins rentable.
 - **E4-5 — Les parenthèses.** Recommandation : une note explicative est **écartée et comptée** dans le rapport des
   écarts, par carte (2.8.4.1) ; une parenthèse qui n'est pas la note d'un mot-clef du dictionnaire est un **écart
@@ -105,7 +108,7 @@ texte de la carte ─► lexeur ─► segmenteur ─► grammaire ─► assemb
   distinct d'un mot-clef ; il se résout contre les noms du corpus, et un nom que le corpus ne porte pas est une
   **référence pendante** rapportée. Un type entre accolades ou entre guillemets suit la même règle contre les types.
 - **E4-7 — Le vocabulaire des verbes.** Recommandation : il se **relève avant de s'écrire** — une task de V0 recense
-  sur le corpus français les formes de verbe, de sélecteur, de durée et de coût, avec leur compte, et c'est ce
+  sur le corpus anglais les formes de verbe, de sélecteur, de durée et de coût, avec leur compte, et c'est ce
   recensement qui fixe la première version des dictionnaires. Aucun verbe n'entre sans au moins une carte qui
   l'imprime.
 - **E4-8 — Ce qui consomme l'artefact.** Rien avant E5. Recommandation : pour qu'une structure sans lecteur ne perde
@@ -113,20 +116,22 @@ texte de la carte ─► lexeur ─► segmenteur ─► grammaire ─► assemb
   attendu relu à la main — et un index des effets par famille (`onepiece:index:build`), qui est ce que la seconde
   vague de KPI de E3 lira (pioche, recherche, retrait par effet).
 - **E4-9 — La fermeture.** Le critère de la roadmap est « `onepiece:ast:generate` couvre le corpus ».
-  Recommandation : l'étape se ferme en deux temps, comme E2 — palier A fermé quand les Sets français sont couverts
-  et leurs comptes publiés ; le palier B (anglais) se décide après.
+  Recommandation : l'étape se ferme en deux temps, comme E2 — palier A fermé quand le texte anglais de chaque Set est couvert
+  et les comptes publiés ; le palier B (le lexique français) se décide après.
 
 ## Découpage proposé (palier A)
 
 | Task (grain d'un contrat ou d'un service) | Vague |
 |---|---|
-| Le recensement des formes du corpus français : fenêtres, restrictions, verbes, sélecteurs, durées, coûts, avec leur compte et les textes qui n'entrent dans aucune | V0 |
+| La récolte anglaise complète : les pages de la liste officielle anglaise que le cache n'a pas, reprises sur le cache, et ce qu'elle ne sert pas | V0 |
+| Le recensement des formes du corpus anglais : fenêtres, restrictions, verbes, sélecteurs, durées, coûts, avec leur compte et les textes qui n'entrent dans aucune | V0 |
+| Le corpus porte la face anglaise de chaque carte : brut et normalisé montés de version, `card_one_piece`, l'import (ADR) | V1 |
 | `CardAst.schema.json` 1.0 : la carte, ses deux sections, l'effet (catégorie, fenêtre, restrictions, condition, coût, instructions, durée), le sélecteur | V1 |
 | Les dictionnaires fermés et leurs schémas, issus du recensement | V1 |
-| Le lexique français : les formes imprimées de chaque entrée de dictionnaire | V1 |
-| `OnePieceTextLexer` : crochets, accolades, guillemets, nombres, symboles, ponctuation, parenthèses | V2 |
-| `OnePieceEffectSegmenter` : une carte → ses effets ; en-tête, condition, coût avant les deux points, clauses liées par « puis » et « si » | V2 |
-| `OnePieceSelectorParser` : « jusqu'à X », le propriétaire, la catégorie, les filtres (coût, puissance, type, nom, état) | V2 |
+| Le lexique anglais : les formes imprimées de chaque entrée de dictionnaire | V1 |
+| `OnePieceTextLexer` : crochets, accolades, guillemets, nombres, symboles de DON!!, ponctuation, parenthèses | V2 |
+| `OnePieceEffectSegmenter` : une carte → ses effets ; en-tête, condition, coût avant les deux points, clauses liées par « then » et « if » | V2 |
+| `OnePieceSelectorParser` : « up to X », le propriétaire, la catégorie, les filtres (coût, puissance, type, nom, état) | V2 |
 | `OnePieceInstructionParser` : une clause → un nœud d'instruction du dictionnaire | V2 |
 | `OnePieceCostParser` : le coût d'activation, DON!! compris | V2 |
 | `OnePieceAstAssembler` : assemble, résout les références de nom et de type, pose les diagnostics | V3 |
@@ -134,23 +139,23 @@ texte de la carte ─► lexeur ─► segmenteur ─► grammaire ─► assemb
 | `onepiece:ast:generate` et son journal de run | V4 |
 | Les trois rapports, comptés par Set, et `make onepiece-ast-report` | V4 |
 | Le fichier de couverture suivi et son garde | V4 |
-| `OP-16`, le Set témoin, mené à zéro ou à des restes nommés, avec ses tests d'or | V5 |
-| Un Set français par task, dans l'ordre du sélecteur (tasks insérées au fil des livraisons) | V5 |
+| `OP-01`, le Set témoin, mené à zéro ou à des restes nommés, avec ses tests d'or | V5 |
+| Un Set par task, dans l'ordre du sélecteur (tasks insérées au fil des livraisons) | V5 |
 | `onepiece:index:build`, l'index des effets par famille | V5 |
 | La documentation du pipeline (`document/ast/`) et le `CLAUDE.md` du plugin | V5 |
 
-Quinze tasks jusqu'au Set témoin, puis une par Set français. Le nombre de tasks de Set n'est pas promis : il dépend
-de ce que le recensement trouve.
+Dix-sept tasks jusqu'au Set témoin, puis une par Set. Le nombre de tasks de Set n'est pas promis : il dépend de ce
+que le recensement trouve.
 
 ## Ordre de grandeur, dit franchement
 
 C'est la plus grosse étape du chantier. Le pipeline de Riftbound a demandé plusieurs dizaines de sessions pour 1 409
-cartes d'un texte plus long et moins formulaire ; celui-ci a 1 761 textes français courts et réguliers, mais part de
-zéro et en français. Le recensement de V0 est ce qui transforme cet ordre de grandeur en nombre : il dit combien de
+cartes d'un texte plus long et moins formulaire ; celui-ci aura environ 2 600 textes anglais courts et réguliers (843 sont en
+base, le reste vient de la récolte), mais part de zéro. Le recensement de V0 est ce qui transforme cet ordre de grandeur en nombre : il dit combien de
 formes distinctes couvrent quelle part du corpus.
 
 ## Hors périmètre proposé
 
-L'exécution des effets (E5) ; la seconde vague de KPI de deck (elle se cadre dans E3 quand l'index existe) ; les
-textes anglais (palier B) ; les FAQ et les errata hors du texte imprimé ; les cartes DON!! (la source n'en liste
+L'exécution des effets (E5) ; la seconde vague de KPI de deck (elle se cadre dans E3 quand l'index existe) ; le
+lexique français (palier B) ; les FAQ et les errata hors du texte imprimé ; les cartes DON!! (la source n'en liste
 aucune) ; toute traduction.
