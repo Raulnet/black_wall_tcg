@@ -107,6 +107,43 @@ final class OnePieceAstValidatorTest extends TestCase
         self::assertSame([OnePieceAstIntegrity::EARLIER_REFERENT], self::rules($result));
     }
 
+    /** A word of a language where an identifier is expected: the schema refuses the enum, the named check the word. */
+    public function test_a_word_outside_a_source_is_refused(): void
+    {
+        $fixture = self::nami();
+        $fixture['artifact']['text'][0]['windows'][0]['keyword'] = 'On Play';
+        $fixture['artifact']['text'][0]['instructions'][1]['target']['filters'][0]['value']['text'] = 'Straw Hat';
+
+        $result = self::validateFixture($fixture);
+
+        self::assertFalse($result->valid);
+        self::assertSame(['$.text[0].windows[0].keyword'], $result->pathsOf(OnePieceAstIntegrity::NO_WORD));
+        self::assertSame(
+            ['$.text[0].windows[0].keyword: «On Play» is not an identifier'],
+            array_values(array_filter(
+                self::strings($result),
+                static fn (string $line): bool => str_contains($line, 'identifier'),
+            )),
+        );
+    }
+
+    /** `power_increase` with a negative value: the schema accepts any integer, the named check refuses the sign. */
+    public function test_a_modifier_of_the_wrong_sign_is_refused(): void
+    {
+        $fixture = self::json(self::ROOT . self::FIXTURES . 'valid/OP01-003.json');
+        $modifier = $fixture['artifact']['text'][0]['instructions'][1]['modifier'];
+        self::assertSame('power_increase', $modifier['modifier']);
+        $fixture['artifact']['text'][0]['instructions'][1]['modifier']['value'] = -$modifier['value'];
+
+        $result = self::validateFixture($fixture);
+
+        self::assertSame([OnePieceAstIntegrity::MODIFIER_SIGN], self::rules($result));
+        self::assertSame(
+            ['$.text[0].instructions[1].modifier.value: power_increase is +, its value is -1000'],
+            self::strings($result),
+        );
+    }
+
     public function test_an_empty_artifact_is_refused_and_says_what_is_missing(): void
     {
         $result = self::validator()->validate([], null, null);

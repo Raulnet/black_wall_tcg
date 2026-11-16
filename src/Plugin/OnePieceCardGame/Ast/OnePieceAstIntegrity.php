@@ -5,14 +5,16 @@ declare(strict_types=1);
 namespace App\Plugin\OnePieceCardGame\Ast;
 
 /**
- * **The three checks of an artifact that a JSON Schema cannot hold** (one-piece E4/3.2), named, and read off the
- * artifact as it is — a node of the wrong shape is skipped here, the schema pass has already reported it.
+ * **The five checks of an artifact that a JSON Schema cannot hold** (one-piece E4/3.2, E4/3.1), named, and read off
+ * the artifact as it is — a node of the wrong shape is skipped here, the schema pass has already reported it.
  *
  * - {@see self::SOURCE_FRAGMENT}: every `source` (each `_unparsed` fragment, each diagnostic's `source`) is the text
  *   found at its positions in its section — characters, `end` excluded (`CardAst.schema.json`, `$defs/Source`);
  * - {@see self::UNIQUE_ID}: a node identifier appears once in the whole artifact;
  * - {@see self::EARLIER_REFERENT}: a selector's non-null `refersTo` names a selector met BEFORE it in the same
- *   section, depth first in the order the nodes are written — the order of the text.
+ *   section, depth first in the order the nodes are written — the order of the text;
+ * - {@see self::NO_WORD}: no string outside `source`, `_unparsed` and a reference's `text` is a word of a language;
+ * - {@see self::MODIFIER_SIGN}: a modifier's value has the sign `modifiers.json` gives its identifier.
  *
  * The checks `CardAstFixtures` holds on the hand-written fixtures, owned here for the generated artifacts.
  */
@@ -21,8 +23,75 @@ final class OnePieceAstIntegrity
     public const SOURCE_FRAGMENT = 'source_fragment';
     public const UNIQUE_ID = 'unique_id';
     public const EARLIER_REFERENT = 'earlier_referent';
+    public const NO_WORD = 'no_word';
+    public const MODIFIER_SIGN = 'modifier_sign';
 
     private const SECTIONS = ['text', 'trigger'];
+
+    /** An identifier of a dictionary, a node, a card number or the schema version: nothing else may be a string. */
+    private const IDENTIFIER = '~^([a-z][a-z0-9]*(_[a-z0-9]+)*|[tg][0-9]+(\.[a-z0-9]+)*|[A-Z]+[0-9]*-[0-9]+'
+        . '|[0-9]+\.[0-9]+)$~';
+
+    /**
+     * {@see self::NO_WORD}: every string of the artifact outside `source`, `_unparsed` and a reference's `text` is an
+     * identifier — no word of a language (ADR 0206: the structure is the same whatever the language).
+     *
+     * @return list<OnePieceAstViolation>
+     */
+    public static function words(mixed $node, string $path = '$'): array
+    {
+        if (\is_string($node)) {
+            return preg_match(self::IDENTIFIER, $node) === 1 ? []
+                : [new OnePieceAstViolation($path, self::NO_WORD, "«{$node}» is not an identifier")];
+        }
+        if (!\is_array($node)) {
+            return [];
+        }
+        $violations = [];
+        $isReference = isset($node['reference']) && \array_key_exists('target', $node);
+        foreach ($node as $key => $value) {
+            if ($key === 'source' || $key === '_unparsed' || ($isReference && $key === 'text')) {
+                continue;
+            }
+            array_push($violations, ...self::words($value, self::child($node, $key, $path)));
+        }
+
+        return $violations;
+    }
+
+    /**
+     * {@see self::MODIFIER_SIGN}: the value of a `Modifier` has the sign `modifiers.json` gives its identifier (2.6.3,
+     * 2.7.6) — `power_decrease` is negative, `power_increase` positive. An identifier the table does not carry is the
+     * schema's to refuse.
+     *
+     * @param array<string, string> $signs modifier id => `+` or `-`
+     *
+     * @return list<OnePieceAstViolation>
+     */
+    public static function modifierSigns(mixed $node, array $signs, string $path = '$'): array
+    {
+        if (!\is_array($node)) {
+            return [];
+        }
+        $violations = [];
+        $modifier = $node['modifier'] ?? null;
+        $value = $node['value'] ?? null;
+        if (\is_string($modifier) && \is_int($value) && isset($signs[$modifier])
+            && ($signs[$modifier] === '-' ? $value >= 0 : $value <= 0)) {
+            $violations[] = new OnePieceAstViolation(
+                "{$path}.value",
+                self::MODIFIER_SIGN,
+                "{$modifier} is {$signs[$modifier]}, its value is {$value}",
+            );
+        }
+        foreach ($node as $key => $child) {
+            if ($key !== 'source' && $key !== '_unparsed') {
+                array_push($violations, ...self::modifierSigns($child, $signs, self::child($node, $key, $path)));
+            }
+        }
+
+        return $violations;
+    }
 
     /**
      * @param array<mixed>          $artifact

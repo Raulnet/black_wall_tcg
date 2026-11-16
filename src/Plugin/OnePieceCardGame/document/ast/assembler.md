@@ -1,0 +1,171 @@
+# L'assembleur du compilateur du texte One Piece — `OnePieceAstAssembler`
+
+L'assembleur compose les étages du compilateur : une carte — son **numéro** et sa face dans la langue de référence —
+devient son **artefact** au format de [`schema.md`](schema.md), avec ses diagnostics. Il décide ce que les étages lui
+laissent : la **catégorie** de chaque effet, la **place de la condition d'en-tête**, la **cible** de chaque référence de
+nom ou de type, la forme d'une anaphore sans référent, et les **diagnostics**. Il est pur — ni base, ni horloge, aucun
+fichier hors des dictionnaires et du port du corpus — et la même face rend le même artefact, à l'octet. Il ne valide
+rien : [`OnePieceAstValidator`](../../Ast/OnePieceAstValidator.php) le fait, et un artefact qu'il rend et que le
+validateur refuse est un défaut de l'assembleur.
+
+| fichier | rôle |
+|---|---|
+| `Ast/OnePieceAstAssembler.php` | `assemble(string $number, ?CardFace $face): array` — la carte, ses deux sections |
+| `Ast/Assembly/EffectAssembler.php` | un `EffectSegment` → un nœud `Effect` et ses diagnostics |
+| `Ast/Assembly/EffectCategory.php` | la règle de catégorie (8.1.3) |
+| `Ast/Assembly/ReferenceCorpus.php` | le port de lecture du corpus : `named()`, `typed()`, `typedIncluding()` |
+| `Ast/Assembly/TrackedCardCorpus.php` | le port sur le corpus suivi (`Cards/cards.normalized.json`, clef `english`) ; les faces par numéro |
+| `Ast/Assembly/ReferenceResolver.php` | la cible de chaque `Reference` |
+| `Ast/Assembly/OpenAnaphora.php` | une anaphore sans référent, dans une forme que le schéma accepte |
+| `Ast/Assembly/Diagnostics.php`, `Coverage.php` | les six codes, dérivés de l'artefact et du segment |
+| `Ast/Assembly/AssemblyVocabulary.php` | les rôles des mots-clefs, les catégories des fenêtres sans crochets, leurs formes |
+| `Ast/Assembly/CardFace.php`, `ReferenceTarget.php` | ce que l'assembleur reçoit, ce qu'une référence résolue porte |
+| `tools/onepiece/ast/assembler-measure.php` | la mesure sur le corpus suivi |
+
+## La chaîne
+
+<a id="chaine"></a>
+
+```php
+$artifact = $assembler->assemble('OP01-016', new CardFace('en', $text, $triggerText));   // ou null : pas de face
+```
+
+Pour chaque section (`text`, puis `trigger` — `english.text`, `english.triggerText`), le lexeur, puis le segmenteur,
+puis, **effet par effet dans l'ordre du texte** (2.8.3), les parties de l'effet dans l'ordre où le texte les imprime :
+
+1. **les fenêtres** — chaque mot-clef de fenêtre entre crochets (`{keyword}`) ; puis la fenêtre écrite sans crochets
+   (`When …,`), reconnue par les formes de `windows.json` que le segmenteur a coupées, et son **événement** lu comme une
+   condition (`{effet}.w{n}`), dont le sujet entre dans la portée des anaphores ;
+2. **les restrictions** et **les mots-clefs d'effet**, tels que le segmenteur les a rangés ;
+3. **la condition d'en-tête**, placée ([`#condition`](#condition)) ;
+4. **le coût** (`OnePieceCostParser`, `{effet}.k`), ses anaphores reprises dans la portée de ce qui le précède ;
+5. **les clauses** (`OnePieceInstructionParser`), chacune lue dans le contexte que la précédente rend : les rangs des
+   instructions sont **continus** d'une clause à l'autre (`t0.i0`, `t0.i1`…), la portée des anaphores grandit de leurs
+   sélecteurs.
+
+**Les sélecteurs d'un coût n'entrent pas dans la portée des clauses** : ce qu'on paie n'est pas ce que l'effet désigne
+ensuite, et la règle du « dernier sélecteur » donnerait au `it` d'une clause la cible du coût quand l'objet de la clause
+n'a pas été lu (`OP09-080` : « rest this Stage: … add up to 1 DON!! card … and rest it »). L'événement remplacé
+n'y entre pas non plus : le schéma l'écrit **après** les instructions (`Effect.replaces`), et une anaphore ne reprend
+qu'un sélecteur antérieur.
+
+L'`Effect` porte tous ses champs : `source` va du premier jeton de l'effet à la fin de ce qu'il lit, sans les notes qui
+le suivent (`EffectSegment::readEnd()`) ; `duration` reste `null` (aucun étage ne lit une durée de l'effet entier) ;
+`accordingToRules` vient du segment ou de l'une de ses clauses ; ce que le segmenteur n'a pas su ranger (une partie
+`unsegmented`) et une condition d'en-tête qu'aucune place ne prend vont dans l'`_unparsed` de l'effet.
+
+## La catégorie
+
+<a id="categorie"></a>
+
+Chaque partie de l'effet **propose** une catégorie, et l'effet en a une quand les propositions s'accordent (8.1.3) :
+
+| partie | propose | règle |
+|---|---|---|
+| un mot-clef de fenêtre de rôle `automatic_window` | `automatic` | 8.1.3.1.1 |
+| un mot-clef de fenêtre de rôle `activation_window` (`[Counter]` compris) | `activated` | 8.1.3.2.1 |
+| une fenêtre sans crochets | la catégorie que `windows.json` lui donne (`when` : `automatic` ; `at_start_of_game` : `permanent`) | 8.1.3.1.1 |
+| une clause close par `instead` | `replacement` | 8.1.3.4 |
+| le mot-clef d'effet `[Trigger]` | `automatic` : il s'active sur un événement, les dégâts | 10.1.5.1 |
+| un autre mot-clef d'effet seul (`[Blocker]`) | `permanent` : la carte le porte, sa fenêtre est celle de sa règle | 10.1.4.1 |
+
+Aucune proposition : l'effet est `permanent`, ce qui n'est ni automatique, ni d'activation, ni de remplacement
+(8.1.3.3.1). **Là où la règle hésite, la catégorie est `null`**, l'effet `resolved: false` et un diagnostic `unresolved`
+le nomme — jamais un choix par défaut :
+
+- **deux propositions qui diffèrent** : une fenêtre et `instead` (`[Counter] If … would be K.O.'d …, you may trash 1
+  card … instead`, `EB02-030` ; `[Main] … instead`, `OP12-096`, où `instead` est une alternative de l'effet plus qu'un
+  remplacement) ; deux fenêtres de rôles différents ; un mot-clef d'effet à côté d'une fenêtre qui n'est pas la sienne ;
+- **un coût sans fenêtre** : 8.3.1 en fait le coût d'une activation, et rien ne dit laquelle (`OP03-076`) ;
+- **un « When … » écrit dans une clause** d'un effet sans fenêtre : 8.1.3.1.1 en fait un automatique, mais le
+  segmenteur ne l'a pas coupé comme sa fenêtre (« This effect can be activated when … », `OP09-001` ; « Draw 1 card when
+  … », `OP01-004` ; « Under the rules of this game, you do not lose when … », `OP15-022`).
+
+## La condition d'en-tête
+
+<a id="condition"></a>
+
+La condition d'un `EffectSegment` (`If … ,` avant le coût, ou avant la première clause) va, selon la catégorie :
+
+| catégorie | place | exemple |
+|---|---|---|
+| `replacement`, sa clause close par `instead` n'imprimant pas elle-même l'événement | `Effect.replaces`, lue par `OnePieceInstructionParser::replaced()` (`{effet}.r`) | `EB04-030` |
+| `permanent` | `Effect.condition` (8.1.3.3.2), lue par `condition()` (`{effet}.c`) ; ses sujets entrent dans la portée (`AnaphoraScope::withCondition()`) | `OP13-003` |
+| toute autre, `null` comprise | la condition de la première instruction, passée à `parse()` comme `$header` ; sa source commence à la condition | `EB01-001` |
+
+Une condition d'en-tête dont la première clause imprime déjà la sienne n'a aucune place : elle va dans l'`_unparsed` de
+l'effet. Quand la clause de remplacement imprime elle-même l'événement (« If you do …, … instead »), `parse()` le rend et
+il va dans `Effect.replaces`. Un remplacement sans événement remplacé est `resolved: false`, avec son diagnostic.
+
+## Les références
+
+<a id="references"></a>
+
+Chaque `Reference` (le `value` d'un filtre, ou chacune d'un `{any: […]}`) reçoit sa cible par le port
+`ReferenceCorpus` (⚖️ E4-6) : un **nom** (`name`, `other_than`, la tête d'un groupe `[Enel]`) contre les noms anglais
+du corpus, un **type** entre accolades contre ses types, le texte entre guillemets d'un filtre `type_including`
+(« a type including "…" », 2.4.3.1) contre les types qui le contiennent. La cible est le nombre de **numéros** qui
+portent le nom ou le type — un numéro compte une fois, quel que soit son nombre d'impressions — et le premier d'entre
+eux dans l'ordre des numéros. Ce que le corpus ne porte pas garde `target: null` : une **référence pendante**,
+diagnostic `dangling_reference` ; la résolution ne change aucun drapeau `resolved`.
+
+**Comment un nom se compare** : à la lettre, **casse comprise** — un nom de carte est un nom propre, et aucun repli du
+lexique ne lit une capitale comme une minuscule dans un nom —, après le seul repli `typography` du lexique (l'apostrophe
+courbe lue comme la droite, l'espace insécable comme une espace), appliqué au texte imprimé et au corpus. Les espaces
+ne sont pas réduites. La mesure compte les références qu'une comparaison sans la casse aurait résolues en plus.
+
+## Une anaphore sans référent
+
+<a id="anaphores"></a>
+
+Le schéma 1.1 exige `refersTo` sur tout sélecteur de catégorie `pronoun` ou `rest_of_cards` et de propriétaire
+`demonstrative`, **quel que soit son `resolved`** : un « it » qu'aucun sélecteur antérieur ne reprend n'a donc aucune
+forme valide **en tant qu'anaphore**. L'assembleur le rend pour ce qu'il est dans l'artefact — un sélecteur **non lu** :
+la catégorie et le propriétaire anaphoriques retirés, `resolved: false`, et tout son texte dans `_unparsed`, que le
+diagnostic `unparsed` rapporte. Les mots restent ; seule l'affirmation qu'ils sont une anaphore est retirée. Le plus
+petit changement du schéma qui permettrait de garder la catégorie serait de n'exiger `refersTo` que d'un sélecteur
+`resolved: true`.
+
+## Les diagnostics
+
+<a id="diagnostics"></a>
+
+Les diagnostics se **dérivent** de l'artefact et du segment, jamais d'un étage, pour qu'un nœud et son rapport ne
+puissent pas se contredire. Ils sont rangés par section, puis par position :
+
+| code | un par… | `node` |
+|---|---|---|
+| `unparsed` | fragment `_unparsed` | le nœud qui le porte |
+| `unresolved` | nœud `resolved: false` qui ne garde aucun texte et ne contient aucun nœud déjà rapporté — la **cause**, pas chacun de ses ancêtres (un filtre non résolu, sans identifiant, se rapporte sur son sélecteur) ; et l'effet dont la lecture propre a échoué (catégorie `null`, remplacement sans événement) | le nœud |
+| `dangling_reference` | référence à `target: null`, avec la source de son filtre | le sélecteur qui la porte |
+| `parenthesis_dropped` | note explicative écartée (2.8.4.1), avec le mot-clef ou le symbole qu'elle explique | `null` |
+| `parenthesis_unexplained` | parenthèse gardée comme écart à relire (2.8.4.2) | `null` |
+| `consumed_unrepresented` | suite de jetons d'un corps de clause qu'aucune source d'instruction ni aucun `_unparsed` ne couvre, blancs et connecteurs entre deux instructions mis à part | l'instruction qui la précède |
+
+**Une carte sans face** dans la langue de référence rend un artefact sans effet et **un** diagnostic `unresolved`,
+section `text`, `node` et `source` à `null` : le schéma n'a pas de code qui dise « pas de face », et c'est le nœud
+entier qui n'a pas pu être construit. **Une carte sans texte** rend deux listes vides et aucun diagnostic (2.8.5).
+
+## Ce que l'assembleur ne fait pas
+
+<a id="limites"></a>
+
+- Il n'écrit rien sur disque et n'est appelé par aucune commande (E4/4.1) ; il ne compte rien par Set (E4/4.2).
+- Il ne corrige pas ce que les étages ne lisent pas : un `_unparsed` d'un étage reste tel quel.
+- Il ne lit pas la phase d'une fenêtre sans crochets qui en prend une (`at_start_of_phase`) : une telle fenêtre irait
+  dans l'`_unparsed` de l'effet, et le corpus n'en imprime aucune en tête d'effet.
+- Il ne lit aucune durée de l'effet entier (`Effect.duration` reste `null`) et ne recouvre pas les actions d'un coût :
+  ce qu'un coût laisse est déjà dans son `_unparsed`.
+- Il ne valide pas : `OnePieceAstValidator` tient le schéma et cinq contrôles nommés — dont, depuis cet étage,
+  `no_word` (aucune chaîne hors de `source`, `_unparsed` et du texte d'une référence n'est un mot d'une langue) et
+  `modifier_sign` (la valeur d'un modificateur a le signe que `modifiers.json` donne à son identifiant).
+
+## Mesurer
+
+```bash
+docker compose exec -T php php tools/onepiece/ast/assembler-measure.php            # Markdown
+docker compose exec -T php php tools/onepiece/ast/assembler-measure.php --json     # la même chose, en JSON
+```
+
+La mesure assemble chaque numéro du corpus suivi une fois et passe chaque artefact au validateur. Ses chiffres sont
+publiés dans [la fiche E4/3.1](../../../../../docs/tasks/one-piece/E4-compilateur/3.1-onepieceastassembler.md#mesures-e4-3-1).
