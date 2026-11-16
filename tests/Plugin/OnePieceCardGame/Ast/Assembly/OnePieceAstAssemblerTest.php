@@ -35,7 +35,6 @@ final class OnePieceAstAssemblerTest extends TestCase
 {
     private const PLUGIN = __DIR__ . '/../../../../../src/Plugin/OnePieceCardGame';
     private const FIXTURES = __DIR__ . '/../../Fixtures/CardAst/valid';
-    private const NOT_AS_WRITTEN = [];
 
     private static ?TrackedCardCorpus $corpus = null;
 
@@ -44,9 +43,7 @@ final class OnePieceAstAssemblerTest extends TestCase
     {
         foreach (glob(self::FIXTURES . '/*.json') ?: [] as $file) {
             $fixture = json_decode((string) file_get_contents($file), true);
-            if (!\in_array($fixture['card'], self::NOT_AS_WRITTEN, true)) {
-                yield $fixture['card'] => [$fixture];
-            }
+            yield $fixture['card'] => [$fixture];
         }
     }
 
