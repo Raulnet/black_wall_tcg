@@ -1,9 +1,9 @@
 # One Piece — E5 : cadrage proposé du moteur, en Draft
 
-**Chantier :** one-piece · **Étape :** E5 · **Statut :** proposé par Fable le 2026-11-17, **à valider par Raulnet** · **Source :** [`ROADMAP.md`](../ROADMAP.md#etapes) § E5, [ADR 0223](../../../adr/0223-le-moteur-one-piece-commence-en-draft-sur-les-decks-en-place-pendant-que-l-ast-se-termine.md), [ADR 0224](../../../adr/0224-le-moteur-one-piece-n-enregistre-pas-un-mouvement-de-don-le-fait-enregistre-est-le-jeu-avec-son-paiement.md)
+**Chantier :** one-piece · **Étape :** E5 · **Statut :** validé par Raulnet le 2026-11-17 ([ADR 0250](../../../adr/0250-e5-one-piece-s-ouvre-en-draft-un-moteur-en-memoire-sur-les-quatre-decks-en-place.md)) · **Source :** [`ROADMAP.md`](../ROADMAP.md#etapes) § E5, [ADR 0223](../../../adr/0223-le-moteur-one-piece-commence-en-draft-sur-les-decks-en-place-pendant-que-l-ast-se-termine.md), [ADR 0224](../../../adr/0224-le-moteur-one-piece-n-enregistre-pas-un-mouvement-de-don-le-fait-enregistre-est-le-jeu-avec-son-paiement.md)
 
-Ce document ne décide rien : il propose. Aucune fiche n'est écrite tant qu'il n'est pas validé. Les numéros de règle
-sont ceux des Règles complètes 1.2.1 du dépôt, à points.
+Les recommandations ci-dessous sont prises ; les fiches sont dans ce dossier. Les numéros de règle sont ceux des
+Règles complètes 1.2.1 du dépôt, à points.
 
 ## Pourquoi maintenant, et pourquoi en Draft
 

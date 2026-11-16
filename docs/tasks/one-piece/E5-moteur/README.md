@@ -1,0 +1,72 @@
+# One Piece — E5 : Moteur
+
+**Chantier :** one-piece · **Étape :** E5 · **Source :** [`ROADMAP.md`](../ROADMAP.md#etapes) § E5, [ADR 0250](../../../adr/0250-e5-one-piece-s-ouvre-en-draft-un-moteur-en-memoire-sur-les-quatre-decks-en-place.md), [ADR 0223](../../../adr/0223-le-moteur-one-piece-commence-en-draft-sur-les-decks-en-place-pendant-que-l-ast-se-termine.md), [ADR 0224](../../../adr/0224-le-moteur-one-piece-n-enregistre-pas-un-mouvement-de-don-le-fait-enregistre-est-le-jeu-avec-son-paiement.md)
+
+Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-readme-etape). Ce README est tenu par Fable ; l'index [`docs/tasks/INDEX.md`](../../INDEX.md) se génère depuis lui et les en-têtes des tasks.
+
+## Objectif
+
+> une partie de One Piece Card Game à deux joueurs se joue CPU contre CPU du Setup à la victoire, par les trois contrats de siège du Core, avec un état sérialisé et versionné.
+
+*Recopié mot pour mot de la roadmap du chantier.*
+
+## Critère de sortie
+
+> `onepiece:game:init` et `onepiece:game:measure` existent ; la mesure CPU contre CPU est reproductible par graine ; `MechanicsBacklogInterface` publie ce que le moteur ne sait pas faire, par Set ; le comportement par défaut du plugin est un aveu nommé (une politique simple), jamais un seuil choisi.
+
+*Recopié mot pour mot de la roadmap du chantier.* **Ce critère est celui de l'étape, pas du Draft** : le Draft ne porte ni
+contrat de siège ni version d'état, et se mesure par sa fiche `5.1`.
+
+## Tasks
+
+Dix-neuf tasks cadrées par Fable le 2026-11-17 ([ADR 0250](../../../adr/0250-e5-one-piece-s-ouvre-en-draft-un-moteur-en-memoire-sur-les-quatre-decks-en-place.md)) : le **Draft** de [`CADRAGE.md`](CADRAGE.md) — un
+moteur en mémoire sous `src/Plugin/OnePieceCardGame/Game/`, chaque classe portant `#[Draft]`, sur les quatre decks en
+place. Il joue une partie entière sans effet de carte (vague 2) avant d'en exécuter un seul (vague 3). Le nombre des
+tasks de la vague 3 n'est pas promis : la `3.6` se scinde.
+
+| Task | Titre | Vague |
+|---|---|---|
+| [0.1](0.1-ce-que-les-quatre-decks-demandent.md) | Ce que les quatre decks demandent | V0 |
+| [1.1](1.1-le-vocabulaire-et-l-etat.md) | Le vocabulaire et l'état | V1 |
+| [1.2](1.2-le-fait-enregistre-et-le-tampon-de-paiement.md) | Le fait enregistré et le tampon de paiement | V1 |
+| [1.3](1.3-les-demandes-et-les-actions-legales.md) | Les demandes et les actions légales | V1 |
+| [2.1](2.1-la-mise-en-place.md) | La mise en place | V2 |
+| [2.2](2.2-le-tour.md) | Le tour | V2 |
+| [2.3](2.3-jouer-une-carte-en-la-payant.md) | Jouer une carte en la payant | V2 |
+| [2.4](2.4-donner-des-don.md) | Donner des DON!! | V2 |
+| [2.5](2.5-le-combat-en-cinq-etapes.md) | Le combat en cinq étapes | V2 |
+| [2.6](2.6-le-traitement-des-regles-et-les-deux-defaites.md) | Le traitement des règles et les deux défaites | V2 |
+| [3.1](3.1-la-puissance-derivee-et-les-effets-en-cours.md) | La puissance dérivée et les effets en cours | V3 |
+| [3.2](3.2-l-executeur-d-effets.md) | L'exécuteur d'effets | V3 |
+| [3.3](3.3-les-mots-clefs-d-effet-des-decks.md) | Les mots-clefs d'effet des decks | V3 |
+| [3.4](3.4-les-couts-d-effet-et-l-activation.md) | Les coûts d'effet et l'activation | V3 |
+| [3.5](3.5-l-etape-de-contre.md) | L'étape de Contre | V3 |
+| [3.6](3.6-les-verbes-restants-des-decks.md) | Les verbes restants des decks | V3 |
+| [4.1](4.1-onepiece-game-draft.md) | `onepiece:game:draft` | V4 |
+| [4.2](4.2-ce-qu-une-partie-n-a-pas-execute.md) | Ce qu'une partie n'a pas exécuté | V4 |
+| [5.1](5.1-la-mesure-du-draft.md) | La mesure du Draft | V5 |
+
+**Ordre de lancement** : 0.1 ; 1.1 ; 1.2 ‖ 1.3 ; 2.1 → 2.6 ; **jalon : une partie sans effets se termine** ; 4.1 ; 3.1 ;
+3.2 ; 3.3 ‖ 3.4 ; 3.5 ; 3.6 ; 4.2 ; 5.1.
+
+## Vagues
+
+- **V0** questions ouvertes et décisions — 0.1 ; les ⚖️ sont tranchés par les ADR 0223, 0224 et 0250
+- **V1** contrats — 1.1, 1.2, 1.3
+- **V2** services logiques — 2.1, 2.2, 2.3, 2.4, 2.5, 2.6
+- **V3** services métier — 3.1, 3.2, 3.3, 3.4, 3.5, 3.6
+- **V4** exposants — 4.1, 4.2
+- **V5** consommateurs — 5.1
+
+## ⚖️ à trancher au cadrage de l'étape
+
+Le moteur commence en Draft sur les decks en place ([ADR 0223](../../../adr/0223-le-moteur-one-piece-commence-en-draft-sur-les-decks-en-place-pendant-que-l-ast-se-termine.md)) ; un mouvement de DON!! qui paie n'est pas enregistré, le tampon est au
+serveur et visible des deux joueurs, donner une DON!! est une action enregistrée ([ADR 0224](../../../adr/0224-le-moteur-one-piece-n-enregistre-pas-un-mouvement-de-don-le-fait-enregistre-est-le-jeu-avec-son-paiement.md)) — tranchés par Raulnet.
+**E5-1** à **E5-11** pris le 2026-11-17 sur les recommandations de [`CADRAGE.md`](CADRAGE.md#a-trancher), corrigées par Raulnet sur
+le tampon et la demande `pay` ([ADR 0250](../../../adr/0250-e5-one-piece-s-ouvre-en-draft-un-moteur-en-memoire-sur-les-quatre-decks-en-place.md)).
+
+## Hors périmètre
+
+La base, les routes, le plateau (E6) ; toute décision au-delà de `random_legal` (E7) ; la projection par siège ; le
+match en plusieurs manches ; les cartes hors des quatre decks ; les trois contrats de siège du Core, qui sont la sortie
+du Draft ; toute classe de `src/Plugin/Riftbound/`.

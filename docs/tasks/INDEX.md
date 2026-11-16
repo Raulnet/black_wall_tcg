@@ -21,6 +21,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E2 | un deck de One Piece Card Game se construit à l'écran ou s'importe d'une liste, et le plugin dit s'il est légal selon les règles de construction du jeu et la légalité du format. | 21/21 | [README](one-piece/E2-construction-de-deck/README.md) |
 | E3 | un deck se mesure par des KPI hypergéométriques propres au plugin, situés dans une ligne de base de corpus suivie (`resources/deck-baseline/one_piece.json`). | 13/13 | [README](one-piece/E3-analyse-de-deck/README.md) |
 | E4 | le texte de règle de chaque carte est compilé hors ligne, de façon déterministe, en connaissance structurée validée par un schéma versionné — le pendant du `CardAst` de Riftbound, écrit pour ce jeu. | 31/34 | [README](one-piece/E4-compilateur/README.md) |
+| E5 | une partie de One Piece Card Game à deux joueurs se joue CPU contre CPU du Setup à la victoire, par les trois contrats de siège du Core, avec un état sérialisé et versionné. | 0/19 | [README](one-piece/E5-moteur/README.md) |
 
 ### One Piece — E0 : Règlement
 
@@ -156,6 +157,28 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [ ] [5.1.1](one-piece/E4-compilateur/5.1.1-op-02.md) — `OP-02` · V5
 - [x] [5.2](one-piece/E4-compilateur/5.2-onepiece-index-build.md) — `onepiece:index:build` · V5
 - [x] [5.3](one-piece/E4-compilateur/5.3-la-documentation-du-pipeline.md) — La documentation du pipeline · V5
+
+### One Piece — E5 : Moteur
+
+- [ ] [0.1](one-piece/E5-moteur/0.1-ce-que-les-quatre-decks-demandent.md) — Ce que les quatre decks demandent · V0
+- [ ] [1.1](one-piece/E5-moteur/1.1-le-vocabulaire-et-l-etat.md) — Le vocabulaire et l'état · V1
+- [ ] [1.2](one-piece/E5-moteur/1.2-le-fait-enregistre-et-le-tampon-de-paiement.md) — Le fait enregistré et le tampon de paiement · V1
+- [ ] [1.3](one-piece/E5-moteur/1.3-les-demandes-et-les-actions-legales.md) — Les demandes et les actions légales · V1
+- [ ] [2.1](one-piece/E5-moteur/2.1-la-mise-en-place.md) — La mise en place · V2
+- [ ] [2.2](one-piece/E5-moteur/2.2-le-tour.md) — Le tour · V2
+- [ ] [2.3](one-piece/E5-moteur/2.3-jouer-une-carte-en-la-payant.md) — Jouer une carte en la payant · V2
+- [ ] [2.4](one-piece/E5-moteur/2.4-donner-des-don.md) — Donner des DON!! · V2
+- [ ] [2.5](one-piece/E5-moteur/2.5-le-combat-en-cinq-etapes.md) — Le combat en cinq étapes · V2
+- [ ] [2.6](one-piece/E5-moteur/2.6-le-traitement-des-regles-et-les-deux-defaites.md) — Le traitement des règles et les deux défaites · V2
+- [ ] [3.1](one-piece/E5-moteur/3.1-la-puissance-derivee-et-les-effets-en-cours.md) — La puissance dérivée et les effets en cours · V3
+- [ ] [3.2](one-piece/E5-moteur/3.2-l-executeur-d-effets.md) — L'exécuteur d'effets · V3
+- [ ] [3.3](one-piece/E5-moteur/3.3-les-mots-clefs-d-effet-des-decks.md) — Les mots-clefs d'effet des decks · V3
+- [ ] [3.4](one-piece/E5-moteur/3.4-les-couts-d-effet-et-l-activation.md) — Les coûts d'effet et l'activation · V3
+- [ ] [3.5](one-piece/E5-moteur/3.5-l-etape-de-contre.md) — L'étape de Contre · V3
+- [ ] [3.6](one-piece/E5-moteur/3.6-les-verbes-restants-des-decks.md) — Les verbes restants des decks · V3
+- [ ] [4.1](one-piece/E5-moteur/4.1-onepiece-game-draft.md) — `onepiece:game:draft` · V4
+- [ ] [4.2](one-piece/E5-moteur/4.2-ce-qu-une-partie-n-a-pas-execute.md) — Ce qu'une partie n'a pas exécuté · V4
+- [ ] [5.1](one-piece/E5-moteur/5.1-la-mesure-du-draft.md) — La mesure du Draft · V5
 
 ## phase-3
 

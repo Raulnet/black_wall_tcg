@@ -1,6 +1,6 @@
 # One Piece Card Game — side-roadmap
 
-**Chantier :** `one-piece` · **Statut :** validée le 2026-11-14, E0 → E3 fermées, E4 ouverte le 2026-11-16 (ADR 0207)
+**Chantier :** `one-piece` · **Statut :** validée le 2026-11-14, E0 → E3 fermées, E4 ouverte le 2026-11-16 (ADR 0207), E5 ouverte en Draft le 2026-11-17 (ADR 0250)
 ([ADR 0178](../../adr/0178-le-chantier-one-piece-est-ouvert-en-parallele-de-la-phase-3-borne-a-e0-e2.md)) ·
 **Source :** demande Raulnet du 2026-11-14 (« nouvelle roadmap (side-roadmap), intégration du jeu de cartes One Piece
 Card Game »), [`.agent/roadmap.md`](../../../.agent/roadmap.md#phase-6--ajout-des-jeux-suivants) phase 6,
@@ -29,7 +29,7 @@ chantier abandonné.
 | **E2** | [Construction de deck](E2-construction-de-deck/README.md) | construire ou importer un deck et le dire légal | **fermée le 2026-11-15** (21 fiches ; palier A, ADR 0193 ; palier B, ADR 0196) |
 | **E3** | [Analyse de deck](E3-analyse-de-deck/README.md) | mesurer un deck (KPI hypergéométriques, ligne de base de corpus) | **fermée le 2026-11-16** (treize fiches, palier A sans écran ni compilateur, ADR 0204 ; palier B à décider) |
 | **E4** | [Compilateur](E4-compilateur/README.md) | compiler le texte de chaque carte en connaissance structurée, avec ses trois rapports de santé | **ouverte le 2026-11-16** (dix-neuf fiches, palier A : le texte anglais — ADR 0206, 0207) |
-| **E5** | Moteur | jouer une partie CPU contre CPU jusqu'au bout, snapshots versionnés, backlog des mécaniques publié | non |
+| **E5** | [Moteur](E5-moteur/README.md) | jouer une partie CPU contre CPU jusqu'au bout, snapshots versionnés, backlog des mécaniques publié | **ouverte en Draft le 2026-11-17** (dix-neuf fiches, en parallèle de E4 — ADR 0223, 0224, 0250) |
 | **E6** | Plateau | jouer une partie humain contre CPU dans le navigateur | non |
 | **E7** | IA | décider par la chaîne générique, avec les lectures, portes et plans du jeu | non |
 
