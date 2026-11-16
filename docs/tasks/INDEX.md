@@ -20,7 +20,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E1 | chaque carte de One Piece Card Game est une ligne `cards` + `cards_one_piece` (CTI), rattachée à son Set, importée de façon idempotente, navigable par `/cards`, et chaque mot-clef qu'elle imprime est déclaré dans un dictionnaire fermé du plugin. | 32/35 | [README](one-piece/E1-corpus-et-mots-clefs/README.md) |
 | E2 | un deck de One Piece Card Game se construit à l'écran ou s'importe d'une liste, et le plugin dit s'il est légal selon les règles de construction du jeu et la légalité du format. | 21/21 | [README](one-piece/E2-construction-de-deck/README.md) |
 | E3 | un deck se mesure par des KPI hypergéométriques propres au plugin, situés dans une ligne de base de corpus suivie (`resources/deck-baseline/one_piece.json`). | 13/13 | [README](one-piece/E3-analyse-de-deck/README.md) |
-| E4 | le texte de règle de chaque carte est compilé hors ligne, de façon déterministe, en connaissance structurée validée par un schéma versionné — le pendant du `CardAst` de Riftbound, écrit pour ce jeu. | 30/33 | [README](one-piece/E4-compilateur/README.md) |
+| E4 | le texte de règle de chaque carte est compilé hors ligne, de façon déterministe, en connaissance structurée validée par un schéma versionné — le pendant du `CardAst` de Riftbound, écrit pour ce jeu. | 31/33 | [README](one-piece/E4-compilateur/README.md) |
 
 ### One Piece — E0 : Règlement
 
@@ -149,7 +149,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [4.2](one-piece/E4-compilateur/4.2-les-trois-rapports-du-compilateur.md) — Les trois rapports du compilateur · V4
 - [x] [4.3](one-piece/E4-compilateur/4.3-le-fichier-de-couverture-suivi.md) — Le fichier de couverture suivi · V4
 - [x] [4.3.1](one-piece/E4-compilateur/4.3.1-le-registre-par-carte.md) — Le registre par carte · V4
-- [ ] [4.3.2](one-piece/E4-compilateur/4.3.2-les-gardes-de-couverture-recompilent.md) — Les gardes de couverture recompilent · V4
+- [x] [4.3.2](one-piece/E4-compilateur/4.3.2-les-gardes-de-couverture-recompilent.md) — Les gardes de couverture recompilent · V4
 - [x] [5.1](one-piece/E4-compilateur/5.1-op-01-le-set-temoin.md) — `OP-01`, le Set témoin · V5
 - [ ] [5.1.0](one-piece/E4-compilateur/5.1.0-op-01-rejoue-sur-le-schema-1-2.md) — `OP-01` rejoué sur le schéma 1.2 · V5
 - [ ] [5.1.1](one-piece/E4-compilateur/5.1.1-op-02.md) — `OP-02` · V5
