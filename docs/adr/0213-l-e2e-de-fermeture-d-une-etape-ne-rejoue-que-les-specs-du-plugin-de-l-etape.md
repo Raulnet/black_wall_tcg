@@ -22,7 +22,7 @@ jeu, parce que le développement de chaque jeu est découplé dans son plugin.
 - La fermeture d'une étape du chantier `one-piece` joue les specs e2e de One Piece (`make js-e2e-full ARGS=…` sur ses
   fichiers), pas celles de Riftbound ; et réciproquement pour une étape de la phase 3.
 - Le résultat se consigne comme avant, dans le README de l'étape et dans `.claude/SUIVI.md`, en nommant les specs jouées.
-- **Lecture de Fable, à confirmer par Raulnet** : le découplage est celui des plugins, il ne couvre pas le code commun.
+- **Réserve proposée par Fable, confirmée par Raulnet le 2026-11-16** (« *ok, garde la reserve* ») : le découplage est celui des plugins, il ne couvre pas le code commun.
   Une étape dont les merges ont touché `src/Core/`, `src/Api/`, `src/Controller/`, `templates/` ou `public/` hors du
   dossier du jeu a pu déplacer l'autre jeu ; la suite entière reste alors le signal, une fois, à la fermeture.
 
