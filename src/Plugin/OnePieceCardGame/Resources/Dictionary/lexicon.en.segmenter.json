@@ -1,0 +1,49 @@
+{
+  "version": "1.0",
+  "language": "en",
+  "status": "proposition",
+  "description": "Les formes imprimées de la grammaire du segmenteur (E4/2.2) que lexicon.en.json ne porte pas : les connecteurs et le marqueur « selon les règles ». Même forme qu'une entrée du lexique (notation de document/ast/lexicon.md#notation, cartes qui l'impriment), sous un dictionnaire « segmenter » qui n'existe pas encore : à reporter dans lexicon.en.json avec ce dictionnaire, puis ce fichier se retire.",
+  "entries": [
+    {
+      "dictionary": "segmenter",
+      "id": "then",
+      "rule": "4.10.2",
+      "forms": [
+        {"form": "then", "cards": ["OP01-016", "OP17-112", "OP02-051"]}
+      ]
+    },
+    {
+      "dictionary": "segmenter",
+      "id": "if",
+      "rule": "4.10.1",
+      "forms": [
+        {"form": "if", "cards": ["EB01-001", "OP01-029"]}
+      ]
+    },
+    {
+      "dictionary": "segmenter",
+      "id": "and",
+      "rule": null,
+      "forms": [
+        {"form": "and", "cards": ["OP01-016"]}
+      ]
+    },
+    {
+      "dictionary": "segmenter",
+      "id": "or",
+      "rule": null,
+      "forms": [
+        {"form": "or", "cards": ["OP11-117"]}
+      ]
+    },
+    {
+      "dictionary": "segmenter",
+      "id": "according_to_rules",
+      "rule": "8.1.3.3.3",
+      "forms": [
+        {"form": "according to the rules", "cards": ["EB01-001", "EB02-016"]},
+        {"form": "under the rules of this game", "cards": ["OP01-075", "EB04-038"]}
+      ]
+    }
+  ]
+}
