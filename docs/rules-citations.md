@@ -34,9 +34,9 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 33 570 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
-| millier | 8 829 | un séparateur de milliers (« 1 072 cartes ») |
-| tableau-de-mesure | 7 024 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
+| carte | 33 575 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| millier | 8 830 | un séparateur de milliers (« 1 072 cartes ») |
+| tableau-de-mesure | 7 036 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
 | pas-un-numero-du-reglement | 5 745 | un nombre hors de toute plage du règlement, sans preuve |
 | date | 5 455 | une date `AAAA-MM-JJ` |
 | unite | 126 | une unité collée (`px`, `ms`, `Mo`…) |
