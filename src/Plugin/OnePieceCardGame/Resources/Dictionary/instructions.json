@@ -1,0 +1,483 @@
+{
+  "version": "1.0",
+  "source": {
+    "document": "OnePiece_Regles_completes_fr_FR.md",
+    "revision": "1.2.1"
+  },
+  "instructions": [
+    {
+      "id": "add",
+      "definition": "Déplace la carte désignée vers la zone nommée (la main, la Vie, la zone de Coût), sans la piocher.",
+      "rule": null,
+      "evidence": [
+        {
+          "family": "verbs",
+          "censusForm": "add",
+          "occurrences": 608,
+          "cards": 561,
+          "example": "EB01-019"
+        },
+        {
+          "family": "verbs",
+          "censusForm": "… adds",
+          "occurrences": 3,
+          "cards": 3,
+          "example": "OP12-081"
+        },
+        {
+          "family": "verbs",
+          "censusForm": "… may add",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "OP12-075"
+        }
+      ]
+    },
+    {
+      "id": "rest",
+      "definition": "Épuise la carte désignée : elle passe à l'horizontale.",
+      "rule": "4.4.1.2",
+      "evidence": [
+        {
+          "family": "verbs",
+          "censusForm": "rest",
+          "occurrences": 525,
+          "cards": 471,
+          "example": "EB01-011"
+        },
+        {
+          "family": "verbs",
+          "censusForm": "… rests",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "PRB02-005"
+        }
+      ]
+    },
+    {
+      "id": "play",
+      "definition": "Joue la carte désignée : elle est placée dans sa zone, en payant son coût sauf indication contraire.",
+      "rule": "4.7.1",
+      "evidence": [
+        {
+          "family": "verbs",
+          "censusForm": "play",
+          "occurrences": 453,
+          "cards": 441,
+          "example": "EB01-009"
+        },
+        {
+          "family": "verbs",
+          "censusForm": "… play",
+          "occurrences": 2,
+          "cards": 2,
+          "example": "OP02-026"
+        },
+        {
+          "family": "verbs",
+          "censusForm": "… plays",
+          "occurrences": 2,
+          "cards": 2,
+          "example": "OP04-024"
+        }
+      ]
+    },
+    {
+      "id": "draw",
+      "definition": "Ajoute à la main la carte du dessus du deck sans la révéler, autant de fois que le nombre donné.",
+      "rule": "4.5.1",
+      "evidence": [
+        {
+          "family": "verbs",
+          "censusForm": "draw",
+          "occurrences": 452,
+          "cards": 440,
+          "example": "EB01-011"
+        },
+        {
+          "family": "verbs",
+          "censusForm": "… draws",
+          "occurrences": 2,
+          "cards": 2,
+          "example": "OP06-047"
+        },
+        {
+          "family": "verbs",
+          "censusForm": "… draw",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "OP05-053"
+        }
+      ]
+    },
+    {
+      "id": "give_don",
+      "definition": "Place une carte DON!! redressée sous un Leader ou un Personnage, qui reste visible.",
+      "rule": "6.5.5.1",
+      "evidence": [
+        {
+          "family": "verbs",
+          "censusForm": "give",
+          "occurrences": 390,
+          "cards": 366,
+          "example": "EB01-002"
+        }
+      ]
+    },
+    {
+      "id": "give_modifier",
+      "definition": "Attribue à la carte désignée un modificateur de puissance ou de coût, pour la durée donnée.",
+      "rule": null,
+      "evidence": [
+        {
+          "family": "verbs",
+          "censusForm": "give",
+          "occurrences": 390,
+          "cards": 366,
+          "example": "EB01-002"
+        }
+      ]
+    },
+    {
+      "id": "place",
+      "definition": "Déplace la carte désignée à la position nommée d'une zone (dessus, dessous, Vie, terrain).",
+      "rule": null,
+      "evidence": [
+        {
+          "family": "verbs",
+          "censusForm": "place",
+          "occurrences": 384,
+          "cards": 366,
+          "example": "EB01-009"
+        },
+        {
+          "family": "verbs",
+          "censusForm": "… places",
+          "occurrences": 14,
+          "cards": 14,
+          "example": "EB03-026"
+        },
+        {
+          "family": "verbs",
+          "censusForm": "… must place",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "OP06-044"
+        }
+      ]
+    },
+    {
+      "id": "reveal",
+      "definition": "Montre la carte désignée aux deux joueurs ; elle redevient non révélée après l'effet.",
+      "rule": "11.2.2",
+      "evidence": [
+        {
+          "family": "verbs",
+          "censusForm": "reveal",
+          "occurrences": 266,
+          "cards": 266,
+          "example": "EB01-019"
+        },
+        {
+          "family": "verbs",
+          "censusForm": "… reveals",
+          "occurrences": 2,
+          "cards": 2,
+          "example": "OP01-063"
+        }
+      ]
+    },
+    {
+      "id": "look_at",
+      "definition": "Regarde les cartes désignées d'une zone secrète ; elles restent dans leur zone.",
+      "rule": "11.3.1",
+      "evidence": [
+        {
+          "family": "verbs",
+          "censusForm": "look at",
+          "occurrences": 257,
+          "cards": 256,
+          "example": "EB01-009"
+        }
+      ]
+    },
+    {
+      "id": "set_active",
+      "definition": "Redresse la carte désignée : elle repasse à la verticale.",
+      "rule": "4.4.1.1",
+      "evidence": [
+        {
+          "family": "verbs",
+          "censusForm": "set … as active",
+          "occurrences": 238,
+          "cards": 223,
+          "example": "EB01-012"
+        }
+      ]
+    },
+    {
+      "id": "return",
+      "definition": "Renvoie la carte désignée vers la zone nommée (la main du propriétaire, le deck DON!!).",
+      "rule": null,
+      "evidence": [
+        {
+          "family": "verbs",
+          "censusForm": "return",
+          "occurrences": 137,
+          "cards": 126,
+          "example": "EB01-020"
+        },
+        {
+          "family": "verbs",
+          "censusForm": "… returns",
+          "occurrences": 11,
+          "cards": 9,
+          "example": "EB01-028"
+        },
+        {
+          "family": "verbs",
+          "censusForm": "… may return",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "OP15-059"
+        }
+      ]
+    },
+    {
+      "id": "activate",
+      "definition": "Active un effet ou une carte nommés : un effet d'une carte, ou une carte Événement de la main.",
+      "rule": "8.5.1",
+      "evidence": [
+        {
+          "family": "verbs",
+          "censusForm": "activate",
+          "occurrences": 86,
+          "cards": 86,
+          "example": "EB01-020"
+        },
+        {
+          "family": "verbs",
+          "censusForm": "… activates",
+          "occurrences": 6,
+          "cards": 6,
+          "example": "OP06-044"
+        },
+        {
+          "family": "verbs",
+          "censusForm": "… activate",
+          "occurrences": 3,
+          "cards": 3,
+          "example": "OP01-062"
+        }
+      ]
+    },
+    {
+      "id": "choose",
+      "definition": "Choisit, parmi ce que le sélecteur désigne, les cartes ou les joueurs auxquels l'effet s'applique.",
+      "rule": "8.4.4",
+      "evidence": [
+        {
+          "family": "verbs",
+          "censusForm": "choose",
+          "occurrences": 32,
+          "cards": 31,
+          "example": "EB01-052"
+        },
+        {
+          "family": "verbs",
+          "censusForm": "select",
+          "occurrences": 21,
+          "cards": 21,
+          "example": "EB01-038"
+        },
+        {
+          "family": "verbs",
+          "censusForm": "… chooses",
+          "occurrences": 7,
+          "cards": 7,
+          "example": "OP01-038"
+        }
+      ]
+    },
+    {
+      "id": "turn_face",
+      "definition": "Retourne la carte désignée face visible ou face cachée, sans la déplacer.",
+      "rule": null,
+      "evidence": [
+        {
+          "family": "verbs",
+          "censusForm": "turn",
+          "occurrences": 32,
+          "cards": 31,
+          "example": "EB01-040"
+        }
+      ]
+    },
+    {
+      "id": "negate",
+      "definition": "Rend invalide l'effet désigné pour la durée donnée.",
+      "rule": "8.2.1.1",
+      "evidence": [
+        {
+          "family": "verbs",
+          "censusForm": "negate",
+          "occurrences": 16,
+          "cards": 13,
+          "example": "EB05-021"
+        }
+      ]
+    },
+    {
+      "id": "shuffle",
+      "definition": "Change aléatoirement l'ordre des cartes d'un deck.",
+      "rule": "3.2.4",
+      "evidence": [
+        {
+          "family": "verbs",
+          "censusForm": "shuffle",
+          "occurrences": 10,
+          "cards": 10,
+          "example": "OP01-069"
+        }
+      ]
+    },
+    {
+      "id": "change_attack_target",
+      "definition": "Remplace la cible de l'attaque en cours par la carte désignée.",
+      "rule": null,
+      "evidence": [
+        {
+          "family": "verbs",
+          "censusForm": "change",
+          "occurrences": 4,
+          "cards": 4,
+          "example": "EB01-038"
+        }
+      ]
+    },
+    {
+      "id": "set_value",
+      "definition": "Fixe la puissance ou le coût de la carte désignée à la valeur donnée, pour la durée donnée.",
+      "rule": "4.12.1",
+      "evidence": [
+        {
+          "family": "verbs",
+          "censusForm": "set",
+          "occurrences": 4,
+          "cards": 4,
+          "example": "EB04-010"
+        }
+      ]
+    },
+    {
+      "id": "swap",
+      "definition": "Échange une caractéristique entre les cartes désignées, pour la durée donnée.",
+      "rule": null,
+      "evidence": [
+        {
+          "family": "verbs",
+          "censusForm": "swap",
+          "occurrences": 3,
+          "cards": 3,
+          "example": "OP14-001"
+        }
+      ]
+    },
+    {
+      "id": "apply",
+      "definition": "Applique chacun des effets énumérés dont la condition est remplie.",
+      "rule": null,
+      "evidence": [
+        {
+          "family": "verbs",
+          "censusForm": "apply",
+          "occurrences": 2,
+          "cards": 2,
+          "example": "OP15-092"
+        }
+      ]
+    },
+    {
+      "id": "deal_damage",
+      "definition": "Inflige des dégâts au Leader désigné.",
+      "rule": "4.6.1",
+      "evidence": [
+        {
+          "family": "verbs",
+          "censusForm": "deal",
+          "occurrences": 2,
+          "cards": 2,
+          "example": "EB03-055"
+        },
+        {
+          "family": "verbs",
+          "censusForm": "… deal",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "OP03-043"
+        }
+      ]
+    },
+    {
+      "id": "take_extra_turn",
+      "definition": "Le joueur joue un tour supplémentaire après celui-ci.",
+      "rule": null,
+      "evidence": [
+        {
+          "family": "verbs",
+          "censusForm": "take",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "OP05-119"
+        }
+      ]
+    }
+  ],
+  "keywordReferences": [
+    {
+      "keyword": "ko",
+      "evidence": [
+        {
+          "family": "verbs",
+          "censusForm": "K.O.",
+          "occurrences": 344,
+          "cards": 325,
+          "example": "EB01-010"
+        }
+      ]
+    },
+    {
+      "keyword": "trash",
+      "evidence": [
+        {
+          "family": "verbs",
+          "censusForm": "trash",
+          "occurrences": 617,
+          "cards": 572,
+          "example": "EB01-008"
+        },
+        {
+          "family": "verbs",
+          "censusForm": "… trashes",
+          "occurrences": 25,
+          "cards": 25,
+          "example": "EB02-045"
+        },
+        {
+          "family": "verbs",
+          "censusForm": "… may trash",
+          "occurrences": 2,
+          "cards": 2,
+          "example": "OP05-099"
+        },
+        {
+          "family": "verbs",
+          "censusForm": "… can trash",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "OP01-031"
+        }
+      ]
+    }
+  ]
+}

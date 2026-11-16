@@ -1,0 +1,114 @@
+{
+  "version": "1.0",
+  "source": {
+    "document": "OnePiece_Regles_completes_fr_FR.md",
+    "revision": "1.2.1"
+  },
+  "states": [
+    {
+      "id": "active",
+      "definition": "Redressée : la carte est positionnée verticalement du point de vue de son joueur.",
+      "rule": "4.4.1.1",
+      "evidence": [
+        {
+          "family": "selector_filters",
+          "censusForm": "active",
+          "occurrences": 32,
+          "cards": 32,
+          "example": "EB01-004"
+        },
+        {
+          "family": "residue",
+          "censusForm": "as active",
+          "occurrences": 5,
+          "cards": 5,
+          "example": "EB05-031"
+        }
+      ]
+    },
+    {
+      "id": "rested",
+      "definition": "Épuisée : la carte est positionnée horizontalement du point de vue de son joueur.",
+      "rule": "4.4.1.2",
+      "evidence": [
+        {
+          "family": "selector_filters",
+          "censusForm": "rested",
+          "occurrences": 231,
+          "cards": 218,
+          "example": "EB01-002"
+        },
+        {
+          "family": "residue",
+          "censusForm": "rested",
+          "occurrences": 72,
+          "cards": 70,
+          "example": "EB01-042"
+        },
+        {
+          "family": "residue",
+          "censusForm": "as rested",
+          "occurrences": 11,
+          "cards": 11,
+          "example": "EB05-033"
+        }
+      ]
+    },
+    {
+      "id": "given",
+      "definition": "Une carte DON!! donnée à un Leader ou un Personnage, ni redressée ni épuisée.",
+      "rule": "4.4.2",
+      "evidence": [
+        {
+          "family": "residue",
+          "censusForm": "given",
+          "occurrences": 5,
+          "cards": 5,
+          "example": "OP12-016"
+        },
+        {
+          "family": "residue",
+          "censusForm": "any DON!! cards given",
+          "occurrences": 7,
+          "cards": 7,
+          "example": "OP13-061"
+        }
+      ]
+    },
+    {
+      "id": "face_up",
+      "definition": "La carte montre son recto aux deux joueurs.",
+      "rule": null,
+      "evidence": [
+        {
+          "family": "selector_filters",
+          "censusForm": "face-up",
+          "occurrences": 5,
+          "cards": 5,
+          "example": "EB03-051"
+        },
+        {
+          "family": "residue",
+          "censusForm": "face-up",
+          "occurrences": 51,
+          "cards": 50,
+          "example": "EB01-040"
+        }
+      ]
+    },
+    {
+      "id": "face_down",
+      "definition": "La carte cache son recto.",
+      "rule": null,
+      "evidence": [
+        {
+          "family": "residue",
+          "censusForm": "face-down",
+          "occurrences": 17,
+          "cards": 17,
+          "example": "EB01-052"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,156 @@
+{
+  "version": "1.0",
+  "source": {
+    "document": "OnePiece_Regles_completes_fr_FR.md",
+    "revision": "1.2.1"
+  },
+  "windows": [
+    {
+      "id": "when",
+      "definition": "Une clause « quand… » : l'événement qu'elle nomme est la fenêtre d'activation d'un effet automatique.",
+      "rule": "8.3.1.8",
+      "category": "automatic",
+      "evidence": [
+        {
+          "family": "connectors",
+          "censusForm": "When",
+          "occurrences": 92,
+          "cards": 90,
+          "example": "EB01-047"
+        },
+        {
+          "family": "connectors",
+          "censusForm": "when",
+          "occurrences": 17,
+          "cards": 16,
+          "example": "OP01-004"
+        },
+        {
+          "family": "residue",
+          "censusForm": "whenever",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "OP13-057"
+        }
+      ]
+    },
+    {
+      "id": "at_start_of_turn",
+      "definition": "L'effet s'active au début du tour, dans la phase de Recharge.",
+      "rule": "6.2.2",
+      "category": "automatic",
+      "evidence": [
+        {
+          "family": "residue",
+          "censusForm": "activated at the start of your turn",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "OP11-040"
+        }
+      ]
+    },
+    {
+      "id": "at_start_of_main_phase",
+      "definition": "Ce qui est différé s'applique au début de la phase Principale nommée.",
+      "rule": "6.5.1",
+      "category": "automatic",
+      "evidence": [
+        {
+          "family": "residue",
+          "censusForm": "at the start of their next Main Phase",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "PRB02-005"
+        }
+      ]
+    },
+    {
+      "id": "at_end_of_battle",
+      "definition": "Ce qui est différé s'applique à la fin du combat nommé.",
+      "rule": "7.1.5.2",
+      "category": "automatic",
+      "evidence": [
+        {
+          "family": "residue",
+          "censusForm": "at the end of this battle, place",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "OP02-064"
+        },
+        {
+          "family": "residue",
+          "censusForm": "At the end of a battle in which",
+          "occurrences": 2,
+          "cards": 2,
+          "example": "OP04-047"
+        }
+      ]
+    },
+    {
+      "id": "at_end_of_turn",
+      "definition": "Ce qui est différé s'applique à la fin du tour nommé.",
+      "rule": null,
+      "category": "automatic",
+      "evidence": [
+        {
+          "family": "residue",
+          "censusForm": "at the end of this turn",
+          "occurrences": 16,
+          "cards": 16,
+          "example": "EB02-015"
+        },
+        {
+          "family": "residue",
+          "censusForm": "at the end of this turn, return DON!! cards",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "OP08-074"
+        },
+        {
+          "family": "residue",
+          "censusForm": "at the end of the turn in which your deck becomes",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "OP15-022"
+        }
+      ]
+    },
+    {
+      "id": "at_start_of_game",
+      "definition": "Ce qui est différé s'applique au début de la partie, avant le premier tour.",
+      "rule": null,
+      "category": "permanent",
+      "evidence": [
+        {
+          "family": "residue",
+          "censusForm": "at the start of the game, play",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "OP13-079"
+        }
+      ]
+    },
+    {
+      "id": "next_time",
+      "definition": "La prochaine fois que l'événement nommé se produit pendant la durée donnée, l'effet s'y applique une fois.",
+      "rule": null,
+      "category": "automatic",
+      "evidence": [
+        {
+          "family": "residue",
+          "censusForm": "The next time you play",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "OP12-061"
+        },
+        {
+          "family": "residue",
+          "censusForm": "the next time you play",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "OP02-025"
+        }
+      ]
+    }
+  ]
+}

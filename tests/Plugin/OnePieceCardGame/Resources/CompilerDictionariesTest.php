@@ -1,0 +1,255 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Plugin\OnePieceCardGame\Resources;
+
+use App\Plugin\OnePieceCardGame\Service\RuleImport\OnePieceRulebookParser;
+use App\Tests\Plugin\OnePieceCardGame\JsonSchemaSubset;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * **The closed dictionaries of the text compiler, held against their schemas, against each other and against the
+ * rulebook** (one-piece E4/1.3, ADR 0209).
+ *
+ * Each dictionary names what the English card text prints — a verb, a window, a selector part, a zone — and says what
+ * it does; none carries a printed form (that is the lexicon, E4/1.4). Every identifier is defined ONCE across all of
+ * them and `keywords.json`: what the keyword dictionary already defines (`K.O.`, `trash`, `DON!! −X`, the bracketed
+ * windows) is referenced by its id, never redefined. Every rule number is looked up in the converted rulebook through
+ * {@see OnePieceRulebookParser}, never in a copied list.
+ *
+ * What the entries cover of the census is a MEASUREMENT that needs the English cache, outside the repository: it is
+ * replayed by `tools/onepiece/ast/dictionary-coverage.php`, not asserted here.
+ */
+final class CompilerDictionariesTest extends TestCase
+{
+    private const ROOT = __DIR__ . '/../../../..';
+    private const DICTIONARIES = '/src/Plugin/OnePieceCardGame/Resources/Dictionary/';
+    private const SCHEMAS = '/src/Plugin/OnePieceCardGame/Resources/Schema/';
+    private const RULEBOOK = '/src/Plugin/OnePieceCardGame/document/OnePiece_Regles_completes_fr_FR.md';
+
+    /** Each dictionary, its schema and the lists of entries it carries. */
+    private const FILES = [
+        'effect-categories.json' => ['EffectCategories.schema.json', ['categories']],
+        'windows.json' => ['Windows.schema.json', ['windows']],
+        'instructions.json' => ['Instructions.schema.json', ['instructions']],
+        'predicates.json' => ['Predicates.schema.json', ['predicates']],
+        'selector.json' => ['Selector.schema.json', ['quantities', 'owners', 'categories', 'filters', 'comparators']],
+        'zones.json' => ['Zones.schema.json', ['zones']],
+        'card-states.json' => ['CardStates.schema.json', ['states']],
+        'durations.json' => ['Durations.schema.json', ['durations']],
+        'modifiers.json' => ['Modifiers.schema.json', ['modifiers']],
+        'don-symbols.json' => ['DonSymbols.schema.json', ['symbols']],
+    ];
+
+    /** @var array<string, true>|null */
+    private static ?array $rules = null;
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function dictionaries(): iterable
+    {
+        foreach (array_keys(self::FILES) as $file) {
+            yield $file => [$file];
+        }
+    }
+
+    #[DataProvider('dictionaries')]
+    public function test_the_schema_uses_only_the_keywords_the_subset_validates(string $file): void
+    {
+        self::assertSame([], JsonSchemaSubset::unsupportedKeywords(self::schema($file)));
+    }
+
+    #[DataProvider('dictionaries')]
+    public function test_the_dictionary_validates_its_schema(string $file): void
+    {
+        $document = self::json(self::DICTIONARIES . $file);
+
+        self::assertSame([], JsonSchemaSubset::validate($document, self::schema($file)));
+        self::assertSame('1.0', $document['version']);
+        $source = ['document' => 'OnePiece_Regles_completes_fr_FR.md', 'revision' => '1.2.1'];
+        self::assertSame($source, $document['source']);
+    }
+
+    #[DataProvider('dictionaries')]
+    public function test_the_schema_rejects_what_it_closes(string $file): void
+    {
+        $document = self::json(self::DICTIONARIES . $file);
+        $list = self::FILES[$file][1][0];
+        $entry = $document[$list][0];
+        $evidence = $entry['evidence'][0];
+        $broken = [
+            'extra property' => ['note' => 'x'] + $entry,
+            'id not snake_case' => ['id' => 'Draw-Card'] + $entry,
+            'rule with a trailing dot' => ['rule' => '4.5.1.'] + $entry,
+            'no evidence' => ['evidence' => []] + $entry,
+            'evidence outside the census families' => ['evidence' => [['family' => 'lexicon'] + $evidence]] + $entry,
+            'evidence with no occurrence' => ['evidence' => [['occurrences' => 0] + $evidence]] + $entry,
+        ];
+        $missing = $entry;
+        unset($missing['definition']);
+        $broken['definition missing'] = $missing;
+
+        foreach ($broken as $case => $bad) {
+            $copy = $document;
+            $copy[$list] = [$bad];
+            self::assertNotSame([], JsonSchemaSubset::validate($copy, self::schema($file)), "{$file}: {$case}");
+        }
+    }
+
+    public function test_no_identifier_is_defined_twice_across_the_dictionaries_and_the_keywords(): void
+    {
+        $ids = array_column(self::keywords(), 'id');
+        foreach (array_keys(self::FILES) as $file) {
+            array_push($ids, ...array_column(self::entries($file), 'id'));
+        }
+        $counts = array_count_values($ids);
+
+        self::assertSame([], array_keys(array_filter($counts, static fn (int $n): bool => $n > 1)));
+        // Measured on the 1.0 dictionaries: 24 keywords and 120 entries.
+        self::assertCount(24 + 120, $ids);
+    }
+
+    public function test_every_rule_cited_exists_in_the_rulebook(): void
+    {
+        $rules = self::rules();
+        $cited = 0;
+        foreach (array_keys(self::FILES) as $file) {
+            foreach (self::entries($file) as $entry) {
+                if ($entry['rule'] !== null) {
+                    ++$cited;
+                    self::assertArrayHasKey($entry['rule'], $rules, "{$file} {$entry['id']}");
+                }
+            }
+        }
+        foreach (self::keywords() as $keyword) {
+            self::assertArrayHasKey($keyword['roleRule'], $rules, "keywords.json {$keyword['id']} roleRule");
+        }
+
+        // Measured: 68 entries cite a rule, 52 name none — the rulebook does not define them.
+        self::assertSame(68, $cited);
+    }
+
+    public function test_a_reference_names_a_keyword_of_the_role_its_dictionary_holds(): void
+    {
+        $roles = array_column(self::keywords(), 'role', 'id');
+        $expected = ['instructions.json' => 'instruction', 'don-symbols.json' => 'cost'];
+        $referenced = [];
+        foreach ($expected as $file => $role) {
+            foreach (self::json(self::DICTIONARIES . $file)['keywordReferences'] as $reference) {
+                self::assertSame($role, $roles[$reference['keyword']] ?? null, "{$file} {$reference['keyword']}");
+                $referenced[] = $reference['keyword'];
+            }
+        }
+
+        self::assertSame(['ko', 'trash', 'don_minus_x'], $referenced);
+    }
+
+    /**
+     * Schema 1.2 of `keywords.json`: each keyword says what it is for the compiler, by the rule that places it there.
+     * The windows of 8.1.3.1.1 and 8.1.3.2.1, the validity conditions of 8.3.2 and 10.2.13, the seven effect keywords
+     * of 10.1, one cost and two instructions — read from the rulebook, not chosen.
+     */
+    public function test_every_keyword_role_is_the_one_its_rule_gives(): void
+    {
+        $byRole = [];
+        foreach (self::keywords() as $keyword) {
+            $byRole[$keyword['role']][] = $keyword['id'];
+            if ($keyword['role'] === 'effect_keyword') {
+                self::assertSame($keyword['rule'] . '.1', $keyword['roleRule'], $keyword['id']);
+            }
+        }
+
+        self::assertSame([
+            'effect_keyword' => [
+                'rush', 'double_attack', 'banish', 'blocker', 'trigger', 'rush_character', 'unblockable',
+            ],
+            'instruction' => ['ko', 'trash'],
+            'activation_window' => ['activate_main', 'main', 'counter'],
+            'automatic_window' => [
+                'when_attacking', 'on_play', 'end_of_your_turn', 'end_of_opponents_turn', 'on_block',
+                'on_opponents_attack', 'on_ko',
+            ],
+            'validity_condition' => ['don_x', 'your_turn', 'opponents_turn', 'once_per_turn'],
+            'cost' => ['don_minus_x'],
+        ], $byRole);
+    }
+
+    public function test_a_window_opens_a_category_of_effect_categories(): void
+    {
+        $categories = array_column(self::entries('effect-categories.json'), 'id');
+
+        self::assertSame(['automatic', 'activated', 'permanent', 'replacement'], $categories);
+        foreach (self::entries('windows.json') as $window) {
+            self::assertContains($window['category'], $categories, $window['id']);
+        }
+    }
+
+    public function test_a_comparable_filter_is_one_a_comparator_reads(): void
+    {
+        $selector = self::json(self::DICTIONARIES . 'selector.json');
+        $comparable = array_filter($selector['filters'], static fn (array $f): bool => $f['comparable']);
+
+        self::assertSame(['cost', 'base_cost', 'power', 'base_power'], array_column($comparable, 'id'));
+        self::assertSame(['or_less', 'or_more', 'equal', 'between'], array_column($selector['comparators'], 'id'));
+    }
+
+    /**
+     * @return list<array<string, mixed>> every entry of a dictionary, its lists concatenated
+     */
+    private static function entries(string $file): array
+    {
+        $document = self::json(self::DICTIONARIES . $file);
+        $entries = [];
+        foreach (self::FILES[$file][1] as $list) {
+            array_push($entries, ...$document[$list]);
+        }
+
+        return $entries;
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private static function keywords(): array
+    {
+        return self::json(self::DICTIONARIES . 'keywords.json')['keywords'];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function schema(string $file): array
+    {
+        return self::json(self::SCHEMAS . self::FILES[$file][0]);
+    }
+
+    /**
+     * @return array<string, true> every number of the rulebook
+     */
+    private static function rules(): array
+    {
+        if (self::$rules === null) {
+            $contents = (string) file_get_contents(self::ROOT . self::RULEBOOK);
+            self::$rules = [];
+            foreach ((new OnePieceRulebookParser())->parse($contents)->rules as $rule) {
+                self::$rules[$rule->ruleIndex] = true;
+            }
+        }
+
+        return self::$rules;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function json(string $file): array
+    {
+        $decoded = json_decode((string) file_get_contents(self::ROOT . $file), true, 512, \JSON_THROW_ON_ERROR);
+        self::assertIsArray($decoded);
+
+        return $decoded;
+    }
+}

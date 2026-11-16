@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**209 ADR.**
+**210 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -215,3 +215,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0206](0206-le-compilateur-one-piece-lit-le-texte-anglais-le-francais-est-un-plus.md) | 2026-11-16 | acceptée | Le compilateur One Piece lit le texte anglais, le français est un plus |
 | [0207](0207-e4-one-piece-s-ouvre-le-compilateur-du-texte-anglais-palier-a.md) | 2026-11-16 | acceptée | E4 de One Piece s'ouvre : le compilateur du texte anglais, palier A |
 | [0208](0208-le-corpus-one-piece-porte-la-face-anglaise-de-chaque-carte.md) | 2026-11-16 | acceptée | Le corpus One Piece porte la face anglaise de chaque carte : brut 1.4, normalisé 1.6 |
+| [0209](0209-les-dictionnaires-du-compilateur-one-piece-se-referent-aux-mots-clefs-par-role.md) | 2026-11-16 | acceptée | Les dictionnaires du compilateur One Piece nomment sans forme imprimée, et se réfèrent aux mots-clefs par leur rôle |

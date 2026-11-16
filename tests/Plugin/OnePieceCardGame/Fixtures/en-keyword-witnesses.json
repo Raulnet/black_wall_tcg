@@ -1,5 +1,5 @@
 {
-  "source": "Le cache de la liste officielle anglaise (var/onepiece/onepiece-cardlist-cache-en/, 25 pages, 2 120 impressions), relu sans réseau le 2026-11-15 par one-piece E1/1.3.1 : le texte (div .text) et le texte de déclenchement (div .trigger) de chaque carte témoin d'une forme anglaise du dictionnaire, balises retirées, <br> en saut de ligne, entités décodées",
+  "source": "Le cache de la liste officielle anglaise (var/onepiece/onepiece-cardlist-cache-en/, 25 pages, 2 120 impressions), relu sans réseau le 2026-11-15 par one-piece E1/1.3.1 : le texte (div .text) et le texte de déclenchement (div .trigger) de chaque carte témoin d'une forme anglaise du dictionnaire, balises retirées, <br> en saut de ligne, entités décodées; les cartes témoins EB04-011 et OP16-032 ([Rush: Character], [Unblockable]) ajoutées le 2026-11-16 par one-piece E4/1.3, relues de la face anglaise du corpus suivi (Cards/cards.normalized.json), elle-même lue sur le cache entier de la liste anglaise (62 pages)",
   "bracketed": {
     "cards": 2120,
     "distinct": 144,
@@ -28,6 +28,11 @@
     }
   },
   "cards": {
+    "EB04-011": {
+      "name": "Scaled Neptunian",
+      "text": "[Rush: Character] (This card can attack Characters on the turn in which it is played.)\n[On Play] Draw a card for each of your {Neptunian} type Characters. Then, trash the same number of cards from your hand.",
+      "trigger": ""
+    },
     "OP01-001": {
       "name": "Roronoa Zoro",
       "text": "[DON!! x1] [Your Turn] All of your Characters gain +1000 power.",
@@ -111,6 +116,11 @@
     "OP05-085": {
       "name": "Nefeltari Cobra",
       "text": "[Blocker] (After your opponent declares an attack, you may rest this card to make it the new target of the attack.)\n[On Play] Trash 1 card from the top of your deck.",
+      "trigger": ""
+    },
+    "OP16-032": {
+      "name": "Boa Hancock",
+      "text": "[Unblockable] (This card cannot be blocked.)\n[On Play] Up to 1 of your opponent's Characters other than [Monkey.D.Luffy] cannot be rested until the end of your opponent's next End Phase.",
       "trigger": ""
     },
     "ST10-010_p2": {

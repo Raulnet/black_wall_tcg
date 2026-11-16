@@ -1,0 +1,710 @@
+{
+  "version": "1.0",
+  "source": {
+    "document": "OnePiece_Regles_completes_fr_FR.md",
+    "revision": "1.2.1"
+  },
+  "zones": [
+    {
+      "id": "deck_zone",
+      "definition": "Le deck : une zone secrète, empilée face cachée, dont personne ne consulte l'ordre.",
+      "rule": "3.2.2",
+      "kind": "zone",
+      "visibility": "secret",
+      "evidence": [
+        {
+          "family": "zones",
+          "censusForm": "from the top of your deck",
+          "occurrences": 390,
+          "cards": 385,
+          "example": "EB01-009"
+        },
+        {
+          "family": "zones",
+          "censusForm": "at the bottom of your deck",
+          "occurrences": 246,
+          "cards": 243,
+          "example": "EB01-009"
+        },
+        {
+          "family": "zones",
+          "censusForm": "at the bottom of the owner's deck",
+          "occurrences": 79,
+          "cards": 71,
+          "example": "EB02-027"
+        },
+        {
+          "family": "zones",
+          "censusForm": "at the top or bottom of your deck",
+          "occurrences": 19,
+          "cards": 19,
+          "example": "OP06-057"
+        },
+        {
+          "family": "zones",
+          "censusForm": "at the top or bottom of the deck",
+          "occurrences": 18,
+          "cards": 18,
+          "example": "EB02-023"
+        },
+        {
+          "family": "zones",
+          "censusForm": "at the bottom of their deck",
+          "occurrences": 17,
+          "cards": 17,
+          "example": "EB03-026"
+        },
+        {
+          "family": "zones",
+          "censusForm": "in your deck",
+          "occurrences": 10,
+          "cards": 10,
+          "example": "OP01-075"
+        },
+        {
+          "family": "zones",
+          "censusForm": "from the top of your opponent's deck",
+          "occurrences": 8,
+          "cards": 8,
+          "example": "OP11-062"
+        },
+        {
+          "family": "zones",
+          "censusForm": "from your deck",
+          "occurrences": 8,
+          "cards": 8,
+          "example": "OP01-069"
+        },
+        {
+          "family": "zones",
+          "censusForm": "at the top of your deck",
+          "occurrences": 7,
+          "cards": 7,
+          "example": "EB03-034"
+        },
+        {
+          "family": "zones",
+          "censusForm": "to your deck",
+          "occurrences": 5,
+          "cards": 3,
+          "example": "OP04-048"
+        },
+        {
+          "family": "zones",
+          "censusForm": "to the bottom of your deck",
+          "occurrences": 3,
+          "cards": 3,
+          "example": "OP04-090"
+        },
+        {
+          "family": "zones",
+          "censusForm": "to the bottom of the owner's deck",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "EB01-028"
+        },
+        {
+          "family": "zones",
+          "censusForm": "to the top or bottom of the deck",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "ST03-010"
+        },
+        {
+          "family": "zones",
+          "censusForm": "to their deck",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "OP06-047"
+        }
+      ]
+    },
+    {
+      "id": "don_deck_zone",
+      "definition": "Le deck DON!! : une zone ouverte, empilée face cachée.",
+      "rule": "3.3.2",
+      "kind": "zone",
+      "visibility": "open",
+      "evidence": [
+        {
+          "family": "zones",
+          "censusForm": "from your DON!! deck",
+          "occurrences": 165,
+          "cards": 156,
+          "example": "EB01-021"
+        },
+        {
+          "family": "zones",
+          "censusForm": "to your DON!! deck",
+          "occurrences": 36,
+          "cards": 36,
+          "example": "EB02-035"
+        },
+        {
+          "family": "zones",
+          "censusForm": "to their DON!! deck",
+          "occurrences": 9,
+          "cards": 7,
+          "example": "OP02-085"
+        },
+        {
+          "family": "zones",
+          "censusForm": "from their DON!! deck",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "OP12-075"
+        }
+      ]
+    },
+    {
+      "id": "hand_zone",
+      "definition": "La main : une zone secrète que son joueur consulte librement.",
+      "rule": "3.4.2",
+      "kind": "zone",
+      "visibility": "secret",
+      "evidence": [
+        {
+          "family": "zones",
+          "censusForm": "from your hand",
+          "occurrences": 709,
+          "cards": 669,
+          "example": "EB01-002"
+        },
+        {
+          "family": "zones",
+          "censusForm": "to your hand",
+          "occurrences": 341,
+          "cards": 340,
+          "example": "EB01-019"
+        },
+        {
+          "family": "zones",
+          "censusForm": "to the owner's hand",
+          "occurrences": 124,
+          "cards": 112,
+          "example": "EB01-020"
+        },
+        {
+          "family": "zones",
+          "censusForm": "in your hand",
+          "occurrences": 81,
+          "cards": 80,
+          "example": "EB01-022"
+        },
+        {
+          "family": "zones",
+          "censusForm": "from their hand",
+          "occurrences": 42,
+          "cards": 42,
+          "example": "EB02-045"
+        },
+        {
+          "family": "zones",
+          "censusForm": "in their hand",
+          "occurrences": 23,
+          "cards": 23,
+          "example": "EB02-045"
+        },
+        {
+          "family": "zones",
+          "censusForm": "from your opponent's hand",
+          "occurrences": 7,
+          "cards": 7,
+          "example": "OP01-063"
+        },
+        {
+          "family": "zones",
+          "censusForm": "to their hand",
+          "occurrences": 3,
+          "cards": 3,
+          "example": "OP12-081"
+        },
+        {
+          "family": "zones",
+          "censusForm": "in your opponent's hand",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "OP09-092"
+        }
+      ]
+    },
+    {
+      "id": "trash_zone",
+      "definition": "La Défausse : une zone ouverte, empilée face visible.",
+      "rule": "3.5.2",
+      "kind": "zone",
+      "visibility": "open",
+      "evidence": [
+        {
+          "family": "zones",
+          "censusForm": "from your trash",
+          "occurrences": 152,
+          "cards": 143,
+          "example": "EB01-031"
+        },
+        {
+          "family": "zones",
+          "censusForm": "in your trash",
+          "occurrences": 53,
+          "cards": 50,
+          "example": "EB01-027"
+        },
+        {
+          "family": "zones",
+          "censusForm": "from their trash",
+          "occurrences": 4,
+          "cards": 4,
+          "example": "OP05-079"
+        },
+        {
+          "family": "zones",
+          "censusForm": "from your opponent's trash",
+          "occurrences": 2,
+          "cards": 2,
+          "example": "OP07-093"
+        }
+      ]
+    },
+    {
+      "id": "cost_zone",
+      "definition": "La zone de Coût : la zone ouverte où sont placées les cartes DON!!.",
+      "rule": "3.9.2",
+      "kind": "zone",
+      "visibility": "open",
+      "evidence": [
+        {
+          "family": "zones",
+          "censusForm": "from your opponent's cost area",
+          "occurrences": 2,
+          "cards": 2,
+          "example": "OP15-025"
+        },
+        {
+          "family": "zones",
+          "censusForm": "from its owner's cost area",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "OP15-023"
+        },
+        {
+          "family": "zones",
+          "censusForm": "to your cost area",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "ST28-004"
+        }
+      ]
+    },
+    {
+      "id": "life_zone",
+      "definition": "La zone de Vie : une zone secrète, empilée face cachée, dont personne ne change l'ordre.",
+      "rule": "3.10.2",
+      "kind": "zone",
+      "visibility": "secret",
+      "evidence": [
+        {
+          "family": "zones",
+          "censusForm": "to the top of your Life cards",
+          "occurrences": 88,
+          "cards": 87,
+          "example": "EB01-050"
+        },
+        {
+          "family": "zones",
+          "censusForm": "from the top of your Life cards",
+          "occurrences": 81,
+          "cards": 80,
+          "example": "EB01-040"
+        },
+        {
+          "family": "zones",
+          "censusForm": "from the top or bottom of your Life cards",
+          "occurrences": 44,
+          "cards": 43,
+          "example": "EB01-056"
+        },
+        {
+          "family": "zones",
+          "censusForm": "from the top of your opponent's Life cards",
+          "occurrences": 20,
+          "cards": 20,
+          "example": "EB03-053"
+        },
+        {
+          "family": "zones",
+          "censusForm": "at the top or bottom of the Life cards",
+          "occurrences": 10,
+          "cards": 9,
+          "example": "EB02-053"
+        },
+        {
+          "family": "zones",
+          "censusForm": "to the top or bottom of the owner's Life cards",
+          "occurrences": 8,
+          "cards": 7,
+          "example": "OP03-123"
+        },
+        {
+          "family": "zones",
+          "censusForm": "in your Life area",
+          "occurrences": 7,
+          "cards": 7,
+          "example": "OP04-040"
+        },
+        {
+          "family": "zones",
+          "censusForm": "to the top or bottom of your opponent's Life cards",
+          "occurrences": 5,
+          "cards": 5,
+          "example": "EB02-057"
+        },
+        {
+          "family": "zones",
+          "censusForm": "from the top of their Life cards",
+          "occurrences": 3,
+          "cards": 3,
+          "example": "OP05-099"
+        },
+        {
+          "family": "zones",
+          "censusForm": "to the top or bottom of your Life cards",
+          "occurrences": 3,
+          "cards": 3,
+          "example": "OP18-099"
+        },
+        {
+          "family": "zones",
+          "censusForm": "at the top or bottom of your opponent's Life cards",
+          "occurrences": 2,
+          "cards": 2,
+          "example": "EB01-053"
+        },
+        {
+          "family": "zones",
+          "censusForm": "from your Life area",
+          "occurrences": 2,
+          "cards": 2,
+          "example": "OP01-008"
+        },
+        {
+          "family": "zones",
+          "censusForm": "at the top or bottom of their Life cards",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "OP05-096"
+        },
+        {
+          "family": "zones",
+          "censusForm": "from their Life area",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "P-009"
+        },
+        {
+          "family": "zones",
+          "censusForm": "from your opponent's Life area",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "OP01-063"
+        },
+        {
+          "family": "zones",
+          "censusForm": "from your opponent's Life cards",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "OP08-105"
+        },
+        {
+          "family": "zones",
+          "censusForm": "in their Life area",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "EB01-052"
+        },
+        {
+          "family": "zones",
+          "censusForm": "to the top of the owner's Life cards",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "ST07-017"
+        },
+        {
+          "family": "zones",
+          "censusForm": "to the top of your opponent's Life cards",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "OP04-097"
+        }
+      ]
+    },
+    {
+      "id": "field",
+      "definition": "Le terrain : ensemble, la zone du Leader, la zone de Personnage, la zone de Lieu et la zone de Coût.",
+      "rule": "3.1.2",
+      "kind": "zone_group",
+      "visibility": "open",
+      "evidence": [
+        {
+          "family": "zones",
+          "censusForm": "on your field",
+          "occurrences": 119,
+          "cards": 116,
+          "example": "EB02-010"
+        },
+        {
+          "family": "zones",
+          "censusForm": "from the field",
+          "occurrences": 65,
+          "cards": 65,
+          "example": "EB04-044"
+        },
+        {
+          "family": "zones",
+          "censusForm": "on your opponent's field",
+          "occurrences": 31,
+          "cards": 31,
+          "example": "EB02-035"
+        },
+        {
+          "family": "zones",
+          "censusForm": "on their field",
+          "occurrences": 15,
+          "cards": 15,
+          "example": "EB02-061"
+        },
+        {
+          "family": "zones",
+          "censusForm": "from your field",
+          "occurrences": 13,
+          "cards": 13,
+          "example": "EB04-030"
+        },
+        {
+          "family": "zones",
+          "censusForm": "from their field",
+          "occurrences": 8,
+          "cards": 6,
+          "example": "OP02-085"
+        },
+        {
+          "family": "zones",
+          "censusForm": "on the field",
+          "occurrences": 3,
+          "cards": 3,
+          "example": "OP02-071"
+        }
+      ]
+    },
+    {
+      "id": "top",
+      "definition": "La carte du dessus d'une pile : le deck ou la Vie.",
+      "rule": null,
+      "kind": "position",
+      "visibility": null,
+      "evidence": [
+        {
+          "family": "zones",
+          "censusForm": "from the top of your deck",
+          "occurrences": 390,
+          "cards": 385,
+          "example": "EB01-009"
+        },
+        {
+          "family": "zones",
+          "censusForm": "to the top of your Life cards",
+          "occurrences": 88,
+          "cards": 87,
+          "example": "EB01-050"
+        },
+        {
+          "family": "zones",
+          "censusForm": "from the top of your Life cards",
+          "occurrences": 81,
+          "cards": 80,
+          "example": "EB01-040"
+        },
+        {
+          "family": "zones",
+          "censusForm": "from the top of your opponent's Life cards",
+          "occurrences": 20,
+          "cards": 20,
+          "example": "EB03-053"
+        },
+        {
+          "family": "zones",
+          "censusForm": "from the top of your opponent's deck",
+          "occurrences": 8,
+          "cards": 8,
+          "example": "OP11-062"
+        },
+        {
+          "family": "zones",
+          "censusForm": "at the top of your deck",
+          "occurrences": 7,
+          "cards": 7,
+          "example": "EB03-034"
+        },
+        {
+          "family": "zones",
+          "censusForm": "from the top of their Life cards",
+          "occurrences": 3,
+          "cards": 3,
+          "example": "OP05-099"
+        },
+        {
+          "family": "zones",
+          "censusForm": "to the top of the owner's Life cards",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "ST07-017"
+        },
+        {
+          "family": "zones",
+          "censusForm": "to the top of your opponent's Life cards",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "OP04-097"
+        }
+      ]
+    },
+    {
+      "id": "bottom",
+      "definition": "La carte du dessous d'une pile : le deck ou la Vie.",
+      "rule": null,
+      "kind": "position",
+      "visibility": null,
+      "evidence": [
+        {
+          "family": "zones",
+          "censusForm": "at the bottom of your deck",
+          "occurrences": 246,
+          "cards": 243,
+          "example": "EB01-009"
+        },
+        {
+          "family": "zones",
+          "censusForm": "at the bottom of the owner's deck",
+          "occurrences": 79,
+          "cards": 71,
+          "example": "EB02-027"
+        },
+        {
+          "family": "zones",
+          "censusForm": "at the bottom of their deck",
+          "occurrences": 17,
+          "cards": 17,
+          "example": "EB03-026"
+        },
+        {
+          "family": "zones",
+          "censusForm": "to the bottom of your deck",
+          "occurrences": 3,
+          "cards": 3,
+          "example": "OP04-090"
+        },
+        {
+          "family": "zones",
+          "censusForm": "to the bottom of the owner's deck",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "EB01-028"
+        }
+      ]
+    },
+    {
+      "id": "top_or_bottom",
+      "definition": "Le dessus ou le dessous d'une pile, au choix du joueur qui applique l'effet.",
+      "rule": null,
+      "kind": "position",
+      "visibility": null,
+      "evidence": [
+        {
+          "family": "zones",
+          "censusForm": "from the top or bottom of your Life cards",
+          "occurrences": 44,
+          "cards": 43,
+          "example": "EB01-056"
+        },
+        {
+          "family": "zones",
+          "censusForm": "at the top or bottom of your deck",
+          "occurrences": 19,
+          "cards": 19,
+          "example": "OP06-057"
+        },
+        {
+          "family": "zones",
+          "censusForm": "at the top or bottom of the deck",
+          "occurrences": 18,
+          "cards": 18,
+          "example": "EB02-023"
+        },
+        {
+          "family": "zones",
+          "censusForm": "at the top or bottom of the Life cards",
+          "occurrences": 10,
+          "cards": 9,
+          "example": "EB02-053"
+        },
+        {
+          "family": "zones",
+          "censusForm": "to the top or bottom of the owner's Life cards",
+          "occurrences": 8,
+          "cards": 7,
+          "example": "OP03-123"
+        },
+        {
+          "family": "zones",
+          "censusForm": "to the top or bottom of your opponent's Life cards",
+          "occurrences": 5,
+          "cards": 5,
+          "example": "EB02-057"
+        },
+        {
+          "family": "zones",
+          "censusForm": "to the top or bottom of your Life cards",
+          "occurrences": 3,
+          "cards": 3,
+          "example": "OP18-099"
+        },
+        {
+          "family": "zones",
+          "censusForm": "at the top or bottom of your opponent's Life cards",
+          "occurrences": 2,
+          "cards": 2,
+          "example": "EB01-053"
+        },
+        {
+          "family": "zones",
+          "censusForm": "at the top or bottom of their Life cards",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "OP05-096"
+        },
+        {
+          "family": "zones",
+          "censusForm": "to the top or bottom of the deck",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "ST03-010"
+        }
+      ]
+    },
+    {
+      "id": "any_order",
+      "definition": "Plusieurs cartes placées ensemble dans une zone le sont dans l'ordre que décide leur propriétaire.",
+      "rule": "3.1.7",
+      "kind": "order",
+      "visibility": null,
+      "evidence": [
+        {
+          "family": "zones",
+          "censusForm": "in any order",
+          "occurrences": 278,
+          "cards": 278,
+          "example": "EB01-009"
+        }
+      ]
+    }
+  ]
+}

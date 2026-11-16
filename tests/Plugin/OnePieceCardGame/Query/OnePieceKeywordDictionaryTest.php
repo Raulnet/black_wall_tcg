@@ -33,12 +33,17 @@ final class OnePieceKeywordDictionaryTest extends TestCase
         );
     }
 
-    /** `[Imblocable]` has no recorded English form (`english: null`): an English card shows the French one. */
+    /**
+     * `[Fin du tour adverse]` has no recorded English form (`english: null`): an English card shows the French one.
+     * It was `[Imblocable]` until `keywords.json` 1.2 (one-piece E4/1.3) gave it its English form `[Unblockable]`.
+     */
     public function test_a_keyword_without_an_english_form_falls_back_on_the_french_one(): void
     {
-        self::assertNull($this->dictionary->entries()['unblockable']['english']);
-        self::assertSame('[Imblocable]', $this->dictionary->printedIn('unblockable', OnePieceCardLanguage::English));
-        self::assertSame('[Imblocable]', $this->dictionary->criterion('unblockable'));
+        $id = 'end_of_opponents_turn';
+        self::assertNull($this->dictionary->entries()[$id]['english']);
+        self::assertSame('[Fin du tour adverse]', $this->dictionary->printedIn($id, OnePieceCardLanguage::English));
+        self::assertSame('[Fin du tour adverse]', $this->dictionary->criterion($id));
+        self::assertSame('[Imblocable] · [Unblockable]', $this->dictionary->criterion('unblockable'));
     }
 
     public function test_an_unknown_id_is_shown_as_itself(): void

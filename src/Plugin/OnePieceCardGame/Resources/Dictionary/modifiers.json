@@ -1,0 +1,89 @@
+{
+  "version": "1.0",
+  "source": {
+    "document": "OnePiece_Regles_completes_fr_FR.md",
+    "revision": "1.2.1"
+  },
+  "modifiers": [
+    {
+      "id": "power_increase",
+      "definition": "Augmente la puissance de la carte du nombre donné.",
+      "rule": "2.6.3",
+      "characteristic": "power",
+      "sign": "+",
+      "evidence": [
+        {
+          "family": "modifiers",
+          "censusForm": "+N power",
+          "occurrences": 565,
+          "cards": 529,
+          "example": "EB01-001"
+        }
+      ]
+    },
+    {
+      "id": "power_decrease",
+      "definition": "Réduit la puissance de la carte du nombre donné.",
+      "rule": "2.6.3",
+      "characteristic": "power",
+      "sign": "-",
+      "evidence": [
+        {
+          "family": "modifiers",
+          "censusForm": "−N power",
+          "occurrences": 185,
+          "cards": 176,
+          "example": "EB01-002"
+        }
+      ]
+    },
+    {
+      "id": "cost_increase",
+      "definition": "Augmente le coût de la carte du nombre donné.",
+      "rule": "2.7.6",
+      "characteristic": "cost",
+      "sign": "+",
+      "evidence": [
+        {
+          "family": "modifiers",
+          "censusForm": "+N cost",
+          "occurrences": 59,
+          "cards": 59,
+          "example": "EB02-041"
+        }
+      ]
+    },
+    {
+      "id": "cost_decrease",
+      "definition": "Réduit le coût de la carte du nombre donné.",
+      "rule": "2.7.6",
+      "characteristic": "cost",
+      "sign": "-",
+      "evidence": [
+        {
+          "family": "modifiers",
+          "censusForm": "−N cost",
+          "occurrences": 87,
+          "cards": 86,
+          "example": "EB01-042"
+        }
+      ]
+    },
+    {
+      "id": "counter_value",
+      "definition": "Donne à la carte une valeur de (Symbole) Contre, ou change la sienne.",
+      "rule": "2.10.3",
+      "characteristic": "counter",
+      "sign": "+",
+      "evidence": [
+        {
+          "family": "modifiers",
+          "censusForm": "+N",
+          "occurrences": 5,
+          "cards": 5,
+          "example": "EB01-001"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,203 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "onepiece/modifiers.schema.json",
+  "title": "One Piece Card Game — les modificateurs signés",
+  "description": "Ce qu'un effet ajoute ou retire à une caractéristique imprimée (2.6.3, 2.7.6, 2.10.3).",
+  "$comment": "Version 1.0 (one-piece E4/1.3, ADR 0209). Une entrée NOMME un élément du texte de carte et dit ce qu'il fait ; elle ne porte AUCUNE forme imprimée — c'est le lexique (E4/1.4) qui relie une forme anglaise à un identifiant. `evidence` pointe vers les lignes du recensement (E4/0.2, `onepiece:ast:census --format=json --limit=0`) que l'entrée couvre : `censusForm` est la clef NORMALISÉE de la ligne (N, {T}, [NAME]…), une adresse de mesure qu'aucun compilateur ne lit.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "source",
+    "modifiers"
+  ],
+  "properties": {
+    "version": {
+      "description": "La version de CE schéma que le fichier porte.",
+      "const": "1.0"
+    },
+    "source": {
+      "description": "Le document et la révision contre lesquels chaque `rule` se lit.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "document",
+        "revision"
+      ],
+      "properties": {
+        "document": {
+          "type": "string",
+          "minLength": 1
+        },
+        "revision": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "modifiers": {
+      "description": "Les modificateurs.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/ModifiersEntry"
+      }
+    }
+  },
+  "$defs": {
+    "RuleNumber": {
+      "description": "Un numéro de règle à points, sans point final (ADR 0183) : `4.8.1`.",
+      "type": "string",
+      "pattern": "^[0-9]+(\\.[0-9]+)+$"
+    },
+    "Rule": {
+      "description": "La règle qui définit l'élément, vérifiée dans le document `source`, ou `null` quand le règlement ne la définit pas — jamais un numéro approché.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/RuleNumber"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "Id": {
+      "description": "L'identifiant stable : minuscules ASCII, snake_case, anglais, unique dans TOUS les dictionnaires du plugin.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)*$"
+    },
+    "CardNumber": {
+      "description": "Le numéro d'une carte de la liste officielle anglaise.",
+      "type": "string",
+      "pattern": "^[A-Z]+[0-9]*-[0-9]+(_[a-z]+[0-9]+)?$"
+    },
+    "Evidence": {
+      "description": "Les lignes du recensement que l'entrée couvre ; au moins une : aucune entrée sans carte qui l'imprime (⚖️ E4-7).",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/CensusRow"
+      }
+    },
+    "CensusRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "family",
+        "censusForm",
+        "occurrences",
+        "cards",
+        "example"
+      ],
+      "properties": {
+        "family": {
+          "description": "La famille du recensement, ou `synthesis` pour un compteur de sa synthèse.",
+          "enum": [
+            "headers",
+            "header_combinations",
+            "inline_brackets",
+            "types",
+            "type_forms",
+            "don_symbols",
+            "costs",
+            "verbs",
+            "selectors",
+            "selector_quantities",
+            "selector_owners",
+            "selector_categories",
+            "selector_filters",
+            "zones",
+            "durations",
+            "modifiers",
+            "connectors",
+            "parentheses",
+            "residue",
+            "synthesis"
+          ]
+        },
+        "censusForm": {
+          "description": "La clef de la ligne, telle que le recensement la normalise.",
+          "type": "string",
+          "minLength": 1
+        },
+        "occurrences": {
+          "description": "Les occurrences de la ligne au recensement.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "cards": {
+          "description": "Les numéros de carte de la ligne, `null` pour un compteur de synthèse.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "example": {
+          "$ref": "#/$defs/CardNumber",
+          "description": "Une carte qui l'imprime."
+        }
+      }
+    },
+    "KeywordReference": {
+      "description": "Un élément que `keywords.json` définit déjà : l'identifiant de son entrée, et les lignes du recensement qu'il couvre ici. Aucune définition n'est recopiée.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "keyword",
+        "evidence"
+      ],
+      "properties": {
+        "keyword": {
+          "$ref": "#/$defs/Id"
+        },
+        "evidence": {
+          "$ref": "#/$defs/Evidence"
+        }
+      }
+    },
+    "ModifiersEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "definition",
+        "rule",
+        "characteristic",
+        "sign",
+        "evidence"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "definition": {
+          "description": "Ce que l'élément fait, en une phrase.",
+          "type": "string",
+          "minLength": 1
+        },
+        "rule": {
+          "$ref": "#/$defs/Rule"
+        },
+        "characteristic": {
+          "description": "La caractéristique modifiée.",
+          "enum": [
+            "power",
+            "cost",
+            "counter"
+          ]
+        },
+        "sign": {
+          "description": "Le sens du modificateur.",
+          "enum": [
+            "+",
+            "-"
+          ]
+        },
+        "evidence": {
+          "$ref": "#/$defs/Evidence"
+        }
+      }
+    }
+  }
+}

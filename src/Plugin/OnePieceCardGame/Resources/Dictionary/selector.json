@@ -1,0 +1,1275 @@
+{
+  "version": "1.0",
+  "source": {
+    "document": "OnePiece_Regles_completes_fr_FR.md",
+    "revision": "1.2.1"
+  },
+  "quantities": [
+    {
+      "id": "exactly_n",
+      "definition": "Exactement N cartes ou joueurs, ni plus ni moins.",
+      "rule": null,
+      "evidence": [
+        {
+          "family": "selector_quantities",
+          "censusForm": "N",
+          "occurrences": 1543,
+          "cards": 1171,
+          "example": "EB01-002"
+        },
+        {
+          "family": "selector_quantities",
+          "censusForm": "N of",
+          "occurrences": 300,
+          "cards": 287,
+          "example": "EB01-002"
+        }
+      ]
+    },
+    {
+      "id": "up_to_n",
+      "definition": "Entre 0 et N, choisi juste avant l'application de l'effet.",
+      "rule": "4.8.1",
+      "evidence": [
+        {
+          "family": "selector_quantities",
+          "censusForm": "up to N",
+          "occurrences": 1041,
+          "cards": 937,
+          "example": "EB01-002"
+        },
+        {
+          "family": "selector_quantities",
+          "censusForm": "up to N of",
+          "occurrences": 1032,
+          "cards": 884,
+          "example": "EB01-002"
+        },
+        {
+          "family": "selector_quantities",
+          "censusForm": "Up to N of",
+          "occurrences": 301,
+          "cards": 286,
+          "example": "EB01-019"
+        },
+        {
+          "family": "selector_quantities",
+          "censusForm": "Up to N",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "ST01-017"
+        }
+      ]
+    },
+    {
+      "id": "up_to_total_n",
+      "definition": "Entre 0 et N au total, réparties entre les sélecteurs que la phrase coordonne.",
+      "rule": "4.8.1",
+      "evidence": [
+        {
+          "family": "selector_quantities",
+          "censusForm": "up to a total of N of",
+          "occurrences": 5,
+          "cards": 5,
+          "example": "EB01-053"
+        },
+        {
+          "family": "selector_quantities",
+          "censusForm": "up to a total of N",
+          "occurrences": 4,
+          "cards": 4,
+          "example": "EB05-014"
+        },
+        {
+          "family": "selector_quantities",
+          "censusForm": "Up to a total of N of",
+          "occurrences": 2,
+          "cards": 2,
+          "example": "EB02-007"
+        }
+      ]
+    },
+    {
+      "id": "all",
+      "definition": "Toutes les cartes que le reste du sélecteur désigne.",
+      "rule": null,
+      "evidence": [
+        {
+          "family": "selector_quantities",
+          "censusForm": "all of",
+          "occurrences": 69,
+          "cards": 64,
+          "example": "EB01-024"
+        },
+        {
+          "family": "selector_quantities",
+          "censusForm": "All of",
+          "occurrences": 38,
+          "cards": 36,
+          "example": "EB01-001"
+        },
+        {
+          "family": "selector_quantities",
+          "censusForm": "all",
+          "occurrences": 19,
+          "cards": 17,
+          "example": "OP01-094"
+        },
+        {
+          "family": "selector_quantities",
+          "censusForm": "All",
+          "occurrences": 2,
+          "cards": 2,
+          "example": "OP17-063"
+        }
+      ]
+    },
+    {
+      "id": "any_number",
+      "definition": "Autant de cartes que le joueur le souhaite parmi celles désignées, zéro compris.",
+      "rule": null,
+      "evidence": [
+        {
+          "family": "selector_quantities",
+          "censusForm": "any number of",
+          "occurrences": 13,
+          "cards": 13,
+          "example": "OP01-075"
+        }
+      ]
+    },
+    {
+      "id": "each",
+      "definition": "Chacune des cartes désignées, prise une à une.",
+      "rule": null,
+      "evidence": [
+        {
+          "family": "selector_quantities",
+          "censusForm": "each of",
+          "occurrences": 7,
+          "cards": 7,
+          "example": "EB04-011"
+        }
+      ]
+    }
+  ],
+  "owners": [
+    {
+      "id": "your",
+      "definition": "Ce que contrôle le joueur qui applique l'effet.",
+      "rule": null,
+      "evidence": [
+        {
+          "family": "selector_owners",
+          "censusForm": "your",
+          "occurrences": 2105,
+          "cards": 1448,
+          "example": "EB01-001"
+        },
+        {
+          "family": "selector_owners",
+          "censusForm": "Your",
+          "occurrences": 117,
+          "cards": 112,
+          "example": "EB03-038"
+        }
+      ]
+    },
+    {
+      "id": "opponents",
+      "definition": "Ce que contrôle l'adversaire du joueur qui applique l'effet.",
+      "rule": null,
+      "evidence": [
+        {
+          "family": "selector_owners",
+          "censusForm": "your opponent's",
+          "occurrences": 1089,
+          "cards": 935,
+          "example": "EB01-002"
+        },
+        {
+          "family": "selector_owners",
+          "censusForm": "Your opponent's",
+          "occurrences": 2,
+          "cards": 2,
+          "example": "OP09-081"
+        }
+      ]
+    },
+    {
+      "id": "this",
+      "definition": "La carte qui porte l'effet.",
+      "rule": null,
+      "evidence": [
+        {
+          "family": "selector_owners",
+          "censusForm": "this",
+          "occurrences": 932,
+          "cards": 853,
+          "example": "EB01-001"
+        },
+        {
+          "family": "selector_owners",
+          "censusForm": "This",
+          "occurrences": 181,
+          "cards": 178,
+          "example": "EB01-014"
+        }
+      ]
+    },
+    {
+      "id": "definite",
+      "definition": "Une carte déjà désignée plus haut dans l'effet (« la carte révélée », « le reste »).",
+      "rule": null,
+      "evidence": [
+        {
+          "family": "selector_owners",
+          "censusForm": "the",
+          "occurrences": 266,
+          "cards": 261,
+          "example": "EB01-009"
+        },
+        {
+          "family": "selector_owners",
+          "censusForm": "The",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "OP15-086"
+        }
+      ]
+    },
+    {
+      "id": "indefinite",
+      "definition": "N'importe laquelle des cartes que le reste du sélecteur désigne.",
+      "rule": null,
+      "evidence": [
+        {
+          "family": "selector_owners",
+          "censusForm": "a",
+          "occurrences": 172,
+          "cards": 165,
+          "example": "EB01-001"
+        },
+        {
+          "family": "selector_owners",
+          "censusForm": "an",
+          "occurrences": 22,
+          "cards": 22,
+          "example": "EB01-008"
+        }
+      ]
+    },
+    {
+      "id": "demonstrative",
+      "definition": "La ou les cartes que la clause précédente vient de désigner.",
+      "rule": null,
+      "evidence": [
+        {
+          "family": "selector_owners",
+          "censusForm": "that",
+          "occurrences": 51,
+          "cards": 41,
+          "example": "EB03-020"
+        },
+        {
+          "family": "selector_owners",
+          "censusForm": "That",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "OP10-099"
+        },
+        {
+          "family": "selector_owners",
+          "censusForm": "these",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "OP12-016"
+        },
+        {
+          "family": "selector_owners",
+          "censusForm": "those",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "OP01-105"
+        }
+      ]
+    },
+    {
+      "id": "their",
+      "definition": "Ce que contrôle le joueur que la clause vient de nommer.",
+      "rule": null,
+      "evidence": [
+        {
+          "family": "selector_owners",
+          "censusForm": "their",
+          "occurrences": 18,
+          "cards": 18,
+          "example": "EB01-028"
+        }
+      ]
+    },
+    {
+      "id": "owners",
+      "definition": "Le propriétaire de la carte désignée, qui n'est pas toujours celui qui la contrôle.",
+      "rule": null,
+      "evidence": [
+        {
+          "family": "selector_owners",
+          "censusForm": "the owner's",
+          "occurrences": 9,
+          "cards": 8,
+          "example": "OP03-123"
+        },
+        {
+          "family": "selector_owners",
+          "censusForm": "its owner's",
+          "occurrences": 5,
+          "cards": 5,
+          "example": "OP15-003"
+        }
+      ]
+    }
+  ],
+  "categories": [
+    {
+      "id": "card",
+      "definition": "Une carte, quelle que soit sa catégorie, là où la zone la situe.",
+      "rule": null,
+      "evidence": [
+        {
+          "family": "selector_categories",
+          "censusForm": "card",
+          "occurrences": 1404,
+          "cards": 1062,
+          "example": "EB01-002"
+        },
+        {
+          "family": "selector_categories",
+          "censusForm": "cards",
+          "occurrences": 814,
+          "cards": 701,
+          "example": "EB01-009"
+        }
+      ]
+    },
+    {
+      "id": "character",
+      "definition": "Une carte de catégorie Personnage placée dans la zone de Personnage.",
+      "rule": "2.2.4.1",
+      "evidence": [
+        {
+          "family": "selector_categories",
+          "censusForm": "Character",
+          "occurrences": 1050,
+          "cards": 879,
+          "example": "EB01-001"
+        },
+        {
+          "family": "selector_categories",
+          "censusForm": "Characters",
+          "occurrences": 1243,
+          "cards": 1068,
+          "example": "EB01-002"
+        },
+        {
+          "family": "selector_categories",
+          "censusForm": "Character or Stage card",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "OP15-106"
+        }
+      ]
+    },
+    {
+      "id": "character_card",
+      "definition": "Une carte de catégorie Personnage hors de la zone de Personnage.",
+      "rule": "2.2.4.2",
+      "evidence": [
+        {
+          "family": "selector_categories",
+          "censusForm": "Character card",
+          "occurrences": 285,
+          "cards": 271,
+          "example": "EB01-009"
+        },
+        {
+          "family": "selector_categories",
+          "censusForm": "Character cards",
+          "occurrences": 32,
+          "cards": 32,
+          "example": "EB01-001"
+        }
+      ]
+    },
+    {
+      "id": "leader",
+      "definition": "Une carte de catégorie Leader placée dans la zone du Leader.",
+      "rule": "2.2.3.1",
+      "evidence": [
+        {
+          "family": "selector_categories",
+          "censusForm": "Leader",
+          "occurrences": 800,
+          "cards": 721,
+          "example": "EB01-001"
+        },
+        {
+          "family": "selector_categories",
+          "censusForm": "Leaders",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "ST02-014"
+        },
+        {
+          "family": "selector_categories",
+          "censusForm": "Leader or Stage cards",
+          "occurrences": 11,
+          "cards": 11,
+          "example": "OP10-043"
+        }
+      ]
+    },
+    {
+      "id": "leader_or_character",
+      "definition": "Le Leader et/ou des Personnages : la carte Personnage s'y lit dans la zone de Personnage.",
+      "rule": "2.2.4.3",
+      "evidence": [
+        {
+          "family": "selector_categories",
+          "censusForm": "Leader or Character cards",
+          "occurrences": 224,
+          "cards": 201,
+          "example": "EB01-002"
+        },
+        {
+          "family": "selector_categories",
+          "censusForm": "Leader and Character cards",
+          "occurrences": 6,
+          "cards": 6,
+          "example": "EB02-007"
+        },
+        {
+          "family": "selector_categories",
+          "censusForm": "Leader or Character card",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "ST01-017"
+        }
+      ]
+    },
+    {
+      "id": "event",
+      "definition": "Une carte de catégorie Événement.",
+      "rule": "2.2.5.1",
+      "evidence": [
+        {
+          "family": "selector_categories",
+          "censusForm": "Event",
+          "occurrences": 35,
+          "cards": 34,
+          "example": "EB05-007"
+        },
+        {
+          "family": "selector_categories",
+          "censusForm": "Events",
+          "occurrences": 19,
+          "cards": 19,
+          "example": "EB01-027"
+        },
+        {
+          "family": "selector_categories",
+          "censusForm": "Event card",
+          "occurrences": 4,
+          "cards": 4,
+          "example": "EB03-010"
+        },
+        {
+          "family": "selector_categories",
+          "censusForm": "Event cards",
+          "occurrences": 2,
+          "cards": 2,
+          "example": "EB05-004"
+        },
+        {
+          "family": "selector_categories",
+          "censusForm": "Event or Stage card",
+          "occurrences": 2,
+          "cards": 2,
+          "example": "EB01-008"
+        },
+        {
+          "family": "selector_categories",
+          "censusForm": "Event or Stage cards",
+          "occurrences": 2,
+          "cards": 2,
+          "example": "OP03-001"
+        }
+      ]
+    },
+    {
+      "id": "stage",
+      "definition": "Une carte de catégorie Lieu placée dans la zone de Lieu.",
+      "rule": "2.2.6.1",
+      "evidence": [
+        {
+          "family": "selector_categories",
+          "censusForm": "Stage",
+          "occurrences": 41,
+          "cards": 41,
+          "example": "EB02-009"
+        },
+        {
+          "family": "selector_categories",
+          "censusForm": "Stages",
+          "occurrences": 12,
+          "cards": 12,
+          "example": "OP02-118"
+        }
+      ]
+    },
+    {
+      "id": "stage_card",
+      "definition": "Une carte de catégorie Lieu hors de la zone de Lieu.",
+      "rule": "2.2.6.2",
+      "evidence": [
+        {
+          "family": "selector_categories",
+          "censusForm": "Stage card",
+          "occurrences": 6,
+          "cards": 5,
+          "example": "EB03-048"
+        },
+        {
+          "family": "selector_categories",
+          "censusForm": "Stage cards",
+          "occurrences": 5,
+          "cards": 5,
+          "example": "OP10-057"
+        },
+        {
+          "family": "selector_categories",
+          "censusForm": "Leader or Stage cards",
+          "occurrences": 11,
+          "cards": 11,
+          "example": "OP10-043"
+        },
+        {
+          "family": "selector_categories",
+          "censusForm": "Event or Stage card",
+          "occurrences": 2,
+          "cards": 2,
+          "example": "EB01-008"
+        },
+        {
+          "family": "selector_categories",
+          "censusForm": "Event or Stage cards",
+          "occurrences": 2,
+          "cards": 2,
+          "example": "OP03-001"
+        },
+        {
+          "family": "selector_categories",
+          "censusForm": "Character or Stage card",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "OP15-106"
+        }
+      ]
+    },
+    {
+      "id": "don_card",
+      "definition": "Une carte de catégorie DON!!.",
+      "rule": "2.2.2",
+      "evidence": [
+        {
+          "family": "selector_categories",
+          "censusForm": "DON!! card",
+          "occurrences": 266,
+          "cards": 249,
+          "example": "EB01-002"
+        },
+        {
+          "family": "selector_categories",
+          "censusForm": "DON!! cards",
+          "occurrences": 314,
+          "cards": 293,
+          "example": "EB01-012"
+        }
+      ]
+    },
+    {
+      "id": "life_card",
+      "definition": "Une carte de la zone de Vie.",
+      "rule": "3.10.1",
+      "evidence": [
+        {
+          "family": "selector_categories",
+          "censusForm": "Life cards",
+          "occurrences": 451,
+          "cards": 343,
+          "example": "EB01-003"
+        },
+        {
+          "family": "selector_categories",
+          "censusForm": "Life card",
+          "occurrences": 5,
+          "cards": 5,
+          "example": "EB01-059"
+        }
+      ]
+    },
+    {
+      "id": "opponent_player",
+      "definition": "L'adversaire, en tant que joueur.",
+      "rule": "4.2.1",
+      "evidence": [
+        {
+          "family": "selector_categories",
+          "censusForm": "opponent",
+          "occurrences": 425,
+          "cards": 367,
+          "example": "EB01-003"
+        }
+      ]
+    },
+    {
+      "id": "effect",
+      "definition": "Un effet de carte : l'ordre que son texte induit, avec son coût.",
+      "rule": "8.1.1",
+      "evidence": [
+        {
+          "family": "selector_categories",
+          "censusForm": "effect",
+          "occurrences": 112,
+          "cards": 106,
+          "example": "EB01-008"
+        },
+        {
+          "family": "selector_categories",
+          "censusForm": "effects",
+          "occurrences": 28,
+          "cards": 27,
+          "example": "EB03-018"
+        }
+      ]
+    },
+    {
+      "id": "pronoun",
+      "definition": "Ce que la clause précédente a désigné, repris par un pronom.",
+      "rule": null,
+      "evidence": [
+        {
+          "family": "selector_categories",
+          "censusForm": "it",
+          "occurrences": 377,
+          "cards": 357,
+          "example": "EB01-019"
+        },
+        {
+          "family": "selector_categories",
+          "censusForm": "It",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "OP01-003"
+        },
+        {
+          "family": "selector_categories",
+          "censusForm": "them",
+          "occurrences": 51,
+          "cards": 49,
+          "example": "EB01-052"
+        }
+      ]
+    },
+    {
+      "id": "rest_of_cards",
+      "definition": "Les cartes regardées ou révélées que l'effet n'a pas encore déplacées.",
+      "rule": null,
+      "evidence": [
+        {
+          "family": "selector_categories",
+          "censusForm": "rest",
+          "occurrences": 231,
+          "cards": 231,
+          "example": "EB01-009"
+        }
+      ]
+    }
+  ],
+  "filters": [
+    {
+      "id": "cost",
+      "definition": "Le coût de la carte, modificateurs compris, comparé à la valeur donnée.",
+      "rule": "2.7.1",
+      "comparable": true,
+      "evidence": [
+        {
+          "family": "selector_filters",
+          "censusForm": "with a cost of N or less",
+          "occurrences": 708,
+          "cards": 636,
+          "example": "EB01-009"
+        },
+        {
+          "family": "selector_filters",
+          "censusForm": "with a cost of N",
+          "occurrences": 86,
+          "cards": 82,
+          "example": "EB01-033"
+        },
+        {
+          "family": "selector_filters",
+          "censusForm": "with a cost of N or more",
+          "occurrences": 82,
+          "cards": 78,
+          "example": "EB01-001"
+        },
+        {
+          "family": "selector_filters",
+          "censusForm": "and a cost of N or less",
+          "occurrences": 13,
+          "cards": 13,
+          "example": "EB01-043"
+        },
+        {
+          "family": "selector_filters",
+          "censusForm": "with a cost of N to N",
+          "occurrences": 4,
+          "cards": 4,
+          "example": "EB03-060"
+        },
+        {
+          "family": "selector_filters",
+          "censusForm": "and a cost of N",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "OP14-084"
+        }
+      ]
+    },
+    {
+      "id": "base_cost",
+      "definition": "Le coût tel qu'il est imprimé sur la carte, comparé à la valeur donnée.",
+      "rule": "4.9.2",
+      "comparable": true,
+      "evidence": [
+        {
+          "family": "selector_filters",
+          "censusForm": "with a base cost of N or less",
+          "occurrences": 36,
+          "cards": 35,
+          "example": "EB03-021"
+        },
+        {
+          "family": "selector_filters",
+          "censusForm": "with a base cost of N or more",
+          "occurrences": 8,
+          "cards": 8,
+          "example": "EB03-001"
+        },
+        {
+          "family": "selector_filters",
+          "censusForm": "with a base cost of N",
+          "occurrences": 5,
+          "cards": 5,
+          "example": "EB04-010"
+        }
+      ]
+    },
+    {
+      "id": "power",
+      "definition": "La puissance de la carte, modificateurs compris, comparée à la valeur donnée.",
+      "rule": "2.6.1",
+      "comparable": true,
+      "evidence": [
+        {
+          "family": "selector_filters",
+          "censusForm": "with N power or less",
+          "occurrences": 129,
+          "cards": 121,
+          "example": "EB02-007"
+        },
+        {
+          "family": "selector_filters",
+          "censusForm": "with N power or more",
+          "occurrences": 26,
+          "cards": 26,
+          "example": "EB02-022"
+        },
+        {
+          "family": "selector_filters",
+          "censusForm": "with N power",
+          "occurrences": 21,
+          "cards": 21,
+          "example": "EB05-054"
+        },
+        {
+          "family": "selector_filters",
+          "censusForm": "with N or more power",
+          "occurrences": 2,
+          "cards": 2,
+          "example": "OP09-019"
+        },
+        {
+          "family": "selector_filters",
+          "censusForm": "and N power",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "OP16-019"
+        },
+        {
+          "family": "selector_filters",
+          "censusForm": "and N power or more",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "ST13-001"
+        }
+      ]
+    },
+    {
+      "id": "base_power",
+      "definition": "La puissance telle qu'elle est imprimée sur la carte, comparée à la valeur donnée.",
+      "rule": "4.9.2",
+      "comparable": true,
+      "evidence": [
+        {
+          "family": "selector_filters",
+          "censusForm": "with N base power or less",
+          "occurrences": 45,
+          "cards": 42,
+          "example": "EB01-010"
+        },
+        {
+          "family": "selector_filters",
+          "censusForm": "with N base power or more",
+          "occurrences": 12,
+          "cards": 12,
+          "example": "EB04-051"
+        },
+        {
+          "family": "selector_filters",
+          "censusForm": "with N base power",
+          "occurrences": 11,
+          "cards": 11,
+          "example": "EB01-011"
+        },
+        {
+          "family": "selector_filters",
+          "censusForm": "and N base power",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "OP17-112"
+        },
+        {
+          "family": "selector_filters",
+          "censusForm": "and N base power or more",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "OP18-041"
+        }
+      ]
+    },
+    {
+      "id": "type",
+      "definition": "La carte a le type nommé entre accolades, ou l'un des types coordonnés.",
+      "rule": "2.4.3",
+      "comparable": false,
+      "evidence": [
+        {
+          "family": "selector_filters",
+          "censusForm": "{T} type",
+          "occurrences": 513,
+          "cards": 482,
+          "example": "EB01-001"
+        },
+        {
+          "family": "selector_filters",
+          "censusForm": "{T} or {T} type",
+          "occurrences": 52,
+          "cards": 52,
+          "example": "EB03-015"
+        },
+        {
+          "family": "selector_filters",
+          "censusForm": "{T}, {T}, or {T} type",
+          "occurrences": 2,
+          "cards": 2,
+          "example": "OP05-076"
+        },
+        {
+          "family": "selector_filters",
+          "censusForm": "with the {T} type",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "OP18-047"
+        }
+      ]
+    },
+    {
+      "id": "type_including",
+      "definition": "L'un des types de la carte contient le texte donné entre guillemets.",
+      "rule": "2.4.3.1",
+      "comparable": false,
+      "evidence": [
+        {
+          "family": "selector_filters",
+          "censusForm": "with a type including \"Q\"",
+          "occurrences": 98,
+          "cards": 89,
+          "example": "EB01-043"
+        }
+      ]
+    },
+    {
+      "id": "name",
+      "definition": "La carte porte le nom donné entre crochets, résolu contre le corpus.",
+      "rule": "2.1.2",
+      "comparable": false,
+      "evidence": [
+        {
+          "family": "selector_filters",
+          "censusForm": "[NAME]",
+          "occurrences": 73,
+          "cards": 70,
+          "example": "EB01-044"
+        },
+        {
+          "family": "selector_filters",
+          "censusForm": "[NAME] or [NAME]",
+          "occurrences": 3,
+          "cards": 3,
+          "example": "OP04-046"
+        }
+      ]
+    },
+    {
+      "id": "other_than",
+      "definition": "Exclut de la sélection la carte nommée, ou celle qui porte l'effet.",
+      "rule": null,
+      "comparable": false,
+      "evidence": [
+        {
+          "family": "selector_filters",
+          "censusForm": "other than [NAME]",
+          "occurrences": 121,
+          "cards": 121,
+          "example": "EB01-013"
+        },
+        {
+          "family": "selector_filters",
+          "censusForm": "other than this Character",
+          "occurrences": 16,
+          "cards": 16,
+          "example": "OP01-094"
+        },
+        {
+          "family": "selector_filters",
+          "censusForm": "other",
+          "occurrences": 3,
+          "cards": 3,
+          "example": "OP06-086"
+        },
+        {
+          "family": "selector_filters",
+          "censusForm": "other than this card",
+          "occurrences": 2,
+          "cards": 2,
+          "example": "OP13-009"
+        }
+      ]
+    },
+    {
+      "id": "state",
+      "definition": "La carte est dans l'état nommé (redressée, épuisée, face visible).",
+      "rule": "4.4.1",
+      "comparable": false,
+      "evidence": [
+        {
+          "family": "selector_filters",
+          "censusForm": "rested",
+          "occurrences": 231,
+          "cards": 218,
+          "example": "EB01-002"
+        },
+        {
+          "family": "selector_filters",
+          "censusForm": "active",
+          "occurrences": 32,
+          "cards": 32,
+          "example": "EB01-004"
+        },
+        {
+          "family": "selector_filters",
+          "censusForm": "face-up",
+          "occurrences": 5,
+          "cards": 5,
+          "example": "EB03-051"
+        }
+      ]
+    },
+    {
+      "id": "color",
+      "definition": "La carte a la couleur nommée.",
+      "rule": "2.3.1",
+      "comparable": false,
+      "evidence": [
+        {
+          "family": "selector_filters",
+          "censusForm": "COLOR",
+          "occurrences": 78,
+          "cards": 77,
+          "example": "EB02-044"
+        }
+      ]
+    },
+    {
+      "id": "attribute",
+      "definition": "La carte a l'attribut nommé entre chevrons.",
+      "rule": "2.5.6",
+      "comparable": false,
+      "evidence": [
+        {
+          "family": "selector_filters",
+          "censusForm": "<A> attribute",
+          "occurrences": 6,
+          "cards": 6,
+          "example": "EB03-014"
+        }
+      ]
+    },
+    {
+      "id": "has_keyword",
+      "definition": "La carte imprime le mot-clef nommé entre crochets.",
+      "rule": null,
+      "comparable": false,
+      "evidence": [
+        {
+          "family": "selector_filters",
+          "censusForm": "with a [Trigger]",
+          "occurrences": 23,
+          "cards": 22,
+          "example": "EB03-059"
+        },
+        {
+          "family": "selector_filters",
+          "censusForm": "[Blocker]",
+          "occurrences": 6,
+          "cards": 6,
+          "example": "OP01-120"
+        },
+        {
+          "family": "selector_filters",
+          "censusForm": "[On Play]",
+          "occurrences": 3,
+          "cards": 2,
+          "example": "OP09-081"
+        },
+        {
+          "family": "selector_filters",
+          "censusForm": "[Main]",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "EB03-031"
+        },
+        {
+          "family": "selector_filters",
+          "censusForm": "[Trigger]",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "OP18-105"
+        },
+        {
+          "family": "selector_filters",
+          "censusForm": "[When Attacking]",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "EB03-001"
+        }
+      ]
+    }
+  ],
+  "comparators": [
+    {
+      "id": "or_less",
+      "definition": "La valeur lue est inférieure ou égale au nombre donné.",
+      "rule": null,
+      "evidence": [
+        {
+          "family": "selector_filters",
+          "censusForm": "with a cost of N or less",
+          "occurrences": 708,
+          "cards": 636,
+          "example": "EB01-009"
+        },
+        {
+          "family": "selector_filters",
+          "censusForm": "with N power or less",
+          "occurrences": 129,
+          "cards": 121,
+          "example": "EB02-007"
+        },
+        {
+          "family": "selector_filters",
+          "censusForm": "with N base power or less",
+          "occurrences": 45,
+          "cards": 42,
+          "example": "EB01-010"
+        },
+        {
+          "family": "selector_filters",
+          "censusForm": "with a base cost of N or less",
+          "occurrences": 36,
+          "cards": 35,
+          "example": "EB03-021"
+        },
+        {
+          "family": "selector_filters",
+          "censusForm": "and a cost of N or less",
+          "occurrences": 13,
+          "cards": 13,
+          "example": "EB01-043"
+        },
+        {
+          "family": "selector_quantities",
+          "censusForm": "N or less",
+          "occurrences": 177,
+          "cards": 173,
+          "example": "EB01-003"
+        }
+      ]
+    },
+    {
+      "id": "or_more",
+      "definition": "La valeur lue est supérieure ou égale au nombre donné.",
+      "rule": null,
+      "evidence": [
+        {
+          "family": "selector_filters",
+          "censusForm": "with a cost of N or more",
+          "occurrences": 82,
+          "cards": 78,
+          "example": "EB01-001"
+        },
+        {
+          "family": "selector_filters",
+          "censusForm": "with N power or more",
+          "occurrences": 26,
+          "cards": 26,
+          "example": "EB02-022"
+        },
+        {
+          "family": "selector_filters",
+          "censusForm": "with N base power or more",
+          "occurrences": 12,
+          "cards": 12,
+          "example": "EB04-051"
+        },
+        {
+          "family": "selector_filters",
+          "censusForm": "with a base cost of N or more",
+          "occurrences": 8,
+          "cards": 8,
+          "example": "EB03-001"
+        },
+        {
+          "family": "selector_filters",
+          "censusForm": "with N or more power",
+          "occurrences": 2,
+          "cards": 2,
+          "example": "OP09-019"
+        },
+        {
+          "family": "selector_filters",
+          "censusForm": "and N power or more",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "ST13-001"
+        },
+        {
+          "family": "selector_filters",
+          "censusForm": "and N base power or more",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "OP18-041"
+        },
+        {
+          "family": "selector_quantities",
+          "censusForm": "N or more",
+          "occurrences": 200,
+          "cards": 195,
+          "example": "EB01-050"
+        }
+      ]
+    },
+    {
+      "id": "equal",
+      "definition": "La valeur lue est égale au nombre donné.",
+      "rule": null,
+      "evidence": [
+        {
+          "family": "selector_filters",
+          "censusForm": "with a cost of N",
+          "occurrences": 86,
+          "cards": 82,
+          "example": "EB01-033"
+        },
+        {
+          "family": "selector_filters",
+          "censusForm": "with N power",
+          "occurrences": 21,
+          "cards": 21,
+          "example": "EB05-054"
+        },
+        {
+          "family": "selector_filters",
+          "censusForm": "with N base power",
+          "occurrences": 11,
+          "cards": 11,
+          "example": "EB01-011"
+        },
+        {
+          "family": "selector_filters",
+          "censusForm": "with a base cost of N",
+          "occurrences": 5,
+          "cards": 5,
+          "example": "EB04-010"
+        },
+        {
+          "family": "selector_filters",
+          "censusForm": "and N base power",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "OP17-112"
+        },
+        {
+          "family": "selector_filters",
+          "censusForm": "and N power",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "OP16-019"
+        },
+        {
+          "family": "selector_filters",
+          "censusForm": "and a cost of N",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "OP14-084"
+        }
+      ]
+    },
+    {
+      "id": "between",
+      "definition": "La valeur lue est comprise entre les deux nombres donnés, bornes comprises.",
+      "rule": null,
+      "evidence": [
+        {
+          "family": "selector_filters",
+          "censusForm": "with a cost of N to N",
+          "occurrences": 4,
+          "cards": 4,
+          "example": "EB03-060"
+        }
+      ]
+    }
+  ]
+}

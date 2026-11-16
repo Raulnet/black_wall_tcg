@@ -72,9 +72,9 @@ parmi ces N formes et qu'elle n'en a aucune non rangée. C'est la part des carte
 
 | famille | formes rangées | occurrences rangées | non rangées (occ.) | 10 premières : occ. · cartes | 20 premières : occ. · cartes |
 |---|---|---|---|---|---|
-| `headers` | 18 | 4 153 | 12 | 90,5 % · 85,2 % | 99,7 % · 99,5 % |
+| `headers` | 20 | 4 165 | 0 | 90,5 % · 85,2 % | 100 % · 100 % |
 | `header_combinations` | 50 | 3 638 | 0 | 83,9 % · 78,5 % | 94,8 % · 92,7 % |
-| `inline_brackets` | 218 | 873 | 15 | 47,2 % · 43,7 % | 57,7 % · 54,2 % |
+| `inline_brackets` | 220 | 888 | 0 | 47,2 % · 43,7 % | 58 % · 54,6 % |
 | `types` | 73 | 1 133 | 1 | 42,9 % · 41,6 % | 66,9 % · 65,5 % |
 | `type_forms` | 12 | 1 060 | 0 | 99,8 % · 99,8 % | 100 % · 100 % |
 | `don_symbols` | 7 | 243 | 0 | 100 % · 100 % | 100 % · 100 % |
@@ -91,10 +91,10 @@ parmi ces N formes et qu'elle n'en a aucune non rangée. C'est la part des carte
 | `connectors` | 19 | 5 489 | 0 | 94,7 % · 89,6 % | 100 % · 100 % |
 | `parentheses` | 9 | 532 | 1 | 99,8 % · 99,8 % | 99,8 % · 99,8 % |
 
-- **Les en-têtes sont presque fermés** : 18 crochets rangés, **deux que le dictionnaire ne connaît pas en anglais** —
-  `[Rush: Character]` (8 cartes) et `[Unblockable]` (4 en en-tête, 11 dans le corps), les entrées `rush_character`
-  (10.1.6) et `unblockable` (10.1.7) dont la forme anglaise est `null` dans `keywords.json`. Aucun
-  `[End of Your Opponent's Turn]` n'est imprimé. Les 50 combinaisons se construisent de ces 18 crochets.
+- **Les en-têtes sont fermés** : 20 crochets rangés, chacun un mot-clef de `keywords.json`, dont `[Rush: Character]`
+  (`rush_character`, 10.1.6) et `[Unblockable]` (`unblockable`, 10.1.7) depuis sa version 1.2
+  ([fiche E4/1.3](../../../../../docs/tasks/one-piece/E4-compilateur/1.3-les-dictionnaires-fermes-du-compilateur.md#mesures-e4-1-3)).
+  Aucun `[End of Your Opponent's Turn]` n'est imprimé. Les 50 combinaisons se construisent de ces crochets.
 - **Les verbes sont peu nombreux** : 24 formes impératives couvrent 4 884 occurrences, et 20 formes en tout couvrent
   89,8 % des occurrences et 76,2 % des cartes. La longue traîne est déclarative (`… cannot attack`, `… will not`).
 - **Un sélecteur entier ne se dictionnarise pas, ses parties si** : 577 formes entières (24 % des cartes à 20 formes),
@@ -105,8 +105,8 @@ parmi ces N formes et qu'elle n'en a aucune non rangée. C'est la part des carte
 - **Les noms et les types se résolvent contre le corpus, pas contre un dictionnaire** (⚖️ E4-6) : 206 noms entre
   crochets distincts et 73 types ; un seul type n'est porté par aucune carte (`{Sugar}`).
 - **Les notes entre parenthèses sont neuf formes** (huit textes, l'un imprimé une fois sans son point), chacune la note d'un mot-clef ou du symbole cerclé ; le symbole
-  n'a pas d'entrée au dictionnaire (44 notes), ni `[Rush: Character]` et `[Unblockable]` (18). Seul `card(s)` n'est la
-  note de rien.
+  (44 notes) a son entrée dans `don-symbols.json`, que la lecture des parenthèses ne consulte pas. Seul `card(s)` n'est
+  la note de rien.
 
 ---
 
@@ -142,12 +142,12 @@ parmi ces N formes et qu'elle n'en a aucune non rangée. C'est la part des carte
 
 ## En-têtes entre crochets, un par un — `headers`
 
-Rangées : **4153** occurrences, 2573 cartes, **18 formes**. Non rangées : **12** occurrences, 12 cartes, 2 formes.
+Rangées : **4165** occurrences, 2575 cartes, **20 formes**. Non rangées : **0** occurrences, 0 cartes, 0 formes.
 
 | N premières formes | 5 | 10 | 20 | 50 | toutes |
 |---|---|---|---|---|---|
-| part des occurrences | 62.1 % | 90.5 % | 99.7 % | 99.7 % | 99.7 % |
-| part des cartes | 50.5 % | 85.2 % | 99.5 % | 99.5 % | 99.5 % |
+| part des occurrences | 62.1 % | 90.5 % | 100 % | 100 % | 100 % |
+| part des cartes | 50.5 % | 85.2 % | 100 % | 100 % | 100 % |
 
 | forme | occ. | cartes | lue comme | exemples |
 |---|---|---|---|---|
@@ -166,13 +166,6 @@ Rangées : **4153** occurrences, 2573 cartes, **18 formes**. Non rangées : **12
 | `[On Your Opponent's Attack]` | 63 | 63 | mot-clef on_opponents_attack (10.2.16, keyword) | EB01-034, EB01-037, EB04-034 |
 | `[End of Your Turn]` | 59 | 59 | mot-clef end_of_your_turn (10.2.7, keyword) | EB01-021, EB01-022, EB03-018 |
 | `[Rush]` | 25 | 25 | mot-clef rush (10.1.1, effect_keyword) | EB01-003, EB01-036, EB03-062 |
-
-**Non rangé** :
-
-| forme | occ. | cartes | lue comme | exemples |
-|---|---|---|---|---|
-| `[Rush: Character]` | 8 | 8 | ni mot-clef ni nom | EB04-011, OP16-089, OP17-003 |
-| `[Unblockable]` | 4 | 4 | ni mot-clef ni nom | OP16-032, OP16-033, OP16-096 |
 
 ## En-têtes composés (la suite des crochets qui ouvre une ligne) — `header_combinations`
 
@@ -203,12 +196,12 @@ Rangées : **3638** occurrences, 2575 cartes, **50 formes**. Non rangées : **0*
 
 ## Crochets dans le corps d'une ligne (renvois à un mot-clef, noms de carte) — `inline_brackets`
 
-Rangées : **873** occurrences, 708 cartes, **218 formes**. Non rangées : **15** occurrences, 15 cartes, 2 formes.
+Rangées : **888** occurrences, 716 cartes, **220 formes**. Non rangées : **0** occurrences, 0 cartes, 0 formes.
 
 | N premières formes | 5 | 10 | 20 | 50 | toutes |
 |---|---|---|---|---|---|
-| part des occurrences | 36.5 % | 47.2 % | 57.7 % | 73.6 % | 98.3 % |
-| part des cartes | 33.9 % | 43.7 % | 54.2 % | 70.9 % | 97.9 % |
+| part des occurrences | 36.5 % | 47.2 % | 58 % | 74.7 % | 100 % |
+| part des cartes | 33.9 % | 43.7 % | 54.6 % | 72.1 % | 100 % |
 
 | forme | occ. | cartes | lue comme | exemples |
 |---|---|---|---|---|
@@ -225,15 +218,8 @@ Rangées : **873** occurrences, 708 cartes, **218 formes**. Non rangées : **15*
 | `[Uta]` | 12 | 12 | nom de carte | EB03-003, OP01-005, OP06-011 |
 | `[On Play]` | 12 | 11 | mot-clef on_play (10.2.6, keyword) | EB05-025, EB05-050, OP06-013 |
 | `[Nami]` | 11 | 11 | nom de carte | EB02-017, EB03-060, EB05-030 |
+| `[Unblockable]` | 11 | 11 | mot-clef unblockable (10.1.7, effect_keyword) | EB04-024, OP15-047, OP15-070 |
 | `[Buggy]` | 9 | 9 | nom de carte | EB02-018, OP02-058, OP09-045 |
-| `[Trafalgar Law]` | 9 | 8 | nom de carte | EB03-062, EB04-038, OP09-030 |
-
-**Non rangé** :
-
-| forme | occ. | cartes | lue comme | exemples |
-|---|---|---|---|---|
-| `[Unblockable]` | 11 | 11 | ni mot-clef ni nom | EB04-024, OP15-047, OP15-070 |
-| `[Rush: Character]` | 4 | 4 | ni mot-clef ni nom | EB04-007, OP15-093, OP18-077 |
 
 ## Types entre accolades et textes entre guillemets — `types`
 
@@ -677,8 +663,8 @@ Rangées : **532** occurrences, 509 cartes, **9 formes**. Non rangées : **1** o
 | `(You may rest the specified number of DON!! cards in your cost area.)` | 44 | 43 | note d'un symbole de DON!! (hors dictionnaire) | OP01-002, OP01-003, OP01-042 |
 | `(This card deals N damage.)` | 25 | 25 | note du mot-clef double_attack / note du mot-clef double_attack (à distance) | EB03-050, EB04-023, OP01-068 |
 | `(When this card deals damage, the target card is trashed without activating its Trigger.)` | 21 | 21 | note du mot-clef banish / note du mot-clef banish (à distance) | OP01-067, OP01-121, OP02-095 |
-| `(This card cannot be blocked.)` | 11 | 11 | note d'un crochet hors dictionnaire [Unblockable] (à distance) / note d'un crochet hors dictionnaire [Unblockable] | EB04-024, OP15-047, OP15-070 |
-| `(This card can attack Characters on the turn in which it is played.)` | 7 | 7 | note d'un crochet hors dictionnaire [Rush: Character] | EB04-011, OP16-089, OP17-027 |
+| `(This card cannot be blocked.)` | 11 | 11 | note du mot-clef unblockable (à distance) / note du mot-clef unblockable | EB04-024, OP15-047, OP15-070 |
+| `(This card can attack Characters on the turn in which it is played.)` | 7 | 7 | note du mot-clef rush_character | EB04-011, OP16-089, OP17-027 |
 | `(You may rest the specified number of DON!! cards in your cost area)` | 1 | 1 | note d'un symbole de DON!! (hors dictionnaire) | OP01-041 |
 
 **Non rangé** :

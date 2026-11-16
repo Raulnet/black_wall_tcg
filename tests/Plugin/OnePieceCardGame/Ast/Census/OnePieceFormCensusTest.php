@@ -62,7 +62,9 @@ final class OnePieceFormCensusTest extends TestCase
     {
         self::assertRow(6, 6, 'mot-clef on_play (10.2.6, keyword)', CensusFamily::Headers, '[On Play]');
         self::assertRow(1, 1, 'mot-clef don_x (10.2.9, keyword)', CensusFamily::Headers, '[DON!! xN]');
-        self::assertRow(1, 1, 'ni mot-clef ni nom', CensusFamily::Headers, '[Rush: Character]', true);
+        // Since `keywords.json` 1.2 (one-piece E4/1.3) the English form is the dictionary's: no longer unfiled.
+        $rushCharacter = 'mot-clef rush_character (10.1.6, effect_keyword)';
+        self::assertRow(1, 1, $rushCharacter, CensusFamily::Headers, '[Rush: Character]');
         self::assertRow(1, 1, '2 crochet(s)', CensusFamily::HeaderCombinations, "[Opponent's Turn] [On K.O.]");
         self::assertRow(1, 1, '2 crochet(s)', CensusFamily::HeaderCombinations, '[Activate: Main] [Once Per Turn]');
         self::assertSame(11, self::family(CensusFamily::HeaderCombinations)['filed']['forms']);
@@ -74,7 +76,8 @@ final class OnePieceFormCensusTest extends TestCase
         self::assertRow(1, 1, 'nom de carte', CensusFamily::InlineBrackets, '[Rebecca]');
         // Neither name is printed by a card of the fixture: against the corpus, they are what is not filed.
         self::assertRow(1, 1, 'ni mot-clef ni nom', CensusFamily::InlineBrackets, '[Sanji]', true);
-        self::assertRow(1, 1, 'ni mot-clef ni nom', CensusFamily::InlineBrackets, '[Unblockable]', true);
+        $unblockable = 'mot-clef unblockable (10.1.7, effect_keyword)';
+        self::assertRow(1, 1, $unblockable, CensusFamily::InlineBrackets, '[Unblockable]');
     }
 
     public function testTheTypesAndTheirForms(): void
@@ -147,7 +150,7 @@ final class OnePieceFormCensusTest extends TestCase
         self::assertRow(
             1,
             1,
-            'note d\'un crochet hors dictionnaire [Unblockable] (à distance)',
+            'note du mot-clef unblockable (à distance)',
             CensusFamily::Parentheses,
             '(This card cannot be blocked.)',
         );
@@ -160,7 +163,7 @@ final class OnePieceFormCensusTest extends TestCase
         $headers = self::family(CensusFamily::Headers)['coverage'];
 
         self::assertSame(['top' => 5, 'occurrences' => 68.4, 'cards' => 50.0], $headers[0]);
-        self::assertSame(['top' => 'toutes', 'occurrences' => 94.7, 'cards' => 90.0], $headers[4]);
+        self::assertSame(['top' => 'toutes', 'occurrences' => 100.0, 'cards' => 100.0], $headers[4]);
         self::assertSame(97.0, self::$report['synthesis']['coveredShare']);
         self::assertRow(1, 1, '', CensusFamily::Residue, 'the same number of cards');
     }

@@ -1,0 +1,93 @@
+{
+  "version": "1.0",
+  "source": {
+    "document": "OnePiece_Regles_completes_fr_FR.md",
+    "revision": "1.2.1"
+  },
+  "durations": [
+    {
+      "id": "this_turn",
+      "definition": "L'effet dure jusqu'à la fin du tour en cours, phase de Fin comprise.",
+      "rule": "6.6.1.2",
+      "evidence": [
+        {
+          "family": "durations",
+          "censusForm": "during this turn",
+          "occurrences": 568,
+          "cards": 519,
+          "example": "EB01-002"
+        }
+      ]
+    },
+    {
+      "id": "this_battle",
+      "definition": "L'effet dure jusqu'à la fin du combat en cours.",
+      "rule": "7.1.5.3",
+      "evidence": [
+        {
+          "family": "durations",
+          "censusForm": "during this battle",
+          "occurrences": 239,
+          "cards": 231,
+          "example": "EB01-019"
+        }
+      ]
+    },
+    {
+      "id": "until_end_of_opponents_next_end_phase",
+      "definition": "L'effet dure jusqu'à la fin de la prochaine phase de Fin de l'adversaire.",
+      "rule": null,
+      "evidence": [
+        {
+          "family": "durations",
+          "censusForm": "until the end of your opponent's next End Phase",
+          "occurrences": 58,
+          "cards": 55,
+          "example": "EB03-017"
+        }
+      ]
+    },
+    {
+      "id": "until_end_of_opponents_next_turn",
+      "definition": "L'effet dure jusqu'à la fin du prochain tour de l'adversaire.",
+      "rule": null,
+      "evidence": [
+        {
+          "family": "durations",
+          "censusForm": "until the end of your opponent's next turn",
+          "occurrences": 42,
+          "cards": 42,
+          "example": "EB02-010"
+        }
+      ]
+    },
+    {
+      "id": "until_start_of_your_next_turn",
+      "definition": "L'effet dure jusqu'au début du prochain tour du joueur qui l'applique.",
+      "rule": "6.2.1",
+      "evidence": [
+        {
+          "family": "durations",
+          "censusForm": "until the start of your next turn",
+          "occurrences": 18,
+          "cards": 18,
+          "example": "EB01-001"
+        }
+      ]
+    },
+    {
+      "id": "until_end_of_your_next_turn",
+      "definition": "L'effet dure jusqu'à la fin du prochain tour du joueur qui l'applique.",
+      "rule": null,
+      "evidence": [
+        {
+          "family": "durations",
+          "censusForm": "until the end of your next turn",
+          "occurrences": 3,
+          "cards": 3,
+          "example": "OP07-018"
+        }
+      ]
+    }
+  ]
+}

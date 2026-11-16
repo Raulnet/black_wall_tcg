@@ -1,0 +1,91 @@
+{
+  "version": "1.0",
+  "source": {
+    "document": "OnePiece_Regles_completes_fr_FR.md",
+    "revision": "1.2.1"
+  },
+  "symbols": [
+    {
+      "id": "don_rest_symbol",
+      "definition": "Un coût : épuiser autant de cartes DON!! redressées de sa zone de Coût que le chiffre cerclé.",
+      "rule": "8.3.1.5",
+      "parameter": {
+        "symbol": "N",
+        "type": "integer",
+        "description": "le nombre de cartes DON!! à épuiser, le chiffre que le cercle porte"
+      },
+      "evidence": [
+        {
+          "family": "don_symbols",
+          "censusForm": "➀",
+          "occurrences": 19,
+          "cards": 19,
+          "example": "OP01-041"
+        },
+        {
+          "family": "don_symbols",
+          "censusForm": "➁",
+          "occurrences": 13,
+          "cards": 13,
+          "example": "OP01-002"
+        },
+        {
+          "family": "don_symbols",
+          "censusForm": "①",
+          "occurrences": 6,
+          "cards": 6,
+          "example": "OP01-093"
+        },
+        {
+          "family": "don_symbols",
+          "censusForm": "③",
+          "occurrences": 5,
+          "cards": 5,
+          "example": "OP01-042"
+        },
+        {
+          "family": "don_symbols",
+          "censusForm": "②",
+          "occurrences": 3,
+          "cards": 3,
+          "example": "OP02-032"
+        },
+        {
+          "family": "don_symbols",
+          "censusForm": "➃",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "OP01-003"
+        },
+        {
+          "family": "costs",
+          "censusForm": "DON(N)",
+          "occurrences": 31,
+          "cards": 30,
+          "example": "OP01-002"
+        }
+      ]
+    }
+  ],
+  "keywordReferences": [
+    {
+      "keyword": "don_minus_x",
+      "evidence": [
+        {
+          "family": "don_symbols",
+          "censusForm": "DON!! −N",
+          "occurrences": 196,
+          "cards": 189,
+          "example": "EB01-031"
+        },
+        {
+          "family": "costs",
+          "censusForm": "DON!! −N",
+          "occurrences": 173,
+          "cards": 168,
+          "example": "EB01-031"
+        }
+      ]
+    }
+  ]
+}

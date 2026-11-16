@@ -44,7 +44,7 @@ final class KeywordDictionaryTest extends TestCase
     public function test_the_dictionary_validates_its_schema(): void
     {
         self::assertSame([], JsonSchemaSubset::validate(self::json(self::DICTIONARY), self::json(self::SCHEMA)));
-        self::assertSame('1.1', self::json(self::DICTIONARY)['version']);
+        self::assertSame('1.2', self::json(self::DICTIONARY)['version']);
     }
 
     public function test_the_schema_rejects_what_it_closes(): void
@@ -174,7 +174,9 @@ final class KeywordDictionaryTest extends TestCase
     /**
      * Schema 1.1 (one-piece E1/1.3.1): every entry carries `english`, and its shape follows the French one — the same
      * brackets, the same parameter symbol printed once. Measured on the English harvest (25 pages, 2 120 printings):
-     * three keywords are printed by no English card, and keep `null` rather than a guessed translation.
+     * three keywords were printed by no English card. Schema 1.2 (one-piece E4/1.3): the whole English list (62 pages)
+     * prints `[Rush: Character]` and `[Unblockable]`; `[End of Your Opponent's Turn]` is printed by none, and keeps
+     * `null` rather than a guessed translation.
      */
     public function test_every_entry_has_its_english_form_or_an_avowed_null(): void
     {
@@ -196,9 +198,9 @@ final class KeywordDictionaryTest extends TestCase
             }
         }
 
-        self::assertSame(['rush_character', 'unblockable', 'end_of_opponents_turn'], $absent);
+        self::assertSame(['end_of_opponents_turn'], $absent);
         self::assertSame(array_values(array_unique($forms)), $forms, 'no English form twice');
-        self::assertCount(22, $forms, '21 English forms and one variant');
+        self::assertCount(24, $forms, '23 English forms and one variant');
     }
 
     /**

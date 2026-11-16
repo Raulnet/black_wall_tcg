@@ -1,5 +1,5 @@
 {
-  "version": "1.1",
+  "version": "1.2",
   "source": {
     "document": "OnePiece_Regles_completes_fr_FR.md",
     "revision": "1.2.1",
@@ -18,6 +18,8 @@
         "card": "OP01-008",
         "variants": []
       },
+      "role": "effect_keyword",
+      "roleRule": "10.1.1.1",
       "defined": true
     },
     {
@@ -32,6 +34,8 @@
         "card": "OP01-068",
         "variants": []
       },
+      "role": "effect_keyword",
+      "roleRule": "10.1.2.1",
       "defined": true
     },
     {
@@ -46,6 +50,8 @@
         "card": "OP01-067",
         "variants": []
       },
+      "role": "effect_keyword",
+      "roleRule": "10.1.3.1",
       "defined": true
     },
     {
@@ -60,6 +66,8 @@
         "card": "OP01-014",
         "variants": []
       },
+      "role": "effect_keyword",
+      "roleRule": "10.1.4.1",
       "defined": true
     },
     {
@@ -74,6 +82,8 @@
         "card": "OP01-009",
         "variants": []
       },
+      "role": "effect_keyword",
+      "roleRule": "10.1.5.1",
       "seeAlso": [
         "2.11"
       ],
@@ -86,7 +96,13 @@
       "rule": "10.1.6",
       "bracketed": true,
       "variants": [],
-      "english": null,
+      "english": {
+        "printed": "[Rush: Character]",
+        "card": "EB04-011",
+        "variants": []
+      },
+      "role": "effect_keyword",
+      "roleRule": "10.1.6.1",
       "defined": true
     },
     {
@@ -96,7 +112,13 @@
       "rule": "10.1.7",
       "bracketed": true,
       "variants": [],
-      "english": null,
+      "english": {
+        "printed": "[Unblockable]",
+        "card": "OP16-032",
+        "variants": []
+      },
+      "role": "effect_keyword",
+      "roleRule": "10.1.7.1",
       "defined": true
     },
     {
@@ -111,6 +133,8 @@
         "card": "OP01-007",
         "variants": []
       },
+      "role": "instruction",
+      "roleRule": "10.2.1.2",
       "defined": true
     },
     {
@@ -125,6 +149,8 @@
         "card": "OP01-002",
         "variants": []
       },
+      "role": "activation_window",
+      "roleRule": "8.1.3.2.1",
       "defined": true
     },
     {
@@ -139,6 +165,8 @@
         "card": "OP01-027",
         "variants": []
       },
+      "role": "activation_window",
+      "roleRule": "8.1.3.2.1",
       "defined": true
     },
     {
@@ -153,6 +181,8 @@
         "card": "OP01-026",
         "variants": []
       },
+      "role": "activation_window",
+      "roleRule": "10.2.4.1",
       "defined": true
     },
     {
@@ -167,6 +197,8 @@
         "card": "OP01-015",
         "variants": []
       },
+      "role": "automatic_window",
+      "roleRule": "8.1.3.1.1",
       "defined": true
     },
     {
@@ -181,6 +213,8 @@
         "card": "OP01-005",
         "variants": []
       },
+      "role": "automatic_window",
+      "roleRule": "8.1.3.1.1",
       "defined": true
     },
     {
@@ -195,6 +229,8 @@
         "card": "OP02-001",
         "variants": []
       },
+      "role": "automatic_window",
+      "roleRule": "8.1.3.1.1",
       "defined": true
     },
     {
@@ -205,6 +241,8 @@
       "bracketed": true,
       "variants": [],
       "english": null,
+      "role": "automatic_window",
+      "roleRule": "8.1.3.1.1",
       "defined": true
     },
     {
@@ -236,6 +274,8 @@
         "card": "OP01-001",
         "variants": []
       },
+      "role": "validity_condition",
+      "roleRule": "8.3.2.3",
       "seeAlso": [
         "8.3.2.3"
       ],
@@ -263,6 +303,8 @@
           }
         ]
       },
+      "role": "cost",
+      "roleRule": "8.3.1.6",
       "seeAlso": [
         "8.3.1.6"
       ],
@@ -280,6 +322,8 @@
         "card": "OP01-001",
         "variants": []
       },
+      "role": "validity_condition",
+      "roleRule": "8.3.2.4",
       "defined": true
     },
     {
@@ -294,6 +338,8 @@
         "card": "OP01-019",
         "variants": []
       },
+      "role": "validity_condition",
+      "roleRule": "8.3.2.5",
       "defined": true
     },
     {
@@ -308,6 +354,8 @@
         "card": "OP01-002",
         "variants": []
       },
+      "role": "validity_condition",
+      "roleRule": "10.2.13.1",
       "defined": true
     },
     {
@@ -322,6 +370,8 @@
         "card": "OP05-085",
         "variants": []
       },
+      "role": "instruction",
+      "roleRule": "10.2.14.1",
       "defined": true
     },
     {
@@ -336,6 +386,8 @@
         "card": "OP01-014",
         "variants": []
       },
+      "role": "automatic_window",
+      "roleRule": "8.1.3.1.1",
       "defined": true
     },
     {
@@ -350,6 +402,8 @@
         "card": "OP04-021",
         "variants": []
       },
+      "role": "automatic_window",
+      "roleRule": "7.1.1.3",
       "defined": true
     },
     {
@@ -364,6 +418,8 @@
         "card": "OP01-007",
         "variants": []
       },
+      "role": "automatic_window",
+      "roleRule": "8.1.3.1.1",
       "defined": true
     }
   ]
