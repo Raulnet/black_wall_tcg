@@ -14,7 +14,6 @@ segments.
 | `Ast/Segmentation/NoteReader.php` | une parenthèse : note écartée ou gardée |
 | `Ast/Segmentation/SegmenterVocabulary.php` | ce que le segmenteur lit du lexique d'une langue |
 | `Ast/Segmentation/SegmentedSection.php`, `EffectSegment.php`, `SegmentCost.php`, `Clause.php`, `ClauseOption.php`, `SegmentPart.php` | ce qu'il rend |
-| `Resources/Dictionary/lexicon.en.segmenter.json` | les formes des connecteurs que le lexique ne porte pas encore |
 | `tools/onepiece/ast/segmenter-measure.php` | la mesure sur le corpus suivi et sur les sections du recensement |
 
 ## Ce qu'il rend
@@ -42,7 +41,7 @@ mot-clef, le symbole, la valeur, le lien ou la raison qu'elle porte.
 | `body` | le texte d'une clause, laissé en jetons | — |
 | `replacement` | `instead` qui ferme une clause | 8.1.3.4 |
 | `according_to_rules` | `according to the rules`, `Under the rules of this game` | 8.1.3.3.3 |
-| `option_marker` | la puce `•`, ou le tiret imprimé à sa place (`ST07-010`, `ST07-015`) | — |
+| `option_marker` | un jeton `bullet` : la puce `•`, ou le tiret que le lexeur lit comme elle en tête de ligne (`ST07-010`, `ST07-015`) | — |
 | `note_dropped` | une note explicative, écartée et comptée, avec le mot-clef ou le symbole qu'elle explique | 2.8.4.1 |
 | `note_kept` | une parenthèse qui n'est la note d'aucun mot-clef, gardée comme écart à relire | 2.8.4.2 |
 | `punctuation`, `space` | la virgule ou le point qui ferme une partie ; les blancs, sauts de ligne compris | — |
@@ -169,11 +168,10 @@ Le segmenteur **délimite**, il ne comprend pas :
 Toute forme imprimée vient du lexique de la langue, compilée par sa lecture de référence (`LexiconFormPattern`) et
 lue sur des jetons entiers : les fenêtres de `windows.json`, `instead` (`effect-categories:replacement`), les verbes,
 `you` (`selector:self_player`) suivi d'un marqueur du repli `optional` (`may`), les restrictions sans crochets, les
-abréviations finies par un point, les signes moins (le tiret d'une option). **Les connecteurs n'ont pas encore
-d'entrée dans le lexique** : `then`, `if`, `and`, `or` et `according to the rules` / `under the rules of this game`
-sont lus de `lexicon.en.segmenter.json`, dans la notation du lexique, chaque forme avec ses cartes — un fichier à
-reverser dans `lexicon.en.json` sous un dictionnaire des connecteurs, puis à retirer. Le code n'écrit que des
-identifiants de dictionnaire, des rôles de mot-clef et la typographie (`;`, `:`, `•`, les parenthèses).
+abréviations finies par un point, et les **connecteurs** — les entrées de `connectors.json` (`then` 4.10.2, `if`
+4.10.1, `and`, `or`, `according_to_rules` 8.1.3.3.3), chacune lue comme un groupe nommé par son identifiant. Le code
+n'écrit que des identifiants de dictionnaire, des rôles de mot-clef et la typographie (`;`, `:`, les parenthèses) ; une
+option s'ouvre sur un jeton `bullet`, quel que soit le caractère imprimé.
 
 ## Ce que le segmenteur ne voit pas
 

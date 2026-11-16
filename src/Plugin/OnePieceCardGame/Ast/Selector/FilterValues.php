@@ -13,12 +13,14 @@ use App\Plugin\OnePieceCardGame\Ast\Lexing\TokenKind;
  * state, a keyword. The VALUE comes from the token, never from a word: `{n}` is a `number` token, `{type}` a `type`
  * token, `{name}` a `card_name` (a `keyword` token there is the keyword filter `has_keyword`).
  *
- * A colour and an attribute are read as filters but left `resolved: false` with no value: the lexicon lists the
- * colour words (`red`…) without the identifier each one is (`rouge`…), and prints no attribute word at all.
+ * A colour and an attribute take the value of `OnePieceColor` / `OnePieceAttribute` the lexicon's variable leads
+ * their printed word to (`red` → `rouge`, `<Slash>` → `tranche`); a word the table does not lead to a value leaves
+ * the filter `resolved: false`, with no value. A filter printed after the `negation` fold's marker is `negated`.
  */
 final readonly class FilterValues
 {
-    private const UNMAPPED = ['color', 'attribute'];
+    /** The filter id => the variable of the lexicon whose `values` give its value, and the key of the value. */
+    private const VALUED = ['color' => 'color', 'attribute' => 'attribute'];
 
     public function __construct(
         private TokenStream $stream,
@@ -31,6 +33,17 @@ final readonly class FilterValues
      */
     public function read(FormMatch $match): array
     {
+        [$filters, $last] = $this->values($match);
+        if ($match->negated) {
+            $filters = array_map(static fn (array $filter): array => ['negated' => true] + $filter, $filters);
+        }
+
+        return [$filters, $last];
+    }
+
+    /** @return array{list<array<string, mixed>>, int} */
+    private function values(FormMatch $match): array
+    {
         $id = $match->entry->id;
         if ($match->entry->dictionary === 'card-states') {
             return [[self::filter('state', ['state' => $id])], $match->last];
@@ -40,12 +53,13 @@ final readonly class FilterValues
         }
 
         return match ($id) {
-            'name' => $this->name($match),
+            'name', 'has_keyword' => $this->name($match),
+            'color', 'attribute' => [[$this->valued($match, $id)], $match->last],
             'other_than' => $this->otherThan($match),
             'type' => [$this->types($match), $match->last],
             'type_including' => [[self::filter('type_including', $this->references($match, TokenKind::Quote)[0]
                 ?? null)], $match->last],
-            default => [[self::filter($id, null, resolved: !\in_array($id, self::UNMAPPED, true))], $match->last],
+            default => [[self::filter($id, null)], $match->last],
         };
     }
 
@@ -74,19 +88,44 @@ final readonly class FilterValues
     }
 
     /**
-     * `{name}`: a card name (`name`), or a keyword between brackets (`has_keyword`).
+     * `{name}` or `with a {name}`: a card name (`name`), or a keyword between brackets (`has_keyword`). A
+     * `has_keyword` form whose brackets hold a card name is left unresolved, never read as a name.
      *
      * @return array{list<array<string, mixed>>, int}
      */
     private function name(FormMatch $match): array
     {
-        $token = $this->stream->tokens[$match->first];
-        if ($token->kind === TokenKind::Keyword) {
-            return [[self::filter('has_keyword', ['keyword' => $token->keyword])], $match->last];
+        $keyword = $this->stream->ofKind($match->first, $match->last, TokenKind::Keyword)[0] ?? null;
+        if ($keyword !== null) {
+            return [[self::filter('has_keyword', ['keyword' => $keyword->keyword])], $match->last];
         }
-        [$value, $last] = $this->names($match->first);
+        $name = $this->stream->ofKind($match->first, $match->last, TokenKind::CardName)[0] ?? null;
+        if ($match->entry->id !== 'name' || $name === null) {
+            return [[self::filter($match->entry->id, null, resolved: false)], $match->last];
+        }
+        $index = array_search($name, $this->stream->tokens, true);
+        [$value, $last] = $this->names(\is_int($index) ? $index : $match->first);
 
         return [[self::filter('name', $value)], $last];
+    }
+
+    /**
+     * A colour or an attribute: the enum value the lexicon's variable leads the printed word (or the content between
+     * chevrons) to; unresolved, with no value, when the table leads it nowhere.
+     *
+     * @return array<string, mixed>
+     */
+    private function valued(FormMatch $match, string $id): array
+    {
+        $values = ($this->grammar->forms->table->variables[self::VALUED[$id]] ?? null)->values ?? [];
+        foreach (\array_slice($this->stream->tokens, $match->first, $match->last - $match->first + 1) as $token) {
+            $value = $values[$token->inner ?? $token->text] ?? null;
+            if ($value !== null) {
+                return self::filter($id, [$id => $value]);
+            }
+        }
+
+        return self::filter($id, null, resolved: false);
     }
 
     /**

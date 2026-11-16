@@ -5,13 +5,16 @@ declare(strict_types=1);
 namespace App\Plugin\OnePieceCardGame\Ast\Lexing;
 
 use App\Plugin\OnePieceCardGame\Ast\Lexicon\LexiconEntry;
+use App\Plugin\OnePieceCardGame\Ast\Lexicon\LexiconFold;
 use App\Plugin\OnePieceCardGame\Ast\Lexicon\LexiconTable;
 
 /**
  * **What the lexer of ONE language reads from that language's lexicon** (one-piece E4/2.1): the delimiters of the
  * `delimited` variables (`{type}`, `{quote}`, `{name}`, `{attribute}`), the minus signs of the `minus_sign` fold, the
- * characters each `equivalents` fold reads as another (the folded view of a token), and the compiled forms of the
- * `DON!! −X` cost. Nothing here is a word of a language: every printed character comes from the table.
+ * characters each `equivalents` fold reads as another (the folded view of a token), the characters a fold reads as
+ * another at the head of a line only (the dash printed for a bullet), the circled digits of `don-symbols` and the
+ * value each one carries, and the compiled forms of the `DON!! −X` cost. Nothing here is a word of a language, and no
+ * character is: every printed character comes from the table.
  *
  * The `DON!! −X` forms are compiled here and not by `LexiconFormPattern::compile()` on purpose: that reading adds the
  * `optional` fold's marker in front of a `keywords` form, so `may DON!! −1` would become ONE token, swallowing a word
@@ -29,6 +32,7 @@ final readonly class LexerAlphabet
     ];
 
     private const DON_MINUS = 'keywords:don_minus_x';
+    private const DON_SYMBOLS = 'don-symbols';
 
     /**
      * @param array<string, array{kind: TokenKind, close: string}> $openers   opening delimiter => kind and closing one
@@ -36,6 +40,9 @@ final readonly class LexerAlphabet
      * @param list<string>                                          $minus     the minus signs, canonical first
      * @param array<string, string>                                 $fold      character => the character it reads as
      * @param list<string>                                          $donMinus  anchored PCRE, the value in group 1
+     * @param array<string, string>                                 $lineStart character => the one it reads as, at
+     *                                                                         the head of a line only
+     * @param array<string, int>                                    $symbols   circled digit => its value
      */
     public function __construct(
         public array $openers,
@@ -44,6 +51,8 @@ final readonly class LexerAlphabet
         public array $fold,
         public array $donMinus,
         public string $donMinusKeyword,
+        public array $lineStart = [],
+        public array $symbols = [],
     ) {
     }
 
@@ -63,10 +72,15 @@ final readonly class LexerAlphabet
         }
         $fold = [];
         $minus = [];
+        $lineStart = [];
         foreach ($table->folds as $lexiconFold) {
             foreach ($lexiconFold->equivalents as $group) {
                 foreach ($group as $character) {
-                    $fold[$character] = $group[0];
+                    if ($lexiconFold->everywhere()) {
+                        $fold[$character] = $group[0];
+                    } elseif ($lexiconFold->position === LexiconFold::LINE_START && $character !== $group[0]) {
+                        $lineStart[$character] = $group[0];
+                    }
                 }
                 if ($lexiconFold->id === 'minus_sign') {
                     array_push($minus, ...$group);
@@ -75,7 +89,22 @@ final readonly class LexerAlphabet
         }
         [$keyword, $donMinus] = self::donMinus($table, $fold);
 
-        return new self($openers, $closers, $minus, $fold, $donMinus, $keyword);
+        return new self($openers, $closers, $minus, $fold, $donMinus, $keyword, $lineStart, self::symbols($table));
+    }
+
+    /** @return array<string, int> each one-character form of a `don-symbols` entry that carries a value => that value */
+    private static function symbols(LexiconTable $table): array
+    {
+        $symbols = [];
+        foreach ($table->entries() as $entry) {
+            foreach ($entry->dictionary === self::DON_SYMBOLS ? $table->forms($entry) : [] as $form) {
+                if ($form->value !== null && mb_strlen($form->text) === 1) {
+                    $symbols[$form->text] = $form->value;
+                }
+            }
+        }
+
+        return $symbols;
     }
 
     /** The text with each character of an `equivalents` fold read as the first of its group. */

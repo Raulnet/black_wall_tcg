@@ -234,12 +234,34 @@ final class OnePieceTextLexerTest extends TestCase
         self::assertSame(['opponent’s', "opponent's"], [$curly->text, $curly->folded]);
     }
 
-    public function test_a_hyphen_opening_an_option_is_unknown_and_counted(): void
+    public function test_a_hyphen_opening_an_option_is_a_bullet_and_keeps_its_text(): void
     {
-        $unknown = self::lex(self::face('ST07-010'))->ofKind(TokenKind::Unknown);
+        $lexed = self::lex(self::face('ST07-010'));
+        $bullets = $lexed->ofKind(TokenKind::Bullet);
 
-        self::assertCount(2, $unknown);
-        self::assertSame('-', $unknown[0]->text);
+        self::assertSame([], $lexed->ofKind(TokenKind::Unknown));
+        self::assertCount(2, $bullets);
+        self::assertSame(['-', '•'], [$bullets[0]->text, $bullets[0]->folded]);
+        self::assertSame(self::face('ST07-010'), $lexed->text());
+    }
+
+    public function test_a_hyphen_anywhere_but_at_the_head_of_a_line_is_never_a_bullet(): void
+    {
+        $lexed = self::lex("Trash 1 card - then draw 1 card.\n  - Draw 1 card.\n-2000 power");
+        $kinds = array_map(static fn (Token $t): string => $t->kind->value . ' ' . $t->text, $lexed->tokens);
+
+        self::assertContains('unknown -', $kinds, 'in the middle of a line, a dash stays what it was');
+        self::assertCount(1, $lexed->ofKind(TokenKind::Bullet), 'after white space opening a line, it is one');
+        self::assertSame(-2000, self::first(self::lex('-2000 power'), TokenKind::Number)->value);
+    }
+
+    public function test_a_circled_digit_is_read_from_the_lexicon_with_its_value(): void
+    {
+        $symbols = self::lex('➀ ② ➃ ⑤')->ofKind(TokenKind::DonSymbol);
+
+        // `⑤` is printed by no card: no form of the lexicon, so no DON!! symbol (⚖️ E4-7).
+        self::assertSame([1, 2, 4], array_map(static fn (Token $t): ?int => $t->value, $symbols));
+        self::assertNotSame(TokenKind::DonSymbol, self::lex('⑤')->tokens[0]->kind);
     }
 
     public function test_an_unclosed_or_nested_bracket_is_reported_not_guessed(): void

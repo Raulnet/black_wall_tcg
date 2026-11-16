@@ -19,10 +19,11 @@ use App\Plugin\OnePieceCardGame\Service\Keyword\OnePieceKeywordExtractor;
  * word `K.O` and a period, glued): that is the parsers' work (E4/2.2 to 2.5), which read the token positions.
  *
  * **No word of a language is written here.** The language is a parameter: its delimiters, its minus signs, its
- * equivalent characters and its `DON!! −X` forms come from its lexicon ({@see LexerAlphabet}); whether a `[…]` span is
+ * equivalent characters, its circled digits and their values, the dash it prints for a bullet at the head of a line,
+ * and its `DON!! −X` forms come from its lexicon ({@see LexerAlphabet}); whether a `[…]` span is
  * a keyword comes from `keywords.json`, read by {@see OnePieceKeywordExtractor} at its two attested normalisations
  * (a span it does not recognise is a card name — `bracket-exclusions.json` lists names too, never keywords). What is
- * written here is typography: the punctuation marks, the joiners inside a word, the circled digits.
+ * written here is typography: the punctuation marks and the joiners inside a word.
  *
  * **Nothing is dropped nor normalised**: each token keeps its exact text and its position in code points, and
  * {@see LexedText::text()} gives the section back. An opening delimiter that does not close on its line, or a closing
@@ -47,9 +48,6 @@ final class OnePieceTextLexer
         ')' => TokenKind::ParenClose,
     ];
 
-    /** The circled digits a DON!! symbol prints: `①`…`⑳` and the dingbats `➀`…`➉`, each worth its offset + 1. */
-    private const DON_SYMBOLS = [[0x2460, 0x2473], [0x2780, 0x2789]];
-
     /** @var array<string, LexerAlphabet> */
     private array $alphabets = [];
 
@@ -68,12 +66,14 @@ final class OnePieceTextLexer
         $tokens = [];
         $byte = 0;
         $point = 0;
+        $lineStart = true;
         $length = \strlen($text);
         while ($byte < $length) {
-            $token = $this->next($text, $byte, $point, $alphabet, $language);
+            $token = $this->next($text, $byte, $point, $alphabet, $language, $lineStart);
             $tokens[] = $token;
             $byte += \strlen($token->text);
             $point = $token->end;
+            $lineStart = $token->kind === TokenKind::Newline || ($lineStart && $token->kind === TokenKind::Space);
         }
 
         return new LexedText($language, $tokens);
@@ -84,8 +84,15 @@ final class OnePieceTextLexer
         return $this->alphabets[$language] ??= LexerAlphabet::of($this->lexicon->table($language));
     }
 
-    private function next(string $text, int $byte, int $point, LexerAlphabet $alphabet, string $language): Token
-    {
+    /** The token at this byte; `$lineStart` says that only white space precedes it on its line. */
+    private function next(
+        string $text,
+        int $byte,
+        int $point,
+        LexerAlphabet $alphabet,
+        string $language,
+        bool $lineStart,
+    ): Token {
         $at = static fn (string $pattern): ?array => preg_match($pattern, $text, $m, 0, $byte) === 1 ? $m : null;
         $make = fn (TokenKind $kind, string $printed, ?int $value = null, ?string $keyword = null): Token
             => $this->token($kind, $printed, $point, $alphabet, $value, $keyword);
@@ -111,7 +118,7 @@ final class OnePieceTextLexer
             return $make(TokenKind::Number, $m[0], $sign * (int) $m[2]);
         }
         $character = mb_substr(substr($text, $byte, 4), 0, 1);
-        $symbol = self::donSymbol($character);
+        $symbol = $alphabet->symbols[$character] ?? null;
         if ($symbol !== null) {
             return $make(TokenKind::DonSymbol, $character, $symbol);
         }
@@ -119,6 +126,13 @@ final class OnePieceTextLexer
             return preg_match(self::DIGITS, $m[0]) === 1
                 ? $make(TokenKind::Number, $m[0], (int) $m[0])
                 : $make(TokenKind::Word, $m[0]);
+        }
+
+        $standsFor = $lineStart ? $alphabet->lineStart[$character] ?? null : null;
+        if ($standsFor !== null && isset(self::PUNCTUATION[$standsFor])) {
+            $end = $point + mb_strlen($character);
+
+            return new Token(self::PUNCTUATION[$standsFor], $character, $point, $end, $standsFor);
         }
 
         return $make(self::PUNCTUATION[$character] ?? TokenKind::Unknown, $character);
@@ -204,17 +218,5 @@ final class OnePieceTextLexer
         $signs = array_map($quote, [self::PLUS, ...$alphabet->minus]);
 
         return '/\G(' . implode('|', $signs) . ')(\d+)(?![\p{L}\p{N}])/u';
-    }
-
-    private static function donSymbol(string $character): ?int
-    {
-        $code = (int) mb_ord($character);
-        foreach (self::DON_SYMBOLS as [$first, $last]) {
-            if ($code >= $first && $code <= $last) {
-                return $code - $first + 1;
-            }
-        }
-
-        return null;
     }
 }

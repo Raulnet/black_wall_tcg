@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\OnePieceCardGame\Ast\Segmentation;
 
-use App\Plugin\OnePieceCardGame\Ast\Lexicon\LexiconEntry;
-use App\Plugin\OnePieceCardGame\Ast\Lexicon\LexiconForm;
-use App\Plugin\OnePieceCardGame\Ast\Lexicon\LexiconFormPattern;
 use App\Plugin\OnePieceCardGame\Ast\Lexicon\OnePieceLexicon;
 use App\Plugin\OnePieceCardGame\Ast\Lexing\OnePieceTextLexer;
 use App\Plugin\OnePieceCardGame\Ast\Segmentation\Clause;
@@ -23,8 +20,8 @@ use PHPUnit\Framework\TestCase;
 /**
  * **The effect segmenter of the One Piece text compiler** (one-piece E4/2.2) on REAL texts: the ten CardAst fixtures,
  * whose effects, headers, costs, clauses and dropped notes are the target; then one case per rule of the cut, on
- * cards of the tracked corpus; the exact tiling of every English section; determinism; and the cards that print each
- * form of the segmenter supplement of the lexicon.
+ * cards of the tracked corpus; the exact tiling of every English section; determinism. The connectors are the
+ * lexicon's (`connectors.json`, E4/1.4.1), whose test checks the cards of each form.
  */
 final class OnePieceEffectSegmenterTest extends TestCase
 {
@@ -390,29 +387,5 @@ final class OnePieceEffectSegmenterTest extends TestCase
         $text = self::face('EB01-052');
 
         self::assertSame($dump(self::segment($text)), $dump(self::segment($text)));
-    }
-
-    public function test_every_form_of_the_segmenter_supplement_is_printed_by_its_cards(): void
-    {
-        $dictionary = self::PLUGIN . '/Resources/Dictionary';
-        $table = (new OnePieceLexicon($dictionary))->table('en');
-        $supplement = json_decode((string) file_get_contents($dictionary . '/lexicon.en.segmenter.json'), true);
-        self::assertSame('en', $supplement['language']);
-        foreach ($supplement['entries'] as $data) {
-            $entry = new LexiconEntry($data['dictionary'], $data['id']);
-            self::assertSame([], $table->forms($entry), "{$entry->key()} is not in the lexicon yet");
-            foreach ($data['forms'] as $form) {
-                $pattern = LexiconFormPattern::compile(new LexiconForm($form['form'], $form['cards']), $table, $entry);
-                self::assertNotEmpty($form['cards']);
-                foreach ($form['cards'] as $card) {
-                    $face = self::faces()[$card] ?? [];
-                    self::assertMatchesRegularExpression(
-                        $pattern,
-                        ($face['text'] ?? '') . "\n" . ($face['triggerText'] ?? ''),
-                        "{$card} prints \"{$form['form']}\"",
-                    );
-                }
-            }
-        }
     }
 }

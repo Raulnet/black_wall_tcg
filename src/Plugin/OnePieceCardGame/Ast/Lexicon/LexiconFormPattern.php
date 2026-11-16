@@ -62,7 +62,7 @@ final class LexiconFormPattern
     {
         $map = [];
         foreach ($table->folds as $fold) {
-            foreach ($fold->equivalents as $group) {
+            foreach ($fold->everywhere() ? $fold->equivalents : [] as $group) {
                 $map[$group[0]] = $group;
             }
         }

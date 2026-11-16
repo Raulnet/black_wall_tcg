@@ -29,7 +29,16 @@ final class SelectorForms
     /** @var array<string, string> a character of an `equivalents` fold => the first of its group */
     private array $equivalents = [];
 
-    public function __construct(public readonly LexiconTable $table)
+    /** @var list<string> the markers of the `negation` fold (`without a`), longest first */
+    private array $negations = [];
+
+    private const NEGATION = 'negation';
+
+    /**
+     * @param list<string> $negatable the entry keys a marker of the `negation` fold may precede (the filters): the
+     *                                fold names a dictionary, the grammar narrows it to one part
+     */
+    public function __construct(public readonly LexiconTable $table, private readonly array $negatable = [])
     {
         foreach ($table->entries() as $entry) {
             foreach ($table->forms($entry) as $form) {
@@ -43,7 +52,10 @@ final class SelectorForms
             if ($fold->kind === 'read' && \in_array('selector', $fold->dictionaries, true)) {
                 array_push($this->suffixes, ...$fold->suffixes);
             }
-            foreach ($fold->equivalents as $group) {
+            if ($fold->id === self::NEGATION) {
+                array_push($this->negations, ...$fold->markers);
+            }
+            foreach ($fold->everywhere() ? $fold->equivalents : [] as $group) {
                 foreach ($group as $character) {
                     $this->equivalents[$character] = $group[0];
                 }
@@ -71,12 +83,23 @@ final class SelectorForms
                 if (preg_match($pattern, $stream->text, $match, 0, $offset) !== 1 || $match[0] === '') {
                     continue;
                 }
+                $negated = $this->negated($match[0], $form);
+                if ($negated && !\in_array($key, $this->negatable, true)) {
+                    continue;
+                }
                 $length = \strlen($match[0]);
                 $last = $stream->tokenEndingAt($offset + $length);
                 if ($last === null || $length < $bestLength || ($length === $bestLength && $printed <= $bestPrinted)) {
                     continue;
                 }
-                $best = new FormMatch($entry, $form, $index, $last, $this->suffixed($match[0], $form));
+                $best = new FormMatch(
+                    $entry,
+                    $form,
+                    $index,
+                    $last,
+                    $this->suffixed($match[0], $form),
+                    $negated,
+                );
                 $bestLength = $length;
                 $bestPrinted = $printed;
             }
@@ -123,6 +146,19 @@ final class SelectorForms
             array_keys($this->patterns),
             static fn (string $key): bool => str_starts_with($key, $dictionary . ':'),
         ));
+    }
+
+    /** Whether a marker of the `negation` fold, which the form itself does not print, opens the match. */
+    private function negated(string $matched, LexiconForm $form): bool
+    {
+        $folded = lcfirst(strtr($matched, $this->equivalents));
+        foreach ($this->negations as $marker) {
+            if (str_starts_with($folded, $marker . ' ') && !str_starts_with($form->text, $marker)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function suffixed(string $matched, LexiconForm $form): bool

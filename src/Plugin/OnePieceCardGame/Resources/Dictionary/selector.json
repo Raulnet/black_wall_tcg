@@ -1,5 +1,5 @@
 {
-  "version": "1.1",
+  "version": "1.2",
   "source": {
     "document": "OnePiece_Regles_completes_fr_FR.md",
     "revision": "1.2.1"
@@ -1337,6 +1337,47 @@
           "cards": 1,
           "example": "OP15-106"
         }
+      ]
+    },
+    {
+      "parts": [
+        "leader",
+        "character"
+      ],
+      "cards": [
+        "EB05-001",
+        "EB05-030",
+        "EB05-049"
+      ]
+    },
+    {
+      "parts": [
+        "don_card",
+        "character"
+      ],
+      "cards": [
+        "EB03-061",
+        "OP06-020",
+        "OP09-036"
+      ]
+    },
+    {
+      "parts": [
+        "character",
+        "don_card"
+      ],
+      "cards": [
+        "OP06-035",
+        "OP07-026"
+      ]
+    },
+    {
+      "parts": [
+        "character",
+        "stage"
+      ],
+      "cards": [
+        "OP14-021"
       ]
     }
   ]

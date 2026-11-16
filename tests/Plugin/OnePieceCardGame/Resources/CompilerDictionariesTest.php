@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\OnePieceCardGame\Resources;
 
+use App\Plugin\OnePieceCardGame\Ast\Lexicon\LexiconEntry;
+use App\Plugin\OnePieceCardGame\Ast\Lexicon\LexiconForm;
+use App\Plugin\OnePieceCardGame\Ast\Lexicon\OnePieceLexicon;
 use App\Plugin\OnePieceCardGame\Schema\JsonSchemaSubset;
 use App\Plugin\OnePieceCardGame\Service\RuleImport\OnePieceRulebookParser;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -11,7 +14,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * **The closed dictionaries of the text compiler, held against their schemas, against each other and against the
- * rulebook** (one-piece E4/1.3, ADR 0209 ; remis d'accord par E4/1.3.1, ADR 0210).
+ * rulebook** (one-piece E4/1.3, ADR 0209 ; remis d'accord par E4/1.3.1, ADR 0210, et E4/1.4.1, ADR 0211).
  *
  * Each dictionary names what the English card text prints — a verb, a window, a selector part, a zone — and says what
  * it does; none carries a printed form (that is the lexicon, E4/1.4). Every identifier is defined ONCE across all of
@@ -42,14 +45,19 @@ final class CompilerDictionariesTest extends TestCase
         'modifiers.json' => ['Modifiers.schema.json', ['modifiers']],
         'don-symbols.json' => ['DonSymbols.schema.json', ['symbols']],
         'phases.json' => ['Phases.schema.json', ['phases']],
+        'connectors.json' => ['Connectors.schema.json', ['connectors']],
     ];
 
-    /** The version each file carries: those E4/1.3.1 changed went to 1.1 (ADR 0210). */
+    /** The version each file carries: E4/1.3.1 (ADR 0210) took four to 1.1, E4/1.4.1 (ADR 0211) `selector` to 1.2. */
     private const VERSIONS = [
         'effect-categories.json' => '1.0', 'windows.json' => '1.1', 'instructions.json' => '1.0',
-        'predicates.json' => '1.0', 'selector.json' => '1.1', 'zones.json' => '1.1', 'card-states.json' => '1.0',
+        'predicates.json' => '1.0', 'selector.json' => '1.2', 'zones.json' => '1.1', 'card-states.json' => '1.0',
         'durations.json' => '1.1', 'modifiers.json' => '1.0', 'don-symbols.json' => '1.0', 'phases.json' => '1.0',
+        'connectors.json' => '1.0',
     ];
+
+    /** The links of `CardAst.schema.json` (`Link`), each a connector — the schema keeps its own vocabulary. */
+    private const LINKS = ['then', 'if', 'and'];
 
     /** @var array<string, true>|null */
     private static ?array $rules = null;
@@ -117,9 +125,9 @@ final class CompilerDictionariesTest extends TestCase
         $counts = array_count_values($ids);
 
         self::assertSame([], array_keys(array_filter($counts, static fn (int $n): bool => $n > 1)));
-        // Measured: 24 keywords, the 120 entries of the 1.3, `phases.json` (5) and the four of E4/1.3.1
-        // (`source`, `destination`, `location`, `self_player`, `has_counter`).
-        self::assertCount(24 + 120 + 5 + 5, $ids);
+        // Measured: 24 keywords, the 120 entries of the 1.3, `phases.json` (5), the five of E4/1.3.1
+        // (`source`, `destination`, `location`, `self_player`, `has_counter`) and `connectors.json` (5, E4/1.4.1).
+        self::assertCount(24 + 120 + 5 + 5 + 5, $ids);
     }
 
     public function test_every_rule_cited_exists_in_the_rulebook(): void
@@ -140,8 +148,9 @@ final class CompilerDictionariesTest extends TestCase
 
         // Measured: 74 entries cite a rule, 56 name none — the rulebook does not define them. E4/1.3.1 added
         // 4.2.1 (`self_player`) and 2.10 (`has_counter`), and withdrew 2.2.4.2 from `character_card`, which the
-        // English text prints for a Character in any zone; the five phases cite 6.2 to 6.6.
-        self::assertSame(74, $cited);
+        // English text prints for a Character in any zone; the five phases cite 6.2 to 6.6. E4/1.4.1 added 4.10.2
+        // (`then`), 4.10.1 (`if`) and 8.1.3.3.3 (`according_to_rules`); `and` and `or` name none.
+        self::assertSame(77, $cited);
     }
 
     public function test_a_reference_names_a_keyword_of_the_role_its_dictionary_holds(): void
@@ -243,7 +252,7 @@ final class CompilerDictionariesTest extends TestCase
         $composed = [];
         foreach ($selector['compositions'] as $composition) {
             self::assertSame([], array_values(array_diff($composition['parts'], $categories)));
-            array_push($composed, ...array_column($composition['evidence'], 'censusForm'));
+            array_push($composed, ...array_column($composition['evidence'] ?? [], 'censusForm'));
         }
         foreach ($selector['categories'] as $category) {
             $forms = array_column($category['evidence'], 'censusForm');
@@ -259,6 +268,49 @@ final class CompilerDictionariesTest extends TestCase
             array_push($printed, ...array_column($state['evidence'], 'censusForm'));
         }
         self::assertSame([], array_values(array_diff(['rested', 'active', 'face-up'], $printed)));
+    }
+
+    /**
+     * A composition the census counts on no line of its own (it counts « Leader » and « Characters » apart) cites the
+     * cards that print it: each prints a form of the first part, the coordinator, then a form of the second.
+     */
+    public function test_a_composition_without_a_census_row_is_printed_by_its_cards(): void
+    {
+        $table = (new OnePieceLexicon(self::ROOT . self::DICTIONARIES))->table('en');
+        $forms = static fn (string $id): string => implode('|', array_map(
+            static fn (LexiconForm $form): string => preg_quote($form->text, '/'),
+            $table->forms(new LexiconEntry('selector', $id)),
+        ));
+        $or = $table->forms(new LexiconEntry('connectors', 'or'))[0]->text;
+        $texts = [];
+        foreach (self::json('/src/Plugin/OnePieceCardGame/Cards/cards.normalized.json')['cards'] as $card) {
+            $texts[$card['number']] = ($card['english']['text'] ?? '') . "\n" . ($card['english']['triggerText'] ?? '');
+        }
+        $cited = 0;
+        foreach (self::json(self::DICTIONARIES . 'selector.json')['compositions'] as $composition) {
+            [$first, $second] = $composition['parts'];
+            $pattern = "/(?<!\\p{L})(?:{$forms($first)}) {$or} (?:{$forms($second)})(?!\\p{L})/u";
+            foreach ($composition['cards'] ?? [] as $card) {
+                self::assertMatchesRegularExpression($pattern, $texts[$card] ?? '', "{$card}: {$first} {$or} {$second}");
+                ++$cited;
+            }
+        }
+
+        self::assertSame(9, $cited);
+    }
+
+    /**
+     * `CardAst.schema.json` keeps `Link` as its own vocabulary — a LINK is how an instruction relates to the previous
+     * one, and `or` (a coordination) and `according_to_rules` (a marker) are connectors that link no instruction —,
+     * but each value of it is an entry of `connectors.json`, with the same rule.
+     */
+    public function test_every_link_of_the_artifact_is_a_connector_with_its_rule(): void
+    {
+        $connectors = array_column(self::json(self::DICTIONARIES . 'connectors.json')['connectors'], 'rule', 'id');
+        $schema = self::json(self::SCHEMAS . 'CardAst.schema.json')['$defs']['Link'];
+
+        self::assertSame(self::LINKS, $schema['enum']);
+        self::assertSame(['4.10.2', '4.10.1', null], array_map(static fn (string $id): ?string => $connectors[$id], self::LINKS));
     }
 
     /**

@@ -54,6 +54,13 @@ symétrie — `{n} base power` n'est pas une forme, parce que toutes les cartes 
 | `words` | `color` | l'un des mots que le fichier liste (`red`, `green`… en anglais) |
 | `gap` | `selector` | ce que lit une autre grammaire (le sélecteur, E4/2.3), entre deux parties d'une forme discontinue |
 
+**Les valeurs d'une variable** (`values`) relient un mot imprimé — ou le contenu entre délimiteurs — à la valeur d'un
+enum du plugin : `color` mène `red` à `rouge` (`OnePieceColor`), `attribute` mène `Slash` à `tranche`
+(`OnePieceAttribute`), chaque mot avec les cartes qui l'impriment dans un texte d'effet. Une valeur de l'enum qu'aucune
+carte n'imprime est listée dans `unprintedValues` avec sa raison (`distance`, `interrogation`), jamais inventée ; le
+test du lexique tient la table égale à l'enum dans les deux sens. Les valeurs sont celles de l'enum, en français ; les
+mots sont ceux de la langue.
+
 Un mot-clef imprimé l'emporte sur `{name}` : à longueur égale, la forme qui imprime le plus de caractères gagne, et
 `[Blocker]` en imprime plus que `{name}`.
 
@@ -73,6 +80,15 @@ que cela se décide, et chaque repli est **nommé** dans le fichier de la langue
 | `minus_sign` | les quatre signes moins que les cartes impriment se lisent comme U+2212 | `−{n} power` lit « －2000 power », « -2000 power », « –2000 power » |
 | `optional` | « may » devant une forme d'`instructions` ou de `keywords` mène à la même entrée | `add` lit « may add », `trash` lit « may trash » |
 | `possessive` | « 's » après une forme de `selector` mène à la même entrée | `Leader` lit « Leader's » |
+| `negation` | « without », « without a », « without an » devant une forme de `selector` en font la négation — le parseur ne la lit que devant un filtre | `Counter` lit « without a Counter » |
+| `option_dash` | le tiret se lit comme la puce, **en tête de ligne seulement** (`position: line_start`) : jamais dans le repli global des caractères | « - Trash 1 card » ouvre une option |
+
+**La négation est un repli, pas une entrée ni une forme d'un filtre** : elle ne nomme rien que les dictionnaires
+définissent (le nœud porte `negated`, pas un identifiant), elle s'imprime devant tout filtre (`Counter`, `[Blocker]`,
+`[On Play] effect`) et une forme par filtre la recopierait autant de fois — c'est exactement ce qu'est un marqueur.
+
+**Un chiffre cerclé est une forme de `don-symbols` qui porte sa valeur** (`value` : `➁` vaut 2) ; le lexeur lit les
+chiffres cerclés et leur valeur de là, et seulement ceux qu'une carte imprime.
 
 `optional` ne dit pas que l'instruction est optionnelle : l'option est lue par le segmenteur (E4/2.2), le lexique dit
 seulement que le verbe est le même.
@@ -122,17 +138,16 @@ lexique ne dit pas comment les cartes l'impriment :
 | `effect-categories:permanent` | c'est l'absence de fenêtre |
 | `keywords:end_of_opponents_turn` | aucune carte anglaise n'imprime `[End of Your Opponent's Turn]` |
 | `selector:state` | ses valeurs sont les entrées de `card-states` (`valuesFrom`), qui portent les formes |
-| `selector:has_keyword` | se lit par la forme du mot-clef dans un sélecteur |
 | `selector:equal` | c'est l'absence de comparateur (« with a cost of 3 ») |
 
 ## Ce que le lexique ne porte pas
 
-Le lexique ne porte que des formes d'entrées : un mot qu'aucune entrée ne nomme reste un mot. La mesure les compte, et
-ils sont de deux sortes :
+Le lexique ne porte que des formes d'entrées : un mot qu'aucune entrée ne nomme reste un mot. La mesure les compte ;
+ce sont **ce que les dictionnaires n'ont pas** : les comparaisons à une quantité calculée (`equal to or less than the
+number of`), `there is`, `the number of` — qui attendent la montée du schéma après le Set témoin (E4/5.1).
 
-- **la grammaire du segmenteur** (E4/2.2) : `If`, `Then,`, `and`, `or`, `without` (la négation d'un filtre) ;
-- **ce que les dictionnaires n'ont pas** : les comparaisons à une quantité calculée (`equal to or less than the number
-  of`), `there is`, `the number of` — qui attendent la montée du schéma après le Set témoin (E4/5.1).
+**Les connecteurs sont des entrées** (`connectors.json`) : `If`, `Then,`, `and`, `or` sont des formes, que la mesure
+reconnaît partout où elles sont imprimées — un plafond, comme les prépositions ci-dessous.
 
 **Une préposition de zone se lit partout où elle est imprimée.** `from` (`zones:source`), `to`, `at`, `back in`
 (`zones:destination`), `in` et `on` (`zones:location`) disent la direction d'une zone ; mais `to` s'imprime aussi hors

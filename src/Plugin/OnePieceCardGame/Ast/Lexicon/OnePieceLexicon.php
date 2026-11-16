@@ -81,10 +81,24 @@ final readonly class OnePieceLexicon
                 self::strings($data['open'] ?? []),
                 self::strings($data['close'] ?? []),
                 self::strings($data['words'] ?? []),
+                self::pairs($data['values'] ?? [], 'printed', 'value'),
+                self::pairs($data['unprintedValues'] ?? [], 'value', 'reason'),
             );
         }
 
         return $variables;
+    }
+
+    /** @return array<string, string> one field of each item => another */
+    private static function pairs(mixed $raw, string $key, string $value): array
+    {
+        $pairs = [];
+        foreach (self::map($raw) as $item) {
+            $item = self::map($item);
+            $pairs[self::string($item[$key] ?? '')] = self::string($item[$value] ?? '');
+        }
+
+        return $pairs;
     }
 
     /** @return list<LexiconFold> */
@@ -101,6 +115,7 @@ final readonly class OnePieceLexicon
                 self::strings($data['markers'] ?? []),
                 self::strings($data['dictionaries'] ?? []),
                 self::strings($data['suffixes'] ?? []),
+                isset($data['position']) ? self::string($data['position']) : null,
             );
         }
 
@@ -122,6 +137,7 @@ final readonly class OnePieceLexicon
                     self::strings($form['cards'] ?? []),
                     isset($form['fold']) ? self::string($form['fold']) : null,
                     isset($form['of']) ? self::string($form['of']) : null,
+                    \is_int($form['value'] ?? null) ? $form['value'] : null,
                 );
             }
             $entries[$entry->key()] = [$entry, $forms];

@@ -126,7 +126,7 @@ final class OnePieceSelectorParserTest extends SelectorTestCase
      * One filter of each characteristic the dictionary lists, on a card that prints it: the filter, its comparator,
      * its value, its value max.
      *
-     * @return iterable<string, array{string, string, int, list<mixed>}>
+     * @return iterable<string, array{string, string, int, list<mixed>, 4?: string}>
      */
     public static function filters(): iterable
     {
@@ -155,23 +155,31 @@ final class OnePieceSelectorParserTest extends SelectorTestCase
         yield 'state rested' => ['OP04-038', "up to 1 of your opponent's rested", 0, ['state', null, ['state' => 'rested'], null, true]];
         yield 'state active' => ['EB03-006', 'your active', 0, ['state', null, ['state' => 'active'], null, true]];
         yield 'keyword' => ['OP03-002', 'a [Blocker]', 0, ['has_keyword', null, ['keyword' => 'blocker'], null, true]];
-        yield 'colour (no identifier in the lexicon)' => ['OP01-005', 'up to 1 red', 0, ['color', null, null, null, false]];
-        yield 'attribute (no identifier in the lexicon)' => ['EB03-014', 'your <Slash>', 0, ['attribute', null, null, null, false]];
-        yield 'Counter, after a skipped word' => ['EB01-001', 'All of', 1, ['has_counter', null, null, null, false]];
+        yield 'colour, its value of OnePieceColor' => ['OP01-005', 'up to 1 red', 0, ['color', null,
+            ['color' => 'rouge'], null, true]];
+        yield 'attribute, its value of OnePieceAttribute' => ['EB03-014', 'your <Slash>', 0, ['attribute', null,
+            ['attribute' => 'tranche'], null, true]];
+        yield 'attribute between full-width chevrons' => ['OP11-006', "up to 1 of your opponent's ＜Special＞", 0,
+            ['attribute', null, ['attribute' => 'special'], null, true]];
+        yield 'Counter, after the negation' => ['EB01-001', 'All of', 1, ['has_counter', null, null, null, true]];
+        yield 'keyword after with a' => ['EB03-059', 'up to 1 Character card', 0, ['has_keyword', null,
+            ['keyword' => 'trigger'], null, true]];
+        yield 'keyword after and a' => ['EB04-027', 'up to 1 Character card', 1, ['has_keyword', null,
+            ['keyword' => 'trigger'], null, true], 'triggerText'];
     }
 
     /** @param list<mixed> $expected */
     #[DataProvider('filters')]
-    public function testAFilter(string $card, string $at, int $index, array $expected): void
+    public function testAFilter(string $card, string $at, int $index, array $expected, string $field = 'text'): void
     {
-        $read = self::readIn($card, $at);
+        $read = self::readIn($card, $at, $field);
         $filter = $read->node['filters'][$index] ?? null;
 
         self::assertIsArray($filter, (string) json_encode($read->node));
         self::assertSame($expected, [$filter['filter'], $filter['comparator'], $filter['value'], $filter['valueMax'],
             $filter['resolved']]);
         self::assertSame(mb_substr(
-            self::face($card),
+            self::face($card, $field),
             $filter['source']['start'],
             $filter['source']['end'] - $filter['source']['start'],
         ), $filter['source']['text']);
@@ -212,15 +220,62 @@ final class OnePieceSelectorParserTest extends SelectorTestCase
         $read = self::readIn('OP15-106', 'up to 1 yellow', 'triggerText');
 
         self::assertSame(['character_card', 'stage_card'], $read->node['categories'] ?? null);
-        self::assertFalse($read->node['resolved'], 'the colour has no identifier in the lexicon');
+        self::assertTrue($read->node['resolved'] ?? false);
+        self::assertSame(['color' => 'jaune'], $read->node['filters'][0]['value'] ?? null);
+    }
+
+    /** @return iterable<string, array{string, string, list<string>}> */
+    public static function compositions(): iterable
+    {
+        yield 'Leader or Characters' => ['EB05-001', 'up to 1 of your opponent', ['leader', 'character']];
+        yield 'DON!! cards or Characters' => ['EB03-061', 'up to 1 of your opponent', ['don_card', 'character']];
+        yield 'Characters or DON!! cards' => ['OP06-035', 'up to a total of 2', ['character', 'don_card']];
+        yield 'Characters or Stages' => ['OP14-021', "up to 1 of your opponent's rested", ['character', 'stage']];
+    }
+
+    /** @param list<string> $categories */
+    #[DataProvider('compositions')]
+    public function testACompositionTheSelectorParserNamedIsDeclared(string $card, string $at, array $categories): void
+    {
+        $read = self::readIn($card, $at);
+
+        self::assertSame($categories, $read->node['categories'] ?? null);
+        self::assertTrue($read->node['resolved'], (string) json_encode($read->node));
     }
 
     public function testAnUndeclaredCompositionIsReadUnresolved(): void
     {
-        $read = self::readIn('EB05-001', 'up to 1 of your opponent');
+        // No card prints « Stages or Leader »: the pair is not declared, the node is read and left unresolved.
+        $read = self::read('up to 1 of your Stages or Leader.');
 
-        self::assertSame(['leader', 'character'], $read->node['categories'] ?? null);
+        self::assertSame(['stage', 'leader'], $read->node['categories'] ?? null);
         self::assertFalse($read->node['resolved']);
+    }
+
+    public function testTheNegationOfAFilterIsTheSameFilterNegated(): void
+    {
+        $counter = self::readIn('EB01-001', 'All of')->node['filters'][1] ?? [];
+        $keyword = self::readIn('EB03-001', 'up to 1 of your Characters')->node['filters'][0] ?? [];
+        $an = self::readIn('PRB01-001', 'Up to 1 of')->node['filters'][0] ?? [];
+        // « the <Wisdom> attribute and without [Blocker] »: the negation is read; the `and` before it, which coordinates
+        // two filters, is still skipped (no form of the 2.3's relevé), so the node stays unresolved.
+        $bare = self::readIn('EB05-010', 'the <Wisdom> attribute and')->node['filters'][1] ?? [];
+
+        self::assertSame(['has_counter', true, true], [$counter['filter'], $counter['negated'], $counter['resolved']]);
+        self::assertSame('without a Counter', $counter['source']['text']);
+        self::assertSame(
+            ['has_keyword', ['keyword' => 'when_attacking'], true, true],
+            [$keyword['filter'], $keyword['value'], $keyword['negated'], $keyword['resolved']],
+        );
+        self::assertSame(
+            ['has_keyword', ['keyword' => 'on_play'], true],
+            [$an['filter'], $an['value'], $an['negated']],
+        );
+        self::assertSame(
+            ['has_keyword', ['keyword' => 'blocker'], true],
+            [$bare['filter'], $bare['value'], $bare['negated']],
+        );
+        self::assertFalse(self::readIn('EB02-044', 'up to 1 black')->node['filters'][0]['negated'] ?? true);
     }
 
     public function testAZoneWithItsPositionAndOrderIsReturnedWithItsDirection(): void
@@ -341,14 +396,24 @@ final class OnePieceSelectorParserTest extends SelectorTestCase
         self::assertSame("your Leader's", $read->node['source']['text'] ?? null);
     }
 
-    public function testAKeywordAfterWithIsReadUnresolved(): void
+    public function testAKeywordAfterWithAIsAFormOfHasKeyword(): void
     {
         $read = self::read('up to 1 Character card with a [Trigger] from your hand');
 
         self::assertSame('has_keyword', $read->node['filters'][0]['filter'] ?? null);
-        self::assertFalse($read->node['filters'][0]['resolved'] ?? true);
-        self::assertSame('with a', $read->node['_unparsed'][0]['text'] ?? null);
+        self::assertTrue($read->node['filters'][0]['resolved'] ?? false);
+        self::assertTrue($read->node['resolved'] ?? false);
+        self::assertArrayNotHasKey('_unparsed', (array) $read->node);
         self::assertSame('source', $read->direction);
+    }
+
+    public function testACardNameAfterWithAIsNoKeyword(): void
+    {
+        // `with a {name}` is a form of has_keyword: a card name in its brackets is never read as a name there.
+        $read = self::read('up to 1 Character card with a [Nami] from your hand');
+
+        $filter = $read->node['filters'][0] ?? [];
+        self::assertSame(['has_keyword', null, false], [$filter['filter'], $filter['value'], $filter['resolved']]);
     }
 
     public function testThePrefixMustBeOfTheSection(): void

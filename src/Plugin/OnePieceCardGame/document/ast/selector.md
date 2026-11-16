@@ -21,9 +21,10 @@ présents, à `null` ou `[]`. Il est pur — ni base, ni horloge — et la même
 (`LexiconFormPattern`) sur le texte des jetons ; une forme ne compte que si elle commence et finit sur une frontière de
 jeton. Parmi les formes possibles, la plus longue gagne ; à longueur égale, celle qui imprime le plus de caractères.
 Ce que les dictionnaires rangent (une quantité, un propriétaire, une catégorie, un filtre, un comparateur, une zone,
-une position, un ordre, une direction, un état) vient de `selector.json`, `zones.json` et `card-states.json`. Le seul
-mot de grammaire, la **coordination** de deux valeurs, est lu dans le lexique : c'est le mot que la forme
-`{type} … {type} type` de `selector:type` imprime entre ses deux valeurs (`or` en anglais).
+une position, un ordre, une direction, un état) vient de `selector.json`, `zones.json` et `card-states.json`. La
+**coordination** de deux valeurs est la forme d'un mot du connecteur `or` (`connectors.json`) ; la **négation** d'un
+filtre est le repli `negation` du lexique (`without`, `without a`, `without an`), que le parseur ne lit que devant un
+filtre.
 
 ## Les parties, dans leur ordre
 
@@ -70,8 +71,13 @@ vient d'un **jeton**, jamais d'un mot : un nombre (`number`), un type (`type` �
   {type} types` donne un filtre par type, tous requis ;
 - `other than` suivi d'un nom prend ce nom ; suivi de `this` et d'une catégorie, il exclut la carte qui porte l'effet
   (valeur `null`) ;
-- une **couleur** et un **attribut** sont lus comme filtres mais rendus `resolved: false` sans valeur : le lexique
-  liste les mots des couleurs sans l'identifiant que chacun est, et n'imprime aucun mot d'attribut.
+- une **couleur** et un **attribut** prennent la valeur de `OnePieceColor` / `OnePieceAttribute` à laquelle la
+  variable du lexique mène leur mot (`values` : `red` → `{color: rouge}`, `<Slash>` → `{attribute: tranche}`) ; un mot
+  que la table ne mène à rien laisse le filtre `resolved: false`, sans valeur ;
+- un **mot-clef** se lit entre crochets (`[Blocker] Characters`, `with [Blocker]`) ou derrière `with a` / `and a`
+  (formes de `selector:has_keyword`) ; des crochets qui y tiennent un nom de carte laissent le filtre non résolu ;
+- un filtre derrière un marqueur du repli `negation` (« without a Counter », « without [Blocker] ») est ce filtre,
+  `negated: true`.
 
 ## Les lectures
 
@@ -111,9 +117,9 @@ Le critère est **la position dans le groupe**, jamais le silence :
 
 <a id="non-resolu"></a>
 
-Rien n'est deviné. Deux mots au plus peuvent être **sautés** devant un filtre — le premier n'ouvrant aucune forme, le
-second au plus un déterminant (« without a Counter », « with a [Trigger] » : ni `without` ni `with` seul ne sont des
-formes) —, et deux mots au plus devant la catégorie quand aucune épithète n'est lue (« the number of DON!! cards », « up to 1
+Rien n'est deviné. Deux mots au plus peuvent être **sautés** devant un filtre — le premier n'ouvrant aucune forme hors
+d'un connecteur, le second au plus un déterminant (« with both the {T} type », « or with a cost of 8 or more ») —, et
+deux mots au plus devant la catégorie quand aucune épithète n'est lue (« the number of DON!! cards », « up to 1
 additional DON!! card »). Le texte sauté est rendu dans `_unparsed`, le nœud est `resolved: false`, et le filtre qui le
 suit aussi, puisque le mot sauté peut être sa négation. Un groupe sans catégorie après une quantité ou une épithète est
 rendu `resolved: false` avec ce qu'il a lu. Un nœud `resolved: true` n'a jamais de `_unparsed` de la main du parseur.
@@ -142,9 +148,11 @@ rendu `resolved: false` avec ce qu'il a lu. Un nœud `resolved: true` n'a jamais
 
 - **Les comparaisons à une quantité calculée** (« the number of », « equal to or less than the number of ») : le mot
   sauté les garde dans `_unparsed`, le nœud est non résolu, la mesure les compte.
-- **Une forme que le lexique ne porte pas** n'est pas lue : `any` seul (`any_number`), `without` (la négation d'un
-  filtre), `with` seul devant un mot-clef, l'identifiant d'une couleur et le mot d'un attribut. La mesure les nomme.
-- **Une composition non déclarée** (`Leader or Characters`) est lue non résolue.
+- **Une forme que le lexique ne porte pas** n'est pas lue : `any of` (`any` seul est une quantité, « any of your
+  Characters » l'est sans catégorie), `with the {attribute} attribute`. La mesure les nomme.
+- **Une composition non déclarée** est lue non résolue : `selector.json` déclare celles que les cartes impriment.
+- **Un attribut sans mot** (OP04-042, OP06-026, ST32-001 impriment « your  attribute », l'attribut perdu à la récolte)
+  laisse le filtre non résolu.
 - **Deux filtres coordonnés** (« with a cost of 0 or with a cost of 8 or more ») : la coordination est sautée, le
   second filtre non résolu.
 - **Un propriétaire coordonné** (« your or your opponent's Life cards ») et **une seconde zone** (« from your trash to

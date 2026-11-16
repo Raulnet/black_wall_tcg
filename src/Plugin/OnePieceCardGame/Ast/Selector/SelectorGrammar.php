@@ -11,13 +11,16 @@ use App\Plugin\OnePieceCardGame\Ast\Lexicon\LexiconForm;
  * **What the selector parser needs of ONE language, built once** (one-piece E4/2.3): its compiled forms, the parts of
  * the dictionaries, and the coordinator of two values.
  *
- * **The coordinator is read off the lexicon, never written**: it is the printed word the `selector:type` form
- * `{type} … {type} type` prints between its two values (`{type} or {type} type` gives `or`). It joins two categories
- * into a declared composition (`Leader or Stage cards`) and two card names into one `{any: […]}` value. A language
- * whose lexicon prints no such form has no coordinator, and neither reading is attempted.
+ * **The coordinator is read off the lexicon, never written**: it is the one-word form of the connector `or`
+ * (`connectors.json`). It joins two categories into a declared composition (`Leader or Stage cards`), two card names
+ * into one `{any: […]}` value, and two types in a form that prints it (`{type} or {type} type`). A language whose
+ * lexicon prints no such form has no coordinator, and neither reading is attempted.
  */
 final readonly class SelectorGrammar
 {
+    /** The identifier, in `connectors.json`, of the connector that coordinates two values. */
+    private const COORDINATOR = 'or';
+
     public ?string $coordinator;
 
     public function __construct(
@@ -89,15 +92,9 @@ final readonly class SelectorGrammar
 
     private function readCoordinator(): ?string
     {
-        $table = $this->forms->table;
-        foreach ($table->forms(new LexiconEntry('selector', 'type')) as $form) {
-            $segments = array_values(array_filter(
-                $form->segments($table->variableNames()),
-                static fn ($segment): bool => !$segment->space,
-            ));
-            if (\count($segments) >= 3 && $segments[0]->variable === 'type' && $segments[2]->variable === 'type'
-                && $segments[1]->variable === null && preg_match('/^\p{L}+$/u', $segments[1]->text) === 1) {
-                return $segments[1]->text;
+        foreach ($this->forms->table->forms(new LexiconEntry('connectors', self::COORDINATOR)) as $form) {
+            if (preg_match('/^\p{L}+$/u', $form->text) === 1) {
+                return $form->text;
             }
         }
 

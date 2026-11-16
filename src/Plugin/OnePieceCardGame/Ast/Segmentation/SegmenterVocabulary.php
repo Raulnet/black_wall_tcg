@@ -17,9 +17,9 @@ use App\Plugin\OnePieceCardGame\Ast\Lexing\TokenKind;
  *
  * **No word of a language is written here.** The forms come from the lexicon of the language
  * (`lexicon.{language}.json`: windows, `instead`, the verbs, `you`, the `optional` fold's `may`, the unbracketed
- * validity conditions, the abbreviations ending in a period) and from its segmenter supplement
- * (`lexicon.{language}.segmenter.json`: `then`, `if`, `and`, `or`, `according to the rules`), whose entries the
- * lexicon does not carry yet. What is written here is dictionary identifiers and keyword roles.
+ * validity conditions, the abbreviations ending in a period, and the entries of `connectors.json` — `then`, `if`,
+ * `and`, `or`, `according_to_rules`, each a group named by its identifier). What is written here is dictionary
+ * identifiers and keyword roles.
  */
 final readonly class SegmenterVocabulary
 {
@@ -41,23 +41,18 @@ final readonly class SegmenterVocabulary
      * @param array<string, list<array{pattern: string, id: string}>> $groups        group => compiled forms
      * @param list<string>                                           $optional      the markers of the `optional` fold
      * @param list<string>                                           $abbreviations forms of one word ending in `.`
-     * @param list<string>                                           $dashes        what reads as a minus sign
      */
     public function __construct(
         private array $roles,
         private array $groups,
         private array $optional,
         private array $abbreviations,
-        private array $dashes,
         public ?string $donSymbol,
     ) {
     }
 
-    /**
-     * @param array<string, string> $roles     keyword id => role, from `keywords.json`
-     * @param array<mixed>          $segmenter the decoded segmenter supplement of the language
-     */
-    public static function of(LexiconTable $table, array $roles, array $segmenter): self
+    /** @param array<string, string> $roles keyword id => role, from `keywords.json` */
+    public static function of(LexiconTable $table, array $roles): self
     {
         $groups = [];
         $compile = static function (string $group, LexiconEntry $entry, LexiconForm $form) use (
@@ -76,18 +71,12 @@ final readonly class SegmenterVocabulary
                 }
             }
         }
-        foreach (self::segmenterEntries($segmenter) as [$entry, $forms]) {
-            foreach ($forms as $form) {
-                $compile($entry->id, $entry, $form);
-            }
-        }
 
         return new self(
             $roles,
             $groups,
             self::foldWords($table, 'optional', 'markers'),
             self::abbreviations($table),
-            self::foldWords($table, 'minus_sign', 'equivalents'),
             self::donSymbol($table),
         );
     }
@@ -139,11 +128,10 @@ final readonly class SegmenterVocabulary
             && \in_array($word->folded . $period->folded, $this->abbreviations, true);
     }
 
-    /** Whether a token opens an option of a list: `•`, or the dash the corpus prints in its place. */
+    /** Whether a token opens an option of a list: a bullet — the lexer reads as one the dash printed in its place. */
     public function optionMarker(Token $token): bool
     {
-        return $token->kind === TokenKind::Bullet
-            || ($token->kind === TokenKind::Unknown && \in_array($token->text, $this->dashes, true));
+        return $token->kind === TokenKind::Bullet;
     }
 
     /**
@@ -154,6 +142,7 @@ final readonly class SegmenterVocabulary
     private static function groupsOf(LexiconEntry $entry, array $roles, LexiconTable $table): array
     {
         return match (true) {
+            $entry->dictionary === 'connectors' => [$entry->id],
             $entry->dictionary === 'windows' => [self::WINDOW],
             $entry->dictionary === 'effect-categories' && $entry->id === 'replacement' => [self::REPLACEMENT],
             $entry->dictionary === 'instructions' => [self::VERB],
@@ -165,32 +154,12 @@ final readonly class SegmenterVocabulary
         };
     }
 
-    /**
-     * @param array<mixed> $segmenter
-     *
-     * @return list<array{LexiconEntry, list<LexiconForm>}>
-     */
-    private static function segmenterEntries(array $segmenter): array
-    {
-        $entries = [];
-        foreach (\is_array($segmenter['entries'] ?? null) ? $segmenter['entries'] : [] as $data) {
-            $forms = [];
-            foreach ($data['forms'] ?? [] as $form) {
-                $cards = array_values(array_map('strval', $form['cards'] ?? []));
-                $forms[] = new LexiconForm((string) $form['form'], $cards);
-            }
-            $entries[] = [new LexiconEntry((string) $data['dictionary'], (string) $data['id']), $forms];
-        }
-
-        return $entries;
-    }
-
-    /** @return list<string> the markers, or every character of the equivalent groups, of one fold */
+    /** @return list<string> the markers of one fold */
     private static function foldWords(LexiconTable $table, string $id, string $field): array
     {
         foreach ($table->folds as $fold) {
             if ($fold->id === $id) {
-                return $field === 'markers' ? $fold->markers : array_merge(...$fold->equivalents);
+                return $fold->{$field};
             }
         }
 

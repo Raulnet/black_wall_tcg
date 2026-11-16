@@ -70,7 +70,7 @@ $walk = static function (mixed $node, string $owner) use (&$walk, &$named, &$com
         return;
     }
     foreach ($node['compositions'] ?? [] as $composition) {
-        foreach ($composition['evidence'] as $row) {
+        foreach ($composition['evidence'] ?? [] as $row) {
             $composed[$row['family']][$row['censusForm']] = true;
         }
     }

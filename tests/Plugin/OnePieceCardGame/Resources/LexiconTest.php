@@ -9,6 +9,8 @@ use App\Plugin\OnePieceCardGame\Ast\Lexicon\LexiconForm;
 use App\Plugin\OnePieceCardGame\Ast\Lexicon\LexiconFormPattern;
 use App\Plugin\OnePieceCardGame\Ast\Lexicon\LexiconTable;
 use App\Plugin\OnePieceCardGame\Ast\Lexicon\OnePieceLexicon;
+use App\Plugin\OnePieceCardGame\Entity\OnePieceAttribute;
+use App\Plugin\OnePieceCardGame\Entity\OnePieceColor;
 use App\Plugin\OnePieceCardGame\Schema\JsonSchemaSubset;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -23,7 +25,9 @@ use PHPUnit\Framework\TestCase;
  * - a form listed under two entries is DECLARED ({@see self::test_a_form_shared_by_two_entries_is_declared()}), and a
  *   declaration names exactly the entries that list it: no form leads to two identifiers by accident;
  * - every LISTED fold is its base form plus one of its suffixes, and every READ fold does what it says on a printed
- *   case.
+ *   case;
+ * - the values of the `color` and `attribute` variables are the cases of `OnePieceColor` and `OnePieceAttribute`,
+ *   both ways, each printed one with its cards; a circled digit of `don-symbols` carries its value (E4/1.4.1).
  *
  * What the lexicon RECOGNISES of the census and of real texts is a measurement on the English cache, outside the
  * repository: `tools/onepiece/ast/lexicon-coverage.php`, never asserted here.
@@ -48,6 +52,7 @@ final class LexiconTest extends TestCase
         'modifiers' => ['modifiers'],
         'don-symbols' => ['symbols'],
         'phases' => ['phases'],
+        'connectors' => ['connectors'],
         'keywords' => ['keywords'],
     ];
 
@@ -58,7 +63,6 @@ final class LexiconTest extends TestCase
         'effect-categories:permanent',
         'keywords:end_of_opponents_turn',
         'selector:state',
-        'selector:has_keyword',
         'selector:equal',
     ];
 
@@ -260,6 +264,8 @@ final class LexiconTest extends TestCase
             "during\u{A0}this turn", true];
         yield 'optional: may before an instruction' => ['instructions', 'add', 'add', 'you may add', true];
         yield 'possessive: a selector part' => ['selector', 'leader', 'Leader', "your Leader's power", true];
+        yield 'negation: without a before a filter' => ['selector', 'has_counter', 'Counter', 'without a Counter', true];
+        yield 'negation: without an before a keyword' => ['selector', 'name', '{name}', 'without an [On Play]', true];
         yield 'a form never starts inside a word' => ['keywords', 'trash', 'trash', 'trashed', false];
         yield 'plural is listed, never read' => ['selector', 'card', 'card', 'cards', false];
     }
@@ -278,6 +284,85 @@ final class LexiconTest extends TestCase
         $pattern = LexiconFormPattern::compile(new LexiconForm($form, []), $table, $entry);
 
         self::assertSame($match, preg_match($pattern, $printed) === 1);
+    }
+
+    /**
+     * The lexicon says which printed word leads to which value of the plugin's enums — both ways: every case is a
+     * printed value or listed without one, and every printed value has cards that print it in an effect text.
+     *
+     * @return iterable<string, array{string, list<string>, string}>
+     */
+    public static function valuedVariables(): iterable
+    {
+        yield 'color' => ['color', array_map(static fn (OnePieceColor $c): string => $c->value, OnePieceColor::cases()),
+            '/(?<![\p{L}])%s(?![\p{L}])/u'];
+        yield 'attribute' => ['attribute', array_map(
+            static fn (OnePieceAttribute $a): string => $a->value,
+            OnePieceAttribute::cases(),
+        ), '/[<＜]%s[>＞]/u'];
+    }
+
+    /** @param list<string> $cases */
+    #[DataProvider('valuedVariables')]
+    public function test_a_valued_variable_is_its_enum_both_ways(string $name, array $cases, string $printed): void
+    {
+        $variable = self::table()->variables[$name];
+        $raw = self::json(self::DICTIONARIES . 'lexicon.en.json')['variables'][$name];
+        $values = array_values($variable->values);
+        $all = [...$values, ...array_keys($variable->unprintedValues)];
+        sort($all);
+        sort($cases);
+
+        self::assertSame($cases, $all);
+        self::assertSame(array_values(array_unique($values)), $values, 'two words lead to one value');
+        self::assertSame([], array_intersect($values, array_keys($variable->unprintedValues)));
+        if ($variable->kind === 'words') {
+            self::assertSame($variable->words, array_keys($variable->values));
+        }
+        foreach ($raw['values'] as $value) {
+            foreach ($value['cards'] as $card) {
+                $pattern = sprintf($printed, preg_quote($value['printed'], '/'));
+                self::assertMatchesRegularExpression($pattern, self::texts()[$card] ?? '', "{$card}: {$value['printed']}");
+            }
+        }
+    }
+
+    /**
+     * A circled digit is a one-character form of `don-symbols` that carries its value — the Unicode numeric value of
+     * the character —, and no other form carries one: the lexer reads the digit, and its value, from here.
+     */
+    public function test_a_circled_digit_carries_its_value_and_no_other_form_does(): void
+    {
+        $table = self::table();
+        $digits = 0;
+        foreach ($table->entries() as $entry) {
+            foreach ($table->forms($entry) as $form) {
+                if ($entry->dictionary !== 'don-symbols') {
+                    self::assertNull($form->value, "« {$form->text} » carries a value");
+                    continue;
+                }
+                self::assertSame(1, mb_strlen($form->text));
+                self::assertSame((int) \IntlChar::getNumericValue($form->text), $form->value, $form->text);
+                ++$digits;
+            }
+        }
+
+        self::assertSame(6, $digits);
+    }
+
+    /** The dash printed for a bullet is equivalent to it at the head of a line only, never in the global folding. */
+    public function test_the_option_dash_holds_at_the_head_of_a_line_only(): void
+    {
+        $positional = array_values(array_filter(self::table()->folds, static fn ($f): bool => !$f->everywhere()));
+
+        self::assertCount(1, $positional);
+        self::assertSame(['line_start', [['•', '-']]], [$positional[0]->position, $positional[0]->equivalents]);
+        $minus = LexiconFormPattern::compile(
+            new LexiconForm('−{n} power', []),
+            self::table(),
+            new LexiconEntry('modifiers', 'power_decrease'),
+        );
+        self::assertSame(1, preg_match($minus, '-2000 power'), 'the hyphen is still a minus sign');
     }
 
     public function test_a_bracketed_keyword_prints_what_keywords_json_says(): void

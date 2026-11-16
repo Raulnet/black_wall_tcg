@@ -23,7 +23,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  *
  * **It does not understand**: a clause's verb and selectors (E4/2.3, 2.4), a cost's actions (E4/2.5) and an effect's
  * category (E4/3.1) are read from the token spans it returns. **No word of a language is written here**: every form
- * comes from the lexicon of the language and its segmenter supplement ({@see SegmenterVocabulary}).
+ * comes from the lexicon of the language, connectors included ({@see SegmenterVocabulary}).
  */
 final class OnePieceEffectSegmenter
 {
@@ -120,12 +120,7 @@ final class OnePieceEffectSegmenter
             foreach (\is_array($keywords['keywords'] ?? null) ? $keywords['keywords'] : [] as $keyword) {
                 $roles[(string) $keyword['id']] = (string) ($keyword['role'] ?? '');
             }
-            $supplement = "{$this->directory}/lexicon.{$language}.segmenter.json";
-            $this->vocabularies[$language] = SegmenterVocabulary::of(
-                $table,
-                $roles,
-                is_file($supplement) ? self::json($supplement) : [],
-            );
+            $this->vocabularies[$language] = SegmenterVocabulary::of($table, $roles);
         }
 
         return $this->vocabularies[$language];

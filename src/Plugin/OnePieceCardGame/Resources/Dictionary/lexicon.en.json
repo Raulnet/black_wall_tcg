@@ -1,5 +1,5 @@
 {
-    "version": "1.1",
+    "version": "1.2",
     "language": "en",
     "source": {
         "corpus": "Cards/cards.normalized.json",
@@ -55,7 +55,55 @@
                 ">",
                 "＞"
             ],
-            "description": "Un attribut entre chevrons, ou leurs formes pleine chasse."
+            "description": "Un attribut entre chevrons, ou leurs formes pleine chasse.",
+            "values": [
+                {
+                    "printed": "Slash",
+                    "value": "tranche",
+                    "cards": [
+                        "EB03-014",
+                        "OP03-008",
+                        "OP08-114"
+                    ]
+                },
+                {
+                    "printed": "Strike",
+                    "value": "frappe",
+                    "cards": [
+                        "OP01-024",
+                        "OP13-025",
+                        "P-007"
+                    ]
+                },
+                {
+                    "printed": "Special",
+                    "value": "special",
+                    "cards": [
+                        "OP11-005",
+                        "OP11-006",
+                        "EB05-057"
+                    ]
+                },
+                {
+                    "printed": "Wisdom",
+                    "value": "sagesse",
+                    "cards": [
+                        "EB05-010",
+                        "EB05-016",
+                        "EB05-050"
+                    ]
+                }
+            ],
+            "unprintedValues": [
+                {
+                    "value": "distance",
+                    "reason": "Aucune carte anglaise n'imprime « <Ranged> » dans un texte d'effet : l'attribut n'est lu que sur la carte (`attributes`)."
+                },
+                {
+                    "value": "interrogation",
+                    "reason": "Aucune carte anglaise n'imprime l'attribut « ? » dans un texte d'effet : il n'est lu que sur la carte (`attributes`)."
+                }
+            ]
         },
         "color": {
             "kind": "words",
@@ -67,7 +115,64 @@
                 "black",
                 "yellow"
             ],
-            "description": "Une couleur, telle que l'anglais l'imprime."
+            "description": "Une couleur, telle que l'anglais l'imprime.",
+            "values": [
+                {
+                    "printed": "red",
+                    "value": "rouge",
+                    "cards": [
+                        "EB05-008",
+                        "EB05-061",
+                        "OP01-005"
+                    ]
+                },
+                {
+                    "printed": "green",
+                    "value": "vert",
+                    "cards": [
+                        "EB04-015",
+                        "OP02-030",
+                        "OP03-030"
+                    ]
+                },
+                {
+                    "printed": "blue",
+                    "value": "bleu",
+                    "cards": [
+                        "OP02-051",
+                        "OP02-058",
+                        "OP02-063"
+                    ]
+                },
+                {
+                    "printed": "purple",
+                    "value": "violet",
+                    "cards": [
+                        "OP02-083",
+                        "OP05-068",
+                        "OP07-072"
+                    ]
+                },
+                {
+                    "printed": "black",
+                    "value": "noir",
+                    "cards": [
+                        "EB02-044",
+                        "EB04-043",
+                        "OP03-094"
+                    ]
+                },
+                {
+                    "printed": "yellow",
+                    "value": "jaune",
+                    "cards": [
+                        "EB02-059",
+                        "EB04-052",
+                        "EB04-057"
+                    ]
+                }
+            ],
+            "unprintedValues": []
         },
         "selector": {
             "kind": "gap",
@@ -109,6 +214,18 @@
             ]
         },
         {
+            "id": "option_dash",
+            "kind": "read",
+            "description": "Le tiret imprimé en tête de ligne à la place d'une puce ouvre une option comme elle (ST07-010, ST07-015) ; ailleurs, un tiret n'est jamais une puce.",
+            "equivalents": [
+                [
+                    "•",
+                    "-"
+                ]
+            ],
+            "position": "line_start"
+        },
+        {
             "id": "optional",
             "kind": "read",
             "description": "« may » devant le verbe d'une instruction en fait la forme optionnelle de la même instruction (« you may add », « … may trash ») ; l'option elle-même est lue par le segmenteur (E4/2.2).",
@@ -126,6 +243,19 @@
             "description": "« 's » après une forme du sélecteur en fait le possessif de la même entrée (« your Leader's », « this card's »).",
             "suffixes": [
                 "'s"
+            ],
+            "dictionaries": [
+                "selector"
+            ]
+        },
+        {
+            "id": "negation",
+            "kind": "read",
+            "description": "« without », « without a », « without an » devant une forme du sélecteur en font la négation de la même entrée : un filtre nié (« without a Counter » EB01-001, « without [Blocker] » EB05-010, « without an [On Play] effect » PRB01-001). Le parseur ne lit la négation que sur un filtre.",
+            "markers": [
+                "without an",
+                "without a",
+                "without"
             ],
             "dictionaries": [
                 "selector"
@@ -1573,6 +1703,14 @@
                         "OP03-001",
                         "OP06-014"
                     ]
+                },
+                {
+                    "form": "any",
+                    "cards": [
+                        "OP13-003",
+                        "EB03-024",
+                        "OP13-061"
+                    ]
                 }
             ]
         },
@@ -2347,6 +2485,28 @@
         },
         {
             "dictionary": "selector",
+            "id": "has_keyword",
+            "forms": [
+                {
+                    "form": "with a {name}",
+                    "cards": [
+                        "EB03-059",
+                        "EB05-056",
+                        "OP03-105"
+                    ]
+                },
+                {
+                    "form": "and a {name}",
+                    "cards": [
+                        "EB04-027",
+                        "OP03-022",
+                        "OP03-037"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "selector",
             "id": "has_counter",
             "forms": [
                 {
@@ -2951,7 +3111,8 @@
                         "OP01-093",
                         "OP03-022",
                         "OP05-032"
-                    ]
+                    ],
+                    "value": 1
                 },
                 {
                     "form": "②",
@@ -2959,7 +3120,8 @@
                         "OP02-032",
                         "OP03-020",
                         "OP03-077"
-                    ]
+                    ],
+                    "value": 2
                 },
                 {
                     "form": "③",
@@ -2967,7 +3129,8 @@
                         "OP01-042",
                         "OP02-030",
                         "OP03-021"
-                    ]
+                    ],
+                    "value": 3
                 },
                 {
                     "form": "➀",
@@ -2975,7 +3138,8 @@
                         "OP01-041",
                         "OP01-060",
                         "OP02-035"
-                    ]
+                    ],
+                    "value": 1
                 },
                 {
                     "form": "➁",
@@ -2983,12 +3147,85 @@
                         "OP01-002",
                         "OP03-066",
                         "OP04-001"
-                    ]
+                    ],
+                    "value": 2
                 },
                 {
                     "form": "➃",
                     "cards": [
                         "OP01-003"
+                    ],
+                    "value": 4
+                }
+            ]
+        },
+        {
+            "dictionary": "connectors",
+            "id": "then",
+            "forms": [
+                {
+                    "form": "then",
+                    "cards": [
+                        "OP01-016",
+                        "OP17-112",
+                        "OP02-051"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "connectors",
+            "id": "if",
+            "forms": [
+                {
+                    "form": "if",
+                    "cards": [
+                        "EB01-001",
+                        "OP01-029"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "connectors",
+            "id": "and",
+            "forms": [
+                {
+                    "form": "and",
+                    "cards": [
+                        "OP01-016"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "connectors",
+            "id": "or",
+            "forms": [
+                {
+                    "form": "or",
+                    "cards": [
+                        "OP11-117"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "connectors",
+            "id": "according_to_rules",
+            "forms": [
+                {
+                    "form": "according to the rules",
+                    "cards": [
+                        "EB01-001",
+                        "EB02-016"
+                    ]
+                },
+                {
+                    "form": "under the rules of this game",
+                    "cards": [
+                        "OP01-075",
+                        "EB04-038"
                     ]
                 }
             ]
@@ -3096,11 +3333,6 @@
             "dictionary": "selector",
             "id": "state",
             "reason": "Ses valeurs sont les entrées de card-states.json (valuesFrom), dont les formes se lisent dans un sélecteur (« rested », « active », « face-up ») : le filtre n'a pas de forme propre."
-        },
-        {
-            "dictionary": "selector",
-            "id": "has_keyword",
-            "reason": "Se lit par la forme du mot-clef (keywords.json) dans un sélecteur (« with a [Trigger] », « your [Blocker] Characters »)."
         },
         {
             "dictionary": "selector",

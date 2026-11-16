@@ -146,9 +146,14 @@ final class OnePieceSelectorParser
 
     private function grammar(string $language): SelectorGrammar
     {
-        return $this->grammars[$language] ??= new SelectorGrammar(
-            new SelectorForms($this->lexicon->table($language)),
-            SelectorVocabulary::fromDirectory($this->directory),
+        if (isset($this->grammars[$language])) {
+            return $this->grammars[$language];
+        }
+        $vocabulary = SelectorVocabulary::fromDirectory($this->directory);
+
+        return $this->grammars[$language] = new SelectorGrammar(
+            new SelectorForms($this->lexicon->table($language), $vocabulary->keys('filter')),
+            $vocabulary,
         );
     }
 }

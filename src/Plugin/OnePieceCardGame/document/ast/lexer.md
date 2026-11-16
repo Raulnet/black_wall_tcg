@@ -42,7 +42,8 @@ Ce qu'une normalisation donnerait est une **vue**, posée à côté du texte :
 | `quote` | une portée entre guillemets | la variable `{quote}` |
 | `attribute` | une portée entre chevrons, dans les deux chasses | la variable `{attribute}` |
 | `number` | une suite de chiffres, avec le signe collé devant elle (`+`, ou l'un des signes du repli `minus_sign`) | la délimitation |
-| `don_symbol` | un chiffre cerclé, `①`…`⑳` ou `➀`…`➉`, avec sa valeur | la typographie |
+| `bullet` | la puce `•`, ou le caractère qu'un repli à `position: line_start` lit comme elle en tête de ligne (le tiret de `option_dash`), son texte gardé | la typographie, le repli `option_dash` |
+| `don_symbol` | un chiffre cerclé, avec sa valeur | les formes de `don-symbols` du lexique, chacune avec son `value` |
 | `don_minus` | le coût `DON!! −X`, tel qu'une forme du lexique l'imprime | les formes de `keywords:don_minus_x` |
 | `colon`, `period`, `comma`, `semicolon`, `slash`, `bullet` | un signe de ponctuation qui structure | la typographie |
 | `paren_open`, `paren_close` | une parenthèse | la typographie |
@@ -59,10 +60,11 @@ s'arrête si son délimiteur ouvrant revient avant le fermant : `[a [b] c]` rend
 ligne se lit par `LexedText::unpairedParentheses()`.
 
 **Aucun mot d'une langue n'est écrit dans le code.** La langue est un paramètre : ses délimiteurs, ses signes moins, ses
-caractères équivalents et ses formes de `DON!! −X` viennent de son lexique (`OnePieceLexicon::table(langue)`), lu tel
-qu'il est, sans rien en recopier ; qu'une portée `[…]` soit un mot-clef vient de `keywords.json`. Le code n'écrit que de
-la typographie : les signes de ponctuation, les liants d'un mot, les chiffres cerclés. Une langue sans lexique est
-refusée (`UnknownLexiconLanguage`).
+caractères équivalents, le tiret qu'elle imprime pour une puce, ses chiffres cerclés et leur valeur, et ses formes de
+`DON!! −X` viennent de son lexique (`OnePieceLexicon::table(langue)`), lu tel qu'il est, sans rien en recopier ; qu'une
+portée `[…]` soit un mot-clef vient de `keywords.json`. Le code n'écrit que de la typographie : les signes de
+ponctuation et les liants d'un mot. Un chiffre cerclé qu'aucune carte n'imprime (`⑤`) n'est pas un `don_symbol`. Une
+langue sans lexique est refusée (`UnknownLexiconLanguage`).
 
 ## La frontière avec les parseurs
 
@@ -90,8 +92,9 @@ Tout ce qui demande de savoir ce qu'un mot **veut dire**, ou ce qui le suit, rev
 
 <a id="limites"></a>
 
-- **Un tiret qui ouvre une option** (« `- Trash 1 card` », imprimé à la place d'une puce) est `unknown` : un tiret
-  isolé n'a pas de sens que la délimitation fixe. Il est compté et rapporté, et le segmenteur le lit en tête de ligne.
+- **Un tiret n'est une puce qu'en tête de ligne** (« `- Trash 1 card` », ST07-010, ST07-015 : un `bullet` dont le
+  texte reste `-`) ; ailleurs, un tiret isolé reste `unknown` (aucune carte n'en imprime) et un tiret collé à des
+  chiffres reste le signe d'un `number`.
 - **Un nom de carte n'est pas résolu** : `card_name` dit seulement que `keywords.json` ne reconnaît pas la portée. Les
   noms du corpus, les exclusions de `bracket-exclusions.json` et le reste se séparent à la résolution (⚖️ E4-6) ; la
   mesure les sépare déjà pour se comparer au recensement.

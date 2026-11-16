@@ -17,10 +17,14 @@ namespace App\Plugin\OnePieceCardGame\Ast\Lexicon;
  * - `listed` — a relation between two LISTED forms of one entry, held by a test: the form is its `of` plus one of
  *   `$suffixes` (`plural`, `third_person`, `past_participle`). Nothing is generated from it: a plural no card prints
  *   is not a form (⚖️ E4-7).
+ *
+ * `$position` restricts where the `$equivalents` hold: `null` everywhere, `line_start` at the head of a line only —
+ * the dash printed in place of a bullet (E4/1.4.1); such a fold is never part of the global character folding.
  */
 final readonly class LexiconFold
 {
     public const KINDS = ['read', 'listed'];
+    public const LINE_START = 'line_start';
 
     /**
      * @param list<list<string>> $equivalents
@@ -36,6 +40,13 @@ final readonly class LexiconFold
         public array $markers = [],
         public array $dictionaries = [],
         public array $suffixes = [],
+        public ?string $position = null,
     ) {
+    }
+
+    /** Whether the equivalents hold everywhere — the global folding of characters. */
+    public function everywhere(): bool
+    {
+        return $this->position === null;
     }
 }

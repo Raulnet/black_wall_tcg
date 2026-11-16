@@ -20,10 +20,11 @@ use App\Plugin\OnePieceCardGame\Ast\Lexing\TokenKind;
  * printed comparator is `equal` (the lexicon's `unprinted` reason); `with a cost of {n} to {m}` is the compound form
  * the lexicon declares, `between`. Two card names or two types joined by the coordinator are one `{any: […]}` value.
  *
- * **What is skipped is never guessed**: up to two words may stand before a filter (`without a Counter`, `with a
- * [Trigger]` — `without` and `with` alone are forms of no entry), the first opening no form at all, the second at most
- * an owner (`a`); one word opening no form may stand before the category, when no epithet has been read (`the number
- * of DON!! cards`, `up to 1 additional DON!! card`). What is skipped is kept as `_unparsed` and the node is
+ * **What is skipped is never guessed**: up to two words may stand before a filter (`with both the {T} type`), the
+ * first opening no form at all but a connector (`or with a cost of 8 or more`: a connector is the caller's when it
+ * ends a group, never a reason to end it here), the second at most an owner (`a`); one word opening no form may stand
+ * before the category, when no epithet has been read (`the number of DON!! cards`, `up to 1 additional DON!! card`).
+ * A filter printed after the `negation` fold's marker (`without a Counter`) is that filter, negated. What is skipped is kept as `_unparsed` and the node is
  * `resolved: false`; a filter after a skip is `resolved: false` too, since the word skipped may be its negation.
  */
 final class FilterReader
@@ -87,11 +88,16 @@ final class FilterReader
     /** @param \Closure(LexiconForm, LexiconEntry): bool $accept */
     private function filterAt(TokenStream $stream, int $at, SelectorGrammar $grammar, \Closure $accept): ?FormMatch
     {
-        $keyword = $stream->tokens[$at]->kind === TokenKind::Keyword;
+        $keys = [...$grammar->keys('filter'), ...$grammar->keys('state')];
         $filter = static fn (LexiconForm $form, LexiconEntry $entry): bool => $accept($form, $entry)
-            || ($keyword && $entry->id === 'name');
+            || $entry->id === 'name';
+        $match = $grammar->forms->longest($stream, $at, $keys, $filter);
+        if ($match === null || $accept($match->form, $match->entry)
+            || $stream->ofKind($match->first, $match->last, TokenKind::Keyword) !== []) {
+            return $match;
+        }
 
-        return $grammar->forms->longest($stream, $at, [...$grammar->keys('filter'), ...$grammar->keys('state')], $filter);
+        return $grammar->forms->longest($stream, $at, $keys, $accept);
     }
 
     /**
@@ -113,10 +119,11 @@ final class FilterReader
             return null;
         }
         $owners = $grammar->keys('owner');
+        $except = [...$owners, ...$grammar->forms->keysOf('connectors')];
         $word = $at;
         for ($skipped = 1; $skipped <= self::MAX_SKIPPED && $word !== null; ++$skipped) {
             if ($stream->tokens[$word]->kind !== TokenKind::Word
-                || $grammar->forms->opensAnotherForm($stream, $word, $owners)) {
+                || $grammar->forms->opensAnotherForm($stream, $word, $except)) {
                 return null;
             }
             $owner = $grammar->forms->longest($stream, $word, $owners) !== null;

@@ -1,0 +1,107 @@
+{
+  "version": "1.0",
+  "source": {
+    "document": "OnePiece_Regles_completes_fr_FR.md",
+    "revision": "1.2.1"
+  },
+  "connectors": [
+    {
+      "id": "then",
+      "definition": "Ouvre une clause qui s'applique même si la précédente n'a pas pu l'être, sauf quand une condition « si » la lie (« Then, »).",
+      "rule": "4.10.2",
+      "evidence": [
+        {
+          "family": "connectors",
+          "censusForm": "Then,",
+          "occurrences": 622,
+          "cards": 618,
+          "example": "EB01-009"
+        },
+        {
+          "family": "connectors",
+          "censusForm": ", then",
+          "occurrences": 15,
+          "cards": 15,
+          "example": "EB05-002"
+        }
+      ]
+    },
+    {
+      "id": "if",
+      "definition": "Ouvre une condition ; derrière une clause (« If you do, »), la clause qui suit ne s'applique pas quand la précédente n'a pas pu l'être.",
+      "rule": "4.10.1",
+      "evidence": [
+        {
+          "family": "connectors",
+          "censusForm": "If",
+          "occurrences": 1095,
+          "cards": 1015,
+          "example": "EB01-001"
+        },
+        {
+          "family": "connectors",
+          "censusForm": "if",
+          "occurrences": 106,
+          "cards": 106,
+          "example": "EB02-056"
+        }
+      ]
+    },
+    {
+      "id": "and",
+      "definition": "Coordonne deux clauses d'une même phrase, ou deux valeurs d'une liste ; le règlement ne le définit pas.",
+      "rule": null,
+      "evidence": [
+        {
+          "family": "connectors",
+          "censusForm": "and (clause)",
+          "occurrences": 706,
+          "cards": 638,
+          "example": "EB01-009"
+        },
+        {
+          "family": "connectors",
+          "censusForm": "and (liste)",
+          "occurrences": 279,
+          "cards": 259,
+          "example": "EB01-012"
+        }
+      ]
+    },
+    {
+      "id": "or",
+      "definition": "Coordonne deux valeurs dont l'une suffit : deux catégories (« Leader or Stage cards »), deux noms, deux types ; le règlement ne le définit pas.",
+      "rule": null,
+      "evidence": [
+        {
+          "family": "connectors",
+          "censusForm": "or (liste)",
+          "occurrences": 368,
+          "cards": 332,
+          "example": "EB01-002"
+        }
+      ]
+    },
+    {
+      "id": "according_to_rules",
+      "definition": "Un effet permanent qui reste valide même quand sa carte est dans une zone secrète (« according to the rules », « under the rules of this game »).",
+      "rule": "8.1.3.3.3",
+      "evidence": [
+        {
+          "family": "residue",
+          "censusForm": "according to the rules",
+          "occurrences": 9,
+          "cards": 9,
+          "example": "EB02-016"
+        },
+        {
+          "family": "residue",
+          "censusForm": "Counter, according to the rules",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "EB01-001"
+        }
+      ]
+    }
+  ]
+}
