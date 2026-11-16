@@ -1,0 +1,62 @@
+{
+  "card": "EB01-017",
+  "english": {
+    "name": "Blueno",
+    "text": "[Blocker] (After your opponent declares an attack, you may rest this card to make it the new target of the attack.)",
+    "triggerText": null
+  },
+  "covers": [
+    "effect_keyword",
+    "parenthesis_dropped"
+  ],
+  "artifact": {
+    "schemaVersion": "1.0",
+    "card": "EB01-017",
+    "language": "en",
+    "text": [
+      {
+        "id": "t0",
+        "source": {
+          "text": "[Blocker]",
+          "start": 0,
+          "end": 9
+        },
+        "resolved": true,
+        "category": "permanent",
+        "windows": [],
+        "restrictions": [],
+        "effectKeywords": [
+          {
+            "keyword": "blocker",
+            "source": {
+              "text": "[Blocker]",
+              "start": 0,
+              "end": 9
+            }
+          }
+        ],
+        "condition": null,
+        "cost": null,
+        "instructions": [],
+        "duration": null,
+        "accordingToRules": false,
+        "replaces": null
+      }
+    ],
+    "trigger": [],
+    "diagnostics": [
+      {
+        "code": "parenthesis_dropped",
+        "section": "text",
+        "node": null,
+        "source": {
+          "text": "(After your opponent declares an attack, you may rest this card to make it the new target of the attack.)",
+          "start": 10,
+          "end": 115
+        },
+        "keyword": "blocker",
+        "symbol": null
+      }
+    ]
+  }
+}

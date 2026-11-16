@@ -1,0 +1,93 @@
+{
+  "version": "1.0",
+  "source": {
+    "document": "OnePiece_Regles_completes_fr_FR.md",
+    "revision": "1.2.1"
+  },
+  "phases": [
+    {
+      "id": "refresh_phase",
+      "definition": "La phase de Recharge : les effets « jusqu'au début de votre prochain tour » prennent fin, les DON!! données reviennent, les cartes épuisées se redressent.",
+      "rule": "6.2",
+      "evidence": [
+        {
+          "family": "residue",
+          "censusForm": "next Refresh Phase",
+          "occurrences": 28,
+          "cards": 28,
+          "example": "EB02-015"
+        },
+        {
+          "family": "residue",
+          "censusForm": "become active in your next Refresh Phase",
+          "occurrences": 3,
+          "cards": 3,
+          "example": "OP04-090"
+        }
+      ]
+    },
+    {
+      "id": "draw_phase",
+      "definition": "La phase de Pioche : le joueur au tour actif pioche 1 carte.",
+      "rule": "6.3",
+      "evidence": [
+        {
+          "family": "residue",
+          "censusForm": "outside of your Draw Phase",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "OP05-053"
+        }
+      ]
+    },
+    {
+      "id": "don_phase",
+      "definition": "La phase DON!! : le joueur au tour actif place 2 cartes DON!! de son deck DON!! dans sa zone de Coût.",
+      "rule": "6.4",
+      "evidence": [
+        {
+          "family": "residue",
+          "censusForm": "during your DON!! Phase is given to",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "OP13-003"
+        },
+        {
+          "family": "durations",
+          "censusForm": "card placed during your DON!! Phase",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "OP13-003"
+        }
+      ]
+    },
+    {
+      "id": "main_phase",
+      "definition": "La phase Principale : le joueur au tour actif joue des cartes, active des effets et attaque.",
+      "rule": "6.5",
+      "evidence": [
+        {
+          "family": "residue",
+          "censusForm": "at the start of their next Main Phase",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "PRB02-005"
+        }
+      ]
+    },
+    {
+      "id": "end_phase",
+      "definition": "La phase de Fin : les effets « Fin de votre tour » s'activent, puis les effets « pour tout le tour » deviennent invalides.",
+      "rule": "6.6",
+      "evidence": [
+        {
+          "family": "durations",
+          "censusForm": "until the end of your opponent's next End Phase",
+          "occurrences": 58,
+          "cards": 55,
+          "example": "EB03-017"
+        }
+      ]
+    }
+  ]
+}

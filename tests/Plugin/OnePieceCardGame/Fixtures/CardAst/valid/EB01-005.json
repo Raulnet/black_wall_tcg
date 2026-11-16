@@ -1,0 +1,19 @@
+{
+  "card": "EB01-005",
+  "english": {
+    "name": "Doma",
+    "text": null,
+    "triggerText": null
+  },
+  "covers": [
+    "no_text"
+  ],
+  "artifact": {
+    "schemaVersion": "1.0",
+    "card": "EB01-005",
+    "language": "en",
+    "text": [],
+    "trigger": [],
+    "diagnostics": []
+  }
+}

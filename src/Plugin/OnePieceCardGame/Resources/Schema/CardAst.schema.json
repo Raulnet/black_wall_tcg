@@ -1,0 +1,359 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "onepiece/card-ast.schema.json",
+  "title": "One Piece Card Game — l'artefact compilé d'un numéro de carte",
+  "description": "Ce que le compilateur du texte de carte (E4, ADR 0207) écrit pour UN numéro (ADR 0206) : le texte et le `[Trigger]` de sa face anglaise (`english`, ADR 0208), chacun une LISTE ORDONNÉE d'effets (2.8.3), et ses diagnostics. L'artefact ne contient AUCUN MOT D'UNE LANGUE hors de `source`, `_unparsed` et du `text` d'une référence : des identifiants de dictionnaire (`Resources/Dictionary/`), des nombres, des numéros de carte. Chaque nœud porte le fragment du texte qu'il lit (`source`) ; un nœud qui n'a pas pu être construit EXISTE et le dit (`resolved: false`), il n'est jamais omis.",
+  "$comment": "Version 1.0 (one-piece E4/1.2). Les vocabulaires fermés de ce schéma (`$defs` dont le nom finit par `Id` ou `Keyword`, et `Color`, `Attribute`, `Player`) sont ÉGAUX aux dictionnaires qu'ils recopient, et `CardAstSchemaTest` le tient dans les deux sens : un dictionnaire qui gagne une entrée fait rougir le test tant que ce schéma ne monte pas de version. Ce que ce schéma ne peut pas tenir seul — l'unicité d'un `id`, une anaphore (`refersTo`) qui désigne un sélecteur ANTÉRIEUR de la même section, un `source` égal au fragment de la section à ses positions, le signe d'un modificateur égal à son identifiant — est le travail du validateur (E4/3.2). POINTS D'EXTENSION : E5 (l'exécution) ajoute à côté de ces nœuds ce qu'il calcule (l'ordre de résolution, l'état d'un effet continu), jamais dans un nœud lu : une montée MINEURE (1.x) ajoute un champ ou une valeur ; une montée MAJEURE (2.0) change le sens d'un champ existant, avec un ADR. Le palier B (le français) ne change RIEN à la structure : `language` gagne `fr`, une montée mineure ; les identifiants restent ceux des dictionnaires, que le lexique d'une langue relie à ses formes imprimées.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "card", "language", "text", "trigger", "diagnostics"],
+  "properties": {
+    "schemaVersion": {"description": "La version de CE schéma que l'artefact porte.", "const": "1.0"},
+    "card": {"$ref": "#/$defs/CardNumber", "description": "Le numéro de la carte compilée (2.14) : une illustration alternative n'a pas d'artefact à elle (ADR 0206)."},
+    "language": {"description": "La langue du texte compilé, celle des `source` : `en`, la langue de référence (ADR 0206). Le palier B ajoutera `fr` sans changer la structure.", "enum": ["en"]},
+    "text": {"description": "Les effets du texte de la carte (2.8), dans l'ordre où ils s'appliquent (2.8.3) ; vide quand la carte n'imprime pas de texte (2.8.5). Les positions des `source` se lisent dans `english.text`.", "type": "array", "items": {"$ref": "#/$defs/Effect"}},
+    "trigger": {"description": "Les effets de `[Trigger]` (2.11, 10.1.5), vide sans `[Trigger]`. Les positions des `source` se lisent dans `english.triggerText`, intitulé compris.", "type": "array", "items": {"$ref": "#/$defs/Effect"}},
+    "diagnostics": {"description": "Ce que la compilation a laissé : ce que les trois rapports (E4/4.2) comptent.", "type": "array", "items": {"$ref": "#/$defs/Diagnostic"}}
+  },
+  "$defs": {
+    "CardNumber": {"description": "Le numéro d'une carte de la liste officielle anglaise.", "type": "string", "pattern": "^[A-Z]+[0-9]*-[0-9]+$"},
+    "NodeId": {"description": "L'identifiant d'un nœud, unique dans l'artefact : `t` (texte) ou `g` (`[Trigger]`), l'indice de l'effet, puis un segment par descente (`t0.i1.target`, `t0.c.subject`, `t0.k0`). Un identifiant ne porte aucun sens : il sert à `refersTo` et aux diagnostics.", "type": "string", "pattern": "^[tg][0-9]+(\\.[a-z0-9]+)*$"},
+    "Source": {
+      "description": "Le fragment EXACT du texte que le nœud lit, et sa position dans la section : `start` et `end` comptent des caractères (points de code), `end` exclu.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text", "start", "end"],
+      "properties": {
+        "text": {"type": "string", "minLength": 1},
+        "start": {"type": "integer", "minimum": 0},
+        "end": {"type": "integer", "minimum": 1}
+      }
+    },
+    "Unparsed": {"description": "Ce que la lecture du nœud a laissé : présent seulement quand du texte a été jeté, et chaque fragment compté par le rapport « non parsé ».", "type": "array", "minItems": 1, "items": {"$ref": "#/$defs/Source"}},
+
+    "EffectCategoryId": {"description": "La catégorie d'un effet (8.1.3) — `effect-categories.json`.", "enum": ["automatic", "activated", "permanent", "replacement"]},
+    "WindowId": {"description": "Une fenêtre que le texte écrit sans crochets — `windows.json`.", "enum": ["when", "at_start_of_turn", "at_start_of_main_phase", "at_end_of_battle", "at_end_of_turn", "at_start_of_game", "next_time"]},
+    "WindowKeyword": {"description": "Une fenêtre entre crochets : un mot-clef de rôle `automatic_window` (8.1.3.1.1) ou `activation_window` (8.1.3.2.1) — `keywords.json`.", "enum": ["activate_main", "main", "counter", "when_attacking", "on_play", "end_of_your_turn", "end_of_opponents_turn", "on_block", "on_opponents_attack", "on_ko"]},
+    "RestrictionKeyword": {"description": "Une condition de validité : un mot-clef de rôle `validity_condition` (10.2.9, 10.2.11 à 10.2.13) — `keywords.json`.", "enum": ["don_x", "your_turn", "opponents_turn", "once_per_turn"]},
+    "EffectKeyword": {"description": "Un mot-clef d'effet (10.1) : rôle `effect_keyword` — `keywords.json`.", "enum": ["rush", "double_attack", "banish", "blocker", "trigger", "rush_character", "unblockable"]},
+    "CostKeyword": {"description": "Un coût écrit par un mot-clef (8.3.1.6) : rôle `cost` — `keywords.json`.", "enum": ["don_minus_x"]},
+    "InstructionKeyword": {"description": "Un verbe que `keywords.json` définit (10.2.1, 10.2.14) : rôle `instruction`.", "enum": ["ko", "trash"]},
+    "AnyKeyword": {"description": "N'importe quel mot-clef de `keywords.json` : ce qu'un filtre `has_keyword` ou une note entre parenthèses nomme.", "enum": ["rush", "double_attack", "banish", "blocker", "trigger", "rush_character", "unblockable", "ko", "activate_main", "main", "counter", "when_attacking", "on_play", "end_of_your_turn", "end_of_opponents_turn", "don_x", "don_minus_x", "your_turn", "opponents_turn", "once_per_turn", "trash", "on_block", "on_opponents_attack", "on_ko"]},
+    "InstructionId": {"description": "Un verbe d'instruction — `instructions.json`.", "enum": ["add", "rest", "play", "draw", "give_don", "give_modifier", "place", "reveal", "look_at", "set_active", "return", "activate", "choose", "turn_face", "negate", "shuffle", "change_attack_target", "set_value", "swap", "apply", "deal_damage", "take_extra_turn"]},
+    "PredicateId": {"description": "Un prédicat déclaratif ou de condition — `predicates.json`.", "enum": ["gains", "has", "is", "includes", "becomes", "would", "cannot", "can", "will_not", "did", "attacks", "battles", "takes_damage", "wins_game", "loses_game"]},
+    "QuantityId": {"description": "La quantité d'un sélecteur (4.8) — `selector.json`, `quantities`.", "enum": ["exactly_n", "up_to_n", "up_to_total_n", "all", "any_number", "each"]},
+    "OwnerId": {"description": "Le déterminant ou le propriétaire d'un sélecteur — `selector.json`, `owners`.", "enum": ["your", "opponents", "this", "definite", "indefinite", "demonstrative", "their", "owners"]},
+    "CategoryId": {"description": "La catégorie de ce qu'un sélecteur désigne — `selector.json`, `categories`.", "enum": ["card", "character", "character_card", "leader", "leader_or_character", "event", "stage", "stage_card", "don_card", "life_card", "opponent_player", "effect", "pronoun", "rest_of_cards"]},
+    "FilterId": {"description": "La caractéristique qu'un filtre lit — `selector.json`, `filters`.", "enum": ["cost", "base_cost", "power", "base_power", "type", "type_including", "name", "other_than", "state", "color", "attribute", "has_keyword"]},
+    "ComparatorId": {"description": "La comparaison d'un filtre ou d'une quantité — `selector.json`, `comparators`.", "enum": ["or_less", "or_more", "equal", "between"]},
+    "ZoneId": {"description": "Une zone ou un groupe de zones (3.1) : les entrées de `zones.json` de `kind` `zone` et `zone_group`.", "enum": ["deck_zone", "don_deck_zone", "hand_zone", "trash_zone", "cost_zone", "life_zone", "field"]},
+    "PositionId": {"description": "Une position dans une pile : les entrées de `zones.json` de `kind` `position`.", "enum": ["top", "bottom", "top_or_bottom"]},
+    "OrderId": {"description": "L'ordre d'arrivée de plusieurs cartes (3.1.7) : les entrées de `zones.json` de `kind` `order`.", "enum": ["any_order"]},
+    "CardStateId": {"description": "Un état de carte (4.4) — `card-states.json`.", "enum": ["active", "rested", "given", "face_up", "face_down"]},
+    "DurationId": {"description": "La durée d'un effet continu (8.1.4.2) — `durations.json`.", "enum": ["this_turn", "this_battle", "until_end_of_opponents_next_end_phase", "until_end_of_opponents_next_turn", "until_start_of_your_next_turn", "until_end_of_your_next_turn"]},
+    "ModifierId": {"description": "Un modificateur signé — `modifiers.json`.", "enum": ["power_increase", "power_decrease", "cost_increase", "cost_decrease", "counter_value"]},
+    "DonSymbolId": {"description": "Un symbole de coût en DON!! (8.3.1.5) — `don-symbols.json`.", "enum": ["don_rest_symbol"]},
+    "PhaseId": {"description": "Une phase du tour (6.2 à 6.6) — `phases.json`.", "enum": ["refresh_phase", "draw_phase", "don_phase", "main_phase", "end_phase"]},
+    "Color": {"description": "Une couleur (2.3), une valeur de `OnePieceColor`.", "enum": ["rouge", "vert", "bleu", "violet", "noir", "jaune"]},
+    "Attribute": {"description": "Un attribut (2.5), une valeur de `OnePieceAttribute`.", "enum": ["tranche", "frappe", "distance", "special", "sagesse", "interrogation"]},
+    "Player": {"description": "Un joueur nommé comme tel (« you », « your opponent » sujet d'une phrase) : les propriétaires `your` et `opponents` de `selector.json` — un sous-ensemble, que le test tient.", "enum": ["your", "opponents"]},
+
+    "Link": {"description": "Le lien d'une instruction à la PRÉCÉDENTE de l'effet ; `null` (dans `Instruction.link`) quand aucun connecteur n'est imprimé — la première, ou une phrase qui s'ouvre sans connecteur, appliquée à son rang (2.8.3). `then` (« Then, ») ne lie pas : la suivante s'applique même si la précédente n'a pas pu l'être (4.10.2). `if` lie : si la précédente ne peut pas être appliquée, celle-ci non plus (4.10.1). `and` coordonne deux clauses d'une même phrase ; le règlement ne le définit pas. Vocabulaire du schéma, sans dictionnaire : trois valeurs, chacune avec sa règle ici.", "enum": ["then", "if", "and"]},
+    "Operator": {"description": "Ce qui unit les opérandes d'une condition composée : `and`, `or`. Vocabulaire du schéma, sans dictionnaire.", "enum": ["and", "or"]},
+    "ReferenceKind": {"description": "Ce qu'une référence nomme : `name`, un nom de carte entre crochets (2.1.2) ; `type`, un type entre accolades ou un texte entre guillemets qu'un type contient (2.4.3, 2.4.3.1). Vocabulaire du schéma, sans dictionnaire.", "enum": ["name", "type"]},
+    "DiagnosticCode": {"description": "Ce qu'un diagnostic rapporte, vocabulaire du schéma : `unresolved` (un nœud n'a pas pu être construit, rapport « non résolu ») ; `unparsed` (un nœud a été construit en jetant du texte, rapport « non parsé ») ; `dangling_reference` (une référence que le corpus ne porte pas, ⚖️ E4-6) ; `parenthesis_dropped` (une note explicative écartée, 2.8.4.1, ⚖️ E4-5) ; `parenthesis_unexplained` (une parenthèse qui n'est la note d'aucun mot-clef ni symbole, un écart à relire, 2.8.4.2) ; `consumed_unrepresented` (une clause lue sans être représentée).", "enum": ["unresolved", "unparsed", "dangling_reference", "parenthesis_dropped", "parenthesis_unexplained", "consumed_unrepresented"]},
+
+    "Effect": {
+      "description": "Un effet (8.1) : une ligne du texte, ou l'une de celles qu'une ligne coordonne. Les champs sont TOUS présents, `null` ou `[]` quand le texte ne les porte pas.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "source", "resolved", "category", "windows", "restrictions", "effectKeywords", "condition", "cost", "instructions", "duration", "accordingToRules", "replaces"],
+      "properties": {
+        "id": {"$ref": "#/$defs/NodeId"},
+        "source": {"$ref": "#/$defs/Source"},
+        "resolved": {"type": "boolean"},
+        "_unparsed": {"$ref": "#/$defs/Unparsed"},
+        "category": {"description": "Sa catégorie (8.1.3) ; `null` seulement pour un effet non résolu.", "anyOf": [{"$ref": "#/$defs/EffectCategoryId"}, {"type": "null"}]},
+        "windows": {"description": "Ses fenêtres d'activation (8.1.3.1.1, 8.1.3.2.1, 8.3.1.8), dans l'ordre imprimé : `[Main]/[Counter]` en donne deux.", "type": "array", "items": {"$ref": "#/$defs/Window"}},
+        "restrictions": {"description": "Ses conditions de validité entre crochets (10.2.9, 10.2.11 à 10.2.13), dans l'ordre imprimé — des conditions, pas des fenêtres.", "type": "array", "items": {"$ref": "#/$defs/Restriction"}},
+        "effectKeywords": {"description": "Les mots-clefs d'effet que l'effet imprime seuls (10.1) : `[Blocker]`, `[Rush]` ; `[Trigger]` en tête de la section `trigger`.", "type": "array", "items": {"$ref": "#/$defs/EffectKeywordNode"}},
+        "condition": {"description": "La condition de validité d'un effet PERMANENT (8.1.3.3.2 : « If you have … , give this Leader −2000 power »), un nœud à part, ou `null`. La condition qui ouvre une clause d'un autre effet est sur son instruction (`Instruction.condition`) : elle conditionne cette clause et ce que `if` lui lie (4.10.1), pas ce que `then` suit (4.10.2).", "anyOf": [{"$ref": "#/$defs/Condition"}, {"type": "null"}]},
+        "cost": {"description": "Son coût d'activation, ce qui précède les deux points (8.3.1), ou `null`.", "anyOf": [{"$ref": "#/$defs/Cost"}, {"type": "null"}]},
+        "instructions": {"description": "Ses instructions, dans l'ordre imprimé, chacune avec le lien qui l'unit à la précédente (4.10).", "type": "array", "items": {"$ref": "#/$defs/Instruction"}},
+        "duration": {"description": "La durée quand elle porte sur l'effet entier et non sur une instruction (8.1.4.2), ou `null`.", "anyOf": [{"$ref": "#/$defs/DurationId"}, {"type": "null"}]},
+        "accordingToRules": {"description": "« selon les règles » : un effet permanent qui reste valide même quand la carte est dans une zone secrète (8.1.3.3.3).", "type": "boolean"},
+        "replaces": {"description": "Pour un effet de remplacement (8.1.3.4) : l'événement remplacé, écrit comme une instruction (prédicat `would`) ; ses `instructions` sont ce qui le remplace. `null` pour toute autre catégorie.", "anyOf": [{"$ref": "#/$defs/Instruction"}, {"type": "null"}]}
+      },
+      "allOf": [
+        {"if": {"required": ["resolved"], "properties": {"resolved": {"const": true}}}, "then": {"properties": {"category": {"$ref": "#/$defs/EffectCategoryId"}}}},
+        {"if": {"required": ["category", "resolved"], "properties": {"category": {"const": "replacement"}, "resolved": {"const": true}}}, "then": {"properties": {"replaces": {"$ref": "#/$defs/Instruction"}}}}
+      ]
+    },
+    "Window": {
+      "description": "Une fenêtre d'activation : un mot-clef entre crochets, ou une fenêtre écrite sans crochets avec l'événement ou la phase qu'elle nomme.",
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["keyword", "source"],
+          "properties": {"keyword": {"$ref": "#/$defs/WindowKeyword"}, "source": {"$ref": "#/$defs/Source"}}
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["window", "event", "phase", "source"],
+          "properties": {
+            "window": {"$ref": "#/$defs/WindowId"},
+            "event": {"description": "L'événement qu'une clause « When … » nomme, écrit comme une condition.", "anyOf": [{"$ref": "#/$defs/Condition"}, {"type": "null"}]},
+            "phase": {"anyOf": [{"$ref": "#/$defs/PhaseRef"}, {"type": "null"}]},
+            "source": {"$ref": "#/$defs/Source"}
+          }
+        }
+      ]
+    },
+    "Restriction": {
+      "description": "Une condition de validité ; `[DON!! xN]` porte sa valeur N (10.2.9), les autres `null`.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["keyword", "value", "source"],
+      "properties": {
+        "keyword": {"$ref": "#/$defs/RestrictionKeyword"},
+        "value": {"type": ["integer", "null"], "minimum": 1},
+        "source": {"$ref": "#/$defs/Source"}
+      },
+      "allOf": [{"if": {"required": ["keyword"], "properties": {"keyword": {"const": "don_x"}}}, "then": {"properties": {"value": {"type": "integer"}}}}]
+    },
+    "EffectKeywordNode": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["keyword", "source"],
+      "properties": {"keyword": {"$ref": "#/$defs/EffectKeyword"}, "source": {"$ref": "#/$defs/Source"}}
+    },
+    "Condition": {
+      "description": "Une condition : une feuille (un sujet, un prédicat, ce qu'il compare) ou une composition de conditions.",
+      "anyOf": [{"$ref": "#/$defs/ConditionLeaf"}, {"$ref": "#/$defs/ConditionCompound"}]
+    },
+    "ConditionLeaf": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "source", "resolved", "subject", "predicate", "negated", "object"],
+      "properties": {
+        "id": {"$ref": "#/$defs/NodeId"},
+        "source": {"$ref": "#/$defs/Source"},
+        "resolved": {"type": "boolean"},
+        "_unparsed": {"$ref": "#/$defs/Unparsed"},
+        "subject": {"description": "Ce dont la condition parle : un sélecteur ou un joueur.", "anyOf": [{"$ref": "#/$defs/Subject"}, {"type": "null"}]},
+        "predicate": {"anyOf": [{"$ref": "#/$defs/PredicateId"}, {"type": "null"}]},
+        "negated": {"description": "La condition est niée (« If you don't have … »).", "type": "boolean"},
+        "object": {"description": "Ce que le prédicat lit du sujet : un sélecteur (« 2 or less Life cards ») ou un filtre (« the {X} type »).", "anyOf": [{"$ref": "#/$defs/Selector"}, {"$ref": "#/$defs/Filter"}, {"type": "null"}]}
+      }
+    },
+    "ConditionCompound": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "source", "resolved", "operator", "operands"],
+      "properties": {
+        "id": {"$ref": "#/$defs/NodeId"},
+        "source": {"$ref": "#/$defs/Source"},
+        "resolved": {"type": "boolean"},
+        "operator": {"$ref": "#/$defs/Operator"},
+        "operands": {"type": "array", "minItems": 2, "items": {"$ref": "#/$defs/Condition"}}
+      }
+    },
+    "Cost": {
+      "description": "Le coût d'activation (8.3.1) : une liste ORDONNÉE d'actions (8.3.1.1), optionnelle quand le texte dit « You may » (8.3.1.4).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "source", "resolved", "optional", "actions"],
+      "properties": {
+        "id": {"$ref": "#/$defs/NodeId"},
+        "source": {"$ref": "#/$defs/Source"},
+        "resolved": {"type": "boolean"},
+        "_unparsed": {"$ref": "#/$defs/Unparsed"},
+        "optional": {"type": "boolean"},
+        "actions": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/CostAction"}}
+      }
+    },
+    "CostAction": {
+      "description": "Une action de coût : le symbole cerclé (8.3.1.5) et son chiffre, `DON!! −X` (8.3.1.6) et sa valeur, ou une instruction (« trash 1 card from your hand »).",
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["symbol", "value", "source"],
+          "properties": {"symbol": {"$ref": "#/$defs/DonSymbolId"}, "value": {"type": "integer", "minimum": 1}, "source": {"$ref": "#/$defs/Source"}}
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["keyword", "value", "source"],
+          "properties": {"keyword": {"$ref": "#/$defs/CostKeyword"}, "value": {"type": "integer", "minimum": 1}, "source": {"$ref": "#/$defs/Source"}}
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["instruction"],
+          "properties": {"instruction": {"$ref": "#/$defs/Instruction"}}
+        }
+      ]
+    },
+    "InstructionVerb": {"anyOf": [{"$ref": "#/$defs/InstructionId"}, {"$ref": "#/$defs/InstructionKeyword"}]},
+    "Instruction": {
+      "description": "Une instruction : un verbe impératif (`verb`) ou une phrase déclarative (`predicate` : « This Character gains +1000 power »), ses sélecteurs PAR RÔLE — `target` (ce sur quoi elle porte), `recipient` (à qui elle donne), `from`, `to` —, son modificateur, sa durée (8.1.4), son caractère optionnel (8.1.2). Tous les champs sont présents.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "source", "resolved", "link", "optional", "condition", "verb", "predicate", "target", "recipient", "from", "to", "modifier", "grants", "state", "duration", "phase", "choices"],
+      "properties": {
+        "id": {"$ref": "#/$defs/NodeId"},
+        "source": {"$ref": "#/$defs/Source"},
+        "resolved": {"type": "boolean"},
+        "_unparsed": {"$ref": "#/$defs/Unparsed"},
+        "link": {"anyOf": [{"$ref": "#/$defs/Link"}, {"type": "null"}]},
+        "optional": {"description": "« You may » : le joueur peut ne pas l'appliquer (8.1.2).", "type": "boolean"},
+        "condition": {"description": "La condition qui ouvre la clause (« Then, if … , »), ou `null`.", "anyOf": [{"$ref": "#/$defs/Condition"}, {"type": "null"}]},
+        "verb": {"anyOf": [{"$ref": "#/$defs/InstructionVerb"}, {"type": "null"}]},
+        "predicate": {"anyOf": [{"$ref": "#/$defs/PredicateId"}, {"type": "null"}]},
+        "target": {"anyOf": [{"$ref": "#/$defs/Subject"}, {"type": "null"}]},
+        "recipient": {"description": "À qui l'instruction donne (« give this Character up to 2 rested DON!! cards ») — `null` quand c'est `target`.", "anyOf": [{"$ref": "#/$defs/Subject"}, {"type": "null"}]},
+        "from": {"anyOf": [{"$ref": "#/$defs/ZoneRef"}, {"type": "null"}]},
+        "to": {"description": "La zone, la position et l'ordre d'arrivée.", "anyOf": [{"$ref": "#/$defs/ZoneRef"}, {"type": "null"}]},
+        "modifier": {"anyOf": [{"$ref": "#/$defs/Modifier"}, {"type": "null"}]},
+        "grants": {"description": "Les mots-clefs d'effet que la phrase donne (« gains [Rush] »).", "type": "array", "items": {"$ref": "#/$defs/EffectKeywordNode"}},
+        "state": {"description": "L'état d'arrivée ou visé (« rest it », « face-up »).", "anyOf": [{"$ref": "#/$defs/CardStateId"}, {"type": "null"}]},
+        "duration": {"anyOf": [{"$ref": "#/$defs/DurationId"}, {"type": "null"}]},
+        "phase": {"description": "La phase que la clause nomme (« in your next Refresh Phase »).", "anyOf": [{"$ref": "#/$defs/PhaseRef"}, {"type": "null"}]},
+        "choices": {"description": "Pour `choose` (« Choose one: • … • … ») : une liste d'instructions par option ; `[]` sinon.", "type": "array", "items": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/Instruction"}}}
+      },
+      "allOf": [
+        {"if": {"required": ["resolved", "verb"], "properties": {"resolved": {"const": true}, "verb": {"type": "null"}}}, "then": {"properties": {"predicate": {"$ref": "#/$defs/PredicateId"}}}}
+      ]
+    },
+    "Subject": {"anyOf": [{"$ref": "#/$defs/Selector"}, {"$ref": "#/$defs/PlayerNode"}]},
+    "PlayerNode": {
+      "description": "Un joueur sujet ou cible (« you », « your opponent » quand il est nommé comme joueur).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "source", "player"],
+      "properties": {"id": {"$ref": "#/$defs/NodeId"}, "source": {"$ref": "#/$defs/Source"}, "player": {"$ref": "#/$defs/Player"}}
+    },
+    "Selector": {
+      "description": "Un sélecteur : une COMPOSITION de parties (le recensement : 577 groupes entiers, mais 18 quantités, 18 déterminants, 35 catégories, 42 filtres), jamais une forme. Une anaphore (`it`, `the rest`, `that card`) porte la catégorie `pronoun` ou `rest_of_cards`, ou le déterminant `demonstrative`, et `refersTo` : l'identifiant du sélecteur antérieur qu'elle reprend.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "source", "resolved", "quantity", "owner", "categories", "filters", "zone", "refersTo"],
+      "properties": {
+        "id": {"$ref": "#/$defs/NodeId"},
+        "source": {"$ref": "#/$defs/Source"},
+        "resolved": {"type": "boolean"},
+        "_unparsed": {"$ref": "#/$defs/Unparsed"},
+        "quantity": {"anyOf": [{"$ref": "#/$defs/Quantity"}, {"type": "null"}]},
+        "owner": {"anyOf": [{"$ref": "#/$defs/OwnerId"}, {"type": "null"}]},
+        "categories": {"description": "Une ou plusieurs catégories coordonnées.", "type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/CategoryId"}},
+        "filters": {"type": "array", "items": {"$ref": "#/$defs/Filter"}},
+        "zone": {"description": "Où se trouve ce que le sélecteur désigne (« on your field »), quand le sélecteur le dit.", "anyOf": [{"$ref": "#/$defs/ZoneRef"}, {"type": "null"}]},
+        "refersTo": {"anyOf": [{"$ref": "#/$defs/NodeId"}, {"type": "null"}]}
+      },
+      "allOf": [
+        {"if": {"required": ["categories"], "properties": {"categories": {"contains": {"enum": ["pronoun", "rest_of_cards"]}}}}, "then": {"properties": {"refersTo": {"$ref": "#/$defs/NodeId"}}}},
+        {"if": {"required": ["owner"], "properties": {"owner": {"const": "demonstrative"}}}, "then": {"properties": {"refersTo": {"$ref": "#/$defs/NodeId"}}}}
+      ]
+    },
+    "Quantity": {
+      "description": "La quantité (4.8) : son identifiant, son nombre (`null` pour `all`, `any_number`), et sa comparaison quand le texte en donne une (« 2 or less Life cards »).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["quantity", "value", "comparator", "source"],
+      "properties": {
+        "quantity": {"$ref": "#/$defs/QuantityId"},
+        "value": {"type": ["integer", "null"], "minimum": 0},
+        "comparator": {"anyOf": [{"$ref": "#/$defs/ComparatorId"}, {"type": "null"}]},
+        "source": {"$ref": "#/$defs/Source"}
+      }
+    },
+    "Filter": {
+      "description": "Un filtre : la caractéristique lue, la comparaison, la valeur (un nombre, une référence, un état, un mot-clef, une couleur, un attribut) ; `valueMax` pour `between`. `negated` pour « without a [When Attacking] effect ».",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["filter", "comparator", "value", "valueMax", "negated", "resolved", "source"],
+      "properties": {
+        "filter": {"description": "La caractéristique ; `null` seulement pour un filtre non résolu.", "anyOf": [{"$ref": "#/$defs/FilterId"}, {"type": "null"}]},
+        "comparator": {"anyOf": [{"$ref": "#/$defs/ComparatorId"}, {"type": "null"}]},
+        "value": {"anyOf": [{"type": "integer"}, {"$ref": "#/$defs/Reference"}, {"$ref": "#/$defs/ReferenceAlternatives"}, {"$ref": "#/$defs/StateValue"}, {"$ref": "#/$defs/KeywordValue"}, {"$ref": "#/$defs/ColorValue"}, {"$ref": "#/$defs/AttributeValue"}, {"type": "null"}]},
+        "valueMax": {"type": ["integer", "null"]},
+        "negated": {"type": "boolean"},
+        "resolved": {"type": "boolean"},
+        "source": {"$ref": "#/$defs/Source"}
+      },
+      "allOf": [
+        {"if": {"required": ["comparator"], "properties": {"comparator": {"const": "between"}}}, "then": {"properties": {"valueMax": {"type": "integer"}}}},
+        {"if": {"required": ["resolved"], "properties": {"resolved": {"const": true}}}, "then": {"properties": {"filter": {"$ref": "#/$defs/FilterId"}}}}
+      ]
+    },
+    "ReferenceAlternatives": {"description": "Plusieurs valeurs coordonnées par « or » pour la même caractéristique (« {Supernovas} or {Straw Hat Crew} type », « [A] or [B] ») : la carte en porte au moins une.", "type": "object", "additionalProperties": false, "required": ["any"], "properties": {"any": {"type": "array", "minItems": 2, "items": {"$ref": "#/$defs/Reference"}}}},
+    "StateValue": {"type": "object", "additionalProperties": false, "required": ["state"], "properties": {"state": {"$ref": "#/$defs/CardStateId"}}},
+    "KeywordValue": {"type": "object", "additionalProperties": false, "required": ["keyword"], "properties": {"keyword": {"$ref": "#/$defs/AnyKeyword"}}},
+    "ColorValue": {"type": "object", "additionalProperties": false, "required": ["color"], "properties": {"color": {"$ref": "#/$defs/Color"}}},
+    "AttributeValue": {"type": "object", "additionalProperties": false, "required": ["attribute"], "properties": {"attribute": {"$ref": "#/$defs/Attribute"}}},
+    "Reference": {
+      "description": "Un nom de carte ou un type, résolu contre le corpus et non contre un dictionnaire (⚖️ E4-6) : `text` est la forme imprimée SANS ses délimiteurs (le seul texte de l'artefact hors `source`), `target` la preuve de résolution — le nombre de numéros du corpus anglais qui portent ce nom ou ce type, et l'un d'eux —, ou `null` quand la référence est PENDANTE (un diagnostic `dangling_reference` la nomme).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reference", "text", "target"],
+      "properties": {
+        "reference": {"$ref": "#/$defs/ReferenceKind"},
+        "text": {"type": "string", "minLength": 1},
+        "target": {
+          "anyOf": [
+            {"type": "object", "additionalProperties": false, "required": ["cards", "example"], "properties": {"cards": {"type": "integer", "minimum": 1}, "example": {"$ref": "#/$defs/CardNumber"}}},
+            {"type": "null"}
+          ]
+        }
+      }
+    },
+    "ZoneRef": {
+      "description": "Une zone (3.1), son propriétaire, la position (dessus, dessous) et l'ordre d'arrivée.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["zone", "owner", "position", "order", "source"],
+      "properties": {
+        "zone": {"anyOf": [{"$ref": "#/$defs/ZoneId"}, {"type": "null"}]},
+        "owner": {"anyOf": [{"$ref": "#/$defs/OwnerId"}, {"type": "null"}]},
+        "position": {"anyOf": [{"$ref": "#/$defs/PositionId"}, {"type": "null"}]},
+        "order": {"anyOf": [{"$ref": "#/$defs/OrderId"}, {"type": "null"}]},
+        "source": {"$ref": "#/$defs/Source"}
+      }
+    },
+    "Modifier": {
+      "description": "Un modificateur et sa valeur SIGNÉE (« −2000 power » → `power_decrease`, −2000).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["modifier", "value", "source"],
+      "properties": {"modifier": {"$ref": "#/$defs/ModifierId"}, "value": {"type": "integer"}, "source": {"$ref": "#/$defs/Source"}}
+    },
+    "PhaseRef": {
+      "description": "Une phase (6.2 à 6.6), le joueur dont c'est le tour, et `next` quand le texte dit « next ».",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["phase", "player", "next", "source"],
+      "properties": {
+        "phase": {"$ref": "#/$defs/PhaseId"},
+        "player": {"anyOf": [{"$ref": "#/$defs/Player"}, {"type": "null"}]},
+        "next": {"type": "boolean"},
+        "source": {"$ref": "#/$defs/Source"}
+      }
+    },
+    "Diagnostic": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "section", "node", "source", "keyword", "symbol"],
+      "properties": {
+        "code": {"$ref": "#/$defs/DiagnosticCode"},
+        "section": {"description": "La section où se lisent les positions de `source`.", "enum": ["text", "trigger"]},
+        "node": {"description": "Le nœud que le diagnostic concerne, `null` pour une parenthèse.", "anyOf": [{"$ref": "#/$defs/NodeId"}, {"type": "null"}]},
+        "source": {"description": "Le fragment concerné.", "anyOf": [{"$ref": "#/$defs/Source"}, {"type": "null"}]},
+        "keyword": {"description": "Le mot-clef dont une parenthèse écartée est la note.", "anyOf": [{"$ref": "#/$defs/AnyKeyword"}, {"type": "null"}]},
+        "symbol": {"description": "Le symbole dont une parenthèse écartée est la note.", "anyOf": [{"$ref": "#/$defs/DonSymbolId"}, {"type": "null"}]}
+      }
+    }
+  }
+}
