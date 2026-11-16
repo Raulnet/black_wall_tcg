@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\OnePieceCardGame\Ast\Selector;
 
+use App\Plugin\OnePieceCardGame\Ast\Selector\ParsedSelector;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
@@ -144,6 +145,8 @@ final class SelectorFixturesTest extends SelectorTestCase
         if (isset($node['reference']) && \array_key_exists('target', $node)) {
             $node['target'] = null;
         }
+        // What the parser hands to the assembler, which completes and removes it (E4/2.3.2).
+        unset($node[ParsedSelector::PARTICIPLE], $node[ParsedSelector::BARE_PLURAL]);
 
         return array_map(self::comparable(...), $node);
     }

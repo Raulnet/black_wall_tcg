@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Plugin\OnePieceCardGame\Ast\Selector;
 
+use App\Plugin\OnePieceCardGame\Ast\Lexicon\LexiconEntry;
+use App\Plugin\OnePieceCardGame\Ast\Lexicon\LexiconForm;
 use App\Plugin\OnePieceCardGame\Ast\Lexing\TokenKind;
 
 /**
@@ -18,6 +20,12 @@ final class SelectorReader
     /** The category a possessive may possess that no node of the schema 1.1 holds: the effect OF a card. */
     private const POSSESSED = 'effect';
 
+    /** The owner of the definite article: the only one a participle anaphora follows (`the revealed card`). */
+    private const DEFINITE = 'definite';
+
+    /** The owners a bare plural may follow and still mean every card (`your Characters`, `blue Events`). */
+    private const UNDETERMINED = [null, 'your', 'opponents', 'their'];
+
     public function __construct(
         private readonly TokenStream $stream,
         private readonly SelectorGrammar $grammar,
@@ -29,15 +37,21 @@ final class SelectorReader
     public function read(int $start, string $id, string $section): ParsedSelector
     {
         $draft = new SelectorDraft($start);
+        $draft->id = $id;
         $at = $this->quantity($start, $draft);
         $at = $at === null ? null : $this->owner($at, $draft);
         if ($at !== null && $draft->quantity === null && $draft->owner !== null) {
             $at = $this->quantity($at, $draft);
         }
+        $at = $at === null ? null : $this->participle($at, $draft);
         $at = $this->filters->epithets($this->stream, $at, $this->grammar, $draft);
         $at = $at === null ? null : $this->category($at, $draft);
+        if ($draft->namedAlternative && $draft->categories !== [FilterAlternative::ANY_CARD]) {
+            $draft->filters = FilterAlternative::unresolved($draft->filters);
+            $draft->resolved = false;
+        }
         $draft->headless = $draft->categories === [] && $draft->skipped === [] && $draft->candidates === []
-            && $draft->filters !== [] && end($draft->filters)['filter'] === 'name';
+            && $draft->filters !== [] && (end($draft->filters)['filter'] ?? null) === 'name';
         if ($draft->categories === [] && !$draft->headless) {
             return $this->withoutCategory($draft, $id, $section);
         }
@@ -49,7 +63,12 @@ final class SelectorReader
             $at = $this->filters->complements($this->stream, $at, $this->grammar, $draft);
             if ($at !== null) {
                 $this->zone($at, $draft);
+                $next = $this->stream->nextWord($draft->consumedTo + 1);
+                RelativeClause::read($this->stream, $next, $this->grammar, $this->filters, $draft);
             }
+        }
+        if ($draft->repeated !== null) {
+            $this->repeated($draft);
         }
 
         return $this->result($draft, $id, $section);
@@ -67,7 +86,7 @@ final class SelectorReader
         $last = $match->last;
         $comparator = null;
         $next = $this->stream->nextWord($last + 1);
-        if ($next !== null && $this->grammar->isBareNumber($match->form)) {
+        if ($next !== null && $this->grammar->endsOnNumber($match->form)) {
             $read = $forms->longest($this->stream, $next, $this->grammar->keys('comparator'));
             if ($read !== null && $read->entry->id !== 'between') {
                 $comparator = $read->entry->id;
@@ -85,6 +104,39 @@ final class SelectorReader
         $draft->reach($last);
 
         return $this->stream->nextWord($last + 1);
+    }
+
+    /**
+     * The PARTICIPLE of an anaphora (E4/2.3.2, ⚖️ E4-14): after the definite article, the past participle of a verb
+     * (`the revealed card`, `The selected Character`, `the returned Character`) — read only when a category follows
+     * it. The group takes up the target of the earlier instruction whose verb the participle is; the node carries the
+     * verb (`_participle`) for the assembler, who knows the instructions, to set `refersTo` (`ParticipleAnaphora`).
+     */
+    private function participle(int $at, SelectorDraft $draft): int
+    {
+        if ($draft->owner !== self::DEFINITE) {
+            return $at;
+        }
+        $forms = $this->grammar->forms;
+        $match = $forms->longest(
+            $this->stream,
+            $at,
+            $this->grammar->keys('verb'),
+            static fn (LexiconForm $form, LexiconEntry $entry): bool
+                => $forms->isInflection($form, $entry, SelectorGrammar::PARTICIPLE),
+        );
+        $next = $match === null ? null : $this->stream->nextWord($match->last + 1);
+        if ($match === null || $next === null
+            || $forms->longest($this->stream, $next, $this->grammar->keys('category')) === null) {
+            return $at;
+        }
+        $draft->participle = [
+            'verb' => $match->entry->id,
+            'source' => $this->stream->source($match->first, $match->last),
+        ];
+        $draft->reach($match->last);
+
+        return $next;
     }
 
     private function owner(int $at, SelectorDraft $draft): ?int
@@ -119,6 +171,7 @@ final class SelectorReader
         }
         $draft->categories = [$match->entry->id];
         $draft->possessive = $match->suffixed;
+        $draft->plural = $this->grammar->forms->isInflection($match->form, $match->entry, SelectorGrammar::PLURAL);
         $draft->reach($match->last);
         if (!$match->suffixed) {
             $this->composition($match, $draft);
@@ -146,7 +199,9 @@ final class SelectorReader
             return;
         }
         $pair = [$first->entry->id, $second->entry->id];
-        if (!$this->grammar->vocabulary->isComposition($pair)) {
+        if ($pair[0] === $pair[1]) {
+            $draft->repeated = \count($draft->filters);
+        } elseif (!$this->grammar->vocabulary->isComposition($pair)) {
             $noun = $this->stream->tokens[$second->last]->text;
             $distributed = $this->grammar->forms->whole(
                 $this->stream->source($first->first, $first->last)['text'] . ' ' . $noun,
@@ -159,7 +214,27 @@ final class SelectorReader
             }
         }
         $draft->categories = array_values(array_unique($pair));
+        $draft->plural = $this->grammar->forms->isInflection($second->form, $second->entry, SelectorGrammar::PLURAL);
         $draft->reach($second->last);
+    }
+
+    /**
+     * One category printed twice around the coordinator, an epithet before the first and a complement after the
+     * second (`{Land of Wano} type card or card with a type including "Whitebeard Pirates"`, `{Revolutionary Army}
+     * type Characters or Characters with a [Trigger]`): the category once, and the alternative between the two
+     * characteristics (E4/2.3.2, ⚖️ E4-16). Any other count of filters on either side is not read — what a complement
+     * after the second branch qualifies (`… with a cost of 5 or less`) the text does not say.
+     */
+    private function repeated(SelectorDraft $draft): void
+    {
+        $before = \array_slice($draft->filters, 0, (int) $draft->repeated);
+        $after = \array_slice($draft->filters, (int) $draft->repeated);
+        if (\count($before) !== 1 || \count($after) !== 1 || FilterAlternative::isAny($before[0])) {
+            $draft->resolved = false;
+
+            return;
+        }
+        $draft->filters = [FilterAlternative::of($before[0], $after[0], $this->stream)];
     }
 
     /**
@@ -253,6 +328,12 @@ final class SelectorReader
         if ($draft->skipped === []) {
             unset($node['_unparsed']);
         }
+        if ($draft->participle !== null) {
+            $node[ParsedSelector::PARTICIPLE] = [...$draft->participle, 'plural' => $draft->plural];
+        }
+        if ($this->barePlural($draft, $owner)) {
+            $node[ParsedSelector::BARE_PLURAL] = true;
+        }
         $count = $draft->quantity !== null && $draft->quantity['comparator'] !== null;
 
         return new ParsedSelector(
@@ -266,6 +347,21 @@ final class SelectorReader
             $this->anaphora($draft->categories, $owner),
             $draft->possessive,
         );
+    }
+
+    /**
+     * The BARE PLURAL (E4/2.3.2, ⚖️ E4-17): a category printed in its plural form with no quantity and no article
+     * (`Give blue Events in your hand −1 cost`, `{Kurozumi Clan} type Characters other than …`). Whether it means
+     * EVERY card it describes depends on the clause, which only the assembler sees (`draw cards` does not): the node
+     * says it is one ({@see ParsedSelector::BARE_PLURAL}), and `BarePlural` writes `all` implicit or nothing. Not a
+     * player, a possessive, an anaphora.
+     */
+    private function barePlural(SelectorDraft $draft, ?string $owner): bool
+    {
+        return $draft->quantity === null && $draft->plural && !$draft->possessive && $draft->participle === null
+            && $draft->candidates === [] && \in_array($owner, self::UNDETERMINED, true)
+            && array_intersect($draft->categories, self::PLAYERS) === []
+            && $this->anaphora($draft->categories, $owner) === null;
     }
 
     /** @param list<string> $categories */
@@ -286,6 +382,13 @@ final class SelectorReader
      */
     public static function orderedFilter(array $filter): array
     {
+        if (FilterAlternative::isAny($filter)) {
+            return [
+                'any' => array_map(self::orderedFilter(...), $filter['any']),
+                'resolved' => $filter['resolved'],
+                'source' => $filter['source'],
+            ];
+        }
         $ordered = [];
         foreach (['filter', 'comparator', 'value', 'valueMax', 'negated', 'resolved', 'source'] as $key) {
             $ordered[$key] = $filter[$key];

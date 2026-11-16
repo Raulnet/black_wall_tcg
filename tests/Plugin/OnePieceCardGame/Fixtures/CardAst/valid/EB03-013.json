@@ -100,8 +100,8 @@
                 "negated": false,
                 "resolved": true,
                 "source": {
-                  "text": "was played on this turn",
-                  "start": 51,
+                  "text": "played on this turn",
+                  "start": 55,
                   "end": 74
                 }
               },

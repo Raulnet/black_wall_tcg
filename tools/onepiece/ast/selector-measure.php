@@ -234,7 +234,12 @@ function measure(ParsedSelector $read, array $span, string $card, array &$groups
         bump($parts['category'][$node['resolved'] || count($node['categories']) < 2 ? 'read' : 'refused'],
             implode(' + ', $node['categories']), $card);
     }
+    $filters = [];
     foreach ($node['filters'] as $filter) {
+        // E4/2.3.2: an alternative between two characteristics (`FilterAny`) counts each of its filters.
+        array_push($filters, ...(isset($filter['filter']) ? [$filter] : $filter['any']));
+    }
+    foreach ($filters as $filter) {
         $key = $filter['filter'] . ($filter['comparator'] !== null ? ' ' . $filter['comparator'] : '');
         bump($parts['filter'][$filter['resolved'] ? 'read' : 'refused'],
             $filter['resolved'] ? $key : $key . ' « ' . shape($filter['source']['text']) . ' »', $card);

@@ -1,16 +1,17 @@
 {
   "card": "OP01-063",
-  "english": {
-    "name": "Arlong",
-    "text": "[DON!! x1] [Activate: Main] You may rest this Character: Choose 1 card from your opponent's hand; your opponent reveals that card. If the revealed card is an Event, place up to 1 card from your opponent's Life area at the bottom of the owner's deck.",
-    "triggerText": null
-  },
+  "set": "OP-01",
   "family": "E4-14",
   "producedBy": "2.3.2",
   "covers": [
     "participle_anaphora",
     "actor"
   ],
+  "english": {
+    "name": "Arlong",
+    "text": "[DON!! x1] [Activate: Main] You may rest this Character: Choose 1 card from your opponent's hand; your opponent reveals that card. If the revealed card is an Event, place up to 1 card from your opponent's Life area at the bottom of the owner's deck.",
+    "triggerText": null
+  },
   "artifact": {
     "schemaVersion": "1.3",
     "card": "OP01-063",

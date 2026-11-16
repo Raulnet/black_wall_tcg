@@ -12,6 +12,9 @@ namespace App\Plugin\OnePieceCardGame\Ast\Selector;
  */
 final readonly class SelectorVocabulary
 {
+    /** The role, in `keywords.json`, of a keyword that is the verb of an instruction (10.2.1, 10.2.14). */
+    private const VERB_ROLE = 'instruction';
+
     /**
      * @param array<string, list<string>> $parts        part => entry keys (`quantity` => [`selector:exactly_n`…])
      * @param list<list<string>>          $compositions the category ids each declared composition coordinates
@@ -43,6 +46,9 @@ final readonly class SelectorVocabulary
             }
         }
         $parts['state'] = self::entryKeys('card-states', $states['states'] ?? []);
+        $parts['verb'] = self::verbKeys($directory);
+        $durations = self::read("{$directory}/durations.json")['durations'] ?? [];
+        $parts['duration'] = self::entryKeys('durations', $durations);
         $compositions = array_values(array_map(
             static fn (array $composition): array => array_values($composition['parts']),
             $selector['compositions'] ?? [],
@@ -67,6 +73,24 @@ final readonly class SelectorVocabulary
     public function isComposition(array $categories): bool
     {
         return \in_array($categories, $this->compositions, true);
+    }
+
+    /**
+     * The verbs a participle may print (E4/2.3.2): every entry of `instructions.json`, and the keywords of
+     * `keywords.json` whose role is `instruction` (`ko`, `trash`) — the two halves of `InstructionVerb`.
+     *
+     * @return list<string>
+     */
+    private static function verbKeys(string $directory): array
+    {
+        $keys = self::entryKeys('instructions', self::read("{$directory}/instructions.json")['instructions'] ?? []);
+        foreach (self::read("{$directory}/keywords.json")['keywords'] ?? [] as $keyword) {
+            if (($keyword['role'] ?? null) === self::VERB_ROLE) {
+                $keys[] = 'keywords:' . $keyword['id'];
+            }
+        }
+
+        return $keys;
     }
 
     /** @return array<string, mixed> */

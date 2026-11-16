@@ -28,6 +28,7 @@ declare(strict_types=1);
 use App\Plugin\OnePieceCardGame\Ast\Instruction\InstructionContext;
 use App\Plugin\OnePieceCardGame\Ast\Instruction\OnePieceInstructionParser;
 use App\Plugin\OnePieceCardGame\Ast\Instruction\ParsedClause;
+use App\Plugin\OnePieceCardGame\Ast\Selector\ParsedSelector;
 use App\Plugin\OnePieceCardGame\Ast\Lexicon\OnePieceLexicon;
 use App\Plugin\OnePieceCardGame\Ast\Lexing\OnePieceTextLexer;
 use App\Plugin\OnePieceCardGame\Ast\Lexing\TokenKind;
@@ -70,6 +71,22 @@ $segmenter = new OnePieceEffectSegmenter($lexicon, $dictionary);
 $parser = new OnePieceInstructionParser($lexicon, new OnePieceSelectorParser($lexicon, $dictionary), $dictionary);
 $plugin = $root . '/src/Plugin/OnePieceCardGame';
 $schema = json_decode((string) file_get_contents($plugin . '/Resources/Schema/CardAst.schema.json'), true);
+
+/**
+ * A node without what the selector parser hands to the assembler (`_participle`, `_barePlural`, E4/2.3.2): the
+ * assembler completes and removes it, so the schema is held against the node without it.
+ */
+function withoutHandoff(array $node): array
+{
+    unset($node[ParsedSelector::PARTICIPLE], $node[ParsedSelector::BARE_PLURAL]);
+    foreach ($node as $key => $value) {
+        if (is_array($value)) {
+            $node[$key] = withoutHandoff($value);
+        }
+    }
+
+    return $node;
+}
 $instructionSchema = ['$ref' => '#/$defs/Instruction', '$defs' => $schema['$defs']];
 $conditionSchema = ['$ref' => '#/$defs/Condition', '$defs' => $schema['$defs']];
 
@@ -226,7 +243,7 @@ foreach ($corpus['cards'] as $card) {
             } else {
                 ++$m['conditions'];
                 $node['resolved'] !== true && ++$m['conditionsUnresolved'];
-                $errors = JsonSchemaSubset::validate($node, $conditionSchema);
+                $errors = JsonSchemaSubset::validate(withoutHandoff($node), $conditionSchema);
                 $errors === [] || $m['schemaErrors'][] = "{$number} {$node['id']} (Condition) : " . $errors[0];
             }
             foreach (remainders($node) as $left) {
@@ -251,7 +268,7 @@ foreach ($corpus['cards'] as $card) {
                     bump($m['predicates'], $node['predicate'] ?? '(aucun prédicat)');
                     bump($m['byVerb'][$node['verb'] ?? $node['predicate'] ?? '(rien lu)'], $status);
                     $node['choices'] !== [] && ++$m['choices'];
-                    $errors = JsonSchemaSubset::validate($node, $instructionSchema);
+                    $errors = JsonSchemaSubset::validate(withoutHandoff($node), $instructionSchema);
                     $errors === [] ? ++$m['schemaValid'] : $m['schemaErrors'][] = "{$number} {$node['id']} : " . $errors[0];
                     foreach (['target', 'recipient'] as $role) {
                         $selector = $node[$role] ?? null;

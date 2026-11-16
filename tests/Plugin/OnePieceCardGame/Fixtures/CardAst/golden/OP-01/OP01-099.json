@@ -1,10 +1,6 @@
 {
   "card": "OP01-099",
-  "english": {
-    "name": "Kurozumi Semimaru",
-    "text": "{Kurozumi Clan} type Characters other than your [Kurozumi Semimaru] cannot be K.O.'d in battle.",
-    "triggerText": null
-  },
+  "set": "OP-01",
   "family": "E4-18",
   "producedBy": "2.3.2",
   "covers": [
@@ -12,6 +8,11 @@
     "cause",
     "bare_plural"
   ],
+  "english": {
+    "name": "Kurozumi Semimaru",
+    "text": "{Kurozumi Clan} type Characters other than your [Kurozumi Semimaru] cannot be K.O.'d in battle.",
+    "triggerText": null
+  },
   "artifact": {
     "schemaVersion": "1.3",
     "card": "OP01-099",

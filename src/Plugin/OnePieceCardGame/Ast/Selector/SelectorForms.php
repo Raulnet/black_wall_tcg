@@ -148,6 +148,30 @@ final class SelectorForms
         ));
     }
 
+    /**
+     * Whether a form is the INFLECTION a `listed` fold of the lexicon names, of another form of the same entry: it
+     * ends with one of the fold's suffixes, and the form without it is listed too (`Characters` and `Character` for
+     * `plural`, `revealed` and `reveal` for `past_participle` — E4/2.3.2). An irregular form (`chosen`) is not.
+     */
+    public function isInflection(LexiconForm $form, LexiconEntry $entry, string $fold): bool
+    {
+        $suffixes = [];
+        foreach ($this->table->folds as $candidate) {
+            if ($candidate->id === $fold) {
+                $suffixes = $candidate->suffixes;
+            }
+        }
+        $others = array_map(static fn (LexiconForm $other): string => $other->text, $this->table->forms($entry));
+        foreach ($suffixes as $suffix) {
+            $stem = substr($form->text, 0, -\strlen($suffix));
+            if (str_ends_with($form->text, $suffix) && $stem !== '' && \in_array($stem, $others, true)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /** Whether a marker of the `negation` fold, which the form itself does not print, opens the match. */
     private function negated(string $matched, LexiconForm $form): bool
     {

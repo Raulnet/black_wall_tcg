@@ -39,7 +39,11 @@ final class FilterReader
         $isCategory = static fn (int $index): bool
             => $grammar->forms->longest($stream, $index, $grammar->keys('category')) !== null;
 
-        return $this->loop($stream, $at, $grammar, $draft, $accept, $isCategory, false);
+        $before = static fn (?int $index): bool => $index !== null && $isCategory($index);
+        $at = $this->loop($stream, $at, $grammar, $draft, $accept, $isCategory, false, $before);
+        $draft->namedAlternative = FilterAlternative::names($draft->filters);
+
+        return $at;
     }
 
     /**
@@ -52,13 +56,16 @@ final class FilterReader
         SelectorGrammar $grammar,
         SelectorDraft $draft,
         ?FormMatch $first = null,
+        bool $alternatives = true,
     ): ?int {
         if ($first !== null && $at === $first->first) {
             $at = $this->take($first, $stream, $grammar, $draft, null);
         }
         $accept = static fn (LexiconForm $form, LexiconEntry $entry): bool => $grammar->isComplement($form, $entry);
+        $never = static fn (int $index): bool => false;
+        $any = static fn (?int $index): bool => true;
 
-        return $this->loop($stream, $at, $grammar, $draft, $accept, static fn (int $index): bool => false, true);
+        return $this->loop($stream, $at, $grammar, $draft, $accept, $never, true, $alternatives ? $any : null);
     }
 
     /**
@@ -84,6 +91,7 @@ final class FilterReader
      * @param \Closure(LexiconForm, LexiconEntry): bool $accept
      * @param \Closure(int): bool                        $stop
      * @param bool                                      $joins whether the conjunction joins two filters here
+     * @param (\Closure(?int): bool)|null                $after where an alternative may end, or null: none here
      */
     private function loop(
         TokenStream $stream,
@@ -93,6 +101,7 @@ final class FilterReader
         \Closure $accept,
         \Closure $stop,
         bool $joins,
+        ?\Closure $after,
     ): ?int {
         $skipFrom = null;
         while ($at !== null && !$stop($at)) {
@@ -104,6 +113,12 @@ final class FilterReader
             }
             if ($skipFrom !== null) {
                 return $skipFrom;
+            }
+            $alternative = $after === null ? false
+                : $this->alternative($stream, $at, $grammar, $draft, $accept, $after);
+            if ($alternative !== false) {
+                $at = $alternative;
+                continue;
             }
             $joined = $joins ? $this->joined($stream, $at, $grammar, $draft, $accept) : null;
             if ($joined !== null) {
@@ -203,6 +218,45 @@ final class FilterReader
         return $next !== null && $this->filterAt($stream, $next, $grammar, $accept) !== null ? $next : null;
     }
 
+    /**
+     * The coordinator between two filters (`with a cost of 0 or with a cost of 8 or more`, `with the {Cross Guild}
+     * type or a type including "Baroque Works"`, `[Megalo] or {Neptunian} type cards`): an ALTERNATIVE between two
+     * characteristics, the `FilterAny` of the schema 1.2 (⚖️ E4-16) — the card meets one of them at least. Only
+     * after a filter, only when ONE filter follows, and only where `$after` says the alternative may end (before the
+     * category, for epithets: an alternative that no category follows is not read). A third filter extends the same
+     * alternative.
+     *
+     * @param \Closure(LexiconForm, LexiconEntry): bool $accept
+     * @param \Closure(?int): bool                      $after
+     *
+     * @return int|false|null where the group resumes (null: at the end of the span), or false: no alternative here
+     */
+    private function alternative(
+        TokenStream $stream,
+        int $at,
+        SelectorGrammar $grammar,
+        SelectorDraft $draft,
+        \Closure $accept,
+        \Closure $after,
+    ): int|false|null {
+        $next = $stream->nextWord($at + 1);
+        if ($draft->filters === [] || $grammar->coordinator === null || $next === null
+            || $stream->tokens[$at]->folded !== $grammar->coordinator) {
+            return false;
+        }
+        $match = $this->filterAt($stream, $next, $grammar, $accept);
+        $read = $match === null ? null : (new FilterValues($stream, $grammar, $draft))->read($match);
+        if ($match === null || $read === null || \count($read[0]) !== 1 || !$after($stream->nextWord($read[1] + 1))) {
+            return false;
+        }
+        $kept = array_pop($draft->filters);
+        $resume = $this->take($match, $stream, $grammar, $draft, null);
+        $added = (array) array_pop($draft->filters);
+        $draft->filters[] = FilterAlternative::of((array) $kept, $added, $stream);
+
+        return $resume;
+    }
+
     private function previousWord(TokenStream $stream, int $index): int
     {
         $previous = $index - 1;
@@ -221,7 +275,7 @@ final class FilterReader
         SelectorDraft $draft,
         ?int $skipFrom,
     ): ?int {
-        $values = new FilterValues($stream, $grammar);
+        $values = new FilterValues($stream, $grammar, $draft);
         [$filters, $last] = $values->read($match);
         foreach ($filters as $filter) {
             $from = $skipFrom ?? $match->first;

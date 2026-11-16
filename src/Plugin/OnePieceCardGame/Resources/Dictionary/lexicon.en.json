@@ -1,5 +1,5 @@
 {
-    "version": "1.5",
+    "version": "1.6",
     "language": "en",
     "source": {
         "corpus": "Cards/cards.normalized.json",
@@ -252,11 +252,12 @@
         {
             "id": "negation",
             "kind": "read",
-            "description": "« without », « without a », « without an » devant une forme du sélecteur en font la négation de la même entrée : un filtre nié (« without a Counter » EB01-001, « without [Blocker] » EB05-010, « without an [On Play] effect » PRB01-001). Le parseur ne lit la négation que sur un filtre.",
+            "description": "« without », « without a », « without an » devant une forme du sélecteur en font la négation de la même entrée : un filtre nié (« without a Counter » EB01-001, « without [Blocker] » EB05-010, « without an [On Play] effect » PRB01-001). « a different » devant une caractéristique comparée à d'autres cartes en dit autant : « a different color than the returned Character » (OP01-002, EB01-020) est le filtre `color` nié, dont la valeur est la couleur de ces cartes. Le parseur ne lit la négation que sur un filtre.",
             "markers": [
                 "without an",
                 "without a",
-                "without"
+                "without",
+                "a different"
             ],
             "dictionaries": [
                 "selector"
@@ -2445,6 +2446,26 @@
                         "OP05-004",
                         "OP05-005"
                     ]
+                },
+                {
+                    "form": "{n} or less power",
+                    "cards": [
+                        "OP01-120",
+                        "OP03-002"
+                    ]
+                },
+                {
+                    "form": "{n} or more power",
+                    "cards": [
+                        "ST01-002"
+                    ]
+                },
+                {
+                    "form": "with {n} or more power",
+                    "cards": [
+                        "OP09-019",
+                        "ST10-004"
+                    ]
                 }
             ]
         },
@@ -2533,6 +2554,12 @@
                         "OP18-011",
                         "OP18-012"
                     ]
+                },
+                {
+                    "form": "with both the {type} type",
+                    "cards": [
+                        "EB05-005"
+                    ]
                 }
             ]
         },
@@ -2613,6 +2640,13 @@
                         "EB02-059",
                         "EB04-015"
                     ]
+                },
+                {
+                    "form": "color than",
+                    "cards": [
+                        "OP01-002",
+                        "EB01-020"
+                    ]
                 }
             ]
         },
@@ -2641,6 +2675,12 @@
                     "cards": [
                         "EB05-010",
                         "EB05-050"
+                    ]
+                },
+                {
+                    "form": "with the {attribute} or {attribute} attribute",
+                    "cards": [
+                        "EB05-057"
                     ]
                 }
             ]
@@ -2728,6 +2768,13 @@
                         "EB02-035",
                         "OP08-102"
                     ]
+                },
+                {
+                    "form": "{n} or less power",
+                    "cards": [
+                        "OP01-120",
+                        "OP03-002"
+                    ]
                 }
             ]
         },
@@ -2741,6 +2788,19 @@
                         "EB01-001",
                         "EB01-021",
                         "EB01-029"
+                    ]
+                },
+                {
+                    "form": "{n} or more power",
+                    "cards": [
+                        "ST01-002"
+                    ]
+                },
+                {
+                    "form": "with {n} or more power",
+                    "cards": [
+                        "OP09-019",
+                        "ST10-004"
                     ]
                 }
             ]
@@ -3637,6 +3697,51 @@
                 }
             ],
             "resolution": "La position tranche : après un prédicat d'interdiction ou de permission (« cannot attack », « can also attack », OP01-051, OP01-021), c'est l'action qu'une instruction interdit ou permet, le verbe `attack` ; nom d'un possesseur (« When this Leader's attack deals damage », OP03-040) ou conjugué après son sujet dans une fenêtre (« When this Leader attacks », OP03-001), c'est l'événement `attacks`."
+        },
+        {
+            "form": "{n} or less power",
+            "relation": "compound",
+            "candidates": [
+                {
+                    "dictionary": "selector",
+                    "id": "power"
+                },
+                {
+                    "dictionary": "selector",
+                    "id": "or_less"
+                }
+            ],
+            "resolution": "La forme porte les deux à la fois : le filtre power et son comparateur, imprimé entre le nombre et « power »."
+        },
+        {
+            "form": "{n} or more power",
+            "relation": "compound",
+            "candidates": [
+                {
+                    "dictionary": "selector",
+                    "id": "power"
+                },
+                {
+                    "dictionary": "selector",
+                    "id": "or_more"
+                }
+            ],
+            "resolution": "La forme porte les deux à la fois : le filtre power et son comparateur, imprimé entre le nombre et « power »."
+        },
+        {
+            "form": "with {n} or more power",
+            "relation": "compound",
+            "candidates": [
+                {
+                    "dictionary": "selector",
+                    "id": "power"
+                },
+                {
+                    "dictionary": "selector",
+                    "id": "or_more"
+                }
+            ],
+            "resolution": "La forme porte les deux à la fois : le filtre power et son comparateur, imprimé entre le nombre et « power »."
         }
     ],
     "unprinted": [

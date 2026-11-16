@@ -1,6 +1,6 @@
 {
   "reason": "un pluriel nu (quantité implicite) qui prétend avoir été imprimé",
-  "from": "contract/OP01-067",
+  "from": "golden/OP-01/OP01-067",
   "error": "$.text[1].instructions[0].target: no branch of anyOf",
   "artifact": {
     "schemaVersion": "1.3",

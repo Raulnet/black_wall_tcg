@@ -84,7 +84,7 @@ que cela se décide, et chaque repli est **nommé** dans le fichier de la langue
 | `minus_sign` | les quatre signes moins que les cartes impriment se lisent comme U+2212 | `−{n} power` lit « －2000 power », « -2000 power », « –2000 power » |
 | `optional` | « may », « can » devant une forme d'`instructions` ou de `keywords` mènent à la même entrée | `add` lit « may add », `trash` lit « can trash » |
 | `possessive` | « 's » après une forme de `selector` mène à la même entrée | `Leader` lit « Leader's » |
-| `negation` | « without », « without a », « without an » devant une forme de `selector` en font la négation — le parseur ne la lit que devant un filtre | `Counter` lit « without a Counter » |
+| `negation` | « without », « without a », « without an », et « a different » devant une caractéristique comparée à d'autres cartes (1.6), devant une forme de `selector` en font la négation — le parseur ne la lit que devant un filtre | `Counter` lit « without a Counter » ; `color than` lit « a different color than » |
 | `predicate_negation` | « don't », « do not » devant une forme de `predicates` en font la négation — le parseur ne la lit que dans une condition, seul nœud qui porte `negated` | `have` lit « don't have » |
 | `next` | « next » devant une forme de `phases` : la prochaine occurrence de la phase (`PhaseRef.next`) | `Refresh Phase` lit « next Refresh Phase » |
 | `option_dash` | le tiret se lit comme la puce, **en tête de ligne seulement** (`position: line_start`) : jamais dans le repli global des caractères | « - Trash 1 card » ouvre une option |
@@ -136,6 +136,7 @@ listent la forme. Le lexique rend **tous** les candidats ; il ne choisit jamais.
 | `rest` | `choice` | `instructions:rest`, `selector:rest_of_cards` | la position : après « the », les cartes restantes ; en tête de clause, le verbe |
 | `Life cards` | `choice` | `selector:life_card`, `zones:life_zone` | la position : complément d'une position ou d'une préposition, la zone ; compté ou désigné, la catégorie |
 | `with a cost of {n} to {m}` | `compound` | `selector:cost`, `selector:between` | rien : la forme porte le filtre et son comparateur |
+| `{n} or less power`, `{n} or more power`, `with {n} or more power` | `compound` | `selector:power`, `selector:or_less` / `selector:or_more` | rien : le comparateur est imprimé entre le nombre et « power » (OP01-120, ST01-002, OP09-019 — lexique 1.6, [ADR 0218](../../../../../docs/adr/0218-le-lexique-du-compilateur-one-piece-apres-le-parseur-de-selecteurs-1-2.md)) |
 | `attack` | `choice` | `instructions:attack`, `predicates:attacks` | la position : après `cannot` ou `can` (« cannot attack », « can also attack »), l'action qu'une instruction interdit ou permet ; nom d'un possesseur ou conjugué après son sujet (« this Leader's attack deals damage », « When this Leader attacks »), l'événement |
 
 `rest` et `rested` ne se confondent pas : `rested` est une autre forme, celle de `card-states:rested`.
@@ -201,6 +202,8 @@ lexique ne dit pas comment les cartes l'impriment :
 
 ## Ce que le lexique ne porte pas
 
+<a id="ce-que-le-lexique-ne-porte-pas"></a>
+
 Le lexique ne porte que des formes d'entrées : un mot qu'aucune entrée ne nomme reste un mot. La mesure les compte ;
 ce sont **ce que les dictionnaires n'ont pas** : `multicolored` (2.3.6 : une carte de plusieurs couleurs — ni une
 couleur ni un filtre que le schéma porte), « additional » devant une carte DON!! (« give up to 1 additional DON!!
@@ -214,9 +217,7 @@ mesurée ([fiche E4/1.4.3](../../../../../docs/tasks/one-piece/E4-compilateur/1.
 | forme | entrée | ce qu'elle ferait aujourd'hui |
 |---|---|---|
 | `your opponent` | `selector:opponent_player` | avec le repli `possessive`, elle égale `your opponent's` (`selector:opponents`) : 127 groupes de plus non résolus au banc des sélecteurs |
-| `a total of {n}` | `selector:exactly_n` | le comparateur qui suit (« a total of 2 or more ») n'est plus lu : 15 groupes résolus deviennent non résolus |
-| `{attribute} or {attribute} attribute` (et `with the …`) | `selector:attribute` | le filtre ne lit qu'un attribut sur deux (EB05-057) : une lecture fausse, résolue |
-| `with both the {type} type and a {name}` | `selector:type` et `has_keyword` | le mot-clef est perdu (EB05-005) : une lecture fausse, résolue |
+| `a total of {n}` | `selector:exactly_n` | le comparateur qui suit se lit depuis la E4/2.3.2, mais le parseur d'instructions coupe « you and your opponent have a total of 5 or less Life cards » en deux feuilles, dont la seconde deviendrait résolue et fausse (neuf cartes) |
 | `was` | `selector:past_event` | le filtre est lu sans son événement : 8 artefacts refusés par le validateur |
 
 Le fait passé a une forme, `on this turn` (« If this Character was played on this turn », EB03-013) ; le participe

@@ -196,8 +196,9 @@ et l'erreur que le schéma rend.
 La 1.2 écrit les familles que le Set témoin a nommées ([`op-01.md`](op-01.md#montee), ⚖️ E4-11 à E4-19 de
 l'[ADR 0214](../../../../../docs/adr/0214-le-schema-cardast-one-piece-monte-en-1-2-une-seule-montee-dix-familles.md)) ;
 elle les **permet**, et le compilateur les écrit à mesure que ses parseurs les apprennent : l'acteur, la cause,
-l'événement d'une fenêtre et la zone objet le sont (E4/2.4.1, [`instruction.md`](instruction.md#acteur)) ; les autres
-champs sont encore à `null` ou `false`. Chaque famille a une fixture **du contrat** (`tests/Plugin/OnePieceCardGame/Fixtures/CardAst/contract/`),
+l'événement d'une fenêtre et la zone objet le sont (E4/2.4.1, [`instruction.md`](instruction.md#acteur)) ; l'anaphore
+par participe, le fait passé, l'alternative, le pluriel nu et la `CardValue` aussi (E4/2.3.2,
+[`selector.md`](selector.md)) ; les autres champs sont encore à `null` ou `false`. Chaque famille a une fixture **du contrat** (`tests/Plugin/OnePieceCardGame/Fixtures/CardAst/contract/`),
 l'artefact d'aujourd'hui d'une carte réelle où les nœuds de la famille sont écrits à la main comme le schéma les veut,
 relus contre le texte anglais ; `producedBy` nomme la task dont le parseur les produira, et cette task la déplace dans
 `valid/` (ou dans un test d'or) le jour où sa sortie lui est égale — `OP01-024`, `OP01-038`, `OP01-069` et `EB01-057`

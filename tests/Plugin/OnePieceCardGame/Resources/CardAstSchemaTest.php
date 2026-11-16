@@ -246,7 +246,7 @@ final class CardAstSchemaTest extends TestCase
         return self::$corpus;
     }
 
-    /** `OP01-016` is `valid/OP01-016`; `contract/OP01-067` names its folder. */
+    /** `OP01-016` is `valid/OP01-016`; `contract/OP01-083` names its folder. */
     private static function source(string $from): string
     {
         return str_contains($from, '/') ? $from : "valid/{$from}";

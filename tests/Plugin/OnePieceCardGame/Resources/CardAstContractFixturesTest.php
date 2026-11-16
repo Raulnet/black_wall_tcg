@@ -26,6 +26,7 @@ final class CardAstContractFixturesTest extends TestCase
     private const CORPUS = '/src/Plugin/OnePieceCardGame/Cards/cards.normalized.json';
     private const CONTRACT = '/tests/Plugin/OnePieceCardGame/Fixtures/CardAst/contract/';
     private const VALID = '/tests/Plugin/OnePieceCardGame/Fixtures/CardAst/valid/';
+    private const GOLDEN = '/tests/Plugin/OnePieceCardGame/Fixtures/CardAst/golden/';
 
     /** Each family of the 1.2 (ADR 0214) and the tasks whose parsers learn it. */
     private const FAMILIES = [
@@ -79,16 +80,24 @@ final class CardAstContractFixturesTest extends TestCase
         self::assertNotSame([], $fixture['covers']);
     }
 
+    /**
+     * A fixture its task's parser produces keeps its `family` and still counts, now compared to the assembler: moved
+     * to `valid/` (E4/2.3.2: `OP18-047`), or held by the golden test of its card (`OP01-067`, `OP01-002`, whose golden
+     * artifact is the contract's to the byte).
+     */
     public function test_every_family_and_every_new_node_has_a_fixture(): void
     {
         [$families, $covered] = [[], []];
-        // A fixture its task's parser now produces has moved to `valid/` (E4/2.4.1) and keeps its family.
-        $moved = array_filter(
-            glob(self::ROOT . self::VALID . '*.json') ?: [],
-            static fn (string $file): bool => isset(self::json($file)['family']),
-        );
-        foreach ([...array_column(iterator_to_array(self::contractFixtures()), 0), ...$moved] as $file) {
+        $files = [
+            ...(glob(self::ROOT . self::CONTRACT . '*.json') ?: []),
+            ...(glob(self::ROOT . self::VALID . '*.json') ?: []),
+            ...(glob(self::ROOT . self::GOLDEN . '*/*.json') ?: []),
+        ];
+        foreach ($files as $file) {
             $fixture = self::json($file);
+            if (!isset($fixture['family'])) {
+                continue;
+            }
             $families[] = $fixture['family'];
             array_push($covered, ...$fixture['covers']);
         }

@@ -65,6 +65,7 @@ final class EffectAssembler
         if ($left === []) {
             unset($node['_unparsed']);
         }
+        $node = BarePlural::resolve(ParticipleAnaphora::resolve($node));
         $node = $this->references->resolve(OpenAnaphora::close($node));
         $ownFailure = $category === null || ($category === EffectCategory::REPLACEMENT && $replaces === null);
         $node['resolved'] = !$ownFailure && $left === [] && self::allResolved($node);

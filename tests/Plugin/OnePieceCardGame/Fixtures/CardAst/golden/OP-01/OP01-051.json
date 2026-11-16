@@ -1,12 +1,17 @@
 {
   "card": "OP01-051",
   "set": "OP-01",
+  "family": "E4-11",
+  "producedBy": "2.4.1",
   "covers": [
     "permanent_condition",
     "state_object",
     "activated",
     "cost",
-    "prohibition_actor"
+    "unparsed_actor",
+    "card_value",
+    "prohibition_actor",
+    "attack_verb"
   ],
   "english": {
     "name": "Eustass\"Captain\"Kid",
@@ -25,7 +30,7 @@
           "start": 0,
           "end": 142
         },
-        "resolved": false,
+        "resolved": true,
         "category": "permanent",
         "windows": [],
         "restrictions": [
@@ -103,14 +108,7 @@
               "start": 58,
               "end": 141
             },
-            "resolved": false,
-            "_unparsed": [
-              {
-                "text": "the Character [Eustass\"Captain\"Kid]",
-                "start": 106,
-                "end": 141
-              }
-            ],
+            "resolved": true,
             "link": null,
             "optional": false,
             "condition": null,
@@ -136,11 +134,11 @@
             "target": {
               "id": "t0.i0.target",
               "source": {
-                "text": "any card other than",
+                "text": "any card other than the Character [Eustass\"Captain\"Kid]",
                 "start": 86,
-                "end": 105
+                "end": 141
               },
-              "resolved": false,
+              "resolved": true,
               "quantity": {
                 "quantity": "any_number",
                 "value": null,
@@ -160,14 +158,53 @@
                 {
                   "filter": "other_than",
                   "comparator": null,
-                  "value": null,
+                  "value": {
+                    "of": {
+                      "id": "t0.i0.target.of",
+                      "source": {
+                        "text": "the Character [Eustass\"Captain\"Kid]",
+                        "start": 106,
+                        "end": 141
+                      },
+                      "resolved": true,
+                      "quantity": null,
+                      "owner": "definite",
+                      "categories": [
+                        "character"
+                      ],
+                      "filters": [
+                        {
+                          "filter": "name",
+                          "comparator": null,
+                          "value": {
+                            "reference": "name",
+                            "text": "Eustass\"Captain\"Kid",
+                            "target": {
+                              "cards": 13,
+                              "example": "EB04-039"
+                            }
+                          },
+                          "valueMax": null,
+                          "negated": false,
+                          "resolved": true,
+                          "source": {
+                            "text": "[Eustass\"Captain\"Kid]",
+                            "start": 120,
+                            "end": 141
+                          }
+                        }
+                      ],
+                      "zone": null,
+                      "refersTo": null
+                    }
+                  },
                   "valueMax": null,
                   "negated": false,
-                  "resolved": false,
+                  "resolved": true,
                   "source": {
-                    "text": "other than",
+                    "text": "other than the Character [Eustass\"Captain\"Kid]",
                     "start": 95,
-                    "end": 105
+                    "end": 141
                   }
                 }
               ],
@@ -368,31 +405,6 @@
       }
     ],
     "trigger": [],
-    "diagnostics": [
-      {
-        "code": "unresolved",
-        "section": "text",
-        "node": "t0.i0.target",
-        "source": {
-          "text": "any card other than",
-          "start": 86,
-          "end": 105
-        },
-        "keyword": null,
-        "symbol": null
-      },
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t0.i0",
-        "source": {
-          "text": "the Character [Eustass\"Captain\"Kid]",
-          "start": 106,
-          "end": 141
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

@@ -60,8 +60,8 @@ final class OnePieceAstAssemblerTest extends TestCase
 
     public function testTheFourteenFixturesAreCompared(): void
     {
-        self::assertCount(14, glob(self::FIXTURES . '/*.json') ?: []);
-        self::assertSame(14, iterator_count(self::fixtures()));
+        self::assertCount(17, glob(self::FIXTURES . '/*.json') ?: []);
+        self::assertSame(17, iterator_count(self::fixtures()));
     }
 
     /** `OP01-029`: everything is the fixture's but the instruction that prints « an additional ». */

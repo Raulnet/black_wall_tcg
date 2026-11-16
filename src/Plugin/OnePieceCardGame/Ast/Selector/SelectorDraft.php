@@ -43,6 +43,24 @@ final class SelectorDraft
     /** @var list<LexiconEntry> */
     public array $candidates = [];
 
+    /** @var array{verb: string, source: array{text: string, start: int, end: int}}|null an anaphora's participle */
+    public ?array $participle = null;
+
+    /** An epithet alternative holds a card name (`[Megalo] or {Neptunian} type cards`): only `card` may follow it. */
+    public bool $namedAlternative = false;
+
+    /** The category is printed twice around the coordinator: how many filters stand before the first (E4/2.3.2). */
+    public ?int $repeated = null;
+
+    /** The identifier of the node, which a `CardValue` read inside it is named after (null: a filter read alone). */
+    public ?string $id = null;
+
+    /** How many `CardValue` groups were read inside this one (`.of`, `.of2`…). */
+    public int $values = 0;
+
+    /** Whether the category was read in its plural form (`Characters`, `Leader or Character cards`). */
+    public bool $plural = false;
+
     /** The last token of the node; the group consumes up to {@see self::$consumedTo}, a detached zone included. */
     public int $last;
 

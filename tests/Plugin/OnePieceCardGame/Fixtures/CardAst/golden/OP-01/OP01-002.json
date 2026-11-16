@@ -1,11 +1,14 @@
 {
   "card": "OP01-002",
   "set": "OP-01",
+  "family": "E4-18",
+  "producedBy": "2.3.2",
   "covers": [
     "activated",
     "don_symbol",
     "condition",
-    "unparsed_relation"
+    "card_value",
+    "participle_anaphora"
   ],
   "english": {
     "name": "Trafalgar Law",
@@ -24,7 +27,7 @@
           "start": 0,
           "end": 304
         },
-        "resolved": false,
+        "resolved": true,
         "category": "activated",
         "windows": [
           {
@@ -198,14 +201,7 @@
               "start": 187,
               "end": 303
             },
-            "resolved": false,
-            "_unparsed": [
-              {
-                "text": "that is a different color than the returned Character",
-                "start": 250,
-                "end": 303
-              }
-            ],
+            "resolved": true,
             "link": "then",
             "optional": false,
             "condition": null,
@@ -247,6 +243,37 @@
                     "text": "with a cost of 5 or less",
                     "start": 210,
                     "end": 234
+                  }
+                },
+                {
+                  "filter": "color",
+                  "comparator": null,
+                  "value": {
+                    "of": {
+                      "id": "t0.i1.target.of",
+                      "source": {
+                        "text": "the returned Character",
+                        "start": 281,
+                        "end": 303
+                      },
+                      "resolved": true,
+                      "quantity": null,
+                      "owner": "definite",
+                      "categories": [
+                        "character"
+                      ],
+                      "filters": [],
+                      "zone": null,
+                      "refersTo": "t0.i0.target"
+                    }
+                  },
+                  "valueMax": null,
+                  "negated": true,
+                  "resolved": true,
+                  "source": {
+                    "text": "that is a different color than the returned Character",
+                    "start": 250,
+                    "end": 303
                   }
                 }
               ],
@@ -295,18 +322,6 @@
         },
         "keyword": null,
         "symbol": "don_rest_symbol"
-      },
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t0.i1",
-        "source": {
-          "text": "that is a different color than the returned Character",
-          "start": 250,
-          "end": 303
-        },
-        "keyword": null,
-        "symbol": null
       }
     ]
   }

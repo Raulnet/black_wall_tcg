@@ -3,7 +3,7 @@
   "$id": "onepiece/lexicon.schema.json",
   "title": "One Piece Card Game — le lexique d'une langue",
   "description": "Pour une langue, les formes que les cartes impriment de chaque entrée des dictionnaires fermés du compilateur (Resources/Dictionary/, ADR 0209) et de keywords.json : lexicon.en.json, puis lexicon.fr.json au palier B, contre ce même schéma.",
-  "$comment": "Version 1.5 (one-piece E4/1.4.3, ADR 0217 : `causes` et `values` entrent dans la liste fermée des dictionnaires, et `overlaps` déclare les formes d'une seule entrée qui recouvrent une autre lecture ; 1.4 : one-piece E4/1.2.1, ADR 0216 : deux entrées sans forme le temps de la E4/1.4.3, `instructions:treat_name_as` et `selector:past_event` ; 1.2 : one-piece E4/1.4.1, ADR 0211 ; 1.1 : one-piece E4/1.3.1, ADR 0210 ; 1.0 : one-piece E4/1.4). La 1.2 ferme `connectors`, donne à une variable les valeurs d'enum de ses mots (`values`, `unprintedValues`), à un repli la place où il tient (`position`), à une forme le nombre qu'elle vaut (`value`). Une entrée est désignée par son dictionnaire et son identifiant, jamais redéfinie. Une forme est du texte imprimé dans une notation fermée (document/ast/lexicon.md#notation) : des caractères imprimés, une espace pour toute suite de blancs, `{nom}` pour une variable de la liste fermée. Chaque forme cite au moins une carte qui l'imprime (⚖️ E4-7). Ce qui se replie est un repli NOMMÉ (`folds`) ; une forme partagée par deux entrées est DÉCLARÉE (`ambiguities`) ; une entrée sans forme imprimée est LISTÉE (`unprinted`).",
+  "$comment": "Version 1.6 (one-piece E4/2.3.2, ADR 0218 : deux formes du sélecteur que son parseur lit désormais en entier — `with the {attribute} or {attribute} attribute`, l'alternative entre deux attributs ; `with both the {type} type`, que suit le second filtre requis ; `{n} or less power`, `{n} or more power`, `with {n} or more power`, le comparateur imprimé avant « power » (trois ambiguïtés `compound`) ; `color than` et le marqueur « a different » du repli `negation`, une couleur lue sur d'autres cartes ; 1.5 : one-piece E4/1.4.3, ADR 0217 : `causes` et `values` entrent dans la liste fermée des dictionnaires, et `overlaps` déclare les formes d'une seule entrée qui recouvrent une autre lecture ; 1.4 : one-piece E4/1.2.1, ADR 0216 : deux entrées sans forme le temps de la E4/1.4.3, `instructions:treat_name_as` et `selector:past_event` ; 1.2 : one-piece E4/1.4.1, ADR 0211 ; 1.1 : one-piece E4/1.3.1, ADR 0210 ; 1.0 : one-piece E4/1.4). La 1.2 ferme `connectors`, donne à une variable les valeurs d'enum de ses mots (`values`, `unprintedValues`), à un repli la place où il tient (`position`), à une forme le nombre qu'elle vaut (`value`). Une entrée est désignée par son dictionnaire et son identifiant, jamais redéfinie. Une forme est du texte imprimé dans une notation fermée (document/ast/lexicon.md#notation) : des caractères imprimés, une espace pour toute suite de blancs, `{nom}` pour une variable de la liste fermée. Chaque forme cite au moins une carte qui l'imprime (⚖️ E4-7). Ce qui se replie est un repli NOMMÉ (`folds`) ; une forme partagée par deux entrées est DÉCLARÉE (`ambiguities`) ; une entrée sans forme imprimée est LISTÉE (`unprinted`).",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -20,7 +20,7 @@
   "properties": {
     "version": {
       "description": "La version de CE schéma que le fichier porte.",
-      "const": "1.5"
+      "const": "1.6"
     },
     "language": {
       "description": "La langue du fichier, celle de son nom (`lexicon.{language}.json`).",

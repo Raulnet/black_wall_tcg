@@ -72,6 +72,12 @@ final class OnePieceSelectorParser
         if ($grammar->forms->longest($stream, $start, $opening) !== null) {
             return $this->zoneOnly($stream, $start, $grammar, $section);
         }
+        $event = PastEventReader::read($stream, $start, $grammar);
+        if ($event !== null) {
+            $filters = [$event['filter']];
+
+            return new ParsedSelector(SelectorReading::Filter, $event['last'] + 1, $section, filters: $filters);
+        }
         $filter = $this->filterOnly($stream, $start, $grammar, $section);
         if ($filter !== null) {
             return $filter;
@@ -122,7 +128,7 @@ final class OnePieceSelectorParser
             return null;
         }
         $draft = new SelectorDraft($start);
-        $this->filters->complements($stream, $start, $grammar, $draft, $filter);
+        $this->filters->complements($stream, $start, $grammar, $draft, $filter, false);
 
         return new ParsedSelector(
             SelectorReading::Filter,

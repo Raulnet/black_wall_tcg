@@ -85,6 +85,23 @@ final readonly class TokenStream
     }
 
     /**
+     * The `source` between two positions in code points that start and end a token (a `FilterAny` spans its filters).
+     *
+     * @return array{text: string, start: int, end: int}
+     */
+    public function between(int $start, int $end): array
+    {
+        $text = '';
+        foreach ($this->tokens as $token) {
+            if ($token->start >= $start && $token->end <= $end) {
+                $text .= $token->text;
+            }
+        }
+
+        return ['text' => $text, 'start' => $start, 'end' => $end];
+    }
+
+    /**
      * The tokens `$from` to `$to` of a kind, in order.
      *
      * @return list<Token>

@@ -1,6 +1,6 @@
 {
   "reason": "une alternative entre caractéristiques qui n'en porte qu'une",
-  "from": "contract/OP18-047",
+  "from": "OP18-047",
   "error": "$.text[0].instructions[0].target: no branch of anyOf",
   "artifact": {
     "schemaVersion": "1.3",

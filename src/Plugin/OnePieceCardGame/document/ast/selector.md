@@ -12,6 +12,7 @@ présents, à `null` ou `[]`. Il est pur — ni base, ni horloge — et la même
 | `Ast/Selector/SelectorReader.php` | les étapes d'une lecture, dans leur ordre |
 | `Ast/Selector/FilterReader.php`, `FilterValues.php` | les filtres et leur valeur |
 | `Ast/Selector/ZoneReader.php` | une zone, partie d'un groupe ou groupe à elle seule |
+| `Ast/Selector/FilterAlternative.php`, `CardValueReader.php`, `PastEventReader.php`, `RelativeClause.php` | l'alternative entre deux caractéristiques, la valeur lue sur d'autres cartes, le fait passé, la relative (E4/2.3.2) |
 | `Ast/Selector/SelectorForms.php` | les formes du lexique, compilées une fois par langue, lues sur les jetons |
 | `Ast/Selector/SelectorGrammar.php`, `SelectorVocabulary.php` | ce que le parseur lit des dictionnaires et du lexique d'une langue |
 | `tools/onepiece/ast/selector-measure.php` | la mesure sur le corpus suivi |
@@ -39,6 +40,9 @@ Le parseur lit des **parties**, jamais un groupe entier comme une forme :
 2. **le propriétaire** ou le déterminant — `your`, `your opponent's`, `this`, `the`, `a`, `that`, `their`, `the
    owner's`… ; un propriétaire imprimé **avant** la quantité est suivi d'elle (« your 1 active Leader », « the 1
    Character ») ;
+   Après l'article défini, le **participe passé** d'un verbe (une forme du repli `past_participle` d'une entrée
+   d'`instructions` ou d'un mot-clef de rôle `instruction`) que suit une catégorie fait du groupe une **anaphore par
+   participe** (« the revealed card », « The selected Character ») : voir [la frontière](#frontiere) ;
 3. **les épithètes**, des filtres imprimés avant la catégorie — une forme qui s'ouvre sur une valeur (`{type} type`,
    `{type} or {type} type`, `{name}`, une couleur, `{attribute} attribute`), un état (`rested`, `active`, `face-up`),
    `other` ;
@@ -58,6 +62,14 @@ Le parseur lit des **parties**, jamais un groupe entier comme une forme :
    propriétaire, la zone, puis un ordre (`in any order`). Deux propriétaires joints par la coordination (« your or
    your opponent's Life cards ») font la zone de l'un ou l'autre joueur, que les deux joueurs d'un Duel épuisent :
    `owner: null`, comme l'article défini, la `source` couvrant les deux.
+
+7. **la relative** <a id="relative"></a>, une forme d'un prédicat qui s'ouvre sur une forme du démonstratif (`that has`,
+   `that is` — les `overlaps` du lexique) : ce qu'elle dit est un **filtre** du groupe, sa source la relative entière
+   (« a [Blocker] Character that has 2000 or less power », « … from your hand that is a different color than the
+   returned Character » — après une zone `source`, la source du nœud s'arrête avant la zone). Une relative qu'aucun
+   filtre ne lit (« that has 2 or more DON!! cards given ») reste au groupe, dans `_unparsed`, jusqu'au premier mot qui
+   ouvre un prédicat, une durée, un connecteur (un comparateur n'en est pas un) ou un verbe, ou à une ponctuation ; le
+   groupe est non résolu, et l'appelant ne prend pas son prédicat pour celui de la clause.
 
 Un nom de carte entre crochets lu en épithète et que rien ne suit est la **tête** du groupe (« up to 1 [Enel] with a
 cost of 7 or less ») : aucune catégorie n'est imprimée, aucune n'est inventée. Un possessif (`your Leader's`) ferme le
@@ -87,6 +99,29 @@ vient d'un **jeton**, jamais d'un mot : un nombre (`number`), un type (`type` �
   que la table ne mène à rien laisse le filtre `resolved: false`, sans valeur ;
 - un **mot-clef** se lit entre crochets (`[Blocker] Characters`, `with [Blocker]`) ou derrière `with a` / `and a`
   (formes de `selector:has_keyword`) ; des crochets qui y tiennent un nom de carte laissent le filtre non résolu ;
+- **l'alternative entre deux caractéristiques** (E4/2.3.2, ⚖️ E4-16) — deux filtres joints par la coordination :
+  deux compléments (« with a cost of 0 or with a cost of 8 or more », « with the {Cross Guild} type or a type including
+  "Baroque Works" »), deux épithètes devant la catégorie (« [Megalo] or {Neptunian} type cards », « {Muggy Kingdom}
+  type or <Slash> attribute Character card »), deux valeurs d'attribut d'une même forme (« with the <Special> or
+  <Wisdom> attribute ») ou une catégorie imprimée deux fois, une épithète avant la première et un complément après la
+  seconde (« {Land of Wano} type card or card with a type including … ») — est un `FilterAny` : la carte remplit au
+  moins un des filtres. Seulement quand UN filtre suit la coordination ; avant la catégorie, seulement quand une
+  catégorie suit ; une alternative qui tient un nom de carte n'est résolue que devant `card` (« [Portgas.D.Ace] or red
+  Event » : Ace n'est pas un Événement) ; une catégorie imprimée deux fois avec un complément de plus après la seconde
+  branche n'est pas lue (ce qu'il qualifie, le texte ne le dit pas). Un filtre lu seul (`filter`) n'en lit aucune :
+  `ConditionLeaf.object` ne porte pas de `FilterAny` ;
+- **une valeur lue sur d'autres cartes**, le `CardValue` (E4/2.3.2, ⚖️ E4-18) : `other than` suivi d'un groupe qui
+  s'ouvre sur un propriétaire (« other than your [Kurozumi Semimaru] », « other than the Character [Eustass"Captain"Kid] »
+  — les cartes exclues), et une forme de couleur ou d'attribut qui n'imprime aucune valeur suivie d'un groupe (« a
+  different color than the returned Character », le repli `negation` lisant « a different ») ; le groupe est lu par un
+  lecteur à lui, nommé d'après celui qui le tient (`t0.i0.target.of`, puis `.of2`) ;
+- **une forme `compound`** porte son comparateur : `with a cost of {n} to {m}` (`between`), `{n} or less power`,
+  `{n} or more power`, `with {n} or more power` (le comparateur imprimé entre le nombre et « power ») ;
+- **le fait passé** <a id="fait-passe"></a> (E4/2.3.2, ⚖️ E4-15) : un participe passé puis une forme de
+  `selector:past_event` (« played on this turn », après le `was` qui reste le prédicat `is` de la condition) est le
+  filtre `past_event`, lu seul (`filter`) ; sa valeur porte le verbe du participe, `object` et `cause` à `null`, et la
+  durée dont une forme finit comme la sienne après le premier mot (`on this turn`, `during this turn`) — sans telle
+  durée, le filtre est non résolu ;
 - un filtre derrière un marqueur du repli `negation` (« without a Counter », « without [Blocker] ») est ce filtre,
   `negated: true`.
 
@@ -103,7 +138,7 @@ L'étendue reçue **commence** au groupe ; le parseur dit ce qu'elle ouvre, et l
 | `count` | un **compte** : la quantité porte un comparateur (« 2 or less Life cards ») — l'objet d'une condition, jamais des cartes à choisir | `Selector` |
 | `zone` | une zone seule (« your hand », « from the top of your deck ») | aucun ; `zone` et `direction` |
 | `determiner` | un déterminant ou le possessif d'un joueur qui n'ouvre aucun groupe de cartes (« your opponent's » devant `turn`, `next End Phase` ; « this » devant `turn`) | aucun ; `owner` |
-| `filter` | un filtre en tête, plus long que toute quantité ou tout propriétaire au même endroit (« the {Navy} type », « 7000 power or more » après `has`) | aucun ; `filters` |
+| `filter` | un filtre en tête, plus long que toute quantité ou tout propriétaire au même endroit (« the {Navy} type », « 7000 power or more » après `has`), ou un fait passé (« played on this turn » après `was`) | aucun ; `filters` |
 | `none` | l'étendue n'ouvre pas de groupe : rien n'est consommé | aucun |
 
 ## Les ambiguïtés et leur critère
@@ -155,6 +190,12 @@ plus possessif ; la mesure les compte à part. Ce qui n'est pas un effet (« you
   `null` sans préposition). Une zone `location` (« on your field ») est déjà dans `Selector.zone` et dans la `source`
   du nœud ; une zone `source` ou `destination` n'y est pas : elle est consommée, rendue dans `$zone`, et l'appelant la
   range dans `Instruction.from` ou `Instruction.to`.
+- **Ce que le groupe passe à l'assembleur** (E4/2.3.2), sous deux clefs qu'aucun artefact ne porte :
+  `_participle` (le verbe et la source du participe d'une anaphore, `ParsedSelector::PARTICIPLE`) et `_barePlural`
+  (une catégorie au pluriel sans quantité ni article, `ParsedSelector::BARE_PLURAL`). Seul l'assembleur connaît les
+  instructions de l'effet et la clause : il donne son référent au participe et écrit `all` implicite au pluriel nu là où
+  la clause en fait toutes les cartes ([`assembler.md`](assembler.md#anaphores), [`#pluriel-nu`](assembler.md#pluriel-nu)),
+  puis retire les deux clefs.
 - **Un reste que l'appelant attribue au groupe** (« 1 DON!! card placed during your DON!! Phase ») se rattache par
   `withRemainder(jetons)` : la `source` s'étend, le texte va dans `_unparsed`, la résolution ne change pas.
 - **L'identifiant** du nœud est composé du préfixe et du rôle reçus (`t0.i1` et `target` → `t0.i1.target`) ; le
@@ -167,21 +208,25 @@ plus possessif ; la mesure les compte à part. Ce qui n'est pas un effet (« you
 
 - **Les comparaisons à une quantité calculée** (« the number of », « equal to or less than the number of ») : le mot
   sauté les garde dans `_unparsed`, le nœud est non résolu, la mesure les compte.
-- **Une forme que le lexique ne porte pas** n'est pas lue : `any of` (« any of your Characters », `any` seul est une
-  quantité), `with the {attribute} attribute` et `{attribute} or {attribute} attribute`, `a total of {n}` sans
-  `up to` et `a total of up to {n}`, `{n} total of` sans `up to`. La mesure les nomme.
+- **Un comparateur se lit après toute quantité qui finit sur son nombre** (`{n}`, `up to {n}`, `a total of up to
+  {n}` — E4/2.3.2), jamais après `{n} of`. La forme `a total of {n}` n'est pourtant pas au lexique : entrée, elle lirait
+  bien « a total of 5 or less Life cards », mais la condition « you and your opponent have a total of … » est coupée
+  par le parseur d'instructions en deux feuilles, dont la seconde, « your opponent have a total of 5 or less Life
+  cards », deviendrait résolue et fausse (le total est celui des deux joueurs) — mesuré sur neuf cartes
+  ([fiche E4/2.3.2](../../../../../docs/tasks/one-piece/E4-compilateur/2.3.2-le-parseur-de-selecteurs-sur-le-schema-1-2.md#mesures-e4-2-3-2)).
+- **Une forme que le lexique ne porte pas** n'est pas lue ([`lexicon.md`](lexicon.md#ce-que-le-lexique-ne-porte-pas)) ;
+  la mesure les nomme.
 - **Une composition non déclarée** est lue non résolue : `selector.json` déclare celles que les cartes impriment.
 - **Un attribut sans mot** (OP04-042, OP06-026, ST32-001 impriment « your  attribute », l'attribut perdu à la récolte)
   laisse le filtre non résolu.
-- **`or` entre deux filtres** (« with a cost of 0 or with a cost of 8 or more »), **entre un nom et un type** (« [Megalo]
-  or {Neptunian} type cards ») ou **entre une catégorie et un mot-clef** (« an Event or [Trigger] ») : `Selector.filters`
-  sont tous requis, et `{any: […]}` coordonne les valeurs d'**une** caractéristique (`ReferenceAlternatives`) ;
-  l'alternative entre deux caractéristiques est le `FilterAny` du schéma 1.2, que ce parseur n'écrit pas encore
-  (E4/2.3.2). La coordination est sautée, le second filtre non résolu.
+- **`or` entre une catégorie et un mot-clef** (« an Event or [Trigger] ») ou entre deux catégories qui ne sont pas une
+  composition déclarée : non lu — `FilterAny` est une alternative entre deux caractéristiques d'UN groupe.
 - **`and` entre deux épithètes** (« all of your [San-Gorou] and [Sanji] Characters », « [Donquixote Rosinante] and
   {Heart Pirates} type Characters ») : c'est une réunion, pas deux filtres requis ; le groupe reste non résolu.
-- **« with both the {T} type and a [Trigger] »**, **« no base effect »**, **« Choose one »** (une quantité sans
-  catégorie, `CategoryId` n'ayant rien pour une option) : non résolus.
+- **« no base effect »**, **« Choose one »** (une quantité sans catégorie, `CategoryId` n'ayant rien pour une
+  option) : non résolus.
+- **Un participe que la position ne fait pas anaphore** : « the chosen cost » (une caractéristique, pas une
+  catégorie) n'ouvre aucun groupe ; « chosen », irrégulier, n'est pas une forme du repli `past_participle`.
 - **Une seconde zone** (« from your trash to your hand ») : l'appelant la lit.
 - **Une note entre parenthèses** n'est pas écartée ici : c'est le segmenteur (E4/2.2).
 
@@ -196,4 +241,4 @@ docker compose exec -T php php tools/onepiece/ast/selector-measure.php --unresol
 La mesure repère les points de départ par les formes de quantité et de propriétaire du lexique (`opens()`) : un banc,
 pas la grammaire ; elle compte à part les groupes non résolus parce que leur possessif possède un effet. Ses chiffres
 sont publiés dans
-[la fiche E4/2.3.1](../../../../../docs/tasks/one-piece/E4-compilateur/2.3.1-le-parseur-de-selecteurs-apres-le-parseur-d-instructions.md#mesures-e4-2-3-1).
+[la fiche E4/2.3.2](../../../../../docs/tasks/one-piece/E4-compilateur/2.3.2-le-parseur-de-selecteurs-sur-le-schema-1-2.md#mesures-e4-2-3-2).

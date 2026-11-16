@@ -25,6 +25,12 @@ final readonly class SelectorGrammar
     /** The identifier, in `connectors.json`, of the connector that joins two required filters (E4/2.3.1). */
     private const CONJUNCTION = 'and';
 
+    /** The `listed` fold of the lexicon whose forms are a verb's past participle (`revealed`, E4/2.3.2). */
+    public const PARTICIPLE = 'past_participle';
+
+    /** The `listed` fold of the lexicon whose forms are a category's plural (`Characters`, E4/2.3.2). */
+    public const PLURAL = 'plural';
+
     public ?string $coordinator;
 
     /** The one-word form of the connector `and`: between two complements, both filters are required. */
@@ -90,6 +96,18 @@ final readonly class SelectorGrammar
         $segments = $form->segments($this->forms->table->variableNames());
 
         return \count($segments) === 1 && $segments[0]->variable !== null;
+    }
+
+    /**
+     * Whether a form ENDS on its number (`{n}`, `up to {n}`, `a total of {n}`): a comparator printed right after it
+     * compares that number (`a total of 5 or less Life cards`, E4/2.3.2) — not after `{n} of`, whose number the group
+     * that follows completes.
+     */
+    public function endsOnNumber(LexiconForm $form): bool
+    {
+        $segments = $form->segments($this->forms->table->variableNames());
+
+        return $segments !== [] && end($segments)->variable !== null;
     }
 
     /** Whether a form prints the coordinator between two values (`{type} or {type} type`, not `both … and …`). */

@@ -1,12 +1,15 @@
 {
   "card": "OP01-067",
   "set": "OP-01",
+  "family": "E4-17",
+  "producedBy": "2.3.2",
   "covers": [
     "effect_keyword",
     "permanent",
     "cost_modifier",
     "zone_location",
-    "color_filter"
+    "color_filter",
+    "bare_plural"
   ],
   "english": {
     "name": "Crocodile",
@@ -93,7 +96,13 @@
                 "end": 139
               },
               "resolved": true,
-              "quantity": null,
+              "quantity": {
+                "quantity": "all",
+                "value": null,
+                "comparator": null,
+                "implicit": true,
+                "source": null
+              },
               "owner": null,
               "categories": [
                 "event"

@@ -1,0 +1,147 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\OnePieceCardGame\Ast\Assembly;
+
+use App\Plugin\OnePieceCardGame\Ast\Selector\ParsedSelector;
+
+/**
+ * **The anaphora by participle, taken up** (one-piece E4/2.3.2, ⚖️ E4-14, `document/ast/assembler.md#anaphores`):
+ * « the revealed card », « The selected Character », « the returned Character ». The selector parser reads the group
+ * (`definite`, its category) and leaves the participle's verb on the node ({@see ParsedSelector::PARTICIPLE}); only
+ * the effect knows its instructions, so the referent is found here.
+ *
+ * **The rule**: the participle takes up the target (then the recipient) of the LATEST instruction printed before it
+ * whose verb is the participle's — a cost's included, the cost being paid first (8.3.1) — followed to its own
+ * referent when that target is itself an anaphora. A player is never a referent. A PLURAL participle that more than
+ * one target of that verb precedes (`select your opponent's rested Leader and up to 1 Character card. The selected
+ * cards …`, OP07-059) takes them all up, which one `refersTo` cannot say. No such instruction, or such a plural: the
+ * group is NOT resolved — `resolved: false`, the participle in `_unparsed`, and every node holding it unresolved
+ * too: a group read « the card » would be a reading resolved and false. Last, an anaphora that took up the
+ * participle's node
+ * (`… place the revealed card at the bottom …, then …`) is followed to the participle's own referent.
+ */
+final class ParticipleAnaphora
+{
+    private const PLAYERS = ['self_player', 'opponent_player'];
+
+    /** @var list<array{verb: string, referent: string}> */
+    private array $candidates = [];
+
+    /** @var array<string, string> a participle node's id => the referent it took up */
+    private array $taken = [];
+
+    /**
+     * @param array<string, mixed> $effect
+     *
+     * @return array<string, mixed>
+     */
+    public static function resolve(array $effect): array
+    {
+        $resolver = new self();
+        [$effect] = $resolver->walk($effect);
+
+        return $resolver->taken === [] ? $effect : $resolver->follow($effect);
+    }
+
+    /**
+     * Resolves every participle of a node, in printed order; an instruction's own selectors enter the candidates once
+     * everything it holds has been read. Returns the node and whether a participle under it was left unresolved.
+     *
+     * @param array<mixed> $node
+     *
+     * @return array{array<mixed>, bool}
+     */
+    private function walk(array $node): array
+    {
+        $failed = false;
+        if (isset($node[ParsedSelector::PARTICIPLE])) {
+            [$node, $failed] = $this->take($node);
+        }
+        foreach ($node as $key => $value) {
+            if (\is_array($value) && $key !== 'source' && $key !== '_unparsed') {
+                [$node[$key], $below] = $this->walk($value);
+                $failed = $failed || $below;
+            }
+        }
+        if ($failed && \array_key_exists('resolved', $node)) {
+            $node['resolved'] = false;
+        }
+        if (\array_key_exists('verb', $node) && \array_key_exists('target', $node) && \is_string($node['verb'])) {
+            foreach (['target', 'recipient'] as $field) {
+                $this->enter($node[$field] ?? null, $node['verb']);
+            }
+        }
+
+        return [$node, $failed];
+    }
+
+    /**
+     * @param array<mixed> $node
+     *
+     * @return array{array<mixed>, bool}
+     */
+    private function take(array $node): array
+    {
+        $participle = $node[ParsedSelector::PARTICIPLE];
+        unset($node[ParsedSelector::PARTICIPLE]);
+        $referents = [];
+        foreach (array_reverse($this->candidates) as $candidate) {
+            if ($candidate['verb'] === $participle['verb']) {
+                $referents[] = $candidate['referent'];
+            }
+        }
+        $referent = $referents[0] ?? null;
+        if ($referent !== null && ($participle['plural'] !== true || \count(array_unique($referents)) === 1)) {
+            $node['refersTo'] = $referent;
+            $this->taken[(string) $node['id']] = $referent;
+
+            return [$node, false];
+        }
+        $node['resolved'] = false;
+        $ordered = [];
+        foreach ($node as $key => $value) {
+            if ($key === '_unparsed') {
+                continue;
+            }
+            $ordered[$key] = $value;
+            if ($key === 'resolved') {
+                $ordered['_unparsed'] = [$participle['source'], ...($node['_unparsed'] ?? [])];
+            }
+        }
+
+        return [$ordered, true];
+    }
+
+    private function enter(mixed $selector, string $verb): void
+    {
+        if (!\is_array($selector) || !\is_string($selector['id'] ?? null)
+            || array_intersect((array) ($selector['categories'] ?? []), self::PLAYERS) !== []) {
+            return;
+        }
+        $referent = \is_string($selector['refersTo'] ?? null) ? $selector['refersTo'] : $selector['id'];
+        $this->candidates[] = ['verb' => $verb, 'referent' => $referent];
+    }
+
+    /**
+     * An anaphora whose `refersTo` names a participle's node now names what that node took up.
+     *
+     * @param array<mixed> $node
+     *
+     * @return array<mixed>
+     */
+    private function follow(array $node): array
+    {
+        if (\is_string($node['refersTo'] ?? null) && isset($this->taken[$node['refersTo']])) {
+            $node['refersTo'] = $this->taken[$node['refersTo']];
+        }
+        foreach ($node as $key => $value) {
+            if (\is_array($value) && $key !== 'source' && $key !== '_unparsed') {
+                $node[$key] = $this->follow($value);
+            }
+        }
+
+        return $node;
+    }
+}

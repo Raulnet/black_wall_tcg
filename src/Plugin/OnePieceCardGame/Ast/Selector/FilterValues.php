@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\OnePieceCardGame\Ast\Selector;
 
+use App\Plugin\OnePieceCardGame\Ast\Lexicon\LexiconAmbiguity;
 use App\Plugin\OnePieceCardGame\Ast\Lexing\Token;
 use App\Plugin\OnePieceCardGame\Ast\Lexing\TokenKind;
 
@@ -22,9 +23,13 @@ final readonly class FilterValues
     /** The filter id => the variable of the lexicon whose `values` give its value, and the key of the value. */
     private const VALUED = ['color' => 'color', 'attribute' => 'attribute'];
 
+    /** The comparator whose compound form prints two bounds (`with a cost of {n} to {m}`). */
+    private const BETWEEN = 'between';
+
     public function __construct(
         private TokenStream $stream,
         private SelectorGrammar $grammar,
+        private ?SelectorDraft $holder = null,
     ) {
     }
 
@@ -35,7 +40,8 @@ final readonly class FilterValues
     {
         [$filters, $last] = $this->values($match);
         if ($match->negated) {
-            $filters = array_map(static fn (array $filter): array => ['negated' => true] + $filter, $filters);
+            $filters = array_map(static fn (array $filter): array => FilterAlternative::isAny($filter) ? $filter
+                : ['negated' => true] + $filter, $filters);
         }
 
         return [$filters, $last];
@@ -54,9 +60,10 @@ final readonly class FilterValues
 
         return match ($id) {
             'name', 'has_keyword' => $this->name($match),
-            'color', 'attribute' => [[$this->valued($match, $id)], $match->last],
+            'color', 'attribute' => $this->characteristic($match, $id),
             'other_than' => $this->otherThan($match),
             'type' => [$this->types($match), $match->last],
+            'past_event' => [[self::filter('past_event', null, resolved: false)], $match->last],
             'type_including' => [[self::filter('type_including', $this->references($match, TokenKind::Quote)[0]
                 ?? null)], $match->last],
             default => [[self::filter($id, null)], $match->last],
@@ -71,8 +78,11 @@ final readonly class FilterValues
             $this->stream->ofKind($match->first, $match->last, TokenKind::Number),
         );
         $ambiguity = $this->grammar->forms->table->ambiguities[$match->form->text] ?? null;
-        if ($ambiguity !== null && $ambiguity->relation === 'compound') {
-            return [[self::filter($match->entry->id, $numbers[0] ?? null, 'between', $numbers[1] ?? null)], $match->last];
+        $compared = $ambiguity !== null && $ambiguity->relation === 'compound' ? $this->compared($ambiguity) : null;
+        if ($compared !== null) {
+            $max = $compared === self::BETWEEN ? ($numbers[1] ?? null) : null;
+
+            return [[self::filter($match->entry->id, $numbers[0] ?? null, $compared, $max)], $match->last];
         }
         $last = $match->last;
         $comparator = 'equal';
@@ -85,6 +95,21 @@ final readonly class FilterValues
         }
 
         return [[self::filter($match->entry->id, $numbers[0] ?? null, $comparator)], $last];
+    }
+
+    /**
+     * The comparator a `compound` form prints with its filter (`with a cost of {n} to {m}`: `between`; `{n} or less
+     * power`: `or_less`, E4/2.3.2), the candidate of the ambiguity that is a comparator.
+     */
+    private function compared(LexiconAmbiguity $ambiguity): ?string
+    {
+        foreach ($ambiguity->candidates as $candidate) {
+            if (\in_array($candidate->key(), $this->grammar->keys('comparator'), true)) {
+                return $candidate->id;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -111,25 +136,79 @@ final readonly class FilterValues
 
     /**
      * A colour or an attribute: the enum value the lexicon's variable leads the printed word (or the content between
-     * chevrons) to; unresolved, with no value, when the table leads it nowhere.
+     * chevrons) to; unresolved, with no value, when the table leads it nowhere. Two values joined by the coordinator
+     * in one form (`with the <Special> or <Wisdom> attribute`, E4/2.3.2) are an ALTERNATIVE between two filters of the
+     * characteristic — the schema has no `ReferenceAlternatives` for an attribute: a `FilterAny`, each filter with its
+     * word for source.
      *
      * @return array<string, mixed>
      */
     private function valued(FormMatch $match, string $id): array
     {
         $values = ($this->grammar->forms->table->variables[self::VALUED[$id]] ?? null)->values ?? [];
-        foreach (\array_slice($this->stream->tokens, $match->first, $match->last - $match->first + 1) as $token) {
+        $found = [];
+        for ($index = $match->first; $index <= $match->last; ++$index) {
+            $token = $this->stream->tokens[$index];
             $value = $values[$token->inner ?? $token->text] ?? null;
             if ($value !== null) {
-                return self::filter($id, [$id => $value]);
+                $found[] = self::filter($id, [$id => $value]) + ['source' => $this->stream->source($index, $index)];
             }
+        }
+        if (\count($found) > 1 && \count($found) === \count($this->variables($match, self::VALUED[$id]))
+            && $this->grammar->coordinates($match->form)) {
+            return ['any' => $found, 'resolved' => true];
+        }
+        if (\count($found) === 1 && \count($this->variables($match, self::VALUED[$id])) === 1) {
+            unset($found[0]['source']);
+
+            return $found[0];
         }
 
         return self::filter($id, null, resolved: false);
     }
 
     /**
-     * `other than`, then a card name or names, or `this` and a category (the card itself, value null). The elliptic
+     * A colour or an attribute: printed (`red`, `<Slash> attribute`), or read on other cards when the form prints no
+     * value of its own and a group follows it (`a different color than the returned Character`, E4/2.3.2): the
+     * `CardValue` of that group. A form with no value and no group after it is unresolved.
+     *
+     * @return array{list<array<string, mixed>>, int}
+     */
+    private function characteristic(FormMatch $match, string $id): array
+    {
+        if ($this->variables($match, self::VALUED[$id]) !== []) {
+            return [[$this->valued($match, $id)], $match->last];
+        }
+        $read = CardValueReader::read(
+            $this->stream,
+            $this->stream->nextWord($match->last + 1),
+            $this->grammar,
+            $this->holder,
+        );
+        if ($read === null) {
+            return [[self::filter($id, null, resolved: false)], $match->last];
+        }
+
+        return [[self::filter($id, $read['value'], resolved: (bool) $read['value']['of']['resolved'])], $read['last']];
+    }
+
+    /** @return list<int> the indexes of the form's segments that are the given variable */
+    private function variables(FormMatch $match, string $variable): array
+    {
+        $found = [];
+        foreach ($match->form->segments($this->grammar->forms->table->variableNames()) as $index => $segment) {
+            if ($segment->variable === $variable) {
+                $found[] = $index;
+            }
+        }
+
+        return $found;
+    }
+
+    /**
+     * `other than`, then a card name or names, or `this` and a category (the card itself, value null), or a group
+     * that opens on an owner — the cards excluded, a `CardValue` (`other than your [Kurozumi Semimaru]`, E4/2.3.2).
+     * The elliptic
      * `other` before a card name excludes the card itself and leaves the name to the group (`no other [Fossa]`: no
      * card named so but this one — E4/2.3.1). With nothing it can read after it, the filter stands with no value:
      * resolved when a category follows (`other Characters`), not otherwise.
@@ -154,6 +233,13 @@ final readonly class FilterValues
             return [[self::filter('other_than', $value)], $last];
         }
         $this_ = $forms->longest($this->stream, $next, ['selector:this']);
+        $owner = $forms->longest($this->stream, $next, $this->grammar->keys('owner'));
+        $read = $this_ !== null || $owner === null || $this->grammar->isElliptic($match) ? null
+            : CardValueReader::read($this->stream, $next, $this->grammar, $this->holder);
+        if ($read !== null) {
+            return [[self::filter('other_than', $read['value'], resolved: (bool) $read['value']['of']['resolved'])],
+                $read['last']];
+        }
         $after = $this_ === null ? null : $this->stream->nextWord($this_->last + 1);
         $category = $after === null ? null : $forms->longest($this->stream, $after, $this->grammar->keys('category'));
         if ($category !== null) {

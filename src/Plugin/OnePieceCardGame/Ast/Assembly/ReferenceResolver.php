@@ -31,6 +31,9 @@ final class ReferenceResolver
         if (\array_key_exists('filter', $node) && \is_array($node['value'] ?? null)) {
             $including = ($node['filter'] ?? null) === self::INCLUDING;
             $node['value'] = $this->value($node['value'], $including);
+            if (\is_array($node['value']['of'] ?? null)) {
+                $node['value']['of'] = $this->resolve($node['value']['of']);
+            }
         }
         foreach ($node as $key => $value) {
             if (\is_array($value) && $key !== 'source' && $key !== '_unparsed' && $key !== 'value') {

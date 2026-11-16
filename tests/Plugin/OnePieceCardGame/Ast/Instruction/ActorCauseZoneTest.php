@@ -140,13 +140,17 @@ final class ActorCauseZoneTest extends InstructionTestCase
         self::assertSame(['character'], $condition['subject']['categories']);
     }
 
-    /** `If this Character was played on this turn`: a fact over a duration (`past_event`), not an event. */
+    /**
+     * `If this Character was played on this turn`: a fact over a duration (`past_event`), not an event — the object
+     * the selector parser reads since E4/2.3.2, after the predicate `is`.
+     */
     public function testAFactOverADurationIsNotAnEvent(): void
     {
         $condition = self::nodes('EB03-013')['t0.i0']['condition'];
 
         self::assertNull($condition['verb']);
-        self::assertFalse($condition['resolved']);
+        self::assertTrue($condition['resolved']);
+        self::assertSame(['is', 'past_event'], [$condition['predicate'], $condition['object']['filter'] ?? null]);
     }
 
     public function testAZonePrintedAsTheObjectIsTheZone(): void

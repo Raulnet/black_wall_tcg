@@ -1,6 +1,6 @@
 {
   "reason": "un fait passé résolu qui ne dit pas ce qui est arrivé",
-  "from": "contract/EB03-013",
+  "from": "EB03-013",
   "error": "$.text[0].instructions[0].condition: no branch of anyOf",
   "artifact": {
     "schemaVersion": "1.3",

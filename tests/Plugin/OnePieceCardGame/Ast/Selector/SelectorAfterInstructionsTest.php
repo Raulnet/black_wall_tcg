@@ -62,13 +62,20 @@ final class SelectorAfterInstructionsTest extends SelectorTestCase
         self::assertSame([], self::schemaErrors(self::node($read)));
     }
 
-    /** `or` between two filters has no node in the schema 1.1 (`Selector.filters` are all required): unresolved. */
-    public function testTheCoordinatorBetweenTwoFiltersIsLeftUnresolved(): void
+    /** `or` between two filters is the `FilterAny` of the schema 1.2 (E4/2.3.2): the card meets one of them. */
+    public function testTheCoordinatorBetweenTwoFiltersIsAnAlternative(): void
     {
         $read = self::readIn('EB03-046', 'a Character with a cost of 0');
+        $any = self::node($read)['filters'][0] ?? [];
 
-        self::assertFalse(self::node($read)['resolved'] ?? true);
-        self::assertSame('or', self::node($read)['_unparsed'][0]['text'] ?? null);
+        self::assertTrue($read->isFullyResolved(), (string) json_encode($read->node));
+        self::assertCount(1, self::node($read)['filters']);
+        self::assertSame([['cost', 'equal', 0], ['cost', 'or_more', 8]], array_map(
+            static fn (array $filter): array => [$filter['filter'], $filter['comparator'], $filter['value']],
+            $any['any'] ?? [],
+        ));
+        self::assertSame('with a cost of 0 or with a cost of 8 or more', $any['source']['text'] ?? null);
+        self::assertSame([], self::schemaErrors(self::node($read)));
     }
 
     /** `and` between two names before the category is a union, not two filters: left as it was, unresolved. */

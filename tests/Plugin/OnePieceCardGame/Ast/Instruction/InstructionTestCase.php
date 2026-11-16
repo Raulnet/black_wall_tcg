@@ -12,6 +12,7 @@ use App\Plugin\OnePieceCardGame\Ast\Lexing\OnePieceTextLexer;
 use App\Plugin\OnePieceCardGame\Ast\Segmentation\EffectSegment;
 use App\Plugin\OnePieceCardGame\Ast\Segmentation\OnePieceEffectSegmenter;
 use App\Plugin\OnePieceCardGame\Ast\Selector\OnePieceSelectorParser;
+use App\Plugin\OnePieceCardGame\Ast\Selector\ParsedSelector;
 use App\Plugin\OnePieceCardGame\Schema\JsonSchemaSubset;
 use App\Plugin\OnePieceCardGame\Service\Keyword\OnePieceKeywordExtractor;
 use PHPUnit\Framework\TestCase;
@@ -173,6 +174,8 @@ abstract class InstructionTestCase extends TestCase
         if (isset($node['reference']) && \array_key_exists('target', $node)) {
             $node['target'] = null;
         }
+        // What the selector parser hands to the assembler, which completes and removes it (E4/2.3.2).
+        unset($node[ParsedSelector::PARTICIPLE], $node[ParsedSelector::BARE_PLURAL]);
         foreach ($node as $key => $value) {
             if (\is_array($value)) {
                 $node[$key] = self::comparable($value);

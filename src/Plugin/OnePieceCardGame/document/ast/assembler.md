@@ -124,6 +124,27 @@ le propriétaire anaphoriques retirés, `resolved: false`, et tout son texte dan
 n'exige plus `refersTo` que d'une anaphore **résolue** : il permet de garder la catégorie d'une anaphore ouverte,
 ce que l'assembleur fera quand la E4/3.1.1 relira les anaphores (l'événement remplacé compris).
 
+**L'anaphore par participe** (« the revealed card », « The selected Character », E4/2.3.2) : le parseur de
+sélecteurs lit le groupe (`definite`, sa catégorie) et lui laisse le verbe du participe ; `ParticipleAnaphora` lui donne
+pour référent la cible (puis le bénéficiaire) de la **dernière instruction imprimée avant lui dont le verbe est
+celui du participe** — celle d'un coût comprise, payé d'abord (8.3.1) —, suivie jusqu'à son propre référent. Sans
+telle instruction (« Then, the selected Character … » après un « gains », EB02-021), ou pour un participe au pluriel que
+plusieurs cibles de ce verbe précèdent (« The selected cards », OP07-059), le groupe n'est **pas** résolu : le
+participe va dans `_unparsed`, et chaque nœud qui le tient est non résolu. Un « it » qui reprenait le groupe reprend
+alors son référent.
+
+## Le pluriel nu
+
+<a id="pluriel-nu"></a>
+
+Une catégorie imprimée au pluriel sans quantité ni article (« blue Events », « {Kurozumi Clan} type Characters ») est
+marquée par le parseur de sélecteurs ; `BarePlural` y écrit `all` implicite (`implicit: true`, sans `source`) quand la
+clause en fait **toutes** les cartes qu'elle décrit — **le sujet d'un énoncé** (la cible ou l'acteur imprimé en tête
+de sa clause : « Your Character cards are played rested ») et **la cible d'un modificateur** (« Give blue Events in your
+hand −1 cost »). Ailleurs la quantité reste `null` : « draw cards », « you cannot play Character cards », « battles
+＜Strike＞ attribute Characters » et l'objet d'une condition ne désignent pas toutes les cartes, et `all` y serait une
+lecture résolue et fausse.
+
 ## Les diagnostics
 
 <a id="diagnostics"></a>

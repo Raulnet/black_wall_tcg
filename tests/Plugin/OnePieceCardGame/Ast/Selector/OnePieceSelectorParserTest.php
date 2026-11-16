@@ -441,7 +441,7 @@ final class OnePieceSelectorParserTest extends SelectorTestCase
         $nodes = 0;
         foreach (self::scan(5) as $read) {
             if ($read->node !== null) {
-                $node = $read->anaphora === null ? $read->node : $read->withReferent('t0.i0');
+                $node = self::withoutHandoff($read->anaphora === null ? $read->node : $read->withReferent('t0.i0'));
                 self::assertSame([], self::schemaErrors($node), (string) json_encode($node));
                 ++$nodes;
             }
@@ -453,6 +453,25 @@ final class OnePieceSelectorParserTest extends SelectorTestCase
             }
         }
         self::assertGreaterThan(1000, $nodes);
+    }
+
+    /**
+     * A node without what it hands to the assembler (`_participle`, `_barePlural`, E4/2.3.2): never in an artifact.
+     *
+     * @param array<mixed> $node
+     *
+     * @return array<mixed>
+     */
+    private static function withoutHandoff(array $node): array
+    {
+        unset($node[ParsedSelector::PARTICIPLE], $node[ParsedSelector::BARE_PLURAL]);
+        foreach ($node as $key => $value) {
+            if (\is_array($value)) {
+                $node[$key] = self::withoutHandoff($value);
+            }
+        }
+
+        return $node;
     }
 
     public function testTheReadingIsDeterministic(): void

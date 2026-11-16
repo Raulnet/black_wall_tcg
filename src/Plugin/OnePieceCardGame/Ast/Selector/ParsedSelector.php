@@ -29,6 +29,19 @@ use App\Plugin\OnePieceCardGame\Ast\Lexing\TokenKind;
 final readonly class ParsedSelector
 {
     /**
+     * The key a node carries while its participle anaphora waits for the assembler (`the revealed card`, E4/2.3.2):
+     * the verb and the participle's source. Never in an artifact — `ParticipleAnaphora` sets `refersTo` and removes
+     * it.
+     */
+    public const PARTICIPLE = '_participle';
+
+    /**
+     * The key a node carries when it is a bare plural (`blue Events`, E4/2.3.2): whether it means every card is the
+     * clause's to say. Never in an artifact — `BarePlural` writes `all` implicit or nothing, and removes it.
+     */
+    public const BARE_PLURAL = '_barePlural';
+
+    /**
      * @param array<string, mixed>|null $node
      * @param array<string, mixed>|null $zone
      * @param list<LexiconEntry>        $candidates
@@ -131,7 +144,7 @@ final readonly class ParsedSelector
     public static function ordered(array $node): array
     {
         $order = ['id', 'source', 'resolved', '_unparsed', 'quantity', 'owner', 'categories', 'filters', 'zone',
-            'refersTo'];
+            'refersTo', self::PARTICIPLE, self::BARE_PLURAL];
         $ordered = [];
         foreach ($order as $key) {
             if (\array_key_exists($key, $node)) {

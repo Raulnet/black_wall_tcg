@@ -215,6 +215,9 @@ final class LexiconTest extends TestCase
             'rest' => 'choice',
             'Life cards' => 'choice',
             'attack' => 'choice',
+            '{n} or less power' => 'compound',
+            '{n} or more power' => 'compound',
+            'with {n} or more power' => 'compound',
         ], $relations);
         self::assertSame(
             ['instructions:give_don', 'instructions:give_modifier'],
