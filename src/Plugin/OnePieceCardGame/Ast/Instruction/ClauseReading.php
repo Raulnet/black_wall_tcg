@@ -25,6 +25,9 @@ use App\Plugin\OnePieceCardGame\Ast\Lexing\TokenKind;
  */
 final readonly class ClauseReading
 {
+    /** The `connectors.json` identifier of the link a clause opening on `and` carries. */
+    private const AND = 'and';
+
     public function __construct(
         private TokenSpan $span,
         private InstructionVocabulary $vocabulary,
@@ -52,7 +55,9 @@ final readonly class ClauseReading
                 $reads = $this->left($reads, $at, ...$opening);
                 break;
             }
-            $reads[] = $read;
+            $previous = $rank === 0 ? ($link === self::AND ? $this->context->actor : null)
+                : $reads[$rank - 1]->node['actor'];
+            $reads[] = $this->elidedActor($read, \is_array($previous) ? $previous : null, $at);
             $at = $this->span->skipSpace($read->end);
             if ($at >= $this->span->count()) {
                 break;
@@ -93,6 +98,31 @@ final readonly class ClauseReading
         }
 
         return $read;
+    }
+
+    /**
+     * The ELIDED SUBJECT of a conjugated verb after `and` (E4/2.4.1): in `Your opponent trashes 1 card from their hand
+     * and reveals their hand`, `reveals` is the third person of a subject printed once — the actor of the instruction
+     * before it (in this clause, or the last of the clause before when this one opens on `and`), copied under this
+     * instruction's identifier. An imperative (`trash`) has no subject: its actor stays `null`, the player of the
+     * effect.
+     *
+     * @param array<string, mixed>|null $actor
+     */
+    private function elidedActor(ReadImperative $read, ?array $actor, int $at): ReadImperative
+    {
+        if ($read->node['actor'] !== null || $actor === null || $read->node['verb'] === null) {
+            return $read;
+        }
+        $start = $this->span->skipSpace($this->vocabulary->optional($this->span, $at) ?? $at);
+        $verb = $this->imperatives->verbAt($this->span, $start, $this->context->id(0), $this->context->section);
+        if ($verb === null || $verb[5] !== true) {
+            return $read;
+        }
+        $node = $read->node;
+        $node['actor'] = InstructionNode::rehomed($actor, (string) $actor['id'], "{$node['id']}.actor");
+
+        return $read->with($node, $read->anaphora, $read->read);
     }
 
     /** Whether an instruction opens at `$at` after `and` (read and dropped: only its existence counts). */

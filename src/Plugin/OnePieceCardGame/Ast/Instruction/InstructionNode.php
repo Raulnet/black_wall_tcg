@@ -44,6 +44,27 @@ final class InstructionNode
     }
 
     /**
+     * A node moved under another identifier: every `id` equal to `$from` or under it renamed under `$to` (a subject
+     * read as `t0.i0.target` that is the actor, `t0.i0.actor`).
+     *
+     * @param array<mixed> $node
+     *
+     * @return array<mixed>
+     */
+    public static function rehomed(array $node, string $from, string $to): array
+    {
+        foreach ($node as $key => $value) {
+            if ($key === 'id' && \is_string($value) && ($value === $from || str_starts_with($value, "{$from}."))) {
+                $node[$key] = $to . substr($value, \strlen($from));
+            } elseif (\is_array($value)) {
+                $node[$key] = self::rehomed($value, $from, $to);
+            }
+        }
+
+        return $node;
+    }
+
+    /**
      * @param array<string, mixed> $node
      *
      * @return array<string, mixed>

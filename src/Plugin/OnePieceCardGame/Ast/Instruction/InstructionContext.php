@@ -14,6 +14,9 @@ final readonly class InstructionContext
 {
     private const SECTIONS = ['text' => 't', 'trigger' => 'g'];
 
+    /**
+     * @param array<string, mixed>|null $actor the actor of the last instruction of the clause before (E4/2.4.1)
+     */
     public function __construct(
         public string $prefix,
         public string $section,
@@ -21,16 +24,30 @@ final readonly class InstructionContext
         public string $language,
         public int $first = 0,
         public AnaphoraScope $scope = new AnaphoraScope(),
+        public ?array $actor = null,
     ) {
         if (!isset(self::SECTIONS[$section]) || !str_starts_with($prefix, self::SECTIONS[$section])) {
             throw new \InvalidArgumentException("The prefix \"{$prefix}\" is not one of the section \"{$section}\".");
         }
     }
 
-    /** The context after `$read` more instructions, with the scope they leave. */
-    public function next(int $read, AnaphoraScope $scope): self
+    /**
+     * The context after `$read` more instructions, with the scope they leave and the actor of the last one (the
+     * subject a conjugated verb after `and` elides, E4/2.4.1).
+     *
+     * @param array<string, mixed>|null $actor
+     */
+    public function next(int $read, AnaphoraScope $scope, ?array $actor = null): self
     {
-        return new self($this->prefix, $this->section, $this->text, $this->language, $this->first + $read, $scope);
+        return new self(
+            $this->prefix,
+            $this->section,
+            $this->text,
+            $this->language,
+            $this->first + $read,
+            $scope,
+            $actor,
+        );
     }
 
     /** The context of an option of a list (`{instruction}.o{k}`), its scope the one before the list. */

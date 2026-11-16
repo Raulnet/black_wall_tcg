@@ -173,7 +173,14 @@ final class OnePieceInstructionParser
             $scope = $scope->withInstruction($node);
         }
 
-        return new ParsedClause($nodes, $context->next(\count($nodes), $scope), $open, self::references($nodes));
+        $actor = $nodes === [] ? null : $nodes[\count($nodes) - 1]['actor'];
+
+        return new ParsedClause(
+            $nodes,
+            $context->next(\count($nodes), $scope, \is_array($actor) ? $actor : null),
+            $open,
+            self::references($nodes),
+        );
     }
 
     /**
@@ -256,7 +263,14 @@ final class OnePieceInstructionParser
 
     private function conditions(string $language): ConditionReader
     {
-        return new ConditionReader($this->selectors, $this->vocabulary($language), $language);
+        $vocabulary = $this->vocabulary($language);
+
+        return new ConditionReader(
+            $this->selectors,
+            $vocabulary,
+            new ImperativeReader($this->selectors, $vocabulary, $language),
+            $language,
+        );
     }
 
     /** @param list<Token> $tokens */

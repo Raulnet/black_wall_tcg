@@ -133,7 +133,15 @@ final class OnePieceEffectSegmenterTest extends TestCase
             static fn (array $n): array => [$n['keyword'], $n['source']['start'], $n['source']['end']],
             $nodes,
         );
-        self::assertSame($nodes($effect['windows']), $headers($segment->windows), "{$label} windows");
+        // A window printed without brackets (`When … ,`, `EB01-057`) is the segment's `textWindow`, not a header.
+        $bracketed = array_values(array_filter($effect['windows'], static fn (array $w): bool => isset($w['keyword'])));
+        $printed = array_values(array_filter($effect['windows'], static fn (array $w): bool => isset($w['window'])));
+        self::assertSame($nodes($bracketed), $headers($segment->windows), "{$label} windows");
+        self::assertSame(
+            array_map(static fn (array $w): array => [$w['source']['start'], $w['source']['end']], $printed),
+            $segment->textWindow === null ? [] : [[$segment->textWindow->start, $segment->textWindow->end]],
+            "{$label} printed window",
+        );
         self::assertSame($nodes($effect['restrictions']), $headers($segment->restrictions), "{$label} restrictions");
         self::assertSame(
             array_column($effect['restrictions'], 'value'),

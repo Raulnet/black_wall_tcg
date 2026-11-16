@@ -21,6 +21,7 @@ final readonly class VerbForm
 {
     private const GAP = '{selector}';
     private const PARTICIPLE = 'past_participle';
+    private const CONJUGATED = 'third_person';
 
     public function __construct(
         public LexiconEntry $entry,
@@ -87,6 +88,12 @@ final readonly class VerbForm
     public function isParticiple(): bool
     {
         return $this->fold === self::PARTICIPLE;
+    }
+
+    /** Whether the form is the third person of its verb (`reveals`): a subject accomplishes it, printed or elided. */
+    public function isConjugated(): bool
+    {
+        return $this->fold === self::CONJUGATED;
     }
 
     public function hasGap(): bool

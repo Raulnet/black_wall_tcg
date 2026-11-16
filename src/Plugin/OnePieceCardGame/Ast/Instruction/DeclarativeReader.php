@@ -23,13 +23,15 @@ use App\Plugin\OnePieceCardGame\Ast\Selector\SelectorReading;
  * - the PREDICATE is the longest form of `predicates.json`. After an auxiliary (`would`, `cannot`, `can`,
  *   `will not`), a form of `is` (`be`) and a verb make a PASSIVE (`would be K.O.'d`: `would` and `ko`, the subject
  *   staying the target); a verb with no `be` is ACTIVE (`cannot activate …`): the subject is then the one who acts,
- *   which the schema 1.1 does not represent — its text goes to `_unparsed` and the object becomes the target;
+ *   the ACTOR (`Instruction.actor`, E4/2.4.1), and the object becomes the target; one word no dictionary reads
+ *   between the auxiliary and the verb (`can also attack`) is kept in `_unparsed`, the verb read;
  * - the `predicate_negation` fold's marker before the predicate (`do not become`): an `Instruction` carries no
  *   `negated`, so the marker is kept in `_unparsed` and the node is unresolved (E4/1.4.2) — never read as the
  *   positive; a form of `did` followed by another predicate is an auxiliary: the second predicate is read;
  * - the complements are the imperative reader's ({@see ImperativeReader::complements()}).
  *
- * A subject followed by a conjugated verb with no predicate (`Your opponent trashes 1 card`) is read the active way.
+ * A subject followed by a conjugated verb with no predicate (`Your opponent trashes 1 card`) is read the active way:
+ * the subject is the actor.
  * No word of a language is written here.
  */
 final readonly class DeclarativeReader
@@ -110,6 +112,9 @@ final readonly class DeclarativeReader
         }
         $read = $passive === null ? null
             : $this->imperatives->verbAt($stream, $stream->skipSpace($draft->last), $id, $section);
+        if ($read === null && $passive === false) {
+            $read = $this->afterAdverb($stream, $draft, $id, $section);
+        }
         if ($read === null) {
             $this->imperatives->complements($stream, $draft, $id, $section);
 
@@ -117,9 +122,8 @@ final readonly class DeclarativeReader
         }
         $draft->last = $read[1];
         if ($passive === false && $draft->target !== null) {
-            $draft->left[] = $draft->target['source'];
+            $draft->act($draft->target, $id, true, $draft->anaphora[(string) $draft->target['id']] ?? null);
             $draft->target = null;
-            $draft->anaphora = [];
         }
         $passive === true ? $this->imperatives->complements($stream, $draft, $id, $section)
             : $this->imperatives->complete($stream, $draft, $id, $section, $read[2]);
@@ -137,7 +141,7 @@ final readonly class DeclarativeReader
 
     /**
      * A subject and a conjugated verb with no predicate (`Your opponent trashes 1 card`): the verb, its object as the
-     * target, the subject — who acts, which the schema does not represent — in `_unparsed`.
+     * target, the subject — who acts — the actor (E4/2.4.1).
      */
     private function active(
         TokenSpan $stream,
@@ -155,7 +159,12 @@ final readonly class DeclarativeReader
         }
         $draft = new ImperativeDraft($verb[1]);
         $draft->state = $verb[3];
-        $draft->left[] = $subject->node['source'];
+        $draft->act(
+            $subject->node,
+            $id,
+            $subject->isFullyResolved() && ($subject->zone === null || $subject->direction === 'location'),
+            $subject->anaphora,
+        );
         $this->imperatives->complete($stream, $draft, $id, $section, $verb[2]);
 
         return $this->imperatives->node(
@@ -167,6 +176,28 @@ final readonly class DeclarativeReader
             $link,
             $from,
         );
+    }
+
+    /**
+     * The verb one word after an auxiliary (`can also attack`, E4/2.4.1): the word between them, which no
+     * dictionary reads, is kept in `_unparsed` — the node stays unresolved —, and the verb and its object are read.
+     * One WORD only, never a predicate: `will not become active` is two predicates.
+     *
+     * @return array{list<string>, int, ?ParsedSelector, ?string, bool, bool}|null
+     */
+    private function afterAdverb(TokenSpan $stream, ImperativeDraft $draft, string $id, string $section): ?array
+    {
+        $word = $stream->skipSpace($draft->last);
+        if (($stream->tokens[$word] ?? null)?->kind !== TokenKind::Word
+            || $this->vocabulary->match('predicate', $stream, $word) !== null) {
+            return null;
+        }
+        $read = $this->imperatives->verbAt($stream, $stream->skipSpace($word + 1), $id, $section);
+        if ($read !== null) {
+            $draft->left[] = $stream->source($word, $word + 1);
+        }
+
+        return $read;
     }
 
     /**

@@ -4,7 +4,7 @@
   "covers": [
     "window_when",
     "pronoun",
-    "unparsed_passive_event"
+    "passive_event"
   ],
   "english": {
     "name": "Kaido",
@@ -23,7 +23,7 @@
           "start": 0,
           "end": 146
         },
-        "resolved": false,
+        "resolved": true,
         "category": "automatic",
         "windows": [
           {
@@ -35,14 +35,7 @@
                 "start": 44,
                 "end": 79
               },
-              "resolved": false,
-              "_unparsed": [
-                {
-                  "text": "K.O.'d",
-                  "start": 73,
-                  "end": 79
-                }
-              ],
+              "resolved": true,
               "subject": {
                 "id": "t0.w0.subject",
                 "source": {
@@ -61,7 +54,7 @@
                 "refersTo": null
               },
               "predicate": "is",
-              "verb": null,
+              "verb": "ko",
               "negated": false,
               "object": null,
               "cause": null
@@ -222,19 +215,6 @@
       }
     ],
     "trigger": [],
-    "diagnostics": [
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t0.w0",
-        "source": {
-          "text": "K.O.'d",
-          "start": 73,
-          "end": 79
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

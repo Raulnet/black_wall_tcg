@@ -194,10 +194,11 @@ règle là où le règlement la définit, `null` sinon. Les verbes qu'aucune fam
   Personnage.
 - **`deck_search` dit « l'effet regarde ou révèle des cartes du deck »**, pas « une carte du deck rejoint la main » :
   le schéma ne porte pas la source d'une révélation qui suit un « regarder ».
-- **`protection` et `don_return` sont presque vides à cause du compilateur, pas de la table** : « cannot be K.O.'d by
-  your opponent's effects », « in battle » portent une **cause** que le schéma ne représente pas, donc ces instructions
-  sont non résolues et leurs cartes à part ; le `return` de DON!! est souvent non résolu de même, et le coût
-  « DON!! −X » n'est pas un effet.
+- **`protection` et `don_return` se remplissent avec le parseur, pas avec la table** : « cannot be K.O.'d by your
+  opponent's effects », « in battle » portent une **cause** que le parseur d'instructions lit
+  ([`instruction.md`](instruction.md#acteur)), et « Your opponent returns … DON!! cards » un acteur ; une carte dont un
+  autre effet n'est pas résolu reste à part, et le coût « DON!! −X » n'est pas un effet. Aucun motif ne lit encore la
+  cause ni l'acteur.
 
 Chaque entrée porte la carte, l'identifiant de l'effet, ses fenêtres et son coût (sans le texte imprimé), et les nœuds
 reconnus avec le propriétaire de leur cible. Deux constructions rendent les mêmes octets.

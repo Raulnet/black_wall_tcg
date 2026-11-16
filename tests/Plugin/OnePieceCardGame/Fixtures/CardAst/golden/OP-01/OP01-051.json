@@ -6,7 +6,7 @@
     "state_object",
     "activated",
     "cost",
-    "unparsed_actor"
+    "prohibition_actor"
   ],
   "english": {
     "name": "Eustass\"Captain\"Kid",
@@ -106,11 +106,6 @@
             "resolved": false,
             "_unparsed": [
               {
-                "text": "your opponent",
-                "start": 58,
-                "end": 71
-              },
-              {
                 "text": "the Character [Eustass\"Captain\"Kid]",
                 "start": 106,
                 "end": 141
@@ -119,7 +114,23 @@
             "link": null,
             "optional": false,
             "condition": null,
-            "actor": null,
+            "actor": {
+              "id": "t0.i0.actor",
+              "source": {
+                "text": "your opponent",
+                "start": 58,
+                "end": 71
+              },
+              "resolved": true,
+              "quantity": null,
+              "owner": null,
+              "categories": [
+                "opponent_player"
+              ],
+              "filters": [],
+              "zone": null,
+              "refersTo": null
+            },
             "verb": "attack",
             "predicate": "cannot",
             "target": {
@@ -358,18 +369,6 @@
     ],
     "trigger": [],
     "diagnostics": [
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t0.i0",
-        "source": {
-          "text": "your opponent",
-          "start": 58,
-          "end": 71
-        },
-        "keyword": null,
-        "symbol": null
-      },
       {
         "code": "unresolved",
         "section": "text",

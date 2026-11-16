@@ -5,7 +5,7 @@
     "automatic",
     "state_filter",
     "demonstrative",
-    "unparsed_actor"
+    "actor"
   ],
   "english": {
     "name": "Kanjuro",
@@ -146,7 +146,7 @@
           "start": 104,
           "end": 175
         },
-        "resolved": false,
+        "resolved": true,
         "category": "automatic",
         "windows": [
           {
@@ -170,18 +170,27 @@
               "start": 114,
               "end": 157
             },
-            "resolved": false,
-            "_unparsed": [
-              {
-                "text": "Your opponent",
-                "start": 114,
-                "end": 127
-              }
-            ],
+            "resolved": true,
             "link": null,
             "optional": false,
             "condition": null,
-            "actor": null,
+            "actor": {
+              "id": "t1.i0.actor",
+              "source": {
+                "text": "Your opponent",
+                "start": 114,
+                "end": 127
+              },
+              "resolved": true,
+              "quantity": null,
+              "owner": null,
+              "categories": [
+                "opponent_player"
+              ],
+              "filters": [],
+              "zone": null,
+              "refersTo": null
+            },
             "verb": "choose",
             "predicate": null,
             "target": {
@@ -285,19 +294,6 @@
       }
     ],
     "trigger": [],
-    "diagnostics": [
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t1.i0",
-        "source": {
-          "text": "Your opponent",
-          "start": 114,
-          "end": 127
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

@@ -22,12 +22,13 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * **The assembler against the ten hand-written fixtures, compared WHOLE, and on the cases the fixtures do not cover**
+ * **The assembler against the fourteen hand-written fixtures, compared WHOLE, and on the cases the fixtures do not cover**
  * (one-piece E4/3.1). Every artifact the tests produce is passed to the validator: one it refuses is a defect of the
  * assembler.
  *
- * All ten are produced as written. `OP01-029 t0.i1` (« that card gains **an additional** +2000 power ») keeps its own
- * test for what it says: the schema 1.1 does not represent « additional » and the lexicon carries no form for it, so
+ * All fourteen are produced as written — four of them (`OP01-024`, `OP01-038`, `OP01-069`, `EB01-057`) were
+ * contract fixtures until E4/2.4.1 taught the instruction parser the actor, the cause and the object zone.
+ * `OP01-029 t0.i1` (« that card gains **an additional** +2000 power ») keeps its own test for what it says: the schema 1.1 does not represent « additional » and the lexicon carries no form for it, so
  * the instruction parser keeps « an additional +2000 power » in `_unparsed` and leaves the instruction unresolved —
  * and the fixture says exactly that since one-piece E4/1.4.2.
  */
@@ -57,10 +58,10 @@ final class OnePieceAstAssemblerTest extends TestCase
         self::assertValid($artifact, $fixture['english']);
     }
 
-    public function testTheTenFixturesAreCompared(): void
+    public function testTheFourteenFixturesAreCompared(): void
     {
-        self::assertCount(10, glob(self::FIXTURES . '/*.json') ?: []);
-        self::assertSame(10, iterator_count(self::fixtures()));
+        self::assertCount(14, glob(self::FIXTURES . '/*.json') ?: []);
+        self::assertSame(14, iterator_count(self::fixtures()));
     }
 
     /** `OP01-029`: everything is the fixture's but the instruction that prints « an additional ». */
@@ -81,6 +82,23 @@ final class OnePieceAstAssemblerTest extends TestCase
         $expected['diagnostics'] = $artifact['diagnostics'];
         self::assertSame(self::canonical($expected), self::canonical($artifact));
         self::assertValid($artifact, $fixture['english']);
+    }
+
+    /**
+     * The event of a window named by a verb (E4/2.4.1, `ConditionLeaf.verb`): accomplished by its subject on an object
+     * (`When your opponent plays a Character`, `OP04-024`), undergone after `is` (`When this Character is K.O.'d`,
+     * `OP01-061`); `a [Trigger] activates` (`OP05-109`) has no object, its subject being what is activated: not read.
+     */
+    public function testAWindowsEventIsAVerb(): void
+    {
+        $active = self::assembleNumber('OP04-024')['text'][0]['windows'][0]['event'];
+        $passive = self::assembleNumber('OP01-061')['text'][0]['windows'][0]['event'] ?? null;
+        $intransitive = self::assembleNumber('OP05-109')['text'][0]['windows'][0]['event'] ?? null;
+
+        self::assertSame([true, null, 'play', ['opponent_player'], ['character']], [$active['resolved'],
+            $active['predicate'], $active['verb'], $active['subject']['categories'], $active['object']['categories']]);
+        self::assertSame(['is', 'ko'], [$passive['predicate'] ?? null, $passive['verb'] ?? null]);
+        self::assertNull($intransitive['verb'] ?? null);
     }
 
     /** @return iterable<string, array{string, string, string, ?string}> */

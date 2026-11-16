@@ -1,6 +1,6 @@
 {
   "reason": "une cause hors de causes.json",
-  "from": "contract/OP01-024",
+  "from": "OP01-024",
   "error": "$.text[0].instructions[0].cause: no branch of anyOf",
   "artifact": {
     "schemaVersion": "1.3",

@@ -34,11 +34,30 @@ final readonly class ImperativeReader
     private const DON_CARD = 'don_card';
     private const EFFECT_KEYWORD = 'effect_keyword';
 
+    private CauseReader $causes;
+
     public function __construct(
         private OnePieceSelectorParser $selectors,
         private InstructionVocabulary $vocabulary,
         private string $language,
     ) {
+        $this->causes = new CauseReader($selectors, $vocabulary, $language);
+    }
+
+    /**
+     * The cause at `$start` ({@see CauseReader}), read into the draft: its node, the text it could not represent in
+     * `_unparsed`; whether one was read.
+     */
+    public function cause(TokenSpan $stream, ImperativeDraft $draft, int $start, string $id, string $section): bool
+    {
+        $read = $draft->cause === null ? $this->causes->read($stream, $start, $id, $section) : null;
+        if ($read === null) {
+            return false;
+        }
+        [$draft->cause, $draft->last, $left] = $read;
+        array_push($draft->left, ...$left);
+
+        return true;
     }
 
     /**
@@ -126,9 +145,10 @@ final readonly class ImperativeReader
 
     /**
      * The longest verb form at `$index`: the entries it leads to (several for a shared form), the index after it, the
-     * selector read in its gap, the state its closing part names, and whether it is a past participle.
+     * selector read in its gap, the state its closing part names, whether it is a past participle, and whether every
+     * form read is conjugated (the third person, `reveals`: a subject accomplishes it, printed or elided).
      *
-     * @return array{list<string>, int, ?ParsedSelector, ?string, bool}|null
+     * @return array{list<string>, int, ?ParsedSelector, ?string, bool, bool}|null
      */
     public function verbAt(TokenSpan $stream, int $index, string $id, string $section): ?array
     {
@@ -151,7 +171,9 @@ final readonly class ImperativeReader
         $ids = array_values(array_unique(array_map(static fn (VerbForm $form): string => $form->entry->id, $best[0])));
         $participle = array_filter($best[0], static fn (VerbForm $form): bool => $form->isParticiple()) !== [];
 
-        return [$ids, $best[1], $best[2], $best[3], $participle];
+        $conjugated = array_filter($best[0], static fn (VerbForm $form): bool => !$form->isConjugated()) === [];
+
+        return [$ids, $best[1], $best[2], $best[3], $participle, $conjugated];
     }
 
     /**
@@ -172,6 +194,11 @@ final readonly class ImperativeReader
             $parsed = $this->selector($stream, $start, $id, 'target', $section);
             if ($parsed->node !== null) {
                 $draft->place($parsed, 'target');
+                $draft->last = $start + $parsed->consumed;
+            } elseif ($parsed->reading === SelectorReading::Zone && $parsed->zone !== null
+                && $parsed->direction === null) {
+                // A zone printed as the verb's object, no preposition (`shuffle your deck`, 3.2.4): `zone`.
+                $draft->zone = $parsed->zone;
                 $draft->last = $start + $parsed->consumed;
             }
         }
@@ -204,6 +231,7 @@ final readonly class ImperativeReader
         return $this->value($stream, $draft, $start)
             || $this->grants($stream, $draft, $start)
             || $this->phase($stream, $draft, $start, $id, $section)
+            || $this->cause($stream, $draft, $start, $id, $section)
             || $this->zone($stream, $draft, $start, $id, $section)
             || $this->recipient($stream, $draft, $start, $id, $section);
     }
@@ -247,8 +275,8 @@ final readonly class ImperativeReader
             $link,
             $optional,
         );
-        foreach (['target', 'recipient', 'from', 'to', 'modifier', 'grants', 'state', 'duration', 'phase',
-            'predicate'] as $field) {
+        foreach (['actor', 'target', 'recipient', 'from', 'to', 'zone', 'modifier', 'grants', 'state', 'duration',
+            'phase', 'cause', 'predicate'] as $field) {
             $node[$field] = $draft->{$field};
         }
         $node['verb'] = $verb;

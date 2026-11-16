@@ -274,7 +274,9 @@ final class OnePieceInstructionParserTest extends InstructionTestCase
         self::assertCount(2, $node['choices']);
         self::assertSame(['t0.i0.o0.i0', 't0.i0.o1.i0'], [$node['choices'][0][0]['id'], $node['choices'][1][0]['id']]);
         self::assertSame(['trash', 'add'], [$node['choices'][0][0]['verb'], $node['choices'][1][0]['verb']]);
-        self::assertSame(['Your opponent'], array_column($node['_unparsed'], 'text'));
+        // `Your opponent chooses one` — the subject is the actor (E4/2.4.1), no longer a remainder.
+        self::assertSame(['opponent_player'], $node['actor']['categories']);
+        self::assertArrayNotHasKey('_unparsed', $node);
         // `one` is a quantity of value 1 (E4/1.4.2); the group has no category, which the schema 1.1 cannot give an option.
         self::assertSame([1, [], false], [$node['target']['quantity']['value'], $node['target']['categories'],
             $node['target']['resolved']]);
@@ -290,14 +292,14 @@ final class OnePieceInstructionParserTest extends InstructionTestCase
         self::assertSame([], self::schemaErrors($replaced));
     }
 
-    /** `cannot be K.O.'d in battle`: the cause is not in the schema 1.1; it is left, never forced. */
+    /** `cannot be K.O.'d by effects of Characters without …`: what the `Cause` cannot hold is left, never forced. */
     public function testWhatTheSchemaDoesNotRepresentIsLeft(): void
     {
-        $node = self::clauseWith('EB05-059', 'cannot be K.O.\'d')->instructions[1];
+        $node = self::nodes('OP11-005')['t1.i0'];
 
         self::assertSame(['ko', 'cannot'], [$node['verb'], $node['predicate']]);
         self::assertFalse($node['resolved']);
-        self::assertStringStartsWith('in battle', $node['_unparsed'][0]['text']);
+        self::assertSame(['of Characters without the ＜Special＞ attribute'], array_column($node['_unparsed'], 'text'));
     }
 
     public function testAClauseWithNoVerbOfTheDictionariesIsOneUnresolvedInstruction(): void

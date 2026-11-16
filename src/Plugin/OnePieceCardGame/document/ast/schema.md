@@ -185,7 +185,7 @@ en voici l'ossature, les `source` réduits au texte et les champs `null` ou vide
 Les champs `null` des 1.2 (`actor`, `zone`, `cause`, `name`, `implicit: false`) sont retirés comme les autres.
 Ce qu'il montre : la fenêtre est un identifiant de `keywords.json`, pas `[On Play]` ; « up to 1 » est une quantité
 et non un morceau de forme ; `{Straw Hat Crew}` et `[Nami]` sont des références résolues contre le corpus ; « it » et
-« the rest » reprennent deux sélecteurs différents ; seul « Then, » est un `then`. Les dix fixtures valides couvrent
+« the rest » reprennent deux sélecteurs différents ; seul « Then, » est un `then`. Les quatorze fixtures valides couvrent
 chacune une partie du contrat (`covers`) ; les fixtures fautives (`invalid/`) disent chacune la faute qu'elles portent
 et l'erreur que le schéma rend.
 
@@ -195,11 +195,13 @@ et l'erreur que le schéma rend.
 
 La 1.2 écrit les familles que le Set témoin a nommées ([`op-01.md`](op-01.md#montee), ⚖️ E4-11 à E4-19 de
 l'[ADR 0214](../../../../../docs/adr/0214-le-schema-cardast-one-piece-monte-en-1-2-une-seule-montee-dix-familles.md)) ;
-elle les **permet**, et le compilateur n'en écrit aucune : ses artefacts ne diffèrent des 1.1 que par les champs nouveaux
-à `null` ou `false`. Chaque famille a une fixture **du contrat** (`tests/Plugin/OnePieceCardGame/Fixtures/CardAst/contract/`),
+elle les **permet**, et le compilateur les écrit à mesure que ses parseurs les apprennent : l'acteur, la cause,
+l'événement d'une fenêtre et la zone objet le sont (E4/2.4.1, [`instruction.md`](instruction.md#acteur)) ; les autres
+champs sont encore à `null` ou `false`. Chaque famille a une fixture **du contrat** (`tests/Plugin/OnePieceCardGame/Fixtures/CardAst/contract/`),
 l'artefact d'aujourd'hui d'une carte réelle où les nœuds de la famille sont écrits à la main comme le schéma les veut,
 relus contre le texte anglais ; `producedBy` nomme la task dont le parseur les produira, et cette task la déplace dans
-`valid/` (ou dans un test d'or) le jour où sa sortie lui est égale. `CardAstContractFixturesTest` les tient valides.
+`valid/` (ou dans un test d'or) le jour où sa sortie lui est égale — `OP01-024`, `OP01-038`, `OP01-069` et `EB01-057`
+y sont. `CardAstContractFixturesTest` les tient valides, et compte une famille dans les deux dossiers.
 
 | nœud ou champ | ce qu'il porte | carte témoin (fixture) | règle | appris par |
 |---|---|---|---|---|

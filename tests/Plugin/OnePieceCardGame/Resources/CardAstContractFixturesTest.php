@@ -82,7 +82,12 @@ final class CardAstContractFixturesTest extends TestCase
     public function test_every_family_and_every_new_node_has_a_fixture(): void
     {
         [$families, $covered] = [[], []];
-        foreach (self::contractFixtures() as [$file]) {
+        // A fixture its task's parser now produces has moved to `valid/` (E4/2.4.1) and keeps its family.
+        $moved = array_filter(
+            glob(self::ROOT . self::VALID . '*.json') ?: [],
+            static fn (string $file): bool => isset(self::json($file)['family']),
+        );
+        foreach ([...array_column(iterator_to_array(self::contractFixtures()), 0), ...$moved] as $file) {
             $fixture = self::json($file);
             $families[] = $fixture['family'];
             array_push($covered, ...$fixture['covers']);

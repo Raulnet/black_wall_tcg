@@ -8,12 +8,13 @@ base, ni horloge — et la même clause, dans le même contexte, rend les mêmes
 | fichier | rôle |
 |---|---|
 | `Ast/Instruction/OnePieceInstructionParser.php` | `parse(Clause, InstructionContext, ?SegmentPart)` → `ParsedClause` ; `condition()` ; `replaced()` |
-| `Ast/Instruction/InstructionContext.php` | où la clause se lit : préfixe de l'effet, rang de la première instruction, section et son texte, langue, portée des anaphores |
+| `Ast/Instruction/InstructionContext.php` | où la clause se lit : préfixe de l'effet, rang de la première instruction, section et son texte, langue, portée des anaphores, acteur de la clause d'avant |
 | `Ast/Instruction/ParsedClause.php` | ce qui est rendu : les instructions, le contexte de la clause suivante, les anaphores sans référent, les références à résoudre, l'événement remplacé |
 | `Ast/Instruction/ClauseReading.php` | le corps d'une clause, de gauche à droite |
 | `Ast/Instruction/ImperativeReader.php` | **le seul lecteur d'impératif du plugin** : le verbe, la cible, les compléments |
 | `Ast/Instruction/DeclarativeReader.php` | la phrase déclarative : le sujet, le prédicat, l'auxiliaire |
-| `Ast/Instruction/ConditionReader.php` | la condition : feuille ou composée |
+| `Ast/Instruction/ConditionReader.php` | la condition : feuille ou composée, l'événement d'une fenêtre |
+| `Ast/Instruction/CauseReader.php` | la cause d'un verbe ou d'un événement (`in battle`, `by your opponent's effects`) |
 | `Ast/Instruction/AnaphoraScope.php` | les sélecteurs qu'une anaphore peut reprendre, et la règle qui choisit |
 | `Ast/Instruction/InstructionVocabulary.php`, `VerbForm.php`, `TokenSpan.php` | ce que les lecteurs lisent du lexique, compilé ; les jetons et leurs positions |
 | `Ast/Instruction/ImperativeDraft.php`, `ReadImperative.php`, `InstructionNode.php` | l'instruction en cours de lecture, lue, et sa forme au schéma |
@@ -106,7 +107,10 @@ compléments**, dans n'importe quel ordre et chacun une fois :
 - les **mots-clefs donnés** — des jetons mot-clef de rôle `effect_keyword`, joints par `and`, `or` ou une virgule
   (`grants`) ;
 - une **phase** — une préposition, le propriétaire du tour (un déterminant lu par le parseur de sélecteurs), une forme
-  de `phases.json` (`PhaseRef`), `next` quand le marqueur du repli `next` l'ouvre.
+  de `phases.json` (`PhaseRef`), `next` quand le marqueur du repli `next` l'ouvre ;
+- une **cause** ([`#acteur`](#acteur)).
+
+Une zone imprimée sans préposition à la place de la cible (« shuffle **your deck** ») est la **zone objet** (`zone`).
 
 Un groupe de quantité nulle (« and **no** base effect ») n'est jamais l'objet d'un verbe élidé : `no` est ce qu'une
 condition compte.
@@ -132,13 +136,37 @@ défaut du recensement, qui coupait le sujet trop tôt. Puis :
 - **un auxiliaire** (`would`, `cannot`, `can`, `will not`) suivi d'une forme de `is` (`be`) et d'un verbe est un
   **passif** (« this Character would **be K.O.'d** » : `would` et `ko`, le sujet restant la cible) ; `is` suivi d'un
   verbe aussi ; un auxiliaire suivi d'un verbe sans `be` est un **actif** (« Your opponent cannot **activate** … ») : le
-  sujet est celui qui agit — l'`actor` que le schéma 1.2 permet et que ce parseur ne lit pas encore (E4/2.4.1) : son
-  texte va dans `_unparsed`, l'objet devient la cible ;
+  sujet est celui qui agit, l'**acteur** ([`#acteur`](#acteur)), et l'objet devient la cible ; un mot qu'aucun
+  dictionnaire ne lit entre l'auxiliaire et le verbe (« can **also** attack ») reste dans `_unparsed`, le verbe lu ;
 - **le marqueur du repli `predicate_negation`** devant le prédicat (« do not become ») : une `Instruction` ne porte pas
   `negated`, si bien que le marqueur reste dans `_unparsed` et le nœud non résolu — jamais lu comme le positif ;
 - **les compléments** sont ceux de l'impératif.
 
-Un sujet suivi d'un verbe conjugué sans prédicat (« Your opponent **trashes** 1 card ») se lit comme l'actif.
+Un sujet suivi d'un verbe conjugué sans prédicat (« Your opponent **trashes** 1 card ») se lit comme l'actif : le
+sujet est l'acteur.
+
+## L'acteur, la cause, la zone objet
+
+<a id="acteur"></a>
+
+**`target` subit toujours le verbe, `actor` l'accomplit** ([`schema.md`](schema.md#montee-1-2)) :
+
+- **l'acteur** est le sujet d'un verbe conjugué (« Your opponent trashes »), ou d'une interdiction ou d'une permission
+  (« This Leader cannot attack », « you cannot play Character cards ») ; un sujet passif (« This Character cannot be
+  K.O.'d ») reste la cible. Le sélecteur du sujet est renommé `{instruction}.actor`, son anaphore avec lui. Un impératif
+  n'a pas d'acteur (`null`, le joueur de l'effet), **sauf** un verbe à la troisième personne (le repli
+  `third_person`) après `and` : son sujet élidé est l'acteur de l'instruction d'avant, dans la clause ou à la fin de la
+  clause précédente (« Your opponent trashes 1 card from their hand **and reveals** their hand » —
+  `InstructionContext::$actor`). « also » (« can also attack ») n'a ni forme ni champ : la permission est lue, le mot
+  reste ;
+- **la cause** (`CauseReader`, `causes.json`, 10.2.1.3) est un complément : `in battle` (`battle`), `in battle by` et
+  son **auteur**, un sélecteur `{instruction}.cause` (« by Leaders », « by ＜Strike＞ attribute Characters ») ; `by` ou
+  `using` devant un **groupe d'effet** (catégorie `effect`) est `card_effect`, le propriétaire de l'effet (`your`,
+  `opponents`, `their`) en `owner`. `by` devant autre chose (« reduced by 1 », « by your opponent ») n'est pas une
+  cause et n'est pas lu — le recouvrement que le lexique déclare. Un groupe d'effet qui porte plus que son propriétaire
+  (« your own effects », « effects of Characters without … ») laisse ce surplus dans `_unparsed` ;
+- **la zone objet** d'un verbe est une zone imprimée sans préposition à la place de la cible (« shuffle your deck »,
+  « reveals their hand ») : `zone`, ni `from` ni `to` (3.2.4).
 
 ## La condition
 
@@ -158,6 +186,14 @@ not, » où la forme de `did` s'ouvre sur lui. **Une condition d'existence** imp
 (« If there is a Character with a cost of 8 or more », `there is` étant une forme de `is`) : seule la première feuille
 se lit ainsi — après `and`, un prédicat sans sujet a le sujet de la première élidé (« has the {X} type and is
 active »), que le schéma ne représente pas.
+
+**L'événement d'une fenêtre** (`ConditionLeaf.verb`, E4/2.4.1) se lit quand le prédicat ne lit rien d'autre : après
+`is` (ou un auxiliaire et `be`), un participe passé que le sujet **subit** (« this Character is K.O.'d », « would be
+K.O.'d ») ; sans prédicat, un verbe conjugué que le sujet **accomplit** sur un objet lu après lui (« you activate an
+Event ») — un verbe sans objet (« a [Trigger] activates ») n'est pas lu, son sujet étant ce qui est activé. Puis sa
+cause (« by your opponent's effect »). L'événement doit **clore** la feuille (fin, ponctuation, `and`, `or`) : « was
+played on this turn » est un fait sur une durée — le filtre `past_event` —, « is returned to the owner's hand » une
+zone que la feuille ne porte pas ; ni l'un ni l'autre n'est lu comme un événement.
 
 ## Les anaphores
 
@@ -209,22 +245,24 @@ l'assembleur l'appelle lui-même par `replaced()`, dont la source commence aprè
 <a id="limites"></a>
 
 Ce que ce parseur ne lit pas reste dans `source` et `_unparsed`, le nœud non résolu — rien n'est forcé. Le schéma 1.2
-permet déjà la forme de la plupart de ces familles, que les tasks E4/2.4.1 et E4/2.4.2 apprennent au parseur
+permet déjà la forme de plusieurs de ces familles, que les tasks E4/2.3.2 et E4/2.4.2 apprennent aux parseurs
 ([`schema.md`](schema.md#montee-1-2)) :
 
-- **une cause** (« by your opponent's effect », « in battle ») ;
 - **un événement passé comme filtre** (« played this turn ») ;
 - **un compte calculé ou comparé** (« the number of », « equal to or less than », « less … than ») ;
 - **« for every », « for each »**, **« additional »**, **« treat this card's name as »** ;
-- **l'acteur** d'un verbe conjugué ou d'une interdiction (« Your opponent trashes », « you cannot ») ;
+- **ce que la `Cause` ne porte pas** : l'effet d'une carte nommée (« using this Leader's effect », « by your {Navy} type
+  card's effect » — le possessif d'un effet, au parseur de sélecteurs), « your own effects », « Character effects » ;
+- **un sujet que le parseur de sélecteurs ne lit pas** (« The selected Character cannot attack », « {X} type Characters
+  other than your [Y] cannot be K.O.'d ») : l'instruction entière reste ;
+- **l'événement d'une fenêtre suivi d'une zone ou d'une durée** (« is returned to the owner's hand », « would be K.O.'d
+  in battle during this turn ») : `ConditionLeaf` n'a ni zone ni durée ;
 - **une alternative** entre deux groupes ou deux actions (« … or up to 1 of … », « … or trash ») ;
 - **ce qu'un possessif possède** (« this card's [Main] effect ») : le parseur de sélecteurs le garde dans le
   `_unparsed` du groupe ([`selector.md`](selector.md#non-resolu)) ;
 - **une fenêtre différée** dans une clause (« at the end of this turn ») ;
 - **deux prédicats** (« cannot become active ») : l'auxiliaire est lu, le second reste ;
-- **le sujet d'une interdiction ou d'une permission d'attaquer** (« This Character cannot attack », « your opponent
-  cannot attack … », `OP01-051`) : `attack` est un verbe d'`instructions.json` (E4/1.4.3), lu avec le prédicat, et le
-  sujet, qui attaque, reste dans `_unparsed` — c'est l'acteur, que la E4/2.4.1 écrit ; jamais une cible ;
+- **« also »** (« can also attack ») : ni forme ni champ, il reste dans `_unparsed` ;
 - **la négation d'une instruction** (« do not become active ») : `Instruction` n'a pas de `negated` ;
 - **une condition de validité imprimée sans crochets** dans le corps d'une option (« during your opponent's turn »,
   OP15-092) : `choices` porte des `Instruction`, sans `restrictions`, et `opponents_turn` n'est pas une `DurationId`.

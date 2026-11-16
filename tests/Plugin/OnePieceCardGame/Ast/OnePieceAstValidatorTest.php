@@ -13,8 +13,9 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * `OnePieceAstValidator` (one-piece E4/3.2) against the fixtures of `CardAst.schema.json` 1.2 (E4/1.2, E4/1.2.1): the
- * ten valid artifacts and the sixteen of the 1.2 contract pass, each faulty one is refused at the path its fixture
- * names, and each of the checks the schema cannot hold refuses a fault made for it.
+ * fourteen valid artifacts (four moved from the contract by E4/2.4.1) and the thirteen of the 1.2 contract pass, each
+ * faulty one is refused at the path its fixture names, and each of the checks the schema cannot hold refuses a fault
+ * made for it.
  */
 final class OnePieceAstValidatorTest extends TestCase
 {
@@ -54,9 +55,9 @@ final class OnePieceAstValidatorTest extends TestCase
 
     public function test_the_fixtures_are_all_there(): void
     {
-        self::assertCount(10, iterator_to_array(self::validFixtures()));
+        self::assertCount(14, iterator_to_array(self::validFixtures()));
         self::assertCount(19, iterator_to_array(self::invalidFixtures()));
-        self::assertCount(17, iterator_to_array(self::contractFixtures()));
+        self::assertCount(13, iterator_to_array(self::contractFixtures()));
     }
 
     /** A node of the 1.2 families, written by hand ahead of the parser that will produce it, is a valid artifact. */

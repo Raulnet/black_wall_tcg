@@ -18,8 +18,17 @@ use App\Plugin\OnePieceCardGame\Ast\Selector\ParsedSelector;
  */
 final class ImperativeDraft
 {
+    /** @var array<string, mixed>|null the one who acts (E4/2.4.1): a declarative's subject that accomplishes the verb */
+    public ?array $actor = null;
+
     /** @var array<string, mixed>|null */
     public ?array $target = null;
+
+    /** @var array<string, mixed>|null the verb's OBJECT zone (`shuffle your deck`, E4/2.4.1), neither `from` nor `to` */
+    public ?array $zone = null;
+
+    /** @var array<string, mixed>|null what the verb happens by (`in battle`, `by your opponent's effects`, E4/2.4.1) */
+    public ?array $cause = null;
 
     /** @var array<string, mixed>|null */
     public ?array $recipient = null;
@@ -52,6 +61,23 @@ final class ImperativeDraft
 
     public function __construct(public int $last)
     {
+    }
+
+    /**
+     * Files a declarative's subject as the ACTOR (E4/2.4.1): the one who accomplishes the verb (`Your opponent
+     * trashes`) or whom a prohibition aims at (`This Character cannot attack`), never what undergoes it. The subject
+     * read under `{id}.target` is renamed `{id}.actor`, its anaphora with it.
+     *
+     * @param array<string, mixed> $subject
+     */
+    public function act(array $subject, string $id, bool $resolved, ?AnaphoraKind $anaphora): void
+    {
+        $this->actor = InstructionNode::rehomed($subject, "{$id}.target", "{$id}.actor");
+        $this->resolved = $this->resolved && $resolved;
+        unset($this->anaphora[(string) $subject['id']]);
+        if ($anaphora !== null) {
+            $this->anaphora[(string) $this->actor['id']] = $anaphora;
+        }
     }
 
     /**

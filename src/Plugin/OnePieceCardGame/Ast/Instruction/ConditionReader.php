@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\OnePieceCardGame\Ast\Instruction;
 
+use App\Plugin\OnePieceCardGame\Ast\Lexing\TokenKind;
 use App\Plugin\OnePieceCardGame\Ast\Selector\AnaphoraKind;
 use App\Plugin\OnePieceCardGame\Ast\Selector\OnePieceSelectorParser;
 use App\Plugin\OnePieceCardGame\Ast\Selector\ParsedSelector;
@@ -31,12 +32,18 @@ final readonly class ConditionReader
      * (`your Leader's type includes "X"`, 2.4.3.1): the filter form consumes the printed `includes`.
      */
     private const INCLUDES = 'includes';
+    private const BE = 'is';
+    private const AUXILIARIES = ['would', 'cannot', 'can', 'will_not'];
+
+    private CauseReader $causes;
 
     public function __construct(
         private OnePieceSelectorParser $selectors,
         private InstructionVocabulary $vocabulary,
+        private ImperativeReader $imperatives,
         private string $language,
     ) {
+        $this->causes = new CauseReader($selectors, $vocabulary, $language);
     }
 
     /**
@@ -61,7 +68,7 @@ final readonly class ConditionReader
             $joined = $this->vocabulary->match('and', $stream, $at) ?? $this->vocabulary->match('or', $stream, $at);
             $leaf = $joined === null || ($operator !== null && $operator !== $joined[1]) ? null
                 : $this->leaf($stream, $stream->skipSpace($joined[0]), "{$id}.c" . \count($leaves), $section, false);
-            $leaf = $leaf !== null && $leaf[0]['predicate'] !== null ? $leaf : null;
+            $leaf = $leaf !== null && ($leaf[0]['predicate'] ?? $leaf[0]['verb']) !== null ? $leaf : null;
             $operator = $leaf === null ? $operator : $joined[1] ?? null;
         }
         if ($operator === null && $leaves !== []) {
@@ -153,14 +160,77 @@ final readonly class ConditionReader
             $resolved = $resolved && $read;
             $anaphora += $found;
         }
-        $node = ['id' => $id, 'source' => $stream->source($at, $last), 'resolved' => $resolved && $predicate !== null
-            && $left === [], 'subject' => $subject->node, 'predicate' => $predicate[1] ?? null, 'verb' => null,
-            'negated' => $negated, 'object' => $object, 'cause' => null];
+        [$verb, $cause] = [null, null];
+        $event = $object === null && $left === [] ? $this->event($stream, $last, $predicate[1] ?? null, $id, $section)
+            : null;
+        if ($event !== null) {
+            [$verb, $object, $last, $read, $found, $cause, $left] = $event;
+            [$resolved, $anaphora] = [$resolved && $read, $anaphora + $found];
+        }
+        $node = ['id' => $id, 'source' => $stream->source($at, $last), 'resolved' => $resolved
+            && ($predicate !== null || $verb !== null) && $left === [], 'subject' => $subject->node,
+            'predicate' => $predicate[1] ?? null, 'verb' => $verb, 'negated' => $negated, 'object' => $object,
+            'cause' => $cause];
         if ($left !== []) {
             $node['_unparsed'] = $left;
         }
 
         return [self::ordered($node), $last, $anaphora];
+    }
+
+    /**
+     * The EVENT a leaf names by a verb (E4/2.4.1, `ConditionLeaf.verb`), when its predicate read nothing: after `is`
+     * (or an auxiliary and `be`), a past participle the subject UNDERGOES (`this Character is K.O.'d`); with no
+     * predicate, a conjugated verb the subject ACCOMPLISHES on an object read after it (`you activate an Event`) —
+     * a verb with no object (`a [Trigger] activates`) is not read, its subject being what is activated. Then its
+     * cause (`by your opponent's effect`). The verb, the object, the index after them, whether the object was read
+     * whole, its anaphoras, the cause, the text the cause could not hold; `null` when no event is printed there.
+     *
+     * @return array{string, array<string, mixed>|null, int, bool, array<string, AnaphoraKind>,
+     *               array<string, mixed>|null, list<array{text: string, start: int, end: int}>}|null
+     */
+    private function event(TokenSpan $stream, int $last, ?string $predicate, string $id, string $section): ?array
+    {
+        $at = $stream->skipSpace($last);
+        if ($predicate !== null && $predicate !== self::BE) {
+            $be = $this->vocabulary->match('predicate', $stream, $at);
+            if (!\in_array($predicate, self::AUXILIARIES, true) || $be === null || $be[1] !== self::BE) {
+                return null;
+            }
+            $at = $stream->skipSpace($be[0]);
+        }
+        $verb = $this->imperatives->verbAt($stream, $at, $id, $section);
+        if ($verb === null || \count($verb[0]) !== 1 || $verb[2] !== null || ($predicate !== null) !== $verb[4]) {
+            return null;
+        }
+        [$object, $end, $read, $found] = [null, $verb[1], true, []];
+        if ($predicate === null) {
+            $at = $stream->skipSpace($verb[1]);
+            [$object, $end, $read, $found] = $this->object($stream, $at, $verb[1], $id, $section);
+            if ($object === null || !isset($object['id'])) {
+                return null;
+            }
+        }
+        $cause = $this->causes->read($stream, $stream->skipSpace($end), $id, $section);
+        $end = $cause[1] ?? $end;
+
+        return $this->closes($stream, $end)
+            ? [$verb[0][0], $object, $end, $read, $found, $cause[0] ?? null, $cause[2] ?? []] : null;
+    }
+
+    /**
+     * Whether a leaf's event ends at `$end`: the span ends, or a punctuation or a connector `and` / `or` follows. An
+     * event followed by anything else (`was played on this turn`, a fact over a duration — the filter `past_event`;
+     * `is returned to the owner's hand`, a zone the leaf cannot hold) is not read as the event.
+     */
+    private function closes(TokenSpan $stream, int $end): bool
+    {
+        $next = $stream->skipSpace($end);
+        $kind = ($stream->tokens[$next] ?? null)?->kind;
+
+        return $kind === null || \in_array($kind, [TokenKind::Comma, TokenKind::Period, TokenKind::Semicolon], true)
+            || $this->vocabulary->match('and', $stream, $next) !== null
+            || $this->vocabulary->match('or', $stream, $next) !== null;
     }
 
     /**
@@ -294,6 +364,9 @@ final readonly class ConditionReader
             if (\is_array($leaf[$field]) && isset($leaf[$field]['id'])) {
                 $leaf[$field]['id'] = $rename((string) $leaf[$field]['id']);
             }
+        }
+        if (\is_array($leaf['cause'] ?? null) && \is_array($leaf['cause']['agent'])) {
+            $leaf['cause']['agent'] = InstructionNode::rehomed($leaf['cause']['agent'], $from, $to);
         }
         $renamed = [];
         foreach ($anaphora as $id => $kind) {
