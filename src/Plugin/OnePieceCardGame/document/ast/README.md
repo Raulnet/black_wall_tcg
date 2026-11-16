@@ -30,6 +30,7 @@ il est hors ligne, déterministe, sans base ni réseau, et n'importe aucune clas
 | **artefacts** | un fichier par numéro sous `Resources/Knowledge/CardAst/`, **ignoré par git**, et le journal `_run.json` | [fiche 4.1](../../../../../docs/tasks/one-piece/E4-compilateur/4.1-onepiece-ast-generate.md) |
 | **rapports** | non résolu, non parsé, écarts, comptés par Set | [ci-dessous](#rapports) |
 | **couverture suivie** | `resources/ast-coverage/one_piece.json`, **suivi par git** : une régénération qui déplace un compte produit un diff | [ci-dessous](#couverture) |
+| **registre par carte** | `resources/ast-coverage/one_piece.cards.json`, **suivi par git** : une ligne par numéro, son état et chacun de ses restes avec sa famille | [ci-dessous](#registre) |
 | **index des effets** | les cartes rangées par famille d'effet, `Resources/Knowledge/EffectIndex.json`, ignoré par git | [ci-dessous](#index) |
 
 Le recensement ([`census.md`](census.md)) est **à côté** du pipeline, pas dedans : il lit la liste anglaise entière
@@ -49,6 +50,9 @@ qui tourne sur l'hôte.
 | `onepiece:ast:report-unresolved`, `report-unparsed`, `report-gaps` | `make onepiece-ast-report LIMIT=… ARGS=…` (les trois) | un rapport à l'écran, ou dans `--output` ; `--set`, `--limit` (coupe les lignes, jamais les comptes), `--format=text\|markdown\|json`, `--fail-on-find` (sortie non nulle quand il trouve ; sans lui, sortie nulle quoi qu'il trouve) |
 | `onepiece:ast:coverage` | `make onepiece-ast-coverage` | réécrit `resources/ast-coverage/one_piece.json` depuis les artefacts |
 | `onepiece:ast:coverage --check` | `make onepiece-ast-coverage-check` | le garde : n'écrit rien, compare ([ci-dessous](#couverture)) |
+| `onepiece:ast:ledger` | `make onepiece-ast-ledger` | réécrit `resources/ast-coverage/one_piece.cards.json` depuis les artefacts et les attributions ([ci-dessous](#registre)) ; sortie non nulle tant qu'une attribution est périmée |
+| `onepiece:ast:ledger --check` | `make onepiece-ast-ledger ARGS=--check` | le garde du registre : n'écrit rien, compare carte par carte |
+| `onepiece:ast:ledger --status=… --set=… --family=… --card=… --unnamed --singletons` | `make onepiece-ast-ledger ARGS=…` | une question au registre, à l'écran, `--format=text\|markdown\|json` ; n'écrit rien |
 | `onepiece:index:build` | `make onepiece-index-build` | `Resources/Knowledge/EffectIndex.json` ([ci-dessous](#index)) |
 | `onepiece:ast:census` | `make onepiece-ast-census ARGS=…` | le recensement des formes, à l'écran ou dans `--output` ; `--family`, `--card`, `--format`, `--limit` ([`census.md`](census.md)) |
 | `tools/onepiece/ast/{lexer,segmenter,selector,cost,instruction,assembler}-measure.php` | — | le banc d'un étage sur le corpus suivi, en Markdown (`--json` : la même chose en JSON) ; la section « Mesurer » du document de l'étage dit ce qu'il lit |
@@ -131,6 +135,45 @@ laissé, il ne recompile rien. Un vert après une modification de code sans `one
 Le garde n'est câblé ni dans `make rules-check` ni dans `make db` : il se lance avant de rendre une task qui touche le
 compilateur.
 
+## Le registre par carte
+
+<a id="registre"></a>
+
+Le fichier de couverture compte par Set ; il ne dit pas **quelles** cartes ont un reste, ni si ce reste a été regardé
+([ADR 0215](../../../../../docs/adr/0215-chaque-carte-one-piece-a-une-ligne-dans-un-registre-suivi-traitee-partielle-ou-non.md)).
+`resources/ast-coverage/one_piece.cards.json` porte **une ligne par numéro du corpus**, une carte par ligne de fichier
+(une carte qui bouge est une ligne du diff) : son Set, son **état**, ses effets et ses nœuds non résolus, si un **test
+d'or** la lit, et **chacun de ses restes** avec sa famille. Rien n'y est décidé : il se dérive des artefacts, des
+attributions et du dossier des tests d'or, sans horloge ni chemin.
+
+- **Les états, les genres de reste et les familles** sont le dictionnaire fermé
+  `Resources/Dictionary/card-ledger.json` (schéma `CardLedger.schema.json`) : `no_text`, `treated` (aucun reste, tous
+  les effets résolus), `partial`, `unread` (aucun effet résolu), `refused` (pas d'artefact). Chaque famille dit ce qui
+  la débloquerait — une fiche et la version du schéma qu'elle porte, une décision, ou rien que le `CardAst` puisse
+  faire — et nomme une carte du corpus qui l'imprime ; un test le vérifie mot pour mot.
+- **Un reste** est un fragment `_unparsed`, ou un nœud non résolu qui porte son propre diagnostic (`cause`), ou un nœud
+  non résolu rapporté nulle part (`silent`), ou un filtre non résolu sous un nœud résolu (`anonymous`), ou une carte
+  sans face anglaise (`no_face`). **Un nœud `ancestor` n'est pas un reste** : il n'est non résolu que par ce qu'il
+  contient, qui est déjà compté — le nommer serait compter deux fois un même texte non lu.
+- **La famille d'un reste ne se devine pas** : elle vient de `Resources/Coverage/attributions.json` (schéma
+  `CoverageAttributions.schema.json`), tenu à la main, clefé par **la carte et le texte imprimé du reste** — jamais par
+  l'identifiant du nœud, qui bouge quand un parseur apprend une forme. Un reste sans entrée sort `unnamed`.
+- **Le garde** (`--check`) rougit sur une carte manquante, en double ou hors du corpus, sur une ligne retouchée, sur un
+  reste nouveau (nommé `unnamed` s'il n'a pas d'attribution) ou disparu, et sur une **attribution périmée** — son reste
+  a disparu (la carte a progressé : retirer l'entrée), sa carte a quitté le corpus, ou sa famille n'est pas au
+  dictionnaire. Sans run complet ou sans dossier des tests d'or : « RIEN N'EST VÉRIFIÉ », sortie nulle, écriture
+  refusée.
+- **`--singletons`** liste les formes non lues qu'une seule carte du corpus porte (texte comparé en minuscules, espaces
+  réduites, ponctuation de bord ôtée) et les familles qu'une seule carte porte : c'est là que vivent les mécaniques
+  uniques.
+
+**Ce que le registre ne voit pas** : une lecture `resolved: true` dont le sens est faux — `treated` veut dire construit,
+pas vérifié ; seule la colonne `golden` dit qu'une carte a été relue contre son texte ; deux formulations différentes
+d'une même mécanique unique, qui sont deux singletons ; une famille dans un Set dont personne n'a encore nommé les
+restes, puisqu'un reste `unnamed` n'a pas de famille ; un texte consommé sans être représenté
+(`consumed_unrepresented`), qui n'est pas un reste mais un écart (`report-gaps`) ; un artefact plus ancien que le
+compilateur.
+
 ## L'index des effets
 
 <a id="index"></a>
@@ -208,7 +251,9 @@ d'[`op-01.md`](op-01.md#set-suivant) :
    et la task du Set suivant l'étend ;
 4. **nommer chaque reste** — nœud non résolu, fragment non lu, écart — dans le document du Set
    (`document/ast/<set>.md`, sur le modèle d'`op-01.md`), en renvoyant aux familles déjà nommées ; signaler les
-   lectures résolues que la relecture juge douteuses ;
+   lectures résolues que la relecture juge douteuses ; puis verser chaque reste dans
+   `Resources/Coverage/attributions.json`, retirer les attributions que le Set a rendues périmées, et réécrire le
+   registre (`make onepiece-ast-ledger`) : **le Set sort avec zéro `unnamed`** et le garde du registre vert ;
 5. réécrire `resources/ast-coverage/one_piece.json` et publier dans la fiche, section `## Mesures`, les rapports du Set
    avant / après et le diff des autres Sets.
 

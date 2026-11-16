@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "onepiece/coverage-attributions.schema.json",
+  "title": "One Piece Card Game — les attributions des restes du registre par carte",
+  "description": "Tenu à la main (one-piece E4/4.3.1, ADR 0215) : une entrée par reste nommé, clefée par la carte et le texte imprimé du reste — jamais par l'identifiant du nœud, qui bouge quand un parseur apprend une forme. Chaque famille est une entrée de `card-ledger.json`.",
+  "$comment": "Version 1.0 (one-piece E4/4.3.1). Une attribution dont le reste a disparu, ou dont la carte a quitté le corpus, est périmée : `onepiece:ast:ledger --check` rougit.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "attributions"],
+  "properties": {
+    "version": {"description": "La version de CE schéma que le fichier porte.", "const": "1.0"},
+    "attributions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["card", "text", "families"],
+        "properties": {
+          "card": {"type": "string", "pattern": "^[A-Z0-9]+-[0-9]{3}$"},
+          "text": {"description": "Le texte du reste, mot pour mot comme l'artefact le porte.", "type": "string", "minLength": 1},
+          "families": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {"type": "string", "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)*$"}
+          }
+        }
+      }
+    }
+  }
+}

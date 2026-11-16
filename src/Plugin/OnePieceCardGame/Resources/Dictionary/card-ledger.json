@@ -1,0 +1,133 @@
+{
+  "version": "1.0",
+  "states": [
+    {"id": "no_text", "definition": "L'artefact ne porte aucun effet et aucun reste : rien à compiler."},
+    {"id": "treated", "definition": "Tous ses effets sont résolus et aucun reste : traitée, pas vérifiée — la colonne `golden` dit si quelqu'un l'a relue."},
+    {"id": "partial", "definition": "Un effet au moins est résolu, et un effet au moins ne l'est pas ou un reste demeure."},
+    {"id": "unread", "definition": "Aucun effet n'est résolu (une carte sans face anglaise en est une)."},
+    {"id": "refused", "definition": "Aucun artefact : le validateur l'a refusée, ou aucun run ne l'a écrite."}
+  ],
+  "kinds": [
+    {"id": "fragment", "definition": "Un fragment `_unparsed` : le texte imprimé qu'un nœud construit n'a pas lu."},
+    {"id": "cause", "definition": "Un nœud qui porte son propre diagnostic `unresolved` (un effet sans catégorie) ; son texte est celui du nœud."},
+    {"id": "silent", "definition": "Un nœud non résolu rapporté nulle part, un défaut des diagnostics : compté, jamais perdu."},
+    {"id": "anonymous", "definition": "Un nœud sans identifiant non résolu sous un nœud RÉSOLU, que rien d'autre ne nommerait."},
+    {"id": "no_face", "definition": "Une carte sans face anglaise : ni nœud, ni texte."}
+  ],
+  "families": [
+    {
+      "id": "actor",
+      "definition": "L'acteur d'un verbe ou d'une interdiction : un sujet qui agit (« Your opponent trashes », « you activate », « This Character can attack »).",
+      "example": {"card": "OP01-038", "text": "Your opponent"},
+      "unblockedBy": {"kind": "task", "ref": "one-piece E4/2.4.1", "note": "Le champ `actor` d'`Instruction`, schéma 1.2 (⚖️ E4-11)."}
+    },
+    {
+      "id": "also_permission",
+      "definition": "« also » : une permission donnée en plus de la règle (« can also attack your opponent's active Characters »).",
+      "example": {"card": "OP01-021", "text": "also attack your opponent's active Characters"},
+      "unblockedBy": {"kind": "decision", "ref": null, "note": "Aucune fiche de la montée 1.2 ne la nomme : une décision de représentation reste à prendre."}
+    },
+    {
+      "id": "cause",
+      "definition": "La cause d'un événement (« in battle », « by your opponent's effects », « by ＜Strike＞ attribute Characters »).",
+      "example": {"card": "OP01-024", "text": "in battle by ＜Strike＞ attribute Characters"},
+      "unblockedBy": {"kind": "task", "ref": "one-piece E4/2.4.1", "note": "Le champ `cause` et le dictionnaire `causes`, schéma 1.2 (⚖️ E4-12)."}
+    },
+    {
+      "id": "effect_possessive",
+      "definition": "Ce qu'un possessif possède quand c'est un effet (« this card's [Main] effect »).",
+      "example": {"card": "OP01-115", "text": "[Main] effect"},
+      "unblockedBy": {"kind": "task", "ref": "one-piece E4/2.4.2", "note": "L'effet d'une carte désigné par sa fenêtre, schéma 1.2 (⚖️ E4-19)."}
+    },
+    {
+      "id": "passive_event",
+      "definition": "Un événement au passif dans une fenêtre (« When your opponent's Character is K.O.'d ») : une `Condition` n'a pas de verbe.",
+      "example": {"card": "OP01-061", "text": "K.O.'d"},
+      "unblockedBy": {"kind": "decision", "ref": null, "note": "Ni un état ni un prédicat de `predicates.json` ; aucune fiche de la montée 1.2 ne la nomme."}
+    },
+    {
+      "id": "past_event_filter",
+      "definition": "Un fait passé comme filtre (« that was played this turn », « haven't drawn a card … during this turn »).",
+      "example": {"card": "OP01-062", "text": "and haven't drawn a card using this Leader's effect during this turn"},
+      "unblockedBy": {"kind": "task", "ref": "one-piece E4/2.3.2", "note": "Le filtre `event`, schéma 1.2 (⚖️ E4-15)."}
+    },
+    {
+      "id": "participle_anaphora",
+      "definition": "L'anaphore par participe (« the revealed card », « The selected Character »).",
+      "example": {"card": "OP01-063", "text": "If the revealed card is an Event"},
+      "unblockedBy": {"kind": "task", "ref": "one-piece E4/2.3.2", "note": "`refersTo` vers la cible du verbe dont le participe est la forme, schéma 1.2 (⚖️ E4-14)."}
+    },
+    {
+      "id": "zone_object",
+      "definition": "Une zone objet d'un verbe (« shuffle your deck ») : ni `from` ni `to`, qui sont des directions.",
+      "example": {"card": "OP01-069", "text": "your deck"},
+      "unblockedBy": {"kind": "task", "ref": "one-piece E4/2.4.1", "note": "Le champ `zone` d'`Instruction`, schéma 1.2 (⚖️ E4-13)."}
+    },
+    {
+      "id": "for_every",
+      "definition": "« for every / for each » : une valeur comptée, qu'un modificateur ne porte pas.",
+      "example": {"card": "OP01-072", "text": "for every card in your hand"},
+      "unblockedBy": {"kind": "task", "ref": "one-piece E4/2.4.2", "note": "Le nœud `Count`, schéma 1.2 (⚖️ E4-18)."}
+    },
+    {
+      "id": "number_of",
+      "definition": "« the number of » : une valeur égale à un compte.",
+      "example": {"card": "OP05-102", "text": "with a cost equal to or less than the number of your opponent's Life cards"},
+      "unblockedBy": {"kind": "task", "ref": "one-piece E4/2.4.2", "note": "Le nœud `Count`, schéma 1.2 (⚖️ E4-18)."}
+    },
+    {
+      "id": "additional",
+      "definition": "« additional » : un modificateur qui s'ajoute à un autre.",
+      "example": {"card": "OP01-029", "text": "an additional +2000 power"},
+      "unblockedBy": {"kind": "task", "ref": "one-piece E4/2.4.2", "note": "Un drapeau du `Modifier`, schéma 1.2 (⚖️ E4-18)."}
+    },
+    {
+      "id": "card_relation",
+      "definition": "Une relation entre deux cartes (« a different color than the returned Character ») : un filtre compare à une autre carte, pas à une constante.",
+      "example": {"card": "OP01-002", "text": "that is a different color than the returned Character"},
+      "unblockedBy": {"kind": "task", "ref": "one-piece E4/2.3.2", "note": "Un filtre dont la valeur est une référence à une autre cible, schéma 1.2 (⚖️ E4-18)."}
+    },
+    {
+      "id": "owned_exclusion",
+      "definition": "Une exclusion possédée (« other than your [X] ») : une carte d'un joueur, qu'une `Reference` ne dit pas.",
+      "example": {"card": "OP01-099", "text": "{Kurozumi Clan} type Characters other than your [Kurozumi Semimaru] cannot be K.O.'d in battle"},
+      "unblockedBy": {"kind": "task", "ref": "one-piece E4/2.3.2", "note": "Schéma 1.2 (⚖️ E4-18)."}
+    },
+    {
+      "id": "relative_clause",
+      "definition": "Une proposition relative sur une cible (« that has 2000 or less power during this battle »).",
+      "example": {"card": "OP01-120", "text": "that has 2000 or less power during this battle"},
+      "unblockedBy": {"kind": "decision", "ref": null, "note": "Aucune forme au lexique ; aucune fiche de la montée 1.2 ne la nomme."}
+    },
+    {
+      "id": "alternative",
+      "definition": "Une alternative entre deux groupes ou deux actions (« K.O. … or return … »).",
+      "example": {"card": "OP05-096", "text": ", or return it to the owner's hand"},
+      "unblockedBy": {"kind": "task", "ref": "one-piece E4/2.4.2", "note": "`choices` avec un lien `or`, schéma 1.2 (⚖️ E4-16)."}
+    },
+    {
+      "id": "characteristic_or",
+      "definition": "`or` entre deux caractéristiques d'un même groupe (« a [X] or {Y} type card »).",
+      "example": {"card": "OP06-114", "text": "[Upper Yard] or {Shandian Warrior} type card"},
+      "unblockedBy": {"kind": "task", "ref": "one-piece E4/2.3.2", "note": "Le filtre `any`, schéma 1.2 (⚖️ E4-16)."}
+    },
+    {
+      "id": "treat_name_as",
+      "definition": "« treat this card's name as » : un second nom, selon les règles.",
+      "example": {"card": "OP01-121", "text": "Also treat this card's name as [Kouzuki Oden]"},
+      "unblockedBy": {"kind": "task", "ref": "one-piece E4/2.4.2", "note": "Un verbe et une `Reference` de nom, schéma 1.2 (⚖️ E4-19)."}
+    },
+    {
+      "id": "window_in_clause",
+      "definition": "Une fenêtre imprimée dans une clause, après l'instruction (« Draw 1 card when your opponent activates an Event ») : l'effet sort sans catégorie.",
+      "example": {"card": "OP01-004", "text": "when your opponent activates an Event"},
+      "unblockedBy": {"kind": "decision", "ref": "⚖️ E4-19", "note": "Reportée hors de la 1.2 : revoir comment l'assembleur catégorise un effet, pas un champ de plus."}
+    },
+    {
+      "id": "deck_construction_rule",
+      "definition": "Une règle de construction du deck (« you may have any number of this card in your deck »), pas une instruction de partie.",
+      "example": {"card": "OP01-075", "text": "you may have any number of this card in your deck"},
+      "unblockedBy": {"kind": "outside", "ref": "⚖️ E4-19", "note": "Hors du `CardAst` : elle relève de la légalité du deck (`deck-construction-overrides.json`)."}
+    }
+  ]
+}

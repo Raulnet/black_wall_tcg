@@ -205,6 +205,8 @@ php bin/console onepiece:ast:report-gaps --set=OP-01 --fail-on-find   # also rep
 make onepiece-ast-report                                          # the three, on the artifacts generate left
 php bin/console onepiece:ast:coverage --check                      # the tracked per-Set coverage (resources/ast-coverage/one_piece.json)
 make onepiece-ast-coverage                                        # rewrites it; make onepiece-ast-coverage-check is its guard
+php bin/console onepiece:ast:ledger --set=OP-02 --unnamed           # the tracked ledger, one line per number; --singletons, --check
+make onepiece-ast-ledger                                          # rewrites resources/ast-coverage/one_piece.cards.json
 php bin/console onepiece:index:build                              # the effect index by family (Resources/Knowledge/EffectIndex.json, gitignored)
 make onepiece-index-build                                         # the same; the families are Resources/Dictionary/effect-families.json
 

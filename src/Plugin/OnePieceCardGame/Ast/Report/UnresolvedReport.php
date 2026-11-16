@@ -117,13 +117,7 @@ final class UnresolvedReport
 
             return;
         }
-        $own = $codes[(string) $node->node] ?? [];
-        $class = match (true) {
-            isset($own['unresolved']) => 'cause',
-            isset($own['unparsed']) => 'unparsed',
-            $this->reportedBelow($node, $codes) => 'ancestor',
-            default => 'silent',
-        };
+        $class = NodeClass::of($node, $codes);
         $report->count($set, 'nodes');
         $report->count($set, $class);
         $report->tally('Nœuds non résolus, par genre', $node->kind);
@@ -132,17 +126,5 @@ final class UnresolvedReport
             $report->row(['card' => $number, 'set' => $set, 'section' => $node->section, 'node' => (string) $node->node,
                 'kind' => $node->kind, 'class' => $class, 'source' => $node->text()]);
         }
-    }
-
-    /** @param array<string, array<string, true>> $codes */
-    private function reportedBelow(ReportNode $node, array $codes): bool
-    {
-        foreach ($node->below as $id) {
-            if (isset($codes[$id]['unresolved']) || isset($codes[$id]['unparsed'])) {
-                return true;
-            }
-        }
-
-        return false;
     }
 }

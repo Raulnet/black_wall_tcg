@@ -74,8 +74,8 @@ final class CoverageFile
      */
     public function differences(string $tracked, string $produced): array
     {
-        $before = $this->leaves(json_decode($tracked, true) ?? [], '');
-        $after = $this->leaves(json_decode($produced, true) ?? [], '');
+        $before = JsonLeaves::of(json_decode($tracked, true) ?? []);
+        $after = JsonLeaves::of(json_decode($produced, true) ?? []);
         $lines = [];
         foreach (array_keys($before + $after) as $path) {
             $old = $before[$path] ?? 'absent';
@@ -108,19 +108,5 @@ final class CoverageFile
         }
 
         return $line;
-    }
-
-    /** @return array<string, string> path => the leaf, as JSON */
-    private function leaves(mixed $value, string $path): array
-    {
-        if (!\is_array($value) || $value === []) {
-            return [$path === '' ? '.' : $path => json_encode($value, \JSON_UNESCAPED_UNICODE) ?: '?'];
-        }
-        $leaves = [];
-        foreach ($value as $key => $child) {
-            $leaves += $this->leaves($child, $path === '' ? (string) $key : "{$path}.{$key}");
-        }
-
-        return $leaves;
     }
 }
