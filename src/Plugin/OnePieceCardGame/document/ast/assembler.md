@@ -101,7 +101,8 @@ il va dans `Effect.replaces`. Un remplacement sans événement remplacé est `re
 
 <a id="references"></a>
 
-Chaque `Reference` (le `value` d'un filtre, ou chacune d'un `{any: […]}`) reçoit sa cible par le port
+Chaque `Reference` (le `value` d'un filtre, chacune d'un `{any: […]}`, et le `name` d'une instruction
+`treat_name_as`, E4/2.4.2) reçoit sa cible par le port
 `ReferenceCorpus` (⚖️ E4-6) : un **nom** (`name`, `other_than`, la tête d'un groupe `[Enel]`) contre les noms anglais
 du corpus, un **type** entre accolades contre ses types, le texte entre guillemets d'un filtre `type_including`
 (« a type including "…" », 2.4.3.1) contre les types qui le contiennent. La cible est le nombre de **numéros** qui
@@ -123,6 +124,10 @@ le propriétaire anaphoriques retirés, `resolved: false`, et tout son texte dan
 `unparsed` rapporte. Les mots restent ; seule l'affirmation qu'ils sont une anaphore est retirée. Le schéma 1.2
 n'exige plus `refersTo` que d'une anaphore **résolue** : il permet de garder la catégorie d'une anaphore ouverte,
 ce que l'assembleur fera quand la E4/3.1.1 relira les anaphores (l'événement remplacé compris).
+
+**Une option d'une alternative** (E4/2.4.2) n'est un référent qu'à l'intérieur de l'alternative : « Select your Leader
+or 1 of your … Characters. Change the attack target to **the selected card** » désigne celle qui a été choisie, qu'aucun
+`refersTo` ne nomme — le participe n'est pas résolu ; le parseur d'instructions fait de même pour un « it ».
 
 **L'anaphore par participe** (« the revealed card », « The selected Character », E4/2.3.2) : le parseur de
 sélecteurs lit le groupe (`definite`, sa catégorie) et lui laisse le verbe du participe ; `ParticipleAnaphora` lui donne

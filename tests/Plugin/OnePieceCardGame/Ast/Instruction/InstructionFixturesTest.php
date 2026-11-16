@@ -14,10 +14,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
  * **Excluded from the comparison, and only this**: every `Reference.target`, set to null on both sides — the assembler
  * resolves a name or a type against the corpus (E4/3.1). `refersTo` IS compared: the parser fills it.
  *
- * Every node is read as the fixture writes it. `OP01-029 t0.i1` (`that card gains an additional +2000 power`) is
- * written as the parser reads it since E4/1.4.2: the schema 1.1 does not represent `additional`, the lexicon carries
- * no form for it, so the words stay in `_unparsed` and the instruction is unresolved — in the parser and in the
- * fixture alike ({@see self::testAnAdditionalModifierIsTextLeftAsTheFixtureWritesIt()}).
+ * Every node is read as the fixture writes it. `OP01-029 t0.i1` (`that card gains an additional +2000 power`) carries
+ * the flag `Modifier.additional` since E4/2.4.2 ({@see self::testAnAdditionalModifierIsReadAsTheFixtureWritesIt()}).
  */
 final class InstructionFixturesTest extends InstructionTestCase
 {
@@ -52,17 +50,17 @@ final class InstructionFixturesTest extends InstructionTestCase
         self::assertSame($all, iterator_count(self::fixtureNodes()));
     }
 
-    public function testAnAdditionalModifierIsTextLeftAsTheFixtureWritesIt(): void
+    /** `OP01-029 t0.i1`: « an additional +2000 power » is a modifier whose flag says it adds (E4/2.4.2). */
+    public function testAnAdditionalModifierIsReadAsTheFixtureWritesIt(): void
     {
         $fixture = json_decode((string) file_get_contents(self::FIXTURES . '/OP01-029.json'), true);
         $read = self::nodes('OP01-029')['t0.i1'];
 
         self::assertEquals(self::comparable($fixture['artifact']['text'][0]['instructions'][1]), self::comparable($read));
-        self::assertFalse($read['resolved']);
-        self::assertSame('an additional +2000 power', $read['_unparsed'][0]['text'] ?? null);
-        self::assertSame('gains', $read['predicate']);
+        self::assertTrue($read['resolved']);
+        self::assertTrue($read['modifier']['additional']);
+        self::assertSame('an additional +2000 power', $read['modifier']['source']['text']);
         self::assertSame('t0.i0.target', $read['target']['refersTo']);
-        self::assertTrue($read['condition']['resolved']);
     }
 
     /**

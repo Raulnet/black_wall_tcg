@@ -25,7 +25,8 @@ final readonly class AnaphoraScope
     private const REST_VERBS = ['look_at', 'reveal'];
 
     /**
-     * @param list<array{id: string, verb: ?string, referent: string}> $candidates
+     * @param list<array{id: string, verb: ?string, referent: ?string}> $candidates a `null` referent closes the
+     *                                                                   ones before it (an alternative, E4/2.4.2)
      */
     public function __construct(private array $candidates = [])
     {
@@ -48,7 +49,8 @@ final readonly class AnaphoraScope
     }
 
     /**
-     * The scope with an instruction's selectors added, target first.
+     * The scope with an instruction's selectors added, target first; for an ALTERNATIVE (E4/2.4.2), those of each
+     * option in turn.
      *
      * @param array<string, mixed> $instruction
      */
@@ -56,7 +58,8 @@ final readonly class AnaphoraScope
     {
         $scope = $this;
         foreach (['target', 'recipient'] as $field) {
-            if (\is_array($instruction[$field] ?? null)) {
+            // The effect of a card (`CardEffect`) designates no card: an anaphora never takes it up.
+            if (\is_array($instruction[$field] ?? null) && !\array_key_exists('of', $instruction[$field])) {
                 $verb = \is_string($instruction['verb'] ?? null) ? $instruction['verb'] : null;
                 $scope = $scope->with($instruction[$field], $verb);
             }
@@ -84,6 +87,34 @@ final readonly class AnaphoraScope
         }
 
         return $scope;
+    }
+
+    /**
+     * The options of an ALTERNATIVE (E4/2.4.2) resolved in order, each in the scope grown by the options before it
+     * (« return it … or place **it** … »): the container, the anaphoras left open, the scope after every option. An
+     * option is resolved when it was read whole and its anaphoras found their referents. What follows the alternative
+     * finds no referent in it: the scope after it ends on a candidate without referent.
+     *
+     * @param array<string, mixed>                                    $container
+     * @param list<array{array<string, AnaphoraKind>, bool}> $options each option's anaphoras and whether it was read
+     *
+     * @return array{array<string, mixed>, array<string, AnaphoraKind>, self}
+     */
+    public function resolveOptions(array $container, array $options): array
+    {
+        $scope = $this;
+        $open = [];
+        foreach ($options as $k => [$anaphora, $read]) {
+            [$option, $left] = $scope->resolve($container['choices'][$k][0], $anaphora);
+            $option['resolved'] = $read && $left === [] && !isset($option['_unparsed']);
+            $container['choices'][$k][0] = $option;
+            $open += $left;
+            $scope = $scope->withInstruction($option);
+        }
+        // After the alternative, a pronoun designates whichever option was applied: no candidate names it.
+        $after = new self([...$this->candidates, ['id' => (string) $container['id'], 'verb' => null, 'referent' => null]]);
+
+        return [$container, $open, $after];
     }
 
     /** The identifier an anaphora of this kind takes up, or `null` when the scope has none for it. */

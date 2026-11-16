@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**219 ADR.**
+**220 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -225,3 +225,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0216](0216-le-schema-cardast-one-piece-1-2-permet-les-familles-du-set-temoin.md) | 2026-11-16 | acceptée | Le schéma `CardAst` de One Piece 1.2 permet les familles du Set témoin, avant qu'un parseur les produise |
 | [0217](0217-le-lexique-du-compilateur-one-piece-apres-le-schema-1-2.md) | 2026-11-16 | acceptée | Le lexique du compilateur One Piece reçoit les formes du schéma 1.2, et `attack` devient un verbe |
 | [0218](0218-le-lexique-du-compilateur-one-piece-apres-le-parseur-de-selecteurs-1-2.md) | 2026-11-16 | acceptée | Le lexique du compilateur One Piece reçoit les formes que le parseur de sélecteurs 1.2 lit en entier |
+| [0219](0219-leave-et-also-entrent-dans-le-schema-cardast-one-piece-1-4.md) | 2026-11-16 | acceptée | `leave` et `also` entrent dans le schéma `CardAst` One Piece 1.4 |

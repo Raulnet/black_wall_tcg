@@ -1,9 +1,9 @@
 {
   "reason": "« treat this card's name as » résolu sans le nom qu'il donne",
-  "from": "contract/OP01-121",
+  "from": "golden/OP-01/OP01-121",
   "error": "$.text[0].instructions[0].name: not of type object",
   "artifact": {
-    "schemaVersion": "1.3",
+    "schemaVersion": "1.4",
     "card": "OP01-121",
     "language": "en",
     "text": [
@@ -32,6 +32,7 @@
             "resolved": true,
             "link": null,
             "optional": false,
+            "also": false,
             "condition": null,
             "actor": null,
             "verb": "treat_name_as",

@@ -13,6 +13,8 @@ use App\Plugin\OnePieceCardGame\Ast\Lexing\TokenKind;
  * span); a DECLARATIVE (a noun group, then a predicate); after `and`, the object of an ELIDED verb (a noun group that
  * no predicate follows takes the verb of the instruction before it). After an instruction:
  *
+ * - `or` opens the next OPTION of an alternative ({@see Alternative}, E4/2.4.2): the instruction read becomes the
+ *   first option of a container, whose `choices` the options are;
  * - `if` opens a condition that runs to the end of the body (`Draw 1 card if you have …`): it is the instruction's
  *   condition, and the instruction's source extends over it;
  * - `and` (a comma before it allowed) opens the next instruction, `link: and`, when one of the three readings above
@@ -28,6 +30,11 @@ final readonly class ClauseReading
     /** The `connectors.json` identifier of the link a clause opening on `and` carries. */
     private const AND = 'and';
 
+    /** The `values.json` identifier of `also` (E4/2.4.2). */
+    private const ALSO = 'also';
+
+    private Alternative $alternative;
+
     public function __construct(
         private TokenSpan $span,
         private InstructionVocabulary $vocabulary,
@@ -35,6 +42,7 @@ final readonly class ClauseReading
         private DeclarativeReader $declaratives,
         private InstructionContext $context,
     ) {
+        $this->alternative = new Alternative($span, $vocabulary, $imperatives, $context->section);
     }
 
     /**
@@ -49,15 +57,18 @@ final readonly class ClauseReading
         $at = $this->span->skipSpace(0);
         while ($at < $this->span->count()) {
             $rank = \count($reads);
-            $read = $this->one($at, $this->context->id($rank), $link, $rank === 0 && $optional, $reads === [] ? null
-                : $reads[$rank - 1]->node['verb']);
+            // A verb that read a NAME (`treat_name_as`) has no elided object: what follows `and` is another name.
+            $previous = $reads === [] || $reads[$rank - 1]->node['name'] !== null ? null : $reads[$rank - 1]->node['verb'];
+            $read = $this->one($at, $this->context->id($rank), $link, $rank === 0 && $optional, $previous);
             if ($read === null) {
                 $reads = $this->left($reads, $at, ...$opening);
                 break;
             }
             $previous = $rank === 0 ? ($link === self::AND ? $this->context->actor : null)
                 : $reads[$rank - 1]->node['actor'];
-            $reads[] = $this->elidedActor($read, \is_array($previous) ? $previous : null, $at);
+            $read = $this->elidedActor($read, \is_array($previous) ? $previous : null, $at);
+            $read = $this->alternative->read($read, $this->span->skipSpace($read->end)) ?? $read;
+            $reads[] = $read;
             $at = $this->span->skipSpace($read->end);
             if ($at >= $this->span->count()) {
                 break;
@@ -67,7 +78,7 @@ final readonly class ClauseReading
                 break;
             }
             [$next, $link] = $this->separator($at);
-            if ($link === null || $this->probe($next, $read->node['verb']) === null) {
+            if ($link === null || $this->probe($next, $read->node['name'] === null ? $read->node['verb'] : null) === null) {
                 $reads = $this->left($reads, $at, ...$opening);
                 break;
             }
@@ -89,6 +100,7 @@ final readonly class ClauseReading
         }
         $section = $this->context->section;
         $read = $this->imperatives->read($this->span, $at, $id, $section, $optional, $link, $from)
+            ?? $this->also($at, $id, $optional, $link, $from)
             ?? $this->declaratives->read($this->span, $at, $id, $section, $optional, $link)
             ?? ($previous !== null && $link !== null && !$optional
                 ? $this->imperatives->readElided($this->span, $at, $id, $section, $previous, $link) : null);
@@ -98,6 +110,26 @@ final readonly class ClauseReading
         }
 
         return $read;
+    }
+
+    /**
+     * An imperative after `also` (`Also treat this card's name as …`, E4/2.4.2): the flag `Instruction.also`, the
+     * source opening on the marker.
+     */
+    private function also(int $at, string $id, bool $optional, ?string $link, int $from): ?ReadImperative
+    {
+        $also = $this->vocabulary->match(self::ALSO, $this->span, $at);
+        $read = $also === null ? null : $this->imperatives->read(
+            $this->span,
+            $this->span->skipSpace($also[0]),
+            $id,
+            $this->context->section,
+            $optional,
+            $link,
+            $from,
+        );
+
+        return $read?->with([...$read->node, 'also' => true], $read->anaphora, $read->read);
     }
 
     /**

@@ -1,5 +1,5 @@
 {
-    "version": "1.6",
+    "version": "1.7",
     "language": "en",
     "source": {
         "corpus": "Cards/cards.normalized.json",
@@ -1337,6 +1337,20 @@
                         "OP01-021",
                         "OP01-051",
                         "OP01-085"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "instructions",
+            "id": "leave",
+            "forms": [
+                {
+                    "form": "removed",
+                    "cards": [
+                        "OP02-027",
+                        "OP07-029",
+                        "EB04-057"
                     ]
                 }
             ]
@@ -3589,6 +3603,14 @@
                         "OP16-034",
                         "P-024"
                     ]
+                },
+                {
+                    "form": "for each of",
+                    "cards": [
+                        "EB04-011",
+                        "OP16-034",
+                        "P-024"
+                    ]
                 }
             ]
         },
@@ -3602,6 +3624,20 @@
                         "OP01-029",
                         "EB03-020",
                         "OP04-095"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "values",
+            "id": "also",
+            "forms": [
+                {
+                    "form": "also",
+                    "cards": [
+                        "OP01-021",
+                        "OP01-121",
+                        "EB03-008"
                     ]
                 }
             ]

@@ -1,9 +1,9 @@
 {
   "reason": "une alternative résolue (ni verbe ni prédicat) qui n'offre qu'une option",
-  "from": "contract/OP11-050",
+  "from": "OP11-050",
   "error": "$.text[0].instructions[0].choices: too few items",
   "artifact": {
-    "schemaVersion": "1.3",
+    "schemaVersion": "1.4",
     "card": "OP11-050",
     "language": "en",
     "text": [
@@ -50,6 +50,7 @@
                 "resolved": true,
                 "link": null,
                 "optional": false,
+                "also": false,
                 "condition": null,
                 "actor": null,
                 "verb": "trash",
@@ -139,6 +140,7 @@
             "resolved": true,
             "link": null,
             "optional": false,
+            "also": false,
             "condition": null,
             "actor": null,
             "verb": null,
@@ -167,6 +169,7 @@
                   "resolved": true,
                   "link": null,
                   "optional": false,
+                  "also": false,
                   "condition": null,
                   "actor": null,
                   "verb": "return",

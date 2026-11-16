@@ -5,6 +5,8 @@
     "text": "[Counter] Up to 1 of your Leader or Character cards gains +2000 power during this battle. Then, if you have 2 or less Life cards, that card gains an additional +2000 power.",
     "triggerText": "[Trigger] Up to 1 of your Leader or Character cards gains +1000 power during this turn."
   },
+  "family": "E4-18",
+  "producedBy": "2.4.2",
   "covers": [
     "condition",
     "then",
@@ -12,10 +14,10 @@
     "anaphora",
     "player_subject",
     "quantity_comparator",
-    "unparsed"
+    "additional"
   ],
   "artifact": {
-    "schemaVersion": "1.3",
+    "schemaVersion": "1.4",
     "card": "OP01-029",
     "language": "en",
     "text": [
@@ -26,7 +28,7 @@
           "start": 0,
           "end": 172
         },
-        "resolved": false,
+        "resolved": true,
         "category": "activated",
         "windows": [
           {
@@ -53,6 +55,7 @@
             "resolved": true,
             "link": null,
             "optional": false,
+            "also": false,
             "condition": null,
             "actor": null,
             "verb": null,
@@ -113,16 +116,10 @@
               "start": 96,
               "end": 171
             },
-            "resolved": false,
-            "_unparsed": [
-              {
-                "text": "an additional +2000 power",
-                "start": 146,
-                "end": 171
-              }
-            ],
+            "resolved": true,
             "link": "then",
             "optional": false,
+            "also": false,
             "condition": {
               "id": "t0.i1.c",
               "source": {
@@ -204,7 +201,16 @@
             "from": null,
             "to": null,
             "zone": null,
-            "modifier": null,
+            "modifier": {
+              "modifier": "power_increase",
+              "value": 2000,
+              "additional": true,
+              "source": {
+                "text": "an additional +2000 power",
+                "start": 146,
+                "end": 171
+              }
+            },
             "grants": [],
             "state": null,
             "duration": null,
@@ -254,6 +260,7 @@
             "resolved": true,
             "link": null,
             "optional": false,
+            "also": false,
             "condition": null,
             "actor": null,
             "verb": null,
@@ -313,19 +320,6 @@
         "replaces": null
       }
     ],
-    "diagnostics": [
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t0.i1",
-        "source": {
-          "text": "an additional +2000 power",
-          "start": 146,
-          "end": 171
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

@@ -17,7 +17,8 @@ use PHPUnit\Framework\TestCase;
  * stage produces them yet, so no test compares them to the assembler: `producedBy` names the task whose parser will,
  * and that task moves the fixture to `valid/` (or a golden test) the day its output equals it. Until then they hold
  * the schema to the forms it promises: valid, every `source` at its place, no word outside one, every anaphora read
- * backwards.
+ * backwards. A fixture moved keeps its `family` and stays held here, wherever it lives: since E4/2.4.2 every family is
+ * produced and `contract/` is empty.
  */
 final class CardAstContractFixturesTest extends TestCase
 {
@@ -49,8 +50,15 @@ final class CardAstContractFixturesTest extends TestCase
      */
     public static function contractFixtures(): iterable
     {
-        foreach (glob(self::ROOT . self::CONTRACT . '*.json') ?: [] as $file) {
-            yield basename($file, '.json') => [$file];
+        $files = [
+            ...(glob(self::ROOT . self::CONTRACT . '*.json') ?: []),
+            ...(glob(self::ROOT . self::VALID . '*.json') ?: []),
+            ...(glob(self::ROOT . self::GOLDEN . '*/*.json') ?: []),
+        ];
+        foreach ($files as $file) {
+            if (isset(self::json($file)['family'])) {
+                yield basename(\dirname($file)) . '/' . basename($file, '.json') => [$file];
+            }
         }
     }
 

@@ -31,7 +31,7 @@ final class EffectFamiliesTest extends TestCase
 
         self::assertSame([], JsonSchemaSubset::unsupportedKeywords($schema));
         self::assertSame([], JsonSchemaSubset::validate($document, $schema));
-        self::assertSame('1.2', $document['version']);
+        self::assertSame('1.3', $document['version']);
         self::assertSame($document['version'], $schema['properties']['version']['const']);
         $source = ['document' => 'OnePiece_Regles_completes_fr_FR.md', 'revision' => '1.2.1'];
         self::assertSame($source, $document['source']);

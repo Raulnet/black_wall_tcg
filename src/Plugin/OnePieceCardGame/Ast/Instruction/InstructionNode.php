@@ -10,7 +10,8 @@ namespace App\Plugin\OnePieceCardGame\Ast\Instruction;
  */
 final class InstructionNode
 {
-    private const ORDER = ['id', 'source', 'resolved', '_unparsed', 'link', 'optional', 'condition', 'actor', 'verb',
+    private const ORDER = ['id', 'source', 'resolved', '_unparsed', 'link', 'optional', 'also', 'condition', 'actor',
+        'verb',
         'predicate', 'target', 'recipient', 'from', 'to', 'zone', 'modifier', 'grants', 'state', 'duration', 'phase',
         'cause', 'name', 'choices'];
 
@@ -25,7 +26,7 @@ final class InstructionNode
     {
         return [
             'id' => $id, 'source' => $source, 'resolved' => false, 'link' => $link, 'optional' => $optional,
-            'condition' => null, 'actor' => null, 'verb' => null, 'predicate' => null, 'target' => null,
+            'also' => false, 'condition' => null, 'actor' => null, 'verb' => null, 'predicate' => null, 'target' => null,
             'recipient' => null, 'from' => null, 'to' => null, 'zone' => null, 'modifier' => null, 'grants' => [],
             'state' => null, 'duration' => null, 'phase' => null, 'cause' => null, 'name' => null, 'choices' => [],
         ];

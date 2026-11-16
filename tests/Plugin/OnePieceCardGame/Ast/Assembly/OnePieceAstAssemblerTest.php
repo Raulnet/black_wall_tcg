@@ -60,28 +60,22 @@ final class OnePieceAstAssemblerTest extends TestCase
 
     public function testTheFourteenFixturesAreCompared(): void
     {
-        self::assertCount(17, glob(self::FIXTURES . '/*.json') ?: []);
-        self::assertSame(17, iterator_count(self::fixtures()));
+        self::assertCount(21, glob(self::FIXTURES . '/*.json') ?: []);
+        self::assertSame(21, iterator_count(self::fixtures()));
     }
 
-    /** `OP01-029`: everything is the fixture's but the instruction that prints « an additional ». */
-    public function testAnAdditionalModifierIsLeftUnparsedAndReported(): void
+    /** `OP01-029`: « an additional » is the flag of the modifier (E4/2.4.2), the instruction resolved, no diagnostic. */
+    public function testAnAdditionalModifierIsReadWithItsFlag(): void
     {
         $fixture = self::fixture('OP01-029');
         $artifact = self::assemble('OP01-029', self::face($fixture['english']));
         $read = $artifact['text'][0]['instructions'][1];
 
-        self::assertFalse($read['resolved']);
-        self::assertNull($read['modifier']);
-        self::assertSame([['text' => 'an additional +2000 power', 'start' => 146, 'end' => 171]], $read['_unparsed']);
-        self::assertFalse($artifact['text'][0]['resolved']);
-        self::assertSame([Diagnostics::make(Diagnostics::UNPARSED, 'text', 't0.i1', $read['_unparsed'][0])], $artifact['diagnostics']);
-        $expected = $fixture['artifact'];
-        $expected['text'][0]['resolved'] = false;
-        $expected['text'][0]['instructions'][1] = $read;
-        $expected['diagnostics'] = $artifact['diagnostics'];
-        self::assertSame(self::canonical($expected), self::canonical($artifact));
-        self::assertValid($artifact, $fixture['english']);
+        self::assertTrue($read['resolved']);
+        self::assertSame(['modifier' => 'power_increase', 'value' => 2000, 'additional' => true,
+            'source' => ['text' => 'an additional +2000 power', 'start' => 146, 'end' => 171]], $read['modifier']);
+        self::assertFalse($artifact['text'][0]['instructions'][0]['modifier']['additional']);
+        self::assertSame([], $artifact['diagnostics']);
     }
 
     /**
@@ -198,7 +192,7 @@ final class OnePieceAstAssemblerTest extends TestCase
     {
         $artifact = self::assemble('EB01-005', new CardFace('en', null, null));
 
-        self::assertSame(['schemaVersion' => '1.3', 'card' => 'EB01-005', 'language' => 'en', 'text' => [],
+        self::assertSame(['schemaVersion' => '1.4', 'card' => 'EB01-005', 'language' => 'en', 'text' => [],
             'trigger' => [], 'diagnostics' => []], $artifact);
     }
 

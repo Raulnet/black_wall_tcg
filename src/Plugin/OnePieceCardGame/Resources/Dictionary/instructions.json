@@ -1,5 +1,5 @@
 {
-  "version": "1.2",
+  "version": "1.3",
   "source": {
     "document": "OnePiece_Regles_completes_fr_FR.md",
     "revision": "1.2.1"
@@ -478,6 +478,20 @@
           "occurrences": 12,
           "cards": 12,
           "example": "OP01-021"
+        }
+      ]
+    },
+    {
+      "id": "leave",
+      "definition": "Quitter : le déplacement d'une carte de la zone où elle est placée vers une autre zone, quelle qu'elle soit — un K.O., une défausse, un retour en main ou au deck le sont tous. Les cartes l'impriment au passif, comme ce qu'un effet interdit (« cannot be removed from the field by your opponent's effects ») ou ce qu'un remplacement remplace (« would be removed from the field »), la zone quittée étant le `from`.",
+      "rule": "4.11",
+      "evidence": [
+        {
+          "family": "residue",
+          "censusForm": "removed from the field",
+          "occurrences": 63,
+          "cards": 61,
+          "example": "OP02-027"
         }
       ]
     }

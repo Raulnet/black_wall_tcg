@@ -47,7 +47,8 @@ final readonly class ParsedCost
             return self::RESOLVED;
         }
         foreach ($this->actions() as $action) {
-            if (!isset($action['instruction']) || $action['instruction']['verb'] !== null) {
+            if (!isset($action['instruction']) || $action['instruction']['verb'] !== null
+                || $action['instruction']['choices'] !== []) {
                 return self::PARTIAL;
             }
         }

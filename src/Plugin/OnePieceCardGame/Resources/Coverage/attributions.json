@@ -3,18 +3,7 @@
   "attributions": [
     {"card": "OP01-004", "text": "[DON!! x1] [Your Turn] [Once Per Turn] Draw 1 card when your opponent activates an Event.", "families": ["window_in_clause"]},
     {"card": "OP01-004", "text": "when your opponent activates an Event", "families": ["window_in_clause", "actor"]},
-    {"card": "OP01-021", "text": "also", "families": ["also_permission"]},
-    {"card": "OP01-028", "text": "[Counter] effect", "families": ["effect_possessive"]},
-    {"card": "OP01-029", "text": "an additional +2000 power", "families": ["additional"]},
-    {"card": "OP01-030", "text": "[Main] effect", "families": ["effect_possessive"]},
     {"card": "OP01-062", "text": "and haven't drawn a card using this Leader's effect during this turn", "families": ["past_event_filter"]},
-    {"card": "OP01-072", "text": "for every card in your hand", "families": ["for_every"]},
-    {"card": "OP01-075", "text": "you may have any number of this card in your deck", "families": ["deck_construction_rule"]},
-    {"card": "OP01-083", "text": "for every 2 Events in your trash", "families": ["for_every"]},
-    {"card": "OP01-087", "text": "[Counter] effect", "families": ["effect_possessive"]},
-    {"card": "OP01-112", "text": "also", "families": ["also_permission"]},
-    {"card": "OP01-115", "text": "[Main] effect", "families": ["effect_possessive"]},
-    {"card": "OP01-116", "text": "[Main] effect", "families": ["effect_possessive"]},
-    {"card": "OP01-121", "text": "Also treat this card's name as [Kouzuki Oden]", "families": ["treat_name_as"]}
+    {"card": "OP01-075", "text": "you may have any number of this card in your deck", "families": ["deck_construction_rule"]}
   ]
 }

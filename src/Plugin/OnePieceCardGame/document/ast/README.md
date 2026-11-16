@@ -198,7 +198,8 @@ règle là où le règlement la définit, `null` sinon. Les verbes qu'aucune fam
   opponent's effects », « in battle » portent une **cause** que le parseur d'instructions lit
   ([`instruction.md`](instruction.md#acteur)), et « Your opponent returns … DON!! cards » un acteur ; une carte dont un
   autre effet n'est pas résolu reste à part, et le coût « DON!! −X » n'est pas un effet. Aucun motif ne lit encore la
-  cause ni l'acteur.
+  cause ni l'acteur. `protection` range aussi le verbe `leave` interdit ou remplacé (« cannot be removed from the
+  field », 4.11 — `effect-families.json` 1.3) : quitter le terrain réunit le K.O. et tout autre départ.
 
 Chaque entrée porte la carte, l'identifiant de l'effet, ses fenêtres et son coût (sans le texte imprimé), et les nœuds
 reconnus avec le propriétaire de leur cible. Deux constructions rendent les mêmes octets.

@@ -1,5 +1,5 @@
 {
-  "version": "1.0",
+  "version": "1.1",
   "states": [
     {"id": "no_text", "definition": "L'artefact ne porte aucun effet et aucun reste : rien à compiler."},
     {"id": "treated", "definition": "Tous ses effets sont résolus et aucun reste : traitée, pas vérifiée — la colonne `golden` dit si quelqu'un l'a relue."},
@@ -25,7 +25,7 @@
       "id": "also_permission",
       "definition": "« also » : une permission donnée en plus de la règle (« can also attack your opponent's active Characters »).",
       "example": {"card": "OP01-021", "text": "also attack your opponent's active Characters"},
-      "unblockedBy": {"kind": "decision", "ref": null, "note": "Aucune fiche de la montée 1.2 ne la nomme : une décision de représentation reste à prendre."}
+      "unblockedBy": {"kind": "task", "ref": "one-piece E4/2.4.2", "note": "Le drapeau `Instruction.also`, schéma 1.4 (ADR 0219) — une décision de Fable, à confirmer par Raulnet."}
     },
     {
       "id": "cause",
@@ -41,9 +41,9 @@
     },
     {
       "id": "passive_event",
-      "definition": "Un événement au passif dans une fenêtre (« When your opponent's Character is K.O.'d ») : une `Condition` n'a pas de verbe.",
+      "definition": "Un événement au passif dans une fenêtre (« When your opponent's Character is K.O.'d ») : le verbe que la fenêtre attend, subi par son sujet (`ConditionLeaf.verb`).",
       "example": {"card": "OP01-061", "text": "K.O.'d"},
-      "unblockedBy": {"kind": "decision", "ref": null, "note": "Ni un état ni un prédicat de `predicates.json` ; aucune fiche de la montée 1.2 ne la nomme."}
+      "unblockedBy": {"kind": "task", "ref": "one-piece E4/2.4.1", "note": "`ConditionLeaf.verb`, schéma 1.2 (⚖️ E4-11) : la E4/2.4.1 le lit ; ce qui reste suit l'événement (une zone, une durée) et attend la E4/3.1.1."}
     },
     {
       "id": "past_event_filter",
@@ -67,13 +67,13 @@
       "id": "for_every",
       "definition": "« for every / for each » : une valeur comptée, qu'un modificateur ne porte pas.",
       "example": {"card": "OP01-072", "text": "for every card in your hand"},
-      "unblockedBy": {"kind": "task", "ref": "one-piece E4/2.4.2", "note": "Le nœud `Count`, schéma 1.2 (⚖️ E4-18)."}
+      "unblockedBy": {"kind": "task", "ref": "one-piece E4/2.4.2", "note": "Le nœud `Count`, schéma 1.2 (⚖️ E4-18) : la E4/2.4.2 le lit après un modificateur ; un compte imprimé avant son instruction, ou qualifié au-delà de son groupe, reste."}
     },
     {
       "id": "number_of",
       "definition": "« the number of » : une valeur égale à un compte.",
       "example": {"card": "OP05-102", "text": "with a cost equal to or less than the number of your opponent's Life cards"},
-      "unblockedBy": {"kind": "task", "ref": "one-piece E4/2.4.2", "note": "Le nœud `Count`, schéma 1.2 (⚖️ E4-18)."}
+      "unblockedBy": {"kind": "decision", "ref": null, "note": "Le nœud `Count` existe (schéma 1.2) et la E4/2.4.2 le lit après un modificateur ; un compte VALEUR d'un filtre (« equal to or less than the number of »), d'une quantité (« draw cards equal to the number of ») ou d'une condition n'a pas encore de fiche."}
     },
     {
       "id": "additional",
@@ -103,7 +103,7 @@
       "id": "alternative",
       "definition": "Une alternative entre deux groupes ou deux actions (« K.O. … or return … »).",
       "example": {"card": "OP05-096", "text": ", or return it to the owner's hand"},
-      "unblockedBy": {"kind": "task", "ref": "one-piece E4/2.4.2", "note": "`choices` avec un lien `or`, schéma 1.2 (⚖️ E4-16)."}
+      "unblockedBy": {"kind": "decision", "ref": null, "note": "`choices` avec un lien `or`, schéma 1.2 (⚖️ E4-16) : la E4/2.4.2 lit deux actions ou deux groupes entiers ; deux destinataires, deux zones, deux verbes pour un objet, deux groupes d'une seule quantité attendent une décision de représentation."}
     },
     {
       "id": "characteristic_or",

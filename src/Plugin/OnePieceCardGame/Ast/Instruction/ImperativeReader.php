@@ -33,8 +33,12 @@ final readonly class ImperativeReader
     private const GIVE_DON = 'give_don';
     private const DON_CARD = 'don_card';
     private const EFFECT_KEYWORD = 'effect_keyword';
+    private const TREAT_NAME_AS = 'treat_name_as';
+    private const NAME = 'name';
 
     private CauseReader $causes;
+    private ValueReader $values;
+    private CardEffectTarget $effects;
 
     public function __construct(
         private OnePieceSelectorParser $selectors,
@@ -42,6 +46,8 @@ final readonly class ImperativeReader
         private string $language,
     ) {
         $this->causes = new CauseReader($selectors, $vocabulary, $language);
+        $this->values = new ValueReader($selectors, $vocabulary, $language);
+        $this->effects = new CardEffectTarget($vocabulary);
     }
 
     /**
@@ -85,6 +91,9 @@ final readonly class ImperativeReader
             $this->complements($stream, $draft, $id, $section);
         } else {
             $this->complete($stream, $draft, $id, $section, $target);
+        }
+        if ($ids === [self::TREAT_NAME_AS]) {
+            $this->named($stream, $draft, $target);
         }
 
         return $this->node($stream, $draft, $this->decide($ids, $draft), $id, $optional, $link, $from);
@@ -192,7 +201,9 @@ final readonly class ImperativeReader
         } else {
             $start = $stream->skipSpace($draft->last);
             $parsed = $this->selector($stream, $start, $id, 'target', $section);
-            if ($parsed->node !== null) {
+            if ($parsed->node !== null && $this->effects->place($parsed, $draft)) {
+                $draft->last = $start + $parsed->consumed;
+            } elseif ($parsed->node !== null) {
                 $draft->place($parsed, 'target');
                 $draft->last = $start + $parsed->consumed;
             } elseif ($parsed->reading === SelectorReading::Zone && $parsed->zone !== null
@@ -232,6 +243,7 @@ final readonly class ImperativeReader
             || $this->grants($stream, $draft, $start)
             || $this->phase($stream, $draft, $start, $id, $section)
             || $this->cause($stream, $draft, $start, $id, $section)
+            || $this->values->count($stream, $draft, $start, $id, $section)
             || $this->zone($stream, $draft, $start, $id, $section)
             || $this->recipient($stream, $draft, $start, $id, $section);
     }
@@ -275,8 +287,8 @@ final readonly class ImperativeReader
             $link,
             $optional,
         );
-        foreach (['actor', 'target', 'recipient', 'from', 'to', 'zone', 'modifier', 'grants', 'state', 'duration',
-            'phase', 'cause', 'predicate'] as $field) {
+        foreach (['also', 'actor', 'target', 'recipient', 'from', 'to', 'zone', 'modifier', 'grants', 'state',
+            'duration', 'phase', 'cause', 'name', 'predicate'] as $field) {
             $node[$field] = $draft->{$field};
         }
         $node['verb'] = $verb;
@@ -289,6 +301,27 @@ final readonly class ImperativeReader
         return new ReadImperative(InstructionNode::ordered($node), $draft->last, $draft->anaphora, $read);
     }
 
+    /**
+     * The name `treat {selector} name as` gives (2.1.3, E4/2.4.2): the card name printed after the form, a `Reference`
+     * the assembler resolves against the corpus; the possessive group read in the gap is the card itself, its source
+     * without the suffix (`this card`). No name printed there: the instruction is not resolved.
+     */
+    private function named(TokenSpan $stream, ImperativeDraft $draft, ?ParsedSelector $target): void
+    {
+        if ($target?->possessor !== null && \is_array($draft->target)) {
+            $draft->target['source'] = $target->possessor;
+        }
+        $at = $stream->skipSpace($draft->last);
+        $token = $stream->tokens[$at] ?? null;
+        if ($token === null || $token->kind !== TokenKind::CardName) {
+            $draft->resolved = false;
+
+            return;
+        }
+        $draft->name = ['reference' => self::NAME, 'text' => (string) $token->inner, 'target' => null];
+        $draft->last = $at + 1;
+    }
+
     /** A duration, a modifier (an indefinite article may open it) or a card state at `$start`. */
     private function value(TokenSpan $stream, ImperativeDraft $draft, int $start): bool
     {
@@ -298,17 +331,11 @@ final readonly class ImperativeReader
 
             return true;
         }
-        $at = $start;
-        $article = $this->vocabulary->match('indefinite', $stream, $start);
-        if ($article !== null && $this->vocabulary->match('modifier', $stream, $stream->skipSpace($article[0]))) {
-            $at = $stream->skipSpace($article[0]);
-        }
-        $modifier = $draft->modifier === null ? $this->vocabulary->match('modifier', $stream, $at) : null;
+        $modifier = $draft->modifier === null ? $this->values->modifier($stream, $start) : null;
         if ($modifier !== null) {
-            $draft->modifier = $this->modifier($stream, $at, $modifier);
+            [$draft->last, $draft->modifier] = $modifier;
             $draft->resolved = $draft->resolved && $draft->modifier !== null
                 && $this->vocabulary->agrees($draft->modifier['modifier'], $draft->modifier['value']);
-            $draft->last = $modifier[0];
 
             return true;
         }
@@ -432,23 +459,6 @@ final readonly class ImperativeReader
         $draft->last = $group + $parsed->consumed;
 
         return true;
-    }
-
-    /**
-     * @param array{int, string} $match
-     *
-     * @return array{modifier: string, value: int, additional: bool, source: array{text: string, start: int, end: int}}|null
-     */
-    private function modifier(TokenSpan $stream, int $start, array $match): ?array
-    {
-        foreach ($stream->slice($start, $match[0]) as $token) {
-            if ($token->kind === TokenKind::Number && $token->value !== null) {
-                return ['modifier' => $match[1], 'value' => $token->value, 'additional' => false,
-                    'source' => $stream->source($start, $match[0])];
-            }
-        }
-
-        return null;
     }
 
     private function selector(TokenSpan $stream, int $start, string $id, string $role, string $section): ParsedSelector

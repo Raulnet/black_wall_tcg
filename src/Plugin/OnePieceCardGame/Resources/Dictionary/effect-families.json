@@ -1,5 +1,5 @@
 {
-  "version": "1.2",
+  "version": "1.3",
   "source": {
     "document": "OnePiece_Regles_completes_fr_FR.md",
     "revision": "1.2.1"
@@ -70,11 +70,13 @@
     },
     {
       "id": "protection",
-      "definition": "L'effet empêche un K.O. : une interdiction (« cannot be K.O.'d ») ou un remplacement de l'événement « would be K.O.'d ».",
+      "definition": "L'effet empêche un K.O., ou tout départ du terrain dont le K.O. est un cas (4.11) : une interdiction (« cannot be K.O.'d », « cannot be removed from the field ») ou un remplacement de l'événement (« would be K.O.'d », « would be removed from the field »).",
       "rule": null,
       "match": [
         {"node": "instruction", "verb": "ko", "predicate": "cannot"},
-        {"node": "replaced_event", "verb": "ko", "predicate": "would"}
+        {"node": "replaced_event", "verb": "ko", "predicate": "would"},
+        {"node": "instruction", "verb": "leave", "predicate": "cannot"},
+        {"node": "replaced_event", "verb": "leave", "predicate": "would"}
       ]
     }
   ],

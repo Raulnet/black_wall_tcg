@@ -42,13 +42,14 @@ final readonly class ParsedClause
 
     /**
      * `resolved` when every node under the clause is resolved with no text left, `unresolved` when no instruction
-     * read a verb or a predicate, `partial` otherwise.
+     * read a verb, a predicate or options (an alternative, E4/2.4.2, has no verb of its own), `partial` otherwise.
      */
     public function status(): string
     {
         $read = false;
         foreach ($this->instructions as $instruction) {
-            $read = $read || $instruction['verb'] !== null || $instruction['predicate'] !== null;
+            $read = $read || $instruction['verb'] !== null || $instruction['predicate'] !== null
+                || $instruction['choices'] !== [];
         }
         if (!$read) {
             return self::UNRESOLVED;

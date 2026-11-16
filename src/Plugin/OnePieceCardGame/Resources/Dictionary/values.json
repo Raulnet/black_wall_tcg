@@ -1,5 +1,5 @@
 {
-  "version": "1.0",
+  "version": "1.1",
   "source": {
     "document": "OnePiece_Regles_completes_fr_FR.md",
     "revision": "1.2.1"
@@ -72,6 +72,20 @@
           "occurrences": 11,
           "cards": 11,
           "example": "EB03-020"
+        }
+      ]
+    },
+    {
+      "id": "also",
+      "definition": "« also » : l'instruction s'ajoute à ce que les règles ou la carte permettent déjà, sans le remplacer (« can also attack your opponent's active Characters », « Also treat this card's name as ») — le drapeau `Instruction.also`.",
+      "rule": null,
+      "evidence": [
+        {
+          "family": "residue",
+          "censusForm": "also",
+          "occurrences": 23,
+          "cards": 23,
+          "example": "OP01-021"
         }
       ]
     }

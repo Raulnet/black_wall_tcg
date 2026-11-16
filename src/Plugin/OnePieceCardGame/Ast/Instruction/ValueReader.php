@@ -1,0 +1,165 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\OnePieceCardGame\Ast\Instruction;
+
+use App\Plugin\OnePieceCardGame\Ast\Lexing\TokenKind;
+use App\Plugin\OnePieceCardGame\Ast\Selector\OnePieceSelectorParser;
+use App\Plugin\OnePieceCardGame\Ast\Selector\ParsedSelector;
+use App\Plugin\OnePieceCardGame\Ast\Selector\SelectorReading;
+
+/**
+ * **A modifier, and the values the text gives it without a number** (one-piece E4/2.4.2,
+ * `document/ast/instruction.md#valeurs`): the `Modifier` of `CardAst.schema.json` 1.2, its `additional` flag
+ * (« gains **an additional** +2000 power », `values:additional`), and the COMPUTED value (`Count`, 1.3.6) that
+ * follows it (« +1000 power **for every 2 Events in your trash** », `values:for_every`).
+ *
+ * - **`additional`** is read only right before a modifier: « give up to 1 additional DON!! card » is not one, and is
+ *   left to whoever reads it. The modifier's source then starts at the marker (« an additional +2000 power »).
+ * - **The count** is a complement of an instruction that read a modifier with a printed number: the group after the
+ *   marker is read by the selector parser as `{instruction}.count`. A number printed at its head (« for every **2**
+ *   Events », « for every **3** of your rested DON!! cards ») is the DIVISOR — a quantity `exactly_n` with no
+ *   comparator, taken off the group, whose source then starts after it —, else the divisor is 1 (« for every card in
+ *   your hand »); the printed value of the modifier, its sign with it, is the MULTIPLIER. Only a SELECTION is
+ *   counted: a zone, a determiner or a compared quantity (« for every 2 or more … ») is not, and nothing is read.
+ *
+ * What it does not read stays the caller's: a count printed before its instruction (« For every DON!! card rested
+ * this way, … »), a count on a quantity (« draw a card for each of … », « draw cards equal to the number of … »).
+ * No word of a language is written here.
+ */
+final readonly class ValueReader
+{
+    private const ADDITIONAL = 'additional';
+    private const FOR_EVERY = 'for_every';
+    private const EXACTLY = 'exactly_n';
+    private const CLOSING = ['and', 'if', 'then', 'duration'];
+
+    public function __construct(
+        private OnePieceSelectorParser $selectors,
+        private InstructionVocabulary $vocabulary,
+        private string $language,
+    ) {
+    }
+
+    /**
+     * The modifier at `$start` — an indefinite article or `additional` may open it —: the index after it and the
+     * `Modifier` node (`null` when no number is printed in it), or `null` when no modifier opens there.
+     *
+     * @return array{int, array{modifier: string, value: int, additional: bool, source: array{text: string, start: int, end: int}}|null}|null
+     */
+    public function modifier(TokenSpan $stream, int $start): ?array
+    {
+        $at = $start;
+        $additional = false;
+        $marker = $this->vocabulary->match(self::ADDITIONAL, $stream, $start)
+            ?? $this->vocabulary->match('indefinite', $stream, $start);
+        if ($marker !== null && $this->vocabulary->match('modifier', $stream, $stream->skipSpace($marker[0])) !== null) {
+            $additional = $marker[1] === self::ADDITIONAL;
+            $at = $stream->skipSpace($marker[0]);
+        }
+        $modifier = $this->vocabulary->match('modifier', $stream, $at);
+        if ($modifier === null) {
+            return null;
+        }
+        foreach ($stream->slice($at, $modifier[0]) as $token) {
+            if ($token->kind === TokenKind::Number && $token->value !== null) {
+                return [$modifier[0], ['modifier' => $modifier[1], 'value' => $token->value, 'additional' => $additional,
+                    'source' => $stream->source($additional ? $start : $at, $modifier[0])]];
+            }
+        }
+
+        return [$modifier[0], null];
+    }
+
+    /**
+     * The count at `$start` of a draft that read a modifier with a printed value: the modifier's value becomes the
+     * `Count`; whether one was read.
+     */
+    public function count(TokenSpan $stream, ImperativeDraft $draft, int $start, string $id, string $section): bool
+    {
+        if (!\is_int($draft->modifier['value'] ?? null)) {
+            return false;
+        }
+        $marker = $this->vocabulary->match(self::FOR_EVERY, $stream, $start);
+        if ($marker === null) {
+            return false;
+        }
+        $at = $stream->skipSpace($marker[0]);
+        $parsed = $this->selectors->parse($stream->slice($at, $stream->count()), $id, 'count', $section, $this->language);
+        $counted = $this->counted($stream, $parsed);
+        if ($counted === null) {
+            return false;
+        }
+        [$node, $divisor] = $counted;
+        $end = $at + $parsed->consumed;
+        if (!$this->closes($stream, $stream->skipSpace($end))) {
+            return false;
+        }
+        $draft->modifier['value'] = [
+            'counted' => $node,
+            'divisor' => $divisor,
+            'multiplier' => $draft->modifier['value'],
+            'source' => $stream->source($start, $stream->trimEnd($start, $end)),
+        ];
+        $draft->resolved = $draft->resolved && $parsed->isFullyResolved()
+            && ($parsed->zone === null || $parsed->direction === 'location');
+        if ($parsed->anaphora !== null) {
+            $draft->anaphora[(string) $node['id']] = $parsed->anaphora;
+        }
+        $draft->last = $end;
+
+        return true;
+    }
+
+    /**
+     * Whether the counted group ends at `$at`: the end of the clause, a punctuation, a connector or a duration
+     * (« for each of your Characters **during this turn** »). Anything else (« for every DON!! card **given to that
+     * Character** ») qualifies the counted cards in a way the group did not read: the count is not read.
+     */
+    private function closes(TokenSpan $stream, int $at): bool
+    {
+        $token = $stream->tokens[$at] ?? null;
+        if ($token === null || \in_array($token->kind, [TokenKind::Comma, TokenKind::Period, TokenKind::Semicolon], true)) {
+            return true;
+        }
+        foreach (self::CLOSING as $group) {
+            if ($this->vocabulary->match($group, $stream, $at) !== null) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * The counted selector and the divisor, or `null` when the group is not a selection or its quantity is not a
+     * plain number.
+     *
+     * @return array{array<string, mixed>, int}|null
+     */
+    private function counted(TokenSpan $stream, ParsedSelector $parsed): ?array
+    {
+        $node = $parsed->node;
+        if ($node === null || $parsed->reading !== SelectorReading::Selection) {
+            return null;
+        }
+        $quantity = $node['quantity'];
+        if ($quantity === null) {
+            return [$node, 1];
+        }
+        if ($quantity['quantity'] !== self::EXACTLY || $quantity['comparator'] !== null
+            || !\is_int($quantity['value']) || $quantity['value'] < 1) {
+            return null;
+        }
+        $after = $stream->indexOf((int) $quantity['source']['end']);
+        $first = $after === null ? null : $stream->skipSpace($after);
+        if ($first === null || $first >= $stream->count()) {
+            return null;
+        }
+        $node['quantity'] = null;
+        $node['source'] = $stream->between($stream->tokens[$first]->start, (int) $node['source']['end']);
+
+        return [$node, $quantity['value']];
+    }
+}

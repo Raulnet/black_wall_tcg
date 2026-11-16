@@ -18,12 +18,14 @@ final readonly class ReadImperative
     /**
      * @param array<string, mixed>        $node
      * @param array<string, AnaphoraKind> $anaphora selector id => its kind
+     * @param list<ReadImperative>        $options  for an ALTERNATIVE (E4/2.4.2), each option as read, in order
      */
     public function __construct(
         public array $node,
         public int $end,
         public array $anaphora = [],
         public bool $read = false,
+        public array $options = [],
     ) {
     }
 
@@ -41,7 +43,7 @@ final readonly class ReadImperative
         $node['resolved'] = false;
         $node['_unparsed'] = [...($node['_unparsed'] ?? []), $remainder];
 
-        return new self(InstructionNode::ordered($node), $end, $this->anaphora, false);
+        return new self(InstructionNode::ordered($node), $end, $this->anaphora, false, $this->options);
     }
 
     /**
@@ -53,7 +55,7 @@ final readonly class ReadImperative
      */
     public function with(array $node, array $anaphora, bool $read): self
     {
-        return new self(InstructionNode::ordered($node), $this->end, $anaphora, $read);
+        return new self(InstructionNode::ordered($node), $this->end, $anaphora, $read, $this->options);
     }
 
     /** Whether a verb was read (resolved or not, with or without text left). */

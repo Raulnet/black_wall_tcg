@@ -174,9 +174,10 @@ Un filtre en tête de l'étendue n'est lu seul que s'il s'ouvre sur un mot impri
 7000 power or more ») ; toute autre épithète en tête ouvre un groupe (« [Koala] or [Monkey.D.Luffy] »).
 
 **Ce qu'un possessif possède**, quand c'est un effet (« this card's [Main] effect », « your opponent's Character's
-effect ») : le schéma 1.2 l'écrit `CardEffect` ([`schema.md`](schema.md#montee-1-2)), que ce parseur ne produit pas
-encore (E4/2.4.2). Rien n'est forcé — les mots possédés vont dans `_unparsed`, le groupe est `resolved: false` et n'est
-plus possessif ; la mesure les compte à part. Ce qui n'est pas un effet (« your Leader's base power », « the opponent's Character ») reste à l'appelant.
+effect ») : le schéma 1.2 l'écrit `CardEffect` ([`schema.md`](schema.md#montee-1-2)), que le lecteur d'un verbe
+produit depuis la E4/2.4.2 ([`instruction.md`](instruction.md#effet)) — ce parseur dit seulement ce que le groupe possède
+(`ParsedSelector::$effect` : le mot-clef de fenêtre, s'il est seul, la source du possesseur sans son suffixe). Rien
+n'est forcé ici — les mots possédés vont dans `_unparsed`, le groupe est `resolved: false` et n'est plus possessif ; la mesure les compte à part. Ce qui n'est pas un effet (« your Leader's base power », « the opponent's Character ») reste à l'appelant.
 
 ## La frontière avec le parseur d'instructions et l'assembleur
 

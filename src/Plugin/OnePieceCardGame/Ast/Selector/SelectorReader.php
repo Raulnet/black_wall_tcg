@@ -6,6 +6,7 @@ namespace App\Plugin\OnePieceCardGame\Ast\Selector;
 
 use App\Plugin\OnePieceCardGame\Ast\Lexicon\LexiconEntry;
 use App\Plugin\OnePieceCardGame\Ast\Lexicon\LexiconForm;
+use App\Plugin\OnePieceCardGame\Ast\Lexing\Token;
 use App\Plugin\OnePieceCardGame\Ast\Lexing\TokenKind;
 
 /**
@@ -252,12 +253,39 @@ final class SelectorReader
         if ($category === null || $category->suffixed || $category->entry->id !== self::POSSESSED) {
             return false;
         }
+        $keywords = $this->stream->ofKind($at, $category->last, TokenKind::Keyword);
+        $words = array_filter(
+            \array_slice($this->stream->tokens, $at, $category->first - $at),
+            static fn (Token $token): bool => $token->kind !== TokenKind::Space,
+        );
+        $draft->effect = [
+            'keyword' => \count($keywords) === 1 ? $keywords[0]->keyword : null,
+            'plain' => \count($words) === \count($keywords) && \count($keywords) <= 1,
+            'resolved' => $draft->resolved,
+            'possessor' => $this->possessor($draft),
+            'source' => $this->stream->source($draft->first, $category->last),
+        ];
         $draft->skipped[] = $this->stream->source($at, $category->last);
         $draft->resolved = false;
         $draft->possessive = false;
         $draft->reach($category->last);
 
         return true;
+    }
+
+    /**
+     * The source of a possessive group without its possessive suffix (`this card`): the card that owns what
+     * follows.
+     *
+     * @return array{text: string, start: int, end: int}
+     */
+    private function possessor(SelectorDraft $draft): array
+    {
+        $source = $this->stream->source($draft->first, $draft->last);
+        $cut = $this->grammar->forms->suffixLength($source['text']);
+
+        return ['text' => mb_substr($source['text'], 0, mb_strlen($source['text']) - $cut), 'start' => $source['start'],
+            'end' => $source['end'] - $cut];
     }
 
     private function zone(int $at, SelectorDraft $draft): void
@@ -346,6 +374,8 @@ final class SelectorReader
             $owner,
             $this->anaphora($draft->categories, $owner),
             $draft->possessive,
+            effect: $draft->effect,
+            possessor: $draft->possessive ? $this->possessor($draft) : null,
         );
     }
 

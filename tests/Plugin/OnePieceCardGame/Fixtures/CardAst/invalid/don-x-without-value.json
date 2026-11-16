@@ -3,7 +3,7 @@
   "from": "OP01-001",
   "error": "$.text[0].restrictions[0].value: not of type integer",
   "artifact": {
-    "schemaVersion": "1.3",
+    "schemaVersion": "1.4",
     "card": "OP01-001",
     "language": "en",
     "text": [
@@ -51,6 +51,7 @@
             "resolved": true,
             "link": null,
             "optional": false,
+            "also": false,
             "condition": null,
             "actor": null,
             "verb": null,

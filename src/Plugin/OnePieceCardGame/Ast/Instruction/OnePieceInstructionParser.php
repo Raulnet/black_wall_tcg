@@ -166,11 +166,14 @@ final class OnePieceInstructionParser
             if ($rank === 0 && $start !== null) {
                 $node['source'] = $this->span([], $context)->between($start, (int) $node['source']['end']);
             }
-            [$node, $left] = $scope->resolve($node, $read->anaphora);
+            [$node, $left, $scope] = $read->options === []
+                ? [...$scope->resolve($node, $read->anaphora), $scope]
+                : $scope->resolveOptions($node, array_map(static fn (ReadImperative $o): array => [$o->anaphora,
+                    $o->read], $read->options));
             $node['resolved'] = $read->read && $left === [] && !isset($node['_unparsed']);
             $nodes[] = InstructionNode::ordered($node);
             $open += $left;
-            $scope = $scope->withInstruction($node);
+            $scope = $read->options === [] ? $scope->withInstruction($node) : $scope;
         }
 
         $actor = $nodes === [] ? null : $nodes[\count($nodes) - 1]['actor'];

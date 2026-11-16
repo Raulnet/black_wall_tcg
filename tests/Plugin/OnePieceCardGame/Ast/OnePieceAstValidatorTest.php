@@ -13,9 +13,10 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * `OnePieceAstValidator` (one-piece E4/3.2) against the fixtures of `CardAst.schema.json` 1.2 (E4/1.2, E4/1.2.1): the
- * seventeen valid artifacts (four moved from the contract by E4/2.4.1, three by E4/2.3.2) and the five of the 1.2
- * contract left pass, each faulty one is refused at the path its fixture names, and each of the checks the schema
- * cannot hold refuses a fault made for it.
+ * twenty-one valid artifacts (four moved from the contract by E4/2.4.1, three by E4/2.3.2, three by E4/2.4.2 — the
+ * last two of the contract held by their golden test — and two written by E4/2.4.2) and every fixture of a 1.2 family
+ * pass, each faulty one is refused at the path its fixture names, and each of the checks the schema cannot hold
+ * refuses a fault made for it.
  */
 final class OnePieceAstValidatorTest extends TestCase
 {
@@ -48,19 +49,30 @@ final class OnePieceAstValidatorTest extends TestCase
      */
     public static function contractFixtures(): iterable
     {
-        foreach (glob(self::ROOT . self::FIXTURES . 'contract/*.json') ?: [] as $file) {
-            yield basename($file, '.json') => [$file];
+        $files = [
+            ...(glob(self::ROOT . self::FIXTURES . 'contract/*.json') ?: []),
+            ...(glob(self::ROOT . self::FIXTURES . 'valid/*.json') ?: []),
+            ...(glob(self::ROOT . self::FIXTURES . 'golden/*/*.json') ?: []),
+        ];
+        foreach ($files as $file) {
+            if (isset(self::json($file)['family'])) {
+                yield basename(\dirname($file)) . '/' . basename($file, '.json') => [$file];
+            }
         }
     }
 
     public function test_the_fixtures_are_all_there(): void
     {
-        self::assertCount(17, iterator_to_array(self::validFixtures()));
+        self::assertCount(21, iterator_to_array(self::validFixtures()));
         self::assertCount(19, iterator_to_array(self::invalidFixtures()));
-        self::assertCount(5, iterator_to_array(self::contractFixtures()));
+        self::assertCount(0, glob(self::ROOT . self::FIXTURES . 'contract/*.json') ?: []);
+        self::assertCount(17, iterator_to_array(self::contractFixtures()));
     }
 
-    /** A node of the 1.2 families, written by hand ahead of the parser that will produce it, is a valid artifact. */
+    /**
+     * A node of the 1.2 families, written by hand ahead of the parser that produces it, is a valid artifact — in
+     * `contract/` while no parser does (empty since E4/2.4.2), then where its task moved it, `valid/` or a golden test.
+     */
     #[DataProvider('contractFixtures')]
     public function test_a_contract_fixture_passes(string $file): void
     {
@@ -169,7 +181,7 @@ final class OnePieceAstValidatorTest extends TestCase
     /** A value computed by a `Count` (schema 1.2) carries the modifier's sign on `multiplier`. */
     public function test_a_count_of_the_wrong_sign_is_refused(): void
     {
-        $fixture = self::json(self::ROOT . self::FIXTURES . 'contract/OP01-083.json');
+        $fixture = self::json(self::ROOT . self::FIXTURES . 'valid/OP01-083.json');
         $fixture['artifact']['text'][0]['instructions'][0]['modifier']['value']['multiplier'] = -1000;
 
         $result = self::validateFixture($fixture);

@@ -39,7 +39,7 @@ final class ImperativeDraft
     /** @var array<string, mixed>|null */
     public ?array $to = null;
 
-    /** @var array{modifier: string, value: int, source: array{text: string, start: int, end: int}}|null */
+    /** @var array{modifier: string, value: int|array<string, mixed>, additional: bool, source: array{text: string, start: int, end: int}}|null */
     public ?array $modifier = null;
 
     /** @var list<array{keyword: string, source: array{text: string, start: int, end: int}}> */
@@ -47,6 +47,12 @@ final class ImperativeDraft
 
     /** @var array{phase: string, owner: ?string, next: bool, source: array{text: string, start: int, end: int}}|null */
     public ?array $phase = null;
+
+    /** @var array{reference: string, text: string, target: mixed}|null the name `treat_name_as` gives (E4/2.4.2) */
+    public ?array $name = null;
+
+    /** « also » (E4/2.4.2): the instruction adds to what the rules or the card already allow, replacing nothing. */
+    public bool $also = false;
 
     public ?string $state = null;
     public ?string $duration = null;

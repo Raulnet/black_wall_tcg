@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\OnePieceCardGame\Ast\Cost;
 
+use App\Plugin\OnePieceCardGame\Ast\Instruction\Alternative;
 use App\Plugin\OnePieceCardGame\Ast\Instruction\ImperativeReader;
 use App\Plugin\OnePieceCardGame\Ast\Instruction\InstructionNode;
 use App\Plugin\OnePieceCardGame\Ast\Instruction\InstructionVocabulary;
@@ -90,6 +91,11 @@ final readonly class CostReading
         $read = $this->reader->read($this->stream, $verbAt, $id, $this->section, $optional, $link, $from);
         if ($read === null && $previous !== null && !$optional) {
             $read = $this->reader->readElided($this->stream, $index, $id, $this->section, $previous, $link);
+        }
+        if ($read !== null) {
+            // A cost may offer two actions (`trash 1 card from your hand or rest 1 of your DON!! cards`, E4/2.4.2).
+            $alternative = new Alternative($this->stream, $this->vocabulary, $this->reader, $this->section);
+            $read = $alternative->read($read, $this->stream->skipSpace($read->end)) ?? $read;
         }
         $stop = $this->nextSeparator($read === null ? $index : $read->end);
         $end = $this->stream->trimEnd($from, $stop);

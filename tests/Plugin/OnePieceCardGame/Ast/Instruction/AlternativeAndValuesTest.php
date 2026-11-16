@@ -1,0 +1,138 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Plugin\OnePieceCardGame\Ast\Instruction;
+
+use PHPUnit\Framework\Attributes\DataProvider;
+
+/**
+ * **The alternative, the computed values, the name, the effect of a card, leaving the field** (one-piece E4/2.4.2,
+ * `document/ast/instruction.md`), one test per family on cards that print it, and the readings each must NOT make —
+ * the rule that comes first: a node read `resolved: true` says what the card says.
+ *
+ * - the ALTERNATIVE (E4-16): a container with no verb, one option per action or group, the second linked by `or`, its
+ *   anaphora taking up the first's target; two zones (`from your hand or trash`), two verbs sharing an object (`K.O. or
+ *   rest up to 1 …`), a group without a quantity, a recipient, text left after the last option: nothing is formed;
+ * - the COUNT (E4-18): the counted group, the divisor printed before it, the modifier's value as the multiplier — a
+ *   group qualified past what it reads (`given to that Character`) is not counted; `additional`;
+ * - `treat_name_as` and the effect of a card (E4-19), `also` and `leave` (ADR 0219).
+ */
+final class AlternativeAndValuesTest extends InstructionTestCase
+{
+    public function testTwoActionsAreTwoOptionsOfAContainer(): void
+    {
+        $node = self::nodes('OP11-050')['t0.i0'];
+
+        self::assertTrue($node['resolved']);
+        self::assertSame([null, null, null], [$node['verb'], $node['predicate'], $node['target']]);
+        self::assertCount(2, $node['choices']);
+        [[$first], [$second]] = $node['choices'];
+        self::assertSame(['t0.i0.o0.i0', 'return', null], [$first['id'], $first['verb'], $first['link']]);
+        self::assertSame(['t0.i0.o1.i0', 'place', 'or'], [$second['id'], $second['verb'], $second['link']]);
+        self::assertSame('t0.i0.o0.i0.target', $second['target']['refersTo']);
+        self::assertSame(['deck_zone', 'bottom'], [$second['to']['zone'], $second['to']['position']]);
+    }
+
+    /** `reveal up to 1 red Event or up to 1 Character card …`: the elided verb; what follows takes up neither. */
+    public function testTwoGroupsAreTwoOptionsAndAPronounAfterThemIsOpen(): void
+    {
+        $nodes = self::nodes('OP12-017');
+        [[$first], [$second]] = $nodes['t0.i1']['choices'];
+
+        self::assertSame(['reveal', 'reveal'], [$first['verb'], $second['verb']]);
+        self::assertSame(['up_to_n', 'up_to_n'], [$first['target']['quantity']['quantity'],
+            $second['target']['quantity']['quantity']]);
+        self::assertTrue($nodes['t0.i1']['resolved']);
+        self::assertNull($nodes['t0.i2']['target']['refersTo']);
+        self::assertFalse($nodes['t0.i2']['resolved']);
+    }
+
+    /**
+     * What is NOT an alternative between two instructions: two zones, two verbs sharing one object, a group without
+     * its own quantity, the recipient of a gift, text left after the last option.
+     *
+     * @return iterable<string, array{string, string, string}>
+     */
+    public static function notAlternatives(): iterable
+    {
+        yield 'two zones' => ['EB01-060', 't0.i0', 'or trash'];
+        yield 'two verbs, one object' => ['EB05-043', 't0.i0',
+            "or rest up to 1 of your opponent's Characters with a cost of 6 or less"];
+        yield 'one quantity, two groups' => ['OP03-096', 't0.i0', "or your opponent's Stages with a cost of 3 or less"];
+        yield 'two recipients' => ['ST15-002', 't0.i0', 'or 1 of your Characters'];
+        yield 'text left after the options' => ['OP13-035', 't0.i0', 'or up to 1 of your DON!! cards as active'];
+    }
+
+    #[DataProvider('notAlternatives')]
+    public function testWhatIsNotAnAlternativeIsLeft(string $card, string $id, string $left): void
+    {
+        $node = self::nodes($card)[$id];
+
+        self::assertSame([], $node['choices']);
+        self::assertFalse($node['resolved']);
+        self::assertSame($left, $node['_unparsed'][0]['text']);
+    }
+
+    public function testACountIsTheModifiersValue(): void
+    {
+        $node = self::nodes('OP01-083')['t0.i0'];
+        $count = $node['modifier']['value'];
+
+        self::assertTrue($node['resolved']);
+        self::assertSame([2, 1000], [$count['divisor'], $count['multiplier']]);
+        self::assertSame(['t0.i0.count', 'Events in your trash', null], [$count['counted']['id'],
+            $count['counted']['source']['text'], $count['counted']['quantity']]);
+        self::assertSame('for every 2 Events in your trash', $count['source']['text']);
+        self::assertSame('+1000 power', $node['modifier']['source']['text']);
+    }
+
+    /** `for each of` (the lexicon 1.7), a sign carried by the multiplier, a count qualified past its group: not read. */
+    public function testACountOfEachAndOneNotRead(): void
+    {
+        $each = self::nodes('P-024')['t0.i0']['modifier']['value'];
+        $given = self::nodes('OP15-008')['t1.i0'];
+
+        self::assertSame([1, 1000, 'your Characters'], [$each['divisor'], $each['multiplier'],
+            $each['counted']['source']['text']]);
+        self::assertSame(-1000, $given['modifier']['value']);
+        self::assertFalse($given['resolved']);
+    }
+
+    public function testTreatThisCardsNameAsIsTheVerbAndTheName(): void
+    {
+        $node = self::nodes('OP01-121')['t0.i0'];
+
+        self::assertTrue($node['resolved']);
+        self::assertTrue($node['also']);
+        self::assertSame(['treat_name_as', 'this card'], [$node['verb'], $node['target']['source']['text']]);
+        self::assertSame(['reference' => 'name', 'text' => 'Kouzuki Oden', 'target' => null], $node['name']);
+    }
+
+    /** Two names (`as [Trafalgar Law] and [Donquixote Rosinante]`): `name` holds one; the second is never an object. */
+    public function testASecondNameIsLeft(): void
+    {
+        $node = self::nodes('EB04-038')['t0.i0'];
+
+        self::assertFalse($node['resolved']);
+        self::assertSame('and [Donquixote Rosinante]', $node['_unparsed'][0]['text']);
+    }
+
+    public function testTheEffectOfACardIsTheTargetOfActivate(): void
+    {
+        $node = self::nodes('OP01-115', 'trigger')['g0.i0'];
+
+        self::assertTrue($node['resolved']);
+        self::assertSame(['g0.i0.target', 'main', 'g0.i0.target.of', 'this card'], [$node['target']['id'],
+            $node['target']['window'], $node['target']['of']['id'], $node['target']['of']['source']['text']]);
+    }
+
+    public function testRemovedFromTheFieldIsLeave(): void
+    {
+        $node = self::nodes('OP02-027')['t0.i0'];
+
+        self::assertTrue($node['resolved']);
+        self::assertSame(['leave', 'cannot', 'field'], [$node['verb'], $node['predicate'], $node['from']['zone']]);
+        self::assertSame(['card_effect', 'opponents'], [$node['cause']['cause'], $node['cause']['owner']]);
+    }
+}

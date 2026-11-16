@@ -3,7 +3,7 @@
   "$id": "onepiece/instructions.schema.json",
   "title": "One Piece Card Game — les verbes d'instruction",
   "description": "Les verbes qu'un effet ordonne, à l'impératif (« Draw », « rest ») ; une forme à la troisième personne (« … draws ») ou optionnelle (« … may add ») est le même verbe. `K.O.` et `trash` sont des mots-clefs du chapitre 10 (`role: instruction`) : ils sont des références, pas des entrées.",
-  "$comment": "Version 1.2 (one-piece E4/1.4.3, ADR 0217 : `attack`, l'action d'attaquer qu'une instruction permet ou interdit (7.1), distincte de l'événement `attacks` de `predicates.json` ; 1.1 : one-piece E4/1.2.1, ADR 0216 : `treat_name_as`, le verbe de « Also treat this card's name as [X] » (2.1.3) ; 1.0 : one-piece E4/1.3, ADR 0209). Une entrée NOMME un élément du texte de carte et dit ce qu'il fait ; elle ne porte AUCUNE forme imprimée — c'est le lexique (E4/1.4) qui relie une forme anglaise à un identifiant. `evidence` pointe vers les lignes du recensement (E4/0.2, `onepiece:ast:census --format=json --limit=0`) que l'entrée couvre : `censusForm` est la clef NORMALISÉE de la ligne (N, {T}, [NAME]…), une adresse de mesure qu'aucun compilateur ne lit.",
+  "$comment": "Version 1.3 (one-piece E4/2.4.2, ADR 0219 : `leave`, quitter une zone (4.11), que les cartes impriment « removed from the field » ; 1.2 : one-piece E4/1.4.3, ADR 0217 : `attack`, l'action d'attaquer qu'une instruction permet ou interdit (7.1), distincte de l'événement `attacks` de `predicates.json` ; 1.1 : one-piece E4/1.2.1, ADR 0216 : `treat_name_as`, le verbe de « Also treat this card's name as [X] » (2.1.3) ; 1.0 : one-piece E4/1.3, ADR 0209). Une entrée NOMME un élément du texte de carte et dit ce qu'il fait ; elle ne porte AUCUNE forme imprimée — c'est le lexique (E4/1.4) qui relie une forme anglaise à un identifiant. `evidence` pointe vers les lignes du recensement (E4/0.2, `onepiece:ast:census --format=json --limit=0`) que l'entrée couvre : `censusForm` est la clef NORMALISÉE de la ligne (N, {T}, [NAME]…), une adresse de mesure qu'aucun compilateur ne lit.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -15,7 +15,7 @@
   "properties": {
     "version": {
       "description": "La version de CE schéma que le fichier porte.",
-      "const": "1.2"
+      "const": "1.3"
     },
     "source": {
       "description": "Le document et la révision contre lesquels chaque `rule` se lit.",

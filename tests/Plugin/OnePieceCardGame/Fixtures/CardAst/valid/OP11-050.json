@@ -11,7 +11,7 @@
     "alternative_actions"
   ],
   "artifact": {
-    "schemaVersion": "1.3",
+    "schemaVersion": "1.4",
     "card": "OP11-050",
     "language": "en",
     "text": [
@@ -58,6 +58,7 @@
                 "resolved": true,
                 "link": null,
                 "optional": false,
+                "also": false,
                 "condition": null,
                 "actor": null,
                 "verb": "trash",
@@ -147,6 +148,7 @@
             "resolved": true,
             "link": null,
             "optional": false,
+            "also": false,
             "condition": null,
             "actor": null,
             "verb": null,
@@ -175,6 +177,7 @@
                   "resolved": true,
                   "link": null,
                   "optional": false,
+                  "also": false,
                   "condition": null,
                   "actor": null,
                   "verb": "return",
@@ -255,6 +258,7 @@
                   "resolved": true,
                   "link": "or",
                   "optional": false,
+                  "also": false,
                   "condition": null,
                   "actor": null,
                   "verb": "place",
@@ -263,8 +267,8 @@
                     "id": "t0.i0.o1.i0.target",
                     "source": {
                       "text": "it",
-                      "start": 104,
-                      "end": 106
+                      "start": 157,
+                      "end": 159
                     },
                     "resolved": true,
                     "quantity": null,

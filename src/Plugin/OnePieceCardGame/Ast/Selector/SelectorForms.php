@@ -185,6 +185,22 @@ final class SelectorForms
         return false;
     }
 
+    /**
+     * How many code points of a `read` suffix (the possessive) end a printed text, `0` when none does: what a caller
+     * takes off a possessor's source (`this card's` → `this card`, E4/2.4.2).
+     */
+    public function suffixLength(string $text): int
+    {
+        $folded = strtr($text, $this->equivalents);
+        foreach ($this->suffixes as $suffix) {
+            if (str_ends_with($folded, $suffix)) {
+                return mb_strlen($suffix);
+            }
+        }
+
+        return 0;
+    }
+
     private function suffixed(string $matched, LexiconForm $form): bool
     {
         $folded = strtr($matched, $this->equivalents);

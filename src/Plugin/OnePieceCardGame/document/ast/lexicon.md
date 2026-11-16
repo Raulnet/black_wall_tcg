@@ -7,9 +7,12 @@ compilateur : `[On Play]` est `keywords:on_play`, `up to {n}` est `selector:up_t
 une entrée et disent ce qu'elle fait ; ils ne portent aucune forme imprimée. Le lexique ne redéfinit aucune entrée : il
 la désigne par son dictionnaire et son identifiant. Les dictionnaires qu'il couvre forment une liste fermée
 (`Lexicon.schema.json`) : les treize de la E4/1.3 et `keywords.json`, `causes.json` (« in battle », « by … effect ») et
-`values.json` (« the number of », « for every », « an additional »), qui ne sont la valeur d'aucun `enum` du schéma
-`CardAst` et nomment ce que le lexique relie aux nœuds `Cause`, `Count` et au drapeau `Modifier.additional`
-([ADR 0217](../../../../../docs/adr/0217-le-lexique-du-compilateur-one-piece-apres-le-schema-1-2.md)).
+`values.json` (« the number of », « for every », « for each of », « an additional », « also »), qui ne sont la valeur
+d'aucun `enum` du schéma `CardAst` et nomment ce que le lexique relie aux nœuds `Cause`, `Count` et aux drapeaux
+`Modifier.additional` et `Instruction.also`
+([ADR 0217](../../../../../docs/adr/0217-le-lexique-du-compilateur-one-piece-apres-le-schema-1-2.md),
+[ADR 0219](../../../../../docs/adr/0219-leave-et-also-entrent-dans-le-schema-cardast-one-piece-1-4.md)). Le verbe
+`leave` (4.11) a la forme `removed` (« cannot be removed from the field »), lue après un auxiliaire et `be`.
 
 | fichier | rôle |
 |---|---|
@@ -167,7 +170,7 @@ liste exacte.
 | `equal to` | `selector:equal` | `equal to or less than` (`selector:or_less`) | la plus longue l'emporte |
 | `an` | `selector:indefinite` | `an additional` (`values:additional`) | devant un modificateur, « an additional » ; « additional DON!! card » (EB04-031) n'est pas un modificateur, et reste un mot |
 
-Aucune forme ne commence par `for` hors de `for every` et `for each` : les cartes anglaises n'impriment aucune durée en
+Aucune forme ne commence par `for` hors de `for every`, `for each` et `for each of` : les cartes anglaises n'impriment aucune durée en
 « for » — il n'y a pas de recouvrement à déclarer.
 
 ## Ce qui se lit sans forme propre

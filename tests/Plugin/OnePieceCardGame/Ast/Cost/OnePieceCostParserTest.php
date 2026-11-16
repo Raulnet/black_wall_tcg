@@ -66,9 +66,9 @@ final class OnePieceCostParserTest extends TestCase
         self::assertSame([], self::schemaErrors($parsed->node));
     }
 
-    public function testTwoFixturesCarryACost(): void
+    public function testThreeFixturesCarryACost(): void
     {
-        self::assertCount(2, iterator_to_array(self::fixtureCosts()));
+        self::assertCount(3, iterator_to_array(self::fixtureCosts()));
     }
 
     /**
@@ -231,15 +231,32 @@ final class OnePieceCostParserTest extends TestCase
         self::assertSame([], self::schemaErrors($parsed->node));
     }
 
+    /**
+     * `trash 1 of your … Characters or 1 card from your hand`: the second group reads a zone the first does not, which
+     * the alternative does not guess (E4/2.4.2) — the rest is kept.
+     */
     public function testAHalfReadCostKeepsTheRest(): void
     {
-        $parsed = self::firstCost('OP17-020');
+        $parsed = self::firstCost('OP13-079');
         $instruction = $parsed->actions()[0]['instruction'];
 
         self::assertSame(ParsedCost::PARTIAL, $parsed->status());
         self::assertSame('trash', $instruction['verb']);
         self::assertFalse($instruction['resolved']);
-        self::assertSame('or rest 1 of your DON!! cards', $instruction['_unparsed'][0]['text']);
+        self::assertSame('or 1 card from your hand', $instruction['_unparsed'][0]['text']);
+        self::assertSame([], self::schemaErrors($parsed->node));
+    }
+
+    /** `trash 1 card from your hand or rest 1 of your DON!! cards` (E4/2.4.2): a cost offers two actions. */
+    public function testACostOfTwoActionsIsAnAlternative(): void
+    {
+        $parsed = self::firstCost('OP17-020');
+        $instruction = $parsed->actions()[0]['instruction'];
+
+        self::assertSame(ParsedCost::RESOLVED, $parsed->status());
+        self::assertSame([null, 2], [$instruction['verb'], \count($instruction['choices'])]);
+        self::assertSame(['trash', 'rest'], [$instruction['choices'][0][0]['verb'], $instruction['choices'][1][0]['verb']]);
+        self::assertSame('or', $instruction['choices'][1][0]['link']);
         self::assertSame([], self::schemaErrors($parsed->node));
     }
 

@@ -52,13 +52,17 @@ final class ActorCauseZoneTest extends InstructionTestCase
         self::assertSame(['character_card'], $node['target']['categories']);
     }
 
-    /** `can also attack`: the permission is read, `also` — which no dictionary reads — is left, the node unresolved. */
-    public function testAlsoIsLeftAndThePermissionRead(): void
+    /**
+     * `can also attack` (E4/2.4.2, ADR 0219): the permission is read, `also` is the flag `Instruction.also` — it adds to
+     * the rule, replacing nothing —, the node resolved; a permission printed without it keeps the flag down.
+     */
+    public function testAlsoIsTheFlagOfThePermission(): void
     {
         $node = self::nodes('OP01-021')['t0.i0'];
 
-        self::assertFalse($node['resolved']);
-        self::assertSame(['also'], array_column($node['_unparsed'], 'text'));
+        self::assertTrue($node['resolved']);
+        self::assertTrue($node['also']);
+        self::assertArrayNotHasKey('_unparsed', $node);
         self::assertSame(['attack', 'can'], [$node['verb'], $node['predicate']]);
         self::assertSame(['this', ['character']], [$node['actor']['owner'], $node['actor']['categories']]);
         self::assertSame(['opponents', ['character']], [$node['target']['owner'], $node['target']['categories']]);

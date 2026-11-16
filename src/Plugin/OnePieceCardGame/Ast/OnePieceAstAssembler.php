@@ -33,7 +33,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  */
 final class OnePieceAstAssembler
 {
-    public const SCHEMA_VERSION = '1.3';
+    public const SCHEMA_VERSION = '1.4';
 
     private const SECTIONS = ['text' => 'text', 'trigger' => 'triggerText'];
 

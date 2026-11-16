@@ -11,7 +11,7 @@
     "actor"
   ],
   "artifact": {
-    "schemaVersion": "1.3",
+    "schemaVersion": "1.4",
     "card": "OP01-038",
     "language": "en",
     "text": [
@@ -59,6 +59,7 @@
             "resolved": true,
             "link": null,
             "optional": false,
+            "also": false,
             "condition": null,
             "actor": null,
             "verb": "ko",
@@ -171,6 +172,7 @@
             "resolved": true,
             "link": null,
             "optional": false,
+            "also": false,
             "condition": null,
             "actor": {
               "id": "t1.i0.actor",
@@ -251,6 +253,7 @@
             "resolved": true,
             "link": "and",
             "optional": false,
+            "also": false,
             "condition": null,
             "actor": null,
             "verb": "trash",

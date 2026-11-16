@@ -3,7 +3,7 @@
   "from": "OP01-024",
   "error": "$.text[0].instructions[0].cause: no branch of anyOf",
   "artifact": {
-    "schemaVersion": "1.3",
+    "schemaVersion": "1.4",
     "card": "OP01-024",
     "language": "en",
     "text": [
@@ -42,6 +42,7 @@
             "resolved": true,
             "link": null,
             "optional": false,
+            "also": false,
             "condition": null,
             "actor": null,
             "verb": "ko",
@@ -166,6 +167,7 @@
             "resolved": true,
             "link": null,
             "optional": false,
+            "also": false,
             "condition": null,
             "actor": null,
             "verb": "give_don",

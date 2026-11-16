@@ -35,6 +35,10 @@ final class ReferenceResolver
                 $node['value']['of'] = $this->resolve($node['value']['of']);
             }
         }
+        if (\array_key_exists('verb', $node) && \is_array($node['name'] ?? null)) {
+            // The name `treat_name_as` gives (E4/2.4.2): a reference of an instruction, not of a filter.
+            $node['name'] = $this->value($node['name'], false);
+        }
         foreach ($node as $key => $value) {
             if (\is_array($value) && $key !== 'source' && $key !== '_unparsed' && $key !== 'value') {
                 $node[$key] = $this->resolve($value);

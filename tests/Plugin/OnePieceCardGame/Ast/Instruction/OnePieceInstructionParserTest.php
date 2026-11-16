@@ -304,7 +304,7 @@ final class OnePieceInstructionParserTest extends InstructionTestCase
 
     public function testAClauseWithNoVerbOfTheDictionariesIsOneUnresolvedInstruction(): void
     {
-        $parsed = self::clauses('EB02-016')[0];
+        $parsed = self::clauses('OP02-120')[0];
 
         self::assertSame(ParsedClause::UNRESOLVED, $parsed->status());
         self::assertSame([null, null], [$parsed->instructions[0]['verb'], $parsed->instructions[0]['predicate']]);

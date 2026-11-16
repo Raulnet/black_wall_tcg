@@ -103,6 +103,10 @@ final class Diagnostics
                 }
             }
         }
+        $name = \array_key_exists('verb', $node) && \is_array($node['name'] ?? null) ? $node['name'] : null;
+        if ($name !== null && $name['target'] === null) {
+            $found[] = self::make(self::DANGLING, $section, $here, (array) $node['source']);
+        }
         $reported = false;
         foreach ((array) ($node['_unparsed'] ?? []) as $fragment) {
             $found[] = self::make(self::UNPARSED, $section, $here, (array) $fragment);

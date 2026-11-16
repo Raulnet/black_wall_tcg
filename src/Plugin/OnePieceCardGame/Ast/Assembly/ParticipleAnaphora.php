@@ -20,13 +20,15 @@ use App\Plugin\OnePieceCardGame\Ast\Selector\ParsedSelector;
  * group is NOT resolved — `resolved: false`, the participle in `_unparsed`, and every node holding it unresolved
  * too: a group read « the card » would be a reading resolved and false. Last, an anaphora that took up the
  * participle's node
- * (`… place the revealed card at the bottom …, then …`) is followed to the participle's own referent.
+ * (`… place the revealed card at the bottom …, then …`) is followed to the participle's own referent. The targets of
+ * the options of an ALTERNATIVE (E4/2.4.2) are referents inside it, never after it: « Select your Leader or 1 of your
+ * … Characters. Change the attack target to the selected card » designates whichever was selected — not resolved.
  */
 final class ParticipleAnaphora
 {
     private const PLAYERS = ['self_player', 'opponent_player'];
 
-    /** @var list<array{verb: string, referent: string}> */
+    /** @var list<array{verb: string, referent: ?string}> a `null` referent: an option of an alternative (E4/2.4.2) */
     private array $candidates = [];
 
     /** @var array<string, string> a participle node's id => the referent it took up */
@@ -56,6 +58,7 @@ final class ParticipleAnaphora
     private function walk(array $node): array
     {
         $failed = false;
+        $before = \count($this->candidates);
         if (isset($node[ParsedSelector::PARTICIPLE])) {
             [$node, $failed] = $this->take($node);
         }
@@ -67,6 +70,13 @@ final class ParticipleAnaphora
         }
         if ($failed && \array_key_exists('resolved', $node)) {
             $node['resolved'] = false;
+        }
+        if (self::isAlternative($node)) {
+            // What an option of an alternative read is one option's (E4/2.4.2): a participle after it designates
+            // whichever option was applied, which no `refersTo` names.
+            for ($index = $before; $index < \count($this->candidates); ++$index) {
+                $this->candidates[$index]['referent'] = null;
+            }
         }
         if (\array_key_exists('verb', $node) && \array_key_exists('target', $node) && \is_string($node['verb'])) {
             foreach (['target', 'recipient'] as $field) {
@@ -112,6 +122,13 @@ final class ParticipleAnaphora
         }
 
         return [$ordered, true];
+    }
+
+    /** @param array<mixed> $node */
+    private static function isAlternative(array $node): bool
+    {
+        return \array_key_exists('verb', $node) && $node['verb'] === null && ($node['predicate'] ?? null) === null
+            && ($node['choices'] ?? []) !== [];
     }
 
     private function enter(mixed $selector, string $verb): void

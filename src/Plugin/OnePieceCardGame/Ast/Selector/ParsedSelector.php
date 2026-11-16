@@ -24,7 +24,13 @@ use App\Plugin\OnePieceCardGame\Ast\Lexing\TokenKind;
  *   `refersTo`, which only the caller can fill ({@see self::withReferent()});
  * - `$possessive` — the group ended on the possessive `'s` (`your Leader's`): what it owns follows;
  * - `$candidates` — for a form the lexicon declares ambiguous and the position could not decide, every candidate;
- * - `$filters` — for a `Filter` reading (`the {Navy} type` after `has`), the `Filter` nodes read.
+ * - `$filters` — for a `Filter` reading (`the {Navy} type` after `has`), the `Filter` nodes read;
+ * - `$effect` — the EFFECT the group possesses (`this card's [Main] effect`, E4/2.4.2): the window keyword printed
+ *   before it, whether nothing else is printed (`plain`), the group's resolution without it, the possessor's source
+ *   and the whole source. The node keeps the effect in `_unparsed`, unresolved: only a verb's reader, which knows the
+ *   effect is its object, makes it a `CardEffect`;
+ * - `$possessor` — for a possessive group, its source without the suffix (`this card`): the card itself, which a
+ *   verb that reads what follows (`treat this card's name as`) takes as its target.
  */
 final readonly class ParsedSelector
 {
@@ -46,6 +52,8 @@ final readonly class ParsedSelector
      * @param array<string, mixed>|null $zone
      * @param list<LexiconEntry>        $candidates
      * @param list<array<string, mixed>> $filters    for a `Filter` reading, the filters read
+     * @param array<string, mixed>|null  $effect     the effect the group possesses
+     * @param array{text: string, start: int, end: int}|null $possessor a possessive group's source without its suffix
      */
     public function __construct(
         public SelectorReading $reading,
@@ -59,6 +67,8 @@ final readonly class ParsedSelector
         public bool $possessive = false,
         public array $candidates = [],
         public array $filters = [],
+        public ?array $effect = null,
+        public ?array $possessor = null,
     ) {
     }
 
@@ -131,6 +141,8 @@ final readonly class ParsedSelector
             $this->possessive,
             $this->candidates,
             $this->filters,
+            $this->effect,
+            $this->possessor,
         );
     }
 

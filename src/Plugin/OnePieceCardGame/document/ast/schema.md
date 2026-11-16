@@ -198,11 +198,17 @@ l'[ADR 0214](../../../../../docs/adr/0214-le-schema-cardast-one-piece-monte-en-1
 elle les **permet**, et le compilateur les écrit à mesure que ses parseurs les apprennent : l'acteur, la cause,
 l'événement d'une fenêtre et la zone objet le sont (E4/2.4.1, [`instruction.md`](instruction.md#acteur)) ; l'anaphore
 par participe, le fait passé, l'alternative, le pluriel nu et la `CardValue` aussi (E4/2.3.2,
-[`selector.md`](selector.md)) ; les autres champs sont encore à `null` ou `false`. Chaque famille a une fixture **du contrat** (`tests/Plugin/OnePieceCardGame/Fixtures/CardAst/contract/`),
+[`selector.md`](selector.md)) ; l'alternative entre deux actions, le `Count`, `additional`, `treat_name_as` et le
+`CardEffect` aussi (E4/2.4.2, [`instruction.md`](instruction.md#alternative)). Chaque famille a eu une fixture **du contrat** (`tests/Plugin/OnePieceCardGame/Fixtures/CardAst/contract/`, vide depuis la E4/2.4.2),
 l'artefact d'aujourd'hui d'une carte réelle où les nœuds de la famille sont écrits à la main comme le schéma les veut,
 relus contre le texte anglais ; `producedBy` nomme la task dont le parseur les produira, et cette task la déplace dans
-`valid/` (ou dans un test d'or) le jour où sa sortie lui est égale — `OP01-024`, `OP01-038`, `OP01-069` et `EB01-057`
-y sont. `CardAstContractFixturesTest` les tient valides, et compte une famille dans les deux dossiers.
+`valid/` (ou dans un test d'or) le jour où sa sortie lui est égale — toutes y sont. `CardAstContractFixturesTest`
+les tient valides, où qu'elles soient, et y compte chaque famille.
+
+**La 1.4** ([ADR 0219](../../../../../docs/adr/0219-leave-et-also-entrent-dans-le-schema-cardast-one-piece-1-4.md))
+ajoute le verbe `leave` (4.11, « removed from the field ») à `InstructionId` et le drapeau **exigé**
+`Instruction.also` : l'instruction s'ajoute à ce que les règles ou la carte permettent déjà sans le remplacer (« can
+also attack », « Also treat this card's name as »), `false` quand le texte ne l'imprime pas.
 
 | nœud ou champ | ce qu'il porte | carte témoin (fixture) | règle | appris par |
 |---|---|---|---|---|

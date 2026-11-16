@@ -116,8 +116,9 @@ final readonly class InstructionVocabulary
 
     /**
      * The longest form of a group (`and`, `or`, `if`, `then`, `self`, `destination`, `direction`, `modifier`,
-     * `duration`, `state`, `predicate`, `phase`, `cause`, `indefinite`, and the markers `negation` and `next`) at `$index`: the index after it and the entry id, or
-     * `null`.
+     * `duration`, `state`, `predicate`, `phase`, `cause`, `indefinite`, the `values` entries — `count`, `for_every`,
+     * `additional`, `also` —, and the markers `negation` and `next`) at `$index`: the index after it and the entry id,
+     * or `null`.
      *
      * @return array{int, string}|null
      */
@@ -192,6 +193,7 @@ final readonly class InstructionVocabulary
             $entry->dictionary === 'predicates' => 'predicate',
             $entry->dictionary === 'phases' => 'phase',
             $entry->dictionary === 'causes' => 'cause',
+            $entry->dictionary === 'values' => $entry->id,
             $entry->dictionary === 'connectors' && \in_array($entry->id, self::CONNECTORS, true) => $entry->id,
             default => null,
         };

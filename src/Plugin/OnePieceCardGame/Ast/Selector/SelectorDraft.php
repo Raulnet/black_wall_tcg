@@ -37,6 +37,12 @@ final class SelectorDraft
 
     public bool $possessive = false;
 
+    /**
+     * @var array{keyword: ?string, plain: bool, resolved: bool, possessor: array{text: string, start: int, end: int},
+     *            source: array{text: string, start: int, end: int}}|null the EFFECT the group possesses (E4/2.4.2)
+     */
+    public ?array $effect = null;
+
     /** A card name stands as the head of the group, with no category printed (`up to 1 [Enel] with a cost of 7`). */
     public bool $headless = false;
 

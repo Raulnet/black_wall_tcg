@@ -15,6 +15,9 @@ base, ni horloge — et la même clause, dans le même contexte, rend les mêmes
 | `Ast/Instruction/DeclarativeReader.php` | la phrase déclarative : le sujet, le prédicat, l'auxiliaire |
 | `Ast/Instruction/ConditionReader.php` | la condition : feuille ou composée, l'événement d'une fenêtre |
 | `Ast/Instruction/CauseReader.php` | la cause d'un verbe ou d'un événement (`in battle`, `by your opponent's effects`) |
+| `Ast/Instruction/Alternative.php` | l'alternative entre deux actions ou deux groupes, une instruction-conteneur ([`#alternative`](#alternative)) |
+| `Ast/Instruction/ValueReader.php` | le modificateur, son drapeau `additional` et le compte qui le suit ([`#valeurs`](#valeurs)) |
+| `Ast/Instruction/CardEffectTarget.php` | l'effet d'une carte comme cible ([`#effet`](#effet)) |
 | `Ast/Instruction/AnaphoraScope.php` | les sélecteurs qu'une anaphore peut reprendre, et la règle qui choisit |
 | `Ast/Instruction/InstructionVocabulary.php`, `VerbForm.php`, `TokenSpan.php` | ce que les lecteurs lisent du lexique, compilé ; les jetons et leurs positions |
 | `Ast/Instruction/ImperativeDraft.php`, `ReadImperative.php`, `InstructionNode.php` | l'instruction en cours de lecture, lue, et sa forme au schéma |
@@ -71,6 +74,8 @@ Le corps (`Clause::body()`) se lit de gauche à droite. À chaque pas, dans cet 
 
 Après une instruction :
 
+- **`or`** (une virgule devant permise) ouvre l'option suivante d'une **alternative** quand une option entière s'ouvre
+  derrière lui : l'instruction lue devient la première option d'un conteneur ([`#alternative`](#alternative)) ;
 - **`if`** ouvre une condition qui court jusqu'à la fin du corps (« Draw 1 card **if you have 5 or less cards in your
   hand** ») : c'est la condition de cette instruction, dont la source s'étend sur elle ;
 - **`and`** (une virgule devant permise) ouvre l'instruction suivante, `link: and`, quand l'une des lectures 2 à 4
@@ -136,8 +141,9 @@ défaut du recensement, qui coupait le sujet trop tôt. Puis :
 - **un auxiliaire** (`would`, `cannot`, `can`, `will not`) suivi d'une forme de `is` (`be`) et d'un verbe est un
   **passif** (« this Character would **be K.O.'d** » : `would` et `ko`, le sujet restant la cible) ; `is` suivi d'un
   verbe aussi ; un auxiliaire suivi d'un verbe sans `be` est un **actif** (« Your opponent cannot **activate** … ») : le
-  sujet est celui qui agit, l'**acteur** ([`#acteur`](#acteur)), et l'objet devient la cible ; un mot qu'aucun
-  dictionnaire ne lit entre l'auxiliaire et le verbe (« can **also** attack ») reste dans `_unparsed`, le verbe lu ;
+  sujet est celui qui agit, l'**acteur** ([`#acteur`](#acteur)), et l'objet devient la cible ; « also » entre
+  l'auxiliaire et le verbe (« can **also** attack ») est le drapeau `also` ([`#valeurs`](#valeurs)), tout autre mot
+  qu'aucun dictionnaire ne lit à cette place reste dans `_unparsed`, le verbe lu ;
 - **le marqueur du repli `predicate_negation`** devant le prédicat (« do not become ») : une `Instruction` ne porte pas
   `negated`, si bien que le marqueur reste dans `_unparsed` et le nœud non résolu — jamais lu comme le positif ;
 - **les compléments** sont ceux de l'impératif.
@@ -157,8 +163,7 @@ sujet est l'acteur.
   n'a pas d'acteur (`null`, le joueur de l'effet), **sauf** un verbe à la troisième personne (le repli
   `third_person`) après `and` : son sujet élidé est l'acteur de l'instruction d'avant, dans la clause ou à la fin de la
   clause précédente (« Your opponent trashes 1 card from their hand **and reveals** their hand » —
-  `InstructionContext::$actor`). « also » (« can also attack ») n'a ni forme ni champ : la permission est lue, le mot
-  reste ;
+  `InstructionContext::$actor`) ;
 - **la cause** (`CauseReader`, `causes.json`, 10.2.1.3) est un complément : `in battle` (`battle`), `in battle by` et
   son **auteur**, un sélecteur `{instruction}.cause` (« by Leaders », « by ＜Strike＞ attribute Characters ») ; `by` ou
   `using` devant un **groupe d'effet** (catégorie `effect`) est `card_effect`, le propriétaire de l'effet (`your`,
@@ -167,6 +172,72 @@ sujet est l'acteur.
   (« your own effects », « effects of Characters without … ») laisse ce surplus dans `_unparsed` ;
 - **la zone objet** d'un verbe est une zone imprimée sans préposition à la place de la cible (« shuffle your deck »,
   « reveals their hand ») : `zone`, ni `from` ni `to` (3.2.4).
+
+## L'alternative
+
+<a id="alternative"></a>
+
+**Une alternative** (8.4.4, E4/2.4.2, `Alternative`) : « Return up to 1 Character … to the owner's hand **or place it at
+the bottom of their deck** », « reveal up to 1 red Event **or up to 1 Character card with a cost of 3 or more** ». Le
+joueur de l'effet applique UNE option. C'est le `choices` d'une **instruction-conteneur** — ni verbe, ni prédicat, ni
+cible —, une instruction par option : la première, déjà lue, passe sous `{conteneur}.o0.i0` ; chacune après `or` est
+lue sous `{conteneur}.o{k}.i0`, son lien `or`. Le conteneur prend la place de la première : son identifiant, son lien,
+son `you may`. Une anaphore d'une option reprend ce que les options d'avant ont lu (« or place **it** ») : la portée
+résout les options dans l'ordre (`AnaphoraScope::resolveOptions()`).
+
+**Une option ne se lit qu'entière, et sous deux formes** — une lecture n'est jamais approchée :
+
+- **un impératif** à sa forme de base (`place`, `add`, `rest`) qui agit sur quelque chose, une cible ou une zone
+  objet ; un participe (« or rested by … ») ou une troisième personne ferme autre chose ;
+- **l'objet du verbe élidé** (« … or up to 1 of … »), comme l'objet de `and`, seulement quand le groupe imprime sa
+  propre quantité et lit exactement les compléments que la première option a lus.
+
+Ne forment **pas** une alternative, et restent dans `_unparsed` : deux zones (« from your hand **or trash** »,
+[`schema.md`](schema.md#dehors)) ; deux verbes pour un objet (« K.O. **or rest** up to 1 … ») ; deux groupes d'une
+seule quantité (« up to 1 X **or** your opponent's Stages », « [Sanji] **or** Event card ») ; deux destinataires
+(« to your Leader **or 1 of your Characters** ») ; un complément imprimé une fois après la dernière option (« … or up to
+1 [Nico Robin] **from your hand** ») ; du texte laissé après la dernière option (« Set this Character or up to 1 of your
+DON!! cards **as active** »).
+
+**Ce qui suit une alternative** n'en reprend aucune option : une anaphore après elle (« Then, add **it** to your
+hand ») désigne celle qui a été appliquée, qu'aucun `refersTo` ne nomme — elle reste ouverte, comme l'anaphore par
+participe que l'assembleur résout ([`assembler.md`](assembler.md)). Le parseur de coûts lit l'alternative de la même
+façon (« trash 1 card from your hand **or rest 1 of your DON!! cards** »).
+
+## Les valeurs, le nom, l'effet d'une carte, quitter le terrain
+
+<a id="valeurs"></a>
+
+- **`additional`** (`values:additional`, `ValueReader`) : « gains **an additional** +2000 power » — le drapeau
+  `Modifier.additional`, lu seulement devant un modificateur ; la source du modificateur ouvre sur le marqueur.
+  « give up to 1 additional DON!! card » n'en est pas un.
+- **Le compte** (`values:for_every`, 1.3.6) : un complément d'une instruction qui a lu un modificateur chiffré. Le
+  groupe qui suit le marqueur (« for every », « for each », « for each of ») est le sélecteur `{instruction}.count` ; un
+  nombre imprimé en tête (« for every **2** Events », « for every **3** of your rested DON!! cards ») est le
+  **diviseur** — une quantité `exactly_n` sans comparateur, ôtée du groupe, dont la source commence alors après lui —,
+  sinon 1 ; la valeur imprimée du modificateur, son signe avec elle, est le **multiplicateur**. Le groupe compté doit
+  finir le compte (fin, ponctuation, connecteur, durée) : « for every DON!! card **given to that Character** » qualifie
+  les cartes comptées au-delà de ce que le groupe lit, et rien n'est lu.
+- **`also`** (`values:also`, ADR 0219) : le drapeau `Instruction.also`, l'instruction **s'ajoute** à ce que les règles
+  ou la carte permettent déjà sans le remplacer — après un auxiliaire (« can **also** attack ») ou en tête d'un
+  impératif (« **Also** treat … ») ; la source ouvre sur le marqueur.
+- **`treat_name_as`** (2.1.3) : la forme `treat {selector} name as` ; le groupe possessif du trou est la carte, sa
+  source sans le suffixe (« this card »), et le nom imprimé après la forme est `Instruction.name`, une `Reference` que
+  l'assembleur résout. Deux noms (« as [Trafalgar Law] **and** [Donquixote Rosinante] ») : `name` n'en porte qu'un, le
+  second reste — jamais l'objet d'un verbe élidé.
+
+<a id="effet"></a>
+
+- **L'effet d'une carte** (`CardEffectTarget`, 8.1.1) : « Activate **this card's [Main] effect** » → la cible est un
+  `CardEffect` — `of`, le sélecteur de la carte (`{target}.of`, sa source sans le suffixe possessif), et `window`, le
+  mot-clef de rôle `activation_window` ou `automatic_window` imprimé devant `effect`, `null` sans lui. Le parseur de
+  sélecteurs dit ce que le groupe possède ([`selector.md`](selector.md#non-resolu)) ; seul un possédé **simple** se lit
+  (la catégorie `effect`, et au plus un mot-clef de fenêtre devant elle). Une anaphore ne reprend jamais un
+  `CardEffect`.
+- **`leave`** (4.11, « Quitter », ADR 0219) : « **removed** from the field » — le déplacement d'une carte de sa zone vers
+  une autre, quelle qu'elle soit, au passif sous une interdiction ou un remplacement (« cannot be removed from the field
+  by your opponent's effects », « would be removed from the field ») ; la zone quittée est le `from`, la cause celle de
+  l'impératif.
 
 ## La condition
 
@@ -249,20 +320,24 @@ permet déjà la forme de plusieurs de ces familles, que les tasks E4/2.3.2 et E
 ([`schema.md`](schema.md#montee-1-2)) :
 
 - **un événement passé comme filtre** (« played this turn ») ;
-- **un compte calculé ou comparé** (« the number of », « equal to or less than », « less … than ») ;
-- **« for every », « for each »**, **« additional »**, **« treat this card's name as »** ;
+- **un compte VALEUR d'un filtre, d'une quantité ou d'une condition** (« with a cost equal to or less than the number
+  of … », « draw cards equal to the number of … », « If the number of … is equal to or less than … »), et un compte
+  imprimé avant son instruction (« For every DON!! card rested this way, … ») — seul le compte qui suit un modificateur
+  est lu ([`#valeurs`](#valeurs)) ;
 - **ce que la `Cause` ne porte pas** : l'effet d'une carte nommée (« using this Leader's effect », « by your {Navy} type
   card's effect » — le possessif d'un effet, au parseur de sélecteurs), « your own effects », « Character effects » ;
 - **un sujet que le parseur de sélecteurs ne lit pas** (« The selected Character cannot attack », « {X} type Characters
   other than your [Y] cannot be K.O.'d ») : l'instruction entière reste ;
 - **l'événement d'une fenêtre suivi d'une zone ou d'une durée** (« is returned to the owner's hand », « would be K.O.'d
   in battle during this turn ») : `ConditionLeaf` n'a ni zone ni durée ;
-- **une alternative** entre deux groupes ou deux actions (« … or up to 1 of … », « … or trash ») ;
-- **ce qu'un possessif possède** (« this card's [Main] effect ») : le parseur de sélecteurs le garde dans le
-  `_unparsed` du groupe ([`selector.md`](selector.md#non-resolu)) ;
-- **une fenêtre différée** dans une clause (« at the end of this turn ») ;
+- **une alternative** que la règle d'[`#alternative`](#alternative) ne forme pas (deux destinataires, deux zones, deux
+  verbes pour un objet, deux groupes d'une quantité) ;
+- **ce qu'un possessif possède** quand ce n'est pas un effet simple (« your opponent's Character's effect ») : le
+  parseur de sélecteurs le garde dans le `_unparsed` du groupe ([`selector.md`](selector.md#non-resolu)) ;
+- **le sujet élidé d'un prédicat** après `and` (« cannot be removed from the field … **and gains** [Blocker] ») ;
+- **une fenêtre différée** dans une clause (« at the end of this turn », « **The next time you** play … » — lu comme un
+  acteur non résolu, `OP02-025`, `OP12-061`), avec la fenêtre imprimée dans une clause ([`schema.md`](schema.md#dehors)) ;
 - **deux prédicats** (« cannot become active ») : l'auxiliaire est lu, le second reste ;
-- **« also »** (« can also attack ») : ni forme ni champ, il reste dans `_unparsed` ;
 - **la négation d'une instruction** (« do not become active ») : `Instruction` n'a pas de `negated` ;
 - **une condition de validité imprimée sans crochets** dans le corps d'une option (« during your opponent's turn »,
   OP15-092) : `choices` porte des `Instruction`, sans `restrictions`, et `opponents_turn` n'est pas une `DurationId`.

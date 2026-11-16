@@ -24,7 +24,8 @@ use App\Plugin\OnePieceCardGame\Ast\Selector\SelectorReading;
  *   `will not`), a form of `is` (`be`) and a verb make a PASSIVE (`would be K.O.'d`: `would` and `ko`, the subject
  *   staying the target); a verb with no `be` is ACTIVE (`cannot activate …`): the subject is then the one who acts,
  *   the ACTOR (`Instruction.actor`, E4/2.4.1), and the object becomes the target; one word no dictionary reads
- *   between the auxiliary and the verb (`can also attack`) is kept in `_unparsed`, the verb read;
+ *   between the auxiliary and the verb is kept in `_unparsed`, the verb read — `also` (`can also attack`) is the
+ *   flag `Instruction.also` (E4/2.4.2);
  * - the `predicate_negation` fold's marker before the predicate (`do not become`): an `Instruction` carries no
  *   `negated`, so the marker is kept in `_unparsed` and the node is unresolved (E4/1.4.2) — never read as the
  *   positive; a form of `did` followed by another predicate is an auxiliary: the second predicate is read;
@@ -39,6 +40,7 @@ final readonly class DeclarativeReader
     private const AUXILIARIES = ['would', 'cannot', 'can', 'will_not'];
     private const BE = 'is';
     private const DID = 'did';
+    private const ALSO = 'also';
 
     public function __construct(
         private OnePieceSelectorParser $selectors,
@@ -179,9 +181,10 @@ final readonly class DeclarativeReader
     }
 
     /**
-     * The verb one word after an auxiliary (`can also attack`, E4/2.4.1): the word between them, which no
-     * dictionary reads, is kept in `_unparsed` — the node stays unresolved —, and the verb and its object are read.
-     * One WORD only, never a predicate: `will not become active` is two predicates.
+     * The verb one word after an auxiliary (`can also attack`, E4/2.4.1): `also` is the flag `Instruction.also`
+     * (`values:also`, E4/2.4.2) — the permission adds to the rule, replacing nothing —; any other word between them,
+     * which no dictionary reads, is kept in `_unparsed` — the node stays unresolved —, and the verb and its object are
+     * read. One WORD only, never a predicate: `will not become active` is two predicates.
      *
      * @return array{list<string>, int, ?ParsedSelector, ?string, bool, bool}|null
      */
@@ -192,8 +195,12 @@ final readonly class DeclarativeReader
             || $this->vocabulary->match('predicate', $stream, $word) !== null) {
             return null;
         }
-        $read = $this->imperatives->verbAt($stream, $stream->skipSpace($word + 1), $id, $section);
-        if ($read !== null) {
+        $also = $this->vocabulary->match(self::ALSO, $stream, $word);
+        $after = $also === null ? $word + 1 : $also[0];
+        $read = $this->imperatives->verbAt($stream, $stream->skipSpace($after), $id, $section);
+        if ($read !== null && $also !== null) {
+            $draft->also = true;
+        } elseif ($read !== null) {
             $draft->left[] = $stream->source($word, $word + 1);
         }
 
