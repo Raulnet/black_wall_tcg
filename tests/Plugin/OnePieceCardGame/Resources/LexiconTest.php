@@ -9,7 +9,7 @@ use App\Plugin\OnePieceCardGame\Ast\Lexicon\LexiconForm;
 use App\Plugin\OnePieceCardGame\Ast\Lexicon\LexiconFormPattern;
 use App\Plugin\OnePieceCardGame\Ast\Lexicon\LexiconTable;
 use App\Plugin\OnePieceCardGame\Ast\Lexicon\OnePieceLexicon;
-use App\Tests\Plugin\OnePieceCardGame\JsonSchemaSubset;
+use App\Plugin\OnePieceCardGame\Schema\JsonSchemaSubset;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
