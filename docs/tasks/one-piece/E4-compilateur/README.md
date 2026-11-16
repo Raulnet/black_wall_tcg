@@ -18,7 +18,7 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 
 ## Tasks
 
-Vingt et une tasks, dont dix-neuf cadrées par Fable le 2026-11-16 et deux insérées le même jour — la `1.3.1` après les livraisons des 1.2, 1.3 et 1.4, la `1.4.1` après celles des 2.1, 2.2 et 2.3 —, ([ADR 0207](../../../adr/0207-e4-one-piece-s-ouvre-le-compilateur-du-texte-anglais-palier-a.md)) : le **palier A** de [`CADRAGE.md`](CADRAGE.md) — compiler le
+Vingt-trois tasks, dont dix-neuf cadrées par Fable le 2026-11-16 et quatre insérées le même jour — la `1.3.1` après les livraisons des 1.2, 1.3 et 1.4, la `1.4.1` après celles des 2.1, 2.2 et 2.3, la `1.4.2` et la `2.3.1` après celle de la 2.4 —, ([ADR 0207](../../../adr/0207-e4-one-piece-s-ouvre-le-compilateur-du-texte-anglais-palier-a.md)) : le **palier A** de [`CADRAGE.md`](CADRAGE.md) — compiler le
 texte **anglais** de chaque **numéro** de carte ([ADR 0206](../../../adr/0206-le-compilateur-one-piece-lit-le-texte-anglais-le-francais-est-un-plus.md)). Les tasks de Set s'insèrent après le Set témoin
 (`5.1.1`, `5.1.2`…), une par Set, dans l'ordre du sélecteur ; leur nombre n'est pas promis.
 
@@ -32,9 +32,11 @@ texte **anglais** de chaque **numéro** de carte ([ADR 0206](../../../adr/0206-l
 | [1.3.1](1.3.1-les-dictionnaires-apres-le-schema-et-le-lexique.md) | Les dictionnaires après le schéma et le lexique | V1 |
 | [1.4](1.4-le-lexique-anglais.md) | Le lexique anglais | V1 |
 | [1.4.1](1.4.1-le-lexique-apres-le-lexeur-le-segmenteur-et-les-selecteurs.md) | Le lexique après le lexeur, le segmenteur et les sélecteurs | V1 |
+| [1.4.2](1.4.2-le-lexique-apres-le-parseur-d-instructions.md) | Le lexique après le parseur d'instructions | V1 |
 | [2.1](2.1-onepiecetextlexer.md) | `OnePieceTextLexer` | V2 |
 | [2.2](2.2-onepieceeffectsegmenter.md) | `OnePieceEffectSegmenter` | V2 |
 | [2.3](2.3-onepieceselectorparser.md) | `OnePieceSelectorParser` | V2 |
+| [2.3.1](2.3.1-le-parseur-de-selecteurs-apres-le-parseur-d-instructions.md) | Le parseur de sélecteurs après le parseur d'instructions | V2 |
 | [2.4](2.4-onepieceinstructionparser.md) | `OnePieceInstructionParser` | V2 |
 | [2.5](2.5-onepiececostparser.md) | `OnePieceCostParser` | V2 |
 | [3.1](3.1-onepieceastassembler.md) | `OnePieceAstAssembler` | V3 |
@@ -52,8 +54,8 @@ texte **anglais** de chaque **numéro** de carte ([ADR 0206](../../../adr/0206-l
 ## Vagues
 
 - **V0** questions ouvertes et décisions — 0.1, 0.2 ; les ⚖️ sont tranchés par les ADR 0206 et 0207
-- **V1** contrats — 1.1, 1.2, 1.3, 1.3.1, 1.4, 1.4.1
-- **V2** services logiques — 2.1, 2.2, 2.3, 2.4, 2.5
+- **V1** contrats — 1.1, 1.2, 1.3, 1.3.1, 1.4, 1.4.1, 1.4.2
+- **V2** services logiques — 2.1, 2.2, 2.3, 2.3.1, 2.4, 2.5
 - **V3** services métier — 3.1, 3.2
 - **V4** exposants — 4.1, 4.2, 4.3
 - **V5** consommateurs — 5.1, 5.2, 5.3
