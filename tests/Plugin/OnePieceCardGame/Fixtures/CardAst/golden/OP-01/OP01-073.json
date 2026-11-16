@@ -1,0 +1,202 @@
+{
+  "card": "OP01-073",
+  "set": "OP-01",
+  "covers": [
+    "effect_keyword",
+    "pronoun",
+    "top_or_bottom"
+  ],
+  "english": {
+    "name": "Donquixote Doflamingo",
+    "text": "[Blocker] (After your opponent declares an attack, you may rest this card to make it the new target of the attack.)\n[On Play] Look at 5 cards from the top of your deck and place them at the top or bottom of the deck in any order.",
+    "triggerText": null
+  },
+  "artifact": {
+    "schemaVersion": "1.1",
+    "card": "OP01-073",
+    "language": "en",
+    "text": [
+      {
+        "id": "t0",
+        "source": {
+          "text": "[Blocker]",
+          "start": 0,
+          "end": 9
+        },
+        "resolved": true,
+        "category": "permanent",
+        "windows": [],
+        "restrictions": [],
+        "effectKeywords": [
+          {
+            "keyword": "blocker",
+            "source": {
+              "text": "[Blocker]",
+              "start": 0,
+              "end": 9
+            }
+          }
+        ],
+        "condition": null,
+        "cost": null,
+        "instructions": [],
+        "duration": null,
+        "accordingToRules": false,
+        "replaces": null
+      },
+      {
+        "id": "t1",
+        "source": {
+          "text": "[On Play] Look at 5 cards from the top of your deck and place them at the top or bottom of the deck in any order.",
+          "start": 116,
+          "end": 229
+        },
+        "resolved": true,
+        "category": "automatic",
+        "windows": [
+          {
+            "keyword": "on_play",
+            "source": {
+              "text": "[On Play]",
+              "start": 116,
+              "end": 125
+            }
+          }
+        ],
+        "restrictions": [],
+        "effectKeywords": [],
+        "condition": null,
+        "cost": null,
+        "instructions": [
+          {
+            "id": "t1.i0",
+            "source": {
+              "text": "Look at 5 cards from the top of your deck",
+              "start": 126,
+              "end": 167
+            },
+            "resolved": true,
+            "link": null,
+            "optional": false,
+            "condition": null,
+            "verb": "look_at",
+            "predicate": null,
+            "target": {
+              "id": "t1.i0.target",
+              "source": {
+                "text": "5 cards",
+                "start": 134,
+                "end": 141
+              },
+              "resolved": true,
+              "quantity": {
+                "quantity": "exactly_n",
+                "value": 5,
+                "comparator": null,
+                "source": {
+                  "text": "5",
+                  "start": 134,
+                  "end": 135
+                }
+              },
+              "owner": null,
+              "categories": [
+                "card"
+              ],
+              "filters": [],
+              "zone": null,
+              "refersTo": null
+            },
+            "recipient": null,
+            "from": {
+              "zone": "deck_zone",
+              "owner": "your",
+              "position": "top",
+              "order": null,
+              "source": {
+                "text": "from the top of your deck",
+                "start": 142,
+                "end": 167
+              }
+            },
+            "to": null,
+            "modifier": null,
+            "grants": [],
+            "state": null,
+            "duration": null,
+            "phase": null,
+            "choices": []
+          },
+          {
+            "id": "t1.i1",
+            "source": {
+              "text": "place them at the top or bottom of the deck in any order",
+              "start": 172,
+              "end": 228
+            },
+            "resolved": true,
+            "link": "and",
+            "optional": false,
+            "condition": null,
+            "verb": "place",
+            "predicate": null,
+            "target": {
+              "id": "t1.i1.target",
+              "source": {
+                "text": "them",
+                "start": 178,
+                "end": 182
+              },
+              "resolved": true,
+              "quantity": null,
+              "owner": null,
+              "categories": [
+                "pronoun"
+              ],
+              "filters": [],
+              "zone": null,
+              "refersTo": "t1.i0.target"
+            },
+            "recipient": null,
+            "from": null,
+            "to": {
+              "zone": "deck_zone",
+              "owner": null,
+              "position": "top_or_bottom",
+              "order": "any_order",
+              "source": {
+                "text": "at the top or bottom of the deck in any order",
+                "start": 183,
+                "end": 228
+              }
+            },
+            "modifier": null,
+            "grants": [],
+            "state": null,
+            "duration": null,
+            "phase": null,
+            "choices": []
+          }
+        ],
+        "duration": null,
+        "accordingToRules": false,
+        "replaces": null
+      }
+    ],
+    "trigger": [],
+    "diagnostics": [
+      {
+        "code": "parenthesis_dropped",
+        "section": "text",
+        "node": null,
+        "source": {
+          "text": "(After your opponent declares an attack, you may rest this card to make it the new target of the attack.)",
+          "start": 10,
+          "end": 115
+        },
+        "keyword": "blocker",
+        "symbol": null
+      }
+    ]
+  }
+}

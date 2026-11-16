@@ -111,6 +111,11 @@ compléments**, dans n'importe quel ordre et chacun une fois :
 Un groupe de quantité nulle (« and **no** base effect ») n'est jamais l'objet d'un verbe élidé : `no` est ce qu'une
 condition compte.
 
+**Le double objet** d'un verbe qui peut être `give_don` (« give **this Character** **up to 2 rested DON!! cards** »,
+6.5.5.1) : deux groupes sans préposition entre eux, le premier est le destinataire, le second la cible — lu seulement
+quand le second nomme des cartes DON!!, la catégorie que la déclaration de `give` désigne ; sinon la lecture est celle
+d'une cible ([`op-01.md`](op-01.md#corrige)).
+
 Le parseur de coûts ([`cost.md`](cost.md#lecteur)) lit chaque action d'un coût avec ce même lecteur.
 
 ## La déclarative
@@ -142,7 +147,8 @@ Un sujet suivi d'un verbe conjugué sans prédicat (« Your opponent **trashes**
 `ConditionReader` lit l'étendue entière comme une condition. Le `if` qui l'ouvre est dans la source du nœud, pas une
 partie. Une **feuille** est un sujet (un groupe nominal, un joueur compris), un prédicat, et ce que le prédicat lit du
 sujet : un groupe ou un compte (« 2 or less Life cards »), ou **un** filtre (« the {X} type »). Un état imprimé après
-l'objet (« any DON!! cards **given** ») est un filtre `state` de l'objet. Un sujet possessif suivi d'une forme de
+l'objet (« any DON!! cards **given** ») est un filtre `state` de l'objet ; un état **seul** après le prédicat (« If
+this Character **is rested** », « **becomes rested** ») est l'objet lui-même, ce filtre `state`. Un sujet possessif suivi d'une forme de
 filtre qui imprime elle-même le verbe (« your Leader's **type includes** "X" ») donne le prédicat `includes` (2.4.3.1)
 et ce filtre pour objet. Deux feuilles jointes par `and` ou `or` sont une **composée** ; une seconde feuille sans
 prédicat ne compose pas. Ce qu'aucune feuille ne lit va dans `_unparsed` — de la feuille, ou du dernier opérande d'une

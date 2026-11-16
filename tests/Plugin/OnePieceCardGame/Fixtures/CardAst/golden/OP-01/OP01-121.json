@@ -1,0 +1,168 @@
+{
+  "card": "OP01-121",
+  "set": "OP-01",
+  "covers": [
+    "according_to_rules",
+    "unparsed_treat_name",
+    "effect_keyword",
+    "parenthesis_dropped"
+  ],
+  "english": {
+    "name": "Yamato",
+    "text": "Also treat this card's name as [Kouzuki Oden] according to the rules.\n[Double Attack] (This card deals 2 damage.)\n[Banish] (When this card deals damage, the target card is trashed without activating its Trigger.)",
+    "triggerText": null
+  },
+  "artifact": {
+    "schemaVersion": "1.1",
+    "card": "OP01-121",
+    "language": "en",
+    "text": [
+      {
+        "id": "t0",
+        "source": {
+          "text": "Also treat this card's name as [Kouzuki Oden] according to the rules.",
+          "start": 0,
+          "end": 69
+        },
+        "resolved": false,
+        "category": "permanent",
+        "windows": [],
+        "restrictions": [],
+        "effectKeywords": [],
+        "condition": null,
+        "cost": null,
+        "instructions": [
+          {
+            "id": "t0.i0",
+            "source": {
+              "text": "Also treat this card's name as [Kouzuki Oden]",
+              "start": 0,
+              "end": 45
+            },
+            "resolved": false,
+            "_unparsed": [
+              {
+                "text": "Also treat this card's name as [Kouzuki Oden]",
+                "start": 0,
+                "end": 45
+              }
+            ],
+            "link": null,
+            "optional": false,
+            "condition": null,
+            "verb": null,
+            "predicate": null,
+            "target": null,
+            "recipient": null,
+            "from": null,
+            "to": null,
+            "modifier": null,
+            "grants": [],
+            "state": null,
+            "duration": null,
+            "phase": null,
+            "choices": []
+          }
+        ],
+        "duration": null,
+        "accordingToRules": true,
+        "replaces": null
+      },
+      {
+        "id": "t1",
+        "source": {
+          "text": "[Double Attack]",
+          "start": 70,
+          "end": 85
+        },
+        "resolved": true,
+        "category": "permanent",
+        "windows": [],
+        "restrictions": [],
+        "effectKeywords": [
+          {
+            "keyword": "double_attack",
+            "source": {
+              "text": "[Double Attack]",
+              "start": 70,
+              "end": 85
+            }
+          }
+        ],
+        "condition": null,
+        "cost": null,
+        "instructions": [],
+        "duration": null,
+        "accordingToRules": false,
+        "replaces": null
+      },
+      {
+        "id": "t2",
+        "source": {
+          "text": "[Banish]",
+          "start": 114,
+          "end": 122
+        },
+        "resolved": true,
+        "category": "permanent",
+        "windows": [],
+        "restrictions": [],
+        "effectKeywords": [
+          {
+            "keyword": "banish",
+            "source": {
+              "text": "[Banish]",
+              "start": 114,
+              "end": 122
+            }
+          }
+        ],
+        "condition": null,
+        "cost": null,
+        "instructions": [],
+        "duration": null,
+        "accordingToRules": false,
+        "replaces": null
+      }
+    ],
+    "trigger": [],
+    "diagnostics": [
+      {
+        "code": "unparsed",
+        "section": "text",
+        "node": "t0.i0",
+        "source": {
+          "text": "Also treat this card's name as [Kouzuki Oden]",
+          "start": 0,
+          "end": 45
+        },
+        "keyword": null,
+        "symbol": null
+      },
+      {
+        "code": "parenthesis_dropped",
+        "section": "text",
+        "node": null,
+        "source": {
+          "text": "(This card deals 2 damage.)",
+          "start": 86,
+          "end": 113
+        },
+        "keyword": "double_attack",
+        "symbol": null
+      },
+      {
+        "code": "parenthesis_dropped",
+        "section": "text",
+        "node": null,
+        "source": {
+          "text": "(When this card deals damage, the target card is trashed without activating its Trigger.)",
+          "start": 123,
+          "end": 212
+        },
+        "keyword": "banish",
+        "symbol": null
+      }
+    ]
+  }
+}

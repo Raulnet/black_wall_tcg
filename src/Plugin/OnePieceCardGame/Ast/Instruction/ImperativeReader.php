@@ -62,9 +62,40 @@ final readonly class ImperativeReader
         [$ids, $end, $target, $state] = $verb;
         $draft = new ImperativeDraft($end);
         $draft->state = $state;
-        $this->complete($stream, $draft, $id, $section, $target);
+        if ($target === null && \in_array(self::GIVE_DON, $ids, true) && $this->dative($stream, $draft, $id, $section)) {
+            $this->complements($stream, $draft, $id, $section);
+        } else {
+            $this->complete($stream, $draft, $id, $section, $target);
+        }
 
         return $this->node($stream, $draft, $this->decide($ids, $draft), $id, $optional, $link, $from);
+    }
+
+    /**
+     * The DOUBLE OBJECT of a verb that gives a DON!! card (`give this Character up to 2 rested DON!! cards`, 6.5.5.1):
+     * two noun groups with no preposition between them, the first the recipient, the second the DON!! cards given.
+     * Read only when the second group names DON!! cards — what tells `give_don` (the lexicon's declaration) —, so that
+     * a group followed by a modifier (`give … −2000 power`) is left to the plain reading.
+     */
+    private function dative(TokenSpan $stream, ImperativeDraft $draft, string $id, string $section): bool
+    {
+        $start = $stream->skipSpace($draft->last);
+        $recipient = $this->selector($stream, $start, $id, 'recipient', $section);
+        if ($recipient->node === null || $recipient->reading !== SelectorReading::Selection
+            || $recipient->zone !== null) {
+            return false;
+        }
+        $second = $stream->skipSpace($start + $recipient->consumed);
+        $target = $this->selector($stream, $second, $id, 'target', $section);
+        if ($target->node === null || $target->reading !== SelectorReading::Selection
+            || !\in_array(self::DON_CARD, (array) ($target->node['categories'] ?? []), true)) {
+            return false;
+        }
+        $draft->place($recipient, 'recipient');
+        $draft->place($target, 'target');
+        $draft->last = $second + $target->consumed;
+
+        return true;
     }
 
     /**

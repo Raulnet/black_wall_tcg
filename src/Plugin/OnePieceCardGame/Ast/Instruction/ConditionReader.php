@@ -209,6 +209,10 @@ final readonly class ConditionReader
     private function object(TokenSpan $stream, int $at, int $last, string $id, string $section): array
     {
         $parsed = $this->selector($stream, $at, $id, 'object', $section);
+        $state = self::stateOnly($parsed);
+        if ($state !== null) {
+            return [$state, $at + $parsed->consumed, true, []];
+        }
         if ($parsed->node !== null && \in_array($parsed->reading, [SelectorReading::Selection,
             SelectorReading::Count], true)) {
             $anaphora = $parsed->anaphora === null ? [] : [(string) $parsed->node['id'] => $parsed->anaphora];
@@ -224,6 +228,26 @@ final readonly class ConditionReader
         }
 
         return [null, $last, true, []];
+    }
+
+    /**
+     * A card STATE alone after the predicate (`If this Character is rested`, 4.4.1): the selector parser reads it as
+     * an epithet that opens a group, and no category follows; what the predicate reads is the `state` filter itself —
+     * one filter, the object's other form (`ConditionLeaf.object`). `null` when the group holds anything else.
+     *
+     * @return array<string, mixed>|null
+     */
+    private static function stateOnly(ParsedSelector $parsed): ?array
+    {
+        $node = $parsed->node;
+        if ($node === null || $parsed->reading !== SelectorReading::Selection || $parsed->zone !== null
+            || $parsed->anaphora !== null || isset($node['_unparsed']) || $node['quantity'] !== null
+            || $node['owner'] !== null || $node['categories'] !== [] || \count($node['filters']) !== 1) {
+            return null;
+        }
+        $filter = $node['filters'][0];
+
+        return $filter['filter'] === 'state' && $filter['resolved'] === true ? $filter : null;
     }
 
     /**

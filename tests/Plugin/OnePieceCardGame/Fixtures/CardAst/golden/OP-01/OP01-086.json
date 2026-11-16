@@ -1,0 +1,300 @@
+{
+  "card": "OP01-086",
+  "set": "OP-01",
+  "covers": [
+    "counter",
+    "state_filter",
+    "trigger"
+  ],
+  "english": {
+    "name": "Overheat",
+    "text": "[Counter] Up to 1 of your Leader or Character cards gains +4000 power during this battle. Then, return up to 1 active Character with a cost of 3 or less to the owner's hand.",
+    "triggerText": "[Trigger] Return up to 1 Character with a cost of 4 or less to the owner's hand."
+  },
+  "artifact": {
+    "schemaVersion": "1.1",
+    "card": "OP01-086",
+    "language": "en",
+    "text": [
+      {
+        "id": "t0",
+        "source": {
+          "text": "[Counter] Up to 1 of your Leader or Character cards gains +4000 power during this battle. Then, return up to 1 active Character with a cost of 3 or less to the owner's hand.",
+          "start": 0,
+          "end": 173
+        },
+        "resolved": true,
+        "category": "activated",
+        "windows": [
+          {
+            "keyword": "counter",
+            "source": {
+              "text": "[Counter]",
+              "start": 0,
+              "end": 9
+            }
+          }
+        ],
+        "restrictions": [],
+        "effectKeywords": [],
+        "condition": null,
+        "cost": null,
+        "instructions": [
+          {
+            "id": "t0.i0",
+            "source": {
+              "text": "Up to 1 of your Leader or Character cards gains +4000 power during this battle",
+              "start": 10,
+              "end": 88
+            },
+            "resolved": true,
+            "link": null,
+            "optional": false,
+            "condition": null,
+            "verb": null,
+            "predicate": "gains",
+            "target": {
+              "id": "t0.i0.target",
+              "source": {
+                "text": "Up to 1 of your Leader or Character cards",
+                "start": 10,
+                "end": 51
+              },
+              "resolved": true,
+              "quantity": {
+                "quantity": "up_to_n",
+                "value": 1,
+                "comparator": null,
+                "source": {
+                  "text": "Up to 1 of",
+                  "start": 10,
+                  "end": 20
+                }
+              },
+              "owner": "your",
+              "categories": [
+                "leader_or_character"
+              ],
+              "filters": [],
+              "zone": null,
+              "refersTo": null
+            },
+            "recipient": null,
+            "from": null,
+            "to": null,
+            "modifier": {
+              "modifier": "power_increase",
+              "value": 4000,
+              "source": {
+                "text": "+4000 power",
+                "start": 58,
+                "end": 69
+              }
+            },
+            "grants": [],
+            "state": null,
+            "duration": "this_battle",
+            "phase": null,
+            "choices": []
+          },
+          {
+            "id": "t0.i1",
+            "source": {
+              "text": "return up to 1 active Character with a cost of 3 or less to the owner's hand",
+              "start": 96,
+              "end": 172
+            },
+            "resolved": true,
+            "link": "then",
+            "optional": false,
+            "condition": null,
+            "verb": "return",
+            "predicate": null,
+            "target": {
+              "id": "t0.i1.target",
+              "source": {
+                "text": "up to 1 active Character with a cost of 3 or less",
+                "start": 103,
+                "end": 152
+              },
+              "resolved": true,
+              "quantity": {
+                "quantity": "up_to_n",
+                "value": 1,
+                "comparator": null,
+                "source": {
+                  "text": "up to 1",
+                  "start": 103,
+                  "end": 110
+                }
+              },
+              "owner": null,
+              "categories": [
+                "character"
+              ],
+              "filters": [
+                {
+                  "filter": "state",
+                  "comparator": null,
+                  "value": {
+                    "state": "active"
+                  },
+                  "valueMax": null,
+                  "negated": false,
+                  "resolved": true,
+                  "source": {
+                    "text": "active",
+                    "start": 111,
+                    "end": 117
+                  }
+                },
+                {
+                  "filter": "cost",
+                  "comparator": "or_less",
+                  "value": 3,
+                  "valueMax": null,
+                  "negated": false,
+                  "resolved": true,
+                  "source": {
+                    "text": "with a cost of 3 or less",
+                    "start": 128,
+                    "end": 152
+                  }
+                }
+              ],
+              "zone": null,
+              "refersTo": null
+            },
+            "recipient": null,
+            "from": null,
+            "to": {
+              "zone": "hand_zone",
+              "owner": "owners",
+              "position": null,
+              "order": null,
+              "source": {
+                "text": "to the owner's hand",
+                "start": 153,
+                "end": 172
+              }
+            },
+            "modifier": null,
+            "grants": [],
+            "state": null,
+            "duration": null,
+            "phase": null,
+            "choices": []
+          }
+        ],
+        "duration": null,
+        "accordingToRules": false,
+        "replaces": null
+      }
+    ],
+    "trigger": [
+      {
+        "id": "g0",
+        "source": {
+          "text": "[Trigger] Return up to 1 Character with a cost of 4 or less to the owner's hand.",
+          "start": 0,
+          "end": 80
+        },
+        "resolved": true,
+        "category": "automatic",
+        "windows": [],
+        "restrictions": [],
+        "effectKeywords": [
+          {
+            "keyword": "trigger",
+            "source": {
+              "text": "[Trigger]",
+              "start": 0,
+              "end": 9
+            }
+          }
+        ],
+        "condition": null,
+        "cost": null,
+        "instructions": [
+          {
+            "id": "g0.i0",
+            "source": {
+              "text": "Return up to 1 Character with a cost of 4 or less to the owner's hand",
+              "start": 10,
+              "end": 79
+            },
+            "resolved": true,
+            "link": null,
+            "optional": false,
+            "condition": null,
+            "verb": "return",
+            "predicate": null,
+            "target": {
+              "id": "g0.i0.target",
+              "source": {
+                "text": "up to 1 Character with a cost of 4 or less",
+                "start": 17,
+                "end": 59
+              },
+              "resolved": true,
+              "quantity": {
+                "quantity": "up_to_n",
+                "value": 1,
+                "comparator": null,
+                "source": {
+                  "text": "up to 1",
+                  "start": 17,
+                  "end": 24
+                }
+              },
+              "owner": null,
+              "categories": [
+                "character"
+              ],
+              "filters": [
+                {
+                  "filter": "cost",
+                  "comparator": "or_less",
+                  "value": 4,
+                  "valueMax": null,
+                  "negated": false,
+                  "resolved": true,
+                  "source": {
+                    "text": "with a cost of 4 or less",
+                    "start": 35,
+                    "end": 59
+                  }
+                }
+              ],
+              "zone": null,
+              "refersTo": null
+            },
+            "recipient": null,
+            "from": null,
+            "to": {
+              "zone": "hand_zone",
+              "owner": "owners",
+              "position": null,
+              "order": null,
+              "source": {
+                "text": "to the owner's hand",
+                "start": 60,
+                "end": 79
+              }
+            },
+            "modifier": null,
+            "grants": [],
+            "state": null,
+            "duration": null,
+            "phase": null,
+            "choices": []
+          }
+        ],
+        "duration": null,
+        "accordingToRules": false,
+        "replaces": null
+      }
+    ],
+    "diagnostics": []
+  }
+}

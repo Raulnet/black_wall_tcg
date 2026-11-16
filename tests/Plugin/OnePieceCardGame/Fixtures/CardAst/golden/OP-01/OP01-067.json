@@ -1,0 +1,170 @@
+{
+  "card": "OP01-067",
+  "set": "OP-01",
+  "covers": [
+    "effect_keyword",
+    "permanent",
+    "cost_modifier",
+    "zone_location",
+    "color_filter"
+  ],
+  "english": {
+    "name": "Crocodile",
+    "text": "[Banish] (When this card deals damage, the target card is trashed without activating its Trigger.)\n[DON!! x1] Give blue Events in your hand −1 cost.",
+    "triggerText": null
+  },
+  "artifact": {
+    "schemaVersion": "1.1",
+    "card": "OP01-067",
+    "language": "en",
+    "text": [
+      {
+        "id": "t0",
+        "source": {
+          "text": "[Banish]",
+          "start": 0,
+          "end": 8
+        },
+        "resolved": true,
+        "category": "permanent",
+        "windows": [],
+        "restrictions": [],
+        "effectKeywords": [
+          {
+            "keyword": "banish",
+            "source": {
+              "text": "[Banish]",
+              "start": 0,
+              "end": 8
+            }
+          }
+        ],
+        "condition": null,
+        "cost": null,
+        "instructions": [],
+        "duration": null,
+        "accordingToRules": false,
+        "replaces": null
+      },
+      {
+        "id": "t1",
+        "source": {
+          "text": "[DON!! x1] Give blue Events in your hand −1 cost.",
+          "start": 99,
+          "end": 148
+        },
+        "resolved": true,
+        "category": "permanent",
+        "windows": [],
+        "restrictions": [
+          {
+            "keyword": "don_x",
+            "value": 1,
+            "source": {
+              "text": "[DON!! x1]",
+              "start": 99,
+              "end": 109
+            }
+          }
+        ],
+        "effectKeywords": [],
+        "condition": null,
+        "cost": null,
+        "instructions": [
+          {
+            "id": "t1.i0",
+            "source": {
+              "text": "Give blue Events in your hand −1 cost",
+              "start": 110,
+              "end": 147
+            },
+            "resolved": true,
+            "link": null,
+            "optional": false,
+            "condition": null,
+            "verb": "give_modifier",
+            "predicate": null,
+            "target": {
+              "id": "t1.i0.target",
+              "source": {
+                "text": "blue Events in your hand",
+                "start": 115,
+                "end": 139
+              },
+              "resolved": true,
+              "quantity": null,
+              "owner": null,
+              "categories": [
+                "event"
+              ],
+              "filters": [
+                {
+                  "filter": "color",
+                  "comparator": null,
+                  "value": {
+                    "color": "bleu"
+                  },
+                  "valueMax": null,
+                  "negated": false,
+                  "resolved": true,
+                  "source": {
+                    "text": "blue",
+                    "start": 115,
+                    "end": 119
+                  }
+                }
+              ],
+              "zone": {
+                "zone": "hand_zone",
+                "owner": "your",
+                "position": null,
+                "order": null,
+                "source": {
+                  "text": "in your hand",
+                  "start": 127,
+                  "end": 139
+                }
+              },
+              "refersTo": null
+            },
+            "recipient": null,
+            "from": null,
+            "to": null,
+            "modifier": {
+              "modifier": "cost_decrease",
+              "value": -1,
+              "source": {
+                "text": "−1 cost",
+                "start": 140,
+                "end": 147
+              }
+            },
+            "grants": [],
+            "state": null,
+            "duration": null,
+            "phase": null,
+            "choices": []
+          }
+        ],
+        "duration": null,
+        "accordingToRules": false,
+        "replaces": null
+      }
+    ],
+    "trigger": [],
+    "diagnostics": [
+      {
+        "code": "parenthesis_dropped",
+        "section": "text",
+        "node": null,
+        "source": {
+          "text": "(When this card deals damage, the target card is trashed without activating its Trigger.)",
+          "start": 9,
+          "end": 98
+        },
+        "keyword": "banish",
+        "symbol": null
+      }
+    ]
+  }
+}
