@@ -23,16 +23,15 @@ moment du paiement pour jouer une carte.
   jouée, et ce fait porte son paiement.
 - **Le tampon appartient à l'appelant**, pas à la base : il voyage avec chaque appel, et le perdre ne perd rien de la
   partie.
+- **Donner une DON!! n'est pas un paiement, c'est une action : elle est consignée dans le snapshot** (précision de Raulnet le même jour, ci-dessous). C'est une des quatre actions de phase Principale du règlement — placer une DON!! redressée sous son Leader ou un Personnage, qui en gagne de la puissance — : elle change l'état de la partie sans qu'une carte soit jouée, donc elle s'enregistre comme un fait, avec son destinataire. Le tampon ne porte que ce qui est épuisé pour **payer**.
 - **Lecture de Fable, à confirmer au cadrage de E5** :
+  - le grain du don : le règlement place une DON!! à la fois et en permet autant qu'on veut — un fait par appel « donner *n* DON!! à telle carte », plutôt qu'un par carte DON!!, est le ⚖️ à poser ;
   - le serveur ne croit jamais le tampon — il le vérifie contre l'état enregistré au moment où le fait s'écrit, et un
     tampon que l'état ne permet pas est refusé comme toute action illégale ;
   - les cartes DON!! sont interchangeables : payer un coût, c'est épuiser un **nombre** de DON!! redressées de la zone
     de Coût (règlement, chapitre « Coût »), si bien que le paiement enregistré peut être ce nombre ;
   - le même principe vaut pour les autres paiements — le coût d'activation d'un effet, un Événement joué à l'étape de
     Contre — : le fait enregistré est l'activation avec son coût ;
-  - **donner** une DON!! à un Leader ou à un Personnage n'est pas un paiement mais une action de phase Principale du
-    règlement, qui change la puissance : dire si elle passe par le tampon et s'écrit avec le fait suivant (une attaque,
-    un jeu, la fin de la phase), ou si elle est un fait à elle, est le premier ⚖️ du cadrage ;
   - un siège CPU ne « décide » jamais un geste de DON!! : il décide un jeu, avec son paiement.
 
 ## Corps
@@ -43,6 +42,11 @@ Raulnet, 2026-11-17 :
 > erreur que Riftbound, sauvegarder tout les movement des rune / Don! Le plus simple je pense c'est de garder les move
 > des Don: dans un tampon non sauvegarder transmis à chaque call Http, Et on ne sauvegarde que au moment du paiement
 > pour jouer une carte
+
+Puis, à la question de Fable « le don passe par le tampon aussi ? » :
+
+> Important donné un Don! à un charactère n'est pas un "paiement" c'est une action donc il doit être consigné dans le
+> snapshot
 
 ## Origine
 
