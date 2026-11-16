@@ -8,14 +8,14 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 
 | Mesure | Valeur |
 |---|---|
-| Citations retenues | 62 353 |
+| Citations retenues | 62 355 |
 | — structurelles | 6 637 |
 | — documentaires | 39 113 |
-| — historiques | 16 603 |
+| — historiques | 16 605 |
 | Règles distinctes citées | 1 981 |
-| Fichiers citants | 1 753 |
+| Fichiers citants | 1 754 |
 | Citations vers un numéro **inexistant** | 2 943 |
-| Candidats que la grammaire ne classe pas | 15 492 |
+| Candidats que la grammaire ne classe pas | 15 498 |
 
 ## Par racine
 
@@ -23,22 +23,22 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 |---|---|
 | .agent | 61 |
 | CLAUDE.md | 7 |
-| docs | 19 047 |
+| docs | 19 049 |
 | src/Plugin/Riftbound | 29 863 |
 | tests/Api | 1 756 |
 | tests/Plugin/Riftbound | 11 619 |
 
 ## Ce que la grammaire écarte, et sous quel nom
 
-Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 62 353.
+Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 62 355.
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 34 127 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
-| millier | 9 309 | un séparateur de milliers (« 1 072 cartes ») |
-| tableau-de-mesure | 8 734 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| pas-un-numero-du-reglement | 5 968 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 5 530 | une date `AAAA-MM-JJ` |
+| carte | 34 146 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| tableau-de-mesure | 9 429 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
+| millier | 9 333 | un séparateur de milliers (« 1 072 cartes ») |
+| pas-un-numero-du-reglement | 5 987 | un nombre hors de toute plage du règlement, sans preuve |
+| date | 5 531 | une date `AAAA-MM-JJ` |
 | unite | 137 | une unité collée (`px`, `ms`, `Mo`…) |
 | pourcentage | 84 | un pourcentage |
 | code-http | 79 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
@@ -204,8 +204,8 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 117.3 | — | 30 | 3 | 24 | 3 | `src/Plugin/Riftbound/document/deck-analyse/roadmap.md`, `tests/Plugin/Riftbound/Game/Action/PerformMulliganTest.php`,… |
 | 118 | — | 61 | 9 | 26 | 26 | `docs/tasks/journal-plans-24-a-34.md`, `docs/tasks/task-08-historique-replay-whatif.md`, `src/Plugin/Riftbound/Game/Turn/RiftboundTurnEngine.php` |
 | 119 | Game Objects | 45 | 3 | 28 | 14 | `src/Plugin/Riftbound/Game/Boardgame.php`, `src/Plugin/Riftbound/Game/Layers/PrintedCharacteristics.php`, `docs/tasks/journal-plans-24-a-34.md` |
-| 120 | — | 15 | 0 | 0 | 15 | `docs/tasks/task-124-la-pile-de-continuations.md`, `docs/tasks/task-123-un-token-sans-carte-de-corpus.md`,… |
-| 121 | — | 18 | 1 | 1 | 16 | `docs/tasks/task-197-ven-rangs-82-a-98-de-profiteer-a-stargazer.md`, `docs/tasks/task-186-unl-rangs-181-a-200-de-virtuoso-a-mirror-image.md`,… |
+| 120 | — | 16 | 0 | 0 | 16 | `docs/tasks/task-124-la-pile-de-continuations.md`, `docs/tasks/task-123-un-token-sans-carte-de-corpus.md`,… |
+| 121 | — | 19 | 1 | 1 | 17 | `docs/tasks/task-197-ven-rangs-82-a-98-de-profiteer-a-stargazer.md`, `docs/tasks/task-186-unl-rangs-181-a-200-de-virtuoso-a-mirror-image.md`,… |
 | 122 | — | 5 | 0 | 0 | 5 | `docs/tasks/task-149-gemcraft-seer-mushroom-pouch-ava-achiever-convergent-mutation-dr-mundo-ekko-heimerdinger-et-malzahar.md`,… |
 | 123 | Game Objects | 7 | 0 | 0 | 7 | `docs/tasks/task-140-un-sort-remise-son-propre-cout.md`,… |
 | 124 | — | 120 | 26 | 79 | 15 | `src/Plugin/Riftbound/Game/Play/PlayCard.php`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`,… |
@@ -5055,10 +5055,10 @@ C'est une règle du dépôt, écrite dans ce fichier même : « *le moment où l
 
 | Ligne | Règle | Contexte |
 |---|---|---|
-| 378 | 340.1 | `EffectExecutor` (task-04, rule 340.1 — it resolves a Chain Item's instructions and, since |
-| 380 | 475 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
-| 380 | 482 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
-| 387 | 480 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
-| 387 | 481 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
-| 387 | 479.2 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
-| 389 | 479.4.b | cost. Snapshotting (479.4.b) is written since task-92 and moves no schema: what the rule remembers |
+| 380 | 340.1 | `EffectExecutor` (task-04, rule 340.1 — it resolves a Chain Item's instructions and, since |
+| 382 | 475 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
+| 382 | 482 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
+| 389 | 480 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
+| 389 | 481 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
+| 389 | 479.2 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
+| 391 | 479.4.b | cost. Snapshotting (479.4.b) is written since task-92 and moves no schema: what the rule remembers |
