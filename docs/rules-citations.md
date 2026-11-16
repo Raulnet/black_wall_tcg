@@ -15,7 +15,7 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 | Règles distinctes citées | 1 981 |
 | Fichiers citants | 1 753 |
 | Citations vers un numéro **inexistant** | 2 943 |
-| Candidats que la grammaire ne classe pas | 15 440 |
+| Candidats que la grammaire ne classe pas | 15 448 |
 
 ## Par racine
 
@@ -34,12 +34,12 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 33 904 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
-| millier | 9 176 | un séparateur de milliers (« 1 072 cartes ») |
-| tableau-de-mesure | 7 383 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| pas-un-numero-du-reglement | 5 935 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 5 502 | une date `AAAA-MM-JJ` |
-| unite | 134 | une unité collée (`px`, `ms`, `Mo`…) |
+| carte | 33 919 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| millier | 9 200 | un séparateur de milliers (« 1 072 cartes ») |
+| tableau-de-mesure | 8 015 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
+| pas-un-numero-du-reglement | 5 942 | un nombre hors de toute plage du règlement, sans preuve |
+| date | 5 503 | une date `AAAA-MM-JJ` |
+| unite | 137 | une unité collée (`px`, `ms`, `Mo`…) |
 | pourcentage | 84 | un pourcentage |
 | code-http | 79 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | url | 43 | une adresse |
@@ -5025,7 +5025,7 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 | 429 | 253 | `docs/rules-diff-2026-10-09.md` — \| 141.1.a.4 \| **Units** can be **Killed.** _See_ **_rule 428. Kill_**… \|… |
 | 150 | 213 | `docs/adr/0069-schema-1-48-un-token-sans-carte-de-corpus.md` — `create_token:undescribed_types:{nom}` (150,… |
 | 108 | 210 | `docs/CLAUDE_CODE_HANDOFF.md` — **Traité cette session : les 3 mots-clés Vendetta** (108 des 239 diagnostics,… |
-| 117 | 185 | `.agent/routing.md` — `.agent/database.md`), donc le Core la relit sans rien interpréter — traduire `117` en… |
+| 117 | 187 | `.agent/routing.md` — `.agent/database.md`), donc le Core la relit sans rien interpréter — traduire `117` en… |
 | 100 | 182 | `docs/CLAUDE_CODE_HANDOFF.md` — 100+) ressort comme "différent", noyant les vrais changements sémantiques. Si… |
 | 422 | 175 | `.agent/database.md` — tout identifiant hors de la liste fermée est refusé en `422` |
 | 119 | 168 | `docs/adr/0030-schema-1-28-istoken-et-tokenscreated.md` — **Décideur** : tranché par les règles 180.1, 186.1… |
@@ -5055,10 +5055,10 @@ C'est une règle du dépôt, écrite dans ce fichier même : « *le moment où l
 
 | Ligne | Règle | Contexte |
 |---|---|---|
-| 370 | 340.1 | `EffectExecutor` (task-04, rule 340.1 — it resolves a Chain Item's instructions and, since |
-| 372 | 475 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
-| 372 | 482 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
-| 379 | 480 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
-| 379 | 481 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
-| 379 | 479.2 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
-| 381 | 479.4.b | cost. Snapshotting (479.4.b) is written since task-92 and moves no schema: what the rule remembers |
+| 372 | 340.1 | `EffectExecutor` (task-04, rule 340.1 — it resolves a Chain Item's instructions and, since |
+| 374 | 475 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
+| 374 | 482 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
+| 381 | 480 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
+| 381 | 481 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
+| 381 | 479.2 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
+| 383 | 479.4.b | cost. Snapshotting (479.4.b) is written since task-92 and moves no schema: what the rule remembers |
