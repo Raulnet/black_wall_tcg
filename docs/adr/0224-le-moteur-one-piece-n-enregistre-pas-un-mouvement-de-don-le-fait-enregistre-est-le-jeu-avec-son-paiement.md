@@ -22,6 +22,7 @@ moment du paiement pour jouer une carte.
 - **Aucun snapshot, aucune ligne du journal pour un geste de DON!!** : l'état enregistré change quand une carte est
   jouée, et ce fait porte son paiement.
 - **Le tampon est au serveur, et les deux joueurs le voient** (précision de Raulnet, ci-dessous, corrigeant une première lecture de Fable qui le plaçait chez l'appelant) : il tient le paiement **en cours** — les DON!! que le joueur est en train d'engager —, il est rendu à chaque appel HTTP dans l'état servi aux deux sièges pour que l'écran l'affiche, et il n'entre ni dans un snapshot ni dans le journal. Quand le paiement est effectué, le tampon est vidé et le paiement est enregistré, avec le jeu de la carte, en un seul fait.
+- **Revenir à un état enregistré perd le tampon, et c'est voulu** : les DON!! engagées mais pas encore payées ne sont plus inclinées après un retour arrière ; la partie n'en est pas changée, puisqu'aucun paiement n'avait eu lieu.
 - **La demande `pay` de la spec du plateau reste** : régler un coût est bien une demande que le serveur pose ; ce qui disparaît est l'enregistrement de chaque geste, pas la demande.
 - **Donner une DON!! n'est pas un paiement, c'est une action : elle est consignée dans le snapshot** (précision de Raulnet le même jour, ci-dessous). C'est une des quatre actions de phase Principale du règlement — placer une DON!! redressée sous son Leader ou un Personnage, qui en gagne de la puissance — : elle change l'état de la partie sans qu'une carte soit jouée, donc elle s'enregistre comme un fait, avec son destinataire. Le tampon ne porte que ce qui est épuisé pour **payer**.
 - **Lecture de Fable, à confirmer au cadrage de E5** :
@@ -53,6 +54,13 @@ Puis, au cadrage de E5, où Fable écrivait que le tampon restait local à l'éc
 > Attention, il y a un problème de comprehension, la zone tempon serre à enregister les paiement pour les afficher dasn
 > le front pour les 2 joueur, une fois un paiement effectuer, ce tampon est vider et le paiement est enregister, si les
 > spec prevoist une demande de pay, çà ne devrais paussé aucun soucis
+
+Et, pour dire à quoi sert le tampon :
+
+> Aujourd'hui pour riftbound on enregistre les exaust des rune pour pouvoir les afficher au joueur adverse, mais çà
+> polus le snapshot avce des action vide. Avec le tampon, j epeu effectuer une action, la soumettre en http a
+> l'adversaire sans que ceci ne soit dans le snapshot (car inutile) Si je souhaite revenir a ce point du snapshot, les
+> carte Don! ne seront pas incliner, mais celà n'a aucune impacte sur la partie
 
 ## Origine
 
