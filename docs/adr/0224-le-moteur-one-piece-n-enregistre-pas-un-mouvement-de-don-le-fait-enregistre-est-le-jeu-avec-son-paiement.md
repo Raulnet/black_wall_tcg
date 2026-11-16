@@ -21,13 +21,13 @@ moment du paiement pour jouer une carte.
 
 - **Aucun snapshot, aucune ligne du journal pour un geste de DON!!** : l'état enregistré change quand une carte est
   jouée, et ce fait porte son paiement.
-- **Le tampon appartient à l'appelant**, pas à la base : il voyage avec chaque appel, et le perdre ne perd rien de la
-  partie.
+- **Le tampon est au serveur, et les deux joueurs le voient** (précision de Raulnet, ci-dessous, corrigeant une première lecture de Fable qui le plaçait chez l'appelant) : il tient le paiement **en cours** — les DON!! que le joueur est en train d'engager —, il est rendu à chaque appel HTTP dans l'état servi aux deux sièges pour que l'écran l'affiche, et il n'entre ni dans un snapshot ni dans le journal. Quand le paiement est effectué, le tampon est vidé et le paiement est enregistré, avec le jeu de la carte, en un seul fait.
+- **La demande `pay` de la spec du plateau reste** : régler un coût est bien une demande que le serveur pose ; ce qui disparaît est l'enregistrement de chaque geste, pas la demande.
 - **Donner une DON!! n'est pas un paiement, c'est une action : elle est consignée dans le snapshot** (précision de Raulnet le même jour, ci-dessous). C'est une des quatre actions de phase Principale du règlement — placer une DON!! redressée sous son Leader ou un Personnage, qui en gagne de la puissance — : elle change l'état de la partie sans qu'une carte soit jouée, donc elle s'enregistre comme un fait, avec son destinataire. Le tampon ne porte que ce qui est épuisé pour **payer**.
 - **Lecture de Fable, à confirmer au cadrage de E5** :
   - le grain du don : le règlement place une DON!! à la fois et en permet autant qu'on veut — un fait par appel « donner *n* DON!! à telle carte », plutôt qu'un par carte DON!!, est le ⚖️ à poser ;
-  - le serveur ne croit jamais le tampon — il le vérifie contre l'état enregistré au moment où le fait s'écrit, et un
-    tampon que l'état ne permet pas est refusé comme toute action illégale ;
+  - le tampon étant un état transitoire du serveur, il lui faut un endroit hors des snapshots — un emplacement volatil de la partie, réécrit à chaque geste et sans historique ; dans le Draft, qui tourne en mémoire, c'est un champ de la partie en cours ;
+  - un geste du tampon est vérifié comme toute action (on n'engage pas une DON!! qu'on n'a pas redressée), et il se défait tant que le paiement n'est pas effectué ;
   - les cartes DON!! sont interchangeables : payer un coût, c'est épuiser un **nombre** de DON!! redressées de la zone
     de Coût (règlement, chapitre « Coût »), si bien que le paiement enregistré peut être ce nombre ;
   - le même principe vaut pour les autres paiements — le coût d'activation d'un effet, un Événement joué à l'étape de
@@ -47,6 +47,12 @@ Puis, à la question de Fable « le don passe par le tampon aussi ? » :
 
 > Important donné un Don! à un charactère n'est pas un "paiement" c'est une action donc il doit être consigné dans le
 > snapshot
+
+Puis, au cadrage de E5, où Fable écrivait que le tampon restait local à l'écran et que la demande `pay` disparaissait :
+
+> Attention, il y a un problème de comprehension, la zone tempon serre à enregister les paiement pour les afficher dasn
+> le front pour les 2 joueur, une fois un paiement effectuer, ce tampon est vider et le paiement est enregister, si les
+> spec prevoist une demande de pay, çà ne devrais paussé aucun soucis
 
 ## Origine
 

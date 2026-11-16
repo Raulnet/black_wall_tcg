@@ -64,8 +64,9 @@ avant de reprendre les Sets dans l'ordre du sélecteur.
 
 <a id="lecons"></a>
 
-1. **Un geste de ressource n'est pas un fait** (ADR 0224, d'après l'ADR 0175 de Riftbound). Le paiement voyage dans un
-   tampon non sauvegardé et s'écrit avec le jeu de la carte ; **donner une DON!! est une action**, elle est consignée.
+1. **Un geste de ressource n'est pas un fait** (ADR 0224, d'après l'ADR 0175 de Riftbound). Le paiement en cours vit
+   dans un tampon du serveur, visible des deux joueurs et jamais sauvegardé ; quand le paiement est effectué, le tampon
+   est vidé et le paiement s'écrit avec le jeu de la carte ; **donner une DON!! est une action**, elle est consignée.
 2. **La mécanique applique, la décision choisit, un service arbitre** (ADR 0065) : le moteur ne contient aucune
    préférence, une politique ne contient aucune règle.
 3. **Un périmètre suit la règle, jamais un nœud de l'AST** : une task de moteur se nomme par l'étape du règlement
@@ -87,11 +88,15 @@ avant de reprendre les Sets dans l'ordre du sélecteur.
 - **E5-2 — Le répertoire et l'annotation.** Recommandation : `src/Plugin/OnePieceCardGame/Game/`, chaque classe
   portant un attribut `#[Draft]` du plugin, et un garde testé : rien hors de ce répertoire n'importe une classe
   `#[Draft]`. L'annotation est ainsi lisible par un outil, pas seulement par un lecteur.
-- **E5-3 — Le fait enregistré.** Tranché par l'ADR 0224 pour le paiement et le don. Recommandation pour le reste : un
-  fait est **une action d'un siège avec ce qu'elle a coûté** — jouer telle carte en épuisant *n* DON!!, activer tel
-  effet avec son coût, attaquer telle cible, bloquer, contrer, répondre à une demande, finir la phase. Les DON!! étant
-  interchangeables, le paiement enregistré est un **nombre**. Le serveur ne croit jamais le tampon : il le vérifie
-  contre l'état au moment d'écrire.
+- **E5-3 — Le fait enregistré et le tampon.** Tranché par l'ADR 0224 : le tampon est **au serveur**, il tient le
+  paiement en cours, il est rendu aux **deux** sièges à chaque appel pour que l'écran l'affiche, et il n'entre ni dans
+  un snapshot ni dans le journal ; le paiement effectué, il est vidé et le fait s'écrit. Recommandation pour le reste :
+  un fait est **une action d'un siège avec ce qu'elle a coûté** — jouer telle carte en épuisant *n* DON!!, activer tel
+  effet avec son coût, donner des DON!!, attaquer telle cible, bloquer, contrer, répondre à une demande, finir la
+  phase. Les DON!! étant interchangeables, le paiement enregistré est un **nombre**. Le tampon est un état transitoire
+  de la partie, hors des snapshots : un champ de la partie en cours dans le Draft, un emplacement volatil sans
+  historique à la sortie du Draft. Un geste du tampon se vérifie comme une action et se défait tant que le paiement
+  n'est pas effectué.
 - **E5-4 — Le grain du don.** Le règlement place une DON!! à la fois et en permet autant qu'on veut (`6.5.5.1`,
   `6.5.5.3`). Recommandation : un fait par appel, « donner *n* DON!! à telle carte ».
 - **E5-5 — Ce que l'état stocke.** Recommandation : seulement ce que rien ne redérive — les zones dans leur ordre,
@@ -112,8 +117,9 @@ avant de reprendre les Sets dans l'ordre du sélecteur.
   à la graine, sans aucune préférence. Elle suffit à faire tourner des parties et ne prétend rien. Toute heuristique
   attend E7.
 - **E5-10 — Le vocabulaire des demandes.** La spec du plateau (`.local/design/onepiece/`, §10.3) propose douze
-  `awaiting.kind`. Recommandation : les reprendre comme cible, **sauf `pay`**, que l'ADR 0224 supprime — un paiement
-  n'est plus une demande. L'enum du plugin fait foi.
+  `awaiting.kind`. Recommandation : les reprendre tous comme cible, **`pay` compris** — régler un coût est une demande
+  du serveur, et le tampon est ce que l'écran affiche pendant qu'elle est ouverte (ADR 0224). L'enum du plugin fait
+  foi.
 - **E5-11 — Deux sessions dans le même dépôt.** Recommandation : aucun fichier de code partagé (`Game/` d'un côté,
   `Ast/` de l'autre) ; chaque session merge en rebasant et régénère les index ; les numéros d'ADR se prennent par
   blocs — `0225` → `0249` pour l'AST, `0250` → `0274` pour le moteur — ; `.claude/SUIVI.md` reçoit une ligne par
@@ -132,7 +138,7 @@ premier jalon, et il se mesure.
 |---|---|---|
 | `0.1` | ce que les quatre decks demandent, carte par carte : fenêtres, verbes, coûts, mots-clefs, restes de l'AST — la liste de travail des deux sessions | — |
 | `1.1` | le vocabulaire et l'état : zones, instance de carte, les quatre états d'une DON!!, l'attribut `#[Draft]` et son garde | `3.1` → `3.10` |
-| `1.2` | le fait enregistré et le tampon de paiement : leurs formes, ce que le serveur vérifie | `2.7`, `6.5.5` |
+| `1.2` | le fait enregistré et le tampon de paiement : leurs formes, ce que les deux sièges voient du tampon, quand il se vide | `2.7`, `6.5.5` |
 | `1.3` | les demandes et les actions légales : l'enum des `awaiting.kind`, la forme d'une action | — |
 | `2.1` | la mise en place, repioche comprise | `5.2.1` |
 | `2.2` | le tour : Recharge, Pioche, DON!!, Fin, et le changement de joueur | `6.2`, `6.3`, `6.4`, `6.6` |
