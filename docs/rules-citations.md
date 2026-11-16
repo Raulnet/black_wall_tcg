@@ -15,7 +15,7 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 | Règles distinctes citées | 1 981 |
 | Fichiers citants | 1 752 |
 | Citations vers un numéro **inexistant** | 2 943 |
-| Candidats que la grammaire ne classe pas | 15 280 |
+| Candidats que la grammaire ne classe pas | 15 288 |
 
 ## Par racine
 
@@ -34,11 +34,11 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 33 647 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
-| millier | 8 889 | un séparateur de milliers (« 1 072 cartes ») |
-| tableau-de-mesure | 7 113 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| pas-un-numero-du-reglement | 5 767 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 5 467 | une date `AAAA-MM-JJ` |
+| carte | 33 671 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| millier | 8 896 | un séparateur de milliers (« 1 072 cartes ») |
+| tableau-de-mesure | 7 201 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
+| pas-un-numero-du-reglement | 5 773 | un nombre hors de toute plage du règlement, sans preuve |
+| date | 5 470 | une date `AAAA-MM-JJ` |
 | unite | 129 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 79 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 53 | un pourcentage |
@@ -2612,7 +2612,7 @@ Une par ligne, avec son fichier : c'est la seule section de ce rapport où le nu
 | 439.2.b.1 | documentaire | `docs/rules-diff-2026-10-09.md` | 516 | \| 439.2.b.1 \| — \| Permanents will be Created at any location on the Board… |
 | 439.2.b.2 | documentaire | `docs/rules-diff-2026-10-09.md` | 517 | \| 439.2.b.2 \| — \| Spells will be Created on the Chain. \| |
 | 103.2.d | documentaire | `docs/rules-diff-2026-10-09.md` | 740 | \| 133.7.b \| 103.2.d \| |
-| 408.2.b | historique | `docs/tasks/INDEX.md` | 288 | - [x]… |
+| 408.2.b | historique | `docs/tasks/INDEX.md` | 289 | - [x]… |
 | 237 | historique | `docs/tasks/ecrans/E1-listes-paginees/README.md` | 38 | Aucun ⚖️ d'étape : la source est une spec déjà tranchée. Les ⚖️ de la 237… |
 | 236 | historique | `docs/tasks/ecrans/E1-listes-paginees/task-237-la-pagination-de-la-liste-des-decks.md` | 5 | **Cadrée le 2026-11-01** (Raulnet, pendant la 236 : « *Et rajouter une… |
 | 236 | historique | `docs/tasks/ecrans/E1-listes-paginees/task-237-la-pagination-de-la-liste-des-decks.md` | 7 | affectée à `opus-moteur` en worktree, **en file après la 236** (un seul agent à… |
@@ -5026,7 +5026,7 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 | 150 | 213 | `docs/adr/0069-schema-1-48-un-token-sans-carte-de-corpus.md` — `create_token:undescribed_types:{nom}` (150,… |
 | 108 | 210 | `docs/CLAUDE_CODE_HANDOFF.md` — **Traité cette session : les 3 mots-clés Vendetta** (108 des 239 diagnostics,… |
 | 117 | 182 | `.agent/routing.md` — `.agent/database.md`), donc le Core la relit sans rien interpréter — traduire `117` en… |
-| 100 | 179 | `docs/CLAUDE_CODE_HANDOFF.md` — 100+) ressort comme "différent", noyant les vrais changements sémantiques. Si… |
+| 100 | 180 | `docs/CLAUDE_CODE_HANDOFF.md` — 100+) ressort comme "différent", noyant les vrais changements sémantiques. Si… |
 | 422 | 175 | `.agent/database.md` — tout identifiant hors de la liste fermée est refusé en `422` |
 | 119 | 167 | `docs/adr/0030-schema-1-28-istoken-et-tokenscreated.md` — **Décideur** : tranché par les règles 180.1, 186.1… |
 | 363 | 160 | `docs/adr/0055-schema-1-40-le-deflect-accorde.md` — Onze cartes du corpus l'accordent, toutes par une passive… |
