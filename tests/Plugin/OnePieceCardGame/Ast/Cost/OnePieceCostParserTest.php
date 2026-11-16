@@ -190,16 +190,29 @@ final class OnePieceCostParserTest extends TestCase
             $second['source']['text']]);
     }
 
-    public function testAnIllegibleCostIsReturnedWithItsText(): void
+    /** `You can trash …:` — `can` is a marker of the `optional` fold (E4/1.4.2): the cost is optional and read. */
+    public function testYouCanMakesTheCostOptional(): void
     {
         $parsed = self::firstCost('OP01-031');
+        $instruction = $parsed->actions()[0]['instruction'];
+
+        self::assertSame(ParsedCost::RESOLVED, $parsed->status());
+        self::assertTrue($parsed->node['optional']);
+        self::assertSame(['trash', true], [$instruction['verb'], $instruction['resolved']]);
+        self::assertSame([], self::schemaErrors($parsed->node));
+    }
+
+    public function testAnIllegibleCostIsReturnedWithItsText(): void
+    {
+        // OP01-031 was this test's card until `You can` became the option marker (E4/1.4.2); EB01-004's `give` is
+        // told by no complement (`your 1 active Leader −5000 power` gives neither a modifier read nor a DON!! card).
+        $parsed = self::firstCost('EB01-004');
         $instruction = $parsed->actions()[0]['instruction'];
 
         self::assertSame(ParsedCost::UNRESOLVED, $parsed->status());
         self::assertFalse($parsed->node['resolved']);
         self::assertNull($instruction['verb']);
-        self::assertSame([$instruction['source']], $instruction['_unparsed']);
-        self::assertSame($parsed->node['source']['text'], $instruction['source']['text']);
+        self::assertSame('your 1 active Leader −5000 power during this turn', $instruction['_unparsed'][0]['text']);
         self::assertSame([], self::schemaErrors($parsed->node));
     }
 

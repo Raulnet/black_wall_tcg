@@ -34,7 +34,7 @@ mot-clef, le symbole, la valeur, le lien ou la raison qu'elle porte.
 | `header_separator` | la barre entre deux en-têtes : `[Main]/[Counter]` est **un** effet à deux fenêtres | — |
 | `text_window` | une fenêtre écrite sans crochets (`When …`, `At the end of …`), jusqu'à sa virgule | 8.3.1.8 |
 | `condition` | `If …`, jusqu'à sa virgule, le connecteur compris | 4.10.1 |
-| `optional` | `You may` devant un coût ou une clause | 8.3.1.4, 8.1.2 |
+| `optional` | `You may` ou `You can` devant un coût ou une clause | 8.3.1.4, 8.1.2 |
 | `cost`, `cost_colon` | ce qui précède les deux points, et les deux points | 8.3.1 |
 | `list_colon` | des deux points qui annoncent une liste d'options | — |
 | `connector` | `Then,`, `, then`, `and then`, `;`, `and` devant un verbe ou une condition, avec son lien | 4.10.1, 4.10.2 |
@@ -167,11 +167,14 @@ Le segmenteur **délimite**, il ne comprend pas :
 
 Toute forme imprimée vient du lexique de la langue, compilée par sa lecture de référence (`LexiconFormPattern`) et
 lue sur des jetons entiers : les fenêtres de `windows.json`, `instead` (`effect-categories:replacement`), les verbes,
-`you` (`selector:self_player`) suivi d'un marqueur du repli `optional` (`may`), les restrictions sans crochets, les
+`you` (`selector:self_player`) suivi d'un marqueur du repli `optional` (`may`, `can` — « You can trash … : », OP01-031),
+les restrictions sans crochets, les
 abréviations finies par un point, et les **connecteurs** — les entrées de `connectors.json` (`then` 4.10.2, `if`
 4.10.1, `and`, `or`, `according_to_rules` 8.1.3.3.3), chacune lue comme un groupe nommé par son identifiant. Le code
 n'écrit que des identifiants de dictionnaire, des rôles de mot-clef et la typographie (`;`, `:`, les parenthèses) ; une
-option s'ouvre sur un jeton `bullet`, quel que soit le caractère imprimé.
+option s'ouvre sur un jeton `bullet`, quel que soit le caractère imprimé. Le segmenteur ne lit pas de verbe : il marque
+aussi « you can » devant ce qui n'en est pas un (« you can only include … », P-117) ; c'est le parseur d'instructions qui
+y relit alors `can` comme le prédicat ([`instruction.md#corps`](instruction.md#corps)).
 
 ## Ce que le segmenteur ne voit pas
 

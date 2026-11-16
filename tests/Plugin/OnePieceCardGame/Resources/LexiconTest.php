@@ -266,6 +266,10 @@ final class LexiconTest extends TestCase
         yield 'possessive: a selector part' => ['selector', 'leader', 'Leader', "your Leader's power", true];
         yield 'negation: without a before a filter' => ['selector', 'has_counter', 'Counter', 'without a Counter', true];
         yield 'negation: without an before a keyword' => ['selector', 'name', '{name}', 'without an [On Play]', true];
+        yield 'optional: can before an instruction' => ['keywords', 'trash', 'trash', 'You can trash', true];
+        yield 'predicate_negation: don\'t before a predicate' => ['predicates', 'has', 'have', "don't have", true];
+        yield 'predicate_negation: do not before a predicate' => ['predicates', 'has', 'have', 'do not have', true];
+        yield 'next: next before a phase' => ['phases', 'refresh_phase', 'Refresh Phase', 'next Refresh Phase', true];
         yield 'a form never starts inside a word' => ['keywords', 'trash', 'trash', 'trashed', false];
         yield 'plural is listed, never read' => ['selector', 'card', 'card', 'cards', false];
     }
@@ -329,14 +333,22 @@ final class LexiconTest extends TestCase
 
     /**
      * A circled digit is a one-character form of `don-symbols` that carries its value — the Unicode numeric value of
-     * the character —, and no other form carries one: the lexer reads the digit, and its value, from here.
+     * the character —, and the only other forms that carry one are the words printed in place of a number in a
+     * quantity (`one` 1, `no` 0, E4/1.4.2): the lexer reads the digit, and its value, from here; the selector parser
+     * reads the word's.
      */
     public function test_a_circled_digit_carries_its_value_and_no_other_form_does(): void
     {
         $table = self::table();
         $digits = 0;
+        $words = [];
         foreach ($table->entries() as $entry) {
             foreach ($table->forms($entry) as $form) {
+                if ($entry->key() === 'selector:exactly_n' && $form->value !== null) {
+                    self::assertMatchesRegularExpression('/^\p{L}+(?: \p{L}+)*$/u', $form->text);
+                    $words[$form->text] = $form->value;
+                    continue;
+                }
                 if ($entry->dictionary !== 'don-symbols') {
                     self::assertNull($form->value, "« {$form->text} » carries a value");
                     continue;
@@ -348,6 +360,7 @@ final class LexiconTest extends TestCase
         }
 
         self::assertSame(6, $digits);
+        self::assertSame(['one' => 1, 'one of' => 1, 'no' => 0], $words);
     }
 
     /** The dash printed for a bullet is equivalent to it at the head of a line only, never in the global folding. */

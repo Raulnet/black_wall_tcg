@@ -1,5 +1,5 @@
 {
-    "version": "1.2",
+    "version": "1.3",
     "language": "en",
     "source": {
         "corpus": "Cards/cards.normalized.json",
@@ -228,9 +228,10 @@
         {
             "id": "optional",
             "kind": "read",
-            "description": "« may » devant le verbe d'une instruction en fait la forme optionnelle de la même instruction (« you may add », « … may trash ») ; l'option elle-même est lue par le segmenteur (E4/2.2).",
+            "description": "« may » — ou « can » (« You can trash », OP01-031) — devant le verbe d'une instruction en fait la forme optionnelle de la même instruction (« you may add », « … may trash ») ; l'option elle-même est lue par le segmenteur (E4/2.2).",
             "markers": [
-                "may"
+                "may",
+                "can"
             ],
             "dictionaries": [
                 "instructions",
@@ -259,6 +260,29 @@
             ],
             "dictionaries": [
                 "selector"
+            ]
+        },
+        {
+            "id": "predicate_negation",
+            "kind": "read",
+            "description": "« don't », « do not » devant une forme d'un prédicat en font la négation de la même entrée : une condition niée (« If you don't have [Penguin] » OP01-044, « if you do not have 5 Characters » OP09-051), et, imprimés seuls, la négation de `did` (« If they do not, » OP05-099). Le parseur ne lit la négation que dans une condition, seul nœud qui porte `negated`.",
+            "markers": [
+                "do not",
+                "don't"
+            ],
+            "dictionaries": [
+                "predicates"
+            ]
+        },
+        {
+            "id": "next",
+            "kind": "read",
+            "description": "« next » devant une forme d'une phase dit la prochaine occurrence de la même phase (« in your opponent's next Refresh Phase » EB02-015, « in your next Refresh Phase » EB02-021) : le `PhaseRef` porte `next`.",
+            "markers": [
+                "next"
+            ],
+            "dictionaries": [
+                "phases"
             ]
         },
         {
@@ -1369,6 +1393,22 @@
                         "EB02-011",
                         "EB02-030"
                     ]
+                },
+                {
+                    "form": "there is",
+                    "cards": [
+                        "OP10-058",
+                        "OP17-080",
+                        "EB04-051"
+                    ]
+                },
+                {
+                    "form": "there are",
+                    "cards": [
+                        "EB04-045",
+                        "OP15-080",
+                        "OP15-092"
+                    ]
                 }
             ]
         },
@@ -1617,6 +1657,33 @@
                         "EB01-007",
                         "EB01-011"
                     ]
+                },
+                {
+                    "form": "one",
+                    "cards": [
+                        "EB01-052",
+                        "EB02-045",
+                        "EB02-051"
+                    ],
+                    "value": 1
+                },
+                {
+                    "form": "one of",
+                    "cards": [
+                        "OP16-014",
+                        "EB05-010",
+                        "EB05-061"
+                    ],
+                    "value": 1
+                },
+                {
+                    "form": "no",
+                    "cards": [
+                        "EB01-012",
+                        "EB02-018",
+                        "EB03-004"
+                    ],
+                    "value": 0
                 }
             ]
         },
@@ -1688,6 +1755,14 @@
                         "EB01-001",
                         "EB01-024",
                         "EB01-052"
+                    ]
+                },
+                {
+                    "form": "the only",
+                    "cards": [
+                        "EB02-010",
+                        "OP05-084",
+                        "OP13-097"
                     ]
                 }
             ]
@@ -2829,6 +2904,14 @@
                         "EB01-002",
                         "EB01-007",
                         "EB01-014"
+                    ]
+                },
+                {
+                    "form": "as rested",
+                    "cards": [
+                        "OP18-075",
+                        "EB05-033",
+                        "OP17-077"
                     ]
                 }
             ]

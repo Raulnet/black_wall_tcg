@@ -14,10 +14,10 @@ use App\Plugin\OnePieceCardGame\Ast\Selector\SelectorReading;
  * less Life cards`, `If your Leader has the {Animal Kingdom Pirates} type`, two of them joined by `and` / `or`.
  *
  * A LEAF is a subject (a noun group, a player included), a predicate of `predicates.json`, and what the predicate
- * reads of the subject: a noun group or a count (`2 or less Life cards`), or ONE filter (`the {X} type`). A form of
- * `did` before the predicate (`don't have`) is an auxiliary whose polarity the lexicon does not tell: it is kept in
- * `_unparsed` and the leaf is unresolved, `negated` left false. Two leaves joined by a connector `and` or `or` make a
- * COMPOUND. The span is read whole: what no leaf reads goes to the `_unparsed` of the node, which is then
+ * reads of the subject: a noun group or a count (`2 or less Life cards`), or ONE filter (`the {X} type`). The
+ * `predicate_negation` fold's marker before the predicate (`don't have`, `do not have`, `do not` alone for `did`)
+ * makes the leaf `negated` (E4/1.4.2). A predicate printed before its subject (`there is …`) is read the inverted
+ * way. Two leaves joined by a connector `and` or `or` make a COMPOUND. The span is read whole: what no leaf reads goes to the `_unparsed` of the node, which is then
  * unresolved. The `if` that opens the span is in the node's source, not a part of it.
  *
  * Identifiers: the node is the id given (`t0.i1.c`), a leaf's subject `{id}.subject` and object `{id}.object`; the
@@ -53,14 +53,14 @@ final readonly class ConditionReader
         $leaves = [];
         $operator = null;
         $anaphora = [];
-        $leaf = $this->leaf($stream, $at, "{$id}.c0", $section);
+        $leaf = $this->leaf($stream, $at, "{$id}.c0", $section, true);
         while ($leaf !== null) {
             $leaves[] = $leaf[0];
             $anaphora += $leaf[2];
             $at = $stream->skipSpace($leaf[1]);
             $joined = $this->vocabulary->match('and', $stream, $at) ?? $this->vocabulary->match('or', $stream, $at);
             $leaf = $joined === null || ($operator !== null && $operator !== $joined[1]) ? null
-                : $this->leaf($stream, $stream->skipSpace($joined[0]), "{$id}.c" . \count($leaves), $section);
+                : $this->leaf($stream, $stream->skipSpace($joined[0]), "{$id}.c" . \count($leaves), $section, false);
             $leaf = $leaf !== null && $leaf[0]['predicate'] !== null ? $leaf : null;
             $operator = $leaf === null ? $operator : $joined[1] ?? null;
         }
@@ -114,22 +114,25 @@ final readonly class ConditionReader
     }
 
     /**
-     * A leaf at `$at`: the node, the index after it, its anaphoras; `null` when no subject opens there.
+     * A leaf at `$at`: the node, the index after it, its anaphoras; `null` when no subject opens there. Only the
+     * FIRST leaf may be inverted: after `and`, a predicate with no subject before it has the first leaf's subject
+     * elided (`has the {Dressrosa} type and is active`), which the schema 1.1 does not represent.
      *
      * @return array{array<string, mixed>, int, array<string, AnaphoraKind>}|null
      */
-    private function leaf(TokenSpan $stream, int $at, string $id, string $section): ?array
+    private function leaf(TokenSpan $stream, int $at, string $id, string $section, bool $first): ?array
     {
         $subject = $this->selector($stream, $at, $id, 'subject', $section);
-        if ($subject->node === null || !\in_array($subject->reading, [SelectorReading::Selection,
-            SelectorReading::Count], true)) {
-            return null;
+        if (!self::isGroup($subject)) {
+            return $first ? $this->inverted($stream, $at, $id, $section) : null;
         }
         $anaphora = $subject->anaphora === null ? [] : [(string) $subject->node['id'] => $subject->anaphora];
         $last = $at + $subject->consumed;
         $resolved = $subject->isFullyResolved();
         $left = [];
         $predicate = $this->vocabulary->match('predicate', $stream, $stream->skipSpace($last));
+        $negated = $predicate !== null
+            && $this->vocabulary->match('negation', $stream, $stream->skipSpace($last)) !== null;
         $second = $predicate === null ? null
             : $this->vocabulary->match('predicate', $stream, $stream->skipSpace($predicate[0]));
         if ($predicate !== null && $predicate[1] === self::DID && $second !== null) {
@@ -151,13 +154,51 @@ final readonly class ConditionReader
             $anaphora += $found;
         }
         $node = ['id' => $id, 'source' => $stream->source($at, $last), 'resolved' => $resolved && $predicate !== null
-            && $left === [], 'subject' => $subject->node, 'predicate' => $predicate[1] ?? null, 'negated' => false,
+            && $left === [], 'subject' => $subject->node, 'predicate' => $predicate[1] ?? null, 'negated' => $negated,
             'object' => $object];
         if ($left !== []) {
             $node['_unparsed'] = $left;
         }
 
         return [self::ordered($node), $last, $anaphora];
+    }
+
+    /**
+     * A leaf whose predicate is printed BEFORE its subject (`If there is a Character with a cost of 8 or more`, a form
+     * of `is` that opens the leaf — the condition of existence): the predicate, then the subject; no object.
+     *
+     * @return array{array<string, mixed>, int, array<string, AnaphoraKind>}|null
+     */
+    private function inverted(TokenSpan $stream, int $at, string $id, string $section): ?array
+    {
+        $predicate = $this->vocabulary->match('predicate', $stream, $at);
+        if ($predicate === null) {
+            return null;
+        }
+        $start = $stream->skipSpace($predicate[0]);
+        $subject = $this->selector($stream, $start, $id, 'subject', $section);
+        if (!self::isGroup($subject)) {
+            return null;
+        }
+        $last = $start + $subject->consumed;
+        $anaphora = $subject->anaphora === null ? [] : [(string) $subject->node['id'] => $subject->anaphora];
+        $resolved = $subject->isFullyResolved() && ($subject->zone === null || $subject->direction === 'location');
+        $node = ['id' => $id, 'source' => $stream->source($at, $last), 'resolved' => $resolved,
+            'subject' => $subject->node, 'predicate' => $predicate[1],
+            'negated' => $this->vocabulary->match('negation', $stream, $at) !== null, 'object' => null];
+
+        return [self::ordered($node), $last, $anaphora];
+    }
+
+    /**
+     * Whether a selector reading is a noun group a leaf can stand on: a selection or a count.
+     *
+     * @phpstan-assert-if-true !null $parsed->node
+     */
+    private static function isGroup(ParsedSelector $parsed): bool
+    {
+        return $parsed->node !== null
+            && \in_array($parsed->reading, [SelectorReading::Selection, SelectorReading::Count], true);
     }
 
     /**

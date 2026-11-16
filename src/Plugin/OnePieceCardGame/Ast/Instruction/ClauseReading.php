@@ -76,17 +76,23 @@ final readonly class ClauseReading
     private function one(int $at, string $id, ?string $link, bool $optional, ?string $previous): ?ReadImperative
     {
         $from = $at;
+        $wasOptional = $optional;
         $after = $this->vocabulary->optional($this->span, $at);
         if ($after !== null) {
             $optional = true;
             $at = $this->span->skipSpace($after);
         }
         $section = $this->context->section;
-
-        return $this->imperatives->read($this->span, $at, $id, $section, $optional, $link, $from)
+        $read = $this->imperatives->read($this->span, $at, $id, $section, $optional, $link, $from)
             ?? $this->declaratives->read($this->span, $at, $id, $section, $optional, $link)
             ?? ($previous !== null && $link !== null && !$optional
                 ? $this->imperatives->readElided($this->span, $at, $id, $section, $previous, $link) : null);
+        if ($read === null && $after !== null) {
+            // `you can` is the option only when an instruction follows (`You can trash`); else `can` is a predicate.
+            return $this->declaratives->read($this->span, $from, $id, $section, $wasOptional, $link);
+        }
+
+        return $read;
     }
 
     /** Whether an instruction opens at `$at` after `and` (read and dropped: only its existence counts). */

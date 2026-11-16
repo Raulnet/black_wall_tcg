@@ -66,6 +66,11 @@ final class OnePieceInstructionParser
         }
         $reading = $this->reading($clause->body(), $context);
         [$reads, $trailing] = $reading->instructions($clause->link?->value, $clause->optional);
+        $opened = $clause->optional && ($reads[0]->node['verb'] ?? null) === null
+            && ($reads[0]->node['predicate'] ?? null) === null ? $this->fromOption($clause) : [];
+        if ($opened !== []) {
+            [$reads, $trailing] = $this->reading($opened, $context)->instructions($clause->link?->value, false);
+        }
         if ($reads === []) {
             $reads = [new ReadImperative(InstructionNode::blank(
                 $context->id(0),
@@ -201,6 +206,28 @@ final class OnePieceInstructionParser
     }
 
     /** Where the first instruction's source starts when no condition opens the clause: `you may`, or the body. */
+    /**
+     * The tokens from the clause's optional marker to the end of its body, when the body read alone opens nothing: the
+     * marker `you can` is the option only before an instruction (`You can trash`, E4/1.4.2); before anything else
+     * (`you can only include …`) `can` is the predicate, read with its subject.
+     *
+     * @return list<Token>
+     */
+    private function fromOption(Clause $clause): array
+    {
+        $tokens = [];
+        $from = null;
+        foreach ($clause->parts as $part) {
+            $from ??= $part->kind === PartKind::Optional ? $part->start : null;
+            if ($from !== null && \in_array($part->kind, [PartKind::Optional, PartKind::Body, PartKind::NoteKept,
+                PartKind::Space], true)) {
+                array_push($tokens, ...$part->tokens);
+            }
+        }
+
+        return $tokens;
+    }
+
     private function opening(Clause $clause): int
     {
         foreach ($clause->parts as $part) {

@@ -57,6 +57,9 @@ const FAMILIES = [
     'acteur d\'un verbe conjugué ou d\'une interdiction (« Your opponent trashes », « you cannot »)' => '/^(?:your opponent|you|your opponent\'s|they)$/i',
     'ce qu\'un possessif possède (« this card\'s [Main] effect »)' => '/^\[[^\]]+\]\s+effects?\b/i',
     'fenêtre différée dans une clause (« at the end of this turn »)' => '/^at the end of (?:this|the) turn$/i',
+    // E4/1.4.2: a validity condition printed without brackets where the schema expects a duration — an option's
+    // instruction carries no `restrictions`, and `opponents_turn` is no `DurationId`.
+    'condition de validité dans une instruction (« during your opponent\'s turn »)' => '/\bduring your opponent\'s turn\b/i',
     'alternative entre deux groupes ou deux actions (« or up to 1 of … », « or trash »)' => '/^or\b/i',
 ];
 

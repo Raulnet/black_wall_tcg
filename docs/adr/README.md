@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**212 ADR.**
+**213 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -218,3 +218,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0209](0209-les-dictionnaires-du-compilateur-one-piece-se-referent-aux-mots-clefs-par-role.md) | 2026-11-16 | acceptée | Les dictionnaires du compilateur One Piece nomment sans forme imprimée, et se réfèrent aux mots-clefs par leur rôle |
 | [0210](0210-les-dictionnaires-du-compilateur-one-piece-remis-d-accord-avec-le-schema-et-le-lexique.md) | 2026-11-16 | acceptée | Les dictionnaires du compilateur One Piece remis d'accord avec le schéma et le lexique |
 | [0211](0211-le-lexique-du-compilateur-one-piece-porte-les-connecteurs-la-negation-et-les-valeurs.md) | 2026-11-16 | acceptée | Le lexique du compilateur One Piece porte les connecteurs, la négation et les valeurs |
+| [0212](0212-le-lexique-du-compilateur-one-piece-porte-la-negation-d-un-predicat-et-les-mots-qui-valent-un-nombre.md) | 2026-11-16 | acceptée | Le lexique du compilateur One Piece porte la négation d'un prédicat, `next`, et les mots qui valent un nombre |

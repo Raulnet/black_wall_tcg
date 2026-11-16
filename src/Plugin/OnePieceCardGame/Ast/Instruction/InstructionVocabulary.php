@@ -18,12 +18,19 @@ use App\Plugin\OnePieceCardGame\Ast\Lexicon\LexiconTable;
  * `instruction` (`K.O.`, `trash`); a verb form with a `{selector}` gap is cut into the part before the gap and the
  * part after it. The predicates, modifiers, durations, phases and card states are their dictionaries' forms; `you may`
  * is a form of `selector:self_player` followed by a marker of the `optional` fold; the connectors are the entries of
- * `connectors.json`; the indefinite article is `selector:indefinite`. What is written here is dictionary identifiers,
+ * `connectors.json`; the indefinite article is `selector:indefinite`; the negation of a predicate and the `next` of a
+ * phase are the markers of the `read` folds `predicate_negation` and `next` (E4/1.4.2). What is written here is dictionary identifiers,
  * keyword roles and the names of the groups the readers ask for.
  */
 final readonly class InstructionVocabulary
 {
     private const CONNECTORS = ['and', 'or', 'if', 'then'];
+
+    /**
+     * The `read` folds whose markers a reader asks for as a group (E4/1.4.2): the negation of a predicate (a condition
+     * leaf's `negated`) and the next occurrence of a phase (`PhaseRef.next`). The fold id => the group's name.
+     */
+    private const MARKER_GROUPS = ['predicate_negation' => 'negation', 'next' => 'next'];
 
     /**
      * @param list<VerbForm>                                           $verbs
@@ -90,6 +97,14 @@ final readonly class InstructionVocabulary
             }
         }
 
+        foreach ($table->folds as $fold) {
+            $group = self::MARKER_GROUPS[$fold->id] ?? null;
+            foreach ($group === null ? [] : $fold->markers as $marker) {
+                $pattern = self::compile(new LexiconForm($marker, []), $table, new LexiconEntry('', $fold->id));
+                $groups[$group][] = ['pattern' => $pattern, 'id' => $fold->id];
+            }
+        }
+
         return new self(VerbForm::marked($verbs), $groups, self::markers($table), $symbols, $roles, $signs);
     }
 
@@ -101,7 +116,7 @@ final readonly class InstructionVocabulary
 
     /**
      * The longest form of a group (`and`, `or`, `if`, `then`, `self`, `destination`, `direction`, `modifier`,
-     * `duration`, `state`, `predicate`, `phase`, `indefinite`) at `$index`: the index after it and the entry id, or
+     * `duration`, `state`, `predicate`, `phase`, `indefinite`, and the markers `negation` and `next`) at `$index`: the index after it and the entry id, or
      * `null`.
      *
      * @return array{int, string}|null

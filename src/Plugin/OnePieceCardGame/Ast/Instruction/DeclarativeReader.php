@@ -24,8 +24,9 @@ use App\Plugin\OnePieceCardGame\Ast\Selector\SelectorReading;
  *   `will not`), a form of `is` (`be`) and a verb make a PASSIVE (`would be K.O.'d`: `would` and `ko`, the subject
  *   staying the target); a verb with no `be` is ACTIVE (`cannot activate …`): the subject is then the one who acts,
  *   which the schema 1.1 does not represent — its text goes to `_unparsed` and the object becomes the target;
- * - a form of `did` followed by another predicate (`don't have`) is an auxiliary whose polarity the lexicon does not
- *   tell: the second predicate is read, the auxiliary kept in `_unparsed`, the node unresolved;
+ * - the `predicate_negation` fold's marker before the predicate (`do not become`): an `Instruction` carries no
+ *   `negated`, so the marker is kept in `_unparsed` and the node is unresolved (E4/1.4.2) — never read as the
+ *   positive; a form of `did` followed by another predicate is an auxiliary: the second predicate is read;
  * - the complements are the imperative reader's ({@see ImperativeReader::complements()}).
  *
  * A subject followed by a conjugated verb with no predicate (`Your opponent trashes 1 card`) is read the active way.
@@ -77,6 +78,10 @@ final readonly class DeclarativeReader
         $draft->place($subject, 'target');
         $draft->resolved = $read && ($subject->zone === null || $subject->direction === 'location');
         $draft->predicate = $predicate[1];
+        $negation = $this->vocabulary->match('negation', $stream, $at);
+        if ($negation !== null) {
+            $draft->left[] = $stream->source($at, $negation[0]);
+        }
 
         return $this->predicate($stream, $draft, $at, $id, $section, $optional, $link, $index);
     }

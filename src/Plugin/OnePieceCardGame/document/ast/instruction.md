@@ -59,8 +59,9 @@ $replaces      = $parser->replaced(array $tokens, string $id, InstructionContext
 
 Le corps (`Clause::body()`) se lit de gauche à droite. À chaque pas, dans cet ordre :
 
-1. **`you may`** — l'instruction qu'il ouvre est optionnelle (8.1.2) ; en tête de clause, c'est le drapeau du
-   segmenteur ;
+1. **`you may`** (ou `you can`) — l'instruction qu'il ouvre est optionnelle (8.1.2) ; en tête de clause, c'est le
+   drapeau du segmenteur. Quand rien ne se lit après le marqueur (« you can only include … »), la clause se relit
+   depuis lui, `can` étant alors le prédicat et l'instruction non optionnelle ;
 2. **un impératif** — une forme de verbe ouvre l'étendue ([`#imperatif`](#imperatif)) ;
 3. **une déclarative** — un groupe nominal, puis un prédicat ([`#declarative`](#declarative)) ;
 4. **après `and`, le verbe élidé** — un groupe nominal qu'aucun prédicat ne suit est l'objet du verbe de l'instruction
@@ -105,7 +106,10 @@ compléments**, dans n'importe quel ordre et chacun une fois :
 - les **mots-clefs donnés** — des jetons mot-clef de rôle `effect_keyword`, joints par `and`, `or` ou une virgule
   (`grants`) ;
 - une **phase** — une préposition, le propriétaire du tour (un déterminant lu par le parseur de sélecteurs), une forme
-  de `phases.json` (`PhaseRef`, `next: false`).
+  de `phases.json` (`PhaseRef`), `next` quand le marqueur du repli `next` l'ouvre.
+
+Un groupe de quantité nulle (« and **no** base effect ») n'est jamais l'objet d'un verbe élidé : `no` est ce qu'une
+condition compte.
 
 Le parseur de coûts ([`cost.md`](cost.md#lecteur)) lit chaque action d'un coût avec ce même lecteur.
 
@@ -125,8 +129,8 @@ défaut du recensement, qui coupait le sujet trop tôt. Puis :
   verbe aussi ; un auxiliaire suivi d'un verbe sans `be` est un **actif** (« Your opponent cannot **activate** … ») : le
   sujet est celui qui agit, ce que le schéma 1.1 ne représente pas — son texte va dans `_unparsed`, l'objet devient la
   cible ;
-- **une forme de `did`** suivie d'un autre prédicat (« don't have ») est un auxiliaire dont le lexique ne dit pas la
-  polarité : le second prédicat est lu, l'auxiliaire gardé dans `_unparsed`, le nœud non résolu ;
+- **le marqueur du repli `predicate_negation`** devant le prédicat (« do not become ») : une `Instruction` ne porte pas
+  `negated`, si bien que le marqueur reste dans `_unparsed` et le nœud non résolu — jamais lu comme le positif ;
 - **les compléments** sont ceux de l'impératif.
 
 Un sujet suivi d'un verbe conjugué sans prédicat (« Your opponent **trashes** 1 card ») se lit comme l'actif.
@@ -142,7 +146,12 @@ l'objet (« any DON!! cards **given** ») est un filtre `state` de l'objet. Un s
 filtre qui imprime elle-même le verbe (« your Leader's **type includes** "X" ») donne le prédicat `includes` (2.4.3.1)
 et ce filtre pour objet. Deux feuilles jointes par `and` ou `or` sont une **composée** ; une seconde feuille sans
 prédicat ne compose pas. Ce qu'aucune feuille ne lit va dans `_unparsed` — de la feuille, ou du dernier opérande d'une
-composée —, et le nœud passe non résolu. `negated` n'est jamais deviné : il reste `false`.
+composée —, et le nœud passe non résolu. **`negated`** est lu, jamais deviné : il est vrai quand le marqueur du repli
+`predicate_negation` (« don't », « do not ») ouvre le prédicat — « If you don't have [Penguin] », et « If they do
+not, » où la forme de `did` s'ouvre sur lui. **Une condition d'existence** imprime son prédicat avant son sujet
+(« If there is a Character with a cost of 8 or more », `there is` étant une forme de `is`) : seule la première feuille
+se lit ainsi — après `and`, un prédicat sans sujet a le sujet de la première élidé (« has the {X} type and is
+active »), que le schéma 1.1 ne représente pas.
 
 ## Les anaphores
 
@@ -204,7 +213,9 @@ Ce que le schéma 1.1 ne représente pas reste dans `source` et `_unparsed`, le 
 - **ce qu'un possessif possède** (« this card's [Main] effect ») ;
 - **une fenêtre différée** dans une clause (« at the end of this turn ») ;
 - **deux prédicats** (« cannot attack », « cannot become active ») : l'auxiliaire est lu, le second reste ;
-- **la polarité d'un auxiliaire** (« don't »).
+- **la négation d'une instruction** (« do not become active ») : `Instruction` n'a pas de `negated` ;
+- **une condition de validité imprimée sans crochets** dans le corps d'une option (« during your opponent's turn »,
+  OP15-092) : `choices` porte des `Instruction`, sans `restrictions`, et `opponents_turn` n'est pas une `DurationId`.
 
 Les formes que le lexique ne porte pas, et les groupes que le parseur de sélecteurs ne lit pas entiers, sont nommés par
 la mesure.

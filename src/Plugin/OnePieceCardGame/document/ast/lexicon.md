@@ -78,17 +78,26 @@ que cela se décide, et chaque repli est **nommé** dans le fichier de la langue
 | `sentence_case` | une forme écrite en minuscule se lit aussi capitalisée — jamais l'inverse | `up to {n} of` lit « Up to 1 of » ; `Character` ne lit pas « character » |
 | `typography` | l'apostrophe courbe est l'apostrophe droite, l'espace insécable une espace | `your opponent's` lit « your opponent’s » |
 | `minus_sign` | les quatre signes moins que les cartes impriment se lisent comme U+2212 | `−{n} power` lit « －2000 power », « -2000 power », « –2000 power » |
-| `optional` | « may » devant une forme d'`instructions` ou de `keywords` mène à la même entrée | `add` lit « may add », `trash` lit « may trash » |
+| `optional` | « may », « can » devant une forme d'`instructions` ou de `keywords` mènent à la même entrée | `add` lit « may add », `trash` lit « can trash » |
 | `possessive` | « 's » après une forme de `selector` mène à la même entrée | `Leader` lit « Leader's » |
 | `negation` | « without », « without a », « without an » devant une forme de `selector` en font la négation — le parseur ne la lit que devant un filtre | `Counter` lit « without a Counter » |
+| `predicate_negation` | « don't », « do not » devant une forme de `predicates` en font la négation — le parseur ne la lit que dans une condition, seul nœud qui porte `negated` | `have` lit « don't have » |
+| `next` | « next » devant une forme de `phases` : la prochaine occurrence de la phase (`PhaseRef.next`) | `Refresh Phase` lit « next Refresh Phase » |
 | `option_dash` | le tiret se lit comme la puce, **en tête de ligne seulement** (`position: line_start`) : jamais dans le repli global des caractères | « - Trash 1 card » ouvre une option |
 
 **La négation est un repli, pas une entrée ni une forme d'un filtre** : elle ne nomme rien que les dictionnaires
 définissent (le nœud porte `negated`, pas un identifiant), elle s'imprime devant tout filtre (`Counter`, `[Blocker]`,
 `[On Play] effect`) et une forme par filtre la recopierait autant de fois — c'est exactement ce qu'est un marqueur.
+**Celle d'un prédicat aussi**, pour la même raison (`predicate_negation`) : « don't » s'imprime devant `have`, `do not`
+devant `have`, `become`, `lose` — une forme par prédicat la recopierait. `did` garde ses formes « don't », « do not »,
+parce que les cartes les impriment seules (« If they do not, » OP05-099) : la forme lue s'ouvre alors sur le marqueur,
+et la condition est niée. **`next` devant une phase est un repli de même sorte** : il ne nomme rien, `PhaseRef.next`
+le porte.
 
 **Un chiffre cerclé est une forme de `don-symbols` qui porte sa valeur** (`value` : `➁` vaut 2) ; le lexeur lit les
-chiffres cerclés et leur valeur de là, et seulement ceux qu'une carte imprime.
+chiffres cerclés et leur valeur de là, et seulement ceux qu'une carte imprime. **Un mot imprimé à la place d'un nombre**
+la porte aussi : `one`, `one of` (1) et `no` (0) sont des formes de `selector:exactly_n`, dont le parseur de sélecteurs
+lit la valeur.
 
 `optional` ne dit pas que l'instruction est optionnelle : l'option est lue par le segmenteur (E4/2.2), le lexique dit
 seulement que le verbe est le même.
@@ -144,7 +153,10 @@ lexique ne dit pas comment les cartes l'impriment :
 
 Le lexique ne porte que des formes d'entrées : un mot qu'aucune entrée ne nomme reste un mot. La mesure les compte ;
 ce sont **ce que les dictionnaires n'ont pas** : les comparaisons à une quantité calculée (`equal to or less than the
-number of`), `there is`, `the number of` — qui attendent la montée du schéma après le Set témoin (E4/5.1).
+number of`), `the number of`, `additional`, `multicolored` (2.3.6 : une carte de plusieurs couleurs — ni une couleur ni
+un filtre que le schéma 1.1 porte) — qui attendent la montée du schéma après le Set témoin (E4/5.1). `there is`,
+`there are` sont des formes de `predicates:is` (E4/1.4.2) : le prédicat d'une condition d'existence, imprimé avant son
+sujet.
 
 **Les connecteurs sont des entrées** (`connectors.json`) : `If`, `Then,`, `and`, `or` sont des formes, que la mesure
 reconnaît partout où elles sont imprimées — un plafond, comme les prépositions ci-dessous.

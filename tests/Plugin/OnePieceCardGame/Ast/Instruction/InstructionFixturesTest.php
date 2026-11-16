@@ -14,28 +14,20 @@ use PHPUnit\Framework\Attributes\DataProvider;
  * **Excluded from the comparison, and only this**: every `Reference.target`, set to null on both sides — the assembler
  * resolves a name or a type against the corpus (E4/3.1). `refersTo` IS compared: the parser fills it.
  *
- * One node is not read as the fixture writes it, for a named reason, held by its own test below so that the day the
- * reason goes, the test says so:
- *
- * - `OP01-029 t0.i1` (`that card gains an additional +2000 power`): the lexicon carries no form for `an additional`
- *   before a modifier, so the parser keeps those words in `_unparsed` and leaves the instruction unresolved, where
- *   the fixture reads them as nothing at all (no node covers them, the instruction is resolved). The parser does not
- *   drop text in silence; either the lexicon gains the form, or the fixture keeps `_unparsed`.
+ * Every node is read as the fixture writes it. `OP01-029 t0.i1` (`that card gains an additional +2000 power`) is
+ * written as the parser reads it since E4/1.4.2: the schema 1.1 does not represent `additional`, the lexicon carries
+ * no form for it, so the words stay in `_unparsed` and the instruction is unresolved — in the parser and in the
+ * fixture alike ({@see self::testAnAdditionalModifierIsTextLeftAsTheFixtureWritesIt()}).
  */
 final class InstructionFixturesTest extends InstructionTestCase
 {
-    private const NOT_AS_WRITTEN = ['OP01-029 t0.i1'];
-
     /** @return iterable<string, array{string, string, array<string, mixed>}> */
     public static function fixtureNodes(): iterable
     {
         foreach (glob(self::FIXTURES . '/*.json') ?: [] as $file) {
             $fixture = json_decode((string) file_get_contents($file), true);
             foreach (self::collect($fixture['artifact']) as [$section, $node]) {
-                $key = "{$fixture['card']} {$node['id']}";
-                if (!\in_array($key, self::NOT_AS_WRITTEN, true)) {
-                    yield $key => [$fixture['card'], $section, $node];
-                }
+                yield "{$fixture['card']} {$node['id']}" => [$fixture['card'], $section, $node];
             }
         }
     }
@@ -57,13 +49,15 @@ final class InstructionFixturesTest extends InstructionTestCase
             $all += \count(self::collect(json_decode((string) file_get_contents($file), true)['artifact']));
         }
 
-        self::assertSame($all, iterator_count(self::fixtureNodes()) + \count(self::NOT_AS_WRITTEN));
+        self::assertSame($all, iterator_count(self::fixtureNodes()));
     }
 
-    public function testAnAdditionalModifierIsKeptAsTextLeft(): void
+    public function testAnAdditionalModifierIsTextLeftAsTheFixtureWritesIt(): void
     {
+        $fixture = json_decode((string) file_get_contents(self::FIXTURES . '/OP01-029.json'), true);
         $read = self::nodes('OP01-029')['t0.i1'];
 
+        self::assertEquals(self::comparable($fixture['artifact']['text'][0]['instructions'][1]), self::comparable($read));
         self::assertFalse($read['resolved']);
         self::assertSame('an additional +2000 power', $read['_unparsed'][0]['text'] ?? null);
         self::assertSame('gains', $read['predicate']);

@@ -33,7 +33,8 @@ filtre.
 Le parseur lit des **parties**, jamais un groupe entier comme une forme :
 
 1. **la quantité** — `up to {n}`, `up to {n} of`, `{n}`, `{n} of`, `all of`, `any number of`, `each of`,
-   `up to a total of {n}`… Après un nombre nu, un comparateur (`or less`, `or more`) fait du groupe un **compte**
+   `up to a total of {n}`… ; un mot imprimé à la place d'un nombre porte sa valeur dans le lexique (`one`, `one of`
+   valent 1, `no` vaut 0 — « you have no other [Cavendish] Characters »). Après un nombre nu, un comparateur (`or less`, `or more`) fait du groupe un **compte**
    (`count`) : la quantité porte son comparateur, `quantity.source` le couvre (« 2 or less ») ;
 2. **le propriétaire** ou le déterminant — `your`, `your opponent's`, `this`, `the`, `a`, `that`, `their`, `the
    owner's`… ;

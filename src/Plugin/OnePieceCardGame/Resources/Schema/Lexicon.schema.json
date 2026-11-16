@@ -19,7 +19,7 @@
   "properties": {
     "version": {
       "description": "La version de CE schéma que le fichier porte.",
-      "const": "1.2"
+      "const": "1.3"
     },
     "language": {
       "description": "La langue du fichier, celle de son nom (`lexicon.{language}.json`).",
@@ -425,9 +425,9 @@
           "$ref": "#/$defs/Form"
         },
         "value": {
-          "description": "Le nombre qu'un caractère imprimé vaut (un chiffre cerclé de `don-symbols` : « ➁ » vaut 2).",
+          "description": "Le nombre qu'une forme vaut : un chiffre cerclé de `don-symbols` (« ➁ » vaut 2), ou un mot imprimé à la place d'un nombre (« one » vaut 1, « no » vaut 0).",
           "type": "integer",
-          "minimum": 1
+          "minimum": 0
         }
       },
       "allOf": [

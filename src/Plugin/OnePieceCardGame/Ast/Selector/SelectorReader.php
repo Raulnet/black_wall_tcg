@@ -45,6 +45,7 @@ final class SelectorReader
         return $this->result($draft, $id, $section);
     }
 
+    /** The quantity: its value is the number printed, or the `value` of a word printed in place of one (`one`, `no`). */
     private function quantity(int $at, SelectorDraft $draft): ?int
     {
         $forms = $this->grammar->forms;
@@ -65,7 +66,7 @@ final class SelectorReader
         }
         $draft->quantity = [
             'quantity' => $match->entry->id,
-            'value' => $numbers === [] ? null : $numbers[0]->value,
+            'value' => $numbers === [] ? $match->form->value : $numbers[0]->value,
             'comparator' => $comparator,
             'source' => $this->stream->source($match->first, $last),
         ];

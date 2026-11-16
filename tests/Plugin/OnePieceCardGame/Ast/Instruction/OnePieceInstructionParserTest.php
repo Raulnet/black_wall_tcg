@@ -103,23 +103,84 @@ final class OnePieceInstructionParserTest extends InstructionTestCase
         self::assertSame('and', $condition['operator']);
         self::assertSame(['t0.i0.c.c0', 't0.i0.c.c1'], array_column($condition['operands'], 'id'));
         self::assertTrue($condition['operands'][0]['resolved']);
-        self::assertSame('no other [Cavendish] Characters', $condition['operands'][1]['_unparsed'][0]['text']);
-        self::assertFalse($condition['resolved']);
+        // `no` is a quantity of value 0 (E4/1.4.2): « you have no other [Cavendish] Characters » is resolved.
+        self::assertSame(['exactly_n', 0], [$condition['operands'][1]['object']['quantity']['quantity'],
+            $condition['operands'][1]['object']['quantity']['value']]);
+        self::assertTrue($condition['resolved']);
         self::assertSame([], self::schemaErrors($condition, 'Condition'));
     }
 
     /**
-     * `If you don't have [Penguin]`: the lexicon does not say which forms of `did` are negative, so the auxiliary is
-     * kept in `_unparsed` and the condition is unresolved — `negated` is never guessed.
+     * `If you don't have [Penguin]`: the marker of the `predicate_negation` fold before the predicate makes the leaf
+     * `negated`, read from the lexicon (E4/1.4.2) — never guessed.
      */
-    public function testANegatedConditionKeepsItsAuxiliaryAndIsUnresolved(): void
+    public function testANegatedConditionIsNegatedByTheFoldMarker(): void
     {
         $condition = self::nodes('OP01-044')['t1.i0']['condition'];
 
         self::assertSame('has', $condition['predicate']);
-        self::assertFalse($condition['negated']);
-        self::assertFalse($condition['resolved']);
-        self::assertSame("don't", $condition['_unparsed'][0]['text']);
+        self::assertTrue($condition['negated']);
+        self::assertTrue($condition['resolved']);
+        self::assertArrayNotHasKey('_unparsed', $condition);
+        self::assertSame([], self::schemaErrors($condition, 'Condition'));
+    }
+
+    /** `If they do not,`: the form `do not` of `did` printed alone is that predicate, negated (OP05-099). */
+    public function testADidPrintedNegativeIsNegated(): void
+    {
+        $condition = self::nodes('OP05-099')['t0.i1']['condition'];
+
+        self::assertSame(['did', true, true], [$condition['predicate'], $condition['negated'], $condition['resolved']]);
+    }
+
+    /**
+     * `… do not become active …`: an `Instruction` carries no `negated`, so the marker stays in `_unparsed` and the
+     * node is unresolved — never read as the positive (OP05-040).
+     */
+    public function testANegatedDeclarativeKeepsItsMarker(): void
+    {
+        $node = self::firstWith('OP05-040', 'predicate');
+
+        self::assertSame('becomes', $node['predicate']);
+        self::assertFalse($node['resolved']);
+        self::assertSame('do not', $node['_unparsed'][0]['text']);
+    }
+
+    /** `If there is a Character with a cost of 8 or more`: a predicate before its subject (OP10-058). */
+    public function testThereIsOpensAConditionOfExistence(): void
+    {
+        $condition = self::nodes('OP10-058')['t0.i0']['condition'];
+
+        self::assertSame(['is', false, true], [$condition['predicate'], $condition['negated'], $condition['resolved']]);
+        self::assertSame(['character'], $condition['subject']['categories']);
+        self::assertNull($condition['object']);
+        self::assertSame([], self::schemaErrors($condition, 'Condition'));
+    }
+
+    /** `If the only Characters on your field are {X} type Characters`: `the only` is the quantity `all` (EB02-010). */
+    public function testTheOnlyIsAllInTheSubject(): void
+    {
+        $condition = self::nodes('EB02-010')['t0.i0']['condition'];
+
+        self::assertSame('all', $condition['subject']['quantity']['quantity']);
+        self::assertTrue($condition['resolved']);
+    }
+
+    /** `add up to 1 DON!! card as rested from your DON!! deck`: `as rested` is the state (OP18-075). */
+    public function testAsRestedIsTheState(): void
+    {
+        $node = self::nodes('OP18-075')['t0.i1'];
+
+        self::assertSame(['add', 'rested', true], [$node['verb'], $node['state'], $node['resolved']]);
+    }
+
+    /** `and no base effect from your hand` is never the object of an elided verb: a group of none (EB02-022). */
+    public function testNoneIsNeverTheObjectOfAnElidedVerb(): void
+    {
+        $nodes = self::nodes('EB02-022');
+
+        self::assertArrayNotHasKey('t0.i1', $nodes);
+        self::assertSame('and no base effect from your hand', $nodes['t0.i0']['_unparsed'][0]['text']);
     }
 
     public function testAPossessiveSubjectAndItsFilterAreAnIncludes(): void
@@ -213,7 +274,10 @@ final class OnePieceInstructionParserTest extends InstructionTestCase
         self::assertCount(2, $node['choices']);
         self::assertSame(['t0.i0.o0.i0', 't0.i0.o1.i0'], [$node['choices'][0][0]['id'], $node['choices'][1][0]['id']]);
         self::assertSame(['trash', 'add'], [$node['choices'][0][0]['verb'], $node['choices'][1][0]['verb']]);
-        self::assertSame(['Your opponent', 'one'], array_column($node['_unparsed'], 'text'));
+        self::assertSame(['Your opponent'], array_column($node['_unparsed'], 'text'));
+        // `one` is a quantity of value 1 (E4/1.4.2); the group has no category, which the schema 1.1 cannot give an option.
+        self::assertSame([1, [], false], [$node['target']['quantity']['value'], $node['target']['categories'],
+            $node['target']['resolved']]);
     }
 
     public function testAReplacedEventIsAWouldInstruction(): void

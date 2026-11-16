@@ -69,7 +69,9 @@ final readonly class ImperativeReader
 
     /**
      * Reads the object of an ELIDED verb (`rest 1 of your DON!! cards and this Character`): a noun group at `$index`
-     * that takes the verb of the action before it, or `null` when no group opens there.
+     * that takes the verb of the action before it, or `null` when no group opens there. A group of NONE (a quantity of
+     * value 0, `no base effect`) is never an object: what a verb acts on is something, and `no` is what a condition
+     * counts (E4/1.4.2).
      */
     public function readElided(
         TokenSpan $stream,
@@ -80,7 +82,8 @@ final readonly class ImperativeReader
         ?string $link,
     ): ?ReadImperative {
         $parsed = $this->selector($stream, $index, $id, 'target', $section);
-        if ($parsed->node === null || $parsed->reading !== SelectorReading::Selection) {
+        if ($parsed->node === null || $parsed->reading !== SelectorReading::Selection
+            || ($parsed->node['quantity']['value'] ?? null) === 0) {
             return null;
         }
         $draft = new ImperativeDraft($index + $parsed->consumed);
@@ -281,7 +284,10 @@ final readonly class ImperativeReader
         return $read;
     }
 
-    /** A phase (`in your Refresh Phase`): a preposition, the owner of the turn, the phase. */
+    /**
+     * A phase (`in your Refresh Phase`): a preposition, the owner of the turn, the phase — `next` when the `next`
+     * fold's marker opens it (`in your opponent's next Refresh Phase`).
+     */
     private function phase(TokenSpan $stream, ImperativeDraft $draft, int $start, string $id, string $section): bool
     {
         if ($draft->phase !== null) {
@@ -297,7 +303,8 @@ final readonly class ImperativeReader
         if ($phase === null) {
             return false;
         }
-        $draft->phase = ['phase' => $phase[1], 'owner' => $owned, 'next' => false,
+        $next = $this->vocabulary->match('next', $stream, $at) !== null;
+        $draft->phase = ['phase' => $phase[1], 'owner' => $owned, 'next' => $next,
             'source' => $stream->source($start, $phase[0])];
         $draft->last = $phase[0];
 
