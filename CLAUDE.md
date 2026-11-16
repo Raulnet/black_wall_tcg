@@ -39,7 +39,7 @@ Read the relevant one before touching anything under `src/Core/Deck/`, `src/Core
 `src/Plugin/Riftbound/Kpi/`. Cross-references between them use **named anchors**
 (`usage-bound.md#flow`), not section numbers — numbers have drifted twice.
 
-Riftbound is the only plugin with a game engine. One Piece Card Game has its rulebook and its card corpus, both loaded by `make db`, and neither engine nor AI
+Riftbound is the only plugin with a game engine. One Piece Card Game has its rulebook and its card corpus, both loaded by `make db`, a deck analysis, and neither engine nor AI
 ([its roadmap](docs/tasks/one-piece/ROADMAP.md)). Two others exist as **rulebooks only** —
 `src/Plugin/Magic/` and `src/Plugin/CyberpunkTCG/` hold a `document/` folder and a thirty-line
 import command, nothing else: no card entity, no corpus, none of the four plugin interfaces.

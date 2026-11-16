@@ -24,7 +24,14 @@ la guidance de Riftbound, jamais celle-ci.
   un deck importé ; une liste que le parseur ne lit pas telle quelle, ou qui nomme un numéro inconnu, est refusée
   entière, et la commande sort en erreur. Le dossier suit deux listes de démonstration et quatre listes réelles exportées de
   onepiecetopdecks ([fiche E2/2.1.1](../../../docs/tasks/one-piece/E2-construction-de-deck/2.1.1-le-format-de-liste-de-onepiecetopdecks.md)).
-- **Ni moteur, ni compilateur du texte de carte, ni IA**, et aucune des quatre interfaces de `.agent/plugin.md`.
+- **L'analyse de deck existe** : `Kpi/OnePieceDeckAnalyse` (`DeckAnalyseInterface`) mesure quatorze KPI
+  hypergéométriques, que `make db` calcule pour chaque deck importé et que la ligne de base suivie
+  (`resources/deck-baseline/one_piece.json`) distribue ; elle ne lit aucun texte d'effet. Elle est documentée dans
+  [`document/deck-analyse/`](document/deck-analyse/README.md), ses limites dans
+  [`limits.md`](document/deck-analyse/limits.md).
+- **Ni moteur, ni compilateur du texte de carte, ni IA**, et aucune des quatre interfaces obligatoires de
+  `.agent/plugin.md` ; le plugin implémente les contrats optionnels du catalogue, de la légalité et du constructeur de
+  deck.
 - L'avancement se lit dans la [roadmap du chantier](../../../docs/tasks/one-piece/ROADMAP.md), jamais ici.
 
 **La langue de référence est `fr_FR`** (`game.rules_locale`,

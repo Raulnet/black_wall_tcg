@@ -71,7 +71,8 @@ DeckAnalyseService (Core)                     RiftboundDeckAnalyse (Plugin)
 | `migrations/Version20260805180000.php` | Colonne `deck_analyse.rune_potential` |
 
 L'implémentation Riftbound et ses fichiers sont listés dans
-[le README du plugin](../src/Plugin/Riftbound/document/deck-analyse/README.md).
+[le README du plugin](../src/Plugin/Riftbound/document/deck-analyse/README.md) ; celle de One Piece, dans
+[le sien](../src/Plugin/OnePieceCardGame/document/deck-analyse/README.md).
 
 ### `Hypergeometric` — la seule brique de calcul du Core
 

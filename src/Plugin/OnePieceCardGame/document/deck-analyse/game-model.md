@@ -9,8 +9,8 @@ Un **tour** est ici un tour du siège mesuré (son 1er, son 2e…), jamais un to
 ## Le deck
 
 Un joueur joue exactement 1 Leader, un deck de 50 cartes et un deck DON!! de 10 cartes (5.1.2). Le deck ne contient
-que des Personnages, des Événements et des Lieux (5.1.2.1), et au plus 4 cartes d'un même numéro (5.1.2.3). La
-population de tout tirage est donc 50.
+que des Personnages, des Événements et des Lieux (5.1.2.1), et au plus 4 cartes d'un même numéro (5.1.2.3). Les
+KPI mesurent le deck tel qu'il est (`OnePiecePopulation::size()`) : 50 pour un deck légal.
 
 <a id="main-de-depart"></a>
 ## La main de départ

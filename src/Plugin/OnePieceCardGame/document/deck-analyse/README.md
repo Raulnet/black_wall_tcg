@@ -17,8 +17,8 @@ propre à ce jeu.
 | [`kpi-life.md`](kpi-life.md) | la famille Vie : son KPI, sa formule, ses règles, la forme de son payload |
 | [`kpi-composition.md`](kpi-composition.md) | la famille Composition : ses deux KPI sans probabilité, leurs règles, la forme de leur payload |
 | [`corpus-baseline.md`](corpus-baseline.md) | la ligne de base de corpus : ce qu'elle distribue sur six decks, ce qu'un rang « sur 6 » permet de dire, et le bruit nommé |
-
-Les documents des autres familles s'ajoutent avec leur service.
+| [`limits.md`](limits.md) | ce que l'analyse ne mesure pas, chaque ligne avec ce qui la débloquerait |
+| [`verification.md`](verification.md) | le test qui tient la valeur exacte de chaque KPI, sa formule, et le garde de la ligne de base |
 
 <a id="utilisation"></a>
 ## Utilisation
@@ -36,6 +36,8 @@ php bin/console app:deck:analyse --deck="Démonstration — Portgas D. Ace, roug
 - `cards` est la composition mesurée, `section → originId → copies`, impressions séparées ;
 - `parameters` ne porte que `onThePlay` (défaut `true`, `--on-the-draw` le passe à `false`) : une hypothèse de
   lecture recopiée, qui ne retire aucun siège des payloads ; tout autre paramètre (`--turns`) fait refuser le deck ;
+- `make db` rejoue l'analyse sur chaque deck qu'il importe ; la ligne de base de corpus (`make deck-baseline
+  GAME=one_piece`) situe un deck parmi les autres ([`corpus-baseline.md`](corpus-baseline.md)) ;
 - un deck que la population refuse (aucun Leader, plusieurs, un Leader sans Vie) est signalé par la commande et
   enjambé, les autres decks sont analysés et la commande sort en erreur.
 
@@ -54,4 +56,4 @@ php bin/console app:deck:analyse --deck="Démonstration — Portgas D. Ace, roug
 | DON!! et coût | `don_by_turn`, `cost_curve`, `playability`, `dead_hand` | 6.4.1, 2.7 | [DON!!](game-model.md#don), [coût](game-model.md#cout), [famille](kpi-don.md) |
 | Défense | `counter_density`, `blocker_density` | 2.10, 7.1.3.1, 10.2.4, 10.1.4 | [Contre](game-model.md#contre), [famille](kpi-defense.md) |
 | Vie | `life_triggers` | 5.2.1.7, 7.1.4.1.1.2, 10.1.5 | [Vie](game-model.md#vie), [Déclenchement](game-model.md#declenchement), [famille](kpi-life.md) |
-| Composition | `composition`, `legality` | 2.2 à 2.6, 5.1.2 | [deck](game-model.md#deck), [famille](kpi-composition.md) |
+| Composition | `composition`, `legality` | 2.2 à 2.7, 2.9, 4.1.2, 5.1.2 | [deck](game-model.md#deck), [famille](kpi-composition.md) |
