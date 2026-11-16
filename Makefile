@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails onepiece-game-create onepiece-cards-import onepiece-decks-import rules-import rules-import-all rules-index rules-check docs-check tasks-index tasks-check checklist context-size context-check check-anchors rules-diff rules-impact rules-convert moteur-index moteur-check decks-import test test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-index deck-index-check deck-analyse deck-baseline deck-position kpi-coverage scenario-agreement effects-coverage mechanics-backlog game-measure game-simulate ai-optimize keywords-discover onepiece-keywords-discover onepiece-ast-census onepiece-ast-generate onepiece-ast-report onepiece-ast-coverage onepiece-ast-coverage-check keywords-long-forms js js-install js-check js-test js-e2e js-e2e-full e2e-server e2e-server-stop
+.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails onepiece-game-create onepiece-cards-import onepiece-decks-import rules-import rules-import-all rules-index rules-check docs-check tasks-index tasks-check checklist context-size context-check check-anchors rules-diff rules-impact rules-convert moteur-index moteur-check decks-import test test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-index deck-index-check deck-analyse deck-baseline deck-position kpi-coverage scenario-agreement effects-coverage mechanics-backlog game-measure game-simulate ai-optimize keywords-discover onepiece-keywords-discover onepiece-ast-census onepiece-ast-generate onepiece-ast-report onepiece-ast-coverage onepiece-ast-coverage-check onepiece-index-build keywords-long-forms js js-install js-check js-test js-e2e js-e2e-full e2e-server e2e-server-stop
 
 GAME ?= riftbound
 # Les quatre domaines de `phpunit.dist.xml`, listés ici parce que `test-suites-check` les
@@ -337,6 +337,13 @@ onepiece-ast-coverage-check: ## Fail when the tracked One Piece coverage no long
 	else \
 		docker compose exec php php bin/console onepiece:ast:coverage --check $(ARGS); \
 	fi
+
+## onepiece-index-build: L'index des effets One Piece par famille, depuis les artefacts (one-piece E4/5.2)
+# `Resources/Knowledge/EffectIndex.json`, généré et ignoré par git comme les artefacts dont il dérive. Les familles sont
+# la table fermée `Resources/Dictionary/effect-families.json` ; une carte dont un effet n'est pas résolu est listée à
+# part. Refuse d'écrire sans artefacts ou après un run partiel. Aucun seuil.
+onepiece-index-build: ## Build the One Piece effect index by family from the CardAst artifacts
+	docker compose exec php php bin/console onepiece:index:build $(ARGS)
 
 ## keywords-long-forms: Les cartes qui écrivent la définition d'un mot-clef sans le porter
 # Le JUMEAU du précédent, et le cas symétrique : un set arrive avec un mot-clef qui REBAPTISE

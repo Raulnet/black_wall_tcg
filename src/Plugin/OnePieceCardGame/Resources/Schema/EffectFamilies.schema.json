@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "onepiece/effect-families.schema.json",
+  "title": "One Piece Card Game — les familles d'effets de l'index",
+  "description": "La table fermée des familles que `onepiece:index:build` range (one-piece E4/5.2, ⚖️ E4-8) : chaque famille est une liste de motifs lus sur une instruction d'un artefact `CardAst` (ou sur l'événement qu'un remplacement remplace), et chaque verbe d'`instructions.json` et de ses `keywordReferences` est soit nommé par un motif, soit écarté avec sa raison. Aucune forme imprimée : un motif ne porte que des identifiants de dictionnaire.",
+  "$comment": "Version 1.0 (one-piece E4/5.2). Une clef de motif PRÉSENTE contraint, `null` compris (`predicate: null` : aucun prédicat) ; une clef ABSENTE ne contraint pas. `from` et `to` comparent la zone ; `targetCategories` exige une cible aux catégories non vides, toutes dans la liste (`field` : celle de `fieldCategories`).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "source", "fieldCategories", "families", "unclassified"],
+  "properties": {
+    "version": {
+      "description": "La version de CE schéma que le fichier porte.",
+      "const": "1.0"
+    },
+    "source": {
+      "description": "Le document et la révision contre lesquels chaque `rule` se lit.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["document", "revision"],
+      "properties": {
+        "document": {"type": "string", "minLength": 1},
+        "revision": {"type": "string", "minLength": 1}
+      }
+    },
+    "fieldCategories": {
+      "description": "Les catégories de sélecteur qui désignent une carte du terrain, que `targetCategories: \"field\"` nomme.",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {"$ref": "#/$defs/Id"}
+    },
+    "families": {
+      "description": "Les familles, dans l'ordre où l'index les écrit.",
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "#/$defs/Family"}
+    },
+    "unclassified": {
+      "description": "Les verbes qu'aucune famille ne range, chacun avec sa raison : un verbe nouveau n'entre pas en silence.",
+      "type": "array",
+      "items": {"$ref": "#/$defs/Unclassified"}
+    }
+  },
+  "$defs": {
+    "Id": {
+      "description": "Un identifiant : minuscules ASCII, snake_case.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)*$"
+    },
+    "NullableId": {
+      "anyOf": [{"$ref": "#/$defs/Id"}, {"type": "null"}]
+    },
+    "Rule": {
+      "description": "Un numéro de règle à points, vérifié dans le document `source`, ou `null` quand aucune règle ne définit la famille — jamais un numéro approché.",
+      "anyOf": [
+        {"type": "string", "pattern": "^[0-9]+(\\.[0-9]+)+$"},
+        {"type": "null"}
+      ]
+    },
+    "Family": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "definition", "rule", "match"],
+      "properties": {
+        "id": {"$ref": "#/$defs/Id"},
+        "definition": {"type": "string", "minLength": 1},
+        "rule": {"$ref": "#/$defs/Rule"},
+        "match": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/Matcher"}}
+      }
+    },
+    "Matcher": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["node", "verb", "predicate"],
+      "properties": {
+        "node": {
+          "description": "Le nœud lu : une instruction d'effet (options de `choices` comprises), ou l'événement remplacé (`replaces`).",
+          "enum": ["instruction", "replaced_event"]
+        },
+        "verb": {"$ref": "#/$defs/NullableId"},
+        "predicate": {"$ref": "#/$defs/NullableId"},
+        "modifier": {"$ref": "#/$defs/Id"},
+        "from": {"$ref": "#/$defs/Id"},
+        "to": {"$ref": "#/$defs/Id"},
+        "targetCategories": {
+          "anyOf": [
+            {"const": "field"},
+            {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/Id"}}
+          ]
+        }
+      }
+    },
+    "Unclassified": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["verb", "reason"],
+      "properties": {
+        "verb": {"$ref": "#/$defs/Id"},
+        "reason": {"type": "string", "minLength": 1}
+      }
+    }
+  }
+}

@@ -6,6 +6,7 @@ namespace App\Plugin\OnePieceCardGame\Command;
 
 use App\Plugin\OnePieceCardGame\Ast\Generation\CardSetIndex;
 use App\Plugin\OnePieceCardGame\Ast\Report\ArtifactShelf;
+use App\Plugin\OnePieceCardGame\Ast\Report\CompleteRun;
 use App\Plugin\OnePieceCardGame\Ast\Report\CoverageFile;
 use App\Plugin\OnePieceCardGame\Ast\Report\ReportScope;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -62,7 +63,7 @@ final class OnePieceAstCoverageCommand extends Command
         try {
             $shelf = ArtifactShelf::open(\is_string($dir) ? $dir : $this->projectDir
                 . OnePieceAstGenerateCommand::OUTPUT_DIR);
-            $this->assertComplete($shelf);
+            CompleteRun::assert($shelf);
         } catch (\InvalidArgumentException $e) {
             if ($check) {
                 $output->writeln("onepiece:ast:coverage : RIEN N'EST VÉRIFIÉ — {$e->getMessage()}");
@@ -77,23 +78,6 @@ final class OnePieceAstCoverageCommand extends Command
         $produced = $this->coverage->encode($document);
 
         return $check ? $this->check($output, $file, $produced) : $this->write($output, $file, $document, $produced);
-    }
-
-    /** @throws \InvalidArgumentException when the artifacts are not one complete output of the pipeline */
-    private function assertComplete(ArtifactShelf $shelf): void
-    {
-        $log = $shelf->runLog();
-        $scope = (array) ($log['scope'] ?? []);
-        $reason = match (true) {
-            $log === null => 'aucun journal de run (_run.json) à côté des artefacts',
-            ($scope['full'] ?? false) !== true => 'le dernier onepiece:ast:generate a une portée partielle',
-            ($scope['dryRun'] ?? false) === true => 'le dernier onepiece:ast:generate est un dry-run',
-            default => null,
-        };
-        if ($reason !== null) {
-            throw new \InvalidArgumentException("{$reason} : lancer onepiece:ast:generate sur tout le corpus"
-                . ' (make onepiece-ast-generate) d\'abord.');
-        }
     }
 
     private function check(OutputInterface $output, string $file, string $produced): int

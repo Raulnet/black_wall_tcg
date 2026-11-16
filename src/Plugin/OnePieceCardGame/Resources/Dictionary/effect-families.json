@@ -1,0 +1,97 @@
+{
+  "version": "1.0",
+  "source": {
+    "document": "OnePiece_Regles_completes_fr_FR.md",
+    "revision": "1.2.1"
+  },
+  "fieldCategories": ["character", "leader", "leader_or_character", "stage"],
+  "families": [
+    {
+      "id": "card_draw",
+      "definition": "L'effet fait piocher des cartes.",
+      "rule": "4.5.1",
+      "match": [
+        {"node": "instruction", "verb": "draw", "predicate": null}
+      ]
+    },
+    {
+      "id": "deck_search",
+      "definition": "L'effet regarde ou révèle des cartes du deck. Il ne dit pas si l'une d'elles rejoint la main : la source d'une révélation qui suit un « regarder » n'est pas portée par le schéma 1.1.",
+      "rule": "11.3.1",
+      "match": [
+        {"node": "instruction", "verb": "look_at", "predicate": null, "from": "deck_zone"},
+        {"node": "instruction", "verb": "reveal", "predicate": null, "from": "deck_zone"}
+      ]
+    },
+    {
+      "id": "removal",
+      "definition": "L'effet retire un Leader, un Personnage ou un Lieu du terrain : K.O., défausse, retour en main, au deck ou à la Vie.",
+      "rule": null,
+      "match": [
+        {"node": "instruction", "verb": "ko", "predicate": null},
+        {"node": "instruction", "verb": "trash", "predicate": null, "targetCategories": "field"},
+        {"node": "instruction", "verb": "return", "predicate": null, "to": "hand_zone", "targetCategories": "field"},
+        {"node": "instruction", "verb": "place", "predicate": null, "to": "deck_zone", "targetCategories": "field"},
+        {"node": "instruction", "verb": "add", "predicate": null, "to": "life_zone", "targetCategories": "field"}
+      ]
+    },
+    {
+      "id": "don_gain",
+      "definition": "L'effet ajoute des cartes DON!! du deck DON!!.",
+      "rule": null,
+      "match": [
+        {"node": "instruction", "verb": "add", "predicate": null, "from": "don_deck_zone", "targetCategories": ["don_card"]}
+      ]
+    },
+    {
+      "id": "don_return",
+      "definition": "L'effet renvoie des cartes DON!! au deck DON!!. Le coût « DON!! −X » n'est pas un effet : il se lit dans le coût de l'entrée.",
+      "rule": null,
+      "match": [
+        {"node": "instruction", "verb": "return", "predicate": null, "to": "don_deck_zone", "targetCategories": ["don_card"]}
+      ]
+    },
+    {
+      "id": "power_gain",
+      "definition": "L'effet augmente la puissance d'une carte.",
+      "rule": "2.6.3",
+      "match": [
+        {"node": "instruction", "verb": "give_modifier", "predicate": null, "modifier": "power_increase"},
+        {"node": "instruction", "verb": null, "predicate": "gains", "modifier": "power_increase"}
+      ]
+    },
+    {
+      "id": "resting",
+      "definition": "L'effet épuise un Leader, un Personnage ou un Lieu.",
+      "rule": "4.4.1.2",
+      "match": [
+        {"node": "instruction", "verb": "rest", "predicate": null, "targetCategories": "field"}
+      ]
+    },
+    {
+      "id": "protection",
+      "definition": "L'effet empêche un K.O. : une interdiction (« cannot be K.O.'d ») ou un remplacement de l'événement « would be K.O.'d ».",
+      "rule": null,
+      "match": [
+        {"node": "instruction", "verb": "ko", "predicate": "cannot"},
+        {"node": "replaced_event", "verb": "ko", "predicate": "would"}
+      ]
+    }
+  ],
+  "unclassified": [
+    {"verb": "play", "reason": "Jouer une carte sans en payer le coût est un gain de ressource que la fiche ne range dans aucune famille."},
+    {"verb": "give_don", "reason": "Donner une DON!! la déplace du coût vers une carte : ni gagnée, ni rendue."},
+    {"verb": "set_active", "reason": "Redresser n'est aucune des familles nommées."},
+    {"verb": "activate", "reason": "Active un autre effet, que son propre texte range."},
+    {"verb": "choose", "reason": "Ses options sont des instructions, rangées une à une."},
+    {"verb": "apply", "reason": "Ses options sont des instructions, rangées une à une."},
+    {"verb": "turn_face", "reason": "Retourner une carte n'est aucune des familles nommées."},
+    {"verb": "negate", "reason": "Rendre un effet invalide n'est aucune des familles nommées."},
+    {"verb": "shuffle", "reason": "Mélanger un deck n'est aucune des familles nommées."},
+    {"verb": "change_attack_target", "reason": "Changer la cible d'une attaque n'est aucune des familles nommées."},
+    {"verb": "set_value", "reason": "Fixer une valeur n'est pas l'augmenter : le sens dépend de la valeur d'avant."},
+    {"verb": "swap", "reason": "Échanger une caractéristique n'est aucune des familles nommées."},
+    {"verb": "deal_damage", "reason": "Infliger des dégâts n'est aucune des familles nommées."},
+    {"verb": "take_extra_turn", "reason": "Un tour supplémentaire n'est aucune des familles nommées."}
+  ]
+}
