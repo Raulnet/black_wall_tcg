@@ -21,7 +21,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E2 | un deck de One Piece Card Game se construit à l'écran ou s'importe d'une liste, et le plugin dit s'il est légal selon les règles de construction du jeu et la légalité du format. | 21/21 | [README](one-piece/E2-construction-de-deck/README.md) |
 | E3 | un deck se mesure par des KPI hypergéométriques propres au plugin, situés dans une ligne de base de corpus suivie (`resources/deck-baseline/one_piece.json`). | 13/13 | [README](one-piece/E3-analyse-de-deck/README.md) |
 | E4 | le texte de règle de chaque carte est compilé hors ligne, de façon déterministe, en connaissance structurée validée par un schéma versionné — le pendant du `CardAst` de Riftbound, écrit pour ce jeu. | 33/36 | [README](one-piece/E4-compilateur/README.md) |
-| E5 | une partie de One Piece Card Game à deux joueurs se joue CPU contre CPU du Setup à la victoire, par les trois contrats de siège du Core, avec un état sérialisé et versionné. | 30/31 | [README](one-piece/E5-moteur/README.md) |
+| E5 | une partie de One Piece Card Game à deux joueurs se joue CPU contre CPU du Setup à la victoire, par les trois contrats de siège du Core, avec un état sérialisé et versionné. | 31/31 | [README](one-piece/E5-moteur/README.md) |
 
 ### One Piece — E0 : Règlement
 
@@ -189,7 +189,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [3.6.7](one-piece/E5-moteur/3.6.7-les-conditions-restantes.md) — Les conditions restantes · V3
 - [x] [3.6.8](one-piece/E5-moteur/3.6.8-ce-que-l-ast-des-decks-a-demasque.md) — Ce que l'AST des decks a démasqué · V3
 - [x] [3.6.9](one-piece/E5-moteur/3.6.9-le-nom-seul-sur-le-terrain-et-ce-que-la-seconde-tranche-de-l-ast-a-demasque.md) — Le nom seul sur le terrain et ce que la seconde tranche de l'AST a démasqué · V3
-- [ ] [3.6.10](one-piece/E5-moteur/3.6.10-l-effet-qui-peut-etre-active-et-les-permanents-hors-du-terrain.md) — L'effet qui « peut être activé » et les permanents hors du terrain · V3
+- [x] [3.6.10](one-piece/E5-moteur/3.6.10-l-effet-qui-peut-etre-active-et-les-permanents-hors-du-terrain.md) — L'effet qui « peut être activé » et les permanents hors du terrain · V3
 - [x] [4.1](one-piece/E5-moteur/4.1-onepiece-game-draft.md) — `onepiece:game:draft` · V4
 - [x] [4.2](one-piece/E5-moteur/4.2-ce-qu-une-partie-n-a-pas-execute.md) — Ce qu'une partie n'a pas exécuté · V4
 - [x] [5.1](one-piece/E5-moteur/5.1-la-mesure-du-draft.md) — La mesure du Draft · V5
