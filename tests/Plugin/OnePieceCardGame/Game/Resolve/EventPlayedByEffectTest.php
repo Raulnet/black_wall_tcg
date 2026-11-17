@@ -32,6 +32,7 @@ final class EventPlayedByEffectTest extends TestCase
     private const string MAMARAGAN = 'OP15-078';
     private const string NOJIKO = 'EB05-057';
     private const string NAMI = 'EB05-055';
+    private const string OTHER = 'OP14-108';   // <Slash>, {Former Roger Pirates}: no « Whitebeard Pirates »
 
     /**
      * Blenheim K.O.'d in a battle, its owner holding OP16-002 Izo (a Character), OP17-019 (an Event `[Main]`) and
@@ -50,25 +51,53 @@ final class EventPlayedByEffectTest extends TestCase
 
     /**
      * OP17-019 chosen: activated without paying its cost (ADR 0252) — on top of the trash, no DON!! moved — and its
-     * `[Main]` resolves outside the Main phase (10.2.3.1.1) in the window `played_by_effect`: the AST does not write
-     * the source of its `reveal`, so it is SKIPPED with that cause, nothing added to the hand.
+     * `[Main]` resolves outside the Main phase (10.2.3.1.1) in the window `played_by_effect`: « Look at 5 cards from
+     * the top of your deck; reveal up to 1 card with a type including "Whitebeard Pirates" and add it to your hand.
+     * Then, place the rest at the bottom of your deck in any order. » — EXECUTED since the AST writes the source of
+     * its `reveal` (E4/5.1.2): the five top cards looked at, only the « Whitebeard Pirates » one offered, added to the
+     * hand, the four others at the bottom in the order chosen.
      */
-    public function test_an_event_main_chosen_goes_to_the_trash_and_its_effect_is_skipped_with_its_cause(): void
+    public function test_an_event_main_chosen_goes_to_the_trash_and_its_effect_searches_the_deck(): void
     {
         [$asked, [, $notTime]] = self::blenheimKnockedOut();
+        $asked = self::deckTop($asked, 1, [self::OTHER, self::IZO, self::OTHER, self::OTHER, self::OTHER]);
+        $looked = array_slice($asked->state->seat(1)->zone(ZoneKind::Deck)->ids(), 0, 5);
         $dons = self::dons($asked);
 
-        $done = ResolveGames::answer($asked, 'choose_target:' . $notTime);
+        $searching = ResolveGames::answer($asked, 'choose_target:' . $notTime);
 
-        self::assertSame($notTime, $done->state->seat(1)->zone(ZoneKind::Trash)->ids()[0]);
-        self::assertNotContains($notTime, $done->state->seat(1)->zone(ZoneKind::Hand)->ids());
-        self::assertSame($dons, self::dons($done), 'its cost is not paid (ADR 0252)');
+        self::assertSame($notTime, $searching->state->seat(1)->zone(ZoneKind::Trash)->ids()[0]);
+        self::assertNotContains($notTime, $searching->state->seat(1)->zone(ZoneKind::Hand)->ids());
+        self::assertSame($dons, self::dons($searching), 'its cost is not paid (ADR 0252)');
+        self::assertSame([RequestKind::Target, 1], [$searching->state->pending?->kind, $searching->state->pending?->seat]);
+        self::assertSame($looked, $searching->state->resolution->current?->designated['t0.i0.target']);
+        self::assertSame(['choose_nothing', 'choose_target:' . $looked[1]], ResolveGames::ids($searching));
+
+        $ordering = ResolveGames::answer($searching, 'choose_target:' . $looked[1]);
+        self::assertContains($looked[1], $ordering->state->seat(1)->zone(ZoneKind::Hand)->ids(), 'revealed, added');
+        $rest = [$looked[0], $looked[2], $looked[3], $looked[4]];
+        $done = ResolveGames::answer($ordering, 'place_in_order:' . implode(',', $rest));
+
+        self::assertSame($rest, array_slice($done->state->seat(1)->zone(ZoneKind::Deck)->ids(), -4));
+        self::assertSame([], self::outcomes($done), 'what the last fact opened: nothing');
         self::assertContains(
-            [self::NOT_TIME, PlayEffects::BY_EFFECT, EffectOutcome::SKIPPED, 'ast',
-                'source d\'un `reveal` après un `look_at`'],
-            self::outcomes($done),
+            [self::NOT_TIME, PlayEffects::BY_EFFECT, EffectOutcome::EXECUTED, null, null],
+            self::outcomes($searching),
+            'written by the fact that played it',
         );
         self::replayed($done);
+    }
+
+    /** @param list<string> $numbers the top cards of `$seat`'s deck renamed, top first */
+    private static function deckTop(LiveGame $game, int $seat, array $numbers): LiveGame
+    {
+        return PlayGames::arranged($game, $seat, static function (array $data) use ($numbers): array {
+            foreach ($numbers as $position => $number) {
+                $data['zones']['deck'][$position]['card'] = $number;
+            }
+
+            return $data;
+        });
     }
 
     /**

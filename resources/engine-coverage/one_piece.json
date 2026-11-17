@@ -10,16 +10,16 @@
         "cards": 95,
         "byState": {
             "sans_effet": 3,
-            "jouable_en_entier": 62,
-            "partielle": 12,
-            "non_executee": 18
+            "jouable_en_entier": 64,
+            "partielle": 11,
+            "non_executee": 17
         },
         "copies": 306,
         "copiesByState": {
             "sans_effet": 9,
-            "jouable_en_entier": 203,
-            "partielle": 39,
-            "non_executee": 55
+            "jouable_en_entier": 211,
+            "partielle": 34,
+            "non_executee": 52
         }
     },
     "groups": {
@@ -27,31 +27,31 @@
             "cards": 31,
             "byState": {
                 "sans_effet": 3,
-                "jouable_en_entier": 14,
+                "jouable_en_entier": 15,
                 "partielle": 4,
-                "non_executee": 10
+                "non_executee": 9
             },
             "copies": 102,
             "copiesByState": {
                 "sans_effet": 9,
-                "jouable_en_entier": 51,
-                "partielle": 13,
-                "non_executee": 29
+                "jouable_en_entier": 55,
+                "partielle": 12,
+                "non_executee": 26
             }
         },
         "real": {
             "cards": 64,
             "byState": {
                 "sans_effet": 0,
-                "jouable_en_entier": 48,
-                "partielle": 8,
+                "jouable_en_entier": 49,
+                "partielle": 7,
                 "non_executee": 8
             },
             "copies": 204,
             "copiesByState": {
                 "sans_effet": 0,
-                "jouable_en_entier": 152,
-                "partielle": 26,
+                "jouable_en_entier": 156,
+                "partielle": 22,
                 "non_executee": 26
             }
         }
@@ -77,15 +77,15 @@
             "cards": 16,
             "byState": {
                 "sans_effet": 1,
-                "jouable_en_entier": 9,
-                "partielle": 2,
+                "jouable_en_entier": 10,
+                "partielle": 1,
                 "non_executee": 4
             },
             "copies": 51,
             "copiesByState": {
                 "sans_effet": 2,
-                "jouable_en_entier": 31,
-                "partielle": 7,
+                "jouable_en_entier": 35,
+                "partielle": 3,
                 "non_executee": 11
             }
         },
@@ -94,15 +94,15 @@
             "byState": {
                 "sans_effet": 2,
                 "jouable_en_entier": 5,
-                "partielle": 2,
-                "non_executee": 6
+                "partielle": 3,
+                "non_executee": 5
             },
             "copies": 51,
             "copiesByState": {
                 "sans_effet": 7,
                 "jouable_en_entier": 20,
-                "partielle": 6,
-                "non_executee": 18
+                "partielle": 9,
+                "non_executee": 15
             }
         },
         "koala_hand_cream_11_10_2026": {
@@ -125,15 +125,15 @@
             "cards": 15,
             "byState": {
                 "sans_effet": 0,
-                "jouable_en_entier": 7,
-                "partielle": 3,
+                "jouable_en_entier": 8,
+                "partielle": 2,
                 "non_executee": 5
             },
             "copies": 51,
             "copiesByState": {
                 "sans_effet": 0,
-                "jouable_en_entier": 23,
-                "partielle": 12,
+                "jouable_en_entier": 27,
+                "partielle": 8,
                 "non_executee": 16
             }
         },
@@ -597,21 +597,10 @@
             }
         },
         "OP15-078": {
-            "state": "partielle",
+            "state": "jouable_en_entier",
             "effects": 2,
-            "executable": 1,
-            "remainders": [
-                {
-                    "effect": "t0",
-                    "section": "text",
-                    "windows": [
-                        "main"
-                    ],
-                    "cause": "moteur",
-                    "missing": "coût : `DON!! −X` sans « You may » d'un effet non automatique, hors d'une activation (8.3.1.6)",
-                    "node": "t0.k"
-                }
-            ],
+            "executable": 2,
+            "remainders": [],
             "decks": {
                 "purple_kaido_shimomon_11_12_2026": 4
             }
@@ -878,20 +867,10 @@
             }
         },
         "OP16-048": {
-            "state": "non_executee",
+            "state": "partielle",
             "effects": 2,
-            "executable": 0,
+            "executable": 1,
             "remainders": [
-                {
-                    "effect": "t0",
-                    "section": "text",
-                    "windows": [
-                        "on_play"
-                    ],
-                    "cause": "moteur",
-                    "missing": "question de règle : un `play` d'une carte de catégorie `card` désigne-t-il un Événement (4.7.1, 2.7.3)",
-                    "node": "t0.i1"
-                },
                 {
                     "effect": "t1",
                     "section": "text",
@@ -1008,21 +987,10 @@
             }
         },
         "OP17-012": {
-            "state": "partielle",
+            "state": "jouable_en_entier",
             "effects": 2,
-            "executable": 1,
-            "remainders": [
-                {
-                    "effect": "t1",
-                    "section": "text",
-                    "windows": [
-                        "on_ko"
-                    ],
-                    "cause": "moteur",
-                    "missing": "question de règle : un `play` d'une carte de catégorie `card` désigne-t-il un Événement (4.7.1, 2.7.3)",
-                    "node": "t1.i0"
-                }
-            ],
+            "executable": 2,
+            "remainders": [],
             "decks": {
                 "demonstration-ace-rouge": 4
             }

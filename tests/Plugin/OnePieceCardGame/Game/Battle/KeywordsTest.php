@@ -43,7 +43,7 @@ final class KeywordsTest extends TestCase
     private const string HANCOCK = 'OP16-032';    // [Unblockable] (démonstration Luffy)
     private const string ZORO_LONG = 'OP07-032';  // [Rush: Character] in its long form — the schema's witness
     private const string GLORIOSA = 'EB05-052';   // [Trigger] Draw 2 cards and trash 1 card from your hand.
-    private const string ATLAS = 'EB05-050';      // [Trigger] Activate this card's [On Play] effect.
+    private const string RAYLEIGH = 'OP14-108';   // [Trigger] Activate this card's [On Play] effect.
     private const string NAMI = 'EB05-055';       // [Your Turn] [On Play]
 
     /**
@@ -267,21 +267,23 @@ final class KeywordsTest extends TestCase
 
     /**
      * A [Déclenchement] activated whose effect the engine does not execute (« Activate this card's [On Play] effect »:
-     * the [On Play] it activates reveals with no source the artefact reads): the choice stays the player's, the effect
-     * is SKIPPED with its cause — the gap of the effect activated, naming both —, the card follows 10.1.5.3 all the same.
+     * the [On Play] it activates — « If your Leader is multicolored … » — is a text the AST does not read; `EB05-050`,
+     * the card first used here, executes since its reveal has its source, E4/5.1.2): the choice stays the player's,
+     * the effect is SKIPPED with its cause — the gap of the effect activated, naming both —, the card follows 10.1.5.3
+     * all the same.
      */
     public function test_a_trigger_the_engine_skips_still_sends_its_card_to_the_trash(): void
     {
         [$game, $attacker, $defender] = self::board();
-        $game = self::lifeTop($game, $defender, self::ATLAS);
+        $game = self::lifeTop($game, $defender, self::RAYLEIGH);
         $card = $game->state->seat($defender)->zone(ZoneKind::Life)->ids()[0];
 
         $done = PlayGames::answer(self::attack($game, $attacker, self::leader($defender)), 'reveal_trigger:' . $card);
 
         self::assertSame(
-            [['seat' => $defender, 'card' => $card, 'number' => self::ATLAS, 'effect' => 'g0',
+            [['seat' => $defender, 'card' => $card, 'number' => self::RAYLEIGH, 'effect' => 'g0',
             'window' => 'trigger', 'status' => 'skipped', 'cause' => 'ast',
-            'missing' => 'source d\'un `reveal` après un `look_at` — dans l\'effet activé `t0`', 'node' => 't0.i1']],
+            'missing' => 'texte non lu par l\'AST — dans l\'effet activé `t0`', 'node' => 't0']],
             self::outcomes($done),
         );
         self::assertSame($card, $done->state->seat($defender)->zone(ZoneKind::Trash)->ids()[0]);

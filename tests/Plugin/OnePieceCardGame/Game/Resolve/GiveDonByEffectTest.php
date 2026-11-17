@@ -8,6 +8,7 @@ use App\Plugin\OnePieceCardGame\Game\Battle\CurrentPower;
 use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
 use App\Plugin\OnePieceCardGame\Game\State\DonState;
 use App\Plugin\OnePieceCardGame\Game\State\EffectOutcome;
+use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
 use App\Tests\Plugin\OnePieceCardGame\Game\Play\PlayGames;
 use App\Tests\Plugin\OnePieceCardGame\Game\Setup\SetupGames;
 use PHPUnit\Framework\TestCase;
@@ -81,22 +82,27 @@ final class GiveDonByEffectTest extends TestCase
     /**
      * OP12-081 Koala « When this Leader attacks your opponent's Leader, if you have 2 or more Characters with a cost of
      * 8 or more, draw 1 card. » — the window opens when Koala attacks the Leader, once the target is chosen (7.1.1.3),
-     * never when it attacks a Character. Its « if » is read (fiche 3.6.7, `ConditionsTest`), but Koala's own `t1`, a
-     * text the AST does not read, is in play: `Interference` skips the effect, cause `ast`.
+     * never when it attacks a Character. Its « if » is read (fiche 3.6.7, `ConditionsTest`), and Koala's own `t1` is
+     * read since E4/5.1.2 (« This effect can be activated when … », automatic): the effect EXECUTES — no card drawn
+     * with no Character of cost 8 or more, one drawn with two OP17-093 (cost 8) on the field.
      */
     public function test_when_this_leader_attacks_the_opponent_s_leader(): void
     {
         $game = ResolveGames::atTurnFive(ResolveGames::KOALA, ResolveGames::ROBIN);
         [$game, $rakuyo] = FieldGames::place($game, 1, 'OP17-016', 'rested');
+        $hand = $game->state->seat(0)->zone(ZoneKind::Hand)->count();
 
         $leader = ResolveGames::answer(ResolveGames::answer($game, 'declare_attack:s0-c00'), 'attack_target:s1-c00');
         $opened = $leader->state->resolution->outcomes;
-        self::assertSame(['OP12-081', 'when', EffectOutcome::SKIPPED], [$opened[0]->number ?? null,
+        self::assertSame(['OP12-081', 'when', EffectOutcome::EXECUTED], [$opened[0]->number ?? null,
             $opened[0]->window ?? null, $opened[0]->status ?? null]);
-        self::assertSame(
-            [EffectOutcome::CAUSE_AST, 'effet en jeu dont la catégorie n\'est pas lue'],
-            [$opened[0]->cause, $opened[0]->missing],
-        );
+        self::assertSame($hand, $leader->state->seat(0)->zone(ZoneKind::Hand)->count(), 'the « if » fails: no draw');
+
+        [$big, ] = FieldGames::place($game, 0, 'OP17-093', 'rested');
+        [$big, ] = FieldGames::place($big, 0, 'OP17-093', 'rested');
+        $drawn = ResolveGames::answer(ResolveGames::answer($big, 'declare_attack:s0-c00'), 'attack_target:s1-c00');
+        self::assertSame($hand - 1, $drawn->state->seat(0)->zone(ZoneKind::Hand)->count(), 'two placed, one drawn');
+        self::assertSame(EffectOutcome::EXECUTED, $drawn->state->resolution->outcomes[0]->status ?? null);
 
         $declared = ResolveGames::answer($game, 'declare_attack:s0-c00');
         $character = ResolveGames::answer($declared, 'attack_target:' . $rakuyo);

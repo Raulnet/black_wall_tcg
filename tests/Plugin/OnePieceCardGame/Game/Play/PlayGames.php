@@ -80,7 +80,9 @@ final class PlayGames
                 ++$count['plays'];
                 while (RequestKind::Pay === self::kind($game)) {
                     $engage = self::of($game, ActionKind::EngageDon);
-                    $game = self::gesture($game, [] === $engage ? 'pay_cost' : $engage[0]);
+                    // A cost of `DON!! −X` (an Event's `[Principale]`, ADR 0255) is paid by naming the DON!! returned:
+                    // its `pay_cost` carries them (`pay_cost:s1-d01,s1-d02`), the first such offer taken.
+                    $game = self::gesture($game, [] === $engage ? self::of($game, ActionKind::PayCost)[0] : $engage[0]);
                     ++$count['gestures'];
                 }
                 if (RequestKind::DiscardCharacter === self::kind($game)) {
@@ -142,7 +144,7 @@ final class PlayGames
     private static function gesture(LiveGame $game, string $actionId): LiveGame
     {
         $after = self::answer($game, $actionId);
-        if ('pay_cost' !== $actionId) {
+        if (!str_starts_with($actionId, 'pay_cost')) {
             Assert::assertSame($game->log->count(), $after->log->count(), $actionId . ' records no fact');
             Assert::assertSame(SetupGames::bytes($game->state), SetupGames::bytes($after->state));
         }

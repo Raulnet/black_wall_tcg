@@ -70,7 +70,9 @@ final class PlayTest extends TestCase
         self::assertSame(['seat' => $fact->seat, 'kind' => 'play_card', 'cards' => [$card],
             'payment' => ['rest' => $cost, 'return' => [], 'cards' => []], 'answers' => $play], $fact->toArray());
         self::assertTrue($paid->buffer->isEmpty());
-        self::assertSame(RequestKind::Main, PlayGames::kind($paid));
+        // The card is OP17-082 Sanji « [On Play] Draw 2 cards and trash 2 cards from your hand. »: two drawn, the two
+        // to trash asked — executed since the Koala Leader's second effect is read (E4/5.1.2).
+        self::assertSame([RequestKind::Target, 2], [PlayGames::kind($paid), $paid->state->pending?->amount]);
         $this->assertNoBuffer($paid);
         self::assertSame(
             SetupGames::bytes($paid->state),
@@ -213,7 +215,13 @@ final class PlayTest extends TestCase
         $game = PlayGames::answer(PlayGames::answer($game, 'play_card:' . $theEvent), 'pay_cost');
         $trash = $game->state->seat($seat)->zone(ZoneKind::Trash)->cards;
         self::assertSame([$theEvent, null], [$trash[0]->id, $trash[0]->orientation], '2.7.3: to the trash');
-        self::assertSame(RequestKind::Main, PlayGames::kind($game));
+        // The Event is OP09-096 « [Main] Look at 3 cards from the top of your deck; reveal up to 1 {Blackbeard Pirates}
+        // type card other than [My Era...Begins!!] … Then, trash the rest. »: its search runs (E4/5.1.2), the three top
+        // cards looked at and still in the deck, a choice asked of the seat.
+        self::assertSame('OP09-096', $event);
+        self::assertSame([RequestKind::Target, $seat], [PlayGames::kind($game), $game->state->pending?->seat]);
+        $deck = $game->state->seat($seat)->zone(ZoneKind::Deck)->ids();
+        self::assertSame(array_slice($deck, 0, 3), $game->state->resolution->current?->designated['t0.i0.target']);
     }
 
     /** An Event without `[Principale]` in its artefact is not offered (6.5.3.1); a Character always may be. */

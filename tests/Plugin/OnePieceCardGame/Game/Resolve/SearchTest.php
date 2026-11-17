@@ -24,9 +24,10 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * Fiche 3.6.3 — « Activate this card's [On Play] effect » and the search in the deck (`look_at`, `reveal`, the `add`
- * of the card revealed, `place` / `trash` the rest), on REAL cards of the decks. No artefact writes the source of a
- * `reveal` yet: the search runs on `SourcedTexts` (the real artefact, the reveal's `refersTo` written in), and the real
- * artefacts are checked to stay skipped with the compiler's gap.
+ * of the card revealed, `place` / `trash` the rest), on REAL cards of the decks and their REAL artefacts: since
+ * E4/5.1.2 the compiler writes the source of a `reveal` that follows a `look_at` (its `refersTo`, toward the cards
+ * looked at), which `SourcedTexts` wrote by hand until then. A `reveal` with no source is no longer printed by any
+ * card of the decks: that gap is proved on an artefact whose source is taken out.
  */
 final class SearchTest extends TestCase
 {
@@ -39,8 +40,9 @@ final class SearchTest extends TestCase
     private const string OTHER = 'OP14-108';   // <Slash>, {Former Roger Pirates}: neither
 
     /**
-     * 8.4.1, 10.2.3.1.1 — the three `activate` of the decks, on their REAL artefacts: each is skipped with the gap of
-     * the effect it activates, its cause kept and both effects named — never « verbe `activate` » any more.
+     * 8.4.1, 10.2.3.1.1 — the three `activate` of the decks, on their REAL artefacts: one whose activated effect the
+     * engine executes is whole (`EB05-050`, `OP09-096`); one whose activated effect it does not is skipped with the gap
+     * of that effect, its cause kept and both effects named (`OP14-108`) — never « verbe `activate` » any more.
      */
     public function test_an_activate_is_skipped_with_the_gap_of_the_effect_it_activates(): void
     {
@@ -52,28 +54,31 @@ final class SearchTest extends TestCase
         }
 
         self::assertSame([
-            self::ATLAS => ['ast', 'source d\'un `reveal` après un `look_at` — dans l\'effet activé `t0`', 't0.i1'],
-            self::ERA => ['ast', 'source d\'un `reveal` après un `look_at` — dans l\'effet activé `t0`', 't0.i1'],
+            self::ATLAS => [null, null, null],
+            self::ERA => [null, null, null],
             self::RAYLEIGH => ['ast', 'texte non lu par l\'AST — dans l\'effet activé `t0`', 't0'],
         ], $gaps);
-        $sourced = new SourcedTexts([self::ATLAS, self::ERA]);
-        self::assertNull(self::check($sourced)->gap(self::effect($sourced, self::ATLAS, 'g0')), 'its source read: whole');
-        self::assertNull(self::check($sourced)->gap(self::effect($sourced, self::ERA, 'g0')));
     }
 
     /**
      * A `reveal` reads its source by the anaphora only: one with a `from` is an engine gap, never a guess; none at all
-     * stays the compiler's gap.
+     * stays the compiler's gap. No card of the decks prints a `reveal` after a `look_at` whose artefact lacks the
+     * source any more (E4/5.1.2): the real `EB05-050` is whole, and the two gaps are proved on its artefact with the
+     * source taken out, then with a `from` put in its place.
      */
     public function test_a_reveal_without_the_anaphora_is_never_guessed(): void
     {
         $effect = self::effect(new ArtefactFiles(), self::ATLAS, 't0');
         $data = $effect->node->data;
+        self::assertSame('t0.i0.target', $data['instructions'][1]['target']['refersTo'], 'the real artefact: sourced');
+        $data['instructions'][1]['target']['refersTo'] = null;
+        $unsourced = new CompiledEffect(self::ATLAS, CompiledEffect::TEXT, new Node($data));
         $data['instructions'][1]['from'] = ['zone' => 'deck_zone', 'owner' => 'your', 'position' => 'top'];
         $from = new CompiledEffect(self::ATLAS, CompiledEffect::TEXT, new Node($data));
 
         $check = self::check(new ArtefactFiles());
-        self::assertSame(['ast', 't0.i1'], [$check->gap($effect)?->cause, $check->gap($effect)?->node]);
+        self::assertNull($check->gap($effect));
+        self::assertSame(['ast', 't0.i1'], [$check->gap($unsourced)?->cause, $check->gap($unsourced)?->node]);
         self::assertSame(['moteur', 'source `from` d\'un `reveal` (`deck_zone`)'], [
             $check->gap($from)?->cause, $check->gap($from)?->missing]);
     }
@@ -96,7 +101,7 @@ final class SearchTest extends TestCase
      */
     public function test_a_search_reveals_adds_and_places_the_rest_at_the_bottom_in_the_order_chosen(): void
     {
-        $referee = self::referee([self::ATLAS]);
+        $referee = self::referee();
         [$game, $atlas] = ResolveGames::inHand(ResolveGames::atTurnFive(ResolveGames::ROBIN, ResolveGames::KAIDO), 0, self::ATLAS);
         $game = self::deckTop($game, 0, [self::OTHER, self::WISE, self::OTHER, self::OTHER]);
         $deck = $game->state->seat(0)->zone(ZoneKind::Deck)->ids();
@@ -133,7 +138,7 @@ final class SearchTest extends TestCase
      */
     public function test_a_search_that_reveals_nothing_trashes_the_rest_in_the_order_chosen(): void
     {
-        $referee = self::referee([self::USOPP]);
+        $referee = self::referee();
         [$game, $usopp] = ResolveGames::inHand(ResolveGames::atTurnFive(ResolveGames::ROBIN, ResolveGames::KAIDO), 0, self::USOPP);
         $game = self::deckTop($game, 0, [self::ELBAPH, self::OTHER, self::OTHER]);
         [$a, $b, $c] = array_slice($game->state->seat(0)->zone(ZoneKind::Deck)->ids(), 0, 3);
@@ -155,7 +160,7 @@ final class SearchTest extends TestCase
      */
     public function test_a_deck_shorter_than_the_look_gives_what_it_holds(): void
     {
-        $referee = self::referee([self::ATLAS]);
+        $referee = self::referee();
         [$game, $atlas] = ResolveGames::inHand(ResolveGames::atTurnFive(ResolveGames::ROBIN, ResolveGames::KAIDO), 0, self::ATLAS);
         $game = self::deckTop(ResolveGames::keep($game, 0, 'deck', 2), 0, [self::OTHER, self::OTHER]);
         [$a, $b] = $game->state->seat(0)->zone(ZoneKind::Deck)->ids();
@@ -176,7 +181,7 @@ final class SearchTest extends TestCase
      */
     public function test_an_activated_effect_resolves_after_the_trigger_with_its_card_in_no_zone(): void
     {
-        $referee = self::referee([self::ATLAS]);
+        $referee = self::referee();
         $game = BattleGames::atTurn(3, ResolveGames::KAIDO, ResolveGames::ROBIN, 3);
         $attacker = BattleGames::active($game);
         $defender = 1 - $attacker;
@@ -211,10 +216,9 @@ final class SearchTest extends TestCase
         self::assertSame(SetupGames::bytes($done->state), SetupGames::bytes($referee->replay($done->log)));
     }
 
-    /** @param list<string> $numbers */
-    private static function referee(array $numbers): Referee
+    private static function referee(): Referee
     {
-        return DraftRules::referee(SetupGames::corpus(), new SourcedTexts($numbers));
+        return DraftRules::referee(SetupGames::corpus(), new ArtefactFiles());
     }
 
     private static function check(CompiledTexts $texts): EffectCheck

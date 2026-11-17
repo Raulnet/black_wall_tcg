@@ -74,12 +74,24 @@ final class DraftGameTest extends TestCase
             self::assertArrayNotHasKey($gesture->value, $tally->answersByKind);
         }
         $free = self::freePlays($result);
-        $plays = $tally->answersByKind['play_card'] ?? 0;
-        self::assertSame($plays - $free + ($tally->answersByKind['decline_play'] ?? 0), $tally->bufferAnswers);
-        self::assertSame(
-            self::factsOf($result, 'play_card') - $free,
-            $tally->answersByKind['pay_cost'] ?? 0,
-        );
+        $byKind = $tally->answersByKind;
+        $plays = $byKind['play_card'] ?? 0;
+        $fromPlays = $plays - $free + ($byKind['decline_play'] ?? 0);
+        // An ACTIVATION whose cost chooses a card or owes DON!! opens the buffer as a paid play does
+        // (`Cost/CostGestures`, « du choix au fait »): its `activate_effect` / `counter_event` records no fact, and the
+        // cost declined (`choose_nothing`, `decline_cost`) records none either; a cost with one choice only is recorded
+        // at once. The log does not say which activation opened, so the activations bound what they add (E4/5.1.2:
+        // `OP09-081` « You may trash 1 card from your hand: » is offered in these games once `OP12-081` is read).
+        $activations = ($byKind['activate_effect'] ?? 0) + ($byKind['counter_event'] ?? 0);
+        $declined = ($byKind['choose_nothing'] ?? 0) + ($byKind['decline_cost'] ?? 0);
+        self::assertGreaterThanOrEqual($fromPlays, $tally->bufferAnswers);
+        self::assertLessThanOrEqual($fromPlays + $activations + $declined, $tally->bufferAnswers);
+        if (0 === $activations) {
+            self::assertSame($fromPlays, $tally->bufferAnswers);
+        }
+        $paidPlays = self::factsOf($result, 'play_card') - $free;
+        self::assertGreaterThanOrEqual($paidPlays, $byKind['pay_cost'] ?? 0);
+        self::assertLessThanOrEqual($paidPlays + $activations, $byKind['pay_cost'] ?? 0);
     }
 
     public function test_the_same_inputs_write_the_same_bytes(): void

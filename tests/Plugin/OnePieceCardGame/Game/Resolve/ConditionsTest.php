@@ -82,14 +82,16 @@ final class ConditionsTest extends TestCase
     /**
      * OP16-118 « Look at 5 cards from the top of your deck; reveal up to 1 [Monkey.D.Luffy] or up to 1 card with a
      * type including "Whitebeard Pirates" and add it to your hand. … » — the alternative's branches are read: its
-     * first `reveal` names no source (no `refersTo` to the cards looked at), the compiler's gap.
+     * first `reveal` has its source since E4/5.1.2 (`refersTo` the cards looked at), and the engine's own gap on that
+     * branch is named — a `reveal` inside an alternative is not the search `Search` applies, and its target, a card
+     * name with no category, is read as a target of the field.
      */
     public function test_an_alternative_is_read_branch_by_branch(): void
     {
         $gap = self::check()->gap(self::effect('OP16-118', 't1'));
 
         self::assertSame(
-            [EffectOutcome::CAUSE_AST, 'source d\'un `reveal` après un `look_at`', 't1.i1.o0.i0'],
+            [EffectOutcome::CAUSE_ENGINE, 'cible `` hors du terrain', 't1.i1.o0.i0'],
             [$gap?->cause, $gap?->missing, $gap?->node],
         );
     }

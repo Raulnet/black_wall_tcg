@@ -12,6 +12,7 @@ use App\Plugin\OnePieceCardGame\Game\State\EffectOutcome;
 use App\Plugin\OnePieceCardGame\Game\State\EndCause;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
+use App\Tests\Plugin\OnePieceCardGame\Game\Play\PlayGames;
 use App\Tests\Plugin\OnePieceCardGame\Game\Setup\SetupGames;
 use PHPUnit\Framework\TestCase;
 
@@ -119,13 +120,24 @@ final class ExecutorTest extends TestCase
         self::assertSame(RequestKind::Target, ResolveGames::play($other, $sanji)->state->pending?->kind);
     }
 
-    /** OP12-081, the Koala Leader, has an effect whose category the AST did not read: what it does is unknown. */
+    /**
+     * An effect in play whose category the AST did not read: what it does is unknown, every effect is skipped. No card
+     * of the decks has one since E4/5.1.2 — `OP12-081` `t1`, the Koala Leader's « This effect can be activated when … »,
+     * is automatic —, so the gap is proved on that artefact with its category taken out (`UncategorisedTexts`); on the
+     * real one, OP17-082 « [On Play] Draw 2 cards and trash 2 cards from your hand. » draws two and asks the two to trash.
+     */
     public function test_an_unread_effect_in_play_skips_with_the_cause_ast(): void
     {
         [$game, $sanji] = ResolveGames::inHand(ResolveGames::atTurnFive(ResolveGames::KOALA, ResolveGames::ROBIN), 0, 'OP17-082');
         $hand = $game->state->seat(0)->zone(ZoneKind::Hand)->count();
 
-        $done = ResolveGames::play($game, $sanji);
+        $read = ResolveGames::play($game, $sanji);
+        self::assertSame($hand + 1, $read->state->seat(0)->zone(ZoneKind::Hand)->count(), 'two drawn');
+        self::assertSame([RequestKind::Target, 0], [$read->state->pending?->kind, $read->state->pending?->seat]);
+        self::assertSame(2, $read->state->pending?->amount, 'two to trash');
+
+        $uncategorised = DraftRules::referee(SetupGames::corpus(), new UncategorisedTexts('OP12-081', 't1'));
+        $done = ResolveGames::play($game, $sanji, $uncategorised);
 
         self::assertSame($hand - 1, $done->state->seat(0)->zone(ZoneKind::Hand)->count(), 'not one card drawn');
         $outcome = $this->outcomes($done)[0];
@@ -191,24 +203,28 @@ final class ExecutorTest extends TestCase
 
     /**
      * OP16-048 « [On Play] If your Leader has the {Impel Down} type, draw 1 card and play up to 1 [Prisoner of Impel
-     * Down] card from your hand »: the `play` of a « card » is no gap any more (ADR 0254), but its own second effect,
-     * which the AST does not read, is in play and could alter it — skipped whole, nothing drawn, cause `ast`, the card
-     * in play named (`Interference`). OP17-086's cost
+     * Down] card from your hand »: the `play` of a « card » is no gap any more (ADR 0254), and its own second effect is
+     * read since E4/5.1.2 (« This effect can be activated when your opponent attacks », automatic): the effect runs,
+     * and with the Robin Leader (no {Impel Down} type) the « If » holds neither the draw nor the play — the [Prisoner
+     * of Impel Down] in hand stays there. OP17-086's cost
      * (« You may trash 1 {Elbaph} type card from your hand »), with no such card in hand: not activated (8.3.1.3).
      */
     public function test_a_verb_or_a_cost_the_engine_does_not_execute_is_skipped_whole(): void
     {
         $turnFive = ResolveGames::atTurnFive(ResolveGames::ROBIN, ResolveGames::KAIDO);
         [$game, $buggy] = ResolveGames::inHand($turnFive, 0, 'OP16-048');
+        $game = PlayGames::arranged($game, 0, static function (array $data): array {
+            $data['zones']['hand'][1]['card'] = 'OP16-042'; // [Prisoner of Impel Down]
+
+            return $data;
+        });
+        $prisoner = $game->state->seat(0)->zone(ZoneKind::Hand)->cards[1]->id;
         $hand = $game->state->seat(0)->zone(ZoneKind::Hand)->count();
         $done = ResolveGames::play($game, $buggy);
         self::assertSame(RequestKind::Main, $done->state->pending?->kind);
         self::assertSame($hand - 1, $done->state->seat(0)->zone(ZoneKind::Hand)->count(), 'nothing drawn');
-        self::assertSame(
-            ['skipped', 'ast', 'effet en jeu dont la catégorie n\'est pas lue', 'OP16-048 t1'],
-            [$this->outcomes($done)[0]['status'] ?? null, $this->outcomes($done)[0]['cause'] ?? null,
-                $this->outcomes($done)[0]['missing'] ?? null, $this->outcomes($done)[0]['node'] ?? null],
-        );
+        self::assertContains($prisoner, $done->state->seat(0)->zone(ZoneKind::Hand)->ids(), 'nothing played');
+        self::assertSame($this->outcome($buggy, 'OP16-048', 't0'), $this->outcomes($done), 'executed, by the rules');
 
         [$game, $nami] = ResolveGames::inHand(ResolveGames::atTurnFive(ResolveGames::ROBIN, ResolveGames::KAIDO), 0, 'OP17-086');
         $hand = $game->state->seat(0)->zone(ZoneKind::Hand)->count();
@@ -218,15 +234,20 @@ final class ExecutorTest extends TestCase
             $this->outcomes($done)[0]['missing'] ?? null]);
     }
 
-    /** An Event's `[Main]` joins the queue (fiche 3.4): skipped here for what its artefact lacks, from the trash. */
+    /**
+     * An Event's `[Main]` joins the queue (fiche 3.4): skipped here for what its artefact lacks, from the trash —
+     * OP16-058 « [Main] If you have 10 DON!! cards on your field, all of your [Prisoner of Impel Down] cards' base
+     * power becomes 7000 during this turn. », a text the AST does not read (OP09-096, the card first used here, has
+     * its search read since E4/5.1.2: `SearchTest`).
+     */
     public function test_an_event_s_main_effect_is_written_as_skipped(): void
     {
-        [$game, $event] = ResolveGames::inHand(ResolveGames::atTurnFive(ResolveGames::TEACH, ResolveGames::ROBIN), 0, 'OP09-096');
+        [$game, $event] = ResolveGames::inHand(ResolveGames::atTurnFive(ResolveGames::TEACH, ResolveGames::ROBIN), 0, 'OP16-058');
 
         $done = ResolveGames::play($game, $event);
 
         self::assertSame(RequestKind::Main, $done->state->pending?->kind);
-        self::assertSame('source d\'un `reveal` après un `look_at`', $this->outcomes($done)[0]['missing'] ?? null);
+        self::assertSame('texte non lu par l\'AST', $this->outcomes($done)[0]['missing'] ?? null);
         self::assertSame('main', $this->outcomes($done)[0]['window'] ?? null);
     }
 
