@@ -2,7 +2,9 @@
 
 **Date** : 2026-11-17
 **Statut** : acceptée
-**Décideur** : Raulnet (« *Il doit jouer une "Carte" de type "Whitebeard Pirates" avec un coup de 1* ») — rédigé par Fable
+**Décideur** : Raulnet (« *Il doit jouer une "Carte" de type "Whitebeard Pirates" avec un coup de 1* » ; puis, sur l'Événement :
+« *Si là carte événement rentre dans la fenêtre de condition elle devrais pouvoir être jouer. On pourrais avoir une carte qui dit
+"On KO play one event from your trash with cost 1"* ») — rédigé par Fable
 **Task** : à cadrer dans `docs/tasks/one-piece/E5-moteur/`
 
 ## Contexte
@@ -18,10 +20,14 @@ moteur en Draft sautait ces deux effets avec la question pour manque.
 Le texte se lit comme il est écrit : l'effet joue une **carte** — de toute catégorie — qui passe son filtre (ici le type
 « Whitebeard Pirates » et le coût 1). Le mot « card » n'est pas réduit à « Character card ».
 
+Un Événement qui entre dans la condition de l'effet **peut être joué** par cet effet — depuis la main, ou depuis la
+Défausse si l'effet le dit —, qu'il imprime un `[Main]` ou un `[Counter]`. Le moteur ne l'écarte pas de l'offre.
+
 ## Conséquences
 
 - Un Événement que le filtre retient est offert au joueur de l'effet, à côté des Personnages et des Lieux.
 - La carte ainsi jouée ne paie pas son coût ([ADR 0252](0252-une-carte-one-piece-jouee-par-un-effet-ne-paie-pas-son-cout.md)).
-- Lecture de Fable, non tranchée par Raulnet : jouer un Événement par un effet l'active (`8.5.2`) — son `[Main]` se
-  résout, puis il va à la Défausse ; un Événement qui n'imprime qu'un `[Counter]` n'a rien à activer hors de l'étape de
-  Contre et n'est pas offert.
+- Lecture de Fable, non tranchée par Raulnet : jouer un Événement par un effet l'active (`8.5.2`) puis le met à la
+  Défausse ; ce qui se résout est l'effet de l'Événement dont la fenêtre est satisfaite à ce moment-là — son `[Main]`
+  toujours, son `[Counter]` seulement pendant une étape de Contre. Un Événement joué sans qu'aucune de ses fenêtres ne
+  soit satisfaite ne produit rien : c'est le choix du joueur, pas une interdiction du moteur.
