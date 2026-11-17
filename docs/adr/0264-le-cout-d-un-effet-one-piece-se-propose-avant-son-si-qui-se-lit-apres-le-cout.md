@@ -31,6 +31,7 @@ Défausser est une mécanique de jeu en soi, pas seulement le prix d'un effet.
 - L'ADR 0263 (« un effet dont le « si » est faux n'est pas proposé ») ne vaut que pour un effet SANS coût devant ses
   deux points : rien ne peut alors rendre la condition vraie. Un effet activé qui porte un coût avant son « si » est
   proposé, et sa condition se lit après le coût.
-- Reste à confirmer par Raulnet, et non écrit : « s'il a déjà 10 cartes ou plus, il gagne l'effet gratuitement » — le
-  joueur qui REFUSE de défausser obtient-il l'effet ? Le règlement dit que non (`8.3.1.4` : le coût non réglé, l'effet
-  après les deux points n'est pas activé). Tant que ce point n'est pas confirmé, le moteur suit `8.3.1.4`.
+- **Le coût est obligatoire pour déclencher l'effet** — confirmé par Raulnet, qui corrige sa première phrase (« il gagne
+  l'effet gratuitement ») : « *J'ai commis une erreur, Le trash de la carte est obligatoire pour declancher l'effect, Si on à
+  déjà 10 cartes en trash on est obliger de Discard une carte quand même pour payer le cout* ». Le joueur qui ne règle pas
+  le coût n'obtient pas l'effet, même si la condition tient déjà (`8.3.1.4`).
