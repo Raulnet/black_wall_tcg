@@ -53,6 +53,7 @@ tasks de la vague 3 n'est pas promis : la `3.6` se scinde. **Cinq tranches insé
 | [3.6.7](3.6.7-les-conditions-restantes.md) | Les conditions restantes | V3 |
 | [3.6.8](3.6.8-ce-que-l-ast-des-decks-a-demasque.md) | Ce que l'AST des decks a démasqué | V3 |
 | [3.6.9](3.6.9-le-nom-seul-sur-le-terrain-et-ce-que-la-seconde-tranche-de-l-ast-a-demasque.md) | Le nom seul sur le terrain et ce que la seconde tranche de l'AST a démasqué | V3 |
+| [3.6.10](3.6.10-l-effet-qui-peut-etre-active-et-les-permanents-hors-du-terrain.md) | L'effet qui « peut être activé » et les permanents hors du terrain | V3 |
 | [4.1](4.1-onepiece-game-draft.md) | `onepiece:game:draft` | V4 |
 | [4.2](4.2-ce-qu-une-partie-n-a-pas-execute.md) | Ce qu'une partie n'a pas exécuté | V4 |
 | [5.1](5.1-la-mesure-du-draft.md) | La mesure du Draft | V5 |
@@ -65,7 +66,7 @@ tasks de la vague 3 n'est pas promis : la `3.6` se scinde. **Cinq tranches insé
 - **V0** questions ouvertes et décisions — 0.1 ; les ⚖️ sont tranchés par les ADR 0223, 0224 et 0250
 - **V1** contrats — 1.1, 1.2, 1.3
 - **V2** services logiques — 2.1, 2.2, 2.3, 2.4, 2.5, 2.6
-- **V3** services métier — 3.1, 3.1.1, 3.2, 3.3, 3.4, 3.4.1, 3.5, 3.6, 3.6.1, 3.6.2, 3.6.3, 3.6.4, 3.6.5, 3.6.6, 3.6.7, 3.6.8, 3.6.9
+- **V3** services métier — 3.1, 3.1.1, 3.2, 3.3, 3.4, 3.4.1, 3.5, 3.6, 3.6.1, 3.6.2, 3.6.3, 3.6.4, 3.6.5, 3.6.6, 3.6.7, 3.6.8, 3.6.9, 3.6.10
 - **V4** exposants — 4.1, 4.2
 - **V5** consommateurs — 5.1
 
