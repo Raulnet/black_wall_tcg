@@ -12,7 +12,11 @@ use App\Plugin\OnePieceCardGame\Game\Battle\BattleEffects;
 use App\Plugin\OnePieceCardGame\Game\Battle\BlockApplier;
 use App\Plugin\OnePieceCardGame\Game\Battle\BlockSource;
 use App\Plugin\OnePieceCardGame\Game\Battle\BlockStep;
+use App\Plugin\OnePieceCardGame\Game\Battle\CounterApplier;
+use App\Plugin\OnePieceCardGame\Game\Battle\CounterEvents;
+use App\Plugin\OnePieceCardGame\Game\Battle\CounterSource;
 use App\Plugin\OnePieceCardGame\Game\Battle\CounterStep;
+use App\Plugin\OnePieceCardGame\Game\Battle\CounterValues;
 use App\Plugin\OnePieceCardGame\Game\Battle\DamageStep;
 use App\Plugin\OnePieceCardGame\Game\Battle\DeclareAttackSource;
 use App\Plugin\OnePieceCardGame\Game\Battle\DefenderChoices;
@@ -86,7 +90,8 @@ use App\Plugin\OnePieceCardGame\Game\Turn\TurnEffects;
  * effect keywords of the decks (10.1, fiche 3.3): [Bloqueur], [Initiative], [Déclenchement], [Exil], [Imblocable],
  * [Double attaque] and [Initiative : Personnage]; the
  * costs of effects and the activation (8.3, 6.5.4, fiche 3.4): `[Activation : Principale]`, an Event's `[Principale]`,
- * the cost of an `[Jouée]`, paid through the buffer.
+ * the cost of an `[Jouée]`, paid through the buffer; the Counter step (7.1.3, fiche 3.5): a Character's Counter, an
+ * Event's `[Contre]`, and the effects of an attack (7.1.1.3).
  */
 #[Draft]
 final class DraftRules
@@ -97,16 +102,16 @@ final class DraftRules
         $readers = Readers::of($cards, $texts);
         $cost = $readers->cost;
         $playable = new PlayableCards($cards, $texts);
-        $battle = new BattleEffects();
+        $battle = new BattleEffects($texts);
         $unknown = new UnknownPowers(new PrintedPower($cards));
-        $choices = new DefenderChoices($readers->keywords, $unknown, $texts);
         $rights = new AttackRights($unknown, $readers->keywords);
         $resolving = new ResolvingEffects($texts);
         $plan = new CostPlan($cards);
-        $stage = new CostStage($resolving);
         $costs = new CostApplier($plan);
         $check = new EffectCheck($conditions = $readers->conditions);
         $activated = new ActivatedEffects($texts, $check, $interference = new Interference($texts), $plan);
+        [$values, $events, $choices] = self::defence($cards, $texts, $readers, $activated, $plan, $unknown);
+        $stage = new CostStage($resolving, $events);
 
         return new Referee(
             new ComposedFactApplier(
@@ -120,6 +125,7 @@ final class DraftRules
                 new ActivationApplier($activated, $costs),
                 new BlockApplier($choices, $battle),
                 new TriggerApplier($texts),
+                new CounterApplier($values, $events, $costs),
             ),
             new Advance(new RuleProcessing(), [
                 new ShuffleAndDesignate(), new OpeningHands(), new LifeAndFirstTurn($cards),
@@ -134,13 +140,46 @@ final class DraftRules
             new LegalActionSources([
                 new FirstOrSecondSource(), new MulliganSource(), new EndMainPhaseSource(), new GiveDonSource(),
                 new PlayCardSource($playable, $cost), new PaySource(), new DiscardCharacterSource(),
-                new DeclareAttackSource($rights), new AttackTargetSource($rights),
-                new TargetSource($resolving, $readers->verbs), new ChoiceSource(), new BlockSource($choices),
-                new TriggerSource(),
-                ...self::costSources($activated, $stage, $plan),
+                new TargetSource($resolving, $readers->verbs), new ChoiceSource(), ...self::costSources($activated, $stage, $plan),
+                ...self::battleSources($rights, $choices, $values, $events),
             ]),
             new PaymentGestures($cost, new CostGestures($stage, $plan)),
         );
+    }
+
+    /**
+     * 7.1.2, 7.1.3 — what the attacked seat may answer: the two readings of the Counter step (fiche 3.5) — a
+     * Character's Counter, an Event's `[Contre]` — and the choices of a defender they feed.
+     *
+     * @return array{0: CounterValues, 1: CounterEvents, 2: DefenderChoices}
+     */
+    private static function defence(
+        PrintedCards $cards,
+        CompiledTexts $texts,
+        Readers $readers,
+        ActivatedEffects $activated,
+        CostPlan $plan,
+        UnknownPowers $unknown,
+    ): array {
+        $values = new CounterValues($cards);
+        $events = new CounterEvents($texts, $cards, $readers->cost, $activated, $plan);
+
+        return [$values, $events, new DefenderChoices($readers->keywords, $unknown, $texts, $values, $events)];
+    }
+
+    /**
+     * 7.1 — the sources of a battle: declaring an attack and aiming it, blocking, a `[Déclenchement]`, countering.
+     *
+     * @return list<LegalActionSource>
+     */
+    private static function battleSources(
+        AttackRights $rights,
+        DefenderChoices $choices,
+        CounterValues $values,
+        CounterEvents $events,
+    ): array {
+        return [new DeclareAttackSource($rights), new AttackTargetSource($rights), new BlockSource($choices),
+            new TriggerSource(), new CounterSource($values, $events)];
     }
 
     /**

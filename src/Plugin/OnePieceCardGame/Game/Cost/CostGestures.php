@@ -18,7 +18,8 @@ use App\Plugin\OnePieceCardGame\Game\Request\LegalAction;
  * 8.3.1, ADR 0224 — what an accepted answer does to the COST of an effect when it is not yet a fact.
  *
  * <a id="du-choix-au-fait"></a>
- * - **`activate_effect`** (6.5.4.1), and **`apply_effect`** answering a cost that awaits (`CostStage::awaiting()`,
+ * - **`activate_effect`** (6.5.4.1), **`counter_event`** (7.1.3.1.2), and **`apply_effect`** answering a cost that
+ *   awaits (`CostStage::awaiting()`,
  *   8.3.1.4) — the decision to pay. The fact it means is built (`ActionFact`) with the identities the cost already
  *   fixes (« this card »); a cost that chooses nothing and pays no DON!! is recorded at once, ONE fact. Otherwise the
  *   buffer opens for that fact: the cards to choose first — a `target` request (8.4.4), unless one choice only is
@@ -45,7 +46,8 @@ final readonly class CostGestures
         $open = !$game->buffer->isEmpty();
 
         return match (true) {
-            ActionKind::ActivateEffect === $action->kind => $this->open($game, ActionFact::of($seat, $action), $rules),
+            ActionKind::ActivateEffect === $action->kind, ActionKind::CounterEvent === $action->kind
+                => $this->open($game, ActionFact::of($seat, $action), $rules),
             ActionKind::ApplyEffect === $action->kind && null !== $this->stage->awaiting($game->state)
                 => $this->open($game, ActionFact::of($seat, $action), $rules),
             ActionKind::ChooseTarget === $action->kind && $open => $this->chosen($game, $action->designates, $rules),
@@ -63,7 +65,7 @@ final readonly class CostGestures
     {
         $subject = $this->stage->subject($game->state, $fact);
         [$card, $parts] = [$subject['card'], $subject['parts']];
-        $choices = $this->plan->handChoices($game->state, $fact->seat, $parts);
+        $choices = $this->plan->handChoices($subject['state'], $fact->seat, $parts);
         $chosen = null === $choices ? [] : (1 === count($choices) ? $choices[0] : null);
         [$rest, $return] = CostPlan::dues($parts);
         $fact = $fact->withPayment(new Payment(0, [], null === $chosen ? [] : CostPlan::cards($parts, $card, $chosen)));

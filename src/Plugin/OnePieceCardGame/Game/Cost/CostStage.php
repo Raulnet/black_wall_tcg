@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\OnePieceCardGame\Game\Cost;
 
+use App\Plugin\OnePieceCardGame\Game\Battle\CounterEvents;
 use App\Plugin\OnePieceCardGame\Game\Card\CompiledEffect;
 use App\Plugin\OnePieceCardGame\Game\Draft;
 use App\Plugin\OnePieceCardGame\Game\Fact\Fact;
@@ -20,13 +21,15 @@ use App\Plugin\OnePieceCardGame\Game\State\QueuedEffect;
  *   and the player has neither paid nor declined it: it stands BEFORE its first instruction (8.3.1 « avant les deux
  *   points »), and nothing else of it happens until the answer. The answer is kept like a « vous pouvez »
  *   (`ResolvingEffect::$decisions`), under the cost's id (`t1.k`).
- * - `subject()` — the card and the cost a buffer's fact pays: an activation's (`activate_effect`, its card and its
- *   effect), or the cost awaiting in the resolution (`respond_to_effect`).
+ * - `subject()` — the card and the cost a buffer's fact pays, and the state the cost is planned on: an activation's
+ *   (`activate_effect`, its card and its effect), the cost awaiting in the resolution (`respond_to_effect`), or an
+ *   Event activated at the Counter step (`counter`, 7.1.3.1.2: its cost and its `[Contre]` effect's, planned once the
+ *   Event is in the trash, `Battle/CounterEvents`).
  */
 #[Draft]
 final readonly class CostStage
 {
-    public function __construct(private ResolvingEffects $effects)
+    public function __construct(private ResolvingEffects $effects, private CounterEvents $counters)
     {
     }
 
@@ -48,15 +51,23 @@ final readonly class CostStage
         return is_array($parts) ? ['card' => $current->effect->card, 'effect' => $effect, 'parts' => $parts] : null;
     }
 
-    /** @return array{card: string, parts: list<CostPart>} */
+    /** @return array{card: string, parts: list<CostPart>, state: GameState} */
     public function subject(GameState $state, Fact $fact): array
     {
         if (FactKind::RespondToEffect === $fact->kind) {
             $awaiting = $this->awaiting($state) ?? throw new \LogicException('No cost awaits its answer.');
 
-            return ['card' => $awaiting['card'], 'parts' => $awaiting['parts']];
+            return ['card' => $awaiting['card'], 'parts' => $awaiting['parts'], 'state' => $state];
         }
         $card = $fact->cards[0] ?? throw new \LogicException('An activation designates its card.');
+        if (FactKind::Counter === $fact->kind) {
+            $parts = $this->counters->parts($state, $fact->seat, $state->seat($fact->seat)->cardsById()[$card])
+                ?? throw new \LogicException(sprintf('Event %s cannot be activated now (7.1.3.1.2).', $card));
+
+            $discarded = CounterEvents::discarded($state, $fact->seat, $card);
+
+            return ['card' => $card, 'parts' => $parts, 'state' => $discarded];
+        }
         $number = $state->seat($fact->seat)->cardsById()[$card]->cardNumber;
         $effect = $this->effects->effect(new QueuedEffect(
             $fact->seat,
@@ -68,6 +79,6 @@ final readonly class CostStage
         $cost = $effect->node->node('cost');
         $parts = null === $cost ? [] : CostReading::parts($cost);
 
-        return ['card' => $card, 'parts' => is_array($parts) ? $parts : []];
+        return ['card' => $card, 'parts' => is_array($parts) ? $parts : [], 'state' => $state];
     }
 }

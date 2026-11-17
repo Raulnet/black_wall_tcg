@@ -11,7 +11,12 @@ use App\Plugin\OnePieceCardGame\Game\State\EffectOutcome;
  * What a game's effects became, counted for its trace (`counts.effects`) — E5-8: a game says what it did not do.
  *
  * By window (`on_play`, `main`…): opened, executed in full, skipped, not activated; the skips by cause (`ast`,
- * `moteur`) and by what is missing; the card numbers of which at least one effect was executed in full. Every map is
+ * `moteur`) and by what is missing; the card numbers of which at least one effect was executed in full.
+ *
+ * <a id="distincts"></a>
+ * **The skips are also counted by DISTINCT effect** — a card number, its effect and what is missing: one effect of
+ * one card skipped at every attack would otherwise drown the ranking of what is missing. `skippedDistinct` is their
+ * number, `skippedByMissingDistinct` the same per missing; the raw counts stay beside them. Every map is
  * sorted by key, so that the same game writes the same bytes.
  */
 #[Draft]
@@ -28,6 +33,7 @@ final class EffectCounts
         $causes = [];
         $missing = [];
         $executed = [];
+        $distinct = [];
         foreach ($outcomes as $outcome) {
             $window = $windows[$outcome->window] ?? ['opened' => 0, EffectOutcome::EXECUTED => 0,
                 EffectOutcome::SKIPPED => 0, EffectOutcome::NOT_ACTIVATED => 0];
@@ -42,17 +48,22 @@ final class EffectCounts
                 $causes[$cause] = ($causes[$cause] ?? 0) + 1;
                 $key = $cause . ' — ' . $outcome->missing;
                 $missing[$key] = ($missing[$key] ?? 0) + 1;
+                $distinct[$key][$outcome->number . ' ' . $outcome->effect] = true;
             }
         }
         ksort($windows, SORT_STRING);
         ksort($causes, SORT_STRING);
         ksort($missing, SORT_STRING);
         ksort($executed, SORT_STRING);
+        ksort($distinct, SORT_STRING);
+        $byMissing = array_map(count(...), $distinct);
 
         return [
             'byWindow' => $windows,
             'skippedByCause' => $causes,
             'skippedByMissing' => $missing,
+            'skippedDistinct' => array_sum($byMissing),
+            'skippedByMissingDistinct' => $byMissing,
             'executedCards' => array_keys($executed),
         ];
     }

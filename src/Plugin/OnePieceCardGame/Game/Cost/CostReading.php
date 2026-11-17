@@ -15,7 +15,7 @@ use App\Plugin\OnePieceCardGame\Game\Resolve\Gap;
  *
  * <a id="facultatif"></a>
  * **Who decides to pay.** An `[Activation : Principale]` cost is paid by activating (6.5.4.1: the player « peut »
- * activer): the activation is the decision. Any other cost is settled when the effect resolves, and only a cost the
+ * activer): the activation is the decision — and so is the `[Contre]` of an Event (7.1.3.1.2). Any other cost is settled when the effect resolves, and only a cost the
  * artefact marks `optional` (« You may », 8.3.1.4) is read: the player pays or declines. A cost with no « You may »
  * there is a gap, of two kinds:
  * - `DON!! −X` and the symbol ①: their printed reminder says « You may », but a reminder « n'influence pas la manière
@@ -28,6 +28,7 @@ use App\Plugin\OnePieceCardGame\Game\Resolve\Gap;
 final class CostReading
 {
     public const string ACTIVATE_MAIN = 'activate_main';
+    public const string COUNTER = 'counter';
 
     private const array INSTRUCTION = ['id', 'resolved', 'source', 'link', 'verb', 'target', 'from'];
     private const array SELECTOR = ['id', 'resolved', 'source', 'quantity', 'owner', 'categories', 'filters'];
@@ -55,10 +56,19 @@ final class CostReading
         return Gap::engine($missing, $cost->id());
     }
 
-    /** Whether the cost is paid by activating the effect (6.5.4.1) rather than when it resolves. */
+    /**
+     * Whether the cost is paid by activating the effect rather than when it resolves: an `[Activation : Principale]`
+     * (6.5.4.1), or the `[Contre]` of an Event, activated with the Event's own cost at the Counter step (7.1.3.1.2).
+     */
     public static function paidByActivation(Node $effect): bool
     {
-        return in_array(self::ACTIVATE_MAIN, self::windows($effect), true);
+        return [] !== array_filter(self::windows($effect), self::activatedIn(...));
+    }
+
+    /** Whether an effect opened in `$window` was activated, its conditions read and its cost paid then (6.5.4.1). */
+    public static function activatedIn(string $window): bool
+    {
+        return self::ACTIVATE_MAIN === $window || self::COUNTER === $window;
     }
 
     /** @return list<CostPart>|Gap the actions in printed order, or the first one this engine does not pay */

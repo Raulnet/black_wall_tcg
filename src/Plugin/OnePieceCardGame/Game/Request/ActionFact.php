@@ -20,7 +20,9 @@ use App\Plugin\OnePieceCardGame\Game\Fact\FactKind;
  * A rule fiche that offers a new answer adds its line here; an answer no line translates yet THROWS, naming it — the
  * same stance as an applier no rule writes. A gesture of the payment buffer (`engage_don`, `disengage_don`,
  * `return_don`, `pay_cost`, `decline_play`, `decline_cost`) will never have a line: it is not a fact (ADR 0224,
- * `Play/PaymentGestures`). `activate_effect` names its effect by the action's value (`=1` → `t1`, fiche 3.4).
+ * `Play/PaymentGestures`). `activate_effect` names its effect by the action's value (`=1` → `t1`, fiche 3.4). The three
+ * answers of `counter` are one `counter` fact (fiche 3.5): a Character and its receiver, an Event (its fact built when
+ * the buffer opens, `Cost/CostGestures`), or nothing.
  */
 #[Draft]
 final class ActionFact
@@ -40,6 +42,7 @@ final class ActionFact
             ActionKind::DeclareAttack => [FactKind::DeclareAttack, null],
             ActionKind::AttackTarget => [FactKind::ChooseAttackTarget, null],
             ActionKind::Block, ActionKind::NoBlock => [FactKind::Block, null],
+            ActionKind::CounterCharacter, ActionKind::CounterEvent, ActionKind::NoCounter => [FactKind::Counter, null],
             ActionKind::RevealTrigger => [FactKind::RespondToTrigger, 'activate'],
             ActionKind::AddToHand => [FactKind::RespondToTrigger, 'decline'],
             ActionKind::ChooseTarget, ActionKind::ChooseNothing => [FactKind::RespondToEffect, null],

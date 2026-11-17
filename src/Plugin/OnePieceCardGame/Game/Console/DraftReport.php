@@ -42,6 +42,7 @@ final class DraftReport
             'puissances inconnues' => is_array($counts['unknownPowers']) ? count($counts['unknownPowers']) : 0,
             'renoncements' => is_array($answers) ? (int) ($answers['decline_play'] ?? 0) : 0,
             '[Jouée] exécutés / sautés' => self::onPlay($counts['effects']),
+            'sauts (distincts)' => self::skips($counts['effects']),
             'état final (o)' => strlen(json_encode($trace->result->game->state->toArray(), JSON_THROW_ON_ERROR)),
             'trace (o)' => strlen($trace->json()),
             'ms' => sprintf('%.1f', $ms),
@@ -57,6 +58,15 @@ final class DraftReport
         return is_array($window)
             ? sprintf('%d / %d', (int) ($window['executed'] ?? 0), (int) ($window['skipped'] ?? 0))
             : '0 / 0';
+    }
+
+    /** Every skip of a game, then the distinct effects skipped — card, effect, what is missing (`Run/EffectCounts`). */
+    private static function skips(mixed $effects): string
+    {
+        $causes = is_array($effects) ? ($effects['skippedByCause'] ?? []) : [];
+        $distinct = is_array($effects) ? ($effects['skippedDistinct'] ?? 0) : 0;
+
+        return sprintf('%d (%d)', is_array($causes) ? array_sum($causes) : 0, is_int($distinct) ? $distinct : 0);
     }
 
     /** @param list<array<string, int|string>> $rows */

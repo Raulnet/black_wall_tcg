@@ -12,6 +12,7 @@ use App\Plugin\OnePieceCardGame\Game\Battle\CurrentPower;
 use App\Plugin\OnePieceCardGame\Game\Battle\DamageStep;
 use App\Plugin\OnePieceCardGame\Game\Battle\EndOfBattle;
 use App\Plugin\OnePieceCardGame\Game\Battle\LeaderDamage;
+use App\Plugin\OnePieceCardGame\Game\Card\ArtefactFiles;
 use App\Plugin\OnePieceCardGame\Game\Card\TrackedCorpus;
 use App\Plugin\OnePieceCardGame\Game\Effect\EffectKeyword;
 use App\Plugin\OnePieceCardGame\Game\End\RuleProcessing;
@@ -123,8 +124,9 @@ final class RuleCitationTest extends TestCase
         $steps = [
             new ShuffleAndDesignate(), new OpeningHands(), new LifeAndFirstTurn(new TrackedCorpus()),
             new RefreshPhase($effects), new DrawPhase(), new DonPhase($effects), new MainRequest(),
-            new EndPhase($effects), new AttackStep(new BattleEffects()), new BlockStep(BattleGames::choices()),
-            new CounterStep(BattleGames::choices()), new EndOfBattle(new BattleEffects()),
+            new EndPhase($effects), new AttackStep(new BattleEffects(new ArtefactFiles())),
+            new BlockStep(BattleGames::choices()),
+            new CounterStep(BattleGames::choices()), new EndOfBattle(new BattleEffects(new ArtefactFiles())),
             new DamageStep(
                 new CurrentPower(new TrackedCorpus()),
                 new LeaderDamage(BattleGames::choices()),

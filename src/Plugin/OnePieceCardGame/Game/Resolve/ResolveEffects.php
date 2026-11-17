@@ -97,21 +97,22 @@ final readonly class ResolveEffects implements Procedure
         $state = StateResolution::replaced($state, $state->resolution->taking($index, $current, $outcome));
         $executed = EffectOutcome::EXECUTED === $outcome?->status;
 
-        return $executed && CostReading::ACTIVATE_MAIN !== $queued->window
+        return $executed && !CostReading::activatedIn($queued->window)
             ? OncePerTurn::activated($state, $queued->card, $this->effects->effect($queued)->node)
             : $state;
     }
 
     /**
-     * An `[Activation : Principale]` effect was checked, its conditions read and its cost paid when it was activated
-     * (`Cost/ActivationApplier`); its card may have left the field by that cost. Any other effect is read here; one
+     * An `[Activation : Principale]` effect, or an Event's `[Contre]`, was checked, its conditions read and its cost
+     * paid when it was activated (`Cost/ActivationApplier`, `Battle/CounterApplier`); its card may have left the field
+     * by that cost, and an Event is in the trash. Any other effect is read here; one
      * whose cost is settled when it resolves is executed or not once the player pays or declines it: no outcome yet.
      *
      * @return array{0: ResolvingEffect|null, 1: EffectOutcome|null}
      */
     private function opened(GameState $state, QueuedEffect $queued): array
     {
-        $activation = CostReading::ACTIVATE_MAIN === $queued->window;
+        $activation = CostReading::activatedIn($queued->window);
         if (!$activation && !self::located($state, $queued)) {
             return [null, EffectOutcome::notActivated($queued, '8.1.3.1.3')];
         }

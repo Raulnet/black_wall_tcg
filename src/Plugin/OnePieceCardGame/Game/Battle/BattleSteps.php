@@ -27,7 +27,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * effects' business, and no rule of the Draft moves a card in the middle of a battle yet.
  *
  * A rule that ends a step after a request (the `block` answer of fiche 3.3, the end of the `counter` request of fiche
- * 3.5) hands over through `after()`, so that the guard is read once.
+ * 3.5) hands over through `after()`, so that the guard is read once. The Attack step's guard is read by `BlockStep`
+ * (`stayed()`), once the effects the attack opened have resolved (7.1.1.3, 8.6.3).
  */
 #[Draft]
 final class BattleSteps

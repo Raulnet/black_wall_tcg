@@ -32,7 +32,9 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *   [Imblocable] (10.1.7.1). A card whose printed power is « - » does not block: it would become the target of a
  *   battle that compares powers, and the provisional restriction of `AttackRights` keeps it out of every battle
  *   (`UnknownPowers`).
- * - 7.1.3.1 — `counters()`: the cards of its hand it may counter with (7.1.3.1.1, 7.1.3.1.2). Fiche 3.5.
+ * - 7.1.3.1 — `counters()`: the cards of its hand it may counter with — a Character with a Counter it may trash
+ *   (7.1.3.1.1, `CounterValues`: there is always a Leader to receive it), an Event with `[Contre]` it may activate
+ *   (7.1.3.1.2, `CounterEvents`).
  * - 10.1.5.1 — `hasTrigger()`: the Life card taken has a [Déclenchement] — a `trigger` section in its artefact — its
  *   owner may activate.
  *
@@ -46,6 +48,8 @@ final readonly class DefenderChoices
         private CurrentKeywords $keywords,
         private UnknownPowers $unknown,
         private CompiledTexts $texts,
+        private CounterValues $values,
+        private CounterEvents $events,
     ) {
     }
 
@@ -73,10 +77,15 @@ final readonly class DefenderChoices
         return array_values(array_map(static fn (CardInstance $card): string => $card->id, $blockers));
     }
 
-    /** @return list<string> the attacked seat's cards it may counter with (7.1.3.1). Fiche 3.5. */
+    /** @return list<string> the attacked seat's cards it may counter with (7.1.3.1), hand order of each kind */
     public function counters(GameState $state): array
     {
-        return [];
+        $active = $state->activeSeat;
+        if (null === $state->battle || null === $active) {
+            return [];
+        }
+
+        return [...$this->values->inHand($state, 1 - $active), ...$this->events->offered($state, 1 - $active)];
     }
 
     /** 10.1.5.1 — the Life card `$cardId` of `$seat`, being taken, has a [Déclenchement] to activate. */

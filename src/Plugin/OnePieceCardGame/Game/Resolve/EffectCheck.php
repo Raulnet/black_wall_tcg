@@ -32,7 +32,7 @@ final readonly class EffectCheck
 {
     private const array EFFECT = ['id', 'resolved', 'source', 'category', 'windows', 'restrictions', 'instructions',
         'cost'];
-    private const array ACTIVATED = ['activate_main', 'main'];
+    private const array ACTIVATED = ['activate_main', 'main', 'counter'];
 
     /**
      * A card played BY AN EFFECT: 4.7.1 defines « jouer » by paying its cost « ou la joue depuis sa main », and no rule
@@ -135,8 +135,8 @@ final readonly class EffectCheck
     }
 
     /**
-     * `automatic`, and `activated` in the windows of 6.5.4.1 (`[Activation : Principale]`, an Event's `[Principale]`):
-     * the `[Contre]` of an Event is fiche 3.5's.
+     * `automatic`, and `activated` in the windows of 6.5.4.1 (`[Activation : Principale]`, an Event's `[Principale]`)
+     * and of 7.1.3.1.2 (an Event's `[Contre]`).
      */
     private static function categoryKnown(Node $node, ?string $category): bool
     {

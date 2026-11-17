@@ -366,7 +366,7 @@ final class KeywordsTest extends TestCase
         $game = BattleGames::atTurn(3, self::KAIDO, self::ROBIN, 3);
         $attacker = BattleGames::active($game);
 
-        return [$game, $attacker, 1 - $attacker];
+        return [BattleGames::withoutCounters($game, 1 - $attacker), $attacker, 1 - $attacker];
     }
 
     /**

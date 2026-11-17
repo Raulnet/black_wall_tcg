@@ -23,7 +23,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * counted from the log (`DraftTrace`), by turn here, since a fact does not carry its turn.
  *
  * `unoffered` names, once each (keyed `{card} {effect}`, the first gap seen kept), the `[Activation : Principale]` a
- * Main request left out because the engine could not execute it (`Cost/UnofferedActivations`).
+ * Main request left out because the engine could not execute it, and the `[Contre]` of the Events of the hand of the
+ * seat asked, which a Counter step would leave out for the same reason (`Cost/UnofferedActivations`).
  *
  * `unknownCosts` names, once each, the hand cards a Main request left out of its offer because the corpus does not
  * print their cost (`Play/UnknownCosts`, reason `cost_not_printed`) — identity → card number. `unknownPowers` names,
@@ -81,7 +82,9 @@ final readonly class Tally
             }
         }
         ksort($unknown, SORT_STRING);
-        $unoffered = $this->unoffered + ($activations?->inPlay($state, $offer->request->seat) ?? []);
+        $seat = $offer->request->seat;
+        $unoffered = $this->unoffered + ($activations?->inPlay($state, $seat) ?? [])
+            + ($activations?->inHand($state, $seat) ?? []);
         ksort($unoffered, SORT_STRING);
 
         return new self(

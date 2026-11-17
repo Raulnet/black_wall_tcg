@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Plugin\OnePieceCardGame\Game\Effect;
 
 use App\Plugin\OnePieceCardGame\Game\Battle\BattleEffects;
+use App\Plugin\OnePieceCardGame\Game\Card\ArtefactFiles;
 use App\Plugin\OnePieceCardGame\Game\Move\MoveCard;
 use App\Plugin\OnePieceCardGame\Game\State\ActiveEffect;
 use App\Plugin\OnePieceCardGame\Game\State\ActiveEffects;
@@ -193,11 +194,11 @@ final class EffectsInProgressTest extends TestCase
         $declared = EffectGames::with($declared, $turnLong, $defence, $attack);
         $life = BattleGames::lifeOf($declared->state, 1 - $seat);
 
-        $ordered = new BattleEffects();
+        $ordered = new BattleEffects(new ArtefactFiles());
         $first = $ordered->thisBattleEffectsEnd($declared->state, $seat);
         self::assertSame([$turnLong->toArray(), $defence->toArray()], $first->effects->toArray());
 
-        $done = PlayGames::answer($declared, 'attack_target:' . EffectGames::leader(1 - $seat));
+        $done = BattleGames::declined(PlayGames::answer($declared, 'attack_target:' . EffectGames::leader(1 - $seat)));
         self::assertNull($done->state->battle);
         self::assertSame($life, BattleGames::lifeOf($done->state, 1 - $seat), 'the +20000 for this battle counted');
         self::assertSame([$turnLong->toArray()], $done->state->effects->toArray());

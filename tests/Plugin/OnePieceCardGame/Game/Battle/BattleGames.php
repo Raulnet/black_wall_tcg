@@ -6,14 +6,22 @@ namespace App\Tests\Plugin\OnePieceCardGame\Game\Battle;
 
 use App\Plugin\OnePieceCardGame\Entity\OnePieceCardCategory;
 use App\Plugin\OnePieceCardGame\Game\Battle\AttackRights;
+use App\Plugin\OnePieceCardGame\Game\Battle\CounterEvents;
+use App\Plugin\OnePieceCardGame\Game\Battle\CounterValues;
 use App\Plugin\OnePieceCardGame\Game\Battle\DefenderChoices;
 use App\Plugin\OnePieceCardGame\Game\Battle\PrintedPower;
 use App\Plugin\OnePieceCardGame\Game\Battle\UnknownPowers;
 use App\Plugin\OnePieceCardGame\Game\Card\ArtefactFiles;
+use App\Plugin\OnePieceCardGame\Game\Cost\ActivatedEffects;
+use App\Plugin\OnePieceCardGame\Game\Cost\CostPlan;
 use App\Plugin\OnePieceCardGame\Game\Effect\CurrentKeywords;
 use App\Plugin\OnePieceCardGame\Game\LiveGame;
+use App\Plugin\OnePieceCardGame\Game\Play\CurrentCost;
 use App\Plugin\OnePieceCardGame\Game\Request\ActionKind;
 use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
+use App\Plugin\OnePieceCardGame\Game\Resolve\Conditions;
+use App\Plugin\OnePieceCardGame\Game\Resolve\EffectCheck;
+use App\Plugin\OnePieceCardGame\Game\Resolve\Interference;
 use App\Plugin\OnePieceCardGame\Game\State\DonState;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
@@ -39,7 +47,14 @@ final class BattleGames
     /** `DefenderChoices` on the tracked corpus and the artefacts, as `DraftRules` builds it. */
     public static function choices(): DefenderChoices
     {
-        return new DefenderChoices(self::keywords(), self::unknown(), new ArtefactFiles());
+        $texts = new ArtefactFiles();
+        $cards = SetupGames::corpus();
+        $plan = new CostPlan($cards);
+        $check = new EffectCheck(new Conditions($cards));
+        $activated = new ActivatedEffects($texts, $check, new Interference($texts), $plan);
+        $events = new CounterEvents($texts, $cards, new CurrentCost($cards), $activated, $plan);
+
+        return new DefenderChoices(self::keywords(), self::unknown(), $texts, new CounterValues($cards), $events);
     }
 
     public static function keywords(): CurrentKeywords
@@ -103,6 +118,21 @@ final class BattleGames
         return [$game, $chosen];
     }
 
+    /**
+     * `$seat`'s hand moved to the bottom of its deck, through the JSON form: a hand with no Character and no Event has
+     * nothing to counter with (fiche 3.5), so a battle against this seat asks no `counter` — for the tests written
+     * before the Counter step, whose battles go from the block to the damage.
+     */
+    public static function withoutCounters(LiveGame $game, int $seat): LiveGame
+    {
+        return PlayGames::arranged($game, $seat, static function (array $data): array {
+            $data['zones']['deck'] = [...$data['zones']['deck'], ...$data['zones']['hand']];
+            $data['zones']['hand'] = [];
+
+            return $data;
+        });
+    }
+
     /** `$count` DON!! of `$seat`'s DON!! deck given to `$holder`, through the JSON form. */
     public static function donGivenTo(LiveGame $game, int $seat, string $holder, int $count): LiveGame
     {
@@ -128,16 +158,19 @@ final class BattleGames
     }
 
     /**
-     * The attacked seat's answers of the test policy (fiche 3.3): it never blocks (`no_block`) and adds every Life card
-     * taken to its hand (`add_to_hand`) — so that the battle ends as it did before the keywords were written.
+     * The attacked seat's answers of the test policy (fiches 3.3, 3.5): it never blocks (`no_block`), never counters
+     * (`no_counter`) and adds every Life card taken to its hand (`add_to_hand`) — so that the battle ends as it did
+     * before the keywords were written.
      */
     public static function declined(LiveGame $game): LiveGame
     {
         while (null === $game->state->outcome
-            && in_array(PlayGames::kind($game), [RequestKind::Block, RequestKind::Trigger], true)) {
+            && in_array(PlayGames::kind($game), [RequestKind::Block, RequestKind::Counter, RequestKind::Trigger], true)
+        ) {
             $refusal = array_values(array_filter(
                 PlayGames::ids($game),
-                static fn (string $id): bool => 'no_block' === $id || str_starts_with($id, 'add_to_hand:'),
+                static fn (string $id): bool => in_array($id, ['no_block', 'no_counter'], true)
+                    || str_starts_with($id, 'add_to_hand:'),
             ));
             $game = PlayGames::answer($game, $refusal[0]);
         }

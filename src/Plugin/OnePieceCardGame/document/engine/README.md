@@ -44,7 +44,7 @@ une classe qui le porte.
 | `Game/Play/` | jouer une carte en la payant, `6.5.3` et `2.7` ([Jouer une carte](#jouer)) |
 | `Game/Policy/` | le contrat d'une politique de siège CPU et `random_legal` ([Jouer une partie](#jouer-une-partie)) |
 | `Game/Run/`, `Game/Console/` | une partie jouée en mémoire, sa trace, et la commande `onepiece:game:draft` ([Jouer une partie](#jouer-une-partie)) |
-| `Game/Battle/` | le combat en cinq étapes, `7.1`, la lecture de la puissance, le blocage et le `[Déclenchement]` ([Le combat](#combat), [Les mots-clefs](#mots-clefs)) |
+| `Game/Battle/` | le combat en cinq étapes, `7.1`, la lecture de la puissance, le blocage, le `[Déclenchement]` et l'étape de Contre ([Le combat](#combat), [Les mots-clefs](#mots-clefs), [L'étape de Contre](#contre)) |
 | `Game/Effect/` | la valeur dérivée, la lecture des mots-clefs d'effet, les effets permanents lus et les `Count` comptés, et la composition de ces lecteurs (`Readers`) ([Les effets en cours](#effets-en-cours), [Les mots-clefs](#mots-clefs)) |
 | `Game/Resolve/` | l'exécuteur d'effets : la vérification, l'ordre de résolution, les conditions, les verbes, ce qu'un effet désigne sur le terrain, les réponses à un effet qui demande ([L'exécuteur](#executeur), [Le terrain](#terrain)) |
 | `Game/Cost/` | les coûts d'effet et l'activation, `8.3` et `6.5.4` : lire un coût, le payer, `[Activation : Principale]`, `[Une fois par tour]` ([Les coûts d'effet](#couts-d-effet)) |
@@ -489,9 +489,9 @@ disparaît à sa fin ; pendant qu'il existe, `Turn/MainRequest` ne pose pas `mai
 | `7.1`, `7.1.1.1`, `6.5.6.1`, `3.7.4` | `AttackRights::attackers()`, `DeclareAttackSource` | une source de `main` : « Attaquer avec cette carte » (`declare_attack:{carte}`) pour le Leader **redressé** et chaque Personnage **redressé** du joueur actif ; rien pendant le premier tour de ce joueur (`FirstTurn::isFirstTurnOf()`), aucun Personnage arrivé ce tour, aucune carte à la puissance non imprimée ([la restriction provisoire](#puissance-non-imprimee)) ; offerte seulement s'il existe une cible (`1.3.2`) |
 | `7.1.1.1` | `BattleApplier` | le fait `declare_attack` épuise l'attaquant, ouvre le combat à l'étape d'Attaque sans cible et pose la demande `attack_target` au même siège |
 | `7.1.1.2` | `AttackRights::targets()`, `AttackTargetSource`, `BattleApplier` | « Attaquer cette carte » (`attack_target:{carte}`) pour le Leader adverse et chaque Personnage adverse **épuisé** — un Personnage redressé n'est jamais une cible ; le fait `choose_attack_target` fixe la cible et ne laisse aucune demande |
-| `7.1.1.3`, `7.1.1.4` | `AttackStep` (procédure) | la place des effets d'attaque (`BattleEffects::whenAttacking()`, vide), puis l'étape de Blocage |
+| `7.1.1.3`, `7.1.1.4` | `AttackStep` (procédure), `BattleEffects::whenAttacking()` | les effets `[En attaquant]` de l'attaquant puis `[Attaque adverse]` du joueur attaqué entrent dans la file de l'exécuteur ([Les effets d'une attaque](#effets-d-attaque)), puis l'étape de Blocage, qui lit la garde `7.1.1.4` une fois ces effets résolus |
 | `7.1.2` | `BlockStep` (procédure), `BlockSource`, `BlockApplier` | la demande `block` au joueur attaqué **seulement si une carte peut bloquer** (`DefenderChoices::blockers()`, [Le blocage](#blocage)) ; le fait `block` épuise le bloqueur, qui devient la cible, ou ne désigne rien ; puis l'étape de Contre |
-| `7.1.3` | `CounterStep` (procédure) | la demande `counter` au joueur attaqué **seulement s'il a de quoi contrer** (`DefenderChoices::counters()`, vide) ; sinon l'étape de Dégâts |
+| `7.1.3` | `CounterStep` (procédure), `CounterSource`, `CounterApplier` | la demande `counter` au joueur attaqué **seulement s'il a de quoi contrer** (`DefenderChoices::counters()`), reposée après chaque Contre ; sinon l'étape de Dégâts ([L'étape de Contre](#contre)) |
 | `7.1.4` | `DamageStep` (procédure), `CurrentPower` | les puissances comparées une fois ; attaquant ≥ attaquée : sur un Leader, un dégât — deux avec `[Double attaque]` —, un par passage (`LeaderDamage`, `Battle::$damages`) ; sur un Personnage, le K.O. (`10.2.1.2`) par `Move/MoveCard` vers le dessus de la Défausse, ses DON!! revenant épuisées (`6.5.5.4`) ; attaquant < attaquée : rien (`7.1.4.2`) |
 | `7.1.5` | `EndOfBattle` (procédure) | la place des effets « à la fin de ce combat » (`7.1.5.2`), puis la fin des effets « pour tout le combat » du joueur actif (`7.1.5.3`) et du non actif (`7.1.5.4`) ; le combat est retiré de l'état et `main` revient (`7.1.5.5`) |
 
@@ -509,15 +509,23 @@ n'accorde qu'au paiement.
 **Une demande à réponse unique ne se pose pas.** Sans `[Bloqueur]`, `block` n'offrirait que « Ne pas bloquer » ; sans
 Contre, `counter` que « Ne pas contrer » ; une carte de Vie sans `[Déclenchement]`, `trigger` que « Ajouter à ma main ».
 `DefenderChoices` dit s'il y a un choix — un bloqueur possible (`blockers()`), une carte de Vie à `[Déclenchement]`
-(`hasTrigger()`), de quoi contrer (`counters()`, vide, fiche 3.5) — et l'étape pose sa demande quand il y en a un. Une demande posée laisse
+(`hasTrigger()`), de quoi contrer (`counters()`) — et l'étape pose sa demande quand il y en a un. Une demande posée laisse
 l'étape où elle est : la réponse qui la clôt passe à l'étape suivante par `BattleSteps::after()`, et un Contre laisse
 l'étape au Contre pour que la demande se repose (« autant de fois qu'il le souhaite »).
 
 <a id="changement-de-zone"></a>
 
 **Une carte qui a changé de zone envoie à la Fin du combat** (`7.1.1.4`, `7.1.2.3`, `7.1.3.1.3`), lu une fois par
-`BattleSteps::after()` à la fin des étapes d'Attaque, de Blocage et de Contre : l'attaquant ou la cible n'est plus dans
-la zone du Leader ou de Personnage de son siège.
+`BattleSteps::after()` à la fin des étapes de Blocage et de Contre, et par `BlockStep` pour l'étape d'Attaque, une fois
+ses effets résolus : l'attaquant ou la cible n'est plus dans la zone du Leader ou de Personnage de son siège.
+
+<a id="effets-d-attaque"></a>
+
+**Les effets d'une attaque** (`7.1.1.3`, `BattleEffects::whenAttacking()`) : la cible choisie, les effets `[En attaquant]`
+de l'attaquant (fenêtre `when_attacking` de son texte, `10.2.5.1`) puis les effets `[Attaque adverse]` des cartes en jeu
+du joueur attaqué (fenêtre `on_opponents_attack`, `10.2.16.1`) entrent dans la file de l'exécuteur, ceux du joueur actif
+d'abord (`8.6.1`) ; plusieurs effets d'un même joueur ouverts ensemble attendent la demande `order`, que le moteur
+n'écrit pas : ils sont sautés, comme ceux d'une carte jouée. Ils se résolvent avant l'étape de Blocage (`8.6.3`).
 
 <a id="la-puissance"></a>
 
@@ -592,6 +600,39 @@ la Défausse de son propriétaire. « Play this card » est l'indication contrai
 une question de règle ([Le terrain](#play-par-effet)), si bien qu'un tel effet est sauté et sa carte défaussée. L'étape de Dégâts reprend ensuite au
 dégât suivant (`Battle::$damages`), ou finit le combat.
 
+## L'étape de Contre
+
+<a id="contre"></a>
+
+`7.1.3`, sous `Game/Battle/`. Après le Blocage, le joueur attaqué contre **autant de fois qu'il le veut et dans l'ordre
+qu'il veut**, jusqu'à ce qu'il refuse ou qu'il n'ait plus rien pour contrer.
+
+| règle | où | ce qui se passe |
+|---|---|---|
+| `7.1.3.1` | `CounterStep` (procédure), `DefenderChoices::counters()` | la demande `counter` au joueur attaqué, `about` vide, **seulement s'il a de quoi contrer** — un Personnage à symbole Contre en main, un Événement `[Contre]` offrable ; elle attend la fin d'une résolution en cours (`8.6.3`) et se repose après chaque Contre, l'étape restant à Contre |
+| `2.10`, `7.1.3.1.1` | `CounterValues`, `CounterSource`, `CounterApplier` | « Contrer avec ce Personnage » (`counter_character:{carte},{bénéficiaire}`) pour chaque Personnage de la main qui imprime une valeur de Contre et chaque carte qui peut la recevoir — le Leader et chacun des Personnages du joueur attaqué, la carte attaquée ou non ; le fait `counter` désigne les deux : la carte va sur le dessus de la Défausse, et un effet en cours `power` de sa valeur, du siège qui contre, sur le bénéficiaire, dure `this_battle` — il expire à la Fin du combat (`7.1.5.4`) |
+| `7.1.3.1.2`, `2.7.3`, `10.2.4.1` | `CounterEvents`, `CounterSource`, `Cost/CostGestures`, `CounterApplier` | « Contrer avec cet Événement » (`counter_event:{carte}`) pour chaque Événement de la main qui imprime **un** effet `[Contre]` que le moteur sait exécuter en entier, dont les conditions tiennent et dont le coût entier se paie ; choisie, l'action ouvre le tampon ([Les coûts d'effet](#payer-un-cout)) : le coût de la carte en DON!! redressées, puis le coût de l'effet `[Contre]`, réglés par le joueur attaqué avec **ses** DON!! ; payé, **un** fait `counter` s'écrit avec son paiement, l'Événement va sur le dessus de la Défausse et son effet entre dans la file, fenêtre `counter`, résolu depuis la Défausse — exécuté en entier ou sauté avec sa cause |
+| `7.1.3.1` | `CounterSource`, `CounterApplier` | « Ne pas contrer » (`no_counter`) : le fait `counter` ne désigne rien, et `BattleSteps::after()` passe aux Dégâts ou, une carte ayant changé de zone, à la Fin du combat (`7.1.3.1.3`) |
+
+**Le bénéficiaire est dans la réponse** : le règlement dit « son Leader ou 1 de ses cartes Personnage », sans autre
+restriction, et ce choix change la partie — une action qui le laisserait au moteur choisirait à la place du joueur
+([ADR 0065](../../../../../docs/adr/0065-mecanique-de-jeu-et-decision-de-lia-sont-decouplees-et-balisees.md)). Une carte
+à la puissance « - » peut le recevoir : sa puissance reste inconnue et elle ne combat pas
+([la restriction provisoire](#puissance-non-imprimee)).
+
+**La valeur lue est celle que le corpus imprime** (`PrintedCard::$counter`, sur un Personnage seulement, `2.10.2`) ; une
+valeur qu'un effet modifie (`2.10.3`) serait un permanent sur le Contre, qu'aucun permanent lu ne porte
+([Les permanents](#permanents)).
+
+**Le coût d'un Événement `[Contre]` se paie en l'activant** (`CostReading::paidByActivation()`, comme un
+`[Activation : Principale]`) : il est planifié et réglé sur l'état où l'Événement est déjà dans la Défausse, si bien
+qu'une défausse de la main dans ce coût ne le prend jamais. Un Événement dont le moteur sauterait l'effet **n'est pas
+offert** — la lecture de l'`[Activation : Principale]`, par la même vérification (`Cost/ActivatedEffects::gap()`) — et
+il est nommé (`Cost/UnofferedActivations::inHand()`, recopié dans la trace) ; un Événement au coût « - » n'est pas
+offert non plus et `Play/UnknownCosts` le nomme. Un `[Déclenchement]` n'a pas lieu à cette étape, et un Contre ne touche
+pas `Battle::$damages`, fixé à l'étape de Dégâts. Un siège CPU qui paie un Événement `[Contre]` reçoit `pay_cost` ou le
+refus ([Un CPU pendant un paiement](#un-cpu-pendant-un-paiement)).
+
 ## La fin de partie
 
 <a id="fin-de-partie"></a>
@@ -661,8 +702,8 @@ ont été appliqués ; `State/StateEffects` remplace cette liste dans un état. 
 **Un mot-clef accordé** (`grants`, « gains [Rush] during this turn ») est un effet en cours de cette forme : il
 modifie `keyword`, porte le mot-clef à la place d'un montant, et suit les mêmes durées et la même règle `3.1.6`
 ([Les mots-clefs](#porte-ou-accorde)). **Ne sont pas des effets en cours de cette forme** : une interdiction
-(`cannot`) et une invalidation (`negate`, fiche 3.6), une valeur de Contre donnée (fiche 3.5 — la puissance qu'un Contre
-ajoute pour un combat est un effet `power` qui dure `this_battle`). « Passez la puissance à 0 » (`4.12.1`) se résout en
+(`cannot`) et une invalidation (`negate`, fiche 3.6), une valeur de Contre modifiée (`2.10.3` — la puissance qu'un
+Contre ajoute pour un combat, elle, est un effet `power` qui dure `this_battle`, [L'étape de Contre](#contre)). « Passez la puissance à 0 » (`4.12.1`) se résout en
 une baisse fixée à l'activation, que l'exécuteur calcule.
 
 <a id="durees"></a>
@@ -984,9 +1025,11 @@ et `final` (l'état et, à côté, le tampon). `counts` porte les tours joués, 
 **réponses sans fait** — ouvrir un paiement, y renoncer, chaque geste : ce que l'ADR 0224 garde hors de la suite des
 faits —, les faits par genre et par tour, les DON!! données, les cartes au coût non imprimé rencontrées en main
 (`Play/UnknownCosts`), les cartes à la puissance non imprimée rencontrées sur le terrain (`Battle/UnknownPowers`), les
-`[Activation : Principale]` que le moteur n'offre pas (`unofferedActivations`, `Cost/UnofferedActivations`) et ce
+`[Activation : Principale]` et les `[Contre]` d'Événement que le moteur n'offre pas (`unofferedActivations`,
+`Cost/UnofferedActivations`) et ce
 que sont devenus les effets ouverts (`counts.effects`, `Run/EffectCounts` : par fenêtre, les sauts par cause et par
-manque, les cartes dont un effet s'est exécuté). **Aucune horloge, aucun chemin absolu, aucune durée** : deux lancements aux mêmes entrées
+manque — bruts, et par effet distinct, carte, effet et manque, `skippedDistinct` et `skippedByMissingDistinct`, qu'un même
+effet sauté à chaque attaque ne noie pas le classement —, les cartes dont un effet s'est exécuté). **Aucune horloge, aucun chemin absolu, aucune durée** : deux lancements aux mêmes entrées
 écrivent les mêmes octets ; les durées s'affichent, elles ne s'écrivent pas.
 
 ## Les mesures
@@ -1008,4 +1051,5 @@ manque, les cartes dont un effet s'est exécuté). **Aucune horloge, aucun chemi
 - les blocages, les `[Déclenchement]` et les tours par partie avec les mots-clefs : la fiche [E5/3.3](../../../../../docs/tasks/one-piece/E5-moteur/3.3-les-mots-clefs-d-effet-des-decks.md#mesures) ; ;
 - les coûts d'effet, l'activation et l'offre d'un `DON!! −X` : la fiche [E5/3.4](../../../../../docs/tasks/one-piece/E5-moteur/3.4-les-couts-d-effet-et-l-activation.md#mesures) ;
 - les verbes du terrain, les permanents lus et les cartes exécutées : la fiche [E5/3.6](../../../../../docs/tasks/one-piece/E5-moteur/3.6-les-verbes-restants-des-decks.md#mesures) ;
+- les demandes `counter`, les Contres, les combats qu'un Contre a retournés et les tours par partie : la fiche [E5/3.5](../../../../../docs/tasks/one-piece/E5-moteur/3.5-l-etape-de-contre.md#mesures) ;
 - l'avancement du moteur : le [README de l'étape](../../../../../docs/tasks/one-piece/E5-moteur/README.md), jamais ici.

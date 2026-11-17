@@ -16,13 +16,17 @@ use App\Plugin\OnePieceCardGame\Game\State\PendingRequest;
  *
  * <a id="contre"></a>
  * **The `counter` request is posed only when the attacked seat has something to counter with**
- * (`DefenderChoices::counters()`): with nothing, its one answer would be « Ne pas contrer », and a request with one
- * answer is not posed. Today nothing can — the Counter is fiche 3.5 —, so the step goes on to the Damage step (7.1.4),
- * or to the End if a card changed zone (7.1.3.1.3).
+ * (`DefenderChoices::counters()`: a Character with a Counter in its hand, an Event with `[Contre]` it may activate):
+ * with nothing, its one answer would be « Ne pas contrer », and a request with one answer is not posed — the step goes
+ * on to the Damage step (7.1.4), or to the End if a card changed zone (7.1.3.1.3).
  *
  * When a counter exists, the request goes to the attacked seat, about the battle, and the step STAYS at Counter: each
- * counter answer (fiche 3.5) leaves it there, so that this procedure poses the request again — « autant de fois qu'il
- * le souhaite » —, and « Ne pas contrer » hands over through `BattleSteps::after()` to the Damage step.
+ * counter (`CounterApplier`) leaves it there, so that this procedure poses the request again — « autant de fois qu'il
+ * le souhaite » — or, nothing left to counter with, goes on; « Ne pas contrer » hands over through
+ * `BattleSteps::after()` to the Damage step.
+ *
+ * **It waits for the end of a resolution** (8.6.3): the `[Contre]` effect of an Event resolves before the request is
+ * posed again, and a request it asks (a target) is answered first.
  */
 #[Draft]
 final readonly class CounterStep implements Procedure
@@ -39,7 +43,7 @@ final readonly class CounterStep implements Procedure
     public function next(GameState $state): ?GameState
     {
         $battle = BattleSteps::at($state, BattleStep::Counter);
-        if (null === $battle || null === $state->activeSeat) {
+        if (null === $battle || null === $state->activeSeat || !$state->resolution->isIdle()) {
             return null;
         }
         if ([] !== $this->choices->counters($state)) {

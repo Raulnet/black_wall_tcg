@@ -42,6 +42,16 @@ final readonly class PlayableCards
         };
     }
 
+    /**
+     * 10.2.4.1 — an Event whose text has a `[Contre]` (a `counter` window of its artefact): activated from the hand at
+     * the opponent's Counter step (7.1.3.1.2, `Battle/CounterEvents`), never in the Main phase.
+     */
+    public function isCounterEvent(string $number): bool
+    {
+        return OnePieceCardCategory::Event === $this->category($number)
+            && in_array('counter', $this->texts->windows($number), true);
+    }
+
     /** The rule that says how a card of this category is paid for and where it goes. */
     public function payingRule(string $number): string
     {

@@ -4,19 +4,30 @@ declare(strict_types=1);
 
 namespace App\Plugin\OnePieceCardGame\Game\Battle;
 
+use App\Plugin\OnePieceCardGame\Game\Card\CompiledEffect;
+use App\Plugin\OnePieceCardGame\Game\Card\CompiledTexts;
 use App\Plugin\OnePieceCardGame\Game\Draft;
+use App\Plugin\OnePieceCardGame\Game\State\CardInstance;
 use App\Plugin\OnePieceCardGame\Game\State\EffectDuration;
+use App\Plugin\OnePieceCardGame\Game\State\EffectOutcome;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
+use App\Plugin\OnePieceCardGame\Game\State\QueuedEffect;
 use App\Plugin\OnePieceCardGame\Game\State\StateEffects;
+use App\Plugin\OnePieceCardGame\Game\State\StateResolution;
+use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
 
 /**
  * The NAMED PLACES of a battle where effects activate or end — called by the steps in the order the rulebook prints
- * (the stance of `Turn/TurnEffects`): the three where effects activate are empty (wave 3), the one where they end is
- * written (fiche 3.1).
+ * (the stance of `Turn/TurnEffects`): two where effects activate are empty (wave 3), the attack's is written (fiche
+ * 3.5), the one where they end is written (fiche 3.1).
  *
  * <a id="places"></a>
- * - 7.1.1.3 — `whenAttacking()`: [En attaquant], « quand vous attaquez », « quand vous vous faites attaquer » and
- *   [Attaque adverse] activate (wave 3, the executor of 3.2);
+ * - 7.1.1.3 — `whenAttacking()`: [En attaquant] (10.2.5.1) and [Attaque adverse] (10.2.16.1) activate — the artefact's
+ *   `when_attacking` window of the ATTACKER's text, then the `on_opponents_attack` windows of the attacked seat's
+ *   Leader, Characters and Stage. Each joins the queue of the executor (`Resolve/ResolveEffects`), the active seat's
+ *   first (8.6.1: [Attaque adverse] activates « après les effets [En attaquant] »); several of ONE seat opening
+ *   together are ordered by that seat (8.6.1.1), whose `order` request is not written: they are skipped, cause
+ *   `moteur` — the stance of `Play/PlayEffects`. They resolve before the Block step (`BlockStep`, 8.6.3);
  * - 7.1.2.2 — `whenBlocking()`: [En bloquant] and « quand vous bloquez » activate once a [Bloqueur] is activated
  *   (10.2.15.1, wave 3);
  * - 7.1.5.2 — `atEndOfBattle()`: « à la fin de ce combat » and « si ce … combat » activate (wave 3);
@@ -28,10 +39,73 @@ use App\Plugin\OnePieceCardGame\Game\State\StateEffects;
 #[Draft]
 final readonly class BattleEffects
 {
-    /** 7.1.1.3 — the effects of an attack declared and aimed activate. Wave 3. */
+    public const string WHEN_ATTACKING = 'when_attacking';
+    public const string ON_OPPONENTS_ATTACK = 'on_opponents_attack';
+
+    public function __construct(private CompiledTexts $texts)
+    {
+    }
+
+    /** 7.1.1.3 — the effects of an attack declared and aimed activate: the attacker's, then the attacked seat's. */
     public function whenAttacking(GameState $state): GameState
     {
-        return $state;
+        $active = $state->activeSeat;
+        $battle = $state->battle;
+        if (null === $active || null === $battle) {
+            return $state;
+        }
+        $side = $state->seat($active);
+        $attacker = array_values(array_filter(
+            [...$side->zone(ZoneKind::Leader)->cards, ...$side->zone(ZoneKind::Character)->cards],
+            static fn (CardInstance $card): bool => $card->id === $battle->attacker,
+        ));
+        $state = $this->opening($state, $this->opened($active, $attacker, self::WHEN_ATTACKING));
+        $other = $state->seat(1 - $active);
+        $field = [...$other->zone(ZoneKind::Leader)->cards, ...$other->zone(ZoneKind::Character)->cards,
+            ...$other->zone(ZoneKind::Stage)->cards];
+
+        return $this->opening($state, $this->opened(1 - $active, $field, self::ON_OPPONENTS_ATTACK));
+    }
+
+    /**
+     * @param list<CardInstance> $cards
+     *
+     * @return list<QueuedEffect> the text effects of `$cards` whose window is `$window`, card order then text order
+     */
+    private function opened(int $seat, array $cards, string $window): array
+    {
+        $opened = [];
+        foreach ($cards as $card) {
+            foreach ($this->texts->effects($card->cardNumber) as $effect) {
+                if (CompiledEffect::TEXT === $effect->section && $effect->opensOn($window)) {
+                    $opened[] = new QueuedEffect($seat, $card->id, $card->cardNumber, $effect->id(), $window);
+                }
+            }
+        }
+
+        return $opened;
+    }
+
+    /**
+     * The effects of ONE seat opened together join the queue — or, being several, are skipped (8.6.1.1).
+     *
+     * @param list<QueuedEffect> $opened
+     */
+    private function opening(GameState $state, array $opened): GameState
+    {
+        $resolution = $state->resolution;
+        if (1 === count($opened)) {
+            return StateResolution::replaced($state, $resolution->queued($opened[0]));
+        }
+        foreach ($opened as $queued) {
+            $resolution = $resolution->noting(EffectOutcome::skipped(
+                $queued,
+                EffectOutcome::CAUSE_ENGINE,
+                'ordre de plusieurs effets d\'un joueur ouverts ensemble (8.6.1.1, demande `order`)',
+            ));
+        }
+
+        return [] === $opened ? $state : StateResolution::replaced($state, $resolution);
     }
 
     /** 7.1.2.2 — a [Bloqueur] was activated: the [En bloquant] effects activate. Wave 3. */

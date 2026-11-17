@@ -225,6 +225,9 @@ final class CostTest extends TestCase
         $defender = 1 - $attacker;
         $game = PlayGames::arranged($game, $defender, static function (array $data): array {
             $data['zones']['life'][0]['card'] = 'EB05-055';
+            foreach (array_keys($data['zones']['hand']) as $position) {
+                $data['zones']['hand'][$position]['card'] = 'EB05-055'; // no Counter: no `counter` request (3.5)
+            }
 
             return $data;
         });

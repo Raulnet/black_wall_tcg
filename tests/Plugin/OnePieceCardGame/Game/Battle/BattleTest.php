@@ -13,6 +13,7 @@ use App\Plugin\OnePieceCardGame\Game\Battle\CurrentPower;
 use App\Plugin\OnePieceCardGame\Game\Battle\DamageStep;
 use App\Plugin\OnePieceCardGame\Game\Battle\EndOfBattle;
 use App\Plugin\OnePieceCardGame\Game\Battle\LeaderDamage;
+use App\Plugin\OnePieceCardGame\Game\Card\ArtefactFiles;
 use App\Plugin\OnePieceCardGame\Game\Fact\Fact;
 use App\Plugin\OnePieceCardGame\Game\Fact\FactKind;
 use App\Plugin\OnePieceCardGame\Game\Move\MoveCard;
@@ -126,6 +127,7 @@ final class BattleTest extends TestCase
     {
         $game = BattleGames::atTurn($seed, $list0, $list1, 3);
         $seat = BattleGames::active($game);
+        $game = BattleGames::withoutCounters($game, 1 - $seat);
         $leader = sprintf('s%d-c00', $seat);
         $opponent = sprintf('s%d-c00', 1 - $seat);
         $game = PlayGames::answer($game, 'give_don:' . $leader . '=3');
@@ -253,6 +255,7 @@ final class BattleTest extends TestCase
     {
         $game = BattleGames::atTurn(16, TurnGames::KOALA, TurnGames::ROBIN, 3);
         $seat = BattleGames::active($game);
+        $game = BattleGames::withoutCounters($game, 1 - $seat);
         $declared = PlayGames::answer($game, sprintf('declare_attack:s%d-c00', $seat));
         $state = (new BattleApplier(BattleGames::rights()))->apply(
             $declared->state,
@@ -283,6 +286,7 @@ final class BattleTest extends TestCase
     {
         $game = BattleGames::atTurn(17, TurnGames::ROBIN, TurnGames::ROBIN, 3);
         $seat = BattleGames::active($game);
+        $game = BattleGames::withoutCounters($game, 1 - $seat);
         [$game, [$target]] = BattleGames::characters($game, 1 - $seat, [['rested', 2]]);
         $game = PlayGames::answer($game, sprintf('give_don:s%d-c00=3', $seat));
         $declared = PlayGames::answer($game, sprintf('declare_attack:s%d-c00', $seat));
@@ -291,7 +295,7 @@ final class BattleTest extends TestCase
         $battle = $aimed->battle;
         self::assertNotNull($battle);
         $side = $aimed->seat(1 - $seat);
-        $gone = $aimed->withSeat(MoveCard::to($side, $target, ZoneKind::Character, ZoneKind::Hand, $aimed->turn))
+        $gone = $aimed->withSeat(MoveCard::to($side, $target, ZoneKind::Character, ZoneKind::Trash, $aimed->turn))
             ->withBattle($battle->withStep($step));
 
         $after = SetupGames::referee()->start($gone)->state;
@@ -339,7 +343,7 @@ final class BattleTest extends TestCase
 
     private function oneStep(GameState $state): GameState
     {
-        $effects = new BattleEffects();
+        $effects = new BattleEffects(new ArtefactFiles());
         $choices = BattleGames::choices();
         /** @var list<Procedure> $procedures */
         $procedures = [
