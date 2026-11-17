@@ -10,16 +10,16 @@
         "cards": 95,
         "byState": {
             "sans_effet": 3,
-            "jouable_en_entier": 25,
+            "jouable_en_entier": 29,
             "partielle": 29,
-            "non_executee": 38
+            "non_executee": 34
         },
         "copies": 306,
         "copiesByState": {
             "sans_effet": 9,
-            "jouable_en_entier": 88,
-            "partielle": 87,
-            "non_executee": 122
+            "jouable_en_entier": 100,
+            "partielle": 89,
+            "non_executee": 108
         }
     },
     "groups": {
@@ -27,32 +27,32 @@
             "cards": 31,
             "byState": {
                 "sans_effet": 3,
-                "jouable_en_entier": 6,
-                "partielle": 7,
-                "non_executee": 15
+                "jouable_en_entier": 9,
+                "partielle": 6,
+                "non_executee": 13
             },
             "copies": 102,
             "copiesByState": {
                 "sans_effet": 9,
-                "jouable_en_entier": 24,
-                "partielle": 21,
-                "non_executee": 48
+                "jouable_en_entier": 34,
+                "partielle": 19,
+                "non_executee": 40
             }
         },
         "real": {
             "cards": 64,
             "byState": {
                 "sans_effet": 0,
-                "jouable_en_entier": 19,
-                "partielle": 22,
-                "non_executee": 23
+                "jouable_en_entier": 20,
+                "partielle": 23,
+                "non_executee": 21
             },
             "copies": 204,
             "copiesByState": {
                 "sans_effet": 0,
-                "jouable_en_entier": 64,
-                "partielle": 66,
-                "non_executee": 74
+                "jouable_en_entier": 66,
+                "partielle": 70,
+                "non_executee": 68
             }
         }
     },
@@ -77,16 +77,16 @@
             "cards": 16,
             "byState": {
                 "sans_effet": 1,
-                "jouable_en_entier": 3,
-                "partielle": 4,
-                "non_executee": 8
+                "jouable_en_entier": 6,
+                "partielle": 3,
+                "non_executee": 6
             },
             "copies": 51,
             "copiesByState": {
                 "sans_effet": 2,
-                "jouable_en_entier": 12,
-                "partielle": 11,
-                "non_executee": 26
+                "jouable_en_entier": 22,
+                "partielle": 9,
+                "non_executee": 18
             }
         },
         "demonstration-luffy-vert-bleu": {
@@ -109,15 +109,15 @@
             "cards": 16,
             "byState": {
                 "sans_effet": 0,
-                "jouable_en_entier": 7,
-                "partielle": 7,
+                "jouable_en_entier": 8,
+                "partielle": 6,
                 "non_executee": 2
             },
             "copies": 51,
             "copiesByState": {
                 "sans_effet": 0,
-                "jouable_en_entier": 24,
-                "partielle": 22,
+                "jouable_en_entier": 26,
+                "partielle": 20,
                 "non_executee": 5
             }
         },
@@ -142,15 +142,15 @@
             "byState": {
                 "sans_effet": 0,
                 "jouable_en_entier": 5,
-                "partielle": 5,
-                "non_executee": 7
+                "partielle": 7,
+                "non_executee": 5
             },
             "copies": 51,
             "copiesByState": {
                 "sans_effet": 0,
                 "jouable_en_entier": 13,
-                "partielle": 15,
-                "non_executee": 23
+                "partielle": 21,
+                "non_executee": 17
             }
         }
     },
@@ -413,21 +413,11 @@
             }
         },
         "EB05-056": {
-            "state": "non_executee",
+            "state": "partielle",
             "effects": 2,
-            "executable": 0,
+            "executable": 1,
             "powerUnknown": true,
             "remainders": [
-                {
-                    "effect": "t0",
-                    "section": "text",
-                    "windows": [
-                        "on_play"
-                    ],
-                    "cause": "moteur",
-                    "missing": "coût : `trash` card depuis `hand_zone` filtré `has_keyword`",
-                    "node": "t0.k.i0"
-                },
                 {
                     "effect": "g0",
                     "section": "trigger",
@@ -944,41 +934,19 @@
             }
         },
         "OP16-002": {
-            "state": "non_executee",
+            "state": "jouable_en_entier",
             "effects": 1,
-            "executable": 0,
-            "remainders": [
-                {
-                    "effect": "t0",
-                    "section": "text",
-                    "windows": [
-                        "on_play"
-                    ],
-                    "cause": "moteur",
-                    "missing": "coût : `reveal` character_card depuis `hand_zone` filtré `power`",
-                    "node": "t0.k.i0"
-                }
-            ],
+            "executable": 1,
+            "remainders": [],
             "decks": {
                 "demonstration-ace-rouge": 4
             }
         },
         "OP16-003": {
-            "state": "partielle",
+            "state": "jouable_en_entier",
             "effects": 2,
-            "executable": 1,
-            "remainders": [
-                {
-                    "effect": "t1",
-                    "section": "text",
-                    "windows": [
-                        "on_play"
-                    ],
-                    "cause": "moteur",
-                    "missing": "coût : `reveal` character_card depuis `hand_zone` filtré `power`",
-                    "node": "t1.k.i0"
-                }
-            ],
+            "executable": 2,
+            "remainders": [],
             "decks": {
                 "demonstration-ace-rouge": 2
             }
@@ -1004,8 +972,8 @@
                         "on_play"
                     ],
                     "cause": "moteur",
-                    "missing": "coût : `trash` character_card depuis `hand_zone` filtré `power`",
-                    "node": "t0.k.i0"
+                    "missing": "durée sans règle `until_end_of_opponents_next_end_phase`",
+                    "node": "t0.i0.target"
                 }
             ],
             "decks": {
@@ -1013,21 +981,10 @@
             }
         },
         "OP16-010": {
-            "state": "non_executee",
+            "state": "jouable_en_entier",
             "effects": 1,
-            "executable": 0,
-            "remainders": [
-                {
-                    "effect": "t0",
-                    "section": "text",
-                    "windows": [
-                        "on_play"
-                    ],
-                    "cause": "moteur",
-                    "missing": "coût : `reveal` character_card depuis `hand_zone` filtré `power`",
-                    "node": "t0.k.i0"
-                }
-            ],
+            "executable": 1,
+            "remainders": [],
             "decks": {
                 "demonstration-ace-rouge": 4
             }
@@ -1235,8 +1192,8 @@
                         "on_play"
                     ],
                     "cause": "moteur",
-                    "missing": "coût : `return` avec `to`",
-                    "node": "t1.k.i0"
+                    "missing": "question de règle : un `play` par effet paie-t-il son coût (4.7.1)",
+                    "node": "t1.i0"
                 }
             ],
             "decks": {
@@ -1662,21 +1619,10 @@
             }
         },
         "OP17-081": {
-            "state": "partielle",
+            "state": "jouable_en_entier",
             "effects": 2,
-            "executable": 1,
-            "remainders": [
-                {
-                    "effect": "t1",
-                    "section": "text",
-                    "windows": [
-                        "on_play"
-                    ],
-                    "cause": "moteur",
-                    "missing": "`add` de `trash_zone` vers `hand_zone`",
-                    "node": "t1.i0"
-                }
-            ],
+            "executable": 2,
+            "remainders": [],
             "decks": {
                 "koala_hand_cream_11_10_2026": 2
             }
@@ -1795,20 +1741,10 @@
             }
         },
         "OP17-109": {
-            "state": "non_executee",
+            "state": "partielle",
             "effects": 2,
-            "executable": 0,
+            "executable": 1,
             "remainders": [
-                {
-                    "effect": "t0",
-                    "section": "text",
-                    "windows": [
-                        "on_play"
-                    ],
-                    "cause": "moteur",
-                    "missing": "coût : `trash` card depuis `hand_zone` filtré `has_keyword`",
-                    "node": "t0.k.i0"
-                },
                 {
                     "effect": "g0",
                     "section": "trigger",

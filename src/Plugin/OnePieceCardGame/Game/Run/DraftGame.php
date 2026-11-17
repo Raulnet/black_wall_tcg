@@ -64,7 +64,7 @@ final readonly class DraftGame
                 $texts,
                 new EffectCheck($readers->conditions),
                 new Interference($texts),
-                new CostPlan($cards),
+                new CostPlan($cards, $readers->filters),
             )),
         );
     }
