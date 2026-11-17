@@ -37,6 +37,9 @@ final class ActionFact
             ActionKind::DiscardCharacter => [FactKind::DiscardCharacter, null],
             ActionKind::DeclareAttack => [FactKind::DeclareAttack, null],
             ActionKind::AttackTarget => [FactKind::ChooseAttackTarget, null],
+            ActionKind::ChooseTarget, ActionKind::ChooseNothing => [FactKind::RespondToEffect, null],
+            ActionKind::ApplyEffect => [FactKind::RespondToEffect, 'apply'],
+            ActionKind::DeclineEffect => [FactKind::RespondToEffect, 'decline'],
             default => throw new \LogicException(sprintf(
                 'No fact is built from a `%s` answer yet (%s): its rule fiche writes it.',
                 $action->kind->value,

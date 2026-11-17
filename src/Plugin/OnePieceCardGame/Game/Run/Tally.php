@@ -9,6 +9,7 @@ use App\Plugin\OnePieceCardGame\Game\Draft;
 use App\Plugin\OnePieceCardGame\Game\Play\UnknownCosts;
 use App\Plugin\OnePieceCardGame\Game\Request\Offer;
 use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
+use App\Plugin\OnePieceCardGame\Game\State\EffectOutcome;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
 
@@ -25,6 +26,10 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * once each, the Leaders and Characters on the field at a Main request whose power the corpus does not print, kept
  * out of every battle by the PROVISIONAL restriction of `Battle/AttackRights` (`Battle/UnknownPowers`, reason
  * `power_not_printed`) — identity → card number.
+ *
+ * <a id="les-effets"></a>
+ * `effects` gathers, fact after fact, what became of each effect whose window opened (E5-8): the state keeps only
+ * those of its last fact (`State/EffectResolution`), so the trace is where a game says what it did not do.
  */
 #[Draft]
 final readonly class Tally
@@ -34,6 +39,7 @@ final readonly class Tally
      * @param array<int, int>       $factsPerTurn  the facts recorded, by the turn they were recorded on (0: setup)
      * @param array<string, string> $unknownCosts  identity → card number
      * @param array<string, string> $unknownPowers identity → card number
+     * @param list<EffectOutcome>   $effects       what became of each effect whose window opened, in game order
      */
     public function __construct(
         public int $answers = 0,
@@ -42,6 +48,7 @@ final readonly class Tally
         public array $factsPerTurn = [],
         public array $unknownCosts = [],
         public array $unknownPowers = [],
+        public array $effects = [],
     ) {
     }
 
@@ -67,6 +74,7 @@ final readonly class Tally
             $this->factsPerTurn,
             $unknown,
             self::powers($state, $powers, $this->unknownPowers),
+            $this->effects,
         );
     }
 
@@ -90,8 +98,13 @@ final readonly class Tally
         return $known;
     }
 
-    /** An answer accepted on `$turn`, which recorded `$facts` facts (zero for a gesture of the buffer). */
-    public function answered(string $kind, int $turn, int $facts): self
+    /**
+     * An answer accepted on `$turn`, which recorded `$facts` facts (zero for a gesture of the buffer), and what the
+     * effects its fact opened became (`State/EffectResolution::$outcomes`, emptied before each fact).
+     *
+     * @param list<EffectOutcome> $outcomes
+     */
+    public function answered(string $kind, int $turn, int $facts, array $outcomes = []): self
     {
         $byKind = $this->answersByKind;
         $byKind[$kind] = ($byKind[$kind] ?? 0) + 1;
@@ -106,6 +119,7 @@ final readonly class Tally
             $perTurn,
             $this->unknownCosts,
             $this->unknownPowers,
+            [...$this->effects, ...(0 === $facts ? [] : $outcomes)],
         );
     }
 }

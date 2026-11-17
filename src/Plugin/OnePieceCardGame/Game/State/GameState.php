@@ -13,8 +13,8 @@ use App\Plugin\OnePieceCardGame\Game\Draft;
  * **Only what nothing re-derives** (E5-5): the zones in their order, active / rested on each card, the DON!! and who
  * holds them, the turn, the active seat, who plays first, the phase (6.1.1), the battle step with attacker and target
  * (7.1), the end (1.2), the effects in progress (`ActiveEffects`), the ONE pending request (`PendingRequest`,
- * fiche 1.3), the seed and the number of draws already made from it (E5-6, `Chance`). No power, no current cost:
- * they are recomputed on each read.
+ * fiche 1.3), the effects between their window and their end (`EffectResolution`, 8.6, fiche 3.2), the seed and the
+ * number of draws already made from it (E5-6, `Chance`). No power, no current cost: they are recomputed on each read.
  *
  * <a id="le-tampon-n-est-pas-ici"></a>
  * **The payment buffer is NOT part of the state** (ADR 0224): it lives beside it, in `LiveGame`, and is never in a
@@ -45,6 +45,7 @@ final readonly class GameState
         public ?PendingRequest $pending = null,
         public ActiveEffects $effects = new ActiveEffects(),
         public int $draws = 0,
+        public EffectResolution $resolution = new EffectResolution(),
     ) {
         if ($draws < 0) {
             throw new \InvalidArgumentException('The draws already made from the seed cannot be negative.');
@@ -81,6 +82,7 @@ final readonly class GameState
             $this->pending,
             $this->effects,
             $this->draws,
+            $this->resolution,
         );
     }
 
@@ -99,6 +101,7 @@ final readonly class GameState
             $this->pending,
             $this->effects,
             $this->draws,
+            $this->resolution,
         );
     }
 
@@ -116,6 +119,7 @@ final readonly class GameState
             $this->pending,
             $this->effects,
             $this->draws,
+            $this->resolution,
         );
     }
 
@@ -134,6 +138,7 @@ final readonly class GameState
             $this->pending,
             $this->effects,
             $this->draws,
+            $this->resolution,
         );
     }
 
@@ -151,6 +156,7 @@ final readonly class GameState
             $this->pending,
             $this->effects,
             $this->draws,
+            $this->resolution,
         );
     }
 
@@ -168,6 +174,7 @@ final readonly class GameState
             $pending,
             $this->effects,
             $this->draws,
+            $this->resolution,
         );
     }
 
@@ -190,6 +197,7 @@ final readonly class GameState
             $this->pending,
             $this->effects,
             $draws,
+            $this->resolution,
         );
     }
 
@@ -207,6 +215,7 @@ final readonly class GameState
             'outcome' => $this->outcome?->toArray(),
             'pending' => $this->pending?->toArray(),
             'effects' => $this->effects->toArray(),
+            'resolution' => $this->resolution->toArray(),
             'seats' => [$this->seats[0]->toArray(), $this->seats[1]->toArray()],
         ];
     }
@@ -235,6 +244,7 @@ final readonly class GameState
             null === $pending ? null : PendingRequest::fromArray($pending),
             ActiveEffects::fromArray(ArrayReader::array($data, 'effects')),
             ArrayReader::int($data, 'draws'),
+            EffectResolution::fromArray(ArrayReader::nullableArray($data, 'resolution')),
         );
     }
 }

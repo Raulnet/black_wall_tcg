@@ -45,7 +45,8 @@ une classe qui le porte.
 | `Game/Policy/` | le contrat d'une politique de siège CPU et `random_legal` ([Jouer une partie](#jouer-une-partie)) |
 | `Game/Run/`, `Game/Console/` | une partie jouée en mémoire, sa trace, et la commande `onepiece:game:draft` ([Jouer une partie](#jouer-une-partie)) |
 | `Game/Battle/` | le combat en cinq étapes, `7.1`, et la lecture de la puissance ([Le combat](#combat)) |
-| `Game/Effect/` | la valeur dérivée et les deux ports que l'exécuteur remplira, les permanents et les `Count` ([Les effets en cours](#effets-en-cours)) |
+| `Game/Effect/` | la valeur dérivée et les deux ports des permanents et des `Count`, encore vides ([Les effets en cours](#effets-en-cours)) |
+| `Game/Resolve/` | l'exécuteur d'effets : la vérification, l'ordre de résolution, les conditions, les verbes, les réponses à un effet qui demande ([L'exécuteur](#executeur)) |
 | `Game/End/` | le traitement des règles et ses deux défaites, `9.1`, `9.2.1`, et l'abandon, `1.2.3` ([La fin de partie](#fin-de-partie)) |
 
 ## Comment l'état est fait
@@ -73,7 +74,8 @@ une classe qui le porte.
   ([Le combat](#le-degat-sans-vie), [La fin de partie](#traitement-des-regles)).
 - **Les effets en cours** ont leur forme ([Les effets en cours](#effets-en-cours)) ; ce sont les fiches qui résolvent
   un effet qui en écrivent. La demande en attente a sa forme ([Les demandes](#demandes)) ; ce sont les fiches de règle
-  qui l'écrivent.
+  qui l'écrivent. **Les effets entre leur fenêtre et leur fin** — la file, la résolution en cours, les issues du dernier
+  fait — sont `GameState::$resolution` ([L'exécuteur](#executeur)), écrit `null` quand rien n'est en vol.
 
 ## Rien que ce que rien ne redérive
 
@@ -339,8 +341,10 @@ un numéro inconnu lève. Un état ne stocke jamais ces valeurs : il nomme la ca
 
 **Ce que le compilateur a lu du texte se lit par `Game/Card/CompiledTexts`**, le port vers les artefacts `CardAst`
 (`Resources/Knowledge/CardAst/{numéro}.json`, que `make onepiece-ast-generate` écrit et que rien ne suit dans git) :
-aujourd'hui les fenêtres des effets du texte, pas la section `[Déclenchement]`. Son implémentation, `ArtefactFiles`,
-lit chaque fichier une fois ; un artefact absent lève en nommant la commande qui l'écrit. Le moteur ne touche à rien
+les fenêtres des effets du texte (`windows()`), et les effets eux-mêmes (`effects()`, le texte puis le
+`[Déclenchement]`), chacun lu par un seul type de nœud (`Card/Node`) plutôt que par une classe par nœud du schéma. Son
+implémentation, `ArtefactFiles`, lit chaque fichier une fois ; un artefact absent lève en nommant la commande qui
+l'écrit, un artefact d'une version de schéma que le moteur ne lit pas lève en la nommant. Le moteur ne touche à rien
 sous `Ast/` : il lit ce que le compilateur a écrit.
 
 ## La mise en place
@@ -440,7 +444,7 @@ jouer une carte en N gestes écrit **un** fait.
 | `2.7.2` → `2.7.4` | `PaymentGestures`, `PaySource` | choisie, l'action n'est **pas** un fait : elle ouvre le tampon pour le fait `play_card`, son coût dû ; un coût de zéro n'a rien à payer et s'enregistre aussitôt |
 | `6.5.3`, `3.7`, `3.8`, `2.7.3` | `PlayApplier` | le fait `play_card` épuise `payment.rest` DON!! redressées, les premières dans l'ordre des identités, puis : un Personnage arrive **redressé** en zone de Personnage avec son tour d'arrivée ; un Lieu remplace celui en place, qui part en Défausse ; un Événement va sur le dessus de la Défausse |
 | `3.7.6.1` | `PlayApplier`, `DiscardCharacterSource` | au sixième Personnage, la carte payée reste révélée en main et la demande `discard_character` est posée, `about` = cette carte ; « Défausser ce Personnage » pour chacun des cinq ; le Personnage défaussé va en Défausse, ses DON!! données reviennent **épuisées** en zone de Coût (`6.5.5.4`, `Move/MoveCard`, qui appelle `DonFollowsCard::leaving()`), puis la carte est placée |
-| `10.2.6.1`, `10.2.3.1` | `PlayEffects` | deux places nommées, vides : `played()` (une carte posée, ses `[Jouée]`) et `eventActivated()` (l'effet `[Principale]` de l'Événement) — l'exécuteur de la fiche 3.2 s'y branche |
+| `10.2.6.1`, `10.2.3.1` | `PlayEffects` | deux places nommées : `played()` met les effets `[Jouée]` de la carte posée dans la file de l'exécuteur ([L'exécuteur](#executeur)) ; `eventActivated()` écrit l'effet `[Principale]` de l'Événement comme sauté, cause `moteur` (fiche 3.4) |
 
 <a id="la-demande-pay"></a>
 
@@ -633,9 +637,9 @@ calcul sur le coût (`2.7.6`, `4.9.2.2`), négatif pendant le calcul et lu zéro
 <a id="permanents"></a>
 
 **Les effets permanents** (`8.1.3.3`) ne se résolvent pas et ne laissent rien dans l'état : ils se lisent à chaque
-calcul par le port `Effect/PermanentEffects`, que l'exécuteur remplira en lisant les artefacts ; `NoPermanentEffects`
-n'en rend aucun. Un `Count` se compte par le port `Effect/CountedValues` ; `NoCountedValues` lève, aucune règle n'en
-produisant encore.
+calcul par le port `Effect/PermanentEffects` ; `NoPermanentEffects` n'en rend aucun — un permanent des decks se lit à
+travers d'autres permanents (`8.1.3.3.5`) et une condition d'existence, et la fiche 3.6 l'écrit en entier. Un `Count`
+se compte par le port `Effect/CountedValues` ; `NoCountedValues` lève, aucune règle n'en produisant encore.
 
 <a id="puissance-non-imprimee"></a>
 
@@ -644,6 +648,62 @@ la rend inconnue, jamais zéro, et c'est la ligne où la décision tiendra. En a
 qui n'est pas une règle du jeu, garde une telle carte hors de tout combat : ni attaquante ni cible
 (`Battle/AttackRights`), un fait qui la nomme est refusé, et `Battle/UnknownPowers` la nomme (`power_not_printed`) dans
 la trace (`counts.unknownPowers`) et dans la colonne « puissances inconnues » de la commande.
+
+## L'exécuteur d'effets
+
+<a id="executeur"></a>
+
+Le moteur **lit un effet dans l'artefact de sa carte et l'exécute**, sous `Game/Resolve/` ; rien n'y est écrit par
+carte ([Rien par carte](#rien-par-carte)).
+
+<a id="en-entier-ou-pas-du-tout"></a>
+
+**Un effet est exécuté en entier ou pas du tout** (E5-8). Avant de toucher l'état, `EffectCheck` vérifie que tout ce
+que l'effet nomme est connu du moteur — l'artefact lu à chaque nœud (`resolved: true`, aucun `_unparsed`), la fenêtre,
+la catégorie, les restrictions, aucun coût ni durée qu'il n'exécute pas, chaque instruction : son lien, son verbe et la
+forme de ce verbe, son sélecteur, sa condition —, puis `Interference` vérifie qu'aucun effet en jeu ne pourrait
+l'altérer sans que le moteur sache l'évaluer : une invalidation qui concerne son siège (`8.2.1.1`), une interdiction de
+l'un de ses verbes, un remplacement de l'un de ses verbes ou un remplacement non lu, un effet permanent non lu ou un
+effet dont la catégorie n'est pas lue. Le premier manque trouvé fait **sauter** l'effet : aucune de ses instructions
+n'est appliquée, et le saut est écrit (`State/EffectOutcome`). Une action impossible n'est pas un saut (`1.3.2`) :
+l'effet s'exécute, l'action impossible n'est pas réalisée, le reste s'applique autant que possible.
+
+<a id="les-causes"></a>
+
+**Un saut a une cause et un manque.** La cause est `ast` — l'artefact n'est pas lu, ou il lui manque ce qu'un
+exécuteur doit savoir (la source d'un `reveal` après un `look_at`, le `from` d'un `add`, la valeur d'un `other_than`) —
+ou `moteur` — un verbe, une fenêtre, un coût, une durée, un prédicat ou une forme que le moteur n'exécute pas encore, ou
+une question de règle ouverte. Le manque se dit au grain de la capacité (« verbe `ko` », « coût d'effet », « condition
+d'existence »), jamais « non supporté », avec le nœud de l'artefact où il est apparu. L'ordre : ce que l'artefact n'a
+pas lu d'abord, puis ce qu'il écrit sans que l'exécuteur puisse s'en servir, puis ce que le moteur n'exécute pas.
+
+<a id="l-ordre-de-resolution"></a>
+
+**L'ordre de résolution, sans pile** (`8.6`). Une fenêtre qui s'ouvre met l'effet dans une file
+(`State/EffectResolution`, dans l'état : un retour arrière la retrouve) ; un seul effet se résout à la fois, et une
+fenêtre ouverte pendant une résolution attend sa fin (`8.6.3`) ; parmi les effets en attente, ceux du joueur au tour
+actif d'abord (`8.6.1`). Plusieurs effets d'un même joueur ouverts ensemble attendent la demande `order`, que le moteur
+n'écrit pas : ils sont sautés plutôt qu'ordonnés à sa place. `Resolve/ResolveEffects` est une `Procedure` qui applique
+**une instruction par pas** : le traitement des règles, que `Advance` lance avant chaque pas, passe entre deux
+instructions (`9.1.2`), et un deck vidé par une pioche finit la partie avant la clause suivante. La phase Principale ne
+repose sa demande qu'une fois la file vide.
+
+<a id="une-instruction"></a>
+
+**Une instruction après l'autre**, dans l'ordre imprimé : son « si » se lit sur l'état au moment où sa clause arrive
+(`4.10.1` ; échoué, il bloque sa clause et la suivante, « puis » comprise, `4.10.2`) ; « vous pouvez » est une demande
+`choice` au joueur de l'effet (« Appliquer cet effet », « Ne pas activer cet effet », `8.1.2`) ; ce que l'instruction
+désigne est une demande `target` quand il y a un choix (`8.4.4`, « jusqu'à » de 0 à n, `4.8.1`), pris sans demande quand
+un seul résultat est possible ; puis le verbe s'applique. La réponse est le fait `respond_to_effect`, qui écrit le
+choix dans la résolution en cours ; ce que chaque sélecteur a désigné y reste jusqu'à la fin de l'effet, pour les
+anaphores. L'exécuteur ne choisit jamais à la place d'un joueur
+([ADR 0065](../../../../../docs/adr/0065-mecanique-de-jeu-et-decision-de-lia-sont-decouplees-et-balisees.md)).
+
+<a id="ou-vivent-les-sauts"></a>
+
+**Où vivent les issues.** L'état ne porte que celles du dernier fait (`resolution.outcomes`, vidées avant chaque fait
+par `AdvancingRules`) ; la partie jouée les recueille fait après fait (`Run/Tally`) dans sa trace, `skippedEffects` et
+`counts.effects`. Un rejeu des mêmes faits réécrit les mêmes issues.
 
 ## Jouer une partie
 
@@ -705,11 +765,14 @@ gestes est un défaut, dit comme tel.
 **La trace** s'écrit dans `var/onepiece/games/` (ignoré par git), sous un nom dérivé des seules entrées (les deux
 listes, la graine, les deux politiques, les deux limites). Ses clefs (`Run/DraftTrace`) : `seed`, `decks`,
 `policies` (le nom complet de chacune), `limits`, `end` (comment la partie a fini, et la phrase qui le dit),
-`counts`, `skippedEffects` (une place nommée, vide, que l'exécuteur d'effets remplira), `log` (l'origine et les faits)
+`counts`, `skippedEffects` (chaque effet que l'exécuteur n'a pas exécuté, dans l'ordre de la partie, avec sa cause et
+ce qui manque), `log` (l'origine et les faits)
 et `final` (l'état et, à côté, le tampon). `counts` porte les tours joués, les réponses par genre d'action, les
 **réponses sans fait** — ouvrir un paiement, y renoncer, chaque geste : ce que l'ADR 0224 garde hors de la suite des
 faits —, les faits par genre et par tour, les DON!! données, les cartes au coût non imprimé rencontrées en main
-(`Play/UnknownCosts`) et les cartes à la puissance non imprimée rencontrées sur le terrain (`Battle/UnknownPowers`). **Aucune horloge, aucun chemin absolu, aucune durée** : deux lancements aux mêmes entrées
+(`Play/UnknownCosts`), les cartes à la puissance non imprimée rencontrées sur le terrain (`Battle/UnknownPowers`) et ce
+que sont devenus les effets ouverts (`counts.effects`, `Run/EffectCounts` : par fenêtre, les sauts par cause et par
+manque, les cartes dont un effet s'est exécuté). **Aucune horloge, aucun chemin absolu, aucune durée** : deux lancements aux mêmes entrées
 écrivent les mêmes octets ; les durées s'affichent, elles ne s'écrivent pas.
 
 ## Les mesures
@@ -727,4 +790,5 @@ faits —, les faits par genre et par tour, les DON!! données, les cartes au co
 - le combat, ses faits et les tours avant qu'une Vie tombe à zéro : la fiche [E5/2.5](../../../../../docs/tasks/one-piece/E5-moteur/2.5-le-combat-en-cinq-etapes.md#mesures) ;
 - des parties jouées de la mise en place à la défaite, leurs causes et leurs tours : la fiche [E5/2.6](../../../../../docs/tasks/one-piece/E5-moteur/2.6-le-traitement-des-regles-et-les-deux-defaites.md#mesures) ;
 - le jalon rejoué avec la restriction provisoire, la taille d'un effet en cours : la fiche [E5/3.1](../../../../../docs/tasks/one-piece/E5-moteur/3.1-la-puissance-derivee-et-les-effets-en-cours.md#mesures) ;
+- les effets `[Jouée]` ouverts, exécutés et sautés, par cause et par manque : la fiche [E5/3.2](../../../../../docs/tasks/one-piece/E5-moteur/3.2-l-executeur-d-effets.md#mesures) ;
 - l'avancement du moteur : le [README de l'étape](../../../../../docs/tasks/one-piece/E5-moteur/README.md), jamais ici.

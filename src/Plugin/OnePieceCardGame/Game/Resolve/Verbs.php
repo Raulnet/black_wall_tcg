@@ -1,0 +1,103 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\OnePieceCardGame\Game\Resolve;
+
+use App\Plugin\OnePieceCardGame\Game\Card\Node;
+use App\Plugin\OnePieceCardGame\Game\Draft;
+use App\Plugin\OnePieceCardGame\Game\Move\Draw;
+use App\Plugin\OnePieceCardGame\Game\Move\MoveCard;
+use App\Plugin\OnePieceCardGame\Game\State\CardZone;
+use App\Plugin\OnePieceCardGame\Game\State\DonCard;
+use App\Plugin\OnePieceCardGame\Game\State\DonState;
+use App\Plugin\OnePieceCardGame\Game\State\GameState;
+use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
+
+/**
+ * The three verbs, APPLIED — what each instruction of a form `VerbForms` accepts chooses from (`pick()`) and does
+ * (`apply()`), on the seat of the effect (8.4.4.3: with no actor, the player of the effect).
+ *
+ * <a id="les-verbes"></a>
+ * - **`draw`** (4.5.1, 4.5.3) — the top cards of the deck to the hand, hidden, no choice. 1.3.2: from a deck shorter
+ *   than X, the cards it holds; the empty deck is the defeat the rule processing reads at the next step (9.2.1.2).
+ * - **`trash`** from the hand (10.2.14.1) — the player chooses the cards of their hand; each goes on top of the trash
+ *   (3.5.2), in the order chosen.
+ * - **`add`** from the top of the deck — the top cards, by number only (the deck is secret): to the TOP of the Life,
+ *   face down (3.10.2), or to the hand. Moving a card from a secret zone to another reveals it (11.2.1): the state does
+ *   not model a reveal, the projection of E6 will.
+ * - **`add`** of DON!! — the first DON!! of the DON!! deck in identity order (3.9.2), to the cost area, rested when the
+ *   artefact says so, active otherwise (3.9.3).
+ *
+ * 1.3.2 holds everywhere: what cannot be done is not done, and the rest is done as far as possible.
+ */
+#[Draft]
+final class Verbs
+{
+    public static function pick(GameState $state, int $seat, Node $instruction): Pick
+    {
+        $quantity = $instruction->node('target')?->node('quantity');
+        $value = (int) $quantity?->int('value');
+        $upTo = 'up_to_n' === $quantity?->string('quantity');
+        $side = $state->seat($seat);
+        [$candidates, $byCount] = match (true) {
+            'don_card' === VerbForms::category($instruction) => [
+                array_map(static fn (DonCard $don): string => $don->id, $side->donsIn(DonState::Deck)), true],
+            'trash' === $instruction->string('verb') => [$side->zone(ZoneKind::Hand)->ids(), false],
+            default => [$side->zone(ZoneKind::Deck)->ids(), true],
+        };
+
+        return $upTo ? Pick::upTo($value, $candidates, $byCount) : Pick::exactly($value, $candidates, $byCount);
+    }
+
+    /** @param list<string> $ids what the instruction designates, chosen or the one possible */
+    public static function apply(GameState $state, int $seat, Node $instruction, array $ids): GameState
+    {
+        return match (true) {
+            'draw' === $instruction->string('verb') => $state->withSeat(Draw::cards($state->seat($seat), count($ids))),
+            'trash' === $instruction->string('verb') => self::trashed($state, $seat, $ids),
+            'don_card' === VerbForms::category($instruction) => self::dons($state, $seat, $ids, $instruction),
+            default => self::added($state, $seat, $ids, $instruction),
+        };
+    }
+
+    /** @param list<string> $ids */
+    private static function trashed(GameState $state, int $seat, array $ids): GameState
+    {
+        foreach ($ids as $id) {
+            $state = MoveCard::inGame($state, $seat, $id, ZoneKind::Hand, ZoneKind::Trash);
+        }
+
+        return $state;
+    }
+
+    /** @param list<string> $ids */
+    private static function dons(GameState $state, int $seat, array $ids, Node $instruction): GameState
+    {
+        $arrives = 'rested' === $instruction->string('state') ? DonState::Rested : DonState::Active;
+        $side = $state->seat($seat);
+
+        return $state->withSeat($side->withDons(array_map(
+            static fn (DonCard $don): DonCard => in_array($don->id, $ids, true) ? $don->withState($arrives) : $don,
+            $side->dons,
+        )));
+    }
+
+    /** @param list<string> $ids the top cards of the deck, top first */
+    private static function added(GameState $state, int $seat, array $ids, Node $instruction): GameState
+    {
+        $toLife = 'life_zone' === $instruction->node('to')?->string('zone');
+        foreach ($ids as $id) {
+            $to = $toLife ? ZoneKind::Life : ZoneKind::Hand;
+            $side = MoveCard::to($state->seat($seat), $id, ZoneKind::Deck, $to, $state->turn);
+            if ($toLife) {
+                $life = $side->zone(ZoneKind::Life)->cards;
+                $moved = array_pop($life) ?? throw new \LogicException('The card added to the Life is in it.');
+                $side = $side->withZone(new CardZone(ZoneKind::Life, [$moved, ...$life]));
+            }
+            $state = $state->withSeat($side);
+        }
+
+        return $state;
+    }
+}

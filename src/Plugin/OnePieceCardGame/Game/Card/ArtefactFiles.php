@@ -12,15 +12,20 @@ use App\Plugin\OnePieceCardGame\Game\Draft;
  * question about its card, and kept.
  *
  * A missing file THROWS with what writes it: the artefacts are not tracked (`.gitignore`), so a fresh checkout has
- * none until `make onepiece-ast-generate` runs. A file whose shape is not the expected one throws too.
+ * none until `make onepiece-ast-generate` runs. A file whose shape is not the expected one throws too, and so does a
+ * `schemaVersion` the engine has not been written against (`KNOWN_VERSIONS`): a node of another version may not mean
+ * what this engine reads in it.
  */
 #[Draft]
 final class ArtefactFiles implements CompiledTexts
 {
     public const string DIRECTORY = __DIR__ . '/../../Resources/Knowledge/CardAst';
 
-    /** @var array<string, list<string>> */
-    private array $windows = [];
+    /** The `CardAst.schema.json` versions this engine reads, as [major, minor]. */
+    public const array KNOWN_VERSIONS = [[1, 6]];
+
+    /** @var array<string, list<CompiledEffect>> */
+    private array $effects = [];
 
     public function __construct(private readonly string $directory = self::DIRECTORY)
     {
@@ -28,10 +33,22 @@ final class ArtefactFiles implements CompiledTexts
 
     public function windows(string $number): array
     {
-        return $this->windows[$number] ??= $this->read($number);
+        $windows = [];
+        foreach ($this->effects($number) as $effect) {
+            if (CompiledEffect::TEXT === $effect->section) {
+                array_push($windows, ...$effect->windows());
+            }
+        }
+
+        return $windows;
     }
 
-    /** @return list<string> */
+    public function effects(string $number): array
+    {
+        return $this->effects[$number] ??= $this->read($number);
+    }
+
+    /** @return list<CompiledEffect> */
     private function read(string $number): array
     {
         $path = $this->directory . '/' . $number . '.json';
@@ -43,21 +60,29 @@ final class ArtefactFiles implements CompiledTexts
             ));
         }
         $artefact = json_decode((string) file_get_contents($path), true, flags: JSON_THROW_ON_ERROR);
-        $text = is_array($artefact) ? ($artefact['text'] ?? null) : null;
-        if (!is_array($text)) {
-            throw new \UnexpectedValueException($path . ': no `text` list.');
+        if (!is_array($artefact) || !is_array($artefact['text'] ?? null) || !is_array($artefact['trigger'] ?? null)) {
+            throw new \UnexpectedValueException($path . ': no `text` and `trigger` lists.');
         }
-        $windows = [];
-        foreach ($text as $effect) {
-            $listed = is_array($effect) && is_array($effect['windows'] ?? null) ? $effect['windows'] : [];
-            foreach ($listed as $window) {
-                $keyword = is_array($window) ? ($window['keyword'] ?? null) : null;
-                if (is_string($keyword)) {
-                    $windows[] = $keyword;
+        $version = is_string($artefact['schemaVersion'] ?? null) ? $artefact['schemaVersion'] : '';
+        $known = array_map(static fn (array $pair): string => implode('.', $pair), self::KNOWN_VERSIONS);
+        if (!in_array($version, $known, true)) {
+            throw new \UnexpectedValueException(sprintf(
+                '%s: CardAst schema "%s", the engine reads %s only.',
+                $path,
+                $version,
+                implode(', ', $known),
+            ));
+        }
+        $effects = [];
+        foreach ([CompiledEffect::TEXT, CompiledEffect::TRIGGER] as $section) {
+            foreach ($artefact[$section] as $effect) {
+                if (!is_array($effect)) {
+                    throw new \UnexpectedValueException(sprintf('%s: a `%s` effect is no object.', $path, $section));
                 }
+                $effects[] = new CompiledEffect($number, $section, new Node($effect));
             }
         }
 
-        return $windows;
+        return $effects;
     }
 }

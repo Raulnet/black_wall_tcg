@@ -1,0 +1,163 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\OnePieceCardGame\Game\Resolve;
+
+use App\Plugin\OnePieceCardGame\Game\Card\CompiledEffect;
+use App\Plugin\OnePieceCardGame\Game\Card\Node;
+use App\Plugin\OnePieceCardGame\Game\Draft;
+
+/**
+ * E5-8 — BEFORE the state is touched, everything the effect names is checked to be known to this engine: the
+ * artefact read (`resolved: true` at every node, no `_unparsed`), the window, its category, its restrictions, no
+ * cost, no duration, each instruction — its link, its verb and the form of it, its selector, its condition. The first
+ * thing missing is the gap; none, and the effect is executed in full.
+ *
+ * <a id="l-ordre-des-causes"></a>
+ * **The order of the causes**: what the artefact did not read comes first (`ast`), then what the artefact writes but
+ * an executor cannot use (`ast` too: a `reveal` after a `look_at` with no source, an `add` with no `from`, an
+ * `other_than` with no value — `decks.md`, questions 2, 3 and 5), then what the engine does not execute yet
+ * (`moteur`). An effect the compiler did not read is the compiler's gap, whatever its verbs.
+ *
+ * <a id="la-portee-d-un-si"></a>
+ * **The reach of a « si »** (4.10.1, 4.10.2): a condition that fails blocks its clause and the clause after it, even
+ * a « puis » one. Beyond that clause the rulebook is read two ways (does the next « puis » apply?): an effect whose
+ * condition has more than one clause after it is a gap, named, until the question is settled.
+ */
+#[Draft]
+final readonly class EffectCheck
+{
+    private const array EFFECT = ['id', 'resolved', 'source', 'category', 'windows', 'restrictions', 'instructions'];
+    private const array RESTRICTIONS = ['your_turn', 'opponents_turn'];
+
+    public function __construct(private Conditions $conditions)
+    {
+    }
+
+    public function gap(CompiledEffect $effect): ?Gap
+    {
+        $node = $effect->node;
+        $unread = $node->firstUnread();
+        if (null !== $unread) {
+            return Gap::ast('texte non lu par l\'AST', $unread);
+        }
+
+        return $this->astGap($effect) ?? $this->effectGap($node) ?? $this->instructionsGap($effect);
+    }
+
+    /**
+     * The verbs the effect performs, in order — what another effect in play could prohibit or replace.
+     *
+     * @return list<string>
+     */
+    public static function verbs(CompiledEffect $effect): array
+    {
+        $verbs = [];
+        foreach ($effect->instructions() as $instruction) {
+            $verb = $instruction->string('verb');
+            if (null !== $verb) {
+                $verbs[] = $verb;
+            }
+        }
+
+        return $verbs;
+    }
+
+    private function astGap(CompiledEffect $effect): ?Gap
+    {
+        $looked = false;
+        foreach ($effect->instructions() as $instruction) {
+            $verb = $instruction->string('verb');
+            $target = $instruction->node('target');
+            $anaphora = null !== $target?->string('refersTo');
+            if ('reveal' === $verb && $looked && !$anaphora && null === $instruction->node('from')) {
+                return Gap::ast('source d\'un `reveal` après un `look_at`', $instruction->id());
+            }
+            $don = in_array('don_card', $target?->strings('categories') ?? [], true);
+            if ('add' === $verb && !$anaphora && !$don && null === $instruction->node('from')) {
+                return Gap::ast('`from` absent sur `add`', $instruction->id());
+            }
+            foreach ($target?->nodes('filters') ?? [] as $filter) {
+                if ('other_than' === $filter->string('filter') && null === ($filter->data['value'] ?? null)) {
+                    return Gap::ast('filtre `other_than` sans valeur', $target?->id());
+                }
+            }
+            $looked = $looked || 'look_at' === $verb;
+        }
+
+        return null;
+    }
+
+    private function effectGap(Node $node): ?Gap
+    {
+        $id = $node->id();
+        $category = $node->string('category');
+        if ('automatic' !== $category) {
+            return Gap::engine(sprintf('effet de catégorie `%s`', $category ?? '?'), $id);
+        }
+        if ([] !== $node->nodes('effectKeywords')) {
+            return Gap::engine('mot-clef d\'effet porté par l\'effet', $id);
+        }
+        if (null !== $node->node('cost')) {
+            return Gap::engine('coût d\'effet', $id . '.k');
+        }
+        if (null !== $node->string('duration')) {
+            return Gap::engine(sprintf('durée `%s` de l\'effet', $node->string('duration')), $id);
+        }
+        foreach ($node->nodes('restrictions') as $restriction) {
+            $keyword = (string) $restriction->string('keyword');
+            if (!in_array($keyword, self::RESTRICTIONS, true)) {
+                return Gap::engine(sprintf('restriction `%s`', $keyword), $id);
+            }
+        }
+        $extra = array_values(array_diff($node->filled(), self::EFFECT));
+
+        return [] === $extra ? null : Gap::engine(sprintf('champ d\'effet `%s`', implode('`, `', $extra)), $id);
+    }
+
+    private function instructionsGap(CompiledEffect $effect): ?Gap
+    {
+        $instructions = $effect->instructions();
+        if ([] === $instructions) {
+            return Gap::engine('effet sans instruction', $effect->id());
+        }
+        foreach ($instructions as $index => $instruction) {
+            $gap = $this->instructionGap($instruction);
+            if (null !== $gap) {
+                return $gap;
+            }
+            if (null !== $instruction->node('condition') && count($instructions) - $index - 1 > 1) {
+                return Gap::engine('portée d\'un « si » au-delà de la clause suivante (4.10.2)', $instruction->id());
+            }
+        }
+
+        return null;
+    }
+
+    private function instructionGap(Node $instruction): ?Gap
+    {
+        $id = $instruction->id();
+        $link = $instruction->string('link');
+        if (!in_array($link, [null, 'and', 'then'], true)) {
+            return Gap::engine(sprintf('lien `%s`', $link), $id);
+        }
+        if (null !== $instruction->node('actor')) {
+            return Gap::engine('acteur d\'une instruction', $id);
+        }
+        $predicate = $instruction->string('predicate');
+        if (null !== $predicate) {
+            return Gap::engine(sprintf('prédicat `%s`', $predicate), $id);
+        }
+        $verb = $instruction->string('verb');
+        if (!in_array($verb, VerbForms::VERBS, true)) {
+            $missing = null === $verb ? 'instruction sans verbe (alternative)' : sprintf('verbe `%s`', $verb);
+
+            return Gap::engine($missing, $id);
+        }
+        $condition = $instruction->node('condition');
+        $gap = null === $condition ? null : $this->conditions->gap($condition);
+
+        return $gap ?? VerbForms::gap($instruction);
+    }
+}

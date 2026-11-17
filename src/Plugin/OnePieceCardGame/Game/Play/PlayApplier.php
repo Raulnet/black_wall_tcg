@@ -47,7 +47,7 @@ final readonly class PlayApplier implements FactApplier
     public function __construct(
         private PlayableCards $playable,
         private CurrentCost $cost,
-        private PlayEffects $effects = new PlayEffects(),
+        private PlayEffects $effects,
     ) {
     }
 

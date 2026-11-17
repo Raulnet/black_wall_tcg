@@ -99,7 +99,13 @@ final class DraftGameTest extends TestCase
             ['seed', 'decks', 'policies', 'limits', 'end', 'counts', 'skippedEffects', 'log', 'final'],
             array_keys($data),
         );
-        self::assertSame([], $data['skippedEffects']);
+        self::assertIsArray($data['skippedEffects']);
+        foreach ($data['skippedEffects'] as $skipped) {
+            self::assertIsArray($skipped);
+            self::assertSame('skipped', $skipped['status']);
+            self::assertContains($skipped['cause'], ['ast', 'moteur']);
+            self::assertNotSame('', $skipped['missing']);
+        }
         self::assertSame(['random_legal:kind', 'random_legal:action'], $data['policies']);
     }
 

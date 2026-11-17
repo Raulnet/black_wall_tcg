@@ -259,7 +259,8 @@ final class PlayTest extends TestCase
 
     /**
      * A game in which the seats play what they can pay for: the facts of a turn are the cards played, the end of
-     * the phase and one per discard — whatever the number of gestures — and the replay is the same game.
+     * the phase, one per discard and one per answer to an effect that asks — whatever the number of gestures — and
+     * the replay is the same game.
      */
     #[DataProvider('lists')]
     public function test_a_game_where_the_seats_play_what_they_can_pay_for(string $list0, string $list1): void
@@ -269,7 +270,7 @@ final class PlayTest extends TestCase
 
         $plays = 0;
         foreach ($played['turns'] as $turn) {
-            self::assertSame($turn['plays'] + 1 + $turn['discards'], $turn['facts']);
+            self::assertSame($turn['plays'] + 1 + $turn['discards'] + $turn['effects'], $turn['facts']);
             $plays += $turn['plays'];
         }
         self::assertGreaterThan(5, $plays);
@@ -280,7 +281,7 @@ final class PlayTest extends TestCase
         self::assertSame(SetupGames::bytes($game->state), SetupGames::bytes($referee->replay($reread)));
         $kinds = array_unique(array_map(static fn (Fact $fact): string => $fact->kind->value, $game->log->facts));
         self::assertSame([], array_diff($kinds, ['choose_turn_order', 'mulligan', 'play_card', 'discard_character',
-            'end_main_phase']), 'no gesture is a fact');
+            'end_main_phase', 'respond_to_effect']), 'no gesture is a fact');
         self::assertSame([], GameStateInvariants::violations($game->state));
     }
 

@@ -80,7 +80,18 @@ final class TrackedCorpus implements PrintedCards
             self::integer($card, 'cost'),
             self::integer($card, 'power'),
             self::integer($card, 'counter'),
+            self::strings($card['attributes'] ?? []),
+            self::strings(is_array($card['english'] ?? null) ? ($card['english']['types'] ?? []) : []),
+            is_array($card['english'] ?? null) && is_string($card['english']['name'] ?? null)
+                ? $card['english']['name']
+                : null,
         );
+    }
+
+    /** @return list<string> */
+    private static function strings(mixed $values): array
+    {
+        return is_array($values) ? array_values(array_filter($values, is_string(...))) : [];
     }
 
     /** @param array<mixed> $card */

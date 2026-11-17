@@ -68,13 +68,13 @@ final class PlayGames
      * `$turns` Main phases in which the asked seat plays, one after the other, every card it can pay for, paying in
      * gestures, then ends its phase. Each gesture is checked to leave the state and the log as they were.
      *
-     * @return array{game: LiveGame, turns: list<array{plays: int, discards: int, gestures: int, facts: int}>}
+     * @return array{game: LiveGame, turns: list<array{plays: int, discards: int, gestures: int, effects: int, facts: int}>}
      */
     public static function playWhatPays(LiveGame $game, int $turns): array
     {
         $measured = [];
         for ($turn = 0; $turn < $turns; ++$turn) {
-            $count = ['plays' => 0, 'discards' => 0, 'gestures' => 0, 'facts' => $game->log->count()];
+            $count = ['plays' => 0, 'discards' => 0, 'gestures' => 0, 'effects' => 0, 'facts' => $game->log->count()];
             while ([] !== self::of($game, ActionKind::PlayCard)) {
                 $game = self::answer($game, self::of($game, ActionKind::PlayCard)[0]);
                 ++$count['plays'];
@@ -87,6 +87,9 @@ final class PlayGames
                     $game = self::answer($game, self::ids($game)[0]);
                     ++$count['discards'];
                 }
+                $before = $game->log->count();
+                $game = self::effectAnswers($game);
+                $count['effects'] += $game->log->count() - $before;
             }
             $game = self::answer($game, 'end_main_phase');
             $count['facts'] = $game->log->count() - $count['facts'];
@@ -94,6 +97,16 @@ final class PlayGames
         }
 
         return ['game' => $game, 'turns' => $measured];
+    }
+
+    /** The questions of an effect resolving (`target`, `choice`), each answered by the first action of its offer. */
+    public static function effectAnswers(LiveGame $game): LiveGame
+    {
+        while (in_array(self::kind($game), [RequestKind::Target, RequestKind::Choice], true)) {
+            $game = self::answer($game, self::ids($game)[0]);
+        }
+
+        return $game;
     }
 
     /**

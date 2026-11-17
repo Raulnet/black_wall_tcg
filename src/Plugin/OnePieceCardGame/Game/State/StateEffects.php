@@ -28,6 +28,7 @@ final class StateEffects
             $state->pending,
             $effects,
             $state->draws,
+            $state->resolution,
         );
     }
 }

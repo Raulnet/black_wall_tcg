@@ -54,6 +54,7 @@ enum ActionKind: string implements CitesRule
     case ChooseNothing = 'choose_nothing';
     case ResolveFirst = 'resolve_first';
     case ChooseOption = 'choose_option';
+    case ApplyEffect = 'apply_effect';
     case DeclineEffect = 'decline_effect';
 
     public function rule(): string
@@ -85,7 +86,7 @@ enum ActionKind: string implements CitesRule
             self::ChooseTarget, self::ChooseOption => '8.4.4',
             self::ChooseNothing => '8.4.4.1',
             self::ResolveFirst => '8.6.1.1',
-            self::DeclineEffect => '8.1.2',
+            self::ApplyEffect, self::DeclineEffect => '8.1.2',
         };
     }
 
@@ -106,7 +107,7 @@ enum ActionKind: string implements CitesRule
             self::DeclineCost => RequestKind::Pay,
             self::ChooseTarget, self::ChooseNothing => RequestKind::Target,
             self::ResolveFirst => RequestKind::Order,
-            self::ChooseOption, self::DeclineEffect => RequestKind::Choice,
+            self::ChooseOption, self::ApplyEffect, self::DeclineEffect => RequestKind::Choice,
         };
     }
 
@@ -151,6 +152,7 @@ enum ActionKind: string implements CitesRule
             self::ChooseNothing => 'Ne rien choisir',
             self::ResolveFirst => 'Résoudre cet effet d\'abord',
             self::ChooseOption => 'Choisir cette option',
+            self::ApplyEffect => 'Appliquer cet effet',
             self::DeclineEffect => 'Ne pas activer cet effet',
         };
     }

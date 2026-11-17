@@ -34,8 +34,17 @@ use App\Plugin\OnePieceCardGame\Game\Play\PaySource;
 use App\Plugin\OnePieceCardGame\Game\Play\PlayableCards;
 use App\Plugin\OnePieceCardGame\Game\Play\PlayApplier;
 use App\Plugin\OnePieceCardGame\Game\Play\PlayCardSource;
+use App\Plugin\OnePieceCardGame\Game\Play\PlayEffects;
 use App\Plugin\OnePieceCardGame\Game\Procedure\Advance;
 use App\Plugin\OnePieceCardGame\Game\Request\LegalActionSources;
+use App\Plugin\OnePieceCardGame\Game\Resolve\ChoiceSource;
+use App\Plugin\OnePieceCardGame\Game\Resolve\Conditions;
+use App\Plugin\OnePieceCardGame\Game\Resolve\EffectAnswerApplier;
+use App\Plugin\OnePieceCardGame\Game\Resolve\EffectCheck;
+use App\Plugin\OnePieceCardGame\Game\Resolve\Interference;
+use App\Plugin\OnePieceCardGame\Game\Resolve\ResolveEffects;
+use App\Plugin\OnePieceCardGame\Game\Resolve\ResolvingEffects;
+use App\Plugin\OnePieceCardGame\Game\Resolve\TargetSource;
 use App\Plugin\OnePieceCardGame\Game\Setup\DeckCheck;
 use App\Plugin\OnePieceCardGame\Game\Setup\FirstOrSecondSource;
 use App\Plugin\OnePieceCardGame\Game\Setup\LifeAndFirstTurn;
@@ -60,7 +69,8 @@ use App\Plugin\OnePieceCardGame\Game\Turn\TurnEffects;
  *
  * Written today: the setup (5.2.1), the turn (6.2 → 6.6), and in its Main phase playing a card with its payment (6.5.3,
  * 2.7), giving DON!! (6.5.5) and the battle with no effect (7.1) beside the end of the phase (6.5.2.1); the rule
- * processing and its two defeats (9.1, 9.2.1), run by `Advance` before every step; conceding (1.2.3).
+ * processing and its two defeats (9.1, 9.2.1), run by `Advance` before every step; conceding (1.2.3); the effect
+ * executor (8.6, fiche 3.2): the `[Jouée]` window, three verbs, and every other effect skipped with its cause.
  */
 #[Draft]
 final class DraftRules
@@ -73,20 +83,23 @@ final class DraftRules
         $battle = new BattleEffects();
         $choices = new DefenderChoices();
         $rights = new AttackRights(new UnknownPowers(new PrintedPower($cards)));
+        $resolving = new ResolvingEffects($texts);
 
         return new Referee(
             new ComposedFactApplier(
                 new SetupApplier(),
                 new TurnApplier(),
                 new GiveDonApplier(),
-                new PlayApplier($playable, $cost),
+                new PlayApplier($playable, $cost, new PlayEffects($texts)),
                 new BattleApplier($rights),
                 new ConcessionApplier(),
+                new EffectAnswerApplier($resolving),
             ),
             new Advance(new RuleProcessing(), [
                 new ShuffleAndDesignate(),
                 new OpeningHands(),
                 new LifeAndFirstTurn($cards),
+                self::executor($cards, $texts, $resolving),
                 new RefreshPhase($effects),
                 new DrawPhase(),
                 new DonPhase($effects),
@@ -102,9 +115,21 @@ final class DraftRules
                 new FirstOrSecondSource(), new MulliganSource(), new EndMainPhaseSource(), new GiveDonSource(),
                 new PlayCardSource($playable, $cost), new PaySource(), new DiscardCharacterSource(),
                 new DeclareAttackSource($rights), new AttackTargetSource($rights),
+                new TargetSource($resolving), new ChoiceSource(),
             ]),
             new PaymentGestures($cost),
         );
+    }
+
+    /** 8.6 — the effect executor (fiche 3.2), one imposed step among the others: it applies when an effect waits. */
+    private static function executor(
+        PrintedCards $cards,
+        CompiledTexts $texts,
+        ResolvingEffects $resolving,
+    ): ResolveEffects {
+        $conditions = new Conditions($cards);
+
+        return new ResolveEffects($resolving, new EffectCheck($conditions), new Interference($texts), $conditions);
     }
 
     /**

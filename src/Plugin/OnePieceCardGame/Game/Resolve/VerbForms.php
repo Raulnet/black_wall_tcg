@@ -1,0 +1,162 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\OnePieceCardGame\Game\Resolve;
+
+use App\Plugin\OnePieceCardGame\Game\Card\Node;
+use App\Plugin\OnePieceCardGame\Game\Draft;
+
+/**
+ * The FORMS of the three verbs this engine executes, as the artefact writes them — and the gap for any other form.
+ *
+ * <a id="les-formes"></a>
+ * | verb | form read | rule |
+ * |---|---|---|
+ * | `draw` | `exactly_n` cards, no zone: the top of the player's deck to their hand, hidden | 4.5.1, 4.5.3 |
+ * | `trash` | `exactly_n` or `up_to_n` cards `from` the player's hand: « défausser » | 10.2.14.1 |
+ * | `add` | `exactly_n` or `up_to_n` cards from the TOP of the deck `to` the top of the Life, or the hand | 3.10.2 |
+ * | `add` | `exactly_n` or `up_to_n` DON!! cards from the player's DON!! deck, `rested` or not, no `to` | 3.9.3 |
+ *
+ * A selector of these verbs carries no filter, no zone of its own, no anaphora: a filter or an anaphora is a gap
+ * named here (« filtre `type` sur `trash` », « anaphore sur `add` ») until a fiche writes it. « Piocher jusqu'à »
+ * (4.5.4) and more than one card put on top of the Life (their order is not printed) are gaps too.
+ *
+ * The DON!! added with no `to` go to the cost area — 3.9.3 places them there « redressées, sauf indication contraire »
+ * — the one reading of an absent field this engine makes, named in fiche 3.2 (question 9 of `decks.md` for the AST).
+ */
+#[Draft]
+final class VerbForms
+{
+    public const array VERBS = ['draw', 'trash', 'add'];
+
+    private const array INSTRUCTION = ['id', 'resolved', 'source', 'link', 'optional', 'condition', 'verb', 'target'];
+    private const array SELECTOR = ['id', 'resolved', 'source', 'quantity', 'categories'];
+
+    public static function gap(Node $instruction): ?Gap
+    {
+        $verb = (string) $instruction->string('verb');
+        $node = $instruction->id();
+        $target = $instruction->node('target');
+        if (null === $target) {
+            return Gap::engine(sprintf('`%s` sans cible', $verb), $node);
+        }
+        $form = match ($verb) {
+            'draw' => self::draw($instruction),
+            'trash' => self::trash($instruction),
+            default => self::add($instruction),
+        };
+        if (null !== $form) {
+            return Gap::engine($form, $node);
+        }
+        $selector = self::selector($verb, $target);
+
+        return null === $selector ? null : Gap::engine($selector, $target->id() ?? $node);
+    }
+
+    /** The cards a selector of these verbs designates: `card` or `don_card`. */
+    public static function category(Node $instruction): string
+    {
+        return $instruction->node('target')?->strings('categories')[0] ?? '';
+    }
+
+    private static function draw(Node $instruction): ?string
+    {
+        $extra = self::extra($instruction, self::INSTRUCTION);
+        if (null !== $extra) {
+            return $extra;
+        }
+        $quantity = $instruction->node('target')?->node('quantity');
+
+        return 'exactly_n' === $quantity?->string('quantity') && 'card' === self::category($instruction)
+            ? null
+            : 'pioche « jusqu\'à » ou d\'autre chose que des cartes (4.5.4)';
+    }
+
+    private static function trash(Node $instruction): ?string
+    {
+        $extra = self::extra($instruction, [...self::INSTRUCTION, 'from']);
+        if (null !== $extra) {
+            return $extra;
+        }
+        $from = $instruction->node('from');
+
+        return 'hand_zone' === $from?->string('zone') && 'your' === $from->string('owner')
+            && null === $from->string('position') && 'card' === self::category($instruction)
+            ? null
+            : sprintf('`trash` depuis `%s`', $from?->string('zone') ?? 'sans zone');
+    }
+
+    private static function add(Node $instruction): ?string
+    {
+        if ('don_card' === self::category($instruction)) {
+            $extra = self::extra($instruction, [...self::INSTRUCTION, 'from', 'state']);
+            $from = $instruction->node('from');
+
+            return $extra ?? ('don_deck_zone' === $from?->string('zone') && 'your' === $from->string('owner')
+                && in_array($instruction->string('state'), [null, 'rested'], true)
+                    ? null
+                    : 'ajout de DON!! hors du deck DON!! du joueur');
+        }
+        $extra = self::extra($instruction, [...self::INSTRUCTION, 'from', 'to']);
+        if (null !== $extra) {
+            return $extra;
+        }
+        $from = $instruction->node('from');
+        $to = $instruction->node('to');
+        $fromTop = 'deck_zone' === $from?->string('zone') && 'your' === $from->string('owner')
+            && 'top' === $from->string('position');
+        $toLife = 'life_zone' === $to?->string('zone') && 'top' === $to->string('position');
+        $toHand = 'hand_zone' === $to?->string('zone') && null === $to->string('position');
+        if (!$fromTop || 'your' !== $to?->string('owner') || (!$toLife && !$toHand)) {
+            return sprintf('`add` de `%s` vers `%s`', $from?->string('zone') ?? '?', $to?->string('zone') ?? '?');
+        }
+        $value = $instruction->node('target')?->node('quantity')?->int('value');
+
+        return $toLife && 1 !== $value ? 'ordre de plusieurs cartes posées au-dessus de la Vie' : null;
+    }
+
+    /** @param list<string> $read */
+    private static function extra(Node $instruction, array $read): ?string
+    {
+        $extra = array_values(array_diff($instruction->filled(), $read));
+
+        return [] === $extra
+            ? null
+            : sprintf('champ `%s` sur `%s`', implode('`, `', $extra), $instruction->string('verb'));
+    }
+
+    private static function selector(string $verb, Node $target): ?string
+    {
+        $extra = array_values(array_diff($target->filled(), self::SELECTOR));
+        if (in_array('refersTo', $extra, true) || 'demonstrative' === $target->string('owner')) {
+            return sprintf('anaphore sur `%s`', $verb);
+        }
+        if (in_array('filters', $extra, true)) {
+            $names = array_map(
+                static fn (Node $filter): string => (string) $filter->string('filter'),
+                $target->nodes('filters'),
+            );
+
+            return sprintf('filtre `%s` sur `%s`', implode('`, `', $names), $verb);
+        }
+        if ([] !== $extra) {
+            return sprintf('`%s` d\'un sélecteur de `%s`', implode('`, `', $extra), $verb);
+        }
+        $categories = $target->strings('categories');
+        if (1 !== count($categories) || !in_array($categories[0], ['card', 'don_card'], true)) {
+            return sprintf('cible `%s` de `%s`', implode('`, `', $categories), $verb);
+        }
+        $quantity = $target->node('quantity');
+        if (null === $quantity) {
+            return sprintf('quantité absente sur `%s`', $verb);
+        }
+        $kind = $quantity->string('quantity');
+        $plain = [] === array_diff($quantity->filled(), ['quantity', 'value', 'resolved', 'source']);
+        if (!in_array($kind, ['exactly_n', 'up_to_n'], true) || null === $quantity->int('value') || !$plain) {
+            return sprintf('quantité `%s` sur `%s`', $kind ?? '?', $verb);
+        }
+
+        return null;
+    }
+}

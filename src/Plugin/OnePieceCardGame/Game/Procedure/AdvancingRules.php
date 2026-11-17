@@ -8,6 +8,7 @@ use App\Plugin\OnePieceCardGame\Game\Draft;
 use App\Plugin\OnePieceCardGame\Game\Fact\Fact;
 use App\Plugin\OnePieceCardGame\Game\Fact\FactApplier;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
+use App\Plugin\OnePieceCardGame\Game\State\StateResolution;
 
 /**
  * The rules of the game as ONE `FactApplier`: the fact applied by the rule that writes its kind, then the engine
@@ -16,6 +17,11 @@ use App\Plugin\OnePieceCardGame\Game\State\GameState;
  * It advances BEFORE the fact too: the origin of a `FactLog` is the state before any imposed step (the two lists and
  * the seed), and advancing a state at rest changes nothing — so `FactLog::replay()` with these rules redoes every
  * shuffle and every draw, and lands on the same bytes as the game that was played.
+ *
+ * <a id="les-issues-d-un-fait"></a>
+ * **What the effects became is per fact**: the outcomes the previous fact left (`EffectResolution::$outcomes`) are
+ * emptied before a fact applies, so that a state carries what ITS last fact made of the effects it opened, and no
+ * more (fiche 3.2).
  *
  * <a id="une-partie-finie"></a>
  * **A game over takes no fact** (1.2.1: « la partie se termine »): any fact, a concession included, is refused
@@ -45,6 +51,8 @@ final readonly class AdvancingRules implements FactApplier
                 $fact->kind->value,
             ));
         }
+
+        $state = StateResolution::replaced($state, $state->resolution->withoutOutcomes());
 
         return $this->advance->advance($this->rules->apply($state, $fact));
     }

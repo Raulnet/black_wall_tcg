@@ -96,7 +96,8 @@ final readonly class DraftGame
                 ), $ruling->verdict->rule), $tally);
             }
             $facts = $ruling->game->log->count() - $game->log->count();
-            $tally = $tally->answered($ruling->verdict->action->kind->value, $turn, $facts);
+            $outcomes = $ruling->game->state->resolution->outcomes;
+            $tally = $tally->answered($ruling->verdict->action->kind->value, $turn, $facts, $outcomes);
             $game = $ruling->game;
         }
     }

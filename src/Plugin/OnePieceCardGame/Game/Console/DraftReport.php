@@ -41,10 +41,22 @@ final class DraftReport
             'coûts inconnus' => is_array($counts['unknownCosts']) ? count($counts['unknownCosts']) : 0,
             'puissances inconnues' => is_array($counts['unknownPowers']) ? count($counts['unknownPowers']) : 0,
             'renoncements' => is_array($answers) ? (int) ($answers['decline_play'] ?? 0) : 0,
+            '[Jouée] exécutés / sautés' => self::onPlay($counts['effects']),
             'état final (o)' => strlen(json_encode($trace->result->game->state->toArray(), JSON_THROW_ON_ERROR)),
             'trace (o)' => strlen($trace->json()),
             'ms' => sprintf('%.1f', $ms),
         ];
+    }
+
+    /** The `[Jouée]` effects of a game: executed in full, then skipped (`Run/EffectCounts`). */
+    private static function onPlay(mixed $effects): string
+    {
+        $windows = is_array($effects) ? ($effects['byWindow'] ?? null) : null;
+        $window = is_array($windows) ? ($windows['on_play'] ?? []) : [];
+
+        return is_array($window)
+            ? sprintf('%d / %d', (int) ($window['executed'] ?? 0), (int) ($window['skipped'] ?? 0))
+            : '0 / 0';
     }
 
     /** @param list<array<string, int|string>> $rows */

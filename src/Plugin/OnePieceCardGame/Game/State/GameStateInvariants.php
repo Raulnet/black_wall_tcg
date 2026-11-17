@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\OnePieceCardGame\Game\State;
 
 use App\Plugin\OnePieceCardGame\Game\Draft;
+use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
 
 /**
  * What every state of a game must hold, whatever rule produced it — the verifier the tests of every later fiche call.
@@ -16,7 +17,8 @@ use App\Plugin\OnePieceCardGame\Game\Draft;
  * (3.10.2.1). Across the game: no identity twice. And the turn fields agree: a phase has an active seat and a turn
  * number, a battle happens in the Main phase (7.1), the active seat attacks and the opponent is targeted. A game over
  * asks nothing (1.2.1) and its winner is a seat or nobody. An effect in progress applies to cards of the game, and one
- * lasting « for this battle » lives only during a battle (7.1.5.3).
+ * lasting « for this battle » lives only during a battle (7.1.5.3). An effect waiting or resolving comes from a card of
+ * the game, and a `target` or `choice` request is asked only while an effect resolves, of its player (8.4.4, 8.1.2).
  *
  * It reports, it does not repair: `violations()` names each broken invariant with its rule.
  */
@@ -39,7 +41,12 @@ final class GameStateInvariants
             }
         }
 
-        return [...$violations, ...self::turn($state), ...self::effects($state, $seen)];
+        return [
+            ...$violations,
+            ...self::turn($state),
+            ...self::effects($state, $seen),
+            ...self::resolution($state, $seen),
+        ];
     }
 
     /**
@@ -59,6 +66,37 @@ final class GameStateInvariants
             if (EffectDuration::ThisBattle === $effect->duration && null === $state->battle) {
                 $violations[] = 'An effect « for this battle » outlives its battle (7.1.5.3, 7.1.5.4).';
             }
+        }
+
+        return $violations;
+    }
+
+    /**
+     * @param array<string, true> $identities every identity of the game
+     *
+     * @return list<string>
+     */
+    private static function resolution(GameState $state, array $identities): array
+    {
+        $violations = [];
+        $current = $state->resolution->current;
+        $queued = [...$state->resolution->queue, ...(null === $current ? [] : [$current->effect])];
+        foreach ($queued as $effect) {
+            if (!isset($identities[$effect->card])) {
+                $violations[] = sprintf('An effect waits or resolves from %s, not a card of the game.', $effect->card);
+            }
+        }
+        foreach (null === $current ? [] : $current->designated as $ids) {
+            foreach ($ids as $id) {
+                if (!isset($identities[$id])) {
+                    $violations[] = sprintf('A resolution designates %s, which is not in the game.', $id);
+                }
+            }
+        }
+        $pending = $state->pending;
+        $asks = null !== $pending && in_array($pending->kind, [RequestKind::Target, RequestKind::Choice], true);
+        if ($asks && (null === $current || $current->effect->seat !== $pending->seat)) {
+            $violations[] = 'An effect\'s question is asked only while it resolves, of its player (8.4.4, 8.1.2).';
         }
 
         return $violations;
