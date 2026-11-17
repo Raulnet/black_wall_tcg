@@ -34,10 +34,11 @@ use App\Plugin\OnePieceCardGame\Game\State\StateResolution;
  *   - its `[Principale]`, always: 10.2.3.1.1 « peut également être activé par d'autres effets », outside the Main
  *     phase too. Its cost, if any, is read when it resolves — a « You may » one asked as for any effect; one with no
  *     « You may » is a gap of the engine (`Resolve/ResolveEffects`): no rule says who pays it there, nor whether;
- *   - its `[Contre]`, NEVER resolved: 10.2.4.1.2 « ne peut pas être activé par un effet autre qu'un effet indiquant
- *     « activez [Contre] » ». Outside a Counter step its window is not met either (10.2.4.1): not activated, by the
- *     rule. During its player's Counter step, Fable's reading in ADR 0254 (« son [Contre] seulement pendant une étape
- *     de Contre ») and 10.2.4.1.2 disagree: skipped, the question named (`COUNTER_QUESTION`).
+ *   - its `[Contre]`, NEVER resolved: not activated, by the rule. Outside a Counter step its window is not met
+ *     (10.2.4.1); during its player's Counter step too, 10.2.4.1.2 forbids it — « [Contre] ne peut pas être activé
+ *     par un effet autre qu'un effet indiquant « activez [Contre] » », and playing a card is not such an effect (ADR
+ *     0254, its last consequence). The exception of 10.2.4.1.1 (« activez [Contre] », from a [Déclenchement]) is
+ *     the verb `activate` (`Resolve/EffectActivation`), never this place.
  *   An Event with neither, or whose window is never met, goes to the trash for nothing: the choice of its player.
  */
 #[Draft]
@@ -47,10 +48,6 @@ final readonly class PlayEffects
     public const string MAIN = 'main';
     public const string COUNTER = 'counter';
     public const string BY_EFFECT = 'played_by_effect';
-
-    /** The `[Contre]` of an Event a `play` played during its player's Counter step: ADR 0254 against 10.2.4.1.2. */
-    public const string COUNTER_QUESTION = 'question de règle : le `[Contre]` d\'un Événement joué par un effet '
-        . 'pendant une étape de Contre (10.2.4.1.2, ADR 0254)';
 
     /** The `[Principale]` of an Event played by an effect, with a cost printed with no « You may ». */
     public const string BY_EFFECT_COST = 'coût sans « You may » du `[Principale]` d\'un Événement joué par un effet '
@@ -102,11 +99,10 @@ final readonly class PlayEffects
     {
         $state = $this->opening($state, $this->opened($state, $seat, $cardId, self::MAIN, self::BY_EFFECT));
         $countering = BattleStep::Counter === $state->battle?->step && $seat !== $state->activeSeat;
+        $rule = $countering ? '10.2.4.1.2' : '10.2.4.1';
         $resolution = $state->resolution;
         foreach ($this->opened($state, $seat, $cardId, self::COUNTER, self::BY_EFFECT) as $counter) {
-            $resolution = $resolution->noting($countering
-                ? EffectOutcome::skipped($counter, EffectOutcome::CAUSE_ENGINE, self::COUNTER_QUESTION)
-                : EffectOutcome::notActivated($counter, '10.2.4.1'));
+            $resolution = $resolution->noting(EffectOutcome::notActivated($counter, $rule));
         }
 
         return StateResolution::replaced($state, $resolution);

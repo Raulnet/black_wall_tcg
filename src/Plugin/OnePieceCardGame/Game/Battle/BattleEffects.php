@@ -29,7 +29,9 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *   first (8.6.1: [Attaque adverse] activates « après les effets [En attaquant] »); several of ONE seat opening
  *   together are ordered by that seat (8.6.1.1), whose `order` request is not written: they are skipped, cause
  *   `moteur` — the stance of `Play/PlayEffects`. They resolve before the Block step (`BlockStep`, 8.6.3). The
- *   attacker's `when` window whose event is this attack (« When this Leader attacks … », 8.1.3.1.1) opens with them;
+ *   attacker's `when` window whose event is this attack (« When this Leader attacks … », 8.1.3.1.1) opens with its
+ *   [En attaquant]; the attacked seat's `when` windows whose event is « your opponent attacks » (« quand vous vous
+ *   faites attaquer », 7.1.1.3) open with its [Attaque adverse];
  * - 7.1.2.2 — `whenBlocking()`: [En bloquant] and « quand vous bloquez » activate once a [Bloqueur] is activated
  *   (10.2.15.1, wave 3);
  * - 7.1.5.2 — `atEndOfBattle()`: « à la fin de ce combat » and « si ce … combat » activate (wave 3);
@@ -61,13 +63,15 @@ final readonly class BattleEffects
             [...$side->zone(ZoneKind::Leader)->cards, ...$side->zone(ZoneKind::Character)->cards],
             static fn (CardInstance $card): bool => $card->id === $battle->attacker,
         ));
-        $opened = [...$this->opened($active, $attacker, self::WHEN_ATTACKING), ...$this->attacks($state, $attacker)];
+        $opened = [...$this->opened($active, $attacker, self::WHEN_ATTACKING),
+            ...$this->attacks($state, $active, $attacker)];
         $state = $this->opening($state, $opened);
         $other = $state->seat(1 - $active);
         $field = [...$other->zone(ZoneKind::Leader)->cards, ...$other->zone(ZoneKind::Character)->cards,
             ...$other->zone(ZoneKind::Stage)->cards];
 
-        return $this->opening($state, $this->opened(1 - $active, $field, self::ON_OPPONENTS_ATTACK));
+        return $this->opening($state, [...$this->opened(1 - $active, $field, self::ON_OPPONENTS_ATTACK),
+            ...$this->attacks($state, 1 - $active, $field)]);
     }
 
     /**
@@ -90,24 +94,29 @@ final readonly class BattleEffects
     }
 
     /**
-     * 8.1.3.1.1, 10.2.5.1 — the attacker's « When this Leader attacks your opponent's Leader »
-     * (`Resolve/WindowEvents`): a `when` window whose event is its attack, opened here with its [En attaquant] when
-     * the attack is the one it waits for — the target being chosen; one this engine cannot read justly is opened and
-     * skipped, named.
+     * 8.1.3.1.1, 7.1.1.3 — the `when` windows whose event is an attack (`Resolve/WindowEvents`), of `$seat`'s `$cards`:
+     * the attacker's « When this Leader attacks your opponent's Leader » opened with its [En attaquant] (10.2.5.1),
+     * the attacked seat's « … when your opponent attacks » with its [Attaque adverse] (10.2.16.1) — each opened when
+     * the attack is the one it waits for, the target being chosen; one this engine cannot read justly is opened and
+     * skipped, named. The side decides which: the subject `this` is read on the attacker's side only, the opponent on
+     * the attacked side only.
      *
-     * @param list<CardInstance> $attacker
+     * @param list<CardInstance> $cards
      *
      * @return list<QueuedEffect>
      */
-    private function attacks(GameState $state, array $attacker): array
+    private function attacks(GameState $state, int $seat, array $cards): array
     {
+        $attacked = $seat !== $state->activeSeat;
         $opened = [];
-        foreach ($attacker as $card) {
+        foreach ($cards as $card) {
             foreach ($this->texts->effects($card->cardNumber) as $effect) {
                 $event = WindowEvents::event($effect, WindowEvents::ATTACKS);
-                $seat = (int) $state->activeSeat;
+                if (null === $event || WindowEvents::byOpponent($event) !== $attacked) {
+                    continue;
+                }
                 $read = null === WindowEvents::effectGap($effect);
-                if (null !== $event && (!$read || WindowEvents::attacks($state, $seat, $event, $card->id))) {
+                if (!$read || WindowEvents::attacks($state, $seat, $event, $card->id)) {
                     $number = $card->cardNumber;
                     $opened[] = new QueuedEffect($seat, $card->id, $number, $effect->id(), WindowEvents::WHEN);
                 }

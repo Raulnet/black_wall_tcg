@@ -34,10 +34,23 @@ final readonly class ResolvingEffects
         throw new \LogicException(sprintf('The %s artefact has no effect %s.', $queued->number, $queued->effect));
     }
 
-    /** The instruction the resolution in progress stands at, or null when it has applied them all. */
+    /**
+     * The instruction the resolution in progress stands at, or null when it has applied them all — for an alternative
+     * whose branch is chosen, the branch's instruction (`Alternative::applying()`).
+     */
     public function instruction(ResolvingEffect $current): ?Node
     {
-        return $this->effect($current->effect)->instructions()[$current->next] ?? null;
+        $instruction = $this->effect($current->effect)->instructions()[$current->next] ?? null;
+
+        return null === $instruction ? null : Alternative::applying($current, $instruction);
+    }
+
+    /** The alternative the resolution in progress stands at (`Alternative`), or null. */
+    public function alternative(ResolvingEffect $current): ?Node
+    {
+        $instruction = $this->effect($current->effect)->instructions()[$current->next] ?? null;
+
+        return null !== $instruction && Alternative::is($instruction) ? $instruction : null;
     }
 
     /** The resolution in progress of a state that is asked a `target` or `choice` request about it — or a throw. */

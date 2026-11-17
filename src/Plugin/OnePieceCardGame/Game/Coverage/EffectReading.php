@@ -210,8 +210,9 @@ final readonly class EffectReading
     {
         foreach ($effect->instructions() as $instruction) {
             $word = $instruction->string('predicate') ?? $instruction->string('verb');
+            $inHand = 'hand_zone' === $instruction->node('target')?->node('zone')?->string('zone');
             if (null !== $word && 'gains' !== $word) {
-                return sprintf('`%s`', $word);
+                return sprintf($inHand ? '`%s` sur des cartes de la main, valide hors du terrain' : '`%s`', $word);
             }
         }
 

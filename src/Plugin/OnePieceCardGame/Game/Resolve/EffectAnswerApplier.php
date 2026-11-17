@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\OnePieceCardGame\Game\Resolve;
 
 use App\Plugin\OnePieceCardGame\Game\Card\CompiledEffect;
+use App\Plugin\OnePieceCardGame\Game\Card\Node;
 use App\Plugin\OnePieceCardGame\Game\Cost\CostApplier;
 use App\Plugin\OnePieceCardGame\Game\Cost\CostPart;
 use App\Plugin\OnePieceCardGame\Game\Cost\CostStage;
@@ -16,6 +17,7 @@ use App\Plugin\OnePieceCardGame\Game\Fact\FactKind;
 use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
 use App\Plugin\OnePieceCardGame\Game\State\EffectOutcome;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
+use App\Plugin\OnePieceCardGame\Game\State\ResolvingEffect;
 use App\Plugin\OnePieceCardGame\Game\State\StateResolution;
 
 /**
@@ -25,6 +27,7 @@ use App\Plugin\OnePieceCardGame\Game\State\StateResolution;
  *
  * - to a `target` request: the cards chosen (`Fact::$cards`), checked against what the selector allows now (`Pick`);
  * - to a `choice` request (« vous pouvez »): the option `apply` or `decline`, no card;
+ * - to the `choice` of an alternative (8.4.4, `Alternative`): the option `o{n}`, the n-th branch, no card;
  * - to the `choice` of a cost awaiting (8.3.1.4, `Cost/CostStage`): `apply` with the payment, or `decline`;
  * - to the `choice` of a K.O. awaiting its replacement (8.1.3.4): handed to `ReplacementAnswer`.
  *
@@ -69,7 +72,9 @@ final readonly class EffectAnswerApplier implements FactApplier
         }
         $instruction = $this->effects->instruction($current)
             ?? throw new \LogicException('An effect that asks stands at one of its instructions.');
-        if (RequestKind::Choice === $pending->kind) {
+        if (RequestKind::Choice === $pending->kind && Alternative::awaiting($current, $instruction)) {
+            $current = self::branch($current, $instruction, $fact);
+        } elseif (RequestKind::Choice === $pending->kind) {
             if ([] !== $fact->cards || !in_array($fact->option, [self::APPLY, self::DECLINE], true)) {
                 throw new \DomainException('« Vous pouvez » is answered by applying or declining (8.1.2).');
             }
@@ -85,6 +90,19 @@ final readonly class EffectAnswerApplier implements FactApplier
         }
 
         return StateResolution::replaced($state->withPending(null), $state->resolution->resolving($current));
+    }
+
+    /** 8.4.4 — the branch `o{n}` of the alternative the resolution stands at, chosen: its first instruction decided. */
+    private static function branch(ResolvingEffect $current, Node $alternative, Fact $fact): ResolvingEffect
+    {
+        $branches = Alternative::branches($alternative);
+        $index = 1 === preg_match('/^o(\d+)$/', (string) $fact->option, $match) ? (int) $match[1] : -1;
+        $first = $branches[$index][0] ?? null;
+        if ([] !== $fact->cards || null === $first) {
+            throw new \DomainException('An alternative is answered by one of its branches (8.4.4).');
+        }
+
+        return $current->deciding((string) $first->id(), true);
     }
 
     /**

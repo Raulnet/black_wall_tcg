@@ -50,6 +50,7 @@ final class ActionFact
             ActionKind::ChooseTarget, ActionKind::ChooseNothing,
             ActionKind::PlaceInOrder => [FactKind::RespondToEffect, null],
             ActionKind::ApplyEffect => [FactKind::RespondToEffect, 'apply'],
+            ActionKind::ChooseOption => [FactKind::RespondToEffect, sprintf('o%d', $action->value)],
             ActionKind::DeclineEffect, ActionKind::DeclineReplacement => [FactKind::RespondToEffect, 'decline'],
             ActionKind::ApplyReplacement => [FactKind::RespondToEffect, sprintf('t%d', $action->value)],
             default => throw new \LogicException(sprintf(

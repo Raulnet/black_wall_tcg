@@ -10,16 +10,16 @@
         "cards": 95,
         "byState": {
             "sans_effet": 3,
-            "jouable_en_entier": 64,
-            "partielle": 11,
-            "non_executee": 17
+            "jouable_en_entier": 65,
+            "partielle": 12,
+            "non_executee": 15
         },
         "copies": 306,
         "copiesByState": {
             "sans_effet": 9,
-            "jouable_en_entier": 211,
-            "partielle": 34,
-            "non_executee": 52
+            "jouable_en_entier": 213,
+            "partielle": 38,
+            "non_executee": 46
         }
     },
     "groups": {
@@ -28,31 +28,31 @@
             "byState": {
                 "sans_effet": 3,
                 "jouable_en_entier": 15,
-                "partielle": 4,
-                "non_executee": 9
+                "partielle": 5,
+                "non_executee": 8
             },
             "copies": 102,
             "copiesByState": {
                 "sans_effet": 9,
                 "jouable_en_entier": 55,
-                "partielle": 12,
-                "non_executee": 26
+                "partielle": 16,
+                "non_executee": 22
             }
         },
         "real": {
             "cards": 64,
             "byState": {
                 "sans_effet": 0,
-                "jouable_en_entier": 49,
+                "jouable_en_entier": 50,
                 "partielle": 7,
-                "non_executee": 8
+                "non_executee": 7
             },
             "copies": 204,
             "copiesByState": {
                 "sans_effet": 0,
-                "jouable_en_entier": 156,
+                "jouable_en_entier": 158,
                 "partielle": 22,
-                "non_executee": 26
+                "non_executee": 24
             }
         }
     },
@@ -78,15 +78,15 @@
             "byState": {
                 "sans_effet": 1,
                 "jouable_en_entier": 10,
-                "partielle": 1,
-                "non_executee": 4
+                "partielle": 2,
+                "non_executee": 3
             },
             "copies": 51,
             "copiesByState": {
                 "sans_effet": 2,
                 "jouable_en_entier": 35,
-                "partielle": 3,
-                "non_executee": 11
+                "partielle": 7,
+                "non_executee": 7
             }
         },
         "demonstration-luffy-vert-bleu": {
@@ -125,16 +125,16 @@
             "cards": 15,
             "byState": {
                 "sans_effet": 0,
-                "jouable_en_entier": 8,
+                "jouable_en_entier": 9,
                 "partielle": 2,
-                "non_executee": 5
+                "non_executee": 4
             },
             "copies": 51,
             "copiesByState": {
                 "sans_effet": 0,
-                "jouable_en_entier": 27,
+                "jouable_en_entier": 29,
                 "partielle": 8,
-                "non_executee": 16
+                "non_executee": 14
             }
         },
         "robin_dalen_11_12_2026": {
@@ -338,22 +338,10 @@
             }
         },
         "OP01-094": {
-            "state": "non_executee",
+            "state": "jouable_en_entier",
             "effects": 1,
-            "executable": 0,
-            "remainders": [
-                {
-                    "effect": "t0",
-                    "section": "text",
-                    "windows": [
-                        "on_play"
-                    ],
-                    "cause": "ast",
-                    "missing": "filtre `other_than` sans valeur",
-                    "node": "t0.i0.target",
-                    "text": "all Characters other than this Character"
-                }
-            ],
+            "executable": 1,
+            "remainders": [],
             "decks": {
                 "purple_kaido_shimomon_11_12_2026": 2
             }
@@ -803,7 +791,7 @@
                         "on_play"
                     ],
                     "cause": "moteur",
-                    "missing": "prédicat `cannot`",
+                    "missing": "interdiction d'un état (`cannot`, `state`) : ce qu'elle interdit au-delà d'un effet qui épuise — attaquer, bloquer (7.1.1.1, 10.1.4.1) — n'est pas écrit",
                     "node": "t1.i0"
                 }
             ],
@@ -878,7 +866,7 @@
                         "when"
                     ],
                     "cause": "moteur",
-                    "missing": "sujet d'un événement `attacks`",
+                    "missing": "question de règle : « This effect can be activated when your opponent attacks », automatique (8.1.3.1.1) ou facultatif (8.1.2 « peut ») ?",
                     "node": "t1.w0"
                 }
             ],
@@ -948,9 +936,9 @@
             }
         },
         "OP16-118": {
-            "state": "non_executee",
+            "state": "partielle",
             "effects": 2,
-            "executable": 0,
+            "executable": 1,
             "remainders": [
                 {
                     "effect": "t0",
@@ -960,17 +948,6 @@
                     "missing": "texte non lu par l'AST",
                     "node": "t0",
                     "text": "The counter of all of your Character cards with 8000 power in your hand becomes +2000."
-                },
-                {
-                    "effect": "t1",
-                    "section": "text",
-                    "windows": [
-                        "on_play",
-                        "on_ko"
-                    ],
-                    "cause": "moteur",
-                    "missing": "cible `` hors du terrain",
-                    "node": "t1.i1.o0.i0"
                 }
             ],
             "decks": {
@@ -1005,7 +982,7 @@
                     "section": "text",
                     "windows": [],
                     "cause": "moteur",
-                    "missing": "effet permanent non lu (`give_modifier`)",
+                    "missing": "effet permanent non lu (`give_modifier` sur des cartes de la main, valide hors du terrain)",
                     "node": "t0"
                 }
             ],
@@ -1110,7 +1087,7 @@
                     "section": "text",
                     "windows": [],
                     "cause": "moteur",
-                    "missing": "effet permanent non lu (`has`)",
+                    "missing": "effet permanent non lu (`has` sur des cartes de la main, valide hors du terrain)",
                     "node": "t0"
                 },
                 {

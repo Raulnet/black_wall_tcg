@@ -228,11 +228,18 @@ final readonly class ResolveEffects implements Procedure
                 return StateResolution::replaced($state, $state->resolution->resolving($current->advanced()));
             }
         }
+        if (Alternative::awaiting($current, $instruction)) { // 8.4.4: which branch, asked to the player of the effect
+            return $state->withPending(new PendingRequest($seat, RequestKind::Choice, [$current->effect->card]));
+        }
         $designated = $this->designated($state, $current, $instruction);
         if ($designated instanceof GameState) {
             return $designated;
         }
         $state = $this->verbs->apply($state, $designated, $instruction, $designated->designated[$target] ?? []);
+        $alternative = $this->effects->alternative($designated); // what the branch designated, the alternative's too
+        if (null !== $alternative) {
+            $designated = $designated->designating((string) $alternative->id(), $designated->designated[$target] ?? []);
+        }
         $next = PlayByEffect::waiting($state) ? $designated : $designated->advanced(); // 3.7.6.1: discard first
 
         return StateResolution::replaced($state, $state->resolution->resolving($next));

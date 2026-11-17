@@ -35,11 +35,18 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * | `state` | `rested` / `active`: the card's orientation — on the field only | 4.4.1 |
  * | `name` | the English name the corpus prints, equal (the artefact's references are English, ADR 0208) | 2.1.2 |
  * | `other_than` | a name: the English name printed is another one | 2.1.2 |
+ * | `other_than`, no value | « other than this Character »: not the card the effect comes from | 8.4.4.3 |
  * | `type` | one of the English types printed, equal | 2.4 |
  * | `type_including` | one of the English types printed CONTAINS the quoted text | 2.4.3.1 |
  * | `attribute` | one of the attributes printed (the corpus' identifiers) | 2.5 |
  * | `color` | one of the colours printed (`OnePieceColor`) | 2.3 |
  * | `has_keyword` | `trigger` only, off the field: the card prints a `[Trigger]` (a `trigger` section) | 10.1.5 |
+ *
+ * <a id="autre-que-cette-carte"></a>
+ * **`other_than` with no value** is « other than THIS card » by the convention of the compiler
+ * (`document/ast/selector.md`): « K.O. all Characters other than this Character ». It is judged against the card the
+ * effect comes from, which the reader passes (`$source`); a reader that does not know it — a condition, a cost — reads
+ * it as a gap (`gap()` with `$source` false), never as « any card ».
  *
  * An ALTERNATIVE (`FilterAny`, « with the <Special> or <Wisdom> attribute ») holds when one of its filters does.
  * A comparison is `or_less`, `or_more`, or exactly (`equal`, or none). A filter may be `negated`. Any other filter,
@@ -94,13 +101,19 @@ final readonly class CardFilters
     ) {
     }
 
-    /** What keeps this class from judging `$filter` on a card of `$zone` (null: the field), or null. */
-    public static function gap(Node $filter, ?ZoneKind $zone = null): ?string
+    /**
+     * What keeps this class from judging `$filter` on a card of `$zone` (null: the field), or null — `$source`: the
+     * reader knows the card the effect comes from ([autre que cette carte](#autre-que-cette-carte)).
+     */
+    public static function gap(Node $filter, ?ZoneKind $zone = null, bool $source = false): ?string
     {
         if (isset($filter->data['any'])) {
             return self::anyGap($filter, $zone);
         }
         $name = (string) $filter->string('filter');
+        if (self::thisOne($filter)) {
+            return $source ? null : 'filtre `other_than` sans valeur, la carte de l\'effet inconnue de cette lecture';
+        }
         $read = ['id', 'resolved', 'source', 'filter', 'comparator', 'value', 'negated'];
         $extra = array_diff($filter->filled(), $read);
         if ([] !== $extra || null === self::wanted($filter)) {
@@ -139,6 +152,14 @@ final readonly class CardFilters
         return null;
     }
 
+    /** `other_than` with no value: « other than this card » (selector.md), judged against the effect's card. */
+    private static function thisOne(Node $filter): bool
+    {
+        $plain = [] === array_diff($filter->filled(), ['id', 'resolved', 'source', 'filter', 'negated']);
+
+        return $plain && 'other_than' === $filter->string('filter') && null === ($filter->data['value'] ?? null);
+    }
+
     /** Whether `$selector` designates by a name alone: no category, no zone, a `name` filter (`NAME_ONLY`). */
     public static function nameOnly(Node $selector): bool
     {
@@ -160,14 +181,16 @@ final readonly class CardFilters
 
     /**
      * Whether every filter holds on `$card`, which belongs to `$seat` — each filter read by `gap()` first, for the
-     * zone the card is in.
+     * zone the card is in; `$source` is the identity of the card the effect comes from, when the reader knows it.
      *
      * @param list<Node> $filters
      */
-    public function hold(GameState $state, int $seat, CardInstance $card, array $filters): bool
+    public function hold(GameState $state, int $seat, CardInstance $card, array $filters, ?string $source = null): bool
     {
         foreach ($filters as $filter) {
-            $held = $this->holds($state, $seat, $card, $filter);
+            $held = self::thisOne($filter)
+                ? (null === $source ? null : $card->id !== $source)
+                : $this->holds($state, $seat, $card, $filter);
             if (null === $held) {
                 return false; // no such characteristic (an Event's power, a Leader's cost): not satisfied
             }

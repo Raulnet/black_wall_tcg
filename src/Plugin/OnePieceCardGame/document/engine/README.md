@@ -545,8 +545,9 @@ ses effets résolus : l'attaquant ou la cible n'est plus dans la zone du Leader 
 **Les effets d'une attaque** (`7.1.1.3`, `BattleEffects::whenAttacking()`) : la cible choisie, les effets `[En attaquant]`
 de l'attaquant (fenêtre `when_attacking` de son texte, `10.2.5.1`, et la fenêtre `when` dont l'événement est son
 attaque, [Le K.O.](#en-cas-de-ko)) puis les effets `[Attaque adverse]` des cartes en jeu
-du joueur attaqué (fenêtre `on_opponents_attack`, `10.2.16.1`) entrent dans la file de l'exécuteur, ceux du joueur actif
-d'abord (`8.6.1`) ; plusieurs effets d'un même joueur ouverts ensemble attendent la demande `order`, que le moteur
+du joueur attaqué (fenêtre `on_opponents_attack`, `10.2.16.1`, et la fenêtre `when` dont l'événement est « votre
+adversaire attaque », la « quand vous vous faites attaquer » de `7.1.1.3`) entrent dans la file de l'exécuteur, ceux du
+joueur actif d'abord (`8.6.1`) ; plusieurs effets d'un même joueur ouverts ensemble attendent la demande `order`, que le moteur
 n'écrit pas : ils sont sautés, comme ceux d'une carte jouée. Ils se résolvent avant l'étape de Blocage (`8.6.3`).
 
 <a id="la-puissance"></a>
@@ -816,7 +817,7 @@ l'effet s'exécute, l'action impossible n'est pas réalisée, le reste s'appliqu
 <a id="les-causes"></a>
 
 **Un saut a une cause et un manque.** La cause est `ast` — l'artefact n'est pas lu, ou il lui manque ce qu'un
-exécuteur doit savoir (la source d'un `reveal` après un `look_at`, le `from` d'un `add`, la valeur d'un `other_than`) —
+exécuteur doit savoir (la source d'un `reveal` après un `look_at`, le `from` d'un `add`) —
 ou `moteur` — un verbe, une fenêtre, un coût, une durée, un prédicat ou une forme que le moteur n'exécute pas encore, ou
 une question de règle ouverte. Le manque se dit au grain de la capacité (« verbe `ko` », « coût : `return` », « condition
 d'existence »), jamais « non supporté », avec le nœud de l'artefact où il est apparu. L'ordre : ce que l'artefact n'a
@@ -867,7 +868,8 @@ filtre se juge sur une carte, et la zone ne dit que ce qui s'y lit. `cost` et `p
 (`Play/CurrentCost`, `Battle/CurrentPower`, permanents compris), qui vaut l'imprimée hors du terrain (aucune DON!!
 donnée, aucun effet en cours ne suit une carte qui quitte le terrain, `3.1.6`) ; `base_cost` et `base_power` sur le
 nombre imprimé ou la base qu'un effet en cours fixe (`4.9.2`) ; `state` (redressée, épuisée, `4.4.1`), sur le terrain
-seulement ; `name`, `other_than` d'un nom, `type`, `type_including` (un type qui **contient** le texte, `2.4.3.1`) sur
+seulement ; `name`, `other_than` d'un nom, `other_than` sans valeur — « other than this Character », la carte de
+l'effet, que seule la désignation sur le terrain connaît (`8.4.4.3`, la convention de `selector.md`) —, `type`, `type_including` (un type qui **contient** le texte, `2.4.3.1`) sur
 la face anglaise (`2.1.2`, `2.4`) ; `attribute` (`2.5`), `color` (`2.3`) ; une alternative (`FilterAny`, « with the <Special>
 or <Wisdom> attribute »), tenue quand l'un de ses filtres l'est ; `has_keyword` `[Déclenchement]` hors du
 terrain seulement, lu sur le texte **imprimé** (la carte a une section `trigger`, `10.1.5.1`) et non sur un mot-clef
@@ -922,7 +924,9 @@ any order. » :
 | `place` le reste | `3.1.7`, `3.1.8`, `3.2.3` | « le reste » = les cartes regardées **moins** celles déplacées ; placées au **dessous** du deck dans l'ordre que leur propriétaire choisit — une demande `target` dont chaque réponse est un ordre (« Placer dans cet ordre », une par permutation), aucune pour une seule carte ; la dernière désignée devient la carte du dessous |
 | `trash` le reste | `3.1.7`, `3.5.2` | le même reste, sur le dessus de la Défausse une à une dans l'ordre choisi, la dernière désignée au-dessus |
 
-**La source d'un `reveal` se lit, elle ne se devine jamais** : seule l'anaphore (`refersTo` vers la cible d'un `look_at`
+**Un `reveal` par un seul nom** (« reveal up to 1 [Monkey.D.Luffy] ») désigne parmi les cartes regardées celles de ce
+nom, de toute catégorie (`2.1.2`) : sa zone est celle de l'anaphore, et la question de la zone d'un nom seul ne se pose
+pas. **La source d'un `reveal` se lit, elle ne se devine jamais** : seule l'anaphore (`refersTo` vers la cible d'un `look_at`
 du même effet) dit que la carte révélée est l'une des cartes regardées ; un `reveal` après un `look_at` qui n'a ni
 `refersTo` ni `from` est un manque `ast`, un `reveal` qui n'a qu'un `from` un manque `moteur`. `place` vers le dessus ou
 `top_or_bottom`, et un `look_at` d'une autre zone que le dessus du deck du joueur, sont des manques.
@@ -951,10 +955,14 @@ règle : `2.1.2` dit quelles cartes « [X] » désigne, jamais où elles sont.
 
 <a id="alternative"></a>
 
-**Une alternative** (`choices`, « reveal up to 1 [X] or up to 1 card with … », `8.4.4`) : `EffectCheck` lit **chaque**
-branche avant de toucher l'état — le joueur de l'effet choisit la branche pendant la résolution, et n'offrir que celles
-que le moteur exécute choisirait à sa place ; la première branche qui manque donne le manque, les causes `ast` d'abord.
-Toutes exécutables, la demande d'une branche reste un manque nommé.
+**Une alternative** (`choices`, « reveal up to 1 [X] or up to 1 card with … », `8.4.4` « effectuez l'un des choix »,
+`Resolve/Alternative`) : `EffectCheck` lit **chaque** branche avant de toucher l'état — le joueur de l'effet choisit la
+branche pendant la résolution, et n'offrir que celles que le moteur exécute choisirait à sa place ; la première branche
+qui manque donne le manque, les causes `ast` d'abord ; une branche de plusieurs instructions est un manque. Quand la
+résolution l'atteint, une demande `choice` au joueur de l'effet : « Choisir cette option » (`choose_option=n`) par
+branche, dans l'ordre imprimé ; la branche choisie s'applique à la place de l'alternative (un `reveal` parmi les cartes
+regardées comme tout `reveal` sourcé), et ce qu'elle désigne est aussi celui de l'alternative, pour l'anaphore qui la
+suit (« … and add **it** to your hand »).
 
 <a id="ce-qui-altere-un-ko"></a>
 
@@ -990,6 +998,9 @@ sujet `this`, un auteur de la cause — s'ouvre et est sautée, nommée.
 
 **« When this Leader attacks … »** : la fenêtre `when` dont l'événement est l'attaque de sa carte s'ouvre avec les
 `[En attaquant]` (`7.1.1.3`, `Battle/BattleEffects::whenAttacking()`), sa cible choisie lue contre l'objet de l'événement.
+**« … when your opponent attacks »** s'ouvre sur le terrain du joueur attaqué, avec ses `[Attaque adverse]`, à toute
+attaque de l'adversaire ; « This effect **can** be activated when … » y est sauté avec sa question
+([plus bas](#questions-de-regle-ouvertes)).
 
 **Ce qui n'est pas un K.O.** (`10.2.1.3`) : un Personnage défaussé au sixième (`3.7.6.1`), renvoyé en main ou au deck,
 défaussé par un coût ou par toute autre instruction ne passe pas par `KnockOut` et n'ouvre aucune de ces fenêtres.
@@ -1038,7 +1049,7 @@ concerne pas ; `Play/PlayEffects::playedByEffect()` ouvre son effet dont la fen�
 | `[Principale]` | résolu depuis la Défausse, hors de la phase Principale aussi — exécuté en entier ou sauté avec sa cause | `10.2.3.1.1` |
 | `[Principale]` à coût sans « You may » | sauté, manque `moteur` nommé : rien ne dit qui le paie quand un effet joue la carte | `2.7.3`, `8.3.1` |
 | `[Contre]`, hors d'une étape de Contre | non activé : sa fenêtre n'est pas satisfaite | `10.2.4.1` |
-| `[Contre]`, pendant l'étape de Contre de son joueur | sauté, question de règle : la lecture de l'ADR 0254 le résout, `10.2.4.1.2` l'interdit | `10.2.4.1.2` |
+| `[Contre]`, pendant l'étape de Contre de son joueur | non activé : un effet qui joue une carte n'est pas un effet indiquant « activez [Contre] » | `10.2.4.1.2` |
 
 Le `EffectCheck` de l'effet qui joue ne dépend pas de l'effet de la carte choisie, inconnue avant la désignation : il
 est lu quand il se résout. Un Événement qu'aucune fenêtre ne satisfait va à la Défausse pour rien : c'est le choix de
@@ -1390,7 +1401,7 @@ sauts et ce que chaque réponse changerait dans la [fiche 5.1](../../../../../do
 
 | question | règle | lecture écrite |
 |---|---|---|
-| le `[Contre]` d'un Événement joué par un effet pendant une étape de Contre | `10.2.4.1.2` | l'effet est sauté ([Un Événement joué par un effet](#evenement-joue-par-un-effet)) |
+| « This effect can be activated when your opponent attacks » : automatique ou facultatif | `8.1.2`, `8.1.3.1.1` | l'effet est sauté ([Le K.O.](#en-cas-de-ko)) |
 | ① sans « You may » hors d'une activation | `2.8.4.1`, `8.3.1.5` | l'effet est sauté ([Qui décide de payer](#qui-decide)) |
 | une carte du deck posée en Vie est-elle révélée ? | `11.2.1` | non révélée |
 | deux joueurs qui perdent au même traitement | `9.2.1` | une fin sans vainqueur ([Les deux défaites](#deux-defaites)) |

@@ -22,6 +22,12 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * | `place` | `rest_of_cards` of an earlier `look_at`, `to` the BOTTOM of the player's deck, `any_order` | 3.1.7, 3.1.8 |
  * | `trash` | `rest_of_cards` of an earlier `look_at`, no zone: to the player's trash | 3.1.7, 3.5.2 |
  *
+ * **A `reveal` by a name alone** — « reveal up to 1 [Monkey.D.Luffy] », no category — designates among the cards
+ * looked at the ones of that name, of any category (2.1.2): its zone is the anaphora's, so the question of where a
+ * card designated by its name alone stands (`CardFilters::NAME_ONLY`) does not arise. A `reveal` in the branch of an
+ * alternative (`Alternative`) is read the same; the `add` whose anaphora names the alternative adds what its branch
+ * revealed.
+ *
  * **The source of a `reveal` is read, never guessed**: a `reveal` after a `look_at` that has neither `refersTo` nor
  * `from` is the compiler's gap (`EffectCheck`, cause `ast`); one with a `from` is a gap here, the engine reading the
  * looked cards only through the anaphora. A `place` `top_or_bottom`, or to the top, is a gap: no card of the decks
@@ -74,9 +80,24 @@ final class SearchForms
             if (null !== $referent && $instruction->node('target')?->id() === $referent) {
                 return $instruction->string('verb');
             }
+            if (null !== $referent && $instruction->id() === $referent && Alternative::is($instruction)) {
+                return self::branchesVerb($instruction);
+            }
         }
 
         return null;
+    }
+
+    /** The verb every branch of an alternative performs — each a single instruction —, or null. */
+    private static function branchesVerb(Node $alternative): ?string
+    {
+        $verbs = [];
+        foreach (Alternative::branches($alternative) as $branch) {
+            $verbs[] = 1 === count($branch) ? $branch[0]->string('verb') : null;
+        }
+        $verbs = array_values(array_unique($verbs));
+
+        return 1 === count($verbs) ? $verbs[0] : null;
     }
 
     private static function lookAt(Node $instruction, Node $target): ?string
@@ -102,9 +123,10 @@ final class SearchForms
         if ('look_at' !== self::referent($target->string('refersTo'), $earlier)) {
             return '`reveal` hors d\'une recherche';
         }
+        $named = [] === $target->strings('categories') && CardFilters::nameOnly($target); // 2.1.2, any category
         $gap = self::extra($instruction, self::INSTRUCTION)
             ?? self::extraSelector($target, [...self::SELECTOR, 'filters', 'refersTo'], 'reveal')
-            ?? CardFilters::categoryGap($target->strings('categories'));
+            ?? ($named ? null : CardFilters::categoryGap($target->strings('categories')));
         foreach ($target->nodes('filters') as $filter) {
             $gap ??= CardFilters::gap($filter, ZoneKind::Deck);
         }

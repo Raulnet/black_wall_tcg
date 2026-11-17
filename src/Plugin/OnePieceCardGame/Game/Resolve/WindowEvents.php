@@ -30,7 +30,20 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *   `[On K.O.]` and is a gap;
  * - **this card attacks** (predicate `attacks`, subject `this`): « When this Leader attacks your opponent's Leader »,
  *   the object — the target — read once it is chosen; opened with the [En attaquant] of the attacker (7.1.1.3,
- *   `Battle/BattleEffects::whenAttacking()`), whose place it shares (10.2.5.1).
+ *   `Battle/BattleEffects::whenAttacking()`), whose place it shares (10.2.5.1);
+ * - **your opponent attacks** (predicate `attacks`, subject the player `opponent_player`, no object, no cause): « This
+ *   effect can be activated when your opponent attacks » — the « quand vous vous faites attaquer » of 7.1.1.3, the
+ *   moment of [Attaque adverse] (10.2.16.1: an attack declared by the opponent, once the attacker's effects are
+ *   activated); opened on the attacked seat's field with its `on_opponents_attack` windows, by
+ *   `Battle/BattleEffects::whenAttacking()`, any attack of the opponent's — the attacker and the target are not read.
+ *
+ * <a id="peut-etre-active"></a>
+ * **« This effect can be activated when your opponent attacks »** (« Peut être activé quand votre adversaire
+ * attaque »): the compiler writes the effect automatic (8.1.3.1.1) and marks nothing optional; 8.1.2 makes an effect
+ * whose text says « peut » one its player may choose not to activate. The two readings differ in a game — with
+ * `[Once Per Turn]`, an effect activated on the first attack (even designating nothing) is spent for the turn, one
+ * declined is not (10.2.13.3). Until it is settled, such an effect is opened at its moment and SKIPPED with the
+ * question (`DECLARED`): neither reading is applied for the player.
  */
 #[Draft]
 final readonly class WindowEvents
@@ -38,6 +51,10 @@ final readonly class WindowEvents
     public const string WHEN = 'when';
     public const string KO = 'ko';
     public const string ATTACKS = 'attacks';
+
+    /** « This effect can be activated when your opponent attacks »: automatic, or a choice of its player (8.1.2)? */
+    public const string DECLARED = 'question de règle : « This effect can be activated when your opponent attacks », '
+        . 'automatique (8.1.3.1.1) ou facultatif (8.1.2 « peut ») ?';
 
     private const array EVENT = ['id', 'resolved', 'source', 'subject', 'predicate', 'verb', 'object', 'cause'];
     private const array SUBJECT = ['id', 'resolved', 'source', 'quantity', 'owner', 'categories', 'filters'];
@@ -71,8 +88,9 @@ final readonly class WindowEvents
                 return Gap::engine($gap, $window->node('event')?->id() ?? $effect->id());
             }
         }
+        $event = self::event($effect, self::ATTACKS);
 
-        return null;
+        return null !== $event && self::byOpponent($event) ? Gap::engine(self::DECLARED, $event->id()) : null;
     }
 
     /** What keeps this engine from opening a `when` window justly, or null — read the same by a game and the ledger. */
@@ -124,16 +142,29 @@ final readonly class WindowEvents
         return null === $cause || self::caused($cause, $seat, $byEffectOf);
     }
 
+    /** Whether the subject of an `attacks` event is the opponent of the effect's seat (« your opponent attacks »). */
+    public static function byOpponent(Node $event): bool
+    {
+        return ['opponent_player'] === $event->node('subject')?->strings('categories');
+    }
+
     /**
      * 7.1.1.3 — whether the attack of the battle, its target chosen, is the one `$event` waits for, `$effectCard`
-     * being the card whose effect waits (the subject `this`) and `$seat` its seat.
+     * being the card whose effect waits (the subject `this`) and `$seat` its seat — or, the subject being the
+     * opponent, whether the attacker is the opponent's.
      */
     public static function attacks(GameState $state, int $seat, Node $event, string $effectCard): bool
     {
         $battle = $state->battle;
         $object = $event->node('object');
         $target = $battle?->target;
-        if (null === $battle || null === $target || $battle->attacker !== $effectCard) {
+        if (null === $battle || null === $target) {
+            return false;
+        }
+        if (self::byOpponent($event)) {
+            return null !== $state->activeSeat && $state->activeSeat !== $seat;
+        }
+        if ($battle->attacker !== $effectCard) {
             return false;
         }
         if (null === $object) {
@@ -193,6 +224,14 @@ final readonly class WindowEvents
     private static function attacksGap(Node $event): ?string
     {
         $subject = $event->node('subject');
+        if (null !== $subject && self::byOpponent($event)) {
+            $plain = null === $subject->string('owner') && [] === $subject->nodes('filters')
+                && [] === array_diff($subject->filled(), ['id', 'resolved', 'source', 'categories']);
+
+            return $plain && null === $event->node('object') && null === $event->node('cause')
+                ? null
+                : 'sujet ou objet d\'un événement `attacks` de l\'adversaire';
+        }
         if (null === $subject || 'this' !== $subject->string('owner') || [] !== $subject->nodes('filters')
             || [] === self::zones($subject->strings('categories')) || null !== $event->node('cause')) {
             return 'sujet d\'un événement `attacks`';

@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\OnePieceCardGame\Game\Resolve;
 
+use App\Plugin\OnePieceCardGame\Game\Card\ArtefactFiles;
 use App\Plugin\OnePieceCardGame\Game\LiveGame;
 use App\Plugin\OnePieceCardGame\Game\Play\PlayEffects;
 use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
+use App\Plugin\OnePieceCardGame\Game\State\BattleStep;
 use App\Plugin\OnePieceCardGame\Game\State\DonState;
 use App\Plugin\OnePieceCardGame\Game\State\EffectOutcome;
 use App\Plugin\OnePieceCardGame\Game\State\GameStateInvariants;
@@ -116,6 +118,30 @@ final class EventPlayedByEffectTest extends TestCase
             self::outcomes($done),
         );
         self::replayed($done);
+    }
+
+    /**
+     * Fiche 3.6.8 — OP17-017 played by an effect DURING its player's Counter step: its `[Counter]` is not activated,
+     * by 10.2.4.1.2 (« [Contre] ne peut pas être activé par un effet autre qu'un effet indiquant
+     * « activez [Contre] » », ADR 0254, its last consequence) — no question any more, nothing resolved. The place
+     * is called on the battle of the game moved to its Counter step: no game of the decks plays a card by an effect
+     * at that step.
+     */
+    public function test_an_event_counter_played_by_an_effect_during_a_counter_step_is_not_activated_by_the_rule(): void
+    {
+        [$asked, [, , $gaHa]] = self::blenheimKnockedOut();
+        $battle = $asked->state->battle;
+        self::assertNotNull($battle);
+        $countering = $asked->state->withBattle($battle->withStep(BattleStep::Counter));
+
+        $played = (new PlayEffects(new ArtefactFiles()))->playedByEffect($countering, 1, $gaHa);
+
+        $outcomes = array_map(
+            static fn (EffectOutcome $outcome): array => [$outcome->number, $outcome->status, $outcome->missing],
+            array_slice($played->resolution->outcomes, count($countering->resolution->outcomes)),
+        );
+        self::assertSame([[self::GA_HA, EffectOutcome::NOT_ACTIVATED, '10.2.4.1.2']], $outcomes);
+        self::assertSame($countering->resolution->queue, $played->resolution->queue, 'nothing queued');
     }
 
     /** Izo chosen: a Character, placed active in the Character area as before (3.7.3). */

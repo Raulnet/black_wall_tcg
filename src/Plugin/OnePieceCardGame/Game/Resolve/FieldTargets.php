@@ -34,7 +34,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * to n (4.8.1); `all` — every card, no choice; none — the one card `this` or the one Leader, or the anaphora's cards.
  * No legal card is not a skip: the instruction is not carried out (1.3.2).
  *
- * The filters are `CardFilters`'. Any other side, category, quantity or key is a gap named by `gap()`.
+ * The filters are `CardFilters`', the card of the effect known to them (« other than this Character »). Any other
+ * side, category, quantity or key is a gap named by `gap()`.
  */
 #[Draft]
 final readonly class FieldTargets
@@ -79,7 +80,7 @@ final readonly class FieldTargets
             return sprintf('propriétaire `%s` d\'une cible de `%s`', $owner, $verb);
         }
         foreach ($target->nodes('filters') as $filter) {
-            $gap = CardFilters::gap($filter);
+            $gap = CardFilters::gap($filter, null, true);
             if (null !== $gap) {
                 return sprintf('%s sur `%s`', $gap, $verb);
             }
@@ -150,7 +151,8 @@ final readonly class FieldTargets
             foreach ($zones as $zone) {
                 foreach ($state->seat($side)->zone($zone)->cards as $card) {
                     $mine = 'this' !== $owner || $card->id === $current->effect->card;
-                    if ($mine && $this->filters->hold($state, $side, $card, $target->nodes('filters'))) {
+                    $filters = $target->nodes('filters');
+                    if ($mine && $this->filters->hold($state, $side, $card, $filters, $current->effect->card)) {
                         $designated[] = $card->id;
                     }
                 }

@@ -145,7 +145,7 @@ final class DraftRules
             new LegalActionSources([
                 new FirstOrSecondSource(), new MulliganSource(), new EndMainPhaseSource(), new GiveDonSource(),
                 new PlayCardSource($playable, $readers->cost, $mains), new PaySource(), new DiscardCharacterSource(),
-                ...self::effectSources($resolving, $readers), ...self::costSources($activated, $stage, $plan),
+                ...self::effectSources($resolving, $readers, $stage), ...self::costSources($activated, $stage, $plan),
                 ...self::battleSources($rights, $choices, $values, $events),
             ]),
             new PaymentGestures($readers->cost, new CostGestures($stage, $plan), $mains),
@@ -198,14 +198,14 @@ final class DraftRules
     }
 
     /**
-     * 8.4.4, 8.1.2, 8.1.3.4.1 — what an effect that resolves asks: its targets, its « vous pouvez », and the
-     * replacement of a K.O. (fiche 3.6.5).
+     * 8.4.4, 8.1.2, 8.1.3.4.1 — what an effect that resolves asks: its targets, its « vous pouvez », the branch of an
+     * alternative, and the replacement of a K.O. (fiche 3.6.5).
      *
      * @return list<LegalActionSource>
      */
-    private static function effectSources(ResolvingEffects $resolving, Readers $readers): array
+    private static function effectSources(ResolvingEffects $resolving, Readers $readers, CostStage $stage): array
     {
-        return [new TargetSource($resolving, $readers->verbs), new ChoiceSource(),
+        return [new TargetSource($resolving, $readers->verbs), new ChoiceSource($resolving, $stage),
             new ReplacementSource($readers->replacements)];
     }
 

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Tests\Plugin\OnePieceCardGame\Game\Coverage;
 
 use App\Plugin\OnePieceCardGame\Game\Coverage\RuleQuestions;
-use App\Plugin\OnePieceCardGame\Game\Play\PlayEffects;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -32,7 +31,6 @@ final class RuleQuestionsTest extends TestCase
             self::assertStringContainsString($label, $sources);
             self::assertTrue(RuleQuestions::isQuestion($label));
         }
-        self::assertTrue(RuleQuestions::isQuestion(PlayEffects::COUNTER_QUESTION));
         self::assertFalse(RuleQuestions::isQuestion('verbe `activate`'));
     }
 }
