@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**240 ADR.**
+**241 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -246,3 +246,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0260](0260-un-degat-de-double-attack-one-piece-est-un-seul-degat-de-deux-remplace-en-entier.md) | 2026-11-21 | acceptée | Le dégât d'une `[Double Attack]` One Piece est un seul dégât de 2, remplacé en entier |
 | [0261](0261-une-carte-one-piece-qui-ne-peut-pas-etre-epuisee-ne-peut-ni-attaquer-ni-bloquer.md) | 2026-11-21 | acceptée | Une carte One Piece qui « ne peut pas être épuisée » ne peut ni attaquer ni bloquer |
 | [0262](0262-les-seuls-personnages-one-piece-sur-un-terrain-sans-personnage-la-condition-est-fausse.md) | 2026-11-21 | acceptée | « Les seuls Personnages … » One Piece : sur un terrain sans Personnage, la condition est fausse |
+| [0263](0263-un-effet-one-piece-dont-le-si-est-faux-n-est-pas-propose.md) | 2026-11-21 | acceptée | Un effet One Piece dont le « si » est faux n'est pas proposé |
