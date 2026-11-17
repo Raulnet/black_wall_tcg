@@ -254,7 +254,8 @@ final class PlayTest extends TestCase
         self::assertSame(1, $played->log->count() - $game->log->count());
         self::assertSame(['rest' => 0, 'return' => [], 'cards' => []], $played->log->facts[0]->payment->toArray());
         self::assertSame($card, $played->state->seat($seat)->zone(ZoneKind::Character)->ids()[0]);
-        self::assertSame(RequestKind::Main, $referee->offer($played)?->request->kind);
+        $kind = $referee->offer($played)?->request->kind;
+        self::assertNotSame(RequestKind::Pay, $kind, 'its [On Play] may ask, never a payment');
     }
 
     /**

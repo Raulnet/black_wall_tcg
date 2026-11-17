@@ -60,6 +60,7 @@ final readonly class ResolveEffects implements Procedure
         private Conditions $conditions,
         private CostStage $costs,
         private CostPlan $plan,
+        private Verbs $verbs,
     ) {
     }
 
@@ -115,8 +116,9 @@ final readonly class ResolveEffects implements Procedure
             return [null, EffectOutcome::notActivated($queued, '8.1.3.1.3')];
         }
         $effect = $this->effects->effect($queued);
+        $verbs = EffectCheck::verbs($effect);
         $gap = $this->check->gap($effect)
-            ?? $this->interference->gap($state, EffectCheck::verbs($effect), $queued->seat);
+            ?? $this->interference->gap($state, $verbs, $queued->seat, self::windows($queued, $effect));
         if (null !== $gap) {
             return [null, EffectOutcome::skipped($queued, $gap->cause, $gap->missing, $gap->node)];
         }
@@ -133,6 +135,17 @@ final readonly class ResolveEffects implements Procedure
         return $this->plan->payable($state, $queued->seat, $queued->card, $parts)
             ? [new ResolvingEffect($queued), null]
             : [null, EffectOutcome::notActivated($queued, '8.3.1.3')];
+    }
+
+    /**
+     * The windows of the effect resolving, for an invalidation of one window's effects (8.2.1.1): those its artefact
+     * prints — none for a [Déclenchement], which is no window of its text.
+     *
+     * @return list<string>
+     */
+    private static function windows(QueuedEffect $queued, CompiledEffect $effect): array
+    {
+        return CompiledEffect::TRIGGER === $queued->window ? [] : $effect->windows();
     }
 
     /**
@@ -186,7 +199,7 @@ final readonly class ResolveEffects implements Procedure
         $target = (string) $instruction->node('target')?->id();
         $ids = $current->designated[$target] ?? null;
         if (null === $ids) {
-            $pick = Verbs::pick($state, $seat, $instruction);
+            $pick = $this->verbs->pick($state, $current, $instruction);
             $ids = $pick->only();
             if (null === $ids) {
                 $most = [] === $pick->sizes ? 0 : max($pick->sizes);
@@ -195,7 +208,7 @@ final readonly class ResolveEffects implements Procedure
                 return $state->withPending($pending);
             }
         }
-        $state = Verbs::apply($state, $seat, $instruction, $ids);
+        $state = $this->verbs->apply($state, $current, $instruction, $ids);
 
         return StateResolution::replaced(
             $state,

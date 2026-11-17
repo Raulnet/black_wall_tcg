@@ -13,7 +13,6 @@ use App\Plugin\OnePieceCardGame\Game\Battle\BlockApplier;
 use App\Plugin\OnePieceCardGame\Game\Battle\BlockSource;
 use App\Plugin\OnePieceCardGame\Game\Battle\BlockStep;
 use App\Plugin\OnePieceCardGame\Game\Battle\CounterStep;
-use App\Plugin\OnePieceCardGame\Game\Battle\CurrentPower;
 use App\Plugin\OnePieceCardGame\Game\Battle\DamageStep;
 use App\Plugin\OnePieceCardGame\Game\Battle\DeclareAttackSource;
 use App\Plugin\OnePieceCardGame\Game\Battle\DefenderChoices;
@@ -34,13 +33,12 @@ use App\Plugin\OnePieceCardGame\Game\Cost\CostGestures;
 use App\Plugin\OnePieceCardGame\Game\Cost\CostPlan;
 use App\Plugin\OnePieceCardGame\Game\Cost\CostStage;
 use App\Plugin\OnePieceCardGame\Game\Cost\CostTargetSource;
-use App\Plugin\OnePieceCardGame\Game\Effect\CurrentKeywords;
+use App\Plugin\OnePieceCardGame\Game\Effect\Readers;
 use App\Plugin\OnePieceCardGame\Game\End\ConcessionApplier;
 use App\Plugin\OnePieceCardGame\Game\End\RuleProcessing;
 use App\Plugin\OnePieceCardGame\Game\Fact\ComposedFactApplier;
 use App\Plugin\OnePieceCardGame\Game\GiveDon\GiveDonApplier;
 use App\Plugin\OnePieceCardGame\Game\GiveDon\GiveDonSource;
-use App\Plugin\OnePieceCardGame\Game\Play\CurrentCost;
 use App\Plugin\OnePieceCardGame\Game\Play\DiscardCharacterSource;
 use App\Plugin\OnePieceCardGame\Game\Play\PaymentGestures;
 use App\Plugin\OnePieceCardGame\Game\Play\PaySource;
@@ -52,7 +50,6 @@ use App\Plugin\OnePieceCardGame\Game\Procedure\Advance;
 use App\Plugin\OnePieceCardGame\Game\Request\LegalActionSource;
 use App\Plugin\OnePieceCardGame\Game\Request\LegalActionSources;
 use App\Plugin\OnePieceCardGame\Game\Resolve\ChoiceSource;
-use App\Plugin\OnePieceCardGame\Game\Resolve\Conditions;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EffectAnswerApplier;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EffectCheck;
 use App\Plugin\OnePieceCardGame\Game\Resolve\Interference;
@@ -97,19 +94,19 @@ final class DraftRules
     public static function referee(PrintedCards $cards, CompiledTexts $texts = new ArtefactFiles()): Referee
     {
         $effects = new TurnEffects();
-        $cost = new CurrentCost($cards);
+        $readers = Readers::of($cards, $texts);
+        $cost = $readers->cost;
         $playable = new PlayableCards($cards, $texts);
         $battle = new BattleEffects();
-        $keywords = new CurrentKeywords($texts);
         $unknown = new UnknownPowers(new PrintedPower($cards));
-        $choices = new DefenderChoices($keywords, $unknown, $texts);
-        $rights = new AttackRights($unknown, $keywords);
+        $choices = new DefenderChoices($readers->keywords, $unknown, $texts);
+        $rights = new AttackRights($unknown, $readers->keywords);
         $resolving = new ResolvingEffects($texts);
         $plan = new CostPlan($cards);
         $stage = new CostStage($resolving);
         $costs = new CostApplier($plan);
-        $check = new EffectCheck($conditions = new Conditions($cards));
-        $activated = new ActivatedEffects($texts, $check, new Interference($texts), $plan);
+        $check = new EffectCheck($conditions = $readers->conditions);
+        $activated = new ActivatedEffects($texts, $check, $interference = new Interference($texts), $plan);
 
         return new Referee(
             new ComposedFactApplier(
@@ -119,18 +116,18 @@ final class DraftRules
                 new PlayApplier($playable, $cost, new PlayEffects($texts)),
                 new BattleApplier($rights),
                 new ConcessionApplier(),
-                new EffectAnswerApplier($resolving, $stage, $costs),
+                new EffectAnswerApplier($resolving, $stage, $costs, $readers->verbs),
                 new ActivationApplier($activated, $costs),
                 new BlockApplier($choices, $battle),
                 new TriggerApplier($texts),
             ),
             new Advance(new RuleProcessing(), [
                 new ShuffleAndDesignate(), new OpeningHands(), new LifeAndFirstTurn($cards),
-                new ResolveEffects($resolving, $check, new Interference($texts), $conditions, $stage, $plan),
+                new ResolveEffects($resolving, $check, $interference, $conditions, $stage, $plan, $readers->verbs),
                 new TriggerAftermath(),
                 new RefreshPhase($effects), new DrawPhase(), new DonPhase($effects), new MainRequest(),
                 new AttackStep($battle), new BlockStep($choices), new CounterStep($choices),
-                new DamageStep(new CurrentPower($cards), new LeaderDamage($choices), $keywords),
+                new DamageStep($readers->power, new LeaderDamage($choices), $readers->keywords),
                 new EndOfBattle($battle),
                 new EndPhase($effects),
             ]),
@@ -138,7 +135,8 @@ final class DraftRules
                 new FirstOrSecondSource(), new MulliganSource(), new EndMainPhaseSource(), new GiveDonSource(),
                 new PlayCardSource($playable, $cost), new PaySource(), new DiscardCharacterSource(),
                 new DeclareAttackSource($rights), new AttackTargetSource($rights),
-                new TargetSource($resolving), new ChoiceSource(), new BlockSource($choices), new TriggerSource(),
+                new TargetSource($resolving, $readers->verbs), new ChoiceSource(), new BlockSource($choices),
+                new TriggerSource(),
                 ...self::costSources($activated, $stage, $plan),
             ]),
             new PaymentGestures($cost, new CostGestures($stage, $plan)),

@@ -8,7 +8,8 @@ use App\Plugin\OnePieceCardGame\Game\Card\Node;
 use App\Plugin\OnePieceCardGame\Game\Draft;
 
 /**
- * The FORMS of the three verbs this engine executes, as the artefact writes them — and the gap for any other form.
+ * The FORMS of the verbs this engine executes, as the artefact writes them — and the gap for any other form. The
+ * instructions that act on a card of the field are `FieldVerbForms`'; the three below are this class'.
  *
  * <a id="les-formes"></a>
  * | verb | form read | rule |
@@ -28,7 +29,7 @@ use App\Plugin\OnePieceCardGame\Game\Draft;
 #[Draft]
 final class VerbForms
 {
-    public const array VERBS = ['draw', 'trash', 'add'];
+    public const array VERBS = ['draw', 'trash', 'add', ...FieldVerbForms::VERBS];
 
     private const array INSTRUCTION = ['id', 'resolved', 'source', 'link', 'optional', 'condition', 'verb', 'target'];
     private const array SELECTOR = ['id', 'resolved', 'source', 'quantity', 'categories'];
@@ -37,6 +38,11 @@ final class VerbForms
     {
         $verb = (string) $instruction->string('verb');
         $node = $instruction->id();
+        if (self::onField($instruction)) {
+            $field = FieldVerbForms::gap($instruction);
+
+            return null === $field ? null : Gap::engine($field, $instruction->node('target')?->id() ?? $node);
+        }
         $target = $instruction->node('target');
         if (null === $target) {
             return Gap::engine(sprintf('`%s` sans cible', $verb), $node);
@@ -52,6 +58,15 @@ final class VerbForms
         $selector = self::selector($verb, $target);
 
         return null === $selector ? null : Gap::engine($selector, $target->id() ?? $node);
+    }
+
+    /** Whether the instruction acts on a card of the field: `FieldVerbForms`' verbs, or the predicate `gains` alone. */
+    public static function onField(Node $instruction): bool
+    {
+        $verb = $instruction->string('verb');
+
+        return in_array($verb, FieldVerbForms::VERBS, true)
+            || (null === $verb && FieldVerbForms::GAINS === $instruction->string('predicate'));
     }
 
     /** The cards a selector of these verbs designates: `card` or `don_card`. */

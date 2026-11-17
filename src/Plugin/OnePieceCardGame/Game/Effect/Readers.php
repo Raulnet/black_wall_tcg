@@ -1,0 +1,62 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\OnePieceCardGame\Game\Effect;
+
+use App\Plugin\OnePieceCardGame\Game\Battle\CurrentPower;
+use App\Plugin\OnePieceCardGame\Game\Card\CompiledTexts;
+use App\Plugin\OnePieceCardGame\Game\Card\PrintedCards;
+use App\Plugin\OnePieceCardGame\Game\Draft;
+use App\Plugin\OnePieceCardGame\Game\Play\CurrentCost;
+use App\Plugin\OnePieceCardGame\Game\Resolve\Conditions;
+use App\Plugin\OnePieceCardGame\Game\Resolve\FieldFilters;
+use App\Plugin\OnePieceCardGame\Game\Resolve\FieldTargets;
+use App\Plugin\OnePieceCardGame\Game\Resolve\Verbs;
+
+/**
+ * 8.1.3.3, 1.3.6 — the readers of what a card IS now (its cost, its power, its keywords), the conditions that read
+ * them and the verbs that designate by them, composed ONCE so that every rule of a Draft asks the same ones: the
+ * offer, the payment, the battle, the executor.
+ *
+ * <a id="la-composition"></a>
+ * **Two layers of permanents** (`FieldPermanents`): the conditions of the first read no existence, and the costs and
+ * powers an existence condition reads go through it; the second — the one everything else reads — evaluates every
+ * condition `Conditions` knows. A permanent whose condition reads a cost never modifies a cost (`PermanentReading`):
+ * the two layers then give the same costs, and no reading loops.
+ */
+#[Draft]
+final readonly class Readers
+{
+    public function __construct(
+        public CurrentCost $cost,
+        public CurrentPower $power,
+        public CurrentKeywords $keywords,
+        public Conditions $conditions,
+        public Verbs $verbs,
+    ) {
+    }
+
+    public static function of(PrintedCards $cards, CompiledTexts $texts): self
+    {
+        $counts = new FieldCounts($texts);
+        $first = new FieldPermanents($texts, new Conditions($cards));
+        $existence = new FieldFilters(
+            $cards,
+            new CurrentCost($cards, $first, $counts),
+            new CurrentPower($cards, $first, $counts),
+        );
+        $conditions = new Conditions($cards, $existence);
+        $permanents = new FieldPermanents($texts, $conditions);
+        $cost = new CurrentCost($cards, $permanents, $counts);
+        $power = new CurrentPower($cards, $permanents, $counts);
+
+        return new self(
+            $cost,
+            $power,
+            new CurrentKeywords($texts, $permanents),
+            $conditions,
+            new Verbs(new FieldTargets(new FieldFilters($cards, $cost, $power))),
+        );
+    }
+}

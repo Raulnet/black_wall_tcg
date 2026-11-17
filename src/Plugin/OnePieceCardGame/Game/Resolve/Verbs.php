@@ -12,11 +12,14 @@ use App\Plugin\OnePieceCardGame\Game\State\CardZone;
 use App\Plugin\OnePieceCardGame\Game\State\DonCard;
 use App\Plugin\OnePieceCardGame\Game\State\DonState;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
+use App\Plugin\OnePieceCardGame\Game\State\ResolvingEffect;
 use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
 
 /**
- * The three verbs, APPLIED — what each instruction of a form `VerbForms` accepts chooses from (`pick()`) and does
- * (`apply()`), on the seat of the effect (8.4.4.3: with no actor, the player of the effect).
+ * The verbs, APPLIED — what each instruction of a form `VerbForms` accepts chooses from (`pick()`) and does
+ * (`apply()`), on the seat of the effect (8.4.4.3: with no actor, the player of the effect). The instructions that act
+ * on a card of the field (`FieldVerbForms::VERBS`, the predicate `gains`) designate through `FieldTargets` and apply
+ * through `FieldVerbs`; the three below are this class'.
  *
  * <a id="les-verbes"></a>
  * - **`draw`** (4.5.1, 4.5.3) — the top cards of the deck to the hand, hidden, no choice. 1.3.2: from a deck shorter
@@ -32,10 +35,19 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * 1.3.2 holds everywhere: what cannot be done is not done, and the rest is done as far as possible.
  */
 #[Draft]
-final class Verbs
+final readonly class Verbs
 {
-    public static function pick(GameState $state, int $seat, Node $instruction): Pick
+    public function __construct(private FieldTargets $field)
     {
+    }
+
+    public function pick(GameState $state, ResolvingEffect $current, Node $instruction): Pick
+    {
+        $target = $instruction->node('target');
+        if (null !== $target && VerbForms::onField($instruction)) {
+            return $this->field->pick($state, $current, $target, FieldVerbForms::verb($instruction));
+        }
+        $seat = $current->effect->seat;
         $quantity = $instruction->node('target')?->node('quantity');
         $value = (int) $quantity?->int('value');
         $upTo = 'up_to_n' === $quantity?->string('quantity');
@@ -51,8 +63,13 @@ final class Verbs
     }
 
     /** @param list<string> $ids what the instruction designates, chosen or the one possible */
-    public static function apply(GameState $state, int $seat, Node $instruction, array $ids): GameState
+    public function apply(GameState $state, ResolvingEffect $current, Node $instruction, array $ids): GameState
     {
+        if (VerbForms::onField($instruction)) {
+            return FieldVerbs::apply($state, $current->effect, $instruction, $ids);
+        }
+        $seat = $current->effect->seat;
+
         return match (true) {
             'draw' === $instruction->string('verb') => $state->withSeat(Draw::cards($state->seat($seat), count($ids))),
             'trash' === $instruction->string('verb') => self::trashed($state, $seat, $ids),

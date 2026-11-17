@@ -24,17 +24,20 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * - **your Leader HAS an attribute or a type** (`your leader has attribute=sagesse`, `type={X}`): the attribute
  *   (2.5) among the printed ones, the type (2.4) equal to one printed on the English face, the artefact's references
  *   being English (ADR 0208).
- * A leaf may be `negated`. « There is a Character with a cost of 12 or more » (existence, `is` without object) and
- * every `is` are NOT evaluated: the first reads a cost that the permanent effects modify
- * (`Effect/PermanentEffects`, still empty), the second has no form the schema documents.
+ * - **an `is`**: the existence of a Character on the field and the Leader's name, `IsConditions`'.
+ * A leaf may be `negated`.
  */
 #[Draft]
 final readonly class Conditions
 {
     private const array COUNTED = ['life_card', 'character', 'card', 'don_card'];
 
-    public function __construct(private PrintedCards $cards)
+    private IsConditions $is;
+
+    /** `$field`: what reads an existence condition (`IsConditions`); with none, an existence is a gap. */
+    public function __construct(private PrintedCards $cards, ?FieldFilters $field = null)
     {
+        $this->is = new IsConditions($cards, $field);
     }
 
     public function gap(Node $condition): ?Gap
@@ -50,10 +53,11 @@ final readonly class Conditions
             return Gap::engine(sprintf('champ `%s` d\'une condition', implode('`, `', $extra)), $node);
         }
         $predicate = $condition->string('predicate');
+        if ('is' === $predicate) {
+            return $this->is->gap($condition);
+        }
         if ('has' !== $predicate) {
-            return Gap::engine(null === $condition->node('object') && 'is' === $predicate
-                ? 'condition d\'existence (`is` sans objet)'
-                : sprintf('condition `%s`', $predicate ?? 'sans prédicat'), $node);
+            return Gap::engine(sprintf('condition `%s`', $predicate ?? 'sans prédicat'), $node);
         }
 
         return null !== $this->player($condition) ? $this->countGap($condition) : $this->leaderGap($condition);
@@ -71,9 +75,11 @@ final readonly class Conditions
             return 'and' === $operator ? !in_array(false, $values, true) : in_array(true, $values, true);
         }
         $player = $this->player($condition);
-        $held = null === $player
-            ? $this->leaderHas($state, $seat, $condition)
-            : $this->counts($state, $seat, $player, $condition);
+        $held = match (true) {
+            'is' === $condition->string('predicate') => $this->is->holds($state, $seat, $condition),
+            null === $player => $this->leaderHas($state, $seat, $condition),
+            default => $this->counts($state, $seat, $player, $condition),
+        };
 
         return $held !== (true === ($condition->data['negated'] ?? false));
     }

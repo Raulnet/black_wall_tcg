@@ -23,6 +23,7 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * - **a prohibition** (`cannot`, 8.1.3.3) of one of the verbs the effect performs, or of an unnamed verb;
  * - **a replacement** (8.1.3.4) of an event the effect would cause, or whose event the artefact did not read;
  * - **a permanent effect the artefact did not read**: it could say any of the three.
+ * A K.O. is also a « leave » (4.11.2): an effect that K.O.s meets the prohibitions and replacements of `leave`.
  * Each is a gap — `moteur` for the first three (fiche 3.6 writes `negate` and `cannot`, 3.3 and 3.6 the
  * replacements), `ast` for the last — and the effect is skipped. A permanent effect of another kind (`gains`,
  * `give_modifier`) does not touch the three verbs written here.
@@ -35,11 +36,16 @@ final readonly class Interference
     }
 
     /**
-     * @param list<string> $verbs the verbs the effect about to resolve performs
-     * @param int          $seat  the seat whose effect it is
+     * @param list<string>      $verbs   the verbs the effect about to resolve performs
+     * @param int               $seat    the seat whose effect it is
+     * @param list<string>|null $windows its windows (`on_play`…) when known: an invalidation of the effects of one
+     *                                   window concerns only those (8.2.1.1)
      */
-    public function gap(GameState $state, array $verbs, int $seat): ?Gap
+    public function gap(GameState $state, array $verbs, int $seat, ?array $windows = null): ?Gap
     {
+        if (in_array('ko', $verbs, true)) {
+            $verbs[] = 'leave'; // 4.11.2: a K.O. moves the card from its zone to another — it « leaves » the field
+        }
         foreach ($state->seats as $side) {
             $concerned = [
                 'your' => $side->seat === $seat,
@@ -48,7 +54,7 @@ final readonly class Interference
             foreach ([ZoneKind::Leader, ZoneKind::Character, ZoneKind::Stage] as $zone) {
                 foreach ($side->zone($zone)->cards as $card) {
                     foreach ($this->texts->effects($card->cardNumber) as $effect) {
-                        $gap = $this->of($effect, $verbs, $concerned);
+                        $gap = $this->of($effect, $verbs, $concerned, $windows);
                         if (null !== $gap) {
                             return $gap;
                         }
@@ -64,8 +70,9 @@ final readonly class Interference
      * @param list<string>         $verbs
      * @param array<string, bool>  $concerned whether an owner `your` / `opponents` of the effect in play names the
      *                                        seat of the effect about to resolve
+     * @param list<string>|null    $windows
      */
-    private function of(CompiledEffect $effect, array $verbs, array $concerned): ?Gap
+    private function of(CompiledEffect $effect, array $verbs, array $concerned, ?array $windows): ?Gap
     {
         $category = $effect->node->string('category');
         $where = sprintf('%s %s', $effect->number, $effect->id());
@@ -83,7 +90,7 @@ final readonly class Interference
             return $this->replacement($effect->node->node('replaces'), $verbs, $where);
         }
         foreach ($effect->instructions() as $instruction) {
-            $gap = $this->permanent($instruction, $verbs, $where, $concerned);
+            $gap = $this->permanent($instruction, $verbs, $where, $concerned, $windows);
             if (null !== $gap) {
                 return $gap;
             }
@@ -95,13 +102,15 @@ final readonly class Interference
     /**
      * @param list<string>        $verbs
      * @param array<string, bool> $concerned
+     * @param list<string>|null   $windows
      */
-    private function permanent(Node $instruction, array $verbs, string $where, array $concerned): ?Gap
+    private function permanent(Node $instruction, array $verbs, string $where, array $concerned, ?array $windows): ?Gap
     {
         $verb = $instruction->string('verb');
         $predicate = $instruction->string('predicate');
         $owner = $instruction->node('target')?->string('owner');
-        if (('negate' === $verb || 'negate' === $predicate) && ($concerned[(string) $owner] ?? true)) {
+        $negates = ('negate' === $verb || 'negate' === $predicate) && self::window($instruction, $windows);
+        if ($negates && ($concerned[(string) $owner] ?? true)) {
             return Gap::engine('invalidation (`negate`) en jeu', $where);
         }
         if ('cannot' === $predicate && (null === $verb || in_array($verb, $verbs, true))) {
@@ -109,6 +118,26 @@ final readonly class Interference
         }
 
         return null;
+    }
+
+    /**
+     * Whether an invalidation may concern an effect of these windows: one whose target is the effects of ONE window
+     * (« Your [On Play] effects are negated »: `effect` filtered `has_keyword` `on_play`) concerns only an effect that
+     * opens on it; any other target, or windows unknown, may concern any effect.
+     *
+     * @param list<string>|null $windows
+     */
+    private static function window(Node $instruction, ?array $windows): bool
+    {
+        $target = $instruction->node('target');
+        $filters = $target?->nodes('filters') ?? [];
+        if (null === $windows || ['effect'] !== $target?->strings('categories') || 1 !== count($filters)
+            || 'has_keyword' !== $filters[0]->string('filter') || true === ($filters[0]->data['negated'] ?? false)) {
+            return true;
+        }
+        $keyword = $filters[0]->node('value')?->string('keyword');
+
+        return null === $keyword || in_array($keyword, $windows, true);
     }
 
     /** @param list<string> $verbs */

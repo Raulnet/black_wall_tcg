@@ -45,8 +45,8 @@ une classe qui le porte.
 | `Game/Policy/` | le contrat d'une politique de siège CPU et `random_legal` ([Jouer une partie](#jouer-une-partie)) |
 | `Game/Run/`, `Game/Console/` | une partie jouée en mémoire, sa trace, et la commande `onepiece:game:draft` ([Jouer une partie](#jouer-une-partie)) |
 | `Game/Battle/` | le combat en cinq étapes, `7.1`, la lecture de la puissance, le blocage et le `[Déclenchement]` ([Le combat](#combat), [Les mots-clefs](#mots-clefs)) |
-| `Game/Effect/` | la valeur dérivée, la lecture des mots-clefs d'effet et les deux ports des permanents et des `Count`, encore vides ([Les effets en cours](#effets-en-cours), [Les mots-clefs](#mots-clefs)) |
-| `Game/Resolve/` | l'exécuteur d'effets : la vérification, l'ordre de résolution, les conditions, les verbes, les réponses à un effet qui demande ([L'exécuteur](#executeur)) |
+| `Game/Effect/` | la valeur dérivée, la lecture des mots-clefs d'effet, les effets permanents lus et les `Count` comptés, et la composition de ces lecteurs (`Readers`) ([Les effets en cours](#effets-en-cours), [Les mots-clefs](#mots-clefs)) |
+| `Game/Resolve/` | l'exécuteur d'effets : la vérification, l'ordre de résolution, les conditions, les verbes, ce qu'un effet désigne sur le terrain, les réponses à un effet qui demande ([L'exécuteur](#executeur), [Le terrain](#terrain)) |
 | `Game/Cost/` | les coûts d'effet et l'activation, `8.3` et `6.5.4` : lire un coût, le payer, `[Activation : Principale]`, `[Une fois par tour]` ([Les coûts d'effet](#couts-d-effet)) |
 | `Game/End/` | le traitement des règles et ses deux défaites, `9.1`, `9.2.1`, et l'abandon, `1.2.3` ([La fin de partie](#fin-de-partie)) |
 
@@ -553,12 +553,10 @@ façons, lues de la même manière :
   restrictions tient : `[Votre tour]` (`10.2.11.1`), `[Tour adverse]` (`10.2.12.1`), `[DON!! xX]` — X DON!! données à
   la carte ou plus (`10.2.9.1`) ; une restriction que la lecture ne sait pas lire laisse le mot-clef éteint, jamais
   allumé ;
-- **accordé** : un effet en cours dont la modification est le mot-clef (`ModifiedValue::Keyword`), avec sa durée.
-
-Un permanent qui **donne** un mot-clef sous une condition (« If …, this Character gains [Blocker] », prédicat `gains`)
-et le mot-clef qu'un effet résolu **produit** (« gains [Rush] during this turn ») ne sont pas encore écrits : le premier
-est un permanent à instruction, le second demande de désigner une carte du terrain, deux capacités de la fiche 3.6 ;
-l'exécuteur saute toujours le prédicat `gains` avec sa cause.
+- **accordé** : un effet en cours dont la modification est le mot-clef (`ModifiedValue::Keyword`), avec sa durée — le
+  mot-clef qu'un effet résolu **produit** (« gains [Rush] during this turn », [Le terrain](#terrain)) ; ou un effet
+  permanent qui le **donne** tant que sa condition tient (« If …, this Character gains [Blocker] »), lu par le port des
+  permanents comme la puissance et le coût ([Les permanents](#permanents)).
 
 | mot-clef | règle | ce que le moteur fait | où |
 |---|---|---|---|
@@ -590,8 +588,8 @@ la Vie et n'est dans **aucune zone** : `State/NoZone` la tient dans `EffectResol
 elle est la source, et chaque effet de sa section `trigger` entre dans la file de l'exécuteur, fenêtre `trigger`. Il est
 exécuté ou **sauté** avec sa cause comme tout effet ; le choix reste celui du joueur, et la carte suit `10.1.5.3` dans
 les deux cas : dès qu'aucun de ses effets n'attend ni ne se résout, `Resolve/TriggerAftermath` la pose sur le dessus de
-la Défausse de son propriétaire. « Play this card » est l'indication contraire de `10.1.5.3` ; le verbe `play` est
-celui de la fiche 3.6, si bien qu'un tel effet est sauté et sa carte défaussée. L'étape de Dégâts reprend ensuite au
+la Défausse de son propriétaire. « Play this card » est l'indication contraire de `10.1.5.3` ; le verbe `play` attend
+une question de règle ([Le terrain](#play-par-effet)), si bien qu'un tel effet est sauté et sa carte défaussée. L'étape de Dégâts reprend ensuite au
 dégât suivant (`Battle::$damages`), ou finit le combat.
 
 ## La fin de partie
@@ -706,9 +704,17 @@ calcul sur le coût (`2.7.6`, `4.9.2.2`), négatif pendant le calcul et lu zéro
 <a id="permanents"></a>
 
 **Les effets permanents** (`8.1.3.3`) ne se résolvent pas et ne laissent rien dans l'état : ils se lisent à chaque
-calcul par le port `Effect/PermanentEffects` ; `NoPermanentEffects` n'en rend aucun — un permanent des decks se lit à
-travers d'autres permanents (`8.1.3.3.5`) et une condition d'existence, et la fiche 3.6 l'écrit en entier. Un `Count`
-se compte par le port `Effect/CountedValues` ; `NoCountedValues` lève, aucune règle n'en produisant encore.
+lecture d'une puissance, d'un coût ou d'un mot-clef par le port `Effect/PermanentEffects`, qu'`Effect/FieldPermanents`
+remplit — valides tant que leur carte est dans sa zone du Leader, de Personnage ou de Lieu, que leurs restrictions
+tiennent (`Cost/Restrictions`) et que leur condition tient (`8.1.3.3.2`, `8.1.3.3.4`, `Resolve/Conditions`).
+**Ce qui est lu et ce qui reste éteint** est écrit une fois, dans `Effect/PermanentReading` : un permanent dont toutes
+les instructions sont le prédicat `gains` sur `this` ou sur `your` `leader`, un modificateur `power_*` / `cost_*` d'une
+valeur fixe ou d'un `Count` compté, des mots-clefs accordés ; tout autre permanent est éteint, jamais à moitié allumé.
+**Deux couches de lecteurs** (`Effect/Readers`) : les conditions de la première ne lisent aucune existence, et le coût
+qu'une condition d'existence lit passe par elle ; un permanent dont la condition lit un coût ne modifie jamais un coût,
+si bien qu'aucune lecture ne boucle et que `8.1.3.3.5` n'a rien à ordonner. Un `Count` se compte par le port
+`Effect/CountedValues`, qu'`Effect/FieldCounts` remplit (`1.3.6` : des groupes entiers) ; un `Count` qu'il ne lit pas
+éteint le permanent qui le porte.
 
 <a id="puissance-non-imprimee"></a>
 
@@ -767,6 +773,58 @@ un seul résultat est possible ; puis le verbe s'applique. La réponse est le fa
 choix dans la résolution en cours ; ce que chaque sélecteur a désigné y reste jusqu'à la fin de l'effet, pour les
 anaphores. L'exécuteur ne choisit jamais à la place d'un joueur
 ([ADR 0065](../../../../../docs/adr/0065-mecanique-de-jeu-et-decision-de-lia-sont-decouplees-et-balisees.md)).
+
+<a id="terrain"></a>
+
+### Le terrain : ce qu'un effet désigne, et les verbes qui y agissent
+
+**Désigner une carte du terrain** (`Resolve/FieldTargets`, `8.4.4`, `4.8.1`) : un sélecteur se lit sur les zones du
+Leader, de Personnage et de Lieu des deux sièges, et sur les DON!! de la zone de Coût. Le côté (`owner`) : `your` — le
+siège de l'effet ; `opponents` — l'autre ; absent — **les deux terrains** ; `this` — la carte d'où vient l'effet
+(`8.4.4.3`). La catégorie : `leader`, `character`, `leader_or_character` (ou la paire), `stage`, et `don_card` pour
+`rest` et `set_active` (les DON!! du siège dans la zone de Coût, interchangeables, `3.9.2` ; une DON!! donnée n'est ni
+redressée ni épuisée, `4.4.2`, et n'est pas désignée). Combien : `exactly_n` — autant que possible (`8.4.4.1`),
+`up_to_n` — de 0 à n, `all` — toutes, sans choix ; une anaphore (`pronoun`, `refersTo`) reprend ce qu'une instruction
+précédente du même effet a désigné, et une anaphore vers autre chose est un manque. Aucune carte légale n'est pas un saut
+(`1.3.2`) ; une désignation à un seul résultat ne pose pas de demande. **Qui choisit** : le joueur de l'effet ; une
+instruction qui porte un `actor` reste un manque.
+
+<a id="filtres"></a>
+
+**Les filtres** (`Resolve/FieldFilters`) : `cost` et `power` sur la valeur **courante** (`Play/CurrentCost`,
+`Battle/CurrentPower`, permanents compris) ; `base_cost` et `base_power` sur le nombre imprimé ou la base qu'un effet en
+cours fixe (`4.9.2`) ; `state` (redressée, épuisée, `4.4.1`) ; `name`, `type` sur la face anglaise (`2.1.2`, `2.4`) ;
+`attribute` (`2.5`) ; chacun peut être nié. **Une puissance imprimée « - »** ne satisfait aucun filtre de puissance tant
+que la question est ouverte ([plus haut](#puissance-non-imprimee)) ; sans filtre de puissance, elle se désigne comme une
+autre. Tout autre filtre fait sauter l'effet, cause `moteur`, « filtre `…` ».
+
+<a id="verbes-du-terrain"></a>
+
+**Les verbes** (`Resolve/FieldVerbForms` pour la forme, `Resolve/FieldVerbs` pour l'application) :
+
+| instruction | règle | ce que le moteur fait |
+|---|---|---|
+| `ko` | `10.2.1.2` | le Personnage désigné va sur le dessus de la Défausse de **son propriétaire** par `Move/MoveCard::inGame()` : ses DON!! reviennent épuisées (`6.5.5.4`), ses effets en cours tombent (`3.1.6`), ses `[Une fois par tour]` sont oubliés (`10.2.13.4`) ; un K.O. par effet n'est pas un combat, et la fenêtre `[En cas de KO]` (`10.2.17`) n'est pas encore écrite |
+| `rest`, `set_active` | `4.4.1` | la carte ou la DON!! désignée est épuisée ou redressée ; déjà dans cet état, elle ne change pas (`1.3.2.1`) |
+| `give_modifier`, prédicat `gains` | `8.1.4.2`, `2.6.3`, `2.7.6`, `10.1` | un effet en cours par modification — la puissance ou le coût d'un montant signé, chaque mot-clef accordé —, sur les cartes désignées (identités fixées, `8.4.4`), pour sa durée ; une durée sans règle ou absente, une valeur calculée font sauter l'effet |
+
+<a id="conditions-is"></a>
+
+**Deux conditions `is`** (`Resolve/IsConditions`) : l'**existence** — « If there is a Character with a cost of 12 or
+more » : « s'il y a » désigne le terrain (`3.1.2.1`), des deux sièges sans propriétaire, le coût lu courant — et le
+**nom du Leader** — « If your Leader is [X] ».
+
+<a id="ce-qui-altere-un-ko"></a>
+
+**Un K.O. quitte le terrain** (`4.11.2`) : `Interference` lui oppose les interdictions et les remplacements de `leave`
+comme ceux de `ko`. **Une invalidation des effets d'une fenêtre** (« Your [On Play] effects are negated », `8.2.1.1`)
+ne concerne qu'un effet de cette fenêtre.
+
+<a id="play-par-effet"></a>
+
+**Jouer une carte par un effet n'est pas écrit** : `4.7.1` définit « jouer » par l'acquittement du coût « ou la joue
+depuis sa main », et aucune règle des Règles complètes ne dit si le « Play » d'un effet en dispense. L'effet est sauté,
+cause `moteur`, sur cette question de règle, nommée telle quelle.
 
 <a id="ou-vivent-les-sauts"></a>
 
@@ -949,4 +1007,5 @@ manque, les cartes dont un effet s'est exécuté). **Aucune horloge, aucun chemi
 - les effets `[Jouée]` ouverts, exécutés et sautés, par cause et par manque : la fiche [E5/3.2](../../../../../docs/tasks/one-piece/E5-moteur/3.2-l-executeur-d-effets.md#mesures) ;
 - les blocages, les `[Déclenchement]` et les tours par partie avec les mots-clefs : la fiche [E5/3.3](../../../../../docs/tasks/one-piece/E5-moteur/3.3-les-mots-clefs-d-effet-des-decks.md#mesures) ; ;
 - les coûts d'effet, l'activation et l'offre d'un `DON!! −X` : la fiche [E5/3.4](../../../../../docs/tasks/one-piece/E5-moteur/3.4-les-couts-d-effet-et-l-activation.md#mesures) ;
+- les verbes du terrain, les permanents lus et les cartes exécutées : la fiche [E5/3.6](../../../../../docs/tasks/one-piece/E5-moteur/3.6-les-verbes-restants-des-decks.md#mesures) ;
 - l'avancement du moteur : le [README de l'étape](../../../../../docs/tasks/one-piece/E5-moteur/README.md), jamais ici.

@@ -13,8 +13,8 @@ use App\Plugin\OnePieceCardGame\Game\Cost\CostPlan;
 use App\Plugin\OnePieceCardGame\Game\Cost\UnofferedActivations;
 use App\Plugin\OnePieceCardGame\Game\Draft;
 use App\Plugin\OnePieceCardGame\Game\DraftRules;
+use App\Plugin\OnePieceCardGame\Game\Effect\Readers;
 use App\Plugin\OnePieceCardGame\Game\LiveGame;
-use App\Plugin\OnePieceCardGame\Game\Play\CurrentCost;
 use App\Plugin\OnePieceCardGame\Game\Play\PlayableCards;
 use App\Plugin\OnePieceCardGame\Game\Play\UnknownCosts;
 use App\Plugin\OnePieceCardGame\Game\Policy\CpuAnswers;
@@ -22,7 +22,6 @@ use App\Plugin\OnePieceCardGame\Game\Policy\PolicyChance;
 use App\Plugin\OnePieceCardGame\Game\Policy\SeatPolicy;
 use App\Plugin\OnePieceCardGame\Game\Referee;
 use App\Plugin\OnePieceCardGame\Game\Request\Offer;
-use App\Plugin\OnePieceCardGame\Game\Resolve\Conditions;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EffectCheck;
 use App\Plugin\OnePieceCardGame\Game\Resolve\Interference;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
@@ -55,13 +54,15 @@ final readonly class DraftGame
 
     public static function create(PrintedCards $cards, CompiledTexts $texts): self
     {
+        $readers = Readers::of($cards, $texts);
+
         return new self(
             DraftRules::referee($cards, $texts),
-            new UnknownCosts(new PlayableCards($cards, $texts), new CurrentCost($cards)),
+            new UnknownCosts(new PlayableCards($cards, $texts), $readers->cost),
             new UnknownPowers(new PrintedPower($cards)),
             new UnofferedActivations($texts, new ActivatedEffects(
                 $texts,
-                new EffectCheck(new Conditions($cards)),
+                new EffectCheck($readers->conditions),
                 new Interference($texts),
                 new CostPlan($cards),
             )),

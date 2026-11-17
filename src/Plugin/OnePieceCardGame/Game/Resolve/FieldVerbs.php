@@ -1,0 +1,119 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\OnePieceCardGame\Game\Resolve;
+
+use App\Plugin\OnePieceCardGame\Game\Card\Node;
+use App\Plugin\OnePieceCardGame\Game\Draft;
+use App\Plugin\OnePieceCardGame\Game\Move\MoveCard;
+use App\Plugin\OnePieceCardGame\Game\State\ActiveEffect;
+use App\Plugin\OnePieceCardGame\Game\State\CardInstance;
+use App\Plugin\OnePieceCardGame\Game\State\CardZone;
+use App\Plugin\OnePieceCardGame\Game\State\DonCard;
+use App\Plugin\OnePieceCardGame\Game\State\DonState;
+use App\Plugin\OnePieceCardGame\Game\State\GameState;
+use App\Plugin\OnePieceCardGame\Game\State\Modification;
+use App\Plugin\OnePieceCardGame\Game\State\ModifiedValue;
+use App\Plugin\OnePieceCardGame\Game\State\Orientation;
+use App\Plugin\OnePieceCardGame\Game\State\QueuedEffect;
+use App\Plugin\OnePieceCardGame\Game\State\StateEffects;
+use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
+
+/**
+ * The instructions that act on a card of the FIELD, APPLIED to what was designated (`FieldTargets`) — 1.3.2 holding
+ * everywhere: a card that is no longer where the instruction acts is left alone, and the rest is done.
+ *
+ * <a id="les-verbes"></a>
+ * - **`ko`** (10.2.1.2) — the Character goes from the Character area to its OWNER's trash, on top (3.5.2), by
+ *   `Move/MoveCard::inGame()`: its DON!! return rested (6.5.5.4), its effects in progress end (3.1.6), its
+ *   `[Une fois par tour]` are forgotten (10.2.13.4). A K.O. by an effect is not a battle. Its `[En cas de KO]`
+ *   (10.2.17) is not opened: that window is not written yet, for an effect as for a battle.
+ * - **`rest`**, **`set_active`** (4.4.1) — the card is turned rested / active, the DON!! of the cost area too; one
+ *   already in that state does not change (1.3.2.1).
+ * - **`give_modifier`**, predicate **`gains`** (8.1.4.2) — an effect in progress per modification: its power or cost
+ *   raised or lowered by the signed amount (2.6.3, 2.7.6), each keyword granted (10.1), on the cards designated —
+ *   identities fixed now (8.4.4) —, for its duration, the effect being the seat's; none designated, nothing written.
+ */
+#[Draft]
+final class FieldVerbs
+{
+    /** @param list<string> $ids what the instruction designates */
+    public static function apply(GameState $state, QueuedEffect $effect, Node $instruction, array $ids): GameState
+    {
+        $verb = FieldVerbForms::verb($instruction);
+
+        return match ($verb) {
+            'ko' => self::knockedOut($state, $ids),
+            'rest' => self::oriented($state, $ids, Orientation::Rested),
+            'set_active' => self::oriented($state, $ids, Orientation::Active),
+            default => self::modified($state, $effect, $instruction, $ids),
+        };
+    }
+
+    /** @param list<string> $ids */
+    private static function knockedOut(GameState $state, array $ids): GameState
+    {
+        foreach ($ids as $id) {
+            foreach ($state->seats as $side) {
+                if (in_array($id, $side->zone(ZoneKind::Character)->ids(), true)) {
+                    $state = MoveCard::inGame($state, $side->seat, $id, ZoneKind::Character, ZoneKind::Trash);
+                }
+            }
+        }
+
+        return $state;
+    }
+
+    /** @param list<string> $ids */
+    private static function oriented(GameState $state, array $ids, Orientation $to): GameState
+    {
+        $don = Orientation::Rested === $to ? DonState::Rested : DonState::Active;
+        foreach ($state->seats as $side) {
+            foreach ([ZoneKind::Leader, ZoneKind::Character, ZoneKind::Stage] as $zone) {
+                $cards = array_map(
+                    static fn (CardInstance $card): CardInstance => in_array($card->id, $ids, true)
+                        ? $card->withOrientation($to)
+                        : $card,
+                    $side->zone($zone)->cards,
+                );
+                $side = $side->withZone(new CardZone($zone, $cards));
+            }
+            $side = $side->withDons(array_map(
+                static fn (DonCard $card): DonCard => in_array($card->id, $ids, true)
+                    && in_array($card->state, [DonState::Active, DonState::Rested], true)
+                    ? $card->withState($don)
+                    : $card,
+                $side->dons,
+            ));
+            $state = $state->withSeat($side);
+        }
+
+        return $state;
+    }
+
+    /** @param list<string> $ids */
+    private static function modified(GameState $state, QueuedEffect $effect, Node $instruction, array $ids): GameState
+    {
+        $cards = array_values(array_filter($ids, static fn (string $id): bool => str_contains($id, '-c')));
+        if ([] === $cards) {
+            return $state;
+        }
+        $reading = FieldVerbForms::reading($instruction);
+        $source = (string) $instruction->id();
+        $modifications = [];
+        if (null !== $reading['modifier']) {
+            [$value, $amount] = $reading['modifier'];
+            $modifications[] = new Modification(ModifiedValue::from($value), $effect->card, $source, $amount);
+        }
+        foreach ($reading['grants'] as $keyword) {
+            $modifications[] = new Modification(ModifiedValue::Keyword, $effect->card, $source, keyword: $keyword);
+        }
+        $effects = $state->effects;
+        foreach ($modifications as $modification) {
+            $effects = $effects->with(new ActiveEffect($effect->seat, $modification, $cards, $reading['duration']));
+        }
+
+        return StateEffects::replaced($state, $effects);
+    }
+}

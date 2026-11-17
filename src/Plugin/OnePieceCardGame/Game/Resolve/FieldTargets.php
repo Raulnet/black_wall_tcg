@@ -1,0 +1,187 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\OnePieceCardGame\Game\Resolve;
+
+use App\Plugin\OnePieceCardGame\Game\Card\Node;
+use App\Plugin\OnePieceCardGame\Game\Draft;
+use App\Plugin\OnePieceCardGame\Game\State\DonCard;
+use App\Plugin\OnePieceCardGame\Game\State\DonState;
+use App\Plugin\OnePieceCardGame\Game\State\GameState;
+use App\Plugin\OnePieceCardGame\Game\State\ResolvingEffect;
+use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
+
+/**
+ * 8.4.4, 4.8.1, 3.1.2 — what a selector DESIGNATES ON THE FIELD when its instruction applies: the cards of the Leader,
+ * Character and Stage areas, and the DON!! cards of the cost area.
+ *
+ * <a id="le-cote"></a>
+ * **The side** (`Selector.owner`): `your` — the seat of the effect; `opponents` — the other; absent — BOTH fields
+ * (`document/engine/decks.md`, rule 3: « your » and « your opponent's » are the only restrictions of side); `this` —
+ * the card the effect comes from, when it stands in an area of the selector's category (8.4.4.3).
+ *
+ * <a id="la-categorie"></a>
+ * **The category**: `leader` (the Leader area), `character` (the Character area), `leader_or_character` or the pair
+ * `leader`, `character` (both), `stage` (the Stage area), `don_card` (the seat's own DON!! of the cost area — a DON!!
+ * given is neither active nor rested, 4.4.2, and is not designated). An anaphora (`pronoun` with `refersTo`) designates
+ * what the selector it names designated earlier in the same resolution, still on the field.
+ *
+ * <a id="combien"></a>
+ * **How many** (`Selector.quantity`, `Pick`): `exactly_n` — as many as possible up to n (8.4.4.1); `up_to_n` — from 0
+ * to n (4.8.1); `all` — every card, no choice; none — the one card `this` or the one Leader, or the anaphora's cards.
+ * No legal card is not a skip: the instruction is not carried out (1.3.2).
+ *
+ * The filters are `FieldFilters`'. Any other side, category, quantity or key is a gap named by `gap()`.
+ */
+#[Draft]
+final readonly class FieldTargets
+{
+    private const array SELECTOR = ['id', 'resolved', 'source', 'quantity', 'owner', 'categories', 'filters'];
+    private const array CATEGORIES = [
+        'leader' => [ZoneKind::Leader],
+        'character' => [ZoneKind::Character],
+        'leader_or_character' => [ZoneKind::Leader, ZoneKind::Character],
+        'leader,character' => [ZoneKind::Leader, ZoneKind::Character],
+        'stage' => [ZoneKind::Stage],
+    ];
+
+    public function __construct(private FieldFilters $filters)
+    {
+    }
+
+    /** What keeps this class from designating `$target` for `$verb`, or null. */
+    public static function gap(Node $target, string $verb): ?string
+    {
+        if (null !== $target->string('refersTo')) {
+            return ['pronoun'] === $target->strings('categories')
+                && [] === array_diff($target->filled(), ['id', 'resolved', 'source', 'categories', 'refersTo'])
+                ? null
+                : sprintf('anaphore `%s` sur `%s`', implode('`, `', $target->strings('categories')), $verb);
+        }
+        $extra = array_values(array_diff($target->filled(), self::SELECTOR));
+        if ([] !== $extra) {
+            return sprintf('`%s` d\'un sélecteur de `%s`', implode('`, `', $extra), $verb);
+        }
+        $category = implode(',', $target->strings('categories'));
+        $owner = $target->string('owner');
+        $don = 'don_card' === $category && 'your' === $owner && in_array($verb, ['rest', 'set_active'], true);
+        if (!$don && !isset(self::CATEGORIES[$category])) {
+            return sprintf('cible `%s` de `%s`', $category, $verb);
+        }
+        if (!in_array($owner, [null, 'your', 'opponents', 'this'], true)) {
+            return sprintf('propriétaire `%s` d\'une cible de `%s`', $owner, $verb);
+        }
+        foreach ($target->nodes('filters') as $filter) {
+            $gap = FieldFilters::gap($filter);
+            if (null !== $gap) {
+                return sprintf('%s sur `%s`', $gap, $verb);
+            }
+        }
+
+        return self::quantityGap($target, $verb);
+    }
+
+    /** The cards (or DON!!) `$target` may designate now for the effect resolving: what to choose from. */
+    public function pick(GameState $state, ResolvingEffect $current, Node $target, string $verb): Pick
+    {
+        $referent = $target->string('refersTo');
+        if (null !== $referent) {
+            $still = array_values(array_intersect($current->designated[$referent] ?? [], self::onField($state)));
+
+            return Pick::exactly(count($still), $still, false);
+        }
+        $seat = $current->effect->seat;
+        $categories = implode(',', $target->strings('categories'));
+        $candidates = 'don_card' === $categories
+            ? self::dons($state, $seat, $verb)
+            : $this->cards($state, $current, $target, self::CATEGORIES[$categories] ?? []);
+        $quantity = $target->node('quantity');
+        $value = $quantity?->int('value');
+
+        return match ($quantity?->string('quantity')) {
+            'up_to_n' => Pick::upTo((int) $value, $candidates, 'don_card' === $categories),
+            'exactly_n' => Pick::exactly((int) $value, $candidates, 'don_card' === $categories),
+            default => Pick::exactly(count($candidates), $candidates, false),
+        };
+    }
+
+    private static function quantityGap(Node $target, string $verb): ?string
+    {
+        $quantity = $target->node('quantity');
+        $owner = $target->string('owner');
+        if (null === $quantity) {
+            $one = 'this' === $owner || (['leader'] === $target->strings('categories') && null !== $owner);
+
+            return $one ? null : sprintf('quantité absente sur `%s`', $verb);
+        }
+        $kind = $quantity->string('quantity');
+        $plain = [] === array_diff($quantity->filled(), ['quantity', 'value', 'resolved', 'source', 'implicit']);
+        $counted = in_array($kind, ['exactly_n', 'up_to_n'], true) && null !== $quantity->int('value');
+        if (!$plain || !($counted || 'all' === $kind) || 'this' === $owner) {
+            return sprintf('quantité `%s` sur `%s`', $kind ?? '?', $verb);
+        }
+
+        return null;
+    }
+
+    /**
+     * @param list<ZoneKind> $zones
+     *
+     * @return list<string>
+     */
+    private function cards(GameState $state, ResolvingEffect $current, Node $target, array $zones): array
+    {
+        $seat = $current->effect->seat;
+        $owner = $target->string('owner');
+        $seats = match ($owner) {
+            'your', 'this' => [$seat],
+            'opponents' => [1 - $seat],
+            default => [0, 1],
+        };
+        $designated = [];
+        foreach ($seats as $side) {
+            foreach ($zones as $zone) {
+                foreach ($state->seat($side)->zone($zone)->cards as $card) {
+                    $mine = 'this' !== $owner || $card->id === $current->effect->card;
+                    if ($mine && $this->filters->hold($state, $side, $card, $target->nodes('filters'))) {
+                        $designated[] = $card->id;
+                    }
+                }
+            }
+        }
+
+        return $designated;
+    }
+
+    /**
+     * The seat's DON!! of the cost area that the verb would change: `rest` the active ones, `set_active` the rested
+     * ones (1.3.2.1: one already in that state does not change) — interchangeable, in identity order (3.9.2).
+     *
+     * @return list<string>
+     */
+    private static function dons(GameState $state, int $seat, string $verb): array
+    {
+        $from = 'set_active' === $verb ? DonState::Rested : DonState::Active;
+
+        return array_map(static fn (DonCard $don): string => $don->id, $state->seat($seat)->donsIn($from));
+    }
+
+    /** @return list<string> both fields' cards of the Leader, Character and Stage areas, and DON!! not in a deck */
+    private static function onField(GameState $state): array
+    {
+        $ids = [];
+        foreach ($state->seats as $side) {
+            foreach ([ZoneKind::Leader, ZoneKind::Character, ZoneKind::Stage] as $zone) {
+                array_push($ids, ...$side->zone($zone)->ids());
+            }
+            foreach ($side->dons as $don) {
+                if (DonState::Deck !== $don->state) {
+                    $ids[] = $don->id;
+                }
+            }
+        }
+
+        return $ids;
+    }
+}

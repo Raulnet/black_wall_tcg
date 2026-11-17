@@ -20,7 +20,7 @@ use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
 #[Draft]
 final readonly class TargetSource implements LegalActionSource
 {
-    public function __construct(private ResolvingEffects $effects)
+    public function __construct(private ResolvingEffects $effects, private Verbs $verbs)
     {
     }
 
@@ -38,7 +38,7 @@ final readonly class TargetSource implements LegalActionSource
         $seat = $state->pending?->seat;
         $current = $state->resolution->current;
         $instruction = null === $current ? null : $this->effects->instruction($current);
-        if (null === $seat || null === $instruction) {
+        if (null === $seat || null === $current || null === $instruction) {
             return [];
         }
 
@@ -46,7 +46,7 @@ final readonly class TargetSource implements LegalActionSource
             static fn (array $ids): LegalAction => [] === $ids
                 ? new LegalAction(ActionKind::ChooseNothing)
                 : new LegalAction(ActionKind::ChooseTarget, $ids),
-            Verbs::pick($state, $seat, $instruction)->options(),
+            $this->verbs->pick($state, $current, $instruction)->options(),
         );
     }
 }

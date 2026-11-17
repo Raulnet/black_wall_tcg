@@ -84,7 +84,8 @@ final readonly class ActivatedEffects
             return Gap::engine(sprintf('identifiant d\'effet `%s`', $effect->id()), $effect->id());
         }
 
-        return $this->check->gap($effect) ?? $this->interference->gap($state, EffectCheck::verbs($effect), $seat);
+        return $this->check->gap($effect)
+            ?? $this->interference->gap($state, EffectCheck::verbs($effect), $seat, $effect->windows());
     }
 
     private function activable(GameState $state, int $seat, CardInstance $card, CompiledEffect $effect): bool

@@ -190,15 +190,19 @@ final class ExecutorTest extends TestCase
     }
 
     /**
-     * OP17-016 « [On Play] K.O. up to 2 … »: skipped in full, the cause and what is missing said. OP17-086's cost
+     * EB05-047 « [On Play] You may trash 1 card from your hand: Play up to 1 … from your trash »: skipped in full, the
+     * cause and what is missing said — whether a `play` by an effect pays its cost is a question of rule (fiche 3.6). OP17-086's cost
      * (« You may trash 1 {Elbaph} type card from your hand »), with no such card in hand: not activated (8.3.1.3).
      */
     public function test_a_verb_or_a_cost_the_engine_does_not_execute_is_skipped_whole(): void
     {
-        [$game, $rakuyo] = ResolveGames::inHand(ResolveGames::atTurnFive(ResolveGames::ROBIN, ResolveGames::KAIDO), 0, 'OP17-016');
-        $done = ResolveGames::play($game, $rakuyo);
+        [$game, $ripley] = ResolveGames::inHand(ResolveGames::atTurnFive(ResolveGames::ROBIN, ResolveGames::KAIDO), 0, 'EB05-047');
+        $done = ResolveGames::play($game, $ripley);
         self::assertSame(RequestKind::Main, $done->state->pending?->kind);
-        self::assertSame('verbe `ko`', $this->outcomes($done)[0]['missing'] ?? null);
+        self::assertSame(
+            'question de règle : un `play` par effet paie-t-il son coût (4.7.1)',
+            $this->outcomes($done)[0]['missing'] ?? null,
+        );
         self::assertSame('moteur', $this->outcomes($done)[0]['cause'] ?? null);
 
         [$game, $nami] = ResolveGames::inHand(ResolveGames::atTurnFive(ResolveGames::ROBIN, ResolveGames::KAIDO), 0, 'OP17-086');

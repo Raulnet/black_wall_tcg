@@ -40,6 +40,7 @@ final readonly class EffectAnswerApplier implements FactApplier
         private ResolvingEffects $effects,
         private CostStage $costs,
         private CostApplier $applier,
+        private Verbs $verbs,
     ) {
     }
 
@@ -68,7 +69,7 @@ final readonly class EffectAnswerApplier implements FactApplier
             }
             $current = $current->deciding((string) $instruction->id(), self::APPLY === $fact->option);
         } else {
-            if (null !== $fact->option || !Verbs::pick($state, $pending->seat, $instruction)->allows($fact->cards)) {
+            if (null !== $fact->option || !$this->verbs->pick($state, $current, $instruction)->allows($fact->cards)) {
                 throw new \DomainException(sprintf(
                     'The effect cannot designate [%s] (8.4.4.1, 4.8.1).',
                     implode(', ', $fact->cards),

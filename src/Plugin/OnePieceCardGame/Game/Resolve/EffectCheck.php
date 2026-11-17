@@ -34,6 +34,13 @@ final readonly class EffectCheck
         'cost'];
     private const array ACTIVATED = ['activate_main', 'main'];
 
+    /**
+     * A card played BY AN EFFECT: 4.7.1 defines « jouer » by paying its cost « ou la joue depuis sa main », and no rule
+     * of the Règles complètes 1.2.1 says whether an effect's « Play » dispenses from the cost — an open question of
+     * rule for Raulnet (`decks.md`, question 2), so the verb is not written and the gap names the question.
+     */
+    private const string PLAY = 'play';
+
     public function __construct(private Conditions $conditions)
     {
     }
@@ -147,8 +154,10 @@ final readonly class EffectCheck
         if ([] === $instructions) {
             return Gap::engine('effet sans instruction', $effect->id());
         }
+        $targets = [];
         foreach ($instructions as $index => $instruction) {
-            $gap = $this->instructionGap($instruction);
+            $gap = $this->instructionGap($instruction) ?? self::referentGap($instruction, $targets);
+            $targets[] = (string) $instruction->node('target')?->id();
             if (null !== $gap) {
                 return $gap;
             }
@@ -158,6 +167,22 @@ final readonly class EffectCheck
         }
 
         return null;
+    }
+
+    /**
+     * An anaphora (`refersTo`) designates what an EARLIER instruction of the same effect designated — the only
+     * designations a resolution keeps (`ResolvingEffect::$designated`); one that names anything else (a cost's target,
+     * a selector of a condition) is a gap.
+     *
+     * @param list<string> $earlier the targets of the instructions before this one
+     */
+    private static function referentGap(Node $instruction, array $earlier): ?Gap
+    {
+        $referent = $instruction->node('target')?->string('refersTo');
+
+        return null === $referent || in_array($referent, $earlier, true)
+            ? null
+            : Gap::engine(sprintf('anaphore vers `%s`', $referent), $instruction->id());
     }
 
     private function instructionGap(Node $instruction): ?Gap
@@ -171,10 +196,18 @@ final readonly class EffectCheck
             return Gap::engine('acteur d\'une instruction', $id);
         }
         $predicate = $instruction->string('predicate');
-        if (null !== $predicate) {
+        $verb = $instruction->string('verb');
+        if (null !== $predicate && (null !== $verb || FieldVerbForms::GAINS !== $predicate)) {
             return Gap::engine(sprintf('prédicat `%s`', $predicate), $id);
         }
-        $verb = $instruction->string('verb');
+        if (null === $verb && null !== $predicate) {
+            $condition = $instruction->node('condition');
+
+            return (null === $condition ? null : $this->conditions->gap($condition)) ?? VerbForms::gap($instruction);
+        }
+        if (self::PLAY === $verb) {
+            return Gap::engine('question de règle : un `play` par effet paie-t-il son coût (4.7.1)', $id);
+        }
         if (!in_array($verb, VerbForms::VERBS, true)) {
             $missing = null === $verb ? 'instruction sans verbe (alternative)' : sprintf('verbe `%s`', $verb);
 

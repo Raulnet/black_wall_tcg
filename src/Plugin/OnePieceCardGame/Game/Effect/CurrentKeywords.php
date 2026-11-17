@@ -28,26 +28,28 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *   given to the card (10.2.9.1) — read by `Cost/Restrictions`, the one reading of the conditions of an effect. A
  *   restriction it does not read keeps the keyword off, never on: none of the decks carries one;
  * - **granted** — an effect in progress whose modification is the keyword (`ModifiedValue::Keyword`, « gains [Rush]
- *   during this turn »), with its duration and its end when the card leaves its area (3.1.6), like any other.
+ *   during this turn »), with its duration and its end when the card leaves its area (3.1.6), like any other; or a
+ *   permanent effect that grants it while its condition holds (« If …, this Character gains [Blocker] »), read by the
+ *   port `PermanentEffects` like the power and the cost.
  *
  * <a id="ce-qui-n-est-pas-lu"></a>
- * **Not read here**: a permanent effect that GIVES a keyword under a condition (« If …, this Character gains
- * [Blocker] », predicate `gains`) is a permanent with instructions — fiche 3.6, with the other permanents
- * (`Effect/PermanentEffects`); an invalidation in play that would negate a keyword (8.2.1.1) is fiche 3.6's too.
+ * **Not read here**: an invalidation in play that would negate a keyword (8.2.1.1).
  */
 #[Draft]
 final readonly class CurrentKeywords
 {
     private const string PERMANENT = 'permanent';
 
-    public function __construct(private CompiledTexts $texts)
-    {
+    public function __construct(
+        private CompiledTexts $texts,
+        private PermanentEffects $permanents = new NoPermanentEffects(),
+    ) {
     }
 
     /** Whether `$card`, which belongs to `$seat`, has `$keyword` now. */
     public function has(GameState $state, int $seat, CardInstance $card, EffectKeyword $keyword): bool
     {
-        foreach ($state->effects->on($card->id) as $modification) {
+        foreach ([...$state->effects->on($card->id), ...$this->permanents->on($state, $card)] as $modification) {
             if (ModifiedValue::Keyword === $modification->modifies && $keyword->value === $modification->keyword) {
                 return true;
             }
