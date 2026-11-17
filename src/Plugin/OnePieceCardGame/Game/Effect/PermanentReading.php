@@ -8,6 +8,7 @@ use App\Plugin\OnePieceCardGame\Game\Card\CompiledEffect;
 use App\Plugin\OnePieceCardGame\Game\Card\Node;
 use App\Plugin\OnePieceCardGame\Game\Cost\Restrictions;
 use App\Plugin\OnePieceCardGame\Game\Draft;
+use App\Plugin\OnePieceCardGame\Game\Resolve\FieldVerbForms;
 use App\Plugin\OnePieceCardGame\Game\State\ModifiedValue;
 
 /**
@@ -35,7 +36,9 @@ use App\Plugin\OnePieceCardGame\Game\State\ModifiedValue;
  * **A Counter given to the cards of the hand** (2.10.3, `counters()`): « All Character cards in your hand without a
  * Counter have a +1000 Counter » — a permanent of a card IN PLAY, no condition, whose every instruction is the
  * predicate `has` on `all` the `character_card` of `your` `hand_zone`, filtered by `has_counter` at most, and the
- * modifier `counter_value` by a fixed value. Read by `Battle/CounterValues`, not here: a Counter is no power nor cost.
+ * modifier `counter_value` by a fixed value; or « The counter of all of your Character cards with 8000 power in your
+ * hand becomes +2000 », the predicate `becomes` and the value `counter_symbol` (schema 1.7), the printed Counter
+ * replaced, filtered by one power. Read by `Battle/CounterValues`, not here: a Counter is no power nor cost.
  *
  * <a id="non-lu"></a>
  * **Not read**, so OFF — named in fiche 3.6: a permanent with any other form (a `cannot`, a `negate`, a target on
@@ -50,20 +53,24 @@ final class PermanentReading
     public const string THIS = 'this';
     public const string YOUR_LEADER = 'your_leader';
     public const string THIS_IN_HAND = 'this_in_hand';
+    public const string YOUR_CHARACTERS = 'your_characters';
 
     private const array EFFECT = ['id', 'resolved', 'source', 'category', 'condition', 'restrictions', 'instructions'];
     private const array INSTRUCTION = ['id', 'resolved', 'source', 'predicate', 'target', 'modifier', 'grants'];
     private const array IN_HAND = ['id', 'resolved', 'source', 'verb', 'predicate', 'target', 'modifier'];
     private const array COUNTER = ['id', 'resolved', 'source', 'predicate', 'target', 'modifier'];
+    private const array COUNTER_SET = ['id', 'resolved', 'source', 'predicate', 'target', 'value'];
+    private const array FIXED_BASE = ['id', 'resolved', 'source', 'predicate', 'target', 'value'];
     private const array HAND_TARGET = ['id', 'resolved', 'source', 'quantity', 'categories', 'filters', 'zone'];
     private const array YOUR_HAND = ['zone', 'owner', 'source'];
 
     /**
-     * What `$effect` gives, read — one entry per modification: its target (`THIS` or `YOUR_LEADER`), what it modifies,
-     * its source instruction, and a signed amount, a Count's node id or a keyword — or null when it is not read.
+     * What `$effect` gives, read — one entry per modification: its target (`THIS`, `YOUR_LEADER`, or
+     * `YOUR_CHARACTERS` that its printed `filters` keep), what it modifies, its source instruction, and a signed
+     * amount, a Count's node id or a keyword — or null when it is not read.
      *
      * @return list<array{target: string, modifies: ModifiedValue, source: string, amount: ?int, count: ?string,
-     *     keyword: ?string}>|null
+     *     keyword: ?string, filters: list<array{0: string, 1: string, 2: int}>}>|null
      */
     public static function of(CompiledEffect $effect): ?array
     {
@@ -90,7 +97,9 @@ final class PermanentReading
      * ([above](#contre-accorde)), one per instruction: the value, and whether the card must have a printed Counter
      * (`true`), have none (`false`) or either (`null`) — or null when the effect is not that form.
      *
-     * @return list<array{value: int, printed: ?bool}>|null
+     * A Counter that « becomes » a value (`sets`) replaces the printed one, filtered by a printed power (`power`).
+     *
+     * @return list<array{value: int, printed: ?bool, sets: bool, power: array{0: string, 1: int}|null}>|null
      */
     public static function counters(CompiledEffect $effect): ?array
     {
@@ -112,9 +121,12 @@ final class PermanentReading
         return $reads;
     }
 
-    /** @return array{value: int, printed: ?bool}|null */
+    /** @return array{value: int, printed: ?bool, sets: bool, power: array{0: string, 1: int}|null}|null */
     private static function counter(Node $instruction): ?array
     {
+        if (FieldVerbForms::BECOMES === $instruction->string('predicate')) {
+            return self::counterSet($instruction);
+        }
         $target = $instruction->node('target');
         $modifier = $instruction->node('modifier');
         $value = $modifier?->int('value');
@@ -136,7 +148,44 @@ final class PermanentReading
             $printed = true !== ($filter->data['negated'] ?? false);
         }
 
-        return ['value' => $value, 'printed' => $printed];
+        return ['value' => $value, 'printed' => $printed, 'sets' => false, 'power' => null];
+    }
+
+    /**
+     * 2.10.3, 2.10.4 — « The counter of all of your Character cards with 8000 power in your hand becomes +2000 »: the
+     * predicate `becomes` with the value `counter_symbol` (schema 1.7) — the value REPLACES the printed one — on `all`
+     * the `character_card` of `your` `hand_zone`, filtered by one power compared (`equal`, `or_more`, `or_less`) at
+     * most: the power of a card in the hand is the one it prints.
+     *
+     * @return array{value: int, printed: ?bool, sets: bool, power: array{0: string, 1: int}|null}|null
+     */
+    private static function counterSet(Node $instruction): ?array
+    {
+        $target = $instruction->node('target');
+        $value = $instruction->node('value');
+        $number = $value?->int('value');
+        if (null === $target || null === $number || $number < 1 || null !== $instruction->string('verb')
+            || 'counter_symbol' !== $value->string('characteristic')
+            || [] !== array_diff($instruction->filled(), self::COUNTER_SET)
+            || [] !== array_diff($target->filled(), [...self::HAND_TARGET, 'owner'])
+            || !in_array($target->string('owner'), [null, 'your'], true)
+            || 'all' !== $target->node('quantity')?->string('quantity')
+            || ['character_card'] !== $target->strings('categories') || !self::yourHand($target->node('zone'))) {
+            return null;
+        }
+        $power = null;
+        foreach ($target->nodes('filters') as $filter) {
+            $compared = $filter->int('value');
+            $comparator = (string) $filter->string('comparator');
+            if ('power' !== $filter->string('filter') || null !== $power || null === $compared
+                || !in_array($comparator, ['equal', 'or_more', 'or_less'], true)
+                || [] !== array_diff($filter->filled(), ['resolved', 'source', 'filter', 'comparator', 'value'])) {
+                return null;
+            }
+            $power = [$comparator, $compared];
+        }
+
+        return ['value' => $number, 'printed' => null, 'sets' => true, 'power' => $power];
     }
 
     private static function yourHand(?Node $zone): bool
@@ -158,10 +207,13 @@ final class PermanentReading
 
     /**
      * @return list<array{target: string, modifies: ModifiedValue, source: string, amount: ?int, count: ?string,
-     *     keyword: ?string}>|null
+     *     keyword: ?string, filters: list<array{0: string, 1: string, 2: int}>}>|null
      */
     private static function instruction(Node $instruction, ?Node $condition): ?array
     {
+        if (FieldVerbForms::BECOMES === $instruction->string('predicate')) {
+            return self::fixedBase($instruction);
+        }
         $target = self::target($instruction->node('target'));
         if (self::THIS_IN_HAND === $target) {
             return self::inHand($instruction, $condition);
@@ -187,7 +239,7 @@ final class PermanentReading
                 return null;
             }
             $reads[] = ['target' => $target, 'modifies' => ModifiedValue::Keyword, 'source' => $source,
-                'amount' => null, 'count' => null, 'keyword' => $keyword->value];
+                'amount' => null, 'count' => null, 'keyword' => $keyword->value, 'filters' => []];
         }
 
         return [] === $reads ? null : $reads;
@@ -197,7 +249,7 @@ final class PermanentReading
      * [Above](#hors-du-terrain) — « give this card in your hand −2 cost »: a cost modifier on the card in its hand.
      *
      * @return list<array{target: string, modifies: ModifiedValue, source: string, amount: ?int, count: ?string,
-     *     keyword: ?string}>|null
+     *     keyword: ?string, filters: list<array{0: string, 1: string, 2: int}>}>|null
      */
     private static function inHand(Node $instruction, ?Node $condition): ?array
     {
@@ -235,7 +287,7 @@ final class PermanentReading
 
     /**
      * @return array{target: string, modifies: ModifiedValue, source: string, amount: ?int, count: ?string,
-     *     keyword: null}|null
+     *     keyword: null, filters: list<array{0: string, 1: string, 2: int}>}|null
      */
     private static function modifier(Node $modifier, string $target, string $source): ?array
     {
@@ -252,7 +304,7 @@ final class PermanentReading
         }
 
         return ['target' => $target, 'modifies' => $modifies, 'source' => $source, 'amount' => $amount,
-            'count' => $count, 'keyword' => null];
+            'count' => $count, 'keyword' => null, 'filters' => []];
     }
 
     /**
@@ -260,6 +312,59 @@ final class PermanentReading
      * selector has filters (`Conditions`, « if you have 2 or more Characters with a cost of 8 or more ») — or, when
      * `$costFilters`, a filter on a cost (`cost`, `base_cost`): a count filtered by a power reads no cost.
      */
+    /**
+     * 4.9.2, 4.9.2.1 — « The base power of all of your Characters with a [Trigger] and 4000 base power becomes 8000 »:
+     * the predicate `becomes`, the value `base_power` or `base_cost` (schema 1.7), on `all` the `character` of `your`
+     * side, filtered by what the card PRINTS only — « de base » is the number as it appears on the card (4.9.2), and a
+     * printed `[Trigger]` (10.1.5.1) — so that the permanent never reads the base it fixes.
+     *
+     * @return list<array{target: string, modifies: ModifiedValue, source: string, amount: ?int, count: ?string,
+     *     keyword: ?string, filters: list<array{0: string, 1: string, 2: int}>}>|null
+     */
+    private static function fixedBase(Node $instruction): ?array
+    {
+        $target = $instruction->node('target');
+        $value = $instruction->node('value');
+        $modifies = ModifiedValue::tryFrom(FieldVerbForms::FIXED[(string) $value?->string('characteristic')] ?? '');
+        $number = $value?->int('value');
+        if (null === $target || null === $modifies || null === $number || null !== $instruction->string('verb')
+            || [] !== array_diff($instruction->filled(), self::FIXED_BASE)
+            || [] !== array_diff($target->filled(), ['id', 'resolved', 'source', 'quantity', 'owner', 'categories',
+                'filters'])
+            || 'all' !== $target->node('quantity')?->string('quantity') || 'your' !== $target->string('owner')
+            || ['character'] !== $target->strings('categories')) {
+            return null;
+        }
+        $filters = [];
+        foreach ($target->nodes('filters') as $filter) {
+            $read = self::printedFilter($filter);
+            if (null === $read) {
+                return null;
+            }
+            $filters[] = $read;
+        }
+
+        return [['target' => self::YOUR_CHARACTERS, 'modifies' => $modifies, 'source' => (string) $instruction->id(),
+            'amount' => $number, 'count' => null, 'keyword' => null, 'filters' => $filters]];
+    }
+
+    /** @return array{0: string, 1: string, 2: int}|null [filter, comparator, value]; `trigger`: a printed [Trigger] */
+    private static function printedFilter(Node $filter): ?array
+    {
+        $name = (string) $filter->string('filter');
+        if (true === ($filter->data['negated'] ?? false)) {
+            return null;
+        }
+        if ('has_keyword' === $name && 'trigger' === $filter->node('value')?->string('keyword')) {
+            return ['trigger', 'equal', 0];
+        }
+        $comparator = (string) $filter->string('comparator');
+        $value = $filter->int('value');
+
+        return in_array($name, ['base_power', 'base_cost'], true) && null !== $value
+            && in_array($comparator, ['equal', 'or_more', 'or_less'], true) ? [$name, $comparator, $value] : null;
+    }
+
     private static function readsCost(?Node $condition, bool $costFilters): bool
     {
         if (null === $condition) {

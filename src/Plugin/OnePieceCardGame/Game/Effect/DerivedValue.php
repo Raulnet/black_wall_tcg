@@ -57,6 +57,22 @@ final readonly class DerivedValue
         return ([] === $bases ? $printed : max($bases)) + $added;
     }
 
+    /**
+     * 4.9.2, 4.9.2.1, 4.9.2.2 — the BASE alone: the printed number, or the base that an effect in progress or a valid
+     * permanent fixes, the highest of several; no amount added.
+     */
+    public function base(GameState $state, CardInstance $card, int $printed, ModifiedValue $base): int
+    {
+        $bases = [];
+        foreach ([...$state->effects->on($card->id), ...$this->permanents->on($state, $card)] as $modification) {
+            if ($base === $modification->modifies) {
+                $bases[] = $this->value($state, $modification);
+            }
+        }
+
+        return [] === $bases ? $printed : max($bases);
+    }
+
     private function value(GameState $state, Modification $modification): int
     {
         return $modification->amount ?? $this->counts->of($state, $modification);

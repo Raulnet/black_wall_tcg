@@ -11,7 +11,7 @@ use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
 
 /**
- * 4.10.1 — the two leaves with the predicate `is` that this engine evaluates (`Conditions` asks here):
+ * 4.10.1 — the leaves with the predicate `is` that this engine evaluates (`Conditions` asks here):
  *
  * <a id="existence"></a>
  * - **existence** — « If there is a Character with a cost of 12 or more »: no object, the subject an `indefinite`
@@ -22,6 +22,9 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *   condition reads a cost never takes part in computing a cost;
  * - **the Leader's name** — « If your Leader is [Nico Robin] »: the subject `your` `leader`, the object a `name`
  *   filter alone; the name is the English one the corpus prints (2.1.2, ADR 0208);
+ * - <a id="filtre-du-leader"></a>**a filter on the Leader** — « If your Leader is multicolored » (2.3.6, 2.3.5): the
+ *   subject `your` `leader`, the object ONE filter (schema 1.7), judged on the Leader by the one reading of filters
+ *   (`CardFilters`: two printed colours or more); read only when a field reader is given;
  * - <a id="jouee-ce-tour"></a>**« If this Character was played on this turn »** — the subject `this` `character`, the
  *   object the filter `past_event` of the verb `play`, `this_turn`. A Character card is « played » when it is placed
  *   in the Character area (3.7.3), and the card keeps the turn it entered its area (`CardInstance::$arrivedOnTurn`,
@@ -62,6 +65,9 @@ final readonly class IsConditions
         }
         if (self::playedThisTurn($condition)) {
             return null;
+        }
+        if (null !== self::leaderFilter($condition)) {
+            return null === $this->field ? Gap::engine('condition `is` d\'un filtre sur le Leader', $node) : null;
         }
 
         return null === self::wantedName($condition) ? Gap::engine('condition `is`', $node) : null;
@@ -115,11 +121,30 @@ final readonly class IsConditions
             return false;
         }
         $leader = $state->seat($seat)->zone(ZoneKind::Leader)->cards[0] ?? null;
+        $filter = self::leaderFilter($condition);
+        if (null !== $filter) {
+            return null !== $leader && null !== $this->field && $this->field->hold($state, $seat, $leader, [$filter]);
+        }
 
         return null !== $leader && $this->cards->card($leader->cardNumber)->name === self::wantedName($condition);
     }
 
     /** Whether the leaf is « this Character was played on this turn » ([plus haut](#jouee-ce-tour)), read in full. */
+    /**
+     * « If your Leader is multicolored » (2.3.6, schema 1.7): the subject `your` `leader` alone, the object ONE filter
+     * that `CardFilters` judges on the field — the filter itself, read on the Leader by the one reading of filters.
+     */
+    private static function leaderFilter(Node $condition): ?Node
+    {
+        $subject = $condition->node('subject');
+        $object = $condition->node('object');
+        $plain = [] === array_diff($subject?->filled() ?? [], ['id', 'resolved', 'source', 'owner', 'categories']);
+
+        return null !== $object && null !== $object->string('filter') && $plain
+            && 'your' === $subject?->string('owner') && ['leader'] === $subject->strings('categories')
+            && null === CardFilters::gap($object) ? $object : null;
+    }
+
     private static function playedThisTurn(Node $condition): bool
     {
         $subject = $condition->node('subject');

@@ -99,7 +99,7 @@ final readonly class Conditions
         $held = match (true) {
             'is' === $condition->string('predicate') => $this->is->holds($state, $seat, $condition, $card),
             null === $player => $this->leaderHas($state, $seat, $condition),
-            default => $this->counts($state, $seat, $player, $condition),
+            default => $this->counts($state, $seat, $player, $condition, $card),
         };
 
         return $held !== (true === ($condition->data['negated'] ?? false));
@@ -218,7 +218,7 @@ final readonly class Conditions
             return '`filters` d\'un sélecteur compté';
         }
         foreach ($filters as $filter) {
-            $gap = CardFilters::gap($filter, self::FILTERED[$counted]);
+            $gap = CardFilters::gap($filter, self::FILTERED[$counted], true); // the card of the effect: `holds()`
             if (null !== $gap) {
                 return sprintf('%s d\'un sélecteur compté', $gap);
             }
@@ -246,7 +246,8 @@ final readonly class Conditions
         };
     }
 
-    private function counts(GameState $state, int $seat, string $player, Node $condition): bool
+    /** `$card`: the card of the effect, for « no other [King] Characters » (`other_than` with no value, 8.4.4.3). */
+    private function counts(GameState $state, int $seat, string $player, Node $condition, ?string $card): bool
     {
         $object = $condition->node('object') ?? throw new \LogicException('A count condition has its object.');
         $side = $state->seat('self_player' === $player ? $seat : 1 - $seat);
@@ -262,7 +263,7 @@ final readonly class Conditions
             [] === $filters || null === $field => $side->zone(ZoneKind::from((string) $zone))->count(),
             default => count(array_filter(
                 $side->zone(ZoneKind::from((string) $zone))->cards,
-                static fn (CardInstance $card): bool => $field->hold($state, $side->seat, $card, $filters),
+                static fn (CardInstance $here): bool => $field->hold($state, $side->seat, $here, $filters, $card),
             )),
         };
         if (self::indefinite($object)) {

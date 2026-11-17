@@ -17,45 +17,65 @@ use App\Plugin\OnePieceCardGame\Game\Draft;
  * until the Damage step has compared the powers: fixed once, when the battle is won (one, two with [Double attaque],
  * 10.1.2.1), then counted down one damage at a time, so that a `trigger` request in between (8.6.2.1: the damage is
  * suspended) resumes where it stopped and the powers are never compared twice. Written only when it is not null.
+ *
+ * <a id="remplacement-du-degat"></a>
+ * `replacement` is where the replacement of that damage stands (8.1.3.4, `Battle/DamageReplacements`): `asked` while
+ * the player who would take it is asked whether to apply one (8.1.3.4.1), `settled` once it is answered or written
+ * skipped — the damage is then never asked about again in this battle. Written only when it is not null.
  */
 #[Draft]
 final readonly class Battle
 {
+    public const string ASKED = 'asked';
+    public const string SETTLED = 'settled';
+
     public function __construct(
         public BattleStep $step,
         public string $attacker,
         public ?string $target = null,
         public ?int $damages = null,
+        public ?string $replacement = null,
     ) {
         if (null !== $damages && $damages < 0) {
             throw new \InvalidArgumentException('A battle deals no negative number of damages (4.6.2.2).');
+        }
+        if (!in_array($replacement, [null, self::ASKED, self::SETTLED], true)
+            || (null !== $replacement && null === $damages)) {
+            throw new \InvalidArgumentException('A damage is asked about or settled once it is determined (8.1.3.4).');
         }
     }
 
     /** 7.1 — the battle moves on to its next step (7.1.1 → 7.1.5), the same attacker and target. */
     public function withStep(BattleStep $step): self
     {
-        return new self($step, $this->attacker, $this->target, $this->damages);
+        return new self($step, $this->attacker, $this->target, $this->damages, $this->replacement);
     }
 
     /** 7.1.1.2 — the target chosen for the attack declared. */
     public function withTarget(string $target): self
     {
-        return new self($this->step, $this->attacker, $target, $this->damages);
+        return new self($this->step, $this->attacker, $target, $this->damages, $this->replacement);
     }
 
     /** 7.1.4.1.1, 7.1.4.1.1.3 — the damages still to deal to the Leader of the won battle. */
     public function withDamages(int $damages): self
     {
-        return new self($this->step, $this->attacker, $this->target, $damages);
+        return new self($this->step, $this->attacker, $this->target, $damages, $this->replacement);
     }
 
-    /** @return array<string, int|string|null> `damages` only when the Damage step has fixed it */
+    /** 8.1.3.4.1 — the replacement of the damage asked about, then settled. */
+    public function withReplacement(string $replacement): self
+    {
+        return new self($this->step, $this->attacker, $this->target, $this->damages, $replacement);
+    }
+
+    /** @return array<string, int|string|null> `damages` and `replacement` only when they are not null */
     public function toArray(): array
     {
         $data = ['step' => $this->step->value, 'attacker' => $this->attacker, 'target' => $this->target];
+        $data = null === $this->damages ? $data : $data + ['damages' => $this->damages];
 
-        return null === $this->damages ? $data : $data + ['damages' => $this->damages];
+        return null === $this->replacement ? $data : $data + ['replacement' => $this->replacement];
     }
 
     /** @param array<mixed> $data */
@@ -66,6 +86,7 @@ final readonly class Battle
             ArrayReader::string($data, 'attacker'),
             ArrayReader::nullableString($data, 'target'),
             array_key_exists('damages', $data) ? ArrayReader::int($data, 'damages') : null,
+            array_key_exists('replacement', $data) ? ArrayReader::string($data, 'replacement') : null,
         );
     }
 }

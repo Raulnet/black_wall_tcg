@@ -30,8 +30,18 @@ use App\Plugin\OnePieceCardGame\Game\State\EffectDuration;
 #[Draft]
 final class FieldVerbForms
 {
-    public const array VERBS = ['ko', 'rest', 'set_active', 'give_modifier'];
+    public const array VERBS = ['ko', 'rest', 'set_active', 'give_modifier', self::SET_VALUE];
     public const string GAINS = 'gains';
+    public const string BECOMES = 'becomes';
+    public const string SET_VALUE = 'set_value';
+    /** The predicates that act on a card of the field with no verb. */
+    public const array PREDICATES = [self::GAINS, self::BECOMES];
+    /**
+     * 4.9.2, 4.9.2.1, 4.9.2.2 — the characteristics a resolved effect FIXES (`Instruction.value`, schema 1.7): a base
+     * power or a base cost, the printed number replaced while the effect lasts (`Effect/DerivedValue`, the highest of
+     * several). « Set the power to N » (4.12.1) and a counter are not read here.
+     */
+    public const array FIXED = ['base_power' => 'base_power', 'base_cost' => 'base_cost'];
 
     private const array INSTRUCTION = ['id', 'resolved', 'source', 'link', 'optional', 'condition', 'verb', 'target'];
 
@@ -40,7 +50,12 @@ final class FieldVerbForms
     {
         $verb = self::verb($instruction);
         $modifies = in_array($verb, ['give_modifier', self::GAINS], true);
-        $read = $modifies ? [...self::INSTRUCTION, 'predicate', 'modifier', 'grants', 'duration'] : self::INSTRUCTION;
+        $sets = in_array($verb, [self::SET_VALUE, self::BECOMES], true);
+        $read = match (true) {
+            $modifies => [...self::INSTRUCTION, 'predicate', 'modifier', 'grants', 'duration'],
+            $sets => [...self::INSTRUCTION, 'predicate', 'value', 'duration'],
+            default => self::INSTRUCTION,
+        };
         $extra = array_values(array_diff($instruction->filled(), $read));
         if ([] !== $extra) {
             return sprintf('champ `%s` sur `%s`', implode('`, `', $extra), $verb);
@@ -51,7 +66,11 @@ final class FieldVerbForms
         }
         $form = FieldTargets::gap($target, $verb) ?? ('ko' === $verb ? self::characters($target) : null);
 
-        return $form ?? ($modifies ? self::modification($instruction, $verb) : null);
+        if (null !== $form || $sets) {
+            return $form ?? self::fixed($instruction, $verb);
+        }
+
+        return $modifies ? self::modification($instruction, $verb) : null;
     }
 
     /** The verb, or `gains` for the predicate alone. */
@@ -62,9 +81,10 @@ final class FieldVerbForms
 
     /**
      * The modifications the instruction gives, read: `[ModifiedValue value, signed amount]` for its modifier, then
-     * each keyword granted.
+     * each keyword granted, then the base it fixes (`[ModifiedValue value, number]`, 4.9.2).
      *
-     * @return array{modifier: array{0: string, 1: int}|null, grants: list<string>, duration: EffectDuration}
+     * @return array{modifier: array{0: string, 1: int}|null, grants: list<string>, duration: EffectDuration,
+     *     value: array{0: string, 1: int}|null}
      */
     public static function reading(Node $instruction): array
     {
@@ -79,7 +99,38 @@ final class FieldVerbForms
                 $instruction->nodes('grants'),
             ),
             'duration' => EffectDuration::from((string) $instruction->string('duration')),
+            'value' => self::value($instruction),
         ];
+    }
+
+    /**
+     * 4.9.2.1, 4.9.2.2 — the base fixed and its number (`Instruction.value`), or null.
+     *
+     * @return array{0: string, 1: int}|null
+     */
+    private static function value(Node $instruction): ?array
+    {
+        $value = $instruction->node('value');
+        $fixed = self::FIXED[(string) $value?->string('characteristic')] ?? null;
+
+        return null === $fixed || null === $value?->int('value') ? null : [$fixed, (int) $value->int('value')];
+    }
+
+    /** What keeps « … base power becomes N during this turn » from being applied, or null. */
+    private static function fixed(Node $instruction, string $verb): ?string
+    {
+        $value = $instruction->node('value');
+        $characteristic = (string) $value?->string('characteristic');
+        $extra = array_diff($value?->filled() ?? [], ['characteristic', 'value']);
+        if (null === self::value($instruction) || [] !== $extra) {
+            return sprintf('valeur fixée `%s` sur `%s`', '' === $characteristic ? '?' : $characteristic, $verb);
+        }
+        $duration = $instruction->string('duration');
+        if (null === $duration) {
+            return sprintf('durée absente sur `%s`', $verb);
+        }
+
+        return null === EffectDuration::tryFrom($duration) ? sprintf('durée sans règle `%s`', $duration) : null;
     }
 
     /** 10.2.1.2 — « mettre KO » takes a Character card from the Character area: only that category. */

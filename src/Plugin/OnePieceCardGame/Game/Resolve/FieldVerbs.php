@@ -113,6 +113,10 @@ final class FieldVerbs
             [$value, $amount] = $reading['modifier'];
             $modifications[] = new Modification(ModifiedValue::from($value), $effect->card, $source, $amount);
         }
+        if (null !== $reading['value']) { // 4.9.2.1, 4.9.2.2: the base fixed, not an amount added
+            [$value, $amount] = $reading['value'];
+            $modifications[] = new Modification(ModifiedValue::from($value), $effect->card, $source, $amount);
+        }
         foreach ($reading['grants'] as $keyword) {
             $modifications[] = new Modification(ModifiedValue::Keyword, $effect->card, $source, keyword: $keyword);
         }

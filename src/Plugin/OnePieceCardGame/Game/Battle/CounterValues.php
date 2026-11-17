@@ -27,8 +27,10 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * valeur inscrite ») — « All Character cards in your hand without a Counter have a +1000 Counter »: a permanent of a
  * card in play of the same seat (its Leader, Character or Stage area, 8.1.3.3), its restrictions holding
  * (`Cost/Restrictions`), read in the one form `Effect/PermanentReading::counters()` knows. The card gets that Counter
- * when it is a Character card of the hand that its filter keeps (a printed Counter or none). **Several Counters, the
- * highest** (2.10.4): the printed value and every value given, never their sum.
+ * when it is a Character card of the hand that its filter keeps (a printed Counter or none). A Counter that « becomes »
+ * a value (« The counter of all of your Character cards with 8000 power in your hand becomes +2000 ») REPLACES the
+ * printed one, on the cards whose printed power its filter keeps. **Several Counters, the highest** (2.10.4): the
+ * printed value — or the one it became — and every value given, never their sum.
  *
  * <a id="qui-recoit"></a>
  * **Who receives it** (7.1.3.1.1, « la puissance de son Leader ou de 1 de ses cartes Personnage »): ANY of the
@@ -60,10 +62,12 @@ final readonly class CounterValues
     public function value(GameState $state, int $seat, CardInstance $card): ?int
     {
         $printed = $this->of($card->cardNumber);
-        $values = null === $printed ? [] : [$printed];
-        if (OnePieceCardCategory::Character === $this->cards->card($card->cardNumber)->category) {
-            array_push($values, ...$this->given($state, $seat, null !== $printed));
+        if (OnePieceCardCategory::Character !== $this->cards->card($card->cardNumber)->category) {
+            return $printed;
         }
+        [$set, $given] = $this->given($state, $seat, $card, null !== $printed);
+        $values = [] !== $set ? [max($set)] : (null === $printed ? [] : [$printed]);
+        array_push($values, ...$given);
 
         return [] === $values ? null : max($values);
     }
@@ -93,13 +97,15 @@ final readonly class CounterValues
      * The Counter values the permanents of `$seat`'s cards in play give a Character card of its hand, which has a
      * printed Counter or not (`$printed`).
      *
-     * @return list<int>
+     * @return array{0: list<int>, 1: list<int>} the values it BECOMES, then the values given
      */
-    private function given(GameState $state, int $seat, bool $printed): array
+    private function given(GameState $state, int $seat, CardInstance $card, bool $printed): array
     {
         if (null === $this->texts) {
-            return [];
+            return [[], []];
         }
+        $power = PrintedPower::value($this->cards->card($card->cardNumber)) ?? 0; // in the hand: the printed power
+        $set = [];
         $values = [];
         $side = $state->seat($seat);
         foreach ([ZoneKind::Leader, ZoneKind::Character, ZoneKind::Stage] as $zone) {
@@ -110,7 +116,9 @@ final readonly class CounterValues
                         continue;
                     }
                     foreach ($reads as $read) {
-                        if (null === $read['printed'] || $read['printed'] === $printed) {
+                        if ($read['sets'] && self::compared($power, $read['power'])) {
+                            $set[] = $read['value'];
+                        } elseif (!$read['sets'] && (null === $read['printed'] || $read['printed'] === $printed)) {
                             $values[] = $read['value'];
                         }
                     }
@@ -118,6 +126,16 @@ final readonly class CounterValues
             }
         }
 
-        return $values;
+        return [$set, $values];
+    }
+
+    /** @param array{0: string, 1: int}|null $filter */
+    private static function compared(int $power, ?array $filter): bool
+    {
+        return null === $filter || match ($filter[0]) {
+            'or_more' => $power >= $filter[1],
+            'or_less' => $power <= $filter[1],
+            default => $power === $filter[1],
+        };
     }
 }

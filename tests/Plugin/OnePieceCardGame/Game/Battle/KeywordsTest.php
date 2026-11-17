@@ -266,26 +266,23 @@ final class KeywordsTest extends TestCase
     }
 
     /**
-     * A [Déclenchement] activated whose effect the engine does not execute (« Activate this card's [On Play] effect »:
-     * the [On Play] it activates — « If your Leader is multicolored … » — is read by the AST since E4/5.1.3, its
-     * condition `is` `multicolored` not by the engine; `EB05-050`, the card first used here, executes since its reveal
-     * has its source, E4/5.1.2): the choice stays the player's, the effect is SKIPPED with its cause — the gap of the
-     * effect activated, naming both —, the card follows 10.1.5.3 all the same.
+     * A [Déclenchement] that activates an effect (« Activate this card's [On Play] effect », OP14-108): since fiche
+     * 3.6.11 the engine reads « If your Leader is multicolored … » (2.3.6), so the trigger and the [On Play] it
+     * activates both execute — the condition read on the defender's Leader — and the card follows 10.1.5.3.
      */
-    public function test_a_trigger_the_engine_skips_still_sends_its_card_to_the_trash(): void
+    public function test_a_trigger_that_activates_an_effect_sends_its_card_to_the_trash(): void
     {
         [$game, $attacker, $defender] = self::board();
         $game = self::lifeTop($game, $defender, self::RAYLEIGH);
         $card = $game->state->seat($defender)->zone(ZoneKind::Life)->ids()[0];
 
-        $done = PlayGames::answer(self::attack($game, $attacker, self::leader($defender)), 'reveal_trigger:' . $card);
+        $attacked = self::attack($game, $attacker, self::leader($defender));
+        $revealed = PlayGames::answer($attacked, 'reveal_trigger:' . $card);
+        $done = PlayGames::effectAnswers($revealed);
 
-        self::assertSame(
-            [['seat' => $defender, 'card' => $card, 'number' => self::RAYLEIGH, 'effect' => 'g0',
-            'window' => 'trigger', 'status' => 'skipped', 'cause' => 'moteur',
-            'missing' => 'condition `is` — dans l\'effet activé `t0`', 'node' => 't0.i0.c.c0']],
-            self::outcomes($done),
-        );
+        $statuses = array_column([...self::outcomes($revealed), ...self::outcomes($done)], 'status');
+        self::assertNotContains('skipped', $statuses);
+        self::assertContains('executed', $statuses);
         self::assertSame($card, $done->state->seat($defender)->zone(ZoneKind::Trash)->ids()[0]);
         self::assertSame(RequestKind::Main, $done->state->pending?->kind);
     }

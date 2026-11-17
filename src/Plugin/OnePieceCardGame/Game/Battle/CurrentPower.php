@@ -62,4 +62,12 @@ final readonly class CurrentPower
 
         return $power + self::PER_DON * count($state->seat($seat)->donsGivenTo($card->id));
     }
+
+    /** 4.9.2, 4.9.2.1 — the base power: printed, or fixed by an effect (the highest); null when it has no power. */
+    public function base(GameState $state, CardInstance $card): ?int
+    {
+        $printed = $this->printed->of($card);
+
+        return null === $printed ? null : $this->derived->base($state, $card, $printed, ModifiedValue::BasePower);
+    }
 }

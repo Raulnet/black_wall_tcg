@@ -37,6 +37,11 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * executor (which runs before this step), then the next pass deals the next damage — « répétez 7.1.4.1.1.2. autant de
  * fois que de dégâts subis » (7.1.4.1.1.3), two `trigger` requests in a row and never a double one — or, none left,
  * goes to the End. The powers are compared once: a second pass never asks again whether the battle was won.
+ *
+ * <a id="remplacer-un-degat"></a>
+ * **A damage that a replacement may replace** (8.1.3.4, `DamageReplacements`): before the first damage is dealt, the
+ * player who would take it is asked whether to apply the replacement (`choice`); the step stays at Damage until the
+ * answer, which settles it for the battle — applied, no damage is dealt (`damages` falls to 0); declined, it is.
  */
 #[Draft]
 final readonly class DamageStep implements Procedure
@@ -46,6 +51,7 @@ final readonly class DamageStep implements Procedure
         private LeaderDamage $damage,
         private CurrentKeywords $keywords,
         private KnockOut $knockOut,
+        private ?DamageReplacements $replacing = null,
     ) {
     }
 
@@ -81,11 +87,15 @@ final readonly class DamageStep implements Procedure
     }
 
     /** 7.1.4.1.1, 7.1.4.1.1.3 — one more damage to the Leader, or the End when none is left. */
-    private function dealing(GameState $state, Battle $battle, int $active): GameState
+    private function dealing(GameState $state, Battle $battle, int $active): ?GameState
     {
         $left = (int) $battle->damages;
         if (0 === $left) {
             return self::end($state, $battle);
+        }
+        $asked = null === $battle->replacement ? $this->replacing?->ask($state, $battle, 1 - $active) : null;
+        if (null !== $asked || Battle::ASKED === $battle->replacement) {
+            return $asked;
         }
         $attacker = $state->seat($active)->cardsById()[$battle->attacker] ?? null;
         $banish = null !== $attacker && $this->keywords->has($state, $active, $attacker, EffectKeyword::Banish);

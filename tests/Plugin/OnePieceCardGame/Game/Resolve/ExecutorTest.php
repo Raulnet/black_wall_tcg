@@ -235,20 +235,22 @@ final class ExecutorTest extends TestCase
     }
 
     /**
-     * An Event's `[Main]` joins the queue (fiche 3.4): skipped here for what the engine does not read, from the trash —
-     * OP16-058 « [Main] If you have 10 DON!! cards on your field, all of your [Prisoner of Impel Down] cards' base
-     * power becomes 7000 during this turn. », a value FIXED that the AST reads since E4/5.1.3 (schema 1.7) and the
-     * engine does not (OP09-096, the card first used here, has its search read since E4/5.1.2: `SearchTest`).
+     * An Event's `[Main]` joins the queue (fiche 3.4) and resolves from the trash — OP16-058 « [Main] If you have 10
+     * DON!! cards on your field, all of your [Prisoner of Impel Down] cards' base power becomes 7000 during this
+     * turn. », a value FIXED that the engine reads since fiche 3.6.11 (`FixedValueTest`): five DON!! on the field, the
+     * « if » blocks its clause (4.10.1) and the effect is executed for nothing.
      */
-    public function test_an_event_s_main_effect_is_written_as_skipped(): void
+    public function test_an_event_s_main_effect_resolves_from_the_trash(): void
     {
         [$game, $event] = ResolveGames::inHand(ResolveGames::atTurnFive(ResolveGames::TEACH, ResolveGames::ROBIN), 0, 'OP16-058');
 
         $done = ResolveGames::play($game, $event);
 
         self::assertSame(RequestKind::Main, $done->state->pending?->kind);
-        self::assertSame('prédicat `becomes`', $this->outcomes($done)[0]['missing'] ?? null);
-        self::assertSame('main', $this->outcomes($done)[0]['window'] ?? null);
+        self::assertSame($event, $done->state->seat(0)->zone(ZoneKind::Trash)->ids()[0]);
+        self::assertSame(['main', 'executed'], [$this->outcomes($done)[0]['window'] ?? null,
+            $this->outcomes($done)[0]['status'] ?? null]);
+        self::assertSame([], $done->state->effects->effects, 'nothing fixed');
     }
 
     /** 9.1.2, 1.3.2: drawing two from a deck of one draws one; the empty deck ends the game before the next clause. */

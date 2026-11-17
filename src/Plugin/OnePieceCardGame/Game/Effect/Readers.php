@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\OnePieceCardGame\Game\Effect;
 
 use App\Plugin\OnePieceCardGame\Game\Battle\CurrentPower;
+use App\Plugin\OnePieceCardGame\Game\Battle\DamageReplacements;
 use App\Plugin\OnePieceCardGame\Game\Card\CompiledTexts;
 use App\Plugin\OnePieceCardGame\Game\Card\PrintedCards;
 use App\Plugin\OnePieceCardGame\Game\Draft;
@@ -49,13 +50,14 @@ final readonly class Readers
         public KnockOut $knockOut,
         public WindowEvents $events,
         public KoReplacements $replacements,
+        public DamageReplacements $damages,
     ) {
     }
 
     public static function of(PrintedCards $cards, CompiledTexts $texts): self
     {
         $counts = new FieldCounts($texts);
-        $first = new FieldPermanents($texts, new Conditions($cards));
+        $first = new FieldPermanents($texts, new Conditions($cards), $cards);
         $existence = new CardFilters(
             $cards,
             $texts,
@@ -63,7 +65,7 @@ final readonly class Readers
             new CurrentPower($cards, $first, $counts),
         );
         $conditions = new Conditions($cards, $existence);
-        $permanents = new FieldPermanents($texts, $conditions);
+        $permanents = new FieldPermanents($texts, $conditions, $cards);
         $cost = new CurrentCost($cards, $permanents, $counts);
         $power = new CurrentPower($cards, $permanents, $counts);
         $filters = new CardFilters($cards, $texts, $cost, $power);
@@ -92,6 +94,7 @@ final readonly class Readers
             $knockOut,
             $events,
             $replacements,
+            new DamageReplacements($texts),
         );
     }
 }

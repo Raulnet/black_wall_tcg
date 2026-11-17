@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\OnePieceCardGame\Game\Resolve;
 
+use App\Plugin\OnePieceCardGame\Game\Battle\DamageReplacements;
 use App\Plugin\OnePieceCardGame\Game\Card\CompiledEffect;
 use App\Plugin\OnePieceCardGame\Game\Card\CompiledTexts;
 use App\Plugin\OnePieceCardGame\Game\Card\Node;
@@ -237,6 +238,12 @@ final readonly class Interference
     private function replacement(?Node $replaces, array $verbs, string $where): ?Gap
     {
         $verb = $replaces?->string('verb');
+        if (DamageReplacements::PREDICATE === $replaces?->string('replacedPredicate') && null === $verb
+            && null === $replaces->firstUnread()) { // read where a damage is dealt (`Battle/DamageReplacements`)
+            return in_array(DamageReplacements::DEAL, $verbs, true)
+                ? Gap::engine('remplacement d\'un dégât en jeu, et un effet qui inflige un dégât', $where)
+                : null;
+        }
         if (null === $replaces || null === $verb || null !== $replaces->firstUnread()) {
             return Gap::ast('remplacement en jeu non lu', $where);
         }

@@ -17,6 +17,7 @@ use App\Plugin\OnePieceCardGame\Game\Battle\CounterEvents;
 use App\Plugin\OnePieceCardGame\Game\Battle\CounterSource;
 use App\Plugin\OnePieceCardGame\Game\Battle\CounterStep;
 use App\Plugin\OnePieceCardGame\Game\Battle\CounterValues;
+use App\Plugin\OnePieceCardGame\Game\Battle\DamageReplacementSource;
 use App\Plugin\OnePieceCardGame\Game\Battle\DamageStep;
 use App\Plugin\OnePieceCardGame\Game\Battle\DeclareAttackSource;
 use App\Plugin\OnePieceCardGame\Game\Battle\DefenderChoices;
@@ -139,7 +140,13 @@ final class DraftRules
                 new TriggerAftermath(),
                 new RefreshPhase($effects), new DrawPhase(), new DonPhase($effects), new MainRequest(),
                 new AttackStep($battle), new BlockStep($choices), new CounterStep($choices),
-                new DamageStep($readers->power, new LeaderDamage($choices), $readers->keywords, $readers->knockOut),
+                new DamageStep(
+                    $readers->power,
+                    new LeaderDamage($choices),
+                    $readers->keywords,
+                    $readers->knockOut,
+                    $readers->damages,
+                ),
                 new EndOfBattle($battle),
                 new EndPhase($effects),
             ]),
@@ -207,7 +214,8 @@ final class DraftRules
     private static function effectSources(ResolvingEffects $resolving, Readers $readers, CostStage $stage): array
     {
         return [new TargetSource($resolving, $readers->verbs), new ChoiceSource($resolving, $stage),
-            new ReplacementSource($readers->replacements), new ReplacementTargetSource($readers->replacements)];
+            new ReplacementSource($readers->replacements), new ReplacementTargetSource($readers->replacements),
+            new DamageReplacementSource($readers->damages)];
     }
 
     /** 8.4.4, 8.1.2, 8.3.1.4, 8.1.3.4 — the answers to an effect that asks, and to a K.O. awaiting its replacement. */
@@ -219,7 +227,7 @@ final class DraftRules
     ): EffectAnswerApplier {
         $replacing = new ReplacementAnswer($readers->replacements, $readers->knockOut);
 
-        return new EffectAnswerApplier($resolving, $stage, $costs, $readers->verbs, $replacing);
+        return new EffectAnswerApplier($resolving, $stage, $costs, $readers->verbs, $replacing, $readers->damages);
     }
 
     /**

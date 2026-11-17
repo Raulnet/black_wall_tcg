@@ -6,6 +6,7 @@ namespace App\Plugin\OnePieceCardGame\Game\Coverage;
 
 use App\Plugin\OnePieceCardGame\Entity\OnePieceCardCategory as Category;
 use App\Plugin\OnePieceCardGame\Game\Battle\BattleEffects;
+use App\Plugin\OnePieceCardGame\Game\Battle\DamageReplacements;
 use App\Plugin\OnePieceCardGame\Game\Card\CompiledEffect;
 use App\Plugin\OnePieceCardGame\Game\Card\Node;
 use App\Plugin\OnePieceCardGame\Game\Cost\CostReading;
@@ -13,6 +14,7 @@ use App\Plugin\OnePieceCardGame\Game\Cost\Restrictions;
 use App\Plugin\OnePieceCardGame\Game\Draft;
 use App\Plugin\OnePieceCardGame\Game\Effect\CurrentKeywords;
 use App\Plugin\OnePieceCardGame\Game\Effect\EffectKeyword;
+use App\Plugin\OnePieceCardGame\Game\Effect\FieldCounts;
 use App\Plugin\OnePieceCardGame\Game\Effect\PermanentReading;
 use App\Plugin\OnePieceCardGame\Game\Play\PlayEffects;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EffectCheck;
@@ -179,9 +181,16 @@ final readonly class EffectReading
             return null; // 8.2.1.1, read by `Resolve/Interference::negated()`
         }
 
-        return null === PermanentReading::of($effect) && null === PermanentReading::counters($effect)
-            ? Gap::engine(sprintf('effet permanent non lu (%s)', self::form($effect)), $effect->id())
-            : null;
+        if (null !== PermanentReading::of($effect) || null !== PermanentReading::counters($effect)) {
+            return null;
+        }
+        foreach ($effect->instructions() as $instruction) {
+            if (null !== $instruction->node('modifier')?->node('value')?->string('distinct')) {
+                return Gap::engine(FieldCounts::DISTINCT, $instruction->id());
+            }
+        }
+
+        return Gap::engine(sprintf('effet permanent non lu (%s)', self::form($effect)), $effect->id());
     }
 
     /** @param list<string> $carried */
@@ -226,6 +235,9 @@ final readonly class EffectReading
             return Gap::ast(self::UNREAD, $unread);
         }
 
+        if (DamageReplacements::handles($effect)) {
+            return DamageReplacements::read($effect);
+        }
         if (KoGuards::isProtection($effect)) {
             return KoGuards::read($effect);
         }

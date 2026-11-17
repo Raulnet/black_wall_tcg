@@ -361,7 +361,7 @@ final readonly class EffectCheck
         if ('cannot' === $predicate && null === $verb && null !== $instruction->string('state')) {
             return Gap::engine(self::CANNOT_STATE, $id);
         }
-        if (null !== $predicate && (null !== $verb || FieldVerbForms::GAINS !== $predicate)) {
+        if (null !== $predicate && (null !== $verb || !in_array($predicate, FieldVerbForms::PREDICATES, true))) {
             return Gap::engine(sprintf('prédicat `%s`', $predicate), $id);
         }
         if (null === $verb && null !== $predicate) {

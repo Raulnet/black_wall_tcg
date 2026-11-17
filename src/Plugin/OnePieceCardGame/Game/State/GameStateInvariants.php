@@ -115,7 +115,11 @@ final class GameStateInvariants
             $violations[] = 'A K.O. awaits its replacement only while a player is asked, its card on the field '
                 . '(8.1.3.4.1).';
         }
-        if ($asks && !$replacing && (null === $current || $current->effect->seat !== $pending->seat)) {
+        $damage = Battle::ASKED === $state->battle?->replacement;
+        if ($damage && (RequestKind::Choice !== $pending?->kind || null !== $current || null !== $knockOut)) {
+            $violations[] = 'A damage awaits its replacement only while its player is asked (8.1.3.4.1).';
+        }
+        if ($asks && !$replacing && !$damage && (null === $current || $current->effect->seat !== $pending->seat)) {
             $violations[] = 'An effect\'s question is asked only while it resolves, of its player (8.4.4, 8.1.2).';
         }
 

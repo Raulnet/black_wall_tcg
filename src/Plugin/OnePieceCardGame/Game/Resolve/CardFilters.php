@@ -16,7 +16,6 @@ use App\Plugin\OnePieceCardGame\Game\Play\CurrentCost;
 use App\Plugin\OnePieceCardGame\Game\Play\PrintedCost;
 use App\Plugin\OnePieceCardGame\Game\State\CardInstance;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
-use App\Plugin\OnePieceCardGame\Game\State\ModifiedValue;
 use App\Plugin\OnePieceCardGame\Game\State\Orientation;
 use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
 
@@ -31,7 +30,7 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * |---|---|---|
  * | `cost` | the CURRENT cost (`Play/CurrentCost`, its permanents and effects in progress) | 2.7.6 |
  * | `power` | the CURRENT power (`Battle/CurrentPower`) — a power printed « - » is 0 | 2.6.3 |
- * | `base_cost`, `base_power` | the number as printed, or the base an effect in progress sets (the highest) | 4.9.2 |
+ * | `base_cost`, `base_power` | as printed, or the base an effect or a permanent fixes (the highest) | 4.9.2 |
  * | `state` | `rested` / `active`: the card's orientation — on the field only | 4.4.1 |
  * | `name` | the English name the corpus prints, equal (the artefact's references are English, ADR 0208) | 2.1.2 |
  * | `name` of a list | `value.any`, « [King], [Queen], or [Jack] »: the English name printed is ONE of them | 2.1.2 |
@@ -41,6 +40,7 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * | `type_including` | one of the English types printed CONTAINS the quoted text | 2.4.3.1 |
  * | `attribute` | one of the attributes printed (the corpus' identifiers) | 2.5 |
  * | `color` | one of the colours printed (`OnePieceColor`) | 2.3 |
+ * | `multicolored` | no value: two colours printed or more | 2.3.6, 2.3.5 |
  * | `has_keyword` | `trigger` only, off the field: the card prints a `[Trigger]` (a `trigger` section) | 10.1.5 |
  *
  * <a id="autre-que-cette-carte"></a>
@@ -83,6 +83,7 @@ final readonly class CardFilters
     private const array COMPARATORS = [null, 'or_less', 'or_more', 'equal'];
     private const array NAMED = ['name', 'other_than'];
     private const array TYPED = ['type', 'type_including'];
+    private const string MULTICOLORED = 'multicolored';
 
     public function __construct(
         private PrintedCards $cards,
@@ -256,6 +257,7 @@ final readonly class CardFilters
                 static fn (string $type): bool => str_contains($type, (string) $wanted),
             ),
             'color' => in_array($wanted, $colours, true),
+            self::MULTICOLORED => count(array_unique($colours)) >= 2, // 2.3.6, 2.3.4: several printed colours
             'has_keyword' => $this->printsTrigger($card->cardNumber),
             default => in_array($wanted, $printed->attributes, true),
         };
@@ -268,8 +270,8 @@ final readonly class CardFilters
         return match ($name) {
             'cost' => null === PrintedCost::value($printed) ? null : $this->cost->of($state, $card),
             'power' => $this->power->of($state, $seat, $card),
-            'base_cost' => self::base($state, $card, PrintedCost::value($printed), ModifiedValue::BaseCost),
-            default => self::base($state, $card, PrintedPower::value($printed), ModifiedValue::BasePower),
+            'base_cost' => null === PrintedCost::value($printed) ? null : $this->cost->base($state, $card),
+            default => $this->power->base($state, $card),
         };
     }
 
@@ -283,19 +285,6 @@ final readonly class CardFilters
         }
 
         return false;
-    }
-
-    /** 4.9.2 — the number as printed, or the base an effect in progress sets, the highest of several (4.9.2.1). */
-    private static function base(GameState $state, CardInstance $card, ?int $printed, ModifiedValue $kind): ?int
-    {
-        $bases = [];
-        foreach ($state->effects->on($card->id) as $modification) {
-            if ($kind === $modification->modifies && null !== $modification->amount) {
-                $bases[] = $modification->amount;
-            }
-        }
-
-        return [] === $bases ? $printed : max($bases);
     }
 
     /**
@@ -338,6 +327,7 @@ final readonly class CardFilters
             'attribute' === $name => $value?->string('attribute'),
             'color' === $name => $value?->string('color'),
             'has_keyword' === $name => 'trigger' === $value?->string('keyword') ? 'trigger' : null,
+            self::MULTICOLORED === $name => null === $value ? self::MULTICOLORED : null,
             default => null,
         };
     }

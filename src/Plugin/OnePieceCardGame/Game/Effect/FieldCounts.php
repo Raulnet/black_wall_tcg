@@ -29,6 +29,15 @@ final readonly class FieldCounts implements CountedValues
         'life_zone' => ZoneKind::Life,
     ];
 
+    /**
+     * 2.1, 1.3.6 — « +1000 power for each of your Characters with a different card name » (`Count.distinct`, schema
+     * 1.7): a different name FROM WHAT — from each other (the number of names among the cards counted, this card's
+     * own included), or from this card's? The two readings differ on a field with another card of this name, or
+     * without one; the Count stays unread until the question is answered.
+     */
+    public const string DISTINCT = 'question de règle : « for each of your Characters with a different card name » — '
+        . 'des noms différents entre eux, ou du nom de cette carte ? (2.1, 1.3.6)';
+
     public function __construct(private CompiledTexts $texts)
     {
     }

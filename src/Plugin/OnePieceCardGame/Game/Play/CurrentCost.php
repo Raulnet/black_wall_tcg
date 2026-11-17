@@ -55,4 +55,12 @@ final readonly class CurrentCost
 
         return max(0, $this->derived->of($state, $card, $printed, ModifiedValue::BaseCost, ModifiedValue::Cost));
     }
+
+    /** 4.9.2, 4.9.2.2 — the base cost: printed, or fixed by an effect (the highest); null when it has no cost. */
+    public function base(GameState $state, CardInstance $card): ?int
+    {
+        $printed = PrintedCost::value($this->cards->card($card->cardNumber));
+
+        return null === $printed ? null : $this->derived->base($state, $card, $printed, ModifiedValue::BaseCost);
+    }
 }

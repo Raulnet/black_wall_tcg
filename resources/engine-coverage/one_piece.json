@@ -10,16 +10,16 @@
         "cards": 95,
         "byState": {
             "sans_effet": 3,
-            "jouable_en_entier": 76,
-            "partielle": 10,
-            "non_executee": 6
+            "jouable_en_entier": 82,
+            "partielle": 5,
+            "non_executee": 5
         },
         "copies": 306,
         "copiesByState": {
             "sans_effet": 9,
-            "jouable_en_entier": 251,
-            "partielle": 28,
-            "non_executee": 18
+            "jouable_en_entier": 268,
+            "partielle": 15,
+            "non_executee": 14
         }
     },
     "groups": {
@@ -27,15 +27,15 @@
             "cards": 31,
             "byState": {
                 "sans_effet": 3,
-                "jouable_en_entier": 22,
-                "partielle": 4,
+                "jouable_en_entier": 24,
+                "partielle": 2,
                 "non_executee": 2
             },
             "copies": 102,
             "copiesByState": {
                 "sans_effet": 9,
-                "jouable_en_entier": 79,
-                "partielle": 12,
+                "jouable_en_entier": 85,
+                "partielle": 6,
                 "non_executee": 2
             }
         },
@@ -43,16 +43,16 @@
             "cards": 64,
             "byState": {
                 "sans_effet": 0,
-                "jouable_en_entier": 54,
-                "partielle": 6,
-                "non_executee": 4
+                "jouable_en_entier": 58,
+                "partielle": 3,
+                "non_executee": 3
             },
             "copies": 204,
             "copiesByState": {
                 "sans_effet": 0,
-                "jouable_en_entier": 172,
-                "partielle": 16,
-                "non_executee": 16
+                "jouable_en_entier": 183,
+                "partielle": 9,
+                "non_executee": 12
             }
         }
     },
@@ -61,15 +61,15 @@
             "cards": 17,
             "byState": {
                 "sans_effet": 0,
-                "jouable_en_entier": 15,
-                "partielle": 2,
+                "jouable_en_entier": 16,
+                "partielle": 1,
                 "non_executee": 0
             },
             "copies": 51,
             "copiesByState": {
                 "sans_effet": 0,
-                "jouable_en_entier": 46,
-                "partielle": 5,
+                "jouable_en_entier": 47,
+                "partielle": 4,
                 "non_executee": 0
             }
         },
@@ -77,15 +77,15 @@
             "cards": 16,
             "byState": {
                 "sans_effet": 1,
-                "jouable_en_entier": 13,
-                "partielle": 1,
+                "jouable_en_entier": 14,
+                "partielle": 0,
                 "non_executee": 1
             },
             "copies": 51,
             "copiesByState": {
                 "sans_effet": 2,
-                "jouable_en_entier": 44,
-                "partielle": 4,
+                "jouable_en_entier": 48,
+                "partielle": 0,
                 "non_executee": 1
             }
         },
@@ -93,15 +93,15 @@
             "cards": 15,
             "byState": {
                 "sans_effet": 2,
-                "jouable_en_entier": 9,
-                "partielle": 3,
+                "jouable_en_entier": 10,
+                "partielle": 2,
                 "non_executee": 1
             },
             "copies": 51,
             "copiesByState": {
                 "sans_effet": 7,
-                "jouable_en_entier": 35,
-                "partielle": 8,
+                "jouable_en_entier": 37,
+                "partielle": 6,
                 "non_executee": 1
             }
         },
@@ -141,16 +141,16 @@
             "cards": 17,
             "byState": {
                 "sans_effet": 0,
-                "jouable_en_entier": 14,
-                "partielle": 2,
-                "non_executee": 1
+                "jouable_en_entier": 17,
+                "partielle": 0,
+                "non_executee": 0
             },
             "copies": 51,
             "copiesByState": {
                 "sans_effet": 0,
-                "jouable_en_entier": 41,
-                "partielle": 6,
-                "non_executee": 4
+                "jouable_en_entier": 51,
+                "partielle": 0,
+                "non_executee": 0
             }
         }
     },
@@ -185,8 +185,8 @@
                         "activate_main"
                     ],
                     "cause": "moteur",
-                    "missing": "filtre `other_than` sans valeur, la carte de l'effet inconnue de cette lecture d'un sélecteur compté",
-                    "node": "t1.i0.c.c1"
+                    "missing": "portée d'un « si » au-delà de la clause suivante (4.10.2)",
+                    "node": "t1.i0"
                 }
             ],
             "decks": {
@@ -252,21 +252,10 @@
             }
         },
         "EB05-046": {
-            "state": "partielle",
+            "state": "jouable_en_entier",
             "effects": 2,
-            "executable": 1,
-            "remainders": [
-                {
-                    "effect": "t1",
-                    "section": "text",
-                    "windows": [
-                        "on_opponents_attack"
-                    ],
-                    "cause": "moteur",
-                    "missing": "prédicat `becomes`",
-                    "node": "t1.i0"
-                }
-            ],
+            "executable": 2,
+            "remainders": [],
             "decks": {
                 "black_teach_sabotee_yp_11_08_2026": 1
             }
@@ -290,19 +279,10 @@
             }
         },
         "EB05-052": {
-            "state": "partielle",
+            "state": "jouable_en_entier",
             "effects": 2,
-            "executable": 1,
-            "remainders": [
-                {
-                    "effect": "t0",
-                    "section": "text",
-                    "windows": [],
-                    "cause": "moteur",
-                    "missing": "remplacement `would ?`",
-                    "node": "t0"
-                }
-            ],
+            "executable": 2,
+            "remainders": [],
             "decks": {
                 "robin_dalen_11_12_2026": 4
             }
@@ -540,31 +520,10 @@
             }
         },
         "OP14-108": {
-            "state": "non_executee",
+            "state": "jouable_en_entier",
             "effects": 2,
-            "executable": 0,
-            "remainders": [
-                {
-                    "effect": "t0",
-                    "section": "text",
-                    "windows": [
-                        "on_play"
-                    ],
-                    "cause": "moteur",
-                    "missing": "condition `is`",
-                    "node": "t0.i0.c.c0"
-                },
-                {
-                    "effect": "g0",
-                    "section": "trigger",
-                    "windows": [
-                        "trigger"
-                    ],
-                    "cause": "moteur",
-                    "missing": "condition `is` — dans l'effet activé `t0`",
-                    "node": "t0.i0.c.c0"
-                }
-            ],
+            "executable": 2,
+            "remainders": [],
             "decks": {
                 "robin_dalen_11_12_2026": 4
             }
@@ -757,8 +716,8 @@
                     "section": "text",
                     "windows": [],
                     "cause": "moteur",
-                    "missing": "effet permanent non lu (`gains` sous une forme non lue)",
-                    "node": "t0"
+                    "missing": "question de règle : « for each of your Characters with a different card name » — des noms différents entre eux, ou du nom de cette carte ? (2.1, 1.3.6)",
+                    "node": "t0.i0"
                 }
             ],
             "decks": {
@@ -829,39 +788,19 @@
             }
         },
         "OP16-058": {
-            "state": "partielle",
+            "state": "jouable_en_entier",
             "effects": 2,
-            "executable": 1,
-            "remainders": [
-                {
-                    "effect": "t0",
-                    "section": "text",
-                    "windows": [
-                        "main"
-                    ],
-                    "cause": "moteur",
-                    "missing": "prédicat `becomes`",
-                    "node": "t0.i0"
-                }
-            ],
+            "executable": 2,
+            "remainders": [],
             "decks": {
                 "demonstration-luffy-vert-bleu": 2
             }
         },
         "OP16-118": {
-            "state": "partielle",
+            "state": "jouable_en_entier",
             "effects": 2,
-            "executable": 1,
-            "remainders": [
-                {
-                    "effect": "t0",
-                    "section": "text",
-                    "windows": [],
-                    "cause": "moteur",
-                    "missing": "effet permanent non lu (`becomes` sur des cartes de la main, valide hors du terrain)",
-                    "node": "t0"
-                }
-            ],
+            "executable": 2,
+            "remainders": [],
             "decks": {
                 "demonstration-ace-rouge": 4
             }
@@ -1101,19 +1040,10 @@
             }
         },
         "OP17-112": {
-            "state": "partielle",
+            "state": "jouable_en_entier",
             "effects": 2,
-            "executable": 1,
-            "remainders": [
-                {
-                    "effect": "t0",
-                    "section": "text",
-                    "windows": [],
-                    "cause": "moteur",
-                    "missing": "effet permanent non lu (`becomes`)",
-                    "node": "t0"
-                }
-            ],
+            "executable": 2,
+            "remainders": [],
             "decks": {
                 "robin_dalen_11_12_2026": 2
             }

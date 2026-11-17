@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\OnePieceCardGame\Game\Resolve;
 
+use App\Plugin\OnePieceCardGame\Game\Battle\DamageReplacements;
 use App\Plugin\OnePieceCardGame\Game\Card\CompiledEffect;
 use App\Plugin\OnePieceCardGame\Game\Card\Node;
 use App\Plugin\OnePieceCardGame\Game\Cost\CostApplier;
@@ -15,6 +16,7 @@ use App\Plugin\OnePieceCardGame\Game\Fact\Fact;
 use App\Plugin\OnePieceCardGame\Game\Fact\FactApplier;
 use App\Plugin\OnePieceCardGame\Game\Fact\FactKind;
 use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
+use App\Plugin\OnePieceCardGame\Game\State\Battle;
 use App\Plugin\OnePieceCardGame\Game\State\EffectOutcome;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\ResolvingEffect;
@@ -31,6 +33,8 @@ use App\Plugin\OnePieceCardGame\Game\State\StateResolution;
  * - to the `choice` of a cost awaiting (8.3.1.4, `Cost/CostStage`): `apply` with the payment, or `decline`;
  * - to the `choice` of a K.O. awaiting its replacement (8.1.3.4), and to the `target` requests of a replacement being
  *   applied (the cards it places, then their order): handed to `ReplacementAnswer`.
+ * - to the `choice` of a damage a replacement may replace (8.1.3.4, the battle at `asked`): handed to
+ *   `Battle/DamageReplacements`.
  *
  * It refuses (`\DomainException`, with the rule) a seat that is not asked, an answer of the other request, a choice
  * the selector does not allow.
@@ -47,6 +51,7 @@ final readonly class EffectAnswerApplier implements FactApplier
         private CostApplier $applier,
         private Verbs $verbs,
         private ReplacementAnswer $replacement,
+        private ?DamageReplacements $damages = null,
     ) {
     }
 
@@ -61,6 +66,10 @@ final readonly class EffectAnswerApplier implements FactApplier
         if (null === $pending || $fact->seat !== $pending->seat
             || !in_array($pending->kind, [RequestKind::Target, RequestKind::Choice], true)) {
             throw new \DomainException(sprintf('Seat %d is asked no effect\'s question (8.4.4).', $fact->seat));
+        }
+        if (RequestKind::Choice === $pending->kind && Battle::ASKED === $state->battle?->replacement
+            && null !== $this->damages) {
+            return $this->damages->answered($state, $fact);
         }
         $knockOut = $state->resolution->knockOut;
         if (null !== $knockOut && (RequestKind::Choice === $pending->kind || null !== $knockOut->applying)) {

@@ -109,7 +109,7 @@ final class VerbForms
         $verb = $instruction->string('verb');
 
         return in_array($verb, FieldVerbForms::VERBS, true)
-            || (null === $verb && FieldVerbForms::GAINS === $instruction->string('predicate'));
+            || (null === $verb && in_array($instruction->string('predicate'), FieldVerbForms::PREDICATES, true));
     }
 
     /** The cards a selector of these verbs designates: `card` or `don_card`. */

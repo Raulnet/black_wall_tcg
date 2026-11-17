@@ -513,7 +513,7 @@ disparaît à sa fin ; pendant qu'il existe, `Turn/MainRequest` ne pose pas `mai
 | `7.1.1.3`, `7.1.1.4` | `AttackStep` (procédure), `BattleEffects::whenAttacking()` | les effets `[En attaquant]` de l'attaquant puis `[Attaque adverse]` du joueur attaqué entrent dans la file de l'exécuteur ([Les effets d'une attaque](#effets-d-attaque)), puis l'étape de Blocage, qui lit la garde `7.1.1.4` une fois ces effets résolus |
 | `7.1.2` | `BlockStep` (procédure), `BlockSource`, `BlockApplier` | la demande `block` au joueur attaqué **seulement si une carte peut bloquer** (`DefenderChoices::blockers()`, [Le blocage](#blocage)) ; le fait `block` épuise le bloqueur, qui devient la cible, ou ne désigne rien ; puis l'étape de Contre |
 | `7.1.3` | `CounterStep` (procédure), `CounterSource`, `CounterApplier` | la demande `counter` au joueur attaqué **seulement s'il a de quoi contrer** (`DefenderChoices::counters()`), reposée après chaque Contre ; sinon l'étape de Dégâts ([L'étape de Contre](#contre)) |
-| `7.1.4` | `DamageStep` (procédure), `CurrentPower` | les puissances comparées une fois ; attaquant ≥ attaquée : sur un Leader, un dégât — deux avec `[Double attaque]` —, un par passage (`LeaderDamage`, `Battle::$damages`) ; sur un Personnage, le K.O. (`10.2.1.2`) par `Resolve/KnockOut` vers le dessus de la Défausse, ses DON!! revenant épuisées (`6.5.5.4`), ses fenêtres résolues avant la Fin du combat ([Le K.O.](#en-cas-de-ko)) ; attaquant < attaquée : rien (`7.1.4.2`) |
+| `7.1.4` | `DamageStep` (procédure), `CurrentPower` | les puissances comparées une fois ; attaquant ≥ attaquée : sur un Leader, un dégât — deux avec `[Double attaque]` —, un par passage (`LeaderDamage`, `Battle::$damages`), après la demande d'un remplacement de ce dégât s'il en existe un ([Remplacer un dégât](#remplacer-un-degat)) ; sur un Personnage, le K.O. (`10.2.1.2`) par `Resolve/KnockOut` vers le dessus de la Défausse, ses DON!! revenant épuisées (`6.5.5.4`), ses fenêtres résolues avant la Fin du combat ([Le K.O.](#en-cas-de-ko)) ; attaquant < attaquée : rien (`7.1.4.2`) |
 | `7.1.5` | `EndOfBattle` (procédure) | la place des effets « à la fin de ce combat » (`7.1.5.2`), puis la fin des effets « pour tout le combat » du joueur actif (`7.1.5.3`) et du non actif (`7.1.5.4`) ; le combat est retiré de l'état et `main` revient (`7.1.5.5`) |
 
 <a id="deux-faits"></a>
@@ -644,7 +644,8 @@ restriction, et ce choix change la partie — une action qui le laisserait au mo
 **La valeur lue est celle que le corpus imprime** (`PrintedCard::$counter`, sur un Personnage seulement, `2.10.2`), **ou
 celle qu'un permanent donne** (`2.10.3`, `CounterValues::value()`) — « All Character cards in your hand without a Counter
 have a +1000 Counter », le permanent d'une carte en jeu du même siège, lu par `Effect/PermanentReading::counters()` ;
-plusieurs valeurs, la plus élevée, jamais leur somme (`2.10.4`).
+« The counter of … with 8000 power in your hand **becomes** +2000 » **remplace** la valeur imprimée des cartes dont la
+puissance imprimée tient le filtre ; plusieurs valeurs, la plus élevée, jamais leur somme (`2.10.4`).
 
 **Le coût d'un Événement `[Contre]` se paie en l'activant** (`CostReading::paidByActivation()`, comme un
 `[Activation : Principale]`) : il est planifié et réglé sur l'état où l'Événement est déjà dans la Défausse, si bien
@@ -728,8 +729,12 @@ modifie `keyword`, porte le mot-clef à la place d'un montant, et suit les même
 désignées, `negate` la fenêtre invalidée et, à la place des cartes, le **joueur** dont les effets sont invalidés
 (`ActiveEffect::$player`), qu'aucune carte qui quitte le terrain ne fait tomber. **N'est pas un effet en cours de cette
 forme** : une valeur de Contre modifiée (`2.10.3` — la puissance qu'un
-Contre ajoute pour un combat, elle, est un effet `power` qui dure `this_battle`, [L'étape de Contre](#contre)). « Passez la puissance à 0 » (`4.12.1`) se résout en
-une baisse fixée à l'activation, que l'exécuteur calcule.
+Contre ajoute pour un combat, elle, est un effet `power` qui dure `this_battle`, [L'étape de Contre](#contre)). **Une
+valeur fixée par un effet résolu** (« … base power becomes 7000 during this turn », `Instruction.value` du schéma 1.7,
+`4.9.2.1`) est un effet en cours `base_power` ou `base_cost` d'un montant fixé : la base remplace l'imprimée, puis les
+hausses s'y ajoutent ([La puissance dérivée](#puissance-derivee)). « Passez la puissance à 0 » (`4.12.1`) se résout en
+une baisse fixée à l'activation, que l'exécuteur calcule ; une puissance ou un coût fixé autrement que par la base reste
+un manque nommé.
 
 <a id="durees"></a>
 
@@ -781,7 +786,10 @@ remplit — valides tant que leur carte est dans sa zone du Leader, de Personnag
 tiennent (`Cost/Restrictions`) et que leur condition tient (`8.1.3.3.2`, `8.1.3.3.4`, `Resolve/Conditions`).
 **Ce qui est lu et ce qui reste éteint** est écrit une fois, dans `Effect/PermanentReading` : un permanent dont toutes
 les instructions sont le prédicat `gains` sur `this` ou sur `your` `leader`, un modificateur `power_*` / `cost_*` d'une
-valeur fixe ou d'un `Count` compté, des mots-clefs accordés ; tout autre permanent est éteint, jamais à moitié allumé.
+valeur fixe ou d'un `Count` compté, des mots-clefs accordés ; ou le prédicat `becomes` d'une base (`base_power`, `base_cost`)
+sur « all of your Characters with … », ses filtres jugés sur ce que la carte **imprime** (`4.9.2` : « de base » est le
+nombre tel qu'il apparaît sur la carte ; un `[Déclenchement]` imprimé), si bien que le permanent ne relit jamais la base
+qu'il fixe ; tout autre permanent est éteint, jamais à moitié allumé.
 **Hors du terrain, là où son texte le dit** : une carte dont le texte nomme sa propre zone — « give this card in your
 hand −2 cost » — porte l'exception que `8.1.3.3` laisse au texte (comme `8.1.3.3.3` « selon les règles ») ; ce permanent
 se lit sur la carte dans la main de son propriétaire, une modification de coût seulement, à la lecture du coût
@@ -877,10 +885,12 @@ instruction qui porte un `actor` reste un manque, sauf l'acteur d'une interdicti
 filtre se juge sur une carte, et la zone ne dit que ce qui s'y lit. `cost` et `power` sur la valeur **courante**
 (`Play/CurrentCost`, `Battle/CurrentPower`, permanents compris), qui vaut l'imprimée hors du terrain (aucune DON!!
 donnée, aucun effet en cours ne suit une carte qui quitte le terrain, `3.1.6`) ; `base_cost` et `base_power` sur le
-nombre imprimé ou la base qu'un effet en cours fixe (`4.9.2`) ; `state` (redressée, épuisée, `4.4.1`), sur le terrain
+nombre imprimé ou la base qu'un effet en cours ou un permanent fixe (`4.9.2`, `CurrentPower::base()`,
+`CurrentCost::base()`) ; `state` (redressée, épuisée, `4.4.1`), sur le terrain
 seulement ; `name` — un nom, ou l'un d'une liste (« [King], [Queen], or [Jack] ») —, `other_than` d'un nom, `other_than` sans valeur — « other than this Character », la carte de
 l'effet, que seule la désignation sur le terrain connaît (`8.4.4.3`, la convention de `selector.md`) —, `type`, `type_including` (un type qui **contient** le texte, `2.4.3.1`) sur
-la face anglaise (`2.1.2`, `2.4`) ; `attribute` (`2.5`), `color` (`2.3`) ; une alternative (`FilterAny`, « with the <Special>
+la face anglaise (`2.1.2`, `2.4`) ; `attribute` (`2.5`), `color` (`2.3`), `multicolored` —
+sans valeur, deux couleurs imprimées ou plus (`2.3.6`, `2.3.5`) ; une alternative (`FilterAny`, « with the <Special>
 or <Wisdom> attribute »), tenue quand l'un de ses filtres l'est ; `has_keyword` `[Déclenchement]` hors du
 terrain seulement, lu sur le texte **imprimé** (la carte a une section `trigger`, `10.1.5.1`) et non sur un mot-clef
 porté maintenant ; un nombre comparé `or_less`, `or_more` ou exactement ; chacun peut être nié. La **catégorie
@@ -898,6 +908,7 @@ Tout autre filtre, tout autre mot-clef, fait sauter l'effet, cause `moteur`, « 
 | `ko` | `10.2.1.2` | le Personnage désigné va sur le dessus de la Défausse de **son propriétaire** par `Resolve/KnockOut`, le seul endroit où un K.O. arrive : ses DON!! reviennent épuisées (`6.5.5.4`), ses effets en cours tombent (`3.1.6`), ses `[Une fois par tour]` sont oubliés (`10.2.13.4`), et les fenêtres qu'un K.O. satisfait s'ouvrent ([Le K.O.](#en-cas-de-ko)), la cause étant l'effet de ce siège |
 | `rest`, `set_active` | `4.4.1` | la carte ou la DON!! désignée est épuisée ou redressée ; déjà dans cet état, elle ne change pas (`1.3.2.1`) |
 | `give_modifier`, prédicat `gains` | `8.1.4.2`, `2.6.3`, `2.7.6`, `10.1` | un effet en cours par modification — la puissance ou le coût d'un montant signé, chaque mot-clef accordé —, sur les cartes désignées (identités fixées, `8.4.4`), pour sa durée ; une durée sans règle ou absente, une valeur calculée font sauter l'effet |
+| `set_value`, prédicat `becomes` | `4.9.2.1`, `4.9.2.2` | un effet en cours `base_power` ou `base_cost` du nombre de `Instruction.value`, sur les cartes désignées, pour sa durée ; une autre caractéristique fixée fait sauter l'effet |
 
 <a id="ajouter-depuis-la-defausse"></a>
 
@@ -952,9 +963,10 @@ cache à l'adversaire (`11.3.1`, `3.1.8`) et ne lui montre que la carte révél�
 
 <a id="conditions-is"></a>
 
-**Trois conditions `is`** (`Resolve/IsConditions`) : l'**existence** — « If there is a Character with a cost of 12 or
+**Quatre conditions `is`** (`Resolve/IsConditions`) : l'**existence** — « If there is a Character with a cost of 12 or
 more » : « s'il y a » désigne le terrain (`3.1.2.1`), des deux sièges sans propriétaire, le coût lu courant —, le
-**nom du Leader** — « If your Leader is [X] » — et « **this Character was played on this turn** » : un Personnage est
+**nom du Leader** — « If your Leader is [X] » —, **un filtre sur le Leader** — « If your Leader is multicolored »,
+l'objet étant le filtre lui-même, jugé par [la seule lecture des filtres](#filtres) — et « **this Character was played on this turn** » : un Personnage est
 « joué » quand il est placé dans la zone de Personnage (`3.7.3`), la carte de l'effet y est et y est arrivée ce tour
 (`CardInstance::$arrivedOnTurn`, que lit `3.7.4`) ; le lecteur reçoit la carte de l'effet. « If the only Characters on your field are {X} type Characters » est une
 question de règle : sur un terrain sans Personnage, rien ne dit si elle tient.
@@ -964,7 +976,8 @@ question de règle : sur un terrain sans Personnage, rien ne dit si elle tient.
 **Un compte filtré** (`Resolve/Conditions`) — « if you have 2 or more Characters with a cost of 8 or more » : sont
 comptées les cartes de la zone comptée du joueur que **chaque** filtre tient, par [la seule lecture des filtres](#filtres)
 (le coût lu courant) ; un « Personnage » est une carte de la zone de Personnage (`2.2.4.1`), et la main et la Défausse
-sont les autres zones où un filtre se lit. Le seuil se lit comme le compte sans filtre (`or_more`, `or_less`, exactement) ;
+sont les autres zones où un filtre se lit. « You have no **other** [King] Characters » (`other_than` sans valeur,
+`8.4.4.3`) se compte avec la carte de l'effet, que chaque lecteur d'une condition reçoit : elle ne se compte pas. Le seuil se lit comme le compte sans filtre (`or_more`, `or_less`, exactement) ;
 l'article sans nombre — « If your opponent has **a** Character with 10000 power or more » (`indefinite`) — veut une
 carte au moins.
 **Une carte désignée par son seul nom** — « If you have [X] », « Up to 1 of your [X] gains … » — se lit **sur le
@@ -1136,6 +1149,23 @@ propre joueur), la défausse au sixième Personnage (`3.7.6.1.1` : aucun effet n
 le Lieu remplacé par un Lieu joué ; une interdiction ou un remplacement de `leave` sans cause les concernerait, et se
 lirait là.
 
+<a id="remplacer-un-degat"></a>
+
+**Remplacer un dégât** (`Battle/DamageReplacements`, `8.1.3.4`, `4.6`) — « If you would take damage, you may trash this
+Character instead » (`replacedPredicate: takes_damage`, schéma 1.7). Lu : l'événement `would` `takes_damage` dont le
+sujet est `self_player` seul — le joueur de la carte, donc seul le dégât à **son** Leader —, sans condition ni coût,
+l'action « trash this Character », la carte en zone de Personnage et ses restrictions tenant (`Cost/Restrictions`). Dans
+l'étape de Dégâts, avant le premier dégât du combat, une demande `choice` au joueur qui le subirait, le combat marqué
+`Battle::$replacement` `asked` ; « Appliquer ce remplacement » (`apply_replacement:{carte}=n`) par carte, « Ne pas
+appliquer ce remplacement » quand chacune dit « you may ». **Appliqué** : écrit exécuté (fenêtre `replacement`), le
+Personnage va à la Défausse de son propriétaire — une défausse, pas un K.O. (`10.2.1.3`) —, ses DON!! reviennent
+épuisées (`6.5.5.4`), et le dégât n'a pas lieu : aucune carte de Vie prise, aucun `[Déclenchement]`, aucune défaite sans
+Vie (`9.2.1.1` lit un dégât subi). **Refusé** : écrit non activé (`8.1.3.4.1`), le dégât a lieu. Le combat est alors
+`settled` : le dégât ne se redemande pas. **Un dégât de 2** (`[Double attaque]`) est une question de règle : le
+remplacement est écrit sauté avec elle et les deux dégâts ont lieu ([plus bas](#questions-de-regle-ouvertes)). Une forme
+non lue est écrite sautée, le dégât a lieu. Aucun dégât par effet n'est exécuté : `Interference` saute un effet qui en
+infligerait en présence d'un tel remplacement.
+
 <a id="interdire"></a>
 
 **Interdire** (`Resolve/Prohibitions`, `1.3.3`) — « up to 1 of your opponent's active Characters cannot attack during
@@ -1168,7 +1198,7 @@ offerte (son coût ne peut pas être réglé). Un effet déjà activé et résol
 **Ce qu'`Interference` saute encore par prudence** : un effet en jeu dont l'AST n'a pas lu la catégorie, un permanent ou
 un remplacement non lus (cause `ast` : supposer qu'un effet non lu ne change rien serait une approximation silencieuse) ;
 une invalidation, une interdiction d'un autre verbe que `ko` / `leave`, ou un remplacement d'un autre événement, dans une
-forme que le moteur ne lit pas ; une protection d'un K.O. illisible ou dont l'action n'est pas appliquée, quand sa cause
+forme que le moteur ne lit pas ; un remplacement d'un dégât, en présence d'un effet qui inflige un dégât ; une protection d'un K.O. illisible ou dont l'action n'est pas appliquée, quand sa cause
 peut concerner le siège de l'effet qui met K.O. (cause `moteur`).
 
 ## Les coûts d'effet et l'activation
@@ -1452,7 +1482,9 @@ sauts et ce que chaque réponse changerait dans la [fiche 5.1](../../../../../do
 | les durées sans règle | — | la lecture littérale ([Les durées](#durees-litterales)) |
 | la forme de la demande d'ordre | `3.1.7` | une réponse par permutation ([La recherche](#la-recherche)) |
 | l'ordre des cartes défaussées d'une main | `3.1.7` | l'ordre de la main |
-| la portée d'un « si » au-delà de la clause suivante | `4.10.2` | l'effet est sauté, sauf quand chaque clause au-delà ne désigne, par anaphore, que ce qu'une clause bloquée aurait désigné ([Une instruction](#une-instruction)) |
+| la portée d'un « si » au-delà de la clause suivante | `4.10.2` | l'effet est sauté, sauf quand chaque clause au-delà ne désigne, par anaphore, que ce qu'une clause bloquée aurait désigné ([Une instruction](#une-instruction), [fiche 3.6.11](../../../../../docs/tasks/one-piece/E5-moteur/3.6.11-le-moteur-lit-le-schema-1-7.md#question-portee-du-si)) |
+| un remplacement d'un dégât de 2 (`[Double attaque]`) : les deux dégâts, ou le premier ? | `4.6.2.2`, `10.1.2.1`, `8.1.3.4.4` | le remplacement est sauté, les deux dégâts ont lieu ([Remplacer un dégât](#remplacer-un-degat)) |
+| « for each of your Characters with a different card name » : différents entre eux, ou de cette carte ? | `2.1`, `1.3.6` | le permanent est éteint ([fiche 3.6.11](../../../../../docs/tasks/one-piece/E5-moteur/3.6.11-le-moteur-lit-le-schema-1-7.md#question-noms-differents)) |
 | « passez la puissance à 0 » | `4.12.1` | une baisse fixée à l'activation |
 | « the only Characters on your field are … » sur un terrain sans Personnage | `2.2.4.1` | l'effet est sauté ([Les conditions `is`](#conditions-is)) |
 | l'état d'une DON!! ajoutée sans état imprimé | `3.9.3` | redressée |
@@ -1504,6 +1536,7 @@ questions dans la [fiche 5.1](../../../../../docs/tasks/one-piece/E5-moteur/5.1-
 - `[En cas de KO]`, « when … is K.O.'d » et le don par effet : la fiche [E5/3.6.4](../../../../../docs/tasks/one-piece/E5-moteur/3.6.4-en-cas-de-ko-et-le-don-par-effet.md#mesures) ;
 - le nom seul sur le terrain, « choose one: », l'invalidation d'une carte et ce que la seconde tranche de l'AST a démasqué : la fiche [E5/3.6.9](../../../../../docs/tasks/one-piece/E5-moteur/3.6.9-le-nom-seul-sur-le-terrain-et-ce-que-la-seconde-tranche-de-l-ast-a-demasque.md#mesures) ;
 - la fenêtre déclarée demandée, les permanents hors du terrain et le remplacement en plusieurs demandes : la fiche [E5/3.6.10](../../../../../docs/tasks/one-piece/E5-moteur/3.6.10-l-effet-qui-peut-etre-active-et-les-permanents-hors-du-terrain.md#mesures) ;
+- le remplacement d'un dégât, les valeurs fixées, `multicolored` et ce que la fin du saut d'`Interference` a libéré : la fiche [E5/3.6.11](../../../../../docs/tasks/one-piece/E5-moteur/3.6.11-le-moteur-lit-le-schema-1-7.md#mesures) ;
 - les remplacements, les interdictions et les invalidations : la fiche [E5/3.6.5](../../../../../docs/tasks/one-piece/E5-moteur/3.6.5-annuler-interdire-remplacer.md#mesures) ;
 - jouer une carte par un effet, ses sources et ses effets exécutés : la fiche [E5/3.6.1](../../../../../docs/tasks/one-piece/E5-moteur/3.6.1-jouer-une-carte-par-un-effet.md#mesures) ;
 - l'Événement joué par un effet, le coût du `[Principale]` et les Événements joués pour rien : la fiche [E5/3.6.6](../../../../../docs/tasks/one-piece/E5-moteur/3.6.6-l-evenement-joue-par-un-effet-et-le-cout-de-son-main.md#mesures) ;
