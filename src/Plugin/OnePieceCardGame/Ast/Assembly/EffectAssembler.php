@@ -47,6 +47,7 @@ final class EffectAssembler
         $context = new InstructionContext(self::LETTERS[$section] . $segment->index, $section, $text, $language);
         $left = self::unsegmented($segment);
         [$windows, $textWindow, $context, $left] = $this->windows($segment, $context, $vocabulary, $left);
+        [$windows, $textWindow, $context, $declared] = $this->declared($segment, $vocabulary, $windows, $textWindow, $context);
         $category = EffectCategory::of($segment, $vocabulary, $textWindow, self::windowInBody($segment, $vocabulary));
         [$condition, $replaces, $header, $context] = $this->header($segment, $category, $context);
         if ($segment->condition !== null && $condition === null && $replaces === null && $header === null) {
@@ -55,7 +56,7 @@ final class EffectAssembler
         $cost = $this->cost($segment, $context);
         // The replaced event is printed before what replaces it (schema 1.5): its target is a referent of the clauses.
         $context = $replaces === null ? $context : self::scoped($context, $context->scope->withInstruction($replaces));
-        [$instructions, $clauseReplaces] = $this->clauses($segment, $context, $header);
+        [$instructions, $clauseReplaces] = $this->clauses($segment, $context, $header, $declared ? 1 : 0);
         $replaces ??= $clauseReplaces;
         $node = [
             'id' => $context->prefix, 'source' => self::source($text, $segment->start, $segment->readEnd()),
@@ -68,7 +69,7 @@ final class EffectAssembler
             unset($node['_unparsed']);
         }
         $node = BarePlural::resolve(ParticipleAnaphora::resolve($node));
-        $node = CarriedLongForm::carry($this->references->resolve(OpenAnaphora::close($node)));
+        $node = CarriedLongForm::carry($this->references->resolve(OpenAnaphora::close(LookedCards::source($node))));
         $ownFailure = $category === null || ($category === EffectCategory::REPLACEMENT && $replaces === null);
         $node['resolved'] = !$ownFailure && $left === [] && self::allResolved($node);
 
@@ -109,6 +110,34 @@ final class EffectAssembler
         $windows[] = ['window' => $match[1], 'event' => $event, 'phase' => null, 'source' => self::fragment($part)];
 
         return [$windows, $match[1], $context, $left];
+    }
+
+    /**
+     * The window a first clause declares (« This effect can be activated when … », {@see DeclaredWindow}), when no
+     * other window opens the effect: added to the windows, its event's subjects entering the scope; the clause is
+     * then not read as an instruction.
+     *
+     * @param list<array<string, mixed>> $windows
+     *
+     * @return array{list<array<string, mixed>>, ?string, InstructionContext, bool}
+     */
+    private function declared(
+        EffectSegment $segment,
+        AssemblyVocabulary $vocabulary,
+        array $windows,
+        ?string $textWindow,
+        InstructionContext $context,
+    ): array {
+        $read = DeclaredWindow::read($segment, $vocabulary, $this->instructions, $context);
+        if ($read === null) {
+            return [$windows, $textWindow, $context, false];
+        }
+        [$id, $window] = $read;
+        if (\is_array($window['event'])) {
+            $context = self::scoped($context, $context->scope->withCondition($window['event']));
+        }
+
+        return [[...$windows, $window], $id, $context, true];
     }
 
     /**
@@ -157,11 +186,11 @@ final class EffectAssembler
      * @return array{list<array<string, mixed>>, ?array<string, mixed>} the instructions, a replaced event a clause
      *     printed
      */
-    private function clauses(EffectSegment $segment, InstructionContext $context, ?SegmentPart $header): array
+    private function clauses(EffectSegment $segment, InstructionContext $context, ?SegmentPart $header, int $from): array
     {
         $instructions = [];
         $replaces = null;
-        foreach ($segment->clauses as $index => $clause) {
+        foreach (\array_slice($segment->clauses, $from) as $index => $clause) {
             $parsed = $this->instructions->parse($clause, $context, $index === 0 ? $header : null);
             array_push($instructions, ...$parsed->instructions);
             $replaces ??= $parsed->replaces;

@@ -116,7 +116,7 @@ quantités, 18 déterminants, 35 catégories et 42 filtres.
 | `categories` | une ou plusieurs catégories (`leader_or_character`, `don_card`…) | 2.2 |
 | `filters` | les filtres : caractéristique, comparateur, valeur (nombre, référence, état, mot-clef, couleur, attribut, `Count`, `CardValue`, `EventValue`), `valueMax` pour `between`, `negated` ; une alternative entre deux caractéristiques est un `FilterAny` | 2.1 à 2.7 |
 | `zone` | où se trouve ce qu'il désigne (« in your hand », « on your field ») | 3.1 |
-| `refersTo` | pour une **anaphore** (`it`, `the rest`, `that card`, « the revealed card ») : l'identifiant du sélecteur antérieur qu'elle reprend, ou (1.5) d'une **alternative** antérieure — ce que l'option appliquée a désigné ; exigé d'une anaphore **résolue** seulement | — |
+| `refersTo` | pour une **anaphore** (`it`, `the rest`, `that card`, « the revealed card ») : l'identifiant du sélecteur antérieur qu'elle reprend, ou (1.5) d'une **alternative** antérieure — ce que l'option appliquée a désigné ; exigé d'une anaphore **résolue** seulement. Sur un sélecteur qui n'est pas une anaphore, le **domaine** où il choisit : la cible d'un `reveal` imprimé juste après un `look_at` désigne **parmi** les cartes regardées, ses catégories et ses filtres disant lesquelles ([`assembler.md`](assembler.md#parmi-les-cartes-regardees)) | 11.3.3 |
 
 Un nom de carte, un type entre accolades ou un texte entre guillemets sont des **références** (`Reference`) : le
 texte sans délimiteurs, et la preuve de leur résolution contre le corpus — le nombre de numéros anglais qui les
@@ -181,7 +181,8 @@ en voici l'ossature, les `source` réduits au texte et les champs `null` ou vide
                     {"filter": "type", "value": {"reference": "type", "text": "Straw Hat Crew",
                                                  "target": {"cards": 452, "example": "EB01-006"}}},
                     {"filter": "other_than", "value": {"reference": "name", "text": "Nami",
-                                                       "target": {"cards": 34, "example": "EB02-017"}}}]}},
+                                                       "target": {"cards": 34, "example": "EB02-017"}}}],
+                  "refersTo": "t0.i0.target"}},                  // parmi les 5 cartes regardées (11.3.3)
       {"id": "t0.i2", "verb": "add", "link": "and",
        "target": {"id": "t0.i2.target", "categories": ["pronoun"], "refersTo": "t0.i1.target"},  // « it »
        "to": {"zone": "hand_zone", "owner": "your"}},

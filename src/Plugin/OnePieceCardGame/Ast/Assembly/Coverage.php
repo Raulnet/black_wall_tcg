@@ -14,7 +14,8 @@ use App\Plugin\OnePieceCardGame\Ast\Segmentation\EffectSegment;
  * an `Instruction` of the effect nor inside an `_unparsed` fragment, white space set aside — and a connector printed
  * between two instructions (`and`, a comma) is represented by the second one's `link`, so it is set aside too. Each
  * stretch of such tokens is one diagnostic, on the instruction that precedes it. A keyword read from its LONG FORM
- * (`longForm`, schema 1.6) represents its source: the card that carries it has no instruction left.
+ * (`longForm`, schema 1.6) represents its source: the card that carries it has no instruction left. So does a window
+ * written without brackets whose source is a clause (`DeclaredWindow`: « This effect can be activated when … »).
  */
 final class Coverage
 {
@@ -114,8 +115,10 @@ final class Coverage
                 'link' => \is_string($node['link'] ?? null) ? $node['link'] : null, 'id' => $node['id'],
             ];
         }
-        if (($node['longForm'] ?? false) === true) {
-            // A keyword the card carries in its long form (schema 1.6) represents the words it was read from.
+        if (($node['longForm'] ?? false) === true
+            || (\array_key_exists('window', $node) && \array_key_exists('event', $node))) {
+            // A keyword the card carries in its long form (schema 1.6) represents the words it was read from; so
+            // does a window declared in a clause of its own (`DeclaredWindow`, E4/5.1.2).
             $fragments[] = [(int) $node['source']['start'], (int) $node['source']['end']];
         }
         foreach ((array) ($node['_unparsed'] ?? []) as $fragment) {

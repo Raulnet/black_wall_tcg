@@ -17,6 +17,8 @@ validateur refuse est un défaut de l'assembleur.
 | `Ast/Assembly/TrackedCardCorpus.php` | le port sur le corpus suivi (`Cards/cards.normalized.json`, clef `english`) ; les faces par numéro |
 | `Ast/Assembly/ReferenceResolver.php` | la cible de chaque `Reference` |
 | `Ast/Assembly/OpenAnaphora.php` | une anaphore sans référent, dans une forme que le schéma accepte |
+| `Ast/Assembly/DeclaredWindow.php` | la fenêtre qu'une première clause déclare (« This effect can be activated when … ») |
+| `Ast/Assembly/LookedCards.php` | la source d'un `reveal` qui suit un `look_at` : parmi les cartes regardées |
 | `Ast/Assembly/Diagnostics.php`, `Coverage.php` | les six codes, dérivés de l'artefact et du segment |
 | `Ast/Assembly/AssemblyVocabulary.php` | les rôles des mots-clefs, les catégories des fenêtres sans crochets, leurs formes |
 | `Ast/Assembly/CardFace.php`, `ReferenceTarget.php` | ce que l'assembleur reçoit, ce qu'une référence résolue porte |
@@ -35,7 +37,8 @@ puis, **effet par effet dans l'ordre du texte** (2.8.3), les parties de l'effet 
 
 1. **les fenêtres** — chaque mot-clef de fenêtre entre crochets (`{keyword}`) ; puis la fenêtre écrite sans crochets
    (`When …,`), reconnue par les formes de `windows.json` que le segmenteur a coupées, et son **événement** lu comme une
-   condition (`{effet}.w{n}`), dont le sujet entre dans la portée des anaphores ;
+   condition (`{effet}.w{n}`), dont le sujet entre dans la portée des anaphores ; sinon la fenêtre qu'une première
+   clause **déclare** ([`#fenetre-declaree`](#fenetre-declaree)) ;
 2. **les restrictions** et **les mots-clefs d'effet**, tels que le segmenteur les a rangés ;
 3. **la condition d'en-tête**, placée ([`#condition`](#condition)) ;
 4. **le coût** (`OnePieceCostParser`, `{effet}.k`), ses anaphores reprises dans la portée de ce qui le précède ;
@@ -79,8 +82,24 @@ le nomme — jamais un choix par défaut :
   remplacement) ; deux fenêtres de rôles différents ; un mot-clef d'effet à côté d'une fenêtre qui n'est pas la sienne ;
 - **un coût sans fenêtre** : 8.3.1 en fait le coût d'une activation, et rien ne dit laquelle (`OP03-076`) ;
 - **un « When … » écrit dans une clause** d'un effet sans fenêtre : 8.1.3.1.1 en fait un automatique, mais le
-  segmenteur ne l'a pas coupé comme sa fenêtre (« This effect can be activated when … », `OP09-001` ; « Draw 1 card when
-  … », `OP01-004` ; « Under the rules of this game, you do not lose when … », `OP15-022`).
+  segmenteur ne l'a pas coupé comme sa fenêtre et aucune clause ne la déclare ([`#fenetre-declaree`](#fenetre-declaree)) :
+  « Draw 1 card when … », `OP01-004` ; « Under the rules of this game, you do not lose when … », `OP15-022`.
+
+<a id="fenetre-declaree"></a>
+
+**Une fenêtre déclarée dans une phrase à elle** (`DeclaredWindow`, E4/5.1.2) : « [Once Per Turn] **This effect can be
+activated when** your opponent attacks. Up to 1 of your … gains [Blocker] … » (`OP16-048`), « **This effect can be
+activated at the start of your turn.** If you have … » (`OP11-040`). La première clause ne dit que **quand** l'effet
+s'active : c'est sa fenêtre écrite sans crochets, et l'effet est automatique (8.1.3.1.1 : « les autres descriptions
+d'effets telles que « quand... » … sont également considérées comme des effets automatiques »). Elle se lit sur ce que
+le parseur d'instructions rend, jamais sur des mots : la clause lue est **une** instruction — prédicat `can`, verbe
+`activate`, cible l'effet de cette carte (`owner: this`, catégorie `effect`), rien d'autre — dont le seul reste
+s'ouvre sur une forme de `windows.json` sans paramètre. L'effet ne doit rien avoir d'autre qui l'ouvre (ni fenêtre entre
+crochets, ni fenêtre sans crochets en tête, ni condition d'en-tête, ni coût) et une clause doit suivre. La fenêtre
+porte l'**événement** lu comme celui d'une fenêtre (`{effet}.w0`, ses sujets entrant dans la portée : « If **that
+Character** has … », `OP11-088`), sa `source` est la clause entière, et les instructions commencent à la clause
+suivante (`{effet}.i0`). Ce que l'événement ne lit pas reste dans son `_unparsed` (« , or when your opponent plays a
+Character using a Character's effect », `OP12-081`).
 
 ## La condition d'en-tête
 
@@ -142,6 +161,25 @@ telle instruction (« Then, the selected Character … » après un « gains »,
 plusieurs cibles de ce verbe précèdent (« The selected cards », OP07-059), le groupe n'est **pas** résolu : le
 participe va dans `_unparsed`, et chaque nœud qui le tient est non résolu. Un « it » qui reprenait le groupe reprend
 alors son référent.
+
+## Parmi les cartes regardées
+
+<a id="parmi-les-cartes-regardees"></a>
+
+« Look at 5 cards from the top of your deck; **reveal up to 1 {X} type card** and add it to your hand. Then, place the
+rest … » : les cartes regardées restent dans leur zone (11.3.2), et ce que le texte en fait est l'action qu'il imprime
+ensuite (11.3.3) ; la carte révélée est choisie parmi elles (8.4.4.4), pas dans une zone que le `reveal` nommerait.
+`LookedCards` l'écrit : la cible d'un `reveal` qui est **l'instruction suivant directement** un `look_at` dans l'effet
+et n'imprime aucune zone (`from` à `null`) prend `refersTo` vers la cible du `look_at` — le champ que « the rest »
+(`rest_of_cards`) porte déjà pour les mêmes cartes ; ses quantité, catégories et filtres disent **lesquelles** peuvent
+être révélées. Une alternative (« reveal up to 1 [Monkey.D.Luffy] or up to 1 card with a type including … »,
+`OP16-118`) le porte sur chaque option qui est un tel `reveal`. Un `reveal` sans `look_at` devant lui (« Reveal 1 card
+from the top of your deck », `OP04-011`) garde sa propre zone. L'écriture vient **après** la résolution des anaphores :
+« add **it** » reprend toujours la cible du `reveal`, jamais les cartes regardées.
+
+**Ce qu'elle ne lit pas** : une autre action directement après un `look_at` (« look at 3 cards … and **add** up to 1
+card to your hand », `OP16-021` ; « … and **play** up to 1 … ») ne prend pas cette source ; c'est la même famille
+(11.3.3), laissée telle quelle.
 
 ## Le pluriel nu
 

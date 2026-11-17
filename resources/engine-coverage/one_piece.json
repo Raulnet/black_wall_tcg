@@ -10,16 +10,16 @@
         "cards": 95,
         "byState": {
             "sans_effet": 3,
-            "jouable_en_entier": 56,
-            "partielle": 14,
-            "non_executee": 22
+            "jouable_en_entier": 62,
+            "partielle": 12,
+            "non_executee": 18
         },
         "copies": 306,
         "copiesByState": {
             "sans_effet": 9,
-            "jouable_en_entier": 181,
-            "partielle": 44,
-            "non_executee": 72
+            "jouable_en_entier": 203,
+            "partielle": 39,
+            "non_executee": 55
         }
     },
     "groups": {
@@ -34,25 +34,25 @@
             "copies": 102,
             "copiesByState": {
                 "sans_effet": 9,
-                "jouable_en_entier": 53,
-                "partielle": 10,
-                "non_executee": 30
+                "jouable_en_entier": 51,
+                "partielle": 13,
+                "non_executee": 29
             }
         },
         "real": {
             "cards": 64,
             "byState": {
                 "sans_effet": 0,
-                "jouable_en_entier": 42,
-                "partielle": 10,
-                "non_executee": 12
+                "jouable_en_entier": 48,
+                "partielle": 8,
+                "non_executee": 8
             },
             "copies": 204,
             "copiesByState": {
                 "sans_effet": 0,
-                "jouable_en_entier": 128,
-                "partielle": 34,
-                "non_executee": 42
+                "jouable_en_entier": 152,
+                "partielle": 26,
+                "non_executee": 26
             }
         }
     },
@@ -61,16 +61,16 @@
             "cards": 17,
             "byState": {
                 "sans_effet": 0,
-                "jouable_en_entier": 12,
+                "jouable_en_entier": 15,
                 "partielle": 2,
-                "non_executee": 3
+                "non_executee": 0
             },
             "copies": 51,
             "copiesByState": {
                 "sans_effet": 0,
-                "jouable_en_entier": 34,
+                "jouable_en_entier": 46,
                 "partielle": 5,
-                "non_executee": 12
+                "non_executee": 0
             }
         },
         "demonstration-ace-rouge": {
@@ -84,8 +84,8 @@
             "copies": 51,
             "copiesByState": {
                 "sans_effet": 2,
-                "jouable_en_entier": 33,
-                "partielle": 5,
+                "jouable_en_entier": 31,
+                "partielle": 7,
                 "non_executee": 11
             }
         },
@@ -101,23 +101,23 @@
             "copiesByState": {
                 "sans_effet": 7,
                 "jouable_en_entier": 20,
-                "partielle": 5,
-                "non_executee": 19
+                "partielle": 6,
+                "non_executee": 18
             }
         },
         "koala_hand_cream_11_10_2026": {
             "cards": 16,
             "byState": {
                 "sans_effet": 0,
-                "jouable_en_entier": 11,
-                "partielle": 4,
+                "jouable_en_entier": 13,
+                "partielle": 2,
                 "non_executee": 1
             },
             "copies": 51,
             "copiesByState": {
                 "sans_effet": 0,
-                "jouable_en_entier": 34,
-                "partielle": 13,
+                "jouable_en_entier": 42,
+                "partielle": 5,
                 "non_executee": 4
             }
         },
@@ -125,15 +125,15 @@
             "cards": 15,
             "byState": {
                 "sans_effet": 0,
-                "jouable_en_entier": 8,
-                "partielle": 2,
+                "jouable_en_entier": 7,
+                "partielle": 3,
                 "non_executee": 5
             },
             "copies": 51,
             "copiesByState": {
                 "sans_effet": 0,
-                "jouable_en_entier": 27,
-                "partielle": 8,
+                "jouable_en_entier": 23,
+                "partielle": 12,
                 "non_executee": 16
             }
         },
@@ -141,16 +141,16 @@
             "cards": 17,
             "byState": {
                 "sans_effet": 0,
-                "jouable_en_entier": 12,
-                "partielle": 2,
-                "non_executee": 3
+                "jouable_en_entier": 14,
+                "partielle": 1,
+                "non_executee": 2
             },
             "copies": 51,
             "copiesByState": {
                 "sans_effet": 0,
-                "jouable_en_entier": 33,
-                "partielle": 8,
-                "non_executee": 10
+                "jouable_en_entier": 41,
+                "partielle": 4,
+                "non_executee": 6
             }
         }
     },
@@ -283,32 +283,10 @@
             }
         },
         "EB05-050": {
-            "state": "non_executee",
+            "state": "jouable_en_entier",
             "effects": 2,
-            "executable": 0,
-            "remainders": [
-                {
-                    "effect": "t0",
-                    "section": "text",
-                    "windows": [
-                        "on_play"
-                    ],
-                    "cause": "ast",
-                    "missing": "source d'un `reveal` après un `look_at`",
-                    "node": "t0.i1",
-                    "text": "reveal up to 1 card with the <Wisdom> attribute"
-                },
-                {
-                    "effect": "g0",
-                    "section": "trigger",
-                    "windows": [
-                        "trigger"
-                    ],
-                    "cause": "ast",
-                    "missing": "source d'un `reveal` après un `look_at` — dans l'effet activé `t0`",
-                    "node": "t0.i1"
-                }
-            ],
+            "executable": 2,
+            "remainders": [],
             "decks": {
                 "robin_dalen_11_12_2026": 4
             }
@@ -504,74 +482,28 @@
             }
         },
         "OP09-095": {
-            "state": "non_executee",
+            "state": "jouable_en_entier",
             "effects": 1,
-            "executable": 0,
-            "remainders": [
-                {
-                    "effect": "t0",
-                    "section": "text",
-                    "windows": [
-                        "activate_main"
-                    ],
-                    "cause": "ast",
-                    "missing": "source d'un `reveal` après un `look_at`",
-                    "node": "t0.i1",
-                    "text": "reveal up to 1 {Blackbeard Pirates} type card"
-                }
-            ],
+            "executable": 1,
+            "remainders": [],
             "decks": {
                 "black_teach_sabotee_yp_11_08_2026": 4
             }
         },
         "OP09-096": {
-            "state": "non_executee",
+            "state": "jouable_en_entier",
             "effects": 2,
-            "executable": 0,
-            "remainders": [
-                {
-                    "effect": "t0",
-                    "section": "text",
-                    "windows": [
-                        "main"
-                    ],
-                    "cause": "ast",
-                    "missing": "source d'un `reveal` après un `look_at`",
-                    "node": "t0.i1",
-                    "text": "reveal up to 1 {Blackbeard Pirates} type card other than [My Era...Begins!!]"
-                },
-                {
-                    "effect": "g0",
-                    "section": "trigger",
-                    "windows": [
-                        "trigger"
-                    ],
-                    "cause": "ast",
-                    "missing": "source d'un `reveal` après un `look_at` — dans l'effet activé `t0`",
-                    "node": "t0.i1"
-                }
-            ],
+            "executable": 2,
+            "remainders": [],
             "decks": {
                 "black_teach_sabotee_yp_11_08_2026": 4
             }
         },
         "OP09-099": {
-            "state": "non_executee",
+            "state": "jouable_en_entier",
             "effects": 1,
-            "executable": 0,
-            "remainders": [
-                {
-                    "effect": "t0",
-                    "section": "text",
-                    "windows": [
-                        "activate_main"
-                    ],
-                    "cause": "ast",
-                    "missing": "source d'un `reveal` après un `look_at`",
-                    "node": "t0.i1",
-                    "text": "reveal up to 1 {Blackbeard Pirates} type card"
-                }
-            ],
+            "executable": 1,
+            "remainders": [],
             "decks": {
                 "black_teach_sabotee_yp_11_08_2026": 4
             }
@@ -611,7 +543,9 @@
                 {
                     "effect": "t1",
                     "section": "text",
-                    "windows": [],
+                    "windows": [
+                        "when"
+                    ],
                     "cause": "ast",
                     "missing": "texte non lu par l'AST",
                     "node": "t1",
@@ -663,10 +597,21 @@
             }
         },
         "OP15-078": {
-            "state": "jouable_en_entier",
+            "state": "partielle",
             "effects": 2,
-            "executable": 2,
-            "remainders": [],
+            "executable": 1,
+            "remainders": [
+                {
+                    "effect": "t0",
+                    "section": "text",
+                    "windows": [
+                        "main"
+                    ],
+                    "cause": "moteur",
+                    "missing": "coût : `DON!! −X` sans « You may » d'un effet non automatique, hors d'une activation (8.3.1.6)",
+                    "node": "t0.k"
+                }
+            ],
             "decks": {
                 "purple_kaido_shimomon_11_12_2026": 4
             }
@@ -878,9 +823,9 @@
             }
         },
         "OP16-034": {
-            "state": "non_executee",
+            "state": "partielle",
             "effects": 2,
-            "executable": 0,
+            "executable": 1,
             "remainders": [
                 {
                     "effect": "t0",
@@ -890,17 +835,6 @@
                     "missing": "texte non lu par l'AST",
                     "node": "t0",
                     "text": "[DON!! x1] [Your Turn] This Character gains +1000 power for each of your Characters with a different card name."
-                },
-                {
-                    "effect": "t1",
-                    "section": "text",
-                    "windows": [
-                        "on_play"
-                    ],
-                    "cause": "ast",
-                    "missing": "source d'un `reveal` après un `look_at`",
-                    "node": "t1.i1",
-                    "text": "reveal up to 1 {Impel Down} type card"
                 }
             ],
             "decks": {
@@ -944,18 +878,29 @@
             }
         },
         "OP16-048": {
-            "state": "partielle",
+            "state": "non_executee",
             "effects": 2,
-            "executable": 1,
+            "executable": 0,
             "remainders": [
+                {
+                    "effect": "t0",
+                    "section": "text",
+                    "windows": [
+                        "on_play"
+                    ],
+                    "cause": "moteur",
+                    "missing": "question de règle : un `play` d'une carte de catégorie `card` désigne-t-il un Événement (4.7.1, 2.7.3)",
+                    "node": "t0.i1"
+                },
                 {
                     "effect": "t1",
                     "section": "text",
-                    "windows": [],
-                    "cause": "ast",
-                    "missing": "texte non lu par l'AST",
-                    "node": "t1",
-                    "text": "[Once Per Turn] This effect can be activated when your opponent attacks. Up to 1 of your [Prisoner of Impel Down] cards gains [Blocker] during this turn."
+                    "windows": [
+                        "when"
+                    ],
+                    "cause": "moteur",
+                    "missing": "sujet d'un événement `attacks`",
+                    "node": "t1.w0"
                 }
             ],
             "decks": {
@@ -1044,10 +989,9 @@
                         "on_play",
                         "on_ko"
                     ],
-                    "cause": "ast",
-                    "missing": "source d'un `reveal` après un `look_at`",
-                    "node": "t1.i1.o0.i0",
-                    "text": "reveal up to 1 [Monkey.D.Luffy]"
+                    "cause": "moteur",
+                    "missing": "cible `` hors du terrain",
+                    "node": "t1.i1.o0.i0"
                 }
             ],
             "decks": {
@@ -1064,10 +1008,21 @@
             }
         },
         "OP17-012": {
-            "state": "jouable_en_entier",
+            "state": "partielle",
             "effects": 2,
-            "executable": 2,
-            "remainders": [],
+            "executable": 1,
+            "remainders": [
+                {
+                    "effect": "t1",
+                    "section": "text",
+                    "windows": [
+                        "on_ko"
+                    ],
+                    "cause": "moteur",
+                    "missing": "question de règle : un `play` d'une carte de catégorie `card` désigne-t-il un Événement (4.7.1, 2.7.3)",
+                    "node": "t1.i0"
+                }
+            ],
             "decks": {
                 "demonstration-ace-rouge": 4
             }
@@ -1130,22 +1085,10 @@
             }
         },
         "OP17-019": {
-            "state": "partielle",
+            "state": "jouable_en_entier",
             "effects": 2,
-            "executable": 1,
-            "remainders": [
-                {
-                    "effect": "t0",
-                    "section": "text",
-                    "windows": [
-                        "main"
-                    ],
-                    "cause": "ast",
-                    "missing": "source d'un `reveal` après un `look_at`",
-                    "node": "t0.i1",
-                    "text": "reveal up to 1 card with a type including \"Whitebeard Pirates\""
-                }
-            ],
+            "executable": 2,
+            "remainders": [],
             "decks": {
                 "demonstration-ace-rouge": 2
             }
@@ -1198,10 +1141,9 @@
                     "effect": "t0",
                     "section": "text",
                     "windows": [],
-                    "cause": "ast",
-                    "missing": "texte non lu par l'AST",
-                    "node": "t0",
-                    "text": "All Character cards in your hand without a Counter have a +1000 Counter."
+                    "cause": "moteur",
+                    "missing": "effet permanent non lu (`has`)",
+                    "node": "t0"
                 },
                 {
                     "effect": "t1",
@@ -1259,22 +1201,10 @@
             }
         },
         "OP17-080": {
-            "state": "partielle",
+            "state": "jouable_en_entier",
             "effects": 2,
-            "executable": 1,
-            "remainders": [
-                {
-                    "effect": "t1",
-                    "section": "text",
-                    "windows": [
-                        "on_play"
-                    ],
-                    "cause": "ast",
-                    "missing": "source d'un `reveal` après un `look_at`",
-                    "node": "t1.i1",
-                    "text": "reveal up to 1 {Elbaph} type card"
-                }
-            ],
+            "executable": 2,
+            "remainders": [],
             "decks": {
                 "koala_hand_cream_11_10_2026": 4
             }
@@ -1334,22 +1264,10 @@
             }
         },
         "OP17-089": {
-            "state": "partielle",
+            "state": "jouable_en_entier",
             "effects": 2,
-            "executable": 1,
-            "remainders": [
-                {
-                    "effect": "t1",
-                    "section": "text",
-                    "windows": [
-                        "on_play"
-                    ],
-                    "cause": "ast",
-                    "missing": "source d'un `reveal` après un `look_at`",
-                    "node": "t1.i1",
-                    "text": "reveal up to 1 {Elbaph} type card"
-                }
-            ],
+            "executable": 2,
+            "remainders": [],
             "decks": {
                 "koala_hand_cream_11_10_2026": 4
             }
@@ -1391,22 +1309,10 @@
             }
         },
         "OP17-109": {
-            "state": "partielle",
+            "state": "jouable_en_entier",
             "effects": 2,
-            "executable": 1,
-            "remainders": [
-                {
-                    "effect": "g0",
-                    "section": "trigger",
-                    "windows": [
-                        "trigger"
-                    ],
-                    "cause": "ast",
-                    "missing": "source d'un `reveal` après un `look_at`",
-                    "node": "g0.i1",
-                    "text": "reveal up to 1 {Big Mom Pirates} type card"
-                }
-            ],
+            "executable": 2,
+            "remainders": [],
             "decks": {
                 "robin_dalen_11_12_2026": 4
             }

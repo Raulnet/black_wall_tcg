@@ -6,15 +6,15 @@
         "numbers": 2941,
         "states": {
             "no_text": 293,
-            "treated": 2055,
-            "partial": 282,
-            "unread": 311,
+            "treated": 2060,
+            "partial": 281,
+            "unread": 307,
             "refused": 0
         },
-        "remainders": 749,
+        "remainders": 731,
         "named": 4,
-        "unnamed": 745,
-        "golden": 28
+        "unnamed": 727,
+        "golden": 33
     },
     "bySet": {
         "OP-01": {
@@ -110,9 +110,9 @@
                 "unread": 13,
                 "refused": 0
             },
-            "remainders": 32,
+            "remainders": 31,
             "named": 0,
-            "unnamed": 32,
+            "unnamed": 31,
             "golden": 1
         },
         "OP-08": {
@@ -133,15 +133,15 @@
             "numbers": 119,
             "states": {
                 "no_text": 10,
-                "treated": 85,
+                "treated": 86,
                 "partial": 9,
-                "unread": 15,
+                "unread": 14,
                 "refused": 0
             },
-            "remainders": 37,
+            "remainders": 35,
             "named": 0,
-            "unnamed": 37,
-            "golden": 0
+            "unnamed": 35,
+            "golden": 1
         },
         "OP-10": {
             "numbers": 119,
@@ -152,23 +152,23 @@
                 "unread": 11,
                 "refused": 0
             },
-            "remainders": 24,
+            "remainders": 23,
             "named": 0,
-            "unnamed": 24,
+            "unnamed": 23,
             "golden": 0
         },
         "OP-11": {
             "numbers": 119,
             "states": {
                 "no_text": 21,
-                "treated": 70,
-                "partial": 18,
-                "unread": 10,
+                "treated": 72,
+                "partial": 17,
+                "unread": 9,
                 "refused": 0
             },
-            "remainders": 41,
+            "remainders": 35,
             "named": 0,
-            "unnamed": 41,
+            "unnamed": 35,
             "golden": 1
         },
         "OP-12": {
@@ -180,23 +180,23 @@
                 "unread": 18,
                 "refused": 0
             },
-            "remainders": 46,
+            "remainders": 45,
             "named": 0,
-            "unnamed": 46,
-            "golden": 0
+            "unnamed": 45,
+            "golden": 1
         },
         "OP-13": {
             "numbers": 120,
             "states": {
                 "no_text": 16,
-                "treated": 75,
+                "treated": 76,
                 "partial": 18,
-                "unread": 11,
+                "unread": 10,
                 "refused": 0
             },
-            "remainders": 34,
+            "remainders": 32,
             "named": 0,
-            "unnamed": 34,
+            "unnamed": 32,
             "golden": 0
         },
         "OP14-EB04": {
@@ -231,29 +231,29 @@
             "numbers": 119,
             "states": {
                 "no_text": 9,
-                "treated": 78,
-                "partial": 20,
+                "treated": 79,
+                "partial": 19,
                 "unread": 12,
                 "refused": 0
             },
-            "remainders": 37,
+            "remainders": 34,
             "named": 0,
-            "unnamed": 37,
-            "golden": 0
+            "unnamed": 34,
+            "golden": 2
         },
         "OP-17": {
             "numbers": 119,
             "states": {
                 "no_text": 6,
                 "treated": 85,
-                "partial": 13,
-                "unread": 15,
+                "partial": 14,
+                "unread": 14,
                 "refused": 0
             },
-            "remainders": 34,
+            "remainders": 33,
             "named": 0,
-            "unnamed": 34,
-            "golden": 0
+            "unnamed": 33,
+            "golden": 1
         },
         "OP-18": {
             "numbers": 119,
@@ -348,9 +348,9 @@
                 "unread": 4,
                 "refused": 0
             },
-            "remainders": 10,
+            "remainders": 9,
             "named": 0,
-            "unnamed": 10,
+            "unnamed": 9,
             "golden": 0
         },
         "ST-01": {
@@ -1644,7 +1644,7 @@
         {"number":"OP07-035","set":"OP-07","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP07-036","set":"OP-07","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP07-037","set":"OP-07","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
-        {"number":"OP07-038","set":"OP-07","state":"unread","effects":1,"unresolved":2,"golden":false,"remainders":[{"section":"text","node":"t0","kind":"cause","text":"[Your Turn] [Once Per Turn] This effect can be activated when a Character is removed from the field by your effect. If you have 5 or less cards in your hand, draw 1 card.","families":"unnamed"},{"section":"text","node":"t0.i0","kind":"fragment","text":"when a Character is removed from the field by your effect","families":"unnamed"}]},
+        {"number":"OP07-038","set":"OP-07","state":"unread","effects":1,"unresolved":2,"golden":false,"remainders":[{"section":"text","node":"t0.w0","kind":"fragment","text":"removed from the field by your effect","families":"unnamed"}]},
         {"number":"OP07-039","set":"OP-07","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP07-040","set":"OP-07","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP07-041","set":"OP-07","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
@@ -1845,7 +1845,7 @@
         {"number":"OP08-117","set":"OP-08","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP08-118","set":"OP-08","state":"unread","effects":1,"unresolved":4,"golden":false,"remainders":[{"section":"text","node":"t0.i2.target","kind":"cause","text":"the other","families":"unnamed"}]},
         {"number":"OP08-119","set":"OP-08","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
-        {"number":"OP09-001","set":"OP-09","state":"unread","effects":1,"unresolved":2,"golden":false,"remainders":[{"section":"text","node":"t0","kind":"cause","text":"[Once Per Turn] This effect can be activated when your opponent attacks. Give up to 1 of your opponent's Leader or Character cards −1000 power during this turn.","families":"unnamed"},{"section":"text","node":"t0.i0","kind":"fragment","text":"when your opponent attacks","families":"unnamed"}]},
+        {"number":"OP09-001","set":"OP-09","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP09-002","set":"OP-09","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP09-003","set":"OP-09","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP09-004","set":"OP-09","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
@@ -1939,7 +1939,7 @@
         {"number":"OP09-092","set":"OP-09","state":"unread","effects":1,"unresolved":3,"golden":false,"remainders":[{"section":"text","node":"t0.i0.c.subject","kind":"fragment","text":"number of","families":"unnamed"},{"section":"text","node":"t0.i0.c","kind":"fragment","text":"at least 3 less than the number in your opponent's hand","families":"unnamed"}]},
         {"number":"OP09-093","set":"OP-09","state":"partial","effects":2,"unresolved":3,"golden":false,"remainders":[{"section":"text","node":"t1.i0","kind":"fragment","text":"of up to 1 of your opponent's Leader during this turn","families":"unnamed"},{"section":"text","node":"t1.i1","kind":"fragment","text":"of up to 1 of your opponent's Characters and that Character cannot attack until the end of your opponent's next turn","families":"unnamed"}]},
         {"number":"OP09-094","set":"OP-09","state":"no_text","effects":0,"unresolved":0,"golden":false,"remainders":[]},
-        {"number":"OP09-095","set":"OP-09","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
+        {"number":"OP09-095","set":"OP-09","state":"treated","effects":1,"unresolved":0,"golden":true,"remainders":[]},
         {"number":"OP09-096","set":"OP-09","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP09-097","set":"OP-09","state":"unread","effects":2,"unresolved":4,"golden":false,"remainders":[{"section":"text","node":"t0.i0","kind":"fragment","text":"of up to 1 of your opponent's Leader or Character cards","families":"unnamed"},{"section":"trigger","node":"g0.i0","kind":"fragment","text":"of up to 1 of your opponent's Leader or Character cards during this turn","families":"unnamed"}]},
         {"number":"OP09-098","set":"OP-09","state":"unread","effects":2,"unresolved":5,"golden":false,"remainders":[{"section":"text","node":"t0.i0","kind":"fragment","text":"of up to 1 of your opponent's Characters during this turn","families":"unnamed"},{"section":"text","node":"t0.i1.c","kind":"fragment","text":"a cost of 4 or less","families":"unnamed"},{"section":"trigger","node":"g0.i0","kind":"fragment","text":"of up to 1 of your opponent's Leader or Character cards during this turn","families":"unnamed"}]},
@@ -2005,7 +2005,7 @@
         {"number":"OP10-039","set":"OP-10","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP10-040","set":"OP-10","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP10-041","set":"OP-10","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
-        {"number":"OP10-042","set":"OP-10","state":"partial","effects":2,"unresolved":2,"golden":false,"remainders":[{"section":"text","node":"t1","kind":"cause","text":"[Opponent's Turn] [Once Per Turn] This effect can be activated when your {Dressrosa} type Character is removed from the field by your opponent's effect or K.O.'d. If you have 5 or less cards in your hand, draw 1 card.","families":"unnamed"},{"section":"text","node":"t1.i0","kind":"fragment","text":"when your {Dressrosa} type Character is removed from the field by your opponent's effect or K.O.'d","families":"unnamed"}]},
+        {"number":"OP10-042","set":"OP-10","state":"partial","effects":2,"unresolved":2,"golden":false,"remainders":[{"section":"text","node":"t1.w0","kind":"fragment","text":"removed from the field by your opponent's effect or K.O.'d","families":"unnamed"}]},
         {"number":"OP10-043","set":"OP-10","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP10-044","set":"OP-10","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP10-045","set":"OP-10","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
@@ -2122,8 +2122,8 @@
         {"number":"OP11-037","set":"OP-11","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP11-038","set":"OP-11","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP11-039","set":"OP-11","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
-        {"number":"OP11-040","set":"OP-11","state":"unread","effects":1,"unresolved":2,"golden":false,"remainders":[{"section":"text","node":"t0","kind":"cause","text":"This effect can be activated at the start of your turn. If you have 8 or more DON!! cards on your field, look at 5 cards from the top of your deck; reveal up to 1 {Straw Hat Crew} type card and add it to your hand. Then, place the rest at the top or bottom of the deck in any order.","families":"unnamed"},{"section":"text","node":"t0.i0","kind":"fragment","text":"at the start of your turn","families":"unnamed"}]},
-        {"number":"OP11-041","set":"OP-11","state":"partial","effects":2,"unresolved":2,"golden":false,"remainders":[{"section":"text","node":"t0","kind":"cause","text":"[Your Turn] [Once Per Turn] This effect can be activated when a card is removed from your or your opponent's Life cards. If you have 7 or less cards in your hand, draw 1 card.","families":"unnamed"},{"section":"text","node":"t0.i0","kind":"fragment","text":"when a card is removed from your or your opponent's Life cards","families":"unnamed"}]},
+        {"number":"OP11-040","set":"OP-11","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
+        {"number":"OP11-041","set":"OP-11","state":"partial","effects":2,"unresolved":2,"golden":false,"remainders":[{"section":"text","node":"t0.w0","kind":"fragment","text":"removed from your or your opponent's Life cards","families":"unnamed"}]},
         {"number":"OP11-042","set":"OP-11","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP11-043","set":"OP-11","state":"partial","effects":2,"unresolved":2,"golden":false,"remainders":[{"section":"text","node":"t1.i0","kind":"fragment","text":"when you only have Characters with a type including \"GERMA\"","families":"unnamed"}]},
         {"number":"OP11-044","set":"OP-11","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
@@ -2170,7 +2170,7 @@
         {"number":"OP11-085","set":"OP-11","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP11-086","set":"OP-11","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP11-087","set":"OP-11","state":"no_text","effects":0,"unresolved":0,"golden":false,"remainders":[]},
-        {"number":"OP11-088","set":"OP-11","state":"partial","effects":2,"unresolved":2,"golden":false,"remainders":[{"section":"text","node":"t1","kind":"cause","text":"[Once Per Turn] This effect can be activated when your opponent's Character attacks. If that Character has the ＜Slash＞ attribute, this Character gains +5000 power during this battle.","families":"unnamed"},{"section":"text","node":"t1.i0","kind":"fragment","text":"when your opponent's Character attacks","families":"unnamed"}]},
+        {"number":"OP11-088","set":"OP-11","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP11-089","set":"OP-11","state":"no_text","effects":0,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP11-090","set":"OP-11","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP11-091","set":"OP-11","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
@@ -2184,7 +2184,7 @@
         {"number":"OP11-099","set":"OP-11","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP11-100","set":"OP-11","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP11-101","set":"OP-11","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
-        {"number":"OP11-102","set":"OP-11","state":"unread","effects":1,"unresolved":3,"golden":false,"remainders":[{"section":"text","node":"t0","kind":"cause","text":"[Your Turn] [Once Per Turn] This effect can be activated when your opponent activates an Event or [Trigger]. If your opponent has 2 or more Life cards, trash 1 card from the top of each of your and your opponent's Life cards.","families":"unnamed"},{"section":"text","node":"t0.i0","kind":"fragment","text":"when your opponent activates an Event or [Trigger]","families":"unnamed"},{"section":"text","node":"t0.i1","kind":"fragment","text":"from the top of each of your and your opponent's Life cards","families":"unnamed"}]},
+        {"number":"OP11-102","set":"OP-11","state":"unread","effects":1,"unresolved":5,"golden":false,"remainders":[{"section":"text","node":"t0.w0.object","kind":"fragment","text":"or","families":"unnamed"},{"section":"text","node":"t0.i0","kind":"fragment","text":"from the top of each of your and your opponent's Life cards","families":"unnamed"}]},
         {"number":"OP11-103","set":"OP-11","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP11-104","set":"OP-11","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP11-105","set":"OP-11","state":"no_text","effects":0,"unresolved":0,"golden":false,"remainders":[]},
@@ -2282,7 +2282,7 @@
         {"number":"OP12-078","set":"OP-12","state":"unread","effects":1,"unresolved":3,"golden":false,"remainders":[{"section":"text","node":"t0.i0.c.subject","kind":"fragment","text":"number of","families":"unnamed"},{"section":"text","node":"t0.i0.c","kind":"fragment","text":"equal to or less than the number on your opponent's field","families":"unnamed"}]},
         {"number":"OP12-079","set":"OP-12","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP12-080","set":"OP-12","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
-        {"number":"OP12-081","set":"OP-12","state":"partial","effects":2,"unresolved":2,"golden":false,"remainders":[{"section":"text","node":"t1","kind":"cause","text":"[Once Per Turn] This effect can be activated when your opponent plays a Character with a base cost of 8 or more, or when your opponent plays a Character using a Character's effect. Your opponent adds 1 card from the top of their Life cards to their hand.","families":"unnamed"},{"section":"text","node":"t1.i0","kind":"fragment","text":"when your opponent plays a Character with a base cost of 8 or more, or when your opponent plays a Character using a Character's effect","families":"unnamed"}]},
+        {"number":"OP12-081","set":"OP-12","state":"partial","effects":2,"unresolved":2,"golden":true,"remainders":[{"section":"text","node":"t1.w0","kind":"fragment","text":", or when your opponent plays a Character using a Character's effect","families":"unnamed"}]},
         {"number":"OP12-082","set":"OP-12","state":"no_text","effects":0,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP12-083","set":"OP-12","state":"no_text","effects":0,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP12-084","set":"OP-12","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
@@ -2420,7 +2420,7 @@
         {"number":"OP13-097","set":"OP-13","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP13-098","set":"OP-13","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP13-099","set":"OP-13","state":"partial","effects":2,"unresolved":2,"golden":false,"remainders":[{"section":"text","node":"t1.i0","kind":"fragment","text":"with a cost equal to or less than the number of DON!! cards on your field from your hand","families":"unnamed"}]},
-        {"number":"OP13-100","set":"OP-13","state":"unread","effects":1,"unresolved":2,"golden":false,"remainders":[{"section":"text","node":"t0","kind":"cause","text":"[Your Turn] [Once Per Turn] This effect can be activated when you play a Character with a [Trigger]. Give up to 2 rested DON!! cards to 1 of your Leader or Character cards.","families":"unnamed"},{"section":"text","node":"t0.i0","kind":"fragment","text":"when you play a Character with a [Trigger]","families":"unnamed"}]},
+        {"number":"OP13-100","set":"OP-13","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP13-101","set":"OP-13","state":"no_text","effects":0,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP13-102","set":"OP-13","state":"partial","effects":2,"unresolved":2,"golden":false,"remainders":[{"section":"text","node":"t0.i0.c","kind":"fragment","text":"If the number of your Life cards is equal to or less than the number of your opponent's Life cards","families":"unnamed"}]},
         {"number":"OP13-103","set":"OP-13","state":"no_text","effects":0,"unresolved":0,"golden":false,"remainders":[]},
@@ -2781,14 +2781,14 @@
         {"number":"OP16-038","set":"OP-16","state":"partial","effects":2,"unresolved":3,"golden":false,"remainders":[{"section":"text","node":"t0.i0.c","kind":"fragment","text":"with different card names","families":"unnamed"},{"section":"text","node":"t0.i1","kind":"fragment","text":"as active","families":"unnamed"}]},
         {"number":"OP16-039","set":"OP-16","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP16-040","set":"OP-16","state":"partial","effects":2,"unresolved":5,"golden":false,"remainders":[{"section":"text","node":"t0.i0.c.object","kind":"fragment","text":"and","families":"unnamed"},{"section":"text","node":"t0.i0","kind":"fragment","text":"become active in your opponent's next Refresh Phase","families":"unnamed"}]},
-        {"number":"OP16-041","set":"OP-16","state":"unread","effects":1,"unresolved":2,"golden":false,"remainders":[{"section":"text","node":"t0","kind":"cause","text":"[DON!! x1] [Once Per Turn] This effect can be activated when your {Impel Down} type Character card is removed from the field. Play up to 1 [Prisoner of Impel Down] card from your hand.","families":"unnamed"},{"section":"text","node":"t0.i0","kind":"fragment","text":"when your {Impel Down} type Character card is removed from the field","families":"unnamed"}]},
+        {"number":"OP16-041","set":"OP-16","state":"unread","effects":1,"unresolved":2,"golden":false,"remainders":[{"section":"text","node":"t0.w0","kind":"fragment","text":"removed from the field","families":"unnamed"}]},
         {"number":"OP16-042","set":"OP-16","state":"unread","effects":1,"unresolved":2,"golden":false,"remainders":[{"section":"text","node":"t0.i0","kind":"fragment","text":"you may have any number of this card in your deck","families":"unnamed"}]},
         {"number":"OP16-043","set":"OP-16","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP16-044","set":"OP-16","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP16-045","set":"OP-16","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP16-046","set":"OP-16","state":"no_text","effects":0,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP16-047","set":"OP-16","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
-        {"number":"OP16-048","set":"OP-16","state":"partial","effects":2,"unresolved":2,"golden":false,"remainders":[{"section":"text","node":"t1","kind":"cause","text":"[Once Per Turn] This effect can be activated when your opponent attacks. Up to 1 of your [Prisoner of Impel Down] cards gains [Blocker] during this turn.","families":"unnamed"},{"section":"text","node":"t1.i0","kind":"fragment","text":"when your opponent attacks","families":"unnamed"}]},
+        {"number":"OP16-048","set":"OP-16","state":"treated","effects":2,"unresolved":0,"golden":true,"remainders":[]},
         {"number":"OP16-049","set":"OP-16","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP16-050","set":"OP-16","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP16-051","set":"OP-16","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
@@ -2858,7 +2858,7 @@
         {"number":"OP16-115","set":"OP-16","state":"partial","effects":2,"unresolved":2,"golden":false,"remainders":[{"section":"trigger","node":"g0.i0","kind":"fragment","text":"of up to 1 of your opponent's Leader or Character cards during this turn","families":"unnamed"}]},
         {"number":"OP16-116","set":"OP-16","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP16-117","set":"OP-16","state":"partial","effects":2,"unresolved":2,"golden":false,"remainders":[{"section":"text","node":"t0.i0","kind":"fragment","text":"of up to 1 of your opponent's Characters with a cost of 8 or less during this turn","families":"unnamed"}]},
-        {"number":"OP16-118","set":"OP-16","state":"partial","effects":2,"unresolved":2,"golden":false,"remainders":[{"section":"text","node":"t0.i0","kind":"fragment","text":"The counter of all of your Character cards with 8000 power in your hand becomes +2000","families":"unnamed"}]},
+        {"number":"OP16-118","set":"OP-16","state":"partial","effects":2,"unresolved":2,"golden":true,"remainders":[{"section":"text","node":"t0.i0","kind":"fragment","text":"The counter of all of your Character cards with 8000 power in your hand becomes +2000","families":"unnamed"}]},
         {"number":"OP16-119","set":"OP-16","state":"partial","effects":2,"unresolved":2,"golden":false,"remainders":[{"section":"trigger","node":"g0.i0","kind":"fragment","text":"of up to 1 of your opponent's Characters during this turn","families":"unnamed"}]},
         {"number":"OP17-001","set":"OP-17","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP17-002","set":"OP-17","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
@@ -2922,7 +2922,7 @@
         {"number":"OP17-060","set":"OP-17","state":"unread","effects":1,"unresolved":2,"golden":false,"remainders":[{"section":"text","node":"t0.i0","kind":"fragment","text":"as active from your DON!! deck","families":"unnamed"}]},
         {"number":"OP17-061","set":"OP-17","state":"partial","effects":2,"unresolved":2,"golden":false,"remainders":[{"section":"text","node":"t1.i0","kind":"fragment","text":", [Queen], or [Jack] from your hand","families":"unnamed"}]},
         {"number":"OP17-062","set":"OP-17","state":"partial","effects":2,"unresolved":2,"golden":false,"remainders":[{"section":"text","node":"t1.i0","kind":"fragment","text":"as active from your DON!! deck","families":"unnamed"}]},
-        {"number":"OP17-063","set":"OP-17","state":"unread","effects":2,"unresolved":4,"golden":false,"remainders":[{"section":"text","node":"t0.i0","kind":"fragment","text":"All Character cards in your hand without a Counter have a +1000 Counter","families":"unnamed"},{"section":"text","node":"t1.i0","kind":"fragment","text":"of up to 1 of your opponent's Characters with a cost of 6 or less during this turn","families":"unnamed"}]},
+        {"number":"OP17-063","set":"OP-17","state":"partial","effects":2,"unresolved":2,"golden":true,"remainders":[{"section":"text","node":"t1.i0","kind":"fragment","text":"of up to 1 of your opponent's Characters with a cost of 6 or less during this turn","families":"unnamed"}]},
         {"number":"OP17-064","set":"OP-17","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP17-065","set":"OP-17","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP17-066","set":"OP-17","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
@@ -3355,7 +3355,7 @@
         {"number":"PRB02-006","set":"PRB-02","state":"partial","effects":2,"unresolved":2,"golden":false,"remainders":[{"section":"text","node":"t0.r","kind":"fragment","text":"by your opponent's Character's effect","families":"unnamed"}]},
         {"number":"PRB02-007","set":"PRB-02","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"PRB02-008","set":"PRB-02","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
-        {"number":"PRB02-009","set":"PRB-02","state":"partial","effects":2,"unresolved":2,"golden":false,"remainders":[{"section":"text","node":"t0","kind":"cause","text":"This effect can be activated when this Character is rested by your opponent's effect. You may trash this Character and draw 2 cards.","families":"unnamed"},{"section":"text","node":"t0.i0","kind":"fragment","text":"when this Character is rested by your opponent's effect","families":"unnamed"}]},
+        {"number":"PRB02-009","set":"PRB-02","state":"partial","effects":2,"unresolved":2,"golden":false,"remainders":[{"section":"text","node":"t0.w0","kind":"fragment","text":"by your opponent's effect","families":"unnamed"}]},
         {"number":"PRB02-010","set":"PRB-02","state":"unread","effects":1,"unresolved":2,"golden":false,"remainders":[{"section":"text","node":"t0.i1","kind":"fragment","text":"with 6000 to 8000 power from your hand","families":"unnamed"}]},
         {"number":"PRB02-011","set":"PRB-02","state":"partial","effects":2,"unresolved":2,"golden":false,"remainders":[{"section":"text","node":"t1.i0.c","kind":"fragment","text":"multicolored","families":"unnamed"}]},
         {"number":"PRB02-012","set":"PRB-02","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},

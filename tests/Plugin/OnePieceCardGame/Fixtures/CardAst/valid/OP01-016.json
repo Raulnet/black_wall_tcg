@@ -191,7 +191,7 @@
                 }
               ],
               "zone": null,
-              "refersTo": null
+              "refersTo": "t0.i0.target"
             },
             "recipient": null,
             "from": null,

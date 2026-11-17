@@ -176,6 +176,11 @@ abstract class InstructionTestCase extends TestCase
         }
         // What the selector parser hands to the assembler, which completes and removes it (E4/2.3.2).
         unset($node[ParsedSelector::PARTICIPLE], $node[ParsedSelector::BARE_PLURAL]);
+        // The source of a `reveal` among the cards looked at: the assembler writes it (`LookedCards`, E4/5.1.2).
+        if (($node['verb'] ?? null) === 'reveal' && \is_array($node['target'] ?? null)
+            && array_intersect((array) ($node['target']['categories'] ?? []), ['pronoun', 'rest_of_cards']) === []) {
+            $node['target']['refersTo'] = null;
+        }
         foreach ($node as $key => $value) {
             if (\is_array($value)) {
                 $node[$key] = self::comparable($value);

@@ -218,7 +218,8 @@ règle là où le règlement la définit, `null` sinon. Les verbes qu'aucune fam
 - **Une anaphore n'est jamais suivie** : « rest it » ne range pas la carte dans `resting`, un pronom n'est pas un
   Personnage.
 - **`deck_search` dit « l'effet regarde ou révèle des cartes du deck »**, pas « une carte du deck rejoint la main » :
-  le schéma ne porte pas la source d'une révélation qui suit un « regarder ».
+  aucun motif ne lit la source d'une révélation, que l'artefact porte (`refersTo` vers les cartes regardées,
+  [`assembler.md`](assembler.md#parmi-les-cartes-regardees)).
 - **`protection` et `don_return` se remplissent avec le parseur, pas avec la table** : « cannot be K.O.'d by your
   opponent's effects », « in battle » portent une **cause** que le parseur d'instructions lit
   ([`instruction.md`](instruction.md#acteur)), et « Your opponent returns … DON!! cards » un acteur ; une carte dont un

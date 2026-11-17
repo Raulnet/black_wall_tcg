@@ -61,7 +61,9 @@ Le parseur lit des **parties**, jamais un groupe entier comme une forme :
 6. **la zone**, une direction (`from`, `to`, `at`, `back in`, `in`, `on`), une position (`the top of`), un
    propriétaire, la zone, puis un ordre (`in any order`). Deux propriétaires joints par la coordination (« your or
    your opponent's Life cards ») font la zone de l'un ou l'autre joueur, que les deux joueurs d'un Duel épuisent :
-   `owner: null`, comme l'article défini, la `source` couvrant les deux.
+   `owner: null`, comme l'article défini, la `source` couvrant les deux. Après une zone **où se trouve** le groupe
+   (`location` : « in your hand »), les compléments se lisent encore : « All Character cards in your hand **without a
+   Counter** » (`OP17-063`) porte le filtre comme s'il précédait la zone.
 
 7. **la relative** <a id="relative"></a>, une forme d'un prédicat qui s'ouvre sur une forme du démonstratif (`that has`,
    `that is` — les `overlaps` du lexique) : ce qu'elle dit est un **filtre** du groupe, sa source la relative entière

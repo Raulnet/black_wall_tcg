@@ -107,7 +107,8 @@ final class OnePieceAstAssemblerTest extends TestCase
         yield 'replacement — « instead » (8.1.3.4)' => ['EB04-030', 'text', 't0', 'replacement'];
         yield 'automatic — a window written without brackets' => ['OP16-079', 'text', 't0', 'automatic'];
         yield 'null — a window and « instead »' => ['EB02-030', 'text', 't0', null];
-        yield 'null — « when » in a clause of an effect with no window' => ['OP09-001', 'text', 't0', null];
+        yield 'null — « when » in a clause of an effect with no window' => ['OP01-004', 'text', 't0', null];
+        yield 'automatic — a window declared in a clause of its own (E4/5.1.2)' => ['OP09-001', 'text', 't0', 'automatic'];
         yield 'null — a cost with no window' => ['OP03-076', 'text', 't0', null];
     }
 

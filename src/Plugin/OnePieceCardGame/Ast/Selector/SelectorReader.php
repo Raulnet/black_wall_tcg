@@ -64,6 +64,7 @@ final class SelectorReader
             $at = $this->filters->complements($this->stream, $at, $this->grammar, $draft);
             if ($at !== null) {
                 $this->zone($at, $draft);
+                $this->afterLocation($draft);
                 $next = $this->stream->nextWord($draft->consumedTo + 1);
                 RelativeClause::read($this->stream, $next, $this->grammar, $this->filters, $draft);
             }
@@ -286,6 +287,18 @@ final class SelectorReader
 
         return ['text' => mb_substr($source['text'], 0, mb_strlen($source['text']) - $cut), 'start' => $source['start'],
             'end' => $source['end'] - $cut];
+    }
+
+    /**
+     * The complements printed after a zone where the group IS (`location`): « All Character cards in your hand
+     * **without a Counter** » — a filter of the group like one printed before the zone (E4/5.1.2).
+     */
+    private function afterLocation(SelectorDraft $draft): void
+    {
+        $next = $draft->direction === 'location' ? $this->stream->nextWord($draft->consumedTo + 1) : null;
+        if ($next !== null) {
+            $this->filters->complements($this->stream, $next, $this->grammar, $draft);
+        }
     }
 
     private function zone(int $at, SelectorDraft $draft): void
