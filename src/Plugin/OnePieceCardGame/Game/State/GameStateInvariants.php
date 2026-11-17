@@ -1,0 +1,187 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\OnePieceCardGame\Game\State;
+
+use App\Plugin\OnePieceCardGame\Game\Draft;
+
+/**
+ * What every state of a game must hold, whatever rule produced it — the verifier the tests of every later fiche call.
+ *
+ * Per seat: ten DON!! across the four states (5.1.2), a holder exactly for a given DON!! and that holder on the seat's
+ * own Leader or Character area (6.5.5.1); the fifty-one cards of the seat (50 + the Leader, 5.1.2) spread across its
+ * zones without loss nor duplicate, each owned by the seat; exactly one Leader (3.6.1), at most five Characters
+ * (3.7.6), at most one Stage (3.8.5); an orientation exactly on the oriented zones (4.4.1); face up only in the Life
+ * (3.10.2.1). Across the game: no identity twice. And the turn fields agree: a phase has an active seat and a turn
+ * number, a battle happens in the Main phase (7.1), the active seat attacks and the opponent is targeted.
+ *
+ * It reports, it does not repair: `violations()` names each broken invariant with its rule.
+ */
+#[Draft]
+final class GameStateInvariants
+{
+    /** @return list<string> one line per broken invariant, empty when the state holds */
+    public static function violations(GameState $state): array
+    {
+        $violations = [];
+        $seen = [];
+        foreach ($state->seats as $seat) {
+            array_push($violations, ...self::cards($seat), ...self::dons($seat));
+            $donIds = array_map(static fn (DonCard $don): string => $don->id, $seat->dons);
+            foreach ([...self::allCardIds($seat), ...$donIds] as $id) {
+                if (isset($seen[$id])) {
+                    $violations[] = sprintf('Identity %s appears twice in the game.', $id);
+                }
+                $seen[$id] = true;
+            }
+        }
+
+        return [...$violations, ...self::turn($state)];
+    }
+
+    public static function assertHolds(GameState $state): void
+    {
+        $violations = self::violations($state);
+        if ([] !== $violations) {
+            throw new \LogicException("The state breaks its invariants:\n- " . implode("\n- ", $violations));
+        }
+    }
+
+    /** @return list<string> every card id of the seat, duplicates kept */
+    private static function allCardIds(SeatState $seat): array
+    {
+        $ids = [];
+        foreach ($seat->zones as $zone) {
+            array_push($ids, ...$zone->ids());
+        }
+
+        return $ids;
+    }
+
+    /** @return list<string> */
+    private static function cards(SeatState $seat): array
+    {
+        $violations = [];
+        foreach ($seat->zones as $zone) {
+            array_push($violations, ...self::zone($seat->seat, $zone));
+        }
+        if (1 !== $seat->zone(ZoneKind::Leader)->count()) {
+            $violations[] = sprintf('Seat %d: exactly one Leader in the Leader area (3.6.1, 5.1.2).', $seat->seat);
+        }
+        $count = count(self::allCardIds($seat));
+        $distinct = count(array_unique(self::allCardIds($seat)));
+        $expected = NewGameState::DECK_SIZE + 1;
+        if ($count !== $expected || $distinct !== $count) {
+            $violations[] = sprintf(
+                'Seat %d: %d cards in its zones, %d distinct, %d expected (5.1.2).',
+                $seat->seat,
+                $count,
+                $distinct,
+                $expected,
+            );
+        }
+
+        return $violations;
+    }
+
+    /** @return list<string> */
+    private static function zone(int $seat, CardZone $zone): array
+    {
+        $kind = $zone->kind;
+        $violations = [];
+        if (null !== $kind->capacity() && $zone->count() > $kind->capacity()) {
+            $violations[] = sprintf(
+                'Seat %d: %d cards in "%s", at most %d (%s).',
+                $seat,
+                $zone->count(),
+                $kind->value,
+                $kind->capacity(),
+                $kind->capacityRule(),
+            );
+        }
+        foreach ($zone->cards as $card) {
+            if (!str_starts_with($card->id, sprintf('s%d-c', $seat))) {
+                $violations[] = sprintf('Seat %d: card %s in "%s" is not its own.', $seat, $card->id, $kind->value);
+            }
+            if ((null !== $card->orientation) !== $kind->isOriented()) {
+                $violations[] = sprintf('Card %s: oriented only in 4.4.1 zones, not "%s".', $card->id, $kind->value);
+            }
+            if ($card->faceUp && ZoneKind::Life !== $kind) {
+                $violations[] = sprintf('Card %s: face up only in Life (3.10.2.1), not "%s".', $card->id, $kind->value);
+            }
+        }
+
+        return $violations;
+    }
+
+    /** @return list<string> */
+    private static function dons(SeatState $seat): array
+    {
+        $violations = [];
+        $ids = array_map(static fn (DonCard $don): string => $don->id, $seat->dons);
+        $distinct = count(array_unique($ids));
+        if (NewGameState::DON_DECK_SIZE !== $distinct || count($ids) !== $distinct) {
+            $violations[] = sprintf(
+                'Seat %d: %d DON!!, %d distinct, 10 expected (5.1.2).',
+                $seat->seat,
+                count($ids),
+                $distinct,
+            );
+        }
+        $holders = [...$seat->zone(ZoneKind::Leader)->ids(), ...$seat->zone(ZoneKind::Character)->ids()];
+        foreach ($seat->dons as $don) {
+            if (!str_starts_with($don->id, sprintf('s%d-d', $seat->seat))) {
+                $violations[] = sprintf('Seat %d: DON!! %s is not its own.', $seat->seat, $don->id);
+            }
+            if (null !== $don->holder && !in_array($don->holder, $holders, true)) {
+                $violations[] = sprintf(
+                    'DON!! %s is given to %s, which is not on its Leader or Character area (6.5.5.1, 6.5.5.4).',
+                    $don->id,
+                    $don->holder,
+                );
+            }
+        }
+
+        return $violations;
+    }
+
+    /** @return list<string> */
+    private static function turn(GameState $state): array
+    {
+        $violations = [];
+        foreach (['firstPlayer' => $state->firstPlayer, 'activeSeat' => $state->activeSeat] as $field => $seat) {
+            if (null !== $seat && 0 !== $seat && 1 !== $seat) {
+                $violations[] = sprintf('%s is %d: seats are 0 and 1.', $field, $seat);
+            }
+        }
+        $setup = null === $state->phase;
+        if ($setup !== (null === $state->activeSeat) || $setup !== (0 === $state->turn)) {
+            $violations[] = 'A phase, an active seat and a turn number go together (6.1.1, 6.1.2).';
+        }
+
+        return null === $state->battle ? $violations : [...$violations, ...self::battle($state, $state->battle)];
+    }
+
+    /**
+     * The attacker is the active seat's, the target the opponent's (7.1.1.1, 7.1.1.2) — by ownership, not by place:
+     * a card that changed zone during the battle sends it to its End (7.1.1.4), so it may legitimately be gone.
+     *
+     * @return list<string>
+     */
+    private static function battle(GameState $state, Battle $battle): array
+    {
+        if (Phase::Main !== $state->phase || null === $state->activeSeat) {
+            return ['A battle happens only in the Main phase (7.1).'];
+        }
+        $violations = [];
+        if (!str_starts_with($battle->attacker, sprintf('s%d-c', $state->activeSeat))) {
+            $violations[] = sprintf('Attacker %s is not the active seat\'s (7.1.1.1).', $battle->attacker);
+        }
+        if (null !== $battle->target && !str_starts_with($battle->target, sprintf('s%d-c', 1 - $state->activeSeat))) {
+            $violations[] = sprintf('Target %s is not the opponent\'s (7.1.1.2).', $battle->target);
+        }
+
+        return $violations;
+    }
+}

@@ -1,0 +1,205 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\OnePieceCardGame\Game\State;
+
+use App\Plugin\OnePieceCardGame\Game\Draft;
+
+/**
+ * The state of a game of One Piece Card Game: immutable, complete, and serialisable to a stable JSON array.
+ *
+ * <a id="ce-que-l-etat-stocke"></a>
+ * **Only what nothing re-derives** (E5-5): the zones in their order, active / rested on each card, the DON!! and who
+ * holds them, the turn, the active seat, who plays first, the phase (6.1.1), the battle step with attacker and target
+ * (7.1), the end (1.2), the effects in progress and the pending request — both places empty until fiches 3.1 and 1.3
+ * — and the seed (E5-6). No power, no current cost: they are recomputed on each read.
+ *
+ * <a id="le-tampon-n-est-pas-ici"></a>
+ * **The payment buffer is NOT part of the state** (ADR 0224): it lives beside it, in `LiveGame`, and is never in a
+ * serialised state, a snapshot or a recorded fact.
+ *
+ * Before the first turn (5.2.1.8) `turn` is 0 and `phase`, `activeSeat` are null; `firstPlayer` is null until the
+ * player chosen by 5.2.1.4 announces it (5.2.1.5). Seats are indexed 0 and 1.
+ *
+ * Every `with…` returns a new state. None checks a rule: `GameStateInvariants` is the verifier, and the rules that
+ * change a state are the waves 2 and 3. No method holds a preference (ADR 0065).
+ */
+#[Draft]
+final readonly class GameState
+{
+    /** @var array{0: SeatState, 1: SeatState} */
+    public array $seats;
+
+    /** @param array{0: SeatState, 1: SeatState} $seats */
+    public function __construct(
+        public int $seed,
+        array $seats,
+        public int $turn = 0,
+        public ?int $firstPlayer = null,
+        public ?int $activeSeat = null,
+        public ?Phase $phase = null,
+        public ?Battle $battle = null,
+        public ?GameOutcome $outcome = null,
+        public ?PendingRequest $pending = null,
+        public ActiveEffects $effects = new ActiveEffects(),
+    ) {
+        if (0 !== $seats[0]->seat || 1 !== $seats[1]->seat) {
+            throw new \InvalidArgumentException('A game has two seats, indexed 0 and 1, in that order.');
+        }
+        $this->seats = $seats;
+    }
+
+    public function seat(int $index): SeatState
+    {
+        return match ($index) {
+            0 => $this->seats[0],
+            1 => $this->seats[1],
+            default => throw new \InvalidArgumentException(sprintf('No seat %d: seats are 0 and 1.', $index)),
+        };
+    }
+
+    public function withSeat(SeatState $seat): self
+    {
+        $seats = $this->seats;
+        $seats[0 === $seat->seat ? 0 : 1] = $seat;
+
+        return new self(
+            $this->seed,
+            $seats,
+            $this->turn,
+            $this->firstPlayer,
+            $this->activeSeat,
+            $this->phase,
+            $this->battle,
+            $this->outcome,
+            $this->pending,
+            $this->effects,
+        );
+    }
+
+    /** The turn counter, the active seat and the phase move together: a new turn starts in a phase (6.1.1). */
+    public function withTurn(int $turn, ?int $activeSeat, ?Phase $phase): self
+    {
+        return new self(
+            $this->seed,
+            $this->seats,
+            $turn,
+            $this->firstPlayer,
+            $activeSeat,
+            $phase,
+            $this->battle,
+            $this->outcome,
+            $this->pending,
+            $this->effects,
+        );
+    }
+
+    public function withFirstPlayer(?int $seat): self
+    {
+        return new self(
+            $this->seed,
+            $this->seats,
+            $this->turn,
+            $seat,
+            $this->activeSeat,
+            $this->phase,
+            $this->battle,
+            $this->outcome,
+            $this->pending,
+            $this->effects,
+        );
+    }
+
+    /** The battle in progress and the end of the game: two facts that change outside the turn structure. */
+    public function withBattle(?Battle $battle): self
+    {
+        return new self(
+            $this->seed,
+            $this->seats,
+            $this->turn,
+            $this->firstPlayer,
+            $this->activeSeat,
+            $this->phase,
+            $battle,
+            $this->outcome,
+            $this->pending,
+            $this->effects,
+        );
+    }
+
+    public function withOutcome(?GameOutcome $outcome): self
+    {
+        return new self(
+            $this->seed,
+            $this->seats,
+            $this->turn,
+            $this->firstPlayer,
+            $this->activeSeat,
+            $this->phase,
+            $this->battle,
+            $outcome,
+            $this->pending,
+            $this->effects,
+        );
+    }
+
+    public function withPending(?PendingRequest $pending): self
+    {
+        return new self(
+            $this->seed,
+            $this->seats,
+            $this->turn,
+            $this->firstPlayer,
+            $this->activeSeat,
+            $this->phase,
+            $this->battle,
+            $this->outcome,
+            $pending,
+            $this->effects,
+        );
+    }
+
+    /** @return array<string, mixed> the stable JSON form: same state, same keys in the same order */
+    public function toArray(): array
+    {
+        return [
+            'seed' => $this->seed,
+            'turn' => $this->turn,
+            'firstPlayer' => $this->firstPlayer,
+            'activeSeat' => $this->activeSeat,
+            'phase' => $this->phase?->value,
+            'battle' => $this->battle?->toArray(),
+            'outcome' => $this->outcome?->toArray(),
+            'pending' => $this->pending?->toArray(),
+            'effects' => $this->effects->toArray(),
+            'seats' => [$this->seats[0]->toArray(), $this->seats[1]->toArray()],
+        ];
+    }
+
+    /** @param array<mixed> $data a payload this class wrote; anything else THROWS */
+    public static function fromArray(array $data): self
+    {
+        $seats = ArrayReader::listOfArrays($data, 'seats');
+        if (2 !== count($seats)) {
+            throw new \InvalidArgumentException('A game has two seats.');
+        }
+        $phase = ArrayReader::nullableString($data, 'phase');
+        $battle = ArrayReader::nullableArray($data, 'battle');
+        $outcome = ArrayReader::nullableArray($data, 'outcome');
+        $pending = ArrayReader::nullableArray($data, 'pending');
+
+        return new self(
+            ArrayReader::int($data, 'seed'),
+            [SeatState::fromArray($seats[0]), SeatState::fromArray($seats[1])],
+            ArrayReader::int($data, 'turn'),
+            ArrayReader::nullableInt($data, 'firstPlayer'),
+            ArrayReader::nullableInt($data, 'activeSeat'),
+            null === $phase ? null : Phase::from($phase),
+            null === $battle ? null : Battle::fromArray($battle),
+            null === $outcome ? null : GameOutcome::fromArray($outcome),
+            null === $pending ? null : PendingRequest::fromArray($pending),
+            ActiveEffects::fromArray(ArrayReader::array($data, 'effects')),
+        );
+    }
+}
