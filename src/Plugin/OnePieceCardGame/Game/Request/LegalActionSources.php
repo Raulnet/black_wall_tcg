@@ -28,10 +28,13 @@ final readonly class LegalActionSources
         $this->sources = array_values([...$sources]);
     }
 
-    /** The request pending and its complete list of legal actions; null when nothing is pending (a game over). */
+    /**
+     * The request pending and its complete list of legal actions; null when nothing is pending (a game over). While
+     * the payment buffer is open, the request is its `pay` (`PaymentBuffer::request()`), which no state holds.
+     */
     public function offer(LiveGame $game): ?Offer
     {
-        $request = $game->state->pending;
+        $request = $game->buffer->request() ?? $game->state->pending;
         if (null === $request) {
             return null;
         }

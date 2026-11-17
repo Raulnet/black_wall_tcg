@@ -8,9 +8,11 @@ use App\Plugin\OnePieceCardGame\Game\Fact\DonOrigin;
 use App\Plugin\OnePieceCardGame\Game\Fact\Fact;
 use App\Plugin\OnePieceCardGame\Game\Fact\Payment;
 use App\Plugin\OnePieceCardGame\Game\Fact\PaymentMode;
+use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
 use App\Plugin\OnePieceCardGame\Game\State\DonCard;
 use App\Plugin\OnePieceCardGame\Game\State\DonState;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
+use App\Plugin\OnePieceCardGame\Game\State\PendingRequest;
 
 /**
  * The payment in progress (ADR 0224, E5-3) — the DON!! a seat is engaging to pay a cost, before the payment is made.
@@ -55,6 +57,19 @@ final readonly class PaymentBuffer
     public function isEmpty(): bool
     {
         return null === $this->for;
+    }
+
+    /**
+     * THE `pay` REQUEST while the buffer is open (2.7.2), null when it is empty — served in place of the recorded
+     * state's request, which stays the one the payment came from (`main`): the request lives where the buffer does,
+     * never in a state, so going back to a recorded state loses it with the buffer. It waits for the paying seat, is
+     * about the cards the fact designates (the card being paid for) and carries the DON!! to rest as its amount.
+     */
+    public function request(): ?PendingRequest
+    {
+        return null === $this->for
+            ? null
+            : new PendingRequest($this->for->seat, RequestKind::Pay, $this->for->cards, $this->dueRest);
     }
 
     /** Opens the payment of `$for`, whose own payment carries only the non-DON!! part (`Payment::$cards`). */

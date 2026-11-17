@@ -36,11 +36,12 @@ une classe qui le porte.
 | `Game/Referee.php`, `Game/Ruling.php`, `Game/DraftRules.php` | la boucle par laquelle une partie avance, et la liste des règles qu'elle compose ([La boucle](#boucle)) |
 | `Game/Procedure/` | les pas que le règlement impose sans choix, et « avancer » ([La boucle](#avancer)) |
 | `Game/Chance.php` | la seule source de hasard, à la graine ([Le hasard](#hasard)) |
-| `Game/Card/` | le port vers le corpus : ce qu'une carte imprime, par numéro, sans base ([Le corpus](#corpus)) |
-| `Game/Move/` | les déplacements que plusieurs règles partagent (piocher, les DON!! qui suivent la carte) |
+| `Game/Card/` | les deux ports vers ce qu'une carte est : ce qu'elle imprime (le corpus) et ce que le compilateur a lu de son texte (les artefacts), par numéro, sans base ([Le corpus](#corpus)) |
+| `Game/Move/` | les déplacements que plusieurs règles partagent (piocher, déplacer une carte d'une zone à une autre, les DON!! qui suivent la carte) |
 | `Game/GiveDon/` | donner des DON!!, `6.5.5` ([Donner des DON!!](#donner-des-don)) |
 | `Game/Setup/` | la mise en place, `5.2.1` ([La mise en place](#mise-en-place)) |
 | `Game/Turn/` | le tour, `6.2` → `6.6`, et ce que « premier tour » veut dire ([Le tour](#tour)) |
+| `Game/Play/` | jouer une carte en la payant, `6.5.3` et `2.7` ([Jouer une carte](#jouer)) |
 
 ## Comment l'état est fait
 
@@ -266,8 +267,6 @@ la forme de la demande :
   pas pourquoi elle a laissé un geste dehors (un combat au premier tour, `6.5.6.1`, se refuse par `6.5.2`).
 - **L'abandon (`1.2.3`) se fait « à tout moment »**, par l'un ou l'autre siège : il n'est l'action d'aucune demande, et
   sa place est une question ouverte.
-- **Le grain des réponses à `pay`** (engager une DON!! à la fois dans le tampon, comment le paiement se clôt) est celui
-  de la fiche 2.3.
 
 ## La boucle
 
@@ -328,6 +327,12 @@ numéro de carte, la catégorie, les couleurs, la Vie, le coût, la puissance et
 texte. Son implémentation, `TrackedCorpus`, lit le corpus suivi (`Cards/cards.normalized.json`) une fois, sans base ;
 un numéro inconnu lève. Un état ne stocke jamais ces valeurs : il nomme la carte par son numéro, et la règle la lit.
 
+**Ce que le compilateur a lu du texte se lit par `Game/Card/CompiledTexts`**, le port vers les artefacts `CardAst`
+(`Resources/Knowledge/CardAst/{numéro}.json`, que `make onepiece-ast-generate` écrit et que rien ne suit dans git) :
+aujourd'hui les fenêtres des effets du texte, pas la section `[Déclenchement]`. Son implémentation, `ArtefactFiles`,
+lit chaque fichier une fois ; un artefact absent lève en nommant la commande qui l'écrit. Le moteur ne touche à rien
+sous `Ast/` : il lit ce que le compilateur a écrit.
+
 ## La mise en place
 
 <a id="mise-en-place"></a>
@@ -362,7 +367,7 @@ joueur ; finir la phase Principale mène, par les pas imposés, à la demande `m
 | `6.3.1` | `DrawPhase` (procédure) | le joueur actif pioche une carte, sauf le premier joueur à son premier tour ; un deck vide ne pioche rien ([plus bas](#deck-vide)) |
 | `6.4` | `DonPhase` (procédure) | deux DON!! du deck DON!! passent redressées en zone de Coût (`3.9.3`), une au premier tour du premier joueur, ce qui reste quand le deck DON!! s'épuise (`6.4.2`, `6.4.3`) ; les premières dans l'ordre des identités. L'entrée en phase Principale appelle `6.5.1` |
 | `6.5.2` | `MainRequest` (procédure) | toute phase Principale sans demande ni combat pose la demande `main` au joueur actif — à l'entrée de la phase, et après chaque action résolue |
-| `6.5.2.1` | `EndMainPhaseSource`, `TurnApplier` | « Fin de la phase Principale », toujours offerte : le fait `end_main_phase` fait passer en phase de Fin |
+| `6.5.2.1` | `EndMainPhaseSource`, `TurnApplier` | « Fin de la phase Principale », toujours offerte, à côté des autres actions de phase Principale ([Jouer une carte](#jouer)) : le fait `end_main_phase` fait passer en phase de Fin |
 | `6.6` | `EndPhase` (procédure) | `6.6.1.1`, puis `6.6.1.2` pour le joueur actif et `6.6.1.3` pour l'autre (places nommées), puis `6.6.1.4` : le tour suivant, l'adversaire actif, phase de Recharge |
 
 <a id="places-du-tour"></a>
@@ -410,6 +415,47 @@ sur le siège qui la possède — le K.O., la défausse au sixième Personnage, 
 déplacement qui l'oublie laisse un porteur hors du terrain, que `GameStateInvariants` signale. La puissance que les DON!!
 données apportent pendant le tour de leur propriétaire (`6.5.5.2`) se lit et ne se stocke pas ([plus haut](#rien-de-derive)).
 
+## Jouer une carte
+
+<a id="jouer"></a>
+
+`6.5.3` et `2.7`, sous `Game/Play/`. **Le premier paiement réel du tampon**
+([ADR 0224](../../../../../docs/adr/0224-le-moteur-one-piece-n-enregistre-pas-un-mouvement-de-don-le-fait-enregistre-est-le-jeu-avec-son-paiement.md)) :
+jouer une carte en N gestes écrit **un** fait.
+
+| règle | où | ce qui se passe |
+|---|---|---|
+| `6.5.3.1` | `PlayableCards`, `PlayCardSource` | une source de `main` : « Jouer cette carte » (`play_card:{carte}`) pour chaque Personnage, Lieu ou Événement à fenêtre `main` (`[Principale]`, lu dans l'artefact) de la main du siège interrogé, **seulement s'il peut le payer** — autant de DON!! redressées en zone de Coût que son coût courant |
+| `2.7.1`, `2.7.6` | `CurrentCost` | **la seule lecture du coût** : le coût imprimé aujourd'hui, la valeur dérivée de la fiche 3.1 demain ; un coût que le corpus n'imprime pas est inconnu, jamais zéro : la carte n'est pas offerte, et `UnknownCosts::inHand()` la nomme (`cost_not_printed`) pour que le refus se lise |
+| `2.7.2` → `2.7.4` | `PaymentGestures`, `PaySource` | choisie, l'action n'est **pas** un fait : elle ouvre le tampon pour le fait `play_card`, son coût dû ; un coût de zéro n'a rien à payer et s'enregistre aussitôt |
+| `6.5.3`, `3.7`, `3.8`, `2.7.3` | `PlayApplier` | le fait `play_card` épuise `payment.rest` DON!! redressées, les premières dans l'ordre des identités, puis : un Personnage arrive **redressé** en zone de Personnage avec son tour d'arrivée ; un Lieu remplace celui en place, qui part en Défausse ; un Événement va sur le dessus de la Défausse |
+| `3.7.6.1` | `PlayApplier`, `DiscardCharacterSource` | au sixième Personnage, la carte payée reste révélée en main et la demande `discard_character` est posée, `about` = cette carte ; « Défausser ce Personnage » pour chacun des cinq ; le Personnage défaussé va en Défausse, ses DON!! données reviennent **épuisées** en zone de Coût (`6.5.5.4`, `Move/MoveCard`, qui appelle `DonFollowsCard::leaving()`), puis la carte est placée |
+| `10.2.6.1`, `10.2.3.1` | `PlayEffects` | deux places nommées, vides : `played()` (une carte posée, ses `[Jouée]`) et `eventActivated()` (l'effet `[Principale]` de l'Événement) — l'exécuteur de la fiche 3.2 s'y branche |
+
+<a id="la-demande-pay"></a>
+
+**La demande `pay` vit avec le tampon, jamais dans l'état** : `PaymentBuffer::request()` la rend tant que le tampon est
+ouvert — le siège qui paie, `about` = la carte payée, `amount` = le coût — et `LegalActionSources` la sert à la place de
+la demande de l'état, qui reste `main`. Revenir à un état enregistré perd donc les deux ensemble, et la demande `main`
+revient.
+
+<a id="les-gestes"></a>
+
+**Les gestes du tampon**, les réponses de `pay` (`PaySource`) — aucun n'est un fait, aucun n'entre dans la suite des
+faits, aucun ne change l'état ; ils changent ce que `LiveGame::served()` rend aux deux sièges :
+
+| action | libellé | ce qu'elle fait |
+|---|---|---|
+| `engage_don:{DON!!}` | Épuiser cette DON!! | engage une DON!! redressée de la zone de Coût, tant que le dû n'est pas atteint |
+| `disengage_don:{DON!!}` | Reprendre cette DON!! | défait un engagement (`3.9.2`) |
+| `pay_cost` | Payer ce coût | complète l'engagement par les premières DON!! redressées dans l'ordre des identités, puis paie : le tampon se vide et **un** fait `play_card` s'écrit, `payment.rest` = le coût. Sans geste avant lui, c'est le paiement entier en une réponse — le chemin d'un siège qui ne fait pas les gestes un à un |
+| `decline_play:{carte}` | Ne pas jouer cette carte | vide le tampon sans fait ; la demande `main` revient |
+
+Le fait est le même, et l'état après lui le même à l'octet, quels que soient les gestes : le rejeu depuis la graine
+et les faits rend la partie jouée avec ses gestes. Une carte qu'on ne peut pas payer n'est pas offerte ; forcée, la
+réponse est refusée par la règle de la demande (`6.5.2`), et un fait enregistré directement avec un paiement faux par
+la règle de sa catégorie (`2.7.2`, `2.7.3`, `2.7.4`).
+
 ## Les mesures
 
 <a id="mesures"></a>
@@ -420,4 +466,5 @@ données apportent pendant le tour de leur propriétaire (`6.5.5.2`) se lit et n
 - la mise en place, sa suite de demandes et de faits : la fiche [E5/2.1](../../../../../docs/tasks/one-piece/E5-moteur/2.1-la-mise-en-place.md#mesures) ;
 - le tour, ses faits et la taille de l'état : la fiche [E5/2.2](../../../../../docs/tasks/one-piece/E5-moteur/2.2-le-tour.md#mesures) ;
 - donner des DON!!, la taille de l'offre et les faits par tour : la fiche [E5/2.4](../../../../../docs/tasks/one-piece/E5-moteur/2.4-donner-des-don.md#mesures) ;
+- jouer une carte, ses faits et ses gestes de tampon par tour : la fiche [E5/2.3](../../../../../docs/tasks/one-piece/E5-moteur/2.3-jouer-une-carte-en-la-payant.md#mesures) ;
 - l'avancement du moteur : le [README de l'étape](../../../../../docs/tasks/one-piece/E5-moteur/README.md), jamais ici.

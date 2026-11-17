@@ -84,9 +84,9 @@ final class TurnTest extends TestCase
         $offer = $referee->offer($game);
         self::assertNotNull($offer);
         self::assertSame(
-            ['end_main_phase', sprintf('give_don:s%d-c00=1', $active)],
+            ['end_main_phase', sprintf('give_don:s%d-c00=1', $active), 'play_card:s1-c01'],
             array_map(static fn ($action): string => $action->id, $offer->actions),
-            'its end, and the one DON!! of the first turn to give (6.5.5, fiche 2.4)',
+            'its end, the one DON!! of the first turn to give (fiche 2.4), the one card it pays for (fiche 2.3)',
         );
         self::assertSame('Fin de la phase Principale', $offer->actions[0]->kind->label());
 

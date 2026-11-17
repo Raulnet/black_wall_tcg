@@ -4,10 +4,19 @@ declare(strict_types=1);
 
 namespace App\Plugin\OnePieceCardGame\Game;
 
+use App\Plugin\OnePieceCardGame\Game\Card\ArtefactFiles;
+use App\Plugin\OnePieceCardGame\Game\Card\CompiledTexts;
 use App\Plugin\OnePieceCardGame\Game\Card\PrintedCards;
 use App\Plugin\OnePieceCardGame\Game\Fact\ComposedFactApplier;
 use App\Plugin\OnePieceCardGame\Game\GiveDon\GiveDonApplier;
 use App\Plugin\OnePieceCardGame\Game\GiveDon\GiveDonSource;
+use App\Plugin\OnePieceCardGame\Game\Play\CurrentCost;
+use App\Plugin\OnePieceCardGame\Game\Play\DiscardCharacterSource;
+use App\Plugin\OnePieceCardGame\Game\Play\PaymentGestures;
+use App\Plugin\OnePieceCardGame\Game\Play\PaySource;
+use App\Plugin\OnePieceCardGame\Game\Play\PlayableCards;
+use App\Plugin\OnePieceCardGame\Game\Play\PlayApplier;
+use App\Plugin\OnePieceCardGame\Game\Play\PlayCardSource;
 use App\Plugin\OnePieceCardGame\Game\Procedure\Advance;
 use App\Plugin\OnePieceCardGame\Game\Request\LegalActionSources;
 use App\Plugin\OnePieceCardGame\Game\Setup\DeckCheck;
@@ -32,17 +41,25 @@ use App\Plugin\OnePieceCardGame\Game\Turn\TurnEffects;
  * The rules the Draft knows, composed — the one list a rule fiche adds to: its `FactApplier`, its `Procedure`s, its
  * `LegalActionSource`s. No service container (the Draft has no `services.yaml` entry): plain construction.
  *
- * Written today: the setup (5.2.1) and the turn (6.2 → 6.6), whose Main phase offers only its end (6.5.2.1).
+ * Written today: the setup (5.2.1), the turn (6.2 → 6.6), and in its Main phase playing a card with its payment (6.5.3,
+ * 2.7) beside the end of the phase (6.5.2.1).
  */
 #[Draft]
 final class DraftRules
 {
-    public static function referee(PrintedCards $cards): Referee
+    public static function referee(PrintedCards $cards, CompiledTexts $texts = new ArtefactFiles()): Referee
     {
         $effects = new TurnEffects();
+        $cost = new CurrentCost($cards);
+        $playable = new PlayableCards($cards, $texts);
 
         return new Referee(
-            new ComposedFactApplier(new SetupApplier(), new TurnApplier(), new GiveDonApplier()),
+            new ComposedFactApplier(
+                new SetupApplier(),
+                new TurnApplier(),
+                new GiveDonApplier(),
+                new PlayApplier($playable, $cost),
+            ),
             new Advance([
                 new ShuffleAndDesignate(),
                 new OpeningHands(),
@@ -53,8 +70,11 @@ final class DraftRules
                 new MainRequest(),
                 new EndPhase($effects),
             ]),
-            new LegalActionSources([new FirstOrSecondSource(), new MulliganSource(), new EndMainPhaseSource(),
-                new GiveDonSource()]),
+            new LegalActionSources([
+                new FirstOrSecondSource(), new MulliganSource(), new EndMainPhaseSource(), new GiveDonSource(),
+                new PlayCardSource($playable, $cost), new PaySource(), new DiscardCharacterSource(),
+            ]),
+            new PaymentGestures($cost),
         );
     }
 

@@ -18,8 +18,8 @@ use App\Plugin\OnePieceCardGame\Game\Fact\FactKind;
  * again that the answer was in the offer of the state it was recorded on (`Referee::replay()`).
  *
  * A rule fiche that offers a new answer adds its line here; an answer no line translates yet THROWS, naming it — the
- * same stance as an applier no rule writes. A gesture of the payment buffer (`engage_don`, `return_don`) will never
- * have a line: it is not a fact (ADR 0224).
+ * same stance as an applier no rule writes. A gesture of the payment buffer (`engage_don`, `disengage_don`,
+ * `pay_cost`, `decline_play`) will never have a line: it is not a fact (ADR 0224, `Play/PaymentGestures`).
  */
 #[Draft]
 final class ActionFact
@@ -33,6 +33,8 @@ final class ActionFact
             ActionKind::RedrawHand => [FactKind::Mulligan, 'redraw'],
             ActionKind::EndMainPhase => [FactKind::EndMainPhase, null],
             ActionKind::GiveDon => [FactKind::GiveDon, null],
+            ActionKind::PlayCard => [FactKind::PlayCard, null],
+            ActionKind::DiscardCharacter => [FactKind::DiscardCharacter, null],
             default => throw new \LogicException(sprintf(
                 'No fact is built from a `%s` answer yet (%s): its rule fiche writes it.',
                 $action->kind->value,

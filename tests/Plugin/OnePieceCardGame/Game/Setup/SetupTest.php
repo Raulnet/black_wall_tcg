@@ -56,7 +56,12 @@ final class SetupTest extends TestCase
             self::assertSame(45 - $life, $seat->zone(ZoneKind::Deck)->count());
         }
         self::assertSame(3, $game->log->count());
-        $this->assertAsked($game, RequestKind::Main, ['end_main_phase', sprintf('give_don:s%d-c00=1', $chooser)]);
+        // its end, the one DON!! of the first turn to give (fiche 2.4), its one card of cost 1 it pays for (fiche 2.3)
+        $this->assertAsked($game, RequestKind::Main, [
+            'end_main_phase',
+            sprintf('give_don:s%d-c00=1', $chooser),
+            'play_card:s1-c01',
+        ]);
         self::assertSame($chooser, $this->asked($game)->seat, 'the turn takes over: the first player\'s Main phase');
     }
 

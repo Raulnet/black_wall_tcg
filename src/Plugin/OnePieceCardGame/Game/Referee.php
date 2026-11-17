@@ -6,6 +6,7 @@ namespace App\Plugin\OnePieceCardGame\Game;
 
 use App\Plugin\OnePieceCardGame\Game\Fact\FactApplier;
 use App\Plugin\OnePieceCardGame\Game\Fact\FactLog;
+use App\Plugin\OnePieceCardGame\Game\Play\PaymentGestures;
 use App\Plugin\OnePieceCardGame\Game\Procedure\Advance;
 use App\Plugin\OnePieceCardGame\Game\Procedure\AdvancingRules;
 use App\Plugin\OnePieceCardGame\Game\Request\ActionFact;
@@ -22,7 +23,9 @@ use App\Plugin\OnePieceCardGame\Game\State\GameState;
  * 2. **`offer()`** says the request pending and its complete list of legal actions (`LegalActionSources`).
  * 3. **`answer()`** takes a seat and the IDENTIFIER of an action. `LegalActionSources::judge()` decides: refused, the
  *    game is returned unchanged with the rule and the reason; accepted, the action becomes its fact (`ActionFact`),
- *    the fact is recorded and applied by the rule that writes its kind, and the engine advances again.
+ *    the fact is recorded and applied by the rule that writes its kind, and the engine advances again — unless the
+ *    answer is a play that opens the payment buffer or a gesture of it (`PaymentGestures`, ADR 0224): then only the
+ *    buffer changes, and a fact is recorded only when the payment is made.
  * 4. **`replay()`** rebuilds a state from a log alone: the origin advanced, then each fact judged again against the
  *    offer of the state it was recorded on, applied, and advanced.
  *
@@ -40,6 +43,7 @@ final readonly class Referee
         FactApplier $rules,
         Advance $advance,
         private LegalActionSources $sources,
+        private PaymentGestures $gestures,
     ) {
         $this->rules = new AdvancingRules($rules, $advance);
     }
@@ -61,7 +65,9 @@ final readonly class Referee
             return new Ruling($verdict, $game);
         }
 
-        return new Ruling($verdict, $game->record(ActionFact::of($seat, $verdict->action), $this->rules));
+        $gesture = $this->gestures->answer($game, $seat, $verdict->action, $this->rules);
+
+        return new Ruling($verdict, $gesture ?? $game->record(ActionFact::of($seat, $verdict->action), $this->rules));
     }
 
     public function replay(FactLog $log): GameState

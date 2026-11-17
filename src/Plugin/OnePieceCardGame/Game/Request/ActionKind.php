@@ -17,8 +17,9 @@ use App\Plugin\OnePieceCardGame\Game\State\CitesRule;
  *
  * <a id="provisoire"></a>
  * **The rule fiches settle the grain** of the answers they produce (2.1 → 3.6): a case may be split or added there,
- * never renamed into a neutral word. The `pay` answers are the least settled — engaging DON!! one by one into the
- * payment buffer is ADR 0224's reading, and how the payment closes is fiche 2.3's.
+ * never renamed into a neutral word. The `pay` answers of a card played are settled by fiche 2.3: `engage_don`,
+ * `disengage_don`, `pay_cost` (which also completes what is still owed) and `decline_play`; `return_don` (`DON!! −X`)
+ * and `decline_cost` (an optional cost, 8.3.1.4) wait for fiche 3.4.
  *
  * The label is in French, the reference locale of the rulebook (ADR 0180).
  */
@@ -44,6 +45,9 @@ enum ActionKind: string implements CitesRule
     case AddToHand = 'add_to_hand';
     case DiscardCharacter = 'discard_character';
     case EngageDon = 'engage_don';
+    case DisengageDon = 'disengage_don';
+    case PayCost = 'pay_cost';
+    case DeclinePlay = 'decline_play';
     case ReturnDon = 'return_don';
     case DeclineCost = 'decline_cost';
     case ChooseTarget = 'choose_target';
@@ -73,6 +77,9 @@ enum ActionKind: string implements CitesRule
             self::AddToHand => '10.1.5.2',
             self::DiscardCharacter => '3.7.6.1',
             self::EngageDon => '8.3.1.5',
+            self::DisengageDon => '3.9.2',
+            self::PayCost => '4.7.1',
+            self::DeclinePlay => '6.5.3.1',
             self::ReturnDon => '10.2.10.1',
             self::DeclineCost => '8.3.1.4',
             self::ChooseTarget, self::ChooseOption => '8.4.4',
@@ -95,7 +102,8 @@ enum ActionKind: string implements CitesRule
             self::CounterCharacter, self::CounterEvent, self::NoCounter => RequestKind::Counter,
             self::RevealTrigger, self::AddToHand => RequestKind::Trigger,
             self::DiscardCharacter => RequestKind::DiscardCharacter,
-            self::EngageDon, self::ReturnDon, self::DeclineCost => RequestKind::Pay,
+            self::EngageDon, self::DisengageDon, self::PayCost, self::DeclinePlay, self::ReturnDon,
+            self::DeclineCost => RequestKind::Pay,
             self::ChooseTarget, self::ChooseNothing => RequestKind::Target,
             self::ResolveFirst => RequestKind::Order,
             self::ChooseOption, self::DeclineEffect => RequestKind::Choice,
@@ -107,7 +115,7 @@ enum ActionKind: string implements CitesRule
     {
         return in_array($this, [
             self::KeepHand, self::EndMainPhase, self::NoBlock, self::NoCounter, self::AddToHand,
-            self::DeclineCost, self::ChooseNothing, self::DeclineEffect,
+            self::DeclinePlay, self::DeclineCost, self::ChooseNothing, self::DeclineEffect,
         ], true);
     }
 
@@ -134,6 +142,9 @@ enum ActionKind: string implements CitesRule
             self::AddToHand => 'Ajouter à ma main',
             self::DiscardCharacter => 'Défausser ce Personnage',
             self::EngageDon => 'Épuiser cette DON!!',
+            self::DisengageDon => 'Reprendre cette DON!!',
+            self::PayCost => 'Payer ce coût',
+            self::DeclinePlay => 'Ne pas jouer cette carte',
             self::ReturnDon => 'Renvoyer cette DON!!',
             self::DeclineCost => 'Ne pas payer ce coût',
             self::ChooseTarget => 'Choisir cette cible',
