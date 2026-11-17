@@ -8,14 +8,14 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 
 | Mesure | Valeur |
 |---|---|
-| Citations retenues | 62 371 |
+| Citations retenues | 62 372 |
 | — structurelles | 6 637 |
 | — documentaires | 39 113 |
-| — historiques | 16 621 |
+| — historiques | 16 622 |
 | Règles distinctes citées | 1 981 |
-| Fichiers citants | 1 759 |
+| Fichiers citants | 1 760 |
 | Citations vers un numéro **inexistant** | 2 943 |
-| Candidats que la grammaire ne classe pas | 15 839 |
+| Candidats que la grammaire ne classe pas | 15 846 |
 
 ## Par racine
 
@@ -23,22 +23,22 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 |---|---|
 | .agent | 61 |
 | CLAUDE.md | 7 |
-| docs | 19 065 |
+| docs | 19 066 |
 | src/Plugin/Riftbound | 29 863 |
 | tests/Api | 1 756 |
 | tests/Plugin/Riftbound | 11 619 |
 
 ## Ce que la grammaire écarte, et sous quel nom
 
-Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 62 371.
+Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 62 372.
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 34 873 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
-| tableau-de-mesure | 11 020 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| millier | 9 894 | un séparateur de milliers (« 1 072 cartes ») |
-| pas-un-numero-du-reglement | 6 183 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 5 641 | une date `AAAA-MM-JJ` |
+| carte | 34 876 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| tableau-de-mesure | 11 068 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
+| millier | 9 900 | un séparateur de milliers (« 1 072 cartes ») |
+| pas-un-numero-du-reglement | 6 191 | un nombre hors de toute plage du règlement, sans preuve |
+| date | 5 642 | une date `AAAA-MM-JJ` |
 | unite | 137 | une unité collée (`px`, `ms`, `Mo`…) |
 | pourcentage | 84 | un pourcentage |
 | code-http | 79 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
@@ -529,7 +529,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 303.2.a | — | 83 | 8 | 57 | 18 | `src/Plugin/Riftbound/Game/Effect/EffectStep.php`, `src/Plugin/Riftbound/Game/Play/PlayCard.php`,… |
 | 304 | — | 58 | 13 | 39 | 6 | `src/Plugin/Riftbound/Game/Effect/Condition/PhaseIs.php`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`,… |
 | 305 | — | 139 | 29 | 78 | 32 | `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md`, `src/Plugin/Riftbound/Game/Turn/RiftboundTurnEngine.php`,… |
-| 306 | — | 12 | 3 | 6 | 3 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`,… |
+| 306 | — | 13 | 3 | 6 | 4 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`,… |
 | 307 | — | 6 | 1 | 3 | 2 | `src/Plugin/Riftbound/Ast/Index/Classification/Speed.php`, `docs/getdesign.md`,… |
 | 308 | — | 16 | 1 | 11 | 4 | `src/Plugin/Riftbound/Game/Play/PurposeClause.php`, `docs/adr/0062-schema-cardast-2-161-une-representation-pour-deux-grammaires.md`,… |
 | 308.1 | — | 51 | 2 | 31 | 18 | `docs/tasks/task-200-ven-rangs-134-a-156-de-kayle-a-lightning-rush.md`, `src/Plugin/Riftbound/Game/Play/TargetRequirement.php`,… |
@@ -5029,23 +5029,23 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 | 100 | 185 | `docs/CLAUDE_CODE_HANDOFF.md` — 100+) ressort comme "différent", noyant les vrais changements sémantiques. Si… |
 | 422 | 175 | `.agent/database.md` — tout identifiant hors de la liste fermée est refusé en `422` |
 | 119 | 171 | `docs/adr/0030-schema-1-28-istoken-et-tokenscreated.md` — **Décideur** : tranché par les règles 180.1, 186.1… |
-| 101 | 161 | `CLAUDE.md` — make test-suites-check # chaque test dans exactement une suite (2 091 = 1274+217+499+101) |
+| 101 | 162 | `CLAUDE.md` — make test-suites-check # chaque test dans exactement une suite (2 091 = 1274+217+499+101) |
 | 363 | 160 | `docs/adr/0055-schema-1-40-le-deflect-accorde.md` — Onze cartes du corpus l'accordent, toutes par une passive… |
+| 200 | 159 | `docs/CLAUDE_CODE_HANDOFF.md` — 200 fichiers / 250 diagnostics identique des deux côtés — zéro régression,… |
 | 206 | 159 | `docs/adr/0004-les-runes-qui-reviennent-d-une-reprise.md` — `.agent/moteur.md` (lignes 206–211), au commit… |
-| 200 | 158 | `docs/CLAUDE_CODE_HANDOFF.md` — 200 fichiers / 250 diagnostics identique des deux côtés — zéro régression,… |
 | 490 | 147 | `docs/tasks/journal-plans-24-a-34.md` — \| HS \| tasks 45 → 47 règlement (index par numéro, ingestion PDF →… |
 | 107 | 144 | `docs/adr/0074-les-chantiers-se-depilent-dans-lordre-des-sets.md` — Les 146 refus d'OGS + OGN (125 textes… |
 | 103 | 142 | `.agent/mesures.md` — <a id="cible-declenchee-remesure"></a>**`#cible-declenchee-remesure`** (2026-08-27) →… |
 | 136 | 136 | `.agent/mesures.md` — <a id="une-seule-ecoute"></a>**`#une-seule-ecoute`** (—) →… |
 | 115 | 136 | `docs/getdesign.md` — \| 115 \| Ordre du tour \| **Aléatoire** \| Modale de révélation \| |
-| 124 | 132 | `.agent/mesures.md` — <a id="static-arithmetic-remesure"></a>**`#static-arithmetic-remesure`** (2026-08-30) →… |
+| 124 | 133 | `.agent/mesures.md` — <a id="static-arithmetic-remesure"></a>**`#static-arithmetic-remesure`** (2026-08-30) →… |
 | 102 | 132 | `docs/CARDAST.md` — « here » **postnominal** (102 artefacts), et que le moteur lit depuis la task-40 tranche… |
 | 144 | 128 | `.agent/mesures.md` — <a id="return-et-move-remesure"></a>**`#return-et-move-remesure`** (2026-08-31) →… |
 | 114 | 111 | `docs/adr/0125-cardast-2-174-la-population-dun-lieu-et-le-do-this.md` — **Décideur** : la task-199 (plan 30,… |
 | 120 | 109 | `.agent/ai.md` — (méthodes < 50 lignes, lignes < 120 caractères, < 10 méthodes par classe, ≤ 10 |
 | 710 | 104 | `docs/adr/0100-schema-1-69-la-note-prise-au-depart.md` — 710. Units on the board are evaluated according to… |
 | 195 | 103 | `docs/adr/0007-la-472-n-est-pas-la-seule-fin-de-partie.md` — **Décideur** : tranché par la règle — 431.3.c.1… |
-| 111 | 100 | `docs/books/mathematics-of-winning-positions/document/MathematicsOfWinningPositions_en_EN.md` — <!-- p. 111… |
+| 111 | 101 | `docs/books/mathematics-of-winning-positions/document/MathematicsOfWinningPositions_en_EN.md` — <!-- p. 111… |
 
 ## Le `CLAUDE.md` racine ne doit citer aucun numéro
 
