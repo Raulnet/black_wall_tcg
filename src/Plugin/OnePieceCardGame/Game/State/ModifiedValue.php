@@ -14,16 +14,17 @@ use App\Plugin\OnePieceCardGame\Game\Draft;
  * - `cost` — the cost is raised or reduced by a signed amount (2.7.6: `cost_increase`, `cost_decrease`);
  * - `base_power` — the BASE power is set to a value (4.9.2: « de base » is the number as printed); several such
  *   effects on one card: the highest value applies (4.9.2.1);
- * - `base_cost` — the same for the cost (4.9.2.2).
+ * - `base_cost` — the same for the cost (4.9.2.2);
+ * - `keyword` — an effect keyword is GRANTED (10.1, « gains [Rush] »): read by `Effect/CurrentKeywords` as a keyword
+ *   the card carries (fiche 3.3); the keyword is the modification's, there is no amount.
  *
  * <a id="ce-qui-n-est-pas-ici"></a>
- * **Not here**, each to the fiche that reads it: a keyword granted (`grants`) is read as a keyword carried (fiche
- * 3.3); a prohibition (`cannot`) and an invalidation (`negate`) are verbs of fiche 3.6; a Counter value given
- * (`counter_value`, 2.10.3) is fiche 3.5 — the power a Counter adds for a battle IS a `power` effect lasting
- * `this_battle`. « Passez la puissance à 0 » (`set_value`, 4.12.1) reduces the power « au nombre … stipulé au moment
- * de l'activation », and does nothing to a power already negative (4.12.2): read literally, it RESOLVES into a
- * `power` reduction whose amount is fixed at activation (current power minus the value, never below zero), which the
- * executor (fiche 3.2) computes — no case of its own.
+ * **Not here**, each to the fiche that reads it: a prohibition (`cannot`) and an invalidation (`negate`) are verbs of
+ * fiche 3.6; a Counter value given (`counter_value`, 2.10.3) is fiche 3.5 — the power a Counter adds for a battle IS a
+ * `power` effect lasting `this_battle`. « Passez la puissance à 0 » (`set_value`, 4.12.1) reduces the power « au
+ * nombre … stipulé au moment de l'activation », and does nothing to a power already negative (4.12.2): read literally,
+ * it RESOLVES into a `power` reduction whose amount is fixed at activation (current power minus the value, never below
+ * zero), which the executor (fiche 3.2) computes — no case of its own.
  */
 #[Draft]
 enum ModifiedValue: string implements CitesRule
@@ -32,6 +33,7 @@ enum ModifiedValue: string implements CitesRule
     case Cost = 'cost';
     case BasePower = 'base_power';
     case BaseCost = 'base_cost';
+    case Keyword = 'keyword';
 
     public function rule(): string
     {
@@ -40,6 +42,7 @@ enum ModifiedValue: string implements CitesRule
             self::Cost => '2.7.6',
             self::BasePower => '4.9.2.1',
             self::BaseCost => '4.9.2.2',
+            self::Keyword => '10.1',
         };
     }
 }

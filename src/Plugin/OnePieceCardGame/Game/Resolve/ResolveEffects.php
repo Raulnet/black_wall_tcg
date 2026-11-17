@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Plugin\OnePieceCardGame\Game\Resolve;
 
+use App\Plugin\OnePieceCardGame\Game\Card\CompiledEffect;
 use App\Plugin\OnePieceCardGame\Game\Draft;
 use App\Plugin\OnePieceCardGame\Game\Procedure\Procedure;
 use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
+use App\Plugin\OnePieceCardGame\Game\State\CardInstance;
 use App\Plugin\OnePieceCardGame\Game\State\EffectOutcome;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\PendingRequest;
@@ -26,7 +28,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * that player (8.6.1.1 presupposes it): `Play/PlayEffects` skips them, the `order` request is not written yet.
  *
  * <a id="en-entier-ou-pas-du-tout"></a>
- * **Starting an effect** (E5-8): its card still where its window opened it (8.1.3.1.3, else not activated); then
+ * **Starting an effect** (E5-8): its card still where its window opened it (8.1.3.1.3, else not activated) — the
+ * field, or no zone for a [Déclenchement] (10.1.5.3); then
  * EVERYTHING it names known (`EffectCheck`) and nothing in play that could alter it unevaluated (`Interference`) —
  * else it is SKIPPED, not one instruction applied, and the skip is written with its cause and what is missing; then
  * its conditions of effect (`[Votre tour]` 8.3.2.4, `[Tour adverse]` 8.3.2.5, else not activated). Then it is
@@ -87,10 +90,7 @@ final readonly class ResolveEffects implements Procedure
     /** @return array{0: ResolvingEffect|null, 1: EffectOutcome} */
     private function opened(GameState $state, QueuedEffect $queued): array
     {
-        $side = $state->seat($queued->seat);
-        $inPlay = [...$side->zone(ZoneKind::Character)->ids(), ...$side->zone(ZoneKind::Stage)->ids(),
-            ...$side->zone(ZoneKind::Leader)->ids()];
-        if (!in_array($queued->card, $inPlay, true)) {
+        if (!in_array($queued->card, self::present($state, $queued), true)) {
             return [null, EffectOutcome::notActivated($queued, '8.1.3.1.3')];
         }
         $effect = $this->effects->effect($queued);
@@ -108,6 +108,21 @@ final readonly class ResolveEffects implements Procedure
         }
 
         return [new ResolvingEffect($queued), EffectOutcome::executed($queued)];
+    }
+
+    /**
+     * @return list<string> where the card of `$queued` must still be for its effect to activate: on the field — or, for
+     *                      a [Déclenchement], in no zone (10.1.5.3, `EffectResolution::$outside`)
+     */
+    private static function present(GameState $state, QueuedEffect $queued): array
+    {
+        if (CompiledEffect::TRIGGER === $queued->window) {
+            return array_map(static fn (CardInstance $card): string => $card->id, $state->resolution->outside);
+        }
+        $side = $state->seat($queued->seat);
+
+        return [...$side->zone(ZoneKind::Character)->ids(), ...$side->zone(ZoneKind::Stage)->ids(),
+            ...$side->zone(ZoneKind::Leader)->ids()];
     }
 
     private function step(GameState $state, ResolvingEffect $current): GameState

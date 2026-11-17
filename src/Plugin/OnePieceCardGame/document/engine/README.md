@@ -44,8 +44,8 @@ une classe qui le porte.
 | `Game/Play/` | jouer une carte en la payant, `6.5.3` et `2.7` ([Jouer une carte](#jouer)) |
 | `Game/Policy/` | le contrat d'une politique de siège CPU et `random_legal` ([Jouer une partie](#jouer-une-partie)) |
 | `Game/Run/`, `Game/Console/` | une partie jouée en mémoire, sa trace, et la commande `onepiece:game:draft` ([Jouer une partie](#jouer-une-partie)) |
-| `Game/Battle/` | le combat en cinq étapes, `7.1`, et la lecture de la puissance ([Le combat](#combat)) |
-| `Game/Effect/` | la valeur dérivée et les deux ports des permanents et des `Count`, encore vides ([Les effets en cours](#effets-en-cours)) |
+| `Game/Battle/` | le combat en cinq étapes, `7.1`, la lecture de la puissance, le blocage et le `[Déclenchement]` ([Le combat](#combat), [Les mots-clefs](#mots-clefs)) |
+| `Game/Effect/` | la valeur dérivée, la lecture des mots-clefs d'effet et les deux ports des permanents et des `Count`, encore vides ([Les effets en cours](#effets-en-cours), [Les mots-clefs](#mots-clefs)) |
 | `Game/Resolve/` | l'exécuteur d'effets : la vérification, l'ordre de résolution, les conditions, les verbes, les réponses à un effet qui demande ([L'exécuteur](#executeur)) |
 | `Game/End/` | le traitement des règles et ses deux défaites, `9.1`, `9.2.1`, et l'abandon, `1.2.3` ([La fin de partie](#fin-de-partie)) |
 
@@ -75,7 +75,9 @@ une classe qui le porte.
 - **Les effets en cours** ont leur forme ([Les effets en cours](#effets-en-cours)) ; ce sont les fiches qui résolvent
   un effet qui en écrivent. La demande en attente a sa forme ([Les demandes](#demandes)) ; ce sont les fiches de règle
   qui l'écrivent. **Les effets entre leur fenêtre et leur fin** — la file, la résolution en cours, les issues du dernier
-  fait — sont `GameState::$resolution` ([L'exécuteur](#executeur)), écrit `null` quand rien n'est en vol.
+  fait — sont `GameState::$resolution` ([L'exécuteur](#executeur)), écrit `null` quand rien n'est en vol. **Une carte
+  dans aucune zone** — celle dont le `[Déclenchement]` est en cours d'activation (`10.1.5.3`) — y est tenue aussi
+  (`outside`), et le vérificateur la compte avec les cinquante et une cartes de son siège ([Les mots-clefs](#trigger)).
 
 ## Rien que ce que rien ne redérive
 
@@ -484,9 +486,9 @@ disparaît à sa fin ; pendant qu'il existe, `Turn/MainRequest` ne pose pas `mai
 | `7.1.1.1` | `BattleApplier` | le fait `declare_attack` épuise l'attaquant, ouvre le combat à l'étape d'Attaque sans cible et pose la demande `attack_target` au même siège |
 | `7.1.1.2` | `AttackRights::targets()`, `AttackTargetSource`, `BattleApplier` | « Attaquer cette carte » (`attack_target:{carte}`) pour le Leader adverse et chaque Personnage adverse **épuisé** — un Personnage redressé n'est jamais une cible ; le fait `choose_attack_target` fixe la cible et ne laisse aucune demande |
 | `7.1.1.3`, `7.1.1.4` | `AttackStep` (procédure) | la place des effets d'attaque (`BattleEffects::whenAttacking()`, vide), puis l'étape de Blocage |
-| `7.1.2` | `BlockStep` (procédure) | la demande `block` au joueur attaqué **seulement si une carte peut bloquer** (`DefenderChoices::blockers()`, vide) ; sinon l'étape de Contre |
+| `7.1.2` | `BlockStep` (procédure), `BlockSource`, `BlockApplier` | la demande `block` au joueur attaqué **seulement si une carte peut bloquer** (`DefenderChoices::blockers()`, [Le blocage](#blocage)) ; le fait `block` épuise le bloqueur, qui devient la cible, ou ne désigne rien ; puis l'étape de Contre |
 | `7.1.3` | `CounterStep` (procédure) | la demande `counter` au joueur attaqué **seulement s'il a de quoi contrer** (`DefenderChoices::counters()`, vide) ; sinon l'étape de Dégâts |
-| `7.1.4` | `DamageStep` (procédure), `CurrentPower` | les puissances comparées ; attaquant ≥ attaquée : sur un Leader, un dégât (`LeaderDamage`) ; sur un Personnage, le K.O. (`10.2.1.2`) par `Move/MoveCard` vers le dessus de la Défausse, ses DON!! revenant épuisées (`6.5.5.4`) ; attaquant < attaquée : rien (`7.1.4.2`) |
+| `7.1.4` | `DamageStep` (procédure), `CurrentPower` | les puissances comparées une fois ; attaquant ≥ attaquée : sur un Leader, un dégât — deux avec `[Double attaque]` —, un par passage (`LeaderDamage`, `Battle::$damages`) ; sur un Personnage, le K.O. (`10.2.1.2`) par `Move/MoveCard` vers le dessus de la Défausse, ses DON!! revenant épuisées (`6.5.5.4`) ; attaquant < attaquée : rien (`7.1.4.2`) |
 | `7.1.5` | `EndOfBattle` (procédure) | la place des effets « à la fin de ce combat » (`7.1.5.2`), puis la fin des effets « pour tout le combat » du joueur actif (`7.1.5.3`) et du non actif (`7.1.5.4`) ; le combat est retiré de l'état et `main` revient (`7.1.5.5`) |
 
 <a id="deux-faits"></a>
@@ -502,8 +504,8 @@ n'accorde qu'au paiement.
 
 **Une demande à réponse unique ne se pose pas.** Sans `[Bloqueur]`, `block` n'offrirait que « Ne pas bloquer » ; sans
 Contre, `counter` que « Ne pas contrer » ; une carte de Vie sans `[Déclenchement]`, `trigger` que « Ajouter à ma main ».
-`DefenderChoices` dit s'il y a un choix — aujourd'hui jamais — et l'étape pose sa demande quand il y en a un : c'est la
-place où les fiches 3.3 (`blockers()`, `hasTrigger()`) et 3.5 (`counters()`) se branchent. Une demande posée laisse
+`DefenderChoices` dit s'il y a un choix — un bloqueur possible (`blockers()`), une carte de Vie à `[Déclenchement]`
+(`hasTrigger()`), de quoi contrer (`counters()`, vide, fiche 3.5) — et l'étape pose sa demande quand il y en a un. Une demande posée laisse
 l'étape où elle est : la réponse qui la clôt passe à l'étape suivante par `BattleSteps::after()`, et un Contre laisse
 l'étape au Contre pour que la demande se repose (« autant de fois qu'il le souhaite »).
 
@@ -521,11 +523,72 @@ la zone du Leader ou de Personnage de son siège.
 <a id="le-degat-sans-vie"></a>
 
 **Un dégât à un Leader** (`Battle/LeaderDamage`, `4.6.2.1`, `7.1.4.1.1`) prend la carte du **dessus** de sa Vie et
-l'ajoute à sa main, face cachée — sauf si elle porte un `[Déclenchement]` à activer : la demande `trigger` est alors
-posée à son propriétaire, `about` = cette carte, qui reste sur la Vie jusqu'à la réponse. **Sans Vie** au moment où le
+l'ajoute à sa main, face cachée — sauf si l'attaquant a `[Exil]` (elle va à la Défausse) ou si elle porte un
+`[Déclenchement]` : la demande `trigger` est alors posée à son propriétaire, `about` = cette carte, qui reste sur la Vie
+jusqu'à la réponse ([Les mots-clefs](#trigger)). **Sans Vie** au moment où le
 dégât est déterminé (`7.1.4.1.1.1`), rien ne bouge et le siège garde l'événement, `SeatState::$leaderDamagedWithoutLife`,
 que le traitement des règles lit comme la condition de défaite de `9.2.1.1` ([La fin de partie](#deux-defaites)). Le
 combat ne déclare aucune fin.
+
+## Les mots-clefs d'effet
+
+<a id="mots-clefs"></a>
+
+Les mots-clefs d'effet du chapitre `10.1` que les decks portent ou accordent, chacun par sa règle
+(`Effect/EffectKeyword`, dont chaque valeur est l'identifiant du dictionnaire du compilateur et cite son numéro).
+
+<a id="porte-ou-accorde"></a>
+
+**Une seule lecture : `Effect/CurrentKeywords::has()`** — « cette carte a-t-elle ce mot-clef maintenant ? », que le
+combat interroge comme il interroge `CurrentPower` pour la puissance ; rien n'est stocké. Une carte a un mot-clef de deux
+façons, lues de la même manière :
+
+- **porté** : un effet de son texte que le compilateur a écrit comme le mot-clef seul (`effectKeywords`, forme longue
+  comprise, [ADR 0221](../../../../../docs/adr/0221-une-forme-longue-qui-dit-la-meme-chose-qu-un-mot-clef-one-piece-se-compile-en-ce-mot-clef.md)) — un effet permanent lu en entier, sans condition ni
+  instruction —, valide tant que la carte est dans sa zone du Leader ou de Personnage (`8.1.3.3`) et que chacune de ses
+  restrictions tient : `[Votre tour]` (`10.2.11.1`), `[Tour adverse]` (`10.2.12.1`), `[DON!! xX]` — X DON!! données à
+  la carte ou plus (`10.2.9.1`) ; une restriction que la lecture ne sait pas lire laisse le mot-clef éteint, jamais
+  allumé ;
+- **accordé** : un effet en cours dont la modification est le mot-clef (`ModifiedValue::Keyword`), avec sa durée.
+
+Un permanent qui **donne** un mot-clef sous une condition (« If …, this Character gains [Blocker] », prédicat `gains`)
+et le mot-clef qu'un effet résolu **produit** (« gains [Rush] during this turn ») ne sont pas encore écrits : le premier
+est un permanent à instruction, le second demande de désigner une carte du terrain, deux capacités de la fiche 3.6 ;
+l'exécuteur saute toujours le prédicat `gains` avec sa cause.
+
+| mot-clef | règle | ce que le moteur fait | où |
+|---|---|---|---|
+| `[Bloqueur]` | `10.1.4.1`, `7.1.2.1` | à l'étape de Blocage, une carte **redressée** du joueur attaqué (son Leader compris), autre que la carte attaquée, est épuisée et devient la cible ; une seule par combat | `DefenderChoices::blockers()`, `BlockSource`, `BlockApplier` |
+| `[Imblocable]` | `10.1.7.1` | l'attaquant qui l'a ne laisse aucun bloqueur : la demande `block` n'est pas posée | `DefenderChoices::blockers()` |
+| `[Initiative]` | `10.1.1.1` | lève `3.7.4` : le Personnage attaque le tour où il arrive, sur toute cible ; ne lève pas `6.5.6.1` | `AttackRights` |
+| `[Initiative : Personnage]` | `10.1.6.1` | lève `3.7.4` pour attaquer un Personnage adverse seulement, jamais le Leader : les cibles dépendent de l'attaquant | `AttackRights::targets()` |
+| `[Déclenchement]` | `10.1.5.1` → `10.1.5.3`, `7.1.4.1.1.2`, `8.6.2.1` | la demande `trigger` pour une carte de Vie prise qui en porte un ; activé, sa carte n'est dans aucune zone pendant que son effet se résout, puis va à la Défausse | `LeaderDamage`, `TriggerSource`, `TriggerApplier`, `Resolve/TriggerAftermath` |
+| `[Exil]` | `10.1.3.1` | la carte de Vie prise va sur le dessus de la Défausse, sans demande `trigger` | `LeaderDamage` |
+| `[Double attaque]` | `10.1.2.1`, `7.1.4.1.1.3` | deux dégâts au Leader, un par passage de l'étape de Dégâts : deux demandes `trigger` successives, jamais une demande double ; le second dégât sans Vie est la défaite de `9.2.1.1` | `DamageStep`, `Battle::$damages` |
+
+<a id="blocage"></a>
+
+**Le blocage.** `BlockStep` pose `block` au joueur attaqué seulement s'il existe un bloqueur ; l'offre est « Bloquer avec
+cette carte » par bloqueur et « Ne pas bloquer ». Le fait `block` désigne le bloqueur ou rien ; `BlockApplier` épuise le
+bloqueur, en fait la cible, appelle la place `7.1.2.2` (`BattleEffects::whenBlocking()`, vide) et passe à l'étape de
+Contre par `BattleSteps::after()` (`7.1.2.3`) : la demande ne se pose jamais deux fois dans un combat. Une carte à la
+puissance imprimée « - » ne bloque pas : elle deviendrait la cible d'un combat qui compare des puissances
+([la restriction provisoire](#puissance-non-imprimee)).
+
+<a id="trigger"></a>
+
+**Le `[Déclenchement]`.** Le dégât qui prend une carte de Vie à `[Déclenchement]` (une section `trigger` dans son
+artefact) pose la demande `trigger` à son propriétaire, `about` = cette carte, et suspend les dégâts (`8.6.2.1`). Les deux
+réponses désignent la carte : « Révéler et activer » (`reveal_trigger`) et « Ajouter à ma main » (`add_to_hand`), le
+fait `respond_to_trigger` d'option `activate` ou `decline`. Refusée, la carte va à la main face cachée, comme une carte
+sans `[Déclenchement]` (ce qui la rend indiscernable est la projection, [plus haut](#trigger-cache)). Activée, elle quitte
+la Vie et n'est dans **aucune zone** : `State/NoZone` la tient dans `EffectResolution::$outside`, à côté de l'effet dont
+elle est la source, et chaque effet de sa section `trigger` entre dans la file de l'exécuteur, fenêtre `trigger`. Il est
+exécuté ou **sauté** avec sa cause comme tout effet ; le choix reste celui du joueur, et la carte suit `10.1.5.3` dans
+les deux cas : dès qu'aucun de ses effets n'attend ni ne se résout, `Resolve/TriggerAftermath` la pose sur le dessus de
+la Défausse de son propriétaire. « Play this card » est l'indication contraire de `10.1.5.3` ; le verbe `play` est
+celui de la fiche 3.6, si bien qu'un tel effet est sauté et sa carte défaussée. L'étape de Dégâts reprend ensuite au
+dégât suivant (`Battle::$damages`), ou finit le combat.
 
 ## La fin de partie
 
@@ -593,7 +656,9 @@ ont été appliqués ; `State/StateEffects` remplace cette liste dans un état. 
  "cards": ["s1-c00"], "until": "this_turn"}
 ```
 
-**Ne sont pas des effets en cours de cette forme** : un mot-clef accordé (`grants`, fiche 3.3), une interdiction
+**Un mot-clef accordé** (`grants`, « gains [Rush] during this turn ») est un effet en cours de cette forme : il
+modifie `keyword`, porte le mot-clef à la place d'un montant, et suit les mêmes durées et la même règle `3.1.6`
+([Les mots-clefs](#porte-ou-accorde)). **Ne sont pas des effets en cours de cette forme** : une interdiction
 (`cannot`) et une invalidation (`negate`, fiche 3.6), une valeur de Contre donnée (fiche 3.5 — la puissance qu'un Contre
 ajoute pour un combat est un effet `power` qui dure `this_battle`). « Passez la puissance à 0 » (`4.12.1`) se résout en
 une baisse fixée à l'activation, que l'exécuteur calcule.
@@ -791,4 +856,5 @@ manque, les cartes dont un effet s'est exécuté). **Aucune horloge, aucun chemi
 - des parties jouées de la mise en place à la défaite, leurs causes et leurs tours : la fiche [E5/2.6](../../../../../docs/tasks/one-piece/E5-moteur/2.6-le-traitement-des-regles-et-les-deux-defaites.md#mesures) ;
 - le jalon rejoué avec la restriction provisoire, la taille d'un effet en cours : la fiche [E5/3.1](../../../../../docs/tasks/one-piece/E5-moteur/3.1-la-puissance-derivee-et-les-effets-en-cours.md#mesures) ;
 - les effets `[Jouée]` ouverts, exécutés et sautés, par cause et par manque : la fiche [E5/3.2](../../../../../docs/tasks/one-piece/E5-moteur/3.2-l-executeur-d-effets.md#mesures) ;
+- les blocages, les `[Déclenchement]` et les tours par partie avec les mots-clefs : la fiche [E5/3.3](../../../../../docs/tasks/one-piece/E5-moteur/3.3-les-mots-clefs-d-effet-des-decks.md#mesures) ;
 - l'avancement du moteur : le [README de l'étape](../../../../../docs/tasks/one-piece/E5-moteur/README.md), jamais ici.

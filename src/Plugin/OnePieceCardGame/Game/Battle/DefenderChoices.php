@@ -4,12 +4,19 @@ declare(strict_types=1);
 
 namespace App\Plugin\OnePieceCardGame\Game\Battle;
 
+use App\Plugin\OnePieceCardGame\Game\Card\CompiledEffect;
+use App\Plugin\OnePieceCardGame\Game\Card\CompiledTexts;
 use App\Plugin\OnePieceCardGame\Game\Draft;
+use App\Plugin\OnePieceCardGame\Game\Effect\CurrentKeywords;
+use App\Plugin\OnePieceCardGame\Game\Effect\EffectKeyword;
+use App\Plugin\OnePieceCardGame\Game\State\CardInstance;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
+use App\Plugin\OnePieceCardGame\Game\State\Orientation;
+use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
 
 /**
  * What the ATTACKED seat could choose during a battle — the three places where a request is posed only when there is
- * a real choice, empty today.
+ * a real choice.
  *
  * <a id="reponse-unique"></a>
  * **A request with one answer is not posed.** Without [Bloqueur] the `block` request would offer « Ne pas bloquer »
@@ -17,9 +24,17 @@ use App\Plugin\OnePieceCardGame\Game\State\GameState;
  * `trigger` request « Ajouter à ma main » alone. None asks anything, so none is posed, and the step goes on. Each
  * method below says whether there is something to choose; the step poses its request when it says yes.
  *
- * - 7.1.2.1, 10.1.4.1 — `blockers()`: the attacked seat's cards whose [Bloqueur] may be activated. Fiche 3.3.
+ * <a id="qui-bloque"></a>
+ * - 7.1.2.1, 10.1.4.1 — `blockers()`: the attacked seat's cards whose [Bloqueur] may be activated. « Lorsque l'une de
+ *   vos AUTRES cartes est attaquée », « en épuisant cette carte »: a card of its Leader or Character area that has
+ *   [Bloqueur] now (`Effect/CurrentKeywords`), is ACTIVE (it is activated by resting it) and is not the card attacked.
+ *   The Leader is not excluded: no rule keeps a Leader from carrying [Bloqueur]. None when the attacker has
+ *   [Imblocable] (10.1.7.1). A card whose printed power is « - » does not block: it would become the target of a
+ *   battle that compares powers, and the provisional restriction of `AttackRights` keeps it out of every battle
+ *   (`UnknownPowers`).
  * - 7.1.3.1 — `counters()`: the cards of its hand it may counter with (7.1.3.1.1, 7.1.3.1.2). Fiche 3.5.
- * - 10.1.5.1 — `hasTrigger()`: the Life card taken has a [Déclenchement] its owner may activate. Fiche 3.3.
+ * - 10.1.5.1 — `hasTrigger()`: the Life card taken has a [Déclenchement] — a `trigger` section in its artefact — its
+ *   owner may activate.
  *
  * Hiding from the opponent that a [Déclenchement] was declined (10.1.5.2), when the `trigger` request is posed for
  * some Life cards only, is the work of the per-seat projection (E6), not of this class.
@@ -27,10 +42,35 @@ use App\Plugin\OnePieceCardGame\Game\State\GameState;
 #[Draft]
 final readonly class DefenderChoices
 {
-    /** @return list<string> the attacked seat's cards that may block (7.1.2.1, 10.1.4.1). Fiche 3.3. */
+    public function __construct(
+        private CurrentKeywords $keywords,
+        private UnknownPowers $unknown,
+        private CompiledTexts $texts,
+    ) {
+    }
+
+    /** @return list<string> the attacked seat's cards that may block (7.1.2.1, 10.1.4.1, 10.1.7.1) */
     public function blockers(GameState $state): array
     {
-        return [];
+        $battle = $state->battle;
+        $active = $state->activeSeat;
+        if (null === $battle || null === $battle->target || null === $active) {
+            return [];
+        }
+        $attacker = $state->seat($active)->cardsById()[$battle->attacker] ?? null;
+        if (null === $attacker || $this->keywords->has($state, $active, $attacker, EffectKeyword::Unblockable)) {
+            return [];
+        }
+        $side = $state->seat(1 - $active);
+        $blockers = array_filter(
+            [...$side->zone(ZoneKind::Leader)->cards, ...$side->zone(ZoneKind::Character)->cards],
+            fn (CardInstance $card): bool => $card->id !== $battle->target
+                && Orientation::Active === $card->orientation
+                && !$this->unknown->isUnknown($card)
+                && $this->keywords->has($state, 1 - $active, $card, EffectKeyword::Blocker),
+        );
+
+        return array_values(array_map(static fn (CardInstance $card): string => $card->id, $blockers));
     }
 
     /** @return list<string> the attacked seat's cards it may counter with (7.1.3.1). Fiche 3.5. */
@@ -39,9 +79,17 @@ final readonly class DefenderChoices
         return [];
     }
 
-    /** 10.1.5.1 — the Life card `$cardId` of `$seat`, being taken, has a [Déclenchement] to activate. Fiche 3.3. */
+    /** 10.1.5.1 — the Life card `$cardId` of `$seat`, being taken, has a [Déclenchement] to activate. */
     public function hasTrigger(GameState $state, int $seat, string $cardId): bool
     {
+        $card = $state->seat($seat)->cardsById()[$cardId]
+            ?? throw new \LogicException(sprintf('Card %s is not seat %d\'s (10.1.5.1).', $cardId, $seat));
+        foreach ($this->texts->effects($card->cardNumber) as $effect) {
+            if (CompiledEffect::TRIGGER === $effect->section) {
+                return true;
+            }
+        }
+
         return false;
     }
 }

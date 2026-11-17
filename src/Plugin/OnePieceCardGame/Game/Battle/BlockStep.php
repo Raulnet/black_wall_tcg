@@ -16,12 +16,12 @@ use App\Plugin\OnePieceCardGame\Game\State\PendingRequest;
  *
  * <a id="blocage"></a>
  * **The `block` request is posed only when a card can block** (`DefenderChoices::blockers()`): with none, its one
- * answer would be « Ne pas bloquer », and a request with one answer is not posed. Today no card can — [Bloqueur] is
- * fiche 3.3 —, so the step goes on to the Counter step (7.1.3), or to the End if a card changed zone (7.1.2.3).
+ * answer would be « Ne pas bloquer », and a request with one answer is not posed: the step goes on to the Counter
+ * step (7.1.3), or to the End if a card changed zone (7.1.2.3).
  *
  * When blockers exist, the request goes to the attacked seat, about the battle (`about` empty), and the step STAYS at
- * Block: the applier of the `block` answer (fiche 3.3) changes the target (7.1.2.2's effects in between) and hands over
- * through `BattleSteps::after()` to the Counter step, so that this procedure does not pose the request again.
+ * Block: the applier of the `block` answer (`BlockApplier`) changes the target (7.1.2.2's effects in between) and hands
+ * over through `BattleSteps::after()` to the Counter step, so that this procedure does not pose the request again.
  */
 #[Draft]
 final readonly class BlockStep implements Procedure

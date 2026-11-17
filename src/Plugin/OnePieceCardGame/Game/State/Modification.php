@@ -19,6 +19,12 @@ use App\Plugin\OnePieceCardGame\Game\Request\Identities;
  *   in your trash »): never frozen, it is recomputed AT EACH READ by `Effect/CountedValues`, which returns the signed
  *   value the modification gives now (the executor of fiche 3.2 fills that port).
  *
+ * <a id="mot-clef-accorde"></a>
+ * **A keyword granted** (`keyword`, 10.1 — « gains [Rush] during this turn ») has neither: what it gives is the
+ * keyword itself, the identifier of the compiler's dictionary (`rush`, `blocker`…), read by `Effect/CurrentKeywords`
+ * exactly as a keyword the card carries. It is an effect in progress like the others — the same durations, the same
+ * end when its card leaves its area (3.1.6) —, so it is this class and not a neighbouring form.
+ *
  * **From where**: the identity of the card whose effect it is (`sourceCard`, never a card number) and the identifier
  * of that effect in its artefact (`sourceEffect`, `t0.i1`).
  */
@@ -31,8 +37,13 @@ final readonly class Modification
         public string $sourceEffect,
         public ?int $amount = null,
         public ?string $count = null,
+        public ?string $keyword = null,
     ) {
-        if ((null === $amount) === (null === $count)) {
+        $granted = ModifiedValue::Keyword === $modifies;
+        if ($granted && ('' === (string) $keyword || null !== $amount || null !== $count)) {
+            throw new \InvalidArgumentException('A keyword granted names the keyword, and nothing else (10.1).');
+        }
+        if (!$granted && (null !== $keyword || (null === $amount) === (null === $count))) {
             throw new \InvalidArgumentException('A modification has an amount or a Count, exactly one of the two.');
         }
         if ('' === $sourceEffect || '' === $count) {
@@ -44,11 +55,14 @@ final readonly class Modification
         }
     }
 
-    /** @return array<string, mixed> `amount` or `count`, the one present */
+    /** @return array<string, mixed> `amount`, `count` or `keyword`, the one present */
     public function toArray(): array
     {
         $data = ['source' => ['card' => $this->sourceCard, 'effect' => $this->sourceEffect],
             'modifies' => $this->modifies->value];
+        if (null !== $this->keyword) {
+            return $data + ['keyword' => $this->keyword];
+        }
 
         return $data + (null === $this->count ? ['amount' => $this->amount] : ['count' => $this->count]);
     }
@@ -57,12 +71,21 @@ final readonly class Modification
     public static function fromArray(array $data): self
     {
         $source = ArrayReader::array($data, 'source');
+        $modifies = ModifiedValue::from(ArrayReader::string($data, 'modifies'));
+        if (ModifiedValue::Keyword === $modifies) {
+            return new self(
+                $modifies,
+                ArrayReader::string($source, 'card'),
+                ArrayReader::string($source, 'effect'),
+                keyword: ArrayReader::string($data, 'keyword'),
+            );
+        }
         if (array_key_exists('amount', $data) === array_key_exists('count', $data)) {
             throw new \InvalidArgumentException('State key "amount" or "count" is written, exactly one of the two.');
         }
 
         return new self(
-            ModifiedValue::from(ArrayReader::string($data, 'modifies')),
+            $modifies,
             ArrayReader::string($source, 'card'),
             ArrayReader::string($source, 'effect'),
             array_key_exists('amount', $data) ? ArrayReader::int($data, 'amount') : null,

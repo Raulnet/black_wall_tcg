@@ -7,8 +7,12 @@ namespace App\Plugin\OnePieceCardGame\Game\Battle;
 use App\Plugin\OnePieceCardGame\Game\Draft;
 use App\Plugin\OnePieceCardGame\Game\State\Battle;
 use App\Plugin\OnePieceCardGame\Game\State\BattleStep;
+use App\Plugin\OnePieceCardGame\Game\State\CardInstance;
+use App\Plugin\OnePieceCardGame\Game\State\CardZone;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
+use App\Plugin\OnePieceCardGame\Game\State\Orientation;
 use App\Plugin\OnePieceCardGame\Game\State\Phase;
+use App\Plugin\OnePieceCardGame\Game\State\SeatState;
 use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
 
 /**
@@ -53,6 +57,20 @@ final class BattleSteps
 
         return self::onField($state, $active, $battle->attacker)
             && null !== $battle->target && self::onField($state, 1 - $active, $battle->target);
+    }
+
+    /**
+     * The card `$cardId` of `$zone` RESTED: what declaring an attack does to the attacker (7.1.1.1) and activating
+     * [Bloqueur] to the blocker (10.1.4.1).
+     */
+    public static function rest(SeatState $seat, ZoneKind $zone, string $cardId): SeatState
+    {
+        return $seat->withZone(new CardZone($zone, array_map(
+            static fn (CardInstance $card): CardInstance => $card->id === $cardId
+                ? $card->withOrientation(Orientation::Rested)
+                : $card,
+            $seat->zone($zone)->cards,
+        )));
     }
 
     private static function onField(GameState $state, int $seat, string $cardId): bool

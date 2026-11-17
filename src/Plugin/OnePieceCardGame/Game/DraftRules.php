@@ -9,6 +9,8 @@ use App\Plugin\OnePieceCardGame\Game\Battle\AttackStep;
 use App\Plugin\OnePieceCardGame\Game\Battle\AttackTargetSource;
 use App\Plugin\OnePieceCardGame\Game\Battle\BattleApplier;
 use App\Plugin\OnePieceCardGame\Game\Battle\BattleEffects;
+use App\Plugin\OnePieceCardGame\Game\Battle\BlockApplier;
+use App\Plugin\OnePieceCardGame\Game\Battle\BlockSource;
 use App\Plugin\OnePieceCardGame\Game\Battle\BlockStep;
 use App\Plugin\OnePieceCardGame\Game\Battle\CounterStep;
 use App\Plugin\OnePieceCardGame\Game\Battle\CurrentPower;
@@ -18,10 +20,13 @@ use App\Plugin\OnePieceCardGame\Game\Battle\DefenderChoices;
 use App\Plugin\OnePieceCardGame\Game\Battle\EndOfBattle;
 use App\Plugin\OnePieceCardGame\Game\Battle\LeaderDamage;
 use App\Plugin\OnePieceCardGame\Game\Battle\PrintedPower;
+use App\Plugin\OnePieceCardGame\Game\Battle\TriggerApplier;
+use App\Plugin\OnePieceCardGame\Game\Battle\TriggerSource;
 use App\Plugin\OnePieceCardGame\Game\Battle\UnknownPowers;
 use App\Plugin\OnePieceCardGame\Game\Card\ArtefactFiles;
 use App\Plugin\OnePieceCardGame\Game\Card\CompiledTexts;
 use App\Plugin\OnePieceCardGame\Game\Card\PrintedCards;
+use App\Plugin\OnePieceCardGame\Game\Effect\CurrentKeywords;
 use App\Plugin\OnePieceCardGame\Game\End\ConcessionApplier;
 use App\Plugin\OnePieceCardGame\Game\End\RuleProcessing;
 use App\Plugin\OnePieceCardGame\Game\Fact\ComposedFactApplier;
@@ -45,6 +50,7 @@ use App\Plugin\OnePieceCardGame\Game\Resolve\Interference;
 use App\Plugin\OnePieceCardGame\Game\Resolve\ResolveEffects;
 use App\Plugin\OnePieceCardGame\Game\Resolve\ResolvingEffects;
 use App\Plugin\OnePieceCardGame\Game\Resolve\TargetSource;
+use App\Plugin\OnePieceCardGame\Game\Resolve\TriggerAftermath;
 use App\Plugin\OnePieceCardGame\Game\Setup\DeckCheck;
 use App\Plugin\OnePieceCardGame\Game\Setup\FirstOrSecondSource;
 use App\Plugin\OnePieceCardGame\Game\Setup\LifeAndFirstTurn;
@@ -70,7 +76,9 @@ use App\Plugin\OnePieceCardGame\Game\Turn\TurnEffects;
  * Written today: the setup (5.2.1), the turn (6.2 → 6.6), and in its Main phase playing a card with its payment (6.5.3,
  * 2.7), giving DON!! (6.5.5) and the battle with no effect (7.1) beside the end of the phase (6.5.2.1); the rule
  * processing and its two defeats (9.1, 9.2.1), run by `Advance` before every step; conceding (1.2.3); the effect
- * executor (8.6, fiche 3.2): the `[Jouée]` window, three verbs, and every other effect skipped with its cause.
+ * executor (8.6, fiche 3.2): the `[Jouée]` window, three verbs, and every other effect skipped with its cause; the
+ * effect keywords of the decks (10.1, fiche 3.3): [Bloqueur], [Initiative], [Déclenchement], [Exil], [Imblocable],
+ * [Double attaque] and [Initiative : Personnage].
  */
 #[Draft]
 final class DraftRules
@@ -81,8 +89,10 @@ final class DraftRules
         $cost = new CurrentCost($cards);
         $playable = new PlayableCards($cards, $texts);
         $battle = new BattleEffects();
-        $choices = new DefenderChoices();
-        $rights = new AttackRights(new UnknownPowers(new PrintedPower($cards)));
+        $keywords = new CurrentKeywords($texts);
+        $unknown = new UnknownPowers(new PrintedPower($cards));
+        $choices = new DefenderChoices($keywords, $unknown, $texts);
+        $rights = new AttackRights($unknown, $keywords);
         $resolving = new ResolvingEffects($texts);
 
         return new Referee(
@@ -94,12 +104,15 @@ final class DraftRules
                 new BattleApplier($rights),
                 new ConcessionApplier(),
                 new EffectAnswerApplier($resolving),
+                new BlockApplier($choices, $battle),
+                new TriggerApplier($texts),
             ),
             new Advance(new RuleProcessing(), [
                 new ShuffleAndDesignate(),
                 new OpeningHands(),
                 new LifeAndFirstTurn($cards),
                 self::executor($cards, $texts, $resolving),
+                new TriggerAftermath(),
                 new RefreshPhase($effects),
                 new DrawPhase(),
                 new DonPhase($effects),
@@ -107,7 +120,7 @@ final class DraftRules
                 new AttackStep($battle),
                 new BlockStep($choices),
                 new CounterStep($choices),
-                new DamageStep(new CurrentPower($cards), new LeaderDamage($choices)),
+                new DamageStep(new CurrentPower($cards), new LeaderDamage($choices), $keywords),
                 new EndOfBattle($battle),
                 new EndPhase($effects),
             ]),
@@ -115,7 +128,7 @@ final class DraftRules
                 new FirstOrSecondSource(), new MulliganSource(), new EndMainPhaseSource(), new GiveDonSource(),
                 new PlayCardSource($playable, $cost), new PaySource(), new DiscardCharacterSource(),
                 new DeclareAttackSource($rights), new AttackTargetSource($rights),
-                new TargetSource($resolving), new ChoiceSource(),
+                new TargetSource($resolving), new ChoiceSource(), new BlockSource($choices), new TriggerSource(),
             ]),
             new PaymentGestures($cost),
         );

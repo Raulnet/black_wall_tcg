@@ -37,7 +37,7 @@ final readonly class AttackTargetSource implements LegalActionSource
 
         return array_map(
             static fn (string $target): LegalAction => new LegalAction(ActionKind::AttackTarget, [$target]),
-            $this->rights->targets($state),
+            $this->rights->targets($state, $state->battle->attacker),
         );
     }
 }

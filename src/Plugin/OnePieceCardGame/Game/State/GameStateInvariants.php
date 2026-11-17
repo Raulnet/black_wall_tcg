@@ -12,13 +12,15 @@ use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
  *
  * Per seat: ten DON!! across the four states (5.1.2), a holder exactly for a given DON!! and that holder on the seat's
  * own Leader or Character area (6.5.5.1); the fifty-one cards of the seat (50 + the Leader, 5.1.2) spread across its
- * zones without loss nor duplicate, each owned by the seat; exactly one Leader (3.6.1), at most five Characters
- * (3.7.6), at most one Stage (3.8.5); an orientation exactly on the oriented zones (4.4.1); face up only in the Life
- * (3.10.2.1). Across the game: no identity twice. And the turn fields agree: a phase has an active seat and a turn
- * number, a battle happens in the Main phase (7.1), the active seat attacks and the opponent is targeted. A game over
- * asks nothing (1.2.1) and its winner is a seat or nobody. An effect in progress applies to cards of the game, and one
- * lasting « for this battle » lives only during a battle (7.1.5.3). An effect waiting or resolving comes from a card of
- * the game, and a `target` or `choice` request is asked only while an effect resolves, of its player (8.4.4, 8.1.2).
+ * zones without loss nor duplicate — a card in no zone while its [Déclenchement] is activated counted with them
+ * (10.1.5.3, `EffectResolution::$outside`) —, each owned by the seat; exactly one Leader (3.6.1), at most five
+ * Characters (3.7.6), at most one Stage (3.8.5); an orientation exactly on the oriented zones (4.4.1); face up only in
+ * the Life (3.10.2.1). Across the game: no identity twice. And the turn fields agree: a phase has an active seat and a
+ * turn number, a battle happens in the Main phase (7.1), the active seat attacks and the opponent is targeted. A game
+ * over asks nothing (1.2.1) and its winner is a seat or nobody. An effect in progress applies to cards of the game,
+ * and one lasting « for this battle » lives only during a battle (7.1.5.3). An effect waiting or resolving comes from
+ * a card of the game, and a `target` or `choice` request is asked only while an effect resolves, of its player (8.4.4,
+ * 8.1.2).
  *
  * It reports, it does not repair: `violations()` names each broken invariant with its rule.
  */
@@ -31,9 +33,10 @@ final class GameStateInvariants
         $violations = [];
         $seen = [];
         foreach ($state->seats as $seat) {
-            array_push($violations, ...self::cards($seat), ...self::dons($seat));
+            $outside = self::outside($state, $seat->seat);
+            array_push($violations, ...self::cards($seat, $outside), ...self::dons($seat));
             $donIds = array_map(static fn (DonCard $don): string => $don->id, $seat->dons);
-            foreach ([...self::allCardIds($seat), ...$donIds] as $id) {
+            foreach ([...self::allCardIds($seat), ...$outside, ...$donIds] as $id) {
                 if (isset($seen[$id])) {
                     $violations[] = sprintf('Identity %s appears twice in the game.', $id);
                 }
@@ -121,8 +124,25 @@ final class GameStateInvariants
         return $ids;
     }
 
-    /** @return list<string> */
-    private static function cards(SeatState $seat): array
+    /** @return list<string> the cards of `$seat` held in no zone (10.1.5.3) */
+    private static function outside(GameState $state, int $seat): array
+    {
+        $ids = [];
+        foreach ($state->resolution->outside as $card) {
+            if (NoZone::seatOf($card) === $seat) {
+                $ids[] = $card->id;
+            }
+        }
+
+        return $ids;
+    }
+
+    /**
+     * @param list<string> $outside
+     *
+     * @return list<string>
+     */
+    private static function cards(SeatState $seat, array $outside): array
     {
         $violations = [];
         foreach ($seat->zones as $zone) {
@@ -131,8 +151,9 @@ final class GameStateInvariants
         if (1 !== $seat->zone(ZoneKind::Leader)->count()) {
             $violations[] = sprintf('Seat %d: exactly one Leader in the Leader area (3.6.1, 5.1.2).', $seat->seat);
         }
-        $count = count(self::allCardIds($seat));
-        $distinct = count(array_unique(self::allCardIds($seat)));
+        $all = [...self::allCardIds($seat), ...$outside];
+        $count = count($all);
+        $distinct = count(array_unique($all));
         $expected = NewGameState::DECK_SIZE + 1;
         if ($count !== $expected || $distinct !== $count) {
             $violations[] = sprintf(

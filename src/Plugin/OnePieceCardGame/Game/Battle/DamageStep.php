@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Plugin\OnePieceCardGame\Game\Battle;
 
 use App\Plugin\OnePieceCardGame\Game\Draft;
+use App\Plugin\OnePieceCardGame\Game\Effect\CurrentKeywords;
+use App\Plugin\OnePieceCardGame\Game\Effect\EffectKeyword;
 use App\Plugin\OnePieceCardGame\Game\Move\MoveCard;
 use App\Plugin\OnePieceCardGame\Game\Procedure\Procedure;
 use App\Plugin\OnePieceCardGame\Game\State\Battle;
@@ -24,14 +26,25 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *     DON!! come back to the cost area rested (6.5.5.4).
  * - **Attacker < attacked** (7.1.4.2): nothing happens.
  *
- * Then the battle goes to its End (7.1.5). When the Life card taken poses the `trigger` request, the step stays at
- * Damage until its answer (fiche 3.3) moves the card and hands over to the End.
+ * Then the battle goes to its End (7.1.5).
+ *
+ * <a id="degats-un-par-un"></a>
+ * **The damages to a Leader, one at a time** (`Battle::$damages`): the battle won, the step FIXES how many damages it
+ * deals — 2 when the attacker has [Double attaque] (`double_attack`, 10.1.2.1), else 1 — and deals one per pass, each
+ * with [Exil] read on the attacker (`banish`, 10.1.3.1). When a Life card taken poses the `trigger` request, the step
+ * stays at Damage: the application of the damages is suspended (8.6.2.1), the [Déclenchement] is processed by the
+ * executor (which runs before this step), then the next pass deals the next damage — « répétez 7.1.4.1.1.2. autant de
+ * fois que de dégâts subis » (7.1.4.1.1.3), two `trigger` requests in a row and never a double one — or, none left,
+ * goes to the End. The powers are compared once: a second pass never asks again whether the battle was won.
  */
 #[Draft]
 final readonly class DamageStep implements Procedure
 {
-    public function __construct(private CurrentPower $power, private LeaderDamage $damage)
-    {
+    public function __construct(
+        private CurrentPower $power,
+        private LeaderDamage $damage,
+        private CurrentKeywords $keywords,
+    ) {
     }
 
     public function rule(): string
@@ -46,21 +59,38 @@ final readonly class DamageStep implements Procedure
         if (null === $battle || null === $active || null === $battle->target) {
             return null;
         }
+        if (null !== $battle->damages) {
+            return $this->dealing($state, $battle, $active);
+        }
         $defender = 1 - $active;
+        $attacker = self::card($state, $active, $battle->attacker);
         $target = self::card($state, $defender, $battle->target);
-        $won = $this->power($state, $active, self::card($state, $active, $battle->attacker))
-            >= $this->power($state, $defender, $target);
-        if (!$won) {
+        if ($this->power($state, $active, $attacker) < $this->power($state, $defender, $target)) {
             return self::end($state, $battle);
         }
         if (in_array($target->id, $state->seat($defender)->zone(ZoneKind::Leader)->ids(), true)) {
-            $state = $this->damage->deal($state, $defender);
+            $double = $this->keywords->has($state, $active, $attacker, EffectKeyword::DoubleAttack);
 
-            return null === $state->pending ? self::end($state, $battle) : $state;
+            return $this->dealing($state, $battle->withDamages($double ? 2 : 1), $active);
         }
         $knockedOut = MoveCard::inGame($state, $defender, $target->id, ZoneKind::Character, ZoneKind::Trash);
 
         return self::end($knockedOut, $battle);
+    }
+
+    /** 7.1.4.1.1, 7.1.4.1.1.3 — one more damage to the Leader, or the End when none is left. */
+    private function dealing(GameState $state, Battle $battle, int $active): GameState
+    {
+        $left = (int) $battle->damages;
+        if (0 === $left) {
+            return self::end($state, $battle);
+        }
+        $attacker = $state->seat($active)->cardsById()[$battle->attacker] ?? null;
+        $banish = null !== $attacker && $this->keywords->has($state, $active, $attacker, EffectKeyword::Banish);
+        $dealt = $battle->withDamages($left - 1);
+        $state = $this->damage->deal($state->withBattle($dealt), 1 - $active, $banish);
+
+        return null === $state->pending && 1 === $left ? self::end($state, $dealt) : $state;
     }
 
     /**

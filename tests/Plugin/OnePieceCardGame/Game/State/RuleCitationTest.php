@@ -10,15 +10,16 @@ use App\Plugin\OnePieceCardGame\Game\Battle\BlockStep;
 use App\Plugin\OnePieceCardGame\Game\Battle\CounterStep;
 use App\Plugin\OnePieceCardGame\Game\Battle\CurrentPower;
 use App\Plugin\OnePieceCardGame\Game\Battle\DamageStep;
-use App\Plugin\OnePieceCardGame\Game\Battle\DefenderChoices;
 use App\Plugin\OnePieceCardGame\Game\Battle\EndOfBattle;
 use App\Plugin\OnePieceCardGame\Game\Battle\LeaderDamage;
 use App\Plugin\OnePieceCardGame\Game\Card\TrackedCorpus;
+use App\Plugin\OnePieceCardGame\Game\Effect\EffectKeyword;
 use App\Plugin\OnePieceCardGame\Game\End\RuleProcessing;
 use App\Plugin\OnePieceCardGame\Game\Fact\FactKind;
 use App\Plugin\OnePieceCardGame\Game\Fact\PaymentMode;
 use App\Plugin\OnePieceCardGame\Game\Request\ActionKind;
 use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
+use App\Plugin\OnePieceCardGame\Game\Resolve\TriggerAftermath;
 use App\Plugin\OnePieceCardGame\Game\Setup\LifeAndFirstTurn;
 use App\Plugin\OnePieceCardGame\Game\Setup\OpeningHands;
 use App\Plugin\OnePieceCardGame\Game\Setup\ShuffleAndDesignate;
@@ -38,6 +39,7 @@ use App\Plugin\OnePieceCardGame\Game\Turn\MainRequest;
 use App\Plugin\OnePieceCardGame\Game\Turn\RefreshPhase;
 use App\Plugin\OnePieceCardGame\Game\Turn\TurnEffects;
 use App\Plugin\OnePieceCardGame\Service\RuleImport\OnePieceRulebookParser;
+use App\Tests\Plugin\OnePieceCardGame\Game\Battle\BattleGames;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -62,6 +64,7 @@ final class RuleCitationTest extends TestCase
         ActionKind::class,
         EffectDuration::class,
         ModifiedValue::class,
+        EffectKeyword::class,
     ];
 
     public function test_every_case_cites_an_existing_rule(): void
@@ -120,10 +123,14 @@ final class RuleCitationTest extends TestCase
         $steps = [
             new ShuffleAndDesignate(), new OpeningHands(), new LifeAndFirstTurn(new TrackedCorpus()),
             new RefreshPhase($effects), new DrawPhase(), new DonPhase($effects), new MainRequest(),
-            new EndPhase($effects), new AttackStep(new BattleEffects()), new BlockStep(new DefenderChoices()),
-            new CounterStep(new DefenderChoices()), new EndOfBattle(new BattleEffects()),
-            new DamageStep(new CurrentPower(new TrackedCorpus()), new LeaderDamage(new DefenderChoices())),
-            new RuleProcessing(),
+            new EndPhase($effects), new AttackStep(new BattleEffects()), new BlockStep(BattleGames::choices()),
+            new CounterStep(BattleGames::choices()), new EndOfBattle(new BattleEffects()),
+            new DamageStep(
+                new CurrentPower(new TrackedCorpus()),
+                new LeaderDamage(BattleGames::choices()),
+                BattleGames::keywords(),
+            ),
+            new RuleProcessing(), new TriggerAftermath(),
         ];
         foreach ($steps as $step) {
             self::assertArrayHasKey($step->rule(), $rules, $step::class);

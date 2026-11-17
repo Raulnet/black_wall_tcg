@@ -11,12 +11,8 @@ use App\Plugin\OnePieceCardGame\Game\Fact\FactKind;
 use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
 use App\Plugin\OnePieceCardGame\Game\State\Battle;
 use App\Plugin\OnePieceCardGame\Game\State\BattleStep;
-use App\Plugin\OnePieceCardGame\Game\State\CardInstance;
-use App\Plugin\OnePieceCardGame\Game\State\CardZone;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
-use App\Plugin\OnePieceCardGame\Game\State\Orientation;
 use App\Plugin\OnePieceCardGame\Game\State\PendingRequest;
-use App\Plugin\OnePieceCardGame\Game\State\SeatState;
 use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
 
 /**
@@ -62,7 +58,7 @@ final readonly class BattleApplier implements FactApplier
     {
         self::asked($state, $fact, RequestKind::Main, '6.5.2');
         $attacker = self::one($fact, $this->rights->attackers($state), '7.1.1.1');
-        if ([] === $this->rights->targets($state)) {
+        if ([] === $this->rights->targets($state, $attacker)) {
             throw new \DomainException('An attack is declared only with a target to attack (7.1.1.2, 1.3.2).');
         }
         $seat = $state->seat($fact->seat);
@@ -70,7 +66,7 @@ final readonly class BattleApplier implements FactApplier
             ? ZoneKind::Leader
             : ZoneKind::Character;
 
-        return $state->withSeat(self::rest($seat, $zone, $attacker))
+        return $state->withSeat(BattleSteps::rest($seat, $zone, $attacker))
             ->withBattle(new Battle(BattleStep::Attack, $attacker))
             ->withPending(new PendingRequest($fact->seat, RequestKind::AttackTarget));
     }
@@ -82,7 +78,7 @@ final readonly class BattleApplier implements FactApplier
         if (null === $battle || null !== $battle->target) {
             throw new \DomainException('A target is chosen for an attack declared and not yet aimed (7.1.1.2).');
         }
-        $target = self::one($fact, $this->rights->targets($state), '7.1.1.2');
+        $target = self::one($fact, $this->rights->targets($state, $battle->attacker), '7.1.1.2');
 
         return $state->withBattle($battle->withTarget($target))->withPending(null);
     }
@@ -114,15 +110,5 @@ final readonly class BattleApplier implements FactApplier
         }
 
         return $fact->cards[0];
-    }
-
-    private static function rest(SeatState $seat, ZoneKind $zone, string $cardId): SeatState
-    {
-        return $seat->withZone(new CardZone($zone, array_map(
-            static fn (CardInstance $card): CardInstance => $card->id === $cardId
-                ? $card->withOrientation(Orientation::Rested)
-                : $card,
-            $seat->zone($zone)->cards,
-        )));
     }
 }

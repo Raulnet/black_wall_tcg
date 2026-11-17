@@ -20,7 +20,13 @@ use App\Plugin\OnePieceCardGame\Game\Draft;
  *   fact, and the game's runner (`Run/DraftGame`) gathers it after each one into the trace (`skippedEffects`). A
  *   replay of the same facts writes the same outcomes at the same places.
  *
- * Serialised as `null` when all three are empty: a state with no effect in flight says nothing more than before.
+ * - `outside` — the cards that belong to NO zone while their [Déclenchement] is activated (10.1.5.3): a Life card
+ *   revealed to activate its `trigger` effect leaves the Life and joins no other zone until that effect is processed,
+ *   then goes to its owner's trash (`Resolve/TriggerAftermath`). The card is kept here, beside the effect it is the
+ *   source of, so that no zone counts it and the seat still has its fifty-one cards (`GameStateInvariants`). Written
+ *   only when not empty; `State/NoZone` puts a card in and takes it out.
+ *
+ * Serialised as `null` when all four are empty: a state with no effect in flight says nothing more than before.
  */
 #[Draft]
 final readonly class EffectResolution
@@ -28,11 +34,13 @@ final readonly class EffectResolution
     /**
      * @param list<QueuedEffect>  $queue
      * @param list<EffectOutcome> $outcomes
+     * @param list<CardInstance>  $outside
      */
     public function __construct(
         public array $queue = [],
         public ?ResolvingEffect $current = null,
         public array $outcomes = [],
+        public array $outside = [],
     ) {
     }
 
@@ -44,12 +52,12 @@ final readonly class EffectResolution
 
     public function isEmpty(): bool
     {
-        return $this->isIdle() && [] === $this->outcomes;
+        return $this->isIdle() && [] === $this->outcomes && [] === $this->outside;
     }
 
     public function queued(QueuedEffect $effect): self
     {
-        return new self([...$this->queue, $effect], $this->current, $this->outcomes);
+        return new self([...$this->queue, $effect], $this->current, $this->outcomes, $this->outside);
     }
 
     /** The queued effect at `$index` taken out of the queue; `$current` the resolution it starts, if any. */
@@ -58,22 +66,22 @@ final readonly class EffectResolution
         $queue = $this->queue;
         array_splice($queue, $index, 1);
 
-        return new self($queue, $current, [...$this->outcomes, $outcome]);
+        return new self($queue, $current, [...$this->outcomes, $outcome], $this->outside);
     }
 
     public function resolving(?ResolvingEffect $current): self
     {
-        return new self($this->queue, $current, $this->outcomes);
+        return new self($this->queue, $current, $this->outcomes, $this->outside);
     }
 
     public function noting(EffectOutcome $outcome): self
     {
-        return new self($this->queue, $this->current, [...$this->outcomes, $outcome]);
+        return new self($this->queue, $this->current, [...$this->outcomes, $outcome], $this->outside);
     }
 
     public function withoutOutcomes(): self
     {
-        return new self($this->queue, $this->current);
+        return new self($this->queue, $this->current, [], $this->outside);
     }
 
     /** @return array<string, mixed>|null */
@@ -83,11 +91,16 @@ final readonly class EffectResolution
             return null;
         }
 
-        return [
+        $data = [
             'queue' => array_map(static fn (QueuedEffect $effect): array => $effect->toArray(), $this->queue),
             'current' => $this->current?->toArray(),
             'outcomes' => array_map(static fn (EffectOutcome $outcome): array => $outcome->toArray(), $this->outcomes),
         ];
+
+        return [] === $this->outside ? $data : $data + ['outside' => array_map(
+            static fn (CardInstance $card): array => $card->toArray(),
+            $this->outside,
+        )];
     }
 
     /** @param array<mixed>|null $data */
@@ -101,6 +114,9 @@ final readonly class EffectResolution
             array_map(QueuedEffect::fromArray(...), ArrayReader::listOfArrays($data, 'queue')),
             null === $current ? null : ResolvingEffect::fromArray($current),
             array_map(EffectOutcome::fromArray(...), ArrayReader::listOfArrays($data, 'outcomes')),
+            array_key_exists('outside', $data)
+                ? array_map(CardInstance::fromArray(...), ArrayReader::listOfArrays($data, 'outside'))
+                : [],
         );
         if ($resolution->isEmpty()) {
             throw new \InvalidArgumentException('An empty resolution is written null.');

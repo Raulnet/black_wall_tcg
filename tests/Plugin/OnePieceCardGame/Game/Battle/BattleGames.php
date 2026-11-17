@@ -6,8 +6,11 @@ namespace App\Tests\Plugin\OnePieceCardGame\Game\Battle;
 
 use App\Plugin\OnePieceCardGame\Entity\OnePieceCardCategory;
 use App\Plugin\OnePieceCardGame\Game\Battle\AttackRights;
+use App\Plugin\OnePieceCardGame\Game\Battle\DefenderChoices;
 use App\Plugin\OnePieceCardGame\Game\Battle\PrintedPower;
 use App\Plugin\OnePieceCardGame\Game\Battle\UnknownPowers;
+use App\Plugin\OnePieceCardGame\Game\Card\ArtefactFiles;
+use App\Plugin\OnePieceCardGame\Game\Effect\CurrentKeywords;
 use App\Plugin\OnePieceCardGame\Game\LiveGame;
 use App\Plugin\OnePieceCardGame\Game\Request\ActionKind;
 use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
@@ -30,7 +33,23 @@ final class BattleGames
     /** `AttackRights` on the tracked corpus, as `DraftRules` builds it. */
     public static function rights(): AttackRights
     {
-        return new AttackRights(new UnknownPowers(new PrintedPower(SetupGames::corpus())));
+        return new AttackRights(self::unknown(), self::keywords());
+    }
+
+    /** `DefenderChoices` on the tracked corpus and the artefacts, as `DraftRules` builds it. */
+    public static function choices(): DefenderChoices
+    {
+        return new DefenderChoices(self::keywords(), self::unknown(), new ArtefactFiles());
+    }
+
+    public static function keywords(): CurrentKeywords
+    {
+        return new CurrentKeywords(new ArtefactFiles());
+    }
+
+    private static function unknown(): UnknownPowers
+    {
+        return new UnknownPowers(new PrintedPower(SetupGames::corpus()));
     }
 
     public static function atTurn(int $seed, string $list0, string $list1, int $turn): LiveGame
@@ -105,7 +124,25 @@ final class BattleGames
         $declared = PlayGames::answer($game, 'declare_attack:' . $attacker);
         Assert::assertSame(RequestKind::AttackTarget, PlayGames::kind($declared));
 
-        return PlayGames::answer($declared, 'attack_target:' . $target);
+        return self::declined(PlayGames::answer($declared, 'attack_target:' . $target));
+    }
+
+    /**
+     * The attacked seat's answers of the test policy (fiche 3.3): it never blocks (`no_block`) and adds every Life card
+     * taken to its hand (`add_to_hand`) — so that the battle ends as it did before the keywords were written.
+     */
+    public static function declined(LiveGame $game): LiveGame
+    {
+        while (null === $game->state->outcome
+            && in_array(PlayGames::kind($game), [RequestKind::Block, RequestKind::Trigger], true)) {
+            $refusal = array_values(array_filter(
+                PlayGames::ids($game),
+                static fn (string $id): bool => 'no_block' === $id || str_starts_with($id, 'add_to_hand:'),
+            ));
+            $game = PlayGames::answer($game, $refusal[0]);
+        }
+
+        return $game;
     }
 
     /**

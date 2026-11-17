@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Plugin\OnePieceCardGame\Game\Battle;
 
 use App\Plugin\OnePieceCardGame\Game\Draft;
+use App\Plugin\OnePieceCardGame\Game\Effect\CurrentKeywords;
+use App\Plugin\OnePieceCardGame\Game\Effect\EffectKeyword;
 use App\Plugin\OnePieceCardGame\Game\State\CardInstance;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\Orientation;
@@ -18,7 +20,11 @@ use App\Plugin\OnePieceCardGame\Game\Turn\FirstTurn;
  * <a id="qui-attaque"></a>
  * **The attackers** (7.1, 7.1.1.1): in the Main phase of the active seat, its Leader if ACTIVE, and each of its
  * Characters if ACTIVE — none at all during that seat's own first turn (6.5.6.1, `FirstTurn::isFirstTurnOf()`), and
- * no Character that arrived in its area this turn (3.7.4, `CardInstance::$arrivedOnTurn`).
+ * no Character that arrived in its area this turn (3.7.4, `CardInstance::$arrivedOnTurn`) — « sauf indication
+ * contraire »: unless it has [Initiative] (`rush`, 10.1.1.1) or [Initiative : Personnage] (`rush_character`,
+ * 10.1.6.1), read by `Effect/CurrentKeywords`. Neither lifts 6.5.6.1: « Aucun des joueurs ne peut combattre au cours
+ * de son premier tour » forbids the battle itself, whatever card would attack, and 10.1.1.1 only speaks of the turn
+ * the card was played.
  *
  * 3.7.4 is read literally: « Les cartes JOUÉES ne peuvent pas attaquer durant le tour où elles ont été jouées » sits in
  * the rule of the Character area (3.7) and speaks of cards played. A Leader is never played — it is in its area from
@@ -28,7 +34,8 @@ use App\Plugin\OnePieceCardGame\Game\Turn\FirstTurn;
  *
  * <a id="qui-est-attaque"></a>
  * **The targets** (7.1.1.2): the opponent's Leader, or one of the opponent's RESTED Characters. An active Character is
- * never a legal target.
+ * never a legal target. **They depend on the attacker**: a Character attacking on the turn it was played by
+ * [Initiative : Personnage] alone attacks « une carte Personnage adverse » (10.1.6.1), never the Leader.
  *
  * <a id="puissance-inconnue"></a>
  * **A PROVISIONAL restriction, not a rule of the game**: a Leader or a Character whose power the corpus does not print
@@ -40,7 +47,7 @@ use App\Plugin\OnePieceCardGame\Game\Turn\FirstTurn;
 #[Draft]
 final readonly class AttackRights
 {
-    public function __construct(private UnknownPowers $unknown)
+    public function __construct(private UnknownPowers $unknown, private CurrentKeywords $keywords)
     {
     }
 
@@ -59,15 +66,15 @@ final readonly class AttackRights
         );
         $characters = array_filter(
             $seat->zone(ZoneKind::Character)->cards,
-            static fn (CardInstance $card): bool => Orientation::Active === $card->orientation
-                && $card->arrivedOnTurn !== $state->turn,
+            fn (CardInstance $card): bool => Orientation::Active === $card->orientation
+                && ($card->arrivedOnTurn !== $state->turn || $this->rushes($state, $active, $card)),
         );
 
         return $this->known([...$leaders, ...$characters]);
     }
 
-    /** @return list<string> the opponent's cards the attack may target (7.1.1.2) */
-    public function targets(GameState $state): array
+    /** @return list<string> the opponent's cards `$attacker`'s attack may target (7.1.1.2, 10.1.6.1) */
+    public function targets(GameState $state, string $attacker): array
     {
         $active = $state->activeSeat;
         if (null === $active) {
@@ -78,8 +85,29 @@ final readonly class AttackRights
             $opponent->zone(ZoneKind::Character)->cards,
             static fn (CardInstance $card): bool => Orientation::Rested === $card->orientation,
         );
+        $leaders = $this->charactersOnly($state, $active, $attacker) ? [] : $opponent->zone(ZoneKind::Leader)->cards;
 
-        return $this->known([...$opponent->zone(ZoneKind::Leader)->cards, ...$rested]);
+        return $this->known([...$leaders, ...$rested]);
+    }
+
+    /** 10.1.1.1, 10.1.6.1 — a Character with one of the two keywords that lift 3.7.4. */
+    private function rushes(GameState $state, int $seat, CardInstance $card): bool
+    {
+        return $this->keywords->has($state, $seat, $card, EffectKeyword::Rush)
+            || $this->keywords->has($state, $seat, $card, EffectKeyword::RushCharacter);
+    }
+
+    /** 10.1.6.1 — the attacker is a Character played this turn that attacks by [Initiative : Personnage] alone. */
+    private function charactersOnly(GameState $state, int $seat, string $attacker): bool
+    {
+        foreach ($state->seat($seat)->zone(ZoneKind::Character)->cards as $card) {
+            if ($card->id === $attacker) {
+                return $card->arrivedOnTurn === $state->turn
+                    && !$this->keywords->has($state, $seat, $card, EffectKeyword::Rush);
+            }
+        }
+
+        return false;
     }
 
     /**

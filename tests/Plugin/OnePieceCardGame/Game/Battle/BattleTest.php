@@ -11,7 +11,6 @@ use App\Plugin\OnePieceCardGame\Game\Battle\BlockStep;
 use App\Plugin\OnePieceCardGame\Game\Battle\CounterStep;
 use App\Plugin\OnePieceCardGame\Game\Battle\CurrentPower;
 use App\Plugin\OnePieceCardGame\Game\Battle\DamageStep;
-use App\Plugin\OnePieceCardGame\Game\Battle\DefenderChoices;
 use App\Plugin\OnePieceCardGame\Game\Battle\EndOfBattle;
 use App\Plugin\OnePieceCardGame\Game\Battle\LeaderDamage;
 use App\Plugin\OnePieceCardGame\Game\Fact\Fact;
@@ -146,8 +145,14 @@ final class BattleTest extends TestCase
             $declared->log->facts[$facts]->toArray(),
         );
 
-        $done = PlayGames::answer($declared, 'attack_target:' . $opponent);
-        self::assertSame($facts + 2, $done->log->count(), 'two facts for an attack');
+        $done = BattleGames::declined(PlayGames::answer($declared, 'attack_target:' . $opponent));
+        $declinedTrigger = $done->log->count() - $facts - 2;
+        self::assertContains($declinedTrigger, [0, 1], 'two facts for an attack, and a [Déclenchement] declined');
+        if (1 === $declinedTrigger) {
+            self::assertSame(['seat' => 1 - $seat, 'kind' => 'respond_to_trigger', 'cards' => [$life[0]],
+                'option' => 'decline', 'payment' => ['rest' => 0, 'return' => [], 'cards' => []],
+                'answers' => 'add_to_hand:' . $life[0]], $done->log->facts[$facts + 2]->toArray());
+        }
         self::assertSame('choose_attack_target', $done->log->facts[$facts + 1]->kind->value);
         self::assertNull($done->state->battle, '7.1.5.5: the battle is removed');
         self::assertSame([RequestKind::Main, $seat], [$done->state->pending?->kind, $done->state->pending?->seat]);
@@ -335,11 +340,11 @@ final class BattleTest extends TestCase
     private function oneStep(GameState $state): GameState
     {
         $effects = new BattleEffects();
-        $choices = new DefenderChoices();
+        $choices = BattleGames::choices();
         /** @var list<Procedure> $procedures */
         $procedures = [
             new MainRequest(), new AttackStep($effects), new BlockStep($choices), new CounterStep($choices),
-            new DamageStep(new CurrentPower(SetupGames::corpus()), new LeaderDamage($choices)),
+            new DamageStep(new CurrentPower(SetupGames::corpus()), new LeaderDamage($choices), BattleGames::keywords()),
             new EndOfBattle($effects),
         ];
         foreach ($procedures as $procedure) {

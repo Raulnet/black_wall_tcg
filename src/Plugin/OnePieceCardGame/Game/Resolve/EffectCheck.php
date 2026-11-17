@@ -43,7 +43,9 @@ final readonly class EffectCheck
             return Gap::ast('texte non lu par l\'AST', $unread);
         }
 
-        return $this->astGap($effect) ?? $this->effectGap($node) ?? $this->instructionsGap($effect);
+        $trigger = CompiledEffect::TRIGGER === $effect->section;
+
+        return $this->astGap($effect) ?? $this->effectGap($node, $trigger) ?? $this->instructionsGap($effect);
     }
 
     /**
@@ -89,14 +91,19 @@ final readonly class EffectCheck
         return null;
     }
 
-    private function effectGap(Node $node): ?Gap
+    /** `$trigger`: an effect of the `trigger` section, whose head keyword is not a keyword carried (10.1.5.1). */
+    private function effectGap(Node $node, bool $trigger): ?Gap
     {
         $id = $node->id();
         $category = $node->string('category');
         if ('automatic' !== $category) {
             return Gap::engine(sprintf('effet de catégorie `%s`', $category ?? '?'), $id);
         }
-        if ([] !== $node->nodes('effectKeywords')) {
+        $keywords = array_map(
+            static fn (Node $keyword): ?string => $keyword->string('keyword'),
+            $node->nodes('effectKeywords'),
+        );
+        if ([] !== array_diff($keywords, $trigger ? ['trigger'] : [])) {
             return Gap::engine('mot-clef d\'effet porté par l\'effet', $id);
         }
         if (null !== $node->node('cost')) {
@@ -111,7 +118,7 @@ final readonly class EffectCheck
                 return Gap::engine(sprintf('restriction `%s`', $keyword), $id);
             }
         }
-        $extra = array_values(array_diff($node->filled(), self::EFFECT));
+        $extra = array_values(array_diff($node->filled(), [...self::EFFECT, 'effectKeywords']));
 
         return [] === $extra ? null : Gap::engine(sprintf('champ d\'effet `%s`', implode('`, `', $extra)), $id);
     }

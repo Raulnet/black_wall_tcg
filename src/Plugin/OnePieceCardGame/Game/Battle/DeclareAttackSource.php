@@ -23,7 +23,8 @@ use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
  *
  * **Offered only when a target exists** (1.3.2: an action that cannot be carried out is not carried out). Read
  * literally, a declaration with nothing to attack would rest a card for no battle; the opponent's Leader is always a
- * legal target today (3.6.1: exactly one Leader), so the condition only bites the day an effect forbids a target.
+ * legal target (3.6.1: exactly one Leader) — except for a Character attacking by [Initiative : Personnage] alone
+ * (10.1.6.1), which needs a rested opposing Character: the targets are read per attacker.
  */
 #[Draft]
 final readonly class DeclareAttackSource implements LegalActionSource
@@ -41,14 +42,17 @@ final readonly class DeclareAttackSource implements LegalActionSource
     {
         $state = $game->state;
         $pending = $state->pending;
-        if (null === $pending || RequestKind::Main !== $pending->kind || $pending->seat !== $state->activeSeat
-            || [] === $this->rights->targets($state)) {
+        if (null === $pending || RequestKind::Main !== $pending->kind || $pending->seat !== $state->activeSeat) {
             return [];
         }
-
-        return array_map(
-            static fn (string $attacker): LegalAction => new LegalAction(ActionKind::DeclareAttack, [$attacker]),
+        $attackers = array_filter(
             $this->rights->attackers($state),
+            fn (string $attacker): bool => [] !== $this->rights->targets($state, $attacker),
         );
+
+        return array_values(array_map(
+            static fn (string $attacker): LegalAction => new LegalAction(ActionKind::DeclareAttack, [$attacker]),
+            $attackers,
+        ));
     }
 }
