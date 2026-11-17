@@ -21,8 +21,12 @@ Quand le « si » d'un effet est faux, l'effet **n'est pas proposé** au joueur.
 
 - Une `[Activate: Main]` dont la condition « If … » ne tient pas n'apparaît pas parmi les actions offertes ; elle ne
   consomme pas `[Once Per Turn]` et redevient offerte dans le même tour si la condition vient à tenir.
-- Lecture de Fable, non tranchée par Raulnet : pour un effet AUTOMATIQUE (`[On Play] If …`, `[When Attacking] if …`),
-  qu'aucun joueur ne choisit d'activer, la même règle s'écrit « non activé » — il ne pose aucune demande et ne consomme
-  pas `[Once Per Turn]`.
+- La décision est écrite pour les effets que le joueur choisit d'activer : `[Activate: Main]`, le `[Main]` et le
+  `[Counter]` d'un Événement.
+- Elle n'est PAS étendue à un effet AUTOMATIQUE (`[On Play] … : If …`). Fable l'avait proposé dans la première
+  rédaction de cet ADR ; le règlement dit le contraire — un effet automatique « s'active toujours » (`8.1.3.1`), le « si »
+  est après les deux points donc dans l'effet (`8.3.1.4`), et `[Une fois par tour]` compte un effet « activé et résolu »
+  (`10.2.13.1`). Le moteur garde donc l'effet automatique activé, son coût facultatif demandé ; la question est
+  enregistrée pour Raulnet (fiche E5/3.6.13).
 - Un « si » placé plus loin dans le texte, après une première instruction qui s'applique, reste une condition de la
   clause qu'il ouvre ([ADR 0259](0259-deux-actions-liees-par-and-sous-un-si-one-piece-forment-une-seule-clause.md)).
