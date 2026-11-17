@@ -37,6 +37,7 @@ tasks de la vague 3 n'est pas promis : la `3.6` se scinde. **Cinq tranches insé
 | [2.5](2.5-le-combat-en-cinq-etapes.md) | Le combat en cinq étapes | V2 |
 | [2.6](2.6-le-traitement-des-regles-et-les-deux-defaites.md) | Le traitement des règles et les deux défaites | V2 |
 | [3.1](3.1-la-puissance-derivee-et-les-effets-en-cours.md) | La puissance dérivée et les effets en cours | V3 |
+| [3.1.1](3.1.1-le-tiret-vaut-zero.md) | Le tiret vaut zéro | V3 |
 | [3.2](3.2-l-executeur-d-effets.md) | L'exécuteur d'effets | V3 |
 | [3.3](3.3-les-mots-clefs-d-effet-des-decks.md) | Les mots-clefs d'effet des decks | V3 |
 | [3.4](3.4-les-couts-d-effet-et-l-activation.md) | Les coûts d'effet et l'activation | V3 |
@@ -60,7 +61,7 @@ tasks de la vague 3 n'est pas promis : la `3.6` se scinde. **Cinq tranches insé
 - **V0** questions ouvertes et décisions — 0.1 ; les ⚖️ sont tranchés par les ADR 0223, 0224 et 0250
 - **V1** contrats — 1.1, 1.2, 1.3
 - **V2** services logiques — 2.1, 2.2, 2.3, 2.4, 2.5, 2.6
-- **V3** services métier — 3.1, 3.2, 3.3, 3.4, 3.4.1, 3.5, 3.6, 3.6.1, 3.6.2, 3.6.3, 3.6.4, 3.6.5
+- **V3** services métier — 3.1, 3.1.1, 3.2, 3.3, 3.4, 3.4.1, 3.5, 3.6, 3.6.1, 3.6.2, 3.6.3, 3.6.4, 3.6.5
 - **V4** exposants — 4.1, 4.2
 - **V5** consommateurs — 5.1
 
