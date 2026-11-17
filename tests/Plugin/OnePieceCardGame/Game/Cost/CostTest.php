@@ -13,6 +13,7 @@ use App\Plugin\OnePieceCardGame\Game\LiveGame;
 use App\Plugin\OnePieceCardGame\Game\Policy\CpuAnswers;
 use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
 use App\Plugin\OnePieceCardGame\Game\Resolve\Conditions;
+use App\Plugin\OnePieceCardGame\Game\Resolve\EffectActivation;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EffectCheck;
 use App\Plugin\OnePieceCardGame\Game\Resolve\Interference;
 use App\Plugin\OnePieceCardGame\Game\State\DonState;
@@ -266,7 +267,7 @@ final class CostTest extends TestCase
         $corpus = SetupGames::corpus();
         $texts = new ArtefactFiles();
         $plan = new CostPlan($corpus);
-        $check = new EffectCheck(new Conditions($corpus));
+        $check = new EffectCheck(new Conditions($corpus), new EffectActivation($texts));
         $effects = new ActivatedEffects($texts, $check, new Interference($texts), $plan);
 
         $unoffered = (new UnofferedActivations($texts, $effects))->inPlay($game->state, 0);

@@ -45,7 +45,8 @@ final class ActionFact
             ActionKind::CounterCharacter, ActionKind::CounterEvent, ActionKind::NoCounter => [FactKind::Counter, null],
             ActionKind::RevealTrigger => [FactKind::RespondToTrigger, 'activate'],
             ActionKind::AddToHand => [FactKind::RespondToTrigger, 'decline'],
-            ActionKind::ChooseTarget, ActionKind::ChooseNothing => [FactKind::RespondToEffect, null],
+            ActionKind::ChooseTarget, ActionKind::ChooseNothing,
+            ActionKind::PlaceInOrder => [FactKind::RespondToEffect, null],
             ActionKind::ApplyEffect => [FactKind::RespondToEffect, 'apply'],
             ActionKind::DeclineEffect => [FactKind::RespondToEffect, 'decline'],
             default => throw new \LogicException(sprintf(

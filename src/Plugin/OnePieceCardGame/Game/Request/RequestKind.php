@@ -40,7 +40,7 @@ enum RequestKind: string implements CitesRule
     case DiscardCharacter = 'discard_character';
     /** A cost is being paid: the DON!! that pay it are chosen (the payment buffer, ADR 0224). */
     case Pay = 'pay';
-    /** A resolving effect chooses its cards, players or other elements. */
+    /** A resolving effect chooses its cards, players or other elements — the order of cards placed at once too. */
     case Target = 'target';
     /** Several effects of the same player wait at once: which resolves next. */
     case Order = 'order';
@@ -82,7 +82,7 @@ enum RequestKind: string implements CitesRule
             self::Trigger => ['10.1.5.2', '7.1.4.1.1.2', '7.1.4.1.1.3', '4.6.3', '8.6.2.1'],
             self::DiscardCharacter => ['3.7.6.1.1'],
             self::Pay => ['2.7.3', '2.7.4', '8.3.1.5', '8.3.1.6', '10.2.10.1', '8.4.1.3'],
-            self::Target => ['8.4.4.1', '4.8.1'],
+            self::Target => ['8.4.4.1', '4.8.1', '3.1.7'],
             self::Order => ['8.1.3.4.2'],
             self::Choice => ['8.3.1.4', '8.1.3.4.1', '4.5.4.1'],
         };

@@ -119,7 +119,7 @@ final readonly class ResolveEffects implements Procedure
         $effect = $this->effects->effect($queued);
         $verbs = EffectCheck::verbs($effect);
         $gap = $this->check->gap($effect)
-            ?? $this->interference->gap($state, $verbs, $queued->seat, self::windows($queued, $effect));
+            ?? $this->interference->gap($state, $verbs, $queued->seat, self::windows($effect));
         if (null !== $gap) {
             return [null, EffectOutcome::skipped($queued, $gap->cause, $gap->missing, $gap->node)];
         }
@@ -140,13 +140,14 @@ final readonly class ResolveEffects implements Procedure
 
     /**
      * The windows of the effect resolving, for an invalidation of one window's effects (8.2.1.1): those its artefact
-     * prints — none for a [Déclenchement], which is no window of its text.
+     * prints — none for a [Déclenchement], which is no window of its text; an effect of the text a [Déclenchement]
+     * activates (`EffectActivation`) is still an effect of its windows.
      *
      * @return list<string>
      */
-    private static function windows(QueuedEffect $queued, CompiledEffect $effect): array
+    private static function windows(CompiledEffect $effect): array
     {
-        return CompiledEffect::TRIGGER === $queued->window ? [] : $effect->windows();
+        return CompiledEffect::TRIGGER === $effect->section ? [] : $effect->windows();
     }
 
     /**

@@ -41,7 +41,7 @@ final readonly class EffectCheck
      */
     private const string PLAY = 'play';
 
-    public function __construct(private Conditions $conditions)
+    public function __construct(private Conditions $conditions, private EffectActivation $activation)
     {
     }
 
@@ -156,7 +156,10 @@ final readonly class EffectCheck
         }
         $targets = [];
         foreach ($instructions as $index => $instruction) {
-            $gap = $this->instructionGap($instruction) ?? self::referentGap($instruction, $targets);
+            $earlier = array_slice($instructions, 0, $index);
+            $gap = EffectActivation::VERB === $instruction->string('verb')
+                ? $this->activationGap($effect, $instruction, $index === count($instructions) - 1)
+                : $this->instructionGap($instruction, $earlier) ?? self::referentGap($instruction, $targets);
             $targets[] = (string) $instruction->node('target')?->id();
             if (null !== $gap) {
                 return $gap;
@@ -185,7 +188,30 @@ final readonly class EffectCheck
             : Gap::engine(sprintf('anaphore vers `%s`', $referent), $instruction->id());
     }
 
-    private function instructionGap(Node $instruction): ?Gap
+    /**
+     * « Activate this card's [On Play] effect » (`EffectActivation`): from a `[Déclenchement]`, as its last instruction,
+     * and the designated effect executable in full — its own gap, if any, is the gap of the `activate`, naming both.
+     */
+    private function activationGap(CompiledEffect $effect, Node $instruction, bool $last): ?Gap
+    {
+        $id = $instruction->id();
+        if (CompiledEffect::TRIGGER !== $effect->section || !$last) {
+            return Gap::engine('`activate` hors de la dernière instruction d\'un `[Déclenchement]`', $id);
+        }
+        $extra = array_diff($instruction->filled(), ['id', 'resolved', 'source', 'verb', 'target']);
+        if ([] !== $extra) {
+            return Gap::engine(sprintf('champ `%s` sur `activate`', implode('`, `', $extra)), $id);
+        }
+        $designated = $this->activation->designated($effect->number, $instruction);
+        if (!$designated instanceof CompiledEffect) {
+            return Gap::engine($designated, $id);
+        }
+
+        return $this->gap($designated)?->within($designated->id());
+    }
+
+    /** @param list<Node> $earlier the instructions of the same effect before this one */
+    private function instructionGap(Node $instruction, array $earlier): ?Gap
     {
         $id = $instruction->id();
         $link = $instruction->string('link');
@@ -204,6 +230,13 @@ final readonly class EffectCheck
             $condition = $instruction->node('condition');
 
             return (null === $condition ? null : $this->conditions->gap($condition)) ?? VerbForms::gap($instruction);
+        }
+        if (SearchForms::handles($instruction)) {
+            $condition = $instruction->node('condition');
+            $search = SearchForms::gap($instruction, $earlier);
+
+            return (null === $condition ? null : $this->conditions->gap($condition))
+                ?? (null === $search ? null : Gap::engine($search, $instruction->id()));
         }
         if (self::PLAY === $verb) {
             return Gap::engine('question de règle : un `play` par effet paie-t-il son coût (4.7.1)', $id);

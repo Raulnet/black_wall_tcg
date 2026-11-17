@@ -14,7 +14,9 @@ use App\Plugin\OnePieceCardGame\Game\Draft;
  * - `sizes` — how many it may designate: one size for an exact number (« autant que possible », 8.4.4.1: the number
  *   asked, or all the candidates when there are fewer), every size from 0 for « jusqu'à » (4.8.1);
  * - `byCount` — the candidates are not told apart, only their number is chosen: the top cards of a deck (taken in
- *   order from the top, hidden) or DON!! cards (interchangeable, 3.9.2, the first ones in identity order).
+ *   order from the top, hidden) or DON!! cards (interchangeable, 3.9.2, the first ones in identity order);
+ * - `ordered` — the ORDER of the designation is the choice (3.1.7: several cards placed at once, their owner decides
+ *   the order, « in any order »): every permutation of each size is an option, never the state's order alone.
  *
  * **A choice with one possible result poses no request** (`only()`): « piocher 2 », « défausser 2 » from a hand of
  * two, « jusqu'à 1 » with nothing to choose from.
@@ -30,7 +32,19 @@ final readonly class Pick
         public array $candidates,
         public array $sizes,
         public bool $byCount,
+        public bool $ordered = false,
     ) {
+    }
+
+    /**
+     * 3.1.7 — all the candidates, in the order the player chooses: one option per permutation (n! of them — 120 for
+     * five cards), none asked when there is at most one candidate.
+     *
+     * @param list<string> $candidates
+     */
+    public static function inOrder(array $candidates): self
+    {
+        return new self($candidates, [count($candidates)], false, true);
     }
 
     /** @param list<string> $candidates */
@@ -54,7 +68,9 @@ final readonly class Pick
                 $options[] = array_slice($this->candidates, 0, $size);
                 continue;
             }
-            array_push($options, ...self::combinations($this->candidates, $size));
+            array_push($options, ...($this->ordered
+                ? self::permutations($this->candidates, $size)
+                : self::combinations($this->candidates, $size)));
         }
 
         return $options;
@@ -92,5 +108,27 @@ final readonly class Pick
         }
 
         return $combinations;
+    }
+
+    /**
+     * @param list<string> $items
+     *
+     * @return list<list<string>> the arrangements of `$size` items, in the items' order first
+     */
+    private static function permutations(array $items, int $size): array
+    {
+        if (0 === $size) {
+            return [[]];
+        }
+        $permutations = [];
+        foreach ($items as $index => $item) {
+            $others = $items;
+            unset($others[$index]);
+            foreach (self::permutations(array_values($others), $size - 1) as $rest) {
+                $permutations[] = [$item, ...$rest];
+            }
+        }
+
+        return $permutations;
     }
 }

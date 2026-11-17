@@ -54,6 +54,7 @@ use App\Plugin\OnePieceCardGame\Game\Procedure\Advance;
 use App\Plugin\OnePieceCardGame\Game\Request\LegalActionSource;
 use App\Plugin\OnePieceCardGame\Game\Request\LegalActionSources;
 use App\Plugin\OnePieceCardGame\Game\Resolve\ChoiceSource;
+use App\Plugin\OnePieceCardGame\Game\Resolve\EffectActivation;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EffectAnswerApplier;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EffectCheck;
 use App\Plugin\OnePieceCardGame\Game\Resolve\Interference;
@@ -108,7 +109,7 @@ final class DraftRules
         $resolving = new ResolvingEffects($texts);
         $plan = new CostPlan($cards, $readers->filters);
         $costs = new CostApplier($plan);
-        $check = new EffectCheck($conditions = $readers->conditions);
+        $check = new EffectCheck($conditions = $readers->conditions, new EffectActivation($texts));
         $activated = new ActivatedEffects($texts, $check, $interference = new Interference($texts), $plan);
         [$values, $events, $choices] = self::defence($cards, $texts, $readers, $activated, $plan, $unknown);
         $stage = new CostStage($resolving, $events);

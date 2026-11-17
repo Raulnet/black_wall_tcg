@@ -14,6 +14,7 @@ use App\Plugin\OnePieceCardGame\Game\Coverage\EffectReading;
 use App\Plugin\OnePieceCardGame\Game\Coverage\StaticCoverage;
 use App\Plugin\OnePieceCardGame\Game\Effect\Readers;
 use App\Plugin\OnePieceCardGame\Game\Play\PlayEffects;
+use App\Plugin\OnePieceCardGame\Game\Resolve\EffectActivation;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EffectCheck;
 use App\Plugin\OnePieceCardGame\Game\State\EffectOutcome;
 use PHPUnit\Framework\TestCase;
@@ -69,7 +70,8 @@ final class StaticCoverageTest extends TestCase
         $texts = new ArtefactFiles();
         $effect = $texts->effects('EB04-018')[0];
         $twin = new CompiledEffect($effect->number, $effect->section, new Node(['id' => 't9'] + $effect->node->data));
-        $reading = new EffectReading(new EffectCheck(Readers::of(new TrackedCorpus(), $texts)->conditions));
+        $check = new EffectCheck(Readers::of(new TrackedCorpus(), $texts)->conditions, new EffectActivation($texts));
+        $reading = new EffectReading($check);
 
         self::assertNull($reading->gap($effect, OnePieceCardCategory::Character, [$effect]));
         $gap = $reading->gap($effect, OnePieceCardCategory::Character, [$effect, $twin]);

@@ -9,6 +9,7 @@ use App\Plugin\OnePieceCardGame\Game\Card\CompiledTexts;
 use App\Plugin\OnePieceCardGame\Game\Card\PrintedCards;
 use App\Plugin\OnePieceCardGame\Game\Draft;
 use App\Plugin\OnePieceCardGame\Game\Effect\Readers;
+use App\Plugin\OnePieceCardGame\Game\Resolve\EffectActivation;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EffectCheck;
 
 /**
@@ -33,7 +34,9 @@ final readonly class StaticCoverage
 
     public static function create(PrintedCards $cards, CompiledTexts $texts): self
     {
-        return new self($cards, $texts, new EffectReading(new EffectCheck(Readers::of($cards, $texts)->conditions)));
+        $check = new EffectCheck(Readers::of($cards, $texts)->conditions, new EffectActivation($texts));
+
+        return new self($cards, $texts, new EffectReading($check));
     }
 
     public function card(string $number): CardCoverage

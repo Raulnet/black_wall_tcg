@@ -364,9 +364,9 @@
                     "windows": [
                         "trigger"
                     ],
-                    "cause": "moteur",
-                    "missing": "verbe `activate`",
-                    "node": "g0.i0"
+                    "cause": "ast",
+                    "missing": "source d'un `reveal` après un `look_at` — dans l'effet activé `t0`",
+                    "node": "t0.i1"
                 }
             ],
             "decks": {
@@ -704,9 +704,9 @@
                     "windows": [
                         "trigger"
                     ],
-                    "cause": "moteur",
-                    "missing": "verbe `activate`",
-                    "node": "g0.i0"
+                    "cause": "ast",
+                    "missing": "source d'un `reveal` après un `look_at` — dans l'effet activé `t0`",
+                    "node": "t0.i1"
                 }
             ],
             "decks": {
@@ -832,9 +832,9 @@
                     "windows": [
                         "trigger"
                     ],
-                    "cause": "moteur",
-                    "missing": "verbe `activate`",
-                    "node": "g0.i0"
+                    "cause": "ast",
+                    "missing": "texte non lu par l'AST — dans l'effet activé `t0`",
+                    "node": "t0"
                 }
             ],
             "decks": {

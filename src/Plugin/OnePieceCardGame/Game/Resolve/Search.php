@@ -1,0 +1,109 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\OnePieceCardGame\Game\Resolve;
+
+use App\Plugin\OnePieceCardGame\Game\Card\Node;
+use App\Plugin\OnePieceCardGame\Game\Draft;
+use App\Plugin\OnePieceCardGame\Game\Move\MoveCard;
+use App\Plugin\OnePieceCardGame\Game\State\CardInstance;
+use App\Plugin\OnePieceCardGame\Game\State\CardZone;
+use App\Plugin\OnePieceCardGame\Game\State\GameState;
+use App\Plugin\OnePieceCardGame\Game\State\ResolvingEffect;
+use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
+
+/**
+ * A search in the deck, APPLIED — the forms `SearchForms` accepts, on the player of the effect (8.4.4.3).
+ *
+ * <a id="la-recherche"></a>
+ * - **`look_at`** (11.3.1, 11.3.2) — the N top cards of the player's deck, fewer when it holds fewer (1.3.2): they STAY
+ *   in the deck, the state does not change, and the resolution keeps their identities (`ResolvingEffect::$designated`)
+ *   for the instructions after it. Only the player of the effect looks (11.3.1): nothing is revealed.
+ * - **`reveal`** (11.2.1, 8.4.4.4) — among the looked cards still in the deck, those the selector designates (its
+ *   printed category and filters, `CardFilters`, read on the deck): the player chooses (a `target` request, « up to n »
+ *   from 0 to n); the state does not change, the card is « unrevealed » again once the effect is resolved (11.2.2) — the
+ *   fact `respond_to_effect` names it, what both seats saw.
+ * - **`add` of the card revealed** — it leaves the deck for the hand (3.2.3, one by one).
+ * - **`place` / `trash` the rest** — « the rest » is the looked cards still in the deck: looked MINUS moved. Several
+ *   cards placed at once are put in the order their owner chooses (3.1.7): a `target` request with one answer per
+ *   permutation (`Pick::inOrder()`), none for a single card. Placed one by one (3.2.3) in the order designated: at the
+ *   BOTTOM of the deck the first designated ends above the next, the last designated is the bottom card; on the trash
+ *   each goes on top (3.5.2), the last designated on top. The order at the bottom of the deck is hidden from the
+ *   opponent (3.1.8): the projection of E6 hides it.
+ */
+#[Draft]
+final readonly class Search
+{
+    public function __construct(private CardFilters $filters)
+    {
+    }
+
+    public function pick(GameState $state, ResolvingEffect $current, Node $instruction): Pick
+    {
+        $seat = $current->effect->seat;
+        $target = $instruction->node('target');
+        $deck = $state->seat($seat)->zone(ZoneKind::Deck)->ids();
+        $referred = $current->designated[(string) $target?->string('refersTo')] ?? [];
+        $quantity = $target?->node('quantity');
+        $value = (int) $quantity?->int('value');
+
+        return match ($instruction->string('verb')) {
+            'look_at' => Pick::exactly($value, $deck, true),
+            'reveal' => self::reveal($value, 'up_to_n' === $quantity?->string('quantity'), array_values(
+                array_intersect($referred, null === $target ? [] : $this->filters->candidates(
+                    $state,
+                    $seat,
+                    ZoneKind::Deck,
+                    $target,
+                )),
+            )),
+            'add' => Pick::exactly(count($referred), array_values(array_intersect($referred, $deck)), false),
+            default => Pick::inOrder(array_values(array_intersect($referred, $deck))),
+        };
+    }
+
+    /** @param list<string> $ids what the instruction designates, chosen or the one possible */
+    public function apply(GameState $state, ResolvingEffect $current, Node $instruction, array $ids): GameState
+    {
+        $seat = $current->effect->seat;
+
+        return match ($instruction->string('verb')) {
+            'look_at', 'reveal' => $state,
+            'add' => self::moved($state, $seat, $ids, ZoneKind::Hand),
+            'trash' => self::moved($state, $seat, $ids, ZoneKind::Trash),
+            default => self::underneath($state, $seat, $ids),
+        };
+    }
+
+    /** @param list<string> $candidates */
+    private static function reveal(int $value, bool $upTo, array $candidates): Pick
+    {
+        return $upTo ? Pick::upTo($value, $candidates, false) : Pick::exactly($value, $candidates, false);
+    }
+
+    /** @param list<string> $ids one by one, in the order designated (3.2.3) */
+    private static function moved(GameState $state, int $seat, array $ids, ZoneKind $to): GameState
+    {
+        foreach ($ids as $id) {
+            $state = MoveCard::inGame($state, $seat, $id, ZoneKind::Deck, $to);
+        }
+
+        return $state;
+    }
+
+    /** @param list<string> $ids to the bottom of the deck, the last designated at the very bottom */
+    private static function underneath(GameState $state, int $seat, array $ids): GameState
+    {
+        $side = $state->seat($seat);
+        $deck = $side->zone(ZoneKind::Deck)->cards;
+        $kept = array_values(array_filter($deck, static fn (CardInstance $card): bool => !in_array($card->id, $ids, true)));
+        $byId = [];
+        foreach ($deck as $card) {
+            $byId[$card->id] = $card;
+        }
+        $placed = array_map(static fn (string $id): CardInstance => $byId[$id], $ids);
+
+        return $state->withSeat($side->withZone(new CardZone(ZoneKind::Deck, [...$kept, ...$placed])));
+    }
+}

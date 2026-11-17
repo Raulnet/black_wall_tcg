@@ -183,7 +183,7 @@ par le parseur du règlement.
 | `trigger` | `10.1.5.1` | une carte de Vie à `[Déclenchement]` est prise : la révéler et l'activer, ou l'ajouter à la main | `10.1.5.2`, `7.1.4.1.1.2`, `7.1.4.1.1.3`, `4.6.3`, `8.6.2.1` |
 | `discard_character` | `3.7.6.1` | un sixième Personnage est joué : lequel des cinq part, par les règles | `3.7.6.1.1` |
 | `pay` | `2.7.2` | les DON!! qui règlent un coût, pendant que le tampon les montre ([ADR 0224](../../../../../docs/adr/0224-le-moteur-one-piece-n-enregistre-pas-un-mouvement-de-don-le-fait-enregistre-est-le-jeu-avec-son-paiement.md)) | `2.7.3`, `2.7.4`, `8.3.1.5`, `8.3.1.6`, `10.2.10.1`, `8.4.1.3` |
-| `target` | `8.4.4` | ce qu'un effet qui se résout choisit : cartes, joueurs, autres éléments | `8.4.4.1`, `4.8.1` |
+| `target` | `8.4.4` | ce qu'un effet qui se résout choisit : cartes, joueurs, autres éléments — l'ordre de cartes placées ensemble compris | `8.4.4.1`, `4.8.1`, `3.1.7` |
 | `order` | `8.6.1.1` | plusieurs effets d'un même joueur attendent : lequel se résout d'abord | `8.1.3.4.2` |
 | `choice` | `8.1.2` | un effet ou un coût facultatif (« peut », « pouvez »), ou l'une de plusieurs options | `8.3.1.4`, `8.1.3.4.1`, `4.5.4.1` |
 
@@ -596,8 +596,9 @@ sans `[Déclenchement]` (ce qui la rend indiscernable est la projection, [plus h
 la Vie et n'est dans **aucune zone** : `State/NoZone` la tient dans `EffectResolution::$outside`, à côté de l'effet dont
 elle est la source, et chaque effet de sa section `trigger` entre dans la file de l'exécuteur, fenêtre `trigger`. Il est
 exécuté ou **sauté** avec sa cause comme tout effet ; le choix reste celui du joueur, et la carte suit `10.1.5.3` dans
-les deux cas : dès qu'aucun de ses effets n'attend ni ne se résout, `Resolve/TriggerAftermath` la pose sur le dessus de
-la Défausse de son propriétaire. « Play this card » est l'indication contraire de `10.1.5.3` ; le verbe `play` attend
+les deux cas : dès qu'aucun de ses effets n'attend ni ne se résout — l'effet qu'il active compris
+([Activer un effet](#activer-un-effet)) —, `Resolve/TriggerAftermath` la pose sur le dessus de la Défausse de son
+propriétaire. « Play this card » est l'indication contraire de `10.1.5.3` ; le verbe `play` attend
 une question de règle ([Le terrain](#play-par-effet)), si bien qu'un tel effet est sauté et sa carte défaussée. L'étape de Dégâts reprend ensuite au
 dégât suivant (`Battle::$damages`), ou finit le combat.
 
@@ -862,6 +863,46 @@ Tout autre filtre, tout autre mot-clef, fait sauter l'effet, cause `moteur`, « 
 **Ajouter depuis la Défausse** (`Resolve/VerbForms`, `Resolve/Verbs`, `3.5.2`) : `add` de la Défausse du joueur à sa
 main ; la Défausse est une zone ouverte, le joueur choisit (une demande `target`) parmi les cartes que le sélecteur y
 désigne — sa catégorie imprimée et ses filtres, par [la même lecture](#filtres) —, chacune à sa main dans l'ordre choisi.
+
+<a id="activer-un-effet"></a>
+
+**Activer un effet** (`Resolve/EffectActivation`, `8.4.1`, `10.2.3.1.1`) : « Activate this card's [On Play] effect »,
+le verbe `activate`, désigne un effet par sa fenêtre (`CardEffect` : `of` la carte, `window`). Il est lu d'un
+`[Déclenchement]` seulement, en dernière instruction (`10.2.3.1.1` : « [Principale] peut également être activé par
+d'autres effets, tels que [Déclenchement] ») ; l'effet désigné est l'unique effet du texte de **cette** carte qui
+s'ouvre sur cette fenêtre. **Sa fenêtre n'a pas à être ouverte** : l'instruction le met dans la file, ouvert par le
+`[Déclenchement]` (fenêtre `trigger`), et il se résout une fois le `[Déclenchement]` résolu (`8.6.3`), sa carte toujours
+dans aucune zone (`10.1.5.3`). Il s'ouvre alors comme tout effet : ses **conditions** (`8.4.1.1`, `8.3.2`) et son **coût
+d'activation** (`8.4.1.3`, `1.3.9.2`) sont lus par les mêmes lectures, mais **le coût de la carte n'est pas payé** — un
+coût se paie pour jouer une carte (`1.3.9.1`), et activer un effet n'est pas activer une carte (`8.5.1`). **En entier
+ou pas du tout, à travers l'`activate`** : `EffectCheck` vérifie l'effet désigné en vérifiant l'`activate`, et un effet
+désigné que le moteur sauterait fait sauter l'`activate` avant qu'il s'applique, avec la cause de l'effet désigné et un
+manque qui nomme les deux (« … — dans l'effet activé `t0` »).
+
+<a id="la-recherche"></a>
+
+**Chercher dans le deck** (`Resolve/SearchForms` pour la forme, `Resolve/Search` pour l'application) — « Look at 4 cards
+from the top of your deck; reveal up to 1 … and add it to your hand. Then, place the rest at the bottom of your deck in
+any order. » :
+
+| instruction | règle | ce que le moteur fait |
+|---|---|---|
+| `look_at` | `11.3.1`, `11.3.2`, `1.3.2` | les N cartes du dessus du deck du joueur de l'effet, moins si le deck en a moins : elles **restent** dans le deck, l'état ne change pas, et la résolution garde leurs identités (`ResolvingEffect::$designated`) pour les instructions suivantes ; seul le joueur de l'effet regarde, rien n'est révélé |
+| `reveal` | `11.2.1`, `11.2.2`, `8.4.4.4` | parmi les cartes regardées encore dans le deck, celles que le sélecteur désigne ([la lecture des filtres](#filtres), sur le deck) : le joueur choisit, une demande `target` (« up to n » de 0 à n) ; l'état ne change pas, la carte repasse « non révélée » après la résolution — le fait `respond_to_effect` la nomme, c'est ce que les deux joueurs ont vu |
+| `add` de la carte révélée | `3.2.3`, `11.2.1` | l'anaphore vers le `reveal` : la carte passe du deck à la main |
+| `place` le reste | `3.1.7`, `3.1.8`, `3.2.3` | « le reste » = les cartes regardées **moins** celles déplacées ; placées au **dessous** du deck dans l'ordre que leur propriétaire choisit — une demande `target` dont chaque réponse est un ordre (« Placer dans cet ordre », une par permutation), aucune pour une seule carte ; la dernière désignée devient la carte du dessous |
+| `trash` le reste | `3.1.7`, `3.5.2` | le même reste, sur le dessus de la Défausse une à une dans l'ordre choisi, la dernière désignée au-dessus |
+
+**La source d'un `reveal` se lit, elle ne se devine jamais** : seule l'anaphore (`refersTo` vers la cible d'un `look_at`
+du même effet) dit que la carte révélée est l'une des cartes regardées ; un `reveal` après un `look_at` qui n'a ni
+`refersTo` ni `from` est un manque `ast`, un `reveal` qui n'a qu'un `from` un manque `moteur`. `place` vers le dessus ou
+`top_or_bottom`, et un `look_at` d'une autre zone que le dessus du deck du joueur, sont des manques.
+
+<a id="recherche-et-projection"></a>
+
+**Ce que la recherche impose à la projection par siège (E6)** : l'état complet porte, pendant la résolution, les identités
+des cartes regardées (`resolution.current.designated`) et, ensuite, l'ordre du dessous du deck ; la projection les
+cache à l'adversaire (`11.3.1`, `3.1.8`) et ne lui montre que la carte révélée, nommée par le fait.
 
 <a id="conditions-is"></a>
 
@@ -1139,6 +1180,7 @@ Il sort en erreur seulement si une partie s'arrête sur un défaut du moteur.
 - les coûts d'effet, l'activation et l'offre d'un `DON!! −X` : la fiche [E5/3.4](../../../../../docs/tasks/one-piece/E5-moteur/3.4-les-couts-d-effet-et-l-activation.md#mesures) ;
 - les verbes du terrain, les permanents lus et les cartes exécutées : la fiche [E5/3.6](../../../../../docs/tasks/one-piece/E5-moteur/3.6-les-verbes-restants-des-decks.md#mesures) ;
 - les coûts filtrés, révélés et renvoyés, l'ajout depuis la Défausse : la fiche [E5/3.6.2](../../../../../docs/tasks/one-piece/E5-moteur/3.6.2-les-couts-d-effet-restants.md#mesures) ;
+- activer un effet, la recherche dans le deck et la taille d'une offre d'ordre : la fiche [E5/3.6.3](../../../../../docs/tasks/one-piece/E5-moteur/3.6.3-activer-un-effet-et-chercher-dans-le-deck.md#mesures) ;
 - les demandes `counter`, les Contres, les combats qu'un Contre a retournés et les tours par partie : la fiche [E5/3.5](../../../../../docs/tasks/one-piece/E5-moteur/3.5-l-etape-de-contre.md#mesures) ;
 - le registre statique du moteur et ce que les sept paires n'ont pas exécuté : la fiche [E5/4.2](../../../../../docs/tasks/one-piece/E5-moteur/4.2-ce-qu-une-partie-n-a-pas-execute.md#mesures) ;
 - l'avancement du moteur : le [README de l'étape](../../../../../docs/tasks/one-piece/E5-moteur/README.md), jamais ici.

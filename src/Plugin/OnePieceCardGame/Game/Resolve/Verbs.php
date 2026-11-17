@@ -19,7 +19,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * The verbs, APPLIED — what each instruction of a form `VerbForms` accepts chooses from (`pick()`) and does
  * (`apply()`), on the seat of the effect (8.4.4.3: with no actor, the player of the effect). The instructions that act
  * on a card of the field (`FieldVerbForms::VERBS`, the predicate `gains`) designate through `FieldTargets` and apply
- * through `FieldVerbs`; the three below are this class'.
+ * through `FieldVerbs`; a search in the deck (`SearchForms`) through `Search`; `activate` through `EffectActivation`;
+ * the three below are this class'.
  *
  * <a id="les-verbes"></a>
  * - **`draw`** (4.5.1, 4.5.3) — the top cards of the deck to the hand, hidden, no choice. 1.3.2: from a deck shorter
@@ -39,12 +40,22 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
 #[Draft]
 final readonly class Verbs
 {
-    public function __construct(private FieldTargets $field, private CardFilters $filters)
-    {
+    public function __construct(
+        private FieldTargets $field,
+        private CardFilters $filters,
+        private Search $search,
+        private EffectActivation $activation,
+    ) {
     }
 
     public function pick(GameState $state, ResolvingEffect $current, Node $instruction): Pick
     {
+        if (EffectActivation::VERB === $instruction->string('verb')) {
+            return Pick::exactly(0, [], true);
+        }
+        if (SearchForms::handles($instruction)) {
+            return $this->search->pick($state, $current, $instruction);
+        }
         $target = $instruction->node('target');
         if (null !== $target && VerbForms::onField($instruction)) {
             return $this->field->pick($state, $current, $target, FieldVerbForms::verb($instruction));
@@ -71,6 +82,12 @@ final readonly class Verbs
     {
         if (VerbForms::onField($instruction)) {
             return FieldVerbs::apply($state, $current->effect, $instruction, $ids);
+        }
+        if (EffectActivation::VERB === $instruction->string('verb')) {
+            return $this->activation->apply($state, $current, $instruction);
+        }
+        if (SearchForms::handles($instruction)) {
+            return $this->search->apply($state, $current, $instruction, $ids);
         }
         $seat = $current->effect->seat;
 

@@ -11,7 +11,9 @@ use App\Plugin\OnePieceCardGame\Game\Draft;
 use App\Plugin\OnePieceCardGame\Game\Play\CurrentCost;
 use App\Plugin\OnePieceCardGame\Game\Resolve\CardFilters;
 use App\Plugin\OnePieceCardGame\Game\Resolve\Conditions;
+use App\Plugin\OnePieceCardGame\Game\Resolve\EffectActivation;
 use App\Plugin\OnePieceCardGame\Game\Resolve\FieldTargets;
+use App\Plugin\OnePieceCardGame\Game\Resolve\Search;
 use App\Plugin\OnePieceCardGame\Game\Resolve\Verbs;
 
 /**
@@ -59,7 +61,7 @@ final readonly class Readers
             $power,
             new CurrentKeywords($texts, $permanents),
             $conditions,
-            new Verbs(new FieldTargets($filters), $filters),
+            new Verbs(new FieldTargets($filters), $filters, new Search($filters), new EffectActivation($texts)),
             $filters,
         );
     }

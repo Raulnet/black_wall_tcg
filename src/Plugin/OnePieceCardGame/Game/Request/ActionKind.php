@@ -53,6 +53,7 @@ enum ActionKind: string implements CitesRule
     case DeclineCost = 'decline_cost';
     case ChooseTarget = 'choose_target';
     case ChooseNothing = 'choose_nothing';
+    case PlaceInOrder = 'place_in_order';
     case ResolveFirst = 'resolve_first';
     case ChooseOption = 'choose_option';
     case ApplyEffect = 'apply_effect';
@@ -86,6 +87,7 @@ enum ActionKind: string implements CitesRule
             self::DeclineCost => '8.3.1.4',
             self::ChooseTarget, self::ChooseOption => '8.4.4',
             self::ChooseNothing => '8.4.4.1',
+            self::PlaceInOrder => '3.1.7',
             self::ResolveFirst => '8.6.1.1',
             self::ApplyEffect, self::DeclineEffect => '8.1.2',
         };
@@ -106,7 +108,7 @@ enum ActionKind: string implements CitesRule
             self::DiscardCharacter => RequestKind::DiscardCharacter,
             self::EngageDon, self::DisengageDon, self::PayCost, self::DeclinePlay, self::ReturnDon,
             self::DeclineCost => RequestKind::Pay,
-            self::ChooseTarget, self::ChooseNothing => RequestKind::Target,
+            self::ChooseTarget, self::ChooseNothing, self::PlaceInOrder => RequestKind::Target,
             self::ResolveFirst => RequestKind::Order,
             self::ChooseOption, self::ApplyEffect, self::DeclineEffect => RequestKind::Choice,
         };
@@ -151,6 +153,7 @@ enum ActionKind: string implements CitesRule
             self::DeclineCost => 'Ne pas payer ce coût',
             self::ChooseTarget => 'Choisir cette cible',
             self::ChooseNothing => 'Ne rien choisir',
+            self::PlaceInOrder => 'Placer dans cet ordre',
             self::ResolveFirst => 'Résoudre cet effet d\'abord',
             self::ChooseOption => 'Choisir cette option',
             self::ApplyEffect => 'Appliquer cet effet',

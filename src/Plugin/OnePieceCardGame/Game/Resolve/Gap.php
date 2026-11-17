@@ -33,4 +33,10 @@ final readonly class Gap
     {
         return new self(EffectOutcome::CAUSE_ENGINE, $missing, $node);
     }
+
+    /** The gap of an effect another effect activates (`EffectActivation`): the same cause, naming both. */
+    public function within(string $effect): self
+    {
+        return new self($this->cause, sprintf('%s — dans l\'effet activé `%s`', $this->missing, $effect), $this->node);
+    }
 }

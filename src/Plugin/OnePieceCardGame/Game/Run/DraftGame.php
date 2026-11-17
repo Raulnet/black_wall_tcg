@@ -22,6 +22,7 @@ use App\Plugin\OnePieceCardGame\Game\Policy\PolicyChance;
 use App\Plugin\OnePieceCardGame\Game\Policy\SeatPolicy;
 use App\Plugin\OnePieceCardGame\Game\Referee;
 use App\Plugin\OnePieceCardGame\Game\Request\Offer;
+use App\Plugin\OnePieceCardGame\Game\Resolve\EffectActivation;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EffectCheck;
 use App\Plugin\OnePieceCardGame\Game\Resolve\Interference;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
@@ -62,7 +63,7 @@ final readonly class DraftGame
             new UnknownPowers(new PrintedPower($cards)),
             new UnofferedActivations($texts, new ActivatedEffects(
                 $texts,
-                new EffectCheck($readers->conditions),
+                new EffectCheck($readers->conditions, new EffectActivation($texts)),
                 new Interference($texts),
                 new CostPlan($cards, $readers->filters),
             )),

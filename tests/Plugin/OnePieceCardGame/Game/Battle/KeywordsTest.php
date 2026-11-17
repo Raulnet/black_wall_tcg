@@ -266,9 +266,9 @@ final class KeywordsTest extends TestCase
     }
 
     /**
-     * A [Déclenchement] activated whose effect the engine does not execute (« Activate this card's [On Play] effect »,
-     * the verb `activate`): the choice stays the player's, the effect is SKIPPED with its cause, the card follows
-     * 10.1.5.3 all the same.
+     * A [Déclenchement] activated whose effect the engine does not execute (« Activate this card's [On Play] effect »:
+     * the [On Play] it activates reveals with no source the artefact reads): the choice stays the player's, the effect
+     * is SKIPPED with its cause — the gap of the effect activated, naming both —, the card follows 10.1.5.3 all the same.
      */
     public function test_a_trigger_the_engine_skips_still_sends_its_card_to_the_trash(): void
     {
@@ -278,9 +278,12 @@ final class KeywordsTest extends TestCase
 
         $done = PlayGames::answer(self::attack($game, $attacker, self::leader($defender)), 'reveal_trigger:' . $card);
 
-        self::assertSame([['seat' => $defender, 'card' => $card, 'number' => self::ATLAS, 'effect' => 'g0',
-            'window' => 'trigger', 'status' => 'skipped', 'cause' => 'moteur', 'missing' => 'verbe `activate`',
-            'node' => 'g0.i0']], self::outcomes($done));
+        self::assertSame(
+            [['seat' => $defender, 'card' => $card, 'number' => self::ATLAS, 'effect' => 'g0',
+            'window' => 'trigger', 'status' => 'skipped', 'cause' => 'ast',
+            'missing' => 'source d\'un `reveal` après un `look_at` — dans l\'effet activé `t0`', 'node' => 't0.i1']],
+            self::outcomes($done),
+        );
         self::assertSame($card, $done->state->seat($defender)->zone(ZoneKind::Trash)->ids()[0]);
         self::assertSame(RequestKind::Main, $done->state->pending?->kind);
     }

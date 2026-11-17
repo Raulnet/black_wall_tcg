@@ -17,6 +17,7 @@ use App\Plugin\OnePieceCardGame\Game\Policy\CpuAnswers;
 use App\Plugin\OnePieceCardGame\Game\Referee;
 use App\Plugin\OnePieceCardGame\Game\Request\LegalAction;
 use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
+use App\Plugin\OnePieceCardGame\Game\Resolve\EffectActivation;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EffectCheck;
 use App\Plugin\OnePieceCardGame\Game\Resolve\Interference;
 use App\Plugin\OnePieceCardGame\Game\State\DonState;
@@ -295,7 +296,7 @@ final class CounterTest extends TestCase
         $texts = new ArtefactFiles();
         $cards = SetupGames::corpus();
         $readers = Readers::of($cards, $texts);
-        $check = new EffectCheck($readers->conditions);
+        $check = new EffectCheck($readers->conditions, new EffectActivation($texts));
         $activated = new ActivatedEffects($texts, $check, new Interference($texts), new CostPlan($cards));
 
         $named = (new UnofferedActivations($texts, $activated))->inHand($game->state, $defender);
