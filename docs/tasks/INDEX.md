@@ -21,7 +21,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E2 | un deck de One Piece Card Game se construit à l'écran ou s'importe d'une liste, et le plugin dit s'il est légal selon les règles de construction du jeu et la légalité du format. | 21/21 | [README](one-piece/E2-construction-de-deck/README.md) |
 | E3 | un deck se mesure par des KPI hypergéométriques propres au plugin, situés dans une ligne de base de corpus suivie (`resources/deck-baseline/one_piece.json`). | 13/13 | [README](one-piece/E3-analyse-de-deck/README.md) |
 | E4 | le texte de règle de chaque carte est compilé hors ligne, de façon déterministe, en connaissance structurée validée par un schéma versionné — le pendant du `CardAst` de Riftbound, écrit pour ce jeu. | 32/34 | [README](one-piece/E4-compilateur/README.md) |
-| E5 | une partie de One Piece Card Game à deux joueurs se joue CPU contre CPU du Setup à la victoire, par les trois contrats de siège du Core, avec un état sérialisé et versionné. | 22/24 | [README](one-piece/E5-moteur/README.md) |
+| E5 | une partie de One Piece Card Game à deux joueurs se joue CPU contre CPU du Setup à la victoire, par les trois contrats de siège du Core, avec un état sérialisé et versionné. | 22/25 | [README](one-piece/E5-moteur/README.md) |
 
 ### One Piece — E0 : Règlement
 
@@ -174,6 +174,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [3.2](one-piece/E5-moteur/3.2-l-executeur-d-effets.md) — L'exécuteur d'effets · V3
 - [x] [3.3](one-piece/E5-moteur/3.3-les-mots-clefs-d-effet-des-decks.md) — Les mots-clefs d'effet des decks · V3
 - [x] [3.4](one-piece/E5-moteur/3.4-les-couts-d-effet-et-l-activation.md) — Les coûts d'effet et l'activation · V3
+- [ ] [3.4.1](one-piece/E5-moteur/3.4.1-l-action-facultative-a-cout-don-x.md) — L'action facultative à coût `DON!! −X` · V3
 - [x] [3.5](one-piece/E5-moteur/3.5-l-etape-de-contre.md) — L'étape de Contre · V3
 - [ ] [3.6](one-piece/E5-moteur/3.6-les-verbes-restants-des-decks.md) — Les verbes restants des decks · V3
 - [ ] [3.6.1](one-piece/E5-moteur/3.6.1-jouer-une-carte-par-un-effet.md) — Jouer une carte par un effet · V3
