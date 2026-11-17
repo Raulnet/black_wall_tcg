@@ -34,13 +34,6 @@ final readonly class EffectCheck
         'cost'];
     private const array ACTIVATED = ['activate_main', 'main', 'counter'];
 
-    /**
-     * A card played BY AN EFFECT: 4.7.1 defines « jouer » by paying its cost « ou la joue depuis sa main », and no rule
-     * of the Règles complètes 1.2.1 says whether an effect's « Play » dispenses from the cost — an open question of
-     * rule for Raulnet (`decks.md`, question 2), so the verb is not written and the gap names the question.
-     */
-    private const string PLAY = 'play';
-
     public function __construct(private Conditions $conditions, private EffectActivation $activation)
     {
     }
@@ -89,6 +82,10 @@ final readonly class EffectCheck
             $don = in_array('don_card', $target?->strings('categories') ?? [], true);
             if ('add' === $verb && !$anaphora && !$don && null === $instruction->node('from')) {
                 return Gap::ast('`from` absent sur `add`', $instruction->id());
+            }
+            $ofThis = 'this' === $target?->string('owner');
+            if (PlayForms::VERB === $verb && !$anaphora && !$ofThis && null === $instruction->node('from')) {
+                return Gap::ast('`from` absent sur `play`', $instruction->id());
             }
             foreach ($target?->nodes('filters') ?? [] as $filter) {
                 if ('other_than' === $filter->string('filter') && null === ($filter->data['value'] ?? null)) {
@@ -157,9 +154,12 @@ final readonly class EffectCheck
         $targets = [];
         foreach ($instructions as $index => $instruction) {
             $earlier = array_slice($instructions, 0, $index);
-            $gap = EffectActivation::VERB === $instruction->string('verb')
-                ? $this->activationGap($effect, $instruction, $index === count($instructions) - 1)
-                : $this->instructionGap($instruction, $earlier) ?? self::referentGap($instruction, $targets);
+            $last = $index === count($instructions) - 1;
+            $gap = match ($instruction->string('verb')) {
+                EffectActivation::VERB => $this->activationGap($effect, $instruction, $last),
+                PlayForms::VERB => $this->playGap($instruction, CompiledEffect::TRIGGER === $effect->section),
+                default => $this->instructionGap($instruction, $earlier) ?? self::referentGap($instruction, $targets),
+            };
             $targets[] = (string) $instruction->node('target')?->id();
             if (null !== $gap) {
                 return $gap;
@@ -210,6 +210,16 @@ final readonly class EffectCheck
         return $this->gap($designated)?->within($designated->id());
     }
 
+    /** `play` (`PlayForms`): its condition, then its form — the card played without paying its cost (ADR 0252). */
+    private function playGap(Node $instruction, bool $trigger): ?Gap
+    {
+        $condition = $instruction->node('condition');
+        $form = PlayForms::gap($instruction, $trigger);
+
+        return (null === $condition ? null : $this->conditions->gap($condition))
+            ?? (null === $form ? null : Gap::engine($form, $instruction->id()));
+    }
+
     /** @param list<Node> $earlier the instructions of the same effect before this one */
     private function instructionGap(Node $instruction, array $earlier): ?Gap
     {
@@ -246,9 +256,6 @@ final readonly class EffectCheck
 
             return (null === $condition ? null : $this->conditions->gap($condition))
                 ?? (null === $search ? null : Gap::engine($search, $instruction->id()));
-        }
-        if (self::PLAY === $verb) {
-            return Gap::engine('question de règle : un `play` par effet paie-t-il son coût (4.7.1)', $id);
         }
         if (!in_array($verb, VerbForms::VERBS, true)) {
             $missing = null === $verb ? 'instruction sans verbe (alternative)' : sprintf('verbe `%s`', $verb);

@@ -41,7 +41,7 @@ une classe qui le porte.
 | `Game/GiveDon/` | donner des DON!!, `6.5.5` ([Donner des DON!!](#donner-des-don)) |
 | `Game/Setup/` | la mise en place, `5.2.1` ([La mise en place](#mise-en-place)) |
 | `Game/Turn/` | le tour, `6.2` → `6.6`, et ce que « premier tour » veut dire ([Le tour](#tour)) |
-| `Game/Play/` | jouer une carte en la payant, `6.5.3` et `2.7` ([Jouer une carte](#jouer)) |
+| `Game/Play/` | jouer une carte en la payant, `6.5.3` et `2.7`, et placer une carte jouée, que l'action et l'effet `play` partagent ([Jouer une carte](#jouer)) |
 | `Game/Policy/` | le contrat d'une politique de siège CPU et `random_legal` ([Jouer une partie](#jouer-une-partie)) |
 | `Game/Run/`, `Game/Console/` | une partie jouée en mémoire, sa trace, et les commandes `onepiece:game:draft`, `onepiece:game:skipped` et `onepiece:engine:coverage` ([Jouer une partie](#jouer-une-partie), [Ce que le moteur n'exécute pas](#ce-que-le-moteur-n-execute-pas)) |
 | `Game/Run/DraftBench.php`, `Game/Run/OfferSizes.php`, `Game/Run/ProtocolPairs.php` | la mesure du Draft sur les paires du protocole et la commande `onepiece:draft:measure` ([La mesure et le bilan du Draft](#bilan-du-draft)) |
@@ -460,8 +460,15 @@ jouer une carte en N gestes écrit **un** fait.
 | `2.7.1`, `2.7.6` | `CurrentCost` | **la seule lecture du coût**, dérivée à chaque lecture ([Le coût](#le-cout)) ; un coût que le corpus n'imprime pas est inconnu, jamais zéro : la carte n'est pas offerte, et `UnknownCosts::inHand()` la nomme (`cost_not_printed`) pour que le refus se lise |
 | `2.7.2` → `2.7.4` | `PaymentGestures`, `PaySource` | choisie, l'action n'est **pas** un fait : elle ouvre le tampon pour le fait `play_card`, son coût dû ; un coût de zéro n'a rien à payer et s'enregistre aussitôt |
 | `6.5.3`, `3.7`, `3.8`, `2.7.3` | `PlayApplier` | le fait `play_card` épuise `payment.rest` DON!! redressées, les premières dans l'ordre des identités, puis : un Personnage arrive **redressé** en zone de Personnage avec son tour d'arrivée ; un Lieu remplace celui en place, qui part en Défausse ; un Événement va sur le dessus de la Défausse |
-| `3.7.6.1` | `PlayApplier`, `DiscardCharacterSource` | au sixième Personnage, la carte payée reste révélée en main et la demande `discard_character` est posée, `about` = cette carte ; « Défausser ce Personnage » pour chacun des cinq ; le Personnage défaussé va en Défausse, ses DON!! données reviennent **épuisées** en zone de Coût (`6.5.5.4`, `Move/MoveCard`, qui appelle `DonFollowsCard::leaving()`), puis la carte est placée |
+| `3.7.6.1` | `Placement`, `PlayApplier`, `DiscardCharacterSource` | au sixième Personnage, la carte payée reste révélée en main et la demande `discard_character` est posée, `about` = cette carte ; « Défausser ce Personnage » pour chacun des cinq ; le Personnage défaussé va en Défausse, ses DON!! données reviennent **épuisées** en zone de Coût (`6.5.5.4`, `Move/MoveCard`, qui appelle `DonFollowsCard::leaving()`), puis la carte est placée |
 | `10.2.6.1`, `10.2.3.1` | `PlayEffects` | deux places nommées : `played()` met les effets `[Jouée]` de la carte posée dans la file de l'exécuteur ([L'exécuteur](#executeur)) ; `eventActivated()` y met l'effet `[Principale]` de l'Événement, résolu depuis la Défausse ([Les coûts d'effet](#couts-d-effet)) |
+
+<a id="placer"></a>
+
+**Placer une carte jouée** (`Play/Placement`, `3.7.3`, `3.8.3`) est la seule écriture que l'action de jouer et
+l'instruction `play` d'un effet partagent ([Jouer par un effet](#play-par-effet)) : la carte arrive d'une zone de son
+siège ou d'aucune zone, redressée ou épuisée, avec son tour d'arrivée (`3.7.4`) ; à cinq Personnages, la demande
+`discard_character` passe avant (`3.7.6.1`) ; un Lieu remplace celui en place (`3.8.5.1`) ; puis ses `[Jouée]` s'ouvrent.
 
 <a id="la-demande-pay"></a>
 
@@ -612,8 +619,8 @@ elle est la source, et chaque effet de sa section `trigger` entre dans la file d
 exécuté ou **sauté** avec sa cause comme tout effet ; le choix reste celui du joueur, et la carte suit `10.1.5.3` dans
 les deux cas : dès qu'aucun de ses effets n'attend ni ne se résout — l'effet qu'il active compris
 ([Activer un effet](#activer-un-effet)) —, `Resolve/TriggerAftermath` la pose sur le dessus de la Défausse de son
-propriétaire. « Play this card » est l'indication contraire de `10.1.5.3` ; le verbe `play` attend
-une question de règle ([Le terrain](#play-par-effet)), si bien qu'un tel effet est sauté et sa carte défaussée. L'étape de Dégâts reprend ensuite au
+propriétaire. « Play this card » est l'indication contraire de `10.1.5.3` : la carte quitte aucune zone pour la zone de
+Personnage de son propriétaire ([Jouer par un effet](#play-par-effet)). L'étape de Dégâts reprend ensuite au
 dégât suivant (`Battle::$damages`), ou finit le combat.
 
 ## L'étape de Contre
@@ -980,9 +987,32 @@ moteur ne lit pas, il a lieu, la protection est écrite sautée, et les fenêtre
 
 <a id="play-par-effet"></a>
 
-**Jouer une carte par un effet n'est pas écrit** : `4.7.1` définit « jouer » par l'acquittement du coût « ou la joue
-depuis sa main », et aucune règle des Règles complètes ne dit si le « Play » d'un effet en dispense. L'effet est sauté,
-cause `moteur`, sur cette question de règle, nommée telle quelle.
+**Jouer une carte par un effet** (`Resolve/PlayForms` pour la forme, `Resolve/PlayByEffect` pour l'application) : la
+carte désignée est placée **sans payer son coût**
+([ADR 0252](../../../../../docs/adr/0252-une-carte-one-piece-jouee-par-un-effet-ne-paie-pas-son-cout.md)) — aucune DON!!
+épuisée ni rendue, le tampon de paiement intact, aucun fait à elle : elle s'écrit avec l'activation de l'effet, et ce
+n'est pas l'action de `6.5.3`. « With a cost of 2 or less » est un filtre, jamais un prix.
+
+| forme | ce qui est désigné | règle |
+|---|---|---|
+| « Play this card » d'un `[Déclenchement]` | sa carte, tenue dans aucune zone | `10.1.5.3` |
+| « Play this Character card from your trash » | la carte de l'effet, dans cette zone de son propriétaire | `10.2.17.1` |
+| « Play up to 1 Character card with … from your hand / trash » | une carte de cette zone, par sa catégorie imprimée (`character_card`, `stage_card`) et [ses filtres](#filtres) ; une demande `target` au joueur de l'effet, « up to 1 » de 0 à 1 | `3.7.3`, `3.8.3`, `8.4.4` |
+
+La carte est **jouée** (`3.7.3`, `3.8.3`) par [la même écriture que l'action](#placer) : redressée, épuisée quand
+l'instruction le dit (« … rested », `3.7.5`), avec son tour d'arrivée (`3.7.4`) ; ses `[Jouée]` s'ouvrent (`10.2.6.1`
+dit « quand la carte est jouée », sans distinguer comment) et se résolvent après l'effet qui l'a jouée (`8.6.3`). À
+cinq Personnages, le joueur qui a choisi de la jouer en défausse un d'abord (`3.7.6.1`, la demande `discard_character`) :
+ce départ n'est pas un K.O. et aucun effet ne s'y applique (`3.7.6.1.1`) ; l'instruction reprend une fois la défausse
+faite, sans relire son « si ». Une carte de la main va dans une zone ouverte, où les deux joueurs la voient (`11.2.1` ne
+vise que d'une zone secrète à une autre) ; le fait `respond_to_effect` la nomme quand elle a été choisie. Une carte au
+coût « - » n'est désignée par aucun filtre de coût, une carte à la puissance « - » par aucun filtre de puissance ; sans
+ces filtres, elle se joue comme une autre et reste [hors combat](#puissance-non-imprimee).
+
+**Ce qui reste un manque** : un sélecteur de catégorie `card` (« Play up to 1 card with a cost of 1 … ») est une question
+de règle — `4.7.1` définit « jouer » un Événement par « s'acquitte de son coût et l'active », et rien ne dit si un tel
+`play` désigne un Événement ; un sélecteur `event` (un Événement s'active, `2.7.3`, il ne se place pas) ; une autre zone
+que la main ou la Défausse du joueur ; plus d'une carte ; une carte filtrée sans zone (cause `ast`).
 
 <a id="ou-vivent-les-sauts"></a>
 
@@ -1322,7 +1352,7 @@ sauts et ce que chaque réponse changerait dans la [fiche 5.1](../../../../../do
 
 | question | règle | lecture écrite |
 |---|---|---|
-| un `play` par effet paie-t-il le coût ? | `4.7.1` | l'effet est sauté ([Le K.O.](#play-par-effet)) |
+| un `play` d'une carte de catégorie `card` désigne-t-il un Événement ? | `4.7.1`, `2.7.3` | l'effet est sauté ([Jouer par un effet](#play-par-effet)) |
 | ① sans « You may » hors d'une activation | `2.8.4.1`, `8.3.1.5` | l'effet est sauté ([Qui décide de payer](#qui-decide)) |
 | `DON!! −X` sans « You may » d'un effet non automatique | `8.3.1.6` | l'effet est sauté ([Qui décide de payer](#qui-decide)) |
 | une puissance imprimée « - » | `2.6` | inconnue, hors combat ([la restriction provisoire](#puissance-non-imprimee)) |
@@ -1387,6 +1417,7 @@ questions dans la [fiche 5.1](../../../../../docs/tasks/one-piece/E5-moteur/5.1-
 - activer un effet, la recherche dans le deck et la taille d'une offre d'ordre : la fiche [E5/3.6.3](../../../../../docs/tasks/one-piece/E5-moteur/3.6.3-activer-un-effet-et-chercher-dans-le-deck.md#mesures) ;
 - `[En cas de KO]`, « when … is K.O.'d » et le don par effet : la fiche [E5/3.6.4](../../../../../docs/tasks/one-piece/E5-moteur/3.6.4-en-cas-de-ko-et-le-don-par-effet.md#mesures) ;
 - les remplacements, les interdictions et les invalidations : la fiche [E5/3.6.5](../../../../../docs/tasks/one-piece/E5-moteur/3.6.5-annuler-interdire-remplacer.md#mesures) ;
+- jouer une carte par un effet, ses sources et ses effets exécutés : la fiche [E5/3.6.1](../../../../../docs/tasks/one-piece/E5-moteur/3.6.1-jouer-une-carte-par-un-effet.md#mesures) ;
 - les demandes `counter`, les Contres, les combats qu'un Contre a retournés et les tours par partie : la fiche [E5/3.5](../../../../../docs/tasks/one-piece/E5-moteur/3.5-l-etape-de-contre.md#mesures) ;
 - le registre statique du moteur et ce que les sept paires n'ont pas exécuté : la fiche [E5/4.2](../../../../../docs/tasks/one-piece/E5-moteur/4.2-ce-qu-une-partie-n-a-pas-execute.md#mesures) ;
 - la mesure du Draft — fins, rejeu, invariants, tailles, ce que le tampon évite d'écrire, offres, débit — et son

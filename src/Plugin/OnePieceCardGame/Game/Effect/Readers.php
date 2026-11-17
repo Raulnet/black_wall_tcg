@@ -9,6 +9,8 @@ use App\Plugin\OnePieceCardGame\Game\Card\CompiledTexts;
 use App\Plugin\OnePieceCardGame\Game\Card\PrintedCards;
 use App\Plugin\OnePieceCardGame\Game\Draft;
 use App\Plugin\OnePieceCardGame\Game\Play\CurrentCost;
+use App\Plugin\OnePieceCardGame\Game\Play\Placement;
+use App\Plugin\OnePieceCardGame\Game\Play\PlayEffects;
 use App\Plugin\OnePieceCardGame\Game\Resolve\CardFilters;
 use App\Plugin\OnePieceCardGame\Game\Resolve\Conditions;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EffectActivation;
@@ -18,6 +20,7 @@ use App\Plugin\OnePieceCardGame\Game\Resolve\Interference;
 use App\Plugin\OnePieceCardGame\Game\Resolve\KnockOut;
 use App\Plugin\OnePieceCardGame\Game\Resolve\KoGuards;
 use App\Plugin\OnePieceCardGame\Game\Resolve\KoReplacements;
+use App\Plugin\OnePieceCardGame\Game\Resolve\PlayByEffect;
 use App\Plugin\OnePieceCardGame\Game\Resolve\Search;
 use App\Plugin\OnePieceCardGame\Game\Resolve\Verbs;
 use App\Plugin\OnePieceCardGame\Game\Resolve\WindowEvents;
@@ -83,6 +86,7 @@ final readonly class Readers
                 new EffectActivation($texts),
                 $knockOut,
                 new GiveDonByEffect($field),
+                new PlayByEffect($filters, $cards, new Placement(new PlayEffects($texts))),
             ),
             $filters,
             $knockOut,

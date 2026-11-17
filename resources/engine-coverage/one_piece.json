@@ -10,15 +10,15 @@
         "cards": 95,
         "byState": {
             "sans_effet": 3,
-            "jouable_en_entier": 41,
-            "partielle": 27,
+            "jouable_en_entier": 54,
+            "partielle": 14,
             "non_executee": 24
         },
         "copies": 306,
         "copiesByState": {
             "sans_effet": 9,
-            "jouable_en_entier": 133,
-            "partielle": 88,
+            "jouable_en_entier": 173,
+            "partielle": 48,
             "non_executee": 76
         }
     },
@@ -27,15 +27,15 @@
             "cards": 31,
             "byState": {
                 "sans_effet": 3,
-                "jouable_en_entier": 11,
-                "partielle": 6,
+                "jouable_en_entier": 13,
+                "partielle": 4,
                 "non_executee": 11
             },
             "copies": 102,
             "copiesByState": {
                 "sans_effet": 9,
-                "jouable_en_entier": 42,
-                "partielle": 18,
+                "jouable_en_entier": 49,
+                "partielle": 11,
                 "non_executee": 33
             }
         },
@@ -43,15 +43,15 @@
             "cards": 64,
             "byState": {
                 "sans_effet": 0,
-                "jouable_en_entier": 30,
-                "partielle": 21,
+                "jouable_en_entier": 41,
+                "partielle": 10,
                 "non_executee": 13
             },
             "copies": 204,
             "copiesByState": {
                 "sans_effet": 0,
-                "jouable_en_entier": 91,
-                "partielle": 70,
+                "jouable_en_entier": 124,
+                "partielle": 37,
                 "non_executee": 43
             }
         }
@@ -61,15 +61,15 @@
             "cards": 17,
             "byState": {
                 "sans_effet": 0,
-                "jouable_en_entier": 10,
-                "partielle": 4,
+                "jouable_en_entier": 12,
+                "partielle": 2,
                 "non_executee": 3
             },
             "copies": 51,
             "copiesByState": {
                 "sans_effet": 0,
-                "jouable_en_entier": 28,
-                "partielle": 11,
+                "jouable_en_entier": 34,
+                "partielle": 5,
                 "non_executee": 12
             }
         },
@@ -77,15 +77,15 @@
             "cards": 16,
             "byState": {
                 "sans_effet": 1,
-                "jouable_en_entier": 7,
-                "partielle": 4,
+                "jouable_en_entier": 8,
+                "partielle": 3,
                 "non_executee": 4
             },
             "copies": 51,
             "copiesByState": {
                 "sans_effet": 2,
-                "jouable_en_entier": 26,
-                "partielle": 12,
+                "jouable_en_entier": 29,
+                "partielle": 9,
                 "non_executee": 11
             }
         },
@@ -93,15 +93,15 @@
             "cards": 15,
             "byState": {
                 "sans_effet": 2,
-                "jouable_en_entier": 4,
-                "partielle": 2,
+                "jouable_en_entier": 5,
+                "partielle": 1,
                 "non_executee": 7
             },
             "copies": 51,
             "copiesByState": {
                 "sans_effet": 7,
-                "jouable_en_entier": 16,
-                "partielle": 6,
+                "jouable_en_entier": 20,
+                "partielle": 2,
                 "non_executee": 22
             }
         },
@@ -109,15 +109,15 @@
             "cards": 16,
             "byState": {
                 "sans_effet": 0,
-                "jouable_en_entier": 8,
-                "partielle": 6,
+                "jouable_en_entier": 11,
+                "partielle": 3,
                 "non_executee": 2
             },
             "copies": 51,
             "copiesByState": {
                 "sans_effet": 0,
-                "jouable_en_entier": 26,
-                "partielle": 20,
+                "jouable_en_entier": 34,
+                "partielle": 12,
                 "non_executee": 5
             }
         },
@@ -141,15 +141,15 @@
             "cards": 17,
             "byState": {
                 "sans_effet": 0,
-                "jouable_en_entier": 6,
-                "partielle": 8,
+                "jouable_en_entier": 12,
+                "partielle": 2,
                 "non_executee": 3
             },
             "copies": 51,
             "copiesByState": {
                 "sans_effet": 0,
-                "jouable_en_entier": 14,
-                "partielle": 27,
+                "jouable_en_entier": 33,
+                "partielle": 8,
                 "non_executee": 10
             }
         }
@@ -223,21 +223,10 @@
             }
         },
         "EB05-016": {
-            "state": "partielle",
+            "state": "jouable_en_entier",
             "effects": 2,
-            "executable": 1,
-            "remainders": [
-                {
-                    "effect": "t0",
-                    "section": "text",
-                    "windows": [
-                        "on_play"
-                    ],
-                    "cause": "moteur",
-                    "missing": "question de règle : un `play` par effet paie-t-il son coût (4.7.1)",
-                    "node": "t0.i0"
-                }
-            ],
+            "executable": 2,
+            "remainders": [],
             "decks": {
                 "robin_dalen_11_12_2026": 4
             }
@@ -285,21 +274,10 @@
             }
         },
         "EB05-047": {
-            "state": "partielle",
+            "state": "jouable_en_entier",
             "effects": 2,
-            "executable": 1,
-            "remainders": [
-                {
-                    "effect": "t1",
-                    "section": "text",
-                    "windows": [
-                        "on_play"
-                    ],
-                    "cause": "moteur",
-                    "missing": "question de règle : un `play` par effet paie-t-il son coût (4.7.1)",
-                    "node": "t1.i0"
-                }
-            ],
+            "executable": 2,
+            "remainders": [],
             "decks": {
                 "koala_hand_cream_11_10_2026": 4
             }
@@ -355,63 +333,30 @@
             }
         },
         "EB05-055": {
-            "state": "partielle",
+            "state": "jouable_en_entier",
             "effects": 2,
-            "executable": 1,
-            "remainders": [
-                {
-                    "effect": "g0",
-                    "section": "trigger",
-                    "windows": [
-                        "trigger"
-                    ],
-                    "cause": "moteur",
-                    "missing": "question de règle : un `play` par effet paie-t-il son coût (4.7.1)",
-                    "node": "g0.i0"
-                }
-            ],
+            "executable": 2,
+            "remainders": [],
             "decks": {
                 "robin_dalen_11_12_2026": 4
             }
         },
         "EB05-056": {
-            "state": "partielle",
+            "state": "jouable_en_entier",
             "effects": 2,
-            "executable": 1,
+            "executable": 2,
             "powerUnknown": true,
-            "remainders": [
-                {
-                    "effect": "g0",
-                    "section": "trigger",
-                    "windows": [
-                        "trigger"
-                    ],
-                    "cause": "moteur",
-                    "missing": "question de règle : un `play` par effet paie-t-il son coût (4.7.1)",
-                    "node": "g0.i0"
-                }
-            ],
+            "remainders": [],
             "decks": {
                 "robin_dalen_11_12_2026": 2
             }
         },
         "EB05-057": {
-            "state": "partielle",
+            "state": "jouable_en_entier",
             "effects": 2,
-            "executable": 1,
+            "executable": 2,
             "powerUnknown": true,
-            "remainders": [
-                {
-                    "effect": "g0",
-                    "section": "trigger",
-                    "windows": [
-                        "trigger"
-                    ],
-                    "cause": "moteur",
-                    "missing": "question de règle : un `play` par effet paie-t-il son coût (4.7.1)",
-                    "node": "g0.i0"
-                }
-            ],
+            "remainders": [],
             "decks": {
                 "robin_dalen_11_12_2026": 4
             }
@@ -647,21 +592,10 @@
             }
         },
         "OP10-082": {
-            "state": "partielle",
+            "state": "jouable_en_entier",
             "effects": 2,
-            "executable": 1,
-            "remainders": [
-                {
-                    "effect": "t1",
-                    "section": "text",
-                    "windows": [
-                        "activate_main"
-                    ],
-                    "cause": "moteur",
-                    "missing": "question de règle : un `play` par effet paie-t-il son coût (4.7.1)",
-                    "node": "t1.i1"
-                }
-            ],
+            "executable": 2,
+            "remainders": [],
             "decks": {
                 "black_teach_sabotee_yp_11_08_2026": 4
             }
@@ -736,21 +670,10 @@
             }
         },
         "OP14-118": {
-            "state": "partielle",
+            "state": "jouable_en_entier",
             "effects": 2,
-            "executable": 1,
-            "remainders": [
-                {
-                    "effect": "g0",
-                    "section": "trigger",
-                    "windows": [
-                        "trigger"
-                    ],
-                    "cause": "moteur",
-                    "missing": "question de règle : un `play` par effet paie-t-il son coût (4.7.1)",
-                    "node": "g0.i0"
-                }
-            ],
+            "executable": 2,
+            "remainders": [],
             "decks": {
                 "robin_dalen_11_12_2026": 3
             }
@@ -777,21 +700,10 @@
             }
         },
         "OP15-088": {
-            "state": "partielle",
+            "state": "jouable_en_entier",
             "effects": 2,
-            "executable": 1,
-            "remainders": [
-                {
-                    "effect": "t1",
-                    "section": "text",
-                    "windows": [
-                        "on_play"
-                    ],
-                    "cause": "moteur",
-                    "missing": "question de règle : un `play` par effet paie-t-il son coût (4.7.1)",
-                    "node": "t1.i0"
-                }
-            ],
+            "executable": 2,
+            "remainders": [],
             "decks": {
                 "koala_hand_cream_11_10_2026": 1
             }
@@ -935,8 +847,8 @@
                         "when_attacking"
                     ],
                     "cause": "moteur",
-                    "missing": "question de règle : un `play` par effet paie-t-il son coût (4.7.1)",
-                    "node": "t0.i0"
+                    "missing": "compte de `` dans une condition",
+                    "node": "t0.i0.c"
                 }
             ],
             "decks": {
@@ -1043,21 +955,10 @@
             }
         },
         "OP16-045": {
-            "state": "partielle",
+            "state": "jouable_en_entier",
             "effects": 2,
-            "executable": 1,
-            "remainders": [
-                {
-                    "effect": "t1",
-                    "section": "text",
-                    "windows": [
-                        "on_play"
-                    ],
-                    "cause": "moteur",
-                    "missing": "question de règle : un `play` par effet paie-t-il son coût (4.7.1)",
-                    "node": "t1.i0"
-                }
-            ],
+            "executable": 2,
+            "remainders": [],
             "decks": {
                 "demonstration-luffy-vert-bleu": 4
             }
@@ -1083,7 +984,7 @@
                         "on_play"
                     ],
                     "cause": "moteur",
-                    "missing": "question de règle : un `play` par effet paie-t-il son coût (4.7.1)",
+                    "missing": "question de règle : un `play` d'une carte de catégorie `card` désigne-t-il un Événement (4.7.1, 2.7.3)",
                     "node": "t0.i1"
                 },
                 {
@@ -1213,7 +1114,7 @@
                         "on_ko"
                     ],
                     "cause": "moteur",
-                    "missing": "question de règle : un `play` par effet paie-t-il son coût (4.7.1)",
+                    "missing": "question de règle : un `play` d'une carte de catégorie `card` désigne-t-il un Événement (4.7.1, 2.7.3)",
                     "node": "t1.i0"
                 }
             ],
@@ -1240,21 +1141,10 @@
             }
         },
         "OP17-015": {
-            "state": "partielle",
+            "state": "jouable_en_entier",
             "effects": 2,
-            "executable": 1,
-            "remainders": [
-                {
-                    "effect": "t1",
-                    "section": "text",
-                    "windows": [
-                        "on_ko"
-                    ],
-                    "cause": "moteur",
-                    "missing": "question de règle : un `play` par effet paie-t-il son coût (4.7.1)",
-                    "node": "t1.i0"
-                }
-            ],
+            "executable": 2,
+            "remainders": [],
             "decks": {
                 "demonstration-ace-rouge": 3
             }
@@ -1515,21 +1405,10 @@
             }
         },
         "OP17-093": {
-            "state": "partielle",
+            "state": "jouable_en_entier",
             "effects": 2,
-            "executable": 1,
-            "remainders": [
-                {
-                    "effect": "t1",
-                    "section": "text",
-                    "windows": [
-                        "on_play"
-                    ],
-                    "cause": "moteur",
-                    "missing": "question de règle : un `play` par effet paie-t-il son coût (4.7.1)",
-                    "node": "t1.i1"
-                }
-            ],
+            "executable": 2,
+            "remainders": [],
             "decks": {
                 "koala_hand_cream_11_10_2026": 3
             }
@@ -1613,21 +1492,10 @@
             }
         },
         "OP17-114": {
-            "state": "partielle",
+            "state": "jouable_en_entier",
             "effects": 2,
-            "executable": 1,
-            "remainders": [
-                {
-                    "effect": "g0",
-                    "section": "trigger",
-                    "windows": [
-                        "trigger"
-                    ],
-                    "cause": "moteur",
-                    "missing": "question de règle : un `play` par effet paie-t-il son coût (4.7.1)",
-                    "node": "g0.i0"
-                }
-            ],
+            "executable": 2,
+            "remainders": [],
             "decks": {
                 "robin_dalen_11_12_2026": 2
             }
@@ -1690,21 +1558,10 @@
             }
         },
         "ST27-003": {
-            "state": "partielle",
+            "state": "jouable_en_entier",
             "effects": 2,
-            "executable": 1,
-            "remainders": [
-                {
-                    "effect": "t1",
-                    "section": "text",
-                    "windows": [
-                        "on_ko"
-                    ],
-                    "cause": "moteur",
-                    "missing": "question de règle : un `play` par effet paie-t-il son coût (4.7.1)",
-                    "node": "t1.i0"
-                }
-            ],
+            "executable": 2,
+            "remainders": [],
             "decks": {
                 "black_teach_sabotee_yp_11_08_2026": 2
             }

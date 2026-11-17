@@ -7,6 +7,7 @@ namespace App\Tests\Plugin\OnePieceCardGame\Game\Resolve;
 use App\Plugin\OnePieceCardGame\Game\DraftRules;
 use App\Plugin\OnePieceCardGame\Game\LiveGame;
 use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
+use App\Plugin\OnePieceCardGame\Game\Resolve\PlayForms;
 use App\Plugin\OnePieceCardGame\Game\State\DonState;
 use App\Plugin\OnePieceCardGame\Game\State\EffectOutcome;
 use App\Plugin\OnePieceCardGame\Game\State\EndCause;
@@ -190,17 +191,21 @@ final class ExecutorTest extends TestCase
     }
 
     /**
-     * EB05-047 « [On Play] You may trash 1 card from your hand: Play up to 1 … from your trash »: skipped in full, the
-     * cause and what is missing said — whether a `play` by an effect pays its cost is a question of rule (fiche 3.6). OP17-086's cost
+     * OP16-048 « [On Play] If your Leader has the {Impel Down} type, draw 1 card and play up to 1 [Prisoner of Impel
+     * Down] card from your hand »: skipped in full, nothing drawn, the cause and what is missing said — whether a `play`
+     * of the category `card` designates an Event is a question of rule (fiche 3.6.1). OP17-086's cost
      * (« You may trash 1 {Elbaph} type card from your hand »), with no such card in hand: not activated (8.3.1.3).
      */
     public function test_a_verb_or_a_cost_the_engine_does_not_execute_is_skipped_whole(): void
     {
-        [$game, $ripley] = ResolveGames::inHand(ResolveGames::atTurnFive(ResolveGames::ROBIN, ResolveGames::KAIDO), 0, 'EB05-047');
-        $done = ResolveGames::play($game, $ripley);
+        $turnFive = ResolveGames::atTurnFive(ResolveGames::ROBIN, ResolveGames::KAIDO);
+        [$game, $buggy] = ResolveGames::inHand($turnFive, 0, 'OP16-048');
+        $hand = $game->state->seat(0)->zone(ZoneKind::Hand)->count();
+        $done = ResolveGames::play($game, $buggy);
         self::assertSame(RequestKind::Main, $done->state->pending?->kind);
+        self::assertSame($hand - 1, $done->state->seat(0)->zone(ZoneKind::Hand)->count(), 'nothing drawn');
         self::assertSame(
-            'question de règle : un `play` par effet paie-t-il son coût (4.7.1)',
+            PlayForms::CARD_QUESTION,
             $this->outcomes($done)[0]['missing'] ?? null,
         );
         self::assertSame('moteur', $this->outcomes($done)[0]['cause'] ?? null);

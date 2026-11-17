@@ -46,6 +46,7 @@ use App\Plugin\OnePieceCardGame\Game\GiveDon\GiveDonSource;
 use App\Plugin\OnePieceCardGame\Game\Play\DiscardCharacterSource;
 use App\Plugin\OnePieceCardGame\Game\Play\PaymentGestures;
 use App\Plugin\OnePieceCardGame\Game\Play\PaySource;
+use App\Plugin\OnePieceCardGame\Game\Play\Placement;
 use App\Plugin\OnePieceCardGame\Game\Play\PlayableCards;
 use App\Plugin\OnePieceCardGame\Game\Play\PlayApplier;
 use App\Plugin\OnePieceCardGame\Game\Play\PlayCardSource;
@@ -123,7 +124,7 @@ final class DraftRules
                 new SetupApplier(),
                 new TurnApplier(),
                 new GiveDonApplier(),
-                new PlayApplier($playable, $cost, new PlayEffects($texts)),
+                new PlayApplier($playable, $cost, new Placement($played = new PlayEffects($texts)), $played),
                 new BattleApplier($rights),
                 new ConcessionApplier(),
                 self::effectAnswers($resolving, $stage, $costs, $readers),

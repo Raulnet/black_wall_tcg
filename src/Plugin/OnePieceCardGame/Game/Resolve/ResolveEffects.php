@@ -196,7 +196,9 @@ final readonly class ResolveEffects implements Procedure
             return $state->withPending(new PendingRequest($seat, RequestKind::Choice, [$current->effect->card]));
         }
         $condition = $instruction->node('condition');
-        if (null !== $condition && !$this->conditions->holds($state, $seat, $condition)) {
+        $target = (string) $instruction->node(Prohibitions::handles($instruction) ? 'actor' : 'target')?->id();
+        $arrived = isset($current->designated[$target]); // 4.10.1: its « si » was read when the clause arrived
+        if (null !== $condition && !$arrived && !$this->conditions->holds($state, $seat, $condition)) {
             return StateResolution::replaced($state, $state->resolution->resolving($current->blocking()));
         }
         $id = (string) $instruction->id();
@@ -213,10 +215,10 @@ final readonly class ResolveEffects implements Procedure
         if ($designated instanceof GameState) {
             return $designated;
         }
-        $target = (string) $instruction->node(Prohibitions::handles($instruction) ? 'actor' : 'target')?->id();
         $state = $this->verbs->apply($state, $designated, $instruction, $designated->designated[$target] ?? []);
+        $next = PlayByEffect::waiting($state) ? $designated : $designated->advanced(); // 3.7.6.1: discard first
 
-        return StateResolution::replaced($state, $state->resolution->resolving($designated->advanced()));
+        return StateResolution::replaced($state, $state->resolution->resolving($next));
     }
 
     /**

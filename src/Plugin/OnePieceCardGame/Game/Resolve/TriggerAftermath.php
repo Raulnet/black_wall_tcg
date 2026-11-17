@@ -19,8 +19,9 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * <a id="apres-le-declenchement"></a>
  * A card held in no zone (`EffectResolution::$outside`) whose effects neither wait in the queue nor resolve any more —
  * executed to the end, skipped with their cause, or not activated — is placed on TOP of its owner's trash (3.5.2). The
- * « indication contraire » of the decks is « play this card »: the verb `play` is fiche 3.6's, so such an effect is
- * skipped today and the card goes to the trash like the others.
+ * « indication contraire » of the decks is « play this card » (`PlayByEffect`): the card leaves no zone for its owner's
+ * Character area (`NoZone::released()`), so this step no longer finds it; an effect skipped or not activated plays
+ * nothing, and its card goes to the trash like the others.
  */
 #[Draft]
 final readonly class TriggerAftermath implements Procedure

@@ -20,6 +20,7 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * (`apply()`), on the seat of the effect (8.4.4.3: with no actor, the player of the effect). The instructions that act
  * on a card of the field (`FieldVerbForms::VERBS`, the predicate `gains`) designate through `FieldTargets` and apply
  * through `FieldVerbs`; a search in the deck (`SearchForms`) through `Search`; `activate` through `EffectActivation`;
+ * `play` through `PlayByEffect`;
  * an invalidation (`negate`, `Negations`) and a prohibition (`cannot attack`, `Prohibitions`) an effect PRODUCES
  * become effects in progress; the three below are this class'.
  *
@@ -50,6 +51,7 @@ final readonly class Verbs
         private EffectActivation $activation,
         private KnockOut $knockOut,
         private GiveDonByEffect $giveDon,
+        private PlayByEffect $play,
     ) {
     }
 
@@ -77,6 +79,9 @@ final readonly class Verbs
         }
         if (EffectActivation::VERB === $instruction->string('verb')) {
             return Pick::exactly(0, [], true);
+        }
+        if (PlayForms::VERB === $instruction->string('verb')) {
+            return $this->play->pick($state, $current, $instruction);
         }
         if (SearchForms::handles($instruction)) {
             return $this->search->pick($state, $current, $instruction);
@@ -117,6 +122,9 @@ final readonly class Verbs
         }
         if (EffectActivation::VERB === $instruction->string('verb')) {
             return $this->activation->apply($state, $current, $instruction);
+        }
+        if (PlayForms::VERB === $instruction->string('verb')) {
+            return $this->play->apply($state, $current, $instruction, $ids);
         }
         if (SearchForms::handles($instruction)) {
             return $this->search->apply($state, $current, $instruction, $ids);

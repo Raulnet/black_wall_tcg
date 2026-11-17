@@ -38,8 +38,9 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * applies to the discard (3.7.6.1.1), so nothing is called between the two. The order read: reveal, pay (2.7.2 names
  * the payment right after the reveal), discard (3.7.6.1), place — the payment is made BEFORE the choice.
  *
- * Each placement ends in `PlayEffects::played()`; the state is left in the Main phase with nothing pending, and
- * `MainRequest` poses `main` again. It refuses (`\DomainException`, with the rule) what the state does not allow.
+ * The placement, the limit of five and the `[Jouée]` windows are `Placement`'s, which the `play` of an effect shares
+ * (`Resolve/PlayByEffect`); an Event's activation stays here. Each placement ends in `PlayEffects::played()`; the
+ * state is left in the Main phase with nothing pending, and `MainRequest` poses `main` again. It refuses (`\DomainException`, with the rule) what the state does not allow.
  */
 #[Draft]
 final readonly class PlayApplier implements FactApplier
@@ -47,6 +48,7 @@ final readonly class PlayApplier implements FactApplier
     public function __construct(
         private PlayableCards $playable,
         private CurrentCost $cost,
+        private Placement $placement,
         private PlayEffects $effects,
     ) {
     }
@@ -103,13 +105,14 @@ final readonly class PlayApplier implements FactApplier
     /** 3.7.6, 3.7.6.1 — placed, or, at five Characters already, kept revealed in the hand until one is discarded. */
     private function character(GameState $state, int $seat, string $cardId): GameState
     {
-        if ($state->seat($seat)->zone(ZoneKind::Character)->count() < 5) {
-            return $this->place($state, $seat, $cardId, ZoneKind::Character);
-        }
-
-        return $state->withPending(new PendingRequest($seat, RequestKind::DiscardCharacter, [$cardId]));
+        return $this->placement->character($state, $seat, $cardId, ZoneKind::Hand);
     }
 
+    /**
+     * 3.7.6.1 — the Character designated goes to the trash, then the card the request is about is placed. While an
+     * effect resolves, the request was posed by its `play` (`Resolve/PlayByEffect`): the discard alone is this fact's,
+     * and the executor places the card when it goes on with that instruction.
+     */
     private function discard(GameState $state, Fact $fact): GameState
     {
         $seat = $fact->seat;
@@ -117,16 +120,12 @@ final readonly class PlayApplier implements FactApplier
         $discarded = self::designated($state->seat($seat), ZoneKind::Character, $fact, '3.7.6.1');
         $played = $pending->about[0]
             ?? throw new \LogicException('A discard_character request is about the card played.');
-        $after = MoveCard::inGame($state, $seat, $discarded->id, ZoneKind::Character, ZoneKind::Trash);
+        $after = Placement::discarded($state, $seat, $discarded->id)->withPending(null);
+        if (null !== $after->resolution->current) {
+            return $after;
+        }
 
-        return $this->place($after->withPending(null), $seat, $played, ZoneKind::Character);
-    }
-
-    private function place(GameState $state, int $seat, string $cardId, ZoneKind $zone): GameState
-    {
-        $state = $state->withSeat(MoveCard::to($state->seat($seat), $cardId, ZoneKind::Hand, $zone, $state->turn));
-
-        return $this->effects->played($state, $seat, $cardId);
+        return $this->placement->placed($after, $seat, $played, ZoneKind::Hand, ZoneKind::Character);
     }
 
     private function activate(GameState $state, int $seat, string $cardId): GameState
@@ -140,12 +139,7 @@ final readonly class PlayApplier implements FactApplier
     /** 3.8.5.1 — the Stage already in place, if any, goes to the trash, then the new one is played. */
     private function stage(GameState $state, int $seat, string $cardId): GameState
     {
-        $current = $state->seat($seat)->zone(ZoneKind::Stage)->cards[0] ?? null;
-        if (null !== $current) {
-            $state = MoveCard::inGame($state, $seat, $current->id, ZoneKind::Stage, ZoneKind::Trash);
-        }
-
-        return $this->place($state, $seat, $cardId, ZoneKind::Stage);
+        return $this->placement->stage($state, $seat, $cardId, ZoneKind::Hand);
     }
 
     /** The first `$count` active DON!! of the cost area, in identity order, are rested (3.9.2: any may pay). */

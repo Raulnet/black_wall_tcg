@@ -19,9 +19,9 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * Character's predecessor and replacing a Stage share.
  *
  * - **Where it lands**: on TOP of the trash (3.5.2, index 0), last in any other zone.
- * - **How**: ACTIVE in an oriented zone (3.7.5, 3.8.4 — « redressées, sauf indication contraire »), with no
- *   orientation elsewhere (4.4.1); face down, the zone fixing the face; `arrivedOnTurn` = the turn given (3.7.4 reads
- *   it).
+ * - **How**: ACTIVE in an oriented zone (3.7.5, 3.8.4 — « redressées, sauf indication contraire »: RESTED when an
+ *   instruction says so, « play … rested »), with no orientation elsewhere (4.4.1); face down, the zone fixing the
+ *   face; `arrivedOnTurn` = the turn given (3.7.4 reads it).
  * - **Its DON!!**: every DON!! the card held is placed in the cost area, RESTED (6.5.5.4) — by
  *   `DonFollowsCard::leaving()`, the one writing of that rule, so that a card leaving the field never leaves a holder
  *   behind.
@@ -49,8 +49,15 @@ final class MoveCard
         return OncePerTurn::leaving(StateEffects::replaced($state, $state->effects->leaving($cardId)), $cardId);
     }
 
-    public static function to(SeatState $seat, string $cardId, ZoneKind $from, ZoneKind $to, int $turn): SeatState
-    {
+    /** `$arrives`: the orientation in an oriented zone — active unless an instruction says otherwise (3.7.5, 3.8.4). */
+    public static function to(
+        SeatState $seat,
+        string $cardId,
+        ZoneKind $from,
+        ZoneKind $to,
+        int $turn,
+        Orientation $arrives = Orientation::Active,
+    ): SeatState {
         $source = $seat->zone($from)->cards;
         $found = array_values(array_filter($source, static fn (CardInstance $card): bool => $card->id === $cardId));
         $card = $found[0] ?? throw new \LogicException(sprintf(
@@ -59,14 +66,30 @@ final class MoveCard
             $seat->seat,
             $from->value,
         ));
-        $moved = $card->withOrientation($to->isOriented() ? Orientation::Active : null)
-            ->withFaceUp(false)
-            ->withArrivedOnTurn($turn);
         $kept = array_values(array_filter($source, static fn (CardInstance $other): bool => $other->id !== $cardId));
-        $target = $seat->zone($to)->cards;
-        $landed = ZoneKind::Trash === $to ? [$moved, ...$target] : [...$target, $moved];
-        $after = $seat->withZone(new CardZone($from, $kept))->withZone(new CardZone($to, $landed));
+
+        $after = self::landed($seat->withZone(new CardZone($from, $kept)), $card, $to, $turn, $arrives);
 
         return DonFollowsCard::leaving($after, $cardId);
+    }
+
+    /**
+     * `$card`, out of every zone of the seat already — taken from one by `to()`, or held in no zone (10.1.5.3, « sauf
+     * indication contraire ») —, lands in `$to`.
+     */
+    public static function landed(
+        SeatState $seat,
+        CardInstance $card,
+        ZoneKind $to,
+        int $turn,
+        Orientation $arrives = Orientation::Active,
+    ): SeatState {
+        $moved = $card->withOrientation($to->isOriented() ? $arrives : null)
+            ->withFaceUp(false)
+            ->withArrivedOnTurn($turn);
+        $target = $seat->zone($to)->cards;
+        $landed = ZoneKind::Trash === $to ? [$moved, ...$target] : [...$target, $moved];
+
+        return $seat->withZone(new CardZone($to, $landed));
     }
 }

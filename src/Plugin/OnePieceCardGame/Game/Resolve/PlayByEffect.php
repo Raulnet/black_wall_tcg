@@ -1,0 +1,128 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\OnePieceCardGame\Game\Resolve;
+
+use App\Plugin\OnePieceCardGame\Entity\OnePieceCardCategory;
+use App\Plugin\OnePieceCardGame\Game\Card\Node;
+use App\Plugin\OnePieceCardGame\Game\Card\PrintedCards;
+use App\Plugin\OnePieceCardGame\Game\Draft;
+use App\Plugin\OnePieceCardGame\Game\Play\Placement;
+use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
+use App\Plugin\OnePieceCardGame\Game\State\CardInstance;
+use App\Plugin\OnePieceCardGame\Game\State\GameState;
+use App\Plugin\OnePieceCardGame\Game\State\Orientation;
+use App\Plugin\OnePieceCardGame\Game\State\ResolvingEffect;
+use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
+
+/**
+ * The instruction `play` of an effect, APPLIED (its forms are `PlayForms`'): the card designated is PLACED in the
+ * Character or the Stage area WITHOUT paying its cost (ADR 0252) — no DON!! rested nor returned, the payment buffer
+ * untouched, no fact of its own: it is written with the activation of the effect. It is not the action of 6.5.3.
+ *
+ * <a id="jouer-par-un-effet"></a>
+ * - **What it designates** (8.4.4, 4.8.1): the player of the effect chooses — a `target` request, « up to 1 » from 0 to
+ *   1 — among the cards of the zone the selector designates there (`CardFilters::candidates()`, the one reading of
+ *   the filters); « this card » is the card of the effect, where its window left it — in no zone for a
+ *   [Déclenchement] (10.1.5.3), in the zone the instruction names otherwise. A card that is not there, or that is
+ *   neither a Character nor a Stage, is no candidate (1.3.2: what cannot be done is not done).
+ * - **The card is « jouée »** (3.7.3, 3.8.3): placed by `Play/Placement`, the writing the action of the Main phase
+ *   shares — active, or rested when the instruction says so (3.7.5); with its turn of arrival (3.7.4: it does not
+ *   attack this turn, unless [Initiative]); its `[Jouée]` effects open (10.2.6.1: « quand la carte est jouée », with
+ *   no distinction of how) and resolve once the effect that played it is resolved (8.6.3).
+ * - **The limit** (3.7.6.1): at five Characters, the player who chose to play it discards one first — the
+ *   `discard_character` request the action poses; `waiting()` says the instruction is not done yet, and the executor
+ *   applies it again once the discard is made.
+ * - **From a secret zone**: a card of the hand goes to an open zone, where both players see it; 11.2.1 reveals a card
+ *   moved from a secret zone to another, which is not this move. The `respond_to_effect` fact names it when it was
+ *   chosen.
+ */
+#[Draft]
+final readonly class PlayByEffect
+{
+    public function __construct(
+        private CardFilters $filters,
+        private PrintedCards $cards,
+        private Placement $placement,
+    ) {
+    }
+
+    /** The `play` of an effect waits for the discard of 3.7.6.1: the executor goes on with it once it is made. */
+    public static function waiting(GameState $state): bool
+    {
+        return RequestKind::DiscardCharacter === $state->pending?->kind;
+    }
+
+    public function pick(GameState $state, ResolvingEffect $current, Node $instruction): Pick
+    {
+        $target = $instruction->node('target');
+        $from = PlayForms::from($instruction);
+        $seat = $current->effect->seat;
+        if (false === $from || null === $target) {
+            return Pick::exactly(0, [], false);
+        }
+        if ('this' === $target->string('owner')) {
+            $card = self::located($state, $seat, $current->effect->card, $from);
+            $placeable = null !== $card && null !== $this->category($card);
+
+            return Pick::exactly(1, $placeable ? [$card->id] : [], false);
+        }
+        if (null === $from) {
+            return Pick::exactly(0, [], false);
+        }
+        $candidates = array_values(array_filter(
+            $this->filters->candidates($state, $seat, $from, $target),
+            fn (string $id): bool => null !== $this->category(self::located($state, $seat, $id, $from)),
+        ));
+        $value = (int) $target->node('quantity')?->int('value');
+
+        return 'up_to_n' === $target->node('quantity')?->string('quantity')
+            ? Pick::upTo($value, $candidates, false)
+            : Pick::exactly($value, $candidates, false);
+    }
+
+    /** @param list<string> $ids the card designated — none, or one (`PlayForms`) */
+    public function apply(GameState $state, ResolvingEffect $current, Node $instruction, array $ids): GameState
+    {
+        $from = PlayForms::from($instruction);
+        if (false === $from) {
+            return $state;
+        }
+        $seat = $current->effect->seat;
+        $arrives = 'rested' === $instruction->string('state') ? Orientation::Rested : Orientation::Active;
+        foreach ($ids as $id) {
+            $category = $this->category(self::located($state, $seat, $id, $from));
+            if (OnePieceCardCategory::Character === $category) {
+                $state = $this->placement->character($state, $seat, $id, $from, $arrives);
+            } elseif (OnePieceCardCategory::Stage === $category) {
+                $state = $this->placement->stage($state, $seat, $id, $from, $arrives);
+            } // else: it left its zone since it was designated, and is not played (1.3.2)
+        }
+
+        return $state;
+    }
+
+    /** The card where the instruction plays it from: a zone of the seat, or no zone (10.1.5.3). */
+    private static function located(GameState $state, int $seat, string $cardId, ?ZoneKind $from): ?CardInstance
+    {
+        $cards = null === $from ? $state->resolution->outside : $state->seat($seat)->zone($from)->cards;
+        foreach ($cards as $card) {
+            if ($card->id === $cardId) {
+                return $card;
+            }
+        }
+
+        return null;
+    }
+
+    /** Character or Stage — the categories placed in a zone (3.7.3, 3.8.3); null for an Event, or no card. */
+    private function category(?CardInstance $card): ?OnePieceCardCategory
+    {
+        $category = null === $card ? null : $this->cards->card($card->cardNumber)->category;
+
+        return in_array($category, [OnePieceCardCategory::Character, OnePieceCardCategory::Stage], true)
+            ? $category
+            : null;
+    }
+}

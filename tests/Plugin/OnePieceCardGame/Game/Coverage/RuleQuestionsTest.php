@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Plugin\OnePieceCardGame\Game\Coverage;
 
 use App\Plugin\OnePieceCardGame\Game\Coverage\RuleQuestions;
+use App\Plugin\OnePieceCardGame\Game\Resolve\PlayForms;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -31,7 +32,7 @@ final class RuleQuestionsTest extends TestCase
             self::assertStringContainsString($label, $sources);
             self::assertTrue(RuleQuestions::isQuestion($label));
         }
-        self::assertTrue(RuleQuestions::isQuestion('question de règle : un `play` par effet paie-t-il son coût'));
+        self::assertTrue(RuleQuestions::isQuestion(PlayForms::CARD_QUESTION));
         self::assertFalse(RuleQuestions::isQuestion('verbe `activate`'));
     }
 }
