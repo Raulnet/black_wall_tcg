@@ -12,8 +12,8 @@ use App\Plugin\OnePieceCardGame\Game\Draft;
  * <a id="ce-que-l-etat-stocke"></a>
  * **Only what nothing re-derives** (E5-5): the zones in their order, active / rested on each card, the DON!! and who
  * holds them, the turn, the active seat, who plays first, the phase (6.1.1), the battle step with attacker and target
- * (7.1), the end (1.2), the effects in progress and the pending request — both places empty until fiches 3.1 and 1.3
- * — and the seed (E5-6). No power, no current cost: they are recomputed on each read.
+ * (7.1), the end (1.2), the effects in progress (empty until fiche 3.1), the ONE pending request (`PendingRequest`,
+ * fiche 1.3) and the seed (E5-6). No power, no current cost: they are recomputed on each read.
  *
  * <a id="le-tampon-n-est-pas-ici"></a>
  * **The payment buffer is NOT part of the state** (ADR 0224): it lives beside it, in `LiveGame`, and is never in a

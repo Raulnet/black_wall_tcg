@@ -6,6 +6,8 @@ namespace App\Tests\Plugin\OnePieceCardGame\Game\State;
 
 use App\Plugin\OnePieceCardGame\Game\Fact\FactKind;
 use App\Plugin\OnePieceCardGame\Game\Fact\PaymentMode;
+use App\Plugin\OnePieceCardGame\Game\Request\ActionKind;
+use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
 use App\Plugin\OnePieceCardGame\Game\State\BattleStep;
 use App\Plugin\OnePieceCardGame\Game\State\CitesRule;
 use App\Plugin\OnePieceCardGame\Game\State\DonState;
@@ -34,6 +36,8 @@ final class RuleCitationTest extends TestCase
         EndCause::class,
         FactKind::class,
         PaymentMode::class,
+        RequestKind::class,
+        ActionKind::class,
     ];
 
     public function test_every_case_cites_an_existing_rule(): void
@@ -56,6 +60,17 @@ final class RuleCitationTest extends TestCase
             $capacity = $zone->capacityRule();
             if (null !== $capacity) {
                 self::assertArrayHasKey($capacity, $rules, $zone->name);
+            }
+        }
+    }
+
+    /** The rules a request answers to, beyond the one that gives it its choice, exist too. */
+    public function test_the_related_rules_of_every_request_exist(): void
+    {
+        $rules = $this->rules();
+        foreach (RequestKind::cases() as $kind) {
+            foreach ($kind->relatedRules() as $rule) {
+                self::assertArrayHasKey($rule, $rules, $kind->name . ' → ' . $rule);
             }
         }
     }

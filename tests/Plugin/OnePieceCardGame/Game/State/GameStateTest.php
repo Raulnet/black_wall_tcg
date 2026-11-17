@@ -9,6 +9,7 @@ use App\Plugin\OnePieceCardGame\Game\Fact\FactKind;
 use App\Plugin\OnePieceCardGame\Game\Fact\PaymentMode;
 use App\Plugin\OnePieceCardGame\Game\LiveGame;
 use App\Plugin\OnePieceCardGame\Game\PaymentBuffer;
+use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
 use App\Plugin\OnePieceCardGame\Game\State\Battle;
 use App\Plugin\OnePieceCardGame\Game\State\BattleStep;
 use App\Plugin\OnePieceCardGame\Game\State\CardZone;
@@ -152,7 +153,7 @@ final class GameStateTest extends TestCase
             ->withFirstPlayer(0)
             ->withTurn(3, 0, Phase::Main)
             ->withBattle(new Battle(BattleStep::Counter, $leader->id, 's1-c00'))
-            ->withPending(new PendingRequest(1));
+            ->withPending(new PendingRequest(1, RequestKind::Counter));
     }
 
     /**

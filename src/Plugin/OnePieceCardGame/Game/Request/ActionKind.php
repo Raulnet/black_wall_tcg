@@ -1,0 +1,146 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\OnePieceCardGame\Game\Request;
+
+use App\Plugin\OnePieceCardGame\Game\Draft;
+use App\Plugin\OnePieceCardGame\Game\State\CitesRule;
+
+/**
+ * What a legal action DOES — the closed vocabulary of the answers, each attached to the one request it answers.
+ *
+ * <a id="le-nom-de-ce-qu-on-refuse"></a>
+ * **An answer that declines a request is named by what it declines or by what it does instead** (« Ne pas bloquer »,
+ * « Ne pas contrer », « Ajouter à ma main », « Garder cette main ») — never « passer », never « ok »: a seat that
+ * reads its offer must know what it gives up. `ActionVocabularyTest` holds it on every value and every label.
+ *
+ * <a id="provisoire"></a>
+ * **The rule fiches settle the grain** of the answers they produce (2.1 → 3.6): a case may be split or added there,
+ * never renamed into a neutral word. The `pay` answers are the least settled — engaging DON!! one by one into the
+ * payment buffer is ADR 0224's reading, and how the payment closes is fiche 2.3's.
+ *
+ * The label is in French, the reference locale of the rulebook (ADR 0180).
+ */
+#[Draft]
+enum ActionKind: string implements CitesRule
+{
+    case KeepHand = 'keep_hand';
+    case RedrawHand = 'redraw_hand';
+    case PlayFirst = 'play_first';
+    case PlaySecond = 'play_second';
+    case PlayCard = 'play_card';
+    case ActivateEffect = 'activate_effect';
+    case GiveDon = 'give_don';
+    case DeclareAttack = 'declare_attack';
+    case EndMainPhase = 'end_main_phase';
+    case AttackTarget = 'attack_target';
+    case Block = 'block';
+    case NoBlock = 'no_block';
+    case CounterCharacter = 'counter_character';
+    case CounterEvent = 'counter_event';
+    case NoCounter = 'no_counter';
+    case RevealTrigger = 'reveal_trigger';
+    case AddToHand = 'add_to_hand';
+    case DiscardCharacter = 'discard_character';
+    case EngageDon = 'engage_don';
+    case ReturnDon = 'return_don';
+    case DeclineCost = 'decline_cost';
+    case ChooseTarget = 'choose_target';
+    case ChooseNothing = 'choose_nothing';
+    case ResolveFirst = 'resolve_first';
+    case ChooseOption = 'choose_option';
+    case DeclineEffect = 'decline_effect';
+
+    public function rule(): string
+    {
+        return match ($this) {
+            self::KeepHand => '5.2.1.6',
+            self::RedrawHand => '5.2.1.6.1',
+            self::PlayFirst, self::PlaySecond => '5.2.1.5',
+            self::PlayCard => '6.5.3.1',
+            self::ActivateEffect => '6.5.4.1',
+            self::GiveDon => '6.5.5.1',
+            self::DeclareAttack => '7.1.1.1',
+            self::EndMainPhase => '6.5.2.1',
+            self::AttackTarget => '7.1.1.2',
+            self::Block => '10.1.4.1',
+            self::NoBlock => '7.1.2.1',
+            self::CounterCharacter => '7.1.3.1.1',
+            self::CounterEvent => '7.1.3.1.2',
+            self::NoCounter => '7.1.3.1',
+            self::RevealTrigger => '10.1.5.1',
+            self::AddToHand => '10.1.5.2',
+            self::DiscardCharacter => '3.7.6.1',
+            self::EngageDon => '8.3.1.5',
+            self::ReturnDon => '10.2.10.1',
+            self::DeclineCost => '8.3.1.4',
+            self::ChooseTarget, self::ChooseOption => '8.4.4',
+            self::ChooseNothing => '8.4.4.1',
+            self::ResolveFirst => '8.6.1.1',
+            self::DeclineEffect => '8.1.2',
+        };
+    }
+
+    /** The one request this answer belongs to: an offer refuses an answer of another request. */
+    public function request(): RequestKind
+    {
+        return match ($this) {
+            self::KeepHand, self::RedrawHand => RequestKind::Mulligan,
+            self::PlayFirst, self::PlaySecond => RequestKind::FirstOrSecond,
+            self::PlayCard, self::ActivateEffect, self::GiveDon, self::DeclareAttack,
+            self::EndMainPhase => RequestKind::Main,
+            self::AttackTarget => RequestKind::AttackTarget,
+            self::Block, self::NoBlock => RequestKind::Block,
+            self::CounterCharacter, self::CounterEvent, self::NoCounter => RequestKind::Counter,
+            self::RevealTrigger, self::AddToHand => RequestKind::Trigger,
+            self::DiscardCharacter => RequestKind::DiscardCharacter,
+            self::EngageDon, self::ReturnDon, self::DeclineCost => RequestKind::Pay,
+            self::ChooseTarget, self::ChooseNothing => RequestKind::Target,
+            self::ResolveFirst => RequestKind::Order,
+            self::ChooseOption, self::DeclineEffect => RequestKind::Choice,
+        };
+    }
+
+    /** True when this answer declines what the request offers — its label then names what is declined. */
+    public function declines(): bool
+    {
+        return in_array($this, [
+            self::KeepHand, self::EndMainPhase, self::NoBlock, self::NoCounter, self::AddToHand,
+            self::DeclineCost, self::ChooseNothing, self::DeclineEffect,
+        ], true);
+    }
+
+    /** The name the screen shows, in the reference locale (fr_FR). */
+    public function label(): string
+    {
+        return match ($this) {
+            self::KeepHand => 'Garder cette main',
+            self::RedrawHand => 'Tout repiocher',
+            self::PlayFirst => 'Jouer en premier',
+            self::PlaySecond => 'Jouer en second',
+            self::PlayCard => 'Jouer cette carte',
+            self::ActivateEffect => 'Activer cet effet',
+            self::GiveDon => 'Donner une DON!!',
+            self::DeclareAttack => 'Attaquer avec cette carte',
+            self::EndMainPhase => 'Fin de la phase Principale',
+            self::AttackTarget => 'Attaquer cette carte',
+            self::Block => 'Bloquer avec cette carte',
+            self::NoBlock => 'Ne pas bloquer',
+            self::CounterCharacter => 'Contrer avec ce Personnage',
+            self::CounterEvent => 'Contrer avec cet Événement',
+            self::NoCounter => 'Ne pas contrer',
+            self::RevealTrigger => 'Révéler et activer',
+            self::AddToHand => 'Ajouter à ma main',
+            self::DiscardCharacter => 'Défausser ce Personnage',
+            self::EngageDon => 'Épuiser cette DON!!',
+            self::ReturnDon => 'Renvoyer cette DON!!',
+            self::DeclineCost => 'Ne pas payer ce coût',
+            self::ChooseTarget => 'Choisir cette cible',
+            self::ChooseNothing => 'Ne rien choisir',
+            self::ResolveFirst => 'Résoudre cet effet d\'abord',
+            self::ChooseOption => 'Choisir cette option',
+            self::DeclineEffect => 'Ne pas activer cet effet',
+        };
+    }
+}

@@ -32,6 +32,7 @@ une classe qui le porte.
 | `Game/State/GameStateInvariants.php` | le vérificateur que les tests de chaque fiche appellent |
 | `Game/Fact/` | le fait enregistré, son paiement, la suite des faits et le contrat `(état, fait) → état` |
 | `Game/LiveGame.php`, `Game/PaymentBuffer.php` | la partie en cours : l'état enregistré, ses faits, et **à côté**, le tampon de paiement |
+| `Game/Request/` | ce que le moteur demande et ce qu'un siège peut répondre : les genres de demande, les actions légales, le contrat de leurs sources ([Les demandes](#demandes)) |
 
 ## Comment l'état est fait
 
@@ -53,8 +54,8 @@ une classe qui le porte.
   quitte le terrain laisse un porteur introuvable, que le vérificateur signale.
 - **Complet** (E5-7) : l'identité et l'ordre des cartes cachées sont gardés, pour qu'une projection par siège soit une
   fonction de plus. Aucune projection ici.
-- **Les places à remplir** sont posées vides et typées : les effets en cours (fiche 3.1), la demande en attente
-  (fiche 1.3).
+- **Les places à remplir** sont posées vides et typées : les effets en cours (fiche 3.1). La demande en attente a sa
+  forme ([Les demandes](#demandes)) ; ce sont les fiches de règle qui l'écrivent.
 
 ## Rien que ce que rien ne redérive
 
@@ -129,10 +130,140 @@ sans fait.
 `served()` rend aux deux sièges l'état et, à côté, le tampon — deux formes, la seconde jamais dans la première.
 `rewind()` revient à l'état après les premiers faits et rend un tampon vide.
 
+## Les demandes et les actions légales
+
+<a id="demandes"></a>
+
+**L'écran rend et envoie, il ne décide rien.** À tout état au repos, le moteur dit **une** demande, le siège qui doit y
+répondre et la liste **complète** de ses actions légales ; l'écran (E6) et la politique d'un siège CPU ne font que
+choisir dans cette liste, et une action hors de la liste est refusée avec la règle qui la refuse. Un état sans demande
+est une partie finie ; un état sans demande ni fin est un état que le moteur n'a pas fini d'avancer.
+
+### Les genres de demande
+
+<a id="genres"></a>
+
+`Game/Request/RequestKind` est le vocabulaire fermé de `awaiting.kind`, et il fait foi sur la spec du plateau (E5-10).
+Chaque valeur cite la règle qui donne le choix au siège, et celles qui le complètent ; `RuleCitationTest` lit les deux
+par le parseur du règlement.
+
+| `kind` | règle | ce qu'elle attend | règles qui la complètent |
+|---|---|---|---|
+| `mulligan` | `5.2.1.6` | garder sa main de départ ou la repiocher entière, le premier joueur d'abord | `5.2.1.6.1` |
+| `first_or_second` | `5.2.1.5` | le joueur désigné annonce s'il joue en premier ou en second | `5.2.1.4` |
+| `main` | `6.5.2` | une action de phase Principale, ou la fin de la phase | `6.5.2.1`, `6.5.3.1`, `6.5.4.1`, `6.5.5.1`, `7.1.1.1` |
+| `attack_target` | `7.1.1.2` | la cible de l'attaque déclarée : le Leader ou un Personnage épuisé adverse | — |
+| `block` | `7.1.2.1` | le joueur attaqué active un `[Bloqueur]` au plus, ou non | `10.1.4.1` |
+| `counter` | `7.1.3.1` | le joueur attaqué contre, autant de fois qu'il le veut, jusqu'à ce qu'il s'arrête | `7.1.3.1.1`, `7.1.3.1.2` |
+| `trigger` | `10.1.5.1` | une carte de Vie à `[Déclenchement]` est prise : la révéler et l'activer, ou l'ajouter à la main | `10.1.5.2`, `7.1.4.1.1.2`, `7.1.4.1.1.3`, `4.6.3`, `8.6.2.1` |
+| `discard_character` | `3.7.6.1` | un sixième Personnage est joué : lequel des cinq part, par les règles | `3.7.6.1.1` |
+| `pay` | `2.7.2` | les DON!! qui règlent un coût, pendant que le tampon les montre ([ADR 0224](../../../../../docs/adr/0224-le-moteur-one-piece-n-enregistre-pas-un-mouvement-de-don-le-fait-enregistre-est-le-jeu-avec-son-paiement.md)) | `2.7.3`, `2.7.4`, `8.3.1.5`, `8.3.1.6`, `10.2.10.1`, `8.4.1.3` |
+| `target` | `8.4.4` | ce qu'un effet qui se résout choisit : cartes, joueurs, autres éléments | `8.4.4.1`, `4.8.1` |
+| `order` | `8.6.1.1` | plusieurs effets d'un même joueur attendent : lequel se résout d'abord | `8.1.3.4.2` |
+| `choice` | `8.1.2` | un effet ou un coût facultatif (« peut », « pouvez »), ou l'une de plusieurs options | `8.3.1.4`, `8.1.3.4.1`, `4.5.4.1` |
+
+**Ce que la demande porte** (`State/PendingRequest`) : son genre, le siège qui répond, `about` — les **identités**
+(`s1-c17`, `s0-d03`, jamais un numéro de carte) de ce sur quoi elle porte et que l'état ne dit pas déjà : la carte de
+Vie prise, la carte qu'on paie, la source de l'effet qui attend — et `amount`, le nombre qu'elle porte quand elle en a
+un (le coût, le X de « jusqu'à X »). Une demande de combat porte sur `GameState::$battle`, sans le recopier. La fiche
+qui produit une demande arrête ce qu'elle y met. La relecture lève sur un genre inconnu, une clef manquante ou une
+identité mal formée.
+
+### `none` n'est pas une demande
+
+<a id="none"></a>
+
+**L'état ne tient qu'une demande, celle du siège qui répond ; le siège qui regarde n'en a pas.** `none` n'est donc pas
+une valeur de `RequestKind` : c'est ce qu'une projection par siège (E6) servira au siège qui n'est pas interrogé. Une
+valeur `none` dans l'état ferait deux demandes là où le règlement n'en pose qu'une ; et `none` ne demande rien, aucune
+règle ne le fonde, il ne pourrait pas citer la sienne comme chaque valeur du vocabulaire. `none` est aussi la seule
+chose qu'un siège reçoit pendant que l'autre décide, quoi qu'il décide — ce que la demande `trigger` exige
+([plus bas](#trigger-cache)).
+
+### L'action légale
+
+<a id="action-legale"></a>
+
+`Game/Request/LegalAction` : un genre (`ActionKind`, rattaché à la seule demande à laquelle il répond, avec sa règle et
+son libellé), ce qu'elle désigne (des identités, dans l'ordre qui compte pour l'action) et une valeur entière
+facultative. **Son identifiant est dérivé de son contenu** — `{genre}`, puis `:` et les identités séparées par `,`,
+puis `=` et la valeur —, jamais numéroté : le même état rend les mêmes identifiants, et l'écran peut composer celui du
+geste qu'il envoie. **L'ordre de la liste est l'ordre des octets de l'identifiant**, jamais une préférence
+([ADR 0065](../../../../../docs/adr/0065-mecanique-de-jeu-et-decision-de-lia-sont-decouplees-et-balisees.md)) ; un refus
+n'est pas rangé en queue.
+
+**Un refus porte le nom de ce qu'on refuse** — « Ne pas bloquer », « Ne pas contrer », « Ajouter à ma main », « Garder
+cette main » —, jamais « passer », jamais « ok » : `ActionVocabularyTest` le tient sur chaque valeur et chaque libellé.
+Le libellé est en français, langue de référence du règlement. Le grain des réponses est celui des fiches de règle, qui
+peuvent scinder ou ajouter un genre, jamais le renommer d'un mot neutre.
+
+Une action légale **n'est pas dans l'état** : l'offre se recalcule à chaque lecture. **Choisie, elle devient un fait**
+(fiche 1.2), qui la nomme par son identifiant.
+
+La forme servie au siège qui répond (`Offer::toArray()`) :
+
+```json
+{"awaiting": {"kind": "block", "seat": 1, "about": [], "amount": null},
+ "legalActions": [
+   {"id": "block:s1-c04", "kind": "block", "label": "Bloquer avec cette carte", "designates": ["s1-c04"], "value": null},
+   {"id": "no_block", "kind": "no_block", "label": "Ne pas bloquer", "designates": [], "value": null}]}
+```
+
+### Le contrat des sources
+
+<a id="contrat"></a>
+
+- **La transition d'une règle écrit la demande** dans l'état (`GameState::withPending()`) quand l'étape qu'elle
+  implémente arrive à un choix.
+- **Une source (`LegalActionSource`) répond à un genre** et rend les actions que SA règle permet au siège interrogé, en
+  lisant la partie en cours (`LiveGame` : la demande `pay` dépend du tampon). Plusieurs sources répondent au même genre
+  sans se connaître : la déclaration d'attaque (`7.1.1.1`) et la fin de la phase Principale (`6.5.2.1`) sont deux
+  sources de `main`.
+- **`LegalActionSources` compose sans connaître aucune règle** : il réunit les sources du genre en attente et rend
+  l'`Offer`, qui trie et refuse une offre vide, un identifiant en double ou une action d'un autre genre. Un genre
+  qu'aucune source ne sert encore lève : c'est un producteur manquant, pas une demande sans réponse.
+- **Une seule définition de « légal »** : `judge()` n'accepte une action que si le siège est celui qu'on interroge et si
+  l'identifiant est dans l'offre recalculée ; sinon il refuse avec la règle de la demande en attente et la raison. Une
+  partie finie refuse par la règle de sa fin.
+
+Une fiche de règle se branche donc en écrivant une transition qui pose la demande et une source qui en rend les
+actions ; elle ne touche ni `Offer` ni `LegalActionSources`.
+
+### Ce que la demande `trigger` ne doit pas trahir
+
+<a id="trigger-cache"></a>
+
+Le siège adverse ne doit pas distinguer « pas de `[Déclenchement]` » de « `[Déclenchement]` refusé » (`10.1.5.2` : la
+carte rejoint la main sans être révélée). Une projection ne cache que ce que l'état lui donne à cacher, ce qui impose à
+la forme de la demande :
+
+- **`about` ne porte que l'identité de la carte de Vie**, jamais un drapeau « a un `[Déclenchement]` » ni le numéro de
+  la carte : la projection renomme une identité cachée, elle ne sait pas effacer un drapeau dont la présence suffit.
+- **Le refus (`add_to_hand`) a la même conséquence publique que la prise d'une carte sans `[Déclenchement]`** : une
+  carte de Vie va à la main, face cachée ; le fait qu'il produit doit pouvoir se projeter à l'identique de la prise
+  simple.
+- **L'existence même de la demande se voit** : si elle ne s'ouvre que pour une carte à `[Déclenchement]`, l'adversaire
+  qui reçoit `none` au lieu de la suite du combat apprend qu'il y en a une. Pour que la projection tienne, ou bien la
+  demande s'ouvre à chaque carte de Vie prise par un dégât — avec la seule action `add_to_hand` quand la carte n'a pas
+  de `[Déclenchement]` —, ou bien la projection retient la suite pour l'adversaire. C'est la fiche qui produit la
+  demande (2.5) qui le tranche.
+
+### Ce que le contrat ne dit pas encore
+
+<a id="demandes-limites"></a>
+
+- **Le refus cite la règle de la demande**, pas celle qui a écarté un geste précis : une offre sait ce qu'elle offre,
+  pas pourquoi elle a laissé un geste dehors (un combat au premier tour, `6.5.6.1`, se refuse par `6.5.2`).
+- **L'abandon (`1.2.3`) se fait « à tout moment »**, par l'un ou l'autre siège : il n'est l'action d'aucune demande, et
+  sa place est une question ouverte.
+- **Le grain des réponses à `pay`** (engager une DON!! à la fois dans le tampon, comment le paiement se clôt) est celui
+  de la fiche 2.3.
+
 ## Les mesures
 
 <a id="mesures"></a>
 
 - ce que les decks en place demandent au moteur : [`decks.md`](decks.md) (fiche 0.1) ;
 - la forme et la taille d'un état : la fiche [E5/1.1](../../../../../docs/tasks/one-piece/E5-moteur/1.1-le-vocabulaire-et-l-etat.md#mesures) ;
+- les demandes et les actions légales : la fiche [E5/1.3](../../../../../docs/tasks/one-piece/E5-moteur/1.3-les-demandes-et-les-actions-legales.md#mesures) ;
 - l'avancement du moteur : le [README de l'étape](../../../../../docs/tasks/one-piece/E5-moteur/README.md), jamais ici.
