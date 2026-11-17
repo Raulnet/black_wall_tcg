@@ -74,7 +74,7 @@ final class TurnTest extends TestCase
         );
     }
 
-    public function test_the_end_of_the_main_phase_is_the_only_answer_and_only_the_active_seat_gives_it(): void
+    public function test_the_end_of_the_main_phase_is_offered_and_only_the_active_seat_gives_it(): void
     {
         $game = TurnGames::setUp(7, TurnGames::ROBIN, TurnGames::KOALA);
         $referee = SetupGames::referee();
@@ -83,7 +83,11 @@ final class TurnTest extends TestCase
 
         $offer = $referee->offer($game);
         self::assertNotNull($offer);
-        self::assertSame(['end_main_phase'], array_map(static fn ($action): string => $action->id, $offer->actions));
+        self::assertSame(
+            ['end_main_phase', sprintf('give_don:s%d-c00=1', $active)],
+            array_map(static fn ($action): string => $action->id, $offer->actions),
+            'its end, and the one DON!! of the first turn to give (6.5.5, fiche 2.4)',
+        );
         self::assertSame('Fin de la phase Principale', $offer->actions[0]->kind->label());
 
         $tries = [[1 - $active, 'end_main_phase'], [$active, 'keep_hand'], [$active, 'end_main_phase:s0-c01']];

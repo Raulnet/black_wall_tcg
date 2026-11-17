@@ -6,6 +6,8 @@ namespace App\Plugin\OnePieceCardGame\Game;
 
 use App\Plugin\OnePieceCardGame\Game\Card\PrintedCards;
 use App\Plugin\OnePieceCardGame\Game\Fact\ComposedFactApplier;
+use App\Plugin\OnePieceCardGame\Game\GiveDon\GiveDonApplier;
+use App\Plugin\OnePieceCardGame\Game\GiveDon\GiveDonSource;
 use App\Plugin\OnePieceCardGame\Game\Procedure\Advance;
 use App\Plugin\OnePieceCardGame\Game\Request\LegalActionSources;
 use App\Plugin\OnePieceCardGame\Game\Setup\DeckCheck;
@@ -40,7 +42,7 @@ final class DraftRules
         $effects = new TurnEffects();
 
         return new Referee(
-            new ComposedFactApplier(new SetupApplier(), new TurnApplier()),
+            new ComposedFactApplier(new SetupApplier(), new TurnApplier(), new GiveDonApplier()),
             new Advance([
                 new ShuffleAndDesignate(),
                 new OpeningHands(),
@@ -51,7 +53,8 @@ final class DraftRules
                 new MainRequest(),
                 new EndPhase($effects),
             ]),
-            new LegalActionSources([new FirstOrSecondSource(), new MulliganSource(), new EndMainPhaseSource()]),
+            new LegalActionSources([new FirstOrSecondSource(), new MulliganSource(), new EndMainPhaseSource(),
+                new GiveDonSource()]),
         );
     }
 

@@ -32,6 +32,7 @@ final class ActionFact
             ActionKind::KeepHand => [FactKind::Mulligan, 'keep'],
             ActionKind::RedrawHand => [FactKind::Mulligan, 'redraw'],
             ActionKind::EndMainPhase => [FactKind::EndMainPhase, null],
+            ActionKind::GiveDon => [FactKind::GiveDon, null],
             default => throw new \LogicException(sprintf(
                 'No fact is built from a `%s` answer yet (%s): its rule fiche writes it.',
                 $action->kind->value,
@@ -39,6 +40,8 @@ final class ActionFact
             )),
         };
 
-        return new Fact($seat, $kind, $action->designates, $option, answers: $action->id);
+        $count = FactKind::GiveDon === $kind ? $action->value : null; // 6.5.5: the n of « give n DON!! », E5-4
+
+        return new Fact($seat, $kind, $action->designates, $option, $count, answers: $action->id);
     }
 }

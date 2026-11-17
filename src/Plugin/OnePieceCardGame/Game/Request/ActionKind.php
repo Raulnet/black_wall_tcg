@@ -121,7 +121,7 @@ enum ActionKind: string implements CitesRule
             self::PlaySecond => 'Jouer en second',
             self::PlayCard => 'Jouer cette carte',
             self::ActivateEffect => 'Activer cet effet',
-            self::GiveDon => 'Donner une DON!!',
+            self::GiveDon => 'Donner des DON!! à cette carte',
             self::DeclareAttack => 'Attaquer avec cette carte',
             self::EndMainPhase => 'Fin de la phase Principale',
             self::AttackTarget => 'Attaquer cette carte',

@@ -37,7 +37,8 @@ une classe qui le porte.
 | `Game/Procedure/` | les pas que le règlement impose sans choix, et « avancer » ([La boucle](#avancer)) |
 | `Game/Chance.php` | la seule source de hasard, à la graine ([Le hasard](#hasard)) |
 | `Game/Card/` | le port vers le corpus : ce qu'une carte imprime, par numéro, sans base ([Le corpus](#corpus)) |
-| `Game/Move/` | les déplacements que plusieurs règles partagent (piocher) |
+| `Game/Move/` | les déplacements que plusieurs règles partagent (piocher, les DON!! qui suivent la carte) |
+| `Game/GiveDon/` | donner des DON!!, `6.5.5` ([Donner des DON!!](#donner-des-don)) |
 | `Game/Setup/` | la mise en place, `5.2.1` ([La mise en place](#mise-en-place)) |
 | `Game/Turn/` | le tour, `6.2` → `6.6`, et ce que « premier tour » veut dire ([Le tour](#tour)) |
 
@@ -387,6 +388,28 @@ est une condition de défaite (`1.2.1.1.2`, `9.2.1.2`) que le traitement des rè
 `SeatState::zone(ZoneKind::Deck)->count()` à zéro ; une fois écrit, il clôt la partie dès que la dernière carte est
 piochée (`9.1.2`). `Move/Draw` lève toujours sur un deck trop court : c'est l'appelant qui sait ce qui est possible.
 
+## Donner des DON!!
+
+<a id="donner-des-don"></a>
+
+`6.5.5`, sous `Game/GiveDon/` et `Game/Move/`. **Donner est une action, donc un fait**
+([ADR 0224](../../../../../docs/adr/0224-le-moteur-one-piece-n-enregistre-pas-un-mouvement-de-don-le-fait-enregistre-est-le-jeu-avec-son-paiement.md)) :
+il ne passe jamais par le tampon de paiement.
+
+| règle | où | ce qui se passe |
+|---|---|---|
+| `6.5.5.1`, `6.5.5.3` | `GiveDonSource` (source de `main`) | une action par destinataire — le Leader, chaque Personnage du siège interrogé — et par nombre *n*, de 1 au nombre de ses DON!! redressées en zone de Coût : `give_don:s0-c00=3`, le destinataire désigné, *n* en valeur (E5-4). Rien hors de sa phase Principale ; rien pendant une demande `pay`, qui n'interroge pas les sources de `main` |
+| `6.5.5.1`, `4.4.2` | `GiveDonApplier`, la ligne `give_don` d'`ActionFact` | le fait `give_don` (`cards` = le destinataire, `count` = *n*) donne les *n* premières DON!! redressées dans l'ordre des identités (`3.9.2`) : chacune passe à l'état « donnée », ni redressée ni épuisée, avec son porteur. Il refuse, avec la règle, un siège qui n'est pas interrogé ou hors de sa phase Principale (`6.5.2`), un destinataire qui n'est pas son Leader ou un de ses Personnages (`6.5.5.1`), plus de DON!! que de redressées (`6.5.5.3`) |
+| `6.5.5.4` | `Move/DonFollowsCard::leaving(siège, carte)` | les DON!! données à une carte qui quitte sa zone vont en zone de Coût, épuisées |
+| `6.2.3`, `6.2.4` | `Turn/RefreshPhase` | à la Recharge de leur propriétaire, elles reviennent épuisées, puis se redressent ([Le tour](#tour)) |
+
+<a id="les-don-suivent-la-carte"></a>
+
+**Toute règle qui fait quitter sa zone à une carte du Leader ou de Personnage appelle `DonFollowsCard::leaving()`**
+sur le siège qui la possède — le K.O., la défausse au sixième Personnage, un effet qui déplace une carte. Un
+déplacement qui l'oublie laisse un porteur hors du terrain, que `GameStateInvariants` signale. La puissance que les DON!!
+données apportent pendant le tour de leur propriétaire (`6.5.5.2`) se lit et ne se stocke pas ([plus haut](#rien-de-derive)).
+
 ## Les mesures
 
 <a id="mesures"></a>
@@ -396,4 +419,5 @@ piochée (`9.1.2`). `Move/Draw` lève toujours sur un deck trop court : c'est l'
 - les demandes et les actions légales : la fiche [E5/1.3](../../../../../docs/tasks/one-piece/E5-moteur/1.3-les-demandes-et-les-actions-legales.md#mesures) ;
 - la mise en place, sa suite de demandes et de faits : la fiche [E5/2.1](../../../../../docs/tasks/one-piece/E5-moteur/2.1-la-mise-en-place.md#mesures) ;
 - le tour, ses faits et la taille de l'état : la fiche [E5/2.2](../../../../../docs/tasks/one-piece/E5-moteur/2.2-le-tour.md#mesures) ;
+- donner des DON!!, la taille de l'offre et les faits par tour : la fiche [E5/2.4](../../../../../docs/tasks/one-piece/E5-moteur/2.4-donner-des-don.md#mesures) ;
 - l'avancement du moteur : le [README de l'étape](../../../../../docs/tasks/one-piece/E5-moteur/README.md), jamais ici.

@@ -56,7 +56,7 @@ final class SetupTest extends TestCase
             self::assertSame(45 - $life, $seat->zone(ZoneKind::Deck)->count());
         }
         self::assertSame(3, $game->log->count());
-        $this->assertAsked($game, RequestKind::Main, ['end_main_phase']);
+        $this->assertAsked($game, RequestKind::Main, ['end_main_phase', sprintf('give_don:s%d-c00=1', $chooser)]);
         self::assertSame($chooser, $this->asked($game)->seat, 'the turn takes over: the first player\'s Main phase');
     }
 
