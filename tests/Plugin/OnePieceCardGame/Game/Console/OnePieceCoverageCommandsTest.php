@@ -1,0 +1,58 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Plugin\OnePieceCardGame\Game\Console;
+
+use Symfony\Bundle\FrameworkBundle\Console\Application;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Tester\CommandTester;
+
+/**
+ * Fiche 4.2 — `onepiece:game:skipped` and `onepiece:engine:coverage` are registered although they live under `Game/`;
+ * the first plays its games and writes nothing, the second's guard is green on the tracked ledger.
+ */
+final class OnePieceCoverageCommandsTest extends KernelTestCase
+{
+    public function test_the_report_of_a_game_is_json_with_its_sections(): void
+    {
+        $tester = self::tester('onepiece:game:skipped');
+        $tester->execute(['--deck1' => 'black_teach_sabotee_yp_11_08_2026', '--deck2' => 'robin_dalen_11_12_2026',
+            '--runs' => '1', '--turns' => '6', '--format' => 'json']);
+
+        self::assertSame(Command::SUCCESS, $tester->getStatusCode(), $tester->getDisplay());
+        $report = json_decode($tester->getDisplay(), true);
+        self::assertIsArray($report);
+        self::assertSame(1, $report['games']);
+        foreach (['questions', 'byCause', 'singletons', 'cards', 'unknownPowers', 'unknownCosts', 'blind'] as $key) {
+            self::assertArrayHasKey($key, $report);
+        }
+    }
+
+    public function test_a_lone_deck_or_an_unknown_format_is_refused(): void
+    {
+        $tester = self::tester('onepiece:game:skipped');
+        self::assertSame(Command::INVALID, $tester->execute(['--deck1' => 'robin_dalen_11_12_2026']));
+        self::assertSame(Command::INVALID, $tester->execute(['--format' => 'yaml']));
+        self::assertSame(Command::INVALID, self::tester('onepiece:engine:coverage')->execute(['--view' => 'nope']));
+    }
+
+    public function test_the_guard_is_green_on_the_tracked_ledger_and_the_ast_view_is_json(): void
+    {
+        $check = self::tester('onepiece:engine:coverage');
+        $check->execute(['--check' => true]);
+        self::assertSame(Command::SUCCESS, $check->getStatusCode(), $check->getDisplay());
+
+        $view = self::tester('onepiece:engine:coverage');
+        $view->execute(['--view' => 'ast', '--format' => 'json']);
+        $cards = json_decode($view->getDisplay(), true);
+        self::assertIsArray($cards);
+        self::assertStringStartsWith('make onepiece-ast-ledger', $cards[0]['ledger']);
+    }
+
+    private static function tester(string $name): CommandTester
+    {
+        return new CommandTester((new Application(self::bootKernel()))->find($name));
+    }
+}

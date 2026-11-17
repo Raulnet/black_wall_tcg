@@ -32,6 +32,9 @@ final readonly class PlayEffects
     public const string ON_PLAY = 'on_play';
     public const string MAIN = 'main';
 
+    /** What a skip names when several effects of one player open together (8.6.1.1): `order` is not written. */
+    public const string ORDER = 'ordre de plusieurs effets d\'un joueur ouverts ensemble (8.6.1.1, demande `order`)';
+
     public function __construct(private CompiledTexts $texts)
     {
     }
@@ -57,7 +60,7 @@ final readonly class PlayEffects
             $resolution = $resolution->noting(EffectOutcome::skipped(
                 $queued,
                 EffectOutcome::CAUSE_ENGINE,
-                'ordre de plusieurs effets d\'un joueur ouverts ensemble (8.6.1.1, demande `order`)',
+                self::ORDER,
             ));
         }
 

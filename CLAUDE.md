@@ -201,6 +201,8 @@ make onepiece-keywords-discover                                   # the vocabula
 make onepiece-keywords-long-forms                                 # the cards printing a declared keyword long form, and its neighbours
 php bin/console onepiece:game:draft --deck1=… --deck2=… --seed=7 --runs=10 --dry-run   # Draft engine, CPU vs CPU, in memory
 make onepiece-game-draft ARGS="--deck1=… --deck2=…"               # its trace in var/onepiece/games/, same seed same bytes
+make onepiece-game-skipped ARGS="--format=markdown"              # what those games did not execute, by cause and capability
+make onepiece-engine-coverage ARGS="--check"                     # the tracked engine ledger, card by card, no game
 make onepiece-ast-verify                                          # recompiles the corpus, checks both tracked coverage files
 make onepiece-ast-census ARGS="--family=verbs"                   # the printed forms of the English text, from its cache
 php bin/console onepiece:ast:generate --set=OP-01 --dry-run        # one CardAst artifact per number, from the tracked corpus

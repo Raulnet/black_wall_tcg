@@ -70,18 +70,28 @@ final readonly class CurrentKeywords
 
     private function carries(CompiledEffect $effect, EffectKeyword $keyword): bool
     {
+        return in_array($keyword->value, self::carried($effect) ?? [], true);
+    }
+
+    /**
+     * The keywords `$effect` CARRIES — a permanent effect of the text written as the keyword alone, read in full, with
+     * no condition and no instruction — in printed order; null when it is not such an effect. The one reading of
+     * « carried », which `has()` and the engine's ledger (`Coverage/EffectReading`) both ask.
+     *
+     * @return list<string>|null
+     */
+    public static function carried(CompiledEffect $effect): ?array
+    {
         $node = $effect->node;
         if (CompiledEffect::TEXT !== $effect->section || self::PERMANENT !== $node->string('category')
             || null !== $node->firstUnread() || null !== $node->node('condition') || [] !== $effect->instructions()) {
-            return false;
-        }
-        foreach ($node->nodes('effectKeywords') as $printed) {
-            if ($keyword->value === $printed->string('keyword')) {
-                return true;
-            }
+            return null;
         }
 
-        return false;
+        return array_values(array_filter(array_map(
+            static fn (Node $printed): ?string => $printed->string('keyword'),
+            $node->nodes('effectKeywords'),
+        ), static fn (?string $keyword): bool => null !== $keyword));
     }
 
     /** The conditions of the effect, by THE one reading of them (`Cost/Restrictions`). */

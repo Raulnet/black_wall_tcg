@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails onepiece-game-create onepiece-cards-import onepiece-decks-import rules-import rules-import-all rules-index rules-check docs-check tasks-index tasks-check checklist context-size context-check check-anchors rules-diff rules-impact rules-convert moteur-index moteur-check decks-import test test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-index deck-index-check deck-analyse deck-baseline deck-position kpi-coverage scenario-agreement effects-coverage mechanics-backlog game-measure game-simulate ai-optimize keywords-discover onepiece-keywords-discover onepiece-keywords-long-forms onepiece-ast-census onepiece-ast-generate onepiece-ast-report onepiece-ast-coverage onepiece-ast-coverage-check onepiece-ast-ledger onepiece-ast-verify onepiece-index-build onepiece-game-draft keywords-long-forms js js-install js-check js-test js-e2e js-e2e-full e2e-server e2e-server-stop
+.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails onepiece-game-create onepiece-cards-import onepiece-decks-import rules-import rules-import-all rules-index rules-check docs-check tasks-index tasks-check checklist context-size context-check check-anchors rules-diff rules-impact rules-convert moteur-index moteur-check decks-import test test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-index deck-index-check deck-analyse deck-baseline deck-position kpi-coverage scenario-agreement effects-coverage mechanics-backlog game-measure game-simulate ai-optimize keywords-discover onepiece-keywords-discover onepiece-keywords-long-forms onepiece-ast-census onepiece-ast-generate onepiece-ast-report onepiece-ast-coverage onepiece-ast-coverage-check onepiece-ast-ledger onepiece-ast-verify onepiece-index-build onepiece-game-draft onepiece-game-skipped onepiece-engine-coverage keywords-long-forms js js-install js-check js-test js-e2e js-e2e-full e2e-server e2e-server-stop
 
 GAME ?= riftbound
 # Les quatre domaines de `phpunit.dist.xml`, listés ici parce que `test-suites-check` les
@@ -379,6 +379,19 @@ onepiece-index-build: ## Build the One Piece effect index by family from the Car
 # nommé), une limite de tours qui arrête une partie sans fin en le disant. Même graine, mêmes octets.
 onepiece-game-draft: ## Play One Piece Draft games CPU vs CPU (ARGS="--deck1=… --deck2=… --seed=7 --runs=10 --dry-run")
 	docker compose exec php php bin/console onepiece:game:draft $(ARGS)
+
+## onepiece-game-skipped: Ce que des parties One Piece du moteur Draft n'ont pas exécuté (one-piece E5/4.2)
+# Joue ses parties en mémoire (les sept paires du protocole, graines 1 à 10, par défaut) et n'écrit rien : par cause
+# (`ast`, `moteur`), par manque au grain de la capacité, par carte, les questions de règle en tête. Un rapport, aucun seuil.
+onepiece-game-skipped: ## What One Piece Draft games did not execute (ARGS="--deck1=… --deck2=… --runs=10 --format=markdown")
+	docker compose exec php php bin/console onepiece:game:skipped $(ARGS)
+
+## onepiece-engine-coverage: Le registre SUIVI du moteur One Piece, carte par carte, sans jouer (one-piece E5/4.2)
+# `resources/engine-coverage/one_piece.json` : l'état de chaque carte des listes de `Resources/Decks/` et ses restes.
+# Sans ARGS il écrit ; ARGS="--check" est le garde (rouge sur une carte qui a bougé) ; "--view=ast", "--view=singletons",
+# "--card=…", "--corpus" posent une question et n'écrivent rien. Aucun seuil ; câblé nulle part.
+onepiece-engine-coverage: ## The tracked One Piece engine ledger, card by card (ARGS="--check", "--view=ast", "--corpus")
+	docker compose exec php php bin/console onepiece:engine:coverage $(ARGS)
 
 ## keywords-long-forms: Les cartes qui écrivent la définition d'un mot-clef sans le porter
 # Le JUMEAU du précédent, et le cas symétrique : un set arrive avec un mot-clef qui REBAPTISE

@@ -43,7 +43,8 @@ une classe qui le porte.
 | `Game/Turn/` | le tour, `6.2` → `6.6`, et ce que « premier tour » veut dire ([Le tour](#tour)) |
 | `Game/Play/` | jouer une carte en la payant, `6.5.3` et `2.7` ([Jouer une carte](#jouer)) |
 | `Game/Policy/` | le contrat d'une politique de siège CPU et `random_legal` ([Jouer une partie](#jouer-une-partie)) |
-| `Game/Run/`, `Game/Console/` | une partie jouée en mémoire, sa trace, et la commande `onepiece:game:draft` ([Jouer une partie](#jouer-une-partie)) |
+| `Game/Run/`, `Game/Console/` | une partie jouée en mémoire, sa trace, et les commandes `onepiece:game:draft`, `onepiece:game:skipped` et `onepiece:engine:coverage` ([Jouer une partie](#jouer-une-partie), [Ce que le moteur n'exécute pas](#ce-que-le-moteur-n-execute-pas)) |
+| `Game/Coverage/` | le registre statique du moteur, carte par carte, et le rapport de ce que des parties n'ont pas exécuté ([Ce que le moteur n'exécute pas](#ce-que-le-moteur-n-execute-pas)) |
 | `Game/Battle/` | le combat en cinq étapes, `7.1`, la lecture de la puissance, le blocage, le `[Déclenchement]` et l'étape de Contre ([Le combat](#combat), [Les mots-clefs](#mots-clefs), [L'étape de Contre](#contre)) |
 | `Game/Effect/` | la valeur dérivée, la lecture des mots-clefs d'effet, les effets permanents lus et les `Count` comptés, et la composition de ces lecteurs (`Readers`) ([Les effets en cours](#effets-en-cours), [Les mots-clefs](#mots-clefs)) |
 | `Game/Resolve/` | l'exécuteur d'effets : la vérification, l'ordre de résolution, les conditions, les verbes, ce qu'un effet désigne sur le terrain, les réponses à un effet qui demande ([L'exécuteur](#executeur), [Le terrain](#terrain)) |
@@ -1032,6 +1033,68 @@ manque — bruts, et par effet distinct, carte, effet et manque, `skippedDistinc
 effet sauté à chaque attaque ne noie pas le classement —, les cartes dont un effet s'est exécuté). **Aucune horloge, aucun chemin absolu, aucune durée** : deux lancements aux mêmes entrées
 écrivent les mêmes octets ; les durées s'affichent, elles ne s'écrivent pas.
 
+## Ce que le moteur n'exécute pas
+
+<a id="ce-que-le-moteur-n-execute-pas"></a>
+
+Deux vues, l'une sans partie, l'autre sur des parties jouées, qui ne confondent jamais les deux causes d'un saut
+([Les causes](#les-causes)) : `ast` — ce que le compilateur n'a pas lu ou n'écrit pas — et `moteur` — ce que le moteur
+n'exécute pas encore, ou une question de règle ouverte. Aucun seuil, aucun verdict sur un deck.
+
+<a id="registre-du-moteur"></a>
+
+**Le registre du moteur, carte par carte, sans jouer** (`onepiece:engine:coverage`, `make onepiece-engine-coverage`) —
+le pendant du [registre du compilateur](../ast/README.md#registre). Pour chaque carte des listes de `Resources/Decks/`
+(`--corpus` : tout le corpus, jamais écrit), ce que le moteur ferait de chacun de ses effets, lu par
+`Coverage/EffectReading` avec **les lecteurs de l'exécuteur** : `Resolve/EffectCheck` pour un effet automatique ou
+activé, `Effect/PermanentReading` pour un permanent, `Effect/CurrentKeywords::carried()` pour un mot-clef porté seul ; un
+remplacement n'est jamais exécutable. S'y ajoute seulement ce qu'une partie décide par l'endroit où un effet s'ouvre :
+la **fenêtre** — celles que le moteur ouvre, pour les catégories de carte qu'il ouvre (`EffectReading::OPENED`) ; toute
+autre, `[En cas de KO]` ou un événement que le compilateur nomme par son prédicat, est un manque `moteur` — et
+l'**ordre** — deux effets d'une même carte ouverts ensemble sont sautés (`8.6.1.1`). Un état par carte, vocabulaire
+fermé (`Coverage/CardState`) : `sans_effet`, `jouable_en_entier`, `partielle`, `non_executee`, et ses restes un par un
+(effet, fenêtres, cause, manque, nœud, et pour un reste `ast` le texte du nœud). Ce que la carte imprime à côté : un
+coût « - » (`costUnknown`, la carte n'est pas offerte) et une puissance « - » (`powerUnknown`, hors combat), jamais
+dans l'état.
+
+Le fichier suivi est `resources/engine-coverage/one_piece.json`, clefé par le slug du jeu : par carte son état, ses
+restes et ses exemplaires par deck ; le compte par état — cartes distinctes et exemplaires — au total, par groupe (listes
+réelles, démonstrations) et par deck ; sans horloge ni chemin, deux écritures aux mêmes octets. `--check` n'écrit rien
+et nomme chaque carte qui a bougé (sortie non nulle). Il n'est câblé dans aucun garde. `--view` pose une question sans
+écrire : `missing` (ce qui manque au grain de la capacité, avec les effets, les cartes et les exemplaires), `singletons`
+(un manque porté par une seule carte : les mécaniques uniques), `ast` (les cartes dont un reste est de cause `ast`, par
+exemplaires joués, le texte non lu et la ligne du registre du compilateur, `make onepiece-ast-ledger ARGS="--card=…"`),
+`cards` ; `--card` en lit une.
+
+**Hors du registre statique**, parce qu'une partie les décide : `Resolve/Interference` (ce qu'une **autre** carte en
+jeu fait à l'effet), deux effets de cartes **différentes** ouverts ensemble, les conditions et le coût que la règle lit
+à l'ouverture — une règle qui refuse n'est pas un manque.
+
+<a id="rapport-des-parties"></a>
+
+**Le rapport de ce que des parties n'ont pas exécuté** (`onepiece:game:skipped`, `make onepiece-game-skipped`) **joue
+ses parties lui-même** aux graines données, sans rien écrire — par défaut les sept paires du protocole de mesure (chaque
+paire des listes réelles et les deux démonstrations), graines 1 à 10, 200 tours, la politique par défaut : les mêmes
+parties que `onepiece:game:draft`. Il ne lit pas les traces : une trace garde les sauts, pas ce que chaque carte a
+exécuté ni la règle qui a tenu un effet, et les y ajouter déplacerait les octets de chaque trace. Ce qu'il rend, en
+texte, markdown ou json (`Coverage/SkipReport`) :
+
+- **les questions de règle ouvertes, en tête** (`Coverage/RuleQuestions`) : un manque dont le libellé commence par
+  « question de règle », ceux que les documents du moteur nomment comme tels sans ce préfixe — lus, jamais renommés —, et
+  la puissance « - » ; chacune avec ses sauts bruts, ses effets distincts, ses cartes et ses parties ;
+- **par cause, puis par manque au grain de la capacité** : les sauts bruts, les effets distincts (carte et effet), les
+  activations non offertes, les cartes, les fenêtres, les parties touchées et, pour un saut d'`Interference`, la carte
+  **en jeu** qui l'a causé (`causedBy`, lu dans le nœud « numéro identifiant » du saut) ;
+- **les singletons** : les manques d'une seule carte ;
+- **par carte** : ses effets exécutés, sautés (cause et manque), non activés (la règle), ses activations non offertes —
+  seulement les cartes qui ont un saut ou une activation non offerte ; celles dont tout effet rencontré s'est exécuté
+  sont nommées à part ;
+- **hors combat et hors jeu** : les cartes à la puissance « - » et au coût « - », avec leurs apparitions ;
+- **ce qu'il ne voit pas**, écrit dans sa sortie : un effet exécuté et faux (seule la relecture « texte → moteur » des
+  fiches le voit), un effet jamais rencontré (le registre statique le voit), une carte jamais piochée.
+
+Il sort en erreur seulement si une partie s'arrête sur un défaut du moteur.
+
 ## Les mesures
 
 <a id="mesures"></a>
@@ -1052,4 +1115,5 @@ effet sauté à chaque attaque ne noie pas le classement —, les cartes dont un
 - les coûts d'effet, l'activation et l'offre d'un `DON!! −X` : la fiche [E5/3.4](../../../../../docs/tasks/one-piece/E5-moteur/3.4-les-couts-d-effet-et-l-activation.md#mesures) ;
 - les verbes du terrain, les permanents lus et les cartes exécutées : la fiche [E5/3.6](../../../../../docs/tasks/one-piece/E5-moteur/3.6-les-verbes-restants-des-decks.md#mesures) ;
 - les demandes `counter`, les Contres, les combats qu'un Contre a retournés et les tours par partie : la fiche [E5/3.5](../../../../../docs/tasks/one-piece/E5-moteur/3.5-l-etape-de-contre.md#mesures) ;
+- le registre statique du moteur et ce que les sept paires n'ont pas exécuté : la fiche [E5/4.2](../../../../../docs/tasks/one-piece/E5-moteur/4.2-ce-qu-une-partie-n-a-pas-execute.md#mesures) ;
 - l'avancement du moteur : le [README de l'étape](../../../../../docs/tasks/one-piece/E5-moteur/README.md), jamais ici.
