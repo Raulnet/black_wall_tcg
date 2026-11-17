@@ -34,7 +34,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * | `base_cost`, `base_power` | the number as printed, or the base an effect in progress sets (the highest) | 4.9.2 |
  * | `state` | `rested` / `active`: the card's orientation — on the field only | 4.4.1 |
  * | `name` | the English name the corpus prints, equal (the artefact's references are English, ADR 0208) | 2.1.2 |
- * | `other_than` | a name: the English name printed is another one | 2.1.2 |
+ * | `name` of a list | `value.any`, « [King], [Queen], or [Jack] »: the English name printed is ONE of them | 2.1.2 |
+ * | `other_than` | a name (or a list): the English name printed is another one | 2.1.2 |
  * | `other_than`, no value | « other than this Character »: not the card the effect comes from | 8.4.4.3 |
  * | `type` | one of the English types printed, equal | 2.4 |
  * | `type_including` | one of the English types printed CONTAINS the quoted text | 2.4.3.1 |
@@ -78,16 +79,6 @@ final readonly class CardFilters
         'stage_card' => OnePieceCardCategory::Stage,
     ];
 
-    /**
-     * <a id="nom-seul"></a>
-     * A selector that is a NAME alone — « If you have [Antlerkov] », « Up to 1 of your [Buggy] gains … »: no category,
-     * no zone. 2.1.2 says which cards « [X] » designates, never where they are; 2.2.3.1 and 2.2.4.1 place a « Leader »
-     * and a « Personnage », not a name. Reading it on the field, in the hand or anywhere changes what the effect does:
-     * an open question of rule, the effect skipped.
-     */
-    public const string NAME_ONLY = 'question de règle : la zone d\'une carte désignée par son seul nom, « [X] » sans '
-        . 'catégorie ni zone (2.1.2)';
-
     private const array NUMBERS = ['cost', 'power', 'base_cost', 'base_power'];
     private const array COMPARATORS = [null, 'or_less', 'or_more', 'equal'];
     private const array NAMED = ['name', 'other_than'];
@@ -116,7 +107,8 @@ final readonly class CardFilters
         }
         $read = ['id', 'resolved', 'source', 'filter', 'comparator', 'value', 'negated'];
         $extra = array_diff($filter->filled(), $read);
-        if ([] !== $extra || null === self::wanted($filter)) {
+        $known = in_array($name, self::NAMED, true) ? null !== self::names($filter) : null !== self::wanted($filter);
+        if ([] !== $extra || !$known) {
             return sprintf('filtre `%s`', '' === $name ? '?' : $name);
         }
         $onField = null === $zone;
@@ -160,7 +152,14 @@ final readonly class CardFilters
         return $plain && 'other_than' === $filter->string('filter') && null === ($filter->data['value'] ?? null);
     }
 
-    /** Whether `$selector` designates by a name alone: no category, no zone, a `name` filter (`NAME_ONLY`). */
+    /**
+     * <a id="nom-seul"></a>
+     * Whether `$selector` designates by a NAME alone — « If you have [Antlerkov] », « Up to 1 of your [Buggy] gains
+     * … »: no category, no zone of its own, a `name` filter. 2.1.2 says which cards « [X] » designates, of any
+     * category; ADR 0256 says WHERE: on the field (3.1.2 — the Leader, Character and Stage areas hold the cards of the
+     * field, the cost area its DON!!), in a condition as in a target (`Conditions`, `FieldTargets`). A `from` of its
+     * instruction names another zone (« Play up to 1 [King] … from your hand », `PlayForms`).
+     */
     public static function nameOnly(Node $selector): bool
     {
         $names = array_filter(
@@ -249,8 +248,8 @@ final readonly class CardFilters
 
         return match ($name) {
             'state' => $card->orientation === Orientation::from((string) $wanted),
-            'name' => $printed->name === $wanted,
-            'other_than' => $printed->name !== $wanted,
+            'name' => in_array($printed->name, self::names($filter) ?? [], true),
+            'other_than' => !in_array($printed->name, self::names($filter) ?? [], true),
             'type' => in_array($wanted, $printed->types, true),
             'type_including' => [] !== array_filter(
                 $printed->types,
@@ -299,7 +298,29 @@ final readonly class CardFilters
         return [] === $bases ? $printed : max($bases);
     }
 
-    /** The value a filter asks for — a number, an orientation, a name, a type, an attribute, a colour — or null. */
+    /**
+     * 2.1.2 — the names a `name` / `other_than` filter asks for: one name, or each of a list (`value.any`, « [King],
+     * [Queen], or [Jack] »), or null when the value is not a name.
+     *
+     * @return list<string>|null
+     */
+    private static function names(Node $filter): ?array
+    {
+        $value = $filter->node('value');
+        $listed = null === $value ? [] : $value->nodes('any');
+        $names = [];
+        foreach ([] === $listed ? [$value] : $listed as $name) {
+            $text = 'name' === $name?->string('reference') ? $name->string('text') : null;
+            if (null === $text) {
+                return null;
+            }
+            $names[] = $text;
+        }
+
+        return $names;
+    }
+
+    /** The value a filter asks for — a number, an orientation, a type, an attribute, a colour — or null. */
     private static function wanted(Node $filter): int|string|null
     {
         $name = (string) $filter->string('filter');
@@ -313,7 +334,6 @@ final readonly class CardFilters
 
         return match (true) {
             'state' === $name => in_array($state, ['rested', 'active'], true) ? $state : null,
-            in_array($name, self::NAMED, true) => 'name' === $reference ? $text : null,
             in_array($name, self::TYPED, true) => 'type' === $reference ? $text : null,
             'attribute' === $name => $value?->string('attribute'),
             'color' === $name => $value?->string('color'),

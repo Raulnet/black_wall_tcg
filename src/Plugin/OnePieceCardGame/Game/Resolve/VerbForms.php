@@ -18,7 +18,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * | `draw` | `exactly_n` cards, no zone: the top of the player's deck to their hand, hidden | 4.5.1, 4.5.3 |
  * | `trash` | `exactly_n` or `up_to_n` cards `from` the player's hand: « défausser » | 10.2.14.1 |
  * | `add` | `exactly_n` or `up_to_n` cards from the TOP of the deck `to` the top of the Life, or the hand | 3.10.2 |
- * | `add` | `exactly_n` or `up_to_n` DON!! cards from the player's DON!! deck, `rested` or not, no `to` | 3.9.3 |
+ * | `add` | `exactly_n` or `up_to_n` cards from the TOP of the OPPONENT's Life `to` its owner's hand | 3.10.2 |
+ * | `add` | `exactly_n` or `up_to_n` DON!! cards from the player's DON!! deck, `rested`, `active` or neither | 3.9.3 |
  * | `add` | `exactly_n` or `up_to_n` cards from the player's TRASH to their hand, filtered (`CardFilters`) | 3.5.2 |
  * | `give_don` | DON!! in a named state, to the player's Leader or a Character (`GiveDonByEffect`) | 6.5.5.1 |
  *
@@ -28,7 +29,11 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * (4.5.4) and more than one card put on top of the Life (their order is not printed) are gaps too.
  *
  * The DON!! added with no `to` go to the cost area — 3.9.3 places them there « redressées, sauf indication contraire »
- * — the one reading of an absent field this engine makes, named in fiche 3.2 (question 9 of `decks.md` for the AST).
+ * — the one reading of an absent field this engine makes, named in fiche 3.2 (question 9 of `decks.md` for the AST);
+ * « as active » (`state: active`) says it, « rested » is the « indication contraire ».
+ *
+ * A card taken from the top of the opponent's Life to « the owner's hand » (3.10.2: the top card) is no damage: no
+ * `[Déclenchement]` is revealed (10.1.5.1 speaks of damage).
  */
 #[Draft]
 final class VerbForms
@@ -85,6 +90,19 @@ final class VerbForms
             && null === $to->string('position');
     }
 
+    /** 3.10.2 — `add` from the top of the opponent's Life to its owner's hand. */
+    public static function fromOpponentsLife(Node $instruction): bool
+    {
+        $from = $instruction->node('from');
+        $to = $instruction->node('to');
+
+        return 'add' === $instruction->string('verb')
+            && 'life_zone' === $from?->string('zone') && 'opponents' === $from->string('owner')
+            && 'top' === $from->string('position')
+            && 'hand_zone' === $to?->string('zone') && 'owners' === $to->string('owner')
+            && null === $to->string('position');
+    }
+
     /** Whether the instruction acts on a card of the field: `FieldVerbForms`' verbs, or the predicate `gains` alone. */
     public static function onField(Node $instruction): bool
     {
@@ -133,16 +151,19 @@ final class VerbForms
             $extra = self::extra($instruction, [...self::INSTRUCTION, 'from', 'state']);
             $from = $instruction->node('from');
 
+            if (!in_array($instruction->string('state'), [null, 'rested', 'active'], true)) {
+                return sprintf('état `%s` d\'une DON!! ajoutée', (string) $instruction->string('state'));
+            }
+
             return $extra ?? ('don_deck_zone' === $from?->string('zone') && 'your' === $from->string('owner')
-                && in_array($instruction->string('state'), [null, 'rested'], true)
-                    ? null
-                    : 'ajout de DON!! hors du deck DON!! du joueur');
+                ? null
+                : 'ajout de DON!! hors du deck DON!! du joueur');
         }
         $extra = self::extra($instruction, [...self::INSTRUCTION, 'from', 'to']);
         if (null !== $extra) {
             return $extra;
         }
-        if (self::fromTrash($instruction)) {
+        if (self::fromTrash($instruction) || self::fromOpponentsLife($instruction)) {
             return null;
         }
         $from = $instruction->node('from');

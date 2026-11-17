@@ -10,6 +10,7 @@ use App\Plugin\OnePieceCardGame\Game\Draft;
 use App\Plugin\OnePieceCardGame\Game\State\CardInstance;
 use App\Plugin\OnePieceCardGame\Game\State\DonState;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
+use App\Plugin\OnePieceCardGame\Game\State\SeatState;
 use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
 
 /**
@@ -27,12 +28,15 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *   reading of the filters, the cost read CURRENT — for `character` (a « Personnage » is a card of the Character area,
  *   2.2.4.1) and `card` in the hand or the trash, the open zones a filter reads; read only when a field reader is
  *   given, like an existence. A filter `CardFilters` does not judge there stays a gap that names it;
- * - <a id="carte-nommee"></a>**a card named alone** (« If you have [Antlerkov] »): no category, no zone — 2.1.2 says
- *   which cards « [X] » designates, not where « you have » them: an open question of rule (`CardFilters::NAME_ONLY`);
+ * - <a id="carte-nommee"></a>**a card named alone** (« If you have [Antlerkov] »): no category, no zone, no number —
+ *   at least one card of that name (2.1.2) among the player's cards ON THE FIELD (ADR 0256): the Leader, Character
+ *   and Stage areas, the cards of the field (3.1.2; its cost area holds DON!! only). A card in the hand, the deck or
+ *   the trash does not satisfy it. Read only when a field reader is given, like the filters of a count;
  * - **your Leader HAS an attribute or a type** (`your leader has attribute=sagesse`, `type={X}`): the attribute
  *   (2.5) among the printed ones, the type (2.4) equal to one printed on the English face, the artefact's references
  *   being English (ADR 0208).
- * - **an `is`**: the existence of a Character on the field and the Leader's name, `IsConditions`'.
+ * - **an `is`**: the existence of a Character on the field, the Leader's name and « this Character was played on
+ *   this turn », `IsConditions'` — the last needs the card of the effect (`holds()`'s `$card`).
  * A leaf may be `negated`.
  */
 #[Draft]
@@ -42,6 +46,8 @@ final readonly class Conditions
     /** The counted zones whose cards a filter is judged in (`CardFilters`): null is the field (the Character area). */
     private const array FILTERED = [ZoneKind::Character->value => null, ZoneKind::Hand->value => ZoneKind::Hand,
         ZoneKind::Trash->value => ZoneKind::Trash];
+    /** The areas of the field that hold cards (3.1.2), where a card named alone is had (ADR 0256). */
+    private const array FIELD = [ZoneKind::Leader, ZoneKind::Character, ZoneKind::Stage];
 
     private IsConditions $is;
 
@@ -77,12 +83,13 @@ final readonly class Conditions
         return null !== $this->player($condition) ? $this->countGap($condition) : $this->leaderGap($condition);
     }
 
-    public function holds(GameState $state, int $seat, Node $condition): bool
+    /** `$card`: the card of the effect, when the reader knows it (« this Character was played on this turn »). */
+    public function holds(GameState $state, int $seat, Node $condition, ?string $card = null): bool
     {
         $operator = $condition->string('operator');
         if (null !== $operator) {
             $values = array_map(
-                fn (Node $operand): bool => $this->holds($state, $seat, $operand),
+                fn (Node $operand): bool => $this->holds($state, $seat, $operand, $card),
                 $condition->nodes('operands'),
             );
 
@@ -90,7 +97,7 @@ final readonly class Conditions
         }
         $player = $this->player($condition);
         $held = match (true) {
-            'is' === $condition->string('predicate') => $this->is->holds($state, $seat, $condition),
+            'is' === $condition->string('predicate') => $this->is->holds($state, $seat, $condition, $card),
             null === $player => $this->leaderHas($state, $seat, $condition),
             default => $this->counts($state, $seat, $player, $condition),
         };
@@ -136,7 +143,7 @@ final readonly class Conditions
         }
         $categories = $object->strings('categories');
         if ([] === $categories && CardFilters::nameOnly($object)) {
-            return Gap::engine(CardFilters::NAME_ONLY, $node);
+            return $this->namedGap($object, $node);
         }
         if (1 !== count($categories) || !in_array($categories[0], self::COUNTED, true)) {
             return Gap::engine(sprintf('compte de `%s` dans une condition', implode('`, `', $categories)), $node);
@@ -161,6 +168,26 @@ final readonly class Conditions
         if ('exactly_n' !== $quantity?->string('quantity') || null === $quantity->int('value')
             || !in_array($comparator, [null, 'or_less', 'or_more'], true)) {
             return Gap::engine('quantité d\'un sélecteur compté', $node);
+        }
+
+        return null;
+    }
+
+    /** « If you have [X] » (ADR 0256): a name alone, no number, its filters judged on the field (`CardFilters`). */
+    private function namedGap(Node $object, ?string $node): ?Gap
+    {
+        $extra = array_diff($object->filled(), ['id', 'resolved', 'source', 'filters']);
+        if (null === $this->field) {
+            return Gap::engine('carte désignée par son nom, sans lecteur du terrain', $node);
+        }
+        if ([] !== $extra) {
+            return Gap::engine(sprintf('`%s` d\'une carte désignée par son nom', implode('`, `', $extra)), $node);
+        }
+        foreach ($object->nodes('filters') as $filter) {
+            $gap = CardFilters::gap($filter);
+            if (null !== $gap) {
+                return Gap::engine(sprintf('%s d\'une carte désignée par son nom', $gap), $node);
+            }
         }
 
         return null;
@@ -208,9 +235,12 @@ final readonly class Conditions
     private function counts(GameState $state, int $seat, string $player, Node $condition): bool
     {
         $object = $condition->node('object') ?? throw new \LogicException('A count condition has its object.');
+        $side = $state->seat('self_player' === $player ? $seat : 1 - $seat);
+        if ([] === $object->strings('categories')) {
+            return $this->hasNamed($state, $side, $object->nodes('filters'));
+        }
         $category = $object->strings('categories')[0];
         $zone = $this->zoneCounted($category, $object->node('zone'));
-        $side = $state->seat('self_player' === $player ? $seat : 1 - $seat);
         $field = $this->field;
         $filters = $object->nodes('filters');
         $count = match (true) {
@@ -229,6 +259,25 @@ final readonly class Conditions
             'or_more' => $count >= $value,
             default => $count === $value,
         };
+    }
+
+    /**
+     * ADR 0256 — at least one card of `$side`'s field (`FIELD`) holds every filter.
+     *
+     * @param list<Node> $filters
+     */
+    private function hasNamed(GameState $state, SeatState $side, array $filters): bool
+    {
+        $field = $this->field ?? throw new \LogicException('A card named alone is read by a field reader.');
+        foreach (self::FIELD as $zone) {
+            foreach ($side->zone($zone)->cards as $card) {
+                if ($field->hold($state, $side->seat, $card, $filters)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     private function leaderGap(Node $condition): ?Gap

@@ -25,7 +25,16 @@ use App\Plugin\OnePieceCardGame\Game\Draft;
  * <a id="la-portee-d-un-si"></a>
  * **The reach of a « si »** (4.10.1, 4.10.2): a condition that fails blocks its clause and the clause after it, even
  * a « puis » one. Beyond that clause the rulebook is read two ways (does the next « puis » apply?): an effect whose
- * condition has more than one clause after it is a gap, named, until the question is settled.
+ * condition has more than one clause after it is a gap, named, until the question is settled — UNLESS every clause
+ * beyond designates only by an anaphora what a blocked clause designated (« If …, look at 3 cards … and add up to 1
+ * card to your hand. Then, place the rest at the bottom … »: the rest of no card looked at is no card). Both readings
+ * then give the same state, and the engine, which blocks the rest, writes it (`moot()`).
+ *
+ * <a id="la-duree-partagee"></a>
+ * **A duration printed once after « … and … »** (« negate the effect of up to 1 … and that Character cannot attack
+ * until the end of your opponent's next turn »): when the artefact carries it on the LAST instruction only, an
+ * invalidation of a card left without a duration (`Negations::ofCard()`) is an `ast` gap — what it lasts is printed,
+ * and not where the executor reads it.
  *
  * <a id="l-alternative"></a>
  * **An alternative** (`choices`, « reveal up to 1 [X] or up to 1 card with … », 8.4.4 « effectuez l'un des choix »,
@@ -64,7 +73,8 @@ final readonly class EffectCheck
 
         $trigger = CompiledEffect::TRIGGER === $effect->section;
 
-        return $this->astGap($effect) ?? $this->effectGap($node, $trigger) ?? $this->instructionsGap($effect);
+        return $this->astGap($effect) ?? self::sharedDuration($effect->instructions())
+            ?? $this->effectGap($node, $trigger) ?? $this->instructionsGap($effect);
     }
 
     /**
@@ -104,6 +114,26 @@ final readonly class EffectCheck
                 return Gap::ast('`from` absent sur `play`', $instruction->id());
             }
             $looked = $looked || 'look_at' === $verb;
+        }
+
+        return null;
+    }
+
+    /**
+     * [La durée partagée](#la-duree-partagee) — an invalidation of a card with no duration followed by an instruction
+     * that carries one: the duration printed once was not distributed.
+     *
+     * @param list<Node> $instructions
+     */
+    private static function sharedDuration(array $instructions): ?Gap
+    {
+        foreach ($instructions as $index => $instruction) {
+            $next = $instructions[$index + 1] ?? null;
+            if (Negations::ofCard($instruction) && null === $instruction->string('duration')
+                && null !== $next?->string('duration')) {
+                return Gap::ast('durée d\'un `negate` imprimée une fois après « … and … », portée par la seule '
+                    . 'instruction suivante', $instruction->id());
+            }
         }
 
         return null;
@@ -192,16 +222,37 @@ final readonly class EffectCheck
                 PlayForms::VERB => $this->playGap($instruction, CompiledEffect::TRIGGER === $effect->section),
                 default => $this->instructionGap($instruction, $earlier) ?? self::referentGap($instruction, $targets),
             };
-            $targets[] = (string) ($alternative ? $instruction->id() : $instruction->node('target')?->id());
+            $targets[] = $alternative ? (string) $instruction->id() : Verbs::selector($instruction);
             if (null !== $gap) {
                 return $gap;
             }
-            if (null !== $instruction->node('condition') && count($instructions) - $index - 1 > 1) {
+            if (null !== $instruction->node('condition') && !self::moot($instructions, $index)) {
                 return Gap::engine('portée d\'un « si » au-delà de la clause suivante (4.10.2)', $instruction->id());
             }
         }
 
         return null;
+    }
+
+    /**
+     * [La portée d'un « si »](#la-portee-d-un-si) — whether the reach of the condition of `$instructions[$index]`
+     * beyond the clause after it changes nothing: at most one clause after it, or every clause beyond an anaphora of what a
+     * blocked clause designated.
+     *
+     * @param list<Node> $instructions
+     */
+    private static function moot(array $instructions, int $index): bool
+    {
+        $blocked = [];
+        foreach (array_slice($instructions, $index) as $offset => $instruction) {
+            $referent = $instruction->node('target')?->string('refersTo');
+            if ($offset > 1 && !in_array($referent, $blocked, true)) {
+                return false;
+            }
+            $blocked[] = Verbs::selector($instruction);
+        }
+
+        return true;
     }
 
     /**
@@ -231,7 +282,7 @@ final readonly class EffectCheck
         $id = $instruction->id();
         $link = $instruction->string('link');
         $extra = array_diff($instruction->filled(), ['id', 'resolved', 'source', 'link', 'optional', 'condition',
-            'choices']);
+            'choices', 'verb']);
         if (!in_array($link, [null, 'and', 'then'], true) || [] !== $extra) {
             return Gap::engine(sprintf('lien `%s` ou champ d\'une alternative', $link ?? implode('`, `', $extra)), $id);
         }

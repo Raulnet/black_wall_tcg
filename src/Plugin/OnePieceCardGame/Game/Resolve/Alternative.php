@@ -13,7 +13,9 @@ use App\Plugin\OnePieceCardGame\Game\State\ResolvingEffect;
  * instruction with no verb whose branches are lists of instructions (`document/ast/instruction.md`). « Effectuez l'un
  * des choix » is a choice « au moment indiqué durant la résolution de l'effet »: when the resolution reaches the
  * alternative, its player is asked WHICH BRANCH (a `choice` request, `choose_option=n`, the n-th branch in printed
- * order), then the branch applies in place of the alternative.
+ * order), then the branch applies in place of the alternative. « Choose one: • … • … » is the same choice, written
+ * with the verb `choose` (8.4.4 « choisissez »): the player of the effect chooses one of WHOLE effects printed as
+ * bullets, each a branch.
  *
  * <a id="la-branche-choisie"></a>
  * **The branch chosen is a decision of the resolution** (`ResolvingEffect::$decisions`): the id of its first
@@ -25,10 +27,15 @@ use App\Plugin\OnePieceCardGame\Game\State\ResolvingEffect;
 #[Draft]
 final class Alternative
 {
-    /** Whether `$instruction` is an alternative: no verb, branches. */
+    /** The verb of « choose one: », whose branches are the bullets. */
+    public const string CHOOSE = 'choose';
+
+    /** Whether `$instruction` is an alternative: no verb or `choose`, branches. */
     public static function is(Node $instruction): bool
     {
-        return null === $instruction->string('verb') && [] !== self::branches($instruction);
+        $verb = $instruction->string('verb');
+
+        return in_array($verb, [null, self::CHOOSE], true) && [] !== self::branches($instruction);
     }
 
     /**

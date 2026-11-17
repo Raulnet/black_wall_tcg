@@ -6,6 +6,7 @@ namespace App\Plugin\OnePieceCardGame\Game\Cost;
 
 use App\Plugin\OnePieceCardGame\Game\Card\Node;
 use App\Plugin\OnePieceCardGame\Game\Draft;
+use App\Plugin\OnePieceCardGame\Game\Resolve\Negations;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 
 /**
@@ -17,6 +18,12 @@ use App\Plugin\OnePieceCardGame\Game\State\GameState;
  *   other's;
  * - `don_x` (8.3.2.3, 10.2.9.1) — the card carries at least X given DON!!;
  * - `once_per_turn` (10.2.13.3) — not yet activated this turn by this card (`OncePerTurn`).
+ *
+ * <a id="invalide"></a>
+ * **An effect of a card whose effects are invalidated** (8.2.1.1, `Resolve/Negations::cardNegated()`, « negate the
+ * effect of up to 1 of your opponent's Characters »): `failed()` names 8.2.1.1 first — the invalidation is not a
+ * condition of the effect, but this is THE reading every reader of an effect of a card in play asks before taking it
+ * as valid, so it is written once, here.
  *
  * **The one reading of the conditions of an effect**: the executor (an automatic effect when it opens), the activation
  * (`ActivatedEffects`) and the keywords a card carries (`Effect/CurrentKeywords`) all ask here. Any other keyword is
@@ -30,6 +37,9 @@ final class Restrictions
 
     public static function failed(GameState $state, int $seat, string $cardId, Node $effect): ?string
     {
+        if (Negations::cardNegated($state, $cardId)) {
+            return '8.2.1.1';
+        }
         $yours = $seat === $state->activeSeat;
         $theirs = null !== $state->activeSeat && !$yours;
         foreach ($effect->nodes('restrictions') as $restriction) {

@@ -8,11 +8,9 @@ use App\Plugin\OnePieceCardGame\Game\Card\ArtefactFiles;
 use App\Plugin\OnePieceCardGame\Game\Card\CompiledEffect;
 use App\Plugin\OnePieceCardGame\Game\Card\Node;
 use App\Plugin\OnePieceCardGame\Game\Coverage\RuleQuestions;
-use App\Plugin\OnePieceCardGame\Game\Resolve\CardFilters;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EffectActivation;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EffectCheck;
 use App\Plugin\OnePieceCardGame\Game\Resolve\IsConditions;
-use App\Plugin\OnePieceCardGame\Game\State\EffectOutcome;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -52,19 +50,27 @@ final class ConditionsTest extends TestCase
     }
 
     /**
-     * OP16-025 Bunkov « [When Attacking] If you have [Antlerkov], play up to 1 Character card … » and OP16-058
-     * « [Counter] Up to 1 of your [Buggy] gains +4000 power during this battle. » — a card designated by its name
-     * alone: 2.1.2 says which cards, not where. An open question of rule, the effect skipped.
+     * ADR 0256, 3.1.2 — OP16-025 Bunkov « [When Attacking] If you have [Antlerkov], play up to 1 Character card … »:
+     * a card designated by its name alone is had ON THE FIELD. Antlerkov (OP16-029) in the hand: not had; on the
+     * opponent's field: not « you »; on its player's field: had. No question any more, the effect read in full.
      */
-    public function test_a_card_named_alone_is_a_question_of_rule(): void
+    public function test_a_card_named_alone_is_had_on_the_field(): void
     {
-        $check = self::check();
         foreach (['OP16-025' => 't0', 'OP16-058' => 't1'] as $number => $id) {
-            $gap = $check->gap(self::effect($number, $id));
-            self::assertNotNull($gap);
-            self::assertSame([EffectOutcome::CAUSE_ENGINE, CardFilters::NAME_ONLY], [$gap->cause, $gap->missing]);
-            self::assertTrue(RuleQuestions::isQuestion($gap->missing));
+            self::assertNull(self::check()->gap(self::effect($number, $id)), $number);
         }
+        $condition = self::instruction('OP16-025', 't0', 0)->node('condition');
+        self::assertNotNull($condition);
+        $conditions = FieldGames::readers()->conditions;
+        $game = ResolveGames::atTurnFive(ResolveGames::TEACH, ResolveGames::ROBIN);
+
+        [$inHand] = ResolveGames::inHand($game, 0, 'OP16-029');
+        self::assertFalse($conditions->holds($inHand->state, 0, $condition), 'in the hand: not on the field');
+        [$theirs] = FieldGames::place($game, 1, 'OP16-029');
+        self::assertFalse($conditions->holds($theirs->state, 0, $condition), 'on the opponent\'s field');
+        [$mine] = FieldGames::place($game, 0, 'OP16-029');
+        self::assertTrue($conditions->holds($mine->state, 0, $condition), 'on its player\'s field');
+        self::assertFalse($conditions->holds($mine->state, 1, $condition));
     }
 
     /**

@@ -22,8 +22,20 @@ use App\Plugin\OnePieceCardGame\Game\State\StateEffects;
  * <a id="la-forme-lue"></a>
  * **The one form read**: the verb `negate`, predicate `is`, a target of the category `effect`, owner `your` or
  * `opponents` (relative to the card that prints it), filtered by exactly one window (`has_keyword`), all of them; no
- * condition, no actor. Any other form of `negate` (« negate the effect of up to 1 of your opponent's Characters », a
- * card's effects) is not this class': `Interference` keeps it a gap, and `EffectCheck` too.
+ * condition, no actor.
+ *
+ * <a id="l-effet-d-une-carte"></a>
+ * **The effect of a card designated** (`ofCard()`) — « negate the effect of up to 1 of your opponent's Characters with
+ * a cost of 6 or less during this turn »: the verb `negate`, a target that is only `of`, a selector of the field
+ * (`FieldTargets`, chosen by the player of the effect, 8.4.4), a duration with a rule. The card's effects are
+ * invalidated TOTALLY (8.2.1.1 « partiellement ou totalement »): an effect in progress `negate` on the cards chosen,
+ * whose name is `ALL` — every window — and which falls with the card when it leaves the field (3.1.6). It is read in
+ * ONE place, `Cost/Restrictions::failed()` (`cardNegated()`), the reading every reader of a card's effect asks: an
+ * automatic effect of that card opening is not activated (8.2.1.1), its `[Activation : Principale]` not offered, its
+ * permanents (`Effect/FieldPermanents`) and its carried keywords (`Effect/CurrentKeywords`, `[Bloqueur]`) off, its
+ * protections from a K.O. (`KoGuards`) and its `[En cas de KO]` (read on the field before the card leaves it,
+ * `KnockOut`) not valid. What its effects already produced stays (8.2.3), and what OTHER cards give it — a keyword
+ * granted, a permanent — is not its effect (8.2.4). Chosen nothing (« up to 1 »), nothing is produced.
  *
  * <a id="non-active"></a>
  * **An effect invalidated is NOT ACTIVATED, by the rule** (8.2.1.1: « l'effet invalide n'est pas appliqué […] si cet
@@ -35,6 +47,8 @@ use App\Plugin\OnePieceCardGame\Game\State\StateEffects;
 final class Negations
 {
     public const string VERB = 'negate';
+    /** The name of an invalidation of a card's effects: every window ([L'effet d'une carte](#l-effet-d-une-carte)). */
+    public const string ALL = 'all';
 
     private const array READ = ['id', 'resolved', 'source', 'link', 'verb', 'predicate', 'target', 'duration'];
 
@@ -54,6 +68,29 @@ final class Negations
             && true !== ($filters[0]->data['negated'] ?? false) && null !== self::window($instruction);
     }
 
+    /** Whether `$instruction` invalidates the effect of a card it designates (`target.of`), the second form read. */
+    public static function ofCard(Node $instruction): bool
+    {
+        $target = $instruction->node('target');
+
+        return self::VERB === $instruction->string('verb') && null !== $target?->node('of')
+            && [] === array_diff($instruction->filled(), ['id', 'resolved', 'source', 'link', 'condition', 'verb',
+                'target', 'duration'])
+            && [] === array_diff($target->filled(), ['id', 'resolved', 'source', 'of']);
+    }
+
+    /** 8.2.1.1 — whether an effect in progress invalidates every effect of `$cardId` (`ofCard()`). */
+    public static function cardNegated(GameState $state, string $cardId): bool
+    {
+        foreach ($state->effects->on($cardId) as $modification) {
+            if (ModifiedValue::Negate === $modification->modifies && self::ALL === $modification->keyword) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /** The window whose effects it invalidates (`on_play`). */
     public static function window(Node $instruction): ?string
     {
@@ -71,7 +108,12 @@ final class Negations
     /** What keeps an effect that resolves from PRODUCING it: its form, its duration (`EffectDuration`), or null. */
     public static function gap(Node $instruction): ?string
     {
-        if (!self::reads($instruction)) {
+        $of = self::ofCard($instruction) ? $instruction->node('target')?->node('of') : null;
+        $field = null === $of ? null : FieldTargets::gap($of, self::VERB);
+        if (null !== $field) {
+            return $field;
+        }
+        if (null === $of && !self::reads($instruction)) {
             return 'forme de `negate`';
         }
         $duration = $instruction->string('duration');
@@ -82,21 +124,29 @@ final class Negations
         return null === EffectDuration::tryFrom($duration) ? sprintf('durée sans règle `%s`', $duration) : null;
     }
 
-    /** The invalidation produced: an effect in progress `negate` on the player, for its duration (8.1.4.2). */
-    public static function produced(GameState $state, QueuedEffect $effect, Node $instruction): GameState
+    /**
+     * The invalidation produced, for its duration (8.1.4.2): an effect in progress `negate` on the player — or, for
+     * the effect of a card, on the cards chosen (`$ids`; none chosen, none produced).
+     *
+     * @param list<string> $ids
+     */
+    public static function produced(GameState $state, QueuedEffect $effect, Node $instruction, array $ids): GameState
     {
+        $ofCard = self::ofCard($instruction);
+        if ($ofCard && [] === $ids) {
+            return $state;
+        }
         $modification = new Modification(
             ModifiedValue::Negate,
             $effect->card,
             (string) $instruction->id(),
-            keyword: (string) self::window($instruction),
+            keyword: $ofCard ? self::ALL : (string) self::window($instruction),
         );
         $duration = EffectDuration::from((string) $instruction->string('duration'));
-        $player = self::player($instruction, $effect->seat);
+        $active = $ofCard
+            ? new ActiveEffect($effect->seat, $modification, $ids, $duration)
+            : new ActiveEffect($effect->seat, $modification, [], $duration, self::player($instruction, $effect->seat));
 
-        return StateEffects::replaced(
-            $state,
-            $state->effects->with(new ActiveEffect($effect->seat, $modification, [], $duration, $player)),
-        );
+        return StateEffects::replaced($state, $state->effects->with($active));
     }
 }

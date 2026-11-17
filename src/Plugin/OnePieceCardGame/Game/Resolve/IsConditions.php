@@ -21,7 +21,13 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *   when a field reader is given: the reader of the permanents themselves has none, so that a permanent whose
  *   condition reads a cost never takes part in computing a cost;
  * - **the Leader's name** — « If your Leader is [Nico Robin] »: the subject `your` `leader`, the object a `name`
- *   filter alone; the name is the English one the corpus prints (2.1.2, ADR 0208).
+ *   filter alone; the name is the English one the corpus prints (2.1.2, ADR 0208);
+ * - <a id="jouee-ce-tour"></a>**« If this Character was played on this turn »** — the subject `this` `character`, the
+ *   object the filter `past_event` of the verb `play`, `this_turn`. A Character card is « played » when it is placed
+ *   in the Character area (3.7.3), and the card keeps the turn it entered its area (`CardInstance::$arrivedOnTurn`,
+ *   which 3.7.4 reads): the card of the effect is in its player's Character area and arrived there this turn. A card
+ *   that left the area and came back is a new card (3.1.6), arrived again. The reader passes the card of the effect;
+ *   one that does not know it reads the leaf as not holding.
  *
  * <a id="les-seuls"></a>
  * **« If the only Characters on your field are {Impel Down} type Characters »** — the subject `all` `character` of
@@ -54,6 +60,9 @@ final readonly class IsConditions
         if (self::only($condition)) {
             return Gap::engine(self::ONLY, $node);
         }
+        if (self::playedThisTurn($condition)) {
+            return null;
+        }
 
         return null === self::wantedName($condition) ? Gap::engine('condition `is`', $node) : null;
     }
@@ -81,8 +90,18 @@ final readonly class IsConditions
             && 'field' === $zone->string('zone') && 'your' === $zone->string('owner');
     }
 
-    public function holds(GameState $state, int $seat, Node $condition): bool
+    /** `$card`: the card of the effect, which « this Character was played on this turn » reads. */
+    public function holds(GameState $state, int $seat, Node $condition, ?string $card = null): bool
     {
+        if (self::playedThisTurn($condition)) {
+            foreach ($state->seat($seat)->zone(ZoneKind::Character)->cards as $here) {
+                if ($here->id === $card) {
+                    return $here->arrivedOnTurn === $state->turn;
+                }
+            }
+
+            return false;
+        }
         $subject = $condition->node('subject');
         if (null === $condition->node('object') && null !== $subject && null !== $this->field) {
             foreach ($state->seats as $side) {
@@ -98,6 +117,22 @@ final readonly class IsConditions
         $leader = $state->seat($seat)->zone(ZoneKind::Leader)->cards[0] ?? null;
 
         return null !== $leader && $this->cards->card($leader->cardNumber)->name === self::wantedName($condition);
+    }
+
+    /** Whether the leaf is « this Character was played on this turn » ([plus haut](#jouee-ce-tour)), read in full. */
+    private static function playedThisTurn(Node $condition): bool
+    {
+        $subject = $condition->node('subject');
+        $object = $condition->node('object');
+        $value = $object?->node('value');
+
+        return null !== $subject && 'this' === $subject->string('owner')
+            && ['character'] === $subject->strings('categories')
+            && [] === array_diff($subject->filled(), ['id', 'resolved', 'source', 'owner', 'categories'])
+            && 'past_event' === $object?->string('filter') && true !== ($object->data['negated'] ?? false)
+            && [] === array_diff($object->filled(), ['filter', 'value', 'resolved', 'source'])
+            && 'play' === $value?->string('verb') && 'this_turn' === $value->string('duration')
+            && [] === array_diff($value->filled(), ['verb', 'duration']);
     }
 
     private static function existenceGap(?Node $subject): ?string

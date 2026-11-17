@@ -19,12 +19,13 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * | `look_at` | `exactly_n` cards `from` the TOP of the player's deck, no filter | 11.3.1, 11.3.2 |
  * | `reveal` | `exactly_n` or `up_to_n` cards whose `refersTo` is the target of an earlier `look_at` of the effect, a printed category and filters (`CardFilters`) | 11.2.1, 8.4.4.4 |
  * | `add` | an anaphora (`refersTo`) to the target of an earlier `reveal`, `to` the player's hand | 3.2.3, 11.2.1 |
+ * | `add` | `exactly_n` / `up_to_n` cards of an earlier `look_at` (`refersTo`), filtered, to the hand | 11.2.1 |
  * | `place` | `rest_of_cards` of an earlier `look_at`, `to` the BOTTOM of the player's deck, `any_order` | 3.1.7, 3.1.8 |
  * | `trash` | `rest_of_cards` of an earlier `look_at`, no zone: to the player's trash | 3.1.7, 3.5.2 |
  *
  * **A `reveal` by a name alone** — « reveal up to 1 [Monkey.D.Luffy] », no category — designates among the cards
- * looked at the ones of that name, of any category (2.1.2): its zone is the anaphora's, so the question of where a
- * card designated by its name alone stands (`CardFilters::NAME_ONLY`) does not arise. A `reveal` in the branch of an
+ * looked at the ones of that name, of any category (2.1.2): its zone is the anaphora's, not the field a name alone
+ * designates elsewhere (`CardFilters::nameOnly()`, ADR 0256). A `reveal` in the branch of an
  * alternative (`Alternative`) is read the same; the `add` whose anaphora names the alternative adds what its branch
  * revealed.
  *
@@ -136,16 +137,34 @@ final class SearchForms
             && null !== $quantity->int('value') ? null : 'quantité d\'un `reveal`');
     }
 
-    /** @param list<Node> $earlier */
+    /**
+     * « … and add it to your hand » (the card revealed), or « look at 3 cards … and add up to 1 card to your hand » —
+     * the cards looked at, chosen by their number and filters among those still in the deck; moved from the deck to
+     * the hand, both secret zones, the card is revealed (11.2.1): the fact `respond_to_effect` names it.
+     *
+     * @param list<Node> $earlier
+     */
     private static function added(Node $instruction, Node $target, array $earlier): ?string
     {
-        if ('reveal' !== self::referent($target->string('refersTo'), $earlier)) {
+        $referent = self::referent($target->string('refersTo'), $earlier);
+        if (!in_array($referent, ['reveal', 'look_at'], true)) {
             return 'anaphore sur `add`';
         }
-
-        return self::extra($instruction, [...self::INSTRUCTION, 'to'])
-            ?? self::extraSelector($target, ['id', 'resolved', 'source', 'categories', 'refersTo'], 'add')
+        $read = ['id', 'resolved', 'source', 'categories', 'refersTo'];
+        $gap = self::extra($instruction, [...self::INSTRUCTION, 'to'])
+            ?? self::extraSelector($target, 'look_at' === $referent ? [...$read, 'quantity', 'filters'] : $read, 'add')
             ?? (self::top($instruction->node('to'), 'hand_zone', null) ? null : '`add` d\'une carte révélée hors de la main');
+        if (null !== $gap || 'reveal' === $referent) {
+            return $gap;
+        }
+        $gap = CardFilters::categoryGap($target->strings('categories'));
+        foreach ($target->nodes('filters') as $filter) {
+            $gap ??= CardFilters::gap($filter, ZoneKind::Deck);
+        }
+        $quantity = $target->node('quantity');
+
+        return $gap ?? (in_array($quantity?->string('quantity'), ['exactly_n', 'up_to_n'], true)
+            && null !== $quantity->int('value') ? null : 'quantité d\'un `add` des cartes regardées');
     }
 
     /** @param list<Node> $earlier */

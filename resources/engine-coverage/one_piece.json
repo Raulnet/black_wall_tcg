@@ -10,16 +10,16 @@
         "cards": 95,
         "byState": {
             "sans_effet": 3,
-            "jouable_en_entier": 68,
-            "partielle": 13,
-            "non_executee": 11
+            "jouable_en_entier": 72,
+            "partielle": 14,
+            "non_executee": 6
         },
         "copies": 306,
         "copiesByState": {
             "sans_effet": 9,
-            "jouable_en_entier": 225,
+            "jouable_en_entier": 239,
             "partielle": 40,
-            "non_executee": 32
+            "non_executee": 18
         }
     },
     "groups": {
@@ -27,32 +27,32 @@
             "cards": 31,
             "byState": {
                 "sans_effet": 3,
-                "jouable_en_entier": 18,
+                "jouable_en_entier": 20,
                 "partielle": 6,
-                "non_executee": 4
+                "non_executee": 2
             },
             "copies": 102,
             "copiesByState": {
                 "sans_effet": 9,
-                "jouable_en_entier": 67,
+                "jouable_en_entier": 73,
                 "partielle": 18,
-                "non_executee": 8
+                "non_executee": 2
             }
         },
         "real": {
             "cards": 64,
             "byState": {
                 "sans_effet": 0,
-                "jouable_en_entier": 50,
-                "partielle": 7,
-                "non_executee": 7
+                "jouable_en_entier": 52,
+                "partielle": 8,
+                "non_executee": 4
             },
             "copies": 204,
             "copiesByState": {
                 "sans_effet": 0,
-                "jouable_en_entier": 158,
+                "jouable_en_entier": 166,
                 "partielle": 22,
-                "non_executee": 24
+                "non_executee": 16
             }
         }
     },
@@ -77,15 +77,15 @@
             "cards": 16,
             "byState": {
                 "sans_effet": 1,
-                "jouable_en_entier": 11,
-                "partielle": 3,
+                "jouable_en_entier": 12,
+                "partielle": 2,
                 "non_executee": 1
             },
             "copies": 51,
             "copiesByState": {
                 "sans_effet": 2,
-                "jouable_en_entier": 39,
-                "partielle": 9,
+                "jouable_en_entier": 41,
+                "partielle": 7,
                 "non_executee": 1
             }
         },
@@ -93,16 +93,16 @@
             "cards": 15,
             "byState": {
                 "sans_effet": 2,
-                "jouable_en_entier": 7,
-                "partielle": 3,
-                "non_executee": 3
+                "jouable_en_entier": 8,
+                "partielle": 4,
+                "non_executee": 1
             },
             "copies": 51,
             "copiesByState": {
                 "sans_effet": 7,
-                "jouable_en_entier": 28,
-                "partielle": 9,
-                "non_executee": 7
+                "jouable_en_entier": 32,
+                "partielle": 11,
+                "non_executee": 1
             }
         },
         "koala_hand_cream_11_10_2026": {
@@ -125,16 +125,16 @@
             "cards": 15,
             "byState": {
                 "sans_effet": 0,
-                "jouable_en_entier": 9,
+                "jouable_en_entier": 11,
                 "partielle": 2,
-                "non_executee": 4
+                "non_executee": 2
             },
             "copies": 51,
             "copiesByState": {
                 "sans_effet": 0,
-                "jouable_en_entier": 29,
-                "partielle": 8,
-                "non_executee": 14
+                "jouable_en_entier": 37,
+                "partielle": 6,
+                "non_executee": 8
             }
         },
         "robin_dalen_11_12_2026": {
@@ -142,15 +142,15 @@
             "byState": {
                 "sans_effet": 0,
                 "jouable_en_entier": 14,
-                "partielle": 1,
-                "non_executee": 2
+                "partielle": 2,
+                "non_executee": 1
             },
             "copies": 51,
             "copiesByState": {
                 "sans_effet": 0,
                 "jouable_en_entier": 41,
-                "partielle": 4,
-                "non_executee": 6
+                "partielle": 6,
+                "non_executee": 4
             }
         }
     },
@@ -459,9 +459,10 @@
                     "windows": [
                         "activate_main"
                     ],
-                    "cause": "moteur",
-                    "missing": "condition `is`",
-                    "node": "t1.i0.c.c1"
+                    "cause": "ast",
+                    "missing": "durée d'un `negate` imprimée une fois après « … and … », portée par la seule instruction suivante",
+                    "node": "t1.i1",
+                    "text": "negate the effect of up to 1 of your opponent's Characters"
                 }
             ],
             "decks": {
@@ -668,21 +669,10 @@
             }
         },
         "OP16-021": {
-            "state": "partielle",
+            "state": "jouable_en_entier",
             "effects": 2,
-            "executable": 1,
-            "remainders": [
-                {
-                    "effect": "t0",
-                    "section": "text",
-                    "windows": [
-                        "on_play"
-                    ],
-                    "cause": "moteur",
-                    "missing": "portée d'un « si » au-delà de la clause suivante (4.10.2)",
-                    "node": "t0.i0"
-                }
-            ],
+            "executable": 2,
+            "remainders": [],
             "decks": {
                 "demonstration-ace-rouge": 2
             }
@@ -717,21 +707,10 @@
             }
         },
         "OP16-025": {
-            "state": "non_executee",
+            "state": "jouable_en_entier",
             "effects": 1,
-            "executable": 0,
-            "remainders": [
-                {
-                    "effect": "t0",
-                    "section": "text",
-                    "windows": [
-                        "when_attacking"
-                    ],
-                    "cause": "moteur",
-                    "missing": "question de règle : la zone d'une carte désignée par son seul nom, « [X] » sans catégorie ni zone (2.1.2)",
-                    "node": "t0.i0.c"
-                }
-            ],
+            "executable": 1,
+            "remainders": [],
             "decks": {
                 "demonstration-luffy-vert-bleu": 4
             }
@@ -868,9 +847,9 @@
             }
         },
         "OP16-058": {
-            "state": "non_executee",
+            "state": "partielle",
             "effects": 2,
-            "executable": 0,
+            "executable": 1,
             "remainders": [
                 {
                     "effect": "t0",
@@ -882,16 +861,6 @@
                     "missing": "texte non lu par l'AST",
                     "node": "t0",
                     "text": "[Main] If you have 10 DON!! cards on your field, all of your [Prisoner of Impel Down] cards' base power becomes 7000 during this turn."
-                },
-                {
-                    "effect": "t1",
-                    "section": "text",
-                    "windows": [
-                        "counter"
-                    ],
-                    "cause": "moteur",
-                    "missing": "question de règle : la zone d'une carte désignée par son seul nom, « [X] » sans catégorie ni zone (2.1.2)",
-                    "node": "t1.i0.target"
                 }
             ],
             "decks": {
@@ -1008,29 +977,18 @@
             }
         },
         "OP17-061": {
-            "state": "partielle",
+            "state": "jouable_en_entier",
             "effects": 2,
-            "executable": 1,
-            "remainders": [
-                {
-                    "effect": "t1",
-                    "section": "text",
-                    "windows": [
-                        "activate_main"
-                    ],
-                    "cause": "moteur",
-                    "missing": "cible `` de `play`",
-                    "node": "t1.i0"
-                }
-            ],
+            "executable": 2,
+            "remainders": [],
             "decks": {
                 "purple_kaido_shimomon_11_12_2026": 4
             }
         },
         "OP17-063": {
-            "state": "non_executee",
+            "state": "partielle",
             "effects": 2,
-            "executable": 0,
+            "executable": 1,
             "remainders": [
                 {
                     "effect": "t0",
@@ -1039,16 +997,6 @@
                     "cause": "moteur",
                     "missing": "effet permanent non lu (`has` sur des cartes de la main, valide hors du terrain)",
                     "node": "t0"
-                },
-                {
-                    "effect": "t1",
-                    "section": "text",
-                    "windows": [
-                        "activate_main"
-                    ],
-                    "cause": "moteur",
-                    "missing": "condition `is`",
-                    "node": "t1.i0.c"
                 }
             ],
             "decks": {
@@ -1065,21 +1013,10 @@
             }
         },
         "OP17-073": {
-            "state": "non_executee",
+            "state": "jouable_en_entier",
             "effects": 1,
-            "executable": 0,
-            "remainders": [
-                {
-                    "effect": "t0",
-                    "section": "text",
-                    "windows": [
-                        "on_play"
-                    ],
-                    "cause": "moteur",
-                    "missing": "ajout de DON!! hors du deck DON!! du joueur",
-                    "node": "t0.i0"
-                }
-            ],
+            "executable": 1,
+            "remainders": [],
             "decks": {
                 "purple_kaido_shimomon_11_12_2026": 4
             }
@@ -1211,9 +1148,9 @@
             }
         },
         "OP17-112": {
-            "state": "non_executee",
+            "state": "partielle",
             "effects": 2,
-            "executable": 0,
+            "executable": 1,
             "remainders": [
                 {
                     "effect": "t0",
@@ -1223,16 +1160,6 @@
                     "missing": "texte non lu par l'AST",
                     "node": "t0",
                     "text": "[Your Turn] The base power of all of your Characters with a [Trigger] and 4000 base power becomes 8000."
-                },
-                {
-                    "effect": "t1",
-                    "section": "text",
-                    "windows": [
-                        "on_play"
-                    ],
-                    "cause": "moteur",
-                    "missing": "verbe `choose`",
-                    "node": "t1.i1"
                 }
             ],
             "decks": {

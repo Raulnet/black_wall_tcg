@@ -21,7 +21,9 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *   its printed category (`character_card`, `stage_card`, `event`) and its filters (`CardFilters`), 3.7.3, 3.8.3;
  * - « Play up to 1 card with … » — a selector of the category `card` designates a card of ANY category its filters
  *   keep, an Event included (ADR 0254): the word « card » is not narrowed to « Character card ». An Event played so
- *   is activated, not placed (2.7.3, `PlayByEffect`).
+ *   is activated, not placed (2.7.3, `PlayByEffect`);
+ * - « Play up to 1 [King], [Queen], or [Jack] from your hand » — no category, a NAME (or a list of names, `value.any`):
+ *   2.1.2 designates the cards of that name, of any category, and the `from` names the zone; read as `card`.
  *
  * `state: rested` (« … from your trash rested ») places it rested (3.7.5 « sauf indication contraire »). A `from` of
  * the hand or the trash of the player only; one card at most (the decks print no more, and the order of several placed
@@ -109,7 +111,7 @@ final class PlayForms
                 : sprintf('`%s` d\'un sélecteur de `play`', implode('`, `', $extra));
         }
         $categories = $target->strings('categories');
-        $category = 1 === count($categories) ? $categories[0] : null;
+        $category = 1 === count($categories) ? $categories[0] : (CardFilters::nameOnly($target) ? 'card' : null);
         $gap = in_array($category, self::PLAYED, true)
             ? null
             : sprintf('cible `%s` de `play`', implode('`, `', $categories));

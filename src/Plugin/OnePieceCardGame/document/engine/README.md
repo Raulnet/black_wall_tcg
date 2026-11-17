@@ -837,7 +837,9 @@ repose sa demande qu'une fois la file vide.
 <a id="une-instruction"></a>
 
 **Une instruction après l'autre**, dans l'ordre imprimé : son « si » se lit sur l'état au moment où sa clause arrive
-(`4.10.1` ; échoué, il bloque sa clause et la suivante, « puis » comprise, `4.10.2`) ; « vous pouvez » est une demande
+(`4.10.1` ; échoué, il bloque sa clause et la suivante, « puis » comprise, `4.10.2` ; au-delà, la portée n'est lue
+que quand chaque clause suivante ne désigne, par anaphore, que ce qu'une clause bloquée aurait désigné — les deux
+lectures rendent alors le même état, [plus bas](#questions-de-regle-ouvertes)) ; « vous pouvez » est une demande
 `choice` au joueur de l'effet (« Appliquer cet effet », « Ne pas activer cet effet », `8.1.2`) ; ce que l'instruction
 désigne est une demande `target` quand il y a un choix (`8.4.4`, « jusqu'à » de 0 à n, `4.8.1`), pris sans demande quand
 un seul résultat est possible ; puis le verbe s'applique. La réponse est le fait `respond_to_effect`, qui écrit le
@@ -853,7 +855,9 @@ anaphores. L'exécuteur ne choisit jamais à la place d'un joueur
 Leader, de Personnage et de Lieu des deux sièges, et sur les DON!! de la zone de Coût. Le côté (`owner`) : `your` — le
 siège de l'effet ; `opponents` — l'autre ; absent — **les deux terrains** ; `this` — la carte d'où vient l'effet
 (`8.4.4.3`). La catégorie : `leader`, `character`, `leader_or_character` (ou la paire), `stage`, `card` (les trois
-zones : ce qu'un effet en cours modifie ne suit pas une carte hors du terrain, `3.1.6`), et `don_card` pour
+zones : ce qu'un effet en cours modifie ne suit pas une carte hors du terrain, `3.1.6`) — **un nom seul** (« Up to 1 of
+your [Buggy] gains … », aucune catégorie) se lit `card`, les cartes de ce nom sur le terrain
+([ADR 0256](../../../../../docs/adr/0256-une-carte-one-piece-designee-par-son-seul-nom-se-lit-sur-le-terrain.md)) —, et `don_card` pour
 `rest` et `set_active` (les DON!! du siège dans la zone de Coût, interchangeables, `3.9.2` ; une DON!! donnée n'est ni
 redressée ni épuisée, `4.4.2`, et n'est pas désignée). Combien : `exactly_n` — autant que possible (`8.4.4.1`),
 `up_to_n` — de 0 à n, `all` — toutes, sans choix ; une anaphore (`pronoun`, `refersTo`) reprend ce qu'une instruction
@@ -868,7 +872,7 @@ filtre se juge sur une carte, et la zone ne dit que ce qui s'y lit. `cost` et `p
 (`Play/CurrentCost`, `Battle/CurrentPower`, permanents compris), qui vaut l'imprimée hors du terrain (aucune DON!!
 donnée, aucun effet en cours ne suit une carte qui quitte le terrain, `3.1.6`) ; `base_cost` et `base_power` sur le
 nombre imprimé ou la base qu'un effet en cours fixe (`4.9.2`) ; `state` (redressée, épuisée, `4.4.1`), sur le terrain
-seulement ; `name`, `other_than` d'un nom, `other_than` sans valeur — « other than this Character », la carte de
+seulement ; `name` — un nom, ou l'un d'une liste (« [King], [Queen], or [Jack] ») —, `other_than` d'un nom, `other_than` sans valeur — « other than this Character », la carte de
 l'effet, que seule la désignation sur le terrain connaît (`8.4.4.3`, la convention de `selector.md`) —, `type`, `type_including` (un type qui **contient** le texte, `2.4.3.1`) sur
 la face anglaise (`2.1.2`, `2.4`) ; `attribute` (`2.5`), `color` (`2.3`) ; une alternative (`FilterAny`, « with the <Special>
 or <Wisdom> attribute »), tenue quand l'un de ses filtres l'est ; `has_keyword` `[Déclenchement]` hors du
@@ -894,6 +898,9 @@ Tout autre filtre, tout autre mot-clef, fait sauter l'effet, cause `moteur`, « 
 **Ajouter depuis la Défausse** (`Resolve/VerbForms`, `Resolve/Verbs`, `3.5.2`) : `add` de la Défausse du joueur à sa
 main ; la Défausse est une zone ouverte, le joueur choisit (une demande `target`) parmi les cartes que le sélecteur y
 désigne — sa catégorie imprimée et ses filtres, par [la même lecture](#filtres) —, chacune à sa main dans l'ordre choisi.
+**Les autres `add`** : du dessus du deck au dessus de la Vie ou à la main ; du dessus de la Vie **adverse** à la main de
+son propriétaire (`3.10.2`, la carte du dessus ; aucun dégât, donc aucun `[Déclenchement]`, `10.1.5.1`) ; une DON!! du
+deck DON!! à la zone de Coût, redressée sans état imprimé ou « as active », épuisée « rested » (`3.9.3`).
 
 <a id="activer-un-effet"></a>
 
@@ -921,12 +928,12 @@ any order. » :
 | `look_at` | `11.3.1`, `11.3.2`, `1.3.2` | les N cartes du dessus du deck du joueur de l'effet, moins si le deck en a moins : elles **restent** dans le deck, l'état ne change pas, et la résolution garde leurs identités (`ResolvingEffect::$designated`) pour les instructions suivantes ; seul le joueur de l'effet regarde, rien n'est révélé |
 | `reveal` | `11.2.1`, `11.2.2`, `8.4.4.4` | parmi les cartes regardées encore dans le deck, celles que le sélecteur désigne ([la lecture des filtres](#filtres), sur le deck) : le joueur choisit, une demande `target` (« up to n » de 0 à n) ; l'état ne change pas, la carte repasse « non révélée » après la résolution — le fait `respond_to_effect` la nomme, c'est ce que les deux joueurs ont vu |
 | `add` de la carte révélée | `3.2.3`, `11.2.1` | l'anaphore vers le `reveal` : la carte passe du deck à la main |
+| `add` des cartes regardées | `11.2.1`, `8.4.4` | « … and add up to 1 card to your hand » : choisie comme un `reveal` parmi les cartes regardées encore dans le deck, puis à la main ; déplacée d'une zone secrète à une autre, elle est révélée — le fait la nomme |
 | `place` le reste | `3.1.7`, `3.1.8`, `3.2.3` | « le reste » = les cartes regardées **moins** celles déplacées ; placées au **dessous** du deck dans l'ordre que leur propriétaire choisit — une demande `target` dont chaque réponse est un ordre (« Placer dans cet ordre », une par permutation), aucune pour une seule carte ; la dernière désignée devient la carte du dessous |
 | `trash` le reste | `3.1.7`, `3.5.2` | le même reste, sur le dessus de la Défausse une à une dans l'ordre choisi, la dernière désignée au-dessus |
 
 **Un `reveal` par un seul nom** (« reveal up to 1 [Monkey.D.Luffy] ») désigne parmi les cartes regardées celles de ce
-nom, de toute catégorie (`2.1.2`) : sa zone est celle de l'anaphore, et la question de la zone d'un nom seul ne se pose
-pas. **La source d'un `reveal` se lit, elle ne se devine jamais** : seule l'anaphore (`refersTo` vers la cible d'un `look_at`
+nom, de toute catégorie (`2.1.2`) : sa zone est celle de l'anaphore, pas le terrain d'un nom seul ailleurs. **La source d'un `reveal` se lit, elle ne se devine jamais** : seule l'anaphore (`refersTo` vers la cible d'un `look_at`
 du même effet) dit que la carte révélée est l'une des cartes regardées ; un `reveal` après un `look_at` qui n'a ni
 `refersTo` ni `from` est un manque `ast`, un `reveal` qui n'a qu'un `from` un manque `moteur`. `place` vers le dessus ou
 `top_or_bottom`, et un `look_at` d'une autre zone que le dessus du deck du joueur, sont des manques.
@@ -939,9 +946,11 @@ cache à l'adversaire (`11.3.1`, `3.1.8`) et ne lui montre que la carte révél�
 
 <a id="conditions-is"></a>
 
-**Deux conditions `is`** (`Resolve/IsConditions`) : l'**existence** — « If there is a Character with a cost of 12 or
-more » : « s'il y a » désigne le terrain (`3.1.2.1`), des deux sièges sans propriétaire, le coût lu courant — et le
-**nom du Leader** — « If your Leader is [X] ». « If the only Characters on your field are {X} type Characters » est une
+**Trois conditions `is`** (`Resolve/IsConditions`) : l'**existence** — « If there is a Character with a cost of 12 or
+more » : « s'il y a » désigne le terrain (`3.1.2.1`), des deux sièges sans propriétaire, le coût lu courant —, le
+**nom du Leader** — « If your Leader is [X] » — et « **this Character was played on this turn** » : un Personnage est
+« joué » quand il est placé dans la zone de Personnage (`3.7.3`), la carte de l'effet y est et y est arrivée ce tour
+(`CardInstance::$arrivedOnTurn`, que lit `3.7.4`) ; le lecteur reçoit la carte de l'effet. « If the only Characters on your field are {X} type Characters » est une
 question de règle : sur un terrain sans Personnage, rien ne dit si elle tient.
 
 <a id="compte-filtre"></a>
@@ -950,12 +959,16 @@ question de règle : sur un terrain sans Personnage, rien ne dit si elle tient.
 comptées les cartes de la zone comptée du joueur que **chaque** filtre tient, par [la seule lecture des filtres](#filtres)
 (le coût lu courant) ; un « Personnage » est une carte de la zone de Personnage (`2.2.4.1`), et la main et la Défausse
 sont les autres zones où un filtre se lit. Le seuil se lit comme le compte sans filtre (`or_more`, `or_less`, exactement).
-**Une carte désignée par son seul nom** — « If you have [X] », « Up to 1 of your [X] gains … » — est une question de
-règle : `2.1.2` dit quelles cartes « [X] » désigne, jamais où elles sont.
+**Une carte désignée par son seul nom** — « If you have [X] », « Up to 1 of your [X] gains … » — se lit **sur le
+terrain** ([ADR 0256](../../../../../docs/adr/0256-une-carte-one-piece-designee-par-son-seul-nom-se-lit-sur-le-terrain.md)) :
+`2.1.2` dit quelles cartes, de toute catégorie ; « avoir [X] », c'est au moins une carte de ce nom dans les zones du
+Leader, de Personnage ou de Lieu du joueur (`3.1.2`, la zone de Coût ne tenant que des DON!!) — une carte en main, au
+deck ou en Défausse ne la satisfait pas. En cible, la même lecture ([Le terrain](#terrain)).
 
 <a id="alternative"></a>
 
-**Une alternative** (`choices`, « reveal up to 1 [X] or up to 1 card with … », `8.4.4` « effectuez l'un des choix »,
+**Une alternative** (`choices`, « reveal up to 1 [X] or up to 1 card with … », `8.4.4` « effectuez l'un des choix » ;
+« choose one: • … • … », le verbe `choose`, `8.4.4` « choisissez » : l'un d'effets entiers imprimés en puces,
 `Resolve/Alternative`) : `EffectCheck` lit **chaque** branche avant de toucher l'état — le joueur de l'effet choisit la
 branche pendant la résolution, et n'offrir que celles que le moteur exécute choisirait à sa place ; la première branche
 qui manque donne le manque, les causes `ast` d'abord ; une branche de plusieurs instructions est un manque. Quand la
@@ -1024,6 +1037,7 @@ n'est pas l'action de `6.5.3`. « With a cost of 2 or less » est un filtre, jam
 | « Play this Character card from your trash » | la carte de l'effet, dans cette zone de son propriétaire | `10.2.17.1` |
 | « Play up to 1 Character card with … from your hand / trash » | une carte de cette zone, par sa catégorie imprimée (`character_card`, `stage_card`, `event`) et [ses filtres](#filtres) ; une demande `target` au joueur de l'effet, « up to 1 » de 0 à 1 | `3.7.3`, `3.8.3`, `8.4.4` |
 | « Play up to 1 card with … from your hand » | une carte de cette zone, **de toute catégorie** que ses filtres retiennent ; un Événement est activé ([plus bas](#evenement-joue-par-un-effet)) | ADR 0254, `2.7.3` |
+| « Play up to 1 [King], [Queen], or [Jack] from your hand » | une carte de cette zone qui porte **l'un** des noms, de toute catégorie ; la zone est celle du `from` | `2.1.2` |
 
 La carte est **jouée** (`3.7.3`, `3.8.3`) par [la même écriture que l'action](#placer) : redressée, épuisée quand
 l'instruction le dit (« … rested », `3.7.5`), avec son tour d'arrivée (`3.7.4`) ; ses `[Jouée]` s'ouvrent (`10.2.6.1`
@@ -1123,7 +1137,15 @@ pas écrite.
 **Invalider** (`Resolve/Negations`, `8.2.1.1`) — « Your [On Play] effects are negated » (un permanent en jeu), « Your
 opponent's [On Play] effects are negated until … » (produit par un effet résolu : un effet en cours `negate` sur un
 joueur). Forme lue : le verbe `negate`, le prédicat `is`, la catégorie `effect`, `your` ou `opponents`, une seule fenêtre
-(`has_keyword`). **Un effet invalidé n'est pas activé, par la règle** : `Interference::negated()` le dit, l'exécuteur
+(`has_keyword`). **L'effet d'une carte désignée** — « negate the effect of up to 1 of your opponent's Characters …
+during this turn » (`target.of`, un sélecteur du terrain choisi par le joueur de l'effet, une durée écrite) — est un
+effet en cours `negate` sur les cartes choisies, de nom `all` (toutes ses fenêtres, `8.2.1.1` « totalement »), qui tombe
+avec la carte quand elle quitte le terrain (`3.1.6`). Il se lit en un seul endroit, `Cost/Restrictions::failed()`, la
+lecture que demandent tous les lecteurs d'un effet d'une carte en jeu : ses effets automatiques ne sont pas activés, son
+`[Activation : Principale]` n'est pas offerte, ses permanents et ses mots-clefs portés (`[Bloqueur]`) sont éteints, ses
+protections d'un K.O. ne valent pas et son `[En cas de KO]`, lu sur le terrain avant le départ, n'est pas activé. Ce que
+d'autres cartes lui donnent reste (`8.2.4`). Une durée imprimée une seule fois après « … and … », que l'artefact ne
+porte que sur la dernière instruction, laisse l'invalidation sans durée : un manque `ast`. **Un effet invalidé n'est pas activé, par la règle** : `Interference::negated()` le dit, l'exécuteur
 écrit l'issue « non activé » avec `8.2.1.1` (jamais un saut), et une `[Activation : Principale]` invalidée n'est pas
 offerte (son coût ne peut pas être réglé). Un effet déjà activé et résolu reste ce qu'il est (`8.2.3`).
 
@@ -1412,9 +1434,8 @@ sauts et ce que chaque réponse changerait dans la [fiche 5.1](../../../../../do
 | les durées sans règle | — | la lecture littérale ([Les durées](#durees-litterales)) |
 | la forme de la demande d'ordre | `3.1.7` | une réponse par permutation ([La recherche](#la-recherche)) |
 | l'ordre des cartes défaussées d'une main | `3.1.7` | l'ordre de la main |
-| la portée d'un « si » au-delà de la clause suivante | `4.10.2` | l'effet est sauté |
+| la portée d'un « si » au-delà de la clause suivante | `4.10.2` | l'effet est sauté, sauf quand chaque clause au-delà ne désigne, par anaphore, que ce qu'une clause bloquée aurait désigné ([Une instruction](#une-instruction)) |
 | « passez la puissance à 0 » | `4.12.1` | une baisse fixée à l'activation |
-| une carte désignée par son seul nom, « [X] » sans catégorie ni zone | `2.1.2` | l'effet est sauté ([Un compte filtré](#compte-filtre)) |
 | « the only Characters on your field are … » sur un terrain sans Personnage | `2.2.4.1` | l'effet est sauté ([Les conditions `is`](#conditions-is)) |
 | l'état d'une DON!! ajoutée sans état imprimé | `3.9.3` | redressée |
 
@@ -1463,6 +1484,7 @@ questions dans la [fiche 5.1](../../../../../docs/tasks/one-piece/E5-moteur/5.1-
 - les coûts filtrés, révélés et renvoyés, l'ajout depuis la Défausse : la fiche [E5/3.6.2](../../../../../docs/tasks/one-piece/E5-moteur/3.6.2-les-couts-d-effet-restants.md#mesures) ;
 - activer un effet, la recherche dans le deck et la taille d'une offre d'ordre : la fiche [E5/3.6.3](../../../../../docs/tasks/one-piece/E5-moteur/3.6.3-activer-un-effet-et-chercher-dans-le-deck.md#mesures) ;
 - `[En cas de KO]`, « when … is K.O.'d » et le don par effet : la fiche [E5/3.6.4](../../../../../docs/tasks/one-piece/E5-moteur/3.6.4-en-cas-de-ko-et-le-don-par-effet.md#mesures) ;
+- le nom seul sur le terrain, « choose one: », l'invalidation d'une carte et ce que la seconde tranche de l'AST a démasqué : la fiche [E5/3.6.9](../../../../../docs/tasks/one-piece/E5-moteur/3.6.9-le-nom-seul-sur-le-terrain-et-ce-que-la-seconde-tranche-de-l-ast-a-demasque.md#mesures) ;
 - les remplacements, les interdictions et les invalidations : la fiche [E5/3.6.5](../../../../../docs/tasks/one-piece/E5-moteur/3.6.5-annuler-interdire-remplacer.md#mesures) ;
 - jouer une carte par un effet, ses sources et ses effets exécutés : la fiche [E5/3.6.1](../../../../../docs/tasks/one-piece/E5-moteur/3.6.1-jouer-une-carte-par-un-effet.md#mesures) ;
 - l'Événement joué par un effet, le coût du `[Principale]` et les Événements joués pour rien : la fiche [E5/3.6.6](../../../../../docs/tasks/one-piece/E5-moteur/3.6.6-l-evenement-joue-par-un-effet-et-le-cout-de-son-main.md#mesures) ;

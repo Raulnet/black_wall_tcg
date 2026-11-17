@@ -62,7 +62,7 @@ final readonly class FieldPermanents implements PermanentEffects
             $condition = $effect->node->node('condition');
             if (null === $reads || null !== Restrictions::failed($state, $seat, $carrier->id, $effect->node)
                 || (null !== $condition && (null !== $this->conditions->gap($condition)
-                    || !$this->conditions->holds($state, $seat, $condition)))) {
+                    || !$this->conditions->holds($state, $seat, $condition, $carrier->id)))) {
                 continue;
             }
             foreach ($reads as $read) {

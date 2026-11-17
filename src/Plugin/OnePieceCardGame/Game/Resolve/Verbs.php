@@ -32,10 +32,12 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * - **`add`** from the top of the deck — the top cards, by number only (the deck is secret): to the TOP of the Life,
  *   face down (3.10.2), or to the hand. Moving a card from a secret zone to another reveals it (11.2.1): the state does
  *   not model a reveal, the projection of E6 will.
+ * - **`add`** from the top of the opponent's Life to its owner's hand (3.10.2: the top card) — by number only, the
+ *   Life being secret; no damage, so no `[Déclenchement]` (10.1.5.1).
  * - **`add`** from the trash to the hand (3.5.2) — the trash is an open zone: the player chooses among the cards the
  *   selector designates there (`CardFilters::candidates()`), each to the hand in the order chosen.
- * - **`add`** of DON!! —the first DON!! of the DON!! deck in identity order (3.9.2), to the cost area, rested when the
- *   artefact says so, active otherwise (3.9.3).
+ * - **`add`** of DON!! — the first DON!! of the DON!! deck in identity order (3.9.2), to the cost area, rested when the
+ *   artefact says so, active otherwise — « as active » or no state (3.9.3).
  * - **`give_don`** (6.5.5.1, 4.4.2) — DON!! of the cost area in the state its selector names, given to the card its
  *   `recipient` designates: two designations, `GiveDonByEffect`'s.
  *
@@ -64,12 +66,23 @@ final readonly class Verbs
         if (GiveDonByEffect::VERB === $instruction->string('verb')) {
             return GiveDonByEffect::asked($current, $instruction);
         }
-        if (Negations::VERB === $instruction->string('verb')) {
+        if (Negations::VERB === $instruction->string('verb') && !Negations::ofCard($instruction)) {
             return null; // the effects of a window of a player: nothing to choose (8.2.1.1)
         }
-        $target = (string) $instruction->node(Prohibitions::handles($instruction) ? 'actor' : 'target')?->id();
+        $target = self::selector($instruction);
 
         return isset($current->designated[$target]) ? null : $target;
+    }
+
+    /**
+     * The id of the selector whose designation the resolution keeps for `$instruction`: its target, the actor of a
+     * prohibition, the card whose effect a `negate` invalidates (`Negations::ofCard()`, the target's `of`).
+     */
+    public static function selector(Node $instruction): string
+    {
+        $target = $instruction->node(Prohibitions::handles($instruction) ? 'actor' : 'target');
+
+        return (string) (Negations::ofCard($instruction) ? $target?->node('of') : $target)?->id();
     }
 
     public function pick(GameState $state, ResolvingEffect $current, Node $instruction): Pick
@@ -90,6 +103,10 @@ final readonly class Verbs
         if (null !== $actor && Prohibitions::handles($instruction)) {
             return $this->field->pick($state, $current, $actor, Prohibitions::VERB);
         }
+        $of = Negations::ofCard($instruction) ? $instruction->node('target')?->node('of') : null;
+        if (null !== $of) {
+            return $this->field->pick($state, $current, $of, Negations::VERB);
+        }
         $target = $instruction->node('target');
         if (null !== $target && VerbForms::onField($instruction)) {
             return $this->field->pick($state, $current, $target, FieldVerbForms::verb($instruction));
@@ -105,6 +122,7 @@ final readonly class Verbs
             'trash' === $instruction->string('verb') => [$side->zone(ZoneKind::Hand)->ids(), false],
             null !== $target && VerbForms::fromTrash($instruction)
                 => [$this->filters->candidates($state, $seat, ZoneKind::Trash, $target), false],
+            VerbForms::fromOpponentsLife($instruction) => [$state->seat(1 - $seat)->zone(ZoneKind::Life)->ids(), true],
             default => [$side->zone(ZoneKind::Deck)->ids(), true],
         };
 
@@ -130,7 +148,7 @@ final readonly class Verbs
             return $this->search->apply($state, $current, $instruction, $ids);
         }
         if (Negations::VERB === $instruction->string('verb')) {
-            return Negations::produced($state, $current->effect, $instruction);
+            return Negations::produced($state, $current->effect, $instruction, $ids);
         }
         if (Prohibitions::handles($instruction)) {
             return Prohibitions::produced($state, $current->effect, $instruction, $ids);
@@ -142,6 +160,7 @@ final readonly class Verbs
             'trash' === $instruction->string('verb') => self::trashed($state, $seat, $ids),
             'don_card' === VerbForms::category($instruction) => self::dons($state, $seat, $ids, $instruction),
             VerbForms::fromTrash($instruction) => self::fromTrash($state, $seat, $ids),
+            VerbForms::fromOpponentsLife($instruction) => self::lifeToHand($state, 1 - $seat, $ids),
             default => self::added($state, $seat, $ids, $instruction),
         };
     }
@@ -151,6 +170,17 @@ final readonly class Verbs
     {
         foreach ($ids as $id) {
             $state = MoveCard::inGame($state, $seat, $id, ZoneKind::Trash, ZoneKind::Hand);
+        }
+
+        return $state;
+    }
+
+    /** @param list<string> $ids the top cards of `$seat`'s Life, each to that seat's hand (3.10.2) */
+    private static function lifeToHand(GameState $state, int $seat, array $ids): GameState
+    {
+        foreach ($ids as $id) {
+            $side = MoveCard::to($state->seat($seat), $id, ZoneKind::Life, ZoneKind::Hand, $state->turn);
+            $state = $state->withSeat($side);
         }
 
         return $state;

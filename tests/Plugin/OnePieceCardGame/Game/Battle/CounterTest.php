@@ -6,9 +6,13 @@ namespace App\Tests\Plugin\OnePieceCardGame\Game\Battle;
 
 use App\Plugin\OnePieceCardGame\Game\Battle\CurrentPower;
 use App\Plugin\OnePieceCardGame\Game\Card\ArtefactFiles;
+use App\Plugin\OnePieceCardGame\Game\Card\CompiledEffect;
+use App\Plugin\OnePieceCardGame\Game\Card\CompiledTexts;
+use App\Plugin\OnePieceCardGame\Game\Card\Node;
 use App\Plugin\OnePieceCardGame\Game\Cost\ActivatedEffects;
 use App\Plugin\OnePieceCardGame\Game\Cost\CostPlan;
 use App\Plugin\OnePieceCardGame\Game\Cost\UnofferedActivations;
+use App\Plugin\OnePieceCardGame\Game\DraftRules;
 use App\Plugin\OnePieceCardGame\Game\Effect\Readers;
 use App\Plugin\OnePieceCardGame\Game\LiveGame;
 use App\Plugin\OnePieceCardGame\Game\Policy\CpuAnswers;
@@ -36,8 +40,8 @@ use PHPUnit\Framework\TestCase;
  * - `OP09-089` — a Character whose printed power is « - », read as 0 (ADR 0253);
  * - `OP17-098` Gum-Gum Kong Gun — an Event, cost 1, « [Counter] Your Leader gains +3000 power during this battle. »;
  * - `OP07-076` Slow-Slow Beam Sword — an Event, cost 2, `[Counter]` `DON!! −1`, an « up to 1 » target;
- * - `OP14-118`, `OP16-058` — Events `[Counter]` whose effect the engine skips (`DashReadAsZeroTest` plays the two
- *   Events printed cost « - »).
+ * - `OP14-118`, `OP16-058` — Events `[Counter]` printed cost « - » (`DashReadAsZeroTest` plays the two); OP16-058's
+ *   « your [Buggy] » is read on the field since ADR 0256 (fiche 3.6.9).
  */
 final class CounterTest extends TestCase
 {
@@ -283,26 +287,65 @@ final class CounterTest extends TestCase
 
     /**
      * An Event `[Counter]` whose effect the engine would skip is not offered — the reading of an
-     * `[Activation : Principale]` (fiche 3.4) — and is named (`UnofferedActivations::inHand()`): `OP16-058` (« your
-     * [Buggy] »); `OP14-118` (« cannot attack », its actor read since fiche 3.6.5) is no longer named. Alone in a
-     * hand, it makes no `counter` request.
+     * `[Activation : Principale]` (fiche 3.4) — and is named (`UnofferedActivations::inHand()`): `OP16-058` with its
+     * `[Counter]` marked unread here (`unread()`). With its real artefact — « Up to 1 of your [Buggy] gains +4000 »,
+     * a name alone read on the field since ADR 0256 — it is offered (`counter_event`), and nothing is named.
      */
     public function test_an_event_counter_the_engine_cannot_execute_or_pay_is_named_not_offered(): void
     {
         [$game, $attacker, $defender, $hand] = self::board(['OP16-058'], 1);
-        $texts = new ArtefactFiles();
         $cards = SetupGames::corpus();
-        $readers = Readers::of($cards, $texts);
-        $check = new EffectCheck($readers->conditions, new EffectActivation($texts));
-        $interference = new Interference($texts, new KoGuards($texts));
-        $activated = new ActivatedEffects($texts, $check, $interference, new CostPlan($cards));
+        $named = [];
+        foreach ([self::unread(), new ArtefactFiles()] as $texts) {
+            $readers = Readers::of($cards, $texts);
+            $check = new EffectCheck($readers->conditions, new EffectActivation($texts));
+            $interference = new Interference($texts, new KoGuards($texts));
+            $activated = new ActivatedEffects($texts, $check, $interference, new CostPlan($cards));
+            $named[] = (new UnofferedActivations($texts, $activated))->inHand($game->state, $defender);
+        }
+        self::assertSame([$hand[0] . ' t1'], array_keys($named[0]));
+        self::assertSame(['ast'], array_column($named[0], 'cause'));
+        self::assertSame([], $named[1]);
 
-        $named = (new UnofferedActivations($texts, $activated))->inHand($game->state, $defender);
-        self::assertSame([$hand[0] . ' t1'], array_keys($named));
-        self::assertSame(['moteur'], array_column($named, 'cause'));
+        $referee = DraftRules::referee($cards, self::unread());
+        $done = BattleGames::declined(self::attack($game, $attacker, self::leader($defender), $referee));
+        self::assertSame(0, self::facts($done, 'counter'), 'alone in the hand and not offered: no request');
+        $aimed = self::attack($game, $attacker, self::leader($defender));
+        if (RequestKind::Block === PlayGames::kind($aimed)) {
+            $aimed = PlayGames::answer($aimed, 'no_block');
+        }
+        self::assertContains('counter_event:' . $hand[0], PlayGames::ids($aimed));
+    }
 
-        $done = BattleGames::declined(self::attack($game, $attacker, self::leader($defender)));
-        self::assertSame(0, self::facts($done, 'counter'));
+    /** The real artefacts, OP16-058's `[Counter]` marked unread (`resolved: false`). */
+    private static function unread(): CompiledTexts
+    {
+        return new class () implements CompiledTexts {
+            private ArtefactFiles $texts;
+
+            public function __construct()
+            {
+                $this->texts = new ArtefactFiles();
+            }
+
+            public function windows(string $number): array
+            {
+                return $this->texts->windows($number);
+            }
+
+            public function effects(string $number): array
+            {
+                return array_map(static function (CompiledEffect $effect): CompiledEffect {
+                    if ('OP16-058' !== $effect->number || 't1' !== $effect->id()) {
+                        return $effect;
+                    }
+
+                    return new CompiledEffect($effect->number, $effect->section, new Node(
+                        ['resolved' => false] + $effect->node->data,
+                    ));
+                }, $this->texts->effects($number));
+            }
+        };
     }
 
     /**

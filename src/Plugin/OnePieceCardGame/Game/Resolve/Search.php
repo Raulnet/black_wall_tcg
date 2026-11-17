@@ -25,6 +25,9 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *   from 0 to n); the state does not change, the card is « unrevealed » again once the effect is resolved (11.2.2) — the
  *   fact `respond_to_effect` names it, what both seats saw.
  * - **`add` of the card revealed** — it leaves the deck for the hand (3.2.3, one by one).
+ * - **`add` of cards looked at** (« … and add up to 1 card to your hand », a `quantity`) — chosen like a `reveal`
+ *   among the looked cards still in the deck, then to the hand; moved from a secret zone to another, it is revealed
+ *   (11.2.1): the fact names it.
  * - **`place` / `trash` the rest** — « the rest » is the looked cards still in the deck: looked MINUS moved. Several
  *   cards placed at once are put in the order their owner chooses (3.1.7): a `target` request with one answer per
  *   permutation (`Pick::inOrder()`), none for a single card. Placed one by one (3.2.3) in the order designated: at the
@@ -47,10 +50,11 @@ final readonly class Search
         $referred = $current->designated[(string) $target?->string('refersTo')] ?? [];
         $quantity = $target?->node('quantity');
         $value = (int) $quantity?->int('value');
+        $chosen = 'reveal' === $instruction->string('verb') || null !== $quantity; // an `add` of the looked cards
 
-        return match ($instruction->string('verb')) {
-            'look_at' => Pick::exactly($value, $deck, true),
-            'reveal' => self::reveal($value, 'up_to_n' === $quantity?->string('quantity'), array_values(
+        return match (true) {
+            'look_at' === $instruction->string('verb') => Pick::exactly($value, $deck, true),
+            $chosen => self::reveal($value, 'up_to_n' === $quantity?->string('quantity'), array_values(
                 array_intersect($referred, null === $target ? [] : $this->filters->candidates(
                     $state,
                     $seat,
@@ -58,7 +62,8 @@ final readonly class Search
                     $target,
                 )),
             )),
-            'add' => Pick::exactly(count($referred), array_values(array_intersect($referred, $deck)), false),
+            'add' === $instruction->string('verb')
+                => Pick::exactly(count($referred), array_values(array_intersect($referred, $deck)), false),
             default => Pick::inOrder(array_values(array_intersect($referred, $deck))),
         };
     }
