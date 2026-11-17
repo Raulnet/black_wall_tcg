@@ -8,7 +8,9 @@ use App\Plugin\OnePieceCardGame\Entity\OnePieceCardCategory;
 use App\Plugin\OnePieceCardGame\Game\Card\Node;
 use App\Plugin\OnePieceCardGame\Game\Card\PrintedCards;
 use App\Plugin\OnePieceCardGame\Game\Draft;
+use App\Plugin\OnePieceCardGame\Game\Move\MoveCard;
 use App\Plugin\OnePieceCardGame\Game\Play\Placement;
+use App\Plugin\OnePieceCardGame\Game\Play\PlayEffects;
 use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
 use App\Plugin\OnePieceCardGame\Game\State\CardInstance;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
@@ -25,8 +27,13 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * - **What it designates** (8.4.4, 4.8.1): the player of the effect chooses — a `target` request, « up to 1 » from 0 to
  *   1 — among the cards of the zone the selector designates there (`CardFilters::candidates()`, the one reading of
  *   the filters); « this card » is the card of the effect, where its window left it — in no zone for a
- *   [Déclenchement] (10.1.5.3), in the zone the instruction names otherwise. A card that is not there, or that is
- *   neither a Character nor a Stage, is no candidate (1.3.2: what cannot be done is not done).
+ *   [Déclenchement] (10.1.5.3), in the zone the instruction names otherwise. A card that is not there is no
+ *   candidate (1.3.2: what cannot be done is not done); a selector of the category `card` keeps an Event too.
+ * - **An Event designated** (ADR 0254) is not placed: it is ACTIVATED (2.7.3, 4.7.1) — moved from its zone to the top
+ *   of the trash, its cost unpaid (ADR 0252) — and `Play/PlayEffects::playedByEffect()` opens the effect whose window
+ *   is met then. The `EffectCheck` of the effect that PLAYS does not depend on the Event's effect: the card is not
+ *   known before it is designated; the Event's effect is checked when it resolves, executed in full or skipped with
+ *   its cause.
  * - **The card is « jouée »** (3.7.3, 3.8.3): placed by `Play/Placement`, the writing the action of the Main phase
  *   shares — active, or rested when the instruction says so (3.7.5); with its turn of arrival (3.7.4: it does not
  *   attack this turn, unless [Initiative]); its `[Jouée]` effects open (10.2.6.1: « quand la carte est jouée », with
@@ -45,6 +52,7 @@ final readonly class PlayByEffect
         private CardFilters $filters,
         private PrintedCards $cards,
         private Placement $placement,
+        private PlayEffects $effects,
     ) {
     }
 
@@ -64,7 +72,8 @@ final readonly class PlayByEffect
         }
         if ('this' === $target->string('owner')) {
             $card = self::located($state, $seat, $current->effect->card, $from);
-            $placeable = null !== $card && null !== $this->category($card);
+            $placeable = null !== $card && OnePieceCardCategory::Event !== $this->category($card)
+                && null !== $this->category($card);
 
             return Pick::exactly(1, $placeable ? [$card->id] : [], false);
         }
@@ -97,6 +106,9 @@ final readonly class PlayByEffect
                 $state = $this->placement->character($state, $seat, $id, $from, $arrives);
             } elseif (OnePieceCardCategory::Stage === $category) {
                 $state = $this->placement->stage($state, $seat, $id, $from, $arrives);
+            } elseif (OnePieceCardCategory::Event === $category && null !== $from) {
+                $moved = MoveCard::to($state->seat($seat), $id, $from, ZoneKind::Trash, $state->turn);
+                $state = $this->effects->playedByEffect($state->withSeat($moved), $seat, $id);
             } // else: it left its zone since it was designated, and is not played (1.3.2)
         }
 
@@ -116,13 +128,15 @@ final readonly class PlayByEffect
         return null;
     }
 
-    /** Character or Stage — the categories placed in a zone (3.7.3, 3.8.3); null for an Event, or no card. */
+    /**
+     * Character or Stage — placed in a zone (3.7.3, 3.8.3) — or Event — activated (2.7.3, ADR 0254); null for no card.
+     * « This card » is a Character or a Stage only: no form of the decks plays an Event's own card.
+     */
     private function category(?CardInstance $card): ?OnePieceCardCategory
     {
         $category = null === $card ? null : $this->cards->card($card->cardNumber)->category;
+        $played = [OnePieceCardCategory::Character, OnePieceCardCategory::Stage, OnePieceCardCategory::Event];
 
-        return in_array($category, [OnePieceCardCategory::Character, OnePieceCardCategory::Stage], true)
-            ? $category
-            : null;
+        return in_array($category, $played, true) ? $category : null;
     }
 }

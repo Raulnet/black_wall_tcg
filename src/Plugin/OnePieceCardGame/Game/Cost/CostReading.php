@@ -17,18 +17,19 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *
  * <a id="facultatif"></a>
  * **Who decides to pay.** An `[Activation : Principale]` cost is paid by activating (6.5.4.1: the player « peut »
- * activer): the activation is the decision — and so is the `[Contre]` of an Event (7.1.3.1.2). Any other cost is
- * settled when the effect resolves, in two forms, and the player answers both by the same `choice` (`CostStage`):
+ * activer): the activation is the decision — and so is the `[Contre]` of an Event (7.1.3.1.2), and the `[Principale]`
+ * of an Event whose cost has no « You may » (ADR 0255: playing the Event IS the action, its effect's cost is owed in
+ * full with the card's, 2.7.3 then 8.3.1 — `Play/EventMainCost`). Any other cost is settled when the effect
+ * resolves, in two forms, and the player answers both by the same `choice` (`CostStage`):
  * - a cost the artefact marks `optional` (« You may », 8.3.1.4): the player pays or declines;
  * - <a id="action-facultative"></a>the cost `DON!! −X` alone of an AUTOMATIC effect (8.1.3.1, 8.3.1.6, 10.2.10.1):
  *   the ACTION is optional, its cost is not (ADR 0251) — the player of the card does the action or not, and doing it
  *   settles the cost in full (8.3.1.3).
  *
- * A cost with no « You may » there in any other form is a gap, of three kinds:
+ * A cost with no « You may » there in any other form is a gap, of two kinds:
  * - the symbol ① (8.3.1.5): its printed reminder says « You may », but a reminder « n'influence pas la manière de
  *   jouer » (2.8.4.1) and its definition says « doit choisir », with no « peut »; ADR 0251 settles `DON!! −X` only,
  *   so the effect is skipped and the question is named;
- * - `DON!! −X` on an effect that is not automatic (the `[Principale]` of an Event): outside ADR 0251, named likewise;
  * - any other mandatory cost: no card of the decks prints one outside an activation.
  */
 #[Draft]
@@ -36,14 +37,11 @@ final class CostReading
 {
     public const string ACTIVATE_MAIN = 'activate_main';
     public const string COUNTER = 'counter';
+    public const string MAIN = 'main';
 
     /** The symbol ① with no « You may » outside an activation: an open question, left open by ADR 0251. */
     public const string REST_SYMBOL
         = 'coût : ① sans « You may » hors d\'une activation, facultatif ou non (2.8.4.1, 8.3.1.5)';
-
-    /** `DON!! −X` with no « You may » on an effect that is not automatic: outside ADR 0251, an open question. */
-    public const string RETURN_NOT_AUTOMATIC
-        = 'coût : `DON!! −X` sans « You may » d\'un effet non automatique, hors d\'une activation (8.3.1.6)';
 
     private const array INSTRUCTION = ['id', 'resolved', 'source', 'link', 'verb', 'target', 'from', 'to'];
     private const array SELECTOR = ['id', 'resolved', 'source', 'quantity', 'owner', 'categories', 'filters'];
@@ -64,11 +62,9 @@ final class CostReading
             return null;
         }
         $kinds = array_map(static fn (CostPart $part): string => $part->kind, $parts);
-        $missing = match (true) {
-            in_array(CostPart::REST_DON, $kinds, true) => self::REST_SYMBOL,
-            in_array(CostPart::RETURN_DON, $kinds, true) => self::RETURN_NOT_AUTOMATIC,
-            default => 'coût : coût obligatoire hors d\'une activation',
-        };
+        $missing = in_array(CostPart::REST_DON, $kinds, true)
+            ? self::REST_SYMBOL
+            : 'coût : coût obligatoire hors d\'une activation';
 
         return Gap::engine($missing, $cost->id());
     }
@@ -89,11 +85,17 @@ final class CostReading
 
     /**
      * Whether the cost is paid by activating the effect rather than when it resolves: an `[Activation : Principale]`
-     * (6.5.4.1), or the `[Contre]` of an Event, activated with the Event's own cost at the Counter step (7.1.3.1.2).
+     * (6.5.4.1), the `[Contre]` of an Event, activated with the Event's own cost at the Counter step (7.1.3.1.2), or
+     * the `[Principale]` of an Event (10.2.3.1) whose cost has no « You may »: paid with the Event played from the hand
+     * (ADR 0255, 2.7.3, 8.3.1). A « You may » cost of a `[Principale]` stays settled when it resolves (8.3.1.4).
      */
     public static function paidByActivation(Node $effect): bool
     {
-        return [] !== array_filter(self::windows($effect), self::activatedIn(...));
+        $windows = self::windows($effect);
+        $mandatory = true !== ($effect->node('cost')?->data['optional'] ?? false);
+        $main = 'activated' === $effect->string('category') && in_array(self::MAIN, $windows, true);
+
+        return [] !== array_filter($windows, self::activatedIn(...)) || ($main && $mandatory);
     }
 
     /** Whether an effect opened in `$window` was activated, its conditions read and its cost paid then (6.5.4.1). */

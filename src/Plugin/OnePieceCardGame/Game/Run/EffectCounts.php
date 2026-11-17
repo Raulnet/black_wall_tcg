@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\OnePieceCardGame\Game\Run;
 
 use App\Plugin\OnePieceCardGame\Game\Draft;
+use App\Plugin\OnePieceCardGame\Game\Play\PlayEffects;
 use App\Plugin\OnePieceCardGame\Game\State\EffectOutcome;
 
 /**
@@ -66,6 +67,34 @@ final class EffectCounts
             'skippedByMissingDistinct' => $byMissing,
             'executedCards' => array_keys($executed),
         ];
+    }
+
+    /**
+     * What became of the effects of the EVENTS played — from the hand for their `[Principale]` (window `main`), or by
+     * an effect (window `played_by_effect`, ADR 0254) —, keyed `{number} {effect} {window}`, sorted: an Event whose
+     * effect the engine skips is still offered and played for nothing, and this is where a measure shows it.
+     *
+     * @param list<EffectOutcome> $outcomes
+     *
+     * @return array<string, array<string, int>>
+     */
+    public static function events(array $outcomes): array
+    {
+        $events = [];
+        foreach ($outcomes as $outcome) {
+            if (!in_array($outcome->window, [PlayEffects::MAIN, PlayEffects::BY_EFFECT], true)) {
+                continue;
+            }
+            $key = sprintf('%s %s %s', $outcome->number, $outcome->effect, $outcome->window);
+            $event = $events[$key] ?? ['opened' => 0, EffectOutcome::EXECUTED => 0, EffectOutcome::SKIPPED => 0,
+                EffectOutcome::NOT_ACTIVATED => 0];
+            ++$event['opened'];
+            ++$event[$outcome->status];
+            $events[$key] = $event;
+        }
+        ksort($events, SORT_STRING);
+
+        return $events;
     }
 
     /**

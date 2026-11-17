@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\OnePieceCardGame\Game\Play;
 
 use App\Plugin\OnePieceCardGame\Entity\OnePieceCardCategory;
+use App\Plugin\OnePieceCardGame\Game\Cost\CostApplier;
 use App\Plugin\OnePieceCardGame\Game\Draft;
 use App\Plugin\OnePieceCardGame\Game\Fact\Fact;
 use App\Plugin\OnePieceCardGame\Game\Fact\FactApplier;
@@ -31,6 +32,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * - **Stage** (2.7.4, 3.8.4, 3.8.5.1): the Stage in place, if any, goes to the trash, then the new one is placed
  *   active;
  * - **Event** (2.7.3): placed on top of the trash « pour l'activer », then its `[Principale]` effect — a named place.
+ *   When that effect prints a cost with no « You may » (ADR 0255, `EventMainCost`), the payment pays the card's cost
+ *   AND that cost, in that order (2.7.3, then 8.3.1), on the state where the Event is in the trash.
  *
  * <a id="sixieme"></a>
  * **`discard_character`** (3.7.6.1) answers that request: the Character designated goes to the trash (its DON!!
@@ -50,6 +53,8 @@ final readonly class PlayApplier implements FactApplier
         private CurrentCost $cost,
         private Placement $placement,
         private PlayEffects $effects,
+        private EventMainCost $mains,
+        private CostApplier $costs,
     ) {
     }
 
@@ -77,6 +82,9 @@ final readonly class PlayApplier implements FactApplier
                 'Card %s is neither a Character, a Stage nor an Event with [Principale] (6.5.3.1).',
                 $card->id,
             ));
+        }
+        if ($this->mains->owes($state, $seat, $card)) {
+            return $this->paidEvent($state->withPending(null), $fact, $card);
         }
         $rule = $this->playable->payingRule($card->cardNumber);
         $cost = $this->cost->of($state, $card);
@@ -131,6 +139,23 @@ final readonly class PlayApplier implements FactApplier
         $state = $state->withSeat($moved);
 
         return $this->effects->eventActivated($state, $seat, $cardId);
+    }
+
+    /**
+     * ADR 0255, 2.7.3, 8.3.1 — an Event whose `[Principale]` owes its cost: placed in the trash, then its cost and its
+     * effect's paid as the payment says (`Cost/CostApplier`, which refuses one that does not pay both in full), then
+     * its `[Principale]` activated — that cost paid, it is not asked again when the effect resolves (`CostStage`).
+     */
+    private function paidEvent(GameState $state, Fact $fact, CardInstance $card): GameState
+    {
+        $parts = $this->mains->parts($state, $fact->seat, $card) ?? throw new \DomainException(sprintf(
+            'Event %s and its [Principale]\'s cost cannot be paid in full now (8.3.1.3).',
+            $card->id,
+        ));
+        $discarded = MoveCard::to($state->seat($fact->seat), $card->id, ZoneKind::Hand, ZoneKind::Trash, $state->turn);
+        $state = $this->costs->pay($state->withSeat($discarded), $fact->seat, $card->id, $parts, $fact->payment);
+
+        return $this->effects->eventActivated($state, $fact->seat, $card->id);
     }
 
     /** 3.8.5.1 — the Stage already in place, if any, goes to the trash, then the new one is played. */

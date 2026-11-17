@@ -10,7 +10,6 @@ use App\Plugin\OnePieceCardGame\Game\LiveGame;
 use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EffectActivation;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EffectCheck;
-use App\Plugin\OnePieceCardGame\Game\Resolve\PlayForms;
 use App\Plugin\OnePieceCardGame\Game\State\CardInstance;
 use App\Plugin\OnePieceCardGame\Game\State\EffectOutcome;
 use App\Plugin\OnePieceCardGame\Game\State\Orientation;
@@ -215,11 +214,11 @@ final class PlayByEffectTest extends TestCase
     }
 
     /**
-     * What stays skipped, named: OP16-048 « play up to 1 [Prisoner of Impel Down] card » and OP17-012 « Play up to 1
-     * card with a cost of 1 … » — a selector of the category `card`, which an Event of the decks could match (4.7.1);
-     * OP16-025's « If you have [Antlerkov] » is a condition the engine does not read, not the `play`.
+     * OP16-048 « play up to 1 [Prisoner of Impel Down] card » and OP17-012 « Play up to 1 card with a cost of 1 … » —
+     * a selector of the category `card` designates a card of any category (ADR 0254): no gap any more. OP16-025's « If
+     * you have [Antlerkov] » is a condition the engine does not read, not the `play`.
      */
-    public function test_what_stays_skipped_names_its_own_gap(): void
+    public function test_a_play_of_any_card_is_no_gap_and_what_stays_skipped_names_its_own(): void
     {
         $check = new EffectCheck(FieldGames::readers()->conditions, new EffectActivation(self::texts()));
         $gaps = ['OP16-048' => null, 'OP17-012' => null, 'OP16-025' => null];
@@ -231,8 +230,8 @@ final class PlayByEffectTest extends TestCase
             }
         }
 
-        self::assertSame(PlayForms::CARD_QUESTION, $gaps['OP16-048']);
-        self::assertSame(PlayForms::CARD_QUESTION, $gaps['OP17-012']);
+        self::assertNull($gaps['OP16-048']);
+        self::assertNull($gaps['OP17-012']);
         self::assertStringNotContainsString('play', (string) $gaps['OP16-025']);
     }
 

@@ -206,11 +206,11 @@ final class CostTest extends TestCase
     }
 
     /**
-     * ADR 0251 settles `DON!! −X` on an AUTOMATIC effect only (`OptionalActionTest`, `LeaderActionTest`): no card of the
-     * lists prints the two forms left, read on two cards of the corpus — OP01-060 « [DON!! x2] [When Attacking] ➀: … »
-     * (the symbol ①) and the Event OP15-078 « [Main] DON!! −2: … » (not automatic) —, each a gap named as a question.
+     * ADR 0251 settles `DON!! −X` on an AUTOMATIC effect only (`OptionalActionTest`, `LeaderActionTest`), ADR 0255 on
+     * an Event's `[Main]`: OP01-060 « [DON!! x2] [When Attacking] ➀: … » (the symbol ①) stays a gap named as a
+     * question; the Event OP15-078 « [Main] DON!! −2: … » is no gap any more — its cost is paid with the card.
      */
-    public function test_the_symbol_one_and_a_don_minus_not_automatic_stay_named_questions(): void
+    public function test_the_symbol_one_stays_a_question_and_an_event_s_main_don_minus_is_no_gap(): void
     {
         $texts = new ArtefactFiles();
         $check = new EffectCheck(new Conditions(SetupGames::corpus()), new EffectActivation($texts));
@@ -219,9 +219,8 @@ final class CostTest extends TestCase
             $gaps[] = $check->gap($texts->effects($number)[0])?->missing;
         }
 
-        self::assertSame([CostReading::REST_SYMBOL, CostReading::RETURN_NOT_AUTOMATIC], $gaps);
+        self::assertSame([CostReading::REST_SYMBOL, null], $gaps);
         self::assertTrue(RuleQuestions::isQuestion(CostReading::REST_SYMBOL));
-        self::assertTrue(RuleQuestions::isQuestion(CostReading::RETURN_NOT_AUTOMATIC));
     }
 
     /**

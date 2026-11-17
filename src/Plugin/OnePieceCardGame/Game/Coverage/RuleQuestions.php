@@ -22,7 +22,6 @@ final class RuleQuestions
     /** The gaps named as questions in `document/engine/README.md#qui-decide` and `Resolve/EffectCheck`. */
     public const array NAMED = [
         'coût : ① sans « You may » hors d\'une activation, facultatif ou non (2.8.4.1, 8.3.1.5)',
-        'coût : `DON!! −X` sans « You may » d\'un effet non automatique, hors d\'une activation (8.3.1.6)',
         'portée d\'un « si » au-delà de la clause suivante (4.10.2)',
     ];
 

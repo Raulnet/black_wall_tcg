@@ -41,7 +41,9 @@ use App\Plugin\OnePieceCardGame\Game\End\RuleProcessing;
 use App\Plugin\OnePieceCardGame\Game\Fact\ComposedFactApplier;
 use App\Plugin\OnePieceCardGame\Game\GiveDon\GiveDonApplier;
 use App\Plugin\OnePieceCardGame\Game\GiveDon\GiveDonSource;
+use App\Plugin\OnePieceCardGame\Game\Play\CurrentCost;
 use App\Plugin\OnePieceCardGame\Game\Play\DiscardCharacterSource;
+use App\Plugin\OnePieceCardGame\Game\Play\EventMainCost;
 use App\Plugin\OnePieceCardGame\Game\Play\PaymentGestures;
 use App\Plugin\OnePieceCardGame\Game\Play\PaySource;
 use App\Plugin\OnePieceCardGame\Game\Play\Placement;
@@ -104,7 +106,6 @@ final class DraftRules
     {
         $effects = new TurnEffects();
         $readers = Readers::of($cards, $texts);
-        $cost = $readers->cost;
         $playable = new PlayableCards($cards, $texts);
         $battle = new BattleEffects($texts);
         $rights = new AttackRights($readers->keywords);
@@ -114,14 +115,15 @@ final class DraftRules
         $check = new EffectCheck($conditions = $readers->conditions, new EffectActivation($texts));
         $activated = new ActivatedEffects($texts, $check, $interference = new Interference($texts, new KoGuards($texts)), $plan);
         [$values, $events, $choices] = self::defence($cards, $texts, $readers, $activated, $plan);
-        $stage = new CostStage($resolving, $events);
+        $mains = new EventMainCost($texts, $cards, $readers->cost, $activated, $plan);
+        $stage = new CostStage($resolving, $events, $mains);
 
         return new Referee(
             new ComposedFactApplier(
                 new SetupApplier(),
                 new TurnApplier(),
                 new GiveDonApplier(),
-                new PlayApplier($playable, $cost, new Placement($played = new PlayEffects($texts)), $played),
+                self::playing($playable, $readers->cost, new PlayEffects($texts), $mains, $costs),
                 new BattleApplier($rights),
                 new ConcessionApplier(),
                 self::effectAnswers($resolving, $stage, $costs, $readers),
@@ -142,12 +144,23 @@ final class DraftRules
             ]),
             new LegalActionSources([
                 new FirstOrSecondSource(), new MulliganSource(), new EndMainPhaseSource(), new GiveDonSource(),
-                new PlayCardSource($playable, $cost), new PaySource(), new DiscardCharacterSource(),
+                new PlayCardSource($playable, $readers->cost, $mains), new PaySource(), new DiscardCharacterSource(),
                 ...self::effectSources($resolving, $readers), ...self::costSources($activated, $stage, $plan),
                 ...self::battleSources($rights, $choices, $values, $events),
             ]),
-            new PaymentGestures($cost, new CostGestures($stage, $plan)),
+            new PaymentGestures($readers->cost, new CostGestures($stage, $plan), $mains),
         );
+    }
+
+    /** 6.5.3, 2.7 — playing a card from the hand, an Event's `[Principale]` owing its cost with it (ADR 0255). */
+    private static function playing(
+        PlayableCards $playable,
+        CurrentCost $cost,
+        PlayEffects $played,
+        EventMainCost $mains,
+        CostApplier $costs,
+    ): PlayApplier {
+        return new PlayApplier($playable, $cost, new Placement($played), $played, $mains, $costs);
     }
 
     /**

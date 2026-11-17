@@ -9,6 +9,7 @@ use App\Plugin\OnePieceCardGame\Game\Card\CompiledEffect;
 use App\Plugin\OnePieceCardGame\Game\Draft;
 use App\Plugin\OnePieceCardGame\Game\Fact\Fact;
 use App\Plugin\OnePieceCardGame\Game\Fact\FactKind;
+use App\Plugin\OnePieceCardGame\Game\Play\EventMainCost;
 use App\Plugin\OnePieceCardGame\Game\Resolve\ResolvingEffects;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\QueuedEffect;
@@ -24,13 +25,17 @@ use App\Plugin\OnePieceCardGame\Game\State\QueuedEffect;
  * - `subject()` — the card and the cost a buffer's fact pays, and the state the cost is planned on: an activation's
  *   (`activate_effect`, its card and its effect), the cost awaiting in the resolution (`respond_to_effect`), or an
  *   Event activated at the Counter step (`counter`, 7.1.3.1.2: its cost and its `[Contre]` effect's, planned once the
- *   Event is in the trash, `Battle/CounterEvents`).
+ *   Event is in the trash, `Battle/CounterEvents`), or played from the hand for a `[Principale]` owing its cost
+ *   (`play_card`, ADR 0255: its cost and that effect's, `Play/EventMainCost`).
  */
 #[Draft]
 final readonly class CostStage
 {
-    public function __construct(private ResolvingEffects $effects, private CounterEvents $counters)
-    {
+    public function __construct(
+        private ResolvingEffects $effects,
+        private CounterEvents $counters,
+        private EventMainCost $mains,
+    ) {
     }
 
     /** @return array{card: string, effect: CompiledEffect, parts: list<CostPart>}|null */
@@ -60,10 +65,12 @@ final readonly class CostStage
             return ['card' => $awaiting['card'], 'parts' => $awaiting['parts'], 'state' => $state];
         }
         $card = $fact->cards[0] ?? throw new \LogicException('An activation designates its card.');
-        if (FactKind::Counter === $fact->kind) {
-            $parts = $this->counters->parts($state, $fact->seat, $state->seat($fact->seat)->cardsById()[$card])
-                ?? throw new \LogicException(sprintf('Event %s cannot be activated now (7.1.3.1.2).', $card));
-
+        if (FactKind::Counter === $fact->kind || FactKind::PlayCard === $fact->kind) {
+            $instance = $state->seat($fact->seat)->cardsById()[$card];
+            $parts = (FactKind::Counter === $fact->kind
+                ? $this->counters->parts($state, $fact->seat, $instance)
+                : $this->mains->parts($state, $fact->seat, $instance))
+                ?? throw new \LogicException(sprintf('Event %s cannot be activated now (2.7.3).', $card));
             $discarded = CounterEvents::discarded($state, $fact->seat, $card);
 
             return ['card' => $card, 'parts' => $parts, 'state' => $discarded];

@@ -18,31 +18,26 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * - « Play this Character card from your trash » (`this`, a `from`) — the card of the effect, in that zone of its
  *   owner (10.2.17.1: an `[En cas de KO]` resolves from the trash);
  * - « Play up to 1 Character card with … from your hand / trash » — one card of that zone the selector designates, by
- *   its printed category (`character_card`, `stage_card`) and its filters (`CardFilters`), 3.7.3, 3.8.3.
+ *   its printed category (`character_card`, `stage_card`, `event`) and its filters (`CardFilters`), 3.7.3, 3.8.3;
+ * - « Play up to 1 card with … » — a selector of the category `card` designates a card of ANY category its filters
+ *   keep, an Event included (ADR 0254): the word « card » is not narrowed to « Character card ». An Event played so
+ *   is activated, not placed (2.7.3, `PlayByEffect`).
  *
  * `state: rested` (« … from your trash rested ») places it rested (3.7.5 « sauf indication contraire »). A `from` of
  * the hand or the trash of the player only; one card at most (the decks print no more, and the order of several placed
  * with the limit of five between them is not written).
- *
- * <a id="play-d-une-carte"></a>
- * **A selector of the category `card`** (« Play up to 1 card with a cost of 1 … from your hand ») is a QUESTION of
- * rule, not a form: 4.7.1 defines « jouer » for an Event as « s'acquitte de son coût et l'active », and nothing says whether
- * such a `play` may designate an Event — activated for free, or not designable. **An Event** named by the selector
- * (`event`) is a gap too: it is activated (2.7.3), it is never placed in a zone.
  */
 #[Draft]
 final class PlayForms
 {
     public const string VERB = 'play';
 
-    public const string CARD_QUESTION = 'question de règle : un `play` d\'une carte de catégorie `card` désigne-t-il '
-        . 'un Événement (4.7.1, 2.7.3)';
-
     private const array INSTRUCTION = ['id', 'resolved', 'source', 'link', 'optional', 'condition', 'verb', 'target',
         'from', 'state'];
     private const array THIS = ['id', 'resolved', 'source', 'owner', 'categories'];
     private const array SELECTOR = ['id', 'resolved', 'source', 'quantity', 'categories', 'filters'];
     private const array PLACED = ['character_card', 'stage_card'];
+    private const array PLAYED = ['card', 'character_card', 'stage_card', 'event'];
 
     /** `$trigger`: the instruction belongs to a [Déclenchement], whose card is held in no zone (10.1.5.3). */
     public static function gap(Node $instruction, bool $trigger): ?string
@@ -115,12 +110,9 @@ final class PlayForms
         }
         $categories = $target->strings('categories');
         $category = 1 === count($categories) ? $categories[0] : null;
-        $gap = match (true) {
-            'card' === $category => self::CARD_QUESTION,
-            'event' === $category => '`play` d\'un Événement (2.7.3 : il s\'active, il ne se place pas)',
-            !in_array($category, self::PLACED, true) => sprintf('cible `%s` de `play`', implode('`, `', $categories)),
-            default => null,
-        };
+        $gap = in_array($category, self::PLAYED, true)
+            ? null
+            : sprintf('cible `%s` de `play`', implode('`, `', $categories));
         foreach ($target->nodes('filters') as $filter) {
             $filterGap = CardFilters::gap($filter, $from);
             $gap ??= null === $filterGap ? null : sprintf('%s sur `play`', $filterGap);

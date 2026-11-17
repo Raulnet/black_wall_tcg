@@ -18,7 +18,9 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * that the Main phase may play (`PlayableCards`) and whose current cost (`CurrentCost`) its active DON!! of the cost
  * area cover (2.7.2 → 2.7.4, 4.7.2). A card it cannot pay for is NOT offered: 8.3.1.3 makes a cost that cannot be
  * paid in full unpayable, and the offer is the only definition of legal. A sixth Character is offered: 3.7.6.1 lets
- * it be played, by discarding one. A cost printed « - » is 0 (`PrintedCost`, ADR 0253).
+ * it be played, by discarding one. A cost printed « - » is 0 (`PrintedCost`, ADR 0253). An Event whose `[Principale]`
+ * prints a cost with no « You may » owes it with its own (ADR 0255): it is offered only when both can be paid in full
+ * (`EventMainCost`).
  *
  * Every payable card, in the order of the offer (the identifiers'), never a preference (ADR 0065).
  */
@@ -28,6 +30,7 @@ final readonly class PlayCardSource implements LegalActionSource
     public function __construct(
         private PlayableCards $playable,
         private CurrentCost $cost,
+        private EventMainCost $mains,
     ) {
     }
 
@@ -49,8 +52,10 @@ final readonly class PlayCardSource implements LegalActionSource
             if (!$this->playable->isPlayable($card->cardNumber)) {
                 continue;
             }
-            $cost = $this->cost->of($state, $card);
-            if ($cost <= $active) {
+            $payable = $this->mains->owes($state, $seat, $card)
+                ? null !== $this->mains->parts($state, $seat, $card)
+                : $this->cost->of($state, $card) <= $active;
+            if ($payable) {
                 $actions[] = new LegalAction(ActionKind::PlayCard, [$card->id]);
             }
         }

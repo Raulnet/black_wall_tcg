@@ -7,7 +7,6 @@ namespace App\Tests\Plugin\OnePieceCardGame\Game\Resolve;
 use App\Plugin\OnePieceCardGame\Game\DraftRules;
 use App\Plugin\OnePieceCardGame\Game\LiveGame;
 use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
-use App\Plugin\OnePieceCardGame\Game\Resolve\PlayForms;
 use App\Plugin\OnePieceCardGame\Game\State\DonState;
 use App\Plugin\OnePieceCardGame\Game\State\EffectOutcome;
 use App\Plugin\OnePieceCardGame\Game\State\EndCause;
@@ -192,8 +191,9 @@ final class ExecutorTest extends TestCase
 
     /**
      * OP16-048 « [On Play] If your Leader has the {Impel Down} type, draw 1 card and play up to 1 [Prisoner of Impel
-     * Down] card from your hand »: skipped in full, nothing drawn, the cause and what is missing said — whether a `play`
-     * of the category `card` designates an Event is a question of rule (fiche 3.6.1). OP17-086's cost
+     * Down] card from your hand »: the `play` of a « card » is no gap any more (ADR 0254), but its own second effect,
+     * which the AST does not read, is in play and could alter it — skipped whole, nothing drawn, cause `ast`, the card
+     * in play named (`Interference`). OP17-086's cost
      * (« You may trash 1 {Elbaph} type card from your hand »), with no such card in hand: not activated (8.3.1.3).
      */
     public function test_a_verb_or_a_cost_the_engine_does_not_execute_is_skipped_whole(): void
@@ -205,10 +205,10 @@ final class ExecutorTest extends TestCase
         self::assertSame(RequestKind::Main, $done->state->pending?->kind);
         self::assertSame($hand - 1, $done->state->seat(0)->zone(ZoneKind::Hand)->count(), 'nothing drawn');
         self::assertSame(
-            PlayForms::CARD_QUESTION,
-            $this->outcomes($done)[0]['missing'] ?? null,
+            ['skipped', 'ast', 'effet en jeu dont la catégorie n\'est pas lue', 'OP16-048 t1'],
+            [$this->outcomes($done)[0]['status'] ?? null, $this->outcomes($done)[0]['cause'] ?? null,
+                $this->outcomes($done)[0]['missing'] ?? null, $this->outcomes($done)[0]['node'] ?? null],
         );
-        self::assertSame('moteur', $this->outcomes($done)[0]['cause'] ?? null);
 
         [$game, $nami] = ResolveGames::inHand(ResolveGames::atTurnFive(ResolveGames::ROBIN, ResolveGames::KAIDO), 0, 'OP17-086');
         $hand = $game->state->seat(0)->zone(ZoneKind::Hand)->count();

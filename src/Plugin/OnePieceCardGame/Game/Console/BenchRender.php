@@ -53,6 +53,24 @@ final readonly class BenchRender
             $rows[] = [$window, ...array_values($issues)];
         }
         $tables->table(['fenêtre', 'ouverts', 'exécutés', 'sautés', 'non activés'], $rows);
+        self::events($tables, $report['events']);
+    }
+
+    /**
+     * The effects of the Events played — from the hand (`main`) or by an effect (`played_by_effect`) — card by card: an
+     * Event whose effect is skipped is played for nothing, and this table counts it (fiche 3.6.6).
+     *
+     * @param array<string, array<string, int>> $events
+     */
+    private static function events(ReportTables $tables, array $events): void
+    {
+        $tables->title('Les Événements joués, effet par effet');
+        $rows = [];
+        foreach ($events as $key => $issues) {
+            [$number, $effect, $window] = explode(' ', $key);
+            $rows[] = [$number, $effect, $window, ...array_values($issues)];
+        }
+        $tables->table(['carte', 'effet', 'fenêtre', 'ouverts', 'exécutés', 'sautés', 'non activés'], $rows);
     }
 
     /** @param array<string, mixed> $report */

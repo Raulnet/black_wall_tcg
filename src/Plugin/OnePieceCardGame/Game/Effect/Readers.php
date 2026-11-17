@@ -86,7 +86,7 @@ final readonly class Readers
                 new EffectActivation($texts),
                 $knockOut,
                 new GiveDonByEffect($field),
-                new PlayByEffect($filters, $cards, new Placement(new PlayEffects($texts))),
+                new PlayByEffect($filters, $cards, new Placement($played = new PlayEffects($texts)), $played),
             ),
             $filters,
             $knockOut,

@@ -23,7 +23,9 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * - **`play_card`** with a cost of one or more OPENS the buffer (`LiveGame::openPayment()`) for the fact the answer
  *   means (`ActionFact`), its current cost due (`CurrentCost`): no fact yet, the recorded state unchanged, and the
  *   `pay` request served while the buffer is open (`PaymentBuffer::request()`). A cost of zero has nothing to pay:
- *   null, and its fact is recorded at once, `payment.rest = 0`.
+ *   null, and its fact is recorded at once, `payment.rest = 0`. An Event whose `[Principale]` owes its cost with the
+ *   card's (`EventMainCost`, ADR 0255) opens it as an activation does (`Cost/CostGestures::opened()`): the cards a
+ *   cost chooses, then the DON!! to rest and to return — ONE `play_card` fact.
  * - **`engage_don`**, **`disengage_don`** change the buffer only; **`decline_play`** empties it (no fact, `main`
  *   again).
  * - **`pay_cost`** engages the DON!! it designates to return (a distribution of a `DON!! −X`, `Cost/ReturnChoices`),
@@ -41,13 +43,14 @@ final readonly class PaymentGestures
     public function __construct(
         private CurrentCost $cost,
         private CostGestures $costs,
+        private EventMainCost $mains,
     ) {
     }
 
     public function answer(LiveGame $game, int $seat, LegalAction $action, FactApplier $rules): ?LiveGame
     {
         return match ($action->kind) {
-            ActionKind::PlayCard => $this->open($game, $seat, $action),
+            ActionKind::PlayCard => $this->open($game, $seat, $action, $rules),
             ActionKind::EngageDon => $game->engage(self::only($action), PaymentMode::Rest),
             ActionKind::DisengageDon => $game->disengage(self::only($action)),
             ActionKind::DeclinePlay => $game->abandonPayment(),
@@ -56,12 +59,15 @@ final readonly class PaymentGestures
         };
     }
 
-    private function open(LiveGame $game, int $seat, LegalAction $action): ?LiveGame
+    private function open(LiveGame $game, int $seat, LegalAction $action, FactApplier $rules): ?LiveGame
     {
         $cardId = self::only($action);
         $cards = $game->state->seat($seat)->zone(ZoneKind::Hand)->cards;
         $card = array_values(array_filter($cards, static fn (CardInstance $card): bool => $card->id === $cardId))[0]
             ?? throw new \LogicException(sprintf('Card %s is not in seat %d\'s hand (6.5.3.1).', $cardId, $seat));
+        if ($this->mains->owes($game->state, $seat, $card)) {
+            return $this->costs->opened($game, ActionFact::of($seat, $action), $rules);
+        }
         $cost = $this->cost->of($game->state, $card);
 
         return 0 === $cost ? null : $game->openPayment(ActionFact::of($seat, $action), $cost);

@@ -13,7 +13,6 @@ use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
 use App\Plugin\OnePieceCardGame\Game\State\ActiveEffect;
 use App\Plugin\OnePieceCardGame\Game\State\DonState;
 use App\Plugin\OnePieceCardGame\Game\State\EffectDuration;
-use App\Plugin\OnePieceCardGame\Game\State\EffectOutcome;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\Modification;
 use App\Plugin\OnePieceCardGame\Game\State\ModifiedValue;
@@ -235,10 +234,9 @@ final class DashReadAsZeroTest extends TestCase
     }
 
     /**
-     * 6.5.3.1, 2.7.3 — OP15-078 is offered and activated in the Main phase with every DON!! of its seat rested: a cost
-     * of 0 opens no payment and records ONE fact `play_card` resting nothing. Its `[Main]` costs `DON!! −2` without
-     * « You may » on an effect that is not automatic — a question of rule outside ADR 0251 —, so the effect is SKIPPED
-     * with that gap and the Event stays in the trash: the conduct of every `[Main]` Event the engine skips.
+     * 6.5.3.1, 2.7.3 — OP15-078 is offered and activated in the Main phase with every DON!! of its seat rested: its
+     * cost of 0 rests nothing. Its `[Main]` owes `DON!! −2` with the card (ADR 0255), which rested DON!! of the field
+     * pay: the payment opens for those two only, and ONE fact `play_card` rests 0 and returns 2.
      */
     public function test_an_event_printed_dash_is_played_in_the_main_phase_without_a_don(): void
     {
@@ -262,21 +260,19 @@ final class DashReadAsZeroTest extends TestCase
         self::assertContains('play_card:' . $card, PlayGames::ids($game));
         $facts = $game->log->count();
 
-        $played = PlayGames::answer($game, 'play_card:' . $card);
+        $asked = PlayGames::answer($game, 'play_card:' . $card);
+        self::assertSame([RequestKind::Pay, 0, 2], [PlayGames::kind($asked), $asked->buffer->dueRest,
+            $asked->buffer->dueReturn]);
+        $pay = array_values(array_filter(PlayGames::ids($asked), static fn (string $id): bool => str_starts_with(
+            $id,
+            'pay_cost:',
+        )));
+        $played = PlayGames::answer($asked, $pay[0]);
 
-        self::assertSame($facts + 1, $played->log->count(), 'no payment opened: one fact at once');
-        self::assertSame(['seat' => $seat, 'kind' => 'play_card', 'cards' => [$card],
-            'payment' => ['rest' => 0, 'return' => [], 'cards' => []]], array_diff_key(
-                $played->log->facts[$facts]->toArray(),
-                ['answers' => true],
-            ));
+        $fact = $played->log->facts[$facts]->toArray();
+        self::assertSame(['play_card', [$card], 0, 2], [$fact['kind'], $fact['cards'], $fact['payment']['rest'],
+            count($fact['payment']['return'])]);
         self::assertSame($card, $played->state->seat($seat)->zone(ZoneKind::Trash)->ids()[0]);
-        $outcome = $played->state->resolution->outcomes[0] ?? null;
-        self::assertSame(
-            ['main', EffectOutcome::SKIPPED, EffectOutcome::CAUSE_ENGINE],
-            [$outcome?->window, $outcome?->status, $outcome?->cause],
-        );
-        self::assertStringContainsString('DON!! −X', (string) $outcome?->missing);
         self::assertSame(
             SetupGames::bytes($played->state),
             SetupGames::bytes(SetupGames::referee()->replay($played->log)),

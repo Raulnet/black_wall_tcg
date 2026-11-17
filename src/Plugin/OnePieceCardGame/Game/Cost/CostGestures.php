@@ -18,7 +18,8 @@ use App\Plugin\OnePieceCardGame\Game\Request\LegalAction;
  * 8.3.1, ADR 0224 — what an accepted answer does to the COST of an effect when it is not yet a fact.
  *
  * <a id="du-choix-au-fait"></a>
- * - **`activate_effect`** (6.5.4.1), **`counter_event`** (7.1.3.1.2), and **`apply_effect`** answering a cost that
+ * - **`activate_effect`** (6.5.4.1), **`counter_event`** (7.1.3.1.2), a **`play_card`** of an Event owing its
+ *   `[Principale]`'s cost (ADR 0255, `Play/PaymentGestures`), and **`apply_effect`** answering a cost that
  *   awaits (`CostStage::awaiting()`,
  *   8.3.1.4) — the decision to pay. The fact it means is built (`ActionFact`) with the identities the cost already
  *   fixes (« this card »); a cost that chooses nothing and pays no DON!! is recorded at once, ONE fact. Otherwise the
@@ -47,9 +48,9 @@ final readonly class CostGestures
 
         return match (true) {
             ActionKind::ActivateEffect === $action->kind, ActionKind::CounterEvent === $action->kind
-                => $this->open($game, ActionFact::of($seat, $action), $rules),
+                => $this->opened($game, ActionFact::of($seat, $action), $rules),
             ActionKind::ApplyEffect === $action->kind && null !== $this->stage->awaiting($game->state)
-                => $this->open($game, ActionFact::of($seat, $action), $rules),
+                => $this->opened($game, ActionFact::of($seat, $action), $rules),
             ActionKind::ChooseTarget === $action->kind && $open => $this->chosen($game, $action->designates, $rules),
             ActionKind::ChooseNothing === $action->kind && $open, ActionKind::DeclineCost === $action->kind
                 => $game->abandonPayment(),
@@ -61,7 +62,11 @@ final readonly class CostGestures
         };
     }
 
-    private function open(LiveGame $game, Fact $fact, FactApplier $rules): LiveGame
+    /**
+     * The payment of `$fact` opened — or recorded at once when it chooses nothing and pays no DON!!. Also the way a
+     * `play_card` of an Event whose `[Principale]` owes its cost is paid (`Play/PaymentGestures`, ADR 0255).
+     */
+    public function opened(LiveGame $game, Fact $fact, FactApplier $rules): LiveGame
     {
         $subject = $this->stage->subject($game->state, $fact);
         [$card, $parts] = [$subject['card'], $subject['parts']];

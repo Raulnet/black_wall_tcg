@@ -66,6 +66,7 @@ final readonly class DraftBench
                 'giveDonFacts', 'donsGiven']),
             'offers' => ['requests' => $offers->requests, 'actions' => $offers->actions],
             'windows' => self::windows(array_column($rows, 'windows')),
+            'events' => self::summedEvents(array_column($rows, 'events')),
         ];
     }
 
@@ -96,6 +97,7 @@ final readonly class DraftBench
                 $log->facts,
             )),
             'windows' => $effects['byWindow'],
+            'events' => EffectCounts::events($result->tally->effects),
             'originBytes' => self::size($log->origin->toArray()),
             'finalBytes' => self::size($result->game->state->toArray()),
             'logBytes' => self::size($log->toArray()),
@@ -197,6 +199,26 @@ final readonly class DraftBench
         uasort($windows, static fn (array $a, array $b): int => $b['opened'] <=> $a['opened']);
 
         return $windows;
+    }
+
+    /**
+     * @param list<array<string, array<string, int>>> $games by game, by Event effect and window, by issue
+     *
+     * @return array<string, array<string, int>> summed, sorted by key
+     */
+    private static function summedEvents(array $games): array
+    {
+        $events = [];
+        foreach ($games as $byEvent) {
+            foreach ($byEvent as $key => $issues) {
+                foreach ($issues as $issue => $count) {
+                    $events[$key][$issue] = ($events[$key][$issue] ?? 0) + $count;
+                }
+            }
+        }
+        ksort($events, SORT_STRING);
+
+        return $events;
     }
 
     /**

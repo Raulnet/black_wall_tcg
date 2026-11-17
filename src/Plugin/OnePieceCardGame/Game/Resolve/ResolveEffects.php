@@ -37,7 +37,7 @@ use App\Plugin\OnePieceCardGame\Game\Turn\TurnDurations;
  *
  * <a id="en-entier-ou-pas-du-tout"></a>
  * **Starting an effect** (E5-8): its card still where its window opened it (8.1.3.1.3, else not activated) — the
- * field, or no zone for a [Déclenchement] (10.1.5.3); then
+ * field, or no zone for a [Déclenchement] (10.1.5.3), the trash for an Event's; then
  * EVERYTHING it names known (`EffectCheck`) and nothing in play that could alter it unevaluated (`Interference`) —
  * else it is SKIPPED, not one instruction applied, and the skip is written with its cause and what is missing — unless
  * an invalidation in play concerns it (8.2.1.1, `Interference::negated()`): then it is not activated, by the rule; then
@@ -126,6 +126,7 @@ final readonly class ResolveEffects implements Procedure
         }
         $verbs = EffectCheck::verbs($effect);
         $gap = $this->check->gap($effect)
+            ?? self::unpaid($queued, $effect)
             ?? TurnDurations::gap($state, $queued->seat, $effect)
             ?? (WindowEvents::WHEN === $queued->window ? WindowEvents::effectGap($effect) : null)
             ?? $this->interference->gap($state, $verbs, $queued->seat, self::windows($effect));
@@ -137,7 +138,8 @@ final readonly class ResolveEffects implements Procedure
         if (null !== $rule) {
             return [null, EffectOutcome::notActivated($queued, $rule)];
         }
-        $cost = $activation ? null : $effect->node->node('cost');
+        $paid = $activation || CostReading::paidByActivation($effect->node); // ADR 0255: paid with the Event
+        $cost = $paid ? null : $effect->node->node('cost');
         $parts = null === $cost ? [] : CostReading::parts($cost);
         if (null === $cost || !is_array($parts)) {
             return [new ResolvingEffect($queued), EffectOutcome::executed($queued)];
@@ -146,6 +148,21 @@ final readonly class ResolveEffects implements Procedure
         return $this->plan->payable($state, $queued->seat, $queued->card, $parts)
             ? [new ResolvingEffect($queued), null]
             : [null, EffectOutcome::notActivated($queued, '8.3.1.3')];
+    }
+
+    /**
+     * ADR 0254, 0255 — the `[Principale]` of an Event a `play` instruction played, whose cost has no « You may »: that
+     * cost is owed with the Event played from the hand, and nothing says who pays it, nor whether, when an effect
+     * plays it (`Play/PlayEffects::playedByEffect()`). Skipped, named, rather than paid or waived for the player.
+     */
+    private static function unpaid(QueuedEffect $queued, CompiledEffect $effect): ?Gap
+    {
+        $cost = $effect->node->node('cost');
+
+        return PlayEffects::BY_EFFECT === $queued->window && null !== $cost
+            && CostReading::paidByActivation($effect->node)
+            ? Gap::engine(PlayEffects::BY_EFFECT_COST, $cost->id())
+            : null;
     }
 
     /**
@@ -173,7 +190,7 @@ final readonly class ResolveEffects implements Procedure
             return in_array($queued->card, $outside, true);
         }
         $side = $state->seat($queued->seat);
-        $zones = in_array($queued->window, [PlayEffects::MAIN, KnockOut::ON_KO], true)
+        $zones = in_array($queued->window, [PlayEffects::MAIN, PlayEffects::BY_EFFECT, KnockOut::ON_KO], true)
             ? [ZoneKind::Trash]
             : [ZoneKind::Character, ZoneKind::Stage, ZoneKind::Leader];
         foreach ($zones as $zone) {
