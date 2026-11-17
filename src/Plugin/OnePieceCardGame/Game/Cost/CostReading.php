@@ -17,13 +17,18 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *
  * <a id="facultatif"></a>
  * **Who decides to pay.** An `[Activation : Principale]` cost is paid by activating (6.5.4.1: the player « peut »
- * activer): the activation is the decision — and so is the `[Contre]` of an Event (7.1.3.1.2). Any other cost is settled when the effect resolves, and only a cost the
- * artefact marks `optional` (« You may », 8.3.1.4) is read: the player pays or declines. A cost with no « You may »
- * there is a gap, of two kinds:
- * - `DON!! −X` and the symbol ①: their printed reminder says « You may », but a reminder « n'influence pas la manière
- *   de jouer » (2.8.4.1), and their definitions say « nécessitant que vous choisissiez » (10.2.10.1) and « doit
- *   choisir » (8.3.1.5), with no « peut ». Read literally, the cost is mandatory; the fiche read it optional. The two
- *   readings make the engine do different things, so the effect is skipped and the question is named;
+ * activer): the activation is the decision — and so is the `[Contre]` of an Event (7.1.3.1.2). Any other cost is
+ * settled when the effect resolves, in two forms, and the player answers both by the same `choice` (`CostStage`):
+ * - a cost the artefact marks `optional` (« You may », 8.3.1.4): the player pays or declines;
+ * - <a id="action-facultative"></a>the cost `DON!! −X` alone of an AUTOMATIC effect (8.1.3.1, 8.3.1.6, 10.2.10.1):
+ *   the ACTION is optional, its cost is not (ADR 0251) — the player of the card does the action or not, and doing it
+ *   settles the cost in full (8.3.1.3).
+ *
+ * A cost with no « You may » there in any other form is a gap, of three kinds:
+ * - the symbol ① (8.3.1.5): its printed reminder says « You may », but a reminder « n'influence pas la manière de
+ *   jouer » (2.8.4.1) and its definition says « doit choisir », with no « peut »; ADR 0251 settles `DON!! −X` only,
+ *   so the effect is skipped and the question is named;
+ * - `DON!! −X` on an effect that is not automatic (the `[Principale]` of an Event): outside ADR 0251, named likewise;
  * - any other mandatory cost: no card of the decks prints one outside an activation.
  */
 #[Draft]
@@ -31,6 +36,14 @@ final class CostReading
 {
     public const string ACTIVATE_MAIN = 'activate_main';
     public const string COUNTER = 'counter';
+
+    /** The symbol ① with no « You may » outside an activation: an open question, left open by ADR 0251. */
+    public const string REST_SYMBOL
+        = 'coût : ① sans « You may » hors d\'une activation, facultatif ou non (2.8.4.1, 8.3.1.5)';
+
+    /** `DON!! −X` with no « You may » on an effect that is not automatic: outside ADR 0251, an open question. */
+    public const string RETURN_NOT_AUTOMATIC
+        = 'coût : `DON!! −X` sans « You may » d\'un effet non automatique, hors d\'une activation (8.3.1.6)';
 
     private const array INSTRUCTION = ['id', 'resolved', 'source', 'link', 'verb', 'target', 'from', 'to'];
     private const array SELECTOR = ['id', 'resolved', 'source', 'quantity', 'owner', 'categories', 'filters'];
@@ -46,16 +59,32 @@ final class CostReading
         if ($parts instanceof Gap) {
             return $parts;
         }
-        if (self::paidByActivation($effect) || true === ($cost->data['optional'] ?? false)) {
+        if (self::paidByActivation($effect) || true === ($cost->data['optional'] ?? false)
+            || self::optionalAction($effect, $parts)) {
             return null;
         }
-        $don = array_filter($parts, static fn (CostPart $part): bool => $part->isDon());
-
-        $missing = [] === $don
-            ? 'coût : coût obligatoire hors d\'une activation'
-            : 'coût : `DON!! −X` ou ① sans « You may » hors d\'une activation, facultatif ou non (2.8.4.1, 10.2.10.1)';
+        $kinds = array_map(static fn (CostPart $part): string => $part->kind, $parts);
+        $missing = match (true) {
+            in_array(CostPart::REST_DON, $kinds, true) => self::REST_SYMBOL,
+            in_array(CostPart::RETURN_DON, $kinds, true) => self::RETURN_NOT_AUTOMATIC,
+            default => 'coût : coût obligatoire hors d\'une activation',
+        };
 
         return Gap::engine($missing, $cost->id());
+    }
+
+    /**
+     * ADR 0251 — an AUTOMATIC effect (8.1.3.1) whose cost is `DON!! −X` and nothing else, with no « You may »: the
+     * action is optional, its cost is not. The player of the card is asked as for a « You may » (`CostStage`); doing
+     * the action settles the cost in full, by origin (`ReturnChoices`).
+     *
+     * @param list<CostPart> $parts
+     */
+    public static function optionalAction(Node $effect, array $parts): bool
+    {
+        $returns = array_filter($parts, static fn (CostPart $part): bool => CostPart::RETURN_DON === $part->kind);
+
+        return 'automatic' === $effect->string('category') && [] !== $parts && count($returns) === count($parts);
     }
 
     /**

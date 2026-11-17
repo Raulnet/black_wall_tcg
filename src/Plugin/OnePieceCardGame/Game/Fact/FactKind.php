@@ -99,7 +99,7 @@ enum FactKind: string implements CitesRule
     /**
      * Whether a fact of this kind can carry a PAYMENT: a cost paid to play a card (2.7.2, 2.7.3), to activate an
      * effect (8.3.1), to play a `[Counter]` Event (7.1.3.1.2), or the optional cost of an automatic effect or a
-     * `[Trigger]` (8.3.1.4) answered when it asks. Declaring an attack rests the attacker (7.1.1.1): that is the
+     * `[Trigger]` (8.3.1.4) — and the cost of an optional action, `DON!! −X` (ADR 0251) — answered when it asks. Declaring an attack rests the attacker (7.1.1.1): that is the
      * declaration itself, not a payment.
      */
     public function pays(): bool

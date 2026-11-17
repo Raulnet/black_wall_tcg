@@ -10,16 +10,16 @@
         "cards": 95,
         "byState": {
             "sans_effet": 3,
-            "jouable_en_entier": 38,
-            "partielle": 28,
-            "non_executee": 26
+            "jouable_en_entier": 41,
+            "partielle": 27,
+            "non_executee": 24
         },
         "copies": 306,
         "copiesByState": {
             "sans_effet": 9,
-            "jouable_en_entier": 124,
-            "partielle": 92,
-            "non_executee": 81
+            "jouable_en_entier": 133,
+            "partielle": 88,
+            "non_executee": 76
         }
     },
     "groups": {
@@ -43,16 +43,16 @@
             "cards": 64,
             "byState": {
                 "sans_effet": 0,
-                "jouable_en_entier": 27,
-                "partielle": 22,
-                "non_executee": 15
+                "jouable_en_entier": 30,
+                "partielle": 21,
+                "non_executee": 13
             },
             "copies": 204,
             "copiesByState": {
                 "sans_effet": 0,
-                "jouable_en_entier": 82,
-                "partielle": 74,
-                "non_executee": 48
+                "jouable_en_entier": 91,
+                "partielle": 70,
+                "non_executee": 43
             }
         }
     },
@@ -125,16 +125,16 @@
             "cards": 15,
             "byState": {
                 "sans_effet": 0,
-                "jouable_en_entier": 4,
-                "partielle": 4,
-                "non_executee": 7
+                "jouable_en_entier": 7,
+                "partielle": 3,
+                "non_executee": 5
             },
             "copies": 51,
             "copiesByState": {
                 "sans_effet": 0,
-                "jouable_en_entier": 14,
-                "partielle": 16,
-                "non_executee": 21
+                "jouable_en_entier": 23,
+                "partielle": 12,
+                "non_executee": 16
             }
         },
         "robin_dalen_11_12_2026": {
@@ -165,21 +165,10 @@
             }
         },
         "EB04-030": {
-            "state": "partielle",
+            "state": "jouable_en_entier",
             "effects": 2,
-            "executable": 1,
-            "remainders": [
-                {
-                    "effect": "t1",
-                    "section": "text",
-                    "windows": [
-                        "on_play"
-                    ],
-                    "cause": "moteur",
-                    "missing": "coût : `DON!! −X` ou ① sans « You may » hors d'une activation, facultatif ou non (2.8.4.1, 10.2.10.1)",
-                    "node": "t1.k"
-                }
-            ],
+            "executable": 2,
+            "remainders": [],
             "decks": {
                 "purple_kaido_shimomon_11_12_2026": 4
             }
@@ -779,7 +768,7 @@
                         "main"
                     ],
                     "cause": "moteur",
-                    "missing": "coût : `DON!! −X` ou ① sans « You may » hors d'une activation, facultatif ou non (2.8.4.1, 10.2.10.1)",
+                    "missing": "coût : `DON!! −X` sans « You may » d'un effet non automatique, hors d'une activation (8.3.1.6)",
                     "node": "t0.k"
                 }
             ],
@@ -1331,41 +1320,19 @@
             }
         },
         "OP17-058": {
-            "state": "non_executee",
+            "state": "jouable_en_entier",
             "effects": 1,
-            "executable": 0,
-            "remainders": [
-                {
-                    "effect": "t0",
-                    "section": "text",
-                    "windows": [
-                        "when_attacking",
-                        "on_opponents_attack"
-                    ],
-                    "cause": "moteur",
-                    "missing": "coût : `DON!! −X` ou ① sans « You may » hors d'une activation, facultatif ou non (2.8.4.1, 10.2.10.1)",
-                    "node": "t0.k"
-                }
-            ],
+            "executable": 1,
+            "remainders": [],
             "decks": {
                 "purple_kaido_shimomon_11_12_2026": 1
             }
         },
         "OP17-061": {
-            "state": "non_executee",
+            "state": "partielle",
             "effects": 2,
-            "executable": 0,
+            "executable": 1,
             "remainders": [
-                {
-                    "effect": "t0",
-                    "section": "text",
-                    "windows": [
-                        "on_play"
-                    ],
-                    "cause": "moteur",
-                    "missing": "coût : `DON!! −X` ou ① sans « You may » hors d'une activation, facultatif ou non (2.8.4.1, 10.2.10.1)",
-                    "node": "t0.k"
-                },
                 {
                     "effect": "t1",
                     "section": "text",
@@ -1413,21 +1380,10 @@
             }
         },
         "OP17-065": {
-            "state": "partielle",
+            "state": "jouable_en_entier",
             "effects": 2,
-            "executable": 1,
-            "remainders": [
-                {
-                    "effect": "t1",
-                    "section": "text",
-                    "windows": [
-                        "on_play"
-                    ],
-                    "cause": "moteur",
-                    "missing": "coût : `DON!! −X` ou ① sans « You may » hors d'une activation, facultatif ou non (2.8.4.1, 10.2.10.1)",
-                    "node": "t1.k"
-                }
-            ],
+            "executable": 2,
+            "remainders": [],
             "decks": {
                 "purple_kaido_shimomon_11_12_2026": 4
             }

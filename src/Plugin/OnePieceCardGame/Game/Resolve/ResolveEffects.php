@@ -43,7 +43,8 @@ use App\Plugin\OnePieceCardGame\Game\Turn\TurnDurations;
  * an invalidation in play concerns it (8.2.1.1, `Interference::negated()`): then it is not activated, by the rule; then
  * its conditions of effect (8.3.2, `Cost/Restrictions`, else not activated); then its cost — settled when it resolves
  * unless the activation paid it: not payable in full, the effect is not activated (8.3.1.3); payable, the player is
- * asked to pay or decline it (8.3.1.4, a `choice` before the first instruction, `Cost/CostStage`). Then it is
+ * asked to pay or decline it (8.3.1.4, a `choice` before the first instruction, `Cost/CostStage`) — a « You may » cost,
+ * or the `DON!! −X` of an automatic effect whose ACTION is optional (ADR 0251, `Cost/CostReading`). Then it is
  * executed, the outcome written, and its resolution begins.
  *
  * <a id="une-instruction"></a>

@@ -17,6 +17,7 @@ use App\Plugin\OnePieceCardGame\Game\Cost\CostPlan;
 use App\Plugin\OnePieceCardGame\Game\Effect\CurrentKeywords;
 use App\Plugin\OnePieceCardGame\Game\LiveGame;
 use App\Plugin\OnePieceCardGame\Game\Play\CurrentCost;
+use App\Plugin\OnePieceCardGame\Game\Referee;
 use App\Plugin\OnePieceCardGame\Game\Request\ActionKind;
 use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
 use App\Plugin\OnePieceCardGame\Game\Resolve\Conditions;
@@ -28,6 +29,7 @@ use App\Plugin\OnePieceCardGame\Game\State\DonState;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
 use App\Tests\Plugin\OnePieceCardGame\Game\Play\PlayGames;
+use App\Tests\Plugin\OnePieceCardGame\Game\Resolve\ResolveGames;
 use App\Tests\Plugin\OnePieceCardGame\Game\Setup\SetupGames;
 use App\Tests\Plugin\OnePieceCardGame\Game\Turn\TurnGames;
 use PHPUnit\Framework\Assert;
@@ -162,10 +164,12 @@ final class BattleGames
     /**
      * The attacked seat's answers of the test policy (fiches 3.3, 3.5): it never blocks (`no_block`), never counters
      * (`no_counter`) and adds every Life card taken to its hand (`add_to_hand`) — so that the battle ends as it did
-     * before the keywords were written.
+     * before the keywords were written. A Leader's action asked when the attack is aimed (Kaido's `DON!! −1`, ADR
+     * 0251) is declined first (`leaderActionDeclined()`).
      */
     public static function declined(LiveGame $game): LiveGame
     {
+        $game = self::leaderActionDeclined($game);
         while (null === $game->state->outcome
             && in_array(PlayGames::kind($game), [RequestKind::Block, RequestKind::Counter, RequestKind::Trigger], true)
         ) {
@@ -175,6 +179,23 @@ final class BattleGames
                     || str_starts_with($id, 'add_to_hand:'),
             ));
             $game = PlayGames::answer($game, $refusal[0]);
+        }
+
+        return $game;
+    }
+
+    /**
+     * The test policy before the Block step (7.1.1.3): a Leader's effect that asks its player whether to do its action
+     * — Kaido's « [When Attacking]/[On Your Opponent's Attack] [Once Per Turn] DON!! −1 », ADR 0251 — is declined
+     * (`decline_effect`), so that the battle goes on as the test wrote it. Nothing else is answered.
+     */
+    public static function leaderActionDeclined(LiveGame $game, ?Referee $referee = null): LiveGame
+    {
+        while (null === $game->state->outcome && null !== $game->state->pending
+            && RequestKind::Choice === $game->state->pending->kind
+            && str_ends_with($game->state->pending->about[0] ?? '', '-c00')
+        ) {
+            $game = ResolveGames::answer($game, 'decline_effect', $referee);
         }
 
         return $game;

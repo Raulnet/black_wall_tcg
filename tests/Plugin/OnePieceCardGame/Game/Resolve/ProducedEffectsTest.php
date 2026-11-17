@@ -41,7 +41,9 @@ final class ProducedEffectsTest extends TestCase
         self::assertContains('declare_attack:' . $king, PlayGames::ids($game));
 
         $declared = PlayGames::answer($game, 'declare_attack:' . $leader);
-        $asked = PlayGames::answer($declared, 'attack_target:' . sprintf('s%d-c00', $defender));
+        $asked = BattleGames::leaderActionDeclined(
+            PlayGames::answer($declared, 'attack_target:' . sprintf('s%d-c00', $defender)),
+        );
         while (RequestKind::Block === PlayGames::kind($asked)) {
             $asked = PlayGames::answer($asked, 'no_block');
         }

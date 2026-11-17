@@ -8,7 +8,9 @@ use App\Plugin\OnePieceCardGame\Game\Battle\CurrentPower;
 use App\Plugin\OnePieceCardGame\Game\Card\ArtefactFiles;
 use App\Plugin\OnePieceCardGame\Game\Cost\ActivatedEffects;
 use App\Plugin\OnePieceCardGame\Game\Cost\CostPlan;
+use App\Plugin\OnePieceCardGame\Game\Cost\CostReading;
 use App\Plugin\OnePieceCardGame\Game\Cost\UnofferedActivations;
+use App\Plugin\OnePieceCardGame\Game\Coverage\RuleQuestions;
 use App\Plugin\OnePieceCardGame\Game\LiveGame;
 use App\Plugin\OnePieceCardGame\Game\Policy\CpuAnswers;
 use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
@@ -202,17 +204,23 @@ final class CostTest extends TestCase
         self::assertContains($deck[3], $done->state->seat(0)->zone(ZoneKind::Hand)->ids(), 'then the draw');
     }
 
-    /** OP17-061 « [On Play] DON!! −1: … » — mandatory or not on an automatic effect: skipped, the question named. */
-    public function test_a_don_minus_on_an_on_play_is_skipped_as_a_named_question(): void
+    /**
+     * ADR 0251 settles `DON!! −X` on an AUTOMATIC effect only (`OptionalActionTest`, `LeaderActionTest`): no card of the
+     * lists prints the two forms left, read on two cards of the corpus — OP01-060 « [DON!! x2] [When Attacking] ➀: … »
+     * (the symbol ①) and the Event OP15-078 « [Main] DON!! −2: … » (not automatic) —, each a gap named as a question.
+     */
+    public function test_the_symbol_one_and_a_don_minus_not_automatic_stay_named_questions(): void
     {
-        [$game, $lead] = ResolveGames::inHand(TurnGames::turns($this->turnFive(), 4), 0, 'OP17-061');
-        $deck = count($game->state->seat(0)->donsIn(DonState::Deck));
+        $texts = new ArtefactFiles();
+        $check = new EffectCheck(new Conditions(SetupGames::corpus()), new EffectActivation($texts));
+        $gaps = [];
+        foreach (['OP01-060', 'OP15-078'] as $number) {
+            $gaps[] = $check->gap($texts->effects($number)[0])?->missing;
+        }
 
-        $done = ResolveGames::play($game, $lead);
-
-        self::assertSame(EffectOutcome::SKIPPED, $done->state->resolution->outcomes[0]->status);
-        self::assertStringContainsString('2.8.4.1', (string) $done->state->resolution->outcomes[0]->missing);
-        self::assertCount($deck, $done->state->seat(0)->donsIn(DonState::Deck), 'nothing returned');
+        self::assertSame([CostReading::REST_SYMBOL, CostReading::RETURN_NOT_AUTOMATIC], $gaps);
+        self::assertTrue(RuleQuestions::isQuestion(CostReading::REST_SYMBOL));
+        self::assertTrue(RuleQuestions::isQuestion(CostReading::RETURN_NOT_AUTOMATIC));
     }
 
     /**
@@ -236,7 +244,10 @@ final class CostTest extends TestCase
         $card = $game->state->seat($defender)->zone(ZoneKind::Life)->ids()[0];
         $hand = $game->state->seat($defender)->zone(ZoneKind::Hand)->count();
         $declared = ResolveGames::answer($game, sprintf('declare_attack:s%d-c00', $attacker), $referee);
-        $asked = ResolveGames::answer($declared, sprintf('attack_target:s%d-c00', $defender), $referee);
+        $asked = BattleGames::leaderActionDeclined(
+            ResolveGames::answer($declared, sprintf('attack_target:s%d-c00', $defender), $referee),
+            $referee,
+        );
         self::assertSame(RequestKind::Trigger, $asked->state->pending?->kind);
 
         $revealed = ResolveGames::answer($asked, 'reveal_trigger:' . $card, $referee);

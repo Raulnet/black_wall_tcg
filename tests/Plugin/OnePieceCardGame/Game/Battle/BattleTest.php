@@ -148,13 +148,15 @@ final class BattleTest extends TestCase
             $declared->log->facts[$facts]->toArray(),
         );
 
-        $done = BattleGames::declined(PlayGames::answer($declared, 'attack_target:' . $opponent));
-        $declinedTrigger = $done->log->count() - $facts - 2;
+        $aimed = PlayGames::answer($declared, 'attack_target:' . $opponent);
+        $leaderAsked = BattleGames::leaderActionDeclined($aimed)->log->count() - $aimed->log->count(); // ADR 0251
+        $done = BattleGames::declined($aimed);
+        $declinedTrigger = $done->log->count() - $facts - 2 - $leaderAsked;
         self::assertContains($declinedTrigger, [0, 1], 'two facts for an attack, and a [Déclenchement] declined');
         if (1 === $declinedTrigger) {
             self::assertSame(['seat' => 1 - $seat, 'kind' => 'respond_to_trigger', 'cards' => [$life[0]],
                 'option' => 'decline', 'payment' => ['rest' => 0, 'return' => [], 'cards' => []],
-                'answers' => 'add_to_hand:' . $life[0]], $done->log->facts[$facts + 2]->toArray());
+                'answers' => 'add_to_hand:' . $life[0]], $done->log->facts[$facts + 2 + $leaderAsked]->toArray());
         }
         self::assertSame('choose_attack_target', $done->log->facts[$facts + 1]->kind->value);
         self::assertNull($done->state->battle, '7.1.5.5: the battle is removed');

@@ -62,9 +62,8 @@ final class CounterTest extends TestCase
             $attacker,
             self::leader($attacker),
         ), 'the attacker wins this battle as it stands');
-        $facts = $game->log->count();
-
         $asked = self::attack($game, $attacker, $leader);
+        $facts = $asked->log->count() - 2; // the next fact at `$facts + 2`, past Kaido's action declined (ADR 0251)
         self::assertSame([RequestKind::Counter, $defender, []], [$asked->state->pending?->kind,
             $asked->state->pending?->seat, $asked->state->pending?->about]);
         self::assertSame(['counter_character:' . $hand[0] . ',' . $leader, 'no_counter'], PlayGames::ids($asked));
@@ -315,8 +314,8 @@ final class CounterTest extends TestCase
     /**
      * 7.1.1.3 — the effects of an attack open: Kaido's Leader prints « [When Attacking] [On Your Opponent's Attack]… »
      * in ONE effect
-     * (`when_attacking`, `on_opponents_attack`); whichever side it is on, its window opens and the executor reads it —
-     * skipped today with its cause (a cost `DON!! −X` without « You may », the verb `give_modifier`).
+     * (`when_attacking`, `on_opponents_attack`); whichever side it is on, its window opens before the Block step and
+     * its player is asked whether to do the action (ADR 0251); declined, the effect is not activated (8.3.1.4).
      */
     public function test_the_effects_of_an_attack_open_before_the_block_step(): void
     {
@@ -326,15 +325,18 @@ final class CounterTest extends TestCase
             : $defender;
         $window = $kaido === $attacker ? 'when_attacking' : 'on_opponents_attack';
 
-        $aimed = self::attack($game, $attacker, self::leader($defender));
+        $aimed = self::attack($game, $attacker, self::leader($defender), leaderAsked: true);
 
+        self::assertSame([RequestKind::Choice, $kaido, [self::leader($kaido)]], [$aimed->state->pending?->kind,
+            $aimed->state->pending?->seat, $aimed->state->pending?->about]);
+        $declined = ResolveGames::answer($aimed, 'decline_effect');
         $outcomes = array_values(array_filter(
-            $aimed->state->resolution->outcomes,
+            $declined->state->resolution->outcomes,
             static fn (EffectOutcome $outcome): bool => $outcome->card === self::leader($kaido),
         ));
         self::assertCount(1, $outcomes);
-        self::assertSame([$window, EffectOutcome::SKIPPED, 'moteur'], [$outcomes[0]->window, $outcomes[0]->status,
-            $outcomes[0]->cause]);
+        self::assertSame([$window, EffectOutcome::NOT_ACTIVATED, '8.3.1.4'], [$outcomes[0]->window,
+            $outcomes[0]->status, $outcomes[0]->missing]);
     }
 
     /**
@@ -366,11 +368,19 @@ final class CounterTest extends TestCase
         return [$game, $attacker, $defender, $game->state->seat($defender)->zone(ZoneKind::Hand)->ids()];
     }
 
-    private static function attack(LiveGame $game, int $seat, string $target, ?Referee $referee = null): LiveGame
-    {
+    /** `$leaderAsked`: the Leader's action asked when the attack is aimed is left pending, not declined. */
+    private static function attack(
+        LiveGame $game,
+        int $seat,
+        string $target,
+        ?Referee $referee = null,
+        bool $leaderAsked = false,
+    ): LiveGame {
         $declared = ResolveGames::answer($game, 'declare_attack:' . self::leader($seat), $referee);
 
-        return ResolveGames::answer($declared, 'attack_target:' . $target, $referee);
+        $aimed = ResolveGames::answer($declared, 'attack_target:' . $target, $referee);
+
+        return $leaderAsked ? $aimed : BattleGames::leaderActionDeclined($aimed, $referee);
     }
 
     private static function power(GameState $state, int $seat, string $id): ?int

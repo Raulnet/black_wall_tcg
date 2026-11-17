@@ -191,7 +191,10 @@ final class SearchTest extends TestCase
         $looked = array_slice($game->state->seat($defender)->zone(ZoneKind::Deck)->ids(), 0, 4);
 
         $declared = ResolveGames::answer($game, sprintf('declare_attack:s%d-c00', $attacker), $referee);
-        $asked = ResolveGames::answer($declared, sprintf('attack_target:s%d-c00', $defender), $referee);
+        $asked = BattleGames::leaderActionDeclined(
+            ResolveGames::answer($declared, sprintf('attack_target:s%d-c00', $defender), $referee),
+            $referee,
+        );
         $ordering = ResolveGames::answer($asked, 'reveal_trigger:' . $card, $referee);
 
         self::assertSame([RequestKind::Target, $defender], [$ordering->state->pending?->kind, $ordering->state->pending?->seat]);

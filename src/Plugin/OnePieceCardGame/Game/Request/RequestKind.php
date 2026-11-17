@@ -44,7 +44,10 @@ enum RequestKind: string implements CitesRule
     case Target = 'target';
     /** Several effects of the same player wait at once: which resolves next. */
     case Order = 'order';
-    /** An optional effect or cost (« peut », « pouvez »), or one of several options. */
+    /**
+     * An optional effect or cost (« peut », « pouvez »), the optional action of an automatic effect whose cost is
+     * `DON!! −X` (ADR 0251), or one of several options.
+     */
     case Choice = 'choice';
 
     public function rule(): string

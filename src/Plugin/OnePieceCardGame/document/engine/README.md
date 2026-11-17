@@ -186,7 +186,7 @@ par le parseur du règlement.
 | `pay` | `2.7.2` | les DON!! qui règlent un coût, pendant que le tampon les montre ([ADR 0224](../../../../../docs/adr/0224-le-moteur-one-piece-n-enregistre-pas-un-mouvement-de-don-le-fait-enregistre-est-le-jeu-avec-son-paiement.md)) | `2.7.3`, `2.7.4`, `8.3.1.5`, `8.3.1.6`, `10.2.10.1`, `8.4.1.3` |
 | `target` | `8.4.4` | ce qu'un effet qui se résout choisit : cartes, joueurs, autres éléments — l'ordre de cartes placées ensemble compris | `8.4.4.1`, `4.8.1`, `3.1.7` |
 | `order` | `8.6.1.1` | plusieurs effets d'un même joueur attendent : lequel se résout d'abord | `8.1.3.4.2` |
-| `choice` | `8.1.2` | un effet ou un coût facultatif (« peut », « pouvez »), l'une de plusieurs options, ou un remplacement à appliquer ou non ([plus bas](#remplacer-un-ko)) | `8.3.1.4`, `8.1.3.4.1`, `4.5.4.1` |
+| `choice` | `8.1.2` | un effet ou un coût facultatif (« peut », « pouvez »), l'action facultative d'un effet automatique à coût `DON!! −X` ([plus bas](#action-facultative)), l'une de plusieurs options, ou un remplacement à appliquer ou non ([plus bas](#remplacer-un-ko)) | `8.3.1.4`, `8.1.3.4.1`, `4.5.4.1` |
 
 **Ce que la demande porte** (`State/PendingRequest`) : son genre, le siège qui répond, `about` — les **identités**
 (`s1-c17`, `s0-d03`, jamais un numéro de carte) de ce sur quoi elle porte et que l'état ne dit pas déjà : la carte de
@@ -1088,14 +1088,23 @@ et l'effet se résout quand même.
 <a id="qui-decide"></a>
 
 **Qui décide de payer.** Le coût d'un `[Activation : Principale]` se paie en activant (`6.5.4.1` : le joueur « peut »
-activer) — l'activation est la décision. Tout autre coût se règle quand l'effet se résout, seulement s'il est marqué
-`optional` (« You may », `8.3.1.4`) : avant la première instruction, une demande `choice` au joueur de l'effet,
-« Appliquer cet effet » (payer) ou « Ne pas activer cet effet » (refuser : l'effet n'est pas activé). Un coût qu'on ne
-peut pas payer en entier n'est pas demandé, l'effet n'est pas activé (`8.3.1.3`). **Un coût sans « You may » hors d'une
-activation est un manque** : pour `DON!! −X` et ①, le rappel imprimé dit « You may », mais un rappel « n'influence pas la
-manière de jouer » (`2.8.4.1`) et leurs définitions ne disent pas « peut » (`10.2.10.1`, `8.3.1.5`) — la question est
-nommée dans la [fiche 3.4](../../../../../docs/tasks/one-piece/E5-moteur/3.4-les-couts-d-effet-et-l-activation.md#doutes),
-et l'effet sauté tant qu'elle n'est pas tranchée.
+activer) — l'activation est la décision. Tout autre coût se règle quand l'effet se résout, sous deux formes, par la même
+demande : avant la première instruction, une demande `choice` au joueur de l'effet, « Appliquer cet effet » (payer) ou
+« Ne pas activer cet effet » (refuser : l'effet n'est pas activé, `8.3.1.4`) —
+
+- un coût marqué `optional` (« You may », `8.3.1.4`) ;
+- <a id="action-facultative"></a>le coût `DON!! −X` seul d'un **effet automatique** : c'est l'**action** qui est
+  facultative, pas le coût ([ADR 0251](../../../../../docs/adr/0251-l-effet-automatique-one-piece-a-cout-don-x-est-facultatif-son-cout-ne-l-est-pas.md),
+  `Cost/CostReading::optionalAction()`) ; faite, elle règle le coût en entier par l'offre par origine
+  ([plus bas](#payer-en-une-reponse)), puis l'effet se résout. Un effet à deux fenêtres (`[En attaquant]` et
+  `[Lors d'une attaque adverse]`) est demandé à chacune, à son tour comme au tour adverse.
+
+Un coût qu'on ne peut pas payer en entier n'est pas demandé, l'effet n'est pas activé (`8.3.1.3`). **L'exécuteur vérifie
+l'effet entier avant la demande** ([En entier ou pas du tout](#en-entier-ou-pas-du-tout)) : un effet sauté pour une autre cause l'est
+avec cette cause, et ne demande rien. **Un coût sans « You may » hors d'une activation, sous une autre forme, est un
+manque** nommé comme question : le symbole ① (son rappel dit « You may », mais un rappel « n'influence pas la manière de
+jouer », `2.8.4.1`, et `8.3.1.5` ne dit pas « peut » — l'ADR 0251 ne le couvre pas), et `DON!! −X` d'un effet qui n'est
+pas automatique (le `[Principale]` d'un Événement).
 
 <a id="payer-un-cout"></a>
 
@@ -1151,7 +1160,9 @@ règle), et `Effect/CurrentKeywords` pour un mot-clef porté sous condition ; un
 **`[Une fois par tour]`** (`OncePerTurn`, `10.2.13`) : l'état retient, dans `resolution.activated`, un `{card, effect}`
 par effet restreint activé ce tour — par effet et par carte (`10.2.13.2`) —, écrit à l'activation, son coût payé ;
 vidé à la fin du tour (`Turn/EndPhase`) et, pour une carte, quand elle quitte le terrain (`Move/MoveCard::inGame()`,
-`10.2.13.4`). Seuls les effets restreints y sont : le reste n'a besoin d'aucune mémoire.
+`10.2.13.4`). Seuls les effets restreints y sont : le reste n'a besoin d'aucune mémoire. Un coût ou une action refusés
+n'activent pas l'effet (`8.3.1.4`) : ni activé ni résolu, il n'est pas retenu (`10.2.13.1`, `10.2.13.3`), et sa
+fenêtre suivante dans le même tour demande de nouveau.
 
 ## Jouer une partie
 
@@ -1312,7 +1323,8 @@ sauts et ce que chaque réponse changerait dans la [fiche 5.1](../../../../../do
 | question | règle | lecture écrite |
 |---|---|---|
 | un `play` par effet paie-t-il le coût ? | `4.7.1` | l'effet est sauté ([Le K.O.](#play-par-effet)) |
-| `DON!! −X` ou ① sans « You may » hors d'une activation | `2.8.4.1`, `10.2.10.1` | l'effet est sauté ([Qui décide de payer](#qui-decide)) |
+| ① sans « You may » hors d'une activation | `2.8.4.1`, `8.3.1.5` | l'effet est sauté ([Qui décide de payer](#qui-decide)) |
+| `DON!! −X` sans « You may » d'un effet non automatique | `8.3.1.6` | l'effet est sauté ([Qui décide de payer](#qui-decide)) |
 | une puissance imprimée « - » | `2.6` | inconnue, hors combat ([la restriction provisoire](#puissance-non-imprimee)) |
 | un coût imprimé « - » | `2.7.5` | inconnu, la carte n'est pas offerte ([Le coût](#le-cout)) |
 | une carte du deck posée en Vie est-elle révélée ? | `11.2.1` | non révélée |
@@ -1369,6 +1381,7 @@ questions dans la [fiche 5.1](../../../../../docs/tasks/one-piece/E5-moteur/5.1-
 - les effets `[Jouée]` ouverts, exécutés et sautés, par cause et par manque : la fiche [E5/3.2](../../../../../docs/tasks/one-piece/E5-moteur/3.2-l-executeur-d-effets.md#mesures) ;
 - les blocages, les `[Déclenchement]` et les tours par partie avec les mots-clefs : la fiche [E5/3.3](../../../../../docs/tasks/one-piece/E5-moteur/3.3-les-mots-clefs-d-effet-des-decks.md#mesures) ; ;
 - les coûts d'effet, l'activation et l'offre d'un `DON!! −X` : la fiche [E5/3.4](../../../../../docs/tasks/one-piece/E5-moteur/3.4-les-couts-d-effet-et-l-activation.md#mesures) ;
+- l'action facultative à coût `DON!! −X`, ses demandes, ses réponses et les DON!! rendues : la fiche [E5/3.4.1](../../../../../docs/tasks/one-piece/E5-moteur/3.4.1-l-action-facultative-a-cout-don-x.md#mesures) ;
 - les verbes du terrain, les permanents lus et les cartes exécutées : la fiche [E5/3.6](../../../../../docs/tasks/one-piece/E5-moteur/3.6-les-verbes-restants-des-decks.md#mesures) ;
 - les coûts filtrés, révélés et renvoyés, l'ajout depuis la Défausse : la fiche [E5/3.6.2](../../../../../docs/tasks/one-piece/E5-moteur/3.6.2-les-couts-d-effet-restants.md#mesures) ;
 - activer un effet, la recherche dans le deck et la taille d'une offre d'ordre : la fiche [E5/3.6.3](../../../../../docs/tasks/one-piece/E5-moteur/3.6.3-activer-un-effet-et-chercher-dans-le-deck.md#mesures) ;

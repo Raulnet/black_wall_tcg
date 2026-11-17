@@ -410,7 +410,7 @@ final class KeywordsTest extends TestCase
     {
         $declared = PlayGames::answer($game, 'declare_attack:' . ($attacker ?? self::leader($seat)));
 
-        return PlayGames::answer($declared, 'attack_target:' . $target);
+        return BattleGames::leaderActionDeclined(PlayGames::answer($declared, 'attack_target:' . $target));
     }
 
     private static function granted(int $seat, string $card, string $keyword): ActiveEffect
