@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**232 ADR.**
+**233 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -238,3 +238,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0253](0253-une-puissance-ou-un-cout-one-piece-imprime-tiret-vaut-zero.md) | 2026-11-17 | acceptée | Une puissance ou un coût One Piece imprimé « - » vaut zéro |
 | [0254](0254-play-1-card-one-piece-designe-une-carte-de-toute-categorie.md) | 2026-11-17 | acceptée | « Play 1 card » d'un effet One Piece désigne une carte de toute catégorie |
 | [0255](0255-jouer-un-evenement-one-piece-engage-le-cout-de-l-effet-joue-main-ou-counter.md) | 2026-11-17 | acceptée | Jouer un Événement One Piece engage le coût de l'effet joué, `[Main]` ou `[Counter]` |
+| [0256](0256-une-carte-one-piece-designee-par-son-seul-nom-se-lit-sur-le-terrain.md) | 2026-11-21 | acceptée | Une carte One Piece désignée par son seul nom se lit sur le terrain |
