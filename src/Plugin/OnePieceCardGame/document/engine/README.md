@@ -32,7 +32,13 @@ une classe qui le porte.
 | `Game/State/GameStateInvariants.php` | le vérificateur que les tests de chaque fiche appellent |
 | `Game/Fact/` | le fait enregistré, son paiement, la suite des faits et le contrat `(état, fait) → état` |
 | `Game/LiveGame.php`, `Game/PaymentBuffer.php` | la partie en cours : l'état enregistré, ses faits, et **à côté**, le tampon de paiement |
-| `Game/Request/` | ce que le moteur demande et ce qu'un siège peut répondre : les genres de demande, les actions légales, le contrat de leurs sources ([Les demandes](#demandes)) |
+| `Game/Request/` | ce que le moteur demande et ce qu'un siège peut répondre : les genres de demande, les actions légales, le contrat de leurs sources ([Les demandes](#demandes)), et l'action choisie devenue un fait (`ActionFact`) |
+| `Game/Referee.php`, `Game/Ruling.php`, `Game/DraftRules.php` | la boucle par laquelle une partie avance, et la liste des règles qu'elle compose ([La boucle](#boucle)) |
+| `Game/Procedure/` | les pas que le règlement impose sans choix, et « avancer » ([La boucle](#avancer)) |
+| `Game/Chance.php` | la seule source de hasard, à la graine ([Le hasard](#hasard)) |
+| `Game/Card/` | le port vers le corpus : ce qu'une carte imprime, par numéro, sans base ([Le corpus](#corpus)) |
+| `Game/Move/` | les déplacements que plusieurs règles partagent (piocher) |
+| `Game/Setup/` | la mise en place, `5.2.1` ([La mise en place](#mise-en-place)) |
 
 ## Comment l'état est fait
 
@@ -97,14 +103,15 @@ avec son paiement. **Donner une DON!! est une action**, enregistrée comme un fa
 - **Un fait** (`Fact`) est une action d'un siège avec ce qu'elle a coûté : le siège, un genre du vocabulaire fermé
   `FactKind` (chaque genre cite sa règle), ce qu'il désigne **par identité**, une option quand la règle en ferme une
   (premier ou second, repiocher ou garder, activer ou refuser un `[Déclenchement]`), le nombre de DON!! d'un don, son
-  **paiement** sur les genres qui paient, et la demande à laquelle il répond, identifiant opaque. Un refus se nomme
-  par ce qu'il refuse : ne pas bloquer est un fait `block` qui ne désigne aucune carte.
+  **paiement** sur les genres qui paient, et `answers`, l'identifiant de l'action légale qu'il enregistre
+  (`LegalAction::$id`, [plus bas](#boucle)). Un refus se nomme par ce qu'il refuse : ne pas bloquer est un fait
+  `block` qui ne désigne aucune carte.
 - **Un paiement** (`Payment`) a trois parts : un **nombre** de DON!! redressées de la zone de Coût épuisées
   (`8.3.1.5`, interchangeables par `3.9.2`) ; pour `DON!! −X`, l'**origine** de chaque DON!! rendue — zone de Coût
   redressée ou épuisée, ou la carte qui la portait (`8.3.1.6`, `10.2.10.1`) ; les **identités** des cartes que les
   autres parts du coût désignent, dans l'ordre du coût (`8.3.1.1`).
-- **La suite des faits** (`FactLog`) est la partie : son origine — l'état avant le premier fait, qui porte la graine —
-  et ses faits dans l'ordre. `replay()` les applique et rend l'état, octet pour octet.
+- **La suite des faits** (`FactLog`) est la partie : son origine — les deux listes et la graine, avant tout pas de la
+  mise en place — et ses faits dans l'ordre. `replay()` les applique et rend l'état, octet pour octet.
 
 <a id="le-contrat"></a>
 
@@ -227,7 +234,8 @@ La forme servie au siège qui répond (`Offer::toArray()`) :
   partie finie refuse par la règle de sa fin.
 
 Une fiche de règle se branche donc en écrivant une transition qui pose la demande et une source qui en rend les
-actions ; elle ne touche ni `Offer` ni `LegalActionSources`.
+actions ; elle ne touche ni `Offer` ni `LegalActionSources`. Elle ajoute ses trois morceaux à `DraftRules` et la
+traduction de ses réponses à `ActionFact` ([La boucle](#boucle)).
 
 ### Ce que la demande `trigger` ne doit pas trahir
 
@@ -259,6 +267,86 @@ la forme de la demande :
 - **Le grain des réponses à `pay`** (engager une DON!! à la fois dans le tampon, comment le paiement se clôt) est celui
   de la fiche 2.3.
 
+## La boucle
+
+<a id="boucle"></a>
+
+**Une partie avance par un seul point d'entrée, `Game/Referee`**, que chaque fiche de règle emprunte :
+
+1. `start(origine)` — l'origine est l'état de `NewGameState` (les deux listes, leurs identités, la graine) ; le moteur
+   l'**avance** jusqu'à la première demande. La suite des faits garde l'origine telle quelle, avant tout pas.
+2. `offer(partie)` — la demande en attente et la liste complète de ses actions légales.
+3. `answer(partie, siège, identifiant)` — `LegalActionSources::judge()` tranche. **Refusée**, l'action rend la même
+   partie, avec la règle de la demande et la raison (`Ruling`). **Acceptée**, elle devient son fait
+   (`Request/ActionFact` : le siège, le genre et l'option fermée que la réponse signifie, ce qu'elle désigne, et
+   `answers` = l'identifiant de l'action) ; le fait est enregistré, appliqué par la règle qui écrit son genre, et le
+   moteur avance de nouveau.
+4. `replay(suite)` — l'origine avancée, puis chaque fait **rejugé** contre l'offre de l'état sur lequel il a été
+   enregistré, appliqué et avancé : le même état, octet pour octet. `rewind(partie, k)` rejoue les k premiers faits ;
+   après zéro fait, c'est la première demande, jamais l'origine nue.
+
+Une réponse qu'aucune ligne d'`ActionFact` ne traduit encore lève en nommant sa règle : c'est la fiche qui l'offre qui
+l'écrit. Un geste du tampon n'y a jamais de ligne ([ADR 0224](../../../../../docs/adr/0224-le-moteur-one-piece-n-enregistre-pas-un-mouvement-de-don-le-fait-enregistre-est-le-jeu-avec-son-paiement.md)).
+
+<a id="avancer"></a>
+
+**« Avancer » vit dans `Game/Procedure/`, jamais dans un fait.** Mélanger, piocher une main, poser la Vie, commencer
+un tour : aucun siège ne le décide, ce ne sont donc pas des faits. Une `Procedure` est le second contrat d'une fiche de
+règle, à côté de `FactApplier` : une fonction pure de l'état, qui dit si l'état est celui d'où sa règle part (sinon
+elle rend `null`), le fait avancer, peut écrire la demande qu'elle atteint, et cite sa règle. `Advance` applique les
+procédures jusqu'à une demande, une fin, ou un état d'où aucune ne part ; au repos, il ne change rien.
+`AdvancingRules` fait des règles un seul `FactApplier` qui avance avant et après chaque fait — c'est ce qui fait que
+la suite des faits, qui ne porte que des décisions, rejoue aussi tous les pas imposés. Une transition écrit la demande
+suivante elle-même quand elle y mène sans pas imposé entre les deux (la repioche du premier joueur ouvre celle du
+second).
+
+`DraftRules` compose ce que le Draft sait : les applicateurs, les procédures et les sources, par simple construction
+(pas de conteneur de services) ; une fiche y ajoute les siens.
+
+## Le hasard
+
+<a id="hasard"></a>
+
+**Une graine par partie fixe tous les mélanges et tous les tirages** (E5-6), par `Game/Chance` et rien d'autre — ni
+horloge, ni `random_int`. Sa forme : une fonction pure de `(graine, n)`, où `n` est un **compteur que l'état porte**
+(`GameState::$draws`, sérialisé `draws`) — le nombre d'opérations de hasard déjà faites. Chaque opération (un
+mélange, `3.2.4` ; un tirage entre N) construit son propre générateur depuis `sha256(graine:n)` — le `Xoshiro256StarStar`
+de PHP derrière un `Random\Randomizer` — et rend l'état avec `n + 1`. Un rejeu fait les mêmes opérations dans le même
+ordre, donc les mêmes tirages ; un état relu de son JSON, ou atteint par un retour arrière, continue sur les mêmes
+tirages que la partie dont il vient. La repioche et tout futur « mélangez votre deck » passent par `Chance::shuffle()`.
+Une politique de siège qui tire au hasard décide : elle ne tire pas d'ici, sans quoi elle déplacerait les tirages de la
+partie.
+
+## Le corpus
+
+<a id="corpus"></a>
+
+**Une caractéristique imprimée se lit par `Game/Card/PrintedCards`**, un port étroit du moteur vers le corpus : par
+numéro de carte, la catégorie, les couleurs, la Vie, le coût, la puissance et le Contre (`PrintedCard`), jamais le
+texte. Son implémentation, `TrackedCorpus`, lit le corpus suivi (`Cards/cards.normalized.json`) une fois, sans base ;
+un numéro inconnu lève. Un état ne stocke jamais ces valeurs : il nomme la carte par son numéro, et la règle la lit.
+
+## La mise en place
+
+<a id="mise-en-place"></a>
+
+`5.2.1`, de la liste de deck au premier tour, sous `Game/Setup/` :
+
+| règle | où | ce qui se passe |
+|---|---|---|
+| `5.2.1.1` | `DeckCheck`, par `DraftRules::origin()` | la liste est lue par le parseur du plugin (`Service/DeckImport/OnePieceDeckListParser`, sans Doctrine) puis vérifiée contre `5.1.2` sur le corpus : un Leader, cinquante cartes de catégorie Personnage, Événement ou Lieu (`5.1.2.1`), chacune partageant une couleur du Leader (`5.1.2.2`), quatre exemplaires au plus par numéro sauf la levée que `Deck/Legality/OnePieceCopyLimit` sait déjà dire (`5.1.2.3`). Un deck qui ne suit pas est **refusé** (`DeckRefused`) avec chaque raison et sa règle |
+| `5.2.1.2` → `5.2.1.4` | `ShuffleAndDesignate` (procédure) | le deck du siège 0 puis celui du siège 1 sont mélangés ; le Leader est déjà face visible dans sa zone, ouverte ; un tirage entre les deux sièges désigne qui choisit, à qui la demande `first_or_second` est posée |
+| `5.2.1.5` | `SetupApplier`, `FirstOrSecondSource` | « Jouer en premier » ou « Jouer en second » : le fait `choose_turn_order` fixe le premier joueur |
+| `5.2.1.6` | `OpeningHands` (procédure) | chaque siège pioche cinq cartes (`Move/Draw`, `4.5.3`), puis la demande `mulligan` va au premier joueur |
+| `5.2.1.6.1` | `SetupApplier`, `MulliganSource` | « Garder cette main » ou « Tout repiocher » : la main entière revient au deck, qui est remélangé, et cinq cartes sont repiochées ; la réponse du premier joueur ouvre la demande du second |
+| `5.2.1.7` | `LifeAndFirstTurn` (procédure) | autant de cartes du dessus du deck que la Vie du Leader passent face cachée en Vie, **dans l'ordre inverse** : la carte du dessus du deck (`deck[0]`) devient la carte du dessous de la Vie (`life[N-1]`), la N-ième celle du dessus (`life[0]`) |
+| `5.2.1.8` | `LifeAndFirstTurn` | tour 1, le premier joueur actif, phase de Recharge — le moteur s'arrête là, sans demande : le tour est la fiche 2.2 |
+
+**Le moteur ne lit pas la légalité de deck du constructeur** (`Deck/OnePieceDeckLegality`, le
+`DeckLegalityInterface` du Core) : elle lit des entités Doctrine. Il en réécrit les comptes sur `PrintedCards` avec les
+mêmes lectures, et comme elle il n'applique pas les autres effets de construction (`5.1.2.4`) : le deck DON!! fait
+dix. Le sens des imports est celui que le garde du Draft permet : `Game/` lit le plugin, jamais l'inverse.
+
 ## Les mesures
 
 <a id="mesures"></a>
@@ -266,4 +354,5 @@ la forme de la demande :
 - ce que les decks en place demandent au moteur : [`decks.md`](decks.md) (fiche 0.1) ;
 - la forme et la taille d'un état : la fiche [E5/1.1](../../../../../docs/tasks/one-piece/E5-moteur/1.1-le-vocabulaire-et-l-etat.md#mesures) ;
 - les demandes et les actions légales : la fiche [E5/1.3](../../../../../docs/tasks/one-piece/E5-moteur/1.3-les-demandes-et-les-actions-legales.md#mesures) ;
+- la mise en place, sa suite de demandes et de faits : la fiche [E5/2.1](../../../../../docs/tasks/one-piece/E5-moteur/2.1-la-mise-en-place.md#mesures) ;
 - l'avancement du moteur : le [README de l'étape](../../../../../docs/tasks/one-piece/E5-moteur/README.md), jamais ici.

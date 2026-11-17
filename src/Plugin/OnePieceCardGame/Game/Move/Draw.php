@@ -1,0 +1,41 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\OnePieceCardGame\Game\Move;
+
+use App\Plugin\OnePieceCardGame\Game\Draft;
+use App\Plugin\OnePieceCardGame\Game\State\CardZone;
+use App\Plugin\OnePieceCardGame\Game\State\SeatState;
+use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
+
+/**
+ * 4.5.1, 4.5.3 — « piocher X cartes »: X times, the top card of the deck (index 0) goes to the hand.
+ *
+ * The hand is unordered (3.4.2); the state keeps an order anyway, the order of the draws, each new card last.
+ *
+ * A draw from a deck that holds fewer than X cards THROWS: what the rules do then (a deck without cards is a defeat
+ * checked by the rule processing, 9.2.1.2) is not settled here — the setup never meets it, and fiches 2.2 and 2.6
+ * decide.
+ */
+#[Draft]
+final class Draw
+{
+    public static function cards(SeatState $seat, int $count): SeatState
+    {
+        $deck = $seat->zone(ZoneKind::Deck)->cards;
+        if ($count < 0 || $count > count($deck)) {
+            throw new \LogicException(sprintf(
+                'Seat %d cannot draw %d cards from a deck of %d (4.5.3).',
+                $seat->seat,
+                $count,
+                count($deck),
+            ));
+        }
+        $hand = [...$seat->zone(ZoneKind::Hand)->cards, ...array_slice($deck, 0, $count)];
+
+        return $seat
+            ->withZone(new CardZone(ZoneKind::Deck, array_slice($deck, $count)))
+            ->withZone(new CardZone(ZoneKind::Hand, $hand));
+    }
+}

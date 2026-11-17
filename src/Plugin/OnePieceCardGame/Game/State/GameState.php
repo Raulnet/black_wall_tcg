@@ -13,7 +13,8 @@ use App\Plugin\OnePieceCardGame\Game\Draft;
  * **Only what nothing re-derives** (E5-5): the zones in their order, active / rested on each card, the DON!! and who
  * holds them, the turn, the active seat, who plays first, the phase (6.1.1), the battle step with attacker and target
  * (7.1), the end (1.2), the effects in progress (empty until fiche 3.1), the ONE pending request (`PendingRequest`,
- * fiche 1.3) and the seed (E5-6). No power, no current cost: they are recomputed on each read.
+ * fiche 1.3), the seed and the number of draws already made from it (E5-6, `Chance`). No power, no current cost:
+ * they are recomputed on each read.
  *
  * <a id="le-tampon-n-est-pas-ici"></a>
  * **The payment buffer is NOT part of the state** (ADR 0224): it lives beside it, in `LiveGame`, and is never in a
@@ -43,7 +44,11 @@ final readonly class GameState
         public ?GameOutcome $outcome = null,
         public ?PendingRequest $pending = null,
         public ActiveEffects $effects = new ActiveEffects(),
+        public int $draws = 0,
     ) {
+        if ($draws < 0) {
+            throw new \InvalidArgumentException('The draws already made from the seed cannot be negative.');
+        }
         if (0 !== $seats[0]->seat || 1 !== $seats[1]->seat) {
             throw new \InvalidArgumentException('A game has two seats, indexed 0 and 1, in that order.');
         }
@@ -75,6 +80,7 @@ final readonly class GameState
             $this->outcome,
             $this->pending,
             $this->effects,
+            $this->draws,
         );
     }
 
@@ -92,6 +98,7 @@ final readonly class GameState
             $this->outcome,
             $this->pending,
             $this->effects,
+            $this->draws,
         );
     }
 
@@ -108,6 +115,7 @@ final readonly class GameState
             $this->outcome,
             $this->pending,
             $this->effects,
+            $this->draws,
         );
     }
 
@@ -125,6 +133,7 @@ final readonly class GameState
             $this->outcome,
             $this->pending,
             $this->effects,
+            $this->draws,
         );
     }
 
@@ -141,6 +150,7 @@ final readonly class GameState
             $outcome,
             $this->pending,
             $this->effects,
+            $this->draws,
         );
     }
 
@@ -157,6 +167,29 @@ final readonly class GameState
             $this->outcome,
             $pending,
             $this->effects,
+            $this->draws,
+        );
+    }
+
+    /**
+     * One more draw made from the seed (`Chance`). A tenth public method, against the « fewer than ten » of the
+     * conventions: the state is a record with one `with…` per thing that changes, and folding this one into another
+     * would hide the only counter that keeps a replay on the same random draws.
+     */
+    public function withDraws(int $draws): self
+    {
+        return new self(
+            $this->seed,
+            $this->seats,
+            $this->turn,
+            $this->firstPlayer,
+            $this->activeSeat,
+            $this->phase,
+            $this->battle,
+            $this->outcome,
+            $this->pending,
+            $this->effects,
+            $draws,
         );
     }
 
@@ -165,6 +198,7 @@ final readonly class GameState
     {
         return [
             'seed' => $this->seed,
+            'draws' => $this->draws,
             'turn' => $this->turn,
             'firstPlayer' => $this->firstPlayer,
             'activeSeat' => $this->activeSeat,
@@ -200,6 +234,7 @@ final readonly class GameState
             null === $outcome ? null : GameOutcome::fromArray($outcome),
             null === $pending ? null : PendingRequest::fromArray($pending),
             ActiveEffects::fromArray(ArrayReader::array($data, 'effects')),
+            ArrayReader::int($data, 'draws'),
         );
     }
 }

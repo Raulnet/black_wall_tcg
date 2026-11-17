@@ -1,0 +1,51 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\OnePieceCardGame\Game;
+
+use App\Plugin\OnePieceCardGame\Game\Card\PrintedCards;
+use App\Plugin\OnePieceCardGame\Game\Fact\ComposedFactApplier;
+use App\Plugin\OnePieceCardGame\Game\Procedure\Advance;
+use App\Plugin\OnePieceCardGame\Game\Request\LegalActionSources;
+use App\Plugin\OnePieceCardGame\Game\Setup\DeckCheck;
+use App\Plugin\OnePieceCardGame\Game\Setup\FirstOrSecondSource;
+use App\Plugin\OnePieceCardGame\Game\Setup\LifeAndFirstTurn;
+use App\Plugin\OnePieceCardGame\Game\Setup\MulliganSource;
+use App\Plugin\OnePieceCardGame\Game\Setup\OpeningHands;
+use App\Plugin\OnePieceCardGame\Game\Setup\SetupApplier;
+use App\Plugin\OnePieceCardGame\Game\Setup\ShuffleAndDesignate;
+use App\Plugin\OnePieceCardGame\Game\State\GameState;
+use App\Plugin\OnePieceCardGame\Game\State\NewGameState;
+
+/**
+ * The rules the Draft knows, composed — the one list a rule fiche adds to: its `FactApplier`, its `Procedure`s, its
+ * `LegalActionSource`s. No service container (the Draft has no `services.yaml` entry): plain construction.
+ *
+ * Written today: the setup, 5.2.1.
+ */
+#[Draft]
+final class DraftRules
+{
+    public static function referee(PrintedCards $cards): Referee
+    {
+        return new Referee(
+            new ComposedFactApplier(new SetupApplier()),
+            new Advance([new ShuffleAndDesignate(), new OpeningHands(), new LifeAndFirstTurn($cards)]),
+            new LegalActionSources([new FirstOrSecondSource(), new MulliganSource()]),
+        );
+    }
+
+    /**
+     * 5.2.1.1 — the origin of a game: the two lists presented, each checked against 5.1.2 (`DeckRefused` otherwise),
+     * their identities assigned, and the seed. No step of the setup is applied: `Referee::start()` does that.
+     */
+    public static function origin(PrintedCards $cards, int $seed, string $list0, string $list1): GameState
+    {
+        $check = new DeckCheck($cards);
+        $deck0 = $check->read($list0);
+        $deck1 = $check->read($list1);
+
+        return NewGameState::from($seed, $deck0->leader, $deck0->deck, $deck1->leader, $deck1->deck);
+    }
+}

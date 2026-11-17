@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\OnePieceCardGame\Game\State;
 
+use App\Plugin\OnePieceCardGame\Game\Card\TrackedCorpus;
 use App\Plugin\OnePieceCardGame\Game\Fact\FactKind;
 use App\Plugin\OnePieceCardGame\Game\Fact\PaymentMode;
 use App\Plugin\OnePieceCardGame\Game\Request\ActionKind;
 use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
+use App\Plugin\OnePieceCardGame\Game\Setup\LifeAndFirstTurn;
+use App\Plugin\OnePieceCardGame\Game\Setup\OpeningHands;
+use App\Plugin\OnePieceCardGame\Game\Setup\ShuffleAndDesignate;
 use App\Plugin\OnePieceCardGame\Game\State\BattleStep;
 use App\Plugin\OnePieceCardGame\Game\State\CitesRule;
 use App\Plugin\OnePieceCardGame\Game\State\DonState;
@@ -86,6 +90,39 @@ final class RuleCitationTest extends TestCase
             ['deck', 'hand', 'trash', 'leader', 'character', 'stage', 'life'],
             array_map(static fn (ZoneKind $zone): string => $zone->value, ZoneKind::cardZones()),
         );
+    }
+
+    /** The rule classes cite the rule they write (`Procedure` extends `CitesRule`). */
+    public function test_every_procedure_cites_an_existing_rule(): void
+    {
+        $rules = $this->rules();
+        foreach ([new ShuffleAndDesignate(), new OpeningHands(), new LifeAndFirstTurn(new TrackedCorpus())] as $step) {
+            self::assertArrayHasKey($step->rule(), $rules, $step::class);
+        }
+    }
+
+    /**
+     * Every rule number written as a string literal under `Game/` — a reason, a refusal, a rule a class returns —
+     * exists in the Règles complètes.
+     */
+    public function test_every_rule_number_written_under_game_exists(): void
+    {
+        $rules = $this->rules();
+        $directory = dirname(__DIR__, 5) . '/src/Plugin/OnePieceCardGame/Game';
+        $seen = 0;
+        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($directory)) as $file) {
+            if (!$file instanceof \SplFileInfo || 'php' !== $file->getExtension()) {
+                continue;
+            }
+            foreach (\PhpToken::tokenize((string) file_get_contents($file->getPathname())) as $token) {
+                $literal = $token->is(T_CONSTANT_ENCAPSED_STRING) ? substr($token->text, 1, -1) : '';
+                if (1 === preg_match('/^\d+(\.\d+)+$/', $literal)) {
+                    self::assertArrayHasKey($literal, $rules, $file->getFilename());
+                    ++$seen;
+                }
+            }
+        }
+        self::assertGreaterThan(50, $seen);
     }
 
     /** @return array<string, true> */

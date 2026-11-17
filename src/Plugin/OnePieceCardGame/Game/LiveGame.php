@@ -75,7 +75,10 @@ final readonly class LiveGame
         return (new self($this->state, new PaymentBuffer(), $this->log))->record($fact, $rules);
     }
 
-    /** Back to the recorded state after the first `$facts` facts: replayed, and the buffer LOST (ADR 0224). */
+    /**
+     * Back to the recorded state after the first `$facts` facts: replayed, and the buffer LOST (ADR 0224). Replayed
+     * as such, never advanced: `Referee::rewind()` is the one a game goes back through (zero facts → the first request).
+     */
     public function rewind(int $facts, FactApplier $rules): self
     {
         $log = $this->log->upTo($facts);

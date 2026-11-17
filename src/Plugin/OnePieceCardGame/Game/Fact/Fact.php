@@ -19,8 +19,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ArrayReader;
  *   one for which effect or which choice of an effect, absent otherwise;
  * - `count` — how many DON!! a `give_don` gives, at least one (E5-4: one fact per call, « give n DON!! to this card »);
  * - `payment` — what it cost (`Payment`), present exactly on the kinds that can pay;
- * - `answers` — the request this fact answers, an OPAQUE identifier: the requests are fiche 1.3's, and this class
- *   neither reads nor checks it.
+ * - `answers` — the identifier of the legal action this fact records (`LegalAction::$id`, built by `ActionFact`);
+ *   this class neither reads nor checks it — `Referee::replay()` judges it again against the offer of its state.
  *
  * <a id="ce-que-le-fait-ne-verifie-pas"></a>
  * **It checks its own shape, never a rule**: whether the card is in the hand, whether the seat may attack, whether the
