@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**237 ADR.**
+**238 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -243,3 +243,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0257](0257-un-effet-one-piece-qui-peut-etre-active-quand-est-une-action-facultative.md) | 2026-11-21 | acceptée | Un effet One Piece qui « peut être activé quand … » est une action facultative |
 | [0258](0258-un-compte-de-noms-differents-one-piece-compte-les-noms-la-carte-comprise.md) | 2026-11-21 | acceptée | Un compte de « noms de carte différents » One Piece compte les noms, la carte comprise |
 | [0259](0259-deux-actions-liees-par-and-sous-un-si-one-piece-forment-une-seule-clause.md) | 2026-11-21 | acceptée | Deux actions liées par « and » sous un « si » One Piece forment une seule clause |
+| [0260](0260-un-degat-de-double-attack-one-piece-est-un-seul-degat-de-deux-remplace-en-entier.md) | 2026-11-21 | acceptée | Le dégât d'une `[Double Attack]` One Piece est un seul dégât de 2, remplacé en entier |
