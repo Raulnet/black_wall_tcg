@@ -27,7 +27,9 @@ Défausse si l'effet le dit —, qu'il imprime un `[Main]` ou un `[Counter]`. Le
 
 - Un Événement que le filtre retient est offert au joueur de l'effet, à côté des Personnages et des Lieux.
 - La carte ainsi jouée ne paie pas son coût ([ADR 0252](0252-une-carte-one-piece-jouee-par-un-effet-ne-paie-pas-son-cout.md)).
-- Lecture de Fable, non tranchée par Raulnet : jouer un Événement par un effet l'active (`8.5.2`) puis le met à la
-  Défausse ; ce qui se résout est l'effet de l'Événement dont la fenêtre est satisfaite à ce moment-là — son `[Main]`
-  toujours, son `[Counter]` seulement pendant une étape de Contre. Un Événement joué sans qu'aucune de ses fenêtres ne
-  soit satisfaite ne produit rien : c'est le choix du joueur, pas une interdiction du moteur.
+- Par la règle : jouer un Événement par un effet l'active (`8.5.2`) puis le met à la Défausse. Son `[Main]` se résout
+  (`10.2.3.1.1` : `[Principale]` peut être activé par d'autres effets). Son `[Counter]` ne se résout **jamais** par ce
+  chemin, même pendant une étape de Contre (`10.2.4.1.2` : `[Contre]` ne peut pas être activé par un effet autre qu'un
+  effet indiquant « activez [Contre] »). Un Événement qui n'imprime qu'un `[Counter]` reste offert et va à la Défausse
+  sans effet : c'est le choix du joueur. La première rédaction de cet ADR faisait résoudre le `[Counter]` pendant une
+  étape de Contre ; la règle dit le contraire, relevé à la livraison de la fiche 3.6.6.
