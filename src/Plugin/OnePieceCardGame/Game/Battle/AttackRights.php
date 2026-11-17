@@ -41,17 +41,15 @@ use App\Plugin\OnePieceCardGame\Game\Turn\FirstTurn;
  * never a legal target. **They depend on the attacker**: a Character attacking on the turn it was played by
  * [Initiative : Personnage] alone attacks « une carte Personnage adverse » (10.1.6.1), never the Leader.
  *
- * <a id="puissance-inconnue"></a>
- * **A PROVISIONAL restriction, not a rule of the game**: a Leader or a Character whose power the corpus does not print
- * (« - », `UnknownPowers`) is neither an attacker nor a target while what « - » is worth is an open question (2.6):
- * a battle compares powers (7.1.4.1), and an unknown power is never guessed. It goes the day the question is decided.
+ * A Leader or a Character whose power the corpus prints « - » attacks and is attacked like any other: its power is 0
+ * (`PrintedPower`, ADR 0253).
  *
  * Both return identities in zone order (Leader first); `Offer` sorts them. No preference (ADR 0065).
  */
 #[Draft]
 final readonly class AttackRights
 {
-    public function __construct(private UnknownPowers $unknown, private CurrentKeywords $keywords)
+    public function __construct(private CurrentKeywords $keywords)
     {
     }
 
@@ -76,7 +74,7 @@ final readonly class AttackRights
                 && !Prohibitions::forbids($state, $card->id),
         );
 
-        return $this->known([...$leaders, ...$characters]);
+        return self::ids([...$leaders, ...$characters]);
     }
 
     /** @return list<string> the opponent's cards `$attacker`'s attack may target (7.1.1.2, 10.1.6.1) */
@@ -93,7 +91,7 @@ final readonly class AttackRights
         );
         $leaders = $this->charactersOnly($state, $active, $attacker) ? [] : $opponent->zone(ZoneKind::Leader)->cards;
 
-        return $this->known([...$leaders, ...$rested]);
+        return self::ids([...$leaders, ...$rested]);
     }
 
     /** 10.1.1.1, 10.1.6.1 — a Character with one of the two keywords that lift 3.7.4. */
@@ -121,10 +119,8 @@ final readonly class AttackRights
      *
      * @return list<string>
      */
-    private function known(array $cards): array
+    private static function ids(array $cards): array
     {
-        $known = array_filter($cards, fn (CardInstance $card): bool => !$this->unknown->isUnknown($card));
-
-        return array_values(array_map(static fn (CardInstance $card): string => $card->id, $known));
+        return array_values(array_map(static fn (CardInstance $card): string => $card->id, $cards));
     }
 }

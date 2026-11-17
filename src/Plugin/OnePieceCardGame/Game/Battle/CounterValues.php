@@ -24,8 +24,7 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * <a id="qui-recoit"></a>
  * **Who receives it** (7.1.3.1.1, « la puissance de son Leader ou de 1 de ses cartes Personnage »): ANY of the
  * attacked seat's Leader and Characters, active or rested, not only the card attacked — the rule names no other
- * restriction. A Character whose printed power is « - » may receive it: the rule does not exclude it, and it still
- * fights no battle (`AttackRights`, the provisional restriction of fiche 3.1).
+ * restriction. A Character whose printed power is « - » receives it on its power of 0 (ADR 0253).
  */
 #[Draft]
 final readonly class CounterValues

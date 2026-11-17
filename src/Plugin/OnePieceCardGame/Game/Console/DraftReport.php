@@ -38,8 +38,6 @@ final class DraftReport
                 is_int($counts['donsGiven']) ? $counts['donsGiven'] : 0,
             ),
             'réponses sans fait' => is_int($counts['bufferAnswers']) ? $counts['bufferAnswers'] : 0,
-            'coûts inconnus' => is_array($counts['unknownCosts']) ? count($counts['unknownCosts']) : 0,
-            'puissances inconnues' => is_array($counts['unknownPowers']) ? count($counts['unknownPowers']) : 0,
             'renoncements' => is_array($answers) ? (int) ($answers['decline_play'] ?? 0) : 0,
             '[Jouée] exécutés / sautés' => self::onPlay($counts['effects']),
             'sauts (distincts)' => self::skips($counts['effects']),

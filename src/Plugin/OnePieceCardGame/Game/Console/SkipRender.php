@@ -41,8 +41,6 @@ final class SkipRender
         $tables->title('Les singletons — un manque porté par une seule carte');
         $tables->table(self::MISSING, array_map(self::row(...), $report['singletons']));
         self::cards($tables, $report);
-        $tables->title('Hors combat (puissance « - ») et hors jeu (coût « - »), en apparitions');
-        $tables->table(['carte', 'puissance « - »', 'coût « - »'], self::unknown($report));
         $tables->title('Ce que ce rapport ne voit pas');
         $tables->lines($report['blind']);
     }
@@ -107,19 +105,5 @@ final class SkipRender
             'Cartes dont tout effet rencontré s\'est exécuté : %s.',
             implode(', ', $report['cardsExecutedInFull']) ?: 'aucune',
         )]);
-    }
-
-    /**
-     * @param array<string, mixed> $report
-     *
-     * @return list<list<string|int>>
-     */
-    private static function unknown(array $report): array
-    {
-        $numbers = array_unique([...array_keys($report['unknownPowers']), ...array_keys($report['unknownCosts'])]);
-        sort($numbers, SORT_STRING);
-
-        return array_map(static fn (int|string $number): array => [$number, $report['unknownPowers'][$number] ?? 0,
-            $report['unknownCosts'][$number] ?? 0], $numbers);
     }
 }

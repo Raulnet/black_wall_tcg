@@ -23,12 +23,6 @@ final class SkipTally
     public array $missing = [];
     /** @var array<string, array<string, mixed>> */
     public array $cards = [];
-    /** @var array<string, int> card number → identities seen at a Main request, summed over the games */
-    public array $unknownCosts = [];
-    /** @var array<string, int> */
-    public array $unknownPowers = [];
-    /** @var array<string, array<int, true>> card number → the games it was seen in, power « - » */
-    public array $powerGames = [];
 
     public function game(int $game, Tally $tally): void
     {
@@ -45,13 +39,6 @@ final class SkipTally
             $card = &$this->card($unoffered['number']);
             $card['unoffered'][$effect] = ['cause' => $unoffered['cause'], 'missing' => $unoffered['missing']];
             unset($card);
-        }
-        foreach ($tally->unknownCosts as $number) {
-            $this->unknownCosts[$number] = ($this->unknownCosts[$number] ?? 0) + 1;
-        }
-        foreach ($tally->unknownPowers as $number) {
-            $this->unknownPowers[$number] = ($this->unknownPowers[$number] ?? 0) + 1;
-            $this->powerGames[$number][$game] = true;
         }
     }
 

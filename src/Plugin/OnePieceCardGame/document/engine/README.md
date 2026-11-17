@@ -457,7 +457,7 @@ jouer une carte en N gestes écrit **un** fait.
 | règle | où | ce qui se passe |
 |---|---|---|
 | `6.5.3.1` | `PlayableCards`, `PlayCardSource` | une source de `main` : « Jouer cette carte » (`play_card:{carte}`) pour chaque Personnage, Lieu ou Événement à fenêtre `main` (`[Principale]`, lu dans l'artefact) de la main du siège interrogé, **seulement s'il peut le payer** — autant de DON!! redressées en zone de Coût que son coût courant |
-| `2.7.1`, `2.7.6` | `CurrentCost` | **la seule lecture du coût**, dérivée à chaque lecture ([Le coût](#le-cout)) ; un coût que le corpus n'imprime pas est inconnu, jamais zéro : la carte n'est pas offerte, et `UnknownCosts::inHand()` la nomme (`cost_not_printed`) pour que le refus se lise |
+| `2.7.1`, `2.7.6` | `CurrentCost` | **la seule lecture du coût**, dérivée à chaque lecture ([Le coût](#le-cout)) ; un coût imprimé « - » vaut 0 ([Le tiret](#le-tiret)) |
 | `2.7.2` → `2.7.4` | `PaymentGestures`, `PaySource` | choisie, l'action n'est **pas** un fait : elle ouvre le tampon pour le fait `play_card`, son coût dû ; un coût de zéro n'a rien à payer et s'enregistre aussitôt |
 | `6.5.3`, `3.7`, `3.8`, `2.7.3` | `PlayApplier` | le fait `play_card` épuise `payment.rest` DON!! redressées, les premières dans l'ordre des identités, puis : un Personnage arrive **redressé** en zone de Personnage avec son tour d'arrivée ; un Lieu remplace celui en place, qui part en Défausse ; un Événement va sur le dessus de la Défausse |
 | `3.7.6.1` | `Placement`, `PlayApplier`, `DiscardCharacterSource` | au sixième Personnage, la carte payée reste révélée en main et la demande `discard_character` est posée, `about` = cette carte ; « Défausser ce Personnage » pour chacun des cinq ; le Personnage défaussé va en Défausse, ses DON!! données reviennent **épuisées** en zone de Coût (`6.5.5.4`, `Move/MoveCard`, qui appelle `DonFollowsCard::leaving()`), puis la carte est placée |
@@ -507,7 +507,7 @@ disparaît à sa fin ; pendant qu'il existe, `Turn/MainRequest` ne pose pas `mai
 
 | règle | où | ce qui se passe |
 |---|---|---|
-| `7.1`, `7.1.1.1`, `6.5.6.1`, `3.7.4` | `AttackRights::attackers()`, `DeclareAttackSource` | une source de `main` : « Attaquer avec cette carte » (`declare_attack:{carte}`) pour le Leader **redressé** et chaque Personnage **redressé** du joueur actif ; rien pendant le premier tour de ce joueur (`FirstTurn::isFirstTurnOf()`), aucun Personnage arrivé ce tour, aucune carte qu'un effet en cours interdit d'attaquer ([Interdire](#interdire)), aucune carte à la puissance non imprimée ([la restriction provisoire](#puissance-non-imprimee)) ; offerte seulement s'il existe une cible (`1.3.2`) |
+| `7.1`, `7.1.1.1`, `6.5.6.1`, `3.7.4` | `AttackRights::attackers()`, `DeclareAttackSource` | une source de `main` : « Attaquer avec cette carte » (`declare_attack:{carte}`) pour le Leader **redressé** et chaque Personnage **redressé** du joueur actif ; rien pendant le premier tour de ce joueur (`FirstTurn::isFirstTurnOf()`), aucun Personnage arrivé ce tour, aucune carte qu'un effet en cours interdit d'attaquer ([Interdire](#interdire)) ; offerte seulement s'il existe une cible (`1.3.2`) |
 | `7.1.1.1` | `BattleApplier` | le fait `declare_attack` épuise l'attaquant, ouvre le combat à l'étape d'Attaque sans cible et pose la demande `attack_target` au même siège |
 | `7.1.1.2` | `AttackRights::targets()`, `AttackTargetSource`, `BattleApplier` | « Attaquer cette carte » (`attack_target:{carte}`) pour le Leader adverse et chaque Personnage adverse **épuisé** — un Personnage redressé n'est jamais une cible ; le fait `choose_attack_target` fixe la cible et ne laisse aucune demande |
 | `7.1.1.3`, `7.1.1.4` | `AttackStep` (procédure), `BattleEffects::whenAttacking()` | les effets `[En attaquant]` de l'attaquant puis `[Attaque adverse]` du joueur attaqué entrent dans la file de l'exécuteur ([Les effets d'une attaque](#effets-d-attaque)), puis l'étape de Blocage, qui lit la garde `7.1.1.4` une fois ces effets résolus |
@@ -604,8 +604,7 @@ façons, lues de la même manière :
 cette carte » par bloqueur et « Ne pas bloquer ». Le fait `block` désigne le bloqueur ou rien ; `BlockApplier` épuise le
 bloqueur, en fait la cible, appelle la place `7.1.2.2` (`BattleEffects::whenBlocking()`, vide) et passe à l'étape de
 Contre par `BattleSteps::after()` (`7.1.2.3`) : la demande ne se pose jamais deux fois dans un combat. Une carte à la
-puissance imprimée « - » ne bloque pas : elle deviendrait la cible d'un combat qui compare des puissances
-([la restriction provisoire](#puissance-non-imprimee)).
+puissance imprimée « - » bloque comme une autre, à 0 ([Le tiret](#le-tiret)).
 
 <a id="trigger"></a>
 
@@ -639,9 +638,7 @@ qu'il veut**, jusqu'à ce qu'il refuse ou qu'il n'ait plus rien pour contrer.
 
 **Le bénéficiaire est dans la réponse** : le règlement dit « son Leader ou 1 de ses cartes Personnage », sans autre
 restriction, et ce choix change la partie — une action qui le laisserait au moteur choisirait à la place du joueur
-([ADR 0065](../../../../../docs/adr/0065-mecanique-de-jeu-et-decision-de-lia-sont-decouplees-et-balisees.md)). Une carte
-à la puissance « - » peut le recevoir : sa puissance reste inconnue et elle ne combat pas
-([la restriction provisoire](#puissance-non-imprimee)).
+([ADR 0065](../../../../../docs/adr/0065-mecanique-de-jeu-et-decision-de-lia-sont-decouplees-et-balisees.md)).
 
 **La valeur lue est celle que le corpus imprime** (`PrintedCard::$counter`, sur un Personnage seulement, `2.10.2`) ; une
 valeur qu'un effet modifie (`2.10.3`) serait un permanent sur le Contre, qu'aucun permanent lu ne porte
@@ -651,8 +648,8 @@ valeur qu'un effet modifie (`2.10.3`) serait un permanent sur le Contre, qu'aucu
 `[Activation : Principale]`) : il est planifié et réglé sur l'état où l'Événement est déjà dans la Défausse, si bien
 qu'une défausse de la main dans ce coût ne le prend jamais. Un Événement dont le moteur sauterait l'effet **n'est pas
 offert** — la lecture de l'`[Activation : Principale]`, par la même vérification (`Cost/ActivatedEffects::gap()`) — et
-il est nommé (`Cost/UnofferedActivations::inHand()`, recopié dans la trace) ; un Événement au coût « - » n'est pas
-offert non plus et `Play/UnknownCosts` le nomme. Un `[Déclenchement]` n'a pas lieu à cette étape, et un Contre ne touche
+il est nommé (`Cost/UnofferedActivations::inHand()`, recopié dans la trace). Un Événement au coût « - » s'active sans
+épuiser de DON!! ; le coût de son effet `[Contre]` reste dû ([Le tiret](#le-tiret)). Un `[Déclenchement]` n'a pas lieu à cette étape, et un Contre ne touche
 pas `Battle::$damages`, fixé à l'étape de Dégâts. Un siège CPU qui paie un Événement `[Contre]` reçoit `pay_cost` ou le
 refus ([Un CPU pendant un paiement](#un-cpu-pendant-un-paiement)).
 
@@ -772,8 +769,7 @@ calcul, commun au coût.
 <a id="le-cout"></a>
 
 **Le coût dérivé** (`Play/CurrentCost`, la seule lecture, celle de l'offre, du tampon et de l'applicateur) : le même
-calcul sur le coût (`2.7.6`, `4.9.2.2`), négatif pendant le calcul et lu zéro en dehors (`1.3.6.2`). Un coût imprimé
-« - » reste inconnu (`Play/UnknownCosts`).
+calcul sur le coût (`2.7.6`, `4.9.2.2`), négatif pendant le calcul et lu zéro en dehors (`1.3.6.2`).
 
 <a id="permanents"></a>
 
@@ -790,13 +786,14 @@ si bien qu'aucune lecture ne boucle et que `8.1.3.3.5` n'a rien à ordonner. Un 
 `Effect/CountedValues`, qu'`Effect/FieldCounts` remplit (`1.3.6` : des groupes entiers) ; un `Count` qu'il ne lit pas
 éteint le permanent qui le porte.
 
-<a id="puissance-non-imprimee"></a>
+<a id="le-tiret"></a><a id="puissance-non-imprimee"></a>
 
-**Une puissance imprimée « - » est une question de règle ouverte** (`2.6` ne dit pas ce qu'elle vaut) : `PrintedPower`
-la rend inconnue, jamais zéro, et c'est la ligne où la décision tiendra. En attendant, une **restriction provisoire**,
-qui n'est pas une règle du jeu, garde une telle carte hors de tout combat : ni attaquante ni cible
-(`Battle/AttackRights`), un fait qui la nomme est refusé, et `Battle/UnknownPowers` la nomme (`power_not_printed`) dans
-la trace (`counts.unknownPowers`) et dans la colonne « puissances inconnues » de la commande.
+**Une puissance ou un coût imprimé « - » vaut zéro** ([ADR 0253](../../../../../docs/adr/0253-une-puissance-ou-un-cout-one-piece-imprime-tiret-vaut-zero.md)) :
+`Battle/PrintedPower` et `Play/PrintedCost` sont les deux seules lectures de ce que la carte imprime, et c'est leur
+lecture qui vaut 0 — le corpus garde la valeur absente. Un Personnage « - » attaque, est attaqué, bloque et reçoit un
+Contre à 0, plus ses DON!! et ses effets ; un Événement « - » se joue ou s'active sans épuiser de DON!!, et le coût que
+son **effet** imprime reste dû. Une carte d'une catégorie qui n'a pas la caractéristique — la puissance d'un Événement
+ou d'un Lieu (`2.6.2`), le coût d'un Leader (`2.7.5`) — n'en a aucune : null, qu'aucun filtre ne retient.
 
 ## L'exécuteur d'effets
 
@@ -876,8 +873,8 @@ or <Wisdom> attribute »), tenue quand l'un de ses filtres l'est ; `has_keyword`
 terrain seulement, lu sur le texte **imprimé** (la carte a une section `trigger`, `10.1.5.1`) et non sur un mot-clef
 porté maintenant ; un nombre comparé `or_less`, `or_more` ou exactement ; chacun peut être nié. La **catégorie
 imprimée** d'une carte hors du terrain : `card`, `character_card`, `event`, `stage_card` (`2.2`). **Une puissance
-imprimée « - »**, ou l'absence de puissance (un Événement), ne satisfait aucun filtre de puissance tant que la question
-est ouverte ([plus haut](#puissance-non-imprimee)) ; sans filtre de puissance, la carte se désigne comme une autre.
+imprimée « - »** se lit 0 ([Le tiret](#le-tiret)) ; l'absence de puissance (un Événement) ou de coût (un Leader) ne
+satisfait aucun filtre sur cette caractéristique.
 Tout autre filtre, tout autre mot-clef, fait sauter l'effet, cause `moteur`, « filtre `…` ».
 
 <a id="verbes-du-terrain"></a>
@@ -1006,8 +1003,7 @@ cinq Personnages, le joueur qui a choisi de la jouer en défausse un d'abord (`3
 ce départ n'est pas un K.O. et aucun effet ne s'y applique (`3.7.6.1.1`) ; l'instruction reprend une fois la défausse
 faite, sans relire son « si ». Une carte de la main va dans une zone ouverte, où les deux joueurs la voient (`11.2.1` ne
 vise que d'une zone secrète à une autre) ; le fait `respond_to_effect` la nomme quand elle a été choisie. Une carte au
-coût « - » n'est désignée par aucun filtre de coût, une carte à la puissance « - » par aucun filtre de puissance ; sans
-ces filtres, elle se joue comme une autre et reste [hors combat](#puissance-non-imprimee).
+coût ou à la puissance « - » se lit 0 dans un filtre ([Le tiret](#le-tiret)).
 
 **Ce qui reste un manque** : un sélecteur de catégorie `card` (« Play up to 1 card with a cost of 1 … ») est une question
 de règle — `4.7.1` définit « jouer » un Événement par « s'acquitte de son coût et l'active », et rien ne dit si un tel
@@ -1259,8 +1255,7 @@ listes, la graine, les deux politiques, les deux limites). Ses clefs (`Run/Draft
 ce qui manque), `log` (l'origine et les faits)
 et `final` (l'état et, à côté, le tampon). `counts` porte les tours joués, les réponses par genre d'action, les
 **réponses sans fait** — ouvrir un paiement, y renoncer, chaque geste : ce que l'ADR 0224 garde hors de la suite des
-faits —, les faits par genre et par tour, les DON!! données, les cartes au coût non imprimé rencontrées en main
-(`Play/UnknownCosts`), les cartes à la puissance non imprimée rencontrées sur le terrain (`Battle/UnknownPowers`), les
+faits —, les faits par genre et par tour, les DON!! données, les
 `[Activation : Principale]` et les `[Contre]` d'Événement que le moteur n'offre pas (`unofferedActivations`,
 `Cost/UnofferedActivations`) et ce
 que sont devenus les effets ouverts (`counts.effects`, `Run/EffectCounts` : par fenêtre, les sauts par cause et par
@@ -1288,9 +1283,7 @@ la **fenêtre** — celles que le moteur ouvre, pour les catégories de carte qu
 fenêtre `when` dont `Resolve/WindowEvents` lit l'événement ; toute autre est un manque `moteur` — et
 l'**ordre** — deux effets d'une même carte ouverts ensemble sont sautés (`8.6.1.1`). Un état par carte, vocabulaire
 fermé (`Coverage/CardState`) : `sans_effet`, `jouable_en_entier`, `partielle`, `non_executee`, et ses restes un par un
-(effet, fenêtres, cause, manque, nœud, et pour un reste `ast` le texte du nœud). Ce que la carte imprime à côté : un
-coût « - » (`costUnknown`, la carte n'est pas offerte) et une puissance « - » (`powerUnknown`, hors combat), jamais
-dans l'état.
+(effet, fenêtres, cause, manque, nœud, et pour un reste `ast` le texte du nœud).
 
 Le fichier suivi est `resources/engine-coverage/one_piece.json`, clefé par le slug du jeu : par carte son état, ses
 restes et ses exemplaires par deck ; le compte par état — cartes distinctes et exemplaires — au total, par groupe (listes
@@ -1315,8 +1308,7 @@ exécuté ni la règle qui a tenu un effet, et les y ajouter déplacerait les oc
 texte, markdown ou json (`Coverage/SkipReport`) :
 
 - **les questions de règle ouvertes, en tête** (`Coverage/RuleQuestions`) : un manque dont le libellé commence par
-  « question de règle », ceux que les documents du moteur nomment comme tels sans ce préfixe — lus, jamais renommés —, et
-  la puissance « - » ; chacune avec ses sauts bruts, ses effets distincts, ses cartes et ses parties ;
+  « question de règle », ceux que les documents du moteur nomment comme tels sans ce préfixe — lus, jamais renommés — ; chacune avec ses sauts bruts, ses effets distincts, ses cartes et ses parties ;
 - **par cause, puis par manque au grain de la capacité** : les sauts bruts, les effets distincts (carte et effet), les
   activations non offertes, les cartes, les fenêtres, les parties touchées et, pour un saut d'`Interference`, la carte
   **en jeu** qui l'a causé (`causedBy`, lu dans le nœud « numéro identifiant » du saut) ;
@@ -1324,7 +1316,6 @@ texte, markdown ou json (`Coverage/SkipReport`) :
 - **par carte** : ses effets exécutés, sautés (cause et manque), non activés (la règle), ses activations non offertes —
   seulement les cartes qui ont un saut ou une activation non offerte ; celles dont tout effet rencontré s'est exécuté
   sont nommées à part ;
-- **hors combat et hors jeu** : les cartes à la puissance « - » et au coût « - », avec leurs apparitions ;
 - **ce qu'il ne voit pas**, écrit dans sa sortie : un effet exécuté et faux (seule la relecture « texte → moteur » des
   fiches le voit), un effet jamais rencontré (le registre statique le voit), une carte jamais piochée.
 
@@ -1355,8 +1346,6 @@ sauts et ce que chaque réponse changerait dans la [fiche 5.1](../../../../../do
 | un `play` d'une carte de catégorie `card` désigne-t-il un Événement ? | `4.7.1`, `2.7.3` | l'effet est sauté ([Jouer par un effet](#play-par-effet)) |
 | ① sans « You may » hors d'une activation | `2.8.4.1`, `8.3.1.5` | l'effet est sauté ([Qui décide de payer](#qui-decide)) |
 | `DON!! −X` sans « You may » d'un effet non automatique | `8.3.1.6` | l'effet est sauté ([Qui décide de payer](#qui-decide)) |
-| une puissance imprimée « - » | `2.6` | inconnue, hors combat ([la restriction provisoire](#puissance-non-imprimee)) |
-| un coût imprimé « - » | `2.7.5` | inconnu, la carte n'est pas offerte ([Le coût](#le-cout)) |
 | une carte du deck posée en Vie est-elle révélée ? | `11.2.1` | non révélée |
 | deux joueurs qui perdent au même traitement | `9.2.1` | une fin sans vainqueur ([Les deux défaites](#deux-defaites)) |
 | l'ordre de ses effets ouverts ensemble | `8.6.1.1` | la demande `order` n'est pas écrite : sautés ([L'ordre](#l-ordre-de-resolution)) |
@@ -1372,9 +1361,7 @@ sauts et ce que chaque réponse changerait dans la [fiche 5.1](../../../../../do
 
 <a id="restrictions-provisoires"></a>
 
-**Les restrictions provisoires**, qui ne sont pas des règles du jeu, et ce qui lève chacune : la puissance « - » hors
-combat (`Battle/UnknownPowers`) et le coût « - » hors jeu (`Play/UnknownCosts`), par la réponse à leur question ;
-une activation que le moteur sauterait n'est pas offerte (`Cost/UnofferedActivations`), par chaque manque levé ;
+**Les restrictions provisoires**, qui ne sont pas des règles du jeu, et ce qui lève chacune : une activation que le moteur sauterait n'est pas offerte (`Cost/UnofferedActivations`), par chaque manque levé ;
 `Resolve/Interference` saute un effet qu'un effet en jeu non lu pourrait altérer, par la lecture de cet effet ; deux
 effets d'un même joueur ouverts ensemble sont sautés, par la demande `order` ; une durée sans règle produite pendant le
 tour adverse est sautée, par la réponse sur « prochain ».
@@ -1408,6 +1395,7 @@ questions dans la [fiche 5.1](../../../../../docs/tasks/one-piece/E5-moteur/5.1-
 - le combat, ses faits et les tours avant qu'une Vie tombe à zéro : la fiche [E5/2.5](../../../../../docs/tasks/one-piece/E5-moteur/2.5-le-combat-en-cinq-etapes.md#mesures) ;
 - des parties jouées de la mise en place à la défaite, leurs causes et leurs tours : la fiche [E5/2.6](../../../../../docs/tasks/one-piece/E5-moteur/2.6-le-traitement-des-regles-et-les-deux-defaites.md#mesures) ;
 - le jalon rejoué avec la restriction provisoire, la taille d'un effet en cours : la fiche [E5/3.1](../../../../../docs/tasks/one-piece/E5-moteur/3.1-la-puissance-derivee-et-les-effets-en-cours.md#mesures) ;
+- le tiret lu zéro, les attaques, Contres et jeux des cartes « - », ce qu'ils ont démasqué : la fiche [E5/3.1.1](../../../../../docs/tasks/one-piece/E5-moteur/3.1.1-le-tiret-vaut-zero.md#mesures) ;
 - les effets `[Jouée]` ouverts, exécutés et sautés, par cause et par manque : la fiche [E5/3.2](../../../../../docs/tasks/one-piece/E5-moteur/3.2-l-executeur-d-effets.md#mesures) ;
 - les blocages, les `[Déclenchement]` et les tours par partie avec les mots-clefs : la fiche [E5/3.3](../../../../../docs/tasks/one-piece/E5-moteur/3.3-les-mots-clefs-d-effet-des-decks.md#mesures) ; ;
 - les coûts d'effet, l'activation et l'offre d'un `DON!! −X` : la fiche [E5/3.4](../../../../../docs/tasks/one-piece/E5-moteur/3.4-les-couts-d-effet-et-l-activation.md#mesures) ;

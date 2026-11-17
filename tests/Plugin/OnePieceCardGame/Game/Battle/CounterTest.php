@@ -11,8 +11,6 @@ use App\Plugin\OnePieceCardGame\Game\Cost\CostPlan;
 use App\Plugin\OnePieceCardGame\Game\Cost\UnofferedActivations;
 use App\Plugin\OnePieceCardGame\Game\Effect\Readers;
 use App\Plugin\OnePieceCardGame\Game\LiveGame;
-use App\Plugin\OnePieceCardGame\Game\Play\PlayableCards;
-use App\Plugin\OnePieceCardGame\Game\Play\UnknownCosts;
 use App\Plugin\OnePieceCardGame\Game\Policy\CpuAnswers;
 use App\Plugin\OnePieceCardGame\Game\Referee;
 use App\Plugin\OnePieceCardGame\Game\Request\LegalAction;
@@ -35,11 +33,11 @@ use PHPUnit\Framework\TestCase;
  * hand made of the cards each test names. The numbers live here, never under `Game/`.
  *
  * - `EB05-033` Nico Robin — a Character, Counter 2000; `EB05-016` Nico Robin — Counter 1000;
- * - `OP09-089` — a Character whose printed power is « - »;
+ * - `OP09-089` — a Character whose printed power is « - », read as 0 (ADR 0253);
  * - `OP17-098` Gum-Gum Kong Gun — an Event, cost 1, « [Counter] Your Leader gains +3000 power during this battle. »;
  * - `OP07-076` Slow-Slow Beam Sword — an Event, cost 2, `[Counter]` `DON!! −1`, an « up to 1 » target;
- * - `OP14-118`, `OP16-058` — Events `[Counter]` whose effect the engine skips; `OP06-115`, `OP15-078` — whose cost the
- *   corpus does not print (« - »).
+ * - `OP14-118`, `OP16-058` — Events `[Counter]` whose effect the engine skips (`DashReadAsZeroTest` plays the two
+ *   Events printed cost « - »).
  */
 final class CounterTest extends TestCase
 {
@@ -144,8 +142,7 @@ final class CounterTest extends TestCase
 
     /**
      * 7.1.3.1.1 names « son Leader ou 1 de ses cartes Personnage »: any of them, not only the card attacked — here a
-     * Character whose printed power is « - », which receives the bonus while its power stays unknown (it fights no
-     * battle, `AttackRights`). The Leader attacked keeps its power and loses its Life card.
+     * Character whose printed power is « - », which receives the bonus on its power of 0 (ADR 0253). The Leader attacked keeps its power and loses its Life card.
      */
     public function test_a_counter_may_go_to_any_character_even_one_whose_power_is_not_printed(): void
     {
@@ -165,7 +162,7 @@ final class CounterTest extends TestCase
         $done = BattleGames::declined(PlayGames::answer($asked, 'counter_character:' . $hand[0] . ',' . $unknown));
 
         self::assertSame($life - 1, BattleGames::lifeOf($done->state, $defender));
-        self::assertNull(self::power($done->state, $defender, $unknown));
+        self::assertSame(0, self::power($done->state, $defender, $unknown), 'the +2000 gone with the battle');
     }
 
     /**
@@ -287,13 +284,12 @@ final class CounterTest extends TestCase
     /**
      * An Event `[Counter]` whose effect the engine would skip is not offered — the reading of an
      * `[Activation : Principale]` (fiche 3.4) — and is named (`UnofferedActivations::inHand()`): `OP16-058` (« your
-     * [Buggy] »); `OP14-118` (« cannot attack », its actor read since fiche 3.6.5) is no longer named. One whose
-     * cost is « - » (`OP06-115`, `OP15-078`) is not offered either, named by `UnknownCosts`. Alone in a hand, none
-     * makes a `counter` request.
+     * [Buggy] »); `OP14-118` (« cannot attack », its actor read since fiche 3.6.5) is no longer named. Alone in a
+     * hand, it makes no `counter` request.
      */
     public function test_an_event_counter_the_engine_cannot_execute_or_pay_is_named_not_offered(): void
     {
-        [$game, $attacker, $defender, $hand] = self::board(['OP16-058', 'OP06-115', 'OP15-078'], 1);
+        [$game, $attacker, $defender, $hand] = self::board(['OP16-058'], 1);
         $texts = new ArtefactFiles();
         $cards = SetupGames::corpus();
         $readers = Readers::of($cards, $texts);
@@ -304,8 +300,6 @@ final class CounterTest extends TestCase
         $named = (new UnofferedActivations($texts, $activated))->inHand($game->state, $defender);
         self::assertSame([$hand[0] . ' t1'], array_keys($named));
         self::assertSame(['moteur'], array_column($named, 'cause'));
-        $unknown = new UnknownCosts(new PlayableCards($cards, $texts), $readers->cost);
-        self::assertSame([$hand[1], $hand[2]], $unknown->inHand($game->state, $defender));
 
         $done = BattleGames::declined(self::attack($game, $attacker, self::leader($defender)));
         self::assertSame(0, self::facts($done, 'counter'));

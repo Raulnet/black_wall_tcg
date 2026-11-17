@@ -26,9 +26,6 @@ final class RuleQuestions
         'portée d\'un « si » au-delà de la clause suivante (4.10.2)',
     ];
 
-    /** The power « - » (`document/engine/README.md#puissance-non-imprimee`): not a skip, a card kept out of battle. */
-    public const string UNKNOWN_POWER = 'question de règle : ce que vaut une puissance imprimée « - » (2.6)';
-
     public static function isQuestion(string $missing): bool
     {
         return str_starts_with($missing, self::PREFIX) || in_array($missing, self::NAMED, true);

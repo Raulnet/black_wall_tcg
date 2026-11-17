@@ -6,12 +6,14 @@ namespace App\Plugin\OnePieceCardGame\Game\Resolve;
 
 use App\Plugin\OnePieceCardGame\Entity\OnePieceCardCategory;
 use App\Plugin\OnePieceCardGame\Game\Battle\CurrentPower;
+use App\Plugin\OnePieceCardGame\Game\Battle\PrintedPower;
 use App\Plugin\OnePieceCardGame\Game\Card\CompiledEffect;
 use App\Plugin\OnePieceCardGame\Game\Card\CompiledTexts;
 use App\Plugin\OnePieceCardGame\Game\Card\Node;
 use App\Plugin\OnePieceCardGame\Game\Card\PrintedCards;
 use App\Plugin\OnePieceCardGame\Game\Draft;
 use App\Plugin\OnePieceCardGame\Game\Play\CurrentCost;
+use App\Plugin\OnePieceCardGame\Game\Play\PrintedCost;
 use App\Plugin\OnePieceCardGame\Game\State\CardInstance;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\ModifiedValue;
@@ -28,7 +30,7 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * | filter | read on | rule |
  * |---|---|---|
  * | `cost` | the CURRENT cost (`Play/CurrentCost`, its permanents and effects in progress) | 2.7.6 |
- * | `power` | the CURRENT power (`Battle/CurrentPower`) — a power printed « - » satisfies no power filter | 2.6.3 |
+ * | `power` | the CURRENT power (`Battle/CurrentPower`) — a power printed « - » is 0 | 2.6.3 |
  * | `base_cost`, `base_power` | the number as printed, or the base an effect in progress sets (the highest) | 4.9.2 |
  * | `state` | `rested` / `active`: the card's orientation — on the field only | 4.4.1 |
  * | `name` | the English name the corpus prints, equal (the artefact's references are English, ADR 0208) | 2.1.2 |
@@ -53,10 +55,10 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * The printed CATEGORY of a card outside the field (`categoryGap()`) is the selector's `card`, `character_card`,
  * `event` or `stage_card` (2.2).
  *
- * <a id="puissance-inconnue"></a>
- * **A power printed « - »** is an open question of rule (`Battle/PrintedPower`): it is neither above nor below a
- * number, so it satisfies NO power filter, negated or not, while the question is open; with no power filter, the card
- * is designated like any other. A card with no power (an Event) satisfies none either.
+ * <a id="le-tiret"></a>
+ * **A power or a cost printed « - » is 0** (`Battle/PrintedPower`, `Play/PrintedCost`, ADR 0253): « with 5000 power or
+ * less » holds a Character printed « - », « cost of 1 or less » an Event printed « - ». A card of a category WITHOUT
+ * the characteristic (an Event's power, 2.6.2; a Leader's cost, 2.7.5) satisfies no filter on it, negated or not.
  */
 #[Draft]
 final readonly class CardFilters
@@ -146,7 +148,7 @@ final readonly class CardFilters
         foreach ($filters as $filter) {
             $held = $this->holds($state, $seat, $card, $filter);
             if (null === $held) {
-                return false; // a power printed « - », or no power: no answer, so not satisfied
+                return false; // no such characteristic (an Event's power, a Leader's cost): not satisfied
             }
             if ($held === (true === ($filter->data['negated'] ?? false))) {
                 return false;
@@ -221,10 +223,10 @@ final readonly class CardFilters
         $printed = $this->cards->card($card->cardNumber);
 
         return match ($name) {
-            'cost' => null === $printed->cost ? null : $this->cost->of($state, $card),
+            'cost' => null === PrintedCost::value($printed) ? null : $this->cost->of($state, $card),
             'power' => $this->power->of($state, $seat, $card),
-            'base_cost' => self::base($state, $card, $printed->cost, ModifiedValue::BaseCost),
-            default => self::base($state, $card, $printed->power, ModifiedValue::BasePower),
+            'base_cost' => self::base($state, $card, PrintedCost::value($printed), ModifiedValue::BaseCost),
+            default => self::base($state, $card, PrintedPower::value($printed), ModifiedValue::BasePower),
         };
     }
 

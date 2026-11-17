@@ -345,7 +345,6 @@
             "state": "jouable_en_entier",
             "effects": 2,
             "executable": 2,
-            "powerUnknown": true,
             "remainders": [],
             "decks": {
                 "robin_dalen_11_12_2026": 2
@@ -355,7 +354,6 @@
             "state": "jouable_en_entier",
             "effects": 2,
             "executable": 2,
-            "powerUnknown": true,
             "remainders": [],
             "decks": {
                 "robin_dalen_11_12_2026": 4
@@ -386,7 +384,6 @@
             "state": "jouable_en_entier",
             "effects": 2,
             "executable": 2,
-            "costUnknown": true,
             "remainders": [],
             "decks": {
                 "robin_dalen_11_12_2026": 2
@@ -462,7 +459,6 @@
             "state": "jouable_en_entier",
             "effects": 1,
             "executable": 1,
-            "powerUnknown": true,
             "remainders": [],
             "decks": {
                 "black_teach_sabotee_yp_11_08_2026": 4
@@ -472,7 +468,6 @@
             "state": "jouable_en_entier",
             "effects": 2,
             "executable": 2,
-            "powerUnknown": true,
             "remainders": [],
             "decks": {
                 "black_teach_sabotee_yp_11_08_2026": 4
@@ -585,7 +580,6 @@
             "state": "jouable_en_entier",
             "effects": 2,
             "executable": 2,
-            "powerUnknown": true,
             "remainders": [],
             "decks": {
                 "robin_dalen_11_12_2026": 3
@@ -682,7 +676,6 @@
             "state": "partielle",
             "effects": 2,
             "executable": 1,
-            "costUnknown": true,
             "remainders": [
                 {
                     "effect": "t0",
@@ -909,7 +902,6 @@
             "state": "non_executee",
             "effects": 2,
             "executable": 0,
-            "powerUnknown": true,
             "remainders": [
                 {
                     "effect": "t0",
@@ -1005,7 +997,6 @@
             "state": "jouable_en_entier",
             "effects": 1,
             "executable": 1,
-            "powerUnknown": true,
             "remainders": [],
             "decks": {
                 "demonstration-luffy-vert-bleu": 4

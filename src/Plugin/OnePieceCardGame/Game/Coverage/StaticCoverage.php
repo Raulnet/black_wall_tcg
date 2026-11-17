@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Plugin\OnePieceCardGame\Game\Coverage;
 
-use App\Plugin\OnePieceCardGame\Entity\OnePieceCardCategory as Category;
 use App\Plugin\OnePieceCardGame\Game\Card\CompiledTexts;
 use App\Plugin\OnePieceCardGame\Game\Card\PrintedCards;
 use App\Plugin\OnePieceCardGame\Game\Draft;
@@ -17,10 +16,6 @@ use App\Plugin\OnePieceCardGame\Game\Resolve\EffectCheck;
  * (`document/ast/README.md#registre`): for each effect of a card, executable in full or skipped with its cause and what
  * is missing, read by `EffectReading` through the executor's own readers. A card number is DATA here, read from a deck
  * list or the artefacts, never written in the code.
- *
- * The corpus says what the card prints that keeps it out of play: a cost « - » on a card one plays (2.7, not offered:
- * `Play/UnknownCosts`), a power « - » on a card that battles (2.6, the provisional restriction of
- * `Battle/AttackRights`).
  */
 #[Draft]
 final readonly class StaticCoverage
@@ -50,15 +45,7 @@ final readonly class StaticCoverage
                 $remainders[] = Remainder::of($effect, $gap);
             }
         }
-        $played = in_array($printed->category, [Category::Character, Category::Event, Category::Stage], true);
-        $battles = in_array($printed->category, [Category::Leader, Category::Character], true);
 
-        return new CardCoverage(
-            $number,
-            count($effects),
-            $remainders,
-            $played && null === $printed->cost,
-            $battles && null === $printed->power,
-        );
+        return new CardCoverage($number, count($effects), $remainders);
     }
 }

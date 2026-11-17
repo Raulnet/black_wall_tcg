@@ -28,7 +28,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ModifiedValue;
  * **Never clamped**: « La puissance peut parfois être négative » (1.3.6.1), and a card of negative power stays where it
  * is (1.3.6.1.1). Never stored in a state (E5-5).
  *
- * A power the corpus does not print (« - ») is UNKNOWN: null, never zero (`PrintedPower`, `UnknownPowers`).
+ * A power printed « - » is read as 0 (`PrintedPower`, ADR 0253). Only a card of a category without power (an Event, a
+ * Stage, 2.6.2) has none: null, which a power filter reads as « not satisfied » and a battle never meets.
  */
 #[Draft]
 final readonly class CurrentPower
@@ -47,7 +48,7 @@ final readonly class CurrentPower
         $this->derived = new DerivedValue($permanents, $counts);
     }
 
-    /** The power of `$card`, which belongs to `$seat` — null when its printed power is unknown. */
+    /** The power of `$card`, which belongs to `$seat` — null when its category has no power (2.6.2). */
     public function of(GameState $state, int $seat, CardInstance $card): ?int
     {
         $printed = $this->printed->of($card);

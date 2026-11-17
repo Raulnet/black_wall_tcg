@@ -96,14 +96,13 @@ final readonly class DamageStep implements Procedure
     }
 
     /**
-     * A power compared is always known: the provisional restriction of `AttackRights` keeps a card of unknown power
-     * (`UnknownPowers`) out of every battle, so an unknown one here is a defect, said as such.
+     * A card in a battle is a Leader or a Character (7.1.1), which always has a power — « - » is 0, ADR 0253 —, so
+     * a card without one here is a defect, said as such.
      */
     private function power(GameState $state, int $seat, CardInstance $card): int
     {
         return $this->power->of($state, $seat, $card) ?? throw new \LogicException(sprintf(
-            'Card %s (%s) prints no power and is in a battle: the provisional restriction of AttackRights keeps it '
-            . 'out (2.6, 7.1.4.1).',
+            'Card %s (%s) has no power and is in a battle: only Leaders and Characters have one (2.6.2, 7.1.4.1).',
             $card->id,
             $card->cardNumber,
         ));

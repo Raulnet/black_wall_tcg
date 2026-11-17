@@ -14,8 +14,7 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * 6.5.4.1 — the `[Activation : Principale]` effects a seat's cards on the field print and that the Main phase does NOT
  * offer because the engine could not execute them in full (`ActivatedEffects::gap()`): offering one would record a
  * fact that changes nothing. They are never opened, so never written as skipped; this reading makes that absence
- * VISIBLE — the stance of `Play/UnknownCosts` and `Battle/UnknownPowers`, read beside the offer, nothing added to the
- * state — for the report of what a game did not execute (fiche 4.2).
+ * VISIBLE — read beside the offer, nothing added to the state — for the report of what a game did not execute (fiche 4.2).
  *
  * `inHand()` does the same for the `[Contre]` of the Events of a hand (7.1.3.1.2, `Battle/CounterEvents`), by the
  * same reading: an Event whose `[Contre]` the engine would skip is not offered at the Counter step.

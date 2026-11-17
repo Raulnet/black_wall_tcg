@@ -8,7 +8,7 @@ use App\Plugin\OnePieceCardGame\Game\Draft;
 
 /**
  * What the engine would do with ONE card, read without a game (fiche 4.2): its effects, the ones it would not execute
- * in full (`Remainder`, one per effect, the first gap found), its state, and what the corpus does not print.
+ * in full (`Remainder`, one per effect, the first gap found), and its state.
  */
 #[Draft]
 final readonly class CardCoverage
@@ -18,8 +18,6 @@ final readonly class CardCoverage
         public string $number,
         public int $effects,
         public array $remainders,
-        public bool $costUnknown = false,
-        public bool $powerUnknown = false,
     ) {
     }
 
@@ -36,13 +34,11 @@ final readonly class CardCoverage
     /** @return array<string, mixed> */
     public function toArray(): array
     {
-        return array_filter([
+        return [
             'state' => $this->state()->value,
             'effects' => $this->effects,
             'executable' => $this->executable(),
-            'costUnknown' => $this->costUnknown ?: null,
-            'powerUnknown' => $this->powerUnknown ?: null,
             'remainders' => array_map(static fn (Remainder $rest): array => $rest->toArray(), $this->remainders),
-        ], static fn (mixed $value): bool => null !== $value);
+        ];
     }
 }

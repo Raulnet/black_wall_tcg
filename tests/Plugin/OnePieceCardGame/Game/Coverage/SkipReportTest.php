@@ -53,13 +53,12 @@ final class SkipReportTest extends TestCase
         $leader = new QueuedEffect(0, 's0-c00', 'OP17-058', 't0', 'when_attacking');
         $question = RuleQuestions::NAMED[0];
         $outcomes = array_fill(0, 5, EffectOutcome::skipped($leader, EffectOutcome::CAUSE_ENGINE, $question));
-        $report = self::report($outcomes, ['s1-c00' => 'OP09-106']);
+        $report = self::report($outcomes);
 
         $entry = $report['byCause']['moteur']['missing'][0];
         self::assertSame([5, 1, ['OP17-058']], [$entry['raw'], $entry['distinct'], $entry['cards']]);
         self::assertSame($question, $report['questions'][0]['missing']);
-        self::assertSame(RuleQuestions::UNKNOWN_POWER, $report['questions'][1]['missing']);
-        self::assertSame(['OP09-106'], $report['questions'][1]['cards']);
+        self::assertCount(1, $report['questions']);
         self::assertSame([$entry], $report['singletons']);
     }
 
@@ -85,14 +84,13 @@ final class SkipReportTest extends TestCase
     }
 
     /**
-     * @param list<EffectOutcome>   $outcomes
-     * @param array<string, string> $powers
+     * @param list<EffectOutcome> $outcomes
      *
      * @return array<string, mixed>
      */
-    private static function report(array $outcomes, array $powers = []): array
+    private static function report(array $outcomes): array
     {
-        $tally = new Tally(effects: $outcomes, unknownPowers: $powers);
+        $tally = new Tally(effects: $outcomes);
 
         return SkipReport::of([['decks' => ['a', 'b'], 'seed' => 1, 'tally' => $tally, 'end' => 'outcome']]);
     }

@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Plugin\OnePieceCardGame\Game\Run;
 
-use App\Plugin\OnePieceCardGame\Game\Battle\PrintedPower;
-use App\Plugin\OnePieceCardGame\Game\Battle\UnknownPowers;
 use App\Plugin\OnePieceCardGame\Game\Card\CompiledTexts;
 use App\Plugin\OnePieceCardGame\Game\Card\PrintedCards;
 use App\Plugin\OnePieceCardGame\Game\Cost\ActivatedEffects;
@@ -15,8 +13,6 @@ use App\Plugin\OnePieceCardGame\Game\Draft;
 use App\Plugin\OnePieceCardGame\Game\DraftRules;
 use App\Plugin\OnePieceCardGame\Game\Effect\Readers;
 use App\Plugin\OnePieceCardGame\Game\LiveGame;
-use App\Plugin\OnePieceCardGame\Game\Play\PlayableCards;
-use App\Plugin\OnePieceCardGame\Game\Play\UnknownCosts;
 use App\Plugin\OnePieceCardGame\Game\Policy\CpuAnswers;
 use App\Plugin\OnePieceCardGame\Game\Policy\PolicyChance;
 use App\Plugin\OnePieceCardGame\Game\Policy\SeatPolicy;
@@ -48,8 +44,6 @@ final readonly class DraftGame
 {
     public function __construct(
         private Referee $referee,
-        private UnknownCosts $unknownCosts,
-        private UnknownPowers $unknownPowers,
         private ?UnofferedActivations $activations = null,
     ) {
     }
@@ -60,8 +54,6 @@ final readonly class DraftGame
 
         return new self(
             DraftRules::referee($cards, $texts),
-            new UnknownCosts(new PlayableCards($cards, $texts), $readers->cost),
-            new UnknownPowers(new PrintedPower($cards)),
             new UnofferedActivations($texts, new ActivatedEffects(
                 $texts,
                 new EffectCheck($readers->conditions, new EffectActivation($texts)),
@@ -88,7 +80,7 @@ final readonly class DraftGame
                 return new DraftResult($game, $end, $tally);
             }
             $offer = $end;
-            $tally = $tally->seen($game->state, $offer, $this->unknownCosts, $this->unknownPowers, $this->activations);
+            $tally = $tally->seen($game->state, $offer, $this->activations);
             $seat = $offer->request->seat;
             $cpu = CpuAnswers::of($offer);
             if (null === $cpu) {

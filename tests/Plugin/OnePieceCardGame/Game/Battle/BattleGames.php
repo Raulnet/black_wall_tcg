@@ -9,8 +9,6 @@ use App\Plugin\OnePieceCardGame\Game\Battle\AttackRights;
 use App\Plugin\OnePieceCardGame\Game\Battle\CounterEvents;
 use App\Plugin\OnePieceCardGame\Game\Battle\CounterValues;
 use App\Plugin\OnePieceCardGame\Game\Battle\DefenderChoices;
-use App\Plugin\OnePieceCardGame\Game\Battle\PrintedPower;
-use App\Plugin\OnePieceCardGame\Game\Battle\UnknownPowers;
 use App\Plugin\OnePieceCardGame\Game\Card\ArtefactFiles;
 use App\Plugin\OnePieceCardGame\Game\Cost\ActivatedEffects;
 use App\Plugin\OnePieceCardGame\Game\Cost\CostPlan;
@@ -45,7 +43,7 @@ final class BattleGames
     /** `AttackRights` on the tracked corpus, as `DraftRules` builds it. */
     public static function rights(): AttackRights
     {
-        return new AttackRights(self::unknown(), self::keywords());
+        return new AttackRights(self::keywords());
     }
 
     /** `DefenderChoices` on the tracked corpus and the artefacts, as `DraftRules` builds it. */
@@ -58,17 +56,12 @@ final class BattleGames
         $activated = new ActivatedEffects($texts, $check, new Interference($texts, new KoGuards($texts)), $plan);
         $events = new CounterEvents($texts, $cards, new CurrentCost($cards), $activated, $plan);
 
-        return new DefenderChoices(self::keywords(), self::unknown(), $texts, new CounterValues($cards), $events);
+        return new DefenderChoices(self::keywords(), $texts, new CounterValues($cards), $events);
     }
 
     public static function keywords(): CurrentKeywords
     {
         return new CurrentKeywords(new ArtefactFiles());
-    }
-
-    private static function unknown(): UnknownPowers
-    {
-        return new UnknownPowers(new PrintedPower(SetupGames::corpus()));
     }
 
     public static function atTurn(int $seed, string $list0, string $list1, int $turn): LiveGame

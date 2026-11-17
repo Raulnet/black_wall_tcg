@@ -17,7 +17,6 @@ use App\Plugin\OnePieceCardGame\Game\Run\Tally;
  *   for a gap of `Resolve/Interference`, the cards in play that caused it;
  * - **by card**: only the cards with at least one skip or one activation not offered — a card all of whose effects met
  *   were executed is not in it, it is counted apart;
- * - the cards **out of battle** (power « - ») and **out of play** (cost « - »), with their appearances;
  * - the **singletons**: what is missing on one card only;
  * - **what the report cannot see**, written in its own output.
  */
@@ -57,7 +56,7 @@ final class SkipReport
             'games' => count($games),
             'pairs' => self::pairs($games),
             'ends' => $ends,
-            'questions' => self::questions($missing, $tally),
+            'questions' => self::questions($missing),
             'byCause' => self::byCause($missing),
             'singletons' => array_values(array_filter(
                 $missing,
@@ -65,8 +64,6 @@ final class SkipReport
             )),
             'cards' => $remaining,
             'cardsExecutedInFull' => $whole,
-            'unknownPowers' => self::sorted($tally->unknownPowers),
-            'unknownCosts' => self::sorted($tally->unknownCosts),
             'blind' => self::BLIND,
         ];
     }
@@ -105,23 +102,12 @@ final class SkipReport
      *
      * @return list<array<string, mixed>>
      */
-    private static function questions(array $missing, SkipTally $tally): array
+    private static function questions(array $missing): array
     {
-        $questions = array_values(array_filter(
+        return array_values(array_filter(
             $missing,
             static fn (array $entry): bool => RuleQuestions::isQuestion((string) $entry['missing']),
         ));
-        if ([] !== $tally->unknownPowers) {
-            $games = [];
-            foreach ($tally->powerGames as $seen) {
-                $games += $seen;
-            }
-            $questions[] = ['cause' => 'moteur', 'missing' => RuleQuestions::UNKNOWN_POWER, 'raw' => 0, 'distinct' => 0,
-                'unoffered' => 0, 'cards' => array_keys(self::sorted($tally->unknownPowers)), 'windows' => [],
-                'games' => count($games), 'causedBy' => [], 'appearances' => array_sum($tally->unknownPowers)];
-        }
-
-        return $questions;
     }
 
     /**
@@ -193,17 +179,5 @@ final class SkipReport
             array_keys($pairs),
             array_values($pairs),
         );
-    }
-
-    /**
-     * @param array<string, int> $counts
-     *
-     * @return array<string, int> by appearances, then number
-     */
-    private static function sorted(array $counts): array
-    {
-        uksort($counts, static fn (string $a, string $b): int => [$counts[$b], $a] <=> [$counts[$a], $b]);
-
-        return $counts;
     }
 }

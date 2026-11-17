@@ -27,7 +27,7 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *
  * <a id="activable"></a>
  * **An Event is offered** when its text prints ONE `[Contre]` effect (a `counter` window; no card of the decks prints
- * two), when its cost is printed (a « - » is unknown, never zero: `Play/UnknownCosts` names it), when the engine can
+ * two), whatever its cost (a « - » is 0, ADR 0253: no DON!! is rested), when the engine can
  * execute that effect in full — the SAME reading as an `[Activation : Principale]` (`Cost/ActivatedEffects::gap()`):
  * an effect the engine would skip is not offered, and `Cost/UnofferedActivations::inHand()` names it —, when its
  * conditions hold (`Cost/Restrictions`) and when the whole cost can be paid (8.3.1.3, `Cost/CostPlan`).
@@ -88,10 +88,10 @@ final readonly class CounterEvents
     public function parts(GameState $state, int $seat, CardInstance $card): ?array
     {
         $effect = $this->effect($card->cardNumber);
-        $cost = null === $effect ? null : $this->cost->of($state, $card);
-        if (null === $effect || null === $cost || null !== $this->activated->gap($state, $seat, $effect)) {
+        if (null === $effect || null !== $this->activated->gap($state, $seat, $effect)) {
             return null;
         }
+        $cost = $this->cost->of($state, $card);
         $discarded = self::discarded($state, $seat, $card->id);
         if (null !== Restrictions::failed($discarded, $seat, $card->id, $effect->node)) {
             return null;

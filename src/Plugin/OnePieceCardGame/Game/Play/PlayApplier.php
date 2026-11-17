@@ -80,9 +80,6 @@ final readonly class PlayApplier implements FactApplier
         }
         $rule = $this->playable->payingRule($card->cardNumber);
         $cost = $this->cost->of($state, $card);
-        if (null === $cost) {
-            throw new \DomainException(sprintf('Card %s prints no cost in the corpus (%s).', $card->id, $rule));
-        }
         $payment = $fact->payment;
         if ($payment->rested !== $cost || [] !== $payment->returned || [] !== $payment->cards) {
             throw new \DomainException(sprintf(

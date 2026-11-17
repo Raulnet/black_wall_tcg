@@ -25,7 +25,7 @@ final class OnePieceCoverageCommandsTest extends KernelTestCase
         $report = json_decode($tester->getDisplay(), true);
         self::assertIsArray($report);
         self::assertSame(1, $report['games']);
-        foreach (['questions', 'byCause', 'singletons', 'cards', 'unknownPowers', 'unknownCosts', 'blind'] as $key) {
+        foreach (['questions', 'byCause', 'singletons', 'cards', 'blind'] as $key) {
             self::assertArrayHasKey($key, $report);
         }
     }

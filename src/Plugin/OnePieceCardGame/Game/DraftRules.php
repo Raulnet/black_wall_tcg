@@ -22,10 +22,8 @@ use App\Plugin\OnePieceCardGame\Game\Battle\DeclareAttackSource;
 use App\Plugin\OnePieceCardGame\Game\Battle\DefenderChoices;
 use App\Plugin\OnePieceCardGame\Game\Battle\EndOfBattle;
 use App\Plugin\OnePieceCardGame\Game\Battle\LeaderDamage;
-use App\Plugin\OnePieceCardGame\Game\Battle\PrintedPower;
 use App\Plugin\OnePieceCardGame\Game\Battle\TriggerApplier;
 use App\Plugin\OnePieceCardGame\Game\Battle\TriggerSource;
-use App\Plugin\OnePieceCardGame\Game\Battle\UnknownPowers;
 use App\Plugin\OnePieceCardGame\Game\Card\ArtefactFiles;
 use App\Plugin\OnePieceCardGame\Game\Card\CompiledTexts;
 use App\Plugin\OnePieceCardGame\Game\Card\PrintedCards;
@@ -109,14 +107,13 @@ final class DraftRules
         $cost = $readers->cost;
         $playable = new PlayableCards($cards, $texts);
         $battle = new BattleEffects($texts);
-        $unknown = new UnknownPowers(new PrintedPower($cards));
-        $rights = new AttackRights($unknown, $readers->keywords);
+        $rights = new AttackRights($readers->keywords);
         $resolving = new ResolvingEffects($texts);
         $plan = new CostPlan($cards, $readers->filters);
         $costs = new CostApplier($plan);
         $check = new EffectCheck($conditions = $readers->conditions, new EffectActivation($texts));
         $activated = new ActivatedEffects($texts, $check, $interference = new Interference($texts, new KoGuards($texts)), $plan);
-        [$values, $events, $choices] = self::defence($cards, $texts, $readers, $activated, $plan, $unknown);
+        [$values, $events, $choices] = self::defence($cards, $texts, $readers, $activated, $plan);
         $stage = new CostStage($resolving, $events);
 
         return new Referee(
@@ -165,12 +162,11 @@ final class DraftRules
         Readers $readers,
         ActivatedEffects $activated,
         CostPlan $plan,
-        UnknownPowers $unknown,
     ): array {
         $values = new CounterValues($cards);
         $events = new CounterEvents($texts, $cards, $readers->cost, $activated, $plan);
 
-        return [$values, $events, new DefenderChoices($readers->keywords, $unknown, $texts, $values, $events)];
+        return [$values, $events, new DefenderChoices($readers->keywords, $texts, $values, $events)];
     }
 
     /**

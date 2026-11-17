@@ -29,9 +29,7 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *   vos AUTRES cartes est attaquée », « en épuisant cette carte »: a card of its Leader or Character area that has
  *   [Bloqueur] now (`Effect/CurrentKeywords`), is ACTIVE (it is activated by resting it) and is not the card attacked.
  *   The Leader is not excluded: no rule keeps a Leader from carrying [Bloqueur]. None when the attacker has
- *   [Imblocable] (10.1.7.1). A card whose printed power is « - » does not block: it would become the target of a
- *   battle that compares powers, and the provisional restriction of `AttackRights` keeps it out of every battle
- *   (`UnknownPowers`).
+ *   [Imblocable] (10.1.7.1). A card whose printed power is « - » blocks like any other, at 0 (ADR 0253).
  * - 7.1.3.1 — `counters()`: the cards of its hand it may counter with — a Character with a Counter it may trash
  *   (7.1.3.1.1, `CounterValues`: there is always a Leader to receive it), an Event with `[Contre]` it may activate
  *   (7.1.3.1.2, `CounterEvents`).
@@ -46,7 +44,6 @@ final readonly class DefenderChoices
 {
     public function __construct(
         private CurrentKeywords $keywords,
-        private UnknownPowers $unknown,
         private CompiledTexts $texts,
         private CounterValues $values,
         private CounterEvents $events,
@@ -70,7 +67,6 @@ final readonly class DefenderChoices
             [...$side->zone(ZoneKind::Leader)->cards, ...$side->zone(ZoneKind::Character)->cards],
             fn (CardInstance $card): bool => $card->id !== $battle->target
                 && Orientation::Active === $card->orientation
-                && !$this->unknown->isUnknown($card)
                 && $this->keywords->has($state, 1 - $active, $card, EffectKeyword::Blocker),
         );
 

@@ -80,7 +80,7 @@ final class FieldVerbsTest extends TestCase
 
     /**
      * EB04-018 « [On Play] You may rest this Character: K.O. up to 1 of your opponent's rested Characters with 8000
-     * power or less. » — the filters `state` and `power`; a power printed « - » satisfies no power filter.
+     * power or less. » — the filters `state` and `power`; a power printed « - » is 0 (ADR 0253): « 8000 power or less » holds it.
      */
     public function test_ko_filtered_by_state_and_current_power(): void
     {
@@ -88,7 +88,7 @@ final class FieldVerbsTest extends TestCase
         [$game, $rested] = FieldGames::place($game, 1, 'OP17-016', 'rested');
         [$game] = FieldGames::place($game, 1, 'EB05-055');
         [$game, $teach] = FieldGames::place($game, 1, 'ST27-005', 'rested');
-        [$game] = FieldGames::place($game, 1, 'OP09-106', 'rested');
+        [$game, $olvia] = FieldGames::place($game, 1, 'OP09-106', 'rested');
         [$game, $megalo] = ResolveGames::inHand($game, 0, 'EB04-018');
 
         $cost = ResolveGames::play($game, $megalo);
@@ -96,9 +96,9 @@ final class FieldVerbsTest extends TestCase
         $asked = ResolveGames::answer($cost, 'apply_effect');
 
         self::assertEqualsCanonicalizing(
-            ['choose_nothing', 'choose_target:' . $rested, 'choose_target:' . $teach],
+            ['choose_nothing', 'choose_target:' . $rested, 'choose_target:' . $teach, 'choose_target:' . $olvia],
             ResolveGames::ids($asked),
-            'rested, 8000 or less: not the active one, not the one printed « - »',
+            'rested, 8000 or less: not the active one; the one printed « - » at 0',
         );
         $done = ResolveGames::answer($asked, 'choose_target:' . $teach);
         self::assertSame($teach, $done->state->seat(1)->zone(ZoneKind::Trash)->ids()[0]);

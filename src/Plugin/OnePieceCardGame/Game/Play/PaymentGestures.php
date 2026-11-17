@@ -62,8 +62,7 @@ final readonly class PaymentGestures
         $cards = $game->state->seat($seat)->zone(ZoneKind::Hand)->cards;
         $card = array_values(array_filter($cards, static fn (CardInstance $card): bool => $card->id === $cardId))[0]
             ?? throw new \LogicException(sprintf('Card %s is not in seat %d\'s hand (6.5.3.1).', $cardId, $seat));
-        $cost = $this->cost->of($game->state, $card)
-            ?? throw new \LogicException(sprintf('Card %s has no known cost: it is never offered.', $cardId));
+        $cost = $this->cost->of($game->state, $card);
 
         return 0 === $cost ? null : $game->openPayment(ActionFact::of($seat, $action), $cost);
     }

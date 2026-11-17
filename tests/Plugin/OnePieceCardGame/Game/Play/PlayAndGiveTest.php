@@ -5,13 +5,9 @@ declare(strict_types=1);
 namespace App\Tests\Plugin\OnePieceCardGame\Game\Play;
 
 use App\Plugin\OnePieceCardGame\Entity\OnePieceCardCategory;
-use App\Plugin\OnePieceCardGame\Game\Card\ArtefactFiles;
 use App\Plugin\OnePieceCardGame\Game\Fact\PaymentMode;
 use App\Plugin\OnePieceCardGame\Game\LiveGame;
 use App\Plugin\OnePieceCardGame\Game\PaymentRefused;
-use App\Plugin\OnePieceCardGame\Game\Play\CurrentCost;
-use App\Plugin\OnePieceCardGame\Game\Play\PlayableCards;
-use App\Plugin\OnePieceCardGame\Game\Play\UnknownCosts;
 use App\Plugin\OnePieceCardGame\Game\Request\ActionKind;
 use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
 use App\Plugin\OnePieceCardGame\Game\State\DonState;
@@ -109,39 +105,6 @@ final class PlayAndGiveTest extends TestCase
             array_map(static fn ($fact): string => $fact->kind->value, $done->log->facts),
         );
         self::assertSame(SetupGames::bytes($done->state), SetupGames::bytes(SetupGames::referee()->replay($done->log)));
-    }
-
-    /** A card whose cost the corpus does not print is not offered — and the reading says so, by name. */
-    public function test_a_card_without_a_printed_cost_is_named_not_offered(): void
-    {
-        $game = TurnGames::setUp(7, 'purple_kaido_shimomon_11_12_2026', 'purple_kaido_shimomon_11_12_2026');
-        $seat = $game->state->activeSeat;
-        self::assertNotNull($seat);
-        $unprinted = null;
-        foreach ($game->state->seat($seat)->cardsById() as $card) {
-            $printed = SetupGames::corpus()->card($card->cardNumber);
-            if (OnePieceCardCategory::Event === $printed->category && null === $printed->cost) {
-                $unprinted = $card->cardNumber;
-            }
-        }
-        self::assertNotNull($unprinted, 'the Kaido list holds an Event printed without a cost');
-        $game = PlayGames::arranged($game, $seat, static function (array $data) use ($unprinted): array {
-            $card = array_shift($data['zones']['deck']);
-            $card['card'] = $unprinted;
-            $data['zones']['hand'][] = $card;
-            foreach ($data['don'] as $index => $don) {
-                $data['don'][$index] = ['id' => $don['id'], 'state' => 'active'];
-            }
-
-            return $data;
-        });
-        $hand = $game->state->seat($seat)->zone(ZoneKind::Hand)->ids();
-        $card = end($hand);
-
-        $cost = new CurrentCost(SetupGames::corpus());
-        $unknown = new UnknownCosts(new PlayableCards(SetupGames::corpus(), new ArtefactFiles()), $cost);
-        self::assertNotContains('play_card:' . $card, PlayGames::ids($game));
-        self::assertContains($card, $unknown->inHand($game->state, $seat));
     }
 
     private function fiveCharactersAndEightDon(): LiveGame
