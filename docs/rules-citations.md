@@ -15,7 +15,7 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 | Règles distinctes citées | 1 981 |
 | Fichiers citants | 1 762 |
 | Citations vers un numéro **inexistant** | 2 943 |
-| Candidats que la grammaire ne classe pas | 15 934 |
+| Candidats que la grammaire ne classe pas | 15 965 |
 
 ## Par racine
 
@@ -34,11 +34,11 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 34 952 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
-| tableau-de-mesure | 11 202 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| millier | 9 955 | un séparateur de milliers (« 1 072 cartes ») |
-| pas-un-numero-du-reglement | 6 239 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 5 660 | une date `AAAA-MM-JJ` |
+| carte | 34 985 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| tableau-de-mesure | 11 250 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
+| millier | 9 969 | un séparateur de milliers (« 1 072 cartes ») |
+| pas-un-numero-du-reglement | 6 252 | un nombre hors de toute plage du règlement, sans preuve |
+| date | 5 665 | une date `AAAA-MM-JJ` |
 | unite | 137 | une unité collée (`px`, `ms`, `Mo`…) |
 | pourcentage | 84 | un pourcentage |
 | code-http | 79 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
@@ -2612,7 +2612,7 @@ Une par ligne, avec son fichier : c'est la seule section de ce rapport où le nu
 | 439.2.b.1 | documentaire | `docs/rules-diff-2026-10-09.md` | 516 | \| 439.2.b.1 \| — \| Permanents will be Created at any location on the Board… |
 | 439.2.b.2 | documentaire | `docs/rules-diff-2026-10-09.md` | 517 | \| 439.2.b.2 \| — \| Spells will be Created on the Chain. \| |
 | 103.2.d | documentaire | `docs/rules-diff-2026-10-09.md` | 740 | \| 133.7.b \| 103.2.d \| |
-| 408.2.b | historique | `docs/tasks/INDEX.md` | 333 | - [x]… |
+| 408.2.b | historique | `docs/tasks/INDEX.md` | 335 | - [x]… |
 | 237 | historique | `docs/tasks/ecrans/E1-listes-paginees/README.md` | 38 | Aucun ⚖️ d'étape : la source est une spec déjà tranchée. Les ⚖️ de la 237… |
 | 236 | historique | `docs/tasks/ecrans/E1-listes-paginees/task-237-la-pagination-de-la-liste-des-decks.md` | 5 | **Cadrée le 2026-11-01** (Raulnet, pendant la 236 : « *Et rajouter une… |
 | 236 | historique | `docs/tasks/ecrans/E1-listes-paginees/task-237-la-pagination-de-la-liste-des-decks.md` | 7 | affectée à `opus-moteur` en worktree, **en file après la 236** (un seul agent à… |
@@ -5029,8 +5029,8 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 | 100 | 185 | `docs/CLAUDE_CODE_HANDOFF.md` — 100+) ressort comme "différent", noyant les vrais changements sémantiques. Si… |
 | 422 | 175 | `.agent/database.md` — tout identifiant hors de la liste fermée est refusé en `422` |
 | 119 | 171 | `docs/adr/0030-schema-1-28-istoken-et-tokenscreated.md` — **Décideur** : tranché par les règles 180.1, 186.1… |
-| 200 | 166 | `docs/CLAUDE_CODE_HANDOFF.md` — 200 fichiers / 250 diagnostics identique des deux côtés — zéro régression,… |
-| 101 | 163 | `CLAUDE.md` — make test-suites-check # chaque test dans exactement une suite (2 091 = 1274+217+499+101) |
+| 200 | 169 | `docs/CLAUDE_CODE_HANDOFF.md` — 200 fichiers / 250 diagnostics identique des deux côtés — zéro régression,… |
+| 101 | 164 | `CLAUDE.md` — make test-suites-check # chaque test dans exactement une suite (2 091 = 1274+217+499+101) |
 | 363 | 160 | `docs/adr/0055-schema-1-40-le-deflect-accorde.md` — Onze cartes du corpus l'accordent, toutes par une passive… |
 | 206 | 159 | `docs/adr/0004-les-runes-qui-reviennent-d-une-reprise.md` — `.agent/moteur.md` (lignes 206–211), au commit… |
 | 107 | 148 | `docs/adr/0074-les-chantiers-se-depilent-dans-lordre-des-sets.md` — Les 146 refus d'OGS + OGN (125 textes… |
@@ -5039,13 +5039,13 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 | 136 | 140 | `.agent/mesures.md` — <a id="une-seule-ecoute"></a>**`#une-seule-ecoute`** (—) →… |
 | 115 | 137 | `docs/getdesign.md` — \| 115 \| Ordre du tour \| **Aléatoire** \| Modale de révélation \| |
 | 124 | 134 | `.agent/mesures.md` — <a id="static-arithmetic-remesure"></a>**`#static-arithmetic-remesure`** (2026-08-30) →… |
-| 102 | 133 | `docs/CARDAST.md` — « here » **postnominal** (102 artefacts), et que le moteur lit depuis la task-40 tranche… |
-| 144 | 130 | `.agent/mesures.md` — <a id="return-et-move-remesure"></a>**`#return-et-move-remesure`** (2026-08-31) →… |
-| 120 | 113 | `.agent/ai.md` — (méthodes < 50 lignes, lignes < 120 caractères, < 10 méthodes par classe, ≤ 10 |
+| 102 | 134 | `docs/CARDAST.md` — « here » **postnominal** (102 artefacts), et que le moteur lit depuis la task-40 tranche… |
+| 144 | 132 | `.agent/mesures.md` — <a id="return-et-move-remesure"></a>**`#return-et-move-remesure`** (2026-08-31) →… |
+| 120 | 114 | `.agent/ai.md` — (méthodes < 50 lignes, lignes < 120 caractères, < 10 méthodes par classe, ≤ 10 |
 | 114 | 111 | `docs/adr/0125-cardast-2-174-la-population-dun-lieu-et-le-do-this.md` — **Décideur** : la task-199 (plan 30,… |
+| 111 | 105 | `docs/books/mathematics-of-winning-positions/document/MathematicsOfWinningPositions_en_EN.md` — <!-- p. 111… |
 | 710 | 104 | `docs/adr/0100-schema-1-69-la-note-prise-au-depart.md` — 710. Units on the board are evaluated according to… |
 | 195 | 103 | `docs/adr/0007-la-472-n-est-pas-la-seule-fin-de-partie.md` — **Décideur** : tranché par la règle — 431.3.c.1… |
-| 111 | 103 | `docs/books/mathematics-of-winning-positions/document/MathematicsOfWinningPositions_en_EN.md` — <!-- p. 111… |
 
 ## Le `CLAUDE.md` racine ne doit citer aucun numéro
 
