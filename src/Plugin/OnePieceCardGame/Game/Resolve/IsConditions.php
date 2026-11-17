@@ -23,11 +23,21 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * - **the Leader's name** — « If your Leader is [Nico Robin] »: the subject `your` `leader`, the object a `name`
  *   filter alone; the name is the English one the corpus prints (2.1.2, ADR 0208).
  *
+ * <a id="les-seuls"></a>
+ * **« If the only Characters on your field are {Impel Down} type Characters »** — the subject `all` `character` of
+ * `your` field, the object `character` with filters: every Character of the area satisfies them (2.2.4.1). With NO
+ * Character on that field, nothing in the rules says whether « the only Characters are … » holds (vacuously) or fails
+ * (nothing to be): the two readings change whether the effect applies, so the form is an open QUESTION OF RULE
+ * (`ONLY`), the effect skipped — never decided here.
+ *
  * Any other `is` stays a gap, named as before (`condition d'existence (`is` sans objet)`, `condition `is``).
  */
 #[Draft]
 final readonly class IsConditions
 {
+    public const string ONLY = 'question de règle : « the only Characters on your field are … » quand ce terrain '
+        . 'n\'a aucun Personnage';
+
     public function __construct(private PrintedCards $cards, private ?CardFilters $field = null)
     {
     }
@@ -41,7 +51,34 @@ final readonly class IsConditions
                 : null;
         }
 
+        if (self::only($condition)) {
+            return Gap::engine(self::ONLY, $node);
+        }
+
         return null === self::wantedName($condition) ? Gap::engine('condition `is`', $node) : null;
+    }
+
+    /** Whether the leaf is « the only Characters on your field are <filtered Characters> », read in full. */
+    private static function only(Node $condition): bool
+    {
+        $subject = $condition->node('subject');
+        $object = $condition->node('object');
+        $zone = $subject?->node('zone');
+        if (null === $subject || null === $object || null === $zone) {
+            return false;
+        }
+        $read = ['id', 'resolved', 'source', 'categories'];
+        $plain = [] === array_diff($subject->filled(), [...$read, 'quantity', 'zone'])
+            && [] === array_diff($object->filled(), [...$read, 'filters']);
+        $filters = $object->nodes('filters');
+        $judged = [] !== $filters && [] === array_filter(
+            $filters,
+            static fn (Node $filter): bool => null !== CardFilters::gap($filter),
+        );
+
+        return $plain && $judged && 'all' === $subject->node('quantity')?->string('quantity')
+            && ['character'] === $subject->strings('categories') && ['character'] === $object->strings('categories')
+            && 'field' === $zone->string('zone') && 'your' === $zone->string('owner');
     }
 
     public function holds(GameState $state, int $seat, Node $condition): bool

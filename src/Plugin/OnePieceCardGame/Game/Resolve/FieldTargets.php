@@ -66,6 +66,9 @@ final readonly class FieldTargets
         if ([] !== $extra) {
             return sprintf('`%s` d\'un sélecteur de `%s`', implode('`, `', $extra), $verb);
         }
+        if (CardFilters::nameOnly($target)) {
+            return CardFilters::NAME_ONLY;
+        }
         $category = implode(',', $target->strings('categories'));
         $owner = $target->string('owner');
         $don = 'don_card' === $category && 'your' === $owner && in_array($verb, ['rest', 'set_active'], true);

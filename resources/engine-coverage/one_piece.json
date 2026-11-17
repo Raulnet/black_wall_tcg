@@ -11,15 +11,15 @@
         "byState": {
             "sans_effet": 3,
             "jouable_en_entier": 54,
-            "partielle": 14,
-            "non_executee": 24
+            "partielle": 15,
+            "non_executee": 23
         },
         "copies": 306,
         "copiesByState": {
             "sans_effet": 9,
             "jouable_en_entier": 173,
-            "partielle": 48,
-            "non_executee": 76
+            "partielle": 49,
+            "non_executee": 75
         }
     },
     "groups": {
@@ -44,15 +44,15 @@
             "byState": {
                 "sans_effet": 0,
                 "jouable_en_entier": 41,
-                "partielle": 10,
-                "non_executee": 13
+                "partielle": 11,
+                "non_executee": 12
             },
             "copies": 204,
             "copiesByState": {
                 "sans_effet": 0,
                 "jouable_en_entier": 124,
-                "partielle": 37,
-                "non_executee": 43
+                "partielle": 38,
+                "non_executee": 42
             }
         }
     },
@@ -110,15 +110,15 @@
             "byState": {
                 "sans_effet": 0,
                 "jouable_en_entier": 11,
-                "partielle": 3,
-                "non_executee": 2
+                "partielle": 4,
+                "non_executee": 1
             },
             "copies": 51,
             "copiesByState": {
                 "sans_effet": 0,
                 "jouable_en_entier": 34,
-                "partielle": 12,
-                "non_executee": 5
+                "partielle": 13,
+                "non_executee": 4
             }
         },
         "purple_kaido_shimomon_11_12_2026": {
@@ -604,20 +604,10 @@
             }
         },
         "OP12-081": {
-            "state": "non_executee",
+            "state": "partielle",
             "effects": 2,
-            "executable": 0,
+            "executable": 1,
             "remainders": [
-                {
-                    "effect": "t0",
-                    "section": "text",
-                    "windows": [
-                        "when"
-                    ],
-                    "cause": "moteur",
-                    "missing": "`filters` d'un sélecteur compté",
-                    "node": "t0.i0.c"
-                },
                 {
                     "effect": "t1",
                     "section": "text",
@@ -811,7 +801,7 @@
                         "activate_main"
                     ],
                     "cause": "moteur",
-                    "missing": "condition `is`",
+                    "missing": "question de règle : « the only Characters on your field are … » quand ce terrain n'a aucun Personnage",
                     "node": "t0.i0.c"
                 }
             ],
@@ -840,7 +830,7 @@
                         "when_attacking"
                     ],
                     "cause": "moteur",
-                    "missing": "compte de `` dans une condition",
+                    "missing": "question de règle : la zone d'une carte désignée par son seul nom, « [X] » sans catégorie ni zone (2.1.2)",
                     "node": "t0.i0.c"
                 }
             ],
@@ -1046,7 +1036,7 @@
                         "counter"
                     ],
                     "cause": "moteur",
-                    "missing": "cible `` de `gains`",
+                    "missing": "question de règle : la zone d'une carte désignée par son seul nom, « [X] » sans catégorie ni zone (2.1.2)",
                     "node": "t1.i0.target"
                 }
             ],
@@ -1075,9 +1065,10 @@
                         "on_play",
                         "on_ko"
                     ],
-                    "cause": "moteur",
-                    "missing": "instruction sans verbe (alternative)",
-                    "node": "t1.i1"
+                    "cause": "ast",
+                    "missing": "source d'un `reveal` après un `look_at`",
+                    "node": "t1.i1.o0.i0",
+                    "text": "reveal up to 1 [Monkey.D.Luffy]"
                 }
             ],
             "decks": {
@@ -1414,7 +1405,7 @@
                     "section": "text",
                     "windows": [],
                     "cause": "moteur",
-                    "missing": "remplacement `would leave` dont l'action n'est pas exécutée",
+                    "missing": "remplacement `would leave` : action `place` de 3 cartes de la Défausse dans l'ordre choisi, le choix des cartes puis de leur ordre n'est pas écrit (8.4.4.1, 3.1.7)",
                     "node": "OP17-095 t1"
                 }
             ],

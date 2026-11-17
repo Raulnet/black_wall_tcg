@@ -26,6 +26,14 @@ use App\Plugin\OnePieceCardGame\Game\Draft;
  * **The reach of a « si »** (4.10.1, 4.10.2): a condition that fails blocks its clause and the clause after it, even
  * a « puis » one. Beyond that clause the rulebook is read two ways (does the next « puis » apply?): an effect whose
  * condition has more than one clause after it is a gap, named, until the question is settled.
+ *
+ * <a id="l-alternative"></a>
+ * **An alternative** (`choices`, « reveal up to 1 [X] or up to 1 card with … », 8.4.4 « effectuez l'un des choix »):
+ * an instruction with no verb whose branches are lists of instructions. The player of the effect chooses a branch
+ * DURING the resolution, so before the state is touched EVERY branch must be executable — offering only the ones the
+ * engine executes would make the choice for the player. The branches are read like the instructions around them,
+ * the `ast` causes first (`astGap()` walks into them); the first branch that has a gap gives it. An alternative whose
+ * branches are all executable stays a gap, named: the request of a branch is not written.
  */
 #[Draft]
 final readonly class EffectCheck
@@ -72,7 +80,7 @@ final readonly class EffectCheck
     private function astGap(CompiledEffect $effect): ?Gap
     {
         $looked = false;
-        foreach ($effect->instructions() as $instruction) {
+        foreach (self::flattened($effect->instructions()) as $instruction) {
             $verb = $instruction->string('verb');
             $target = $instruction->node('target');
             $anaphora = null !== $target?->string('refersTo');
@@ -96,6 +104,37 @@ final readonly class EffectCheck
         }
 
         return null;
+    }
+
+    /**
+     * The instructions in order, each alternative followed by the instructions of its branches, in order.
+     *
+     * @param list<Node> $instructions
+     *
+     * @return list<Node>
+     */
+    private static function flattened(array $instructions): array
+    {
+        $flat = [];
+        foreach ($instructions as $instruction) {
+            $flat[] = $instruction;
+            foreach (self::branches($instruction) as $branch) {
+                array_push($flat, ...self::flattened($branch));
+            }
+        }
+
+        return $flat;
+    }
+
+    /** @return list<list<Node>> the branches of an alternative (`choices`), each a list of instructions */
+    private static function branches(Node $instruction): array
+    {
+        $branches = [];
+        foreach ((array) ($instruction->data['choices'] ?? []) as $branch) {
+            $branches[] = (new Node(['branch' => is_array($branch) ? $branch : []]))->nodes('branch');
+        }
+
+        return $branches;
     }
 
     /** `$trigger`: an effect of the `trigger` section, whose head keyword is not a keyword carried (10.1.5.1). */
@@ -155,7 +194,8 @@ final readonly class EffectCheck
         foreach ($instructions as $index => $instruction) {
             $earlier = array_slice($instructions, 0, $index);
             $last = $index === count($instructions) - 1;
-            $gap = match ($instruction->string('verb')) {
+            $alternative = null === $instruction->string('verb') && [] !== self::branches($instruction);
+            $gap = $alternative ? $this->alternativeGap($instruction, $earlier) : match ($instruction->string('verb')) {
                 EffectActivation::VERB => $this->activationGap($effect, $instruction, $last),
                 PlayForms::VERB => $this->playGap($instruction, CompiledEffect::TRIGGER === $effect->section),
                 default => $this->instructionGap($instruction, $earlier) ?? self::referentGap($instruction, $targets),
@@ -186,6 +226,38 @@ final readonly class EffectCheck
         return null === $referent || in_array($referent, $earlier, true)
             ? null
             : Gap::engine(sprintf('anaphore vers `%s`', $referent), $instruction->id());
+    }
+
+    /**
+     * 8.4.4 — an alternative ([L'alternative](#l-alternative)): every branch read, each instruction of it like any
+     * other; all executable, the request of a branch is still the gap.
+     *
+     * @param list<Node> $earlier the instructions of the same effect before this one
+     */
+    private function alternativeGap(Node $instruction, array $earlier): Gap
+    {
+        $link = $instruction->string('link');
+        if (!in_array($link, [null, 'and', 'then'], true)) {
+            return Gap::engine(sprintf('lien `%s`', $link), $instruction->id());
+        }
+        $condition = $instruction->node('condition');
+        $own = null === $condition ? null : $this->conditions->gap($condition);
+        if (null !== $own) {
+            return $own;
+        }
+        foreach (self::branches($instruction) as $branch) {
+            foreach ($branch as $index => $inBranch) {
+                $gap = $this->instructionGap($inBranch, [...$earlier, ...array_slice($branch, 0, $index)]);
+                if (null !== $gap) {
+                    return $gap;
+                }
+            }
+        }
+
+        return Gap::engine(
+            'alternative (`choices`) : la demande d\'une branche n\'est pas écrite (8.4.4)',
+            $instruction->id(),
+        );
     }
 
     /**
@@ -258,7 +330,7 @@ final readonly class EffectCheck
                 ?? (null === $search ? null : Gap::engine($search, $instruction->id()));
         }
         if (!in_array($verb, VerbForms::VERBS, true)) {
-            $missing = null === $verb ? 'instruction sans verbe (alternative)' : sprintf('verbe `%s`', $verb);
+            $missing = null === $verb ? 'instruction sans verbe' : sprintf('verbe `%s`', $verb);
 
             return Gap::engine($missing, $id);
         }

@@ -937,7 +937,24 @@ cache à l'adversaire (`11.3.1`, `3.1.8`) et ne lui montre que la carte révél�
 
 **Deux conditions `is`** (`Resolve/IsConditions`) : l'**existence** — « If there is a Character with a cost of 12 or
 more » : « s'il y a » désigne le terrain (`3.1.2.1`), des deux sièges sans propriétaire, le coût lu courant — et le
-**nom du Leader** — « If your Leader is [X] ».
+**nom du Leader** — « If your Leader is [X] ». « If the only Characters on your field are {X} type Characters » est une
+question de règle : sur un terrain sans Personnage, rien ne dit si elle tient.
+
+<a id="compte-filtre"></a>
+
+**Un compte filtré** (`Resolve/Conditions`) — « if you have 2 or more Characters with a cost of 8 or more » : sont
+comptées les cartes de la zone comptée du joueur que **chaque** filtre tient, par [la seule lecture des filtres](#filtres)
+(le coût lu courant) ; un « Personnage » est une carte de la zone de Personnage (`2.2.4.1`), et la main et la Défausse
+sont les autres zones où un filtre se lit. Le seuil se lit comme le compte sans filtre (`or_more`, `or_less`, exactement).
+**Une carte désignée par son seul nom** — « If you have [X] », « Up to 1 of your [X] gains … » — est une question de
+règle : `2.1.2` dit quelles cartes « [X] » désigne, jamais où elles sont.
+
+<a id="alternative"></a>
+
+**Une alternative** (`choices`, « reveal up to 1 [X] or up to 1 card with … », `8.4.4`) : `EffectCheck` lit **chaque**
+branche avant de toucher l'état — le joueur de l'effet choisit la branche pendant la résolution, et n'offrir que celles
+que le moteur exécute choisirait à sa place ; la première branche qui manque donne le manque, les causes `ast` d'abord.
+Toutes exécutables, la demande d'une branche reste un manque nommé.
 
 <a id="ce-qui-altere-un-ko"></a>
 
@@ -1041,6 +1058,10 @@ l'imprime, ou aucun propriétaire ; aucun filtre) ; la **cause** (aucune — tou
 | appliqué | `8.1.3.4`, `8.1.3.4.3`, `8.1.3.4.7` | son action est faite (`Resolve/KoReplacements`), le K.O. n'a pas lieu : ni `[En cas de KO]`, ni « when … is K.O.'d », la carte reste dans son état ; le remplacement est écrit exécuté (fenêtre `replacement`) |
 | refusé | `8.1.3.4.1` | écrit non activé ; l'autre siège est demandé s'il a le sien, sinon le K.O. a lieu |
 | une forme non lue, ou une action de remplacement que le moteur n'applique pas | — | le K.O. a lieu (un combat ne se saute pas ; l'effet qui met K.O. a été sauté avant, par `Interference`), la protection est écrite **sautée** avec son manque, et les fenêtres que ce K.O. ouvre sont sautées avec elle |
+
+**L'action « place N cards from your trash at the bottom of your deck in any order »** n'est pas appliquée : quelles
+cartes (`8.4.4.1`) puis leur ordre (`3.1.7`) sont deux choix de son joueur, que l'offre d'un remplacement — une réponse
+par manière de l'appliquer — ne porte pas ; le manque le dit.
 
 **Les actions de remplacement appliquées** : « return N DON!! card(s) from your field to your DON!! deck » — le joueur
 choisit **par origine** (zone de Coût redressée ou épuisée, ou la carte qui la porte), la même offre qu'un `DON!! −X`
@@ -1357,6 +1378,8 @@ sauts et ce que chaque réponse changerait dans la [fiche 5.1](../../../../../do
 | l'ordre des cartes défaussées d'une main | `3.1.7` | l'ordre de la main |
 | la portée d'un « si » au-delà de la clause suivante | `4.10.2` | l'effet est sauté |
 | « passez la puissance à 0 » | `4.12.1` | une baisse fixée à l'activation |
+| une carte désignée par son seul nom, « [X] » sans catégorie ni zone | `2.1.2` | l'effet est sauté ([Un compte filtré](#compte-filtre)) |
+| « the only Characters on your field are … » sur un terrain sans Personnage | `2.2.4.1` | l'effet est sauté ([Les conditions `is`](#conditions-is)) |
 | l'état d'une DON!! ajoutée sans état imprimé | `3.9.3` | redressée |
 
 <a id="restrictions-provisoires"></a>

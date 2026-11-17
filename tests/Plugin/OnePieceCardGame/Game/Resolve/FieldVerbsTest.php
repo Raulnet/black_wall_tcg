@@ -348,7 +348,8 @@ final class FieldVerbsTest extends TestCase
         [$replaced] = FieldGames::place($game, 1, 'OP17-095');
         [$replaced, $rakuyo] = ResolveGames::inHand($replaced, 0, 'OP17-016');
         self::assertSame(
-            'remplacement `would leave` dont l\'action n\'est pas exécutée',
+            'remplacement `would leave` : action `place` de 3 cartes de la Défausse dans l\'ordre choisi, le choix des '
+                . 'cartes puis de leur ordre n\'est pas écrit (8.4.4.1, 3.1.7)',
             $this->missing(ResolveGames::play($replaced, $rakuyo)),
         );
     }

@@ -77,6 +77,28 @@ final readonly class KoReplacements
             : null;
     }
 
+    /**
+     * <a id="non-ecrite"></a>
+     * What an action read but not applied asks that this engine does not write, or null: « place 3 cards from your
+     * trash at the bottom of your deck in any order » — WHICH cards (8.4.4.1) and then their ORDER (3.1.7), two
+     * choices of its player, where the request `choice` of a replacement offers one answer per way to apply it: one
+     * per ordered selection would reach thousands of answers on a full trash.
+     */
+    public static function unwritten(CompiledEffect $effect): ?string
+    {
+        $instructions = $effect->instructions();
+        $place = $instructions[0] ?? null;
+        if (1 !== count($instructions) || null === $place || 'place' !== $place->string('verb')
+            || 'trash_zone' !== $place->node('from')?->string('zone')
+            || 'any_order' !== $place->node('to')?->string('order')) {
+            return null;
+        }
+        $count = (int) $place->node('target')?->node('quantity')?->int('value');
+
+        return sprintf('action `place` de %d cartes de la Défausse dans l\'ordre choisi, le choix des cartes puis de '
+            . 'leur ordre n\'est pas écrit (8.4.4.1, 3.1.7)', $count);
+    }
+
     /** Whether the replacement's player may decline it: « you may » (8.1.2, 8.1.3.4.1). */
     public static function optional(CompiledEffect $effect): bool
     {

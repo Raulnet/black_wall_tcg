@@ -52,7 +52,8 @@ final class StaticCoverageTest extends TestCase
             static fn ($remainder): bool => EffectOutcome::CAUSE_AST === $remainder->cause,
         ));
 
-        self::assertSame(CardState::NotExecuted, $card->state());
+        self::assertSame(CardState::Partial, $card->state(), 'its t0 is read since fiche 3.6.7');
+        self::assertSame(['t1'], array_map(static fn ($remainder): string => $remainder->effect, $card->remainders));
         self::assertNotSame([], $unread);
         self::assertNotNull($unread[0]->text);
     }
@@ -72,7 +73,8 @@ final class StaticCoverageTest extends TestCase
         $marco = array_map(static fn ($remainder): string => $remainder->effect, self::coverage()->card('OP17-015')
             ->remainders);
         self::assertNotContains('t0', $marco);
-        self::assertContains('t1 remplacement `would leave` dont l\'action n\'est pas exécutée', $missing);
+        self::assertContains('t1 remplacement `would leave` : action `place` de 3 cartes de la Défausse dans l\'ordre '
+            . 'choisi, le choix des cartes puis de leur ordre n\'est pas écrit (8.4.4.1, 3.1.7)', $missing);
     }
 
     public function test_two_effects_of_one_card_opening_together_are_skipped_for_the_order(): void

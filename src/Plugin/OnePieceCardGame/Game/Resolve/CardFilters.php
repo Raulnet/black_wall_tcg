@@ -71,6 +71,16 @@ final readonly class CardFilters
         'stage_card' => OnePieceCardCategory::Stage,
     ];
 
+    /**
+     * <a id="nom-seul"></a>
+     * A selector that is a NAME alone — « If you have [Antlerkov] », « Up to 1 of your [Buggy] gains … »: no category,
+     * no zone. 2.1.2 says which cards « [X] » designates, never where they are; 2.2.3.1 and 2.2.4.1 place a « Leader »
+     * and a « Personnage », not a name. Reading it on the field, in the hand or anywhere changes what the effect does:
+     * an open question of rule, the effect skipped.
+     */
+    public const string NAME_ONLY = 'question de règle : la zone d\'une carte désignée par son seul nom, « [X] » sans '
+        . 'catégorie ni zone (2.1.2)';
+
     private const array NUMBERS = ['cost', 'power', 'base_cost', 'base_power'];
     private const array COMPARATORS = [null, 'or_less', 'or_more', 'equal'];
     private const array NAMED = ['name', 'other_than'];
@@ -127,6 +137,17 @@ final readonly class CardFilters
         }
 
         return null;
+    }
+
+    /** Whether `$selector` designates by a name alone: no category, no zone, a `name` filter (`NAME_ONLY`). */
+    public static function nameOnly(Node $selector): bool
+    {
+        $names = array_filter(
+            $selector->nodes('filters'),
+            static fn (Node $filter): bool => 'name' === $filter->string('filter'),
+        );
+
+        return [] === $selector->strings('categories') && null === $selector->node('zone') && [] !== $names;
     }
 
     /** @param list<string> $categories What keeps a selector of a card OUTSIDE the field from being read, or null. */

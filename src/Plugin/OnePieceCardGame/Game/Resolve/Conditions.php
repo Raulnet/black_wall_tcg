@@ -7,6 +7,7 @@ namespace App\Plugin\OnePieceCardGame\Game\Resolve;
 use App\Plugin\OnePieceCardGame\Game\Card\Node;
 use App\Plugin\OnePieceCardGame\Game\Card\PrintedCards;
 use App\Plugin\OnePieceCardGame\Game\Draft;
+use App\Plugin\OnePieceCardGame\Game\State\CardInstance;
 use App\Plugin\OnePieceCardGame\Game\State\DonState;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
@@ -18,9 +19,16 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * <a id="les-feuilles"></a>
  * The leaves this engine evaluates, and only them — any other is a gap (`gap()`), and the effect is skipped:
  * - **a player HAS a number of cards** (`self_player has 2 or less life_card`): the subject a player (`self_player` is
- *   the player of the effect, 8.4.4.3), the object a selector counted with no filter — `life_card` (the Life, 3.10),
+ *   the player of the effect, 8.4.4.3), the object a selector counted — `life_card` (the Life, 3.10),
  *   `character` (the Character area, 3.7), `card` in a named zone of that player (hand, trash, deck, Life), `don_card`
  *   on the field (every DON!! not in the DON!! deck, 3.1.2); its comparison `or_less`, `or_more`, or none (exactly);
+ * - <a id="compte-filtre"></a>**with FILTERS** (« if you have 2 or more Characters with a cost of 8 or more »): only
+ *   the cards of the counted zone that satisfy every filter are counted, each judged by `CardFilters` — the one
+ *   reading of the filters, the cost read CURRENT — for `character` (a « Personnage » is a card of the Character area,
+ *   2.2.4.1) and `card` in the hand or the trash, the open zones a filter reads; read only when a field reader is
+ *   given, like an existence. A filter `CardFilters` does not judge there stays a gap that names it;
+ * - <a id="carte-nommee"></a>**a card named alone** (« If you have [Antlerkov] »): no category, no zone — 2.1.2 says
+ *   which cards « [X] » designates, not where « you have » them: an open question of rule (`CardFilters::NAME_ONLY`);
  * - **your Leader HAS an attribute or a type** (`your leader has attribute=sagesse`, `type={X}`): the attribute
  *   (2.5) among the printed ones, the type (2.4) equal to one printed on the English face, the artefact's references
  *   being English (ADR 0208).
@@ -31,11 +39,17 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
 final readonly class Conditions
 {
     private const array COUNTED = ['life_card', 'character', 'card', 'don_card'];
+    /** The counted zones whose cards a filter is judged in (`CardFilters`): null is the field (the Character area). */
+    private const array FILTERED = [ZoneKind::Character->value => null, ZoneKind::Hand->value => ZoneKind::Hand,
+        ZoneKind::Trash->value => ZoneKind::Trash];
 
     private IsConditions $is;
 
-    /** `$field`: what reads an existence condition (`IsConditions`); with none, an existence is a gap. */
-    public function __construct(private PrintedCards $cards, ?CardFilters $field = null)
+    /**
+     * `$field`: what reads an existence condition (`IsConditions`) and the filters of a counted selector; with none,
+     * both are gaps.
+     */
+    public function __construct(private PrintedCards $cards, private ?CardFilters $field = null)
     {
         $this->is = new IsConditions($cards, $field);
     }
@@ -121,10 +135,14 @@ final readonly class Conditions
             return Gap::engine('condition « a » sans sélecteur compté', $node);
         }
         $categories = $object->strings('categories');
+        if ([] === $categories && CardFilters::nameOnly($object)) {
+            return Gap::engine(CardFilters::NAME_ONLY, $node);
+        }
         if (1 !== count($categories) || !in_array($categories[0], self::COUNTED, true)) {
             return Gap::engine(sprintf('compte de `%s` dans une condition', implode('`, `', $categories)), $node);
         }
-        $extra = array_diff($object->filled(), ['id', 'resolved', 'source', 'quantity', 'categories', 'zone']);
+        $read = ['id', 'resolved', 'source', 'quantity', 'categories', 'zone', 'filters'];
+        $extra = array_diff($object->filled(), $read);
         if ([] !== $extra) {
             return Gap::engine(sprintf('`%s` d\'un sélecteur compté', implode('`, `', $extra)), $node);
         }
@@ -134,11 +152,35 @@ final readonly class Conditions
         if (null === $counted || !in_array($owner, [null, $own], true)) {
             return Gap::engine(sprintf('zone du compte de `%s`', $categories[0]), $node);
         }
+        $filters = $this->filtersGap($object, $counted);
+        if (null !== $filters) {
+            return Gap::engine($filters, $node);
+        }
         $quantity = $object->node('quantity');
         $comparator = $quantity?->string('comparator');
         if ('exactly_n' !== $quantity?->string('quantity') || null === $quantity->int('value')
             || !in_array($comparator, [null, 'or_less', 'or_more'], true)) {
             return Gap::engine('quantité d\'un sélecteur compté', $node);
+        }
+
+        return null;
+    }
+
+    /** What keeps the filters of a counted selector from being judged in the zone `$counted`, or null. */
+    private function filtersGap(Node $object, string $counted): ?string
+    {
+        $filters = $object->nodes('filters');
+        if ([] === $filters) {
+            return null;
+        }
+        if (null === $this->field || !array_key_exists($counted, self::FILTERED)) {
+            return '`filters` d\'un sélecteur compté';
+        }
+        foreach ($filters as $filter) {
+            $gap = CardFilters::gap($filter, self::FILTERED[$counted]);
+            if (null !== $gap) {
+                return sprintf('%s d\'un sélecteur compté', $gap);
+            }
         }
 
         return null;
@@ -169,9 +211,16 @@ final readonly class Conditions
         $category = $object->strings('categories')[0];
         $zone = $this->zoneCounted($category, $object->node('zone'));
         $side = $state->seat('self_player' === $player ? $seat : 1 - $seat);
-        $count = 'field' === $zone
-            ? count($side->dons) - count($side->donsIn(DonState::Deck))
-            : $side->zone(ZoneKind::from((string) $zone))->count();
+        $field = $this->field;
+        $filters = $object->nodes('filters');
+        $count = match (true) {
+            'field' === $zone => count($side->dons) - count($side->donsIn(DonState::Deck)),
+            [] === $filters || null === $field => $side->zone(ZoneKind::from((string) $zone))->count(),
+            default => count(array_filter(
+                $side->zone(ZoneKind::from((string) $zone))->cards,
+                static fn (CardInstance $card): bool => $field->hold($state, $side->seat, $card, $filters),
+            )),
+        };
         $quantity = $object->node('quantity') ?? throw new \LogicException('A count condition has its quantity.');
         $value = (int) $quantity->int('value');
 

@@ -147,7 +147,10 @@ final class PermanentReading
             'count' => $count, 'keyword' => null];
     }
 
-    /** Whether a condition reads a cost: one of its leaves is an existence (`is` with no object). */
+    /**
+     * Whether a condition reads a cost: one of its leaves is an existence (`is` with no object) or a count whose
+     * selector has filters (`Conditions`, « if you have 2 or more Characters with a cost of 8 or more »).
+     */
     private static function readsCost(?Node $condition): bool
     {
         if (null === $condition) {
@@ -159,6 +162,9 @@ final class PermanentReading
             }
         }
 
-        return 'is' === $condition->string('predicate') && null === $condition->node('object');
+        $predicate = $condition->string('predicate');
+
+        return ('is' === $predicate && null === $condition->node('object'))
+            || ('has' === $predicate && [] !== ($condition->node('object')?->nodes('filters') ?? []));
     }
 }
