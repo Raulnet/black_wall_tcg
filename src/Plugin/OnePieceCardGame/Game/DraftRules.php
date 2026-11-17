@@ -62,6 +62,7 @@ use App\Plugin\OnePieceCardGame\Game\Resolve\Interference;
 use App\Plugin\OnePieceCardGame\Game\Resolve\KoGuards;
 use App\Plugin\OnePieceCardGame\Game\Resolve\ReplacementAnswer;
 use App\Plugin\OnePieceCardGame\Game\Resolve\ReplacementSource;
+use App\Plugin\OnePieceCardGame\Game\Resolve\ReplacementTargetSource;
 use App\Plugin\OnePieceCardGame\Game\Resolve\ResolveEffects;
 use App\Plugin\OnePieceCardGame\Game\Resolve\ResolvingEffects;
 use App\Plugin\OnePieceCardGame\Game\Resolve\TargetSource;
@@ -176,7 +177,7 @@ final class DraftRules
         ActivatedEffects $activated,
         CostPlan $plan,
     ): array {
-        $values = new CounterValues($cards);
+        $values = new CounterValues($cards, $texts);
         $events = new CounterEvents($texts, $cards, $readers->cost, $activated, $plan);
 
         return [$values, $events, new DefenderChoices($readers->keywords, $texts, $values, $events)];
@@ -206,7 +207,7 @@ final class DraftRules
     private static function effectSources(ResolvingEffects $resolving, Readers $readers, CostStage $stage): array
     {
         return [new TargetSource($resolving, $readers->verbs), new ChoiceSource($resolving, $stage),
-            new ReplacementSource($readers->replacements)];
+            new ReplacementSource($readers->replacements), new ReplacementTargetSource($readers->replacements)];
     }
 
     /** 8.4.4, 8.1.2, 8.3.1.4, 8.1.3.4 — the answers to an effect that asks, and to a K.O. awaiting its replacement. */

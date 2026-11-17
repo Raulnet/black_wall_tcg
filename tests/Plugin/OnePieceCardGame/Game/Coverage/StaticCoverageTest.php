@@ -61,20 +61,17 @@ final class StaticCoverageTest extends TestCase
     /**
      * Fiche 3.6.5 — a replacement of a K.O. is executable when `KoGuards` reads it and `KoReplacements` applies its
      * action: OP17-015's « … you may K.O. this Character instead » is; OP17-095's « … place 3 cards from your trash at
-     * the bottom of your deck in any order instead » is not, named.
+     * the bottom of your deck in any order instead » is too since fiche 3.6.10 (successive requests).
      */
     public function test_a_replacement_of_a_ko_is_executable_when_its_action_is_applied(): void
     {
-        $missing = array_map(
-            static fn ($remainder): string => $remainder->effect . ' ' . $remainder->missing,
-            self::coverage()->card('OP17-095')->remainders,
-        );
-
-        $marco = array_map(static fn ($remainder): string => $remainder->effect, self::coverage()->card('OP17-015')
-            ->remainders);
-        self::assertNotContains('t0', $marco);
-        self::assertContains('t1 remplacement `would leave` : action `place` de 3 cartes de la Défausse dans l\'ordre '
-            . 'choisi, le choix des cartes puis de leur ordre n\'est pas écrit (8.4.4.1, 3.1.7)', $missing);
+        foreach (['OP17-015' => 't0', 'OP17-095' => 't1'] as $number => $effect) {
+            $left = array_map(
+                static fn ($remainder): string => $remainder->effect,
+                self::coverage()->card($number)->remainders,
+            );
+            self::assertNotContains($effect, $left, $number);
+        }
     }
 
     public function test_two_effects_of_one_card_opening_together_are_skipped_for_the_order(): void

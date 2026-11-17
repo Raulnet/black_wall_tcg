@@ -334,10 +334,10 @@ final class FieldVerbsTest extends TestCase
      * cannot be K.O.'d by your opponent's effects. » no longer skips OP17-016 Rakuyo's « K.O. up to 2 of your
      * opponent's Characters with 2000 base power or less » — it executes. OP17-095's « If one of your Characters
      * would be removed from the field by your opponent's effect, you may place 3 cards from your trash at the bottom
-     * of your deck in any order instead » (a K.O. leaves the field, 4.11.2) is a replacement whose action is not
-     * applied: the effect is still skipped, named.
+     * of your deck in any order instead » (a K.O. leaves the field, 4.11.2) is a replacement whose action is applied
+     * since fiche 3.6.10: the effect executes too, the replacement asked at the K.O. (`KoProtectionTest`).
      */
-    public function test_a_prohibition_of_a_ko_is_evaluated_a_replacement_not_applied_skips(): void
+    public function test_a_prohibition_of_a_ko_is_evaluated_a_replacement_applied_does_not_skip(): void
     {
         $game = ResolveGames::atTurnFive(ResolveGames::ROBIN, ResolveGames::KAIDO);
         [$guarded] = FieldGames::place($game, 1, 'OP09-086');
@@ -347,11 +347,7 @@ final class FieldVerbsTest extends TestCase
 
         [$replaced] = FieldGames::place($game, 1, 'OP17-095');
         [$replaced, $rakuyo] = ResolveGames::inHand($replaced, 0, 'OP17-016');
-        self::assertSame(
-            'remplacement `would leave` : action `place` de 3 cartes de la Défausse dans l\'ordre choisi, le choix des '
-                . 'cartes puis de leur ordre n\'est pas écrit (8.4.4.1, 3.1.7)',
-            $this->missing(ResolveGames::play($replaced, $rakuyo)),
-        );
+        self::assertNull($this->missing(ResolveGames::play($replaced, $rakuyo)));
     }
 
     private function missing(LiveGame $game): ?string

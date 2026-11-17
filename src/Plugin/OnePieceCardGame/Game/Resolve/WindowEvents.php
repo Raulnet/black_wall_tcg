@@ -38,12 +38,12 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *   `Battle/BattleEffects::whenAttacking()`, any attack of the opponent's — the attacker and the target are not read.
  *
  * <a id="peut-etre-active"></a>
- * **« This effect can be activated when your opponent attacks »** (« Peut être activé quand votre adversaire
- * attaque »): the compiler writes the effect automatic (8.1.3.1.1) and marks nothing optional; 8.1.2 makes an effect
- * whose text says « peut » one its player may choose not to activate. The two readings differ in a game — with
- * `[Once Per Turn]`, an effect activated on the first attack (even designating nothing) is spent for the turn, one
- * declined is not (10.2.13.3). Until it is settled, such an effect is opened at its moment and SKIPPED with the
- * question (`DECLARED`): neither reading is applied for the player.
+ * **« This effect can be activated when … »** (« Peut être activé quand … », a window declared in a sentence of its
+ * own, `document/ast/assembler.md#fenetre-declaree`): the compiler writes the effect automatic (8.1.3.1.1) and marks nothing
+ * optional; the text says « can », and 8.1.2 lets its player choose not to activate it (ADR 0257). Such an effect is an
+ * optional ACTION, asked by the `choice` of an optional action (ADR 0251, `Cost/CostStage::awaiting()`): `declared()`
+ * says which. The schema carries no mark of it: the window's printed clause is read, on its `source` — the one place
+ * where its words are kept —, and nothing else of the text.
  */
 #[Draft]
 final readonly class WindowEvents
@@ -52,9 +52,8 @@ final readonly class WindowEvents
     public const string KO = 'ko';
     public const string ATTACKS = 'attacks';
 
-    /** « This effect can be activated when your opponent attacks »: automatic, or a choice of its player (8.1.2)? */
-    public const string DECLARED = 'question de règle : « This effect can be activated when your opponent attacks », '
-        . 'automatique (8.1.3.1.1) ou facultatif (8.1.2 « peut ») ?';
+    /** The clause a declared window prints (assembler.md#fenetre-declaree), read on its `source`. */
+    private const string DECLARES = '/^this effect can be activated /i';
 
     private const array EVENT = ['id', 'resolved', 'source', 'subject', 'predicate', 'verb', 'object', 'cause'];
     private const array SUBJECT = ['id', 'resolved', 'source', 'quantity', 'owner', 'categories', 'filters'];
@@ -88,9 +87,24 @@ final readonly class WindowEvents
                 return Gap::engine($gap, $window->node('event')?->id() ?? $effect->id());
             }
         }
-        $event = self::event($effect, self::ATTACKS);
 
-        return null !== $event && self::byOpponent($event) ? Gap::engine(self::DECLARED, $event->id()) : null;
+        return null;
+    }
+
+    /**
+     * ADR 0257, 8.1.2 — whether the effect opens on a `when` window declared by « This effect can be activated
+     * when … »: its player chooses to activate it or not, each time its event happens (`Cost/CostStage::awaiting()`).
+     */
+    public static function declared(Node $effect): bool
+    {
+        foreach ($effect->nodes('windows') as $window) {
+            $clause = (string) $window->node('source')?->string('text');
+            if (self::WHEN === $window->string('window') && 1 === preg_match(self::DECLARES, $clause)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** What keeps this engine from opening a `when` window justly, or null — read the same by a game and the ledger. */

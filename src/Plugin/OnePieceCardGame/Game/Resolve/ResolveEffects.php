@@ -44,8 +44,9 @@ use App\Plugin\OnePieceCardGame\Game\Turn\TurnDurations;
  * its conditions of effect (8.3.2, `Cost/Restrictions`, else not activated); then its cost — settled when it resolves
  * unless the activation paid it: not payable in full, the effect is not activated (8.3.1.3); payable, the player is
  * asked to pay or decline it (8.3.1.4, a `choice` before the first instruction, `Cost/CostStage`) — a « You may » cost,
- * or the `DON!! −X` of an automatic effect whose ACTION is optional (ADR 0251, `Cost/CostReading`). Then it is
- * executed, the outcome written, and its resolution begins.
+ * or the `DON!! −X` of an automatic effect whose ACTION is optional (ADR 0251, `Cost/CostReading`) — and, by the same
+ * `choice` with nothing to pay, an effect a window declares by « This effect can be activated when … » (ADR 0257,
+ * `WindowEvents::declared()`). Then it is executed, the outcome written, and its resolution begins.
  *
  * <a id="une-instruction"></a>
  * **One instruction** (2.8.3, in printed order): its « si » read on the state (4.10.1 — failed, the rest is blocked);
@@ -141,7 +142,8 @@ final readonly class ResolveEffects implements Procedure
         $paid = $activation || CostReading::paidByActivation($effect->node); // ADR 0255: paid with the Event
         $cost = $paid ? null : $effect->node->node('cost');
         $parts = null === $cost ? [] : CostReading::parts($cost);
-        if (null === $cost || !is_array($parts)) {
+        $declared = WindowEvents::WHEN === $queued->window && WindowEvents::declared($effect->node); // ADR 0257
+        if ((null === $cost && !$declared) || !is_array($parts)) {
             return [new ResolvingEffect($queued), EffectOutcome::executed($queued)];
         }
 

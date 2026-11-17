@@ -186,7 +186,7 @@ par le parseur du règlement.
 | `pay` | `2.7.2` | les DON!! qui règlent un coût, pendant que le tampon les montre ([ADR 0224](../../../../../docs/adr/0224-le-moteur-one-piece-n-enregistre-pas-un-mouvement-de-don-le-fait-enregistre-est-le-jeu-avec-son-paiement.md)) | `2.7.3`, `2.7.4`, `8.3.1.5`, `8.3.1.6`, `10.2.10.1`, `8.4.1.3` |
 | `target` | `8.4.4` | ce qu'un effet qui se résout choisit : cartes, joueurs, autres éléments — l'ordre de cartes placées ensemble compris | `8.4.4.1`, `4.8.1`, `3.1.7` |
 | `order` | `8.6.1.1` | plusieurs effets d'un même joueur attendent : lequel se résout d'abord | `8.1.3.4.2` |
-| `choice` | `8.1.2` | un effet ou un coût facultatif (« peut », « pouvez »), l'action facultative d'un effet automatique à coût `DON!! −X` ([plus bas](#action-facultative)), l'une de plusieurs options, ou un remplacement à appliquer ou non ([plus bas](#remplacer-un-ko)) | `8.3.1.4`, `8.1.3.4.1`, `4.5.4.1` |
+| `choice` | `8.1.2` | un effet ou un coût facultatif (« peut », « pouvez »), l'action facultative d'un effet automatique à coût `DON!! −X` ou d'une fenêtre déclarée « This effect can be activated when … » ([plus bas](#action-facultative)), l'une de plusieurs options, ou un remplacement à appliquer ou non ([plus bas](#remplacer-un-ko)) | `8.3.1.4`, `8.1.3.4.1`, `4.5.4.1` |
 
 **Ce que la demande porte** (`State/PendingRequest`) : son genre, le siège qui répond, `about` — les **identités**
 (`s1-c17`, `s0-d03`, jamais un numéro de carte) de ce sur quoi elle porte et que l'état ne dit pas déjà : la carte de
@@ -641,9 +641,10 @@ qu'il veut**, jusqu'à ce qu'il refuse ou qu'il n'ait plus rien pour contrer.
 restriction, et ce choix change la partie — une action qui le laisserait au moteur choisirait à la place du joueur
 ([ADR 0065](../../../../../docs/adr/0065-mecanique-de-jeu-et-decision-de-lia-sont-decouplees-et-balisees.md)).
 
-**La valeur lue est celle que le corpus imprime** (`PrintedCard::$counter`, sur un Personnage seulement, `2.10.2`) ; une
-valeur qu'un effet modifie (`2.10.3`) serait un permanent sur le Contre, qu'aucun permanent lu ne porte
-([Les permanents](#permanents)).
+**La valeur lue est celle que le corpus imprime** (`PrintedCard::$counter`, sur un Personnage seulement, `2.10.2`), **ou
+celle qu'un permanent donne** (`2.10.3`, `CounterValues::value()`) — « All Character cards in your hand without a Counter
+have a +1000 Counter », le permanent d'une carte en jeu du même siège, lu par `Effect/PermanentReading::counters()` ;
+plusieurs valeurs, la plus élevée, jamais leur somme (`2.10.4`).
 
 **Le coût d'un Événement `[Contre]` se paie en l'activant** (`CostReading::paidByActivation()`, comme un
 `[Activation : Principale]`) : il est planifié et réglé sur l'état où l'Événement est déjà dans la Défausse, si bien
@@ -781,6 +782,11 @@ tiennent (`Cost/Restrictions`) et que leur condition tient (`8.1.3.3.2`, `8.1.3.
 **Ce qui est lu et ce qui reste éteint** est écrit une fois, dans `Effect/PermanentReading` : un permanent dont toutes
 les instructions sont le prédicat `gains` sur `this` ou sur `your` `leader`, un modificateur `power_*` / `cost_*` d'une
 valeur fixe ou d'un `Count` compté, des mots-clefs accordés ; tout autre permanent est éteint, jamais à moitié allumé.
+**Hors du terrain, là où son texte le dit** : une carte dont le texte nomme sa propre zone — « give this card in your
+hand −2 cost » — porte l'exception que `8.1.3.3` laisse au texte (comme `8.1.3.3.3` « selon les règles ») ; ce permanent
+se lit sur la carte dans la main de son propriétaire, une modification de coût seulement, à la lecture du coût
+courant. La valeur de Contre qu'un permanent donne aux cartes de la main se lit à l'étape de Contre ([L'étape de
+Contre](#contre)).
 **Deux couches de lecteurs** (`Effect/Readers`) : les conditions de la première ne lisent aucune existence, et le coût
 qu'une condition d'existence lit passe par elle ; un permanent dont la condition lit un coût ne modifie jamais un coût,
 si bien qu'aucune lecture ne boucle et que `8.1.3.3.5` n'a rien à ordonner. Un `Count` se compte par le port
@@ -958,7 +964,9 @@ question de règle : sur un terrain sans Personnage, rien ne dit si elle tient.
 **Un compte filtré** (`Resolve/Conditions`) — « if you have 2 or more Characters with a cost of 8 or more » : sont
 comptées les cartes de la zone comptée du joueur que **chaque** filtre tient, par [la seule lecture des filtres](#filtres)
 (le coût lu courant) ; un « Personnage » est une carte de la zone de Personnage (`2.2.4.1`), et la main et la Défausse
-sont les autres zones où un filtre se lit. Le seuil se lit comme le compte sans filtre (`or_more`, `or_less`, exactement).
+sont les autres zones où un filtre se lit. Le seuil se lit comme le compte sans filtre (`or_more`, `or_less`, exactement) ;
+l'article sans nombre — « If your opponent has **a** Character with 10000 power or more » (`indefinite`) — veut une
+carte au moins.
 **Une carte désignée par son seul nom** — « If you have [X] », « Up to 1 of your [X] gains … » — se lit **sur le
 terrain** ([ADR 0256](../../../../../docs/adr/0256-une-carte-one-piece-designee-par-son-seul-nom-se-lit-sur-le-terrain.md)) :
 `2.1.2` dit quelles cartes, de toute catégorie ; « avoir [X] », c'est au moins une carte de ce nom dans les zones du
@@ -1012,8 +1020,9 @@ sujet `this`, un auteur de la cause — s'ouvre et est sautée, nommée.
 **« When this Leader attacks … »** : la fenêtre `when` dont l'événement est l'attaque de sa carte s'ouvre avec les
 `[En attaquant]` (`7.1.1.3`, `Battle/BattleEffects::whenAttacking()`), sa cible choisie lue contre l'objet de l'événement.
 **« … when your opponent attacks »** s'ouvre sur le terrain du joueur attaqué, avec ses `[Attaque adverse]`, à toute
-attaque de l'adversaire ; « This effect **can** be activated when … » y est sauté avec sa question
-([plus bas](#questions-de-regle-ouvertes)).
+attaque de l'adversaire. Elle s'ouvre avant l'étape de Blocage (`7.1.1.3`, puis `7.1.2`) : un `[Bloqueur]` qu'elle
+donne « during this turn » sert au blocage de cette attaque-là. « This effect **can** be activated when … » est une action
+facultative de son joueur, demandée à chaque événement ([Qui décide de payer](#action-facultative)).
 
 **Ce qui n'est pas un K.O.** (`10.2.1.3`) : un Personnage défaussé au sixième (`3.7.6.1`), renvoyé en main ou au deck,
 défaussé par un coût ou par toute autre instruction ne passe pas par `KnockOut` et n'ouvre aucune de ces fenêtres.
@@ -1104,9 +1113,14 @@ l'imprime, ou aucun propriétaire ; aucun filtre) ; la **cause** (aucune — tou
 | refusé | `8.1.3.4.1` | écrit non activé ; l'autre siège est demandé s'il a le sien, sinon le K.O. a lieu |
 | une forme non lue, ou une action de remplacement que le moteur n'applique pas | — | le K.O. a lieu (un combat ne se saute pas ; l'effet qui met K.O. a été sauté avant, par `Interference`), la protection est écrite **sautée** avec son manque, et les fenêtres que ce K.O. ouvre sont sautées avec elle |
 
-**L'action « place N cards from your trash at the bottom of your deck in any order »** n'est pas appliquée : quelles
-cartes (`8.4.4.1`) puis leur ordre (`3.1.7`) sont deux choix de son joueur, que l'offre d'un remplacement — une réponse
-par manière de l'appliquer — ne porte pas ; le manque le dit.
+**L'action « place N cards from your trash at the bottom of your deck in any order »** se fait en demandes
+successives, le K.O. en attente pendant tout ce temps (`PendingKnockOut::$applying`, `$chosen`) : appliquer le
+remplacement est **une** réponse (`apply_replacement:{carte}=n`) ; puis chaque carte, une demande `target` par carte,
+« Choisir cette cible » pour chaque carte de sa Défausse pas encore choisie (`8.4.4`, `exactly_n` ; aucune demande
+quand la Défausse ne laisse pas de choix) ; puis leur ordre, une réponse par permutation (`3.1.7`, `Pick::inOrder()`) ;
+les cartes vont au dessous du deck, la dernière désignée la carte du dessous, et le remplacement est écrit exécuté
+(`Resolve/KoReplacements`, `Resolve/ReplacementAnswer`, `Resolve/ReplacementTargetSource`). Moins de N cartes dans la
+Défausse : il ne peut pas être réalisé en entier et n'est pas offert (`8.1.3.4.5`).
 
 **Les actions de remplacement appliquées** : « return N DON!! card(s) from your field to your DON!! deck » — le joueur
 choisit **par origine** (zone de Coût redressée ou épuisée, ou la carte qui la porte), la même offre qu'un `DON!! −X`
@@ -1197,7 +1211,12 @@ demande : avant la première instruction, une demande `choice` au joueur de l'ef
   facultative, pas le coût ([ADR 0251](../../../../../docs/adr/0251-l-effet-automatique-one-piece-a-cout-don-x-est-facultatif-son-cout-ne-l-est-pas.md),
   `Cost/CostReading::optionalAction()`) ; faite, elle règle le coût en entier par l'offre par origine
   ([plus bas](#payer-en-une-reponse)), puis l'effet se résout. Un effet à deux fenêtres (`[En attaquant]` et
-  `[Lors d'une attaque adverse]`) est demandé à chacune, à son tour comme au tour adverse.
+  `[Lors d'une attaque adverse]`) est demandé à chacune, à son tour comme au tour adverse ;
+- l'effet d'une **fenêtre déclarée** « This effect can be activated when … »
+  ([ADR 0257](../../../../../docs/adr/0257-un-effet-one-piece-qui-peut-etre-active-quand-est-une-action-facultative.md),
+  `Resolve/WindowEvents::declared()`, la clause imprimée de la fenêtre lue sur sa `source`, le schéma n'en portant
+  aucune marque) : une action facultative qui ne coûte rien, par la même demande ; refusée, l'effet n'est pas activé
+  (`8.1.2`) et son `[Une fois par tour]` n'est pas retenu, la demande revient à l'événement suivant du tour.
 
 Un coût qu'on ne peut pas payer en entier n'est pas demandé, l'effet n'est pas activé (`8.3.1.3`). **L'exécuteur vérifie
 l'effet entier avant la demande** ([En entier ou pas du tout](#en-entier-ou-pas-du-tout)) : un effet sauté pour une autre cause l'est
@@ -1423,7 +1442,6 @@ sauts et ce que chaque réponse changerait dans la [fiche 5.1](../../../../../do
 
 | question | règle | lecture écrite |
 |---|---|---|
-| « This effect can be activated when your opponent attacks » : automatique ou facultatif | `8.1.2`, `8.1.3.1.1` | l'effet est sauté ([Le K.O.](#en-cas-de-ko)) |
 | ① sans « You may » hors d'une activation | `2.8.4.1`, `8.3.1.5` | l'effet est sauté ([Qui décide de payer](#qui-decide)) |
 | une carte du deck posée en Vie est-elle révélée ? | `11.2.1` | non révélée |
 | deux joueurs qui perdent au même traitement | `9.2.1` | une fin sans vainqueur ([Les deux défaites](#deux-defaites)) |
@@ -1485,6 +1503,7 @@ questions dans la [fiche 5.1](../../../../../docs/tasks/one-piece/E5-moteur/5.1-
 - activer un effet, la recherche dans le deck et la taille d'une offre d'ordre : la fiche [E5/3.6.3](../../../../../docs/tasks/one-piece/E5-moteur/3.6.3-activer-un-effet-et-chercher-dans-le-deck.md#mesures) ;
 - `[En cas de KO]`, « when … is K.O.'d » et le don par effet : la fiche [E5/3.6.4](../../../../../docs/tasks/one-piece/E5-moteur/3.6.4-en-cas-de-ko-et-le-don-par-effet.md#mesures) ;
 - le nom seul sur le terrain, « choose one: », l'invalidation d'une carte et ce que la seconde tranche de l'AST a démasqué : la fiche [E5/3.6.9](../../../../../docs/tasks/one-piece/E5-moteur/3.6.9-le-nom-seul-sur-le-terrain-et-ce-que-la-seconde-tranche-de-l-ast-a-demasque.md#mesures) ;
+- la fenêtre déclarée demandée, les permanents hors du terrain et le remplacement en plusieurs demandes : la fiche [E5/3.6.10](../../../../../docs/tasks/one-piece/E5-moteur/3.6.10-l-effet-qui-peut-etre-active-et-les-permanents-hors-du-terrain.md#mesures) ;
 - les remplacements, les interdictions et les invalidations : la fiche [E5/3.6.5](../../../../../docs/tasks/one-piece/E5-moteur/3.6.5-annuler-interdire-remplacer.md#mesures) ;
 - jouer une carte par un effet, ses sources et ses effets exécutés : la fiche [E5/3.6.1](../../../../../docs/tasks/one-piece/E5-moteur/3.6.1-jouer-une-carte-par-un-effet.md#mesures) ;
 - l'Événement joué par un effet, le coût du `[Principale]` et les Événements joués pour rien : la fiche [E5/3.6.6](../../../../../docs/tasks/one-piece/E5-moteur/3.6.6-l-evenement-joue-par-un-effet-et-le-cout-de-son-main.md#mesures) ;

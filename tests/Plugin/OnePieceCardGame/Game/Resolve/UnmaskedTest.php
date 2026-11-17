@@ -39,9 +39,9 @@ final class UnmaskedTest extends TestCase
      * 7.1.1.3, 10.2.16.1 — OP16-048 on the field of the ATTACKED seat: its `when` window whose event is « your opponent
      * attacks » opens once the target is chosen, with the [Attaque adverse] of that seat, and is SKIPPED with the
      * question of its « can be activated » (8.1.2 against 8.1.3.1.1). On the field of the ATTACKING seat it never
-     * opens.
+     * opens. Since ADR 0257 its player is asked whether to activate it (fiche 3.6.10, `DeclaredWindowTest`).
      */
-    public function test_your_opponent_attacks_opens_on_the_attacked_side_only_and_names_the_question(): void
+    public function test_your_opponent_attacks_opens_on_the_attacked_side_only_and_asks_its_player(): void
     {
         $game = ResolveGames::atTurnFive(ResolveGames::ROBIN, ResolveGames::TEACH);
         [$game, $attacked] = CostGames::onField($game, 1, self::BUGGY);
@@ -50,16 +50,11 @@ final class UnmaskedTest extends TestCase
         $declared = ResolveGames::answer($game, 'declare_attack:s0-c00');
         $aimed = ResolveGames::answer($declared, 'attack_target:s1-c00');
 
-        $buggy = array_values(array_filter(
-            $aimed->state->resolution->outcomes,
-            static fn (EffectOutcome $outcome): bool => self::BUGGY === $outcome->number,
-        ));
-        self::assertCount(1, $buggy, 'the attacking seat\'s copy does not open');
-        self::assertSame(
-            [$attacked, 't1', WindowEvents::WHEN, EffectOutcome::SKIPPED, 'moteur', WindowEvents::DECLARED, 't1.w0'],
-            [$buggy[0]->card, $buggy[0]->effect, $buggy[0]->window, $buggy[0]->status, $buggy[0]->cause,
-                $buggy[0]->missing, $buggy[0]->node],
-        );
+        self::assertSame([RequestKind::Choice, 1, [$attacked]], [$aimed->state->pending?->kind,
+            $aimed->state->pending?->seat, $aimed->state->pending?->about], 'the attacking seat\'s copy does not open');
+        self::assertSame([$attacked, 't1', WindowEvents::WHEN], [$aimed->state->resolution->current?->effect->card,
+            $aimed->state->resolution->current?->effect->effect, $aimed->state->resolution->current?->effect->window]);
+        self::assertSame([], $aimed->state->resolution->queue);
         self::assertNotSame($attacking, $attacked);
         self::replayed($aimed);
     }

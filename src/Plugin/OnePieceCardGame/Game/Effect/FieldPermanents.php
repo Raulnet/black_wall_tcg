@@ -17,7 +17,9 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * 8.1.3.3 — the permanent effects of the cards IN PLAY, read at each read of a power, a cost or a keyword (the port
  * `PermanentEffects`): never stored, valid while their card stands in its Leader, Character or Stage area, while each
  * of their restrictions holds (`Cost/Restrictions`, 8.3.2) and while their condition holds (8.1.3.3.2, 8.1.3.3.4,
- * `Resolve/Conditions`). What is read and what is left off is `PermanentReading`'s.
+ * `Resolve/Conditions`). What is read and what is left off is `PermanentReading`'s. **One exception, that the text
+ * carries**: a permanent of a card IN ITS HAND that names that zone for the card itself (« give this card in your
+ * hand −2 cost », `PermanentReading#hors-du-terrain`) is read on that card while it is in its owner's hand.
  *
  * <a id="deux-lecteurs"></a>
  * **Two readers are composed** (`Effect/Readers`): one whose conditions read no existence — it is the one the costs
@@ -44,6 +46,10 @@ final readonly class FieldPermanents implements PermanentEffects
                     }
                 }
             }
+            if (in_array($card->id, $side->zone(ZoneKind::Hand)->ids(), true)) { // the exception its text names
+                $own = [PermanentReading::THIS_IN_HAND => $card->id];
+                array_push($modifications, ...$this->of($state, $side->seat, $card, $card->id, $own));
+            }
         }
 
         return $modifications;
@@ -66,7 +72,7 @@ final readonly class FieldPermanents implements PermanentEffects
                 continue;
             }
             foreach ($reads as $read) {
-                if ($targets[$read['target']] === $cardId) {
+                if (($targets[$read['target']] ?? null) === $cardId) {
                     $modifications[] = new Modification(
                         $read['modifies'],
                         $carrier->id,

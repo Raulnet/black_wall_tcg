@@ -11,6 +11,7 @@ use App\Plugin\OnePieceCardGame\Game\Fact\Fact;
 use App\Plugin\OnePieceCardGame\Game\Fact\FactKind;
 use App\Plugin\OnePieceCardGame\Game\Play\EventMainCost;
 use App\Plugin\OnePieceCardGame\Game\Resolve\ResolvingEffects;
+use App\Plugin\OnePieceCardGame\Game\Resolve\WindowEvents;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\QueuedEffect;
 
@@ -21,7 +22,10 @@ use App\Plugin\OnePieceCardGame\Game\State\QueuedEffect;
  * - `awaiting()` — the effect resolving has a cost settled when it resolves (`CostReading::paidByActivation()` false),
  *   and the player has neither paid nor declined it: it stands BEFORE its first instruction (8.3.1 « avant les deux
  *   points »), and nothing else of it happens until the answer. The answer is kept like a « vous pouvez »
- *   (`ResolvingEffect::$decisions`), under the cost's id (`t1.k`).
+ *   (`ResolvingEffect::$decisions`), under the cost's id (`t1.k`). <a id="fenetre-declaree"></a>The same request asks
+ *   an effect opened on a window declared by « This effect can be activated when … » (ADR 0257,
+ *   `Resolve/WindowEvents::declared()`): an optional ACTION that costs nothing — no second mechanism —, kept under
+ *   the effect's id (`t1`); declined, it is not activated (8.1.2) and its `[Once Per Turn]` is not spent (10.2.13.1).
  * - `subject()` — the card and the cost a buffer's fact pays, and the state the cost is planned on: an activation's
  *   (`activate_effect`, its card and its effect), the cost awaiting in the resolution (`respond_to_effect`), or an
  *   Event activated at the Counter step (`counter`, 7.1.3.1.2: its cost and its `[Contre]` effect's, planned once the
@@ -38,7 +42,13 @@ final readonly class CostStage
     ) {
     }
 
-    /** @return array{card: string, effect: CompiledEffect, parts: list<CostPart>}|null */
+    /**
+     * The cost — or the optional action of a declared window, which costs nothing (ADR 0257) — awaiting its answer
+     * before the first instruction: the card, the effect, the parts to pay, the key its answer is kept under
+     * (`ResolvingEffect::$decisions`) and the rule by which a refusal leaves it not activated.
+     *
+     * @return array{card: string, effect: CompiledEffect, parts: list<CostPart>, key: string, declined: string}|null
+     */
     public function awaiting(GameState $state): ?array
     {
         $current = $state->resolution->current;
@@ -47,13 +57,19 @@ final readonly class CostStage
         }
         $effect = $this->effects->effect($current->effect);
         $cost = $effect->node->node('cost');
-        if (null === $cost || CostReading::paidByActivation($effect->node)
-            || array_key_exists((string) $cost->id(), $current->decisions)) {
+        $declared = WindowEvents::WHEN === $current->effect->window && WindowEvents::declared($effect->node);
+        $key = $declared ? (string) $effect->id() : (string) $cost?->id();
+        if ((null === $cost && !$declared) || CostReading::paidByActivation($effect->node)
+            || array_key_exists($key, $current->decisions)) {
             return null;
         }
-        $parts = CostReading::parts($cost);
+        $parts = null === $cost ? [] : CostReading::parts($cost);
+        $declined = $declared ? '8.1.2' : '8.3.1.4';
 
-        return is_array($parts) ? ['card' => $current->effect->card, 'effect' => $effect, 'parts' => $parts] : null;
+        return is_array($parts)
+            ? ['card' => $current->effect->card, 'effect' => $effect, 'parts' => $parts, 'key' => $key,
+                'declined' => $declined]
+            : null;
     }
 
     /** @return array{card: string, parts: list<CostPart>, state: GameState} */

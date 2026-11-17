@@ -107,7 +107,8 @@ final class GameStateInvariants
         $pending = $state->pending;
         $asks = null !== $pending && in_array($pending->kind, [RequestKind::Target, RequestKind::Choice], true);
         $knockOut = $state->resolution->knockOut;
-        $replacing = RequestKind::Choice === $pending?->kind && null !== $knockOut;
+        $replacing = null !== $knockOut && (RequestKind::Choice === $pending?->kind
+            || (RequestKind::Target === $pending?->kind && null !== $knockOut->applying));
         $standing = null === $knockOut
             || in_array($knockOut->card, $state->seat($knockOut->seat)->zone(ZoneKind::Character)->ids(), true);
         if (null !== $knockOut && (!$replacing || !$standing)) {

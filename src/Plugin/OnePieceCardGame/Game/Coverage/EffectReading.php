@@ -179,7 +179,7 @@ final readonly class EffectReading
             return null; // 8.2.1.1, read by `Resolve/Interference::negated()`
         }
 
-        return null === PermanentReading::of($effect)
+        return null === PermanentReading::of($effect) && null === PermanentReading::counters($effect)
             ? Gap::engine(sprintf('effet permanent non lu (%s)', self::form($effect)), $effect->id())
             : null;
     }

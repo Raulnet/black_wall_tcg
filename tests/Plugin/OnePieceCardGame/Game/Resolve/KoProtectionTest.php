@@ -156,18 +156,71 @@ final class KoProtectionTest extends TestCase
     }
 
     /**
-     * OP17-095 Zoro « If one of your Characters would be removed from the field by your opponent's effect, you may
-     * place 3 cards from your trash at the bottom of your deck in any order instead. » — a replacement whose action
-     * this engine does not apply: an opponent's effect that K.O.s is still not offered (skipped before it is paid),
-     * and the gap names it.
+     * Fiche 3.6.10 — OP17-095 Zoro « If one of your Characters would be removed from the field by your opponent's
+     * effect, you may place 3 cards from your trash at the bottom of your deck in any order instead. », against
+     * OP17-016 Rakuyo « [On Play] K.O. up to 2 of your opponent's Characters with 2000 base power or less » (Zoro,
+     * 2000, chosen): the replacement in SUCCESSIVE requests, the K.O. waiting all along — (a) apply it or not, one answer
+     * each (`choice`); (b) each of the 3 cards, one `target` request per card among the trash not chosen yet (5, 4,
+     * 3 answers); (c) their order, one answer per permutation (6). Done: the 3 cards at the bottom of the deck in that
+     * order, the last chosen the bottom card, Zoro still on the field, the replacement executed.
      */
-    public function test_a_replacement_whose_action_is_not_applied_still_holds_the_effect(): void
+    public function test_zoro_places_three_cards_of_the_trash_in_three_requests_instead_of_the_ko(): void
     {
-        $game = ResolveGames::atTurnFive(ResolveGames::TEACH, ResolveGames::KOALA);
-        [$game, $teach] = FieldGames::place($game, 0, 'ST27-005');
-        [$game] = FieldGames::place($game, 1, 'OP17-095');
+        [$asked, $zoro] = self::zoroTargeted(5);
+        self::assertSame([RequestKind::Choice, 1], [$asked->state->pending?->kind, $asked->state->pending?->seat]);
+        self::assertSame(['apply_replacement:' . $zoro . '=1', 'decline_replacement'], ResolveGames::ids($asked));
+        $trash = $asked->state->seat(1)->zone(ZoneKind::Trash)->ids();
 
-        self::assertNotContains('activate_effect:' . $teach . '=0', ResolveGames::ids($game));
+        $game = ResolveGames::answer($asked, 'apply_replacement:' . $zoro . '=1');
+        $offered = [];
+        foreach ([$trash[3], $trash[0], $trash[4]] as $card) {
+            self::assertSame(RequestKind::Target, $game->state->pending?->kind);
+            self::assertSame($zoro, $game->state->resolution->knockOut?->card, 'the K.O. waits');
+            $offered[] = count(ResolveGames::ids($game));
+            $game = ResolveGames::answer($game, 'choose_target:' . $card);
+        }
+        self::assertSame([5, 4, 3], $offered);
+        $orders = ResolveGames::ids($game);
+        self::assertCount(6, $orders, '3.1.7: one answer per order');
+        $order = [$trash[4], $trash[3], $trash[0]];
+        $done = ResolveGames::answer($game, 'place_in_order:' . implode(',', $order));
+
+        self::assertSame($order, array_slice($done->state->seat(1)->zone(ZoneKind::Deck)->ids(), -3));
+        self::assertSame([$trash[1], $trash[2]], $done->state->seat(1)->zone(ZoneKind::Trash)->ids());
+        self::assertContains($zoro, $done->state->seat(1)->zone(ZoneKind::Character)->ids(), 'not K.O.\'d');
+        self::assertNull($done->state->resolution->knockOut);
+        self::assertContains(['OP17-095', 'replacement', EffectOutcome::EXECUTED], self::outcomes($done));
+        self::assertSame(SetupGames::bytes($done->state), SetupGames::bytes(SetupGames::referee()->replay($done->log)));
+    }
+
+    /** 8.1.3.4.5 — two cards in the trash: the replacement cannot be done in full, nothing is asked, Zoro is K.O.'d. */
+    public function test_zoro_with_fewer_than_three_cards_in_the_trash_is_not_asked(): void
+    {
+        [$game, $zoro] = self::zoroTargeted(2);
+
+        self::assertNotSame(RequestKind::Choice, $game->state->pending?->kind);
+        self::assertContains($zoro, $game->state->seat(1)->zone(ZoneKind::Trash)->ids(), 'K.O.\'d');
+    }
+
+    /**
+     * Zoro on seat 1's field with `$trash` cards in its trash; Rakuyo played by seat 0, Zoro chosen.
+     *
+     * @return array{0: LiveGame, 1: string}
+     */
+    private static function zoroTargeted(int $trash): array
+    {
+        $game = ResolveGames::atTurnFive(ResolveGames::ROBIN, ResolveGames::KAIDO);
+        [$game, $zoro] = FieldGames::place($game, 1, 'OP17-095');
+        $hand = $game->state->seat(1)->zone(ZoneKind::Hand)->count();
+        $game = ResolveGames::keep($game, 1, 'hand', $hand - $trash);
+        self::assertCount($trash, $game->state->seat(1)->zone(ZoneKind::Trash)->ids());
+        [$game, $rakuyo] = ResolveGames::inHand($game, 0, 'OP17-016');
+        $played = ResolveGames::play($game, $rakuyo);
+        if (RequestKind::Target === $played->state->pending?->kind) {
+            $played = ResolveGames::answer($played, 'choose_target:' . $zoro);
+        }
+
+        return [$played, $zoro];
     }
 
     /** @return array{0: LiveGame, 1: string} King on seat 1, rested, no Counter on its side; seat 0's Leader 7000 */

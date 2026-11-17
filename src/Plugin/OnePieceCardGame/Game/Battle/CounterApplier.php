@@ -29,7 +29,7 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *
  * <a id="symbole"></a>
  * - **a Character of the hand, then the card receiving its Counter** (7.1.3.1.1): the Character goes on top of the
- *   trash (« défausser depuis sa main »), and an effect in progress `power` + its printed Counter (`CounterValues`),
+ *   trash (« défausser depuis sa main »), and an effect in progress `power` + its Counter now (`CounterValues`),
  *   of the seat that countered, on the card received, lasting `this_battle` — so it ends at the End of the battle with
  *   the effects of the non-active seat (7.1.5.4). Its source effect is `counter`: the symbol is printed, not a text
  *   effect of the artefact. It carries no payment.
@@ -84,7 +84,7 @@ final readonly class CounterApplier implements FactApplier
                 implode(', ', $fact->cards),
             ));
 
-        return null !== $this->values->of($counter->cardNumber)
+        return null !== $this->values->value($state, $fact->seat, $counter)
             ? $this->symbol($state, $fact)
             : $this->event($state, $fact);
     }
@@ -100,8 +100,9 @@ final readonly class CounterApplier implements FactApplier
                 $fact->seat,
             ));
         }
-        $number = $state->seat($fact->seat)->cardsById()[$card]->cardNumber;
-        $value = $this->values->of($number) ?? throw new \LogicException('Checked: the card has a Counter.');
+        $instance = $state->seat($fact->seat)->cardsById()[$card];
+        $value = $this->values->value($state, $fact->seat, $instance)
+            ?? throw new \LogicException('Checked: the card has a Counter.');
         $state = MoveCard::inGame($state, $fact->seat, $card, ZoneKind::Hand, ZoneKind::Trash);
         $added = new ActiveEffect(
             $fact->seat,

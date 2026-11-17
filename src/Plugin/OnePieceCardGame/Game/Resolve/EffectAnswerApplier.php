@@ -29,7 +29,8 @@ use App\Plugin\OnePieceCardGame\Game\State\StateResolution;
  * - to a `choice` request (« vous pouvez »): the option `apply` or `decline`, no card;
  * - to the `choice` of an alternative (8.4.4, `Alternative`): the option `o{n}`, the n-th branch, no card;
  * - to the `choice` of a cost awaiting (8.3.1.4, `Cost/CostStage`): `apply` with the payment, or `decline`;
- * - to the `choice` of a K.O. awaiting its replacement (8.1.3.4): handed to `ReplacementAnswer`.
+ * - to the `choice` of a K.O. awaiting its replacement (8.1.3.4), and to the `target` requests of a replacement being
+ *   applied (the cards it places, then their order): handed to `ReplacementAnswer`.
  *
  * It refuses (`\DomainException`, with the rule) a seat that is not asked, an answer of the other request, a choice
  * the selector does not allow.
@@ -62,7 +63,7 @@ final readonly class EffectAnswerApplier implements FactApplier
             throw new \DomainException(sprintf('Seat %d is asked no effect\'s question (8.4.4).', $fact->seat));
         }
         $knockOut = $state->resolution->knockOut;
-        if (null !== $knockOut && RequestKind::Choice === $pending->kind) {
+        if (null !== $knockOut && (RequestKind::Choice === $pending->kind || null !== $knockOut->applying)) {
             return $this->replacement->answered($state, $fact, $knockOut);
         }
         $current = $this->effects->current($state);
@@ -109,19 +110,22 @@ final readonly class EffectAnswerApplier implements FactApplier
      * 8.3.1.4 — the cost awaiting before the first instruction, paid (`apply`, the payment the fact carries, applied by
      * `Cost/CostApplier`: the effect is executed) or declined (`decline`, nothing paid: the effect is not activated).
      *
-     * @param array{card: string, effect: CompiledEffect, parts: list<CostPart>} $cost
+     * The optional action of a declared window (ADR 0257) is settled the same way, with nothing to pay: declined, not
+     * activated by 8.1.2 and its `[Once Per Turn]` not retained; done, retained and executed.
+     *
+     * @param array{card: string, effect: CompiledEffect, parts: list<CostPart>, key: string, declined: string} $cost
      */
     private function settled(GameState $state, Fact $fact, array $cost): GameState
     {
         $current = $this->effects->current($state);
-        $id = (string) $cost['effect']->node->node('cost')?->id();
+        $id = $cost['key'];
         if ([] !== $fact->cards || !in_array($fact->option, [self::APPLY, self::DECLINE], true)
             || (self::DECLINE === $fact->option && !$fact->payment->isNone())) {
             throw new \DomainException('A cost is answered by paying or declining it (8.3.1.4).');
         }
         if (self::DECLINE === $fact->option) {
             $resolution = $state->resolution->resolving(null)
-                ->noting(EffectOutcome::notActivated($current->effect, '8.3.1.4'));
+                ->noting(EffectOutcome::notActivated($current->effect, $cost['declined']));
 
             return StateResolution::replaced($state->withPending(null), $resolution);
         }

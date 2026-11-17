@@ -18,7 +18,11 @@ use App\Plugin\OnePieceCardGame\Game\Request\Identities;
  *   replacement « by your opponent's effect » reads;
  * - `declined` — the seats that chose not to apply theirs (8.1.3.4.1): the active seat is asked first, then the other
  *   (8.1.3.4.2);
- * - `then` — the Characters the SAME instruction K.O.s after this one (« K.O. up to 2 »), in order, by the same cause.
+ * - `then` — the Characters the SAME instruction K.O.s after this one (« K.O. up to 2 »), in order, by the same cause;
+ * - `applying` — the replacement its player chose to apply, while its action asks more of him (« place 3 cards from
+ *   your trash at the bottom of your deck in any order »: which cards, then their order —
+ *   `Resolve/KoReplacements#en-plusieurs-demandes`), null otherwise; `chosen` — the cards it designated so far, in the
+ *   order chosen.
  */
 #[Draft]
 final readonly class PendingKnockOut
@@ -26,6 +30,7 @@ final readonly class PendingKnockOut
     /**
      * @param list<int>    $declined
      * @param list<string> $then
+     * @param list<string> $chosen
      */
     public function __construct(
         public int $seat,
@@ -33,13 +38,18 @@ final readonly class PendingKnockOut
         public ?int $byEffectOf,
         public array $declined = [],
         public array $then = [],
+        public ?QueuedEffect $applying = null,
+        public array $chosen = [],
     ) {
         foreach ([$seat, $byEffectOf ?? 0, ...$declined] as $side) {
             if (0 !== $side && 1 !== $side) {
                 throw new \InvalidArgumentException(sprintf('A K.O. names seat 0 or 1, not %d.', $side));
             }
         }
-        Identities::check([$card, ...$then], 'A K.O. awaiting its replacement');
+        Identities::check([$card, ...$then, ...$chosen], 'A K.O. awaiting its replacement');
+        if (null === $applying && [] !== $chosen) {
+            throw new \InvalidArgumentException('Only a replacement being applied designates cards.');
+        }
     }
 
     public function declinedBy(int $seat): self
@@ -47,11 +57,34 @@ final readonly class PendingKnockOut
         return new self($this->seat, $this->card, $this->byEffectOf, [...$this->declined, $seat], $this->then);
     }
 
+    /** The replacement `$applying` chosen, its action asking which cards (none designated yet). */
+    public function applying(QueuedEffect $applying): self
+    {
+        return new self($this->seat, $this->card, $this->byEffectOf, $this->declined, $this->then, $applying);
+    }
+
+    /** @param list<string> $ids designated by the replacement being applied, after those already chosen */
+    public function choosing(array $ids): self
+    {
+        $applying = $this->applying ?? throw new \LogicException('No replacement is being applied.');
+
+        return new self(
+            $this->seat,
+            $this->card,
+            $this->byEffectOf,
+            $this->declined,
+            $this->then,
+            $applying,
+            [...$this->chosen, ...$ids],
+        );
+    }
+
     /** @return array<string, mixed> */
     public function toArray(): array
     {
         return ['seat' => $this->seat, 'card' => $this->card, 'byEffectOf' => $this->byEffectOf,
-            'declined' => $this->declined, 'then' => $this->then];
+            'declined' => $this->declined, 'then' => $this->then, 'applying' => $this->applying?->toArray(),
+            'chosen' => $this->chosen];
     }
 
     /** @param array<mixed> $data */
@@ -60,16 +93,19 @@ final readonly class PendingKnockOut
         $declined = array_map(static function (mixed $seat): int {
             return is_int($seat) ? $seat : throw new \InvalidArgumentException('A seat that declined is a number.');
         }, array_values(ArrayReader::array($data, 'declined')));
-        $then = array_map(static function (mixed $card): string {
-            return is_string($card) ? $card : throw new \InvalidArgumentException('A K.O. to come names a card.');
-        }, array_values(ArrayReader::array($data, 'then')));
+        $cards = static fn (string $key): array => array_map(static function (mixed $card): string {
+            return is_string($card) ? $card : throw new \InvalidArgumentException('A K.O. awaiting names cards.');
+        }, array_values(ArrayReader::array($data, $key)));
+        $applying = ArrayReader::nullableArray($data, 'applying');
 
         return new self(
             ArrayReader::int($data, 'seat'),
             ArrayReader::string($data, 'card'),
             ArrayReader::nullableInt($data, 'byEffectOf'),
             $declined,
-            $then,
+            $cards('then'),
+            null === $applying ? null : QueuedEffect::fromArray($applying),
+            $cards('chosen'),
         );
     }
 }

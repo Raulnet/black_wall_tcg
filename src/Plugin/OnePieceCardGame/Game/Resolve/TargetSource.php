@@ -39,7 +39,7 @@ final readonly class TargetSource implements LegalActionSource
         $seat = $state->pending?->seat;
         $current = $state->resolution->current;
         $instruction = null === $current ? null : $this->effects->instruction($current);
-        if (null === $seat || null === $current || null === $instruction) {
+        if (null === $seat || null === $current || null === $instruction || null !== $state->resolution->knockOut) {
             return [];
         }
 

@@ -212,11 +212,7 @@ final readonly class KoGuards
             return Gap::engine(sprintf('protection %s en jeu dont la forme n\'est pas lue', $what), $where);
         }
         if ('would' === $node->string('predicate') && null === KoReplacements::form($effect)) {
-            $unwritten = KoReplacements::unwritten($effect);
-
-            return Gap::engine(null === $unwritten
-                ? sprintf('remplacement %s dont l\'action n\'est pas exécutée', $what)
-                : sprintf('remplacement %s : %s', $what, $unwritten), $where);
+            return Gap::engine(sprintf('remplacement %s dont l\'action n\'est pas exécutée', $what), $where);
         }
 
         return null;

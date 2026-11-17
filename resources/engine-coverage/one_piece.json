@@ -10,15 +10,15 @@
         "cards": 95,
         "byState": {
             "sans_effet": 3,
-            "jouable_en_entier": 72,
-            "partielle": 14,
+            "jouable_en_entier": 76,
+            "partielle": 10,
             "non_executee": 6
         },
         "copies": 306,
         "copiesByState": {
             "sans_effet": 9,
-            "jouable_en_entier": 239,
-            "partielle": 40,
+            "jouable_en_entier": 251,
+            "partielle": 28,
             "non_executee": 18
         }
     },
@@ -27,15 +27,15 @@
             "cards": 31,
             "byState": {
                 "sans_effet": 3,
-                "jouable_en_entier": 20,
-                "partielle": 6,
+                "jouable_en_entier": 22,
+                "partielle": 4,
                 "non_executee": 2
             },
             "copies": 102,
             "copiesByState": {
                 "sans_effet": 9,
-                "jouable_en_entier": 73,
-                "partielle": 18,
+                "jouable_en_entier": 79,
+                "partielle": 12,
                 "non_executee": 2
             }
         },
@@ -43,15 +43,15 @@
             "cards": 64,
             "byState": {
                 "sans_effet": 0,
-                "jouable_en_entier": 52,
-                "partielle": 8,
+                "jouable_en_entier": 54,
+                "partielle": 6,
                 "non_executee": 4
             },
             "copies": 204,
             "copiesByState": {
                 "sans_effet": 0,
-                "jouable_en_entier": 166,
-                "partielle": 22,
+                "jouable_en_entier": 172,
+                "partielle": 16,
                 "non_executee": 16
             }
         }
@@ -77,15 +77,15 @@
             "cards": 16,
             "byState": {
                 "sans_effet": 1,
-                "jouable_en_entier": 12,
-                "partielle": 2,
+                "jouable_en_entier": 13,
+                "partielle": 1,
                 "non_executee": 1
             },
             "copies": 51,
             "copiesByState": {
                 "sans_effet": 2,
-                "jouable_en_entier": 41,
-                "partielle": 7,
+                "jouable_en_entier": 44,
+                "partielle": 4,
                 "non_executee": 1
             }
         },
@@ -93,15 +93,15 @@
             "cards": 15,
             "byState": {
                 "sans_effet": 2,
-                "jouable_en_entier": 8,
-                "partielle": 4,
+                "jouable_en_entier": 9,
+                "partielle": 3,
                 "non_executee": 1
             },
             "copies": 51,
             "copiesByState": {
                 "sans_effet": 7,
-                "jouable_en_entier": 32,
-                "partielle": 11,
+                "jouable_en_entier": 35,
+                "partielle": 8,
                 "non_executee": 1
             }
         },
@@ -109,15 +109,15 @@
             "cards": 16,
             "byState": {
                 "sans_effet": 0,
-                "jouable_en_entier": 13,
-                "partielle": 2,
+                "jouable_en_entier": 14,
+                "partielle": 1,
                 "non_executee": 1
             },
             "copies": 51,
             "copiesByState": {
                 "sans_effet": 0,
-                "jouable_en_entier": 42,
-                "partielle": 5,
+                "jouable_en_entier": 46,
+                "partielle": 1,
                 "non_executee": 4
             }
         },
@@ -125,15 +125,15 @@
             "cards": 15,
             "byState": {
                 "sans_effet": 0,
-                "jouable_en_entier": 11,
-                "partielle": 2,
+                "jouable_en_entier": 12,
+                "partielle": 1,
                 "non_executee": 2
             },
             "copies": 51,
             "copiesByState": {
                 "sans_effet": 0,
-                "jouable_en_entier": 37,
-                "partielle": 6,
+                "jouable_en_entier": 39,
+                "partielle": 4,
                 "non_executee": 8
             }
         },
@@ -809,21 +809,10 @@
             }
         },
         "OP16-048": {
-            "state": "partielle",
+            "state": "jouable_en_entier",
             "effects": 2,
-            "executable": 1,
-            "remainders": [
-                {
-                    "effect": "t1",
-                    "section": "text",
-                    "windows": [
-                        "when"
-                    ],
-                    "cause": "moteur",
-                    "missing": "question de règle : « This effect can be activated when your opponent attacks », automatique (8.1.3.1.1) ou facultatif (8.1.2 « peut ») ?",
-                    "node": "t1.w0"
-                }
-            ],
+            "executable": 2,
+            "remainders": [],
             "decks": {
                 "demonstration-luffy-vert-bleu": 3
             }
@@ -905,19 +894,10 @@
             }
         },
         "OP17-013": {
-            "state": "partielle",
+            "state": "jouable_en_entier",
             "effects": 2,
-            "executable": 1,
-            "remainders": [
-                {
-                    "effect": "t0",
-                    "section": "text",
-                    "windows": [],
-                    "cause": "moteur",
-                    "missing": "effet permanent non lu (`give_modifier` sur des cartes de la main, valide hors du terrain)",
-                    "node": "t0"
-                }
-            ],
+            "executable": 2,
+            "remainders": [],
             "decks": {
                 "demonstration-ace-rouge": 3
             }
@@ -986,19 +966,10 @@
             }
         },
         "OP17-063": {
-            "state": "partielle",
+            "state": "jouable_en_entier",
             "effects": 2,
-            "executable": 1,
-            "remainders": [
-                {
-                    "effect": "t0",
-                    "section": "text",
-                    "windows": [],
-                    "cause": "moteur",
-                    "missing": "effet permanent non lu (`has` sur des cartes de la main, valide hors du terrain)",
-                    "node": "t0"
-                }
-            ],
+            "executable": 2,
+            "remainders": [],
             "decks": {
                 "purple_kaido_shimomon_11_12_2026": 2
             }
@@ -1112,19 +1083,10 @@
             }
         },
         "OP17-095": {
-            "state": "partielle",
+            "state": "jouable_en_entier",
             "effects": 2,
-            "executable": 1,
-            "remainders": [
-                {
-                    "effect": "t1",
-                    "section": "text",
-                    "windows": [],
-                    "cause": "moteur",
-                    "missing": "remplacement `would leave` : action `place` de 3 cartes de la Défausse dans l'ordre choisi, le choix des cartes puis de leur ordre n'est pas écrit (8.4.4.1, 3.1.7)",
-                    "node": "OP17-095 t1"
-                }
-            ],
+            "executable": 2,
+            "remainders": [],
             "decks": {
                 "koala_hand_cream_11_10_2026": 4
             }

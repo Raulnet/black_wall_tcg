@@ -23,6 +23,20 @@ use App\Plugin\OnePieceCardGame\Game\State\ModifiedValue;
  * - keywords granted among those the engine reads (`EffectKeyword`);
  * - its restrictions among those `Cost/Restrictions` reads; its condition (`Effect.condition`) read by `Conditions`.
  *
+ * <a id="hors-du-terrain"></a>
+ * **Valid out of the field, where its text says** — 8.1.3.3 reads a permanent while its card is in play, and a card
+ * whose text names ITS OWN zone is the exception that text carries (8.1.3.3.3 names the other: « selon les règles »):
+ * « give this card in your hand −2 cost » (the verb `give_modifier` or the predicate `gains`, the target `this`
+ * `card` in `your` `hand_zone`) is read on the card in its hand, a `cost_*` modifier only (`THIS_IN_HAND`). Its
+ * condition must not read a cost — an existence, or a `has` filtered by a cost —, for the same reason as below; one
+ * filtered by a power reads powers only.
+ *
+ * <a id="contre-accorde"></a>
+ * **A Counter given to the cards of the hand** (2.10.3, `counters()`): « All Character cards in your hand without a
+ * Counter have a +1000 Counter » — a permanent of a card IN PLAY, no condition, whose every instruction is the
+ * predicate `has` on `all` the `character_card` of `your` `hand_zone`, filtered by `has_counter` at most, and the
+ * modifier `counter_value` by a fixed value. Read by `Battle/CounterValues`, not here: a Counter is no power nor cost.
+ *
  * <a id="non-lu"></a>
  * **Not read**, so OFF — named in fiche 3.6: a permanent with any other form (a `cannot`, a `negate`, a target on
  * another card or in the hand, a `Count` of another form); a condition `Conditions` does not read; and a COST
@@ -35,9 +49,14 @@ final class PermanentReading
 {
     public const string THIS = 'this';
     public const string YOUR_LEADER = 'your_leader';
+    public const string THIS_IN_HAND = 'this_in_hand';
 
     private const array EFFECT = ['id', 'resolved', 'source', 'category', 'condition', 'restrictions', 'instructions'];
     private const array INSTRUCTION = ['id', 'resolved', 'source', 'predicate', 'target', 'modifier', 'grants'];
+    private const array IN_HAND = ['id', 'resolved', 'source', 'verb', 'predicate', 'target', 'modifier'];
+    private const array COUNTER = ['id', 'resolved', 'source', 'predicate', 'target', 'modifier'];
+    private const array HAND_TARGET = ['id', 'resolved', 'source', 'quantity', 'categories', 'filters', 'zone'];
+    private const array YOUR_HAND = ['zone', 'owner', 'source'];
 
     /**
      * What `$effect` gives, read — one entry per modification: its target (`THIS` or `YOUR_LEADER`), what it modifies,
@@ -56,7 +75,7 @@ final class PermanentReading
         }
         $reads = [];
         foreach ($effect->instructions() as $instruction) {
-            $read = self::instruction($instruction, self::readsCost($node->node('condition')));
+            $read = self::instruction($instruction, $node->node('condition'));
             if (null === $read) {
                 return null;
             }
@@ -64,6 +83,66 @@ final class PermanentReading
         }
 
         return $reads;
+    }
+
+    /**
+     * 2.10.3 — the Counter values `$effect` gives the Character cards of its player's hand
+     * ([above](#contre-accorde)), one per instruction: the value, and whether the card must have a printed Counter
+     * (`true`), have none (`false`) or either (`null`) — or null when the effect is not that form.
+     *
+     * @return list<array{value: int, printed: ?bool}>|null
+     */
+    public static function counters(CompiledEffect $effect): ?array
+    {
+        $node = $effect->node;
+        if (CompiledEffect::TEXT !== $effect->section || 'permanent' !== $node->string('category')
+            || null !== $node->firstUnread() || [] !== array_diff($node->filled(), self::EFFECT)
+            || null !== $node->node('condition') || [] === $effect->instructions() || !self::restrictionsRead($node)) {
+            return null;
+        }
+        $reads = [];
+        foreach ($effect->instructions() as $instruction) {
+            $read = self::counter($instruction);
+            if (null === $read) {
+                return null;
+            }
+            $reads[] = $read;
+        }
+
+        return $reads;
+    }
+
+    /** @return array{value: int, printed: ?bool}|null */
+    private static function counter(Node $instruction): ?array
+    {
+        $target = $instruction->node('target');
+        $modifier = $instruction->node('modifier');
+        $value = $modifier?->int('value');
+        if ('has' !== $instruction->string('predicate') || null === $target || null === $value || $value < 1
+            || [] !== array_diff($instruction->filled(), self::COUNTER)
+            || 'counter_value' !== $modifier->string('modifier')
+            || [] !== array_diff($modifier->filled(), ['modifier', 'value', 'source'])
+            || [] !== array_diff($target->filled(), self::HAND_TARGET)
+            || 'all' !== $target->node('quantity')?->string('quantity')
+            || ['character_card'] !== $target->strings('categories') || !self::yourHand($target->node('zone'))) {
+            return null;
+        }
+        $printed = null;
+        foreach ($target->nodes('filters') as $filter) {
+            if ('has_counter' !== $filter->string('filter') || null !== $printed
+                || [] !== array_diff($filter->filled(), ['resolved', 'source', 'filter', 'negated'])) {
+                return null;
+            }
+            $printed = true !== ($filter->data['negated'] ?? false);
+        }
+
+        return ['value' => $value, 'printed' => $printed];
+    }
+
+    private static function yourHand(?Node $zone): bool
+    {
+        return null !== $zone && 'hand_zone' === $zone->string('zone') && 'your' === $zone->string('owner')
+            && [] === array_diff($zone->filled(), self::YOUR_HAND);
     }
 
     private static function restrictionsRead(Node $node): bool
@@ -81,9 +160,13 @@ final class PermanentReading
      * @return list<array{target: string, modifies: ModifiedValue, source: string, amount: ?int, count: ?string,
      *     keyword: ?string}>|null
      */
-    private static function instruction(Node $instruction, bool $readsCost): ?array
+    private static function instruction(Node $instruction, ?Node $condition): ?array
     {
         $target = self::target($instruction->node('target'));
+        if (self::THIS_IN_HAND === $target) {
+            return self::inHand($instruction, $condition);
+        }
+        $readsCost = self::readsCost($condition, false);
         if ('gains' !== $instruction->string('predicate') || null === $target
             || [] !== array_diff($instruction->filled(), self::INSTRUCTION)) {
             return null;
@@ -110,9 +193,34 @@ final class PermanentReading
         return [] === $reads ? null : $reads;
     }
 
+    /**
+     * [Above](#hors-du-terrain) — « give this card in your hand −2 cost »: a cost modifier on the card in its hand.
+     *
+     * @return list<array{target: string, modifies: ModifiedValue, source: string, amount: ?int, count: ?string,
+     *     keyword: ?string}>|null
+     */
+    private static function inHand(Node $instruction, ?Node $condition): ?array
+    {
+        $verb = $instruction->string('verb') ?? $instruction->string('predicate');
+        $modifier = $instruction->node('modifier');
+        if (!in_array($verb, ['give_modifier', 'gains'], true) || null === $modifier
+            || [] !== array_diff($instruction->filled(), self::IN_HAND) || self::readsCost($condition, true)) {
+            return null;
+        }
+        $read = self::modifier($modifier, self::THIS_IN_HAND, (string) $instruction->id());
+
+        return null === $read || ModifiedValue::Cost !== $read['modifies'] ? null : [$read];
+    }
+
     private static function target(?Node $target): ?string
     {
         $extra = array_diff($target?->filled() ?? [], ['id', 'resolved', 'source', 'owner', 'categories']);
+        $zone = $target?->node('zone');
+        if (null !== $target && null !== $zone && [] === array_diff($extra, ['zone'])) {
+            $self = 'this' === $target->string('owner') && ['card'] === $target->strings('categories');
+
+            return $self && self::yourHand($zone) ? self::THIS_IN_HAND : null;
+        }
         if (null === $target || [] !== $extra) {
             return null;
         }
@@ -149,22 +257,26 @@ final class PermanentReading
 
     /**
      * Whether a condition reads a cost: one of its leaves is an existence (`is` with no object) or a count whose
-     * selector has filters (`Conditions`, « if you have 2 or more Characters with a cost of 8 or more »).
+     * selector has filters (`Conditions`, « if you have 2 or more Characters with a cost of 8 or more ») — or, when
+     * `$costFilters`, a filter on a cost (`cost`, `base_cost`): a count filtered by a power reads no cost.
      */
-    private static function readsCost(?Node $condition): bool
+    private static function readsCost(?Node $condition, bool $costFilters): bool
     {
         if (null === $condition) {
             return false;
         }
         foreach ($condition->nodes('operands') as $operand) {
-            if (self::readsCost($operand)) {
+            if (self::readsCost($operand, $costFilters)) {
                 return true;
             }
         }
-
         $predicate = $condition->string('predicate');
+        $filters = array_map(
+            static fn (Node $filter): string => (string) $filter->string('filter'),
+            'has' === $predicate ? ($condition->node('object')?->nodes('filters') ?? []) : [],
+        );
+        $costly = $costFilters ? array_intersect($filters, ['cost', 'base_cost']) : $filters;
 
-        return ('is' === $predicate && null === $condition->node('object'))
-            || ('has' === $predicate && [] !== ($condition->node('object')?->nodes('filters') ?? []));
+        return ('is' === $predicate && null === $condition->node('object')) || [] !== $costly;
     }
 }

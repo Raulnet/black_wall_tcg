@@ -120,6 +120,15 @@ final readonly class Conditions
         return null;
     }
 
+    /**
+     * « If your opponent has A Character with 10000 power or more »: the article `indefinite` and no number — one or
+     * more of the counted cards (the count is the one of the selector, at least 1).
+     */
+    private static function indefinite(Node $object): bool
+    {
+        return 'indefinite' === $object->string('owner') && null === $object->node('quantity');
+    }
+
     /** `self_player` or `opponent_player` when the subject is a player, null otherwise. */
     private function player(Node $condition): ?string
     {
@@ -148,7 +157,9 @@ final readonly class Conditions
         if (1 !== count($categories) || !in_array($categories[0], self::COUNTED, true)) {
             return Gap::engine(sprintf('compte de `%s` dans une condition', implode('`, `', $categories)), $node);
         }
+        $indefinite = self::indefinite($object);
         $read = ['id', 'resolved', 'source', 'quantity', 'categories', 'zone', 'filters'];
+        $read = $indefinite ? [...$read, 'owner'] : $read;
         $extra = array_diff($object->filled(), $read);
         if ([] !== $extra) {
             return Gap::engine(sprintf('`%s` d\'un sélecteur compté', implode('`, `', $extra)), $node);
@@ -165,6 +176,9 @@ final readonly class Conditions
         }
         $quantity = $object->node('quantity');
         $comparator = $quantity?->string('comparator');
+        if ($indefinite) {
+            return null;
+        }
         if ('exactly_n' !== $quantity?->string('quantity') || null === $quantity->int('value')
             || !in_array($comparator, [null, 'or_less', 'or_more'], true)) {
             return Gap::engine('quantité d\'un sélecteur compté', $node);
@@ -251,6 +265,9 @@ final readonly class Conditions
                 static fn (CardInstance $card): bool => $field->hold($state, $side->seat, $card, $filters),
             )),
         };
+        if (self::indefinite($object)) {
+            return $count >= 1;
+        }
         $quantity = $object->node('quantity') ?? throw new \LogicException('A count condition has its quantity.');
         $value = (int) $quantity->int('value');
 

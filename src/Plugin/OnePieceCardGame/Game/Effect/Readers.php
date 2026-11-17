@@ -70,7 +70,7 @@ final readonly class Readers
         $keywords = new CurrentKeywords($texts, $permanents);
         $events = new WindowEvents($filters, $keywords);
         $guards = new KoGuards($texts);
-        $replacements = new KoReplacements($guards);
+        $replacements = new KoReplacements($guards, $texts);
         $knockOut = new KnockOut($texts, new Interference($texts, $guards), $events, $guards, $replacements);
         $field = new FieldTargets($filters);
 
