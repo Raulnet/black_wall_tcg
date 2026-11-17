@@ -19,7 +19,7 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * <a id="degats"></a>
  * - **Attacker ≥ attacked** (7.1.4.1), the battle is won:
  *   - on a **Leader** (7.1.4.1.1), one damage is dealt to it (`LeaderDamage`): the top card of its Life goes to its
- *     hand, or — no Life left — the event is kept for the rule processing (9.2.1.1, fiche 2.6);
+ *     hand, or — no Life left — the event is kept for the rule processing (9.2.1.1, `End/RuleProcessing`);
  *   - on a **Character** (7.1.4.1.2), it is K.O. (10.2.1.2): placed in its owner's trash by `Move/MoveCard`, whose
  *     DON!! come back to the cost area rested (6.5.5.4).
  * - **Attacker < attacked** (7.1.4.2): nothing happens.

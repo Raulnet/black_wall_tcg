@@ -14,6 +14,7 @@ use App\Plugin\OnePieceCardGame\Game\Battle\DefenderChoices;
 use App\Plugin\OnePieceCardGame\Game\Battle\EndOfBattle;
 use App\Plugin\OnePieceCardGame\Game\Battle\LeaderDamage;
 use App\Plugin\OnePieceCardGame\Game\Card\TrackedCorpus;
+use App\Plugin\OnePieceCardGame\Game\End\RuleProcessing;
 use App\Plugin\OnePieceCardGame\Game\Fact\FactKind;
 use App\Plugin\OnePieceCardGame\Game\Fact\PaymentMode;
 use App\Plugin\OnePieceCardGame\Game\Request\ActionKind;
@@ -118,6 +119,7 @@ final class RuleCitationTest extends TestCase
             new EndPhase($effects), new AttackStep(new BattleEffects()), new BlockStep(new DefenderChoices()),
             new CounterStep(new DefenderChoices()), new EndOfBattle(new BattleEffects()),
             new DamageStep(new CurrentPower(new TrackedCorpus()), new LeaderDamage(new DefenderChoices())),
+            new RuleProcessing(),
         ];
         foreach ($steps as $step) {
             self::assertArrayHasKey($step->rule(), $rules, $step::class);

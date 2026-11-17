@@ -14,7 +14,8 @@ use App\Plugin\OnePieceCardGame\Game\Draft;
  * zones without loss nor duplicate, each owned by the seat; exactly one Leader (3.6.1), at most five Characters
  * (3.7.6), at most one Stage (3.8.5); an orientation exactly on the oriented zones (4.4.1); face up only in the Life
  * (3.10.2.1). Across the game: no identity twice. And the turn fields agree: a phase has an active seat and a turn
- * number, a battle happens in the Main phase (7.1), the active seat attacks and the opponent is targeted.
+ * number, a battle happens in the Main phase (7.1), the active seat attacks and the opponent is targeted. A game over
+ * asks nothing (1.2.1) and its winner is a seat or nobody.
  *
  * It reports, it does not repair: `violations()` names each broken invariant with its rule.
  */
@@ -158,6 +159,11 @@ final class GameStateInvariants
         $setup = null === $state->phase;
         if ($setup !== (null === $state->activeSeat) || $setup !== (0 === $state->turn)) {
             $violations[] = 'A phase, an active seat and a turn number go together (6.1.1, 6.1.2).';
+        }
+
+        $outcome = $state->outcome;
+        if (null !== $outcome && (null !== $state->pending || !in_array($outcome->winner, [null, 0, 1], true))) {
+            $violations[] = 'A game over asks nothing and is won by a seat or by nobody (1.2.1).';
         }
 
         return null === $state->battle ? $violations : [...$violations, ...self::battle($state, $state->battle)];

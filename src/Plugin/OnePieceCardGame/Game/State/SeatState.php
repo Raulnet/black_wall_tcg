@@ -18,7 +18,7 @@ use App\Plugin\OnePieceCardGame\Game\Draft;
  * <a id="degat-sans-vie"></a>
  * `$leaderDamagedWithoutLife` is the one EVENT the state keeps for a rule that reads it later: a damage was dealt to
  * this seat's Leader while its Life was empty (7.1.4.1.1.1, 4.6.2) — the defeat condition of 9.2.1.1, which the rule
- * processing (fiche 2.6) reads and turns into the end of the game. Nothing re-derives it once the battle is over:
+ * processing (`End/RuleProcessing`) reads and turns into the end of the game. Nothing re-derives it once the battle is over:
  * an empty Life alone is no defeat. Serialised only when true (`leaderDamagedWithoutLife: true`).
  */
 #[Draft]

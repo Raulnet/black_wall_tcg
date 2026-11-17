@@ -22,6 +22,7 @@ use App\Plugin\OnePieceCardGame\Game\Request\ActionKind;
 use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
 use App\Plugin\OnePieceCardGame\Game\State\BattleStep;
 use App\Plugin\OnePieceCardGame\Game\State\DonState;
+use App\Plugin\OnePieceCardGame\Game\State\EndCause;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\GameStateInvariants;
 use App\Plugin\OnePieceCardGame\Game\State\Orientation;
@@ -296,33 +297,39 @@ final class BattleTest extends TestCase
     }
 
     /**
-     * A game where both seats attack whenever they can: the Life comes down to zero WITHOUT throwing, and the next
-     * damage on a Leader with no Life left does not throw either — it is kept for the rule processing (9.2.1.1, fiche
-     * 2.6) and the game goes on, since no rule ends it yet. The replay rebuilds the same bytes.
+     * A game where both seats attack whenever they can, from the setup to the defeat: the Life comes down to zero
+     * WITHOUT throwing, and the next damage on a Leader with no Life left ends the game at the next step (9.1.2,
+     * 9.2.1.1) — the attacking seat wins (7.1.4.1.1.1). Until fiche 2.6 the flag was kept and the game went on. A game
+     * over asks nothing, refuses any answer with the rule of its end, holds its invariants, and replays to the bytes.
      */
     #[DataProvider('pairs')]
-    public function test_attacking_whenever_possible_brings_a_life_to_zero_and_beyond(
+    public function test_attacking_whenever_possible_plays_a_game_to_its_defeat(
         string $list0,
         string $list1,
         int $seed,
     ): void {
         $game = TurnGames::setUp($seed, $list0, $list1);
-        $flagged = null;
-        for ($turn = 1; $turn <= 30 && null === $flagged; ++$turn) {
+        $attacker = null;
+        for ($turn = 1; $turn <= 30 && null === $game->state->outcome; ++$turn) {
+            $attacker = BattleGames::active($game);
             $game = BattleGames::aggressiveTurn($game);
-            foreach ([0, 1] as $seat) {
-                if ($game->state->seat($seat)->leaderDamagedWithoutLife) {
-                    $flagged = $seat;
-                }
-            }
         }
-        self::assertNotNull($flagged, 'a Leader took a damage with no Life left within thirty turns');
-        self::assertSame(0, BattleGames::lifeOf($game->state, $flagged));
-        self::assertNull($game->state->outcome, 'no end is declared before fiche 2.6');
-        self::assertTrue(GameState::fromArray($game->state->toArray())->seat($flagged)->leaderDamagedWithoutLife);
-
-        $game = BattleGames::aggressiveTurn(BattleGames::aggressiveTurn($game));
-        self::assertSame(SetupGames::bytes($game->state), SetupGames::bytes(SetupGames::referee()->replay($game->log)));
+        $state = $game->state;
+        self::assertNotNull($state->outcome, 'a Leader took a damage with no Life left within thirty turns');
+        self::assertSame($attacker, $state->outcome->winner);
+        self::assertSame(EndCause::LeaderDamagedWithoutLife, $state->outcome->cause);
+        self::assertSame('9.2.1.1', $state->outcome->cause->rule());
+        self::assertTrue($state->seat(1 - $attacker)->leaderDamagedWithoutLife);
+        self::assertSame(0, BattleGames::lifeOf($state, 1 - $attacker));
+        self::assertNull($state->pending);
+        self::assertNull(SetupGames::referee()->offer($game));
+        self::assertSame([], GameStateInvariants::violations($state));
+        foreach ([0, 1] as $seat) {
+            $ruling = SetupGames::referee()->answer($game, $seat, 'end_main_phase');
+            self::assertFalse($ruling->verdict->isAccepted());
+            self::assertSame('9.2.1.1', $ruling->verdict->rule);
+        }
+        self::assertSame(SetupGames::bytes($state), SetupGames::bytes(SetupGames::referee()->replay($game->log)));
     }
 
     private function oneStep(GameState $state): GameState

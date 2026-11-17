@@ -72,19 +72,28 @@ final class PhasesTest extends TestCase
         self::assertCount(2, $after->seat(0)->donsIn(DonState::Active), 'one already active, one placed on turn 1');
     }
 
-    /** 1.3.2 — an empty deck draws nothing and does not throw; 6.3.1 — the first player's first turn draws nothing. */
-    public function test_the_draw_phase_draws_one_except_from_an_empty_deck_or_on_the_first_players_first_turn(): void
+    /**
+     * 6.3.1 — the active seat draws one, except the first player on its first turn. An empty deck is never met here:
+     * it is a defeat the rule processing reads before every step (9.2.1.2), so a Draw phase reached on one is that
+     * processing skipped, and `Move/Draw` throws.
+     */
+    public function test_the_draw_phase_draws_one_except_on_the_first_players_first_turn(): void
     {
-        $seat = $this->board()->seat(0);
-        self::assertSame(2, DrawPhase::drawOne($seat)->zone(ZoneKind::Hand)->count());
-        $empty = $seat->withZone(new CardZone(ZoneKind::Deck));
-        self::assertSame($empty->toArray(), DrawPhase::drawOne($empty)->toArray());
+        $second = $this->board()->withTurn(4, 0, Phase::Draw);
+        $drawn = (new DrawPhase())->next($second);
+        self::assertNotNull($drawn);
+        self::assertSame(Phase::Don, $drawn->phase);
+        self::assertSame(2, $drawn->seat(0)->zone(ZoneKind::Hand)->count());
+        self::assertSame(1, $drawn->seat(0)->zone(ZoneKind::Deck)->count());
 
         $first = $this->board()->withFirstPlayer(0)->withTurn(1, 0, Phase::Draw);
         $after = (new DrawPhase())->next($first);
         self::assertNotNull($after);
         self::assertSame(Phase::Don, $after->phase);
         self::assertSame($first->seat(0)->toArray(), $after->seat(0)->toArray());
+
+        $this->expectException(\LogicException::class);
+        (new DrawPhase())->next($this->board()->withTurn(4, 1, Phase::Draw));
     }
 
     public function test_the_two_readings_of_the_first_turn(): void

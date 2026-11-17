@@ -99,7 +99,10 @@ final class BattleGames
         return PlayGames::answer($declared, 'attack_target:' . $target);
     }
 
-    /** One Main phase of the test policy: every active DON!! to the Leader, the Leader attacks the Leader, the end. */
+    /**
+     * One Main phase of the test policy: every active DON!! to the Leader, the Leader attacks the Leader, the end —
+     * unless the attack ended the game (9.2.1.1).
+     */
     public static function aggressiveTurn(LiveGame $game): LiveGame
     {
         $seat = self::active($game);
@@ -116,7 +119,7 @@ final class BattleGames
             $game = self::attack($game, $leader, sprintf('s%d-c00', 1 - $seat));
         }
 
-        return PlayGames::answer($game, 'end_main_phase');
+        return null === $game->state->outcome ? PlayGames::answer($game, 'end_main_phase') : $game;
     }
 
     public static function lifeOf(GameState $state, int $seat): int

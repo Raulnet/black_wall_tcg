@@ -7,6 +7,7 @@ namespace App\Tests\Plugin\OnePieceCardGame\Game\Turn;
 use App\Plugin\OnePieceCardGame\Game\Fact\FactLog;
 use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
 use App\Plugin\OnePieceCardGame\Game\State\DonState;
+use App\Plugin\OnePieceCardGame\Game\State\EndCause;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\GameStateInvariants;
 use App\Plugin\OnePieceCardGame\Game\State\Phase;
@@ -105,32 +106,31 @@ final class TurnTest extends TestCase
         );
     }
 
-    /** 6.3.1, 4.5.2, 1.3.2 — once a deck is empty, its Draw phase draws nothing, and the turns go on: no throw. */
-    public function test_the_turns_go_on_past_an_empty_deck_without_throwing(): void
+    /**
+     * 9.2.1.2, 1.2.2.2 — « n'a plus de cartes dans son deck »: the deck that the Draw phase empties ends the game for
+     * its owner at the very next step (9.1.2), in that same turn, before its DON!! phase places anything — never at a
+     * later draw that would fail. The opponent wins (1.2.1). Until fiche 2.6 the turns went on past an empty deck.
+     */
+    public function test_the_draw_that_empties_a_deck_ends_the_game_for_its_owner(): void
     {
         $game = TurnGames::setUp(5, TurnGames::ROBIN, TurnGames::KOALA);
-        $longest = max(array_map(
-            static fn (int $seat): int => $game->state->seat($seat)->zone(ZoneKind::Deck)->count(),
-            [0, 1],
-        ));
-
-        $hands = [];
-        for ($turn = 1; $turn <= 2 * $longest + 6; ++$turn) {
+        for ($turn = 1; $turn <= 200 && null === $game->state->outcome; ++$turn) {
             $game = TurnGames::endMainPhase($game);
             self::assertSame([], GameStateInvariants::violations($game->state));
-            if (0 === $game->state->seat(0)->zone(ZoneKind::Deck)->count()) {
-                $hands[] = $game->state->seat(0)->zone(ZoneKind::Hand)->count();
-            }
         }
 
-        foreach ($game->state->seats as $seat) {
-            self::assertSame(0, $seat->zone(ZoneKind::Deck)->count());
-            self::assertCount(10, $seat->donsIn(DonState::Active));
-        }
-        self::assertCount(1, array_unique($hands), 'an empty deck draws nothing: the hand stops growing');
-        self::assertNull($game->state->outcome, 'no defeat here: the empty deck is fiche 2.6');
-        self::assertSame(RequestKind::Main, $game->state->pending?->kind);
-        self::assertSame(SetupGames::bytes($game->state), SetupGames::bytes(SetupGames::referee()->replay($game->log)));
+        $state = $game->state;
+        $loser = $state->activeSeat;
+        self::assertNotNull($loser);
+        self::assertNotNull($state->outcome);
+        self::assertSame(EndCause::EmptyDeck, $state->outcome->cause);
+        self::assertSame('9.2.1.2', $state->outcome->cause->rule());
+        self::assertSame(1 - $loser, $state->outcome->winner);
+        self::assertSame(0, $state->seat($loser)->zone(ZoneKind::Deck)->count());
+        self::assertGreaterThan(0, $state->seat(1 - $loser)->zone(ZoneKind::Deck)->count());
+        self::assertSame(Phase::Don, $state->phase, 'the end comes right after the draw, before the DON!! phase');
+        self::assertNull($state->pending);
+        self::assertSame(SetupGames::bytes($state), SetupGames::bytes(SetupGames::referee()->replay($game->log)));
     }
 
     /**

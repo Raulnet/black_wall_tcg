@@ -19,6 +19,8 @@ use App\Plugin\OnePieceCardGame\Game\Battle\LeaderDamage;
 use App\Plugin\OnePieceCardGame\Game\Card\ArtefactFiles;
 use App\Plugin\OnePieceCardGame\Game\Card\CompiledTexts;
 use App\Plugin\OnePieceCardGame\Game\Card\PrintedCards;
+use App\Plugin\OnePieceCardGame\Game\End\ConcessionApplier;
+use App\Plugin\OnePieceCardGame\Game\End\RuleProcessing;
 use App\Plugin\OnePieceCardGame\Game\Fact\ComposedFactApplier;
 use App\Plugin\OnePieceCardGame\Game\GiveDon\GiveDonApplier;
 use App\Plugin\OnePieceCardGame\Game\GiveDon\GiveDonSource;
@@ -54,7 +56,8 @@ use App\Plugin\OnePieceCardGame\Game\Turn\TurnEffects;
  * `LegalActionSource`s. No service container (the Draft has no `services.yaml` entry): plain construction.
  *
  * Written today: the setup (5.2.1), the turn (6.2 → 6.6), and in its Main phase playing a card with its payment (6.5.3,
- * 2.7), giving DON!! (6.5.5) and the battle with no effect (7.1) beside the end of the phase (6.5.2.1).
+ * 2.7), giving DON!! (6.5.5) and the battle with no effect (7.1) beside the end of the phase (6.5.2.1); the rule
+ * processing and its two defeats (9.1, 9.2.1), run by `Advance` before every step; conceding (1.2.3).
  */
 #[Draft]
 final class DraftRules
@@ -74,8 +77,9 @@ final class DraftRules
                 new GiveDonApplier(),
                 new PlayApplier($playable, $cost),
                 new BattleApplier(),
+                new ConcessionApplier(),
             ),
-            new Advance([
+            new Advance(new RuleProcessing(), [
                 new ShuffleAndDesignate(),
                 new OpeningHands(),
                 new LifeAndFirstTurn($cards),

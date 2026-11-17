@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Plugin\OnePieceCardGame\Game;
 
+use App\Plugin\OnePieceCardGame\Game\Fact\Fact;
 use App\Plugin\OnePieceCardGame\Game\Fact\FactApplier;
+use App\Plugin\OnePieceCardGame\Game\Fact\FactKind;
 use App\Plugin\OnePieceCardGame\Game\Fact\FactLog;
 use App\Plugin\OnePieceCardGame\Game\Play\PaymentGestures;
 use App\Plugin\OnePieceCardGame\Game\Procedure\Advance;
@@ -28,6 +30,9 @@ use App\Plugin\OnePieceCardGame\Game\State\GameState;
  *    buffer changes, and a fact is recorded only when the payment is made.
  * 4. **`replay()`** rebuilds a state from a log alone: the origin advanced, then each fact judged again against the
  *    offer of the state it was recorded on, applied, and advanced.
+ * 5. **`concede()`** (1.2.3) is the one fact that comes from OUTSIDE the offer: either seat, at any time, whatever is
+ *    pending. It is recorded like the others; `replay()` lets a fact without `answers` through only when it is a
+ *    `concede`, which the rules refuse on a game over — so the door it opens is that one fact, and no other.
  *
  * <a id="avancer"></a>
  * **« Avancer » lives in `Procedure/`**, not in a fact: no seat decides a shuffle, a draw or the Life. The steps are
@@ -70,10 +75,37 @@ final readonly class Referee
         return new Ruling($verdict, $gesture ?? $game->record(ActionFact::of($seat, $verdict->action), $this->rules));
     }
 
+    /**
+     * 1.2.3, 1.2.4 — a seat concedes: its `concede` fact recorded and applied, the game over, the opponent the winner.
+     * Any seat, asked or not; a payment in progress is lost with no fact (ADR 0224). A game already over refuses it
+     * (`\DomainException`, the rule of its end).
+     */
+    public function concede(LiveGame $game, int $seat): LiveGame
+    {
+        $outcome = $game->state->outcome;
+        if (null !== $outcome) {
+            throw new \DomainException(sprintf(
+                'The game is over (%s): seat %d cannot concede it.',
+                $outcome->cause->rule(),
+                $seat,
+            ));
+        }
+
+        return (new LiveGame($game->state, new PaymentBuffer(), $game->log))
+            ->record(new Fact($seat, FactKind::Concede), $this->rules);
+    }
+
     public function replay(FactLog $log): GameState
     {
         $state = $this->rules->advance($log->origin);
         foreach ($log->facts as $position => $fact) {
+            if (null === $fact->answers && FactKind::Concede !== $fact->kind) {
+                throw new \DomainException(sprintf(
+                    'Fact %d answers no offer and is not a concession: only conceding comes from outside the '
+                    . 'offer (1.2.3).',
+                    $position,
+                ));
+            }
             if (null !== $fact->answers) {
                 $verdict = $this->sources->judge(new LiveGame($state), $fact->seat, $fact->answers);
                 if (!$verdict->isAccepted()) {

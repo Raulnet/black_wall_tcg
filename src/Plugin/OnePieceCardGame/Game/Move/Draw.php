@@ -15,8 +15,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * The hand is unordered (3.4.2); the state keeps an order anyway, the order of the draws, each new card last.
  *
  * A draw from a deck that holds fewer than X cards THROWS: this class moves cards, it does not judge what is possible.
- * The caller does — the Draw phase does not draw from an empty deck (1.3.2, `Turn/DrawPhase`), and the empty deck is a
- * defeat checked by the rule processing (9.2.1.2, fiche 2.6).
+ * The caller does — the Draw phase never meets an empty deck, since the empty deck is a defeat the rule processing
+ * reads before every step (9.2.1.2, `End/RuleProcessing`): a throw here is that processing skipped, a defect.
  */
 #[Draft]
 final class Draw

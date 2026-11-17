@@ -45,6 +45,7 @@ une classe qui le porte.
 | `Game/Policy/` | le contrat d'une politique de siège CPU et `random_legal` ([Jouer une partie](#jouer-une-partie)) |
 | `Game/Run/`, `Game/Console/` | une partie jouée en mémoire, sa trace, et la commande `onepiece:game:draft` ([Jouer une partie](#jouer-une-partie)) |
 | `Game/Battle/` | le combat en cinq étapes, `7.1`, et la lecture de la puissance ([Le combat](#combat)) |
+| `Game/End/` | le traitement des règles et ses deux défaites, `9.1`, `9.2.1`, et l'abandon, `1.2.3` ([La fin de partie](#fin-de-partie)) |
 
 ## Comment l'état est fait
 
@@ -68,7 +69,7 @@ une classe qui le porte.
   fonction de plus. Aucune projection ici.
 - **Un seul événement est gardé pour une règle qui le lit plus tard** : un dégât infligé à un Leader sans Vie
   (`SeatState::$leaderDamagedWithoutLife`, écrit seulement vrai), que le traitement des règles lit (`9.2.1.1`)
-  ([Le combat](#le-degat-sans-vie)).
+  ([Le combat](#le-degat-sans-vie), [La fin de partie](#traitement-des-regles)).
 - **Les places à remplir** sont posées vides et typées : les effets en cours (fiche 3.1). La demande en attente a sa
   forme ([Les demandes](#demandes)) ; ce sont les fiches de règle qui l'écrivent.
 
@@ -271,8 +272,8 @@ la forme de la demande :
 
 - **Le refus cite la règle de la demande**, pas celle qui a écarté un geste précis : une offre sait ce qu'elle offre,
   pas pourquoi elle a laissé un geste dehors (un combat au premier tour, `6.5.6.1`, se refuse par `6.5.2`).
-- **L'abandon (`1.2.3`) se fait « à tout moment »**, par l'un ou l'autre siège : il n'est l'action d'aucune demande, et
-  sa place est une question ouverte.
+- **L'abandon (`1.2.3`) n'est l'action d'aucune demande** : il a son entrée propre dans la boucle, hors de l'offre
+  ([L'abandon](#abandon)).
 
 ## La boucle
 
@@ -291,6 +292,7 @@ la forme de la demande :
 4. `replay(suite)` — l'origine avancée, puis chaque fait **rejugé** contre l'offre de l'état sur lequel il a été
    enregistré, appliqué et avancé : le même état, octet pour octet. `rewind(partie, k)` rejoue les k premiers faits ;
    après zéro fait, c'est la première demande, jamais l'origine nue.
+5. `concede(partie, siège)` — l'abandon, le seul fait qui ne vient d'aucune offre ([L'abandon](#abandon)).
 
 Une réponse qu'aucune ligne d'`ActionFact` ne traduit encore lève en nommant sa règle : c'est la fiche qui l'offre qui
 l'écrit. Un geste du tampon n'y a jamais de ligne ([ADR 0224](../../../../../docs/adr/0224-le-moteur-one-piece-n-enregistre-pas-un-mouvement-de-don-le-fait-enregistre-est-le-jeu-avec-son-paiement.md)).
@@ -370,7 +372,7 @@ joueur ; finir la phase Principale mène, par les pas imposés, à la demande `m
 | règle | où | ce qui se passe |
 |---|---|---|
 | `6.2` | `RefreshPhase` (procédure) | dans l'ordre imprimé : `6.2.1` et `6.2.2` (deux places nommées), puis `6.2.3` — les DON!! données au Leader ou aux Personnages du joueur actif reviennent **épuisées** en zone de Coût —, puis `6.2.4` — tout ce qui est épuisé dans ses zones du Leader, de Personnage, de Lieu et de Coût se redresse, ces DON!! comprises |
-| `6.3.1` | `DrawPhase` (procédure) | le joueur actif pioche une carte, sauf le premier joueur à son premier tour ; un deck vide ne pioche rien ([plus bas](#deck-vide)) |
+| `6.3.1` | `DrawPhase` (procédure) | le joueur actif pioche une carte, sauf le premier joueur à son premier tour ; elle ne rencontre jamais un deck vide ([plus bas](#deck-vide)) |
 | `6.4` | `DonPhase` (procédure) | deux DON!! du deck DON!! passent redressées en zone de Coût (`3.9.3`), une au premier tour du premier joueur, ce qui reste quand le deck DON!! s'épuise (`6.4.2`, `6.4.3`) ; les premières dans l'ordre des identités. L'entrée en phase Principale appelle `6.5.1` |
 | `6.5.2` | `MainRequest` (procédure) | toute phase Principale sans demande ni combat pose la demande `main` au joueur actif — à l'entrée de la phase, et après chaque action résolue |
 | `6.5.2.1` | `EndMainPhaseSource`, `TurnApplier` | « Fin de la phase Principale », toujours offerte, à côté des autres actions de phase Principale ([Jouer une carte](#jouer)) : le fait `end_main_phase` fait passer en phase de Fin |
@@ -394,10 +396,10 @@ qu'aucune règle ne donne un tour de plus.
 
 <a id="deck-vide"></a>
 
-**Une pioche sur un deck vide n'a pas lieu** (`1.3.2`) : la phase de Pioche passe sans carte et sans lever. Le deck vide
-est une condition de défaite (`1.2.1.1.2`, `9.2.1.2`) que le traitement des règles vérifie — la fiche 2.6 —, en lisant
-`SeatState::zone(ZoneKind::Deck)->count()` à zéro ; une fois écrit, il clôt la partie dès que la dernière carte est
-piochée (`9.1.2`). `Move/Draw` lève toujours sur un deck trop court : c'est l'appelant qui sait ce qui est possible.
+**La phase de Pioche ne rencontre jamais un deck vide** : le deck vide est une défaite (`9.2.1.2`) que le traitement
+des règles lit avant chaque pas, si bien que la partie finit dès que la dernière carte est piochée
+([La fin de partie](#deux-defaites)). `DrawPhase` n'a donc pas de branche « ne rien piocher » : `Move/Draw` lève
+toujours sur un deck trop court, et une pioche sur un deck vide serait le traitement des règles sauté, un défaut dit.
 
 ## Donner des DON!!
 
@@ -518,7 +520,56 @@ la valeur dérivée ; rien n'est stocké.
 l'ajoute à sa main, face cachée — sauf si elle porte un `[Déclenchement]` à activer : la demande `trigger` est alors
 posée à son propriétaire, `about` = cette carte, qui reste sur la Vie jusqu'à la réponse. **Sans Vie** au moment où le
 dégât est déterminé (`7.1.4.1.1.1`), rien ne bouge et le siège garde l'événement, `SeatState::$leaderDamagedWithoutLife`,
-que le traitement des règles (fiche 2.6) lit comme la condition de défaite de `9.2.1.1`. Le combat ne déclare aucune fin.
+que le traitement des règles lit comme la condition de défaite de `9.2.1.1` ([La fin de partie](#deux-defaites)). Le
+combat ne déclare aucune fin.
+
+## La fin de partie
+
+<a id="fin-de-partie"></a>
+
+`9` et `1.2`, sous `Game/End/`.
+
+<a id="traitement-des-regles"></a>
+
+**Le traitement des règles** (`End/RuleProcessing`, `9.1`) est une `Procedure` que `Advance` reçoit à part et applique
+**en tête de chaque pas, avant de regarder la demande en attente** : « résolu immédiatement […] même si d'autres actions
+sont en train d'être effectuées » (`9.1.2`). Un fait qui laisse une demande **et** une condition de défaite clôt donc la
+partie sans que la demande soit servie, et aucun pas imposé n'est fait sur une partie perdue. Comme `AdvancingRules`
+avance après chaque fait, le traitement passe aussi après chaque fait appliqué.
+
+<a id="deux-defaites"></a>
+
+**Les deux défaites** (`9.2.1`), lues sur chaque siège à chaque traitement, dans l'ordre du règlement :
+
+| règle | ce qui se lit | qui gagne |
+|---|---|---|
+| `9.2.1.1`, `1.2.2.1`, `7.1.4.1.1.1` | `SeatState::$leaderDamagedWithoutLife` à vrai : son Leader a subi un dégât sans carte de Vie | l'adversaire — l'attaquant, sans effet de carte |
+| `9.2.1.2`, `1.2.2.2` | son deck vide : « n'a plus de cartes dans son deck », **dès** qu'il l'est, jamais à une pioche manquée | l'adversaire |
+
+Un siège qui remplit les deux perd une fois, par la première. **Les deux sièges en défaite au même traitement**
+(« ces joueurs perdent la partie ») est une fin **sans vainqueur** (`GameOutcome::$winner` à `null`) : une lecture, le
+règlement ne nommant « match nul » que pour une boucle sans fin (`11.1.1.1`). Deux causes différentes au même
+traitement n'ont pas de forme dans `GameOutcome` (une cause) et n'arrivent pas sans effet de carte : elles lèvent.
+
+<a id="partie-finie"></a>
+
+**Une partie finie** porte `GameState::$outcome` — le vainqueur ou `null`, la cause (`EndCause`, chaque valeur citant
+sa règle) ; son tour est `GameState::$turn`, qu'aucun pas ne bouge plus. Elle n'a **plus de demande** (la fin la
+remplace), n'offre **aucune action**, `Advance` n'y fait plus aucun pas ; `judge()` refuse toute réponse par la règle de
+sa fin, et `AdvancingRules` refuse tout fait de la même règle — un abandon compris. `GameStateInvariants` refuse une
+partie finie qui demande encore.
+
+<a id="abandon"></a>
+
+**L'abandon** (`1.2.3`, `1.2.4`) : « à tout moment », par l'un ou l'autre siège, interrogé ou non. Il n'est la réponse
+d'aucune demande, donc il n'est pas dans l'offre : `Referee::concede(partie, siège)` enregistre le fait `concede` (sans
+`answers`, ne désignant rien), que `End/ConcessionApplier` applique — le siège perd, l'adversaire gagne, la demande
+disparaît. Un tampon de paiement ouvert est perdu, sans fait
+([ADR 0224](../../../../../docs/adr/0224-le-moteur-one-piece-n-enregistre-pas-un-mouvement-de-don-le-fait-enregistre-est-le-jeu-avec-son-paiement.md)).
+**Le rejeu n'ouvre que cette porte** : `replay()` rejuge contre l'offre tout fait qui porte `answers`, et refuse un fait
+sans `answers` qui n'est pas un `concede` ; un `concede` qui porterait `answers` est refusé par sa règle, comme un
+abandon d'une partie finie. Aucune carte ne le lit : aucun effet ne le force ni ne le remplace.
+
 ## Jouer une partie
 
 <a id="jouer-une-partie"></a>
@@ -599,4 +650,5 @@ faits —, les faits par genre et par tour, les DON!! données et les cartes au 
 - jouer une carte, ses faits et ses gestes de tampon par tour : la fiche [E5/2.3](../../../../../docs/tasks/one-piece/E5-moteur/2.3-jouer-une-carte-en-la-payant.md#mesures) ;
 - une partie jouée par `random_legal`, ses deux tirages, la trace et le débit : la fiche [E5/4.1](../../../../../docs/tasks/one-piece/E5-moteur/4.1-onepiece-game-draft.md#mesures) ;
 - le combat, ses faits et les tours avant qu'une Vie tombe à zéro : la fiche [E5/2.5](../../../../../docs/tasks/one-piece/E5-moteur/2.5-le-combat-en-cinq-etapes.md#mesures) ;
+- des parties jouées de la mise en place à la défaite, leurs causes et leurs tours : la fiche [E5/2.6](../../../../../docs/tasks/one-piece/E5-moteur/2.6-le-traitement-des-regles-et-les-deux-defaites.md#mesures) ;
 - l'avancement du moteur : le [README de l'étape](../../../../../docs/tasks/one-piece/E5-moteur/README.md), jamais ici.

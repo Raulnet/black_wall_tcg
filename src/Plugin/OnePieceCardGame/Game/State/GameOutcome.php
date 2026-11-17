@@ -9,8 +9,10 @@ use App\Plugin\OnePieceCardGame\Game\Draft;
 /**
  * How a game ended (1.2): the winning seat and the cause.
  *
- * The winner is null when nobody wins — the draw of 11.1.1.1, or two players meeting a defeat condition at the same
- * rule processing (9.2.1, « ces joueurs perdent »). Which of these the rule processing writes is fiche 2.6's.
+ * The winner is the opponent of the seat that loses (1.2.1). It is null when nobody wins: two players meeting a
+ * defeat condition at the same rule processing (9.2.1, « ces joueurs perdent », `End/RuleProcessing`), or the draw of
+ * 11.1.1.1, the only « match nul » the rulebook names. The turn of the end is `GameState::$turn`, which no step moves
+ * once the game is over: it is not stored twice.
  */
 #[Draft]
 final readonly class GameOutcome

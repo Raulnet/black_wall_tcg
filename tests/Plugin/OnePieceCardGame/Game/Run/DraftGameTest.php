@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Plugin\OnePieceCardGame\Game\Run;
 
 use App\Plugin\OnePieceCardGame\Game\Card\ArtefactFiles;
+use App\Plugin\OnePieceCardGame\Game\Fact\FactLog;
 use App\Plugin\OnePieceCardGame\Game\Policy\CpuAnswers;
 use App\Plugin\OnePieceCardGame\Game\Policy\PolicyAnswer;
 use App\Plugin\OnePieceCardGame\Game\Policy\PolicyChance;
@@ -18,6 +19,7 @@ use App\Plugin\OnePieceCardGame\Game\Run\EndKind;
 use App\Plugin\OnePieceCardGame\Game\Run\GameLimits;
 use App\Plugin\OnePieceCardGame\Game\State\EndCause;
 use App\Plugin\OnePieceCardGame\Game\State\GameOutcome;
+use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\GameStateInvariants;
 use App\Tests\Plugin\OnePieceCardGame\Game\Play\PlayGames;
 use App\Tests\Plugin\OnePieceCardGame\Game\Setup\SetupGames;
@@ -31,6 +33,7 @@ use PHPUnit\Framework\TestCase;
 final class DraftGameTest extends TestCase
 {
     private const string KOALA = 'koala_hand_cream_11_10_2026';
+    private const string KAIDO = 'purple_kaido_shimomon_11_12_2026';
 
     /** @return iterable<string, array{PolicyName}> */
     public static function policies(): iterable
@@ -120,6 +123,43 @@ final class DraftGameTest extends TestCase
         self::assertSame(1, $result->end->winner);
         self::assertSame('1.2.3', $result->end->rule);
         self::assertStringContainsString('le siège 1 gagne', $result->end->describe());
+    }
+
+    /**
+     * The milestone of E5: a whole game, with no card effect, played from the setup to the defeat (9.2.1.1) under the
+     * default policy. Its trace is the same bytes twice, and its log ALONE — read back from the trace — replays to the
+     * final state of the trace, winner included, byte for byte.
+     */
+    public function test_a_game_plays_to_its_defeat_and_its_trace_replays_to_the_same_final_state(): void
+    {
+        $limits = new GameLimits(200);
+        $result = static fn (): DraftResult => self::draft()->play(
+            SetupGames::origin(7, self::KOALA, self::KAIDO),
+            [self::policy(), self::policy()],
+            $limits,
+        );
+        $trace = static fn (): string => (new DraftTrace(
+            7,
+            [self::KOALA, self::KAIDO],
+            [PolicyName::default(), PolicyName::default()],
+            $limits,
+            $result(),
+        ))->json();
+        $played = $result();
+
+        self::assertSame(EndKind::Outcome, $played->end->kind, $played->end->describe());
+        self::assertSame('9.2.1.1', $played->end->rule);
+        self::assertNotNull($played->game->state->outcome);
+        self::assertSame($played->game->state->outcome->winner, $played->end->winner);
+        self::assertSame([], GameStateInvariants::violations($played->game->state));
+        self::assertSame($trace(), $trace());
+
+        $data = json_decode($trace(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($data);
+        $final = GameState::fromArray($data['final']['state']);
+        $replayed = SetupGames::referee()->replay(FactLog::fromArray($data['log']));
+        self::assertSame(SetupGames::bytes($final), SetupGames::bytes($replayed));
+        self::assertSame(SetupGames::bytes($played->game->state), SetupGames::bytes($replayed));
     }
 
     /** An action of the offer refused by the referee is a DEFECT: the game stops with the rule, never retries. */

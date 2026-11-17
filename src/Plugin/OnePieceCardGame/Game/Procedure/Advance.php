@@ -11,6 +11,11 @@ use App\Plugin\OnePieceCardGame\Game\State\GameState;
  * « Avancer » — what the engine does between two answers: it applies the imposed steps (`Procedure`) one after the
  * other until a request is pending, the game is over, or no step applies any more.
  *
+ * <a id="le-traitement-des-regles"></a>
+ * **The rule processing comes first, at every step, before the pending request is even looked at** (9.1.2: « résolu
+ * immédiatement […] même si d'autres actions sont en train d'être effectuées »): a state a fact left with a request
+ * AND a defeat condition ends there, the request never served; no imposed step is taken on a game that is lost.
+ *
  * <a id="au-repos"></a>
  * - **At rest** (a request pending, or an outcome) it changes nothing: advancing twice is advancing once, so it can be
  *   called before and after every fact (`AdvancingRules`) without changing what a replay rebuilds.
@@ -27,7 +32,7 @@ final readonly class Advance
     private array $procedures;
 
     /** @param iterable<Procedure> $procedures */
-    public function __construct(iterable $procedures)
+    public function __construct(private Procedure $ruleProcessing, iterable $procedures)
     {
         $this->procedures = array_values([...$procedures]);
     }
@@ -35,7 +40,15 @@ final readonly class Advance
     public function advance(GameState $state): GameState
     {
         for ($steps = 0; $steps < self::LIMIT; ++$steps) {
-            if (null !== $state->pending || null !== $state->outcome) {
+            if (null !== $state->outcome) {
+                return $state;
+            }
+            $processed = $this->ruleProcessing->next($state);
+            if (null !== $processed) {
+                $state = $processed;
+                continue;
+            }
+            if (null !== $state->pending) {
                 return $state;
             }
             $next = $this->step($state);
