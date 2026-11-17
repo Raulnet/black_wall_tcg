@@ -23,8 +23,10 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *
  * <a id="la-categorie"></a>
  * **The category**: `leader` (the Leader area), `character` (the Character area), `leader_or_character` or the pair
- * `leader`, `character` (both), `stage` (the Stage area), `don_card` (the seat's own DON!! of the cost area — a DON!!
- * given is neither active nor rested, 4.4.2, and is not designated). An anaphora (`pronoun` with `refersTo`) designates
+ * `leader`, `character` (both), `stage` (the Stage area), `card` — « your [Monkey.D.Luffy] cards » — the three areas
+ * (a card of the field, fiche 3.6.5: what an effect in progress applies to never follows a card off the field, 3.1.6,
+ * so « cards » of the hand are not read), `don_card` (the seat's own DON!! of the cost area — a DON!! given is
+ * neither active nor rested, 4.4.2, and is not designated). An anaphora (`pronoun` with `refersTo`) designates
  * what the selector it names designated earlier in the same resolution, still on the field.
  *
  * <a id="combien"></a>
@@ -44,6 +46,7 @@ final readonly class FieldTargets
         'leader_or_character' => [ZoneKind::Leader, ZoneKind::Character],
         'leader,character' => [ZoneKind::Leader, ZoneKind::Character],
         'stage' => [ZoneKind::Stage],
+        'card' => [ZoneKind::Leader, ZoneKind::Character, ZoneKind::Stage],
     ];
 
     public function __construct(private CardFilters $filters)

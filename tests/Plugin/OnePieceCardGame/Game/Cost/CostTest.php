@@ -16,6 +16,7 @@ use App\Plugin\OnePieceCardGame\Game\Resolve\Conditions;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EffectActivation;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EffectCheck;
 use App\Plugin\OnePieceCardGame\Game\Resolve\Interference;
+use App\Plugin\OnePieceCardGame\Game\Resolve\KoGuards;
 use App\Plugin\OnePieceCardGame\Game\State\DonState;
 use App\Plugin\OnePieceCardGame\Game\State\EffectOutcome;
 use App\Plugin\OnePieceCardGame\Game\State\Orientation;
@@ -268,7 +269,7 @@ final class CostTest extends TestCase
         $texts = new ArtefactFiles();
         $plan = new CostPlan($corpus);
         $check = new EffectCheck(new Conditions($corpus), new EffectActivation($texts));
-        $effects = new ActivatedEffects($texts, $check, new Interference($texts), $plan);
+        $effects = new ActivatedEffects($texts, $check, new Interference($texts, new KoGuards($texts)), $plan);
 
         $unoffered = (new UnofferedActivations($texts, $effects))->inPlay($game->state, 0);
 

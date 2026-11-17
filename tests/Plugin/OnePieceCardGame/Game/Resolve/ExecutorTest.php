@@ -99,8 +99,9 @@ final class ExecutorTest extends TestCase
     }
 
     /**
-     * OP09-081 « Your [On Play] effects are negated. »: Caribou played beside it is SKIPPED in full (8.2.1.1 is not
-     * written) — and the same Leader does not touch the OPPONENT's `[On Play]`, which « your » does not name.
+     * OP09-081 « Your [On Play] effects are negated. »: Caribou played beside it is NOT ACTIVATED, by the rule
+     * (8.2.1.1, fiche 3.6.5) — and the same Leader does not touch the OPPONENT's `[On Play]`, which « your » does not
+     * name.
      */
     public function test_a_negation_in_play_skips_its_seat_s_on_play_and_only_them(): void
     {
@@ -112,8 +113,7 @@ final class ExecutorTest extends TestCase
         self::assertSame(RequestKind::Main, $done->state->pending?->kind);
         self::assertSame($hand - 1, $done->state->seat(0)->zone(ZoneKind::Hand)->count(), 'nothing trashed');
         self::assertSame([['seat' => 0, 'card' => $caribou, 'number' => 'OP11-083', 'effect' => 't1',
-            'window' => 'on_play', 'status' => 'skipped', 'cause' => 'moteur',
-            'missing' => 'invalidation (`negate`) en jeu', 'node' => 'OP09-081 t0']], $this->outcomes($done));
+            'window' => 'on_play', 'status' => 'not_activated', 'missing' => '8.2.1.1']], $this->outcomes($done));
 
         [$other, $sanji] = ResolveGames::inHand(ResolveGames::atTurnFive(ResolveGames::ROBIN, ResolveGames::TEACH), 0, 'OP17-082');
         self::assertSame(RequestKind::Target, ResolveGames::play($other, $sanji)->state->pending?->kind);

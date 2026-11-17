@@ -25,12 +25,18 @@ use App\Plugin\OnePieceCardGame\Game\Request\Identities;
  * exactly as a keyword the card carries. It is an effect in progress like the others — the same durations, the same
  * end when its card leaves its area (3.1.6) —, so it is this class and not a neighbouring form.
  *
+ * **A window negated, a verb forbidden** (`negate`, `cannot`, fiche 3.6.5) carry their name the same way — the window
+ * (`on_play`, written `window`) or the verb (`attack`, written `verb`) in place of the keyword.
+ *
  * **From where**: the identity of the card whose effect it is (`sourceCard`, never a card number) and the identifier
  * of that effect in its artefact (`sourceEffect`, `t0.i1`).
  */
 #[Draft]
 final readonly class Modification
 {
+    /** What carries a NAME and no amount (`key()`: its state key). */
+    private const array NAMED = [ModifiedValue::Keyword, ModifiedValue::Negate, ModifiedValue::Cannot];
+
     public function __construct(
         public ModifiedValue $modifies,
         public string $sourceCard,
@@ -39,9 +45,9 @@ final readonly class Modification
         public ?string $count = null,
         public ?string $keyword = null,
     ) {
-        $granted = ModifiedValue::Keyword === $modifies;
+        $granted = in_array($modifies, self::NAMED, true);
         if ($granted && ('' === (string) $keyword || null !== $amount || null !== $count)) {
-            throw new \InvalidArgumentException('A keyword granted names the keyword, and nothing else (10.1).');
+            throw new \InvalidArgumentException('A keyword, a window negated, a verb forbidden is named alone.');
         }
         if (!$granted && (null !== $keyword || (null === $amount) === (null === $count))) {
             throw new \InvalidArgumentException('A modification has an amount or a Count, exactly one of the two.');
@@ -61,7 +67,7 @@ final readonly class Modification
         $data = ['source' => ['card' => $this->sourceCard, 'effect' => $this->sourceEffect],
             'modifies' => $this->modifies->value];
         if (null !== $this->keyword) {
-            return $data + ['keyword' => $this->keyword];
+            return $data + [self::key($this->modifies) => $this->keyword];
         }
 
         return $data + (null === $this->count ? ['amount' => $this->amount] : ['count' => $this->count]);
@@ -72,12 +78,12 @@ final readonly class Modification
     {
         $source = ArrayReader::array($data, 'source');
         $modifies = ModifiedValue::from(ArrayReader::string($data, 'modifies'));
-        if (ModifiedValue::Keyword === $modifies) {
+        if (in_array($modifies, self::NAMED, true)) {
             return new self(
                 $modifies,
                 ArrayReader::string($source, 'card'),
                 ArrayReader::string($source, 'effect'),
-                keyword: ArrayReader::string($data, 'keyword'),
+                keyword: ArrayReader::string($data, self::key($modifies)),
             );
         }
         if (array_key_exists('amount', $data) === array_key_exists('count', $data)) {
@@ -91,5 +97,15 @@ final readonly class Modification
             array_key_exists('amount', $data) ? ArrayReader::int($data, 'amount') : null,
             array_key_exists('count', $data) ? ArrayReader::string($data, 'count') : null,
         );
+    }
+
+    /** The state key of the name: the keyword granted, the window negated, the verb forbidden. */
+    private static function key(ModifiedValue $modifies): string
+    {
+        return match ($modifies) {
+            ModifiedValue::Negate => 'window',
+            ModifiedValue::Cannot => 'verb',
+            default => 'keyword',
+        };
     }
 }

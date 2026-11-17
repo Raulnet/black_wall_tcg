@@ -57,12 +57,22 @@ final class StaticCoverageTest extends TestCase
         self::assertNotNull($unread[0]->text);
     }
 
-    public function test_a_replacement_is_never_executable(): void
+    /**
+     * Fiche 3.6.5 — a replacement of a K.O. is executable when `KoGuards` reads it and `KoReplacements` applies its
+     * action: OP17-015's « … you may K.O. this Character instead » is; OP17-095's « … place 3 cards from your trash at
+     * the bottom of your deck in any order instead » is not, named.
+     */
+    public function test_a_replacement_of_a_ko_is_executable_when_its_action_is_applied(): void
     {
-        $missing = array_map(static fn ($remainder): string => $remainder->missing, self::coverage()->card('OP17-015')
-            ->remainders);
+        $missing = array_map(
+            static fn ($remainder): string => $remainder->effect . ' ' . $remainder->missing,
+            self::coverage()->card('OP17-095')->remainders,
+        );
 
-        self::assertContains('remplacement `would leave`', $missing);
+        $marco = array_map(static fn ($remainder): string => $remainder->effect, self::coverage()->card('OP17-015')
+            ->remainders);
+        self::assertNotContains('t0', $marco);
+        self::assertContains('t1 remplacement `would leave` dont l\'action n\'est pas exécutée', $missing);
     }
 
     public function test_two_effects_of_one_card_opening_together_are_skipped_for_the_order(): void

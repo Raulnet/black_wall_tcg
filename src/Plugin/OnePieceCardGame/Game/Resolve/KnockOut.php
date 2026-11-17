@@ -10,10 +10,13 @@ use App\Plugin\OnePieceCardGame\Game\Cost\Restrictions;
 use App\Plugin\OnePieceCardGame\Game\Draft;
 use App\Plugin\OnePieceCardGame\Game\Move\MoveCard;
 use App\Plugin\OnePieceCardGame\Game\Play\PlayEffects;
+use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
 use App\Plugin\OnePieceCardGame\Game\State\CardInstance;
 use App\Plugin\OnePieceCardGame\Game\State\EffectOutcome;
 use App\Plugin\OnePieceCardGame\Game\State\EffectResolution;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
+use App\Plugin\OnePieceCardGame\Game\State\PendingKnockOut;
+use App\Plugin\OnePieceCardGame\Game\State\PendingRequest;
 use App\Plugin\OnePieceCardGame\Game\State\QueuedEffect;
 use App\Plugin\OnePieceCardGame\Game\State\StateResolution;
 use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
@@ -49,13 +52,23 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * considérée comme étant "mise KO" »): a Character trashed for a sixth one (3.7.6.1), returned to the hand or the deck
  * by a cost, trashed by any other instruction — none comes here, none opens these windows.
  *
- * <a id="un-ko-qui-pourrait-etre-remplace"></a>
- * **A K.O. something in play could alter** (`Interference` on the verb `ko`, and `leave`, 4.11.2: a replacement « would
- * be K.O.'d », a prohibition « cannot be K.O.'d », a permanent effect not read): the K.O. of an effect never happens
- * then — the effect itself is skipped —, but a battle K.O.s without reading them yet (fiche 3.6.5). The effects this
- * K.O. would open are then skipped with that gap: a K.O. that should have been replaced must not open [En cas de KO].
- * And the replacement or prohibition that may have applied to a BATTLE K.O. is itself written as skipped
- * (`KoProtections`): the battle's outcome does not change, the trace counts and names it.
+ * <a id="un-ko-protege"></a>
+ * **A K.O. something in play protects** (`KoGuards`, 1.3.3, 8.1.3.4, 4.11.2 — a K.O. « leaves » the field), read on
+ * the Character still on the field and on the cause, BEFORE anything opens:
+ * - **forbidden** (« cannot be K.O.'d », « cannot be removed from the field », 1.3.3: the effect that prevents wins):
+ *   the K.O. does not happen — the card stays where it is, in its state, nothing opens; the prohibition is written
+ *   executed (window `permanent`);
+ * - **replaceable** (`KoReplacements`, 8.1.3.4): a replacement that can be applied (8.1.3.4.5) is a REQUEST to its
+ *   player, `choice` — never decided here (ADR 0065). The K.O. waits in the state (`PendingKnockOut`); applied
+ *   (`ReplacementAnswer`), it does not happen — no `[En cas de KO]`, no « when … is K.O.'d », the card stays —, and the
+ *   replacement is written executed (window `replacement`); declined (8.1.3.4.1, written not activated), the other seat
+ *   is asked, then the K.O. happens;
+ * - **unreadable** (a form `KoGuards` does not read, a replacement whose action is not applied): the K.O. happens — a
+ *   battle cannot be skipped; an effect that K.O.s was skipped before, by `Interference` —, the protection is written
+ *   SKIPPED with its gap, and the windows this K.O. opens are skipped with it: a K.O. that should have been replaced
+ *   must not open `[En cas de KO]`. An effect in play the AST did not read (`Interference::unread()`) does the same to
+ *   the windows.
+ * The Characters the same instruction K.O.s after this one (« K.O. up to 2 ») wait with it (`PendingKnockOut::$then`).
  *
  * Several effects of ONE seat opening together are ordered by that seat (8.6.1.1): skipped, cause `moteur`, like those
  * of a card played (`Play/PlayEffects`).
@@ -69,21 +82,83 @@ final readonly class KnockOut
         private CompiledTexts $texts,
         private Interference $interference,
         private WindowEvents $events,
-        private KoProtections $protections,
+        private KoGuards $guards,
+        private KoReplacements $replacements,
     ) {
     }
 
-    /** 10.2.1.2 — `$seat`'s Character `$cardId` K.O.'d, by a battle (`$byEffectOf` null) or by that seat's effect. */
-    public function of(GameState $state, int $seat, string $cardId, ?int $byEffectOf): GameState
+    /**
+     * 10.2.1.2 — `$seat`'s Character `$cardId` K.O.'d, by a battle (`$byEffectOf` null) or by that seat's effect; then
+     * the Characters `$then` the same instruction K.O.s, by the same cause.
+     *
+     * @param list<string> $then
+     */
+    public function of(GameState $state, int $seat, string $cardId, ?int $byEffectOf, array $then = []): GameState
     {
-        $card = $state->seat($seat)->cardsById()[$cardId]
-            ?? throw new \LogicException(sprintf('Card %s is not seat %d\'s (10.2.1.2).', $cardId, $seat));
+        return $this->attempt($state, new PendingKnockOut($seat, $cardId, $byEffectOf, [], $then));
+    }
+
+    /**
+     * The K.O. tried — again, after a seat declined its replacement (8.1.3.4.1): forbidden, it does not happen;
+     * replaceable, the seat asked (8.1.3.4.2) is asked and the K.O. waits; else it happens. Then the next one.
+     */
+    public function attempt(GameState $state, PendingKnockOut $ko): GameState
+    {
+        $card = $state->seat($ko->seat)->cardsById()[$ko->card]
+            ?? throw new \LogicException(sprintf('Card %s is not seat %d\'s (10.2.1.2).', $ko->card, $ko->seat));
+        $forbidding = $this->guards->prohibition($state, $ko->seat, $card, $ko->byEffectOf);
+        if (null !== $forbidding) { // 1.3.3
+            $noted = $state->resolution->noting(EffectOutcome::executed($forbidding));
+
+            return $this->after(StateResolution::replaced($state, $noted), $ko);
+        }
+        $asked = $this->replacements->asked($state, $ko);
+        if (null !== $asked) {
+            $resolution = $state->resolution;
+            $waiting = new EffectResolution(
+                $resolution->queue,
+                $resolution->current,
+                $resolution->outcomes,
+                $resolution->outside,
+                $resolution->activated,
+                $ko,
+            );
+
+            return StateResolution::replaced($state, $waiting)
+                ->withPending(new PendingRequest($asked, RequestKind::Choice, [$ko->card]));
+        }
+
+        return $this->after($this->happens($state, $ko->seat, $card, $ko->byEffectOf), $ko);
+    }
+
+    /** The K.O. done or replaced: the next Character of the same instruction, if any is still in its area. */
+    public function after(GameState $state, PendingKnockOut $ko): GameState
+    {
+        foreach ($ko->then as $index => $id) {
+            foreach ($state->seats as $side) {
+                if (in_array($id, $side->zone(ZoneKind::Character)->ids(), true)) {
+                    $rest = array_slice($ko->then, $index + 1);
+
+                    return $this->of($state, $side->seat, $id, $ko->byEffectOf, $rest);
+                }
+            }
+        }
+
+        return $state;
+    }
+
+    /** 10.2.1.2 — the K.O. happens: its windows opened on the field, then the card to the trash. */
+    private function happens(GameState $state, int $seat, CardInstance $card, ?int $byEffectOf): GameState
+    {
+        $cardId = $card->id;
         $opened = [...$this->own($seat, $card), ...$this->waiting($state, $seat, $card, $byEffectOf)];
         $resolution = $state->resolution;
-        foreach (null === $byEffectOf ? $this->protections->inBattle($state, $seat, $card) : [] as $unread) {
-            $resolution = $resolution->noting($unread);
+        $unread = $this->guards->unread($state, $seat, $card, $byEffectOf);
+        if (null !== $unread) {
+            [$queued, $gap] = $unread;
+            $resolution = $resolution->noting(EffectOutcome::skipped($queued, $gap->cause, $gap->missing, $gap->node));
         }
-        $altered = [] === $opened ? null : $this->interference->gap($state, ['ko'], $seat, []);
+        $altered = [] === $opened ? null : ($unread[1] ?? $this->interference->unread($state));
         $kept = [];
         foreach ($opened as [$queued, $effect, $gap]) {
             $gap = $altered ?? $gap;

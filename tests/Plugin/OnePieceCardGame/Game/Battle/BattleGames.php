@@ -23,6 +23,7 @@ use App\Plugin\OnePieceCardGame\Game\Resolve\Conditions;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EffectActivation;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EffectCheck;
 use App\Plugin\OnePieceCardGame\Game\Resolve\Interference;
+use App\Plugin\OnePieceCardGame\Game\Resolve\KoGuards;
 use App\Plugin\OnePieceCardGame\Game\State\DonState;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
@@ -52,7 +53,7 @@ final class BattleGames
         $cards = SetupGames::corpus();
         $plan = new CostPlan($cards);
         $check = new EffectCheck(new Conditions($cards), new EffectActivation($texts));
-        $activated = new ActivatedEffects($texts, $check, new Interference($texts), $plan);
+        $activated = new ActivatedEffects($texts, $check, new Interference($texts, new KoGuards($texts)), $plan);
         $events = new CounterEvents($texts, $cards, new CurrentCost($cards), $activated, $plan);
 
         return new DefenderChoices(self::keywords(), self::unknown(), $texts, new CounterValues($cards), $events);

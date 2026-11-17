@@ -30,14 +30,31 @@ final class ReturnChoices
     public static function of(LiveGame $game): array
     {
         $buffer = $game->buffer;
-        $owed = $buffer->dueReturn - count($buffer->returning);
+
+        return self::distributions(
+            self::returnable($game),
+            $buffer->dueReturn - count($buffer->returning),
+            $buffer->dueRest - count($buffer->resting),
+        );
+    }
+
+    /**
+     * Every way to return `$owed` of these DON!!, by origin — each as the first DON!! of each origin it takes, sorted
+     * by identity —, leaving at least `$restOwed` active ones. Also the choice of a replacement « return 1 DON!! card
+     * from your field to your DON!! deck » (8.1.3.4, `Resolve/KoReplacements`), which rests none.
+     *
+     * @param list<DonCard> $dons
+     *
+     * @return list<list<string>>
+     */
+    public static function distributions(array $dons, int $owed, int $restOwed = 0): array
+    {
         $groups = [];
-        foreach (self::returnable($game) as $don) {
+        foreach ($dons as $don) {
             $groups[DonOrigin::of($don)->value][] = $don->id;
         }
         ksort($groups, SORT_STRING);
         $active = count($groups['cost:active'] ?? []);
-        $restOwed = $buffer->dueRest - count($buffer->resting);
         $choices = [];
         foreach (self::splits(array_values($groups), $owed) as $split) {
             $taken = [];

@@ -25,7 +25,7 @@ final readonly class ChoiceSource implements LegalActionSource
 
     public function actions(LiveGame $game): array
     {
-        if (null === $game->state->resolution->current) {
+        if (null === $game->state->resolution->current || null !== $game->state->resolution->knockOut) {
             return [];
         }
 

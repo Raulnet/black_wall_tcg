@@ -16,7 +16,8 @@ use App\Plugin\OnePieceCardGame\Game\Resolve\FieldTargets;
 use App\Plugin\OnePieceCardGame\Game\Resolve\GiveDonByEffect;
 use App\Plugin\OnePieceCardGame\Game\Resolve\Interference;
 use App\Plugin\OnePieceCardGame\Game\Resolve\KnockOut;
-use App\Plugin\OnePieceCardGame\Game\Resolve\KoProtections;
+use App\Plugin\OnePieceCardGame\Game\Resolve\KoGuards;
+use App\Plugin\OnePieceCardGame\Game\Resolve\KoReplacements;
 use App\Plugin\OnePieceCardGame\Game\Resolve\Search;
 use App\Plugin\OnePieceCardGame\Game\Resolve\Verbs;
 use App\Plugin\OnePieceCardGame\Game\Resolve\WindowEvents;
@@ -44,6 +45,7 @@ final readonly class Readers
         public CardFilters $filters,
         public KnockOut $knockOut,
         public WindowEvents $events,
+        public KoReplacements $replacements,
     ) {
     }
 
@@ -64,7 +66,9 @@ final readonly class Readers
         $filters = new CardFilters($cards, $texts, $cost, $power);
         $keywords = new CurrentKeywords($texts, $permanents);
         $events = new WindowEvents($filters, $keywords);
-        $knockOut = new KnockOut($texts, new Interference($texts), $events, new KoProtections($texts));
+        $guards = new KoGuards($texts);
+        $replacements = new KoReplacements($guards);
+        $knockOut = new KnockOut($texts, new Interference($texts, $guards), $events, $guards, $replacements);
         $field = new FieldTargets($filters);
 
         return new self(
@@ -83,6 +87,7 @@ final readonly class Readers
             $filters,
             $knockOut,
             $events,
+            $replacements,
         );
     }
 }

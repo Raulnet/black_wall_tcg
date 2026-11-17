@@ -20,7 +20,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * (`apply()`), on the seat of the effect (8.4.4.3: with no actor, the player of the effect). The instructions that act
  * on a card of the field (`FieldVerbForms::VERBS`, the predicate `gains`) designate through `FieldTargets` and apply
  * through `FieldVerbs`; a search in the deck (`SearchForms`) through `Search`; `activate` through `EffectActivation`;
- * the three below are this class'.
+ * an invalidation (`negate`, `Negations`) and a prohibition (`cannot attack`, `Prohibitions`) an effect PRODUCES
+ * become effects in progress; the three below are this class'.
  *
  * <a id="les-verbes"></a>
  * - **`draw`** (4.5.1, 4.5.3) — the top cards of the deck to the hand, hidden, no choice. 1.3.2: from a deck shorter
@@ -61,7 +62,10 @@ final readonly class Verbs
         if (GiveDonByEffect::VERB === $instruction->string('verb')) {
             return GiveDonByEffect::asked($current, $instruction);
         }
-        $target = (string) $instruction->node('target')?->id();
+        if (Negations::VERB === $instruction->string('verb')) {
+            return null; // the effects of a window of a player: nothing to choose (8.2.1.1)
+        }
+        $target = (string) $instruction->node(Prohibitions::handles($instruction) ? 'actor' : 'target')?->id();
 
         return isset($current->designated[$target]) ? null : $target;
     }
@@ -76,6 +80,10 @@ final readonly class Verbs
         }
         if (SearchForms::handles($instruction)) {
             return $this->search->pick($state, $current, $instruction);
+        }
+        $actor = $instruction->node('actor');
+        if (null !== $actor && Prohibitions::handles($instruction)) {
+            return $this->field->pick($state, $current, $actor, Prohibitions::VERB);
         }
         $target = $instruction->node('target');
         if (null !== $target && VerbForms::onField($instruction)) {
@@ -112,6 +120,12 @@ final readonly class Verbs
         }
         if (SearchForms::handles($instruction)) {
             return $this->search->apply($state, $current, $instruction, $ids);
+        }
+        if (Negations::VERB === $instruction->string('verb')) {
+            return Negations::produced($state, $current->effect, $instruction);
+        }
+        if (Prohibitions::handles($instruction)) {
+            return Prohibitions::produced($state, $current->effect, $instruction, $ids);
         }
         $seat = $current->effect->seat;
 

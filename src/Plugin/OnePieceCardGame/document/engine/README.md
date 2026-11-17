@@ -47,7 +47,7 @@ une classe qui le porte.
 | `Game/Coverage/` | le registre statique du moteur, carte par carte, et le rapport de ce que des parties n'ont pas exécuté ([Ce que le moteur n'exécute pas](#ce-que-le-moteur-n-execute-pas)) |
 | `Game/Battle/` | le combat en cinq étapes, `7.1`, la lecture de la puissance, le blocage, le `[Déclenchement]` et l'étape de Contre ([Le combat](#combat), [Les mots-clefs](#mots-clefs), [L'étape de Contre](#contre)) |
 | `Game/Effect/` | la valeur dérivée, la lecture des mots-clefs d'effet, les effets permanents lus et les `Count` comptés, et la composition de ces lecteurs (`Readers`) ([Les effets en cours](#effets-en-cours), [Les mots-clefs](#mots-clefs)) |
-| `Game/Resolve/` | l'exécuteur d'effets : la vérification, l'ordre de résolution, les conditions, les verbes, ce qu'un effet désigne sur le terrain, les réponses à un effet qui demande, le K.O. et les fenêtres qu'il ouvre ([L'exécuteur](#executeur), [Le terrain](#terrain), [Le K.O.](#en-cas-de-ko)) |
+| `Game/Resolve/` | l'exécuteur d'effets : la vérification, l'ordre de résolution, les conditions, les verbes, ce qu'un effet désigne sur le terrain, les réponses à un effet qui demande, le K.O. et les fenêtres qu'il ouvre, ce qui protège d'un K.O., les interdictions et les invalidations ([L'exécuteur](#executeur), [Le terrain](#terrain), [Le K.O.](#en-cas-de-ko), [Remplacer, interdire, invalider](#remplacer-interdire-invalider)) |
 | `Game/Cost/` | les coûts d'effet et l'activation, `8.3` et `6.5.4` : lire un coût, le payer, `[Activation : Principale]`, `[Une fois par tour]` ([Les coûts d'effet](#couts-d-effet)) |
 | `Game/End/` | le traitement des règles et ses deux défaites, `9.1`, `9.2.1`, et l'abandon, `1.2.3` ([La fin de partie](#fin-de-partie)) |
 
@@ -185,7 +185,7 @@ par le parseur du règlement.
 | `pay` | `2.7.2` | les DON!! qui règlent un coût, pendant que le tampon les montre ([ADR 0224](../../../../../docs/adr/0224-le-moteur-one-piece-n-enregistre-pas-un-mouvement-de-don-le-fait-enregistre-est-le-jeu-avec-son-paiement.md)) | `2.7.3`, `2.7.4`, `8.3.1.5`, `8.3.1.6`, `10.2.10.1`, `8.4.1.3` |
 | `target` | `8.4.4` | ce qu'un effet qui se résout choisit : cartes, joueurs, autres éléments — l'ordre de cartes placées ensemble compris | `8.4.4.1`, `4.8.1`, `3.1.7` |
 | `order` | `8.6.1.1` | plusieurs effets d'un même joueur attendent : lequel se résout d'abord | `8.1.3.4.2` |
-| `choice` | `8.1.2` | un effet ou un coût facultatif (« peut », « pouvez »), ou l'une de plusieurs options | `8.3.1.4`, `8.1.3.4.1`, `4.5.4.1` |
+| `choice` | `8.1.2` | un effet ou un coût facultatif (« peut », « pouvez »), l'une de plusieurs options, ou un remplacement à appliquer ou non ([plus bas](#remplacer-un-ko)) | `8.3.1.4`, `8.1.3.4.1`, `4.5.4.1` |
 
 **Ce que la demande porte** (`State/PendingRequest`) : son genre, le siège qui répond, `about` — les **identités**
 (`s1-c17`, `s0-d03`, jamais un numéro de carte) de ce sur quoi elle porte et que l'état ne dit pas déjà : la carte de
@@ -499,7 +499,7 @@ disparaît à sa fin ; pendant qu'il existe, `Turn/MainRequest` ne pose pas `mai
 
 | règle | où | ce qui se passe |
 |---|---|---|
-| `7.1`, `7.1.1.1`, `6.5.6.1`, `3.7.4` | `AttackRights::attackers()`, `DeclareAttackSource` | une source de `main` : « Attaquer avec cette carte » (`declare_attack:{carte}`) pour le Leader **redressé** et chaque Personnage **redressé** du joueur actif ; rien pendant le premier tour de ce joueur (`FirstTurn::isFirstTurnOf()`), aucun Personnage arrivé ce tour, aucune carte à la puissance non imprimée ([la restriction provisoire](#puissance-non-imprimee)) ; offerte seulement s'il existe une cible (`1.3.2`) |
+| `7.1`, `7.1.1.1`, `6.5.6.1`, `3.7.4` | `AttackRights::attackers()`, `DeclareAttackSource` | une source de `main` : « Attaquer avec cette carte » (`declare_attack:{carte}`) pour le Leader **redressé** et chaque Personnage **redressé** du joueur actif ; rien pendant le premier tour de ce joueur (`FirstTurn::isFirstTurnOf()`), aucun Personnage arrivé ce tour, aucune carte qu'un effet en cours interdit d'attaquer ([Interdire](#interdire)), aucune carte à la puissance non imprimée ([la restriction provisoire](#puissance-non-imprimee)) ; offerte seulement s'il existe une cible (`1.3.2`) |
 | `7.1.1.1` | `BattleApplier` | le fait `declare_attack` épuise l'attaquant, ouvre le combat à l'étape d'Attaque sans cible et pose la demande `attack_target` au même siège |
 | `7.1.1.2` | `AttackRights::targets()`, `AttackTargetSource`, `BattleApplier` | « Attaquer cette carte » (`attack_target:{carte}`) pour le Leader adverse et chaque Personnage adverse **épuisé** — un Personnage redressé n'est jamais une cible ; le fait `choose_attack_target` fixe la cible et ne laisse aucune demande |
 | `7.1.1.3`, `7.1.1.4` | `AttackStep` (procédure), `BattleEffects::whenAttacking()` | les effets `[En attaquant]` de l'attaquant puis `[Attaque adverse]` du joueur attaqué entrent dans la file de l'exécuteur ([Les effets d'une attaque](#effets-d-attaque)), puis l'étape de Blocage, qui lit la garde `7.1.1.4` une fois ces effets résolus |
@@ -716,8 +716,11 @@ ont été appliqués ; `State/StateEffects` remplace cette liste dans un état. 
 
 **Un mot-clef accordé** (`grants`, « gains [Rush] during this turn ») est un effet en cours de cette forme : il
 modifie `keyword`, porte le mot-clef à la place d'un montant, et suit les mêmes durées et la même règle `3.1.6`
-([Les mots-clefs](#porte-ou-accorde)). **Ne sont pas des effets en cours de cette forme** : une interdiction
-(`cannot`) et une invalidation (`negate`, fiche 3.6), une valeur de Contre modifiée (`2.10.3` — la puissance qu'un
+([Les mots-clefs](#porte-ou-accorde)). **Une interdiction et une invalidation produites** sont de cette forme aussi
+([Remplacer, interdire, invalider](#remplacer-interdire-invalider)) : `cannot` porte le verbe interdit sur les cartes
+désignées, `negate` la fenêtre invalidée et, à la place des cartes, le **joueur** dont les effets sont invalidés
+(`ActiveEffect::$player`), qu'aucune carte qui quitte le terrain ne fait tomber. **N'est pas un effet en cours de cette
+forme** : une valeur de Contre modifiée (`2.10.3` — la puissance qu'un
 Contre ajoute pour un combat, elle, est un effet `power` qui dure `this_battle`, [L'étape de Contre](#contre)). « Passez la puissance à 0 » (`4.12.1`) se résout en
 une baisse fixée à l'activation, que l'exécuteur calcule.
 
@@ -731,10 +734,17 @@ une baisse fixée à l'activation, que l'exécuteur calcule.
 | `this_battle` | `7.1.5.3`, `7.1.5.4` | `Battle/BattleEffects::thisBattleEffectsEnd()`, à la Fin du combat : celles du joueur actif, puis celles de l'autre |
 | `until_start_of_your_next_turn` | `6.2.1` | `Turn/TurnEffects::untilYourNextTurnEnds()`, à la phase de Recharge du siège dont c'est l'effet |
 
-Les trois autres durées du dictionnaire du compilateur (`until_end_of_opponents_next_turn`,
-`until_end_of_opponents_next_end_phase`, `until_end_of_your_next_turn`) n'ont pas de règle qui les fasse expirer : elles
-ne sont pas écrites, un effet qui en porte une ne peut pas entrer dans un état, et un test tient l'égalité avec le
-dictionnaire.
+| `until_end_of_opponents_next_turn`, `until_end_of_opponents_next_end_phase` | aucune — la place `6.6.1.3` | `Turn/TurnEffects::thisTurnEffectsEnd()` pour le joueur non actif, au tour qui suit celui où l'effet est produit |
+
+<a id="durees-litterales"></a>
+
+**Deux durées n'ont pas de règle qui les fasse expirer et sont écrites par la lecture littérale de leurs mots** (un doute
+nommé pour Raulnet, [fiche 3.6.5](../../../../../docs/tasks/one-piece/E5-moteur/3.6.5-annuler-interdire-remplacer.md#doutes)) :
+produites pendant le tour du siège dont c'est l'effet, « le prochain tour de votre adversaire » est le tour suivant, où ce
+siège n'est pas actif ; elles prennent fin à `6.6.1.3`, la place où finissent les effets du joueur non actif « jusqu'à la
+fin du tour » — la fin de ce tour et la fin de sa phase de Fin sont le même instant. Produites pendant le tour adverse,
+« prochain » se lit de deux façons et l'effet est sauté (`Turn/TurnDurations`). `until_end_of_your_next_turn` n'est pas
+écrite ; un test tient l'égalité avec le dictionnaire.
 
 <a id="nouvelle-carte"></a>
 
@@ -793,10 +803,9 @@ carte ([Rien par carte](#rien-par-carte)).
 que l'effet nomme est connu du moteur — l'artefact lu à chaque nœud (`resolved: true`, aucun `_unparsed`), la fenêtre,
 la catégorie, les restrictions, aucun coût ni durée qu'il n'exécute pas, chaque instruction : son lien, son verbe et la
 forme de ce verbe, son sélecteur, sa condition —, puis `Interference` vérifie qu'aucun effet en jeu ne pourrait
-l'altérer sans que le moteur sache l'évaluer : une invalidation qui concerne son siège (`8.2.1.1`), une interdiction de
-l'un de ses verbes, un remplacement de l'un de ses verbes ou un remplacement non lu, un effet permanent non lu ou un
-effet dont la catégorie n'est pas lue. Le premier manque trouvé fait **sauter** l'effet : aucune de ses instructions
-n'est appliquée, et le saut est écrit (`State/EffectOutcome`). Une action impossible n'est pas un saut (`1.3.2`) :
+l'altérer sans que le moteur sache l'évaluer ([ce qui reste sauté](#ce-qui-reste-saute)). Le premier manque trouvé
+fait **sauter** l'effet : aucune de ses instructions n'est appliquée, et le saut est écrit (`State/EffectOutcome`). Un
+effet qu'une invalidation en jeu concerne n'est pas sauté : il n'est pas activé, par la règle ([Invalider](#invalider)). Une action impossible n'est pas un saut (`1.3.2`) :
 l'effet s'exécute, l'action impossible n'est pas réalisée, le reste s'applique autant que possible.
 
 <a id="les-causes"></a>
@@ -837,13 +846,14 @@ anaphores. L'exécuteur ne choisit jamais à la place d'un joueur
 **Désigner une carte du terrain** (`Resolve/FieldTargets`, `8.4.4`, `4.8.1`) : un sélecteur se lit sur les zones du
 Leader, de Personnage et de Lieu des deux sièges, et sur les DON!! de la zone de Coût. Le côté (`owner`) : `your` — le
 siège de l'effet ; `opponents` — l'autre ; absent — **les deux terrains** ; `this` — la carte d'où vient l'effet
-(`8.4.4.3`). La catégorie : `leader`, `character`, `leader_or_character` (ou la paire), `stage`, et `don_card` pour
+(`8.4.4.3`). La catégorie : `leader`, `character`, `leader_or_character` (ou la paire), `stage`, `card` (les trois
+zones : ce qu'un effet en cours modifie ne suit pas une carte hors du terrain, `3.1.6`), et `don_card` pour
 `rest` et `set_active` (les DON!! du siège dans la zone de Coût, interchangeables, `3.9.2` ; une DON!! donnée n'est ni
 redressée ni épuisée, `4.4.2`, et n'est pas désignée). Combien : `exactly_n` — autant que possible (`8.4.4.1`),
 `up_to_n` — de 0 à n, `all` — toutes, sans choix ; une anaphore (`pronoun`, `refersTo`) reprend ce qu'une instruction
 précédente du même effet a désigné, et une anaphore vers autre chose est un manque. Aucune carte légale n'est pas un saut
 (`1.3.2`) ; une désignation à un seul résultat ne pose pas de demande. **Qui choisit** : le joueur de l'effet ; une
-instruction qui porte un `actor` reste un manque.
+instruction qui porte un `actor` reste un manque, sauf l'acteur d'une interdiction d'attaquer ([Interdire](#interdire)).
 
 <a id="filtres"></a>
 
@@ -926,9 +936,8 @@ more » : « s'il y a » désigne le terrain (`3.1.2.1`), des deux sièges sans 
 
 <a id="ce-qui-altere-un-ko"></a>
 
-**Un K.O. quitte le terrain** (`4.11.2`) : `Interference` lui oppose les interdictions et les remplacements de `leave`
-comme ceux de `ko`. **Une invalidation des effets d'une fenêtre** (« Your [On Play] effects are negated », `8.2.1.1`)
-ne concerne qu'un effet de cette fenêtre.
+**Un K.O. quitte le terrain** (`4.11.2`) : ce qui interdit ou remplace `leave` vaut pour lui comme ce qui interdit ou
+remplace `ko`, et se lit au K.O. lui-même ([Remplacer, interdire, invalider](#remplacer-interdire-invalider)).
 
 <a id="en-cas-de-ko"></a>
 
@@ -963,16 +972,10 @@ sujet `this`, un auteur de la cause — s'ouvre et est sautée, nommée.
 **Ce qui n'est pas un K.O.** (`10.2.1.3`) : un Personnage défaussé au sixième (`3.7.6.1`), renvoyé en main ou au deck,
 défaussé par un coût ou par toute autre instruction ne passe pas par `KnockOut` et n'ouvre aucune de ces fenêtres.
 
-**Un K.O. qu'une carte en jeu pourrait altérer** — un remplacement « would be K.O.'d », une interdiction, un permanent
-non lu (`Interference` sur `ko` et `leave`, `4.11.2`) — : le `ko` d'un effet est alors sauté avant d'arriver, mais un
-combat met K.O. sans les lire encore ; les fenêtres qu'un tel K.O. ouvrirait sont sautées avec ce manque, pour qu'un
-K.O. qui aurait dû être remplacé n'ouvre pas `[En cas de KO]`.
-
-**Le K.O. de combat qu'une carte en jeu remplacerait ou interdirait** (`Resolve/KoProtections`, `8.1.3.4`) : un
-remplacement « If this Character would be K.O.'d, … instead » ou une interdiction « cannot be K.O.'d », sans cause ou de
-cause `battle`, dont la cible peut être le Personnage mis K.O. Le combat met K.O. quand même ; l'effet protecteur est écrit
-**sauté** dans les issues du fait (fenêtre `replacement` ou `permanent`, cause `moteur`), si bien que la trace et le
-rapport des parties le comptent et le nomment.
+**Un K.O. que quelque chose en jeu protège** se lit avant toute fenêtre, au même endroit pour le combat et pour l'effet :
+interdit, il n'a pas lieu ; remplaçable, il attend la réponse du joueur du remplacement ; protégé par une forme que le
+moteur ne lit pas, il a lieu, la protection est écrite sautée, et les fenêtres qu'il ouvre sont sautées avec elle
+([Remplacer un K.O.](#remplacer-un-ko)).
 
 <a id="play-par-effet"></a>
 
@@ -985,6 +988,73 @@ cause `moteur`, sur cette question de règle, nommée telle quelle.
 **Où vivent les issues.** L'état ne porte que celles du dernier fait (`resolution.outcomes`, vidées avant chaque fait
 par `AdvancingRules`) ; la partie jouée les recueille fait après fait (`Run/Tally`) dans sa trace, `skippedEffects` et
 `counts.effects`. Un rejeu des mêmes faits réécrit les mêmes issues.
+
+## Remplacer, interdire, invalider
+
+<a id="remplacer-interdire-invalider"></a>
+
+Ce qu'un effet en jeu fait à un **autre** : il le remplace (`8.1.3.4`), il interdit ce qu'il ferait (`1.3.3`), il
+l'invalide (`8.2`). Chacun se lit sur sa cible et sa cause ; une forme que le moteur ne lit pas reste un manque
+d'`Interference`, jamais une supposition.
+
+<a id="remplacer-un-ko"></a>
+
+**Ce qui protège d'un K.O.** (`Resolve/KoGuards`, `Resolve/KnockOut`) — une interdiction (« cannot be K.O.'d », « cannot
+be removed from the field », le prédicat `cannot` sur `ko` ou `leave` d'un permanent) ou un remplacement (« If … would be
+K.O.'d / removed from the field, … instead », `replaces` sur `ko` ou `leave`) d'une carte du terrain des deux sièges. Se
+lisent, sur le Personnage encore sur le terrain : la **cible** (`this`, `your`, `opponents` relatifs à la carte qui
+l'imprime, ou aucun propriétaire ; aucun filtre) ; la **cause** (aucune — tout K.O., d'un combat ou d'un effet,
+`10.2.1.3` — ; `battle` ; `card_effect` d'un siège — « by your opponent's effects » ne vaut jamais en combat) ; les
+**conditions** de l'effet (`Cost/Restrictions`). Puis, dans cet ordre :
+
+| ce qui protège | règle | ce que le moteur fait |
+|---|---|---|
+| une interdiction | `1.3.3`, `1.3.2` | le K.O. n'a pas lieu : la carte reste où elle est, dans son état, aucune fenêtre ne s'ouvre ; l'interdiction est écrite exécutée (fenêtre `permanent`). La carte protégée **se désigne** comme une autre : rien n'interdit de la choisir, c'est le K.O. qui ne se réalise pas, et l'effet qui la désigne s'exécute |
+| un remplacement réalisable | `8.1.3.4`, `8.1.3.4.1`, `8.1.3.4.2`, `8.1.3.4.5` | une demande `choice` au joueur du remplacement — ceux du joueur actif d'abord, puis l'autre —, le K.O. en attente dans l'état (`State/PendingKnockOut`, `EffectResolution::$knockOut`) ; « Appliquer ce remplacement » (`apply_replacement:{carte},{DON!!…}=n`) une fois par manière de l'appliquer, « Ne pas appliquer ce remplacement » quand il dit « you may » |
+| appliqué | `8.1.3.4`, `8.1.3.4.3`, `8.1.3.4.7` | son action est faite (`Resolve/KoReplacements`), le K.O. n'a pas lieu : ni `[En cas de KO]`, ni « when … is K.O.'d », la carte reste dans son état ; le remplacement est écrit exécuté (fenêtre `replacement`) |
+| refusé | `8.1.3.4.1` | écrit non activé ; l'autre siège est demandé s'il a le sien, sinon le K.O. a lieu |
+| une forme non lue, ou une action de remplacement que le moteur n'applique pas | — | le K.O. a lieu (un combat ne se saute pas ; l'effet qui met K.O. a été sauté avant, par `Interference`), la protection est écrite **sautée** avec son manque, et les fenêtres que ce K.O. ouvre sont sautées avec elle |
+
+**Les actions de remplacement appliquées** : « return N DON!! card(s) from your field to your DON!! deck » — le joueur
+choisit **par origine** (zone de Coût redressée ou épuisée, ou la carte qui la porte), la même offre qu'un `DON!! −X`
+(`Cost/ReturnChoices`) — et « K.O. this Character », un K.O. par l'effet de son propre joueur (`8.1.3.4.7`), qui passe par
+`KnockOut` et ouvre son `[En cas de KO]`. Impossible (pas assez de DON!! sur le terrain, la carte n'est plus dans sa zone
+ou ne peut pas être mise K.O.), le remplacement n'est pas offert (`8.1.3.4.5`). Les Personnages qu'une même instruction
+met K.O. ensuite (« up to 2 ») attendent avec le premier (`PendingKnockOut::$then`). Un siège CPU reçoit la demande comme
+toute autre et choisit dans l'offre : la mécanique n'applique jamais un remplacement facultatif à sa place.
+
+**À quels gestes c'est branché** : à `KnockOut`, seul endroit où un Personnage quitte le terrain par un combat ou par un
+effet adverse. Les autres départs du terrain du Draft n'y passent pas : un coût (`Cost/CostApplier`, un effet de son
+propre joueur), la défausse au sixième Personnage (`3.7.6.1.1` : aucun effet ne s'applique à ce traitement des règles),
+le Lieu remplacé par un Lieu joué ; une interdiction ou un remplacement de `leave` sans cause les concernerait, et se
+lirait là.
+
+<a id="interdire"></a>
+
+**Interdire** (`Resolve/Prohibitions`, `1.3.3`) — « up to 1 of your opponent's active Characters cannot attack during
+this turn » : une instruction `attack` n'est jamais une attaque, c'est une **condition posée sur l'attaque de la règle**
+(`7.1`). Son `actor` se désigne comme une cible du terrain (`Resolve/FieldTargets`, par le joueur de l'effet) ;
+l'instruction produit un effet en cours `cannot` sur ces cartes, que `Battle/AttackRights::attackers()` lit à la
+déclaration (`7.1.1.1`) : une attaque déjà déclarée continue. Formes lues : prédicat `cannot`, verbe `attack`, un acteur,
+aucune cible, aucune `circumstance`, aucun `unless`, aucun `also`, une durée écrite. Une permission (`can`, `also`) n'est
+pas écrite.
+
+<a id="invalider"></a>
+
+**Invalider** (`Resolve/Negations`, `8.2.1.1`) — « Your [On Play] effects are negated » (un permanent en jeu), « Your
+opponent's [On Play] effects are negated until … » (produit par un effet résolu : un effet en cours `negate` sur un
+joueur). Forme lue : le verbe `negate`, le prédicat `is`, la catégorie `effect`, `your` ou `opponents`, une seule fenêtre
+(`has_keyword`). **Un effet invalidé n'est pas activé, par la règle** : `Interference::negated()` le dit, l'exécuteur
+écrit l'issue « non activé » avec `8.2.1.1` (jamais un saut), et une `[Activation : Principale]` invalidée n'est pas
+offerte (son coût ne peut pas être réglé). Un effet déjà activé et résolu reste ce qu'il est (`8.2.3`).
+
+<a id="ce-qui-reste-saute"></a>
+
+**Ce qu'`Interference` saute encore par prudence** : un effet en jeu dont l'AST n'a pas lu la catégorie, un permanent ou
+un remplacement non lus (cause `ast` : supposer qu'un effet non lu ne change rien serait une approximation silencieuse) ;
+une invalidation, une interdiction d'un autre verbe que `ko` / `leave`, ou un remplacement d'un autre événement, dans une
+forme que le moteur ne lit pas ; une protection d'un K.O. illisible ou dont l'action n'est pas appliquée, quand sa cause
+peut concerner le siège de l'effet qui met K.O. (cause `moteur`).
 
 ## Les coûts d'effet et l'activation
 
@@ -1170,8 +1240,8 @@ n'exécute pas encore, ou une question de règle ouverte. Aucun seuil, aucun ver
 le pendant du [registre du compilateur](../ast/README.md#registre). Pour chaque carte des listes de `Resources/Decks/`
 (`--corpus` : tout le corpus, jamais écrit), ce que le moteur ferait de chacun de ses effets, lu par
 `Coverage/EffectReading` avec **les lecteurs de l'exécuteur** : `Resolve/EffectCheck` pour un effet automatique ou
-activé, `Effect/PermanentReading` pour un permanent, `Effect/CurrentKeywords::carried()` pour un mot-clef porté seul ; un
-remplacement n'est jamais exécutable. S'y ajoute seulement ce qu'une partie décide par l'endroit où un effet s'ouvre :
+activé, `Effect/PermanentReading` pour un permanent, `Effect/CurrentKeywords::carried()` pour un mot-clef porté seul, `Resolve/KoGuards` pour ce qui protège d'un K.O.,
+`Resolve/Negations` pour une invalidation ; tout autre remplacement n'est pas exécutable. S'y ajoute seulement ce qu'une partie décide par l'endroit où un effet s'ouvre :
 la **fenêtre** — celles que le moteur ouvre, pour les catégories de carte qu'il ouvre (`EffectReading::OPENED`), et une
 fenêtre `when` dont `Resolve/WindowEvents` lit l'événement ; toute autre est un manque `moteur` — et
 l'**ordre** — deux effets d'une même carte ouverts ensemble sont sautés (`8.6.1.1`). Un état par carte, vocabulaire
@@ -1240,6 +1310,7 @@ Il sort en erreur seulement si une partie s'arrête sur un défaut du moteur.
 - les coûts filtrés, révélés et renvoyés, l'ajout depuis la Défausse : la fiche [E5/3.6.2](../../../../../docs/tasks/one-piece/E5-moteur/3.6.2-les-couts-d-effet-restants.md#mesures) ;
 - activer un effet, la recherche dans le deck et la taille d'une offre d'ordre : la fiche [E5/3.6.3](../../../../../docs/tasks/one-piece/E5-moteur/3.6.3-activer-un-effet-et-chercher-dans-le-deck.md#mesures) ;
 - `[En cas de KO]`, « when … is K.O.'d » et le don par effet : la fiche [E5/3.6.4](../../../../../docs/tasks/one-piece/E5-moteur/3.6.4-en-cas-de-ko-et-le-don-par-effet.md#mesures) ;
+- les remplacements, les interdictions et les invalidations : la fiche [E5/3.6.5](../../../../../docs/tasks/one-piece/E5-moteur/3.6.5-annuler-interdire-remplacer.md#mesures) ;
 - les demandes `counter`, les Contres, les combats qu'un Contre a retournés et les tours par partie : la fiche [E5/3.5](../../../../../docs/tasks/one-piece/E5-moteur/3.5-l-etape-de-contre.md#mesures) ;
 - le registre statique du moteur et ce que les sept paires n'ont pas exécuté : la fiche [E5/4.2](../../../../../docs/tasks/one-piece/E5-moteur/4.2-ce-qu-une-partie-n-a-pas-execute.md#mesures) ;
 - l'avancement du moteur : le [README de l'étape](../../../../../docs/tasks/one-piece/E5-moteur/README.md), jamais ici.

@@ -20,6 +20,7 @@ use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EffectActivation;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EffectCheck;
 use App\Plugin\OnePieceCardGame\Game\Resolve\Interference;
+use App\Plugin\OnePieceCardGame\Game\Resolve\KoGuards;
 use App\Plugin\OnePieceCardGame\Game\State\DonState;
 use App\Plugin\OnePieceCardGame\Game\State\EffectOutcome;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
@@ -286,24 +287,26 @@ final class CounterTest extends TestCase
 
     /**
      * An Event `[Counter]` whose effect the engine would skip is not offered — the reading of an
-     * `[Activation : Principale]` (fiche 3.4) — and is named (`UnofferedActivations::inHand()`): `OP14-118` (an actor),
-     * `OP16-058` (« your [Buggy] »). One whose cost is « - » (`OP06-115`, `OP15-078`) is not offered either, named by
-     * `UnknownCosts`. Alone in a hand, none makes a `counter` request.
+     * `[Activation : Principale]` (fiche 3.4) — and is named (`UnofferedActivations::inHand()`): `OP16-058` (« your
+     * [Buggy] »); `OP14-118` (« cannot attack », its actor read since fiche 3.6.5) is no longer named. One whose
+     * cost is « - » (`OP06-115`, `OP15-078`) is not offered either, named by `UnknownCosts`. Alone in a hand, none
+     * makes a `counter` request.
      */
     public function test_an_event_counter_the_engine_cannot_execute_or_pay_is_named_not_offered(): void
     {
-        [$game, $attacker, $defender, $hand] = self::board(['OP14-118', 'OP16-058', 'OP06-115', 'OP15-078'], 1);
+        [$game, $attacker, $defender, $hand] = self::board(['OP16-058', 'OP06-115', 'OP15-078'], 1);
         $texts = new ArtefactFiles();
         $cards = SetupGames::corpus();
         $readers = Readers::of($cards, $texts);
         $check = new EffectCheck($readers->conditions, new EffectActivation($texts));
-        $activated = new ActivatedEffects($texts, $check, new Interference($texts), new CostPlan($cards));
+        $interference = new Interference($texts, new KoGuards($texts));
+        $activated = new ActivatedEffects($texts, $check, $interference, new CostPlan($cards));
 
         $named = (new UnofferedActivations($texts, $activated))->inHand($game->state, $defender);
-        self::assertSame([$hand[0] . ' t0', $hand[1] . ' t1'], array_keys($named));
-        self::assertSame(['moteur', 'moteur'], array_column($named, 'cause'));
+        self::assertSame([$hand[0] . ' t1'], array_keys($named));
+        self::assertSame(['moteur'], array_column($named, 'cause'));
         $unknown = new UnknownCosts(new PlayableCards($cards, $texts), $readers->cost);
-        self::assertSame([$hand[2], $hand[3]], $unknown->inHand($game->state, $defender));
+        self::assertSame([$hand[1], $hand[2]], $unknown->inHand($game->state, $defender));
 
         $done = BattleGames::declined(self::attack($game, $attacker, self::leader($defender)));
         self::assertSame(0, self::facts($done, 'counter'));

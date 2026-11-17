@@ -13,6 +13,7 @@ use App\Plugin\OnePieceCardGame\Game\Resolve\Interference;
 use App\Plugin\OnePieceCardGame\Game\State\CardInstance;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
+use App\Plugin\OnePieceCardGame\Game\Turn\TurnDurations;
 
 /**
  * 6.5.4.1, 8.1.3.2 — the `[Activation : Principale]` effects a seat may activate now, from its cards on the field:
@@ -85,6 +86,7 @@ final readonly class ActivatedEffects
         }
 
         return $this->check->gap($effect)
+            ?? TurnDurations::gap($state, $seat, $effect)
             ?? $this->interference->gap($state, EffectCheck::verbs($effect), $seat, $effect->windows());
     }
 
@@ -92,7 +94,8 @@ final readonly class ActivatedEffects
     {
         $node = $effect->node;
         if (!self::prints($effect) || null !== $this->gap($state, $seat, $effect)
-            || null !== Restrictions::failed($state, $seat, $card->id, $node)) {
+            || null !== Restrictions::failed($state, $seat, $card->id, $node)
+            || null !== $this->interference->negated($state, $seat, $effect->windows())) { // 8.2.1.1: the rule refuses
             return false;
         }
         $cost = $node->node('cost');

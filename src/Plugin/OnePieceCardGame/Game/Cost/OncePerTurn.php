@@ -81,6 +81,7 @@ final class OncePerTurn
                 $resolution->outcomes,
                 $resolution->outside,
                 $activated,
+                $resolution->knockOut,
             ),
         );
     }

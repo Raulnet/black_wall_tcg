@@ -55,13 +55,16 @@ final class FieldVerbs
         };
     }
 
-    /** @param list<string> $ids the Characters designated, each K.O.'d by an effect of `$seat` (`KnockOut`) */
+    /**
+     * @param list<string> $ids the Characters designated, each K.O.'d by an effect of `$seat` (`KnockOut`), in order —
+     *                          one whose K.O. waits for a replacement holds the others (`PendingKnockOut::$then`)
+     */
     private static function knockedOut(GameState $state, int $seat, array $ids, KnockOut $knockOut): GameState
     {
-        foreach ($ids as $id) {
+        foreach ($ids as $index => $id) {
             foreach ($state->seats as $side) {
                 if (in_array($id, $side->zone(ZoneKind::Character)->ids(), true)) {
-                    $state = $knockOut->of($state, $side->seat, $id, $seat);
+                    return $knockOut->of($state, $side->seat, $id, $seat, array_slice($ids, $index + 1));
                 }
             }
         }

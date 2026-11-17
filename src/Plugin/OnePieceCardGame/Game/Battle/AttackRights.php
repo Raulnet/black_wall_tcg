@@ -7,6 +7,7 @@ namespace App\Plugin\OnePieceCardGame\Game\Battle;
 use App\Plugin\OnePieceCardGame\Game\Draft;
 use App\Plugin\OnePieceCardGame\Game\Effect\CurrentKeywords;
 use App\Plugin\OnePieceCardGame\Game\Effect\EffectKeyword;
+use App\Plugin\OnePieceCardGame\Game\Resolve\Prohibitions;
 use App\Plugin\OnePieceCardGame\Game\State\CardInstance;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\Orientation;
@@ -31,6 +32,9 @@ use App\Plugin\OnePieceCardGame\Game\Turn\FirstTurn;
  * the setup on (5.2.1.3) — so 3.7.4 never applies to it; its first turn is barred by 6.5.6.1 alone. The only way a
  * Character enters its area today is being played (fiche 2.3), so « arrived this turn » is « played this turn »; a
  * Character an effect places without playing it is a doubt left to wave 3.
+ *
+ * **A card an effect forbids to attack** (« … cannot attack during this turn », 1.3.3, `Resolve/Prohibitions`) is no
+ * attacker while the prohibition lasts: it is read at the declaration (7.1.1.1), never on an attack already declared.
  *
  * <a id="qui-est-attaque"></a>
  * **The targets** (7.1.1.2): the opponent's Leader, or one of the opponent's RESTED Characters. An active Character is
@@ -62,12 +66,14 @@ final readonly class AttackRights
         $seat = $state->seat($active);
         $leaders = array_filter(
             $seat->zone(ZoneKind::Leader)->cards,
-            static fn (CardInstance $card): bool => Orientation::Active === $card->orientation,
+            static fn (CardInstance $card): bool => Orientation::Active === $card->orientation
+                && !Prohibitions::forbids($state, $card->id),
         );
         $characters = array_filter(
             $seat->zone(ZoneKind::Character)->cards,
             fn (CardInstance $card): bool => Orientation::Active === $card->orientation
-                && ($card->arrivedOnTurn !== $state->turn || $this->rushes($state, $active, $card)),
+                && ($card->arrivedOnTurn !== $state->turn || $this->rushes($state, $active, $card))
+                && !Prohibitions::forbids($state, $card->id),
         );
 
         return $this->known([...$leaders, ...$characters]);

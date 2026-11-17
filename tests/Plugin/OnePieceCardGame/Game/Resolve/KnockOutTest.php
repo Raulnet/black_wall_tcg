@@ -11,7 +11,6 @@ use App\Plugin\OnePieceCardGame\Game\Card\Node;
 use App\Plugin\OnePieceCardGame\Game\DraftRules;
 use App\Plugin\OnePieceCardGame\Game\LiveGame;
 use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
-use App\Plugin\OnePieceCardGame\Game\Resolve\KoProtections;
 use App\Plugin\OnePieceCardGame\Game\State\BattleStep;
 use App\Plugin\OnePieceCardGame\Game\State\EffectOutcome;
 use App\Plugin\OnePieceCardGame\Game\State\GameStateInvariants;
@@ -113,36 +112,6 @@ final class KnockOutTest extends TestCase
         self::assertSame($rakuyo, $other->state->seat(1)->zone(ZoneKind::Trash)->ids()[0]);
         self::assertSame(RequestKind::Main, $other->state->pending?->kind, 'no window: not <Wisdom>');
         self::assertSame(0, $other->state->pending->seat);
-    }
-
-    /**
-     * EB04-031 King « If this Character would be K.O.'d, you may return 1 DON!! card from your field to your DON!! deck
-     * instead. » — a replacement of a battle K.O. the engine does not read (fiche 3.6.5): the battle still K.O.s King,
-     * and the replacement is written as SKIPPED, named, so that the trace counts it. Another Character of the same side
-     * K.O.'d in battle is not « this Character »: nothing is written.
-     */
-    public function test_a_battle_ko_a_card_in_play_may_replace_is_counted_not_changed(): void
-    {
-        $game = ResolveGames::atTurnFive(ResolveGames::ROBIN, ResolveGames::KAIDO);
-        [$game, $king] = FieldGames::place($game, 1, 'EB04-031', 'rested');
-        [$game, $rakuyo] = FieldGames::place($game, 1, 'OP17-016', 'rested');
-        $game = BattleGames::withoutCounters($game, 1);
-        [$game] = FieldGames::give($game, 0, 's0-c00');
-        [$game] = FieldGames::give($game, 0, 's0-c00'); // 7000 against 7000
-
-        $done = BattleGames::attack($game, 's0-c00', $king);
-        self::assertSame($king, $done->state->seat(1)->zone(ZoneKind::Trash)->ids()[0], 'the battle is not changed');
-        $unread = array_values(array_filter(
-            $done->state->resolution->outcomes,
-            static fn (EffectOutcome $outcome): bool => 'EB04-031' === $outcome->number,
-        ));
-        self::assertCount(1, $unread);
-        self::assertSame(['t0', 'replacement', EffectOutcome::SKIPPED, KoProtections::MISSING], [$unread[0]->effect,
-            $unread[0]->window, $unread[0]->status, $unread[0]->missing]);
-
-        $other = BattleGames::attack($game, 's0-c00', $rakuyo);
-        self::assertSame($rakuyo, $other->state->seat(1)->zone(ZoneKind::Trash)->ids()[0]);
-        self::assertNotContains('EB04-031', array_column(self::outcomes($other), 0), 'not « this Character »');
     }
 
     /**

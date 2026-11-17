@@ -18,6 +18,8 @@ use App\Plugin\OnePieceCardGame\Game\Play\PlayEffects;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EffectCheck;
 use App\Plugin\OnePieceCardGame\Game\Resolve\Gap;
 use App\Plugin\OnePieceCardGame\Game\Resolve\KnockOut;
+use App\Plugin\OnePieceCardGame\Game\Resolve\KoGuards;
+use App\Plugin\OnePieceCardGame\Game\Resolve\Negations;
 use App\Plugin\OnePieceCardGame\Game\Resolve\WindowEvents;
 use App\Plugin\OnePieceCardGame\Game\State\EffectOutcome;
 
@@ -37,7 +39,9 @@ use App\Plugin\OnePieceCardGame\Game\State\EffectOutcome;
  *   opens (`Battle/TriggerApplier`). Any other window is never opened: a `moteur` gap;
  * - **the order** — two effects of ONE card opening in the same window are skipped together (8.6.1.1, the `order`
  *   request is unwritten), as every place that opens them does.
- * A replacement is never executable (8.1.3.4: the engine writes none).
+ * A replacement is executable when `Resolve/KoGuards` reads it and `Resolve/KoReplacements` applies its action (a
+ * replacement of a K.O., 8.1.3.4); a permanent prohibition of a K.O. when `KoGuards` reads it (1.3.3); a permanent
+ * invalidation of a window's effects when `Resolve/Negations` reads it (8.2.1.1).
  *
  * <a id="hors-du-registre"></a>
  * **Out of this reading**, because a game decides them: `Resolve/Interference` (what ANOTHER card in play does to the
@@ -164,6 +168,17 @@ final readonly class EffectReading
             return self::carriedGap($effect, $carried);
         }
 
+        $protection = KoGuards::isProtection($effect) ? KoGuards::read($effect) : false;
+        if (false !== $protection) {
+            return $protection;
+        }
+        $instructions = $effect->instructions();
+        $negations = array_filter($instructions, Negations::reads(...));
+        if ([] !== $instructions && count($negations) === count($instructions)
+            && null === $effect->node->node('condition')) {
+            return null; // 8.2.1.1, read by `Resolve/Interference::negated()`
+        }
+
         return null === PermanentReading::of($effect)
             ? Gap::engine(sprintf('effet permanent non lu (%s)', self::form($effect)), $effect->id())
             : null;
@@ -203,11 +218,15 @@ final readonly class EffectReading
         return [] === $effect->instructions() ? 'sans instruction' : '`gains` sous une forme non lue';
     }
 
-    private static function replacementGap(CompiledEffect $effect): Gap
+    private static function replacementGap(CompiledEffect $effect): ?Gap
     {
         $unread = $effect->node->firstUnread();
         if (null !== $unread) {
             return Gap::ast(self::UNREAD, $unread);
+        }
+
+        if (KoGuards::isProtection($effect)) {
+            return KoGuards::read($effect);
         }
 
         return Gap::engine(

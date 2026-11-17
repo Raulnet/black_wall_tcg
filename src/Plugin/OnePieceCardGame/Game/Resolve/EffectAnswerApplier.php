@@ -25,7 +25,8 @@ use App\Plugin\OnePieceCardGame\Game\State\StateResolution;
  *
  * - to a `target` request: the cards chosen (`Fact::$cards`), checked against what the selector allows now (`Pick`);
  * - to a `choice` request (« vous pouvez »): the option `apply` or `decline`, no card;
- * - to the `choice` of a cost awaiting (8.3.1.4, `Cost/CostStage`): `apply` with the payment, or `decline`.
+ * - to the `choice` of a cost awaiting (8.3.1.4, `Cost/CostStage`): `apply` with the payment, or `decline`;
+ * - to the `choice` of a K.O. awaiting its replacement (8.1.3.4): handed to `ReplacementAnswer`.
  *
  * It refuses (`\DomainException`, with the rule) a seat that is not asked, an answer of the other request, a choice
  * the selector does not allow.
@@ -41,6 +42,7 @@ final readonly class EffectAnswerApplier implements FactApplier
         private CostStage $costs,
         private CostApplier $applier,
         private Verbs $verbs,
+        private ReplacementAnswer $replacement,
     ) {
     }
 
@@ -55,6 +57,10 @@ final readonly class EffectAnswerApplier implements FactApplier
         if (null === $pending || $fact->seat !== $pending->seat
             || !in_array($pending->kind, [RequestKind::Target, RequestKind::Choice], true)) {
             throw new \DomainException(sprintf('Seat %d is asked no effect\'s question (8.4.4).', $fact->seat));
+        }
+        $knockOut = $state->resolution->knockOut;
+        if (null !== $knockOut && RequestKind::Choice === $pending->kind) {
+            return $this->replacement->answered($state, $fact, $knockOut);
         }
         $current = $this->effects->current($state);
         $cost = RequestKind::Choice === $pending->kind ? $this->costs->awaiting($state) : null;

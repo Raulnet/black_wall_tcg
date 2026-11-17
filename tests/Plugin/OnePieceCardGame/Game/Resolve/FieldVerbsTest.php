@@ -75,7 +75,7 @@ final class FieldVerbsTest extends TestCase
 
         [$other, $card] = ResolveGames::inHand(ResolveGames::atTurnFive(ResolveGames::TEACH, ResolveGames::ROBIN), 0, 'OP11-083');
         $negated = ResolveGames::play($other, $card);
-        self::assertSame('invalidation (`negate`) en jeu', $negated->state->resolution->outcomes[0]->missing ?? null);
+        self::assertSame('8.2.1.1', $negated->state->resolution->outcomes[0]->missing ?? null, 'not activated');
     }
 
     /**
@@ -330,20 +330,27 @@ final class FieldVerbsTest extends TestCase
     }
 
     /**
-     * What another card in play could do to a K.O. is not evaluated: OP09-086 « This Character cannot be K.O.'d by
-     * your opponent's effects. » and OP17-095's « If one of your Characters would be removed from the field by your
-     * opponent's effect … instead » (a K.O. leaves the field, 4.11.2) — the effect is skipped, named.
+     * What another card in play does to a K.O. is evaluated at the K.O. (fiche 3.6.5): OP09-086 « This Character
+     * cannot be K.O.'d by your opponent's effects. » no longer skips OP17-016 Rakuyo's « K.O. up to 2 of your
+     * opponent's Characters with 2000 base power or less » — it executes. OP17-095's « If one of your Characters
+     * would be removed from the field by your opponent's effect, you may place 3 cards from your trash at the bottom
+     * of your deck in any order instead » (a K.O. leaves the field, 4.11.2) is a replacement whose action is not
+     * applied: the effect is still skipped, named.
      */
-    public function test_a_prohibition_or_a_replacement_of_a_ko_in_play_skips_it(): void
+    public function test_a_prohibition_of_a_ko_is_evaluated_a_replacement_not_applied_skips(): void
     {
         $game = ResolveGames::atTurnFive(ResolveGames::ROBIN, ResolveGames::KAIDO);
         [$guarded] = FieldGames::place($game, 1, 'OP09-086');
         [$guarded, $rakuyo] = ResolveGames::inHand($guarded, 0, 'OP17-016');
-        self::assertSame('interdiction `cannot ko` en jeu', $this->missing(ResolveGames::play($guarded, $rakuyo)));
+        $played = ResolveGames::play($guarded, $rakuyo);
+        self::assertSame(EffectOutcome::EXECUTED, $played->state->resolution->outcomes[0]->status);
 
         [$replaced] = FieldGames::place($game, 1, 'OP17-095');
         [$replaced, $rakuyo] = ResolveGames::inHand($replaced, 0, 'OP17-016');
-        self::assertSame('remplacement `would leave` en jeu', $this->missing(ResolveGames::play($replaced, $rakuyo)));
+        self::assertSame(
+            'remplacement `would leave` dont l\'action n\'est pas exécutée',
+            $this->missing(ResolveGames::play($replaced, $rakuyo)),
+        );
     }
 
     private function missing(LiveGame $game): ?string

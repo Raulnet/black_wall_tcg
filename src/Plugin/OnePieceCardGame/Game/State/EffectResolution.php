@@ -30,8 +30,11 @@ use App\Plugin\OnePieceCardGame\Game\Request\Identities;
  *   source of, so that no zone counts it and the seat still has its fifty-one cards (`GameStateInvariants`). Written
  *   only when not empty; `State/NoZone` puts a card in and takes it out.
  *
- * `outside` and `activated` are written only when not empty. Serialised as `null` when all five are empty: a state
- * with no effect in flight says nothing more than before.
+ * - `knockOut` — the K.O. that waits while the player of a replacement effect in play is asked whether to apply it
+ *   (8.1.3.4.1, `PendingKnockOut`, `Resolve/KnockOut`): written only when there is one.
+ *
+ * `outside`, `activated` and `knockOut` are written only when not empty. Serialised as `null` when all six are empty: a
+ * state with no effect in flight says nothing more than before.
  */
 #[Draft]
 final readonly class EffectResolution
@@ -48,6 +51,7 @@ final readonly class EffectResolution
         public array $outcomes = [],
         public array $outside = [],
         public array $activated = [],
+        public ?PendingKnockOut $knockOut = null,
     ) {
         foreach ($activated as $entry) {
             Identities::check([$entry['card']], 'A card whose effect was activated this turn');
@@ -62,12 +66,15 @@ final readonly class EffectResolution
 
     public function isEmpty(): bool
     {
-        return $this->isIdle() && [] === $this->outcomes && [] === $this->outside && [] === $this->activated;
+        return $this->isIdle() && [] === $this->outcomes && [] === $this->outside && [] === $this->activated
+            && null === $this->knockOut;
     }
 
     public function queued(QueuedEffect $effect): self
     {
-        return new self([...$this->queue, $effect], $this->current, $this->outcomes, $this->outside, $this->activated);
+        $queue = [...$this->queue, $effect];
+
+        return new self($queue, $this->current, $this->outcomes, $this->outside, $this->activated, $this->knockOut);
     }
 
     /**
@@ -80,22 +87,24 @@ final readonly class EffectResolution
         array_splice($queue, $index, 1);
         $outcomes = null === $outcome ? $this->outcomes : [...$this->outcomes, $outcome];
 
-        return new self($queue, $current, $outcomes, $this->outside, $this->activated);
+        return new self($queue, $current, $outcomes, $this->outside, $this->activated, $this->knockOut);
     }
 
     public function resolving(?ResolvingEffect $current): self
     {
-        return new self($this->queue, $current, $this->outcomes, $this->outside, $this->activated);
+        return new self($this->queue, $current, $this->outcomes, $this->outside, $this->activated, $this->knockOut);
     }
 
     public function noting(EffectOutcome $outcome): self
     {
-        return new self($this->queue, $this->current, [...$this->outcomes, $outcome], $this->outside, $this->activated);
+        $outcomes = [...$this->outcomes, $outcome];
+
+        return new self($this->queue, $this->current, $outcomes, $this->outside, $this->activated, $this->knockOut);
     }
 
     public function withoutOutcomes(): self
     {
-        return new self($this->queue, $this->current, [], $this->outside, $this->activated);
+        return new self($this->queue, $this->current, [], $this->outside, $this->activated, $this->knockOut);
     }
 
     /** @return array<string, mixed>|null */
@@ -114,7 +123,11 @@ final readonly class EffectResolution
             $data['outside'] = array_map(static fn (CardInstance $card): array => $card->toArray(), $this->outside);
         }
 
-        return [] === $this->activated ? $data : $data + ['activated' => $this->activated];
+        if ([] !== $this->activated) {
+            $data['activated'] = $this->activated;
+        }
+
+        return null === $this->knockOut ? $data : $data + ['knockOut' => $this->knockOut->toArray()];
     }
 
     /** @param array<mixed>|null $data */
@@ -136,6 +149,9 @@ final readonly class EffectResolution
                     'effect' => ArrayReader::string($entry, 'effect')],
                 ArrayReader::listOfArrays($data, 'activated'),
             ) : [],
+            array_key_exists('knockOut', $data)
+                ? PendingKnockOut::fromArray(ArrayReader::array($data, 'knockOut'))
+                : null,
         );
         if ($resolution->isEmpty()) {
             throw new \InvalidArgumentException('An empty resolution is written null.');

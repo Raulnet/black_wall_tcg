@@ -23,6 +23,7 @@ use App\Plugin\OnePieceCardGame\Game\State\QueuedEffect;
 use App\Plugin\OnePieceCardGame\Game\State\ResolvingEffect;
 use App\Plugin\OnePieceCardGame\Game\State\StateResolution;
 use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
+use App\Plugin\OnePieceCardGame\Game\Turn\TurnDurations;
 
 /**
  * 8.6 — THE EXECUTOR, as an imposed step: one effect at a time, ONE instruction per step, so that the rule processing
@@ -38,7 +39,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * **Starting an effect** (E5-8): its card still where its window opened it (8.1.3.1.3, else not activated) — the
  * field, or no zone for a [Déclenchement] (10.1.5.3); then
  * EVERYTHING it names known (`EffectCheck`) and nothing in play that could alter it unevaluated (`Interference`) —
- * else it is SKIPPED, not one instruction applied, and the skip is written with its cause and what is missing; then
+ * else it is SKIPPED, not one instruction applied, and the skip is written with its cause and what is missing — unless
+ * an invalidation in play concerns it (8.2.1.1, `Interference::negated()`): then it is not activated, by the rule; then
  * its conditions of effect (8.3.2, `Cost/Restrictions`, else not activated); then its cost — settled when it resolves
  * unless the activation paid it: not payable in full, the effect is not activated (8.3.1.3); payable, the player is
  * asked to pay or decline it (8.3.1.4, a `choice` before the first instruction, `Cost/CostStage`). Then it is
@@ -118,8 +120,12 @@ final readonly class ResolveEffects implements Procedure
             return [null, EffectOutcome::notActivated($queued, '8.1.3.1.3')];
         }
         $effect = $this->effects->effect($queued);
+        if (!$activation && null !== $this->interference->negated($state, $queued->seat, self::windows($effect))) {
+            return [null, EffectOutcome::notActivated($queued, '8.2.1.1')]; // invalidated: not applied, by the rule
+        }
         $verbs = EffectCheck::verbs($effect);
         $gap = $this->check->gap($effect)
+            ?? TurnDurations::gap($state, $queued->seat, $effect)
             ?? (WindowEvents::WHEN === $queued->window ? WindowEvents::effectGap($effect) : null)
             ?? $this->interference->gap($state, $verbs, $queued->seat, self::windows($effect));
         if (null !== $gap) {
@@ -206,7 +212,7 @@ final readonly class ResolveEffects implements Procedure
         if ($designated instanceof GameState) {
             return $designated;
         }
-        $target = (string) $instruction->node('target')?->id();
+        $target = (string) $instruction->node(Prohibitions::handles($instruction) ? 'actor' : 'target')?->id();
         $state = $this->verbs->apply($state, $designated, $instruction, $designated->designated[$target] ?? []);
 
         return StateResolution::replaced($state, $state->resolution->resolving($designated->advanced()));

@@ -58,6 +58,8 @@ enum ActionKind: string implements CitesRule
     case ChooseOption = 'choose_option';
     case ApplyEffect = 'apply_effect';
     case DeclineEffect = 'decline_effect';
+    case ApplyReplacement = 'apply_replacement';
+    case DeclineReplacement = 'decline_replacement';
 
     public function rule(): string
     {
@@ -90,6 +92,8 @@ enum ActionKind: string implements CitesRule
             self::PlaceInOrder => '3.1.7',
             self::ResolveFirst => '8.6.1.1',
             self::ApplyEffect, self::DeclineEffect => '8.1.2',
+            self::ApplyReplacement => '8.1.3.4',
+            self::DeclineReplacement => '8.1.3.4.1',
         };
     }
 
@@ -110,7 +114,8 @@ enum ActionKind: string implements CitesRule
             self::DeclineCost => RequestKind::Pay,
             self::ChooseTarget, self::ChooseNothing, self::PlaceInOrder => RequestKind::Target,
             self::ResolveFirst => RequestKind::Order,
-            self::ChooseOption, self::ApplyEffect, self::DeclineEffect => RequestKind::Choice,
+            self::ChooseOption, self::ApplyEffect, self::DeclineEffect, self::ApplyReplacement,
+            self::DeclineReplacement => RequestKind::Choice,
         };
     }
 
@@ -119,7 +124,7 @@ enum ActionKind: string implements CitesRule
     {
         return in_array($this, [
             self::KeepHand, self::EndMainPhase, self::NoBlock, self::NoCounter, self::AddToHand,
-            self::DeclinePlay, self::DeclineCost, self::ChooseNothing, self::DeclineEffect,
+            self::DeclinePlay, self::DeclineCost, self::ChooseNothing, self::DeclineEffect, self::DeclineReplacement,
         ], true);
     }
 
@@ -158,6 +163,8 @@ enum ActionKind: string implements CitesRule
             self::ChooseOption => 'Choisir cette option',
             self::ApplyEffect => 'Appliquer cet effet',
             self::DeclineEffect => 'Ne pas activer cet effet',
+            self::ApplyReplacement => 'Appliquer ce remplacement',
+            self::DeclineReplacement => 'Ne pas appliquer ce remplacement',
         };
     }
 }

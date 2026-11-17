@@ -106,7 +106,15 @@ final class GameStateInvariants
         }
         $pending = $state->pending;
         $asks = null !== $pending && in_array($pending->kind, [RequestKind::Target, RequestKind::Choice], true);
-        if ($asks && (null === $current || $current->effect->seat !== $pending->seat)) {
+        $knockOut = $state->resolution->knockOut;
+        $replacing = RequestKind::Choice === $pending?->kind && null !== $knockOut;
+        $standing = null === $knockOut
+            || in_array($knockOut->card, $state->seat($knockOut->seat)->zone(ZoneKind::Character)->ids(), true);
+        if (null !== $knockOut && (!$replacing || !$standing)) {
+            $violations[] = 'A K.O. awaits its replacement only while a player is asked, its card on the field '
+                . '(8.1.3.4.1).';
+        }
+        if ($asks && !$replacing && (null === $current || $current->effect->seat !== $pending->seat)) {
             $violations[] = 'An effect\'s question is asked only while it resolves, of its player (8.4.4, 8.1.2).';
         }
 

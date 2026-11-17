@@ -58,6 +58,9 @@ use App\Plugin\OnePieceCardGame\Game\Resolve\EffectActivation;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EffectAnswerApplier;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EffectCheck;
 use App\Plugin\OnePieceCardGame\Game\Resolve\Interference;
+use App\Plugin\OnePieceCardGame\Game\Resolve\KoGuards;
+use App\Plugin\OnePieceCardGame\Game\Resolve\ReplacementAnswer;
+use App\Plugin\OnePieceCardGame\Game\Resolve\ReplacementSource;
 use App\Plugin\OnePieceCardGame\Game\Resolve\ResolveEffects;
 use App\Plugin\OnePieceCardGame\Game\Resolve\ResolvingEffects;
 use App\Plugin\OnePieceCardGame\Game\Resolve\TargetSource;
@@ -111,7 +114,7 @@ final class DraftRules
         $plan = new CostPlan($cards, $readers->filters);
         $costs = new CostApplier($plan);
         $check = new EffectCheck($conditions = $readers->conditions, new EffectActivation($texts));
-        $activated = new ActivatedEffects($texts, $check, $interference = new Interference($texts), $plan);
+        $activated = new ActivatedEffects($texts, $check, $interference = new Interference($texts, new KoGuards($texts)), $plan);
         [$values, $events, $choices] = self::defence($cards, $texts, $readers, $activated, $plan, $unknown);
         $stage = new CostStage($resolving, $events);
 
@@ -123,7 +126,7 @@ final class DraftRules
                 new PlayApplier($playable, $cost, new PlayEffects($texts)),
                 new BattleApplier($rights),
                 new ConcessionApplier(),
-                new EffectAnswerApplier($resolving, $stage, $costs, $readers->verbs),
+                self::effectAnswers($resolving, $stage, $costs, $readers),
                 new ActivationApplier($activated, $costs),
                 new BlockApplier($choices, $battle),
                 new TriggerApplier($texts),
@@ -142,7 +145,7 @@ final class DraftRules
             new LegalActionSources([
                 new FirstOrSecondSource(), new MulliganSource(), new EndMainPhaseSource(), new GiveDonSource(),
                 new PlayCardSource($playable, $cost), new PaySource(), new DiscardCharacterSource(),
-                new TargetSource($resolving, $readers->verbs), new ChoiceSource(), ...self::costSources($activated, $stage, $plan),
+                ...self::effectSources($resolving, $readers), ...self::costSources($activated, $stage, $plan),
                 ...self::battleSources($rights, $choices, $values, $events),
             ]),
             new PaymentGestures($cost, new CostGestures($stage, $plan)),
@@ -182,6 +185,30 @@ final class DraftRules
     ): array {
         return [new DeclareAttackSource($rights), new AttackTargetSource($rights), new BlockSource($choices),
             new TriggerSource(), new CounterSource($values, $events)];
+    }
+
+    /**
+     * 8.4.4, 8.1.2, 8.1.3.4.1 — what an effect that resolves asks: its targets, its « vous pouvez », and the
+     * replacement of a K.O. (fiche 3.6.5).
+     *
+     * @return list<LegalActionSource>
+     */
+    private static function effectSources(ResolvingEffects $resolving, Readers $readers): array
+    {
+        return [new TargetSource($resolving, $readers->verbs), new ChoiceSource(),
+            new ReplacementSource($readers->replacements)];
+    }
+
+    /** 8.4.4, 8.1.2, 8.3.1.4, 8.1.3.4 — the answers to an effect that asks, and to a K.O. awaiting its replacement. */
+    private static function effectAnswers(
+        ResolvingEffects $resolving,
+        CostStage $stage,
+        CostApplier $costs,
+        Readers $readers,
+    ): EffectAnswerApplier {
+        $replacing = new ReplacementAnswer($readers->replacements, $readers->knockOut);
+
+        return new EffectAnswerApplier($resolving, $stage, $costs, $readers->verbs, $replacing);
     }
 
     /**

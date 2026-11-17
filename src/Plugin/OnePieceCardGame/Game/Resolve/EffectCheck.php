@@ -218,6 +218,15 @@ final readonly class EffectCheck
         if (!in_array($link, [null, 'and', 'then'], true)) {
             return Gap::engine(sprintf('lien `%s`', $link), $id);
         }
+        if (Prohibitions::handles($instruction) || Negations::VERB === $instruction->string('verb')) {
+            $condition = $instruction->node('condition');
+            $form = Prohibitions::handles($instruction)
+                ? Prohibitions::gap($instruction)
+                : Negations::gap($instruction);
+
+            return (null === $condition ? null : $this->conditions->gap($condition))
+                ?? (null === $form ? null : Gap::engine($form, $id));
+        }
         if (null !== $instruction->node('actor')) {
             return Gap::engine('acteur d\'une instruction', $id);
         }

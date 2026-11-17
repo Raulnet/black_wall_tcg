@@ -22,7 +22,9 @@ use App\Plugin\OnePieceCardGame\Game\Fact\FactKind;
  * `return_don`, `pay_cost`, `decline_play`, `decline_cost`) will never have a line: it is not a fact (ADR 0224,
  * `Play/PaymentGestures`). `activate_effect` names its effect by the action's value (`=1` → `t1`, fiche 3.4). The three
  * answers of `counter` are one `counter` fact (fiche 3.5): a Character and its receiver, an Event (its fact built when
- * the buffer opens, `Cost/CostGestures`), or nothing.
+ * the buffer opens, `Cost/CostGestures`), or nothing. A replacement of a K.O. (8.1.3.4, `Resolve/ReplacementAnswer`) is
+ * a `respond_to_effect`: applied, it names the replacement's effect (`=0` → `t0`) and designates its card then the
+ * DON!! it returns; declined, `decline`.
  */
 #[Draft]
 final class ActionFact
@@ -48,7 +50,8 @@ final class ActionFact
             ActionKind::ChooseTarget, ActionKind::ChooseNothing,
             ActionKind::PlaceInOrder => [FactKind::RespondToEffect, null],
             ActionKind::ApplyEffect => [FactKind::RespondToEffect, 'apply'],
-            ActionKind::DeclineEffect => [FactKind::RespondToEffect, 'decline'],
+            ActionKind::DeclineEffect, ActionKind::DeclineReplacement => [FactKind::RespondToEffect, 'decline'],
+            ActionKind::ApplyReplacement => [FactKind::RespondToEffect, sprintf('t%d', $action->value)],
             default => throw new \LogicException(sprintf(
                 'No fact is built from a `%s` answer yet (%s): its rule fiche writes it.',
                 $action->kind->value,

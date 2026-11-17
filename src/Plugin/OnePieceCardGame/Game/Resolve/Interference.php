@@ -7,8 +7,12 @@ namespace App\Plugin\OnePieceCardGame\Game\Resolve;
 use App\Plugin\OnePieceCardGame\Game\Card\CompiledEffect;
 use App\Plugin\OnePieceCardGame\Game\Card\CompiledTexts;
 use App\Plugin\OnePieceCardGame\Game\Card\Node;
+use App\Plugin\OnePieceCardGame\Game\Cost\Restrictions;
 use App\Plugin\OnePieceCardGame\Game\Draft;
+use App\Plugin\OnePieceCardGame\Game\State\EffectOutcome;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
+use App\Plugin\OnePieceCardGame\Game\State\ModifiedValue;
+use App\Plugin\OnePieceCardGame\Game\State\QueuedEffect;
 use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
 
 /**
@@ -23,16 +27,80 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * - **a prohibition** (`cannot`, 8.1.3.3) of one of the verbs the effect performs, or of an unnamed verb;
  * - **a replacement** (8.1.3.4) of an event the effect would cause, or whose event the artefact did not read;
  * - **a permanent effect the artefact did not read**: it could say any of the three.
- * A K.O. is also a « leave » (4.11.2): an effect that K.O.s meets the prohibitions and replacements of `leave`.
- * Each is a gap — `moteur` for the first three (fiche 3.6 writes `negate` and `cannot`, 3.3 and 3.6 the
- * replacements), `ast` for the last — and the effect is skipped. A permanent effect of another kind (`gains`,
- * `give_modifier`) does not touch the three verbs written here.
+ * Each is a gap — `moteur` for the first three, `ast` for the last — and the effect is skipped. A permanent effect of
+ * another kind (`gains`, `give_modifier`) does not touch the three verbs written here.
+ *
+ * <a id="un-ko-n-est-plus-saute"></a>
+ * **A K.O. is no longer skipped for what protects it** (fiche 3.6.5): a prohibition or a replacement of `ko` or of
+ * `leave` (a K.O. leaves the field, 4.11.2) that `KoGuards` reads is evaluated at the K.O. itself, on its target and
+ * its cause (`KnockOut`) — the effect executes, and the K.O. it forbids or replaces is not done (1.3.2, 1.3.3). Only a
+ * protection `KoGuards` cannot read or apply, and which may concern a K.O. by this effect's seat, still skips it.
  */
 #[Draft]
 final readonly class Interference
 {
-    public function __construct(private CompiledTexts $texts)
+    /** The verbs `KoGuards` reads on a K.O. (4.11.2): never a gap here. */
+    private const array PROTECTIONS = ['ko', 'leave'];
+
+    public function __construct(private CompiledTexts $texts, private KoGuards $guards)
     {
+    }
+
+    /**
+     * Only what the AST did not read in play — an effect whose category is not read, a permanent effect or a
+     * replacement not read: what the windows of a K.O. meet (`KnockOut`), whatever the verbs.
+     */
+    public function unread(GameState $state): ?Gap
+    {
+        foreach ($state->seats as $side) {
+            foreach ([ZoneKind::Leader, ZoneKind::Character, ZoneKind::Stage] as $zone) {
+                foreach ($side->zone($zone)->cards as $card) {
+                    foreach ($this->texts->effects($card->cardNumber) as $effect) {
+                        $gap = $this->of($effect, [], ['your' => false, 'opponents' => false], []);
+                        if (EffectOutcome::CAUSE_AST === $gap?->cause) {
+                            return $gap;
+                        }
+                    }
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * 8.2.1.1 — the invalidation that concerns an effect of `$seat` opening on `$windows`, as the effect that
+     * invalidates it, or null: a permanent effect in play (« Your [On Play] effects are negated », read on the card
+     * that prints it: its effect read, its conditions holding), or an effect in progress `negate` a resolved effect
+     * produced (« Your opponent's [On Play] effects are negated until … »). Only the form `Negations` reads: any other
+     * stays a gap of `gap()`. The effect it concerns is not activated, by the rule — never skipped.
+     *
+     * @param list<string> $windows
+     */
+    public function negated(GameState $state, int $seat, array $windows): ?QueuedEffect
+    {
+        foreach ($state->seats as $side) {
+            foreach ([ZoneKind::Leader, ZoneKind::Character, ZoneKind::Stage] as $zone) {
+                foreach ($side->zone($zone)->cards as $card) {
+                    foreach ($this->texts->effects($card->cardNumber) as $effect) {
+                        $read = CompiledEffect::TEXT === $effect->section && null === $effect->node->firstUnread()
+                            && 'permanent' === $effect->node->string('category')
+                            && null === $effect->node->node('condition')
+                            && null === Restrictions::failed($state, $side->seat, $card->id, $effect->node);
+                        foreach ($read ? $effect->instructions() : [] as $instruction) {
+                            if (Negations::reads($instruction) && $seat === Negations::player($instruction, $side->seat)
+                                && in_array(Negations::window($instruction), $windows, true)) {
+                                $number = $card->cardNumber;
+
+                                return new QueuedEffect($side->seat, $card->id, $number, $effect->id(), 'permanent');
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        return self::produced($state, $seat, $windows);
     }
 
     /**
@@ -44,7 +112,10 @@ final readonly class Interference
     public function gap(GameState $state, array $verbs, int $seat, ?array $windows = null): ?Gap
     {
         if (in_array('ko', $verbs, true)) {
-            $verbs[] = 'leave'; // 4.11.2: a K.O. moves the card from its zone to another — it « leaves » the field
+            $protected = $this->guards->mayAlter($state, $seat);
+            if (null !== $protected) {
+                return $protected;
+            }
         }
         foreach ($state->seats as $side) {
             $concerned = [
@@ -110,10 +181,11 @@ final readonly class Interference
         $predicate = $instruction->string('predicate');
         $owner = $instruction->node('target')?->string('owner');
         $negates = ('negate' === $verb || 'negate' === $predicate) && self::window($instruction, $windows);
-        if ($negates && ($concerned[(string) $owner] ?? true)) {
+        if ($negates && !Negations::reads($instruction) && ($concerned[(string) $owner] ?? true)) {
             return Gap::engine('invalidation (`negate`) en jeu', $where);
         }
-        if ('cannot' === $predicate && (null === $verb || in_array($verb, $verbs, true))) {
+        if ('cannot' === $predicate && !in_array($verb, self::PROTECTIONS, true)
+            && (null === $verb || in_array($verb, $verbs, true))) {
             return Gap::engine(sprintf('interdiction `cannot %s` en jeu', $verb ?? '(sans verbe)'), $where);
         }
 
@@ -140,6 +212,27 @@ final readonly class Interference
         return null === $keyword || in_array($keyword, $windows, true);
     }
 
+    /**
+     * The effect in progress `negate` that concerns `$seat`'s effects of these windows, as the effect that produced it.
+     *
+     * @param list<string> $windows
+     */
+    private static function produced(GameState $state, int $seat, array $windows): ?QueuedEffect
+    {
+        foreach ($state->effects->effects as $active) {
+            $modification = $active->modification;
+            if (ModifiedValue::Negate === $modification->modifies && $seat === $active->player
+                && in_array($modification->keyword, $windows, true)) {
+                $number = ($state->seat($active->seat)->cardsById()[$modification->sourceCard] ?? null)?->cardNumber;
+                $effect = explode('.', $modification->sourceEffect)[0];
+
+                return new QueuedEffect($active->seat, $modification->sourceCard, $number ?? '?', $effect, 'negate');
+            }
+        }
+
+        return null;
+    }
+
     /** @param list<string> $verbs */
     private function replacement(?Node $replaces, array $verbs, string $where): ?Gap
     {
@@ -148,7 +241,7 @@ final readonly class Interference
             return Gap::ast('remplacement en jeu non lu', $where);
         }
 
-        return in_array($verb, $verbs, true)
+        return in_array($verb, $verbs, true) && !in_array($verb, self::PROTECTIONS, true)
             ? Gap::engine(sprintf('remplacement `would %s` en jeu', $verb), $where)
             : null;
     }

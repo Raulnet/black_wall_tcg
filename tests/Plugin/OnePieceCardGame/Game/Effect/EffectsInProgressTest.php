@@ -50,7 +50,7 @@ final class EffectsInProgressTest extends TestCase
     {
         $good = EffectGames::effect(0, ['s0-c00'], EffectDuration::ThisTurn)->toArray();
         $broken = [
-            'a duration no rule ends' => ['until' => 'until_end_of_opponents_next_turn'] + $good,
+            'a duration no rule ends' => ['until' => 'until_end_of_your_next_turn'] + $good,
             'amount and count' => ['count' => 't0.i0.count'] + $good,
             'neither' => array_diff_key($good, ['amount' => true]),
             'a third seat' => ['seat' => 2] + $good,
@@ -118,13 +118,16 @@ final class EffectsInProgressTest extends TestCase
         foreach (EffectDuration::cases() as $case) {
             $engine[$case->value] = $case->rule();
         }
+        $literal = ['until_end_of_opponents_next_end_phase' => '6.6.1.3',
+            'until_end_of_opponents_next_turn' => '6.6.1.3'];
+        $ruled += $literal; // fiche 3.6.5: written by the literal reading of their words, at the place that ends them
         ksort($ruled);
         ksort($engine);
         self::assertSame($ruled, $engine);
         self::assertSame(
             ['until_end_of_opponents_next_end_phase', 'until_end_of_opponents_next_turn', 'until_end_of_your_next_turn'],
             $named,
-            'the durations the rulebook does not make expire are named, not written',
+            'the durations the rulebook does not make expire: two read literally, the third not written',
         );
     }
 
