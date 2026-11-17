@@ -17,22 +17,41 @@ use App\Plugin\OnePieceCardGame\Game\Setup\SetupApplier;
 use App\Plugin\OnePieceCardGame\Game\Setup\ShuffleAndDesignate;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\NewGameState;
+use App\Plugin\OnePieceCardGame\Game\Turn\DonPhase;
+use App\Plugin\OnePieceCardGame\Game\Turn\DrawPhase;
+use App\Plugin\OnePieceCardGame\Game\Turn\EndMainPhaseSource;
+use App\Plugin\OnePieceCardGame\Game\Turn\EndPhase;
+use App\Plugin\OnePieceCardGame\Game\Turn\MainRequest;
+use App\Plugin\OnePieceCardGame\Game\Turn\RefreshPhase;
+use App\Plugin\OnePieceCardGame\Game\Turn\TurnApplier;
+use App\Plugin\OnePieceCardGame\Game\Turn\TurnEffects;
 
 /**
  * The rules the Draft knows, composed — the one list a rule fiche adds to: its `FactApplier`, its `Procedure`s, its
  * `LegalActionSource`s. No service container (the Draft has no `services.yaml` entry): plain construction.
  *
- * Written today: the setup, 5.2.1.
+ * Written today: the setup (5.2.1) and the turn (6.2 → 6.6), whose Main phase offers only its end (6.5.2.1).
  */
 #[Draft]
 final class DraftRules
 {
     public static function referee(PrintedCards $cards): Referee
     {
+        $effects = new TurnEffects();
+
         return new Referee(
-            new ComposedFactApplier(new SetupApplier()),
-            new Advance([new ShuffleAndDesignate(), new OpeningHands(), new LifeAndFirstTurn($cards)]),
-            new LegalActionSources([new FirstOrSecondSource(), new MulliganSource()]),
+            new ComposedFactApplier(new SetupApplier(), new TurnApplier()),
+            new Advance([
+                new ShuffleAndDesignate(),
+                new OpeningHands(),
+                new LifeAndFirstTurn($cards),
+                new RefreshPhase($effects),
+                new DrawPhase(),
+                new DonPhase($effects),
+                new MainRequest(),
+                new EndPhase($effects),
+            ]),
+            new LegalActionSources([new FirstOrSecondSource(), new MulliganSource(), new EndMainPhaseSource()]),
         );
     }
 

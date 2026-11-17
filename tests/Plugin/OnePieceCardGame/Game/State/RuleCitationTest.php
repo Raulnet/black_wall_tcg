@@ -19,6 +19,12 @@ use App\Plugin\OnePieceCardGame\Game\State\EndCause;
 use App\Plugin\OnePieceCardGame\Game\State\Orientation;
 use App\Plugin\OnePieceCardGame\Game\State\Phase;
 use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
+use App\Plugin\OnePieceCardGame\Game\Turn\DonPhase;
+use App\Plugin\OnePieceCardGame\Game\Turn\DrawPhase;
+use App\Plugin\OnePieceCardGame\Game\Turn\EndPhase;
+use App\Plugin\OnePieceCardGame\Game\Turn\MainRequest;
+use App\Plugin\OnePieceCardGame\Game\Turn\RefreshPhase;
+use App\Plugin\OnePieceCardGame\Game\Turn\TurnEffects;
 use App\Plugin\OnePieceCardGame\Service\RuleImport\OnePieceRulebookParser;
 use PHPUnit\Framework\TestCase;
 
@@ -96,7 +102,13 @@ final class RuleCitationTest extends TestCase
     public function test_every_procedure_cites_an_existing_rule(): void
     {
         $rules = $this->rules();
-        foreach ([new ShuffleAndDesignate(), new OpeningHands(), new LifeAndFirstTurn(new TrackedCorpus())] as $step) {
+        $effects = new TurnEffects();
+        $steps = [
+            new ShuffleAndDesignate(), new OpeningHands(), new LifeAndFirstTurn(new TrackedCorpus()),
+            new RefreshPhase($effects), new DrawPhase(), new DonPhase($effects), new MainRequest(),
+            new EndPhase($effects),
+        ];
+        foreach ($steps as $step) {
             self::assertArrayHasKey($step->rule(), $rules, $step::class);
         }
     }

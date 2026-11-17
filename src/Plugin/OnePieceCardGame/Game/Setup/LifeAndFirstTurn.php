@@ -25,7 +25,7 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * The Life value is the Leader's, read in the corpus (`PrintedCards`).
  *
  * **5.2.1.8** — « Le premier joueur lance la partie en commençant son tour » : turn 1, the first player active, in the
- * Refresh phase (6.1.1). The engine stops there: the turn is fiche 2.2's.
+ * Refresh phase (6.1.1), from which the turn's procedures take over (`Turn/RefreshPhase`).
  *
  * It starts once both mulligans are answered — a first player, both hands drawn, both Life areas empty, nothing
  * pending.

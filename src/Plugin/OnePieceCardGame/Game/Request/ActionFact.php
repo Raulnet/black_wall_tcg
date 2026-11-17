@@ -31,6 +31,7 @@ final class ActionFact
             ActionKind::PlaySecond => [FactKind::ChooseTurnOrder, 'second'],
             ActionKind::KeepHand => [FactKind::Mulligan, 'keep'],
             ActionKind::RedrawHand => [FactKind::Mulligan, 'redraw'],
+            ActionKind::EndMainPhase => [FactKind::EndMainPhase, null],
             default => throw new \LogicException(sprintf(
                 'No fact is built from a `%s` answer yet (%s): its rule fiche writes it.',
                 $action->kind->value,

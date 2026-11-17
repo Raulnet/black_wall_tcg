@@ -14,8 +14,8 @@ use App\Plugin\OnePieceCardGame\Game\State\GameState;
  * <a id="au-repos"></a>
  * - **At rest** (a request pending, or an outcome) it changes nothing: advancing twice is advancing once, so it can be
  *   called before and after every fact (`AdvancingRules`) without changing what a replay rebuilds.
- * - **Stopped without a request** is a state whose next step no rule writes yet — the first turn's Refresh phase, until
- *   fiche 2.2. `LegalActionSources::judge()` names it; this class does not throw on it.
+ * - **Stopped without a request** is a state whose next step no rule writes yet. `LegalActionSources::judge()` names
+ *   it; this class does not throw on it.
  * - A step that would apply forever is a defect of its procedure: it is refused after `LIMIT` steps.
  */
 #[Draft]

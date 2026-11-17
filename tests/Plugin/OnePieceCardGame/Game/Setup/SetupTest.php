@@ -49,15 +49,15 @@ final class SetupTest extends TestCase
         $game = $this->answer($game, 1 - $chooser, 'redraw_hand');
 
         $state = $game->state;
-        self::assertNull($state->pending);
-        self::assertSame([1, $chooser, Phase::Refresh], [$state->turn, $state->activeSeat, $state->phase]);
+        self::assertSame([1, $chooser, Phase::Main], [$state->turn, $state->activeSeat, $state->phase]);
         foreach ($state->seats as $seat) {
             $life = SetupGames::corpus()->card($seat->zone(ZoneKind::Leader)->cards[0]->cardNumber)->life;
             self::assertSame($life, $seat->zone(ZoneKind::Life)->count());
             self::assertSame(45 - $life, $seat->zone(ZoneKind::Deck)->count());
         }
         self::assertSame(3, $game->log->count());
-        self::assertNull(SetupGames::referee()->offer($game), 'the engine stops at the Refresh phase: fiche 2.2');
+        $this->assertAsked($game, RequestKind::Main, ['end_main_phase']);
+        self::assertSame($chooser, $this->asked($game)->seat, 'the turn takes over: the first player\'s Main phase');
     }
 
     public function test_the_facts_name_the_actions_they_record(): void
@@ -179,7 +179,7 @@ final class SetupTest extends TestCase
         $game = $this->played(3, ['play_first', 'redraw_hand', 'redraw_hand'], $list0, $list1);
 
         self::assertSame(1, $game->state->turn);
-        self::assertSame(Phase::Refresh, $game->state->phase);
+        self::assertSame(Phase::Main, $game->state->phase);
     }
 
     /** @param list<string> $answers each to the seat asked, in order */

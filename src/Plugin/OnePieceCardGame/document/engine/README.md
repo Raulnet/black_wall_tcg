@@ -39,6 +39,7 @@ une classe qui le porte.
 | `Game/Card/` | le port vers le corpus : ce qu'une carte imprime, par numéro, sans base ([Le corpus](#corpus)) |
 | `Game/Move/` | les déplacements que plusieurs règles partagent (piocher) |
 | `Game/Setup/` | la mise en place, `5.2.1` ([La mise en place](#mise-en-place)) |
+| `Game/Turn/` | le tour, `6.2` → `6.6`, et ce que « premier tour » veut dire ([Le tour](#tour)) |
 
 ## Comment l'état est fait
 
@@ -340,12 +341,51 @@ un numéro inconnu lève. Un état ne stocke jamais ces valeurs : il nomme la ca
 | `5.2.1.6` | `OpeningHands` (procédure) | chaque siège pioche cinq cartes (`Move/Draw`, `4.5.3`), puis la demande `mulligan` va au premier joueur |
 | `5.2.1.6.1` | `SetupApplier`, `MulliganSource` | « Garder cette main » ou « Tout repiocher » : la main entière revient au deck, qui est remélangé, et cinq cartes sont repiochées ; la réponse du premier joueur ouvre la demande du second |
 | `5.2.1.7` | `LifeAndFirstTurn` (procédure) | autant de cartes du dessus du deck que la Vie du Leader passent face cachée en Vie, **dans l'ordre inverse** : la carte du dessus du deck (`deck[0]`) devient la carte du dessous de la Vie (`life[N-1]`), la N-ième celle du dessus (`life[0]`) |
-| `5.2.1.8` | `LifeAndFirstTurn` | tour 1, le premier joueur actif, phase de Recharge — le moteur s'arrête là, sans demande : le tour est la fiche 2.2 |
+| `5.2.1.8` | `LifeAndFirstTurn` | tour 1, le premier joueur actif, phase de Recharge, d'où [le tour](#tour) prend la suite |
 
 **Le moteur ne lit pas la légalité de deck du constructeur** (`Deck/OnePieceDeckLegality`, le
 `DeckLegalityInterface` du Core) : elle lit des entités Doctrine. Il en réécrit les comptes sur `PrintedCards` avec les
 mêmes lectures, et comme elle il n'applique pas les autres effets de construction (`5.1.2.4`) : le deck DON!! fait
 dix. Le sens des imports est celui que le garde du Draft permet : `Game/` lit le plugin, jamais l'inverse.
+
+## Le tour
+
+<a id="tour"></a>
+
+`6.2` → `6.6`, sous `Game/Turn/`. Une partie sortie de la mise en place arrive seule à la demande `main` du premier
+joueur ; finir la phase Principale mène, par les pas imposés, à la demande `main` de l'adversaire au tour suivant.
+
+| règle | où | ce qui se passe |
+|---|---|---|
+| `6.2` | `RefreshPhase` (procédure) | dans l'ordre imprimé : `6.2.1` et `6.2.2` (deux places nommées), puis `6.2.3` — les DON!! données au Leader ou aux Personnages du joueur actif reviennent **épuisées** en zone de Coût —, puis `6.2.4` — tout ce qui est épuisé dans ses zones du Leader, de Personnage, de Lieu et de Coût se redresse, ces DON!! comprises |
+| `6.3.1` | `DrawPhase` (procédure) | le joueur actif pioche une carte, sauf le premier joueur à son premier tour ; un deck vide ne pioche rien ([plus bas](#deck-vide)) |
+| `6.4` | `DonPhase` (procédure) | deux DON!! du deck DON!! passent redressées en zone de Coût (`3.9.3`), une au premier tour du premier joueur, ce qui reste quand le deck DON!! s'épuise (`6.4.2`, `6.4.3`) ; les premières dans l'ordre des identités. L'entrée en phase Principale appelle `6.5.1` |
+| `6.5.2` | `MainRequest` (procédure) | toute phase Principale sans demande ni combat pose la demande `main` au joueur actif — à l'entrée de la phase, et après chaque action résolue |
+| `6.5.2.1` | `EndMainPhaseSource`, `TurnApplier` | « Fin de la phase Principale », toujours offerte : le fait `end_main_phase` fait passer en phase de Fin |
+| `6.6` | `EndPhase` (procédure) | `6.6.1.1`, puis `6.6.1.2` pour le joueur actif et `6.6.1.3` pour l'autre (places nommées), puis `6.6.1.4` : le tour suivant, l'adversaire actif, phase de Recharge |
+
+<a id="places-du-tour"></a>
+
+**Les places nommées** sont les méthodes de `TurnEffects`, appelées dans l'ordre du règlement et vides : elles rendent
+l'état inchangé. Les effets en cours et leurs durées (`6.2.1`, `6.6.1.2`, `6.6.1.3`) sont la fiche 3.1 ; les effets
+automatiques qui s'activent à un moment (`6.2.2`, `6.5.1`, `6.6.1.1`) sont la vague 3. `6.5.1` est appelée par le pas qui
+entre en phase Principale : l'état ne distingue pas « la phase vient de commencer » de « une action vient d'être
+résolue ».
+
+<a id="premier-tour"></a>
+
+**« Premier tour » a deux lectures**, écrites une fois dans `Turn/FirstTurn` : `ofTheFirstPlayer()` — le premier tour
+du joueur jouant en premier, que lisent `6.3.1` et `6.4.1` — et `isFirstTurnOf()` — le premier tour d'un siège donné,
+que lira `6.5.6.1`. Rien n'est stocké pour elles : les tours alternent (`6.6.1.4`), donc le tour 1 est celui du premier
+joueur et le tour 2 celui du second, et le numéro du tour avec `firstPlayer` suffit tant qu'aucune règle ne donne un tour
+de plus.
+
+<a id="deck-vide"></a>
+
+**Une pioche sur un deck vide n'a pas lieu** (`1.3.2`) : la phase de Pioche passe sans carte et sans lever. Le deck vide
+est une condition de défaite (`1.2.1.1.2`, `9.2.1.2`) que le traitement des règles vérifie — la fiche 2.6 —, en lisant
+`SeatState::zone(ZoneKind::Deck)->count()` à zéro ; une fois écrit, il clôt la partie dès que la dernière carte est
+piochée (`9.1.2`). `Move/Draw` lève toujours sur un deck trop court : c'est l'appelant qui sait ce qui est possible.
 
 ## Les mesures
 
@@ -355,4 +395,5 @@ dix. Le sens des imports est celui que le garde du Draft permet : `Game/` lit le
 - la forme et la taille d'un état : la fiche [E5/1.1](../../../../../docs/tasks/one-piece/E5-moteur/1.1-le-vocabulaire-et-l-etat.md#mesures) ;
 - les demandes et les actions légales : la fiche [E5/1.3](../../../../../docs/tasks/one-piece/E5-moteur/1.3-les-demandes-et-les-actions-legales.md#mesures) ;
 - la mise en place, sa suite de demandes et de faits : la fiche [E5/2.1](../../../../../docs/tasks/one-piece/E5-moteur/2.1-la-mise-en-place.md#mesures) ;
+- le tour, ses faits et la taille de l'état : la fiche [E5/2.2](../../../../../docs/tasks/one-piece/E5-moteur/2.2-le-tour.md#mesures) ;
 - l'avancement du moteur : le [README de l'étape](../../../../../docs/tasks/one-piece/E5-moteur/README.md), jamais ici.
