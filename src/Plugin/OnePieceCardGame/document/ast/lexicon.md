@@ -14,7 +14,11 @@ d'aucun `enum` du schéma `CardAst` et nomment ce que le lexique relie aux nœud
 [ADR 0219](../../../../../docs/adr/0219-leave-et-also-entrent-dans-le-schema-cardast-one-piece-1-4.md)). Le verbe
 `leave` (4.11) a la forme `removed` (« cannot be removed from the field »), lue après un auxiliaire et `be`. La 1.8
 ([ADR 0222](../../../../../docs/adr/0222-le-schema-cardast-one-piece-1-6-la-circonstance-l-exception-et-la-forme-longue.md)) ajoute le dictionnaire `circumstances` (« on the turn in which it is played », 3.7.4),
-le connecteur `unless` et les [formes longues](#formes-longues) d'un mot-clef.
+le connecteur `unless` et les [formes longues](#formes-longues) d'un mot-clef. La 1.9
+([ADR 0225](../../../../../docs/adr/0225-le-lexique-du-compilateur-one-piece-1-9-as-active-une-liste-de-noms-et-negate-the-effect-of.md))
+ajoute `as active` (`card-states:active`, l'état d'arrivée d'une carte DON!! ajoutée, 3.9.3), `{name}, {name}, or
+{name}` (`selector:name`, trois noms en une valeur `any`) et `negate the effect of {selector}` et son pluriel
+(`instructions:negate`, le groupe du trou étant la carte dont l'effet est invalidé, 8.2.1.1).
 
 | fichier | rôle |
 |---|---|

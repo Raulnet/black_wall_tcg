@@ -1,5 +1,5 @@
 {
-    "version": "1.8",
+    "version": "1.9",
     "language": "en",
     "source": {
         "corpus": "Cards/cards.normalized.json",
@@ -1209,6 +1209,21 @@
                         "EB05-021",
                         "EB05-029",
                         "OP06-074"
+                    ]
+                },
+                {
+                    "form": "negate the effect of {selector}",
+                    "cards": [
+                        "EB05-021",
+                        "OP09-093",
+                        "OP17-063"
+                    ]
+                },
+                {
+                    "form": "negate the effects of {selector}",
+                    "cards": [
+                        "OP16-117",
+                        "P-100"
                     ]
                 },
                 {
@@ -2643,6 +2658,14 @@
                         "EB01-013",
                         "EB01-033"
                     ]
+                },
+                {
+                    "form": "{name}, {name}, or {name}",
+                    "cards": [
+                        "OP17-061",
+                        "PRB02-018",
+                        "ST13-013"
+                    ]
                 }
             ]
         },
@@ -3112,6 +3135,14 @@
                         "EB01-004",
                         "EB01-028",
                         "EB02-015"
+                    ]
+                },
+                {
+                    "form": "as active",
+                    "cards": [
+                        "OP17-073",
+                        "OP17-060",
+                        "EB05-031"
                     ]
                 }
             ]

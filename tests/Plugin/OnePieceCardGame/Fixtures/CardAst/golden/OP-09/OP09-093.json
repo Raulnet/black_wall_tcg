@@ -1,0 +1,386 @@
+{
+  "card": "OP09-093",
+  "set": "OP-09",
+  "producedBy": "5.1.2",
+  "covers": [
+    "negate_effect_of"
+  ],
+  "english": {
+    "name": "Marshall.D.Teach",
+    "text": "[Blocker]\n[Activate: Main] [Once Per Turn] If your Leader has the {Blackbeard Pirates} type and this Character was played on this turn, negate the effect of up to 1 of your opponent's Leader during this turn. Then, negate the effect of up to 1 of your opponent's Characters and that Character cannot attack until the end of your opponent's next turn.",
+    "triggerText": null
+  },
+  "artifact": {
+    "schemaVersion": "1.6",
+    "card": "OP09-093",
+    "language": "en",
+    "text": [
+      {
+        "id": "t0",
+        "source": {
+          "text": "[Blocker]",
+          "start": 0,
+          "end": 9
+        },
+        "resolved": true,
+        "category": "permanent",
+        "windows": [],
+        "restrictions": [],
+        "effectKeywords": [
+          {
+            "keyword": "blocker",
+            "source": {
+              "text": "[Blocker]",
+              "start": 0,
+              "end": 9
+            },
+            "longForm": false
+          }
+        ],
+        "condition": null,
+        "replaces": null,
+        "cost": null,
+        "instructions": [],
+        "duration": null,
+        "accordingToRules": false
+      },
+      {
+        "id": "t1",
+        "source": {
+          "text": "[Activate: Main] [Once Per Turn] If your Leader has the {Blackbeard Pirates} type and this Character was played on this turn, negate the effect of up to 1 of your opponent's Leader during this turn. Then, negate the effect of up to 1 of your opponent's Characters and that Character cannot attack until the end of your opponent's next turn.",
+          "start": 10,
+          "end": 350
+        },
+        "resolved": true,
+        "category": "activated",
+        "windows": [
+          {
+            "keyword": "activate_main",
+            "source": {
+              "text": "[Activate: Main]",
+              "start": 10,
+              "end": 26
+            }
+          }
+        ],
+        "restrictions": [
+          {
+            "keyword": "once_per_turn",
+            "value": null,
+            "source": {
+              "text": "[Once Per Turn]",
+              "start": 27,
+              "end": 42
+            }
+          }
+        ],
+        "effectKeywords": [],
+        "condition": null,
+        "replaces": null,
+        "cost": null,
+        "instructions": [
+          {
+            "id": "t1.i0",
+            "source": {
+              "text": "If your Leader has the {Blackbeard Pirates} type and this Character was played on this turn, negate the effect of up to 1 of your opponent's Leader during this turn",
+              "start": 43,
+              "end": 207
+            },
+            "resolved": true,
+            "link": null,
+            "optional": false,
+            "also": false,
+            "condition": {
+              "id": "t1.i0.c",
+              "source": {
+                "text": "If your Leader has the {Blackbeard Pirates} type and this Character was played on this turn",
+                "start": 43,
+                "end": 134
+              },
+              "resolved": true,
+              "operator": "and",
+              "operands": [
+                {
+                  "id": "t1.i0.c.c0",
+                  "source": {
+                    "text": "your Leader has the {Blackbeard Pirates} type",
+                    "start": 46,
+                    "end": 91
+                  },
+                  "resolved": true,
+                  "subject": {
+                    "id": "t1.i0.c.c0.subject",
+                    "source": {
+                      "text": "your Leader",
+                      "start": 46,
+                      "end": 57
+                    },
+                    "resolved": true,
+                    "quantity": null,
+                    "owner": "your",
+                    "categories": [
+                      "leader"
+                    ],
+                    "filters": [],
+                    "zone": null,
+                    "refersTo": null
+                  },
+                  "predicate": "has",
+                  "verb": null,
+                  "negated": false,
+                  "object": {
+                    "filter": "type",
+                    "comparator": null,
+                    "value": {
+                      "reference": "type",
+                      "text": "Blackbeard Pirates",
+                      "target": {
+                        "cards": 47,
+                        "example": "OP08-096"
+                      }
+                    },
+                    "valueMax": null,
+                    "negated": false,
+                    "resolved": true,
+                    "source": {
+                      "text": "the {Blackbeard Pirates} type",
+                      "start": 62,
+                      "end": 91
+                    }
+                  },
+                  "cause": null,
+                  "from": null,
+                  "to": null,
+                  "duration": null
+                },
+                {
+                  "id": "t1.i0.c.c1",
+                  "source": {
+                    "text": "this Character was played on this turn",
+                    "start": 96,
+                    "end": 134
+                  },
+                  "resolved": true,
+                  "subject": {
+                    "id": "t1.i0.c.c1.subject",
+                    "source": {
+                      "text": "this Character",
+                      "start": 96,
+                      "end": 110
+                    },
+                    "resolved": true,
+                    "quantity": null,
+                    "owner": "this",
+                    "categories": [
+                      "character"
+                    ],
+                    "filters": [],
+                    "zone": null,
+                    "refersTo": null
+                  },
+                  "predicate": "is",
+                  "verb": null,
+                  "negated": false,
+                  "object": {
+                    "filter": "past_event",
+                    "comparator": null,
+                    "value": {
+                      "verb": "play",
+                      "object": null,
+                      "cause": null,
+                      "duration": "this_turn"
+                    },
+                    "valueMax": null,
+                    "negated": false,
+                    "resolved": true,
+                    "source": {
+                      "text": "played on this turn",
+                      "start": 115,
+                      "end": 134
+                    }
+                  },
+                  "cause": null,
+                  "from": null,
+                  "to": null,
+                  "duration": null
+                }
+              ]
+            },
+            "actor": null,
+            "verb": "negate",
+            "predicate": null,
+            "target": {
+              "id": "t1.i0.target",
+              "source": {
+                "text": "the effect of up to 1 of your opponent's Leader",
+                "start": 143,
+                "end": 190
+              },
+              "resolved": true,
+              "of": {
+                "id": "t1.i0.target.of",
+                "source": {
+                  "text": "up to 1 of your opponent's Leader",
+                  "start": 157,
+                  "end": 190
+                },
+                "resolved": true,
+                "quantity": {
+                  "quantity": "up_to_n",
+                  "value": 1,
+                  "comparator": null,
+                  "implicit": false,
+                  "source": {
+                    "text": "up to 1 of",
+                    "start": 157,
+                    "end": 167
+                  }
+                },
+                "owner": "opponents",
+                "categories": [
+                  "leader"
+                ],
+                "filters": [],
+                "zone": null,
+                "refersTo": null
+              },
+              "window": null
+            },
+            "recipient": null,
+            "from": null,
+            "to": null,
+            "zone": null,
+            "modifier": null,
+            "grants": [],
+            "state": null,
+            "duration": "this_turn",
+            "circumstance": null,
+            "unless": null,
+            "phase": null,
+            "cause": null,
+            "name": null,
+            "choices": []
+          },
+          {
+            "id": "t1.i1",
+            "source": {
+              "text": "negate the effect of up to 1 of your opponent's Characters",
+              "start": 215,
+              "end": 273
+            },
+            "resolved": true,
+            "link": "then",
+            "optional": false,
+            "also": false,
+            "condition": null,
+            "actor": null,
+            "verb": "negate",
+            "predicate": null,
+            "target": {
+              "id": "t1.i1.target",
+              "source": {
+                "text": "the effect of up to 1 of your opponent's Characters",
+                "start": 222,
+                "end": 273
+              },
+              "resolved": true,
+              "of": {
+                "id": "t1.i1.target.of",
+                "source": {
+                  "text": "up to 1 of your opponent's Characters",
+                  "start": 236,
+                  "end": 273
+                },
+                "resolved": true,
+                "quantity": {
+                  "quantity": "up_to_n",
+                  "value": 1,
+                  "comparator": null,
+                  "implicit": false,
+                  "source": {
+                    "text": "up to 1 of",
+                    "start": 236,
+                    "end": 246
+                  }
+                },
+                "owner": "opponents",
+                "categories": [
+                  "character"
+                ],
+                "filters": [],
+                "zone": null,
+                "refersTo": null
+              },
+              "window": null
+            },
+            "recipient": null,
+            "from": null,
+            "to": null,
+            "zone": null,
+            "modifier": null,
+            "grants": [],
+            "state": null,
+            "duration": null,
+            "circumstance": null,
+            "unless": null,
+            "phase": null,
+            "cause": null,
+            "name": null,
+            "choices": []
+          },
+          {
+            "id": "t1.i2",
+            "source": {
+              "text": "that Character cannot attack until the end of your opponent's next turn",
+              "start": 278,
+              "end": 349
+            },
+            "resolved": true,
+            "link": "and",
+            "optional": false,
+            "also": false,
+            "condition": null,
+            "actor": {
+              "id": "t1.i2.actor",
+              "source": {
+                "text": "that Character",
+                "start": 278,
+                "end": 292
+              },
+              "resolved": true,
+              "quantity": null,
+              "owner": "demonstrative",
+              "categories": [
+                "character"
+              ],
+              "filters": [],
+              "zone": null,
+              "refersTo": "t1.i1.target.of"
+            },
+            "verb": "attack",
+            "predicate": "cannot",
+            "target": null,
+            "recipient": null,
+            "from": null,
+            "to": null,
+            "zone": null,
+            "modifier": null,
+            "grants": [],
+            "state": null,
+            "duration": "until_end_of_opponents_next_turn",
+            "circumstance": null,
+            "unless": null,
+            "phase": null,
+            "cause": null,
+            "name": null,
+            "choices": []
+          }
+        ],
+        "duration": null,
+        "accordingToRules": false
+      }
+    ],
+    "trigger": [],
+    "diagnostics": []
+  }
+}

@@ -25,7 +25,10 @@ use PHPUnit\Framework\TestCase;
  * - one GOLDEN test per form, the whole artifact read by hand — the `reveal` among the cards looked at (OP09-095), the
  *   same in each option of an alternative (OP16-118), the window declared in a sentence of its own (OP16-048), the
  *   same with its event partly read (OP12-081), a complement printed after a zone where the group is (OP17-063) —
- *   `golden/{Set}/`, `producedBy` 5.1.2;
+ *   and, the second slice: another action among the cards looked at (OP16-021), « your Leader or 1 of your
+ *   Characters » as one group, recipient (OP16-052) or subject (OP17-017), a comma in a series closed by `and`
+ *   (OP16-026), « negate the effect of » (OP17-063, OP09-093), « as active » (OP17-073), three names listed
+ *   (OP17-061), « choose one: » (OP17-112) — `golden/{Set}/`, `producedBy` 5.1.2;
  * - a `reveal` with no `look_at` before it keeps its own zone, and what takes the reveal up still names the reveal;
  * - a declared window leaves no instruction and no text consumed unrepresented.
  */
@@ -69,7 +72,9 @@ final class DeckCardsReadingsTest extends TestCase
             array_push($covers, ...$fixture['covers']);
         }
         $forms = ['reveal_among_looked', 'reveal_among_looked_alternative', 'declared_window',
-            'declared_window_event_remainder', 'complement_after_location'];
+            'declared_window_event_remainder', 'complement_after_location', 'action_among_looked',
+            'leader_or_character_recipient', 'leader_or_character_subject', 'comma_series', 'negate_effect_of',
+            'as_active', 'name_list', 'choose_one'];
 
         foreach ($forms as $form) {
             self::assertContains($form, $covers);
@@ -86,6 +91,55 @@ final class DeckCardsReadingsTest extends TestCase
         self::assertSame(['card'], $instructions[1]['target']['categories']);
         self::assertSame('t0.i1.target', $instructions[2]['target']['refersTo'], 'add it: the revealed card');
         self::assertSame('t0.i0.target', $instructions[3]['target']['refersTo'], 'the rest: the cards looked at');
+    }
+
+    public function testAnotherActionAfterALookDesignatesAmongTheCardsLookedAt(): void
+    {
+        $add = self::artifact('OP16-021')['text'][0]['instructions'][1];
+        self::assertSame(['add', 'and', 't0.i0.target'], [$add['verb'], $add['link'], $add['target']['refersTo']]);
+
+        // `Then,` is another sentence: what it does is not among the cards looked at (OP11-062).
+        $then = self::artifact('OP11-062')['text'][0]['instructions'][1];
+        self::assertSame('then', $then['link']);
+        self::assertNull($then['target']['refersTo'] ?? null);
+    }
+
+    public function testTheLeaderOrOneCharacterIsOneGroupOnlyWhenWrittenAsOne(): void
+    {
+        $recipient = self::artifact('OP16-052')['text'][0]['instructions'][0]['recipient'];
+        self::assertSame(['leader_or_character'], $recipient['categories']);
+        self::assertSame(['exactly_n', 1, 'your'], [$recipient['quantity']['quantity'], $recipient['quantity']['value'],
+            $recipient['owner']]);
+        self::assertSame('your Leader or 1 of your Characters', $recipient['source']['text']);
+
+        // Two different filters (« [Monkey.D.Luffy] Characters » · « Characters with a type including … »): nothing.
+        $luffy = self::artifact('OP16-001')['text'][0]['instructions'][0];
+        self::assertFalse($luffy['resolved']);
+    }
+
+    public function testACommaInASeriesClosedByAndIsAnd(): void
+    {
+        $instructions = self::artifact('OP16-026')['text'][0]['instructions'];
+        self::assertSame(['look_at', 'reveal', 'add', 'place', 'play'], array_column($instructions, 'verb'));
+        self::assertSame([null, 'and', 'and', 'and', 'then'], array_column($instructions, 'link'));
+        self::assertSame('t0.i1.target', $instructions[2]['target']['refersTo']);
+    }
+
+    public function testNegateTheEffectOfIsTheEffectOfTheCardAndItIsTheCard(): void
+    {
+        $instructions = self::artifact('OP17-063')['text'][1]['instructions'];
+        self::assertSame(['negate', 'this_turn'], [$instructions[0]['verb'], $instructions[0]['duration']]);
+        self::assertNull($instructions[0]['target']['window']);
+        self::assertSame(['character'], $instructions[0]['target']['of']['categories']);
+        self::assertSame('t1.i0.target.of', $instructions[1]['target']['refersTo'], 'K.O. it: the Character');
+    }
+
+    public function testAStateAfterSetValueIsNeverRead(): void
+    {
+        // « Set … and up to 1 of your DON!! cards as active »: `set_active` cut by a coordination, not a value fixed.
+        $set = self::artifact('OP18-031')['text'][1]['instructions'][1];
+        self::assertSame(['set_value', null, false], [$set['verb'], $set['state'], $set['resolved']]);
+        self::assertSame('as active', $set['_unparsed'][0]['text']);
     }
 
     public function testARevealWithNoLookBeforeItKeepsItsOwnZone(): void

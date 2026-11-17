@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**231 ADR.**
+**232 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -231,6 +231,7 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0222](0222-le-schema-cardast-one-piece-1-6-la-circonstance-l-exception-et-la-forme-longue.md) | 2026-11-17 | acceptée | Le schéma `CardAst` One Piece 1.6 : la circonstance, l'exception et la forme longue |
 | [0223](0223-le-moteur-one-piece-commence-en-draft-sur-les-decks-en-place-pendant-que-l-ast-se-termine.md) | 2026-11-17 | acceptée | Le moteur One Piece commence en Draft, sur les decks en place, pendant que l'AST se termine |
 | [0224](0224-le-moteur-one-piece-n-enregistre-pas-un-mouvement-de-don-le-fait-enregistre-est-le-jeu-avec-son-paiement.md) | 2026-11-17 | acceptée | Le moteur One Piece n'enregistre pas un mouvement de DON!! : le fait enregistré est le jeu avec son paiement |
+| [0225](0225-le-lexique-du-compilateur-one-piece-1-9-as-active-une-liste-de-noms-et-negate-the-effect-of.md) | 2026-11-17 | acceptée | Le lexique du compilateur One Piece 1.9 : « as active », une liste de trois noms et « negate the effect of » |
 | [0250](0250-e5-one-piece-s-ouvre-en-draft-un-moteur-en-memoire-sur-les-quatre-decks-en-place.md) | 2026-11-17 | acceptée | E5 de One Piece s'ouvre en Draft : un moteur en mémoire, sur les quatre decks en place |
 | [0251](0251-l-effet-automatique-one-piece-a-cout-don-x-est-facultatif-son-cout-ne-l-est-pas.md) | 2026-11-17 | acceptée | Un effet automatique de One Piece à coût `DON!! −X` est facultatif ; son coût ne l'est pas |
 | [0252](0252-une-carte-one-piece-jouee-par-un-effet-ne-paie-pas-son-cout.md) | 2026-11-17 | acceptée | Une carte One Piece jouée par un effet ne paie pas son coût |

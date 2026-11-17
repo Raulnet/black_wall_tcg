@@ -49,6 +49,7 @@ final readonly class DeclarativeReader
         private InstructionVocabulary $vocabulary,
         private ImperativeReader $imperatives,
         private string $language,
+        private LeaderOrCharacter $joined,
     ) {
     }
 
@@ -65,6 +66,7 @@ final readonly class DeclarativeReader
         if ($subject->node === null || $subject->reading !== SelectorReading::Selection) {
             return null;
         }
+        $subject = $this->joined->join($stream, $index, $subject, $id, 'target');
         $after = $index + $subject->consumed;
         $read = $subject->isFullyResolved();
         $at = $stream->skipSpace($after);

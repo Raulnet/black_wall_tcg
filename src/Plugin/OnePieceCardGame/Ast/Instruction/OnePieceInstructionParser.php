@@ -8,6 +8,7 @@ use App\Plugin\OnePieceCardGame\Ast\Lexicon\OnePieceLexicon;
 use App\Plugin\OnePieceCardGame\Ast\Lexicon\UnknownLexiconLanguage;
 use App\Plugin\OnePieceCardGame\Ast\Lexing\Token;
 use App\Plugin\OnePieceCardGame\Ast\Segmentation\Clause;
+use App\Plugin\OnePieceCardGame\Ast\Segmentation\ClauseLink;
 use App\Plugin\OnePieceCardGame\Ast\Segmentation\PartKind;
 use App\Plugin\OnePieceCardGame\Ast\Segmentation\SegmentPart;
 use App\Plugin\OnePieceCardGame\Ast\Selector\AnaphoraKind;
@@ -36,6 +37,10 @@ final class OnePieceInstructionParser
     /** The suffix of the id of a condition an instruction carries, by field (schema 1.6 for `unless`). */
     private const SUFFIXES = ['condition' => '.c', 'unless' => '.u'];
 
+    /** The `instructions.json` verb of « choose one: » and the `selector.json` quantity of « one ». */
+    private const CHOOSE = 'choose';
+    private const EXACTLY = 'exactly_n';
+
     /** @var array<string, InstructionVocabulary> */
     private array $vocabularies = [];
 
@@ -53,11 +58,17 @@ final class OnePieceInstructionParser
      * @param SegmentPart|null $header the effect's header condition (`EffectSegment::$condition`) when the assembler
      *                                 decides it opens this clause (`[When Attacking] If …, this Leader gains …`): it
      *                                 becomes the first instruction's condition, whose source then starts at it
+     * @param ClauseLink|null  $closing the link of the clause that follows in the same effect: `and` or `then` closes
+     *                                 a series of imperatives a comma opened (« A, B **and** C », E4/5.1.2)
      *
      * @throws UnknownLexiconLanguage when the language has no lexicon
      */
-    public function parse(Clause $clause, InstructionContext $context, ?SegmentPart $header = null): ParsedClause
-    {
+    public function parse(
+        Clause $clause,
+        InstructionContext $context,
+        ?SegmentPart $header = null,
+        ?ClauseLink $closing = null,
+    ): ParsedClause {
         if ($header !== null && $clause->condition !== null) {
             throw new \InvalidArgumentException('A clause that prints its own condition takes no header condition.');
         }
@@ -68,7 +79,7 @@ final class OnePieceInstructionParser
             $condition = null;
         }
         $reading = $this->reading($clause->body(), $context);
-        [$reads, $trailing] = $reading->instructions($clause->link?->value, $clause->optional);
+        [$reads, $trailing] = $reading->instructions($clause->link?->value, $clause->optional, $closing?->value);
         $opened = $clause->optional && ($reads[0]->node['verb'] ?? null) === null
             && ($reads[0]->node['predicate'] ?? null) === null ? $this->fromOption($clause) : [];
         if ($opened !== []) {
@@ -214,9 +225,37 @@ final class OnePieceInstructionParser
                 $choices[] = $choice;
             }
             $nodes[$last]['choices'] = $choices;
+            $nodes[$last] = self::chosenOption($nodes[$last]);
         }
 
         return new ParsedClause($nodes, $parsed->next, $open, self::references($nodes), $replaces);
+    }
+
+    /**
+     * **« choose one: » followed by its options** (8.4.4, E4/5.1.2): what is chosen is ONE OPTION, which no selector
+     * can designate — a `Selector` names cards or a player, and `CategoryId` has nothing for an option. The verb
+     * `choose` with its `choices` says it (the schema's `choices`: « for `choose` (« Choose one: • … • … ») »): the
+     * group « one » — a quantity of exactly 1 and nothing else — is not kept as a target; the instruction is resolved
+     * when nothing else of it is left. A `choose` whose group says anything more keeps it.
+     *
+     * @param array<string, mixed> $node
+     *
+     * @return array<string, mixed>
+     */
+    private static function chosenOption(array $node): array
+    {
+        $target = $node['target'];
+        $quantity = \is_array($target) ? ($target['quantity'] ?? null) : null;
+        if ($node['verb'] !== self::CHOOSE || !\is_array($quantity) || $quantity['quantity'] !== self::EXACTLY
+            || $quantity['value'] !== 1 || $target['categories'] !== [] || $target['filters'] !== []
+            || $target['owner'] !== null || $target['zone'] !== null || isset($target['_unparsed'])) {
+            return $node;
+        }
+        $node['target'] = null;
+        $node['resolved'] = !isset($node['_unparsed'])
+            && (!\is_array($node['condition']) || $node['condition']['resolved'] === true);
+
+        return $node;
     }
 
     /** Where the first instruction's source starts when no condition opens the clause: `you may`, or the body. */
@@ -263,7 +302,13 @@ final class OnePieceInstructionParser
             $this->span($tokens, $context),
             $vocabulary,
             $imperatives,
-            new DeclarativeReader($this->selectors, $vocabulary, $imperatives, $context->language),
+            new DeclarativeReader(
+                $this->selectors,
+                $vocabulary,
+                $imperatives,
+                $context->language,
+                new LeaderOrCharacter($this->selectors, $vocabulary, $context->language),
+            ),
             $context,
         );
     }

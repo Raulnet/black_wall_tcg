@@ -190,8 +190,10 @@ final class EffectAssembler
     {
         $instructions = [];
         $replaces = null;
-        foreach (\array_slice($segment->clauses, $from) as $index => $clause) {
-            $parsed = $this->instructions->parse($clause, $context, $index === 0 ? $header : null);
+        $clauses = \array_slice($segment->clauses, $from);
+        foreach ($clauses as $index => $clause) {
+            $closing = ($clauses[$index + 1] ?? null)?->link;
+            $parsed = $this->instructions->parse($clause, $context, $index === 0 ? $header : null, $closing);
             array_push($instructions, ...$parsed->instructions);
             $replaces ??= $parsed->replaces;
             $context = $parsed->next;

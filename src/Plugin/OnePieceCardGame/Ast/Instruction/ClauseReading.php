@@ -30,6 +30,9 @@ final readonly class ClauseReading
     /** The `connectors.json` identifier of the link a clause opening on `and` carries. */
     private const AND = 'and';
 
+    /** The links of the clause after a body that close a series opened by a comma (`connectors.json`). */
+    private const CLOSING = ['and', 'then'];
+
     /** The `values.json` identifier of `also` (E4/2.4.2). */
     private const ALSO = 'also';
 
@@ -54,8 +57,26 @@ final readonly class ClauseReading
      *                                                                           `if …` or `unless …`, the field it
      *                                                                           fills and the span of that condition
      */
-    public function instructions(?string $link, bool $optional): array
+    public function instructions(?string $link, bool $optional, ?string $closing = null): array
     {
+        [$reads, $trailing, $series] = $this->read($link, $optional, true, \in_array($closing, self::CLOSING, true));
+
+        // A comma read as `and` stands only in a series CLOSED by `and` or `Then,` (« A, B and C »): else read without.
+        return $series ? [$reads, $trailing] : \array_slice($this->read($link, $optional, false, false), 0, 2);
+    }
+
+    /**
+     * The loop of {@see self::instructions()}; `$comma` lets a comma alone open the next instruction when an imperative
+     * follows it (« reveal up to 1 …, add it to your hand and place the rest … », decided by Fable for E4/5.1.2). The
+     * third value says whether that reading stands: no comma was read as `and`, or an `and` was read after the last,
+     * or the series runs to the end of the body and the clause after it opens on `and` or `Then,` (`$closed`: the
+     * segmenter cuts « … add it to your hand **and place** the rest » into its own clause).
+     *
+     * @return array{list<ReadImperative>, array<int, array{string, TokenSpan}>, bool}
+     */
+    private function read(?string $link, bool $optional, bool $comma, bool $closed): array
+    {
+        $series = true;
         $reads = [];
         $trailing = [];
         $opening = [$link, $optional];
@@ -76,6 +97,7 @@ final readonly class ClauseReading
             $reads[] = $read;
             $at = $this->span->skipSpace($read->end);
             if ($at >= $this->span->count()) {
+                $series = $series || $closed;
                 break;
             }
             $opens = $this->trailing($at);
@@ -86,15 +108,16 @@ final readonly class ClauseReading
                 )];
                 break;
             }
-            [$next, $link] = $this->separator($at);
-            if ($link === null || $this->probe($next, $read->node) === null) {
+            [$next, $link, $alone] = $this->separator($at, $comma);
+            if ($link === null || $this->probe($next, $read->node, $alone) === null) {
                 $reads = $this->left($reads, $at, ...$opening);
                 break;
             }
+            $series = !$alone;
             $at = $next;
         }
 
-        return [$reads, $trailing];
+        return [$reads, $trailing, $series];
     }
 
     /**
@@ -218,25 +241,36 @@ final readonly class ClauseReading
      *
      * @param array<string, mixed> $before
      */
-    private function probe(int $at, array $before): ?ReadImperative
+    private function probe(int $at, array $before, bool $alone = false): ?ReadImperative
     {
+        if ($alone) {
+            // After a comma alone, only an imperative: a noun group there is the next item of a list.
+            $id = $this->context->id(0);
+
+            return $this->imperatives->read($this->span, $at, $id, $this->context->section, false, self::AND, $at);
+        }
+
         return $this->one($at, $this->context->id(0), self::AND, false, $before);
     }
 
     /**
-     * Skips a separator at `$index`: `and`, or a comma then `and`; the index after it and the link it prints (`null`
-     * when there is none).
+     * Skips a separator at `$index`: `and`, or a comma then `and` — or, when `$comma` allows it, a comma alone, read as
+     * `and`; the index after it, the link it prints (`null` when there is none) and whether it was a comma alone.
      *
-     * @return array{int, ?string}
+     * @return array{int, ?string, bool}
      */
-    private function separator(int $index): array
+    private function separator(int $index, bool $comma): array
     {
+        $after = null;
         if (($this->span->tokens[$index] ?? null)?->kind === TokenKind::Comma) {
-            $index = $this->span->skipSpace($index + 1);
+            $index = $after = $this->span->skipSpace($index + 1);
         }
-        $and = $this->vocabulary->match('and', $this->span, $index);
+        $and = $this->vocabulary->match(self::AND, $this->span, $index);
+        if ($and !== null) {
+            return [$this->span->skipSpace($and[0]), $and[1], false];
+        }
 
-        return $and === null ? [$index, null] : [$this->span->skipSpace($and[0]), $and[1]];
+        return $comma && $after !== null ? [$after, self::AND, true] : [$index, null, false];
     }
 
     /**

@@ -3,7 +3,8 @@
   "set": "OP-17",
   "producedBy": "5.1.2",
   "covers": [
-    "complement_after_location"
+    "complement_after_location",
+    "negate_effect_of"
   ],
   "english": {
     "name": "Kaido",
@@ -132,7 +133,7 @@
           "start": 73,
           "end": 273
         },
-        "resolved": false,
+        "resolved": true,
         "category": "activated",
         "windows": [
           {
@@ -187,14 +188,7 @@
               "start": 116,
               "end": 259
             },
-            "resolved": false,
-            "_unparsed": [
-              {
-                "text": "of up to 1 of your opponent's Characters with a cost of 6 or less during this turn",
-                "start": 177,
-                "end": 259
-              }
-            ],
+            "resolved": true,
             "link": null,
             "optional": false,
             "also": false,
@@ -255,19 +249,53 @@
             "target": {
               "id": "t1.i0.target",
               "source": {
-                "text": "the effect",
+                "text": "the effect of up to 1 of your opponent's Characters with a cost of 6 or less",
                 "start": 166,
-                "end": 176
+                "end": 242
               },
               "resolved": true,
-              "quantity": null,
-              "owner": "definite",
-              "categories": [
-                "effect"
-              ],
-              "filters": [],
-              "zone": null,
-              "refersTo": null
+              "of": {
+                "id": "t1.i0.target.of",
+                "source": {
+                  "text": "up to 1 of your opponent's Characters with a cost of 6 or less",
+                  "start": 180,
+                  "end": 242
+                },
+                "resolved": true,
+                "quantity": {
+                  "quantity": "up_to_n",
+                  "value": 1,
+                  "comparator": null,
+                  "implicit": false,
+                  "source": {
+                    "text": "up to 1 of",
+                    "start": 180,
+                    "end": 190
+                  }
+                },
+                "owner": "opponents",
+                "categories": [
+                  "character"
+                ],
+                "filters": [
+                  {
+                    "filter": "cost",
+                    "comparator": "or_less",
+                    "value": 6,
+                    "valueMax": null,
+                    "negated": false,
+                    "resolved": true,
+                    "source": {
+                      "text": "with a cost of 6 or less",
+                      "start": 218,
+                      "end": 242
+                    }
+                  }
+                ],
+                "zone": null,
+                "refersTo": null
+              },
+              "window": null
             },
             "recipient": null,
             "from": null,
@@ -276,7 +304,7 @@
             "modifier": null,
             "grants": [],
             "state": null,
-            "duration": null,
+            "duration": "this_turn",
             "circumstance": null,
             "unless": null,
             "phase": null,
@@ -314,7 +342,7 @@
               ],
               "filters": [],
               "zone": null,
-              "refersTo": "t1.i0.target"
+              "refersTo": "t1.i0.target.of"
             },
             "recipient": null,
             "from": null,
@@ -337,19 +365,6 @@
       }
     ],
     "trigger": [],
-    "diagnostics": [
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t1.i0",
-        "source": {
-          "text": "of up to 1 of your opponent's Characters with a cost of 6 or less during this turn",
-          "start": 177,
-          "end": 259
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

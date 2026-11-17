@@ -1,0 +1,129 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\OnePieceCardGame\Ast\Instruction;
+
+use App\Plugin\OnePieceCardGame\Ast\Selector\OnePieceSelectorParser;
+use App\Plugin\OnePieceCardGame\Ast\Selector\ParsedSelector;
+use App\Plugin\OnePieceCardGame\Ast\Selector\SelectorReading;
+
+/**
+ * **« your Leader or 1 of your Characters » is ONE group of the composed category `leader_or_character`** (one-piece
+ * E4/5.1.2, second slice, decided by Fable; `document/ast/instruction.md#leader-ou-personnage`): « Give up to 1 rested
+ * DON!! card to your Leader **or 1 of your Characters** » says « 1 of your Leader or Character cards » — one card
+ * chosen among the Leader and the Characters of the same player, as the composed category `Leader or Character card`
+ * of `selector.json` already says when it is printed in one group. « **Up to 1 of your Leader with X or up to 1 of
+ * your Characters with X** gains … » says the same, the quantity and the filters printed twice.
+ *
+ * Joined only when the two groups are written as one would be: the first designates the `leader` and the second the
+ * `character` of the SAME owner, no zone on either, the same filters word for word (their printed text and what they
+ * read), and either the first prints no quantity — the second's is the group's (« your Leader or **1 of** your
+ * Characters ») — or both print the same one. Anything else (two different filters, `OP16-001`'s « [X] Characters or
+ * … Characters with … ») stays the caller's, unread as before. No word of a language is written here: `or` is the
+ * connector of `connectors.json`, the categories are identifiers of `selector.json`.
+ */
+final readonly class LeaderOrCharacter
+{
+    private const OR = 'or';
+    private const LEADER = 'leader';
+    private const CHARACTER = 'character';
+    private const COMPOSED = 'leader_or_character';
+
+    public function __construct(
+        private OnePieceSelectorParser $selectors,
+        private InstructionVocabulary $vocabulary,
+        private string $language,
+    ) {
+    }
+
+    /**
+     * The group read from `$start` (`$first`, already parsed there) joined with the one after `or`, as one reading; or
+     * `$first` itself when the two are not one group.
+     */
+    public function join(TokenSpan $stream, int $start, ParsedSelector $first, string $id, string $role): ParsedSelector
+    {
+        if (!self::single($first, self::LEADER)) {
+            return $first;
+        }
+        $or = $this->vocabulary->match(self::OR, $stream, $stream->skipSpace($start + $first->consumed));
+        if ($or === null) {
+            return $first;
+        }
+        $at = $stream->skipSpace($or[0]);
+        $second = $this->selectors->parse($stream->slice($at, $stream->count()), $id, $role, $first->section, $this->language);
+        if (!self::single($second, self::CHARACTER) || !self::alike($first->node ?? [], $second->node ?? [])) {
+            return $first;
+        }
+
+        return new ParsedSelector(
+            SelectorReading::Selection,
+            $at + $second->consumed - $start,
+            $first->section,
+            $this->joined($stream, (array) $first->node, (array) $second->node),
+        );
+    }
+
+    /** A plain selection of exactly `$category`, with no zone, no anaphora, nothing possessed. */
+    private static function single(ParsedSelector $parsed, string $category): bool
+    {
+        return $parsed->reading === SelectorReading::Selection && $parsed->node !== null && $parsed->zone === null
+            && $parsed->anaphora === null && !$parsed->possessive && $parsed->node['categories'] === [$category]
+            && $parsed->node['zone'] === null;
+    }
+
+    /**
+     * @param array<string, mixed> $first
+     * @param array<string, mixed> $second
+     */
+    private static function alike(array $first, array $second): bool
+    {
+        if ($first['owner'] !== $second['owner'] || $second['quantity'] === null
+            || self::bare($first['filters']) !== self::bare($second['filters'])) {
+            return false;
+        }
+
+        return $first['quantity'] === null
+            || self::bare($first['quantity'], false) === self::bare($second['quantity'], false);
+    }
+
+    /**
+     * @param array<string, mixed> $first
+     * @param array<string, mixed> $second
+     *
+     * @return array<string, mixed>
+     */
+    private function joined(TokenSpan $stream, array $first, array $second): array
+    {
+        $node = $first;
+        $node['source'] = $stream->between((int) $first['source']['start'], (int) $second['source']['end']);
+        $node['resolved'] = $first['resolved'] === true && $second['resolved'] === true;
+        $node['quantity'] = $first['quantity'] ?? $second['quantity'];
+        $node['categories'] = [self::COMPOSED];
+        $left = [...($first['_unparsed'] ?? []), ...($second['_unparsed'] ?? [])];
+        unset($node['_unparsed']);
+        if ($left !== []) {
+            $node['_unparsed'] = $left;
+        }
+
+        return ParsedSelector::ordered($node);
+    }
+
+    /**
+     * A value with every `source` reduced to its printed text (`$text`), so that two readings compare word for word —
+     * or removed, for a quantity printed once at the head of a sentence and once inside it (« Up to 1 » · « up to 1 »).
+     */
+    private static function bare(mixed $value, bool $text = true): mixed
+    {
+        if (!\is_array($value)) {
+            return $value;
+        }
+        $bare = [];
+        foreach ($value as $key => $item) {
+            $bare[$key] = $key === 'source' && \is_array($item) ? ($text ? $item['text'] ?? null : null)
+                : self::bare($item, $text);
+        }
+
+        return $bare;
+    }
+}

@@ -86,6 +86,10 @@ Après une instruction :
   telle qu'imprimée ([`#attaque`](#attaque)) ;
 - **`and`** (une virgule devant permise) ouvre l'instruction suivante, `link: and`, quand l'une des lectures 2 à 5
   s'ouvre derrière lui ;
+- **une virgule seule** devant un impératif vaut `and` dans une **série** « A, B and C » (« reveal up to 1 … card, **add
+  it** to your hand and place the rest … ») — seulement quand la série se ferme par `and` dans le corps, ou que la
+  clause suivante de l'effet s'ouvre sur `and` ou `Then,` (le segmenteur coupe « … and place the rest » en clause à
+  part) ; sinon le corps se relit sans elle et la virgule reste dans `_unparsed` ;
 - **tout autre texte** reste : il va dans le `_unparsed` de la dernière instruction, qui passe `resolved: false`.
 
 Un corps qui n'ouvre aucune instruction rend **une** instruction non résolue qui porte tout son texte dans `_unparsed`.
@@ -248,10 +252,22 @@ résout les options dans l'ordre (`AnaphoraScope::resolveOptions()`).
 
 Ne forment **pas** une alternative, et restent dans `_unparsed` : deux zones (« from your hand **or trash** »,
 [`schema.md`](schema.md#dehors)) ; deux verbes pour un objet (« K.O. **or rest** up to 1 … ») ; deux groupes d'une
-seule quantité (« up to 1 X **or** your opponent's Stages », « [Sanji] **or** Event card ») ; deux destinataires
-(« to your Leader **or 1 of your Characters** ») ; un complément imprimé une fois après la dernière option (« … or up to
-1 [Nico Robin] **from your hand** ») ; du texte laissé après la dernière option (« Set this Character or up to 1 of your
-DON!! cards **as active** »).
+seule quantité (« up to 1 X **or** your opponent's Stages », « [Sanji] **or** Event card ») ; un complément imprimé une
+fois après la dernière option (« … or up to 1 [Nico Robin] **from your hand** ») ; du texte laissé après la dernière
+option (« Set this Character or up to 1 of your DON!! cards **as active** »). Le Leader **ou** un Personnage d'un même
+joueur n'est pas une alternative mais **un** groupe ([ci-dessous](#leader-ou-personnage)).
+
+<a id="leader-ou-personnage"></a>
+
+**« your Leader or 1 of your Characters » est un groupe** (`LeaderOrCharacter`, E4/5.1.2) : « Give up to 1 rested DON!!
+card to your Leader **or 1 of your Characters** » dit « 1 of your Leader or Character cards » — une carte choisie parmi
+le Leader et les Personnages d'un même joueur, la catégorie composée `leader_or_character` que `selector.json` déclare
+et que le texte imprime aussi d'un seul groupe (« Leader or Character card »). Lu ainsi, en destinataire comme en
+sujet, quand le premier groupe désigne le `leader` et le second le `character` du **même** propriétaire, sans zone, avec
+les **mêmes** filtres mot pour mot, et que le premier n'imprime aucune quantité (celle du second est celle du groupe :
+« **1 of** your Characters ») ou la même (« **Up to 1** of your Leader with a type including "X" or **up to 1** of your
+Characters with a type including "X" gains … »). Deux filtres différents (« up to 1 of your [X] Characters or up to 1
+of your Characters with … ») ne forment rien : le texte reste.
 
 **Ce qui suit une alternative** n'en reprend aucune option une à une : une anaphore après elle (« … and add **it** to
 your hand ») désigne celle qui a été appliquée — `refersTo` nomme **l'alternative** elle-même (schéma 1.5, E4/3.1.1),
@@ -285,12 +301,17 @@ façon (« trash 1 card from your hand **or rest 1 of your DON!! cards** »).
 
 <a id="effet"></a>
 
+- **« negate the effect of … »** (8.2.1.1, lexique 1.9) : la forme `negate the effect of {selector}` (et `the effects
+  of`) lit dans son trou la **carte** dont l'effet est invalidé ; la cible est un `CardEffect` — `of` ce groupe,
+  `window` à `null` —, la durée imprimée son complément (« … during this turn »). L'objet d'un verbe élidé de `negate`
+  (« Negate the effects of your opponent's Leader **and all of their Characters** ») en est un aussi. Une anaphore qui
+  suit (« … **and K.O. it** », « **that Character** cannot attack ») reprend la carte `of`, jamais l'effet.
 - **L'effet d'une carte** (`CardEffectTarget`, 8.1.1) : « Activate **this card's [Main] effect** » → la cible est un
   `CardEffect` — `of`, le sélecteur de la carte (`{target}.of`, sa source sans le suffixe possessif), et `window`, le
   mot-clef de rôle `activation_window` ou `automatic_window` imprimé devant `effect`, `null` sans lui. Le parseur de
   sélecteurs dit ce que le groupe possède ([`selector.md`](selector.md#non-resolu)) ; seul un possédé **simple** se lit
   (la catégorie `effect`, et au plus un mot-clef de fenêtre devant elle). Une anaphore ne reprend jamais un
-  `CardEffect`.
+  `CardEffect` : la portée y tient la carte `of`.
 - **`leave`** (4.11, « Quitter », ADR 0219) : « **removed** from the field » — le déplacement d'une carte de sa zone vers
   une autre, quelle qu'elle soit, au passif sous une interdiction ou un remplacement (« cannot be removed from the field
   by your opponent's effects », « would be removed from the field ») ; la zone quittée est le `from`, la cause celle de
@@ -354,7 +375,9 @@ place hors des clauses (`AnaphoraScope::withCondition()` pour un `Effect.conditi
 
 **Une liste d'options** (`Clause::$options`, « Choose one: », « Apply each of the following ») est le `choices` de la
 dernière instruction de la clause qui l'annonce : une liste d'instructions par option, chaque option lue dans son propre
-contexte (`{instruction}.o{k}`), sa portée celle d'avant la liste.
+contexte (`{instruction}.o{k}`), sa portée celle d'avant la liste. **« choose one: »** (8.4.4) choisit UNE option,
+qu'aucun sélecteur ne désigne : le verbe `choose` et ses `choices` le disent, et le groupe « one » — une quantité de 1
+et rien d'autre — n'est pas gardé en cible (`target: null`) ; un `choose` dont le groupe dit plus le garde.
 
 **Une clause de remplacement** (close par `instead`, 8.1.3.4) : quand sa propre condition imprime l'événement remplacé,
 `parse()` le rend dans `ParsedClause::$replaces`, instruction `{prefix}.r` au prédicat `would`, et la clause n'a plus de
@@ -391,8 +414,12 @@ permet déjà la forme de plusieurs de ces familles, que les tasks E4/2.3.2 et E
   other than your [Y] cannot be K.O.'d ») : l'instruction entière reste ;
 - **l'événement d'un effet que l'assembleur classe permanent** (« If a Character is rested by your effect », `OP07-031`,
   `OP10-036`) : « is rested » y est lu comme l'état, et la cause reste ;
-- **une alternative** que la règle d'[`#alternative`](#alternative) ne forme pas (deux destinataires, deux zones, deux
-  verbes pour un objet, deux groupes d'une quantité) ;
+- **une alternative** que la règle d'[`#alternative`](#alternative) ne forme pas (deux zones, deux verbes pour un objet,
+  deux groupes d'une quantité) ;
+- **un état après `set_value`** (« set X and Y **as active** ») : `set_value` fixe une valeur (4.12.1) et ne prend aucun
+  état ; c'est `set_active` coupé par une coordination, qu'aucune forme ne lit — l'état reste dans `_unparsed` ;
+- **« additional » devant un groupe** (« and add up to 1 **additional** DON!! card and rest it ») : la zone d'où vient
+  la carte est imprimée une fois, sur l'instruction d'avant ; rien ne la recopie ;
 - **ce qu'un possessif possède** quand ce n'est pas un effet simple (« your opponent's Character's effect ») : le
   parseur de sélecteurs le garde dans le `_unparsed` du groupe ([`selector.md`](selector.md#non-resolu)) ;
 - **un sujet coordonné** (« you and your opponent have a total of … ») : deux sujets ne composent pas une feuille ;

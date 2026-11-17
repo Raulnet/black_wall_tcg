@@ -55,6 +55,8 @@ final class ImperativeDraft
     public bool $also = false;
 
     public ?string $state = null;
+    /** @var array{text: string, start: int, end: int}|null where the state was printed */
+    public ?array $stateSource = null;
     public ?string $duration = null;
     /** The circumstance a prohibition or a permission holds in (`circumstances.json`, schema 1.6). */
     public ?string $circumstance = null;

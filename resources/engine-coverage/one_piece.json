@@ -10,16 +10,16 @@
         "cards": 95,
         "byState": {
             "sans_effet": 3,
-            "jouable_en_entier": 65,
+            "jouable_en_entier": 67,
             "partielle": 12,
-            "non_executee": 15
+            "non_executee": 13
         },
         "copies": 306,
         "copiesByState": {
             "sans_effet": 9,
-            "jouable_en_entier": 213,
-            "partielle": 38,
-            "non_executee": 46
+            "jouable_en_entier": 223,
+            "partielle": 36,
+            "non_executee": 38
         }
     },
     "groups": {
@@ -27,32 +27,32 @@
             "cards": 31,
             "byState": {
                 "sans_effet": 3,
-                "jouable_en_entier": 15,
+                "jouable_en_entier": 18,
                 "partielle": 5,
-                "non_executee": 8
+                "non_executee": 5
             },
             "copies": 102,
             "copiesByState": {
                 "sans_effet": 9,
-                "jouable_en_entier": 55,
-                "partielle": 16,
-                "non_executee": 22
+                "jouable_en_entier": 67,
+                "partielle": 14,
+                "non_executee": 12
             }
         },
         "real": {
             "cards": 64,
             "byState": {
                 "sans_effet": 0,
-                "jouable_en_entier": 50,
+                "jouable_en_entier": 49,
                 "partielle": 7,
-                "non_executee": 7
+                "non_executee": 8
             },
             "copies": 204,
             "copiesByState": {
                 "sans_effet": 0,
-                "jouable_en_entier": 158,
+                "jouable_en_entier": 156,
                 "partielle": 22,
-                "non_executee": 24
+                "non_executee": 26
             }
         }
     },
@@ -77,32 +77,32 @@
             "cards": 16,
             "byState": {
                 "sans_effet": 1,
-                "jouable_en_entier": 10,
+                "jouable_en_entier": 11,
                 "partielle": 2,
-                "non_executee": 3
+                "non_executee": 2
             },
             "copies": 51,
             "copiesByState": {
                 "sans_effet": 2,
-                "jouable_en_entier": 35,
-                "partielle": 7,
-                "non_executee": 7
+                "jouable_en_entier": 39,
+                "partielle": 5,
+                "non_executee": 5
             }
         },
         "demonstration-luffy-vert-bleu": {
             "cards": 15,
             "byState": {
                 "sans_effet": 2,
-                "jouable_en_entier": 5,
+                "jouable_en_entier": 7,
                 "partielle": 3,
-                "non_executee": 5
+                "non_executee": 3
             },
             "copies": 51,
             "copiesByState": {
                 "sans_effet": 7,
-                "jouable_en_entier": 20,
+                "jouable_en_entier": 28,
                 "partielle": 9,
-                "non_executee": 15
+                "non_executee": 7
             }
         },
         "koala_hand_cream_11_10_2026": {
@@ -125,16 +125,16 @@
             "cards": 15,
             "byState": {
                 "sans_effet": 0,
-                "jouable_en_entier": 9,
+                "jouable_en_entier": 8,
                 "partielle": 2,
-                "non_executee": 4
+                "non_executee": 5
             },
             "copies": 51,
             "copiesByState": {
                 "sans_effet": 0,
-                "jouable_en_entier": 29,
+                "jouable_en_entier": 27,
                 "partielle": 8,
-                "non_executee": 14
+                "non_executee": 16
             }
         },
         "robin_dalen_11_12_2026": {
@@ -338,10 +338,22 @@
             }
         },
         "OP01-094": {
-            "state": "jouable_en_entier",
+            "state": "non_executee",
             "effects": 1,
-            "executable": 1,
-            "remainders": [],
+            "executable": 0,
+            "remainders": [
+                {
+                    "effect": "t0",
+                    "section": "text",
+                    "windows": [
+                        "on_play"
+                    ],
+                    "cause": "ast",
+                    "missing": "filtre `other_than` sans valeur",
+                    "node": "t0.i0.target",
+                    "text": "all Characters other than this Character"
+                }
+            ],
             "decks": {
                 "purple_kaido_shimomon_11_12_2026": 2
             }
@@ -459,10 +471,9 @@
                     "windows": [
                         "activate_main"
                     ],
-                    "cause": "ast",
-                    "missing": "texte non lu par l'AST",
-                    "node": "t1",
-                    "text": "[Activate: Main] [Once Per Turn] If your Leader has the {Blackbeard Pirates} type and this Character was played on this turn, negate the effect of up to 1 of your opponent's Leader during this turn. Then, negate the effect of up to 1 of your opponent's Characters and that Character cannot attack until the end of your opponent's next turn."
+                    "cause": "moteur",
+                    "missing": "condition `is`",
+                    "node": "t1.i0.c.c1"
                 }
             ],
             "decks": {
@@ -669,9 +680,9 @@
             }
         },
         "OP16-021": {
-            "state": "non_executee",
+            "state": "partielle",
             "effects": 2,
-            "executable": 0,
+            "executable": 1,
             "remainders": [
                 {
                     "effect": "t0",
@@ -679,21 +690,9 @@
                     "windows": [
                         "on_play"
                     ],
-                    "cause": "ast",
-                    "missing": "`from` absent sur `add`",
-                    "node": "t0.i1",
-                    "text": "add up to 1 card to your hand"
-                },
-                {
-                    "effect": "t1",
-                    "section": "text",
-                    "windows": [
-                        "activate_main"
-                    ],
-                    "cause": "ast",
-                    "missing": "texte non lu par l'AST",
-                    "node": "t1",
-                    "text": "[Activate: Main] You may trash this Stage: Give up to 1 rested DON!! card to your Leader or 1 of your Characters."
+                    "cause": "moteur",
+                    "missing": "portée d'un « si » au-delà de la clause suivante (4.10.2)",
+                    "node": "t0.i0"
                 }
             ],
             "decks": {
@@ -750,22 +749,10 @@
             }
         },
         "OP16-026": {
-            "state": "non_executee",
+            "state": "jouable_en_entier",
             "effects": 1,
-            "executable": 0,
-            "remainders": [
-                {
-                    "effect": "t0",
-                    "section": "text",
-                    "windows": [
-                        "on_play"
-                    ],
-                    "cause": "ast",
-                    "missing": "texte non lu par l'AST",
-                    "node": "t0",
-                    "text": "[On Play] Look at 3 cards from the top of your deck; reveal up to 1 {Impel Down} type card, add it to your hand and place the rest at the bottom of your deck in any order. Then, play up to 1 Character card with a cost of 2 or less from your hand."
-                }
-            ],
+            "executable": 1,
+            "remainders": [],
             "decks": {
                 "demonstration-luffy-vert-bleu": 4
             }
@@ -791,7 +778,7 @@
                         "on_play"
                     ],
                     "cause": "moteur",
-                    "missing": "interdiction d'un état (`cannot`, `state`) : ce qu'elle interdit au-delà d'un effet qui épuise — attaquer, bloquer (7.1.1.1, 10.1.4.1) — n'est pas écrit",
+                    "missing": "prédicat `cannot`",
                     "node": "t1.i0"
                 }
             ],
@@ -866,7 +853,7 @@
                         "when"
                     ],
                     "cause": "moteur",
-                    "missing": "question de règle : « This effect can be activated when your opponent attacks », automatique (8.1.3.1.1) ou facultatif (8.1.2 « peut ») ?",
+                    "missing": "sujet d'un événement `attacks`",
                     "node": "t1.w0"
                 }
             ],
@@ -884,22 +871,10 @@
             }
         },
         "OP16-052": {
-            "state": "non_executee",
+            "state": "jouable_en_entier",
             "effects": 1,
-            "executable": 0,
-            "remainders": [
-                {
-                    "effect": "t0",
-                    "section": "text",
-                    "windows": [
-                        "activate_main"
-                    ],
-                    "cause": "ast",
-                    "missing": "texte non lu par l'AST",
-                    "node": "t0",
-                    "text": "[Activate: Main] [Once Per Turn] Give up to 1 rested DON!! card to your Leader or 1 of your Characters."
-                }
-            ],
+            "executable": 1,
+            "remainders": [],
             "decks": {
                 "demonstration-luffy-vert-bleu": 4
             }
@@ -936,9 +911,9 @@
             }
         },
         "OP16-118": {
-            "state": "partielle",
+            "state": "non_executee",
             "effects": 2,
-            "executable": 1,
+            "executable": 0,
             "remainders": [
                 {
                     "effect": "t0",
@@ -948,6 +923,17 @@
                     "missing": "texte non lu par l'AST",
                     "node": "t0",
                     "text": "The counter of all of your Character cards with 8000 power in your hand becomes +2000."
+                },
+                {
+                    "effect": "t1",
+                    "section": "text",
+                    "windows": [
+                        "on_play",
+                        "on_ko"
+                    ],
+                    "cause": "moteur",
+                    "missing": "cible `` hors du terrain",
+                    "node": "t1.i1.o0.i0"
                 }
             ],
             "decks": {
@@ -982,7 +968,7 @@
                     "section": "text",
                     "windows": [],
                     "cause": "moteur",
-                    "missing": "effet permanent non lu (`give_modifier` sur des cartes de la main, valide hors du terrain)",
+                    "missing": "effet permanent non lu (`give_modifier`)",
                     "node": "t0"
                 }
             ],
@@ -1009,22 +995,10 @@
             }
         },
         "OP17-017": {
-            "state": "non_executee",
+            "state": "jouable_en_entier",
             "effects": 1,
-            "executable": 0,
-            "remainders": [
-                {
-                    "effect": "t0",
-                    "section": "text",
-                    "windows": [
-                        "counter"
-                    ],
-                    "cause": "ast",
-                    "missing": "texte non lu par l'AST",
-                    "node": "t0",
-                    "text": "[Counter] Up to 1 of your Leader with a type including \"Whitebeard Pirates\" or up to 1 of your Characters with a type including \"Whitebeard Pirates\" gains +2000 power during this battle. Then, give up to 1 of your opponent's Leader or Characters −2000 power during this turn."
-                }
-            ],
+            "executable": 1,
+            "remainders": [],
             "decks": {
                 "demonstration-ace-rouge": 4
             }
@@ -1067,10 +1041,9 @@
                     "windows": [
                         "activate_main"
                     ],
-                    "cause": "ast",
-                    "missing": "texte non lu par l'AST",
-                    "node": "t1",
-                    "text": "[Activate: Main] You may trash this Character: Play up to 1 [King], [Queen], or [Jack] from your hand."
+                    "cause": "moteur",
+                    "missing": "cible `` de `play`",
+                    "node": "t1.i0"
                 }
             ],
             "decks": {
@@ -1087,7 +1060,7 @@
                     "section": "text",
                     "windows": [],
                     "cause": "moteur",
-                    "missing": "effet permanent non lu (`has` sur des cartes de la main, valide hors du terrain)",
+                    "missing": "effet permanent non lu (`has`)",
                     "node": "t0"
                 },
                 {
@@ -1096,10 +1069,9 @@
                     "windows": [
                         "activate_main"
                     ],
-                    "cause": "ast",
-                    "missing": "texte non lu par l'AST",
-                    "node": "t1",
-                    "text": "[Activate: Main] [Once Per Turn] DON!! −1: If this Character was played on this turn, negate the effect of up to 1 of your opponent's Characters with a cost of 6 or less during this turn, and K.O. it."
+                    "cause": "moteur",
+                    "missing": "condition `is`",
+                    "node": "t1.i0.c"
                 }
             ],
             "decks": {
@@ -1126,10 +1098,9 @@
                     "windows": [
                         "on_play"
                     ],
-                    "cause": "ast",
-                    "missing": "texte non lu par l'AST",
-                    "node": "t0",
-                    "text": "[On Play] You may trash 1 card from your hand: If your Leader has the {Animal Kingdom Pirates} type, add up to 1 DON!! card as active from your DON!! deck."
+                    "cause": "moteur",
+                    "missing": "ajout de DON!! hors du deck DON!! du joueur",
+                    "node": "t0.i0"
                 }
             ],
             "decks": {
@@ -1282,10 +1253,9 @@
                     "windows": [
                         "on_play"
                     ],
-                    "cause": "ast",
-                    "missing": "texte non lu par l'AST",
-                    "node": "t1",
-                    "text": "[On Play] Draw 1 card, then choose one:\n• Add up to 1 card from the top of your deck to the top of your Life cards.\n• Add up to 1 card from the top of your opponent's Life cards to the owner's hand."
+                    "cause": "moteur",
+                    "missing": "verbe `choose`",
+                    "node": "t1.i1"
                 }
             ],
             "decks": {

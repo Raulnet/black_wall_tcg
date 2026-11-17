@@ -34,6 +34,9 @@ final readonly class ImperativeReader
     private const DON_CARD = 'don_card';
     private const EFFECT_KEYWORD = 'effect_keyword';
     private const TREAT_NAME_AS = 'treat_name_as';
+    private const SET_VALUE = 'set_value';
+    /** The verb whose gap holds the card whose effect it invalidates (`negate the effect of {selector}`, 8.2.1.1). */
+    private const NEGATE = 'negate';
     private const NAME = 'name';
     /** The predicate id of a prohibition and the two quantities it tells apart (`predicates`, `selector`). */
     private const CANNOT = 'cannot';
@@ -43,6 +46,7 @@ final readonly class ImperativeReader
     private CauseReader $causes;
     private ValueReader $values;
     private CardEffectTarget $effects;
+    private LeaderOrCharacter $joined;
 
     public function __construct(
         private OnePieceSelectorParser $selectors,
@@ -52,6 +56,7 @@ final readonly class ImperativeReader
         $this->causes = new CauseReader($selectors, $vocabulary, $language);
         $this->values = new ValueReader($selectors, $vocabulary, $language);
         $this->effects = new CardEffectTarget($vocabulary);
+        $this->joined = new LeaderOrCharacter($selectors, $vocabulary, $language);
     }
 
     /**
@@ -98,6 +103,10 @@ final readonly class ImperativeReader
         }
         if ($ids === [self::TREAT_NAME_AS]) {
             $this->named($stream, $draft, $target);
+        }
+        if ($ids === [self::NEGATE] && $target !== null && \is_array($draft->target)) {
+            $words = $stream->skipSpace($index + 1);
+            $this->effects->ofCard($draft, $stream->source($words, $stream->trimEnd($words, $end)));
         }
 
         return $this->node($stream, $draft, $this->decide($ids, $draft), $id, $optional, $link, $from);
@@ -151,6 +160,13 @@ final readonly class ImperativeReader
         }
         $draft = new ImperativeDraft($index + $parsed->consumed);
         $draft->place($parsed, 'target');
+        if ($verb === self::NEGATE) {
+            // « Negate the effects of your opponent's Leader **and all of their Characters** »: the elided object of
+            // `negate` is, like its own, the card whose effect is invalidated.
+            $source = $parsed->node['source'];
+            $this->effects->ofCard($draft, ['text' => (string) $source['text'], 'start' => (int) $source['start'],
+                'end' => (int) $source['end']]);
+        }
         $this->complements($stream, $draft, $id, $section);
 
         return $this->node($stream, $draft, $verb, $id, false, $link, $index);
@@ -296,6 +312,12 @@ final readonly class ImperativeReader
             $node[$field] = $draft->{$field};
         }
         $node['verb'] = $verb;
+        if ($verb === self::SET_VALUE && $draft->state !== null && $draft->stateSource !== null) {
+            // `set_value` fixes a value (4.12.1) and takes no state: « set X and Y **as active** » is `set_active`
+            // split by a coordination, which no form reads — the state stays unread, never set as a value.
+            $node['state'] = null;
+            $draft->left[] = $draft->stateSource;
+        }
         $node['target'] = $this->prohibited($node['target'], $draft->predicate);
         if ($draft->left !== []) {
             $node['_unparsed'] = $draft->left;
@@ -376,6 +398,7 @@ final readonly class ImperativeReader
         $state = $draft->state === null ? $this->vocabulary->match('state', $stream, $start) : null;
         if ($state !== null) {
             [$draft->last, $draft->state] = $state;
+            $draft->stateSource = $stream->source($start, $state[0]);
 
             return true;
         }
@@ -491,6 +514,7 @@ final readonly class ImperativeReader
         if ($parsed->node === null || $parsed->reading !== SelectorReading::Selection) {
             return false;
         }
+        $parsed = $this->joined->join($stream, $group, $parsed, $id, 'recipient');
         $draft->place($parsed, 'recipient');
         $draft->last = $group + $parsed->consumed;
 

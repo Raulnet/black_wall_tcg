@@ -58,6 +58,34 @@ final readonly class CardEffectTarget
         return true;
     }
 
+    /**
+     * **« negate the effect of up to 1 of your opponent's Characters »** (8.2.1.1, E4/5.1.2): the group read in the
+     * gap of a form of `negate` is the CARD whose effect is invalidated — the `CardEffect` of the schema, its `of` that
+     * group, its `window` `null` (no window keyword printed, the schema's own example). The draft's target becomes
+     * that `CardEffect`, its source the effect's words and the group (`$source`); an anaphora of the group follows it.
+     *
+     * @param array{text: string, start: int, end: int} $source
+     */
+    public function ofCard(ImperativeDraft $draft, array $source): void
+    {
+        $card = (array) $draft->target;
+        $id = (string) $card['id'];
+        $of = InstructionNode::rehomed($card, $id, "{$id}.of");
+        foreach ($draft->anaphora as $selector => $kind) {
+            if ($selector === $id) {
+                unset($draft->anaphora[$selector]);
+                $draft->anaphora[(string) $of['id']] = $kind;
+            }
+        }
+        $draft->target = [
+            'id' => $id,
+            'source' => $source,
+            'resolved' => $of['resolved'] === true,
+            'of' => $of,
+            'window' => null,
+        ];
+    }
+
     private function isWindow(?string $keyword): bool
     {
         if ($keyword === null) {

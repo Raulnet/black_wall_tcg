@@ -128,6 +128,13 @@ final readonly class FilterValues
         if ($match->entry->id !== 'name' || $name === null) {
             return [[self::filter($match->entry->id, null, resolved: false)], $match->last];
         }
+        $listed = $this->stream->ofKind($match->first, $match->last, TokenKind::CardName);
+        if (\count($listed) > 1 && $this->grammar->coordinates($match->form)) {
+            // `{name}, {name}, or {name}` (lexicon 1.9, ADR 0225): the names a form lists are ONE value, `any`.
+            $references = array_map(static fn (Token $token): array => self::reference('name', $token), $listed);
+
+            return [[self::filter('name', ['any' => $references])], $match->last];
+        }
         $index = array_search($name, $this->stream->tokens, true);
         [$value, $last] = $this->names(\is_int($index) ? $index : $match->first);
 

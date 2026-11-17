@@ -177,9 +177,14 @@ et n'imprime aucune zone (`from` à `null`) prend `refersTo` vers la cible du `l
 from the top of your deck », `OP04-011`) garde sa propre zone. L'écriture vient **après** la résolution des anaphores :
 « add **it** » reprend toujours la cible du `reveal`, jamais les cartes regardées.
 
-**Ce qu'elle ne lit pas** : une autre action directement après un `look_at` (« look at 3 cards … and **add** up to 1
-card to your hand », `OP16-021` ; « … and **play** up to 1 … ») ne prend pas cette source ; c'est la même famille
-(11.3.3), laissée telle quelle.
+**Une autre action** directement après le `look_at`, dans la **même phrase** (« look at 3 cards … **and add** up to 1
+card to your hand », `OP16-021` ; « … and **play** up to 1 … », « … and **trash** … », « … and **place** … »), désigne
+de même parmi les cartes regardées (11.3.3) : sa cible prend le même `refersTo` — seulement quand elle est liée par
+`and` (un `;` ou un « and » dans la phrase, jamais « Then, »), n'imprime aucune zone, et que sa cible est un groupe de
+cartes qui ne reprend encore rien.
+
+**Ce qu'elle ne lit pas** : une action après un `reveal` qui imprime sa propre zone (« reveal 1 card from the top of
+your deck, **play** up to 1 Character card with a cost of 2, and place the rest … », `OP06-057`) garde `from` à `null`.
 
 ## Le pluriel nu
 

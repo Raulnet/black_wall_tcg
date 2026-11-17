@@ -61,12 +61,16 @@ final readonly class AnaphoraScope
     public function withInstruction(array $instruction): self
     {
         $scope = $this;
+        $verb = \is_string($instruction['verb'] ?? null) ? $instruction['verb'] : null;
         foreach (['target', 'recipient'] as $field) {
-            // The effect of a card (`CardEffect`) designates no card: an anaphora never takes it up.
-            if (\is_array($instruction[$field] ?? null) && !\array_key_exists('of', $instruction[$field])) {
-                $verb = \is_string($instruction['verb'] ?? null) ? $instruction['verb'] : null;
-                $scope = $scope->with($instruction[$field], $verb);
+            $selector = $instruction[$field] ?? null;
+            if (!\is_array($selector)) {
+                continue;
             }
+            // The effect of a card (`CardEffect`) designates no card: an anaphora never takes it up — it takes up the
+            // CARD whose effect it is (« negate the effect of up to 1 of … Characters …, and K.O. **it** », E4/5.1.2).
+            $selector = \array_key_exists('of', $selector) ? $selector['of'] : $selector;
+            $scope = \is_array($selector) ? $scope->with($selector, $verb) : $scope;
         }
 
         return $scope;

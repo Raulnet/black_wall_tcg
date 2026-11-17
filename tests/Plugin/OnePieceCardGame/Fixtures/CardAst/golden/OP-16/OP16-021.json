@@ -1,0 +1,483 @@
+{
+  "card": "OP16-021",
+  "set": "OP-16",
+  "producedBy": "5.1.2",
+  "covers": [
+    "action_among_looked",
+    "leader_or_character_recipient"
+  ],
+  "english": {
+    "name": "Moby Dick",
+    "text": "[On Play] If your Leader has the {Whitebeard Pirates} type, look at 3 cards from the top of your deck and add up to 1 card to your hand. Then, place the rest at the bottom of your deck in any order.\n[Activate: Main] You may trash this Stage: Give up to 1 rested DON!! card to your Leader or 1 of your Characters.",
+    "triggerText": null
+  },
+  "artifact": {
+    "schemaVersion": "1.6",
+    "card": "OP16-021",
+    "language": "en",
+    "text": [
+      {
+        "id": "t0",
+        "source": {
+          "text": "[On Play] If your Leader has the {Whitebeard Pirates} type, look at 3 cards from the top of your deck and add up to 1 card to your hand. Then, place the rest at the bottom of your deck in any order.",
+          "start": 0,
+          "end": 198
+        },
+        "resolved": true,
+        "category": "automatic",
+        "windows": [
+          {
+            "keyword": "on_play",
+            "source": {
+              "text": "[On Play]",
+              "start": 0,
+              "end": 9
+            }
+          }
+        ],
+        "restrictions": [],
+        "effectKeywords": [],
+        "condition": null,
+        "replaces": null,
+        "cost": null,
+        "instructions": [
+          {
+            "id": "t0.i0",
+            "source": {
+              "text": "If your Leader has the {Whitebeard Pirates} type, look at 3 cards from the top of your deck",
+              "start": 10,
+              "end": 101
+            },
+            "resolved": true,
+            "link": null,
+            "optional": false,
+            "also": false,
+            "condition": {
+              "id": "t0.i0.c",
+              "source": {
+                "text": "If your Leader has the {Whitebeard Pirates} type",
+                "start": 10,
+                "end": 58
+              },
+              "resolved": true,
+              "subject": {
+                "id": "t0.i0.c.subject",
+                "source": {
+                  "text": "your Leader",
+                  "start": 13,
+                  "end": 24
+                },
+                "resolved": true,
+                "quantity": null,
+                "owner": "your",
+                "categories": [
+                  "leader"
+                ],
+                "filters": [],
+                "zone": null,
+                "refersTo": null
+              },
+              "predicate": "has",
+              "verb": null,
+              "negated": false,
+              "object": {
+                "filter": "type",
+                "comparator": null,
+                "value": {
+                  "reference": "type",
+                  "text": "Whitebeard Pirates",
+                  "target": {
+                    "cards": 143,
+                    "example": "EB01-002"
+                  }
+                },
+                "valueMax": null,
+                "negated": false,
+                "resolved": true,
+                "source": {
+                  "text": "the {Whitebeard Pirates} type",
+                  "start": 29,
+                  "end": 58
+                }
+              },
+              "cause": null,
+              "from": null,
+              "to": null,
+              "duration": null
+            },
+            "actor": null,
+            "verb": "look_at",
+            "predicate": null,
+            "target": {
+              "id": "t0.i0.target",
+              "source": {
+                "text": "3 cards",
+                "start": 68,
+                "end": 75
+              },
+              "resolved": true,
+              "quantity": {
+                "quantity": "exactly_n",
+                "value": 3,
+                "comparator": null,
+                "implicit": false,
+                "source": {
+                  "text": "3",
+                  "start": 68,
+                  "end": 69
+                }
+              },
+              "owner": null,
+              "categories": [
+                "card"
+              ],
+              "filters": [],
+              "zone": null,
+              "refersTo": null
+            },
+            "recipient": null,
+            "from": {
+              "zone": "deck_zone",
+              "owner": "your",
+              "position": "top",
+              "order": null,
+              "source": {
+                "text": "from the top of your deck",
+                "start": 76,
+                "end": 101
+              }
+            },
+            "to": null,
+            "zone": null,
+            "modifier": null,
+            "grants": [],
+            "state": null,
+            "duration": null,
+            "circumstance": null,
+            "unless": null,
+            "phase": null,
+            "cause": null,
+            "name": null,
+            "choices": []
+          },
+          {
+            "id": "t0.i1",
+            "source": {
+              "text": "add up to 1 card to your hand",
+              "start": 106,
+              "end": 135
+            },
+            "resolved": true,
+            "link": "and",
+            "optional": false,
+            "also": false,
+            "condition": null,
+            "actor": null,
+            "verb": "add",
+            "predicate": null,
+            "target": {
+              "id": "t0.i1.target",
+              "source": {
+                "text": "up to 1 card",
+                "start": 110,
+                "end": 122
+              },
+              "resolved": true,
+              "quantity": {
+                "quantity": "up_to_n",
+                "value": 1,
+                "comparator": null,
+                "implicit": false,
+                "source": {
+                  "text": "up to 1",
+                  "start": 110,
+                  "end": 117
+                }
+              },
+              "owner": null,
+              "categories": [
+                "card"
+              ],
+              "filters": [],
+              "zone": null,
+              "refersTo": "t0.i0.target"
+            },
+            "recipient": null,
+            "from": null,
+            "to": {
+              "zone": "hand_zone",
+              "owner": "your",
+              "position": null,
+              "order": null,
+              "source": {
+                "text": "to your hand",
+                "start": 123,
+                "end": 135
+              }
+            },
+            "zone": null,
+            "modifier": null,
+            "grants": [],
+            "state": null,
+            "duration": null,
+            "circumstance": null,
+            "unless": null,
+            "phase": null,
+            "cause": null,
+            "name": null,
+            "choices": []
+          },
+          {
+            "id": "t0.i2",
+            "source": {
+              "text": "place the rest at the bottom of your deck in any order",
+              "start": 143,
+              "end": 197
+            },
+            "resolved": true,
+            "link": "then",
+            "optional": false,
+            "also": false,
+            "condition": null,
+            "actor": null,
+            "verb": "place",
+            "predicate": null,
+            "target": {
+              "id": "t0.i2.target",
+              "source": {
+                "text": "the rest",
+                "start": 149,
+                "end": 157
+              },
+              "resolved": true,
+              "quantity": null,
+              "owner": "definite",
+              "categories": [
+                "rest_of_cards"
+              ],
+              "filters": [],
+              "zone": null,
+              "refersTo": "t0.i0.target"
+            },
+            "recipient": null,
+            "from": null,
+            "to": {
+              "zone": "deck_zone",
+              "owner": "your",
+              "position": "bottom",
+              "order": "any_order",
+              "source": {
+                "text": "at the bottom of your deck in any order",
+                "start": 158,
+                "end": 197
+              }
+            },
+            "zone": null,
+            "modifier": null,
+            "grants": [],
+            "state": null,
+            "duration": null,
+            "circumstance": null,
+            "unless": null,
+            "phase": null,
+            "cause": null,
+            "name": null,
+            "choices": []
+          }
+        ],
+        "duration": null,
+        "accordingToRules": false
+      },
+      {
+        "id": "t1",
+        "source": {
+          "text": "[Activate: Main] You may trash this Stage: Give up to 1 rested DON!! card to your Leader or 1 of your Characters.",
+          "start": 199,
+          "end": 312
+        },
+        "resolved": true,
+        "category": "activated",
+        "windows": [
+          {
+            "keyword": "activate_main",
+            "source": {
+              "text": "[Activate: Main]",
+              "start": 199,
+              "end": 215
+            }
+          }
+        ],
+        "restrictions": [],
+        "effectKeywords": [],
+        "condition": null,
+        "replaces": null,
+        "cost": {
+          "id": "t1.k",
+          "source": {
+            "text": "You may trash this Stage",
+            "start": 216,
+            "end": 240
+          },
+          "resolved": true,
+          "optional": true,
+          "actions": [
+            {
+              "instruction": {
+                "id": "t1.k.i0",
+                "source": {
+                  "text": "trash this Stage",
+                  "start": 224,
+                  "end": 240
+                },
+                "resolved": true,
+                "link": null,
+                "optional": false,
+                "also": false,
+                "condition": null,
+                "actor": null,
+                "verb": "trash",
+                "predicate": null,
+                "target": {
+                  "id": "t1.k.i0.target",
+                  "source": {
+                    "text": "this Stage",
+                    "start": 230,
+                    "end": 240
+                  },
+                  "resolved": true,
+                  "quantity": null,
+                  "owner": "this",
+                  "categories": [
+                    "stage"
+                  ],
+                  "filters": [],
+                  "zone": null,
+                  "refersTo": null
+                },
+                "recipient": null,
+                "from": null,
+                "to": null,
+                "zone": null,
+                "modifier": null,
+                "grants": [],
+                "state": null,
+                "duration": null,
+                "circumstance": null,
+                "unless": null,
+                "phase": null,
+                "cause": null,
+                "name": null,
+                "choices": []
+              }
+            }
+          ]
+        },
+        "instructions": [
+          {
+            "id": "t1.i0",
+            "source": {
+              "text": "Give up to 1 rested DON!! card to your Leader or 1 of your Characters",
+              "start": 242,
+              "end": 311
+            },
+            "resolved": true,
+            "link": null,
+            "optional": false,
+            "also": false,
+            "condition": null,
+            "actor": null,
+            "verb": "give_don",
+            "predicate": null,
+            "target": {
+              "id": "t1.i0.target",
+              "source": {
+                "text": "up to 1 rested DON!! card",
+                "start": 247,
+                "end": 272
+              },
+              "resolved": true,
+              "quantity": {
+                "quantity": "up_to_n",
+                "value": 1,
+                "comparator": null,
+                "implicit": false,
+                "source": {
+                  "text": "up to 1",
+                  "start": 247,
+                  "end": 254
+                }
+              },
+              "owner": null,
+              "categories": [
+                "don_card"
+              ],
+              "filters": [
+                {
+                  "filter": "state",
+                  "comparator": null,
+                  "value": {
+                    "state": "rested"
+                  },
+                  "valueMax": null,
+                  "negated": false,
+                  "resolved": true,
+                  "source": {
+                    "text": "rested",
+                    "start": 255,
+                    "end": 261
+                  }
+                }
+              ],
+              "zone": null,
+              "refersTo": null
+            },
+            "recipient": {
+              "id": "t1.i0.recipient",
+              "source": {
+                "text": "your Leader or 1 of your Characters",
+                "start": 276,
+                "end": 311
+              },
+              "resolved": true,
+              "quantity": {
+                "quantity": "exactly_n",
+                "value": 1,
+                "comparator": null,
+                "implicit": false,
+                "source": {
+                  "text": "1 of",
+                  "start": 291,
+                  "end": 295
+                }
+              },
+              "owner": "your",
+              "categories": [
+                "leader_or_character"
+              ],
+              "filters": [],
+              "zone": null,
+              "refersTo": null
+            },
+            "from": null,
+            "to": null,
+            "zone": null,
+            "modifier": null,
+            "grants": [],
+            "state": null,
+            "duration": null,
+            "circumstance": null,
+            "unless": null,
+            "phase": null,
+            "cause": null,
+            "name": null,
+            "choices": []
+          }
+        ],
+        "duration": null,
+        "accordingToRules": false
+      }
+    ],
+    "trigger": [],
+    "diagnostics": []
+  }
+}

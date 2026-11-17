@@ -18,6 +18,12 @@ namespace App\Plugin\OnePieceCardGame\Ast\Assembly;
  * (« reveal up to 1 X or up to 1 Y »), each option that is such a `reveal`. A `reveal` with no `look_at` before it
  * (« Reveal 1 card from the top of your deck ») keeps its own source.
  *
+ * **Any other action printed right after the `look_at` in the same sentence** (« look at 3 cards … **and add** up to 1
+ * card to your hand », « … and play up to 1 … », « … and trash … », « … and place … ») designates among the same
+ * cards, by the same field (11.3.3, decided by Fable for the second slice of E4/5.1.2): only when it is joined by
+ * `and` — the link a `;` or an `and` gives inside the sentence, never `then` — prints no zone of its own and its
+ * target is a group of cards that refers to nothing yet.
+ *
  * Run after the anaphoras are resolved: an anaphora taking up the reveal (« add **it** ») names the reveal's target,
  * never the cards looked at.
  */
@@ -25,6 +31,8 @@ final class LookedCards
 {
     private const LOOK = 'look_at';
     private const REVEAL = 'reveal';
+    private const SAME_SENTENCE = 'and';
+    private const PLAYERS = ['self_player', 'opponent_player'];
 
     /**
      * @param array<string, mixed> $effect an `Effect` node
@@ -62,7 +70,7 @@ final class LookedCards
      */
     private static function sourced(array $instruction, string $looked): array
     {
-        if (self::reveals($instruction)) {
+        if (self::reveals($instruction) || self::acts($instruction)) {
             $instruction['target']['refersTo'] = $looked;
 
             return $instruction;
@@ -77,6 +85,23 @@ final class LookedCards
         }
 
         return $instruction;
+    }
+
+    /**
+     * An action other than a `reveal`, joined in the same sentence, with no zone of its own, on cards.
+     *
+     * @param array<string, mixed> $instruction
+     */
+    private static function acts(array $instruction): bool
+    {
+        $target = $instruction['target'] ?? null;
+        if (($instruction['verb'] ?? null) === null || ($instruction['link'] ?? null) !== self::SAME_SENTENCE
+            || ($instruction['from'] ?? null) !== null || !\is_array($target)
+            || ($target['refersTo'] ?? null) !== null) {
+            return false;
+        }
+
+        return array_intersect((array) ($target['categories'] ?? []), self::PLAYERS) === [];
     }
 
     /** @param array<string, mixed> $instruction */

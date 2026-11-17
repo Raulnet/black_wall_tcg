@@ -90,8 +90,11 @@ vient d'un **jeton**, jamais d'un mot : un nombre (`number`), un type (`type` �
 
 - un filtre de nombre (`cost`, `base_cost`, `power`, `base_power`) sans comparateur imprimé est `equal` ;
   `with a cost of {n} to {m}` est la forme composée que le lexique déclare, `between` avec `valueMax` ;
-- deux noms ou deux types joints par la coordination sont **une** valeur `{any: […]}` ; `both the {type} and
+- deux noms ou deux types joints par la coordination sont **une** valeur `{any: […]}`, comme trois noms qu'une forme
+  liste (`{name}, {name}, or {name}`, « [King], [Queen], or [Jack] », lexique 1.9) ; `both the {type} and
   {type} types` donne un filtre par type, tous requis ;
+- **`other_than` sans valeur (`null`) veut toujours dire « autre que la carte qui porte l'effet »** — « other than this
+  Character », « other Characters », « no other [Fossa] » ; le moteur le lit ainsi, jamais comme une valeur manquante ;
 - `other than` suivi d'un nom prend ce nom ; suivi de `this` et d'une catégorie, il exclut la carte qui porte l'effet
   (valeur `null`). La forme **elliptique** `other` — celle qu'une autre forme de la même entrée prolonge — devant un
   nom exclut la carte qui porte l'effet et laisse le nom au groupe : « no other [Fossa] » est une carte nommée ainsi

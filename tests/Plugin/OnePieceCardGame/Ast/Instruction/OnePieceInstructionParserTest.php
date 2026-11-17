@@ -278,9 +278,10 @@ final class OnePieceInstructionParserTest extends InstructionTestCase
         // `Your opponent chooses one` — the subject is the actor (E4/2.4.1), no longer a remainder.
         self::assertSame(['opponent_player'], $node['actor']['categories']);
         self::assertArrayNotHasKey('_unparsed', $node);
-        // `one` is a quantity of value 1 (E4/1.4.2); the group has no category, which the schema 1.1 cannot give an option.
-        self::assertSame([1, [], false], [$node['target']['quantity']['value'], $node['target']['categories'],
-            $node['target']['resolved']]);
+        // `one` is ONE OPTION, which no selector designates (8.4.4, E4/5.1.2): the verb and its choices say it, and the
+        // group « one » is not kept as a target — the instruction is resolved.
+        self::assertNull($node['target']);
+        self::assertTrue($node['resolved']);
     }
 
     public function testAReplacedEventIsAWouldInstruction(): void

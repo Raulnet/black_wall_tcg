@@ -64,7 +64,6 @@ final class AlternativeAndValuesTest extends InstructionTestCase
         yield 'two verbs, one object' => ['EB05-043', 't0.i0',
             "or rest up to 1 of your opponent's Characters with a cost of 6 or less"];
         yield 'one quantity, two groups' => ['OP03-096', 't0.i0', "or your opponent's Stages with a cost of 3 or less"];
-        yield 'two recipients' => ['ST15-002', 't0.i0', 'or 1 of your Characters'];
         yield 'text left after the options' => ['OP13-035', 't0.i0', 'or up to 1 of your DON!! cards as active'];
     }
 
