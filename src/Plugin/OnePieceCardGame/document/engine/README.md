@@ -44,6 +44,7 @@ une classe qui le porte.
 | `Game/Play/` | jouer une carte en la payant, `6.5.3` et `2.7` ([Jouer une carte](#jouer)) |
 | `Game/Policy/` | le contrat d'une politique de siège CPU et `random_legal` ([Jouer une partie](#jouer-une-partie)) |
 | `Game/Run/`, `Game/Console/` | une partie jouée en mémoire, sa trace, et les commandes `onepiece:game:draft`, `onepiece:game:skipped` et `onepiece:engine:coverage` ([Jouer une partie](#jouer-une-partie), [Ce que le moteur n'exécute pas](#ce-que-le-moteur-n-execute-pas)) |
+| `Game/Run/DraftBench.php`, `Game/Run/OfferSizes.php`, `Game/Run/ProtocolPairs.php` | la mesure du Draft sur les paires du protocole et la commande `onepiece:draft:measure` ([La mesure et le bilan du Draft](#bilan-du-draft)) |
 | `Game/Coverage/` | le registre statique du moteur, carte par carte, et le rapport de ce que des parties n'ont pas exécuté ([Ce que le moteur n'exécute pas](#ce-que-le-moteur-n-execute-pas)) |
 | `Game/Battle/` | le combat en cinq étapes, `7.1`, la lecture de la puissance, le blocage, le `[Déclenchement]` et l'étape de Contre ([Le combat](#combat), [Les mots-clefs](#mots-clefs), [L'étape de Contre](#contre)) |
 | `Game/Effect/` | la valeur dérivée, la lecture des mots-clefs d'effet, les effets permanents lus et les `Count` comptés, et la composition de ces lecteurs (`Readers`) ([Les effets en cours](#effets-en-cours), [Les mots-clefs](#mots-clefs)) |
@@ -1288,6 +1289,68 @@ texte, markdown ou json (`Coverage/SkipReport`) :
 
 Il sort en erreur seulement si une partie s'arrête sur un défaut du moteur.
 
+## La mesure et le bilan du Draft
+
+<a id="bilan-du-draft"></a>
+
+**`onepiece:draft:measure`** (`make onepiece-draft-measure`) rejoue en mémoire les parties du protocole — les paires de
+`Run/ProtocolPairs`, les graines données, la politique par défaut — et n'écrit rien ; `Run/DraftBench` mesure ce que
+les traces et le rapport des sauts n'agrègent pas : les fins, tours, faits et réponses, par paire ; le **rejeu** de
+chaque partie par `Referee::replay()`, comparé à l'octet ; la suite des faits réappliquée fait par fait,
+**`GameStateInvariants` lu après chaque fait** ; les tailles en JSON compact ; ce que le **tampon de paiement** garde
+hors de la suite des faits — les faits qui paient en DON!! et les DON!! qu'ils déplacent, les réponses sans fait, les
+faits `give_don` et les DON!! qu'ils donnent — ; la taille des **offres** (`Run/OfferSizes`, un champ de `Run/Tally`
+jamais écrit dans une trace : par genre de demande, la plus grande offre du moteur et celle d'un CPU ; par genre
+d'action, le plus grand nombre dans une offre) ; les fenêtres. Son json n'a aucune durée ; aucun taux de victoire.
+Elle sort en erreur sur un défaut, un rejeu différent ou une violation d'invariant.
+
+<a id="questions-de-regle-ouvertes"></a>
+
+**Les questions de règle ouvertes, et la lecture que le moteur écrit en attendant** — chacune avec ses cartes, ses
+sauts et ce que chaque réponse changerait dans la [fiche 5.1](../../../../../docs/tasks/one-piece/E5-moteur/5.1-la-mesure-du-draft.md#questions-raulnet) :
+
+| question | règle | lecture écrite |
+|---|---|---|
+| un `play` par effet paie-t-il le coût ? | `4.7.1` | l'effet est sauté ([Le K.O.](#play-par-effet)) |
+| `DON!! −X` ou ① sans « You may » hors d'une activation | `2.8.4.1`, `10.2.10.1` | l'effet est sauté ([Qui décide de payer](#qui-decide)) |
+| une puissance imprimée « - » | `2.6` | inconnue, hors combat ([la restriction provisoire](#puissance-non-imprimee)) |
+| un coût imprimé « - » | `2.7.5` | inconnu, la carte n'est pas offerte ([Le coût](#le-cout)) |
+| une carte du deck posée en Vie est-elle révélée ? | `11.2.1` | non révélée |
+| deux joueurs qui perdent au même traitement | `9.2.1` | une fin sans vainqueur ([Les deux défaites](#deux-defaites)) |
+| l'ordre de ses effets ouverts ensemble | `8.6.1.1` | la demande `order` n'est pas écrite : sautés ([L'ordre](#l-ordre-de-resolution)) |
+| « all your Characters gain » et un Personnage joué ensuite | `8.4.4` | les identités fixées à la résolution |
+| l'ordre des cartes de Vie | `5.2.1.7` | un renversement ([La mise en place](#mise-en-place)) |
+| refuser le coût d'un `[Déclenchement]` activé | `8.3.1.4`, `10.1.5.3` | la carte va à la Défausse |
+| les durées sans règle | — | la lecture littérale ([Les durées](#durees-litterales)) |
+| la forme de la demande d'ordre | `3.1.7` | une réponse par permutation ([La recherche](#la-recherche)) |
+| l'ordre des cartes défaussées d'une main | `3.1.7` | l'ordre de la main |
+| la portée d'un « si » au-delà de la clause suivante | `4.10.2` | l'effet est sauté |
+| « passez la puissance à 0 » | `4.12.1` | une baisse fixée à l'activation |
+| l'état d'une DON!! ajoutée sans état imprimé | `3.9.3` | redressée |
+
+<a id="restrictions-provisoires"></a>
+
+**Les restrictions provisoires**, qui ne sont pas des règles du jeu, et ce qui lève chacune : la puissance « - » hors
+combat (`Battle/UnknownPowers`) et le coût « - » hors jeu (`Play/UnknownCosts`), par la réponse à leur question ;
+une activation que le moteur sauterait n'est pas offerte (`Cost/UnofferedActivations`), par chaque manque levé ;
+`Resolve/Interference` saute un effet qu'un effet en jeu non lu pourrait altérer, par la lecture de cet effet ; deux
+effets d'un même joueur ouverts ensemble sont sautés, par la demande `order` ; une durée sans règle produite pendant le
+tour adverse est sautée, par la réponse sur « prochain ».
+
+<a id="pour-l-ecran"></a>
+
+**Ce que l'écran (E6) reçoit du moteur** : l'état complet, que la projection par siège reste à écrire — elle cache la
+main, le deck, la Vie et leurs ordres, les cartes regardées (`resolution.current.designated`) et l'ordre du dessous du
+deck, et renomme les identités cachées ([La recherche et la projection](#recherche-et-projection),
+[`trigger`](#trigger-cache)) ; le tampon de paiement à côté de l'état, servi aux deux sièges (`LiveGame::served()`) ;
+une demande et la liste complète de ses actions légales ([Les demandes](#demandes)) ; les faits qui nomment une carte
+révélée — `respond_to_effect` pour une recherche, `payment.cards` pour un coût — et la carte de `[Déclenchement]`
+activée, publique par sa place (`outside`).
+
+**Sortir du Draft est un ADR** ([plus haut](#draft)) ; les décisions qu'il demande — la persistance, le tampon, les
+routes, les contrats du Core, la version d'état, le défaut du plugin, l'attribut `#[Draft]` — sont posées comme des
+questions dans la [fiche 5.1](../../../../../docs/tasks/one-piece/E5-moteur/5.1-la-mesure-du-draft.md#sortir-du-draft).
+
 ## Les mesures
 
 <a id="mesures"></a>
@@ -1313,4 +1376,6 @@ Il sort en erreur seulement si une partie s'arrête sur un défaut du moteur.
 - les remplacements, les interdictions et les invalidations : la fiche [E5/3.6.5](../../../../../docs/tasks/one-piece/E5-moteur/3.6.5-annuler-interdire-remplacer.md#mesures) ;
 - les demandes `counter`, les Contres, les combats qu'un Contre a retournés et les tours par partie : la fiche [E5/3.5](../../../../../docs/tasks/one-piece/E5-moteur/3.5-l-etape-de-contre.md#mesures) ;
 - le registre statique du moteur et ce que les sept paires n'ont pas exécuté : la fiche [E5/4.2](../../../../../docs/tasks/one-piece/E5-moteur/4.2-ce-qu-une-partie-n-a-pas-execute.md#mesures) ;
+- la mesure du Draft — fins, rejeu, invariants, tailles, ce que le tampon évite d'écrire, offres, débit — et son
+  bilan : la fiche [E5/5.1](../../../../../docs/tasks/one-piece/E5-moteur/5.1-la-mesure-du-draft.md#mesures) ;
 - l'avancement du moteur : le [README de l'étape](../../../../../docs/tasks/one-piece/E5-moteur/README.md), jamais ici.

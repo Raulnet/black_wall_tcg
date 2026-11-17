@@ -6,7 +6,6 @@ namespace App\Plugin\OnePieceCardGame\Game\Console;
 
 use App\Plugin\OnePieceCardGame\Game\Card\ArtefactFiles;
 use App\Plugin\OnePieceCardGame\Game\Card\TrackedCorpus;
-use App\Plugin\OnePieceCardGame\Game\Coverage\DeckCopies;
 use App\Plugin\OnePieceCardGame\Game\Coverage\SkipReport;
 use App\Plugin\OnePieceCardGame\Game\Draft;
 use App\Plugin\OnePieceCardGame\Game\DraftRules;
@@ -14,6 +13,7 @@ use App\Plugin\OnePieceCardGame\Game\Policy\PolicyName;
 use App\Plugin\OnePieceCardGame\Game\Run\DeckLists;
 use App\Plugin\OnePieceCardGame\Game\Run\DraftGame;
 use App\Plugin\OnePieceCardGame\Game\Run\GameLimits;
+use App\Plugin\OnePieceCardGame\Game\Run\ProtocolPairs;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -106,16 +106,7 @@ final class OnePieceGameSkippedCommand extends Command
 
             return [[$deck1, $deck2]];
         }
-        $real = array_values(array_filter($lists->names(), static fn (string $name): bool
-            => DeckCopies::REAL === DeckCopies::group($name)));
-        $demo = array_values(array_diff($lists->names(), $real));
-        $pairs = [];
-        foreach ($real as $index => $first) {
-            foreach (array_slice($real, $index + 1) as $second) {
-                $pairs[] = [$first, $second];
-            }
-        }
 
-        return 2 === count($demo) ? [...$pairs, [$demo[0], $demo[1]]] : $pairs;
+        return ProtocolPairs::of($lists);
     }
 }

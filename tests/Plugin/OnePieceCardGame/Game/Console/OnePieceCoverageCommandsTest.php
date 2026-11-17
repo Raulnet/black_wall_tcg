@@ -51,6 +51,27 @@ final class OnePieceCoverageCommandsTest extends KernelTestCase
         self::assertStringStartsWith('make onepiece-ast-ledger', $cards[0]['ledger']);
     }
 
+    public function test_the_measure_of_the_draft_is_json_with_no_duration_and_the_same_bytes_twice(): void
+    {
+        $displays = [];
+        foreach ([1, 2] as $run) {
+            $tester = self::tester('onepiece:draft:measure');
+            $tester->execute(['--runs' => '1', '--turns' => '4', '--format' => 'json']);
+            self::assertSame(Command::SUCCESS, $tester->getStatusCode(), $tester->getDisplay());
+            $displays[$run] = $tester->getDisplay();
+        }
+        self::assertSame($displays[1], $displays[2]);
+        $report = json_decode($displays[1], true);
+        self::assertIsArray($report);
+        self::assertSame(7, $report['games']);
+        self::assertSame(7, $report['replay']['identical']);
+        foreach (['ends', 'turns', 'facts', 'pairs', 'bytes', 'buffer', 'offers', 'windows'] as $key) {
+            self::assertArrayHasKey($key, $report);
+        }
+        self::assertStringNotContainsString('seconde', $displays[1]);
+        self::assertSame(Command::INVALID, self::tester('onepiece:draft:measure')->execute(['--runs' => '0']));
+    }
+
     private static function tester(string $name): CommandTester
     {
         return new CommandTester((new Application(self::bootKernel()))->find($name));

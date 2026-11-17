@@ -33,6 +33,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * `power_not_printed`) — identity → card number.
  *
  * <a id="les-effets"></a>
+ * `offers` keeps the size of every offer about to be answered (`OfferSizes`, fiche 5.1), never written into a trace.
+ *
  * `effects` gathers, fact after fact, what became of each effect whose window opened (E5-8): the state keeps only
  * those of its last fact (`State/EffectResolution`), so the trace is where a game says what it did not do.
  */
@@ -57,6 +59,7 @@ final readonly class Tally
         public array $unknownPowers = [],
         public array $effects = [],
         public array $unoffered = [],
+        public OfferSizes $offers = new OfferSizes(),
     ) {
     }
 
@@ -71,8 +74,19 @@ final readonly class Tally
         UnknownPowers $powers,
         ?UnofferedActivations $activations = null,
     ): self {
+        $sizes = $this->offers->seen($offer);
         if (RequestKind::Main !== $offer->request->kind) {
-            return $this;
+            return new self(
+                $this->answers,
+                $this->answersByKind,
+                $this->bufferAnswers,
+                $this->factsPerTurn,
+                $this->unknownCosts,
+                $this->unknownPowers,
+                $this->effects,
+                $this->unoffered,
+                $sizes,
+            );
         }
         $unknown = $this->unknownCosts;
         $ids = $costs->inHand($state, $offer->request->seat);
@@ -96,6 +110,7 @@ final readonly class Tally
             self::powers($state, $powers, $this->unknownPowers),
             $this->effects,
             $unoffered,
+            $sizes,
         );
     }
 
@@ -142,6 +157,7 @@ final readonly class Tally
             $this->unknownPowers,
             [...$this->effects, ...(0 === $facts ? [] : $outcomes)],
             $this->unoffered,
+            $this->offers,
         );
     }
 }
