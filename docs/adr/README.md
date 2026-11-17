@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**243 ADR.**
+**244 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -249,3 +249,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0261](0261-une-carte-one-piece-qui-ne-peut-pas-etre-epuisee-ne-peut-ni-attaquer-ni-bloquer.md) | 2026-11-21 | acceptée | Une carte One Piece qui « ne peut pas être épuisée » ne peut ni attaquer ni bloquer |
 | [0262](0262-les-seuls-personnages-one-piece-sur-un-terrain-sans-personnage-la-condition-est-fausse.md) | 2026-11-21 | acceptée | « Les seuls Personnages … » One Piece : sur un terrain sans Personnage, la condition est fausse |
 | [0263](0263-un-effet-one-piece-dont-le-si-est-faux-n-est-pas-propose.md) | 2026-11-21 | acceptée | Un effet One Piece dont le « si » est faux n'est pas proposé |
+| [0264](0264-le-cout-d-un-effet-one-piece-se-propose-avant-son-si-qui-se-lit-apres-le-cout.md) | 2026-11-21 | acceptée | Le coût d'un effet One Piece se propose avant son « si », qui se lit après le coût |
