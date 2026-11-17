@@ -6,43 +6,59 @@ namespace App\Plugin\OnePieceCardGame\Game\Battle;
 
 use App\Plugin\OnePieceCardGame\Game\Card\PrintedCards;
 use App\Plugin\OnePieceCardGame\Game\Draft;
+use App\Plugin\OnePieceCardGame\Game\Effect\CountedValues;
+use App\Plugin\OnePieceCardGame\Game\Effect\DerivedValue;
+use App\Plugin\OnePieceCardGame\Game\Effect\NoCountedValues;
+use App\Plugin\OnePieceCardGame\Game\Effect\NoPermanentEffects;
+use App\Plugin\OnePieceCardGame\Game\Effect\PermanentEffects;
 use App\Plugin\OnePieceCardGame\Game\State\CardInstance;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
+use App\Plugin\OnePieceCardGame\Game\State\ModifiedValue;
 
 /**
- * 6.5.5.2, 7.1.4.1 — THE ONE READING of a Leader's or a Character's power, at a state.
+ * 2.6.3, 6.5.5.2, 7.1.4.1 — THE ONE READING of a Leader's or a Character's power, at a state, recomputed at each read.
  *
  * <a id="une-lecture"></a>
- * Today the minimal reading: the PRINTED power (`PrintedCards`), plus 1000 for each DON!! given to the card — but only
- * « pendant votre tour » (6.5.5.2), the turn of the seat that owns the card. So the attacker, whose turn it is, counts
- * its DON!!; the attacked card does NOT count the DON!! it still holds from its own turn (they come back at its owner's
- * Refresh phase, 6.2.3). Fiche 3.1 replaces the body of `of()` by the derived value, read from
- * `GameState::$effects` (a Counter, a « +1000 pour ce combat »). Everything that compares powers asks here; never
- * stored in a state (E5-5).
+ * **The formula**: the printed power (`PrintedPower`) — or the BASE power an effect sets, the highest of several
+ * (4.9.2.1) —, plus every raise and reduction of the effects in progress on the card (`GameState::$effects`) and of
+ * the permanent effects valid now (`Effect/PermanentEffects`), a Count counted now (`Effect/DerivedValue`), plus 1000
+ * for each DON!! given to the card — but only « pendant votre tour » (6.5.5.2), the turn of the seat that owns the
+ * card: the attacker counts its DON!!, the attacked card does NOT count those it still holds from its own turn.
  *
- * A Leader or a Character whose corpus entry prints no power THROWS: a power is never guessed as zero.
+ * **Never clamped**: « La puissance peut parfois être négative » (1.3.6.1), and a card of negative power stays where it
+ * is (1.3.6.1.1). Never stored in a state (E5-5).
+ *
+ * A power the corpus does not print (« - ») is UNKNOWN: null, never zero (`PrintedPower`, `UnknownPowers`).
  */
 #[Draft]
 final readonly class CurrentPower
 {
     private const int PER_DON = 1000;
 
-    public function __construct(private PrintedCards $cards)
-    {
+    private PrintedPower $printed;
+    private DerivedValue $derived;
+
+    public function __construct(
+        PrintedCards $cards,
+        PermanentEffects $permanents = new NoPermanentEffects(),
+        CountedValues $counts = new NoCountedValues(),
+    ) {
+        $this->printed = new PrintedPower($cards);
+        $this->derived = new DerivedValue($permanents, $counts);
     }
 
-    /** The power of `$card`, which belongs to `$seat`. */
-    public function of(GameState $state, int $seat, CardInstance $card): int
+    /** The power of `$card`, which belongs to `$seat` — null when its printed power is unknown. */
+    public function of(GameState $state, int $seat, CardInstance $card): ?int
     {
-        $printed = $this->cards->card($card->cardNumber)->power ?? throw new \LogicException(sprintf(
-            'Card %s (%s) prints no power: only a Leader or a Character is compared in a battle (7.1.4.1).',
-            $card->id,
-            $card->cardNumber,
-        ));
+        $printed = $this->printed->of($card);
+        if (null === $printed) {
+            return null;
+        }
+        $power = $this->derived->of($state, $card, $printed, ModifiedValue::BasePower, ModifiedValue::Power);
         if ($state->activeSeat !== $seat) {
-            return $printed;
+            return $power;
         }
 
-        return $printed + self::PER_DON * count($state->seat($seat)->donsGivenTo($card->id));
+        return $power + self::PER_DON * count($state->seat($seat)->donsGivenTo($card->id));
     }
 }

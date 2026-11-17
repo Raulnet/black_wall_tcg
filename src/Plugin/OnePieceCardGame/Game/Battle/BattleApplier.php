@@ -40,6 +40,10 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
 #[Draft]
 final readonly class BattleApplier implements FactApplier
 {
+    public function __construct(private AttackRights $rights)
+    {
+    }
+
     public function kinds(): array
     {
         return [FactKind::DeclareAttack, FactKind::ChooseAttackTarget];
@@ -48,17 +52,17 @@ final readonly class BattleApplier implements FactApplier
     public function apply(GameState $state, Fact $fact): GameState
     {
         return match ($fact->kind) {
-            FactKind::DeclareAttack => self::declare($state, $fact),
-            FactKind::ChooseAttackTarget => self::target($state, $fact),
+            FactKind::DeclareAttack => $this->declare($state, $fact),
+            FactKind::ChooseAttackTarget => $this->target($state, $fact),
             default => throw new \LogicException(sprintf('A battle does not apply a %s fact.', $fact->kind->value)),
         };
     }
 
-    private static function declare(GameState $state, Fact $fact): GameState
+    private function declare(GameState $state, Fact $fact): GameState
     {
         self::asked($state, $fact, RequestKind::Main, '6.5.2');
-        $attacker = self::one($fact, AttackRights::attackers($state), '7.1.1.1');
-        if ([] === AttackRights::targets($state)) {
+        $attacker = self::one($fact, $this->rights->attackers($state), '7.1.1.1');
+        if ([] === $this->rights->targets($state)) {
             throw new \DomainException('An attack is declared only with a target to attack (7.1.1.2, 1.3.2).');
         }
         $seat = $state->seat($fact->seat);
@@ -71,14 +75,14 @@ final readonly class BattleApplier implements FactApplier
             ->withPending(new PendingRequest($fact->seat, RequestKind::AttackTarget));
     }
 
-    private static function target(GameState $state, Fact $fact): GameState
+    private function target(GameState $state, Fact $fact): GameState
     {
         self::asked($state, $fact, RequestKind::AttackTarget, '7.1.1.2');
         $battle = $state->battle;
         if (null === $battle || null !== $battle->target) {
             throw new \DomainException('A target is chosen for an attack declared and not yet aimed (7.1.1.2).');
         }
-        $target = self::one($fact, AttackRights::targets($state), '7.1.1.2');
+        $target = self::one($fact, $this->rights->targets($state), '7.1.1.2');
 
         return $state->withBattle($battle->withTarget($target))->withPending(null);
     }

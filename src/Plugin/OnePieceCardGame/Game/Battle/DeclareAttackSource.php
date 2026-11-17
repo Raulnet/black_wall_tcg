@@ -28,6 +28,10 @@ use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
 #[Draft]
 final readonly class DeclareAttackSource implements LegalActionSource
 {
+    public function __construct(private AttackRights $rights)
+    {
+    }
+
     public function answers(): RequestKind
     {
         return RequestKind::Main;
@@ -38,13 +42,13 @@ final readonly class DeclareAttackSource implements LegalActionSource
         $state = $game->state;
         $pending = $state->pending;
         if (null === $pending || RequestKind::Main !== $pending->kind || $pending->seat !== $state->activeSeat
-            || [] === AttackRights::targets($state)) {
+            || [] === $this->rights->targets($state)) {
             return [];
         }
 
         return array_map(
             static fn (string $attacker): LegalAction => new LegalAction(ActionKind::DeclareAttack, [$attacker]),
-            AttackRights::attackers($state),
+            $this->rights->attackers($state),
         );
     }
 }

@@ -48,8 +48,8 @@ final readonly class DamageStep implements Procedure
         }
         $defender = 1 - $active;
         $target = self::card($state, $defender, $battle->target);
-        $won = $this->power->of($state, $active, self::card($state, $active, $battle->attacker))
-            >= $this->power->of($state, $defender, $target);
+        $won = $this->power($state, $active, self::card($state, $active, $battle->attacker))
+            >= $this->power($state, $defender, $target);
         if (!$won) {
             return self::end($state, $battle);
         }
@@ -58,10 +58,23 @@ final readonly class DamageStep implements Procedure
 
             return null === $state->pending ? self::end($state, $battle) : $state;
         }
-        $side = $state->seat($defender);
-        $knockedOut = MoveCard::to($side, $target->id, ZoneKind::Character, ZoneKind::Trash, $state->turn);
+        $knockedOut = MoveCard::inGame($state, $defender, $target->id, ZoneKind::Character, ZoneKind::Trash);
 
-        return self::end($state->withSeat($knockedOut), $battle);
+        return self::end($knockedOut, $battle);
+    }
+
+    /**
+     * A power compared is always known: the provisional restriction of `AttackRights` keeps a card of unknown power
+     * (`UnknownPowers`) out of every battle, so an unknown one here is a defect, said as such.
+     */
+    private function power(GameState $state, int $seat, CardInstance $card): int
+    {
+        return $this->power->of($state, $seat, $card) ?? throw new \LogicException(sprintf(
+            'Card %s (%s) prints no power and is in a battle: the provisional restriction of AttackRights keeps it '
+            . 'out (2.6, 7.1.4.1).',
+            $card->id,
+            $card->cardNumber,
+        ));
     }
 
     private static function card(GameState $state, int $seat, string $cardId): CardInstance

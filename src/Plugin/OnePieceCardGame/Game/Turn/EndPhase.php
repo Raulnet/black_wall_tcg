@@ -14,7 +14,7 @@ use App\Plugin\OnePieceCardGame\Game\State\Phase;
  *
  * 1. **6.6.1.1** the « Fin de votre tour » effects activate (`TurnEffects::endOfYourTurn()`, empty until wave 3);
  * 2. **6.6.1.2** the active seat's effects « pour tout le tour » / « jusqu'à la fin du tour » end, then **6.6.1.3** the
- *    other seat's — two calls, in that order (`TurnEffects::thisTurnEffectsEnd()`, empty until fiche 3.1);
+ *    other seat's — two calls, in that order (`TurnEffects::thisTurnEffectsEnd()`, `EffectDuration::ThisTurn`);
  * 3. **6.6.1.4** « le tour se termine, l'adversaire devient le joueur au tour actif et le jeu progresse à la phase de
  *    Recharge du tour suivant » — the turn number plus one, the other seat active, the Refresh phase.
  *

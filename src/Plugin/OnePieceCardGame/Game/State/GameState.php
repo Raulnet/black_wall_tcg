@@ -12,7 +12,7 @@ use App\Plugin\OnePieceCardGame\Game\Draft;
  * <a id="ce-que-l-etat-stocke"></a>
  * **Only what nothing re-derives** (E5-5): the zones in their order, active / rested on each card, the DON!! and who
  * holds them, the turn, the active seat, who plays first, the phase (6.1.1), the battle step with attacker and target
- * (7.1), the end (1.2), the effects in progress (empty until fiche 3.1), the ONE pending request (`PendingRequest`,
+ * (7.1), the end (1.2), the effects in progress (`ActiveEffects`), the ONE pending request (`PendingRequest`,
  * fiche 1.3), the seed and the number of draws already made from it (E5-6, `Chance`). No power, no current cost:
  * they are recomputed on each read.
  *

@@ -25,7 +25,9 @@ use App\Plugin\OnePieceCardGame\Game\Setup\ShuffleAndDesignate;
 use App\Plugin\OnePieceCardGame\Game\State\BattleStep;
 use App\Plugin\OnePieceCardGame\Game\State\CitesRule;
 use App\Plugin\OnePieceCardGame\Game\State\DonState;
+use App\Plugin\OnePieceCardGame\Game\State\EffectDuration;
 use App\Plugin\OnePieceCardGame\Game\State\EndCause;
+use App\Plugin\OnePieceCardGame\Game\State\ModifiedValue;
 use App\Plugin\OnePieceCardGame\Game\State\Orientation;
 use App\Plugin\OnePieceCardGame\Game\State\Phase;
 use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
@@ -58,6 +60,8 @@ final class RuleCitationTest extends TestCase
         PaymentMode::class,
         RequestKind::class,
         ActionKind::class,
+        EffectDuration::class,
+        ModifiedValue::class,
     ];
 
     public function test_every_case_cites_an_existing_rule(): void

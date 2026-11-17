@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Tests\Plugin\OnePieceCardGame\Game\Battle;
 
 use App\Plugin\OnePieceCardGame\Entity\OnePieceCardCategory;
+use App\Plugin\OnePieceCardGame\Game\Battle\AttackRights;
+use App\Plugin\OnePieceCardGame\Game\Battle\PrintedPower;
+use App\Plugin\OnePieceCardGame\Game\Battle\UnknownPowers;
 use App\Plugin\OnePieceCardGame\Game\LiveGame;
 use App\Plugin\OnePieceCardGame\Game\Request\ActionKind;
 use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
@@ -24,6 +27,12 @@ use PHPUnit\Framework\Assert;
 final class BattleGames
 {
     /** A game set up (first player, both hands kept), then ended Main phases up to the Main phase of turn `$turn`. */
+    /** `AttackRights` on the tracked corpus, as `DraftRules` builds it. */
+    public static function rights(): AttackRights
+    {
+        return new AttackRights(new UnknownPowers(new PrintedPower(SetupGames::corpus())));
+    }
+
     public static function atTurn(int $seed, string $list0, string $list1, int $turn): LiveGame
     {
         return TurnGames::turns(TurnGames::setUp($seed, $list0, $list1), $turn - 1);

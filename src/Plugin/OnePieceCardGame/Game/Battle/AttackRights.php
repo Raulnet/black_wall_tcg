@@ -30,13 +30,22 @@ use App\Plugin\OnePieceCardGame\Game\Turn\FirstTurn;
  * **The targets** (7.1.1.2): the opponent's Leader, or one of the opponent's RESTED Characters. An active Character is
  * never a legal target.
  *
+ * <a id="puissance-inconnue"></a>
+ * **A PROVISIONAL restriction, not a rule of the game**: a Leader or a Character whose power the corpus does not print
+ * (« - », `UnknownPowers`) is neither an attacker nor a target while what « - » is worth is an open question (2.6):
+ * a battle compares powers (7.1.4.1), and an unknown power is never guessed. It goes the day the question is decided.
+ *
  * Both return identities in zone order (Leader first); `Offer` sorts them. No preference (ADR 0065).
  */
 #[Draft]
-final class AttackRights
+final readonly class AttackRights
 {
+    public function __construct(private UnknownPowers $unknown)
+    {
+    }
+
     /** @return list<string> the cards of the active seat that may declare an attack now (7.1.1.1) */
-    public static function attackers(GameState $state): array
+    public function attackers(GameState $state): array
     {
         $active = $state->activeSeat;
         if (Phase::Main !== $state->phase || null === $active || null !== $state->battle
@@ -54,11 +63,11 @@ final class AttackRights
                 && $card->arrivedOnTurn !== $state->turn,
         );
 
-        return self::ids([...$leaders, ...$characters]);
+        return $this->known([...$leaders, ...$characters]);
     }
 
     /** @return list<string> the opponent's cards the attack may target (7.1.1.2) */
-    public static function targets(GameState $state): array
+    public function targets(GameState $state): array
     {
         $active = $state->activeSeat;
         if (null === $active) {
@@ -70,7 +79,7 @@ final class AttackRights
             static fn (CardInstance $card): bool => Orientation::Rested === $card->orientation,
         );
 
-        return self::ids([...$opponent->zone(ZoneKind::Leader)->cards, ...$rested]);
+        return $this->known([...$opponent->zone(ZoneKind::Leader)->cards, ...$rested]);
     }
 
     /**
@@ -78,8 +87,10 @@ final class AttackRights
      *
      * @return list<string>
      */
-    private static function ids(array $cards): array
+    private function known(array $cards): array
     {
-        return array_values(array_map(static fn (CardInstance $card): string => $card->id, $cards));
+        $known = array_filter($cards, fn (CardInstance $card): bool => !$this->unknown->isUnknown($card));
+
+        return array_values(array_map(static fn (CardInstance $card): string => $card->id, $known));
     }
 }

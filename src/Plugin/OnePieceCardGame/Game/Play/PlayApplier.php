@@ -117,9 +117,9 @@ final readonly class PlayApplier implements FactApplier
         $discarded = self::designated($state->seat($seat), ZoneKind::Character, $fact, '3.7.6.1');
         $played = $pending->about[0]
             ?? throw new \LogicException('A discard_character request is about the card played.');
-        $after = MoveCard::to($state->seat($seat), $discarded->id, ZoneKind::Character, ZoneKind::Trash, $state->turn);
+        $after = MoveCard::inGame($state, $seat, $discarded->id, ZoneKind::Character, ZoneKind::Trash);
 
-        return $this->place($state->withSeat($after)->withPending(null), $seat, $played, ZoneKind::Character);
+        return $this->place($after->withPending(null), $seat, $played, ZoneKind::Character);
     }
 
     private function place(GameState $state, int $seat, string $cardId, ZoneKind $zone): GameState
@@ -142,9 +142,7 @@ final readonly class PlayApplier implements FactApplier
     {
         $current = $state->seat($seat)->zone(ZoneKind::Stage)->cards[0] ?? null;
         if (null !== $current) {
-            $state = $state->withSeat(
-                MoveCard::to($state->seat($seat), $current->id, ZoneKind::Stage, ZoneKind::Trash, $state->turn),
-            );
+            $state = MoveCard::inGame($state, $seat, $current->id, ZoneKind::Stage, ZoneKind::Trash);
         }
 
         return $this->place($state, $seat, $cardId, ZoneKind::Stage);

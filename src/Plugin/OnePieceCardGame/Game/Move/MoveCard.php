@@ -7,8 +7,10 @@ namespace App\Plugin\OnePieceCardGame\Game\Move;
 use App\Plugin\OnePieceCardGame\Game\Draft;
 use App\Plugin\OnePieceCardGame\Game\State\CardInstance;
 use App\Plugin\OnePieceCardGame\Game\State\CardZone;
+use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\Orientation;
 use App\Plugin\OnePieceCardGame\Game\State\SeatState;
+use App\Plugin\OnePieceCardGame\Game\State\StateEffects;
 use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
 
 /**
@@ -23,11 +25,28 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *   `DonFollowsCard::leaving()`, the one writing of that rule, so that a card leaving the field never leaves a holder
  *   behind.
  *
+ * - **Its effects** (`inGame()`): a card that leaves the Character or Stage area « est considérée comme une nouvelle
+ *   carte dans une nouvelle zone », and « les effets appliqués à la carte dans sa zone d'origine ne sont pas
+ *   transférés avec elle » (3.1.6): the effects in progress on it no longer apply to it (`ActiveEffects::leaving()`).
+ *   Its identity is kept, so 3.1.6 is written HERE, at the move, never read from the id. Every rule that makes a card
+ *   leave one of those two areas moves it through `inGame()`.
+ *
  * A card that is not in the zone named THROWS: this class moves, the rule that calls it has judged.
  */
 #[Draft]
 final class MoveCard
 {
+    /** The move on the whole state, with 3.1.6 applied when the card leaves the Character or Stage area. */
+    public static function inGame(GameState $state, int $seat, string $cardId, ZoneKind $from, ZoneKind $to): GameState
+    {
+        $state = $state->withSeat(self::to($state->seat($seat), $cardId, $from, $to, $state->turn));
+        if (ZoneKind::Character !== $from && ZoneKind::Stage !== $from) {
+            return $state;
+        }
+
+        return StateEffects::replaced($state, $state->effects->leaving($cardId));
+    }
+
     public static function to(SeatState $seat, string $cardId, ZoneKind $from, ZoneKind $to, int $turn): SeatState
     {
         $source = $seat->zone($from)->cards;

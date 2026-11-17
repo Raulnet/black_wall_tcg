@@ -5,16 +5,17 @@ declare(strict_types=1);
 namespace App\Plugin\OnePieceCardGame\Game\Turn;
 
 use App\Plugin\OnePieceCardGame\Game\Draft;
+use App\Plugin\OnePieceCardGame\Game\State\EffectDuration;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
+use App\Plugin\OnePieceCardGame\Game\State\StateEffects;
 
 /**
- * The NAMED PLACES of the turn where effects begin or end — called by the phases in the order the rulebook prints,
- * empty today: each returns the state unchanged.
+ * The NAMED PLACES of the turn where effects begin or end — called by the phases in the order the rulebook prints.
  *
  * <a id="places"></a>
- * Who fills them: the effects in progress and their durations are fiche 3.1 (`GameState::$effects`); the automatic
- * effects that « s'activent » at a moment are the executor of wave 3 (3.2). The phases already call them in the right
- * order, so filling one changes no phase.
+ * The two places where effects in progress END are written (fiche 3.1, `GameState::$effects`, `EffectDuration`);
+ * the three where automatic effects « s'activent » are empty, for the executor of wave 3 (3.2). The phases call them
+ * in the right order, so filling one changes no phase.
  *
  * - 6.2.1 — `untilYourNextTurnEnds()`: « jusqu'au début de votre prochain tour » ends;
  * - 6.2.2 — `startOfTurn()`: « au début de votre tour / du tour de votre adversaire » activates;
@@ -26,10 +27,21 @@ use App\Plugin\OnePieceCardGame\Game\State\GameState;
 #[Draft]
 final readonly class TurnEffects
 {
-    /** 6.2.1 — the effects in progress lasting « until the start of your next turn » end. Empty until fiche 3.1. */
+    /**
+     * 6.2.1 — the ACTIVE seat's effects in progress lasting « until the start of your next turn » end, at its Refresh
+     * phase. Any Refresh of that seat after the effect was applied is « votre prochain tour »: no turn number needed.
+     */
     public function untilYourNextTurnEnds(GameState $state): GameState
     {
-        return $state;
+        $active = $state->activeSeat;
+        if (null === $active) {
+            return $state;
+        }
+
+        return StateEffects::replaced(
+            $state,
+            $state->effects->ending(EffectDuration::UntilStartOfYourNextTurn, $active),
+        );
     }
 
     /** 6.2.2 — the « at the start of your turn / your opponent's turn » effects of both seats activate. Wave 3. */
@@ -50,9 +62,12 @@ final readonly class TurnEffects
         return $state;
     }
 
-    /** 6.6.1.2, 6.6.1.3 — `$seat`'s effects lasting « this turn » / « until the end of the turn » end. Fiche 3.1. */
+    /**
+     * 6.6.1.2, 6.6.1.3 — `$seat`'s effects lasting « this turn » / « until the end of the turn » become invalid: the
+     * End phase calls it for the active seat (6.6.1.2), then for the other (6.6.1.3).
+     */
     public function thisTurnEffectsEnd(GameState $state, int $seat): GameState
     {
-        return $state;
+        return StateEffects::replaced($state, $state->effects->ending(EffectDuration::ThisTurn, $seat));
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\OnePieceCardGame\Game\Run;
 
+use App\Plugin\OnePieceCardGame\Game\Battle\UnknownPowers;
 use App\Plugin\OnePieceCardGame\Game\Draft;
 use App\Plugin\OnePieceCardGame\Game\Play\UnknownCosts;
 use App\Plugin\OnePieceCardGame\Game\Request\Offer;
@@ -20,7 +21,10 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * counted from the log (`DraftTrace`), by turn here, since a fact does not carry its turn.
  *
  * `unknownCosts` names, once each, the hand cards a Main request left out of its offer because the corpus does not
- * print their cost (`Play/UnknownCosts`, reason `cost_not_printed`) — identity → card number.
+ * print their cost (`Play/UnknownCosts`, reason `cost_not_printed`) — identity → card number. `unknownPowers` names,
+ * once each, the Leaders and Characters on the field at a Main request whose power the corpus does not print, kept
+ * out of every battle by the PROVISIONAL restriction of `Battle/AttackRights` (`Battle/UnknownPowers`, reason
+ * `power_not_printed`) — identity → card number.
  */
 #[Draft]
 final readonly class Tally
@@ -29,6 +33,7 @@ final readonly class Tally
      * @param array<string, int>    $answersByKind the answers given, by action kind
      * @param array<int, int>       $factsPerTurn  the facts recorded, by the turn they were recorded on (0: setup)
      * @param array<string, string> $unknownCosts  identity → card number
+     * @param array<string, string> $unknownPowers identity → card number
      */
     public function __construct(
         public int $answers = 0,
@@ -36,11 +41,12 @@ final readonly class Tally
         public int $bufferAnswers = 0,
         public array $factsPerTurn = [],
         public array $unknownCosts = [],
+        public array $unknownPowers = [],
     ) {
     }
 
-    /** An offer about to be answered: on a Main request, the cards its offer left out for an unprinted cost. */
-    public function seen(GameState $state, Offer $offer, UnknownCosts $costs): self
+    /** An offer about to be answered: on a Main request, the cards it left out for an unprinted cost or power. */
+    public function seen(GameState $state, Offer $offer, UnknownCosts $costs, UnknownPowers $powers): self
     {
         if (RequestKind::Main !== $offer->request->kind) {
             return $this;
@@ -54,7 +60,34 @@ final readonly class Tally
         }
         ksort($unknown, SORT_STRING);
 
-        return new self($this->answers, $this->answersByKind, $this->bufferAnswers, $this->factsPerTurn, $unknown);
+        return new self(
+            $this->answers,
+            $this->answersByKind,
+            $this->bufferAnswers,
+            $this->factsPerTurn,
+            $unknown,
+            self::powers($state, $powers, $this->unknownPowers),
+        );
+    }
+
+    /**
+     * @param array<string, string> $known the cards already named
+     *
+     * @return array<string, string>
+     */
+    private static function powers(GameState $state, UnknownPowers $powers, array $known): array
+    {
+        $ids = $powers->onField($state);
+        foreach ($state->seats as $seat) {
+            foreach ($seat->cardsById() as $id => $card) {
+                if (in_array($id, $ids, true)) {
+                    $known[$id] = $card->cardNumber;
+                }
+            }
+        }
+        ksort($known, SORT_STRING);
+
+        return $known;
     }
 
     /** An answer accepted on `$turn`, which recorded `$facts` facts (zero for a gesture of the buffer). */
@@ -72,6 +105,7 @@ final readonly class Tally
             $this->bufferAnswers + (0 === $facts ? 1 : 0),
             $perTurn,
             $this->unknownCosts,
+            $this->unknownPowers,
         );
     }
 }

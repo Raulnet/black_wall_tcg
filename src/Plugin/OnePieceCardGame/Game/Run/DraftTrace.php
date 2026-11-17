@@ -14,7 +14,7 @@ use App\Plugin\OnePieceCardGame\Game\Policy\PolicyName;
  * <a id="les-clefs"></a>
  * Its keys: `seed`, `decks` (the two list names), `policies` (the full name of each seat's), `limits`, `end` (how the
  * game stopped, `GameEnd`), `counts` (`turns`, `answers`, `answersByKind`, `bufferAnswers` — the answers that
- * recorded no fact —, `facts`, `factsByKind`, `factsPerTurn`, `donsGiven`, `unknownCosts`), `skippedEffects` (a
+ * recorded no fact —, `facts`, `factsByKind`, `factsPerTurn`, `donsGiven`, `unknownCosts`, `unknownPowers`), `skippedEffects` (a
  * named place, empty until the effect executor writes what it could not run — fiche 3.2), `log` (the origin and the
  * facts, `FactLog`) and `final` (the state and, beside it, the payment buffer, `LiveGame::served()`).
  *
@@ -102,6 +102,7 @@ final readonly class DraftTrace
             ),
             'donsGiven' => $dons,
             'unknownCosts' => $tally->unknownCosts,
+            'unknownPowers' => $tally->unknownPowers,
         ];
     }
 }

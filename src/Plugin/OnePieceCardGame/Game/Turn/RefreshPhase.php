@@ -19,8 +19,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
 /**
  * 6.2 — the Refresh phase of the active seat, in the order printed, then the Draw phase.
  *
- * 1. **6.2.1** the effects « jusqu'au début de votre prochain tour » end, and **6.2.2** the « au début de votre tour »
- *    effects activate — two named places (`TurnEffects`), empty until wave 3;
+ * 1. **6.2.1** the active seat's effects « jusqu'au début de votre prochain tour » end, and **6.2.2** the « au début
+ *    de votre tour » effects activate — two named places (`TurnEffects`), the second empty until wave 3;
  * 2. **6.2.3** « Renvoyez épuisée à votre zone de Coût toute carte DON!! donnée à des cartes dans votre zone du
  *    Leader et votre zone de Personnage » — every DON!! of the active seat given to its Leader or a Character becomes
  *    rested in the cost area;

@@ -45,6 +45,7 @@ une classe qui le porte.
 | `Game/Policy/` | le contrat d'une politique de siège CPU et `random_legal` ([Jouer une partie](#jouer-une-partie)) |
 | `Game/Run/`, `Game/Console/` | une partie jouée en mémoire, sa trace, et la commande `onepiece:game:draft` ([Jouer une partie](#jouer-une-partie)) |
 | `Game/Battle/` | le combat en cinq étapes, `7.1`, et la lecture de la puissance ([Le combat](#combat)) |
+| `Game/Effect/` | la valeur dérivée et les deux ports que l'exécuteur remplira, les permanents et les `Count` ([Les effets en cours](#effets-en-cours)) |
 | `Game/End/` | le traitement des règles et ses deux défaites, `9.1`, `9.2.1`, et l'abandon, `1.2.3` ([La fin de partie](#fin-de-partie)) |
 
 ## Comment l'état est fait
@@ -70,8 +71,9 @@ une classe qui le porte.
 - **Un seul événement est gardé pour une règle qui le lit plus tard** : un dégât infligé à un Leader sans Vie
   (`SeatState::$leaderDamagedWithoutLife`, écrit seulement vrai), que le traitement des règles lit (`9.2.1.1`)
   ([Le combat](#le-degat-sans-vie), [La fin de partie](#traitement-des-regles)).
-- **Les places à remplir** sont posées vides et typées : les effets en cours (fiche 3.1). La demande en attente a sa
-  forme ([Les demandes](#demandes)) ; ce sont les fiches de règle qui l'écrivent.
+- **Les effets en cours** ont leur forme ([Les effets en cours](#effets-en-cours)) ; ce sont les fiches qui résolvent
+  un effet qui en écrivent. La demande en attente a sa forme ([Les demandes](#demandes)) ; ce sont les fiches de règle
+  qui l'écrivent.
 
 ## Rien que ce que rien ne redérive
 
@@ -380,9 +382,9 @@ joueur ; finir la phase Principale mène, par les pas imposés, à la demande `m
 
 <a id="places-du-tour"></a>
 
-**Les places nommées** sont les méthodes de `TurnEffects`, appelées dans l'ordre du règlement et vides : elles rendent
-l'état inchangé. Les effets en cours et leurs durées (`6.2.1`, `6.6.1.2`, `6.6.1.3`) sont la fiche 3.1 ; les effets
-automatiques qui s'activent à un moment (`6.2.2`, `6.5.1`, `6.6.1.1`) sont la vague 3. `6.5.1` est appelée par le pas qui
+**Les places nommées** sont les méthodes de `TurnEffects`, appelées dans l'ordre du règlement. Celles où des effets en
+cours prennent fin sont écrites (`6.2.1`, `6.6.1.2`, `6.6.1.3`, [Les durées](#durees)) ; celles où des effets
+automatiques s'activent (`6.2.2`, `6.5.1`, `6.6.1.1`) sont vides, pour la vague 3. `6.5.1` est appelée par le pas qui
 entre en phase Principale : l'état ne distingue pas « la phase vient de commencer » de « une action vient d'être
 résolue ».
 
@@ -434,7 +436,7 @@ jouer une carte en N gestes écrit **un** fait.
 | règle | où | ce qui se passe |
 |---|---|---|
 | `6.5.3.1` | `PlayableCards`, `PlayCardSource` | une source de `main` : « Jouer cette carte » (`play_card:{carte}`) pour chaque Personnage, Lieu ou Événement à fenêtre `main` (`[Principale]`, lu dans l'artefact) de la main du siège interrogé, **seulement s'il peut le payer** — autant de DON!! redressées en zone de Coût que son coût courant |
-| `2.7.1`, `2.7.6` | `CurrentCost` | **la seule lecture du coût** : le coût imprimé aujourd'hui, la valeur dérivée de la fiche 3.1 demain ; un coût que le corpus n'imprime pas est inconnu, jamais zéro : la carte n'est pas offerte, et `UnknownCosts::inHand()` la nomme (`cost_not_printed`) pour que le refus se lise |
+| `2.7.1`, `2.7.6` | `CurrentCost` | **la seule lecture du coût**, dérivée à chaque lecture ([Le coût](#le-cout)) ; un coût que le corpus n'imprime pas est inconnu, jamais zéro : la carte n'est pas offerte, et `UnknownCosts::inHand()` la nomme (`cost_not_printed`) pour que le refus se lise |
 | `2.7.2` → `2.7.4` | `PaymentGestures`, `PaySource` | choisie, l'action n'est **pas** un fait : elle ouvre le tampon pour le fait `play_card`, son coût dû ; un coût de zéro n'a rien à payer et s'enregistre aussitôt |
 | `6.5.3`, `3.7`, `3.8`, `2.7.3` | `PlayApplier` | le fait `play_card` épuise `payment.rest` DON!! redressées, les premières dans l'ordre des identités, puis : un Personnage arrive **redressé** en zone de Personnage avec son tour d'arrivée ; un Lieu remplace celui en place, qui part en Défausse ; un Événement va sur le dessus de la Défausse |
 | `3.7.6.1` | `PlayApplier`, `DiscardCharacterSource` | au sixième Personnage, la carte payée reste révélée en main et la demande `discard_character` est posée, `about` = cette carte ; « Défausser ce Personnage » pour chacun des cinq ; le Personnage défaussé va en Défausse, ses DON!! données reviennent **épuisées** en zone de Coût (`6.5.5.4`, `Move/MoveCard`, qui appelle `DonFollowsCard::leaving()`), puis la carte est placée |
@@ -474,14 +476,14 @@ disparaît à sa fin ; pendant qu'il existe, `Turn/MainRequest` ne pose pas `mai
 
 | règle | où | ce qui se passe |
 |---|---|---|
-| `7.1`, `7.1.1.1`, `6.5.6.1`, `3.7.4` | `AttackRights::attackers()`, `DeclareAttackSource` | une source de `main` : « Attaquer avec cette carte » (`declare_attack:{carte}`) pour le Leader **redressé** et chaque Personnage **redressé** du joueur actif ; rien pendant le premier tour de ce joueur (`FirstTurn::isFirstTurnOf()`), aucun Personnage arrivé ce tour ; offerte seulement s'il existe une cible (`1.3.2`) |
+| `7.1`, `7.1.1.1`, `6.5.6.1`, `3.7.4` | `AttackRights::attackers()`, `DeclareAttackSource` | une source de `main` : « Attaquer avec cette carte » (`declare_attack:{carte}`) pour le Leader **redressé** et chaque Personnage **redressé** du joueur actif ; rien pendant le premier tour de ce joueur (`FirstTurn::isFirstTurnOf()`), aucun Personnage arrivé ce tour, aucune carte à la puissance non imprimée ([la restriction provisoire](#puissance-non-imprimee)) ; offerte seulement s'il existe une cible (`1.3.2`) |
 | `7.1.1.1` | `BattleApplier` | le fait `declare_attack` épuise l'attaquant, ouvre le combat à l'étape d'Attaque sans cible et pose la demande `attack_target` au même siège |
 | `7.1.1.2` | `AttackRights::targets()`, `AttackTargetSource`, `BattleApplier` | « Attaquer cette carte » (`attack_target:{carte}`) pour le Leader adverse et chaque Personnage adverse **épuisé** — un Personnage redressé n'est jamais une cible ; le fait `choose_attack_target` fixe la cible et ne laisse aucune demande |
 | `7.1.1.3`, `7.1.1.4` | `AttackStep` (procédure) | la place des effets d'attaque (`BattleEffects::whenAttacking()`, vide), puis l'étape de Blocage |
 | `7.1.2` | `BlockStep` (procédure) | la demande `block` au joueur attaqué **seulement si une carte peut bloquer** (`DefenderChoices::blockers()`, vide) ; sinon l'étape de Contre |
 | `7.1.3` | `CounterStep` (procédure) | la demande `counter` au joueur attaqué **seulement s'il a de quoi contrer** (`DefenderChoices::counters()`, vide) ; sinon l'étape de Dégâts |
 | `7.1.4` | `DamageStep` (procédure), `CurrentPower` | les puissances comparées ; attaquant ≥ attaquée : sur un Leader, un dégât (`LeaderDamage`) ; sur un Personnage, le K.O. (`10.2.1.2`) par `Move/MoveCard` vers le dessus de la Défausse, ses DON!! revenant épuisées (`6.5.5.4`) ; attaquant < attaquée : rien (`7.1.4.2`) |
-| `7.1.5` | `EndOfBattle` (procédure) | la place des effets « à la fin de ce combat » (`7.1.5.2`), puis celle des effets « pour tout le combat » du joueur actif (`7.1.5.3`) et du non actif (`7.1.5.4`), vides ; le combat est retiré de l'état et `main` revient (`7.1.5.5`) |
+| `7.1.5` | `EndOfBattle` (procédure) | la place des effets « à la fin de ce combat » (`7.1.5.2`), puis la fin des effets « pour tout le combat » du joueur actif (`7.1.5.3`) et du non actif (`7.1.5.4`) ; le combat est retiré de l'état et `main` revient (`7.1.5.5`) |
 
 <a id="deux-faits"></a>
 
@@ -509,10 +511,8 @@ la zone du Leader ou de Personnage de son siège.
 
 <a id="la-puissance"></a>
 
-**La puissance se lit par `Battle/CurrentPower`**, comme le coût par `Play/CurrentCost` : la puissance imprimée, plus
-1000 par DON!! donnée à la carte **pendant le tour de son propriétaire** (`6.5.5.2`) — l'attaquant compte les siennes,
-la carte attaquée ne compte pas celles qu'elle porte encore de son propre tour. La fiche 3.1 remplace cette lecture par
-la valeur dérivée ; rien n'est stocké.
+**La puissance se lit par `Battle/CurrentPower`**, comme le coût par `Play/CurrentCost`, dérivée à chaque lecture
+([La puissance dérivée](#puissance-derivee)) ; rien n'est stocké.
 
 <a id="le-degat-sans-vie"></a>
 
@@ -569,6 +569,81 @@ disparaît. Un tampon de paiement ouvert est perdu, sans fait
 **Le rejeu n'ouvre que cette porte** : `replay()` rejuge contre l'offre tout fait qui porte `answers`, et refuse un fait
 sans `answers` qui n'est pas un `concede` ; un `concede` qui porterait `answers` est refusé par sa règle, comme un
 abandon d'une partie finie. Aucune carte ne le lit : aucun effet ne le force ni ne le remplace.
+
+## Les effets en cours, la puissance et le coût
+
+<a id="effets-en-cours"></a>
+
+**Un effet en cours** (`State/ActiveEffect`, `8.1.4.2`) est ce qu'un effet continu résolu laisse dans l'état tant qu'il
+dure : le siège dont il est l'effet, ce qu'il modifie (`State/ModifiedValue` : `power` et `cost` par un montant signé,
+`2.6.3` et `2.7.6` ; `base_power` et `base_cost` fixés, `4.9.2.1` et `4.9.2.2`), de combien — un nombre fixé à la
+résolution, ou l'identifiant d'un nœud `Count` de l'artefact de sa carte source, compté à chaque lecture —, sa carte et
+son effet source (une identité, un identifiant de l'artefact), les cartes sur lesquelles il porte — des identités fixées
+à la résolution (`8.4.4`) — et sa durée. `GameState::$effects` (`State/ActiveEffects`) les tient dans l'ordre où ils
+ont été appliqués ; `State/StateEffects` remplace cette liste dans un état. Rien de dérivé n'y est stocké.
+
+```json
+{"seat": 0, "source": {"card": "s0-c00", "effect": "t0.i0"}, "modifies": "power", "amount": 2000,
+ "cards": ["s0-c00", "s0-c12"], "until": "this_battle"}
+{"seat": 1, "source": {"card": "s1-c00", "effect": "t0.i0"}, "modifies": "power", "count": "t1.i0.count",
+ "cards": ["s1-c00"], "until": "this_turn"}
+```
+
+**Ne sont pas des effets en cours de cette forme** : un mot-clef accordé (`grants`, fiche 3.3), une interdiction
+(`cannot`) et une invalidation (`negate`, fiche 3.6), une valeur de Contre donnée (fiche 3.5 — la puissance qu'un Contre
+ajoute pour un combat est un effet `power` qui dure `this_battle`). « Passez la puissance à 0 » (`4.12.1`) se résout en
+une baisse fixée à l'activation, que l'exécuteur calcule.
+
+<a id="durees"></a>
+
+**Les durées** (`State/EffectDuration`) sont celles que le règlement fait expirer, chacune à sa place :
+
+| durée | règle | où elle expire |
+|---|---|---|
+| `this_turn` | `6.6.1.2`, `6.6.1.3` | `Turn/TurnEffects::thisTurnEffectsEnd()`, en phase de Fin : celles du joueur actif, puis celles de l'autre |
+| `this_battle` | `7.1.5.3`, `7.1.5.4` | `Battle/BattleEffects::thisBattleEffectsEnd()`, à la Fin du combat : celles du joueur actif, puis celles de l'autre |
+| `until_start_of_your_next_turn` | `6.2.1` | `Turn/TurnEffects::untilYourNextTurnEnds()`, à la phase de Recharge du siège dont c'est l'effet |
+
+Les trois autres durées du dictionnaire du compilateur (`until_end_of_opponents_next_turn`,
+`until_end_of_opponents_next_end_phase`, `until_end_of_your_next_turn`) n'ont pas de règle qui les fasse expirer : elles
+ne sont pas écrites, un effet qui en porte une ne peut pas entrer dans un état, et un test tient l'égalité avec le
+dictionnaire.
+
+<a id="nouvelle-carte"></a>
+
+**Une carte qui quitte la zone de Personnage ou de Lieu est une nouvelle carte** (`3.1.6`) : les effets appliqués à elle
+ne la suivent pas. L'identité est gardée, donc la règle s'écrit au déplacement — `Move/MoveCard::inGame()`, par lequel
+passe toute règle qui fait quitter l'une de ces deux zones — et non dans l'identifiant.
+
+<a id="puissance-derivee"></a>
+
+**La puissance dérivée** (`Battle/CurrentPower`, la seule lecture) : la puissance imprimée (`Battle/PrintedPower`) — ou
+la puissance de base qu'un effet fixe, la plus élevée de plusieurs (`4.9.2.1`) —, plus chaque hausse et baisse des
+effets en cours sur la carte et des effets permanents valides, plus 1000 par DON!! donnée pendant le tour de son
+propriétaire (`6.5.5.2`). L'ordre suit `4.9.2` (« de base » est le nombre imprimé) et `2.6.3` (un effet modifie la
+valeur inscrite) : la base d'abord, puis la somme. Elle peut être négative (`1.3.6.1`). `Effect/DerivedValue` porte ce
+calcul, commun au coût.
+
+<a id="le-cout"></a>
+
+**Le coût dérivé** (`Play/CurrentCost`, la seule lecture, celle de l'offre, du tampon et de l'applicateur) : le même
+calcul sur le coût (`2.7.6`, `4.9.2.2`), négatif pendant le calcul et lu zéro en dehors (`1.3.6.2`). Un coût imprimé
+« - » reste inconnu (`Play/UnknownCosts`).
+
+<a id="permanents"></a>
+
+**Les effets permanents** (`8.1.3.3`) ne se résolvent pas et ne laissent rien dans l'état : ils se lisent à chaque
+calcul par le port `Effect/PermanentEffects`, que l'exécuteur remplira en lisant les artefacts ; `NoPermanentEffects`
+n'en rend aucun. Un `Count` se compte par le port `Effect/CountedValues` ; `NoCountedValues` lève, aucune règle n'en
+produisant encore.
+
+<a id="puissance-non-imprimee"></a>
+
+**Une puissance imprimée « - » est une question de règle ouverte** (`2.6` ne dit pas ce qu'elle vaut) : `PrintedPower`
+la rend inconnue, jamais zéro, et c'est la ligne où la décision tiendra. En attendant, une **restriction provisoire**,
+qui n'est pas une règle du jeu, garde une telle carte hors de tout combat : ni attaquante ni cible
+(`Battle/AttackRights`), un fait qui la nomme est refusé, et `Battle/UnknownPowers` la nomme (`power_not_printed`) dans
+la trace (`counts.unknownPowers`) et dans la colonne « puissances inconnues » de la commande.
 
 ## Jouer une partie
 
@@ -633,8 +708,8 @@ listes, la graine, les deux politiques, les deux limites). Ses clefs (`Run/Draft
 `counts`, `skippedEffects` (une place nommée, vide, que l'exécuteur d'effets remplira), `log` (l'origine et les faits)
 et `final` (l'état et, à côté, le tampon). `counts` porte les tours joués, les réponses par genre d'action, les
 **réponses sans fait** — ouvrir un paiement, y renoncer, chaque geste : ce que l'ADR 0224 garde hors de la suite des
-faits —, les faits par genre et par tour, les DON!! données et les cartes au coût non imprimé rencontrées en main
-(`Play/UnknownCosts`). **Aucune horloge, aucun chemin absolu, aucune durée** : deux lancements aux mêmes entrées
+faits —, les faits par genre et par tour, les DON!! données, les cartes au coût non imprimé rencontrées en main
+(`Play/UnknownCosts`) et les cartes à la puissance non imprimée rencontrées sur le terrain (`Battle/UnknownPowers`). **Aucune horloge, aucun chemin absolu, aucune durée** : deux lancements aux mêmes entrées
 écrivent les mêmes octets ; les durées s'affichent, elles ne s'écrivent pas.
 
 ## Les mesures
@@ -651,4 +726,5 @@ faits —, les faits par genre et par tour, les DON!! données et les cartes au 
 - une partie jouée par `random_legal`, ses deux tirages, la trace et le débit : la fiche [E5/4.1](../../../../../docs/tasks/one-piece/E5-moteur/4.1-onepiece-game-draft.md#mesures) ;
 - le combat, ses faits et les tours avant qu'une Vie tombe à zéro : la fiche [E5/2.5](../../../../../docs/tasks/one-piece/E5-moteur/2.5-le-combat-en-cinq-etapes.md#mesures) ;
 - des parties jouées de la mise en place à la défaite, leurs causes et leurs tours : la fiche [E5/2.6](../../../../../docs/tasks/one-piece/E5-moteur/2.6-le-traitement-des-regles-et-les-deux-defaites.md#mesures) ;
+- le jalon rejoué avec la restriction provisoire, la taille d'un effet en cours : la fiche [E5/3.1](../../../../../docs/tasks/one-piece/E5-moteur/3.1-la-puissance-derivee-et-les-effets-en-cours.md#mesures) ;
 - l'avancement du moteur : le [README de l'étape](../../../../../docs/tasks/one-piece/E5-moteur/README.md), jamais ici.

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\OnePieceCardGame\Game;
 
+use App\Plugin\OnePieceCardGame\Game\Battle\AttackRights;
 use App\Plugin\OnePieceCardGame\Game\Battle\AttackStep;
 use App\Plugin\OnePieceCardGame\Game\Battle\AttackTargetSource;
 use App\Plugin\OnePieceCardGame\Game\Battle\BattleApplier;
@@ -16,6 +17,8 @@ use App\Plugin\OnePieceCardGame\Game\Battle\DeclareAttackSource;
 use App\Plugin\OnePieceCardGame\Game\Battle\DefenderChoices;
 use App\Plugin\OnePieceCardGame\Game\Battle\EndOfBattle;
 use App\Plugin\OnePieceCardGame\Game\Battle\LeaderDamage;
+use App\Plugin\OnePieceCardGame\Game\Battle\PrintedPower;
+use App\Plugin\OnePieceCardGame\Game\Battle\UnknownPowers;
 use App\Plugin\OnePieceCardGame\Game\Card\ArtefactFiles;
 use App\Plugin\OnePieceCardGame\Game\Card\CompiledTexts;
 use App\Plugin\OnePieceCardGame\Game\Card\PrintedCards;
@@ -69,6 +72,7 @@ final class DraftRules
         $playable = new PlayableCards($cards, $texts);
         $battle = new BattleEffects();
         $choices = new DefenderChoices();
+        $rights = new AttackRights(new UnknownPowers(new PrintedPower($cards)));
 
         return new Referee(
             new ComposedFactApplier(
@@ -76,7 +80,7 @@ final class DraftRules
                 new TurnApplier(),
                 new GiveDonApplier(),
                 new PlayApplier($playable, $cost),
-                new BattleApplier(),
+                new BattleApplier($rights),
                 new ConcessionApplier(),
             ),
             new Advance(new RuleProcessing(), [
@@ -97,7 +101,7 @@ final class DraftRules
             new LegalActionSources([
                 new FirstOrSecondSource(), new MulliganSource(), new EndMainPhaseSource(), new GiveDonSource(),
                 new PlayCardSource($playable, $cost), new PaySource(), new DiscardCharacterSource(),
-                new DeclareAttackSource(), new AttackTargetSource(),
+                new DeclareAttackSource($rights), new AttackTargetSource($rights),
             ]),
             new PaymentGestures($cost),
         );

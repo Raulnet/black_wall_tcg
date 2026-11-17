@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace App\Plugin\OnePieceCardGame\Game\Battle;
 
 use App\Plugin\OnePieceCardGame\Game\Draft;
+use App\Plugin\OnePieceCardGame\Game\State\EffectDuration;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
+use App\Plugin\OnePieceCardGame\Game\State\StateEffects;
 
 /**
- * The NAMED PLACES of a battle where effects activate or end — called by the steps in the order the rulebook prints,
- * empty today: each returns the state unchanged (the stance of `Turn/TurnEffects`).
+ * The NAMED PLACES of a battle where effects activate or end — called by the steps in the order the rulebook prints
+ * (the stance of `Turn/TurnEffects`): the two where effects activate are empty (wave 3), the one where they end is
+ * written (fiche 3.1).
  *
  * <a id="places"></a>
  * - 7.1.1.3 — `whenAttacking()`: [En attaquant], « quand vous attaquez », « quand vous vous faites attaquer » and
@@ -35,9 +38,12 @@ final readonly class BattleEffects
         return $state;
     }
 
-    /** 7.1.5.3, 7.1.5.4 — `$seat`'s effects lasting « for this battle » become invalid. Fiche 3.1. */
+    /**
+     * 7.1.5.3, 7.1.5.4 — `$seat`'s effects lasting « for this battle » become invalid: the End of the battle calls it
+     * for the active seat (7.1.5.3), then for the other (7.1.5.4).
+     */
     public function thisBattleEffectsEnd(GameState $state, int $seat): GameState
     {
-        return $state;
+        return StateEffects::replaced($state, $state->effects->ending(EffectDuration::ThisBattle, $seat));
     }
 }

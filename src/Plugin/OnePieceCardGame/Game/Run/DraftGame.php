@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Plugin\OnePieceCardGame\Game\Run;
 
+use App\Plugin\OnePieceCardGame\Game\Battle\PrintedPower;
+use App\Plugin\OnePieceCardGame\Game\Battle\UnknownPowers;
 use App\Plugin\OnePieceCardGame\Game\Card\CompiledTexts;
 use App\Plugin\OnePieceCardGame\Game\Card\PrintedCards;
 use App\Plugin\OnePieceCardGame\Game\Draft;
@@ -40,6 +42,7 @@ final readonly class DraftGame
     public function __construct(
         private Referee $referee,
         private UnknownCosts $unknownCosts,
+        private UnknownPowers $unknownPowers,
     ) {
     }
 
@@ -48,6 +51,7 @@ final readonly class DraftGame
         return new self(
             DraftRules::referee($cards, $texts),
             new UnknownCosts(new PlayableCards($cards, $texts), new CurrentCost($cards)),
+            new UnknownPowers(new PrintedPower($cards)),
         );
     }
 
@@ -68,7 +72,7 @@ final readonly class DraftGame
                 return new DraftResult($game, $end, $tally);
             }
             $offer = $end;
-            $tally = $tally->seen($game->state, $offer, $this->unknownCosts);
+            $tally = $tally->seen($game->state, $offer, $this->unknownCosts, $this->unknownPowers);
             $seat = $offer->request->seat;
             $cpu = CpuAnswers::of($offer);
             if (null === $cpu) {

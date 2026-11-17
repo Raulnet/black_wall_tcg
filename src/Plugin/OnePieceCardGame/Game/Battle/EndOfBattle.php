@@ -12,7 +12,7 @@ use App\Plugin\OnePieceCardGame\Game\State\GameState;
 /**
  * 7.1.5 — the End of the battle, in the order printed: the battle ends (7.1.5.1); the « at the end of this battle »
  * effects activate (7.1.5.2); the « for this battle » effects of the active seat, then of the other, become invalid
- * (7.1.5.3, 7.1.5.4) — three places of `BattleEffects`, empty —; and the game goes back to 6.5.2 (7.1.5.5): the battle
+ * (7.1.5.3, 7.1.5.4) — three places of `BattleEffects`, the first empty until wave 3 —; and the game goes back to 6.5.2 (7.1.5.5): the battle
  * is removed from the state, and `Turn/MainRequest` poses the `main` request again on its own.
  */
 #[Draft]

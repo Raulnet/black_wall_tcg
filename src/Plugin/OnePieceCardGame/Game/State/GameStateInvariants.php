@@ -15,7 +15,8 @@ use App\Plugin\OnePieceCardGame\Game\Draft;
  * (3.7.6), at most one Stage (3.8.5); an orientation exactly on the oriented zones (4.4.1); face up only in the Life
  * (3.10.2.1). Across the game: no identity twice. And the turn fields agree: a phase has an active seat and a turn
  * number, a battle happens in the Main phase (7.1), the active seat attacks and the opponent is targeted. A game over
- * asks nothing (1.2.1) and its winner is a seat or nobody.
+ * asks nothing (1.2.1) and its winner is a seat or nobody. An effect in progress applies to cards of the game, and one
+ * lasting « for this battle » lives only during a battle (7.1.5.3).
  *
  * It reports, it does not repair: `violations()` names each broken invariant with its rule.
  */
@@ -38,7 +39,29 @@ final class GameStateInvariants
             }
         }
 
-        return [...$violations, ...self::turn($state)];
+        return [...$violations, ...self::turn($state), ...self::effects($state, $seen)];
+    }
+
+    /**
+     * @param array<string, true> $identities every identity of the game
+     *
+     * @return list<string>
+     */
+    private static function effects(GameState $state, array $identities): array
+    {
+        $violations = [];
+        foreach ($state->effects->effects as $effect) {
+            foreach ([$effect->modification->sourceCard, ...$effect->cards] as $card) {
+                if (!isset($identities[$card])) {
+                    $violations[] = sprintf('An effect in progress names %s, which is not a card of the game.', $card);
+                }
+            }
+            if (EffectDuration::ThisBattle === $effect->duration && null === $state->battle) {
+                $violations[] = 'An effect « for this battle » outlives its battle (7.1.5.3, 7.1.5.4).';
+            }
+        }
+
+        return $violations;
     }
 
     public static function assertHolds(GameState $state): void

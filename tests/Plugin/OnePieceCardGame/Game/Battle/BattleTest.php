@@ -90,7 +90,7 @@ final class BattleTest extends TestCase
 
         $this->expectException(\DomainException::class);
         $this->expectExceptionMessageMatches('/7\.1\.1\.2/');
-        (new BattleApplier())->apply(
+        (new BattleApplier(BattleGames::rights()))->apply(
             $declared->state,
             new Fact($seat, FactKind::ChooseAttackTarget, [$active]),
         );
@@ -115,7 +115,7 @@ final class BattleTest extends TestCase
         self::assertNotContains('declare_attack:' . $rested, $offered, '7.1.1.1: only an active card attacks');
 
         $this->expectException(\DomainException::class);
-        (new BattleApplier())->apply($game->state, new Fact($seat, FactKind::DeclareAttack, [$new]));
+        (new BattleApplier(BattleGames::rights()))->apply($game->state, new Fact($seat, FactKind::DeclareAttack, [$new]));
     }
 
     /**
@@ -249,7 +249,7 @@ final class BattleTest extends TestCase
         $game = BattleGames::atTurn(16, TurnGames::KOALA, TurnGames::ROBIN, 3);
         $seat = BattleGames::active($game);
         $declared = PlayGames::answer($game, sprintf('declare_attack:s%d-c00', $seat));
-        $state = (new BattleApplier())->apply(
+        $state = (new BattleApplier(BattleGames::rights()))->apply(
             $declared->state,
             new Fact($seat, FactKind::ChooseAttackTarget, [sprintf('s%d-c00', 1 - $seat)]),
         );
@@ -282,7 +282,7 @@ final class BattleTest extends TestCase
         $game = PlayGames::answer($game, sprintf('give_don:s%d-c00=3', $seat));
         $declared = PlayGames::answer($game, sprintf('declare_attack:s%d-c00', $seat));
         $fact = new Fact($seat, FactKind::ChooseAttackTarget, [$target]);
-        $aimed = (new BattleApplier())->apply($declared->state, $fact);
+        $aimed = (new BattleApplier(BattleGames::rights()))->apply($declared->state, $fact);
         $battle = $aimed->battle;
         self::assertNotNull($battle);
         $side = $aimed->seat(1 - $seat);

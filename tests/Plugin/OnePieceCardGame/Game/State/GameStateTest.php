@@ -130,7 +130,7 @@ final class GameStateTest extends TestCase
         $broken = [
             'unknown phase' => ['phase' => 'combat'] + $data,
             'missing seed' => array_diff_key($data, ['seed' => true]),
-            'an effect before 3.1' => ['effects' => [['kind' => 'power']]] + $data,
+            'an effect without its shape' => ['effects' => [['kind' => 'power']]] + $data,
             'a damage without Life written false' => ['seats' => [
                 ['leaderDamagedWithoutLife' => false] + $data['seats'][0],
                 $data['seats'][1],

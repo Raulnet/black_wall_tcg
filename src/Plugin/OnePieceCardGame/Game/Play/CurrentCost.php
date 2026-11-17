@@ -7,22 +7,30 @@ namespace App\Plugin\OnePieceCardGame\Game\Play;
 use App\Plugin\OnePieceCardGame\Entity\OnePieceCardCategory;
 use App\Plugin\OnePieceCardGame\Game\Card\PrintedCards;
 use App\Plugin\OnePieceCardGame\Game\Draft;
+use App\Plugin\OnePieceCardGame\Game\Effect\CountedValues;
+use App\Plugin\OnePieceCardGame\Game\Effect\DerivedValue;
+use App\Plugin\OnePieceCardGame\Game\Effect\NoCountedValues;
+use App\Plugin\OnePieceCardGame\Game\Effect\NoPermanentEffects;
+use App\Plugin\OnePieceCardGame\Game\Effect\PermanentEffects;
 use App\Plugin\OnePieceCardGame\Game\State\CardInstance;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
+use App\Plugin\OnePieceCardGame\Game\State\ModifiedValue;
 
 /**
- * 2.7.1, 2.7.6 — THE ONE READING of what a card costs to play from the hand, at a state.
+ * 2.7.1, 2.7.6 — THE ONE READING of what a card costs, at a state, recomputed at each read.
  *
  * <a id="une-lecture"></a>
- * Today it is the PRINTED cost (`PrintedCards`): no effect is in progress yet. 2.7.6 says an effect may raise or lower
- * it; fiche 3.1 replaces the body of `of()` by the derived value, read from `GameState::$effects` — which is why the
- * state is a parameter. Everything that needs a cost (what is offered, what the payment owes, what the applier
- * checks) asks here, never `PrintedCards::card()->cost` directly. Never stored in a state (E5-5).
+ * **The formula**: the printed cost — or the BASE cost an effect sets, the highest of several (4.9.2.2) —, plus every
+ * raise and reduction of the effects in progress on the card and of the permanent effects valid now
+ * (`Effect/DerivedValue`). The sum may be negative « pendant le calcul » and counts every modification with that
+ * negative value (1.3.6.2.1); « Le coût d'une carte devenu négatif est considéré comme étant de 0 en dehors du
+ * calcul » (1.3.6.2): the value returned is never below zero. Everything that needs a cost — what is offered, what the
+ * payment owes, what the applier checks — asks here, at the same state, so the same number. Never stored (E5-5).
  *
  * Only Characters, Events and Stages have a cost (2.7.5): asking the cost of another card throws. A card of those
- * three categories whose corpus entry prints NO cost (`cost: null` — some Events of the tracked corpus) has an
- * UNKNOWN cost, returned as null and never read as zero: it is not offered and its play is refused, a gap of the
- * corpus named by fiche 2.3, never a guess.
+ * three categories whose corpus entry prints NO cost (`cost: null`) has an UNKNOWN cost, returned as null and never
+ * read as zero: it is not offered and its play is refused, named by `UnknownCosts` (fiche 2.3), never a guess — no
+ * effect makes it known.
  */
 #[Draft]
 final readonly class CurrentCost
@@ -31,8 +39,14 @@ final readonly class CurrentCost
         OnePieceCardCategory::Character, OnePieceCardCategory::Event, OnePieceCardCategory::Stage,
     ];
 
-    public function __construct(private PrintedCards $cards)
-    {
+    private DerivedValue $derived;
+
+    public function __construct(
+        private PrintedCards $cards,
+        PermanentEffects $permanents = new NoPermanentEffects(),
+        CountedValues $counts = new NoCountedValues(),
+    ) {
+        $this->derived = new DerivedValue($permanents, $counts);
     }
 
     public function of(GameState $state, CardInstance $card): ?int
@@ -45,7 +59,10 @@ final readonly class CurrentCost
                 $card->cardNumber,
             ));
         }
+        if (null === $printed->cost) {
+            return null;
+        }
 
-        return $printed->cost;
+        return max(0, $this->derived->of($state, $card, $printed->cost, ModifiedValue::BaseCost, ModifiedValue::Cost));
     }
 }
