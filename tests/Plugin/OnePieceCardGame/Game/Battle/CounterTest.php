@@ -21,6 +21,7 @@ use App\Plugin\OnePieceCardGame\Game\Request\LegalAction;
 use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EffectActivation;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EffectCheck;
+use App\Plugin\OnePieceCardGame\Game\Resolve\HeadCondition;
 use App\Plugin\OnePieceCardGame\Game\Resolve\Interference;
 use App\Plugin\OnePieceCardGame\Game\Resolve\KoGuards;
 use App\Plugin\OnePieceCardGame\Game\State\DonState;
@@ -300,7 +301,8 @@ final class CounterTest extends TestCase
             $readers = Readers::of($cards, $texts);
             $check = new EffectCheck($readers->conditions, new EffectActivation($texts));
             $interference = new Interference($texts, new KoGuards($texts));
-            $activated = new ActivatedEffects($texts, $check, $interference, new CostPlan($cards));
+            $head = new HeadCondition($readers->conditions);
+            $activated = new ActivatedEffects($texts, $check, $interference, new CostPlan($cards), $head);
             $named[] = (new UnofferedActivations($texts, $activated))->inHand($game->state, $defender);
         }
         self::assertSame([$hand[0] . ' t1'], array_keys($named[0]));

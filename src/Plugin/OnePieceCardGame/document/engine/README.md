@@ -638,7 +638,7 @@ qu'il veut**, jusqu'à ce qu'il refuse ou qu'il n'ait plus rien pour contrer.
 |---|---|---|
 | `7.1.3.1` | `CounterStep` (procédure), `DefenderChoices::counters()` | la demande `counter` au joueur attaqué, `about` vide, **seulement s'il a de quoi contrer** — un Personnage à symbole Contre en main, un Événement `[Contre]` offrable ; elle attend la fin d'une résolution en cours (`8.6.3`) et se repose après chaque Contre, l'étape restant à Contre |
 | `2.10`, `7.1.3.1.1` | `CounterValues`, `CounterSource`, `CounterApplier` | « Contrer avec ce Personnage » (`counter_character:{carte},{bénéficiaire}`) pour chaque Personnage de la main qui imprime une valeur de Contre et chaque carte qui peut la recevoir — le Leader et chacun des Personnages du joueur attaqué, la carte attaquée ou non ; le fait `counter` désigne les deux : la carte va sur le dessus de la Défausse, et un effet en cours `power` de sa valeur, du siège qui contre, sur le bénéficiaire, dure `this_battle` — il expire à la Fin du combat (`7.1.5.4`) |
-| `7.1.3.1.2`, `2.7.3`, `10.2.4.1` | `CounterEvents`, `CounterSource`, `Cost/CostGestures`, `CounterApplier` | « Contrer avec cet Événement » (`counter_event:{carte}`) pour chaque Événement de la main qui imprime **un** effet `[Contre]` que le moteur sait exécuter en entier, dont les conditions tiennent et dont le coût entier se paie ; choisie, l'action ouvre le tampon ([Les coûts d'effet](#payer-un-cout)) : le coût de la carte en DON!! redressées, puis le coût de l'effet `[Contre]`, réglés par le joueur attaqué avec **ses** DON!! ; payé, **un** fait `counter` s'écrit avec son paiement, l'Événement va sur le dessus de la Défausse et son effet entre dans la file, fenêtre `counter`, résolu depuis la Défausse — exécuté en entier ou sauté avec sa cause |
+| `7.1.3.1.2`, `2.7.3`, `10.2.4.1` | `CounterEvents`, `CounterSource`, `Cost/CostGestures`, `CounterApplier` | « Contrer avec cet Événement » (`counter_event:{carte}`) pour chaque Événement de la main qui imprime **un** effet `[Contre]` que le moteur sait exécuter en entier, dont les conditions tiennent, dont le « si » de tête n'est pas faux ([Le « si » de tête](#si-de-tete)) et dont le coût entier se paie ; choisie, l'action ouvre le tampon ([Les coûts d'effet](#payer-un-cout)) : le coût de la carte en DON!! redressées, puis le coût de l'effet `[Contre]`, réglés par le joueur attaqué avec **ses** DON!! ; payé, **un** fait `counter` s'écrit avec son paiement, l'Événement va sur le dessus de la Défausse et son effet entre dans la file, fenêtre `counter`, résolu depuis la Défausse — exécuté en entier ou sauté avec sa cause |
 | `7.1.3.1` | `CounterSource`, `CounterApplier` | « Ne pas contrer » (`no_counter`) : le fait `counter` ne désigne rien, et `BattleSteps::after()` passe aux Dégâts ou, une carte ayant changé de zone, à la Fin du combat (`7.1.3.1.3`) |
 
 **Le bénéficiaire est dans la réponse** : le règlement dit « son Leader ou 1 de ses cartes Personnage », sans autre
@@ -1328,7 +1328,8 @@ comme elle choisit toute chose, sans jamais recevoir `return_don`.
 **`[Activation : Principale]`** (`ActivatedEffects`, `ActivateEffectSource`, `ActivationApplier`, `6.5.4.1`,
 `8.1.3.2`) : une source de `main`, « Activer cet effet » (`activate_effect:{carte}=n`, `n` le numéro de l'effet dans le
 texte) pour chaque effet d'une carte du joueur actif en jeu — Leader, Personnage, Lieu — que le moteur sait exécuter en
-entier, dont les conditions tiennent et dont le coût peut être payé en entier. Un effet que le moteur sauterait n'est pas
+entier, dont les conditions tiennent, dont le « si » de tête n'est pas faux ([plus bas](#si-de-tete)) et dont le coût
+peut être payé en entier. Un effet que le moteur sauterait n'est pas
 offert : il ne serait qu'un fait qui ne change rien, offert de nouveau aussitôt ; **il n'est pas invisible pour autant** :
 `UnofferedActivations` le nomme, pour un siège, avec la cause et ce qui manque, et la trace le recopie
 (`counts.unofferedActivations`). Une condition qui ne tient pas ou un coût impayable n'y figurent pas : c'est la règle
@@ -1339,7 +1340,8 @@ si son coût a défaussé sa carte.
 <a id="principale-evenement"></a>
 
 **Le `[Principale]` d'un Événement** (`2.7.3`) : révélé, payé, posé sur la Défausse « pour l'activer », son effet entre
-dans la file, fenêtre `main`, résolu depuis la Défausse. **Un coût que ce `[Principale]` imprime sans « You may »**
+dans la file, fenêtre `main`, résolu depuis la Défausse. Un Événement dont le « si » de tête de ce `[Principale]` est
+faux n'est pas offert ([Le « si » de tête](#si-de-tete)). **Un coût que ce `[Principale]` imprime sans « You may »**
 (`DON!! −2:`, `8.3.1.6`) **est dû avec la carte** ([ADR 0255](../../../../../docs/adr/0255-jouer-un-evenement-one-piece-engage-le-cout-de-l-effet-joue-main-ou-counter.md),
 `Play/EventMainCost`) : jouer l'Événement est l'action, sans seconde demande ; il n'est offert que si le coût de la
 carte puis celui de l'effet se paient en entier (`8.3.1.3`), sur l'état où l'Événement est déjà dans la Défausse
@@ -1352,6 +1354,23 @@ coût vient avant sa première instruction ; refusé, l'effet n'est pas activé,
 (`10.1.5.3`, `Resolve/TriggerAftermath`).
 
 <a id="conditions-de-l-effet"></a>
+
+<a id="si-de-tete"></a>
+
+**Un effet dont le « si » de tête est faux n'est pas proposé**
+([ADR 0263](../../../../../docs/adr/0263-un-effet-one-piece-dont-le-si-est-faux-n-est-pas-propose.md),
+`Resolve/HeadCondition`, `Cost/ActivatedEffects::refused()`) : une `[Activation : Principale]`, un Événement joué pour
+son `[Principale]` ou en Contre pour son `[Contre]`. **De tête** : la condition que l'artefact porte sur la **première**
+instruction (`instructions[0].condition`), après le coût quand il y en a un (« You may rest this Character: If … ») ; un
+« si » qui ouvre une clause plus loin (« Draw 1 card. Then, if … », « …, and if … », `link` `then` ou `and`) reste la
+condition de sa clause (`4.10.1`, [Une instruction](#une-instruction)) et l'effet est proposé. Le « si » se lit à
+l'offre, avant tout coût, par `Resolve/Conditions` — la lecture du « si » d'une instruction, qui le relit quand sa
+clause arrive ; l'Événement sur l'état où il est déjà dans la Défausse, comme ses conditions. Non proposé : rien n'est
+payé, `[Une fois par tour]` n'est pas retenu, et l'effet est proposé de nouveau dans le même tour quand la condition
+vient à tenir. **Faux n'est pas illisible** : une condition que `Conditions` ne lit pas laisse l'effet à ce
+qu'`EffectCheck` en fait (sauté, donc non offert, avec son manque). **Un effet automatique** n'est pas lu ainsi : il est
+activé, et son « si » de tête bloque sa clause (`4.10.1`) — une question ouverte
+([plus bas](#questions-de-regle-ouvertes)).
 
 **Les conditions de l'effet** (`Restrictions`, `8.3.2`) : `[Votre tour]`, `[Tour adverse]`, `[DON!! xX]` (la carte
 porte au moins X DON!! données), `[Une fois par tour]`. **C'est la seule lecture des conditions d'un effet** : l'activation
@@ -1532,6 +1551,7 @@ sauts et ce que chaque réponse changerait dans la [fiche 5.1](../../../../../do
 | l'ordre des cartes défaussées d'une main | `3.1.7` | l'ordre de la main |
 | une deuxième clause après la clause suivante d'un « si » échoué (une seconde « puis ») | `4.10.2` | l'effet est sauté, sauf quand chaque instruction au-delà ne désigne, par anaphore, que ce qu'une clause bloquée aurait désigné ([Une instruction](#une-instruction), [fiche 3.6.12](../../../../../docs/tasks/one-piece/E5-moteur/3.6.12-le-compte-de-noms-et-la-clause-en-deux-parties.md#ce-que-fixe-4-10-2)) |
 | « passez la puissance à 0 » | `4.12.1` | une baisse fixée à l'activation |
+| le « si » de tête faux d'un effet automatique — non activé, ou activé pour rien ? | `8.1.3.1`, `8.3.1`, `10.2.13.1` | activé, la clause bloquée (`4.10.1`) : son coût « You may » est demandé, son `[Une fois par tour]` retenu ([Le « si » de tête](#si-de-tete), [fiche 3.6.13](../../../../../docs/tasks/one-piece/E5-moteur/3.6.13-un-effet-dont-le-si-est-faux-n-est-pas-propose.md#questions-raulnet)) |
 | l'état d'une DON!! ajoutée sans état imprimé | `3.9.3` | redressée |
 
 <a id="restrictions-provisoires"></a>
@@ -1581,6 +1601,7 @@ questions dans la [fiche 5.1](../../../../../docs/tasks/one-piece/E5-moteur/5.1-
 - `[En cas de KO]`, « when … is K.O.'d » et le don par effet : la fiche [E5/3.6.4](../../../../../docs/tasks/one-piece/E5-moteur/3.6.4-en-cas-de-ko-et-le-don-par-effet.md#mesures) ;
 - le nom seul sur le terrain, « choose one: », l'invalidation d'une carte et ce que la seconde tranche de l'AST a démasqué : la fiche [E5/3.6.9](../../../../../docs/tasks/one-piece/E5-moteur/3.6.9-le-nom-seul-sur-le-terrain-et-ce-que-la-seconde-tranche-de-l-ast-a-demasque.md#mesures) ;
 - la fenêtre déclarée demandée, les permanents hors du terrain et le remplacement en plusieurs demandes : la fiche [E5/3.6.10](../../../../../docs/tasks/one-piece/E5-moteur/3.6.10-l-effet-qui-peut-etre-active-et-les-permanents-hors-du-terrain.md#mesures) ;
+- l'effet dont le « si » de tête est faux, non proposé, et ce que les parties activaient pour rien : la fiche [E5/3.6.13](../../../../../docs/tasks/one-piece/E5-moteur/3.6.13-un-effet-dont-le-si-est-faux-n-est-pas-propose.md#mesures) ;
 - le compte de noms, la clause en deux parties, le dégât de 2 remplacé en entier, la carte immobilisée et « les seuls Personnages » : la fiche [E5/3.6.12](../../../../../docs/tasks/one-piece/E5-moteur/3.6.12-le-compte-de-noms-et-la-clause-en-deux-parties.md#mesures) ;
 - le remplacement d'un dégât, les valeurs fixées, `multicolored` et ce que la fin du saut d'`Interference` a libéré : la fiche [E5/3.6.11](../../../../../docs/tasks/one-piece/E5-moteur/3.6.11-le-moteur-lit-le-schema-1-7.md#mesures) ;
 - les remplacements, les interdictions et les invalidations : la fiche [E5/3.6.5](../../../../../docs/tasks/one-piece/E5-moteur/3.6.5-annuler-interdire-remplacer.md#mesures) ;

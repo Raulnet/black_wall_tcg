@@ -21,6 +21,7 @@ use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
 use App\Plugin\OnePieceCardGame\Game\Resolve\Conditions;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EffectActivation;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EffectCheck;
+use App\Plugin\OnePieceCardGame\Game\Resolve\HeadCondition;
 use App\Plugin\OnePieceCardGame\Game\Resolve\Interference;
 use App\Plugin\OnePieceCardGame\Game\Resolve\KoGuards;
 use App\Plugin\OnePieceCardGame\Game\State\DonState;
@@ -52,8 +53,9 @@ final class BattleGames
         $texts = new ArtefactFiles();
         $cards = SetupGames::corpus();
         $plan = new CostPlan($cards);
-        $check = new EffectCheck(new Conditions($cards), new EffectActivation($texts));
-        $activated = new ActivatedEffects($texts, $check, new Interference($texts, new KoGuards($texts)), $plan);
+        $check = new EffectCheck($conditions = new Conditions($cards), new EffectActivation($texts));
+        $interference = new Interference($texts, new KoGuards($texts));
+        $activated = new ActivatedEffects($texts, $check, $interference, $plan, new HeadCondition($conditions));
         $events = new CounterEvents($texts, $cards, new CurrentCost($cards), $activated, $plan);
 
         return new DefenderChoices(self::keywords(), $texts, new CounterValues($cards), $events);

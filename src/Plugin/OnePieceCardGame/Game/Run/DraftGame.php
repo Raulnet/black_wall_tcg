@@ -20,6 +20,7 @@ use App\Plugin\OnePieceCardGame\Game\Referee;
 use App\Plugin\OnePieceCardGame\Game\Request\Offer;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EffectActivation;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EffectCheck;
+use App\Plugin\OnePieceCardGame\Game\Resolve\HeadCondition;
 use App\Plugin\OnePieceCardGame\Game\Resolve\Interference;
 use App\Plugin\OnePieceCardGame\Game\Resolve\KoGuards;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
@@ -59,6 +60,7 @@ final readonly class DraftGame
                 new EffectCheck($readers->conditions, new EffectActivation($texts)),
                 new Interference($texts, new KoGuards($texts)),
                 new CostPlan($cards, $readers->filters),
+                new HeadCondition($readers->conditions),
             )),
         );
     }

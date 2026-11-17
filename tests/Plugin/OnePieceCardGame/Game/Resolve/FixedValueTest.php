@@ -47,16 +47,15 @@ final class FixedValueTest extends TestCase
         self::assertSame(6000, self::power($next, 0, $prisoner), 'this turn only (6.6.1.2)');
     }
 
-    /** The same with 9 DON!! on the field: the « if » blocks its clause (4.10.1), nothing is fixed. */
+    /** The same with 9 DON!! on the field: the head « si » is false, the Event is not proposed (ADR 0263). */
     public function test_nine_don_fix_nothing(): void
     {
         [$game, $prisoner] = self::prisoner(9);
         [$game, $event] = ResolveGames::inHand($game, 0, 'OP16-058');
 
-        $done = ResolveGames::play($game, $event, self::referee());
-
-        self::assertSame(6000, self::power($done, 0, $prisoner));
-        self::assertSame([], $done->state->effects->effects);
+        self::assertNotContains('play_card:' . $event, ResolveGames::ids($game, self::referee()));
+        self::assertSame(6000, self::power($game, 0, $prisoner));
+        self::assertSame([], $game->state->effects->effects);
     }
 
     /**

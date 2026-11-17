@@ -15,6 +15,7 @@ use App\Plugin\OnePieceCardGame\Game\Cost\CostPlan;
 use App\Plugin\OnePieceCardGame\Game\Cost\CostReading;
 use App\Plugin\OnePieceCardGame\Game\Cost\Restrictions;
 use App\Plugin\OnePieceCardGame\Game\Draft;
+use App\Plugin\OnePieceCardGame\Game\Resolve\HeadCondition;
 use App\Plugin\OnePieceCardGame\Game\State\CardInstance;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 
@@ -35,6 +36,12 @@ use App\Plugin\OnePieceCardGame\Game\State\GameState;
  * state; and its conditions (`Cost/Restrictions`) holding then. Played in the Counter step for its `[Contre]`, this
  * cost is not owed: each way engages the cost of the effect played, and that one only (`Battle/CounterEvents`).
  *
+ * <a id="si-de-tete"></a>
+ * **Not offered when the head « si » of its `[Principale]` is false** (ADR 0263, `refused()`): playing the Event is
+ * activating that effect (ADR 0255), and an effect whose « si » is false is not proposed — so neither is the Event,
+ * which would be played for nothing; read on the state where it is in the trash, like its conditions. A « si » the
+ * engine does not read, or an effect it would skip, is not « false »: the Event stays offered as below.
+ *
  * <a id="saute"></a>
  * **An effect the engine would skip owes nothing** (`Cost/ActivatedEffects::gap()`, the reading of every activation):
  * a cost is never paid for an effect the engine could not apply. Such an Event is still offered for its own cost and
@@ -49,6 +56,7 @@ final readonly class EventMainCost
         private CurrentCost $cost,
         private ActivatedEffects $activated,
         private CostPlan $plan,
+        private HeadCondition $head,
     ) {
     }
 
@@ -59,6 +67,22 @@ final readonly class EventMainCost
     }
 
     /**
+     * ADR 0263 — whether playing `$card` of `$seat`'s hand for its `[Principale]` is refused by the rule: an Event
+     * whose `[Principale]` the engine executes (no gap) and whose head « si » is false (`Resolve/HeadCondition`).
+     */
+    public function refused(GameState $state, int $seat, CardInstance $card): bool
+    {
+        $effect = $this->effect($card->cardNumber);
+        if (null === $effect) {
+            return false;
+        }
+        $discarded = CounterEvents::discarded($state, $seat, $card->id);
+
+        return null === $this->activated->gap($discarded, $seat, $effect)
+            && $this->head->fails($discarded, $seat, $card->id, $effect);
+    }
+
+    /**
      * The whole payment of playing the Event `$card` — its cost in DON!! rested, then its `[Principale]`'s —, or null
      * when it cannot be paid in full now, or when its effect's conditions do not hold.
      *
@@ -66,6 +90,9 @@ final readonly class EventMainCost
      */
     public function parts(GameState $state, int $seat, CardInstance $card): ?array
     {
+        if ($this->refused($state, $seat, $card)) {
+            return null;
+        }
         $owed = $this->owed($state, $seat, $card);
         $effect = $this->effect($card->cardNumber);
         $discarded = CounterEvents::discarded($state, $seat, $card->id);

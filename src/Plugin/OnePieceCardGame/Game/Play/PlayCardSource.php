@@ -49,8 +49,8 @@ final readonly class PlayCardSource implements LegalActionSource
         $active = count($state->seat($seat)->donsIn(DonState::Active));
         $actions = [];
         foreach ($state->seat($seat)->zone(ZoneKind::Hand)->cards as $card) {
-            if (!$this->playable->isPlayable($card->cardNumber)) {
-                continue;
+            if (!$this->playable->isPlayable($card->cardNumber) || $this->mains->refused($state, $seat, $card)) {
+                continue; // ADR 0263: an Event whose `[Principale]` « si » is false is not proposed
             }
             $payable = $this->mains->owes($state, $seat, $card)
                 ? null !== $this->mains->parts($state, $seat, $card)

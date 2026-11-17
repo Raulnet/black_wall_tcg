@@ -47,18 +47,16 @@ final class ThatCharacterTest extends TestCase
         self::assertSame(SetupGames::bytes($done->state), SetupGames::bytes(SetupGames::referee()->replay($done->log)));
     }
 
-    /** Not played this turn: the « si » fails, its clause and every one after it apply nothing. */
+    /** Not played this turn: the head « si » is false, the effect is not proposed (ADR 0263), nothing is spent. */
     public function test_not_played_this_turn_nothing_is_applied(): void
     {
         [$game, , $usopp] = self::board();
         [$game, $teach] = CostGames::onField($game, 0, self::TEACH);
 
-        $done = ResolveGames::answer($game, 'activate_effect:' . $teach . '=1');
-
-        self::assertSame([[$teach, 't1', EffectOutcome::EXECUTED]], self::outcomes($done));
-        self::assertSame([], self::effects($done));
-        self::assertContains($usopp, $done->state->seat(1)->zone(ZoneKind::Character)->ids());
-        self::assertSame(RequestKind::Main, $done->state->pending?->kind);
+        self::assertNotContains('activate_effect:' . $teach . '=1', ResolveGames::ids($game));
+        self::assertSame([], self::effects($game));
+        self::assertContains($usopp, $game->state->seat(1)->zone(ZoneKind::Character)->ids());
+        self::assertSame([], $game->state->resolution->activated, 'no [Once Per Turn] spent');
     }
 
     /** @return array{0: LiveGame, 1: string, 2: string} Teach's list against Robin's, Teach in hand, Usopp on seat 1 */

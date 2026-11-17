@@ -12,7 +12,6 @@ use App\Plugin\OnePieceCardGame\Game\Cost\ActivatedEffects;
 use App\Plugin\OnePieceCardGame\Game\Cost\CostPart;
 use App\Plugin\OnePieceCardGame\Game\Cost\CostPlan;
 use App\Plugin\OnePieceCardGame\Game\Cost\CostReading;
-use App\Plugin\OnePieceCardGame\Game\Cost\Restrictions;
 use App\Plugin\OnePieceCardGame\Game\Draft;
 use App\Plugin\OnePieceCardGame\Game\Move\MoveCard;
 use App\Plugin\OnePieceCardGame\Game\Play\CurrentCost;
@@ -30,7 +29,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * two), whatever its cost (a « - » is 0, ADR 0253: no DON!! is rested), when the engine can
  * execute that effect in full — the SAME reading as an `[Activation : Principale]` (`Cost/ActivatedEffects::gap()`):
  * an effect the engine would skip is not offered, and `Cost/UnofferedActivations::inHand()` names it —, when its
- * conditions hold (`Cost/Restrictions`) and when the whole cost can be paid (8.3.1.3, `Cost/CostPlan`).
+ * conditions hold and its head « si » is not false (`Cost/ActivatedEffects::refused()`, ADR 0263) and when the whole
+ * cost can be paid (8.3.1.3, `Cost/CostPlan`).
  *
  * <a id="le-cout"></a>
  * **The cost is one payment** (ADR 0224: the activation with its cost, one fact): the Event's current cost in active
@@ -93,7 +93,7 @@ final readonly class CounterEvents
         }
         $cost = $this->cost->of($state, $card);
         $discarded = self::discarded($state, $seat, $card->id);
-        if (null !== Restrictions::failed($discarded, $seat, $card->id, $effect->node)) {
+        if (null !== $this->activated->refused($discarded, $seat, $card->id, $effect)) { // 8.3.2, ADR 0263
             return null;
         }
         $node = $effect->node->node('cost');

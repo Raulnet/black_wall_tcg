@@ -60,6 +60,7 @@ use App\Plugin\OnePieceCardGame\Game\Resolve\ChoiceSource;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EffectActivation;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EffectAnswerApplier;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EffectCheck;
+use App\Plugin\OnePieceCardGame\Game\Resolve\HeadCondition;
 use App\Plugin\OnePieceCardGame\Game\Resolve\Interference;
 use App\Plugin\OnePieceCardGame\Game\Resolve\KoGuards;
 use App\Plugin\OnePieceCardGame\Game\Resolve\ReplacementAnswer;
@@ -116,9 +117,11 @@ final class DraftRules
         $plan = new CostPlan($cards, $readers->filters);
         $costs = new CostApplier($plan);
         $check = new EffectCheck($conditions = $readers->conditions, new EffectActivation($texts));
-        $activated = new ActivatedEffects($texts, $check, $interference = new Interference($texts, new KoGuards($texts)), $plan);
+        $head = new HeadCondition($conditions);
+        $interference = new Interference($texts, new KoGuards($texts));
+        $activated = new ActivatedEffects($texts, $check, $interference, $plan, $head);
         [$values, $events, $choices] = self::defence($cards, $texts, $readers, $activated, $plan);
-        $mains = new EventMainCost($texts, $cards, $readers->cost, $activated, $plan);
+        $mains = new EventMainCost($texts, $cards, $readers->cost, $activated, $plan, $head);
         $stage = new CostStage($resolving, $events, $mains);
         $played = new PlayEffects($texts, new PlayedEvents($texts, $cards, $readers->filters));
 

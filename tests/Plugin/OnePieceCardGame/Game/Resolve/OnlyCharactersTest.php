@@ -27,9 +27,8 @@ final class OnlyCharactersTest extends TestCase
     private const string RAKUYO = 'OP17-016';  // {Whitebeard Pirates}
 
     /**
-     * The « if » is a condition of the INSTRUCTION (4.10.1), not of the activation (8.3.2: `[Once Per Turn]`, `[DON!!
-     * xX]`, `[Your Turn]`): the effect is offered and activated as any `[Activate: Main]` whose « if » fails —
-     * OP09-093 since fiche 3.6.11 — and nothing is set active. No Character at all: the condition fails (ADR 0262).
+     * A head « if » that fails: the effect is NOT PROPOSED (ADR 0263, fiche 3.6.13) — not offered, no `[Once Per
+     * Turn]` spent. No Character at all: the condition fails (ADR 0262).
      */
     public function test_no_character_the_condition_fails_and_nothing_is_set_active(): void
     {
@@ -40,6 +39,22 @@ final class OnlyCharactersTest extends TestCase
     public function test_an_impel_down_character_and_another_type_sets_nothing_active(): void
     {
         self::nothingSetActive(self::game([self::BUNKOV, self::RAKUYO]));
+    }
+
+    /**
+     * Not offered with no Character; Bunkov is played in the same turn — the condition comes to hold, and the effect
+     * is offered (ADR 0263: nothing was consumed).
+     */
+    public function test_offered_again_in_the_same_turn_once_the_condition_holds(): void
+    {
+        $game = FieldGames::allDon(self::game([]), 0);
+        [$game, $bunkov] = ResolveGames::inHand($game, 0, self::BUNKOV);
+        self::assertNotContains('activate_effect:' . self::LEADER . '=0', ResolveGames::ids($game));
+
+        $played = ResolveGames::play($game, $bunkov);
+
+        self::assertSame($game->state->turn, $played->state->turn);
+        self::assertContains('activate_effect:' . self::LEADER . '=0', ResolveGames::ids($played));
     }
 
     /**
@@ -69,13 +84,9 @@ final class OnlyCharactersTest extends TestCase
 
     private static function nothingSetActive(LiveGame $game): void
     {
-        $rested = count($game->state->seat(0)->donsIn(DonState::Rested));
-
-        $done = ResolveGames::answer($game, 'activate_effect:' . self::LEADER . '=0');
-
-        self::assertSame(RequestKind::Main, $done->state->pending?->kind, 'no DON!! asked');
-        self::assertCount($rested, $done->state->seat(0)->donsIn(DonState::Rested));
-        self::assertSame(EffectOutcome::EXECUTED, $done->state->resolution->outcomes[0]->status ?? null);
+        self::assertSame(RequestKind::Main, $game->state->pending?->kind);
+        self::assertNotContains('activate_effect:' . self::LEADER . '=0', ResolveGames::ids($game), 'not proposed');
+        self::assertSame([], $game->state->resolution->activated, 'no [Once Per Turn] spent');
     }
 
     /**

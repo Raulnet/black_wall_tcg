@@ -13,7 +13,6 @@ use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EffectActivation;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EffectCheck;
 use App\Plugin\OnePieceCardGame\Game\State\DonState;
-use App\Plugin\OnePieceCardGame\Game\State\EffectOutcome;
 use App\Plugin\OnePieceCardGame\Game\State\GameStateInvariants;
 use App\Tests\Plugin\OnePieceCardGame\Game\Setup\SetupGames;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -127,18 +126,17 @@ final class NamesAndClauseTest extends TestCase
         self::assertSame([], GameStateInvariants::violations($done->state));
     }
 
-    /** A second King on the field: the « if » fails, and the clause in two parts with it — no DON!! added at all. */
+    /**
+     * A second King on the field: the head « si » fails — the effect is not proposed (ADR 0263), so no DON!! can be
+     * added at all, and nothing of the clause in two parts happens.
+     */
     public function test_king_with_another_king_adds_nothing(): void
     {
         [$game, $king] = self::king();
         [$game] = FieldGames::place($game, 0, self::KING);
-        $before = $game->state->seat(0)->dons;
 
-        $done = ResolveGames::answer($game, 'activate_effect:' . $king . '=1');
-
-        self::assertSame(RequestKind::Main, $done->state->pending?->kind, 'nothing asked');
-        self::assertEquals($before, $done->state->seat(0)->dons);
-        self::assertSame(EffectOutcome::EXECUTED, $done->state->resolution->outcomes[0]->status ?? null);
+        self::assertNotContains('activate_effect:' . $king . '=1', ResolveGames::ids($game), 'not proposed');
+        self::assertSame([], $game->state->resolution->activated, 'no [Once Per Turn] spent');
     }
 
     /** « Up to 1 » refused twice: nothing added; refused then taken: one DON!! added, rested. */

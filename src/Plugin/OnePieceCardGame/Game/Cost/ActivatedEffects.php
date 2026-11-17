@@ -9,6 +9,7 @@ use App\Plugin\OnePieceCardGame\Game\Card\CompiledTexts;
 use App\Plugin\OnePieceCardGame\Game\Draft;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EffectCheck;
 use App\Plugin\OnePieceCardGame\Game\Resolve\Gap;
+use App\Plugin\OnePieceCardGame\Game\Resolve\HeadCondition;
 use App\Plugin\OnePieceCardGame\Game\Resolve\Interference;
 use App\Plugin\OnePieceCardGame\Game\State\CardInstance;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
@@ -22,9 +23,15 @@ use App\Plugin\OnePieceCardGame\Game\Turn\TurnDurations;
  * <a id="activable"></a>
  * **An effect is activable** when the engine can execute it IN FULL — `Resolve/EffectCheck` and `Resolve/Interference`
  * find no gap, its cost a form `CostReading` pays — when its conditions hold (`Restrictions`: `[DON!! xX]`,
- * `[Une fois par tour]`…) and when its cost can be paid in full (8.3.1.3, `CostPlan`). An effect the engine would skip
- * is not offered: an activation is the player's decision, and offering one that does nothing would record a fact that
- * changes nothing, offered again at once. Such an effect is never opened, so never written as skipped.
+ * `[Une fois par tour]`…), when its head « si » is not false (ADR 0263, `Resolve/HeadCondition`) and when its cost
+ * can be paid in full (8.3.1.3, `CostPlan`). An effect the engine would skip is not offered: an activation is the
+ * player's decision, and offering one that does nothing would record a fact that changes nothing, offered again at
+ * once. Such an effect is never opened, so never written as skipped.
+ *
+ * <a id="si-de-tete"></a>
+ * **A head « si » that is false** (« [Activate: Main] [Once Per Turn] If the only Characters on your field are … »):
+ * the effect is not offered (ADR 0263) — nothing is paid, its `[Une fois par tour]` is not spent, and it is offered
+ * again in the same turn once the condition holds. It is read on the state of the offer, before any cost is paid.
  */
 #[Draft]
 final readonly class ActivatedEffects
@@ -34,6 +41,7 @@ final readonly class ActivatedEffects
         private EffectCheck $check,
         private Interference $interference,
         private CostPlan $plan,
+        private HeadCondition $head,
     ) {
     }
 
@@ -90,11 +98,22 @@ final readonly class ActivatedEffects
             ?? $this->interference->gap($state, EffectCheck::verbs($effect), $seat, $effect->windows());
     }
 
+    /**
+     * 8.4.1.1 — the rule that keeps `$effect` of `$cardId` from being activated now, or null: a condition of the effect
+     * (8.3.2, `Restrictions`), then its head « si » when it is false (ADR 0263, `HeadCondition::RULE`). The one reading
+     * the activation and the Events (`Battle/CounterEvents`, `Play/EventMainCost`) share.
+     */
+    public function refused(GameState $state, int $seat, string $cardId, CompiledEffect $effect): ?string
+    {
+        return Restrictions::failed($state, $seat, $cardId, $effect->node)
+            ?? ($this->head->fails($state, $seat, $cardId, $effect) ? HeadCondition::RULE : null);
+    }
+
     private function activable(GameState $state, int $seat, CardInstance $card, CompiledEffect $effect): bool
     {
         $node = $effect->node;
         if (!self::prints($effect) || null !== $this->gap($state, $seat, $effect)
-            || null !== Restrictions::failed($state, $seat, $card->id, $node)
+            || null !== $this->refused($state, $seat, $card->id, $effect)
             || null !== $this->interference->negated($state, $seat, $effect->windows())) { // 8.2.1.1: the rule refuses
             return false;
         }
