@@ -21,8 +21,11 @@ use App\Plugin\OnePieceCardGame\Game\State\StateResolution;
  * <a id="places"></a>
  * - 10.2.6.1 — `played()`: a Character or a Stage has just been PLACED (3.7.3, 3.8.3), its « [Jouée] » windows open
  *   (8.1.3.1: an automatic effect activates once, when its event happens): each `on_play` effect of its text joins
- *   the queue (`State/EffectResolution`, 8.6). Two of them opening together are ordered by their player (8.6.1.1);
- *   the `order` request is not written yet, so both are skipped, cause `moteur`, rather than ordered for him.
+ *   the queue (`State/EffectResolution`, 8.6); and, the same event, the `when` windows of the other cards in play
+ *   that wait for it (« when your opponent plays a Character … », 8.1.3.1.1, `PlayedEvents`), the card whose effect
+ *   played it named as its cause. They join the queue seat by seat — the active player's resolve first, by the
+ *   executor (8.6.1); two of ONE player opening together are ordered by that player (8.6.1.1): the `order` request is
+ *   not written yet, so they are skipped, cause `moteur`, rather than ordered for him.
  * - 2.7.3, 10.2.3.1, 6.5.3.1 — `eventActivated()`: an Event has been revealed, paid for and placed in the trash
  *   « pour l'activer » (2.7.3, in that order); its `[Principale]` effect joins the queue, window `main`, resolved from
  *   the trash. A « You may » cost of that effect is settled when it resolves (`Cost/CostStage`); one with no « You
@@ -56,36 +59,44 @@ final readonly class PlayEffects
     /** What a skip names when several effects of one player open together (8.6.1.1): `order` is not written. */
     public const string ORDER = 'ordre de plusieurs effets d\'un joueur ouverts ensemble (8.6.1.1, demande `order`)';
 
-    public function __construct(private CompiledTexts $texts)
+    public function __construct(private CompiledTexts $texts, private PlayedEvents $events)
     {
-    }
-
-    /** 10.2.6.1 — `$cardId` was played by `$seat`; its `[Jouée]` effects activate. */
-    public function played(GameState $state, int $seat, string $cardId): GameState
-    {
-        return $this->opening($state, $this->opened($state, $seat, $cardId, self::ON_PLAY));
     }
 
     /**
-     * The effects opened together join the queue — or, being several of one player, are skipped (8.6.1.1).
+     * 10.2.6.1, 8.1.3.1.1 — `$cardId` was played by `$seat`, by the effect of the card numbered `$cause` or by the
+     * action (null); its `[Jouée]` effects activate, and the `when` windows its playing satisfies.
+     */
+    public function played(GameState $state, int $seat, string $cardId, ?string $cause = null): GameState
+    {
+        $opened = [...$this->opened($state, $seat, $cardId, self::ON_PLAY),
+            ...$this->events->opened($state, $seat, $cardId, $cause)];
+
+        return $this->opening($state, $opened);
+    }
+
+    /**
+     * The effects opened together join the queue, seat by seat — or, being several of one player, are skipped
+     * (8.6.1.1).
      *
      * @param list<QueuedEffect> $opened
      */
     private function opening(GameState $state, array $opened): GameState
     {
         $resolution = $state->resolution;
-        if (1 === count($opened)) {
-            return StateResolution::replaced($state, $resolution->queued($opened[0]));
-        }
-        foreach ($opened as $queued) {
-            $resolution = $resolution->noting(EffectOutcome::skipped(
-                $queued,
-                EffectOutcome::CAUSE_ENGINE,
-                self::ORDER,
+        foreach ([0, 1] as $seat) {
+            $mine = array_values(array_filter(
+                $opened,
+                static fn (QueuedEffect $queued): bool => $queued->seat === $seat,
             ));
+            foreach ($mine as $queued) {
+                $resolution = 1 === count($mine)
+                    ? $resolution->queued($queued)
+                    : $resolution->noting(EffectOutcome::skipped($queued, EffectOutcome::CAUSE_ENGINE, self::ORDER));
+            }
         }
 
-        return StateResolution::replaced($state, $resolution);
+        return [] === $opened ? $state : StateResolution::replaced($state, $resolution);
     }
 
     /** 2.7.3, 10.2.3.1 — the Event `$cardId`, now in `$seat`'s trash, activates its `[Principale]` effect. */

@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Tests\Plugin\OnePieceCardGame\Game\Resolve;
 
 use App\Plugin\OnePieceCardGame\Game\Card\ArtefactFiles;
+use App\Plugin\OnePieceCardGame\Game\Effect\Readers;
 use App\Plugin\OnePieceCardGame\Game\LiveGame;
+use App\Plugin\OnePieceCardGame\Game\Play\PlayedEvents;
 use App\Plugin\OnePieceCardGame\Game\Play\PlayEffects;
 use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
 use App\Plugin\OnePieceCardGame\Game\State\BattleStep;
@@ -134,7 +136,10 @@ final class EventPlayedByEffectTest extends TestCase
         self::assertNotNull($battle);
         $countering = $asked->state->withBattle($battle->withStep(BattleStep::Counter));
 
-        $played = (new PlayEffects(new ArtefactFiles()))->playedByEffect($countering, 1, $gaHa);
+        $texts = new ArtefactFiles();
+        $cards = SetupGames::corpus();
+        $events = new PlayedEvents($texts, $cards, Readers::of($cards, $texts)->filters);
+        $played = (new PlayEffects($texts, $events))->playedByEffect($countering, 1, $gaHa);
 
         $outcomes = array_map(
             static fn (EffectOutcome $outcome): array => [$outcome->number, $outcome->status, $outcome->missing],

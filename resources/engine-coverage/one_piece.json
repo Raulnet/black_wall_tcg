@@ -10,15 +10,15 @@
         "cards": 95,
         "byState": {
             "sans_effet": 3,
-            "jouable_en_entier": 82,
-            "partielle": 5,
+            "jouable_en_entier": 84,
+            "partielle": 3,
             "non_executee": 5
         },
         "copies": 306,
         "copiesByState": {
             "sans_effet": 9,
-            "jouable_en_entier": 268,
-            "partielle": 15,
+            "jouable_en_entier": 273,
+            "partielle": 10,
             "non_executee": 14
         }
     },
@@ -43,15 +43,15 @@
             "cards": 64,
             "byState": {
                 "sans_effet": 0,
-                "jouable_en_entier": 58,
-                "partielle": 3,
+                "jouable_en_entier": 60,
+                "partielle": 1,
                 "non_executee": 3
             },
             "copies": 204,
             "copiesByState": {
                 "sans_effet": 0,
-                "jouable_en_entier": 183,
-                "partielle": 9,
+                "jouable_en_entier": 188,
+                "partielle": 4,
                 "non_executee": 12
             }
         }
@@ -61,15 +61,15 @@
             "cards": 17,
             "byState": {
                 "sans_effet": 0,
-                "jouable_en_entier": 16,
-                "partielle": 1,
+                "jouable_en_entier": 17,
+                "partielle": 0,
                 "non_executee": 0
             },
             "copies": 51,
             "copiesByState": {
                 "sans_effet": 0,
-                "jouable_en_entier": 47,
-                "partielle": 4,
+                "jouable_en_entier": 51,
+                "partielle": 0,
                 "non_executee": 0
             }
         },
@@ -109,15 +109,15 @@
             "cards": 16,
             "byState": {
                 "sans_effet": 0,
-                "jouable_en_entier": 14,
-                "partielle": 1,
+                "jouable_en_entier": 15,
+                "partielle": 0,
                 "non_executee": 1
             },
             "copies": 51,
             "copiesByState": {
                 "sans_effet": 0,
-                "jouable_en_entier": 46,
-                "partielle": 1,
+                "jouable_en_entier": 47,
+                "partielle": 0,
                 "non_executee": 4
             }
         },
@@ -426,21 +426,10 @@
             }
         },
         "OP09-093": {
-            "state": "partielle",
+            "state": "jouable_en_entier",
             "effects": 2,
-            "executable": 1,
-            "remainders": [
-                {
-                    "effect": "t1",
-                    "section": "text",
-                    "windows": [
-                        "activate_main"
-                    ],
-                    "cause": "moteur",
-                    "missing": "portée d'un « si » au-delà de la clause suivante (4.10.2)",
-                    "node": "t1.i0"
-                }
-            ],
+            "executable": 2,
+            "remainders": [],
             "decks": {
                 "black_teach_sabotee_yp_11_08_2026": 4
             }
@@ -500,21 +489,10 @@
             }
         },
         "OP12-081": {
-            "state": "partielle",
+            "state": "jouable_en_entier",
             "effects": 2,
-            "executable": 1,
-            "remainders": [
-                {
-                    "effect": "t1",
-                    "section": "text",
-                    "windows": [
-                        "when"
-                    ],
-                    "cause": "moteur",
-                    "missing": "champ `operator`, `operands` d'un événement de fenêtre",
-                    "node": "t1.w0"
-                }
-            ],
+            "executable": 2,
+            "remainders": [],
             "decks": {
                 "koala_hand_cream_11_10_2026": 1
             }

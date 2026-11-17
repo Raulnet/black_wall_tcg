@@ -37,7 +37,9 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * - **The card is « jouée »** (3.7.3, 3.8.3): placed by `Play/Placement`, the writing the action of the Main phase
  *   shares — active, or rested when the instruction says so (3.7.5); with its turn of arrival (3.7.4: it does not
  *   attack this turn, unless [Initiative]); its `[Jouée]` effects open (10.2.6.1: « quand la carte est jouée », with
- *   no distinction of how) and resolve once the effect that played it is resolved (8.6.3).
+ *   no distinction of how) and resolve once the effect that played it is resolved (8.6.3). A Character placed carries
+ *   its CAUSE to `Placement`: the number of the card of the effect resolving (8.1.1), which « … plays a Character
+ *   using a Character's effect » reads by its printed category (`Play/PlayedEvents`).
  * - **The limit** (3.7.6.1): at five Characters, the player who chose to play it discards one first — the
  *   `discard_character` request the action poses; `waiting()` says the instruction is not done yet, and the executor
  *   applies it again once the discard is made.
@@ -100,10 +102,11 @@ final readonly class PlayByEffect
         }
         $seat = $current->effect->seat;
         $arrives = 'rested' === $instruction->string('state') ? Orientation::Rested : Orientation::Active;
+        $cause = $current->effect->number; // 8.1.1: the card whose text induces the effect that plays it
         foreach ($ids as $id) {
             $category = $this->category(self::located($state, $seat, $id, $from));
             if (OnePieceCardCategory::Character === $category) {
-                $state = $this->placement->character($state, $seat, $id, $from, $arrives);
+                $state = $this->placement->character($state, $seat, $id, $from, $arrives, $cause);
             } elseif (OnePieceCardCategory::Stage === $category) {
                 $state = $this->placement->stage($state, $seat, $id, $from, $arrives);
             } elseif (OnePieceCardCategory::Event === $category && null !== $from) {

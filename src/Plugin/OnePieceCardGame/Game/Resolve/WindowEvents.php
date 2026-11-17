@@ -9,6 +9,7 @@ use App\Plugin\OnePieceCardGame\Game\Card\Node;
 use App\Plugin\OnePieceCardGame\Game\Draft;
 use App\Plugin\OnePieceCardGame\Game\Effect\CurrentKeywords;
 use App\Plugin\OnePieceCardGame\Game\Effect\EffectKeyword;
+use App\Plugin\OnePieceCardGame\Game\Play\PlayedEvents;
 use App\Plugin\OnePieceCardGame\Game\State\CardInstance;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
@@ -35,7 +36,15 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *   effect can be activated when your opponent attacks » — the « quand vous vous faites attaquer » of 7.1.1.3, the
  *   moment of [Attaque adverse] (10.2.16.1: an attack declared by the opponent, once the attacker's effects are
  *   activated); opened on the attacked seat's field with its `on_opponents_attack` windows, by
- *   `Battle/BattleEffects::whenAttacking()`, any attack of the opponent's — the attacker and the target are not read.
+ *   `Battle/BattleEffects::whenAttacking()`, any attack of the opponent's — the attacker and the target are not read;
+ * - **your opponent plays a Character** (verb `play`, 3.7.3): « when your opponent plays a Character with a base cost
+ *   of 8 or more », opened by `Play/Placement` — the one place a card is placed — and read by `Play/PlayedEvents`,
+ *   the cause of the play included (« using a Character's effect », `Cause.of`).
+ *
+ * <a id="deux-evenements"></a>
+ * **Two events linked by `or`** (`operator`, `operands`, schema 1.7): « … when your opponent plays X, or when your
+ * opponent plays Y » is ONE window that either event opens (`operands()`); both of the `play` kind are read, any other
+ * mix is a gap. Both holding for one card placed is one event, one activation (8.1.3.1).
  *
  * <a id="peut-etre-active"></a>
  * **« This effect can be activated when … »** (« Peut être activé quand … », a window declared in a sentence of its
@@ -62,7 +71,7 @@ final readonly class WindowEvents
     {
     }
 
-    /** The event of the effect's `when` window, when it is the one of `$kind` (`ko`, `attacks`), or null. */
+    /** The event of the effect's `when` window, when it is the one of `$kind` (`ko`, `attacks`, `play`), or null. */
     public static function event(CompiledEffect $effect, string $kind): ?Node
     {
         if (CompiledEffect::TEXT !== $effect->section) {
@@ -114,6 +123,9 @@ final readonly class WindowEvents
         if (null === $event || [] !== array_diff($window->filled(), ['window', 'event', 'source'])) {
             return 'fenêtre `when` sans événement lu';
         }
+        if (null !== $event->string('operator')) {
+            return self::linkedGap($event);
+        }
         $extra = array_values(array_diff($event->filled(), self::EVENT));
         if ([] !== $extra) {
             return sprintf('champ `%s` d\'un événement de fenêtre', implode('`, `', $extra));
@@ -122,6 +134,7 @@ final readonly class WindowEvents
         return match (self::kind($event)) {
             self::KO => self::knockedOutGap($event),
             self::ATTACKS => self::attacksGap($event),
+            PlayedEvents::PLAY => PlayedEvents::gap($event),
             default => sprintf(
                 'fenêtre `when` sur l\'événement `%s`',
                 $event->string('verb') ?? $event->string('predicate') ?? '?',
@@ -195,13 +208,52 @@ final readonly class WindowEvents
         return false;
     }
 
+    /**
+     * The events a window waits for: the operands of an `or` (one of them opens it), or the event itself.
+     *
+     * @return list<Node>
+     */
+    public static function operands(Node $event): array
+    {
+        return 'or' === $event->string('operator') ? $event->nodes('operands') : [$event];
+    }
+
     private static function kind(Node $event): ?string
     {
+        if ('or' === $event->string('operator')) {
+            $kinds = array_values(array_unique(array_map(self::kind(...), $event->nodes('operands'))));
+
+            return [PlayedEvents::PLAY] === $kinds ? PlayedEvents::PLAY : null;
+        }
+
         return match (true) {
             'is' === $event->string('predicate') && self::KO === $event->string('verb') => self::KO,
             self::ATTACKS === $event->string('predicate') && null === $event->string('verb') => self::ATTACKS,
+            null === $event->string('predicate') && PlayedEvents::PLAY === $event->string('verb') => PlayedEvents::PLAY,
             default => null,
         };
+    }
+
+    /** [Deux événements](#deux-evenements) — `or` and nothing else, each operand a `play` event read on its own. */
+    private static function linkedGap(Node $event): ?string
+    {
+        $operands = $event->nodes('operands');
+        $plain = [] === array_diff($event->filled(), ['id', 'resolved', 'source', 'operator', 'operands']);
+        if (!$plain || 'or' !== $event->string('operator') || count($operands) < 2) {
+            return sprintf('opérateur `%s` d\'un événement de fenêtre', (string) $event->string('operator'));
+        }
+        foreach ($operands as $operand) {
+            $extra = array_values(array_diff($operand->filled(), self::EVENT));
+            if ([] !== $extra || PlayedEvents::PLAY !== self::kind($operand)) {
+                return 'événements liés par `or` d\'une autre forme que deux `play`';
+            }
+            $gap = PlayedEvents::gap($operand);
+            if (null !== $gap) {
+                return $gap;
+            }
+        }
+
+        return null;
     }
 
     private static function knockedOutGap(Node $event): ?string

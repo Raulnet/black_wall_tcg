@@ -19,6 +19,7 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * | `trash` | `exactly_n` or `up_to_n` cards `from` the player's hand: « défausser » | 10.2.14.1 |
  * | `add` | `exactly_n` or `up_to_n` cards from the TOP of the deck `to` the top of the Life, or the hand | 3.10.2 |
  * | `add` | `exactly_n` or `up_to_n` cards from the TOP of the OPPONENT's Life `to` its owner's hand | 3.10.2 |
+ * | `add` | the same, « Your opponent adds 1 card from the top of their Life cards to their hand » (`actor`) | 3.10.2 |
  * | `add` | `exactly_n` or `up_to_n` DON!! cards from the player's DON!! deck, `rested`, `active` or neither | 3.9.3 |
  * | `add` | `exactly_n` or `up_to_n` cards from the player's TRASH to their hand, filtered (`CardFilters`) | 3.5.2 |
  * | `give_don` | DON!! in a named state, to the player's Leader or a Character (`GiveDonByEffect`) | 6.5.5.1 |
@@ -34,6 +35,13 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *
  * A card taken from the top of the opponent's Life to « the owner's hand » (3.10.2: the top card) is no damage: no
  * `[Déclenchement]` is revealed (10.1.5.1 speaks of damage).
+ *
+ * <a id="l-acteur-adverse"></a>
+ * **The one `actor` an instruction of these verbs carries** (`opponentActs()`): « Your opponent adds 1 card from the
+ * top of their Life cards to their hand » — the opponent of the effect's player does the move, « their » being that
+ * opponent's. It is the move above, the actor named: what moves is the TOP card (3.10.2, « le joueur doit choisir la
+ * carte du dessus de sa Vie, sauf indication contraire »), so the opponent has nothing to choose and no request is
+ * posed. Any other actor is a gap (`EffectCheck`).
  */
 #[Draft]
 final class VerbForms
@@ -90,17 +98,32 @@ final class VerbForms
             && null === $to->string('position');
     }
 
-    /** 3.10.2 — `add` from the top of the opponent's Life to its owner's hand. */
+    /**
+     * 3.10.2 — `add` from the top of the opponent's Life to its owner's hand: « … of your opponent's Life cards to the
+     * owner's hand », or, the opponent the `actor` ([L'acteur adverse](#l-acteur-adverse)), « … of their Life cards to
+     * their hand ».
+     */
     public static function fromOpponentsLife(Node $instruction): bool
     {
         $from = $instruction->node('from');
         $to = $instruction->node('to');
+        $theirs = self::opponentActs($instruction);
+        $actor = null === $instruction->node('actor') || $theirs;
 
-        return 'add' === $instruction->string('verb')
-            && 'life_zone' === $from?->string('zone') && 'opponents' === $from->string('owner')
+        return 'add' === $instruction->string('verb') && $actor
+            && 'life_zone' === $from?->string('zone') && ($theirs ? 'their' : 'opponents') === $from->string('owner')
             && 'top' === $from->string('position')
-            && 'hand_zone' === $to?->string('zone') && 'owners' === $to->string('owner')
+            && 'hand_zone' === $to?->string('zone') && ($theirs ? 'their' : 'owners') === $to->string('owner')
             && null === $to->string('position');
+    }
+
+    /** « Your opponent … »: the `actor` of the instruction is the opponent of the effect's player, and nothing more. */
+    public static function opponentActs(Node $instruction): bool
+    {
+        $actor = $instruction->node('actor');
+
+        return null !== $actor && ['opponent_player'] === $actor->strings('categories')
+            && [] === array_diff($actor->filled(), ['id', 'resolved', 'source', 'categories']);
     }
 
     /** Whether the instruction acts on a card of the field: `FieldVerbForms`' verbs, or the predicate `gains` alone. */
@@ -159,7 +182,8 @@ final class VerbForms
                 ? null
                 : 'ajout de DON!! hors du deck DON!! du joueur');
         }
-        $extra = self::extra($instruction, [...self::INSTRUCTION, 'from', 'to']);
+        $actor = self::opponentActs($instruction) ? ['actor'] : [];
+        $extra = self::extra($instruction, [...self::INSTRUCTION, 'from', 'to', ...$actor]);
         if (null !== $extra) {
             return $extra;
         }

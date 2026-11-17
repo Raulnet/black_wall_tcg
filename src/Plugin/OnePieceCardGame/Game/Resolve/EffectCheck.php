@@ -27,8 +27,10 @@ use App\Plugin\OnePieceCardGame\Game\Draft;
  * a « puis » one. Beyond that clause the rulebook is read two ways (does the next « puis » apply?): an effect whose
  * condition has more than one clause after it is a gap, named, until the question is settled — UNLESS every clause
  * beyond designates only by an anaphora what a blocked clause designated (« If …, look at 3 cards … and add up to 1
- * card to your hand. Then, place the rest at the bottom … »: the rest of no card looked at is no card). Both readings
- * then give the same state, and the engine, which blocks the rest, writes it (`moot()`).
+ * card to your hand. Then, place the rest at the bottom … »: the rest of no card looked at is no card; « … negate the
+ * effect of up to 1 of your opponent's Characters and that Character cannot attack … »: « that Character », the actor
+ * of the prohibition, is the Character the blocked « Then » clause did not designate). Both readings then give the
+ * same state, and the engine, which blocks the rest, writes it (`moot()`).
  *
  * <a id="la-duree-partagee"></a>
  * **A duration printed once after « … and … »** (« negate the effect of up to 1 … and that Character cannot attack
@@ -245,7 +247,7 @@ final readonly class EffectCheck
     {
         $blocked = [];
         foreach (array_slice($instructions, $index) as $offset => $instruction) {
-            $referent = $instruction->node('target')?->string('refersTo');
+            $referent = self::referent($instruction);
             if ($offset > 1 && !in_array($referent, $blocked, true)) {
                 return false;
             }
@@ -253,6 +255,15 @@ final readonly class EffectCheck
         }
 
         return true;
+    }
+
+    /**
+     * The selector an anaphora of `$instruction` refers to: its target's, or the actor's of a prohibition (« that
+     * Character cannot attack », the actor designating what an earlier instruction designated — `Verbs::selector()`).
+     */
+    private static function referent(Node $instruction): ?string
+    {
+        return $instruction->node(Prohibitions::handles($instruction) ? 'actor' : 'target')?->string('refersTo');
     }
 
     /**
@@ -264,7 +275,7 @@ final readonly class EffectCheck
      */
     private static function referentGap(Node $instruction, array $earlier): ?Gap
     {
-        $referent = $instruction->node('target')?->string('refersTo');
+        $referent = self::referent($instruction);
 
         return null === $referent || in_array($referent, $earlier, true)
             ? null
@@ -353,8 +364,8 @@ final readonly class EffectCheck
             return (null === $condition ? null : $this->conditions->gap($condition))
                 ?? (null === $form ? null : Gap::engine($form, $id));
         }
-        if (null !== $instruction->node('actor')) {
-            return Gap::engine('acteur d\'une instruction', $id);
+        if (null !== $instruction->node('actor') && !VerbForms::fromOpponentsLife($instruction)) {
+            return Gap::engine('acteur d\'une instruction', $id); // VerbForms#l-acteur-adverse: the one actor read
         }
         $predicate = $instruction->string('predicate');
         $verb = $instruction->string('verb');

@@ -256,8 +256,9 @@ final class SecondSliceTest extends TestCase
     /**
      * OP09-093 « … negate the effect of up to 1 of your opponent's Characters and that Character cannot attack until
      * the end of your opponent's next turn. »: the duration printed once after « and » is carried by both instructions
-     * since E4/5.1.3 (decided by Fable) — the `ast` gap this test pinned is gone; what is left is the engine's, the
-     * reach of the « si » of its first clause (4.10.2).
+     * since E4/5.1.3 (decided by Fable) — the `ast` gap this test pinned is gone; and since fiche 3.6.11 (second
+     * slice), the reach of the « si » of its first clause (4.10.2) is moot: « that Character », the actor of the
+     * prohibition, is an anaphora of the Character the « Then » clause designates (`ThatCharacterTest`) — no gap.
      */
     public function test_a_duration_printed_once_after_and_is_no_gap_any_more(): void
     {
@@ -268,8 +269,7 @@ final class SecondSliceTest extends TestCase
             static fn ($instruction): ?string => $instruction->string('duration'),
             array_slice($effect->instructions(), 1),
         ));
-        self::assertSame([EffectOutcome::CAUSE_ENGINE, 't1.i0'], [$gap?->cause, $gap?->node]);
-        self::assertStringNotContainsString('durée', (string) $gap?->missing);
+        self::assertNull($gap);
     }
 
     /**

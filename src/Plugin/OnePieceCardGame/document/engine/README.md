@@ -468,7 +468,11 @@ jouer une carte en N gestes écrit **un** fait.
 **Placer une carte jouée** (`Play/Placement`, `3.7.3`, `3.8.3`) est la seule écriture que l'action de jouer et
 l'instruction `play` d'un effet partagent ([Jouer par un effet](#play-par-effet)) : la carte arrive d'une zone de son
 siège ou d'aucune zone, redressée ou épuisée, avec son tour d'arrivée (`3.7.4`) ; à cinq Personnages, la demande
-`discard_character` passe avant (`3.7.6.1`) ; un Lieu remplace celui en place (`3.8.5.1`) ; puis ses `[Jouée]` s'ouvrent.
+`discard_character` passe avant (`3.7.6.1`) ; un Lieu remplace celui en place (`3.8.5.1`) ; puis ses `[Jouée]` s'ouvrent,
+et avec eux les fenêtres `when` des cartes en jeu qui attendent qu'un Personnage soit joué ([Le K.O. et les fenêtres
+qu'il ouvre](#quand-un-personnage-est-joue)). La **cause** suit le placement sans rien écrire dans l'état : le numéro de
+la carte dont l'effet joue la carte (`Resolve/PlayByEffect` connaît l'effet qui se résout), aucune pour l'action de
+`6.5.3`.
 
 <a id="la-demande-pay"></a>
 
@@ -852,7 +856,8 @@ repose sa demande qu'une fois la file vide.
 
 **Une instruction après l'autre**, dans l'ordre imprimé : son « si » se lit sur l'état au moment où sa clause arrive
 (`4.10.1` ; échoué, il bloque sa clause et la suivante, « puis » comprise, `4.10.2` ; au-delà, la portée n'est lue
-que quand chaque clause suivante ne désigne, par anaphore, que ce qu'une clause bloquée aurait désigné — les deux
+que quand chaque clause suivante ne désigne, par anaphore — de sa cible, ou de l'acteur d'une interdiction —, que ce
+qu'une clause bloquée aurait désigné — les deux
 lectures rendent alors le même état, [plus bas](#questions-de-regle-ouvertes)) ; « vous pouvez » est une demande
 `choice` au joueur de l'effet (« Appliquer cet effet », « Ne pas activer cet effet », `8.1.2`) ; ce que l'instruction
 désigne est une demande `target` quand il y a un choix (`8.4.4`, « jusqu'à » de 0 à n, `4.8.1`), pris sans demande quand
@@ -874,10 +879,12 @@ your [Buggy] gains … », aucune catégorie) se lit `card`, les cartes de ce no
 ([ADR 0256](../../../../../docs/adr/0256-une-carte-one-piece-designee-par-son-seul-nom-se-lit-sur-le-terrain.md)) —, et `don_card` pour
 `rest` et `set_active` (les DON!! du siège dans la zone de Coût, interchangeables, `3.9.2` ; une DON!! donnée n'est ni
 redressée ni épuisée, `4.4.2`, et n'est pas désignée). Combien : `exactly_n` — autant que possible (`8.4.4.1`),
-`up_to_n` — de 0 à n, `all` — toutes, sans choix ; une anaphore (`pronoun`, `refersTo`) reprend ce qu'une instruction
-précédente du même effet a désigné, et une anaphore vers autre chose est un manque. Aucune carte légale n'est pas un saut
+`up_to_n` — de 0 à n, `all` — toutes, sans choix ; une anaphore (`pronoun`, ou un démonstratif « that Character »,
+`refersTo`) reprend ce qu'une instruction précédente du même effet a désigné, et une anaphore vers autre chose est un
+manque. Aucune carte légale n'est pas un saut
 (`1.3.2`) ; une désignation à un seul résultat ne pose pas de demande. **Qui choisit** : le joueur de l'effet ; une
-instruction qui porte un `actor` reste un manque, sauf l'acteur d'une interdiction d'attaquer ([Interdire](#interdire)).
+instruction qui porte un `actor` reste un manque, sauf l'acteur d'une interdiction d'attaquer ([Interdire](#interdire))
+et l'adversaire qui ajoute le dessus de sa Vie à sa main ([plus bas](#ajouter-depuis-la-defausse)).
 
 <a id="filtres"></a>
 
@@ -916,7 +923,9 @@ Tout autre filtre, tout autre mot-clef, fait sauter l'effet, cause `moteur`, « 
 main ; la Défausse est une zone ouverte, le joueur choisit (une demande `target`) parmi les cartes que le sélecteur y
 désigne — sa catégorie imprimée et ses filtres, par [la même lecture](#filtres) —, chacune à sa main dans l'ordre choisi.
 **Les autres `add`** : du dessus du deck au dessus de la Vie ou à la main ; du dessus de la Vie **adverse** à la main de
-son propriétaire (`3.10.2`, la carte du dessus ; aucun dégât, donc aucun `[Déclenchement]`, `10.1.5.1`) ; une DON!! du
+son propriétaire (`3.10.2`, la carte du dessus ; aucun dégât, donc aucun `[Déclenchement]`, `10.1.5.1`) — écrit aussi
+« Your opponent adds 1 card from the top of their Life cards to their hand », l'`actor` étant l'adversaire : il n'a rien
+à choisir (la carte du dessus), aucune demande ne lui est posée ; une DON!! du
 deck DON!! à la zone de Coût, redressée sans état imprimé ou « as active », épuisée « rested » (`3.9.3`).
 
 <a id="activer-un-effet"></a>
@@ -1036,6 +1045,26 @@ sujet `this`, un auteur de la cause — s'ouvre et est sautée, nommée.
 attaque de l'adversaire. Elle s'ouvre avant l'étape de Blocage (`7.1.1.3`, puis `7.1.2`) : un `[Bloqueur]` qu'elle
 donne « during this turn » sert au blocage de cette attaque-là. « This effect **can** be activated when … » est une action
 facultative de son joueur, demandée à chaque événement ([Qui décide de payer](#action-facultative)).
+
+<a id="quand-un-personnage-est-joue"></a>
+
+**« … when your opponent plays a Character … »** (`3.7.3`, `8.1.3.1.1`, `Play/PlayedEvents`) : une carte Personnage est
+« jouée » quand elle est placée dans la zone de Personnage, si bien que l'événement se produit au seul endroit où une
+carte est placée (`Play/Placement`), que l'action de jouer et le `play` d'un effet partagent ; il ouvre les fenêtres
+`when` des cartes **en jeu** — Leader, Personnages et Lieu des deux sièges, la carte jouée à part — dont l'événement est
+ce jeu. Se lisent : le sujet, le joueur adverse de la carte qui attend (« your opponent plays » ; « you play » est un
+manque : rien ne dit si la carte jouée ouvre sa propre fenêtre) ; l'objet, un Personnage, ses filtres jugés sur la carte
+posée par [la seule lecture des filtres](#filtres) — « with a base cost of 8 or more » sur le coût **de base**
+(`CurrentCost::base()`, `4.9.2`), jamais le coût courant ni le coût payé, et une carte jouée par un effet ne paie rien ;
+la **cause** (`Cause.of`, « using a Character's effect ») : l'effet d'une carte dont la **catégorie imprimée** est celle
+nommée (`2.2.2` ; `8.1.1` : un effet est un ordre induit par le texte d'une carte) — un Personnage sur le terrain, le
+`[Déclenchement]` d'une carte Personnage tenue dans aucune zone (`10.1.5.3`), l'`[En cas de KO]` d'un Personnage dans la
+Défausse (`10.2.17.2`) ; ni un Événement, ni un Leader, ni l'action de jouer depuis la main, qui n'a pas de cause. Un
+effet qui joue une carte la place du côté de son joueur (`Resolve/PlayByEffect`) : la carte dont l'effet joue est celle
+du joueur qui joue. **Deux événements liés par `or`** (`WindowEvents::operands()`) ouvrent la fenêtre l'un ou l'autre ;
+tenus tous deux pour la même carte, elle s'ouvre **une fois** (`8.1.3.1` : un événement, une activation). Ces effets
+rejoignent la file siège par siège, ceux du joueur actif résolus d'abord (`8.6.1`) — le `[Jouée]` de la carte jouée par
+son joueur au tour actif avant la fenêtre adverse.
 
 **Ce qui n'est pas un K.O.** (`10.2.1.3`) : un Personnage défaussé au sixième (`3.7.6.1`), renvoyé en main ou au deck,
 défaussé par un coût ou par toute autre instruction ne passe pas par `KnockOut` et n'ouvre aucune de ces fenêtres.

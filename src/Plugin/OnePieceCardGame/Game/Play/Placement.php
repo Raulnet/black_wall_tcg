@@ -29,8 +29,11 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *   `discard_character` request is posed, about it; `discarded()` is that rule processing (3.7.6.1.1: no effect
  *   applies to it, it is no K.O.), and the card is placed after it.
  * - **A Stage** (3.8.5.1): the Stage in place, if any, goes to the trash, then the new one is placed.
- * - **Its windows** (10.2.6.1): once placed, its `[Jouée]` effects open (`PlayEffects::played()`) — « quand la carte
- *   est jouée », however it was played.
+ * - **Its windows** (10.2.6.1, 8.1.3.1.1): once placed, its `[Jouée]` effects open (`PlayEffects::played()`) — « quand
+ *   la carte est jouée », however it was played —, and the `when` windows of the cards in play that wait for a card
+ *   played (`PlayedEvents`). The CAUSE travels with the placing: the number of the card whose effect plays it (a
+ *   `play` instruction, `Resolve/PlayByEffect`, which knows the effect resolving), null for the action of 6.5.3;
+ *   nothing of it is kept in the state, the event being judged when it happens.
  */
 #[Draft]
 final readonly class Placement
@@ -46,9 +49,10 @@ final readonly class Placement
         string $cardId,
         ?ZoneKind $from,
         Orientation $arrives = Orientation::Active,
+        ?string $cause = null,
     ): GameState {
         if ($state->seat($seat)->zone(ZoneKind::Character)->count() < 5) {
-            return $this->placed($state, $seat, $cardId, $from, ZoneKind::Character, $arrives);
+            return $this->placed($state, $seat, $cardId, $from, ZoneKind::Character, $arrives, $cause);
         }
 
         return $state->withPending(new PendingRequest($seat, RequestKind::DiscardCharacter, [$cardId]));
@@ -76,7 +80,10 @@ final readonly class Placement
         return MoveCard::inGame($state, $seat, $cardId, ZoneKind::Character, ZoneKind::Trash);
     }
 
-    /** The card lands in `$zone` — from a zone of the seat, or from no zone — and its `[Jouée]` windows open. */
+    /**
+     * The card lands in `$zone` — from a zone of the seat, or from no zone — and its windows open, `$cause` the number
+     * of the card whose effect played it (null: the action of 6.5.3).
+     */
     public function placed(
         GameState $state,
         int $seat,
@@ -84,17 +91,18 @@ final readonly class Placement
         ?ZoneKind $from,
         ZoneKind $zone,
         Orientation $arrives = Orientation::Active,
+        ?string $cause = null,
     ): GameState {
         if (null !== $from) {
             $side = MoveCard::to($state->seat($seat), $cardId, $from, $zone, $state->turn, $arrives);
 
-            return $this->effects->played($state->withSeat($side), $seat, $cardId);
+            return $this->effects->played($state->withSeat($side), $seat, $cardId, $cause);
         }
         $card = self::outside($state, $cardId);
         $state = NoZone::released($state, $cardId);
         $side = MoveCard::landed($state->seat($seat), $card, $zone, $state->turn, $arrives);
 
-        return $this->effects->played($state->withSeat($side), $seat, $cardId);
+        return $this->effects->played($state->withSeat($side), $seat, $cardId, $cause);
     }
 
     private static function outside(GameState $state, string $cardId): CardInstance

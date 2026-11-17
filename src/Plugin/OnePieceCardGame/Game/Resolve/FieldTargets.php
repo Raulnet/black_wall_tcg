@@ -28,7 +28,7 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * so « cards » of the hand are not read), `don_card` (the seat's own DON!! of the cost area — a DON!! given is
  * neither active nor rested, 4.4.2, and is not designated). A NAME alone — « Up to 1 of your [Buggy] gains … », no
  * category — is read as `card`: the three areas, the cards of that name (2.1.2, ADR 0256, `CardFilters::nameOnly()`).
- * An anaphora (`pronoun` with `refersTo`) designates
+ * An anaphora (`pronoun` with `refersTo`, or a demonstrative « that Character ») designates
  * what the selector it names designated earlier in the same resolution, still on the field.
  *
  * <a id="combien"></a>
@@ -60,8 +60,7 @@ final readonly class FieldTargets
     public static function gap(Node $target, string $verb): ?string
     {
         if (null !== $target->string('refersTo')) {
-            return ['pronoun'] === $target->strings('categories')
-                && [] === array_diff($target->filled(), ['id', 'resolved', 'source', 'categories', 'refersTo'])
+            return self::anaphora($target)
                 ? null
                 : sprintf('anaphore `%s` sur `%s`', implode('`, `', $target->strings('categories')), $verb);
         }
@@ -86,6 +85,22 @@ final readonly class FieldTargets
         }
 
         return self::quantityGap($target, $verb);
+    }
+
+    /**
+     * An anaphora read: a pronoun (« it », « them »), or a demonstrative of a category of the field (« that
+     * Character », `owner: demonstrative`) — both designate what the selector they name designated, nothing they
+     * would filter.
+     */
+    private static function anaphora(Node $target): bool
+    {
+        $read = ['id', 'resolved', 'source', 'categories', 'refersTo'];
+        if ('demonstrative' === $target->string('owner')) {
+            return isset(self::CATEGORIES[self::category($target)])
+                && [] === array_diff($target->filled(), [...$read, 'owner']);
+        }
+
+        return ['pronoun'] === $target->strings('categories') && [] === array_diff($target->filled(), $read);
     }
 
     /** The cards (or DON!!) `$target` may designate now for the effect resolving: what to choose from. */

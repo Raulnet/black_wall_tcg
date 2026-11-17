@@ -51,6 +51,7 @@ use App\Plugin\OnePieceCardGame\Game\Play\Placement;
 use App\Plugin\OnePieceCardGame\Game\Play\PlayableCards;
 use App\Plugin\OnePieceCardGame\Game\Play\PlayApplier;
 use App\Plugin\OnePieceCardGame\Game\Play\PlayCardSource;
+use App\Plugin\OnePieceCardGame\Game\Play\PlayedEvents;
 use App\Plugin\OnePieceCardGame\Game\Play\PlayEffects;
 use App\Plugin\OnePieceCardGame\Game\Procedure\Advance;
 use App\Plugin\OnePieceCardGame\Game\Request\LegalActionSource;
@@ -119,13 +120,14 @@ final class DraftRules
         [$values, $events, $choices] = self::defence($cards, $texts, $readers, $activated, $plan);
         $mains = new EventMainCost($texts, $cards, $readers->cost, $activated, $plan);
         $stage = new CostStage($resolving, $events, $mains);
+        $played = new PlayEffects($texts, new PlayedEvents($texts, $cards, $readers->filters));
 
         return new Referee(
             new ComposedFactApplier(
                 new SetupApplier(),
                 new TurnApplier(),
                 new GiveDonApplier(),
-                self::playing($playable, $readers->cost, new PlayEffects($texts), $mains, $costs),
+                self::playing($playable, $readers->cost, $played, $mains, $costs),
                 new BattleApplier($rights),
                 new ConcessionApplier(),
                 self::effectAnswers($resolving, $stage, $costs, $readers),
