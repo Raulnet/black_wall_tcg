@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**226 ADR.**
+**227 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -232,3 +232,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0223](0223-le-moteur-one-piece-commence-en-draft-sur-les-decks-en-place-pendant-que-l-ast-se-termine.md) | 2026-11-17 | acceptée | Le moteur One Piece commence en Draft, sur les decks en place, pendant que l'AST se termine |
 | [0224](0224-le-moteur-one-piece-n-enregistre-pas-un-mouvement-de-don-le-fait-enregistre-est-le-jeu-avec-son-paiement.md) | 2026-11-17 | acceptée | Le moteur One Piece n'enregistre pas un mouvement de DON!! : le fait enregistré est le jeu avec son paiement |
 | [0250](0250-e5-one-piece-s-ouvre-en-draft-un-moteur-en-memoire-sur-les-quatre-decks-en-place.md) | 2026-11-17 | acceptée | E5 de One Piece s'ouvre en Draft : un moteur en mémoire, sur les quatre decks en place |
+| [0251](0251-le-cout-don-x-d-un-effet-automatique-one-piece-est-facultatif.md) | 2026-11-17 | acceptée | Le coût `DON!! −X` d'un effet automatique de One Piece est facultatif |
