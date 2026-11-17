@@ -7,8 +7,8 @@ namespace App\Plugin\OnePieceCardGame\Game\Battle;
 use App\Plugin\OnePieceCardGame\Game\Draft;
 use App\Plugin\OnePieceCardGame\Game\Effect\CurrentKeywords;
 use App\Plugin\OnePieceCardGame\Game\Effect\EffectKeyword;
-use App\Plugin\OnePieceCardGame\Game\Move\MoveCard;
 use App\Plugin\OnePieceCardGame\Game\Procedure\Procedure;
+use App\Plugin\OnePieceCardGame\Game\Resolve\KnockOut;
 use App\Plugin\OnePieceCardGame\Game\State\Battle;
 use App\Plugin\OnePieceCardGame\Game\State\BattleStep;
 use App\Plugin\OnePieceCardGame\Game\State\CardInstance;
@@ -22,8 +22,9 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * - **Attacker ≥ attacked** (7.1.4.1), the battle is won:
  *   - on a **Leader** (7.1.4.1.1), one damage is dealt to it (`LeaderDamage`): the top card of its Life goes to its
  *     hand, or — no Life left — the event is kept for the rule processing (9.2.1.1, `End/RuleProcessing`);
- *   - on a **Character** (7.1.4.1.2), it is K.O. (10.2.1.2): placed in its owner's trash by `Move/MoveCard`, whose
- *     DON!! come back to the cost area rested (6.5.5.4).
+ *   - on a **Character** (7.1.4.1.2), it is K.O. (10.2.1.2): placed in its owner's trash by `Resolve/KnockOut`, whose
+ *     DON!! come back to the cost area rested (6.5.5.4), and which opens the windows the K.O. satisfies — its
+ *     `[En cas de KO]`, the « when … is K.O.'d » of the cards in play —, resolved before the End (8.6.2, 7.1.5).
  * - **Attacker < attacked** (7.1.4.2): nothing happens.
  *
  * Then the battle goes to its End (7.1.5).
@@ -44,6 +45,7 @@ final readonly class DamageStep implements Procedure
         private CurrentPower $power,
         private LeaderDamage $damage,
         private CurrentKeywords $keywords,
+        private KnockOut $knockOut,
     ) {
     }
 
@@ -73,7 +75,7 @@ final readonly class DamageStep implements Procedure
 
             return $this->dealing($state, $battle->withDamages($double ? 2 : 1), $active);
         }
-        $knockedOut = MoveCard::inGame($state, $defender, $target->id, ZoneKind::Character, ZoneKind::Trash);
+        $knockedOut = $this->knockOut->of($state, $defender, $target->id, null);
 
         return self::end($knockedOut, $battle);
     }

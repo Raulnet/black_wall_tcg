@@ -37,7 +37,7 @@ une classe qui le porte.
 | `Game/Procedure/` | les pas que le règlement impose sans choix, et « avancer » ([La boucle](#avancer)) |
 | `Game/Chance.php` | la seule source de hasard, à la graine ([Le hasard](#hasard)) |
 | `Game/Card/` | les deux ports vers ce qu'une carte est : ce qu'elle imprime (le corpus) et ce que le compilateur a lu de son texte (les artefacts), par numéro, sans base ([Le corpus](#corpus)) |
-| `Game/Move/` | les déplacements que plusieurs règles partagent (piocher, déplacer une carte d'une zone à une autre, les DON!! qui suivent la carte) |
+| `Game/Move/` | les déplacements que plusieurs règles partagent (piocher, déplacer une carte d'une zone à une autre, les DON!! qui suivent la carte, donner des DON!! à une carte) |
 | `Game/GiveDon/` | donner des DON!!, `6.5.5` ([Donner des DON!!](#donner-des-don)) |
 | `Game/Setup/` | la mise en place, `5.2.1` ([La mise en place](#mise-en-place)) |
 | `Game/Turn/` | le tour, `6.2` → `6.6`, et ce que « premier tour » veut dire ([Le tour](#tour)) |
@@ -47,7 +47,7 @@ une classe qui le porte.
 | `Game/Coverage/` | le registre statique du moteur, carte par carte, et le rapport de ce que des parties n'ont pas exécuté ([Ce que le moteur n'exécute pas](#ce-que-le-moteur-n-execute-pas)) |
 | `Game/Battle/` | le combat en cinq étapes, `7.1`, la lecture de la puissance, le blocage, le `[Déclenchement]` et l'étape de Contre ([Le combat](#combat), [Les mots-clefs](#mots-clefs), [L'étape de Contre](#contre)) |
 | `Game/Effect/` | la valeur dérivée, la lecture des mots-clefs d'effet, les effets permanents lus et les `Count` comptés, et la composition de ces lecteurs (`Readers`) ([Les effets en cours](#effets-en-cours), [Les mots-clefs](#mots-clefs)) |
-| `Game/Resolve/` | l'exécuteur d'effets : la vérification, l'ordre de résolution, les conditions, les verbes, ce qu'un effet désigne sur le terrain, les réponses à un effet qui demande ([L'exécuteur](#executeur), [Le terrain](#terrain)) |
+| `Game/Resolve/` | l'exécuteur d'effets : la vérification, l'ordre de résolution, les conditions, les verbes, ce qu'un effet désigne sur le terrain, les réponses à un effet qui demande, le K.O. et les fenêtres qu'il ouvre ([L'exécuteur](#executeur), [Le terrain](#terrain), [Le K.O.](#en-cas-de-ko)) |
 | `Game/Cost/` | les coûts d'effet et l'activation, `8.3` et `6.5.4` : lire un coût, le payer, `[Activation : Principale]`, `[Une fois par tour]` ([Les coûts d'effet](#couts-d-effet)) |
 | `Game/End/` | le traitement des règles et ses deux défaites, `9.1`, `9.2.1`, et l'abandon, `1.2.3` ([La fin de partie](#fin-de-partie)) |
 
@@ -422,9 +422,21 @@ il ne passe jamais par le tampon de paiement.
 | règle | où | ce qui se passe |
 |---|---|---|
 | `6.5.5.1`, `6.5.5.3` | `GiveDonSource` (source de `main`) | une action par destinataire — le Leader, chaque Personnage du siège interrogé — et par nombre *n*, de 1 au nombre de ses DON!! redressées en zone de Coût : `give_don:s0-c00=3`, le destinataire désigné, *n* en valeur (E5-4). Rien hors de sa phase Principale ; rien pendant une demande `pay`, qui n'interroge pas les sources de `main` |
-| `6.5.5.1`, `4.4.2` | `GiveDonApplier`, la ligne `give_don` d'`ActionFact` | le fait `give_don` (`cards` = le destinataire, `count` = *n*) donne les *n* premières DON!! redressées dans l'ordre des identités (`3.9.2`) : chacune passe à l'état « donnée », ni redressée ni épuisée, avec son porteur. Il refuse, avec la règle, un siège qui n'est pas interrogé ou hors de sa phase Principale (`6.5.2`), un destinataire qui n'est pas son Leader ou un de ses Personnages (`6.5.5.1`), plus de DON!! que de redressées (`6.5.5.3`) |
+| `6.5.5.1`, `4.4.2` | `GiveDonApplier`, la ligne `give_don` d'`ActionFact`, `Move/GiveDons` | le fait `give_don` (`cards` = le destinataire, `count` = *n*) donne les *n* premières DON!! redressées dans l'ordre des identités (`3.9.2`) : chacune passe à l'état « donnée », ni redressée ni épuisée, avec son porteur. Il refuse, avec la règle, un siège qui n'est pas interrogé ou hors de sa phase Principale (`6.5.2`), un destinataire qui n'est pas son Leader ou un de ses Personnages (`6.5.5.1`), plus de DON!! que de redressées (`6.5.5.3`) |
 | `6.5.5.4` | `Move/DonFollowsCard::leaving(siège, carte)` | les DON!! données à une carte qui quitte sa zone vont en zone de Coût, épuisées |
 | `6.2.3`, `6.2.4` | `Turn/RefreshPhase` | à la Recharge de leur propriétaire, elles reviennent épuisées, puis se redressent ([Le tour](#tour)) |
+
+<a id="donner-par-un-effet"></a>
+
+**Donner par un effet n'est pas l'action de `6.5.5`** : « Give up to 1 rested DON!! card to your Leader or 1 of your
+Characters » est une instruction `give_don`, qui s'applique pendant que son effet se résout, sans fait à elle
+(`Resolve/GiveDonByEffect`). Elle donne les DON!! de la zone de Coût dans l'état que son sélecteur nomme — épuisées ici —
+à la carte que son `recipient` désigne, son Leader ou un de ses Personnages. **Le déplacement est le même** :
+`Move/GiveDons`, « donner *n* DON!! d'un état donné à telle carte », la seule écriture que l'action et l'effet partagent.
+Deux désignations, dans l'ordre imprimé, chacune une demande `target` au joueur de l'effet quand il y a un choix :
+combien de DON!! (« jusqu'à »), puis, une au moins prise, le destinataire ; un destinataire qui n'est plus sur le terrain
+ne reçoit rien (`1.3.2`). Données, elles comptent pour la puissance pendant le tour de leur propriétaire (`6.5.5.2`),
+suivent la carte qui quitte le terrain (`6.5.5.4`) et reviennent à la Recharge (`6.2.3`) comme les autres.
 
 <a id="les-don-suivent-la-carte"></a>
 
@@ -493,7 +505,7 @@ disparaît à sa fin ; pendant qu'il existe, `Turn/MainRequest` ne pose pas `mai
 | `7.1.1.3`, `7.1.1.4` | `AttackStep` (procédure), `BattleEffects::whenAttacking()` | les effets `[En attaquant]` de l'attaquant puis `[Attaque adverse]` du joueur attaqué entrent dans la file de l'exécuteur ([Les effets d'une attaque](#effets-d-attaque)), puis l'étape de Blocage, qui lit la garde `7.1.1.4` une fois ces effets résolus |
 | `7.1.2` | `BlockStep` (procédure), `BlockSource`, `BlockApplier` | la demande `block` au joueur attaqué **seulement si une carte peut bloquer** (`DefenderChoices::blockers()`, [Le blocage](#blocage)) ; le fait `block` épuise le bloqueur, qui devient la cible, ou ne désigne rien ; puis l'étape de Contre |
 | `7.1.3` | `CounterStep` (procédure), `CounterSource`, `CounterApplier` | la demande `counter` au joueur attaqué **seulement s'il a de quoi contrer** (`DefenderChoices::counters()`), reposée après chaque Contre ; sinon l'étape de Dégâts ([L'étape de Contre](#contre)) |
-| `7.1.4` | `DamageStep` (procédure), `CurrentPower` | les puissances comparées une fois ; attaquant ≥ attaquée : sur un Leader, un dégât — deux avec `[Double attaque]` —, un par passage (`LeaderDamage`, `Battle::$damages`) ; sur un Personnage, le K.O. (`10.2.1.2`) par `Move/MoveCard` vers le dessus de la Défausse, ses DON!! revenant épuisées (`6.5.5.4`) ; attaquant < attaquée : rien (`7.1.4.2`) |
+| `7.1.4` | `DamageStep` (procédure), `CurrentPower` | les puissances comparées une fois ; attaquant ≥ attaquée : sur un Leader, un dégât — deux avec `[Double attaque]` —, un par passage (`LeaderDamage`, `Battle::$damages`) ; sur un Personnage, le K.O. (`10.2.1.2`) par `Resolve/KnockOut` vers le dessus de la Défausse, ses DON!! revenant épuisées (`6.5.5.4`), ses fenêtres résolues avant la Fin du combat ([Le K.O.](#en-cas-de-ko)) ; attaquant < attaquée : rien (`7.1.4.2`) |
 | `7.1.5` | `EndOfBattle` (procédure) | la place des effets « à la fin de ce combat » (`7.1.5.2`), puis la fin des effets « pour tout le combat » du joueur actif (`7.1.5.3`) et du non actif (`7.1.5.4`) ; le combat est retiré de l'état et `main` revient (`7.1.5.5`) |
 
 <a id="deux-faits"></a>
@@ -523,7 +535,8 @@ ses effets résolus : l'attaquant ou la cible n'est plus dans la zone du Leader 
 <a id="effets-d-attaque"></a>
 
 **Les effets d'une attaque** (`7.1.1.3`, `BattleEffects::whenAttacking()`) : la cible choisie, les effets `[En attaquant]`
-de l'attaquant (fenêtre `when_attacking` de son texte, `10.2.5.1`) puis les effets `[Attaque adverse]` des cartes en jeu
+de l'attaquant (fenêtre `when_attacking` de son texte, `10.2.5.1`, et la fenêtre `when` dont l'événement est son
+attaque, [Le K.O.](#en-cas-de-ko)) puis les effets `[Attaque adverse]` des cartes en jeu
 du joueur attaqué (fenêtre `on_opponents_attack`, `10.2.16.1`) entrent dans la file de l'exécuteur, ceux du joueur actif
 d'abord (`8.6.1`) ; plusieurs effets d'un même joueur ouverts ensemble attendent la demande `order`, que le moteur
 n'écrit pas : ils sont sautés, comme ceux d'une carte jouée. Ils se résolvent avant l'étape de Blocage (`8.6.3`).
@@ -840,7 +853,8 @@ filtre se juge sur une carte, et la zone ne dit que ce qui s'y lit. `cost` et `p
 donnée, aucun effet en cours ne suit une carte qui quitte le terrain, `3.1.6`) ; `base_cost` et `base_power` sur le
 nombre imprimé ou la base qu'un effet en cours fixe (`4.9.2`) ; `state` (redressée, épuisée, `4.4.1`), sur le terrain
 seulement ; `name`, `other_than` d'un nom, `type`, `type_including` (un type qui **contient** le texte, `2.4.3.1`) sur
-la face anglaise (`2.1.2`, `2.4`) ; `attribute` (`2.5`), `color` (`2.3`) ; `has_keyword` `[Déclenchement]` hors du
+la face anglaise (`2.1.2`, `2.4`) ; `attribute` (`2.5`), `color` (`2.3`) ; une alternative (`FilterAny`, « with the <Special>
+or <Wisdom> attribute »), tenue quand l'un de ses filtres l'est ; `has_keyword` `[Déclenchement]` hors du
 terrain seulement, lu sur le texte **imprimé** (la carte a une section `trigger`, `10.1.5.1`) et non sur un mot-clef
 porté maintenant ; un nombre comparé `or_less`, `or_more` ou exactement ; chacun peut être nié. La **catégorie
 imprimée** d'une carte hors du terrain : `card`, `character_card`, `event`, `stage_card` (`2.2`). **Une puissance
@@ -854,7 +868,7 @@ Tout autre filtre, tout autre mot-clef, fait sauter l'effet, cause `moteur`, « 
 
 | instruction | règle | ce que le moteur fait |
 |---|---|---|
-| `ko` | `10.2.1.2` | le Personnage désigné va sur le dessus de la Défausse de **son propriétaire** par `Move/MoveCard::inGame()` : ses DON!! reviennent épuisées (`6.5.5.4`), ses effets en cours tombent (`3.1.6`), ses `[Une fois par tour]` sont oubliés (`10.2.13.4`) ; un K.O. par effet n'est pas un combat, et la fenêtre `[En cas de KO]` (`10.2.17`) n'est pas encore écrite |
+| `ko` | `10.2.1.2` | le Personnage désigné va sur le dessus de la Défausse de **son propriétaire** par `Resolve/KnockOut`, le seul endroit où un K.O. arrive : ses DON!! reviennent épuisées (`6.5.5.4`), ses effets en cours tombent (`3.1.6`), ses `[Une fois par tour]` sont oubliés (`10.2.13.4`), et les fenêtres qu'un K.O. satisfait s'ouvrent ([Le K.O.](#en-cas-de-ko)), la cause étant l'effet de ce siège |
 | `rest`, `set_active` | `4.4.1` | la carte ou la DON!! désignée est épuisée ou redressée ; déjà dans cet état, elle ne change pas (`1.3.2.1`) |
 | `give_modifier`, prédicat `gains` | `8.1.4.2`, `2.6.3`, `2.7.6`, `10.1` | un effet en cours par modification — la puissance ou le coût d'un montant signé, chaque mot-clef accordé —, sur les cartes désignées (identités fixées, `8.4.4`), pour sa durée ; une durée sans règle ou absente, une valeur calculée font sauter l'effet |
 
@@ -915,6 +929,50 @@ more » : « s'il y a » désigne le terrain (`3.1.2.1`), des deux sièges sans 
 **Un K.O. quitte le terrain** (`4.11.2`) : `Interference` lui oppose les interdictions et les remplacements de `leave`
 comme ceux de `ko`. **Une invalidation des effets d'une fenêtre** (« Your [On Play] effects are negated », `8.2.1.1`)
 ne concerne qu'un effet de cette fenêtre.
+
+<a id="en-cas-de-ko"></a>
+
+### Le K.O. et les fenêtres qu'il ouvre
+
+**Un seul endroit met K.O.** (`Resolve/KnockOut`, `10.2.1.2`) : le combat perdu (`7.1.4.1.2`, `Battle/DamageStep`) et
+l'instruction `ko` d'un effet y passent tous deux, si bien que les fenêtres qu'un K.O. satisfait s'ouvrent d'où qu'il
+vienne.
+
+**`[En cas de KO]`** (`10.2.17.1`, `10.2.17.2`), dans l'ordre que la règle imprime : quand la carte est mise K.O. **sur
+le terrain**, ses conditions se lisent là (`Cost/Restrictions`, la seule lecture, sur l'état d'avant le déplacement :
+`[DON!! xX]` compte les DON!! que le Personnage porte encore, `8.3.2.3`) ; remplies, l'effet est activé ; **puis** la
+carte va à la Défausse (`Move/MoveCard::inGame()`) ; **puis** l'effet entre dans la file, fenêtre `on_ko`, et se résout
+**depuis la Défausse** — l'exception que `10.2.17.2` fait à `8.1.3.1.3` : l'exécuteur le localise dans la Défausse de son
+propriétaire, comme un Événement, et ne relit pas ses conditions là où la carte ne porte plus aucune DON!!. Une condition
+qui ne tient pas sur le terrain : l'effet n'est pas activé, avec sa règle.
+
+**Quand il se résout** : comme tout effet, après l'action qui l'a ouvert (`8.6.3`) — dans un combat, après les dégâts
+(`8.6.2`) et **avant la Fin du combat** (`7.1.5`), l'exécuteur passant avant les étapes ; dans un effet, une fois cet
+effet résolu.
+
+**« When … is K.O.'d »** (`8.1.3.1.1`, `Resolve/WindowEvents`) : le même K.O. ouvre les fenêtres `when` des cartes **en
+jeu** — Leader, Personnages et Lieu des deux sièges, la carte mise K.O. à part — dont l'événement est ce K.O. : le sujet
+se lit sur le Personnage **tel qu'il était sur le terrain** (son côté, ses filtres, un mot-clef qu'il porte —
+`[Bloqueur]` —, `Effect/CurrentKeywords`), la cause quand l'artefact en écrit une (`battle`, `card_effect` et le siège
+de l'effet, `10.2.1.3`). Elles se résolvent depuis le terrain. Une fenêtre `when` que le moteur ne lit pas juste — un
+sujet `this`, un auteur de la cause — s'ouvre et est sautée, nommée.
+
+**« When this Leader attacks … »** : la fenêtre `when` dont l'événement est l'attaque de sa carte s'ouvre avec les
+`[En attaquant]` (`7.1.1.3`, `Battle/BattleEffects::whenAttacking()`), sa cible choisie lue contre l'objet de l'événement.
+
+**Ce qui n'est pas un K.O.** (`10.2.1.3`) : un Personnage défaussé au sixième (`3.7.6.1`), renvoyé en main ou au deck,
+défaussé par un coût ou par toute autre instruction ne passe pas par `KnockOut` et n'ouvre aucune de ces fenêtres.
+
+**Un K.O. qu'une carte en jeu pourrait altérer** — un remplacement « would be K.O.'d », une interdiction, un permanent
+non lu (`Interference` sur `ko` et `leave`, `4.11.2`) — : le `ko` d'un effet est alors sauté avant d'arriver, mais un
+combat met K.O. sans les lire encore ; les fenêtres qu'un tel K.O. ouvrirait sont sautées avec ce manque, pour qu'un
+K.O. qui aurait dû être remplacé n'ouvre pas `[En cas de KO]`.
+
+**Le K.O. de combat qu'une carte en jeu remplacerait ou interdirait** (`Resolve/KoProtections`, `8.1.3.4`) : un
+remplacement « If this Character would be K.O.'d, … instead » ou une interdiction « cannot be K.O.'d », sans cause ou de
+cause `battle`, dont la cible peut être le Personnage mis K.O. Le combat met K.O. quand même ; l'effet protecteur est écrit
+**sauté** dans les issues du fait (fenêtre `replacement` ou `permanent`, cause `moteur`), si bien que la trace et le
+rapport des parties le comptent et le nomment.
 
 <a id="play-par-effet"></a>
 
@@ -1114,8 +1172,8 @@ le pendant du [registre du compilateur](../ast/README.md#registre). Pour chaque 
 `Coverage/EffectReading` avec **les lecteurs de l'exécuteur** : `Resolve/EffectCheck` pour un effet automatique ou
 activé, `Effect/PermanentReading` pour un permanent, `Effect/CurrentKeywords::carried()` pour un mot-clef porté seul ; un
 remplacement n'est jamais exécutable. S'y ajoute seulement ce qu'une partie décide par l'endroit où un effet s'ouvre :
-la **fenêtre** — celles que le moteur ouvre, pour les catégories de carte qu'il ouvre (`EffectReading::OPENED`) ; toute
-autre, `[En cas de KO]` ou un événement que le compilateur nomme par son prédicat, est un manque `moteur` — et
+la **fenêtre** — celles que le moteur ouvre, pour les catégories de carte qu'il ouvre (`EffectReading::OPENED`), et une
+fenêtre `when` dont `Resolve/WindowEvents` lit l'événement ; toute autre est un manque `moteur` — et
 l'**ordre** — deux effets d'une même carte ouverts ensemble sont sautés (`8.6.1.1`). Un état par carte, vocabulaire
 fermé (`Coverage/CardState`) : `sans_effet`, `jouable_en_entier`, `partielle`, `non_executee`, et ses restes un par un
 (effet, fenêtres, cause, manque, nœud, et pour un reste `ast` le texte du nœud). Ce que la carte imprime à côté : un
@@ -1181,6 +1239,7 @@ Il sort en erreur seulement si une partie s'arrête sur un défaut du moteur.
 - les verbes du terrain, les permanents lus et les cartes exécutées : la fiche [E5/3.6](../../../../../docs/tasks/one-piece/E5-moteur/3.6-les-verbes-restants-des-decks.md#mesures) ;
 - les coûts filtrés, révélés et renvoyés, l'ajout depuis la Défausse : la fiche [E5/3.6.2](../../../../../docs/tasks/one-piece/E5-moteur/3.6.2-les-couts-d-effet-restants.md#mesures) ;
 - activer un effet, la recherche dans le deck et la taille d'une offre d'ordre : la fiche [E5/3.6.3](../../../../../docs/tasks/one-piece/E5-moteur/3.6.3-activer-un-effet-et-chercher-dans-le-deck.md#mesures) ;
+- `[En cas de KO]`, « when … is K.O.'d » et le don par effet : la fiche [E5/3.6.4](../../../../../docs/tasks/one-piece/E5-moteur/3.6.4-en-cas-de-ko-et-le-don-par-effet.md#mesures) ;
 - les demandes `counter`, les Contres, les combats qu'un Contre a retournés et les tours par partie : la fiche [E5/3.5](../../../../../docs/tasks/one-piece/E5-moteur/3.5-l-etape-de-contre.md#mesures) ;
 - le registre statique du moteur et ce que les sept paires n'ont pas exécuté : la fiche [E5/4.2](../../../../../docs/tasks/one-piece/E5-moteur/4.2-ce-qu-une-partie-n-a-pas-execute.md#mesures) ;
 - l'avancement du moteur : le [README de l'étape](../../../../../docs/tasks/one-piece/E5-moteur/README.md), jamais ici.

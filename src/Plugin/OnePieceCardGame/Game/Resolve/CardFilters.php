@@ -39,6 +39,7 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * | `color` | one of the colours printed (`OnePieceColor`) | 2.3 |
  * | `has_keyword` | `trigger` only, off the field: the card prints a `[Trigger]` (a `trigger` section) | 10.1.5 |
  *
+ * An ALTERNATIVE (`FilterAny`, « with the <Special> or <Wisdom> attribute ») holds when one of its filters does.
  * A comparison is `or_less`, `or_more`, or exactly (`equal`, or none). A filter may be `negated`. Any other filter,
  * comparator or key is a gap (`gap()`): the effect is skipped, never executed on a filter this class does not judge.
  *
@@ -84,6 +85,9 @@ final readonly class CardFilters
     /** What keeps this class from judging `$filter` on a card of `$zone` (null: the field), or null. */
     public static function gap(Node $filter, ?ZoneKind $zone = null): ?string
     {
+        if (isset($filter->data['any'])) {
+            return self::anyGap($filter, $zone);
+        }
         $name = (string) $filter->string('filter');
         $read = ['id', 'resolved', 'source', 'filter', 'comparator', 'value', 'negated'];
         $extra = array_diff($filter->filled(), $read);
@@ -102,6 +106,25 @@ final readonly class CardFilters
         return $numeric && !in_array($filter->string('comparator'), self::COMPARATORS, true)
             ? sprintf('comparateur `%s` du filtre `%s`', (string) $filter->string('comparator'), $name)
             : null;
+    }
+
+    /**
+     * A `FilterAny` (« with the <Special> or <Wisdom> attribute »): the card satisfies at least one of its filters,
+     * each read by `gap()` for the same zone.
+     */
+    private static function anyGap(Node $filter, ?ZoneKind $zone): ?string
+    {
+        if ([] !== array_diff($filter->filled(), ['any', 'resolved', 'source']) || [] === $filter->nodes('any')) {
+            return 'filtre `any`';
+        }
+        foreach ($filter->nodes('any') as $alternative) {
+            $gap = self::gap($alternative, $zone);
+            if (null !== $gap) {
+                return $gap;
+            }
+        }
+
+        return null;
     }
 
     /** @param list<string> $categories What keeps a selector of a card OUTSIDE the field from being read, or null. */
@@ -156,6 +179,14 @@ final readonly class CardFilters
 
     private function holds(GameState $state, int $seat, CardInstance $card, Node $filter): ?bool
     {
+        if (isset($filter->data['any'])) {
+            $any = array_filter(
+                $filter->nodes('any'),
+                fn (Node $alternative): bool => $this->hold($state, $seat, $card, [$alternative]),
+            );
+
+            return [] !== $any;
+        }
         $name = (string) $filter->string('filter');
         $wanted = self::wanted($filter);
         if (in_array($name, self::NUMBERS, true)) {

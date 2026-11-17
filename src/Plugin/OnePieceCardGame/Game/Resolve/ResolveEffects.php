@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\OnePieceCardGame\Game\Resolve;
 
 use App\Plugin\OnePieceCardGame\Game\Card\CompiledEffect;
+use App\Plugin\OnePieceCardGame\Game\Card\Node;
 use App\Plugin\OnePieceCardGame\Game\Cost\CostPlan;
 use App\Plugin\OnePieceCardGame\Game\Cost\CostReading;
 use App\Plugin\OnePieceCardGame\Game\Cost\CostStage;
@@ -119,11 +120,13 @@ final readonly class ResolveEffects implements Procedure
         $effect = $this->effects->effect($queued);
         $verbs = EffectCheck::verbs($effect);
         $gap = $this->check->gap($effect)
+            ?? (WindowEvents::WHEN === $queued->window ? WindowEvents::effectGap($effect) : null)
             ?? $this->interference->gap($state, $verbs, $queued->seat, self::windows($effect));
         if (null !== $gap) {
             return [null, EffectOutcome::skipped($queued, $gap->cause, $gap->missing, $gap->node)];
         }
-        $rule = $activation ? null : Restrictions::failed($state, $queued->seat, $queued->card, $effect->node);
+        $onField = !$activation && KnockOut::ON_KO !== $queued->window; // 10.2.17.1: read on the field, by `KnockOut`
+        $rule = $onField ? Restrictions::failed($state, $queued->seat, $queued->card, $effect->node) : null;
         if (null !== $rule) {
             return [null, EffectOutcome::notActivated($queued, $rule)];
         }
@@ -152,7 +155,8 @@ final readonly class ResolveEffects implements Procedure
 
     /**
      * 8.1.3.1.3 — the card is where its window opened it: on the field; in no zone for a [Déclenchement] (10.1.5.3,
-     * `EffectResolution::$outside`); in the trash for an Event (2.7.3).
+     * `EffectResolution::$outside`); in the trash for an Event (2.7.3) and for an `[En cas de KO]`, activated on the
+     * field and resolved « pendant que la carte se trouve dans la Défausse » (10.2.17.1, 10.2.17.2).
      */
     private static function located(GameState $state, QueuedEffect $queued): bool
     {
@@ -162,7 +166,7 @@ final readonly class ResolveEffects implements Procedure
             return in_array($queued->card, $outside, true);
         }
         $side = $state->seat($queued->seat);
-        $zones = PlayEffects::MAIN === $queued->window
+        $zones = in_array($queued->window, [PlayEffects::MAIN, KnockOut::ON_KO], true)
             ? [ZoneKind::Trash]
             : [ZoneKind::Character, ZoneKind::Stage, ZoneKind::Leader];
         foreach ($zones as $zone) {
@@ -198,23 +202,41 @@ final readonly class ResolveEffects implements Procedure
                 return StateResolution::replaced($state, $state->resolution->resolving($current->advanced()));
             }
         }
+        $designated = $this->designated($state, $current, $instruction);
+        if ($designated instanceof GameState) {
+            return $designated;
+        }
         $target = (string) $instruction->node('target')?->id();
-        $ids = $current->designated[$target] ?? null;
-        if (null === $ids) {
+        $state = $this->verbs->apply($state, $designated, $instruction, $designated->designated[$target] ?? []);
+
+        return StateResolution::replaced($state, $state->resolution->resolving($designated->advanced()));
+    }
+
+    /**
+     * 8.4.4 — every selector the instruction designates (`Verbs::asked()`: its target, then the recipient of a
+     * `give_don`), each taken when one result is possible, else asked as a `target` request — the state returned then,
+     * with what is already designated kept in the resolution.
+     */
+    private function designated(
+        GameState $state,
+        ResolvingEffect $current,
+        Node $instruction,
+    ): ResolvingEffect|GameState {
+        while (null !== ($asked = $this->verbs->asked($current, $instruction))) {
             $pick = $this->verbs->pick($state, $current, $instruction);
             $ids = $pick->only();
             if (null === $ids) {
                 $most = [] === $pick->sizes ? 0 : max($pick->sizes);
+                $seat = $current->effect->seat;
                 $pending = new PendingRequest($seat, RequestKind::Target, [$current->effect->card], $most);
 
-                return $state->withPending($pending);
-            }
-        }
-        $state = $this->verbs->apply($state, $current, $instruction, $ids);
+                $kept = StateResolution::replaced($state, $state->resolution->resolving($current));
 
-        return StateResolution::replaced(
-            $state,
-            $state->resolution->resolving($current->designating($target, $ids)->advanced()),
-        );
+                return $kept->withPending($pending);
+            }
+            $current = $current->designating($asked, $ids);
+        }
+
+        return $current;
     }
 }

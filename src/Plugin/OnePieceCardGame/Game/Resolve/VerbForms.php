@@ -20,6 +20,7 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * | `add` | `exactly_n` or `up_to_n` cards from the TOP of the deck `to` the top of the Life, or the hand | 3.10.2 |
  * | `add` | `exactly_n` or `up_to_n` DON!! cards from the player's DON!! deck, `rested` or not, no `to` | 3.9.3 |
  * | `add` | `exactly_n` or `up_to_n` cards from the player's TRASH to their hand, filtered (`CardFilters`) | 3.5.2 |
+ * | `give_don` | DON!! in a named state, to the player's Leader or a Character (`GiveDonByEffect`) | 6.5.5.1 |
  *
  * Except the `add` from the trash, a selector of these verbs carries no filter, no zone of its own, no anaphora: a
  * filter or an anaphora is a gap named here (« filtre `type` sur `trash` », « anaphore sur `add` ») until a fiche
@@ -32,7 +33,7 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
 #[Draft]
 final class VerbForms
 {
-    public const array VERBS = ['draw', 'trash', 'add', ...FieldVerbForms::VERBS];
+    public const array VERBS = ['draw', 'trash', 'add', GiveDonByEffect::VERB, ...FieldVerbForms::VERBS];
 
     private const array INSTRUCTION = ['id', 'resolved', 'source', 'link', 'optional', 'condition', 'verb', 'target'];
     private const array SELECTOR = ['id', 'resolved', 'source', 'quantity', 'categories'];
@@ -45,6 +46,11 @@ final class VerbForms
             $field = FieldVerbForms::gap($instruction);
 
             return null === $field ? null : Gap::engine($field, $instruction->node('target')?->id() ?? $node);
+        }
+        if (GiveDonByEffect::VERB === $verb) {
+            $give = GiveDonByEffect::gap($instruction);
+
+            return null === $give ? null : Gap::engine($give, $node);
         }
         $target = $instruction->node('target');
         if (null === $target) {

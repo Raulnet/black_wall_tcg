@@ -29,6 +29,7 @@ use App\Plugin\OnePieceCardGame\Game\State\Orientation;
 use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
 use App\Plugin\OnePieceCardGame\Game\Turn\MainRequest;
 use App\Tests\Plugin\OnePieceCardGame\Game\Play\PlayGames;
+use App\Tests\Plugin\OnePieceCardGame\Game\Resolve\FieldGames;
 use App\Tests\Plugin\OnePieceCardGame\Game\Setup\SetupGames;
 use App\Tests\Plugin\OnePieceCardGame\Game\Turn\TurnGames;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -348,7 +349,12 @@ final class BattleTest extends TestCase
         /** @var list<Procedure> $procedures */
         $procedures = [
             new MainRequest(), new AttackStep($effects), new BlockStep($choices), new CounterStep($choices),
-            new DamageStep(new CurrentPower(SetupGames::corpus()), new LeaderDamage($choices), BattleGames::keywords()),
+            new DamageStep(
+                new CurrentPower(SetupGames::corpus()),
+                new LeaderDamage($choices),
+                BattleGames::keywords(),
+                FieldGames::readers()->knockOut,
+            ),
             new EndOfBattle($effects),
         ];
         foreach ($procedures as $procedure) {

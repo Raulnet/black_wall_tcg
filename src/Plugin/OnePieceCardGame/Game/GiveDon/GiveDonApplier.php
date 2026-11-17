@@ -8,8 +8,8 @@ use App\Plugin\OnePieceCardGame\Game\Draft;
 use App\Plugin\OnePieceCardGame\Game\Fact\Fact;
 use App\Plugin\OnePieceCardGame\Game\Fact\FactApplier;
 use App\Plugin\OnePieceCardGame\Game\Fact\FactKind;
+use App\Plugin\OnePieceCardGame\Game\Move\GiveDons;
 use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
-use App\Plugin\OnePieceCardGame\Game\State\DonCard;
 use App\Plugin\OnePieceCardGame\Game\State\DonState;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\Phase;
@@ -70,24 +70,19 @@ final readonly class GiveDonApplier implements FactApplier
         return $fact->cards[0];
     }
 
-    /** The first `$count` active DON!! of the cost area, in identity order, given to `$receiver`. */
+    /** The first `$count` active DON!! of the cost area, in identity order, given to `$receiver` (`Move/GiveDons`). */
     private static function give(SeatState $seat, string $receiver, int $count): SeatState
     {
-        $active = array_map(static fn (DonCard $don): string => $don->id, $seat->donsIn(DonState::Active));
-        sort($active, SORT_STRING);
-        if ($count < 1 || $count > count($active)) {
+        $active = count($seat->donsIn(DonState::Active));
+        if ($count < 1 || $count > $active) {
             throw new \DomainException(sprintf(
                 'Seat %d gives %d DON!! with %d active in its cost area (6.5.5.1, 6.5.5.3).',
                 $seat->seat,
                 $count,
-                count($active),
+                $active,
             ));
         }
-        $given = array_slice($active, 0, $count);
 
-        return $seat->withDons(array_map(
-            static fn (DonCard $don): DonCard => in_array($don->id, $given, true) ? $don->givenTo($receiver) : $don,
-            $seat->dons,
-        ));
+        return GiveDons::to($seat, $receiver, DonState::Active, $count);
     }
 }

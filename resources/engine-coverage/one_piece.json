@@ -10,16 +10,16 @@
         "cards": 95,
         "byState": {
             "sans_effet": 3,
-            "jouable_en_entier": 29,
-            "partielle": 29,
-            "non_executee": 34
+            "jouable_en_entier": 34,
+            "partielle": 25,
+            "non_executee": 33
         },
         "copies": 306,
         "copiesByState": {
             "sans_effet": 9,
-            "jouable_en_entier": 100,
-            "partielle": 89,
-            "non_executee": 108
+            "jouable_en_entier": 111,
+            "partielle": 82,
+            "non_executee": 104
         }
     },
     "groups": {
@@ -43,16 +43,16 @@
             "cards": 64,
             "byState": {
                 "sans_effet": 0,
-                "jouable_en_entier": 20,
-                "partielle": 23,
-                "non_executee": 21
+                "jouable_en_entier": 25,
+                "partielle": 19,
+                "non_executee": 20
             },
             "copies": 204,
             "copiesByState": {
                 "sans_effet": 0,
-                "jouable_en_entier": 66,
-                "partielle": 70,
-                "non_executee": 68
+                "jouable_en_entier": 77,
+                "partielle": 63,
+                "non_executee": 64
             }
         }
     },
@@ -61,15 +61,15 @@
             "cards": 17,
             "byState": {
                 "sans_effet": 0,
-                "jouable_en_entier": 4,
-                "partielle": 8,
+                "jouable_en_entier": 8,
+                "partielle": 4,
                 "non_executee": 5
             },
             "copies": 51,
             "copiesByState": {
                 "sans_effet": 0,
-                "jouable_en_entier": 13,
-                "partielle": 21,
+                "jouable_en_entier": 23,
+                "partielle": 11,
                 "non_executee": 17
             }
         },
@@ -141,16 +141,16 @@
             "cards": 17,
             "byState": {
                 "sans_effet": 0,
-                "jouable_en_entier": 5,
+                "jouable_en_entier": 6,
                 "partielle": 7,
-                "non_executee": 5
+                "non_executee": 4
             },
             "copies": 51,
             "copiesByState": {
                 "sans_effet": 0,
-                "jouable_en_entier": 13,
-                "partielle": 21,
-                "non_executee": 17
+                "jouable_en_entier": 14,
+                "partielle": 24,
+                "non_executee": 13
             }
         }
     },
@@ -241,21 +241,10 @@
             }
         },
         "EB05-010": {
-            "state": "partielle",
+            "state": "jouable_en_entier",
             "effects": 2,
-            "executable": 1,
-            "remainders": [
-                {
-                    "effect": "t0",
-                    "section": "text",
-                    "windows": [
-                        "when"
-                    ],
-                    "cause": "moteur",
-                    "missing": "fenêtre `when` que le moteur n'ouvre pas",
-                    "node": "t0"
-                }
-            ],
+            "executable": 2,
+            "remainders": [],
             "decks": {
                 "robin_dalen_11_12_2026": 1
             }
@@ -434,21 +423,11 @@
             }
         },
         "EB05-057": {
-            "state": "non_executee",
+            "state": "partielle",
             "effects": 2,
-            "executable": 0,
+            "executable": 1,
             "powerUnknown": true,
             "remainders": [
-                {
-                    "effect": "t0",
-                    "section": "text",
-                    "windows": [
-                        "activate_main"
-                    ],
-                    "cause": "moteur",
-                    "missing": "verbe `give_don`",
-                    "node": "t0.i0"
-                },
                 {
                     "effect": "g0",
                     "section": "trigger",
@@ -563,21 +542,10 @@
             }
         },
         "OP09-083": {
-            "state": "partielle",
+            "state": "jouable_en_entier",
             "effects": 2,
-            "executable": 1,
-            "remainders": [
-                {
-                    "effect": "t1",
-                    "section": "text",
-                    "windows": [
-                        "on_ko"
-                    ],
-                    "cause": "moteur",
-                    "missing": "fenêtre `on_ko` que le moteur n'ouvre pas",
-                    "node": "t1"
-                }
-            ],
+            "executable": 2,
+            "remainders": [],
             "decks": {
                 "black_teach_sabotee_yp_11_08_2026": 4
             }
@@ -611,22 +579,11 @@
             }
         },
         "OP09-090": {
-            "state": "partielle",
+            "state": "jouable_en_entier",
             "effects": 2,
-            "executable": 1,
+            "executable": 2,
             "powerUnknown": true,
-            "remainders": [
-                {
-                    "effect": "t1",
-                    "section": "text",
-                    "windows": [
-                        "on_ko"
-                    ],
-                    "cause": "moteur",
-                    "missing": "fenêtre `on_ko` que le moteur n'ouvre pas",
-                    "node": "t1"
-                }
-            ],
+            "remainders": [],
             "decks": {
                 "black_teach_sabotee_yp_11_08_2026": 4
             }
@@ -793,8 +750,8 @@
                         "when"
                     ],
                     "cause": "moteur",
-                    "missing": "fenêtre `when` que le moteur n'ouvre pas",
-                    "node": "t0"
+                    "missing": "`filters` d'un sélecteur compté",
+                    "node": "t0.i0.c"
                 },
                 {
                     "effect": "t1",
@@ -1322,8 +1279,8 @@
                         "on_ko"
                     ],
                     "cause": "moteur",
-                    "missing": "fenêtre `on_ko` que le moteur n'ouvre pas",
-                    "node": "t1"
+                    "missing": "instruction sans verbe (alternative)",
+                    "node": "t1.i1"
                 }
             ],
             "decks": {
@@ -1351,8 +1308,8 @@
                         "on_ko"
                     ],
                     "cause": "moteur",
-                    "missing": "fenêtre `on_ko` que le moteur n'ouvre pas",
-                    "node": "t1"
+                    "missing": "question de règle : un `play` par effet paie-t-il son coût (4.7.1)",
+                    "node": "t1.i0"
                 }
             ],
             "decks": {
@@ -1397,8 +1354,8 @@
                         "on_ko"
                     ],
                     "cause": "moteur",
-                    "missing": "fenêtre `on_ko` que le moteur n'ouvre pas",
-                    "node": "t1"
+                    "missing": "question de règle : un `play` par effet paie-t-il son coût (4.7.1)",
+                    "node": "t1.i0"
                 }
             ],
             "decks": {
@@ -1851,21 +1808,10 @@
             }
         },
         "PRB02-015": {
-            "state": "partielle",
+            "state": "jouable_en_entier",
             "effects": 2,
-            "executable": 1,
-            "remainders": [
-                {
-                    "effect": "t1",
-                    "section": "text",
-                    "windows": [
-                        "on_ko"
-                    ],
-                    "cause": "moteur",
-                    "missing": "fenêtre `on_ko` que le moteur n'ouvre pas",
-                    "node": "t1"
-                }
-            ],
+            "executable": 2,
+            "remainders": [],
             "decks": {
                 "black_teach_sabotee_yp_11_08_2026": 1
             }
@@ -1891,8 +1837,8 @@
                         "on_ko"
                     ],
                     "cause": "moteur",
-                    "missing": "fenêtre `on_ko` que le moteur n'ouvre pas",
-                    "node": "t1"
+                    "missing": "question de règle : un `play` par effet paie-t-il son coût (4.7.1)",
+                    "node": "t1.i0"
                 }
             ],
             "decks": {
@@ -1900,21 +1846,10 @@
             }
         },
         "ST27-005": {
-            "state": "partielle",
+            "state": "jouable_en_entier",
             "effects": 2,
-            "executable": 1,
-            "remainders": [
-                {
-                    "effect": "t1",
-                    "section": "text",
-                    "windows": [
-                        "on_ko"
-                    ],
-                    "cause": "moteur",
-                    "missing": "fenêtre `on_ko` que le moteur n'ouvre pas",
-                    "node": "t1"
-                }
-            ],
+            "executable": 2,
+            "remainders": [],
             "decks": {
                 "black_teach_sabotee_yp_11_08_2026": 1
             }

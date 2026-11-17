@@ -6,7 +6,6 @@ namespace App\Plugin\OnePieceCardGame\Game\Resolve;
 
 use App\Plugin\OnePieceCardGame\Game\Card\Node;
 use App\Plugin\OnePieceCardGame\Game\Draft;
-use App\Plugin\OnePieceCardGame\Game\Move\MoveCard;
 use App\Plugin\OnePieceCardGame\Game\State\ActiveEffect;
 use App\Plugin\OnePieceCardGame\Game\State\CardInstance;
 use App\Plugin\OnePieceCardGame\Game\State\CardZone;
@@ -26,9 +25,9 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *
  * <a id="les-verbes"></a>
  * - **`ko`** (10.2.1.2) — the Character goes from the Character area to its OWNER's trash, on top (3.5.2), by
- *   `Move/MoveCard::inGame()`: its DON!! return rested (6.5.5.4), its effects in progress end (3.1.6), its
- *   `[Une fois par tour]` are forgotten (10.2.13.4). A K.O. by an effect is not a battle. Its `[En cas de KO]`
- *   (10.2.17) is not opened: that window is not written yet, for an effect as for a battle.
+ *   `KnockOut`, the one place a K.O. happens: its DON!! return rested (6.5.5.4), its effects in progress end (3.1.6),
+ *   its `[Une fois par tour]` are forgotten (10.2.13.4), and the windows a K.O. satisfies open — its `[En cas de KO]`
+ *   (10.2.17), the « when … is K.O.'d » of the cards in play — with the effect's seat as the cause (10.2.1.3).
  * - **`rest`**, **`set_active`** (4.4.1) — the card is turned rested / active, the DON!! of the cost area too; one
  *   already in that state does not change (1.3.2.1).
  * - **`give_modifier`**, predicate **`gains`** (8.1.4.2) — an effect in progress per modification: its power or cost
@@ -39,25 +38,30 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
 final class FieldVerbs
 {
     /** @param list<string> $ids what the instruction designates */
-    public static function apply(GameState $state, QueuedEffect $effect, Node $instruction, array $ids): GameState
-    {
+    public static function apply(
+        GameState $state,
+        QueuedEffect $effect,
+        Node $instruction,
+        array $ids,
+        KnockOut $knockOut,
+    ): GameState {
         $verb = FieldVerbForms::verb($instruction);
 
         return match ($verb) {
-            'ko' => self::knockedOut($state, $ids),
+            'ko' => self::knockedOut($state, $effect->seat, $ids, $knockOut),
             'rest' => self::oriented($state, $ids, Orientation::Rested),
             'set_active' => self::oriented($state, $ids, Orientation::Active),
             default => self::modified($state, $effect, $instruction, $ids),
         };
     }
 
-    /** @param list<string> $ids */
-    private static function knockedOut(GameState $state, array $ids): GameState
+    /** @param list<string> $ids the Characters designated, each K.O.'d by an effect of `$seat` (`KnockOut`) */
+    private static function knockedOut(GameState $state, int $seat, array $ids, KnockOut $knockOut): GameState
     {
         foreach ($ids as $id) {
             foreach ($state->seats as $side) {
                 if (in_array($id, $side->zone(ZoneKind::Character)->ids(), true)) {
-                    $state = MoveCard::inGame($state, $side->seat, $id, ZoneKind::Character, ZoneKind::Trash);
+                    $state = $knockOut->of($state, $side->seat, $id, $seat);
                 }
             }
         }

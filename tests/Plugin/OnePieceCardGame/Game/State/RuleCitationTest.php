@@ -15,6 +15,7 @@ use App\Plugin\OnePieceCardGame\Game\Battle\LeaderDamage;
 use App\Plugin\OnePieceCardGame\Game\Card\ArtefactFiles;
 use App\Plugin\OnePieceCardGame\Game\Card\TrackedCorpus;
 use App\Plugin\OnePieceCardGame\Game\Effect\EffectKeyword;
+use App\Plugin\OnePieceCardGame\Game\Effect\Readers;
 use App\Plugin\OnePieceCardGame\Game\End\RuleProcessing;
 use App\Plugin\OnePieceCardGame\Game\Fact\FactKind;
 use App\Plugin\OnePieceCardGame\Game\Fact\PaymentMode;
@@ -131,6 +132,7 @@ final class RuleCitationTest extends TestCase
                 new CurrentPower(new TrackedCorpus()),
                 new LeaderDamage(BattleGames::choices()),
                 BattleGames::keywords(),
+                Readers::of(new TrackedCorpus(), new ArtefactFiles())->knockOut,
             ),
             new RuleProcessing(), new TriggerAftermath(),
         ];

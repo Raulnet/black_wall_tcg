@@ -92,7 +92,8 @@ use App\Plugin\OnePieceCardGame\Game\Turn\TurnEffects;
  * [Double attaque] and [Initiative : Personnage]; the
  * costs of effects and the activation (8.3, 6.5.4, fiche 3.4): `[Activation : Principale]`, an Event's `[Principale]`,
  * the cost of an `[Jouée]`, paid through the buffer; the Counter step (7.1.3, fiche 3.5): a Character's Counter, an
- * Event's `[Contre]`, and the effects of an attack (7.1.1.3).
+ * Event's `[Contre]`, and the effects of an attack (7.1.1.3); the K.O. and its windows (10.2.17, fiche 3.6.4) and
+ * `give_don` by an effect (6.5.5.1).
  */
 #[Draft]
 final class DraftRules
@@ -134,7 +135,7 @@ final class DraftRules
                 new TriggerAftermath(),
                 new RefreshPhase($effects), new DrawPhase(), new DonPhase($effects), new MainRequest(),
                 new AttackStep($battle), new BlockStep($choices), new CounterStep($choices),
-                new DamageStep($readers->power, new LeaderDamage($choices), $readers->keywords),
+                new DamageStep($readers->power, new LeaderDamage($choices), $readers->keywords, $readers->knockOut),
                 new EndOfBattle($battle),
                 new EndPhase($effects),
             ]),

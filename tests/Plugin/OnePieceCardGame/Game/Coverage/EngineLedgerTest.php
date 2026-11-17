@@ -34,12 +34,12 @@ final class EngineLedgerTest extends TestCase
 
     public function test_a_card_that_moved_is_named(): void
     {
-        $built = self::ledger()->build(['deck' => ['OP09-083' => 4, 'EB04-058' => 2]]);
+        $built = self::ledger()->build(['deck' => ['EB04-053' => 4, 'EB04-058' => 2]]);
         $tracked = $built;
-        $tracked['cards']['OP09-083']['state'] = 'jouable_en_entier';
+        $tracked['cards']['EB04-053']['state'] = 'jouable_en_entier';
 
         self::assertSame([], EngineLedger::diff($built, $built));
-        self::assertSame(['carte OP09-083 : jouable_en_entier → partielle'], EngineLedger::diff($tracked, $built));
+        self::assertSame(['carte EB04-053 : jouable_en_entier → partielle'], EngineLedger::diff($tracked, $built));
     }
 
     public function test_the_view_for_the_compiler_points_at_its_ledger_by_weight(): void

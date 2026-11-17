@@ -75,7 +75,7 @@ final readonly class EffectAnswerApplier implements FactApplier
                     implode(', ', $fact->cards),
                 ));
             }
-            $current = $current->designating((string) $instruction->node('target')?->id(), $fact->cards);
+            $current = $current->designating((string) Verbs::asked($current, $instruction), $fact->cards);
         }
 
         return StateResolution::replaced($state->withPending(null), $state->resolution->resolving($current));

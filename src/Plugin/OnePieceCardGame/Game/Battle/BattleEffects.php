@@ -7,6 +7,7 @@ namespace App\Plugin\OnePieceCardGame\Game\Battle;
 use App\Plugin\OnePieceCardGame\Game\Card\CompiledEffect;
 use App\Plugin\OnePieceCardGame\Game\Card\CompiledTexts;
 use App\Plugin\OnePieceCardGame\Game\Draft;
+use App\Plugin\OnePieceCardGame\Game\Resolve\WindowEvents;
 use App\Plugin\OnePieceCardGame\Game\State\CardInstance;
 use App\Plugin\OnePieceCardGame\Game\State\EffectDuration;
 use App\Plugin\OnePieceCardGame\Game\State\EffectOutcome;
@@ -27,7 +28,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *   Leader, Characters and Stage. Each joins the queue of the executor (`Resolve/ResolveEffects`), the active seat's
  *   first (8.6.1: [Attaque adverse] activates « après les effets [En attaquant] »); several of ONE seat opening
  *   together are ordered by that seat (8.6.1.1), whose `order` request is not written: they are skipped, cause
- *   `moteur` — the stance of `Play/PlayEffects`. They resolve before the Block step (`BlockStep`, 8.6.3);
+ *   `moteur` — the stance of `Play/PlayEffects`. They resolve before the Block step (`BlockStep`, 8.6.3). The
+ *   attacker's `when` window whose event is this attack (« When this Leader attacks … », 8.1.3.1.1) opens with them;
  * - 7.1.2.2 — `whenBlocking()`: [En bloquant] and « quand vous bloquez » activate once a [Bloqueur] is activated
  *   (10.2.15.1, wave 3);
  * - 7.1.5.2 — `atEndOfBattle()`: « à la fin de ce combat » and « si ce … combat » activate (wave 3);
@@ -59,7 +61,8 @@ final readonly class BattleEffects
             [...$side->zone(ZoneKind::Leader)->cards, ...$side->zone(ZoneKind::Character)->cards],
             static fn (CardInstance $card): bool => $card->id === $battle->attacker,
         ));
-        $state = $this->opening($state, $this->opened($active, $attacker, self::WHEN_ATTACKING));
+        $opened = [...$this->opened($active, $attacker, self::WHEN_ATTACKING), ...$this->attacks($state, $attacker)];
+        $state = $this->opening($state, $opened);
         $other = $state->seat(1 - $active);
         $field = [...$other->zone(ZoneKind::Leader)->cards, ...$other->zone(ZoneKind::Character)->cards,
             ...$other->zone(ZoneKind::Stage)->cards];
@@ -79,6 +82,34 @@ final readonly class BattleEffects
             foreach ($this->texts->effects($card->cardNumber) as $effect) {
                 if (CompiledEffect::TEXT === $effect->section && $effect->opensOn($window)) {
                     $opened[] = new QueuedEffect($seat, $card->id, $card->cardNumber, $effect->id(), $window);
+                }
+            }
+        }
+
+        return $opened;
+    }
+
+    /**
+     * 8.1.3.1.1, 10.2.5.1 — the attacker's « When this Leader attacks your opponent's Leader »
+     * (`Resolve/WindowEvents`): a `when` window whose event is its attack, opened here with its [En attaquant] when
+     * the attack is the one it waits for — the target being chosen; one this engine cannot read justly is opened and
+     * skipped, named.
+     *
+     * @param list<CardInstance> $attacker
+     *
+     * @return list<QueuedEffect>
+     */
+    private function attacks(GameState $state, array $attacker): array
+    {
+        $opened = [];
+        foreach ($attacker as $card) {
+            foreach ($this->texts->effects($card->cardNumber) as $effect) {
+                $event = WindowEvents::event($effect, WindowEvents::ATTACKS);
+                $seat = (int) $state->activeSeat;
+                $read = null === WindowEvents::effectGap($effect);
+                if (null !== $event && (!$read || WindowEvents::attacks($state, $seat, $event, $card->id))) {
+                    $number = $card->cardNumber;
+                    $opened[] = new QueuedEffect($seat, $card->id, $number, $effect->id(), WindowEvents::WHEN);
                 }
             }
         }

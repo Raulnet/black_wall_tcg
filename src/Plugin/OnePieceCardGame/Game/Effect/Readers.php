@@ -13,8 +13,13 @@ use App\Plugin\OnePieceCardGame\Game\Resolve\CardFilters;
 use App\Plugin\OnePieceCardGame\Game\Resolve\Conditions;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EffectActivation;
 use App\Plugin\OnePieceCardGame\Game\Resolve\FieldTargets;
+use App\Plugin\OnePieceCardGame\Game\Resolve\GiveDonByEffect;
+use App\Plugin\OnePieceCardGame\Game\Resolve\Interference;
+use App\Plugin\OnePieceCardGame\Game\Resolve\KnockOut;
+use App\Plugin\OnePieceCardGame\Game\Resolve\KoProtections;
 use App\Plugin\OnePieceCardGame\Game\Resolve\Search;
 use App\Plugin\OnePieceCardGame\Game\Resolve\Verbs;
+use App\Plugin\OnePieceCardGame\Game\Resolve\WindowEvents;
 
 /**
  * 8.1.3.3, 1.3.6 — the readers of what a card IS now (its cost, its power, its keywords), the conditions that read
@@ -37,6 +42,8 @@ final readonly class Readers
         public Conditions $conditions,
         public Verbs $verbs,
         public CardFilters $filters,
+        public KnockOut $knockOut,
+        public WindowEvents $events,
     ) {
     }
 
@@ -55,14 +62,27 @@ final readonly class Readers
         $cost = new CurrentCost($cards, $permanents, $counts);
         $power = new CurrentPower($cards, $permanents, $counts);
         $filters = new CardFilters($cards, $texts, $cost, $power);
+        $keywords = new CurrentKeywords($texts, $permanents);
+        $events = new WindowEvents($filters, $keywords);
+        $knockOut = new KnockOut($texts, new Interference($texts), $events, new KoProtections($texts));
+        $field = new FieldTargets($filters);
 
         return new self(
             $cost,
             $power,
-            new CurrentKeywords($texts, $permanents),
+            $keywords,
             $conditions,
-            new Verbs(new FieldTargets($filters), $filters, new Search($filters), new EffectActivation($texts)),
+            new Verbs(
+                $field,
+                $filters,
+                new Search($filters),
+                new EffectActivation($texts),
+                $knockOut,
+                new GiveDonByEffect($field),
+            ),
             $filters,
+            $knockOut,
+            $events,
         );
     }
 }

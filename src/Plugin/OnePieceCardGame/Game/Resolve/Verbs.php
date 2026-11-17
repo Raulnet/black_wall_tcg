@@ -34,6 +34,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *   selector designates there (`CardFilters::candidates()`), each to the hand in the order chosen.
  * - **`add`** of DON!! —the first DON!! of the DON!! deck in identity order (3.9.2), to the cost area, rested when the
  *   artefact says so, active otherwise (3.9.3).
+ * - **`give_don`** (6.5.5.1, 4.4.2) — DON!! of the cost area in the state its selector names, given to the card its
+ *   `recipient` designates: two designations, `GiveDonByEffect`'s.
  *
  * 1.3.2 holds everywhere: what cannot be done is not done, and the rest is done as far as possible.
  */
@@ -45,11 +47,30 @@ final readonly class Verbs
         private CardFilters $filters,
         private Search $search,
         private EffectActivation $activation,
+        private KnockOut $knockOut,
+        private GiveDonByEffect $giveDon,
     ) {
+    }
+
+    /**
+     * 8.4.4 — the id of the selector the instruction still has to designate in the resolution in progress, or null:
+     * its target, then the recipient of a `give_don` (`GiveDonByEffect::asked()`).
+     */
+    public static function asked(ResolvingEffect $current, Node $instruction): ?string
+    {
+        if (GiveDonByEffect::VERB === $instruction->string('verb')) {
+            return GiveDonByEffect::asked($current, $instruction);
+        }
+        $target = (string) $instruction->node('target')?->id();
+
+        return isset($current->designated[$target]) ? null : $target;
     }
 
     public function pick(GameState $state, ResolvingEffect $current, Node $instruction): Pick
     {
+        if (GiveDonByEffect::VERB === $instruction->string('verb')) {
+            return $this->giveDon->pick($state, $current, $instruction);
+        }
         if (EffectActivation::VERB === $instruction->string('verb')) {
             return Pick::exactly(0, [], true);
         }
@@ -81,7 +102,10 @@ final readonly class Verbs
     public function apply(GameState $state, ResolvingEffect $current, Node $instruction, array $ids): GameState
     {
         if (VerbForms::onField($instruction)) {
-            return FieldVerbs::apply($state, $current->effect, $instruction, $ids);
+            return FieldVerbs::apply($state, $current->effect, $instruction, $ids, $this->knockOut);
+        }
+        if (GiveDonByEffect::VERB === $instruction->string('verb')) {
+            return GiveDonByEffect::apply($state, $current, $instruction);
         }
         if (EffectActivation::VERB === $instruction->string('verb')) {
             return $this->activation->apply($state, $current, $instruction);

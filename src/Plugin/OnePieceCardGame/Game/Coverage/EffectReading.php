@@ -17,6 +17,8 @@ use App\Plugin\OnePieceCardGame\Game\Effect\PermanentReading;
 use App\Plugin\OnePieceCardGame\Game\Play\PlayEffects;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EffectCheck;
 use App\Plugin\OnePieceCardGame\Game\Resolve\Gap;
+use App\Plugin\OnePieceCardGame\Game\Resolve\KnockOut;
+use App\Plugin\OnePieceCardGame\Game\Resolve\WindowEvents;
 use App\Plugin\OnePieceCardGame\Game\State\EffectOutcome;
 
 /**
@@ -30,8 +32,9 @@ use App\Plugin\OnePieceCardGame\Game\State\EffectOutcome;
  * - **the window** — `OPENED`, the windows the engine opens and the categories of card it opens them for: `on_play`
  *   (`Play/PlayEffects::played()`), an Event's `main` (`eventActivated()`) and `counter` (`Battle/CounterEvents`),
  *   `activate_main` (`Cost/ActivatedEffects`), `when_attacking` and `on_opponents_attack`
- *   (`Battle/BattleEffects::whenAttacking()`); the `trigger` section always opens (`Battle/TriggerApplier`). Any
- *   other window (`on_ko`, an event the compiler names by its predicate…) is never opened: a `moteur` gap;
+ *   (`Battle/BattleEffects::whenAttacking()`), `on_ko` of a Character (`Resolve/KnockOut`), and a `when` window on
+ *   the field whose event `Resolve/WindowEvents` reads (a K.O., this card's attack); the `trigger` section always
+ *   opens (`Battle/TriggerApplier`). Any other window is never opened: a `moteur` gap;
  * - **the order** — two effects of ONE card opening in the same window are skipped together (8.6.1.1, the `order`
  *   request is unwritten), as every place that opens them does.
  * A replacement is never executable (8.1.3.4: the engine writes none).
@@ -52,11 +55,13 @@ final readonly class EffectReading
         CostReading::ACTIVATE_MAIN => [Category::Leader, Category::Character, Category::Stage],
         BattleEffects::WHEN_ATTACKING => [Category::Leader, Category::Character],
         BattleEffects::ON_OPPONENTS_ATTACK => [Category::Leader, Category::Character, Category::Stage],
+        KnockOut::ON_KO => [Category::Character],
+        WindowEvents::WHEN => [Category::Leader, Category::Character, Category::Stage],
     ];
 
     /** The windows where the effects of one card opening together are skipped for the `order` request (8.6.1.1). */
     private const array ORDERED = [PlayEffects::ON_PLAY, PlayEffects::MAIN, CostReading::COUNTER,
-        BattleEffects::WHEN_ATTACKING, BattleEffects::ON_OPPONENTS_ATTACK];
+        BattleEffects::WHEN_ATTACKING, BattleEffects::ON_OPPONENTS_ATTACK, KnockOut::ON_KO];
 
     private const string UNREAD = 'texte non lu par l\'AST';
 
@@ -112,6 +117,10 @@ final readonly class EffectReading
         }
         if (CompiledEffect::TRIGGER === $effect->section) {
             return null;
+        }
+        $event = in_array(WindowEvents::WHEN, $windows, true) ? WindowEvents::effectGap($effect) : null;
+        if (null !== $event) {
+            return $event;
         }
         foreach ($windows as $window) {
             if (!in_array($category, self::OPENED[$window] ?? [], true)) {

@@ -260,10 +260,10 @@ final class CostTest extends TestCase
         self::assertSame(SetupGames::bytes($paid->state), SetupGames::bytes($referee->replay($paid->log)));
     }
 
-    /** EB05-057 « [Activate: Main] [Once Per Turn] Give up to 1 rested DON!! … » — not offered, and said why. */
+    /** OP16-022 — an `[Activate: Main]` whose condition `is` the engine does not read: not offered, and said why. */
     public function test_an_activation_the_engine_cannot_execute_is_named_not_offered(): void
     {
-        [$game, $nojiko] = CostGames::onField($this->turnFive(), 0, 'EB05-057');
+        [$game, $card] = CostGames::onField($this->turnFive(), 0, 'OP16-022');
         $corpus = SetupGames::corpus();
         $texts = new ArtefactFiles();
         $plan = new CostPlan($corpus);
@@ -272,9 +272,9 @@ final class CostTest extends TestCase
 
         $unoffered = (new UnofferedActivations($texts, $effects))->inPlay($game->state, 0);
 
-        self::assertNotContains('activate_effect:' . $nojiko . '=0', ResolveGames::ids($game));
-        self::assertSame(['number' => 'EB05-057', 'cause' => 'moteur', 'missing' => 'verbe `give_don`',
-            'node' => 't0.i0'], $unoffered[$nojiko . ' t0'] ?? null);
+        self::assertNotContains('activate_effect:' . $card . '=0', ResolveGames::ids($game));
+        self::assertSame(['number' => 'OP16-022', 'cause' => 'moteur', 'missing' => 'condition `is`',
+            'node' => 't0.i0.c'], $unoffered[$card . ' t0'] ?? null);
     }
 
     private function turnFive(): LiveGame
