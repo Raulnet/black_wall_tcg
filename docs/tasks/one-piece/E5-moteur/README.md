@@ -22,7 +22,7 @@ contrat de siège ni version d'état, et se mesure par sa fiche `5.1`.
 Dix-neuf tasks cadrées par Fable le 2026-11-17 ([ADR 0250](../../../adr/0250-e5-one-piece-s-ouvre-en-draft-un-moteur-en-memoire-sur-les-quatre-decks-en-place.md)) : le **Draft** de [`CADRAGE.md`](CADRAGE.md) — un
 moteur en mémoire sous `src/Plugin/OnePieceCardGame/Game/`, chaque classe portant `#[Draft]`, sur les quatre decks en
 place. Il joue une partie entière sans effet de carte (vague 2) avant d'en exécuter un seul (vague 3). Le nombre des
-tasks de la vague 3 n'est pas promis : la `3.6` se scinde. **Cinq tranches insérées le 2026-11-17** après sa première tranche (`3.6.1` → `3.6.5`), par poids mesuré ; la `3.6.1` attend une réponse de Raulnet. La `3.4.1`, insérée le même jour, applique l'[ADR 0251](../../../adr/0251-l-effet-automatique-one-piece-a-cout-don-x-est-facultatif-son-cout-ne-l-est-pas.md).
+tasks de la vague 3 n'est pas promis : la `3.6` se scinde. **Cinq tranches insérées le 2026-11-17** après sa première tranche (`3.6.1` → `3.6.5`), par poids mesuré ; la `3.6.1` suit l'[ADR 0252](../../../adr/0252-une-carte-one-piece-jouee-par-un-effet-ne-paie-pas-son-cout.md). La `3.4.1`, insérée le même jour, applique l'[ADR 0251](../../../adr/0251-l-effet-automatique-one-piece-a-cout-don-x-est-facultatif-son-cout-ne-l-est-pas.md).
 
 | Task | Titre | Vague |
 |---|---|---|
