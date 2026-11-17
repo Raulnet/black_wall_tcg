@@ -9,12 +9,12 @@
         "unresolved": {
             "cards": 2941,
             "with_text": 2648,
-            "all_resolved": 2197,
-            "cards_unresolved": 451,
-            "nodes": 1096,
+            "all_resolved": 2198,
+            "cards_unresolved": 450,
+            "nodes": 1094,
             "cause": 48,
-            "unparsed": 526,
-            "ancestor": 522,
+            "unparsed": 525,
+            "ancestor": 521,
             "silent": 0,
             "anonymous": 14,
             "no_category": 9,
@@ -22,9 +22,9 @@
         },
         "unparsed": {
             "cards": 2941,
-            "cards_unparsed": 435,
-            "fragments": 531,
-            "characters": 23335
+            "cards_unparsed": 434,
+            "fragments": 530,
+            "characters": 23186
         },
         "gaps": {
             "abandoned": 0,
@@ -36,8 +36,8 @@
             "parenthesis_dropped": 529
         },
         "found": {
-            "unresolved": 1110,
-            "unparsed": 531,
+            "unresolved": 1108,
+            "unparsed": 530,
             "gaps": 2
         }
     },
@@ -593,12 +593,12 @@
             "unresolved": {
                 "cards": 119,
                 "with_text": 113,
-                "all_resolved": 100,
-                "cards_unresolved": 13,
-                "nodes": 34,
+                "all_resolved": 101,
+                "cards_unresolved": 12,
+                "nodes": 32,
                 "cause": 1,
-                "unparsed": 16,
-                "ancestor": 17,
+                "unparsed": 15,
+                "ancestor": 16,
                 "silent": 0,
                 "anonymous": 0,
                 "no_category": 0,
@@ -606,9 +606,9 @@
             },
             "unparsed": {
                 "cards": 119,
-                "cards_unparsed": 13,
-                "fragments": 16,
-                "characters": 607
+                "cards_unparsed": 12,
+                "fragments": 15,
+                "characters": 458
             },
             "gaps": {
                 "abandoned": 0,

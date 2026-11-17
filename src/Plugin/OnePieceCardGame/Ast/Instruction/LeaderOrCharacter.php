@@ -19,9 +19,10 @@ use App\Plugin\OnePieceCardGame\Ast\Selector\SelectorReading;
  * Joined only when the two groups are written as one would be: the first designates the `leader` and the second the
  * `character` of the SAME owner, no zone on either, the same filters word for word (their printed text and what they
  * read), and either the first prints no quantity — the second's is the group's (« your Leader or **1 of** your
- * Characters ») — or both print the same one. Anything else (two different filters, `OP16-001`'s « [X] Characters or
- * … Characters with … ») stays the caller's, unread as before. No word of a language is written here: `or` is the
- * connector of `connectors.json`, the categories are identifiers of `selector.json`.
+ * Characters ») — or both print the same one. The same group printed twice over ONE category with two different
+ * filters is one card with either description, a `FilterAny` (`TwoDescriptions`, one-piece E4/5.1.4). Anything else
+ * stays the caller's, unread as before. No word of a language is written here: `or` is the connector of
+ * `connectors.json`, the categories are identifiers of `selector.json`.
  */
 final readonly class LeaderOrCharacter
 {
@@ -43,7 +44,8 @@ final readonly class LeaderOrCharacter
      */
     public function join(TokenSpan $stream, int $start, ParsedSelector $first, string $id, string $role): ParsedSelector
     {
-        if (!self::single($first, self::LEADER)) {
+        $leader = self::single($first, self::LEADER);
+        if (!$leader && !self::single($first, null)) {
             return $first;
         }
         $or = $this->vocabulary->match(self::OR, $stream, $stream->skipSpace($start + $first->consumed));
@@ -52,24 +54,31 @@ final readonly class LeaderOrCharacter
         }
         $at = $stream->skipSpace($or[0]);
         $second = $this->selectors->parse($stream->slice($at, $stream->count()), $id, $role, $first->section, $this->language);
-        if (!self::single($second, self::CHARACTER) || !self::alike($first->node ?? [], $second->node ?? [])) {
-            return $first;
-        }
+        $end = $at + $second->consumed;
+        [$one, $two] = [(array) $first->node, (array) $second->node];
+        $node = match (true) {
+            $leader && self::single($second, self::CHARACTER) && self::alike($one, $two)
+                => $this->joined($stream, $one, $two),
+            !$leader && self::single($second, null) && TwoDescriptions::apply($one, $two, $stream, $end)
+                => ParsedSelector::ordered(TwoDescriptions::joined($stream, $one, $two)),
+            default => null,
+        };
 
-        return new ParsedSelector(
-            SelectorReading::Selection,
-            $at + $second->consumed - $start,
-            $first->section,
-            $this->joined($stream, (array) $first->node, (array) $second->node),
-        );
+        return $node === null ? $first
+            : new ParsedSelector(SelectorReading::Selection, $end - $start, $first->section, $node);
     }
 
-    /** A plain selection of exactly `$category`, with no zone, no anaphora, nothing possessed. */
-    private static function single(ParsedSelector $parsed, string $category): bool
+    /**
+     * A plain selection of exactly `$category` (of one category, any, when `null`), with no zone, no anaphora, nothing
+     * possessed.
+     */
+    private static function single(ParsedSelector $parsed, ?string $category): bool
     {
+        $categories = $parsed->node['categories'] ?? [];
+
         return $parsed->reading === SelectorReading::Selection && $parsed->node !== null && $parsed->zone === null
-            && $parsed->anaphora === null && !$parsed->possessive && $parsed->node['categories'] === [$category]
-            && $parsed->node['zone'] === null;
+            && $parsed->anaphora === null && !$parsed->possessive && $parsed->node['zone'] === null
+            && ($category === null ? \count($categories) === 1 : $categories === [$category]);
     }
 
     /**

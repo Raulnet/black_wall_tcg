@@ -1,0 +1,182 @@
+{
+  "card": "OP17-004",
+  "set": "OP-17",
+  "producedBy": "5.1.4",
+  "covers": [
+    "two_descriptions"
+  ],
+  "english": {
+    "name": "Inuarashi & Nekomamushi",
+    "text": "[On Play] Up to 1 of your {Land of Wano} type Characters or up to 1 of your Characters with a type including \"Whitebeard Pirates\" gains [Rush] during this turn.\n(This card can attack on the turn in which it is played.)",
+    "triggerText": null
+  },
+  "artifact": {
+    "schemaVersion": "1.7",
+    "card": "OP17-004",
+    "language": "en",
+    "text": [
+      {
+        "id": "t0",
+        "source": {
+          "text": "[On Play] Up to 1 of your {Land of Wano} type Characters or up to 1 of your Characters with a type including \"Whitebeard Pirates\" gains [Rush] during this turn.",
+          "start": 0,
+          "end": 160
+        },
+        "resolved": true,
+        "category": "automatic",
+        "windows": [
+          {
+            "keyword": "on_play",
+            "source": {
+              "text": "[On Play]",
+              "start": 0,
+              "end": 9
+            }
+          }
+        ],
+        "restrictions": [],
+        "effectKeywords": [],
+        "condition": null,
+        "replaces": null,
+        "cost": null,
+        "instructions": [
+          {
+            "id": "t0.i0",
+            "source": {
+              "text": "Up to 1 of your {Land of Wano} type Characters or up to 1 of your Characters with a type including \"Whitebeard Pirates\" gains [Rush] during this turn",
+              "start": 10,
+              "end": 159
+            },
+            "resolved": true,
+            "link": null,
+            "optional": false,
+            "also": false,
+            "condition": null,
+            "actor": null,
+            "verb": null,
+            "predicate": "gains",
+            "target": {
+              "id": "t0.i0.target",
+              "source": {
+                "text": "Up to 1 of your {Land of Wano} type Characters or up to 1 of your Characters with a type including \"Whitebeard Pirates\"",
+                "start": 10,
+                "end": 129
+              },
+              "resolved": true,
+              "quantity": {
+                "quantity": "up_to_n",
+                "value": 1,
+                "comparator": null,
+                "implicit": false,
+                "source": {
+                  "text": "Up to 1 of",
+                  "start": 10,
+                  "end": 20
+                }
+              },
+              "owner": "your",
+              "categories": [
+                "character"
+              ],
+              "filters": [
+                {
+                  "any": [
+                    {
+                      "filter": "type",
+                      "comparator": null,
+                      "value": {
+                        "reference": "type",
+                        "text": "Land of Wano",
+                        "target": {
+                          "cards": 160,
+                          "example": "EB01-001"
+                        }
+                      },
+                      "valueMax": null,
+                      "negated": false,
+                      "resolved": true,
+                      "source": {
+                        "text": "{Land of Wano} type",
+                        "start": 26,
+                        "end": 45
+                      }
+                    },
+                    {
+                      "filter": "type_including",
+                      "comparator": null,
+                      "value": {
+                        "reference": "type",
+                        "text": "Whitebeard Pirates",
+                        "target": {
+                          "cards": 166,
+                          "example": "EB01-002"
+                        }
+                      },
+                      "valueMax": null,
+                      "negated": false,
+                      "resolved": true,
+                      "source": {
+                        "text": "with a type including \"Whitebeard Pirates\"",
+                        "start": 87,
+                        "end": 129
+                      }
+                    }
+                  ],
+                  "resolved": true,
+                  "source": {
+                    "text": "{Land of Wano} type Characters or up to 1 of your Characters with a type including \"Whitebeard Pirates\"",
+                    "start": 26,
+                    "end": 129
+                  }
+                }
+              ],
+              "zone": null,
+              "refersTo": null
+            },
+            "recipient": null,
+            "from": null,
+            "to": null,
+            "zone": null,
+            "modifier": null,
+            "grants": [
+              {
+                "keyword": "rush",
+                "source": {
+                  "text": "[Rush]",
+                  "start": 136,
+                  "end": 142
+                },
+                "longForm": false
+              }
+            ],
+            "state": null,
+            "duration": "this_turn",
+            "circumstance": null,
+            "unless": null,
+            "phase": null,
+            "cause": null,
+            "name": null,
+            "choices": []
+          }
+        ],
+        "duration": null,
+        "accordingToRules": false
+      }
+    ],
+    "trigger": [],
+    "diagnostics": [
+      {
+        "code": "parenthesis_dropped",
+        "section": "text",
+        "node": null,
+        "source": {
+          "text": "(This card can attack on the turn in which it is played.)",
+          "start": 161,
+          "end": 218
+        },
+        "keyword": "rush",
+        "symbol": null
+      }
+    ]
+  }
+}

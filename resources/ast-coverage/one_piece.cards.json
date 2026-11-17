@@ -6,15 +6,15 @@
         "numbers": 2941,
         "states": {
             "no_text": 293,
-            "treated": 2195,
+            "treated": 2196,
             "partial": 213,
-            "unread": 240,
+            "unread": 239,
             "refused": 0
         },
-        "remainders": 579,
+        "remainders": 578,
         "named": 4,
-        "unnamed": 575,
-        "golden": 49
+        "unnamed": 574,
+        "golden": 50
     },
     "bySet": {
         "OP-01": {
@@ -245,15 +245,15 @@
             "numbers": 119,
             "states": {
                 "no_text": 6,
-                "treated": 100,
+                "treated": 101,
                 "partial": 7,
-                "unread": 6,
+                "unread": 5,
                 "refused": 0
             },
-            "remainders": 17,
+            "remainders": 16,
             "named": 0,
-            "unnamed": 17,
-            "golden": 5
+            "unnamed": 16,
+            "golden": 6
         },
         "OP-18": {
             "numbers": 119,
@@ -2863,7 +2863,7 @@
         {"number":"OP17-001","set":"OP-17","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP17-002","set":"OP-17","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP17-003","set":"OP-17","state":"partial","effects":2,"unresolved":2,"golden":false,"remainders":[{"section":"text","node":"t1.i0.c","kind":"fragment","text":"or has the {Land of Wano} type","families":"unnamed"}]},
-        {"number":"OP17-004","set":"OP-17","state":"unread","effects":1,"unresolved":2,"golden":false,"remainders":[{"section":"text","node":"t0.i0","kind":"fragment","text":"Up to 1 of your {Land of Wano} type Characters or up to 1 of your Characters with a type including \"Whitebeard Pirates\" gains [Rush] during this turn","families":"unnamed"}]},
+        {"number":"OP17-004","set":"OP-17","state":"treated","effects":1,"unresolved":0,"golden":true,"remainders":[]},
         {"number":"OP17-005","set":"OP-17","state":"partial","effects":2,"unresolved":3,"golden":false,"remainders":[{"section":"text","node":"t1.i0.target","kind":"fragment","text":"monocolored","families":"unnamed"}]},
         {"number":"OP17-006","set":"OP-17","state":"no_text","effects":0,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP17-007","set":"OP-17","state":"unread","effects":1,"unresolved":4,"golden":false,"remainders":[{"section":"text","node":"t0.i0.c","kind":"fragment","text":"or has the {Land of Wano} type","families":"unnamed"},{"section":"text","node":"t0.i0.target","kind":"cause","text":"up to 1 {Land of Wano} type Character card or Character card with a type including \"Whitebeard Pirates\" with 6000 power or less","families":"unnamed"}]},

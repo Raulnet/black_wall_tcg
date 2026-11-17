@@ -194,7 +194,9 @@ sujet est l'acteur.
   `using` devant un **groupe d'effet** (catégorie `effect`) est `card_effect`, le propriétaire de l'effet (`your`,
   `opponents`, `their`) en `owner` ; devant **l'effet d'une carte** (« using **a Character's** effect », « by your
   [Marshall.D.Teach] **Leader's** effect ») c'est encore `card_effect`, la carte en `Cause.of` (schéma 1.7, 10.2.1.3),
-  sa source celle du possessif sans son suffixe, `owner` à `null`. `by` devant autre chose (« reduced by 1 », « by your opponent ») n'est pas une
+  sa source celle du possessif sans son suffixe, `owner` à `null` — le propriétaire, quand il est imprimé, est celui de
+  la carte `of` (« your [X] Leader's »). « using your opponent's effect » a sa forme : `card_effect`, `owner`
+  `opponents`, sans `of`, comme « by your opponent's effect ». `by` devant autre chose (« reduced by 1 », « by your opponent ») n'est pas une
   cause et n'est pas lu — le recouvrement que le lexique déclare. Un groupe d'effet qui porte plus que son propriétaire
   (« your own effects », « effects of Characters without … ») laisse ce surplus dans `_unparsed` ;
 - **la zone objet** d'un verbe est une zone imprimée sans préposition à la place de la cible (« shuffle your deck »,
@@ -276,8 +278,19 @@ et que le texte imprime aussi d'un seul groupe (« Leader or Character card »).
 sujet, quand le premier groupe désigne le `leader` et le second le `character` du **même** propriétaire, sans zone, avec
 les **mêmes** filtres mot pour mot, et que le premier n'imprime aucune quantité (celle du second est celle du groupe :
 « **1 of** your Characters ») ou la même (« **Up to 1** of your Leader with a type including "X" or **up to 1** of your
-Characters with a type including "X" gains … »). Deux filtres différents (« up to 1 of your [X] Characters or up to 1
-of your Characters with … ») ne forment rien : le texte reste.
+Characters with a type including "X" gains … »).
+
+**Le même groupe imprimé deux fois sur UNE catégorie, avec deux filtres différents, est une carte de l'une ou l'autre
+description** (`TwoDescriptions`, E4/5.1.4) : « Up to 1 of your {Land of Wano} type Characters **or up to 1 of your
+Characters with a type including "Whitebeard Pirates"** » désigne un Personnage qui a l'une des deux caractéristiques —
+le `FilterAny` (schéma 1.2) que le texte imprime aussi dans un seul groupe (« {Land of Wano} type card or card with a
+type including … »). Lu quand les deux groupes ont la même catégorie, le même propriétaire, la même quantité, aucune
+zone et **un** filtre chacun (une branche de `FilterAny` est un filtre, jamais une conjonction). **Une virgule juste
+après le second groupe arrête la lecture** : « …, with 8000 power or more, gains … » imprime un complément dont la
+portée — les deux descriptions ou la seconde — n'est pas dite, la limite que [`selector.md`](selector.md#filtres) nomme
+pour un seul groupe ; la clause reste non lue. Le `leader` et le `character` avec deux filtres différents (« your
+Leader with X or … your Characters with Y ») ne forment rien : un `FilterAny` sur `leader_or_character` laisserait
+passer un Leader avec Y.
 
 **Ce qui suit une alternative** n'en reprend aucune option une à une : une anaphore après elle (« … and add **it** to
 your hand ») désigne celle qui a été appliquée — `refersTo` nomme **l'alternative** elle-même (schéma 1.5, E4/3.1.1),

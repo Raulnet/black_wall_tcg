@@ -200,6 +200,15 @@ n'est forcé ici — les mots possédés vont dans `_unparsed`, le groupe est `r
   déterminant `demonstrative`) est rendue avec `refersTo: null` et `ParsedSelector::$anaphora` qui dit sa sorte. Le
   schéma exige `refersTo` pour ces trois lectures : le nœud rendu n'est donc **pas encore un nœud d'artefact**.
   L'appelant, qui connaît les sélecteurs précédents, le complète par `withReferent(identifiant)`.
+- **Deux formes d'anaphore, voulues** : le pronom (`it`, `them` — catégorie `pronoun`) ne dit rien de ce qu'il
+  reprend ; le démonstratif (`that Character`, `those cards` — déterminant `demonstrative`) imprime une catégorie, que
+  le nœud garde. Les deux portent `refersTo` vers le même genre de référent ; la catégorie du démonstratif est ce que le
+  texte imprime, pas une seconde écriture du pronom.
+- **Deux graphies d'un déplacement, voulues** : le possessif d'une zone est celui que le texte imprime. « … of your
+  opponent's Life cards to **the owner's** hand » n'a pas d'acteur (le joueur de l'effet agit) : `from.owner`
+  `opponents`, `to.owner` `owners` — le propriétaire de la carte déplacée. « **Your opponent** adds … of **their** Life
+  cards to **their** hand » a un acteur : `actor` `opponent_player`, et `their` — le joueur que l'acteur désigne. Les
+  deux disent la même main ; les unifier effacerait qui agit, que l'acteur porte.
 - **La direction d'une zone** est rendue à côté de la zone (`$direction` : `source`, `destination`, `location`, ou
   `null` sans préposition). Une zone `location` (« on your field ») est déjà dans `Selector.zone` et dans la `source`
   du nœud ; une zone `source` ou `destination` n'y est pas : elle est consommée, rendue dans `$zone`, et l'appelant la
