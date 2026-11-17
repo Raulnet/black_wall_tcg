@@ -42,6 +42,8 @@ une classe qui le porte.
 | `Game/Setup/` | la mise en place, `5.2.1` ([La mise en place](#mise-en-place)) |
 | `Game/Turn/` | le tour, `6.2` → `6.6`, et ce que « premier tour » veut dire ([Le tour](#tour)) |
 | `Game/Play/` | jouer une carte en la payant, `6.5.3` et `2.7` ([Jouer une carte](#jouer)) |
+| `Game/Policy/` | le contrat d'une politique de siège CPU et `random_legal` ([Jouer une partie](#jouer-une-partie)) |
+| `Game/Run/`, `Game/Console/` | une partie jouée en mémoire, sa trace, et la commande `onepiece:game:draft` ([Jouer une partie](#jouer-une-partie)) |
 
 ## Comment l'état est fait
 
@@ -456,6 +458,73 @@ et les faits rend la partie jouée avec ses gestes. Une carte qu'on ne peut pas 
 réponse est refusée par la règle de la demande (`6.5.2`), et un fait enregistré directement avec un paiement faux par
 la règle de sa catégorie (`2.7.2`, `2.7.3`, `2.7.4`).
 
+## Jouer une partie
+
+<a id="jouer-une-partie"></a>
+
+**`onepiece:game:draft`** (`make onepiece-game-draft`) joue en mémoire une partie CPU contre CPU : deux listes de
+`Resources/Decks/` (nom sans extension), une graine, une politique par siège, une limite de tours et une limite de
+réponses ; `--runs` joue autant de parties sur des graines consécutives, `--dry-run` n'écrit rien, `--output` nomme la
+trace d'une partie seule. La mécanique applique, la politique choisit, `Run/DraftGame` arbitre : aucune règle dans la
+politique, aucune préférence dans le moteur
+([ADR 0065](../../../../../docs/adr/0065-mecanique-de-jeu-et-decision-de-lia-sont-decouplees-et-balisees.md)).
+
+<a id="ou-vit-la-commande"></a>
+
+**La commande vit sous `Game/Console/`** et porte `#[Draft]` : le garde du Draft interdit à un fichier hors de `Game/`
+de nommer le moteur, et une commande le nomme. Symfony l'enregistre par `#[AsCommand]` et la ressource `App\` de
+`config/services.yaml`, sans entrée propre.
+
+<a id="la-boucle-d-une-partie"></a>
+
+**La boucle** : `Referee::start()`, puis, tant que l'état n'a pas de fin et qu'aucune limite n'est atteinte, l'offre vue
+par un CPU, la réponse de la politique du siège interrogé, `Referee::answer()`. Elle ne lit que l'offre et
+`GameState::$outcome` : une règle qui ajoute une demande ou une fin joue ici sans qu'une ligne change. Une partie
+s'arrête de quatre façons, qui ne se déguisent jamais l'une en l'autre (`Run/EndKind`) : une **fin de partie** avec son
+vainqueur, sa cause et sa règle ; la **limite de tours** ou la **limite de réponses**, dites comme telles ; un **défaut**
+du moteur — une action de sa propre offre refusée (avec la règle et la raison du refus), une demande sans réponse
+qu'un CPU puisse donner, un état sans demande ni fin, une exception — qui arrête la partie sans jamais réessayer. La
+commande sort en erreur quand une partie s'arrête sur un défaut.
+
+<a id="politiques"></a>
+
+**Le contrat d'une politique** (`Policy/SeatPolicy`) : elle reçoit l'offre et rend l'identifiant d'une de ses actions,
+avec son hasard ; elle ne lit ni l'état ni les règles, et un test refuse qu'une classe de règle ou d'état soit nommée
+sous `Policy/`. Les noms forment un vocabulaire fermé (`Policy/PolicyName`), que E7 étend.
+
+- **`random_legal`** (E5-9) est un aveu nommé : une action de l'offre tirée à la graine, sans aucune préférence, en
+  deux tirages — uniforme sur les **actions** (`random_legal:action`), ou uniforme sur les **genres** d'action puis
+  dans le genre (`random_legal:kind`). `random_legal` seul désigne `random_legal:kind`, le défaut, pour la raison que
+  la [fiche 4.1](../../../../../docs/tasks/one-piece/E5-moteur/4.1-onepiece-game-draft.md#mesures) mesure. Ni l'un ni
+  l'autre ne joue bien, et aucun ne dit la force d'un deck.
+- **Son hasard est le sien** (`Policy/PolicyChance`) : une fonction pure de `(graine, siège, n)`, `n` étant le nombre
+  de tirages déjà faits par cette politique ; chaque tirage construit son générateur depuis
+  `sha256("policy:{graine}:{siège}:{n}")`. Il ne passe jamais par `Game/Chance`, dont le compteur est dans l'état :
+  les mélanges de la partie ne bougent pas quelle que soit la politique. Même graine, mêmes décisions ; le rejeu de la
+  suite des faits n'a besoin d'aucune politique.
+
+<a id="un-cpu-pendant-un-paiement"></a>
+
+**Un siège CPU ne fait jamais un geste du tampon**
+([ADR 0224](../../../../../docs/adr/0224-le-moteur-one-piece-n-enregistre-pas-un-mouvement-de-don-le-fait-enregistre-est-le-jeu-avec-son-paiement.md)) :
+c'est une règle du CONTRAT des politiques CPU, pas une préférence de l'une d'elles. L'offre qu'une politique reçoit
+est celle du moteur **sans** les gestes (`engage_don`, `disengage_don`, `return_don`, `Policy/CpuAnswers`) : pendant
+une demande `pay`, un CPU répond `pay_cost`, qui complète seul l'engagement, ou renonce. L'offre du moteur, elle, ne
+change pas, et un siège humain fera les gestes un à un ; le fait est le même. Une offre qui n'aurait plus que des
+gestes est un défaut, dit comme tel.
+
+<a id="la-trace"></a>
+
+**La trace** s'écrit dans `var/onepiece/games/` (ignoré par git), sous un nom dérivé des seules entrées (les deux
+listes, la graine, les deux politiques, les deux limites). Ses clefs (`Run/DraftTrace`) : `seed`, `decks`,
+`policies` (le nom complet de chacune), `limits`, `end` (comment la partie a fini, et la phrase qui le dit),
+`counts`, `skippedEffects` (une place nommée, vide, que l'exécuteur d'effets remplira), `log` (l'origine et les faits)
+et `final` (l'état et, à côté, le tampon). `counts` porte les tours joués, les réponses par genre d'action, les
+**réponses sans fait** — ouvrir un paiement, y renoncer, chaque geste : ce que l'ADR 0224 garde hors de la suite des
+faits —, les faits par genre et par tour, les DON!! données et les cartes au coût non imprimé rencontrées en main
+(`Play/UnknownCosts`). **Aucune horloge, aucun chemin absolu, aucune durée** : deux lancements aux mêmes entrées
+écrivent les mêmes octets ; les durées s'affichent, elles ne s'écrivent pas.
+
 ## Les mesures
 
 <a id="mesures"></a>
@@ -467,4 +536,5 @@ la règle de sa catégorie (`2.7.2`, `2.7.3`, `2.7.4`).
 - le tour, ses faits et la taille de l'état : la fiche [E5/2.2](../../../../../docs/tasks/one-piece/E5-moteur/2.2-le-tour.md#mesures) ;
 - donner des DON!!, la taille de l'offre et les faits par tour : la fiche [E5/2.4](../../../../../docs/tasks/one-piece/E5-moteur/2.4-donner-des-don.md#mesures) ;
 - jouer une carte, ses faits et ses gestes de tampon par tour : la fiche [E5/2.3](../../../../../docs/tasks/one-piece/E5-moteur/2.3-jouer-une-carte-en-la-payant.md#mesures) ;
+- une partie jouée par `random_legal`, ses deux tirages, la trace et le débit : la fiche [E5/4.1](../../../../../docs/tasks/one-piece/E5-moteur/4.1-onepiece-game-draft.md#mesures) ;
 - l'avancement du moteur : le [README de l'étape](../../../../../docs/tasks/one-piece/E5-moteur/README.md), jamais ici.

@@ -1,0 +1,189 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Plugin\OnePieceCardGame\Game\Run;
+
+use App\Plugin\OnePieceCardGame\Game\Card\ArtefactFiles;
+use App\Plugin\OnePieceCardGame\Game\Policy\CpuAnswers;
+use App\Plugin\OnePieceCardGame\Game\Policy\PolicyAnswer;
+use App\Plugin\OnePieceCardGame\Game\Policy\PolicyChance;
+use App\Plugin\OnePieceCardGame\Game\Policy\PolicyName;
+use App\Plugin\OnePieceCardGame\Game\Policy\SeatPolicy;
+use App\Plugin\OnePieceCardGame\Game\Request\Offer;
+use App\Plugin\OnePieceCardGame\Game\Run\DraftGame;
+use App\Plugin\OnePieceCardGame\Game\Run\DraftResult;
+use App\Plugin\OnePieceCardGame\Game\Run\DraftTrace;
+use App\Plugin\OnePieceCardGame\Game\Run\EndKind;
+use App\Plugin\OnePieceCardGame\Game\Run\GameLimits;
+use App\Plugin\OnePieceCardGame\Game\State\EndCause;
+use App\Plugin\OnePieceCardGame\Game\State\GameOutcome;
+use App\Plugin\OnePieceCardGame\Game\State\GameStateInvariants;
+use App\Tests\Plugin\OnePieceCardGame\Game\Play\PlayGames;
+use App\Tests\Plugin\OnePieceCardGame\Game\Setup\SetupGames;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * A game played by `DraftGame` on the real lists: it stops by saying how, it replays from its log alone, the same
+ * inputs give the same trace to the byte, and a CPU seat never makes a gesture of the buffer.
+ */
+final class DraftGameTest extends TestCase
+{
+    private const string KOALA = 'koala_hand_cream_11_10_2026';
+
+    /** @return iterable<string, array{PolicyName}> */
+    public static function policies(): iterable
+    {
+        foreach (PolicyName::cases() as $name) {
+            yield $name->value => [$name];
+        }
+    }
+
+    #[DataProvider('policies')]
+    public function test_a_game_stops_at_the_turn_limit_saying_so_and_replays_from_its_log(PolicyName $name): void
+    {
+        $result = self::play(5, $name, new GameLimits(8));
+
+        self::assertSame(EndKind::TurnLimit, $result->end->kind);
+        self::assertSame(9, $result->game->state->turn);
+        self::assertSame(8, $result->turnsPlayed());
+        self::assertStringContainsString('limite de 8 tours', $result->end->describe());
+        self::assertNull($result->game->state->outcome);
+        self::assertTrue($result->game->buffer->isEmpty());
+        self::assertSame([], GameStateInvariants::violations($result->game->state));
+        self::assertSame(
+            SetupGames::bytes($result->game->state),
+            SetupGames::bytes(SetupGames::referee()->replay($result->game->log)),
+        );
+    }
+
+    #[DataProvider('policies')]
+    public function test_the_counts_add_up_and_no_gesture_of_the_buffer_was_answered(PolicyName $name): void
+    {
+        $result = self::play(3, $name, new GameLimits(10));
+        $tally = $result->tally;
+
+        self::assertSame($result->game->log->count(), $tally->answers - $tally->bufferAnswers);
+        self::assertSame($result->game->log->count(), array_sum($tally->factsPerTurn));
+        self::assertGreaterThan(0, $tally->answersByKind['play_card'] ?? 0);
+        foreach (CpuAnswers::GESTURES as $gesture) {
+            self::assertArrayNotHasKey($gesture->value, $tally->answersByKind);
+        }
+        $free = self::freePlays($result);
+        $plays = $tally->answersByKind['play_card'] ?? 0;
+        self::assertSame($plays - $free + ($tally->answersByKind['decline_play'] ?? 0), $tally->bufferAnswers);
+        self::assertSame(
+            self::factsOf($result, 'play_card') - $free,
+            $tally->answersByKind['pay_cost'] ?? 0,
+        );
+    }
+
+    public function test_the_same_inputs_write_the_same_bytes(): void
+    {
+        $trace = static fn (): string => (new DraftTrace(
+            4,
+            [PlayGames::BLACK_TEACH, self::KOALA],
+            [PolicyName::default(), PolicyName::RandomLegalAction],
+            new GameLimits(6),
+            self::play(4, PolicyName::default(), new GameLimits(6), PolicyName::RandomLegalAction),
+        ))->json();
+
+        self::assertSame($trace(), $trace());
+        $data = json_decode($trace(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($data);
+        self::assertSame(
+            ['seed', 'decks', 'policies', 'limits', 'end', 'counts', 'skippedEffects', 'log', 'final'],
+            array_keys($data),
+        );
+        self::assertSame([], $data['skippedEffects']);
+        self::assertSame(['random_legal:kind', 'random_legal:action'], $data['policies']);
+    }
+
+    public function test_the_answer_limit_stops_a_game_saying_so(): void
+    {
+        $result = self::play(2, PolicyName::default(), new GameLimits(40, 25));
+
+        self::assertSame(EndKind::AnswerLimit, $result->end->kind);
+        self::assertSame(25, $result->tally->answers);
+        self::assertStringContainsString('limite de 25 réponses', $result->end->describe());
+    }
+
+    /** `GameState::$outcome`, which fiche 2.6 writes, ends the loop with its winner, cause and rule. */
+    public function test_an_outcome_ends_the_game_with_its_cause_and_rule(): void
+    {
+        $origin = SetupGames::origin(1, PlayGames::BLACK_TEACH, self::KOALA)
+            ->withOutcome(new GameOutcome(1, EndCause::Concession));
+        $result = self::draft()->play($origin, [self::policy(), self::policy()], new GameLimits());
+
+        self::assertSame(EndKind::Outcome, $result->end->kind);
+        self::assertSame(1, $result->end->winner);
+        self::assertSame('1.2.3', $result->end->rule);
+        self::assertStringContainsString('le siège 1 gagne', $result->end->describe());
+    }
+
+    /** An action of the offer refused by the referee is a DEFECT: the game stops with the rule, never retries. */
+    public function test_a_refused_answer_is_a_defect_of_the_engine_said_with_its_rule(): void
+    {
+        $liar = new class () implements SeatPolicy {
+            public function name(): PolicyName
+            {
+                return PolicyName::default();
+            }
+
+            public function choose(Offer $offer, PolicyChance $chance): PolicyAnswer
+            {
+                return new PolicyAnswer('not_an_action', $chance);
+            }
+        };
+        $origin = SetupGames::origin(1, PlayGames::BLACK_TEACH, self::KOALA);
+        $result = self::draft()->play($origin, [$liar, $liar], new GameLimits());
+
+        self::assertSame(EndKind::Defect, $result->end->kind);
+        self::assertSame('5.2.1.5', $result->end->rule);
+        self::assertStringContainsString('"not_an_action"', (string) $result->end->reason);
+        self::assertSame(0, $result->tally->answers);
+    }
+
+    private static function play(
+        int $seed,
+        PolicyName $name,
+        GameLimits $limits,
+        ?PolicyName $other = null,
+    ): DraftResult {
+        $origin = SetupGames::origin($seed, PlayGames::BLACK_TEACH, self::KOALA);
+
+        return self::draft()->play($origin, [$name->policy(), ($other ?? $name)->policy()], $limits);
+    }
+
+    private static function draft(): DraftGame
+    {
+        return DraftGame::create(SetupGames::corpus(), new ArtefactFiles());
+    }
+
+    private static function policy(): SeatPolicy
+    {
+        return PolicyName::default()->policy();
+    }
+
+    /** The plays of a zero cost, recorded at once: no payment opened, so no `pay_cost` nor `decline_play` follows. */
+    private static function freePlays(DraftResult $result): int
+    {
+        $free = 0;
+        foreach ($result->game->log->facts as $fact) {
+            $free += 'play_card' === $fact->kind->value && 0 === $fact->payment->rested ? 1 : 0;
+        }
+
+        return $free;
+    }
+
+    private static function factsOf(DraftResult $result, string $kind): int
+    {
+        $count = 0;
+        foreach ($result->game->log->facts as $fact) {
+            $count += $kind === $fact->kind->value ? 1 : 0;
+        }
+
+        return $count;
+    }
+}

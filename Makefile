@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails onepiece-game-create onepiece-cards-import onepiece-decks-import rules-import rules-import-all rules-index rules-check docs-check tasks-index tasks-check checklist context-size context-check check-anchors rules-diff rules-impact rules-convert moteur-index moteur-check decks-import test test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-index deck-index-check deck-analyse deck-baseline deck-position kpi-coverage scenario-agreement effects-coverage mechanics-backlog game-measure game-simulate ai-optimize keywords-discover onepiece-keywords-discover onepiece-keywords-long-forms onepiece-ast-census onepiece-ast-generate onepiece-ast-report onepiece-ast-coverage onepiece-ast-coverage-check onepiece-ast-ledger onepiece-ast-verify onepiece-index-build keywords-long-forms js js-install js-check js-test js-e2e js-e2e-full e2e-server e2e-server-stop
+.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails onepiece-game-create onepiece-cards-import onepiece-decks-import rules-import rules-import-all rules-index rules-check docs-check tasks-index tasks-check checklist context-size context-check check-anchors rules-diff rules-impact rules-convert moteur-index moteur-check decks-import test test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-index deck-index-check deck-analyse deck-baseline deck-position kpi-coverage scenario-agreement effects-coverage mechanics-backlog game-measure game-simulate ai-optimize keywords-discover onepiece-keywords-discover onepiece-keywords-long-forms onepiece-ast-census onepiece-ast-generate onepiece-ast-report onepiece-ast-coverage onepiece-ast-coverage-check onepiece-ast-ledger onepiece-ast-verify onepiece-index-build onepiece-game-draft keywords-long-forms js js-install js-check js-test js-e2e js-e2e-full e2e-server e2e-server-stop
 
 GAME ?= riftbound
 # Les quatre domaines de `phpunit.dist.xml`, listés ici parce que `test-suites-check` les
@@ -373,6 +373,12 @@ onepiece-ast-verify: ## Recompile the One Piece corpus and check the tracked cov
 # part. Refuse d'écrire sans artefacts ou après un run partiel. Aucun seuil.
 onepiece-index-build: ## Build the One Piece effect index by family from the CardAst artifacts
 	docker compose exec php php bin/console onepiece:index:build $(ARGS)
+
+## onepiece-game-draft: Une partie One Piece du moteur Draft, CPU contre CPU, sa trace dans var/onepiece/games/ (one-piece E5/4.1)
+# En mémoire, sans base : deux listes de `Resources/Decks/`, une graine, une politique par siège (`random_legal`, un aveu
+# nommé), une limite de tours qui arrête une partie sans fin en le disant. Même graine, mêmes octets.
+onepiece-game-draft: ## Play One Piece Draft games CPU vs CPU (ARGS="--deck1=… --deck2=… --seed=7 --runs=10 --dry-run")
+	docker compose exec php php bin/console onepiece:game:draft $(ARGS)
 
 ## keywords-long-forms: Les cartes qui écrivent la définition d'un mot-clef sans le porter
 # Le JUMEAU du précédent, et le cas symétrique : un set arrive avec un mot-clef qui REBAPTISE
