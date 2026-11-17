@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\OnePieceCardGame\Game\State;
 
+use App\Plugin\OnePieceCardGame\Game\Fact\FactKind;
+use App\Plugin\OnePieceCardGame\Game\Fact\PaymentMode;
 use App\Plugin\OnePieceCardGame\Game\State\BattleStep;
 use App\Plugin\OnePieceCardGame\Game\State\CitesRule;
 use App\Plugin\OnePieceCardGame\Game\State\DonState;
@@ -30,6 +32,8 @@ final class RuleCitationTest extends TestCase
         DonState::class,
         Orientation::class,
         EndCause::class,
+        FactKind::class,
+        PaymentMode::class,
     ];
 
     public function test_every_case_cites_an_existing_rule(): void

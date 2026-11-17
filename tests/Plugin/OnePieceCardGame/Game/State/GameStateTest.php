@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\OnePieceCardGame\Game\State;
 
+use App\Plugin\OnePieceCardGame\Game\Fact\Fact;
+use App\Plugin\OnePieceCardGame\Game\Fact\FactKind;
+use App\Plugin\OnePieceCardGame\Game\Fact\PaymentMode;
 use App\Plugin\OnePieceCardGame\Game\LiveGame;
 use App\Plugin\OnePieceCardGame\Game\PaymentBuffer;
 use App\Plugin\OnePieceCardGame\Game\State\Battle;
@@ -95,11 +98,14 @@ final class GameStateTest extends TestCase
     public function test_the_payment_buffer_lives_beside_the_state_not_inside(): void
     {
         $state = $this->midGame();
-        $live = new LiveGame($state, new PaymentBuffer(['s0-d01', 's0-d02']));
+        $buffer = (new PaymentBuffer())
+            ->open(new Fact(0, FactKind::PlayCard, ['s0-c05']), 1)
+            ->engage($state, 's0-d03', PaymentMode::Rest);
+        $live = new LiveGame($state, $buffer);
 
         self::assertSame($this->json($state), $this->json($live->state));
         self::assertStringNotContainsString('engaged', $this->json($live->state));
-        self::assertSame(['engaged' => ['s0-d01', 's0-d02']], $live->buffer->toArray());
+        self::assertSame(['s0-d03'], $live->buffer->toArray()['engaged']['rest']);
         self::assertTrue($live->withBuffer(new PaymentBuffer())->buffer->isEmpty());
     }
 

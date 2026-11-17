@@ -30,7 +30,8 @@ une classe qui le porte.
 |---|---|
 | `Game/State/` | l'état d'une partie et ses vocabulaires fermés : zones, phases, étapes du combat, états d'une DON!!, causes de fin — chaque valeur cite sa règle, vérifiée par le parseur du règlement |
 | `Game/State/GameStateInvariants.php` | le vérificateur que les tests de chaque fiche appellent |
-| `Game/LiveGame.php`, `Game/PaymentBuffer.php` | la partie en cours : l'état enregistré, et **à côté**, le tampon de paiement |
+| `Game/Fact/` | le fait enregistré, son paiement, la suite des faits et le contrat `(état, fait) → état` |
+| `Game/LiveGame.php`, `Game/PaymentBuffer.php` | la partie en cours : l'état enregistré, ses faits, et **à côté**, le tampon de paiement |
 
 ## Comment l'état est fait
 
@@ -85,9 +86,48 @@ L'état et ses transitions ne contiennent aucune préférence ; une politique de
 **Un mouvement de DON!! qui paie n'est pas un fait**
 ([ADR 0224](../../../../../docs/adr/0224-le-moteur-one-piece-n-enregistre-pas-un-mouvement-de-don-le-fait-enregistre-est-le-jeu-avec-son-paiement.md)) :
 le paiement en cours vit dans un **tampon** tenu par le serveur, visible des deux joueurs, jamais dans un état
-sérialisé, un snapshot ou le journal. Le paiement effectué, le tampon est vidé et **un** fait s'écrit — le jeu avec
-son paiement. **Donner une DON!! est une action**, enregistrée comme un fait. Dans le Draft, le tampon est un champ de
-`LiveGame`, à côté de `GameState` et non dedans ; revenir à un état enregistré le perd, et c'est voulu.
+sérialisé, un snapshot ou la suite des faits. Le paiement effectué, le tampon est vidé et **un** fait s'écrit — le jeu
+avec son paiement. **Donner une DON!! est une action**, enregistrée comme un fait. Le code est sous
+[`Game/Fact/`](../../Game/Fact/), avec [`Game/PaymentBuffer.php`](../../Game/PaymentBuffer.php) et
+[`Game/LiveGame.php`](../../Game/LiveGame.php).
+
+<a id="le-fait"></a>
+
+- **Un fait** (`Fact`) est une action d'un siège avec ce qu'elle a coûté : le siège, un genre du vocabulaire fermé
+  `FactKind` (chaque genre cite sa règle), ce qu'il désigne **par identité**, une option quand la règle en ferme une
+  (premier ou second, repiocher ou garder, activer ou refuser un `[Déclenchement]`), le nombre de DON!! d'un don, son
+  **paiement** sur les genres qui paient, et la demande à laquelle il répond, identifiant opaque. Un refus se nomme
+  par ce qu'il refuse : ne pas bloquer est un fait `block` qui ne désigne aucune carte.
+- **Un paiement** (`Payment`) a trois parts : un **nombre** de DON!! redressées de la zone de Coût épuisées
+  (`8.3.1.5`, interchangeables par `3.9.2`) ; pour `DON!! −X`, l'**origine** de chaque DON!! rendue — zone de Coût
+  redressée ou épuisée, ou la carte qui la portait (`8.3.1.6`, `10.2.10.1`) ; les **identités** des cartes que les
+  autres parts du coût désignent, dans l'ordre du coût (`8.3.1.1`).
+- **La suite des faits** (`FactLog`) est la partie : son origine — l'état avant le premier fait, qui porte la graine —
+  et ses faits dans l'ordre. `replay()` les applique et rend l'état, octet pour octet.
+
+<a id="le-contrat"></a>
+
+**Le contrat qu'une fiche de règle remplit** est `FactApplier` : une fonction **pure** `(état, fait) → état`, qui
+applique sans choisir — quand la règle laisse un choix que le fait ne porte pas (quelle DON!! redressée s'épuise), elle
+prend la première dans l'ordre des identités —, refuse ce que l'état ne permet pas, et dit quels genres elle écrit.
+`ComposedFactApplier` route chaque fait vers la seule règle qui écrit son genre, refuse deux règles pour un genre et
+nomme le genre qu'aucune n'écrit encore.
+
+<a id="le-tampon"></a>
+
+**Le tampon** (`PaymentBuffer`) tient le fait qu'il réglera, le montant dû dans chaque mode (`PaymentMode` : épuiser,
+`8.3.1.5`, ou rendre, `8.3.1.6`) et les DON!! engagées **par identité**, que l'écran montre. Ses gestes se vérifient
+contre l'état enregistré, qu'ils ne changent jamais — une DON!! engagée reste redressée dans l'état — et un refus
+porte sa raison et sa règle (`PaymentRefused`) : jamais deux fois la même, jamais plus que le dû. Effectuer le
+paiement vérifie à nouveau chaque DON!!, exige le dû exact (`8.3.1.3`) et rend le fait ; l'abandonner vide le tampon
+sans fait.
+
+<a id="la-partie-en-cours"></a>
+
+**`LiveGame`** porte l'état, la suite des faits et, à côté, le tampon. L'état ne change que par un fait :
+`record()` (tout fait, un don ou un jeu décidé avec son paiement) ou `pay()` (le tampon réglé en son fait).
+`served()` rend aux deux sièges l'état et, à côté, le tampon — deux formes, la seconde jamais dans la première.
+`rewind()` revient à l'état après les premiers faits et rend un tampon vide.
 
 ## Les mesures
 
