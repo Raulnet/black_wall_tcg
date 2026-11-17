@@ -46,14 +46,15 @@ final class StaticCoverageTest extends TestCase
 
     public function test_a_text_not_read_is_the_compilers_gap_with_its_text(): void
     {
-        $card = self::coverage()->card('OP12-081');
+        // EB05-033 rather than OP12-081, whose `t1` the compiler reads since E4/5.1.3 (a `moteur` gap now).
+        $card = self::coverage()->card('EB05-033');
         $unread = array_values(array_filter(
             $card->remainders,
             static fn ($remainder): bool => EffectOutcome::CAUSE_AST === $remainder->cause,
         ));
 
-        self::assertSame(CardState::Partial, $card->state(), 'its t0 is read since fiche 3.6.7');
-        self::assertSame(['t1'], array_map(static fn ($remainder): string => $remainder->effect, $card->remainders));
+        self::assertSame(CardState::NotExecuted, $card->state(), 'its only effect is not read');
+        self::assertSame(['t0'], array_map(static fn ($remainder): string => $remainder->effect, $card->remainders));
         self::assertNotSame([], $unread);
         self::assertNotNull($unread[0]->text);
     }

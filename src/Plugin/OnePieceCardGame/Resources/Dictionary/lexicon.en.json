@@ -1,5 +1,5 @@
 {
-    "version": "1.9",
+    "version": "1.10",
     "language": "en",
     "source": {
         "corpus": "Cards/cards.normalized.json",
@@ -241,9 +241,10 @@
         {
             "id": "possessive",
             "kind": "read",
-            "description": "« 's » après une forme du sélecteur en fait le possessif de la même entrée (« your Leader's », « this card's »).",
+            "description": "« 's » après une forme du sélecteur en fait le possessif de la même entrée (« your Leader's », « this card's ») ; « ' » après un pluriel aussi (« all of your [X] cards' base power », 1.10).",
             "suffixes": [
-                "'s"
+                "'s",
+                "'"
             ],
             "dictionaries": [
                 "selector"
@@ -2456,6 +2457,13 @@
                         "OP05-088",
                         "OP05-091"
                     ]
+                },
+                {
+                    "form": "the cost of",
+                    "cards": [
+                        "OP03-091"
+                    ],
+                    "characteristic": true
                 }
             ]
         },
@@ -2520,6 +2528,14 @@
                         "OP09-019",
                         "ST10-004"
                     ]
+                },
+                {
+                    "form": "the power of",
+                    "cards": [
+                        "EB04-010",
+                        "OP07-002"
+                    ],
+                    "characteristic": true
                 }
             ]
         },
@@ -2541,6 +2557,24 @@
                         "OP17-112",
                         "OP18-041"
                     ]
+                },
+                {
+                    "form": "base power",
+                    "cards": [
+                        "EB04-003",
+                        "EB04-004",
+                        "EB05-046"
+                    ],
+                    "characteristic": true
+                },
+                {
+                    "form": "the base power of",
+                    "cards": [
+                        "OP17-112",
+                        "OP18-027",
+                        "OP18-046"
+                    ],
+                    "characteristic": true
                 }
             ]
         },
@@ -2780,6 +2814,33 @@
                         "OP17-063",
                         "OP17-118"
                     ]
+                }
+            ]
+        },
+        {
+            "dictionary": "selector",
+            "id": "multicolored",
+            "forms": [
+                {
+                    "form": "multicolored",
+                    "cards": [
+                        "EB02-026",
+                        "EB02-061",
+                        "EB03-004"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "selector",
+            "id": "counter_symbol",
+            "forms": [
+                {
+                    "form": "the counter of",
+                    "cards": [
+                        "OP16-118"
+                    ],
+                    "characteristic": true
                 }
             ]
         },
@@ -3707,6 +3768,14 @@
                         "EB03-020",
                         "OP04-095"
                     ]
+                },
+                {
+                    "form": "additional",
+                    "cards": [
+                        "EB04-031",
+                        "OP09-061",
+                        "OP16-073"
+                    ]
                 }
             ]
         },
@@ -3720,6 +3789,26 @@
                         "OP01-021",
                         "OP01-121",
                         "EB03-008"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "values",
+            "id": "card_name",
+            "forms": [
+                {
+                    "form": "with a different card name",
+                    "cards": [
+                        "OP16-034"
+                    ]
+                },
+                {
+                    "form": "with different card names",
+                    "cards": [
+                        "OP06-062",
+                        "OP16-038",
+                        "OP16-060"
                     ]
                 }
             ]
@@ -4007,7 +4096,7 @@
                     "form": "an additional"
                 }
             ],
-            "resolution": "« an » devant un groupe nominal est l'indéfini ; « an additional » devant un modificateur dit qu'il s'ajoute à celui qu'un effet précédent a donné (« gains an additional +2000 power », OP01-029). « additional » sans « an » (« give up to 1 additional DON!! card », EB04-031) n'est pas un modificateur : il reste un mot, que le schéma 1.2 ne porte pas."
+            "resolution": "« an » devant un groupe nominal est l'indéfini ; « an additional » devant un modificateur dit qu'il s'ajoute à celui qu'un effet précédent a donné (« gains an additional +2000 power », OP01-029). « additional » sans « an » (« and add up to 1 additional DON!! card », EB04-031) n'est pas un modificateur : l'instruction reprend la source de l'instruction de même verbe qui la précède dans la phrase (1.10)."
         },
         {
             "form": "can",

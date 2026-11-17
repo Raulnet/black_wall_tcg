@@ -33,6 +33,8 @@ final class SelectorForms
     private array $negations = [];
 
     private const NEGATION = 'negation';
+    /** The values a clause reads around a group (`values.json`): never a form of the group itself (E4/5.1.3). */
+    private const VALUES = 'values';
 
     /**
      * @param list<string> $negatable the entry keys a marker of the `negation` fold may precede (the filters): the
@@ -42,6 +44,9 @@ final class SelectorForms
     {
         foreach ($table->entries() as $entry) {
             foreach ($table->forms($entry) as $form) {
+                if ($form->characteristic || $entry->dictionary === self::VALUES) {
+                    continue;
+                }
                 $compiled = LexiconFormPattern::compile($form, $table, $entry);
                 $anchored = '/\G' . substr($compiled, 1, -2) . '/u';
                 $printed = \strlen((string) preg_replace('/\{[a-z]+\}/', '', $form->text));

@@ -155,6 +155,14 @@ défaut du recensement, qui coupait le sujet trop tôt. Puis :
   l'auxiliaire et le verbe (« can **also** attack ») est le drapeau `also` ([`#valeurs`](#valeurs)), tout autre mot
   qu'aucun dictionnaire ne lit à cette place reste dans `_unparsed`, le verbe lu. Le drapeau ne se lève **qu'à cette place
   et en tête de « Also treat … »** (ADR 0219, réserve de Raulnet : « also » peut dire « et » ou « ou ») ;
+- **`would` suivi d'un autre prédicat** que `is` ou un auxiliaire (« If you would **take damage** ») : l'événement
+  remplacé est lui-même un prédicat — `would` reste le prédicat de l'instruction, le second est `replacedPredicate`
+  (schéma 1.7, 8.1.3.4, 4.6) ;
+- **une valeur FIXÉE** (schéma 1.7, 4.12.1) : une forme du lexique qui **nomme** une caractéristique sans la comparer
+  (`characteristic` : « the base power of », « the counter of », « base power »), imprimée devant le sujet (« **The base
+  power of** all of your Characters … ») ou après un sujet possessif (« your Leader's **base power** », « all of your
+  [X] cards' base power »), puis le prédicat `becomes` et le nombre imprimé juste après lui : `Instruction.value`
+  (`characteristic`, `value`, signé comme imprimé) ; sans `becomes` et un nombre, rien n'est lu ainsi ;
 - **le marqueur du repli `predicate_negation`** devant le prédicat (« do not become ») : une `Instruction` ne porte pas
   `negated`, si bien que le marqueur reste dans `_unparsed` et le nœud non résolu — jamais lu comme le positif ;
 - **les compléments** sont ceux de l'impératif.
@@ -184,7 +192,9 @@ sujet est l'acteur.
 - **la cause** (`CauseReader`, `causes.json`, 10.2.1.3) est un complément : `in battle` (`battle`), `in battle by` et
   son **auteur**, un sélecteur `{instruction}.cause` (« by Leaders », « by ＜Strike＞ attribute Characters ») ; `by` ou
   `using` devant un **groupe d'effet** (catégorie `effect`) est `card_effect`, le propriétaire de l'effet (`your`,
-  `opponents`, `their`) en `owner`. `by` devant autre chose (« reduced by 1 », « by your opponent ») n'est pas une
+  `opponents`, `their`) en `owner` ; devant **l'effet d'une carte** (« using **a Character's** effect », « by your
+  [Marshall.D.Teach] **Leader's** effect ») c'est encore `card_effect`, la carte en `Cause.of` (schéma 1.7, 10.2.1.3),
+  sa source celle du possessif sans son suffixe, `owner` à `null`. `by` devant autre chose (« reduced by 1 », « by your opponent ») n'est pas une
   cause et n'est pas lu — le recouvrement que le lexique déclare. Un groupe d'effet qui porte plus que son propriétaire
   (« your own effects », « effects of Characters without … ») laisse ce surplus dans `_unparsed` ;
 - **la zone objet** d'un verbe est une zone imprimée sans préposition à la place de la cible (« shuffle your deck »,
@@ -281,14 +291,21 @@ façon (« trash 1 card from your hand **or rest 1 of your DON!! cards** »).
 
 - **`additional`** (`values:additional`, `ValueReader`) : « gains **an additional** +2000 power » — le drapeau
   `Modifier.additional`, lu seulement devant un modificateur ; la source du modificateur ouvre sur le marqueur.
-  « give up to 1 additional DON!! card » n'en est pas un.
+  Devant un groupe (« and add up to 1 **additional** DON!! card »), « additional » est le seul reste de la cible :
+  l'impératif l'en retire et le marque, et l'assembleur donne à l'instruction la zone de l'instruction de même verbe
+  qu'elle prolonge ([`assembler.md`](assembler.md#source-additionnelle)), ou remet le mot.
 - **Le compte** (`values:for_every`, 1.3.6) : un complément d'une instruction qui a lu un modificateur chiffré. Le
   groupe qui suit le marqueur (« for every », « for each », « for each of ») est le sélecteur `{instruction}.count` ; un
   nombre imprimé en tête (« for every **2** Events », « for every **3** of your rested DON!! cards ») est le
   **diviseur** — une quantité `exactly_n` sans comparateur, ôtée du groupe, dont la source commence alors après lui —,
   sinon 1 ; la valeur imprimée du modificateur, son signe avec elle, est le **multiplicateur**. Le groupe compté doit
   finir le compte (fin, ponctuation, connecteur, durée) : « for every DON!! card **given to that Character** » qualifie
-  les cartes comptées au-delà de ce que le groupe lit, et rien n'est lu.
+  les cartes comptées au-delà de ce que le groupe lit, et rien n'est lu. Une forme de `values:card_name` juste après le
+  groupe (« for each of your Characters **with a different card name** ») est `Count.distinct` (schéma 1.7, 2.1) : le
+  compte est celui des noms différents.
+- **`set_value`** (4.12.1) : « Set **the power of** up to 1 of your opponent's Characters **to 0** » — la forme
+  `set {selector} to {n}` lit, en tête de son trou, une forme qui nomme la caractéristique, et le nombre de sa partie
+  fermante : `Instruction.value` (schéma 1.7).
 - **`also`** (`values:also`, ADR 0219) : le drapeau `Instruction.also`, l'instruction **s'ajoute** à ce que les règles
   ou la carte permettent déjà sans le remplacer — après un auxiliaire (« can **also** attack ») ou en tête de
   « **Also** treat this card's name as » ; la source ouvre sur le marqueur. **Nulle part ailleurs** : « also » peut
@@ -343,7 +360,8 @@ Event ») — un verbe sans objet (« a [Trigger] activates ») n'est pas lu, so
 cause (« by your opponent's effect »), la zone qu'il fait quitter ou atteindre (« **from your hand** », « **to your DON!!
 deck** », `ConditionLeaf.from`, `to`) et sa durée (« **during this turn** »), dans n'importe quel ordre et chacun une
 fois (schéma 1.5, E4/3.1.1). L'événement doit **clore** la feuille (fin, ponctuation, `and`, `or`) : « was played on
-this turn » est un fait sur une durée — le filtre `past_event` —, pas un événement.
+this turn » est un fait sur une durée — le filtre `past_event` —, pas un événement. Une fenêtre imprimée **deux fois**
+(« when A, **or when** B ») est lue par l'assembleur ([`assembler.md`](assembler.md#fenetre-repetee)).
 
 ## Les anaphores
 
@@ -408,8 +426,7 @@ permet déjà la forme de plusieurs de ces familles, que les tasks E4/2.3.2 et E
   of … », « draw cards equal to the number of … », « If the number of … is equal to or less than … »), et un compte
   imprimé avant son instruction (« For every DON!! card rested this way, … ») — seul le compte qui suit un modificateur
   est lu ([`#valeurs`](#valeurs)) ;
-- **ce que la `Cause` ne porte pas** : l'effet d'une carte nommée (« using this Leader's effect », « by your {Navy} type
-  card's effect » — le possessif d'un effet, au parseur de sélecteurs), « your own effects », « Character effects » ;
+- **ce que la `Cause` ne porte pas** : « your own effects », « Character effects » ;
 - **un sujet que le parseur de sélecteurs ne lit pas** (« The selected Character cannot attack », « {X} type Characters
   other than your [Y] cannot be K.O.'d ») : l'instruction entière reste ;
 - **l'événement d'un effet que l'assembleur classe permanent** (« If a Character is rested by your effect », `OP07-031`,
@@ -418,8 +435,8 @@ permet déjà la forme de plusieurs de ces familles, que les tasks E4/2.3.2 et E
   deux groupes d'une quantité) ;
 - **un état après `set_value`** (« set X and Y **as active** ») : `set_value` fixe une valeur (4.12.1) et ne prend aucun
   état ; c'est `set_active` coupé par une coordination, qu'aucune forme ne lit — l'état reste dans `_unparsed` ;
-- **« additional » devant un groupe** (« and add up to 1 **additional** DON!! card and rest it ») : la zone d'où vient
-  la carte est imprimée une fois, sur l'instruction d'avant ; rien ne la recopie ;
+- **une valeur fixée sur un sujet que le sélecteur ne lit pas entier** (« Your **monocolored** Leader's base power »,
+  « Your Leader and this Character's base power ») : la valeur est lue, le sujet reste non résolu ;
 - **ce qu'un possessif possède** quand ce n'est pas un effet simple (« your opponent's Character's effect ») : le
   parseur de sélecteurs le garde dans le `_unparsed` du groupe ([`selector.md`](selector.md#non-resolu)) ;
 - **un sujet coordonné** (« you and your opponent have a total of … ») : deux sujets ne composent pas une feuille ;

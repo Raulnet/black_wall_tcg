@@ -18,7 +18,10 @@ le connecteur `unless` et les [formes longues](#formes-longues) d'un mot-clef. L
 ([ADR 0225](../../../../../docs/adr/0225-le-lexique-du-compilateur-one-piece-1-9-as-active-une-liste-de-noms-et-negate-the-effect-of.md))
 ajoute `as active` (`card-states:active`, l'état d'arrivée d'une carte DON!! ajoutée, 3.9.3), `{name}, {name}, or
 {name}` (`selector:name`, trois noms en une valeur `any`) et `negate the effect of {selector}` et son pluriel
-(`instructions:negate`, le groupe du trou étant la carte dont l'effet est invalidé, 8.2.1.1).
+(`instructions:negate`, le groupe du trou étant la carte dont l'effet est invalidé, 8.2.1.1). La 1.10
+([ADR 0226](../../../../../docs/adr/0226-le-schema-cardast-one-piece-monte-en-1-7-cinq-familles.md)) ajoute `multicolored`
+(`selector:multicolored`, 2.3.6), les formes qui [nomment une caractéristique](#caracteristiques), le compte de noms
+distincts (`values:card_name`), « additional » seul et le possessif d'un pluriel (« cards' »).
 
 | fichier | rôle |
 |---|---|
@@ -92,7 +95,7 @@ que cela se décide, et chaque repli est **nommé** dans le fichier de la langue
 | `typography` | l'apostrophe courbe est l'apostrophe droite, l'espace insécable une espace | `your opponent's` lit « your opponent’s » |
 | `minus_sign` | les quatre signes moins que les cartes impriment se lisent comme U+2212 | `−{n} power` lit « －2000 power », « -2000 power », « –2000 power » |
 | `optional` | « may », « can » devant une forme d'`instructions` ou de `keywords` mènent à la même entrée | `add` lit « may add », `trash` lit « can trash » |
-| `possessive` | « 's » après une forme de `selector` mène à la même entrée | `Leader` lit « Leader's » |
+| `possessive` | « 's » après une forme de `selector` mène à la même entrée ; « ' » aussi, après un pluriel (1.10) | `Leader` lit « Leader's » ; `card` lit « cards' » |
 | `negation` | « without », « without a », « without an », et « a different » devant une caractéristique comparée à d'autres cartes (1.6), devant une forme de `selector` en font la négation — le parseur ne la lit que devant un filtre | `Counter` lit « without a Counter » ; `color than` lit « a different color than » |
 | `predicate_negation` | « don't », « do not » devant une forme de `predicates` en font la négation — le parseur ne la lit que dans une condition, seul nœud qui porte `negated` | `have` lit « don't have » |
 | `next` | « next » devant une forme de `phases` : la prochaine occurrence de la phase (`PhaseRef.next`) | `Refresh Phase` lit « next Refresh Phase » |
@@ -191,6 +194,22 @@ que **déclarée** dans `keywords.json` (`english.longForms`), avec une carte qu
 tient les deux listes égales. `rush_character` en a deux : « can attack Characters on the turn in which it is
 played » et son pluriel « … they are played ». La forme ouvre sur l'auxiliaire (`can`), qu'elle recouvre
 ([recouvrements](#recouvrements)) : le rappel du mot-clef l'imprime ainsi mot pour mot.
+
+## Les formes qui nomment une caractéristique
+
+<a id="caracteristiques"></a>
+
+Une forme d'une entrée de `selector` peut **nommer** la caractéristique d'un filtre comparable sans la comparer
+(`characteristic: true`, lexique 1.10) : « **the base power of** all of your Characters … becomes 8000 », « your
+Leader's **base power** becomes 7000 », « Set **the power of** … to 0 », « **The counter of** … becomes +2000 » — la
+caractéristique qu'une valeur fixée porte (`Instruction.value`, schéma 1.7, 4.12.1). Le parseur de sélecteurs ne la lit
+pas (elle ne filtre rien) ; le parseur d'instructions la cherche devant le sujet d'un `becomes`, après un sujet
+possessif, et en tête du trou de `set_value`. Les entrées qui en portent : `power`, `base_power`, `cost` et
+`counter_symbol`, dont c'est la seule forme.
+
+**`values:card_name`** a les formes « with a different card name » et son pluriel : le compte de noms distincts
+(`Count.distinct`, 2.1) ; **`values:additional`** a aussi la forme « additional » seule, devant un groupe qu'une
+instruction prolonge ([recouvrements](#recouvrements)).
 
 ## Ce qui se lit sans forme propre
 

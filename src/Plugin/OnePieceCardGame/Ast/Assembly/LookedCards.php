@@ -43,13 +43,31 @@ final class LookedCards
     {
         $instructions = \is_array($effect['instructions'] ?? null) ? $effect['instructions'] : [];
         foreach ($instructions as $index => $instruction) {
-            $looked = self::looked($instructions[$index - 1] ?? null);
+            $before = $instructions[$index - 1] ?? null;
+            $looked = self::looked($before) ?? self::revealed($before);
             if ($looked !== null && \is_array($instruction)) {
                 $effect['instructions'][$index] = self::sourced($instruction, $looked);
             }
         }
 
         return $effect;
+    }
+
+    /**
+     * The target identifier of a `reveal` that prints its own zone (« reveal 1 card from the top of your deck, play up
+     * to 1 Character card with a cost of 2 », E4/5.1.3, decided by Fable): the action right after it in the sentence
+     * designates the REVEALED card, as one after a `look_at` designates among the cards looked at. `null` for
+     * anything else.
+     */
+    private static function revealed(mixed $instruction): ?string
+    {
+        if (!\is_array($instruction) || ($instruction['verb'] ?? null) !== self::REVEAL
+            || ($instruction['from'] ?? null) === null) {
+            return null;
+        }
+        $id = $instruction['target']['id'] ?? null;
+
+        return \is_string($id) ? $id : null;
     }
 
     /** The target identifier of a `look_at`, `null` for anything else. */

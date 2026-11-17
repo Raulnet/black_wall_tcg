@@ -3,7 +3,8 @@
   "set": "OP-16",
   "producedBy": "5.1.2",
   "covers": [
-    "reveal_among_looked_alternative"
+    "reveal_among_looked_alternative",
+    "value_becomes"
   ],
   "english": {
     "name": "Portgas.D.Ace",
@@ -11,7 +12,7 @@
     "triggerText": null
   },
   "artifact": {
-    "schemaVersion": "1.6",
+    "schemaVersion": "1.7",
     "card": "OP16-118",
     "language": "en",
     "text": [
@@ -22,7 +23,7 @@
           "start": 0,
           "end": 86
         },
-        "resolved": false,
+        "resolved": true,
         "category": "permanent",
         "windows": [],
         "restrictions": [],
@@ -38,27 +39,74 @@
               "start": 0,
               "end": 85
             },
-            "resolved": false,
-            "_unparsed": [
-              {
-                "text": "The counter of all of your Character cards with 8000 power in your hand becomes +2000",
-                "start": 0,
-                "end": 85
-              }
-            ],
+            "resolved": true,
             "link": null,
             "optional": false,
             "also": false,
             "condition": null,
             "actor": null,
             "verb": null,
-            "predicate": null,
-            "target": null,
+            "predicate": "becomes",
+            "target": {
+              "id": "t0.i0.target",
+              "source": {
+                "text": "all of your Character cards with 8000 power in your hand",
+                "start": 15,
+                "end": 71
+              },
+              "resolved": true,
+              "quantity": {
+                "quantity": "all",
+                "value": null,
+                "comparator": null,
+                "implicit": false,
+                "source": {
+                  "text": "all of",
+                  "start": 15,
+                  "end": 21
+                }
+              },
+              "owner": "your",
+              "categories": [
+                "character_card"
+              ],
+              "filters": [
+                {
+                  "filter": "power",
+                  "comparator": "equal",
+                  "value": 8000,
+                  "valueMax": null,
+                  "negated": false,
+                  "resolved": true,
+                  "source": {
+                    "text": "with 8000 power",
+                    "start": 43,
+                    "end": 58
+                  }
+                }
+              ],
+              "zone": {
+                "zone": "hand_zone",
+                "owner": "your",
+                "position": null,
+                "order": null,
+                "source": {
+                  "text": "in your hand",
+                  "start": 59,
+                  "end": 71
+                }
+              },
+              "refersTo": null
+            },
             "recipient": null,
             "from": null,
             "to": null,
             "zone": null,
             "modifier": null,
+            "value": {
+              "characteristic": "counter_symbol",
+              "value": 2000
+            },
             "grants": [],
             "state": null,
             "duration": null,
@@ -483,19 +531,6 @@
       }
     ],
     "trigger": [],
-    "diagnostics": [
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t0.i0",
-        "source": {
-          "text": "The counter of all of your Character cards with 8000 power in your hand becomes +2000",
-          "start": 0,
-          "end": 85
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

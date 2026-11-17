@@ -255,15 +255,21 @@ final class SecondSliceTest extends TestCase
 
     /**
      * OP09-093 « … negate the effect of up to 1 of your opponent's Characters and that Character cannot attack until
-     * the end of your opponent's next turn. »: the duration printed once after « and » is carried by the last
-     * instruction only — what the invalidation lasts is not where the executor reads it, an `ast` gap.
+     * the end of your opponent's next turn. »: the duration printed once after « and » is carried by both instructions
+     * since E4/5.1.3 (decided by Fable) — the `ast` gap this test pinned is gone; what is left is the engine's, the
+     * reach of the « si » of its first clause (4.10.2).
      */
-    public function test_a_duration_printed_once_after_and_is_an_ast_gap(): void
+    public function test_a_duration_printed_once_after_and_is_no_gap_any_more(): void
     {
-        $gap = self::check()->gap(self::effect('OP09-093', 't1'));
+        $effect = self::effect('OP09-093', 't1');
+        $gap = self::check()->gap($effect);
 
-        self::assertSame([EffectOutcome::CAUSE_AST, 't1.i1'], [$gap?->cause, $gap?->node]);
-        self::assertStringContainsString('durée', (string) $gap?->missing);
+        self::assertSame(['until_end_of_opponents_next_turn', 'until_end_of_opponents_next_turn'], array_map(
+            static fn ($instruction): ?string => $instruction->string('duration'),
+            array_slice($effect->instructions(), 1),
+        ));
+        self::assertSame([EffectOutcome::CAUSE_ENGINE, 't1.i0'], [$gap?->cause, $gap?->node]);
+        self::assertStringNotContainsString('durée', (string) $gap?->missing);
     }
 
     /**

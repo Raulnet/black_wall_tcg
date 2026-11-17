@@ -44,13 +44,14 @@ final class EngineLedgerTest extends TestCase
 
     public function test_the_view_for_the_compiler_points_at_its_ledger_by_weight(): void
     {
-        // OP16-034 rather than OP16-021, which the compiler reads whole since E4/5.1.2's second slice: its `t0` « for
-        // each of your Characters with a different card name » still waits for the schema (a cause `ast`).
-        $ledger = self::ledger()->build(['a' => ['OP12-081' => 1, 'OP16-034' => 4], 'b' => ['EB04-058' => 4]]);
+        // EB05-033 and OP16-001 rather than OP16-034 and OP12-081, which the compiler reads since E4/5.1.3 (schema
+        // 1.7): « at least 6 less than the number on your opponent's field » and two groups of different filters are
+        // still the compiler's (a cause `ast`).
+        $ledger = self::ledger()->build(['a' => ['OP16-001' => 1, 'EB05-033' => 4], 'b' => ['EB04-058' => 4]]);
         $cards = LedgerViews::forAst($ledger);
 
-        self::assertSame(['OP16-034', 'OP12-081'], array_column($cards, 'number'));
-        self::assertSame('make onepiece-ast-ledger ARGS="--card=OP16-034"', $cards[0]['ledger']);
+        self::assertSame(['EB05-033', 'OP16-001'], array_column($cards, 'number'));
+        self::assertSame('make onepiece-ast-ledger ARGS="--card=EB05-033"', $cards[0]['ledger']);
     }
 
     private static function ledger(): EngineLedger

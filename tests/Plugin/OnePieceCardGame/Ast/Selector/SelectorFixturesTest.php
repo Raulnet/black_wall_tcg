@@ -22,6 +22,9 @@ use PHPUnit\Framework\Attributes\DataProvider;
  * - `OP13-003 t0.i0.target` (`1 DON!! card placed during your DON!! Phase`): the participle is the caller's to place —
  *   the parser stops at `card`, and {@see \App\Plugin\OnePieceCardGame\Ast\Selector\ParsedSelector::withRemainder()}
  *   gives the fixture once the caller hands it the remainder.
+ * - `OP18-080 t0.w0.cause` (`your [Marshall.D.Teach] Leader`, schema 1.7): the card whose effect is the cause
+ *   (`Cause.of`) — the parser reads the possessive group whole (`… Leader's effect`, the effect it possesses kept
+ *   apart), and the cause reader keeps the possessor, as a `CardEffect` keeps its `of`.
  */
 final class SelectorFixturesTest extends SelectorTestCase
 {
@@ -29,7 +32,7 @@ final class SelectorFixturesTest extends SelectorTestCase
      * `OP13-003 t0.c.object` (`any` alone) and `EB01-001 t0.i0.target` (`without a Counter`) left this list in
      * E4/1.4.1, when the lexicon gained the form `any` and the `negation` fold: both are read as the fixture writes them.
      */
-    private const NOT_AS_WRITTEN = ['OP13-003 t0.i0.target'];
+    private const NOT_AS_WRITTEN = ['OP13-003 t0.i0.target', 'OP18-080 t0.w0.cause'];
 
     /** @return iterable<string, array{string, array<string, mixed>}> */
     public static function selectors(): iterable
@@ -80,6 +83,15 @@ final class SelectorFixturesTest extends SelectorTestCase
         $node = $parsed->withRemainder($remainder)->node;
 
         self::assertEquals(self::comparable($expected), self::comparable((array) $node));
+    }
+
+    public function testTheCauseReaderKeepsThePossessorOfTheEffect(): void
+    {
+        $expected = self::find('OP18-080', 't0.w0.cause');
+        $read = $this->readFixture('OP18-080', $expected);
+
+        self::assertSame("your [Marshall.D.Teach] Leader's effect", $read['node']['source']['text'] ?? null);
+        self::assertSame($expected['source'], $read['parsed']->effect['possessor'] ?? null);
     }
 
     /**

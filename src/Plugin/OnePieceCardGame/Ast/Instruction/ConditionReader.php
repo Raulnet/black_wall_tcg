@@ -34,6 +34,11 @@ final readonly class ConditionReader
     private const INCLUDES = 'includes';
     private const BE = 'is';
     private const AUXILIARIES = ['would', 'cannot', 'can', 'will_not'];
+    /**
+     * The filters a leaf reads ALONE after its predicate, an epithet with no group (`is rested`, 4.4.1; `is
+     * multicolored`, schema 1.7, 2.3.6): what the predicate reads is the filter itself.
+     */
+    private const EPITHETS = ['state', 'multicolored'];
     /** What an event carries around its verb (schema 1.5): none printed. */
     private const NO_COMPLEMENTS = ['cause' => null, 'from' => null, 'to' => null, 'duration' => null];
 
@@ -388,7 +393,7 @@ final readonly class ConditionReader
         }
         $filter = $node['filters'][0];
 
-        return $filter['filter'] === 'state' && $filter['resolved'] === true ? $filter : null;
+        return \in_array($filter['filter'] ?? null, self::EPITHETS, true) && $filter['resolved'] === true ? $filter : null;
     }
 
     /**
@@ -436,8 +441,10 @@ final readonly class ConditionReader
                 $leaf[$field]['id'] = $rename((string) $leaf[$field]['id']);
             }
         }
-        if (\is_array($leaf['cause'] ?? null) && \is_array($leaf['cause']['agent'])) {
-            $leaf['cause']['agent'] = InstructionNode::rehomed($leaf['cause']['agent'], $from, $to);
+        foreach (['agent', 'of'] as $field) {
+            if (\is_array($leaf['cause'] ?? null) && \is_array($leaf['cause'][$field] ?? null)) {
+                $leaf['cause'][$field] = InstructionNode::rehomed($leaf['cause'][$field], $from, $to);
+            }
         }
         $renamed = [];
         foreach ($anaphora as $id => $kind) {

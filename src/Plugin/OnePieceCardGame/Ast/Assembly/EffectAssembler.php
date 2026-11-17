@@ -68,6 +68,7 @@ final class EffectAssembler
         if ($left === []) {
             unset($node['_unparsed']);
         }
+        $node = SharedDuration::spread(AdditionalSource::resolve($node));
         $node = BarePlural::resolve(ParticipleAnaphora::resolve($node));
         $node = CarriedLongForm::carry($this->references->resolve(OpenAnaphora::close(LookedCards::source($node))));
         $ownFailure = $category === null || ($category === EffectCategory::REPLACEMENT && $replaces === null);
@@ -101,10 +102,10 @@ final class EffectAssembler
 
             return [$windows, null, $context, $left];
         }
-        $event = null;
         $rest = \array_slice($part->tokens, $match[0]);
-        if (self::printed($rest)) {
-            $event = $this->instructions->condition($rest, "{$context->prefix}.w" . \count($windows), $context)[0];
+        $id = "{$context->prefix}.w" . \count($windows);
+        $event = RepeatedWindow::event($rest, $match[1], $vocabulary, $this->instructions, $id, $context);
+        if ($event !== null) {
             $context = self::scoped($context, $context->scope->withCondition($event));
         }
         $windows[] = ['window' => $match[1], 'event' => $event, 'phase' => null, 'source' => self::fragment($part)];
@@ -278,18 +279,6 @@ final class EffectAssembler
     private static function isEffect(array $node): bool
     {
         return \array_key_exists('category', $node) && \array_key_exists('effectKeywords', $node);
-    }
-
-    /** @param list<\App\Plugin\OnePieceCardGame\Ast\Lexing\Token> $tokens */
-    private static function printed(array $tokens): bool
-    {
-        foreach ($tokens as $token) {
-            if (trim($token->text) !== '') {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     private static function scoped(

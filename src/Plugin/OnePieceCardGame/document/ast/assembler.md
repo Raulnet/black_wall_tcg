@@ -37,8 +37,9 @@ puis, **effet par effet dans l'ordre du texte** (2.8.3), les parties de l'effet 
 
 1. **les fenêtres** — chaque mot-clef de fenêtre entre crochets (`{keyword}`) ; puis la fenêtre écrite sans crochets
    (`When …,`), reconnue par les formes de `windows.json` que le segmenteur a coupées, et son **événement** lu comme une
-   condition (`{effet}.w{n}`), dont le sujet entre dans la portée des anaphores ; sinon la fenêtre qu'une première
-   clause **déclare** ([`#fenetre-declaree`](#fenetre-declaree)) ;
+   condition (`{effet}.w{n}`), dont le sujet entre dans la portée des anaphores — deux événements quand la fenêtre est
+   imprimée deux fois ([`#fenetre-repetee`](#fenetre-repetee)) ; sinon la fenêtre qu'une première clause **déclare**
+   ([`#fenetre-declaree`](#fenetre-declaree)) ;
 2. **les restrictions** et **les mots-clefs d'effet**, tels que le segmenteur les a rangés ;
 3. **la condition d'en-tête**, placée ([`#condition`](#condition)) ;
 4. **le coût** (`OnePieceCostParser`, `{effet}.k`), ses anaphores reprises dans la portée de ce qui le précède ;
@@ -100,6 +101,15 @@ porte l'**événement** lu comme celui d'une fenêtre (`{effet}.w0`, ses sujets 
 Character** has … », `OP11-088`), sa `source` est la clause entière, et les instructions commencent à la clause
 suivante (`{effet}.i0`). Ce que l'événement ne lit pas reste dans son `_unparsed` (« , or when your opponent plays a
 Character using a Character's effect », `OP12-081`).
+
+<a id="fenetre-repetee"></a>
+
+**Une fenêtre imprimée deux fois** (« … can be activated **when** your opponent plays a Character with a base cost of
+8 or more, **or when** your opponent plays a Character using a Character's effect », `OP12-081`) : la forme de fenêtre
+imprimée de nouveau après `or` ouvre un second événement de la **même** fenêtre. `RepeatedWindow` lit l'événement de la
+fenêtre comme la condition composée `or` des deux (`{événement}.c0`, `{événement}.c1`), chacun lu comme l'événement d'une
+fenêtre ; l'effet s'active quand l'un ou l'autre arrive (8.1.3.1.1). Une autre fenêtre après `or`, ou aucune, laisse
+l'événement lu seul.
 
 ## La condition d'en-tête
 
@@ -183,8 +193,37 @@ de même parmi les cartes regardées (11.3.3) : sa cible prend le même `refersT
 `and` (un `;` ou un « and » dans la phrase, jamais « Then, »), n'imprime aucune zone, et que sa cible est un groupe de
 cartes qui ne reprend encore rien.
 
-**Ce qu'elle ne lit pas** : une action après un `reveal` qui imprime sa propre zone (« reveal 1 card from the top of
-your deck, **play** up to 1 Character card with a cost of 2, and place the rest … », `OP06-057`) garde `from` à `null`.
+**Après un `reveal` qui imprime sa propre zone** (« reveal 1 card from the top of your deck, **play** up to 1 Character
+card with a cost of 2, and place the rest … », `OP06-057` ; « Reveal 1 card from the top of your deck **and add** up to
+1 {FILM} type card to your hand », `ST11-001`), l'action qui le suit dans la même phrase désigne la carte **révélée**
+(décision de Fable, E4/5.1.3) : sa cible prend `refersTo` vers la cible du `reveal`, aux mêmes conditions — jamais un
+`from` recopié.
+
+## La source d'une carte « additional »
+
+<a id="source-additionnelle"></a>
+
+« add up to 1 DON!! card from your DON!! deck and set it as active, **and add up to 1 additional DON!! card** and rest
+it » (`EB04-031`) : la zone est imprimée une fois, sur le premier `add` ; « additional » dit que le second prend d'autres
+cartes de la même zone (décision de Fable, E4/5.1.3). Le parseur d'instructions marque une cible dont le seul reste est
+une forme de `values:additional` ; `AdditionalSource` donne à l'instruction le `from` de **l'instruction de même verbe
+la plus proche** avant elle qui en imprime un, chaque lien entre elles étant `and` (la même phrase, jamais à travers
+« Then, ») — recopié tel qu'imprimé, sa source comprise. Sans une telle instruction, la marque est défaite : le mot
+retourne dans l'`_unparsed` de la cible, la cible et l'instruction non résolues.
+
+## La durée imprimée une fois
+
+<a id="duree-partagee"></a>
+
+« negate the effect of up to 1 of your opponent's Characters **and** that Character cannot attack **until the end of
+your opponent's next turn** » (`OP09-093`), « Negate the effect of … and give that card −4000 power **during this
+turn** » (`OP09-097`) : la durée ferme la phrase, et les deux instructions qu'elle joint sont deux effets continus d'une
+même durée (8.1.4 ; décision de Fable, E4/5.1.3). `SharedDuration` la porte sur la première quand : la seconde suit
+**directement**, liée par `and` (la même phrase — jamais à travers « Then, » ni un point), imprime la durée, la première
+n'en imprime aucune, et **les deux sont continues** — un verbe ou un prédicat qu'une durée qualifie (`give_modifier`,
+`negate`, `set_value` ; `gains`, `becomes`, `cannot`, `can`, `will_not`). Une action qui arrive une fois (`draw`, `ko`,
+`trash`, `rest`…) ne prend jamais de durée : « Draw 1 card and this Character gains [Rush] during this turn » garde la
+pioche telle qu'imprimée. Rien ne cascade : la durée passe d'une instruction à celle qui la précède, pas plus loin.
 
 ## Le pluriel nu
 

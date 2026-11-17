@@ -184,10 +184,9 @@
                     "windows": [
                         "activate_main"
                     ],
-                    "cause": "ast",
-                    "missing": "texte non lu par l'AST",
-                    "node": "t1",
-                    "text": "[Activate: Main] [Once Per Turn] If your Leader has the {Animal Kingdom Pirates} type and you have no other [King] Characters, add up to 1 DON!! card from your DON!! deck and set it as active, and add up to 1 additional DON!! card and rest it."
+                    "cause": "moteur",
+                    "missing": "filtre `other_than` sans valeur, la carte de l'effet inconnue de cette lecture d'un sélecteur compté",
+                    "node": "t1.i0.c.c1"
                 }
             ],
             "decks": {
@@ -263,10 +262,9 @@
                     "windows": [
                         "on_opponents_attack"
                     ],
-                    "cause": "ast",
-                    "missing": "texte non lu par l'AST",
-                    "node": "t1",
-                    "text": "[On Your Opponent's Attack] You may trash 1 card from your hand: If you have 10 or more cards in your trash, your Leader's base power becomes 7000 during this turn."
+                    "cause": "moteur",
+                    "missing": "prédicat `becomes`",
+                    "node": "t1.i0"
                 }
             ],
             "decks": {
@@ -300,10 +298,9 @@
                     "effect": "t0",
                     "section": "text",
                     "windows": [],
-                    "cause": "ast",
-                    "missing": "texte non lu par l'AST",
-                    "node": "t0",
-                    "text": "If you would take damage, you may trash this Character instead."
+                    "cause": "moteur",
+                    "missing": "remplacement `would ?`",
+                    "node": "t0"
                 }
             ],
             "decks": {
@@ -459,10 +456,9 @@
                     "windows": [
                         "activate_main"
                     ],
-                    "cause": "ast",
-                    "missing": "durée d'un `negate` imprimée une fois après « … and … », portée par la seule instruction suivante",
-                    "node": "t1.i1",
-                    "text": "negate the effect of up to 1 of your opponent's Characters"
+                    "cause": "moteur",
+                    "missing": "portée d'un « si » au-delà de la clause suivante (4.10.2)",
+                    "node": "t1.i0"
                 }
             ],
             "decks": {
@@ -534,10 +530,9 @@
                     "windows": [
                         "when"
                     ],
-                    "cause": "ast",
-                    "missing": "texte non lu par l'AST",
-                    "node": "t1",
-                    "text": "[Once Per Turn] This effect can be activated when your opponent plays a Character with a base cost of 8 or more, or when your opponent plays a Character using a Character's effect. Your opponent adds 1 card from the top of their Life cards to their hand."
+                    "cause": "moteur",
+                    "missing": "champ `operator`, `operands` d'un événement de fenêtre",
+                    "node": "t1.w0"
                 }
             ],
             "decks": {
@@ -555,10 +550,9 @@
                     "windows": [
                         "on_play"
                     ],
-                    "cause": "ast",
-                    "missing": "texte non lu par l'AST",
-                    "node": "t0",
-                    "text": "[On Play] If your Leader is multicolored and your opponent has 3 or less Life cards, K.O. up to 1 of your opponent's Characters with 7000 base power or less."
+                    "cause": "moteur",
+                    "missing": "condition `is`",
+                    "node": "t0.i0.c.c0"
                 },
                 {
                     "effect": "g0",
@@ -566,9 +560,9 @@
                     "windows": [
                         "trigger"
                     ],
-                    "cause": "ast",
-                    "missing": "texte non lu par l'AST — dans l'effet activé `t0`",
-                    "node": "t0"
+                    "cause": "moteur",
+                    "missing": "condition `is` — dans l'effet activé `t0`",
+                    "node": "t0.i0.c.c0"
                 }
             ],
             "decks": {
@@ -762,10 +756,9 @@
                     "effect": "t0",
                     "section": "text",
                     "windows": [],
-                    "cause": "ast",
-                    "missing": "texte non lu par l'AST",
-                    "node": "t0",
-                    "text": "[DON!! x1] [Your Turn] This Character gains +1000 power for each of your Characters with a different card name."
+                    "cause": "moteur",
+                    "missing": "effet permanent non lu (`gains` sous une forme non lue)",
+                    "node": "t0"
                 }
             ],
             "decks": {
@@ -846,10 +839,9 @@
                     "windows": [
                         "main"
                     ],
-                    "cause": "ast",
-                    "missing": "texte non lu par l'AST",
-                    "node": "t0",
-                    "text": "[Main] If you have 10 DON!! cards on your field, all of your [Prisoner of Impel Down] cards' base power becomes 7000 during this turn."
+                    "cause": "moteur",
+                    "missing": "prédicat `becomes`",
+                    "node": "t0.i0"
                 }
             ],
             "decks": {
@@ -865,10 +857,9 @@
                     "effect": "t0",
                     "section": "text",
                     "windows": [],
-                    "cause": "ast",
-                    "missing": "texte non lu par l'AST",
-                    "node": "t0",
-                    "text": "The counter of all of your Character cards with 8000 power in your hand becomes +2000."
+                    "cause": "moteur",
+                    "missing": "effet permanent non lu (`becomes` sur des cartes de la main, valide hors du terrain)",
+                    "node": "t0"
                 }
             ],
             "decks": {
@@ -1118,10 +1109,9 @@
                     "effect": "t0",
                     "section": "text",
                     "windows": [],
-                    "cause": "ast",
-                    "missing": "texte non lu par l'AST",
-                    "node": "t0",
-                    "text": "[Your Turn] The base power of all of your Characters with a [Trigger] and 4000 base power becomes 8000."
+                    "cause": "moteur",
+                    "missing": "effet permanent non lu (`becomes`)",
+                    "node": "t0"
                 }
             ],
             "decks": {

@@ -42,7 +42,8 @@ final class SearchTest extends TestCase
     /**
      * 8.4.1, 10.2.3.1.1 — the three `activate` of the decks, on their REAL artefacts: one whose activated effect the
      * engine executes is whole (`EB05-050`, `OP09-096`); one whose activated effect it does not is skipped with the gap
-     * of that effect, its cause kept and both effects named (`OP14-108`) — never « verbe `activate` » any more.
+     * of that effect, its cause kept and both effects named (`OP14-108`, whose « If your Leader is multicolored » the
+     * AST reads since E4/5.1.3: a `moteur` gap) — never « verbe `activate` » any more.
      */
     public function test_an_activate_is_skipped_with_the_gap_of_the_effect_it_activates(): void
     {
@@ -56,7 +57,7 @@ final class SearchTest extends TestCase
         self::assertSame([
             self::ATLAS => [null, null, null],
             self::ERA => [null, null, null],
-            self::RAYLEIGH => ['ast', 'texte non lu par l\'AST — dans l\'effet activé `t0`', 't0'],
+            self::RAYLEIGH => ['moteur', 'condition `is` — dans l\'effet activé `t0`', 't0.i0.c.c0'],
         ], $gaps);
     }
 

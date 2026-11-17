@@ -267,10 +267,10 @@ final class KeywordsTest extends TestCase
 
     /**
      * A [Déclenchement] activated whose effect the engine does not execute (« Activate this card's [On Play] effect »:
-     * the [On Play] it activates — « If your Leader is multicolored … » — is a text the AST does not read; `EB05-050`,
-     * the card first used here, executes since its reveal has its source, E4/5.1.2): the choice stays the player's,
-     * the effect is SKIPPED with its cause — the gap of the effect activated, naming both —, the card follows 10.1.5.3
-     * all the same.
+     * the [On Play] it activates — « If your Leader is multicolored … » — is read by the AST since E4/5.1.3, its
+     * condition `is` `multicolored` not by the engine; `EB05-050`, the card first used here, executes since its reveal
+     * has its source, E4/5.1.2): the choice stays the player's, the effect is SKIPPED with its cause — the gap of the
+     * effect activated, naming both —, the card follows 10.1.5.3 all the same.
      */
     public function test_a_trigger_the_engine_skips_still_sends_its_card_to_the_trash(): void
     {
@@ -282,8 +282,8 @@ final class KeywordsTest extends TestCase
 
         self::assertSame(
             [['seat' => $defender, 'card' => $card, 'number' => self::RAYLEIGH, 'effect' => 'g0',
-            'window' => 'trigger', 'status' => 'skipped', 'cause' => 'ast',
-            'missing' => 'texte non lu par l\'AST — dans l\'effet activé `t0`', 'node' => 't0']],
+            'window' => 'trigger', 'status' => 'skipped', 'cause' => 'moteur',
+            'missing' => 'condition `is` — dans l\'effet activé `t0`', 'node' => 't0.i0.c.c0']],
             self::outcomes($done),
         );
         self::assertSame($card, $done->state->seat($defender)->zone(ZoneKind::Trash)->ids()[0]);

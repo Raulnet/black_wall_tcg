@@ -102,6 +102,31 @@ final readonly class AssemblyVocabulary
         return null;
     }
 
+    /**
+     * Where the window `$window` is printed AGAIN after `or` in `$tokens` (« …, or when … », schema 1.7): the index of
+     * the comma or of `or` that cuts the first event, and the index after the repeated window form; `null` when it is
+     * not.
+     *
+     * @param list<Token> $tokens
+     *
+     * @return array{int, int}|null
+     */
+    public function repeatedWindow(array $tokens, string $window): ?array
+    {
+        $stream = new TokenStream($tokens);
+        foreach ($tokens as $index => $token) {
+            $or = $token->kind === TokenKind::Comma ? $stream->skipSpace($index + 1) : $index;
+            $joined = $this->forms->match(SegmenterVocabulary::OR, $stream, $or);
+            $match = $joined === null ? null
+                : $this->forms->match(SegmenterVocabulary::WINDOW, $stream, $stream->skipSpace($joined[0]));
+            if ($index > 0 && $match !== null && $match[1] === $window) {
+                return [$index, $match[0]];
+            }
+        }
+
+        return null;
+    }
+
     /** @return list<array<string, mixed>> */
     private static function entries(string $directory, string $dictionary): array
     {

@@ -23,6 +23,8 @@ use App\Plugin\OnePieceCardGame\Ast\Selector\SelectorReading;
  *   comparator, taken off the group, whose source then starts after it —, else the divisor is 1 (« for every card in
  *   your hand »); the printed value of the modifier, its sign with it, is the MULTIPLIER. Only a SELECTION is
  *   counted: a zone, a determiner or a compared quantity (« for every 2 or more … ») is not, and nothing is read.
+ *   A form of `values:card_name` right after the group (« for each of your Characters **with a different card
+ *   name** ») is `Count.distinct` (schema 1.7, 2.1): the count is of the different card names, not of the cards.
  *
  * What it does not read stays the caller's: a count printed before its instruction (« For every DON!! card rested
  * this way, … »), a count on a quantity (« draw a card for each of … », « draw cards equal to the number of … »).
@@ -33,6 +35,8 @@ final readonly class ValueReader
     private const ADDITIONAL = 'additional';
     private const FOR_EVERY = 'for_every';
     private const EXACTLY = 'exactly_n';
+    /** `values:card_name` (schema 1.7): the counted cards of the same card name count once (2.1). */
+    private const DISTINCT = 'card_name';
     private const CLOSING = ['and', 'if', 'then', 'duration'];
 
     public function __construct(
@@ -93,15 +97,18 @@ final readonly class ValueReader
         }
         [$node, $divisor] = $counted;
         $end = $at + $parsed->consumed;
+        $distinct = $this->vocabulary->match(self::DISTINCT, $stream, $stream->skipSpace($end));
+        $end = $distinct === null ? $end : $distinct[0];
         if (!$this->closes($stream, $stream->skipSpace($end))) {
             return false;
         }
-        $draft->modifier['value'] = [
+        $count = [
             'counted' => $node,
             'divisor' => $divisor,
             'multiplier' => $draft->modifier['value'],
             'source' => $stream->source($start, $stream->trimEnd($start, $end)),
         ];
+        $draft->modifier['value'] = $distinct === null ? $count : [...$count, 'distinct' => $distinct[1]];
         $draft->resolved = $draft->resolved && $parsed->isFullyResolved()
             && ($parsed->zone === null || $parsed->direction === 'location');
         if ($parsed->anaphora !== null) {

@@ -1,5 +1,5 @@
 {
-  "version": "1.1",
+  "version": "1.2",
   "source": {
     "document": "OnePiece_Regles_completes_fr_FR.md",
     "revision": "1.2.1"
@@ -63,7 +63,7 @@
     },
     {
       "id": "additional",
-      "definition": "Un modificateur qui s'ajoute à celui qu'un effet précédent a déjà donné (« gains an additional +2000 power during this battle ») — `Modifier.additional`. Une carte DON!! « additional » (« give up to 1 additional DON!! card ») n'est pas un modificateur, et n'est pas cette entrée.",
+      "definition": "Un modificateur qui s'ajoute à celui qu'un effet précédent a déjà donné (« gains an additional +2000 power during this battle ») — `Modifier.additional`. Une carte DON!! « additional » (« and add up to 1 additional DON!! card ») n'est pas un modificateur : elle dit que l'instruction reprend la source de l'instruction de même verbe qui la précède dans la phrase, et `Instruction.from` la recopie.",
       "rule": null,
       "evidence": [
         {
@@ -86,6 +86,28 @@
           "occurrences": 23,
           "cards": 23,
           "example": "OP01-021"
+        }
+      ]
+    },
+    {
+      "id": "card_name",
+      "kind": "distinct",
+      "definition": "Un compte de NOMS distincts (« for each of your Characters with a different card name ») : les cartes comptées qui portent le même nom de carte comptent une fois — `Count.distinct`.",
+      "rule": "2.1",
+      "evidence": [
+        {
+          "family": "residue",
+          "censusForm": "with a different card name",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "OP16-034"
+        },
+        {
+          "family": "residue",
+          "censusForm": "with different card names",
+          "occurrences": 5,
+          "cards": 5,
+          "example": "OP06-062"
         }
       ]
     }

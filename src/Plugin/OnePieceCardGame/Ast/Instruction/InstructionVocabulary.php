@@ -83,6 +83,10 @@ final readonly class InstructionVocabulary
             $verb = $entry->dictionary === 'instructions'
                 || ($entry->dictionary === 'keywords' && ($roles[$entry->id] ?? null) === 'instruction');
             foreach ($table->forms($entry) as $form) {
+                if ($form->characteristic) {
+                    $groups['characteristic'][] = ['pattern' => self::compile($form, $table, $entry), 'id' => $entry->id];
+                    continue;
+                }
                 if ($entry->dictionary === 'keywords' && $form->longForm) {
                     $groups['long_form'][] = ['pattern' => self::compile($form, $table, $entry), 'id' => $entry->id];
                     continue;

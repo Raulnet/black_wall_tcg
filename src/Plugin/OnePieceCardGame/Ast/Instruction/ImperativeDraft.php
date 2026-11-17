@@ -61,6 +61,15 @@ final class ImperativeDraft
     /** The circumstance a prohibition or a permission holds in (`circumstances.json`, schema 1.6). */
     public ?string $circumstance = null;
     public ?string $predicate = null;
+    /** The predicate of the event a replacement replaces when it is a predicate (`would take damage`, schema 1.7). */
+    public ?string $replacedPredicate = null;
+    /** @var array{characteristic: string, value: int}|null the characteristic the instruction FIXES (schema 1.7) */
+    public ?array $value = null;
+    /**
+     * @var array{text: string, start: int, end: int}|null « additional » taken off the target (E4/5.1.3): the
+     *     assembler gives the instruction the source of the one it adds to, or puts the word back
+     */
+    public ?array $additional = null;
     public bool $resolved = true;
 
     /** @var array<string, AnaphoraKind> */

@@ -59,6 +59,9 @@ final readonly class CauseReader
             $this->language,
         );
         $selected = $group->node !== null && $group->reading === SelectorReading::Selection && $group->zone === null;
+        if ($cause === self::CARD_EFFECT && $selected && self::isCardsEffect($group)) {
+            return $this->cardsEffect($stream, $at, $groupAt, $group);
+        }
         if ($cause === self::CARD_EFFECT) {
             return $selected && self::isEffect($group) ? $this->effect($stream, $at, $groupAt, $group) : null;
         }
@@ -89,6 +92,42 @@ final readonly class CauseReader
 
         return [self::node(self::CARD_EFFECT, $owner, null, $stream->source($at, $last)), $last,
             $plain ? [] : $this->rest($group)];
+    }
+
+    /**
+     * A `card_effect` cause whose effect is a CARD's (schema 1.7, 10.2.1.3): « plays a Character **using a
+     * Character's effect** » — the card is `Cause.of`, read as the selector parser reads a possessive group (its source
+     * the possessor's, ending on its possessive), the owner of the effect `null`: the card's determiner is not the
+     * owner of an effect.
+     *
+     * @return array{array<string, mixed>, int, list<array{text: string, start: int, end: int}>}
+     */
+    private function cardsEffect(TokenSpan $stream, int $at, int $groupAt, ParsedSelector $group): array
+    {
+        $of = (array) $group->node;
+        $effect = (array) $group->effect;
+        unset($of['_unparsed']);
+        $of['source'] = $effect['possessor'];
+        $of['resolved'] = array_reduce(
+            (array) $of['filters'],
+            static fn (bool $all, array $filter): bool => $all && $filter['resolved'] === true,
+            $effect['resolved'] === true,
+        );
+        $last = $groupAt + $group->consumed;
+        $node = [...self::node(self::CARD_EFFECT, null, null, $stream->source($at, $last)), 'of' => $of];
+
+        return [$node, $last, $of['resolved'] === true && $group->anaphora === null ? [] : [$effect['source']]];
+    }
+
+    /**
+     * Whether the group is the effect a card possesses, nothing else printed (`a Character's effect`): no window
+     * keyword names one of its effects.
+     */
+    private static function isCardsEffect(ParsedSelector $group): bool
+    {
+        $effect = $group->effect;
+
+        return $effect !== null && $effect['plain'] === true && $effect['keyword'] === null;
     }
 
     /**

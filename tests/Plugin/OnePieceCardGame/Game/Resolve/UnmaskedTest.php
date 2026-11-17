@@ -138,8 +138,12 @@ final class UnmaskedTest extends TestCase
         self::assertSame(SetupGames::bytes($done->state), SetupGames::bytes($referee->replay($done->log)));
     }
 
-    /** OP16-118 in a game: its own unread permanent skips the search, cause `ast` — the AST's gap, not the engine's. */
-    public function test_ace_in_a_game_is_skipped_by_its_own_unread_permanent(): void
+    /**
+     * OP16-118 in a game: its permanent « The counter of … becomes +2000 » is read by the AST since E4/5.1.3 (schema
+     * 1.7) — no longer an unread permanent that skips the search, cause `ast`. The search executes; the permanent is
+     * the engine's gap, named on the card, never applied.
+     */
+    public function test_ace_in_a_game_searches_its_permanent_named_by_the_engine(): void
     {
         $game = ResolveGames::atTurnFive(ResolveGames::ROBIN, ResolveGames::KAIDO);
         [$game, $ace] = ResolveGames::inHand($game, 0, self::ACE);
@@ -147,8 +151,10 @@ final class UnmaskedTest extends TestCase
         $played = ResolveGames::play($game, $ace);
 
         $outcome = $played->state->resolution->outcomes[0] ?? null;
-        self::assertSame(['t1', EffectOutcome::SKIPPED, 'ast', 'effet permanent en jeu non lu', 'OP16-118 t0'], [
-            $outcome?->effect, $outcome?->status, $outcome?->cause, $outcome?->missing, $outcome?->node]);
+        self::assertSame(['t1', EffectOutcome::EXECUTED], [$outcome?->effect, $outcome?->status]);
+        $gap = (new EffectCheck(FieldGames::readers()->conditions, new EffectActivation(new ArtefactFiles())))
+            ->gap((new ArtefactFiles())->effects(self::ACE)[0]);
+        self::assertSame(EffectOutcome::CAUSE_ENGINE, $gap?->cause);
     }
 
     /** The alternative read: both branches executable, so the effect is (fiche 3.6.7 left the request as its gap). */

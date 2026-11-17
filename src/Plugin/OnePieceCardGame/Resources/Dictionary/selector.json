@@ -1,5 +1,5 @@
 {
-  "version": "1.3",
+  "version": "1.4",
   "source": {
     "document": "OnePiece_Regles_completes_fr_FR.md",
     "revision": "1.2.1"
@@ -1120,6 +1120,38 @@
           "occurrences": 1,
           "cards": 1,
           "example": "OP01-062"
+        }
+      ]
+    },
+    {
+      "id": "multicolored",
+      "definition": "La carte a au moins deux couleurs (« If your Leader is multicolored ») — une carte de plusieurs couleurs possède chacune d'elles (2.3.5) ; le filtre ne porte aucune valeur.",
+      "rule": "2.3.6",
+      "comparable": false,
+      "valuesFrom": null,
+      "evidence": [
+        {
+          "family": "residue",
+          "censusForm": "multicolored",
+          "occurrences": 22,
+          "cards": 21,
+          "example": "EB02-026"
+        }
+      ]
+    },
+    {
+      "id": "counter_symbol",
+      "definition": "La valeur du (Symbole) Contre de la carte, un nombre (« The counter of all of your Character cards … becomes +2000 ») — elle peut différer de la valeur imprimée selon l'effet (2.10.3) ; la caractéristique qu'une valeur fixée (`Instruction.value`) peut porter, quand `has_counter` dit seulement si la carte en a un.",
+      "rule": "2.10",
+      "comparable": true,
+      "valuesFrom": null,
+      "evidence": [
+        {
+          "family": "residue",
+          "censusForm": "The counter of",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "OP16-118"
         }
       ]
     }

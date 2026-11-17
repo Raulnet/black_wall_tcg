@@ -39,6 +39,10 @@ final readonly class DeclarativeReader
 {
     private const AUXILIARIES = ['would', 'cannot', 'can', 'will_not'];
     private const BE = 'is';
+    private const WOULD = 'would';
+    private const BECOMES = 'becomes';
+    /** The lexicon's forms that NAME a comparable filter without comparing it (schema 1.7). */
+    private const CHARACTERISTIC = 'characteristic';
     private const DID = 'did';
     private const ALSO = 'also';
     private const GAINS = 'gains';
@@ -62,14 +66,16 @@ final readonly class DeclarativeReader
         bool $optional,
         ?string $link,
     ): ?ReadImperative {
-        $subject = $this->selectors->parse($stream->slice($index, $stream->count()), $id, 'target', $section, $this->language);
-        if ($subject->node === null || $subject->reading !== SelectorReading::Selection) {
+        $opened = $this->subject($stream, $index, $id, $section);
+        if ($opened === null) {
             return null;
         }
-        $subject = $this->joined->join($stream, $index, $subject, $id, 'target');
-        $after = $index + $subject->consumed;
+        [$subject, $after, $characteristic] = $opened;
         $read = $subject->isFullyResolved();
         $at = $stream->skipSpace($after);
+        if ($characteristic !== null) {
+            return $this->fixed($stream, $subject, $characteristic, [$id, $section, $optional, $link, $index]);
+        }
         $long = $this->vocabulary->match(self::LONG_FORM, $stream, $at);
         if ($long !== null) {
             $draft = new ImperativeDraft($long[0]);
@@ -132,7 +138,76 @@ final readonly class DeclarativeReader
         return $this->predicate($stream, $draft, $index, $id, $section, false, 'and', $index);
     }
 
-    /** What follows the predicate: an auxiliary's second predicate or verb, then the complements. */
+    /**
+     * The subject at `$index`, read whole: the selection, the index after it, and the characteristic a value fixed
+     * names (schema 1.7) — printed before it (« The base power of … »), or after a possessive subject (« your
+     * Leader's base power »), with where its predicate is expected; `null` when no selection opens there.
+     *
+     * @return array{ParsedSelector, int, array{string, int}|null}|null
+     */
+    private function subject(TokenSpan $stream, int $index, string $id, string $section): ?array
+    {
+        $before = $this->vocabulary->match(self::CHARACTERISTIC, $stream, $index);
+        $start = $before === null ? $index : $stream->skipSpace($before[0]);
+        $subject = $this->selectors->parse(
+            $stream->slice($start, $stream->count()),
+            $id,
+            'target',
+            $section,
+            $this->language,
+        );
+        if ($subject->node === null || $subject->reading !== SelectorReading::Selection) {
+            return null;
+        }
+        $subject = $before === null ? $this->joined->join($stream, $index, $subject, $id, 'target') : $subject;
+        $after = $start + $subject->consumed;
+        $possessed = $before === null && $subject->possessive
+            ? $this->vocabulary->match(self::CHARACTERISTIC, $stream, $stream->skipSpace($after)) : null;
+        $characteristic = match (true) {
+            $before !== null => [$before[1], $stream->skipSpace($after)],
+            $possessed !== null => [$possessed[1], $stream->skipSpace($possessed[0])],
+            default => null,
+        };
+
+        return [$subject, $after, $characteristic];
+    }
+
+    /**
+     * **A value FIXED** (schema 1.7, 4.12.1): « The base power of all of your Characters … becomes 8000 », « your
+     * Leader's base power becomes 7000 during this turn », « The counter of … becomes +2000 ». The characteristic is a
+     * form of the lexicon that NAMES a comparable filter (`characteristic`), printed before the subject (`the … of`)
+     * or after a possessive subject; the predicate is `becomes`, the number printed right after it the value
+     * (`Instruction.value`), then the complements. `null` when no `becomes` and number follow: the clause is left to
+     * the other readings, which keep it unread.
+     *
+     * @param array{string, int}                        $named the characteristic's id, where the predicate is expected
+     * @param array{string, string, bool, ?string, int} $at    the instruction's id, section, optional flag, link, start
+     */
+    private function fixed(
+        TokenSpan $stream,
+        ParsedSelector $subject,
+        array $named,
+        array $at,
+    ): ?ReadImperative {
+        [$id, $section, $optional, $link, $from] = $at;
+        [$characteristic, $index] = $named;
+        $predicate = $this->vocabulary->match('predicate', $stream, $index);
+        $number = $predicate === null ? null : $stream->tokens[$stream->skipSpace($predicate[0])] ?? null;
+        if ($predicate === null || $predicate[1] !== self::BECOMES || $number?->kind !== TokenKind::Number
+            || $number->value === null) {
+            return null;
+        }
+        $draft = new ImperativeDraft($stream->skipSpace($predicate[0]) + 1);
+        $draft->place($subject, 'target');
+        $draft->resolved = $subject->isFullyResolved()
+            && ($subject->zone === null || $subject->direction === 'location');
+        $draft->predicate = self::BECOMES;
+        $draft->value = ['characteristic' => $characteristic, 'value' => $number->value];
+        $this->imperatives->complements($stream, $draft, $id, $section);
+
+        return $this->imperatives->node($stream, $draft, null, $id, $optional, $link, $from);
+    }
+
     /**
      * **A keyword's LONG FORM** (ADR 0221, one-piece E4/2.4.3): « This Character can attack Characters on the turn in
      * which it is played » says exactly what `[Rush: Character]` says (10.1.6.1), and is read as that keyword GIVEN to
@@ -161,6 +236,7 @@ final readonly class DeclarativeReader
         return $this->imperatives->node($stream, $draft, null, $id, $optional, $link, $from);
     }
 
+    /** What follows the predicate: an auxiliary's second predicate or verb, then the complements. */
     private function predicate(
         TokenSpan $stream,
         ImperativeDraft $draft,
@@ -176,6 +252,11 @@ final readonly class DeclarativeReader
         if ($second !== null && $draft->predicate === self::DID) {
             $draft->left[] = $stream->source($at, $draft->last);
             [$draft->last, $draft->predicate] = $second;
+        } elseif ($second !== null && $draft->predicate === self::WOULD && $second[1] !== self::BE
+            && !\in_array($second[1], self::AUXILIARIES, true)) {
+            // The event a replacement replaces is itself a predicate (`would take damage`, 8.1.3.4, 4.6, schema 1.7):
+            // `would` stays the instruction's predicate, the replaced one is `replacedPredicate`.
+            [$draft->last, $draft->replacedPredicate] = $second;
         } elseif (\in_array($draft->predicate, self::AUXILIARIES, true)) {
             $passive = $second !== null && $second[1] === self::BE;
             $draft->last = $passive ? $second[0] : $draft->last;

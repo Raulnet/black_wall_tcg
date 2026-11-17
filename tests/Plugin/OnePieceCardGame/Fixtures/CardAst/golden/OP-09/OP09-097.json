@@ -1,0 +1,272 @@
+{
+  "card": "OP09-097",
+  "set": "OP-09",
+  "producedBy": "5.1.3",
+  "covers": [
+    "shared_duration"
+  ],
+  "english": {
+    "name": "Black Vortex",
+    "text": "[Counter] Negate the effect of up to 1 of your opponent's Leader or Character cards and give that card −4000 power during this turn.",
+    "triggerText": "[Trigger] Negate the effect of up to 1 of your opponent's Leader or Character cards during this turn."
+  },
+  "artifact": {
+    "schemaVersion": "1.7",
+    "card": "OP09-097",
+    "language": "en",
+    "text": [
+      {
+        "id": "t0",
+        "source": {
+          "text": "[Counter] Negate the effect of up to 1 of your opponent's Leader or Character cards and give that card −4000 power during this turn.",
+          "start": 0,
+          "end": 132
+        },
+        "resolved": true,
+        "category": "activated",
+        "windows": [
+          {
+            "keyword": "counter",
+            "source": {
+              "text": "[Counter]",
+              "start": 0,
+              "end": 9
+            }
+          }
+        ],
+        "restrictions": [],
+        "effectKeywords": [],
+        "condition": null,
+        "replaces": null,
+        "cost": null,
+        "instructions": [
+          {
+            "id": "t0.i0",
+            "source": {
+              "text": "Negate the effect of up to 1 of your opponent's Leader or Character cards",
+              "start": 10,
+              "end": 83
+            },
+            "resolved": true,
+            "link": null,
+            "optional": false,
+            "also": false,
+            "condition": null,
+            "actor": null,
+            "verb": "negate",
+            "predicate": null,
+            "target": {
+              "id": "t0.i0.target",
+              "source": {
+                "text": "the effect of up to 1 of your opponent's Leader or Character cards",
+                "start": 17,
+                "end": 83
+              },
+              "resolved": true,
+              "of": {
+                "id": "t0.i0.target.of",
+                "source": {
+                  "text": "up to 1 of your opponent's Leader or Character cards",
+                  "start": 31,
+                  "end": 83
+                },
+                "resolved": true,
+                "quantity": {
+                  "quantity": "up_to_n",
+                  "value": 1,
+                  "comparator": null,
+                  "implicit": false,
+                  "source": {
+                    "text": "up to 1 of",
+                    "start": 31,
+                    "end": 41
+                  }
+                },
+                "owner": "opponents",
+                "categories": [
+                  "leader_or_character"
+                ],
+                "filters": [],
+                "zone": null,
+                "refersTo": null
+              },
+              "window": null
+            },
+            "recipient": null,
+            "from": null,
+            "to": null,
+            "zone": null,
+            "modifier": null,
+            "grants": [],
+            "state": null,
+            "duration": "this_turn",
+            "circumstance": null,
+            "unless": null,
+            "phase": null,
+            "cause": null,
+            "name": null,
+            "choices": []
+          },
+          {
+            "id": "t0.i1",
+            "source": {
+              "text": "give that card −4000 power during this turn",
+              "start": 88,
+              "end": 131
+            },
+            "resolved": true,
+            "link": "and",
+            "optional": false,
+            "also": false,
+            "condition": null,
+            "actor": null,
+            "verb": "give_modifier",
+            "predicate": null,
+            "target": {
+              "id": "t0.i1.target",
+              "source": {
+                "text": "that card",
+                "start": 93,
+                "end": 102
+              },
+              "resolved": true,
+              "quantity": null,
+              "owner": "demonstrative",
+              "categories": [
+                "card"
+              ],
+              "filters": [],
+              "zone": null,
+              "refersTo": "t0.i0.target.of"
+            },
+            "recipient": null,
+            "from": null,
+            "to": null,
+            "zone": null,
+            "modifier": {
+              "modifier": "power_decrease",
+              "value": -4000,
+              "additional": false,
+              "source": {
+                "text": "−4000 power",
+                "start": 103,
+                "end": 114
+              }
+            },
+            "grants": [],
+            "state": null,
+            "duration": "this_turn",
+            "circumstance": null,
+            "unless": null,
+            "phase": null,
+            "cause": null,
+            "name": null,
+            "choices": []
+          }
+        ],
+        "duration": null,
+        "accordingToRules": false
+      }
+    ],
+    "trigger": [
+      {
+        "id": "g0",
+        "source": {
+          "text": "[Trigger] Negate the effect of up to 1 of your opponent's Leader or Character cards during this turn.",
+          "start": 0,
+          "end": 101
+        },
+        "resolved": true,
+        "category": "automatic",
+        "windows": [],
+        "restrictions": [],
+        "effectKeywords": [
+          {
+            "keyword": "trigger",
+            "source": {
+              "text": "[Trigger]",
+              "start": 0,
+              "end": 9
+            },
+            "longForm": false
+          }
+        ],
+        "condition": null,
+        "replaces": null,
+        "cost": null,
+        "instructions": [
+          {
+            "id": "g0.i0",
+            "source": {
+              "text": "Negate the effect of up to 1 of your opponent's Leader or Character cards during this turn",
+              "start": 10,
+              "end": 100
+            },
+            "resolved": true,
+            "link": null,
+            "optional": false,
+            "also": false,
+            "condition": null,
+            "actor": null,
+            "verb": "negate",
+            "predicate": null,
+            "target": {
+              "id": "g0.i0.target",
+              "source": {
+                "text": "the effect of up to 1 of your opponent's Leader or Character cards",
+                "start": 17,
+                "end": 83
+              },
+              "resolved": true,
+              "of": {
+                "id": "g0.i0.target.of",
+                "source": {
+                  "text": "up to 1 of your opponent's Leader or Character cards",
+                  "start": 31,
+                  "end": 83
+                },
+                "resolved": true,
+                "quantity": {
+                  "quantity": "up_to_n",
+                  "value": 1,
+                  "comparator": null,
+                  "implicit": false,
+                  "source": {
+                    "text": "up to 1 of",
+                    "start": 31,
+                    "end": 41
+                  }
+                },
+                "owner": "opponents",
+                "categories": [
+                  "leader_or_character"
+                ],
+                "filters": [],
+                "zone": null,
+                "refersTo": null
+              },
+              "window": null
+            },
+            "recipient": null,
+            "from": null,
+            "to": null,
+            "zone": null,
+            "modifier": null,
+            "grants": [],
+            "state": null,
+            "duration": "this_turn",
+            "circumstance": null,
+            "unless": null,
+            "phase": null,
+            "cause": null,
+            "name": null,
+            "choices": []
+          }
+        ],
+        "duration": null,
+        "accordingToRules": false
+      }
+    ],
+    "diagnostics": []
+  }
+}

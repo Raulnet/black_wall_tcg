@@ -3,7 +3,8 @@
   "set": "OP-17",
   "producedBy": "5.1.2",
   "covers": [
-    "choose_one"
+    "choose_one",
+    "value_becomes"
   ],
   "english": {
     "name": "Charlotte Linlin",
@@ -11,7 +12,7 @@
     "triggerText": null
   },
   "artifact": {
-    "schemaVersion": "1.6",
+    "schemaVersion": "1.7",
     "card": "OP17-112",
     "language": "en",
     "text": [
@@ -22,7 +23,7 @@
           "start": 0,
           "end": 103
         },
-        "resolved": false,
+        "resolved": true,
         "category": "permanent",
         "windows": [],
         "restrictions": [
@@ -48,27 +49,79 @@
               "start": 12,
               "end": 102
             },
-            "resolved": false,
-            "_unparsed": [
-              {
-                "text": "The base power of all of your Characters with a [Trigger] and 4000 base power becomes 8000",
-                "start": 12,
-                "end": 102
-              }
-            ],
+            "resolved": true,
             "link": null,
             "optional": false,
             "also": false,
             "condition": null,
             "actor": null,
             "verb": null,
-            "predicate": null,
-            "target": null,
+            "predicate": "becomes",
+            "target": {
+              "id": "t0.i0.target",
+              "source": {
+                "text": "all of your Characters with a [Trigger] and 4000 base power",
+                "start": 30,
+                "end": 89
+              },
+              "resolved": true,
+              "quantity": {
+                "quantity": "all",
+                "value": null,
+                "comparator": null,
+                "implicit": false,
+                "source": {
+                  "text": "all of",
+                  "start": 30,
+                  "end": 36
+                }
+              },
+              "owner": "your",
+              "categories": [
+                "character"
+              ],
+              "filters": [
+                {
+                  "filter": "has_keyword",
+                  "comparator": null,
+                  "value": {
+                    "keyword": "trigger"
+                  },
+                  "valueMax": null,
+                  "negated": false,
+                  "resolved": true,
+                  "source": {
+                    "text": "with a [Trigger]",
+                    "start": 53,
+                    "end": 69
+                  }
+                },
+                {
+                  "filter": "base_power",
+                  "comparator": "equal",
+                  "value": 4000,
+                  "valueMax": null,
+                  "negated": false,
+                  "resolved": true,
+                  "source": {
+                    "text": "and 4000 base power",
+                    "start": 70,
+                    "end": 89
+                  }
+                }
+              ],
+              "zone": null,
+              "refersTo": null
+            },
             "recipient": null,
             "from": null,
             "to": null,
             "zone": null,
             "modifier": null,
+            "value": {
+              "characteristic": "base_power",
+              "value": 8000
+            },
             "grants": [],
             "state": null,
             "duration": null,
@@ -361,19 +414,6 @@
       }
     ],
     "trigger": [],
-    "diagnostics": [
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t0.i0",
-        "source": {
-          "text": "The base power of all of your Characters with a [Trigger] and 4000 base power becomes 8000",
-          "start": 12,
-          "end": 102
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

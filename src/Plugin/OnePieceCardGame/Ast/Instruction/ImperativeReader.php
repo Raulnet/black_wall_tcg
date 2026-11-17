@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\OnePieceCardGame\Ast\Instruction;
 
+use App\Plugin\OnePieceCardGame\Ast\Lexing\Token;
 use App\Plugin\OnePieceCardGame\Ast\Lexing\TokenKind;
 use App\Plugin\OnePieceCardGame\Ast\Selector\OnePieceSelectorParser;
 use App\Plugin\OnePieceCardGame\Ast\Selector\ParsedSelector;
@@ -35,6 +36,9 @@ final readonly class ImperativeReader
     private const EFFECT_KEYWORD = 'effect_keyword';
     private const TREAT_NAME_AS = 'treat_name_as';
     private const SET_VALUE = 'set_value';
+    private const ADDITIONAL = 'additional';
+    /** The lexicon's forms that NAME a comparable filter without comparing it (schema 1.7). */
+    private const CHARACTERISTIC = 'characteristic';
     /** The verb whose gap holds the card whose effect it invalidates (`negate the effect of {selector}`, 8.2.1.1). */
     private const NEGATE = 'negate';
     private const NAME = 'name';
@@ -103,6 +107,9 @@ final readonly class ImperativeReader
         }
         if ($ids === [self::TREAT_NAME_AS]) {
             $this->named($stream, $draft, $target);
+        }
+        if ($ids === [self::SET_VALUE] && $target !== null) {
+            $this->fixed($stream, $draft, $stream->skipSpace($index + 1), $end);
         }
         if ($ids === [self::NEGATE] && $target !== null && \is_array($draft->target)) {
             $words = $stream->skipSpace($index + 1);
@@ -217,14 +224,18 @@ final readonly class ImperativeReader
         ?ParsedSelector $target = null,
     ): void {
         if ($target !== null) {
+            $resolved = $draft->resolved;
             $draft->place($target, 'target');
+            $draft->resolved = $this->additional($draft) ? $resolved : $draft->resolved;
         } else {
             $start = $stream->skipSpace($draft->last);
             $parsed = $this->selector($stream, $start, $id, 'target', $section);
             if ($parsed->node !== null && $this->effects->place($parsed, $draft)) {
                 $draft->last = $start + $parsed->consumed;
             } elseif ($parsed->node !== null) {
+                $resolved = $draft->resolved;
                 $draft->place($parsed, 'target');
+                $draft->resolved = $this->additional($draft) ? $resolved : $draft->resolved;
                 $draft->last = $start + $parsed->consumed;
             } elseif ($parsed->reading === SelectorReading::Zone && $parsed->zone !== null
                 && $parsed->direction === null) {
@@ -312,6 +323,14 @@ final readonly class ImperativeReader
             $node[$field] = $draft->{$field};
         }
         $node['verb'] = $verb;
+        foreach (['replacedPredicate', 'value'] as $field) {
+            if ($draft->{$field} !== null) {
+                $node[$field] = $draft->{$field};
+            }
+        }
+        if ($draft->additional !== null) {
+            $node['_additional'] = $draft->additional;
+        }
         if ($verb === self::SET_VALUE && $draft->state !== null && $draft->stateSource !== null) {
             // `set_value` fixes a value (4.12.1) and takes no state: « set X and Y **as active** » is `set_active`
             // split by a coordination, which no form reads — the state stays unread, never set as a value.
@@ -457,6 +476,49 @@ final readonly class ImperativeReader
     }
 
     /**
+     * A target whose only remainder is a form of `values:additional` (« add up to 1 **additional** DON!! card »,
+     * E4/5.1.3): the word is taken off the target, which is then read whole, and kept under the transient key
+     * `_additional` of the draft, for the assembler to give the instruction the source of the one it adds to
+     * (`AdditionalSource`); whether it was.
+     */
+    private function additional(ImperativeDraft $draft): bool
+    {
+        $target = $draft->target;
+        $left = \is_array($target) ? (array) ($target['_unparsed'] ?? []) : [];
+        if (!\is_array($target) || \count($left) !== 1 || !\is_array($left[0])
+            || !$this->vocabulary->spells(self::ADDITIONAL, (string) $left[0]['text'])
+            || array_filter((array) $target['filters'], static fn (array $f): bool => $f['resolved'] !== true) !== []
+            || ($target['refersTo'] ?? null) !== null) {
+            return false;
+        }
+        unset($target['_unparsed']);
+        $target['resolved'] = true;
+        $draft->target = $target;
+        $draft->additional = ['text' => (string) $left[0]['text'], 'start' => (int) $left[0]['start'],
+            'end' => (int) $left[0]['end']];
+
+        return true;
+    }
+
+    /**
+     * The value `set_value` FIXES (schema 1.7, 4.12.1): « Set **the power of** up to 1 of your opponent's Characters
+     * **to 0** » — the characteristic printed at the head of the verb's gap, a lexicon form that NAMES a comparable
+     * filter, and the number its closing part prints. Nothing is written when either is missing.
+     */
+    private function fixed(TokenSpan $stream, ImperativeDraft $draft, int $head, int $end): void
+    {
+        $characteristic = $this->vocabulary->match(self::CHARACTERISTIC, $stream, $head);
+        $numbers = array_filter(
+            $stream->slice($head, $end),
+            static fn (Token $token): bool => $token->kind === TokenKind::Number && $token->value !== null,
+        );
+        $number = end($numbers);
+        if ($characteristic !== null && $number !== false && $number->value !== null) {
+            $draft->value = ['characteristic' => $characteristic[1], 'value' => $number->value];
+        }
+    }
+
+    /**
      * A gap form: the group read after its opening part, then its closing part.
      *
      * @return array{int, ParsedSelector, ?string}|null
@@ -464,6 +526,9 @@ final readonly class ImperativeReader
     private function gap(TokenSpan $stream, VerbForm $form, int $end, string $id, string $section): ?array
     {
         $start = $stream->skipSpace($end);
+        $characteristic = $form->entry->id === self::SET_VALUE
+            ? $this->vocabulary->match(self::CHARACTERISTIC, $stream, $start) : null;
+        $start = $characteristic === null ? $start : $stream->skipSpace($characteristic[0]);
         $parsed = $this->selector($stream, $start, $id, 'target', $section);
         if ($parsed->node === null) {
             return null;

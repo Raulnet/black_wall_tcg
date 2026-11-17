@@ -57,9 +57,7 @@ final class DeclaredWindow
             return null;
         }
         $rest = \array_slice($body, $match[0]);
-        $event = self::printed($rest)
-            ? $parser->condition($rest, "{$context->prefix}.w0", $context)[0]
-            : null;
+        $event = RepeatedWindow::event($rest, $match[1], $vocabulary, $parser, "{$context->prefix}.w0", $context);
         $source = ['text' => $clause->text(), 'start' => $clause->start(), 'end' => $clause->end()];
 
         return [$match[1], ['window' => $match[1], 'event' => $event, 'phase' => null, 'source' => $source]];
@@ -93,17 +91,5 @@ final class DeclaredWindow
             && ($target['categories'] ?? null) === [self::CATEGORY] && ($target['resolved'] ?? false) === true
             && ($instruction['condition'] ?? null) === null && ($instruction['actor'] ?? null) === null
             && \is_array($left) && \count($left) === 1 && ($left[0]['start'] ?? null) === $window;
-    }
-
-    /** @param list<\App\Plugin\OnePieceCardGame\Ast\Lexing\Token> $tokens */
-    private static function printed(array $tokens): bool
-    {
-        foreach ($tokens as $token) {
-            if (trim($token->text) !== '') {
-                return true;
-            }
-        }
-
-        return false;
     }
 }

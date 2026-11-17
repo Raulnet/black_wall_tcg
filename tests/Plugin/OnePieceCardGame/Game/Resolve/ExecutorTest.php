@@ -235,10 +235,10 @@ final class ExecutorTest extends TestCase
     }
 
     /**
-     * An Event's `[Main]` joins the queue (fiche 3.4): skipped here for what its artefact lacks, from the trash —
+     * An Event's `[Main]` joins the queue (fiche 3.4): skipped here for what the engine does not read, from the trash —
      * OP16-058 « [Main] If you have 10 DON!! cards on your field, all of your [Prisoner of Impel Down] cards' base
-     * power becomes 7000 during this turn. », a text the AST does not read (OP09-096, the card first used here, has
-     * its search read since E4/5.1.2: `SearchTest`).
+     * power becomes 7000 during this turn. », a value FIXED that the AST reads since E4/5.1.3 (schema 1.7) and the
+     * engine does not (OP09-096, the card first used here, has its search read since E4/5.1.2: `SearchTest`).
      */
     public function test_an_event_s_main_effect_is_written_as_skipped(): void
     {
@@ -247,7 +247,7 @@ final class ExecutorTest extends TestCase
         $done = ResolveGames::play($game, $event);
 
         self::assertSame(RequestKind::Main, $done->state->pending?->kind);
-        self::assertSame('texte non lu par l\'AST', $this->outcomes($done)[0]['missing'] ?? null);
+        self::assertSame('prédicat `becomes`', $this->outcomes($done)[0]['missing'] ?? null);
         self::assertSame('main', $this->outcomes($done)[0]['window'] ?? null);
     }
 

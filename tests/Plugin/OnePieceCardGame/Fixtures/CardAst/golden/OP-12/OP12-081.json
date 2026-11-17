@@ -3,7 +3,9 @@
   "set": "OP-12",
   "producedBy": "5.1.2",
   "covers": [
-    "declared_window_event_remainder"
+    "declared_window_event_remainder",
+    "repeated_window",
+    "cause_of"
   ],
   "english": {
     "name": "Koala",
@@ -11,7 +13,7 @@
     "triggerText": null
   },
   "artifact": {
-    "schemaVersion": "1.6",
+    "schemaVersion": "1.7",
     "card": "OP12-081",
     "language": "en",
     "text": [
@@ -232,7 +234,7 @@
           "start": 121,
           "end": 375
         },
-        "resolved": false,
+        "resolved": true,
         "category": "automatic",
         "windows": [
           {
@@ -244,69 +246,150 @@
                 "start": 171,
                 "end": 300
               },
-              "resolved": false,
-              "_unparsed": [
+              "resolved": true,
+              "operator": "or",
+              "operands": [
                 {
-                  "text": ", or when your opponent plays a Character using a Character's effect",
-                  "start": 232,
-                  "end": 300
-                }
-              ],
-              "subject": {
-                "id": "t1.w0.subject",
-                "source": {
-                  "text": "your opponent",
-                  "start": 171,
-                  "end": 184
-                },
-                "resolved": true,
-                "quantity": null,
-                "owner": null,
-                "categories": [
-                  "opponent_player"
-                ],
-                "filters": [],
-                "zone": null,
-                "refersTo": null
-              },
-              "predicate": null,
-              "verb": "play",
-              "negated": false,
-              "object": {
-                "id": "t1.w0.object",
-                "source": {
-                  "text": "a Character with a base cost of 8 or more",
-                  "start": 191,
-                  "end": 232
-                },
-                "resolved": true,
-                "quantity": null,
-                "owner": "indefinite",
-                "categories": [
-                  "character"
-                ],
-                "filters": [
-                  {
-                    "filter": "base_cost",
-                    "comparator": "or_more",
-                    "value": 8,
-                    "valueMax": null,
-                    "negated": false,
-                    "resolved": true,
+                  "id": "t1.w0.c0",
+                  "source": {
+                    "text": "your opponent plays a Character with a base cost of 8 or more",
+                    "start": 171,
+                    "end": 232
+                  },
+                  "resolved": true,
+                  "subject": {
+                    "id": "t1.w0.c0.subject",
                     "source": {
-                      "text": "with a base cost of 8 or more",
-                      "start": 203,
+                      "text": "your opponent",
+                      "start": 171,
+                      "end": 184
+                    },
+                    "resolved": true,
+                    "quantity": null,
+                    "owner": null,
+                    "categories": [
+                      "opponent_player"
+                    ],
+                    "filters": [],
+                    "zone": null,
+                    "refersTo": null
+                  },
+                  "predicate": null,
+                  "verb": "play",
+                  "negated": false,
+                  "object": {
+                    "id": "t1.w0.c0.object",
+                    "source": {
+                      "text": "a Character with a base cost of 8 or more",
+                      "start": 191,
                       "end": 232
+                    },
+                    "resolved": true,
+                    "quantity": null,
+                    "owner": "indefinite",
+                    "categories": [
+                      "character"
+                    ],
+                    "filters": [
+                      {
+                        "filter": "base_cost",
+                        "comparator": "or_more",
+                        "value": 8,
+                        "valueMax": null,
+                        "negated": false,
+                        "resolved": true,
+                        "source": {
+                          "text": "with a base cost of 8 or more",
+                          "start": 203,
+                          "end": 232
+                        }
+                      }
+                    ],
+                    "zone": null,
+                    "refersTo": null
+                  },
+                  "cause": null,
+                  "from": null,
+                  "to": null,
+                  "duration": null
+                },
+                {
+                  "id": "t1.w0.c1",
+                  "source": {
+                    "text": "your opponent plays a Character using a Character's effect",
+                    "start": 242,
+                    "end": 300
+                  },
+                  "resolved": true,
+                  "subject": {
+                    "id": "t1.w0.c1.subject",
+                    "source": {
+                      "text": "your opponent",
+                      "start": 242,
+                      "end": 255
+                    },
+                    "resolved": true,
+                    "quantity": null,
+                    "owner": null,
+                    "categories": [
+                      "opponent_player"
+                    ],
+                    "filters": [],
+                    "zone": null,
+                    "refersTo": null
+                  },
+                  "predicate": null,
+                  "verb": "play",
+                  "negated": false,
+                  "object": {
+                    "id": "t1.w0.c1.object",
+                    "source": {
+                      "text": "a Character",
+                      "start": 262,
+                      "end": 273
+                    },
+                    "resolved": true,
+                    "quantity": null,
+                    "owner": "indefinite",
+                    "categories": [
+                      "character"
+                    ],
+                    "filters": [],
+                    "zone": null,
+                    "refersTo": null
+                  },
+                  "cause": {
+                    "cause": "card_effect",
+                    "owner": null,
+                    "agent": null,
+                    "source": {
+                      "text": "using a Character's effect",
+                      "start": 274,
+                      "end": 300
+                    },
+                    "of": {
+                      "id": "t1.w0.c1.cause",
+                      "source": {
+                        "text": "a Character",
+                        "start": 280,
+                        "end": 291
+                      },
+                      "resolved": true,
+                      "quantity": null,
+                      "owner": "indefinite",
+                      "categories": [
+                        "character"
+                      ],
+                      "filters": [],
+                      "zone": null,
+                      "refersTo": null
                     }
-                  }
-                ],
-                "zone": null,
-                "refersTo": null
-              },
-              "cause": null,
-              "from": null,
-              "to": null,
-              "duration": null
+                  },
+                  "from": null,
+                  "to": null,
+                  "duration": null
+                }
+              ]
             },
             "phase": null,
             "source": {
@@ -431,19 +514,6 @@
       }
     ],
     "trigger": [],
-    "diagnostics": [
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t1.w0",
-        "source": {
-          "text": ", or when your opponent plays a Character using a Character's effect",
-          "start": 232,
-          "end": 300
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

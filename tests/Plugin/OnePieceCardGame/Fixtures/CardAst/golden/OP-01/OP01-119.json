@@ -14,7 +14,7 @@
     "triggerText": "[Trigger] Add up to 1 DON!! card from your DON!! deck and set it as active."
   },
   "artifact": {
-    "schemaVersion": "1.6",
+    "schemaVersion": "1.7",
     "card": "OP01-119",
     "language": "en",
     "text": [

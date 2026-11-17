@@ -15,7 +15,7 @@
     "triggerText": "[Trigger] Give all of your opponent's Characters −3000 power during this turn. Then, if you have 0 Life cards, play this card."
   },
   "artifact": {
-    "schemaVersion": "1.6",
+    "schemaVersion": "1.7",
     "card": "EB04-051",
     "language": "en",
     "text": [

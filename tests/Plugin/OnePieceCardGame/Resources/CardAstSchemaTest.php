@@ -56,6 +56,8 @@ final class CardAstSchemaTest extends TestCase
         'PhaseId' => ['phases.json', 'phases', null],
         'CauseId' => ['causes.json', 'causes', null],
         'CircumstanceId' => ['circumstances.json', 'circumstances', null],
+        'CharacteristicId' => ['selector.json', 'filters', ['comparable', [true]]],
+        'DistinctId' => ['values.json', 'values', ['kind', ['distinct']]],
         'WindowKeyword' => ['keywords.json', 'keywords', ['role', ['automatic_window', 'activation_window']]],
         'RestrictionKeyword' => ['keywords.json', 'keywords', ['role', ['validity_condition']]],
         'EffectKeyword' => ['keywords.json', 'keywords', ['role', ['effect_keyword']]],
@@ -93,7 +95,7 @@ final class CardAstSchemaTest extends TestCase
     public function test_the_schema_uses_only_the_keywords_the_subset_validates(): void
     {
         self::assertSame([], JsonSchemaSubset::unsupportedKeywords(self::schema()));
-        self::assertSame('1.6', self::schema()['properties']['schemaVersion']['const']);
+        self::assertSame('1.7', self::schema()['properties']['schemaVersion']['const']);
     }
 
     #[DataProvider('validFixtures')]
@@ -180,7 +182,10 @@ final class CardAstSchemaTest extends TestCase
         foreach (self::VOCABULARIES as $name => [$file, $list, $where]) {
             $entries = self::json(self::ROOT . self::DICTIONARIES . $file)[$list];
             if ($where !== null) {
-                $entries = array_filter($entries, static fn (array $e): bool => in_array($e[$where[0]], $where[1], true));
+                $entries = array_filter(
+                    $entries,
+                    static fn (array $e): bool => in_array($e[$where[0]] ?? null, $where[1], true),
+                );
             }
             $expected = array_column($entries, 'id');
             $actual = $defs[$name]['enum'];

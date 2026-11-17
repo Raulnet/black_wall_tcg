@@ -1,4 +1,4 @@
-# L'artefact compilé d'une carte One Piece — `CardAst.schema.json` 1.6
+# L'artefact compilé d'une carte One Piece — `CardAst.schema.json` 1.7
 
 Le compilateur du texte de carte écrit, pour chaque **numéro** de carte, un artefact JSON validé par
 [`Resources/Schema/CardAst.schema.json`](../../Resources/Schema/CardAst.schema.json). Ce document en dit la structure,
@@ -15,8 +15,10 @@ apprennent une à une ([plus bas](#montee-1-2)) ; la **1.3**
 ([ADR 0220](../../../../../docs/adr/0220-le-schema-cardast-one-piece-1-5-l-alternative-reprise-et-l-evenement-qui-change-de-zone.md))
 l'anaphore qui reprend une alternative, la zone et la durée d'un événement, `replaces` avant `instructions` et le code
 `no_face` ([plus bas](#montee-1-5)) ; la **1.6** ([ADR 0222](../../../../../docs/adr/0222-le-schema-cardast-one-piece-1-6-la-circonstance-l-exception-et-la-forme-longue.md)) la circonstance et l'exception
-d'une interdiction, et la marque d'un mot-clef lu de sa forme longue ([plus bas](#montee-1-6)). Un artefact d'une
-autre version est refusé.
+d'une interdiction, et la marque d'un mot-clef lu de sa forme longue ([plus bas](#montee-1-6)) ; la **1.7**
+([ADR 0226](../../../../../docs/adr/0226-le-schema-cardast-one-piece-monte-en-1-7-cinq-familles.md)) l'événement
+remplacé qui est un prédicat, le compte de noms distincts, la valeur fixée, le filtre `multicolored` et la carte dont
+l'effet est la cause ([plus bas](#montee-1-7)). Un artefact d'une autre version est refusé.
 
 ## Trois principes
 
@@ -39,7 +41,7 @@ autre version est refusé.
 
 | champ | ce qu'il porte | règle |
 |---|---|---|
-| `schemaVersion` | `1.6` | ADR 0216, ADR 0217, ADR 0219, ADR 0220, ADR 0222 |
+| `schemaVersion` | `1.7` | ADR 0216, ADR 0217, ADR 0219, ADR 0220, ADR 0222, ADR 0226 |
 | `card` | le numéro compilé ; une illustration alternative n'a pas d'artefact | 2.14, ADR 0206 |
 | `language` | `en`, la langue des `source` | ADR 0206 |
 | `text`, `trigger` | deux listes **ordonnées** d'effets : le texte, et le `[Trigger]` | 2.8.3, 2.11, 10.1.5 |
@@ -57,7 +59,7 @@ anglaise du corpus (`english.text`, `english.triggerText`, intitulé `[Trigger]`
 | `restrictions` | **une liste** de conditions de validité ; `[DON!! xN]` porte sa valeur ; « during your opponent's turn » est `opponents_turn` imprimé sans crochets | 10.2.9, 10.2.11 à 10.2.13 |
 | `effectKeywords` | les mots-clefs d'effet imprimés seuls (`[Blocker]`) ; `[Trigger]` en tête de la section `trigger` ; un mot-clef que la carte porte écrit en toutes lettres, sa forme longue (`longForm: true`, 1.6) | 10.1 |
 | `condition` | la condition de validité d'un effet **permanent** | 8.1.3.3.2 |
-| `replaces` | pour un remplacement, l'événement remplacé, écrit comme une instruction au prédicat `would` — **avant** les instructions, l'ordre où il est imprimé (1.5) : une anaphore des instructions peut reprendre sa cible | 8.1.3.4 |
+| `replaces` | pour un remplacement, l'événement remplacé, écrit comme une instruction au prédicat `would` — **avant** les instructions, l'ordre où il est imprimé (1.5) : une anaphore des instructions peut reprendre sa cible ; quand l'événement est lui-même un prédicat, il le porte dans `replacedPredicate` (1.7) | 8.1.3.4 |
 | `cost` | le coût d'activation, ou `null` | 8.3.1 |
 | `instructions` | les instructions, dans l'ordre imprimé | 2.8.3 |
 | `duration` | la durée quand elle porte sur l'effet entier | 8.1.4.2 |
@@ -85,10 +87,12 @@ une instruction (« trash 1 card from your hand »).
 | `actor` | qui accomplit le verbe (« Your opponent chooses »), ou celui qu'une interdiction vise (« Your opponent cannot activate ») ; `null` à l'impératif (le joueur de l'effet) et quand le sujet subit le verbe | 8.4.4.3 |
 | `verb` | un verbe d'`instructions.json`, ou le mot-clef `ko` ou `trash` | 10.2.1, 10.2.14 |
 | `predicate` | une phrase déclarative (`gains`, `has`, `would`…) de `predicates.json` | — |
+| `replacedPredicate` | pour l'événement remplacé (`would`), le prédicat qu'il remplace quand ce n'est pas un verbe (« If you would **take damage** », `takes_damage`) ; **absent** sinon (1.7) | 8.1.3.4, 4.6 |
 | `target`, `recipient` | ce qui **subit** le verbe, à qui elle donne : un sélecteur (un joueur en est un) ; `target` peut être l'effet d'une carte (`CardEffect`) | — |
 | `from`, `to` | la zone de départ (« from »), la zone d'arrivée (« to », « at ») avec sa position et son ordre | 3.1 |
 | `zone` | la zone **objet** du verbe (« shuffle your deck ») : ni une source, ni une destination | 3.2.4 |
 | `modifier` | un modificateur, sa valeur **signée** (`power_decrease`, −2000) ou un `Count`, et `additional` | 2.6.3, 2.7.6 |
+| `value` | la caractéristique **fixée** et sa valeur (`{characteristic, value}`), portée par `set_value` ou `becomes` ; **absente** quand le texte ne fixe rien (1.7) | 4.12.1 |
 | `grants` | les mots-clefs d'effet donnés (« gains [Rush] »), ou la forme longue d'un mot-clef accordée à ce que le sujet désigne (`longForm: true`, 1.6) | 10.1 |
 | `state` | l'état visé ou d'arrivée | 4.4 |
 | `duration` | sa durée | 8.1.4 |
@@ -99,7 +103,8 @@ une instruction (« trash 1 card from your hand »).
 | `name` | pour `treat_name_as`, le nom que la carte porte en plus du sien (une référence) | 2.1.3 |
 | `choices` | pour `choose` et `apply`, une liste d'instructions par option ; pour une **alternative** (ni verbe ni prédicat), au moins deux options, chacune après la première ouverte par `or` | 8.4.4 |
 
-Une instruction a un `verb`, un `predicate` ou les deux (« would be K.O.'d » : `ko` et `would`) ; une instruction
+Tous les champs d'une instruction sont présents, sauf les deux de la 1.7 (`replacedPredicate`, `value`), absents quand
+le texte ne les imprime pas : un artefact 1.6 reste un artefact 1.7 valide. Une instruction a un `verb`, un `predicate` ou les deux (« would be K.O.'d » : `ko` et `would`) ; une instruction
 résolue sans verbe a un prédicat, ou elle est une alternative. **`target` subit toujours le verbe, `actor`
 l'accomplit** : « This Character cannot be K.O.'d » n'a pas d'acteur (le sujet est la cible), « Your opponent cannot
 activate a [Blocker] Character » a l'adversaire pour acteur et le Personnage pour cible.
@@ -114,7 +119,7 @@ quantités, 18 déterminants, 35 catégories et 42 filtres.
 | `quantity` | `up_to_n` (« up to 1 »), `exactly_n`, `all`…, sa valeur (un nombre ou un `Count`), sa comparaison (« 2 or less »), et `implicit` pour un pluriel nu, lu `all` sans `source` | 4.8.1 |
 | `owner` | le déterminant ou le propriétaire (`your`, `opponents`, `this`, `demonstrative`…) | — |
 | `categories` | une ou plusieurs catégories (`leader_or_character`, `don_card`…) | 2.2 |
-| `filters` | les filtres : caractéristique, comparateur, valeur (nombre, référence, état, mot-clef, couleur, attribut, `Count`, `CardValue`, `EventValue`), `valueMax` pour `between`, `negated` ; une alternative entre deux caractéristiques est un `FilterAny` | 2.1 à 2.7 |
+| `filters` | les filtres : caractéristique, comparateur, valeur (nombre, référence, état, mot-clef, couleur, attribut, `Count`, `CardValue`, `EventValue`), `valueMax` pour `between`, `negated` ; une alternative entre deux caractéristiques est un `FilterAny` ; `multicolored` n'a pas de valeur (1.7) | 2.1 à 2.7, 2.10 |
 | `zone` | où se trouve ce qu'il désigne (« in your hand », « on your field ») | 3.1 |
 | `refersTo` | pour une **anaphore** (`it`, `the rest`, `that card`, « the revealed card ») : l'identifiant du sélecteur antérieur qu'elle reprend, ou (1.5) d'une **alternative** antérieure — ce que l'option appliquée a désigné ; exigé d'une anaphore **résolue** seulement. Sur un sélecteur qui n'est pas une anaphore, le **domaine** où il choisit : la cible d'un `reveal` imprimé juste après un `look_at` désigne **parmi** les cartes regardées, ses catégories et ses filtres disant lesquelles ([`assembler.md`](assembler.md#parmi-les-cartes-regardees)) | 11.3.3 |
 
@@ -310,6 +315,34 @@ mot-clef : il s'écrit dans `effectKeywords`, comme un `[Rush: Character]` impri
 Sinon le mot-clef est **accordé** à ce que le sujet désigne, comme « gains [Rush] » : prédicat `gains`, `grants`, sous
 la condition de l'effet ou pour sa durée.
 
+## La montée 1.7 — l'événement remplacé, le compte distinct, la valeur fixée, « multicolored », la carte cause
+
+<a id="montee-1-7"></a>
+
+La 1.7 ([ADR 0226](../../../../../docs/adr/0226-le-schema-cardast-one-piece-monte-en-1-7-cinq-familles.md)) **ajoute**
+cinq champs et n'en change aucun : chacun est **absent** quand le texte ne l'imprime pas, si bien qu'un artefact 1.6 reste
+valide et qu'aucun champ existant ne change de sens.
+
+| nœud ou champ | ce qu'il porte | carte témoin (fixture) | règle |
+|---|---|---|---|
+| `Instruction.replacedPredicate` | le prédicat de l'événement qu'un remplacement remplace, quand c'est un prédicat et non un verbe ; l'instruction garde `would` (une règle du schéma l'exige) | `EB05-052` « If you would take damage, you may trash this Character instead » : `takes_damage`, la cible `self_player` (le joueur subit le dégât) | 8.1.3.4, 4.6 |
+| `Count.distinct` | ce que le compte rend distinct : `card_name` (`values.json`, `kind: distinct`) — le nombre de noms différents parmi les cartes comptées | `OP16-034` « +1000 power for each of your Characters with a different card name » | 2.1, 1.3.6 |
+| `Instruction.value` | `{characteristic, value}` : la caractéristique **fixée** — un filtre comparable de `selector.json` (`power`, `base_power`, `cost`, `base_cost`, `counter_symbol`) — et le nombre qu'elle vaut, au lieu d'un ajout signé (`modifier`) | `OP17-008` « Your [Edward.Newgate] Leader's base power becomes 8000 … », `OP16-118` « The counter of … becomes +2000 », `OP07-002` « Set the power of … to 0 » | 4.12.1, 2.10.3 |
+| le filtre `multicolored` | la carte a au moins deux couleurs ; sans valeur | `EB02-026` « If your Leader is multicolored and … » | 2.3.6 |
+| `Cause.of` | la carte dont l'**effet** est la cause, un sélecteur — l'effet qualifie, la carte n'est pas l'auteur (`agent`) de l'événement | `OP18-080` « … by your [Marshall.D.Teach] Leader's effect » ; `OP12-081` « … using a Character's effect » | 10.2.1.3 |
+
+**Ce qu'un lecteur du schéma doit savoir** :
+
+- **« would be K.O.'d » garde sa forme** : le prédicat `would` et le verbe `ko`, sans `replacedPredicate` — le K.O. est un
+  verbe (10.2.1.2), et c'est le verbe que lisent ceux qui lisent un remplacement de K.O. Le champ ne s'écrit que pour un
+  événement qu'aucun verbe ne nomme.
+- **`base_power` n'est pas `power`** (4.9.2) : « base power becomes 7000 » fixe la puissance de base, « Set the power of
+  … to 0 » la puissance. La valeur d'un Contre est `counter_symbol` (2.10.3) — `counter` est le mot-clef `[Counter]`,
+  et un identifiant n'est défini qu'une fois dans les dictionnaires.
+- **« with different card names » ailleurs que dans un compte** (« Play up to 4 … Character cards with different card
+  names », `OP06-062`) n'est pas un `Count` : c'est une contrainte sur ce qui est choisi, qu'aucun champ ne porte ; elle
+  reste non lue.
+
 ## Ce que la 1.2 laisse dehors
 
 <a id="dehors"></a>
@@ -336,6 +369,8 @@ l'assembleur, levés par la 1.5 (E4/3.1.1) ; `choices` sans `restrictions` est c
 
 ## Comment le schéma évolue
 
+- **Une montée qui AJOUTE un champ absent par défaut** (la 1.7) garde valides les artefacts de la version d'avant ; le
+  moteur, qui refuse une version qu'il ne connaît pas, la lit seulement quand il l'a déclarée.
 - **E5 (l'exécution)** ajoute ce qu'elle calcule à côté des nœuds lus — l'ordre de résolution, l'état d'un effet
   continu —, jamais dans un nœud lu.
 - **Une montée mineure** (1.x) ajoute un champ ou une valeur d'enum : un dictionnaire qui gagne une entrée fait rougir

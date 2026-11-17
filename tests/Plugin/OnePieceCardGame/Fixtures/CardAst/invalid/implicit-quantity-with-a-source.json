@@ -3,7 +3,7 @@
   "from": "golden/OP-01/OP01-067",
   "error": "$.text[1].instructions[0].target: no branch of anyOf",
   "artifact": {
-    "schemaVersion": "1.6",
+    "schemaVersion": "1.7",
     "card": "OP01-067",
     "language": "en",
     "text": [

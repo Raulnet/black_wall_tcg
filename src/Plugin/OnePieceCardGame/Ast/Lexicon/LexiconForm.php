@@ -14,7 +14,9 @@ namespace App\Plugin\OnePieceCardGame\Ast\Lexicon;
  * `plural` of `card`, `trashes` the `third_person` of `trash`); both are null for a base form. `$value` is the number
  * a printed character stands for (a circled digit of `don-symbols`: `➁` is 2), null for any other form. `$longForm`
  * says the form of a `keywords` entry is the keyword's LONG FORM (ADR 0221, one-piece E4/2.4.3): the words that say
- * exactly what the keyword says, declared in `keywords.json`, read as the keyword.
+ * exactly what the keyword says, declared in `keywords.json`, read as the keyword. `$characteristic` says the form of
+ * a `selector` entry NAMES the characteristic of a comparable filter without comparing it (one-piece E4/5.1.3, schema
+ * 1.7: « the base power of », the characteristic a value fixed carries) — never read by the selector parser.
  */
 final readonly class LexiconForm
 {
@@ -28,6 +30,7 @@ final readonly class LexiconForm
         public ?string $of = null,
         public ?int $value = null,
         public bool $longForm = false,
+        public bool $characteristic = false,
     ) {
     }
 
