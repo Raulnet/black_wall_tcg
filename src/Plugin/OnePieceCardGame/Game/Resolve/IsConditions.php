@@ -17,7 +17,7 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * - **existence** — « If there is a Character with a cost of 12 or more »: no object, the subject an `indefinite`
  *   selector of `character` with filters. « S'il y a » designates THE FIELD (3.1.2.1), and with no owner, both seats'
  *   (`document/engine/decks.md`, question 6 for the AST): the condition holds when one Character of either Character
- *   area satisfies every filter (`FieldFilters`, the cost read CURRENT — the permanent effects included). Read only
+ *   area satisfies every filter (`CardFilters`, the cost read CURRENT — the permanent effects included). Read only
  *   when a field reader is given: the reader of the permanents themselves has none, so that a permanent whose
  *   condition reads a cost never takes part in computing a cost;
  * - **the Leader's name** — « If your Leader is [Nico Robin] »: the subject `your` `leader`, the object a `name`
@@ -28,7 +28,7 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
 #[Draft]
 final readonly class IsConditions
 {
-    public function __construct(private PrintedCards $cards, private ?FieldFilters $field = null)
+    public function __construct(private PrintedCards $cards, private ?CardFilters $field = null)
     {
     }
 
@@ -71,7 +71,7 @@ final readonly class IsConditions
             return 'sujet';
         }
         foreach ($subject->nodes('filters') as $filter) {
-            if (null !== FieldFilters::gap($filter)) {
+            if (null !== CardFilters::gap($filter)) {
                 return 'filtre';
             }
         }
@@ -90,7 +90,7 @@ final readonly class IsConditions
         $plainObject = [] === array_diff($object?->filled() ?? [], ['id', 'resolved', 'source', 'filters']);
         if ('your' !== $subject?->string('owner') || ['leader'] !== $subject->strings('categories') || !$plainSubject
             || !$plainObject || 1 !== count($filters) || 'name' !== $filters[0]->string('filter')
-            || null !== FieldFilters::gap($filters[0]) || true === ($filters[0]->data['negated'] ?? false)) {
+            || null !== CardFilters::gap($filters[0]) || true === ($filters[0]->data['negated'] ?? false)) {
             return null;
         }
 

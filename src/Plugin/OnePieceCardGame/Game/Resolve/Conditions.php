@@ -35,7 +35,7 @@ final readonly class Conditions
     private IsConditions $is;
 
     /** `$field`: what reads an existence condition (`IsConditions`); with none, an existence is a gap. */
-    public function __construct(private PrintedCards $cards, ?FieldFilters $field = null)
+    public function __construct(private PrintedCards $cards, ?CardFilters $field = null)
     {
         $this->is = new IsConditions($cards, $field);
     }

@@ -6,7 +6,9 @@ namespace App\Plugin\OnePieceCardGame\Game\Cost;
 
 use App\Plugin\OnePieceCardGame\Game\Card\Node;
 use App\Plugin\OnePieceCardGame\Game\Draft;
+use App\Plugin\OnePieceCardGame\Game\Resolve\CardFilters;
 use App\Plugin\OnePieceCardGame\Game\Resolve\Gap;
+use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
 
 /**
  * 8.3.1 — the activation cost of an effect (`Effect.cost`) read into the actions this engine pays (`CostPart`), in
@@ -30,7 +32,7 @@ final class CostReading
     public const string ACTIVATE_MAIN = 'activate_main';
     public const string COUNTER = 'counter';
 
-    private const array INSTRUCTION = ['id', 'resolved', 'source', 'link', 'verb', 'target', 'from'];
+    private const array INSTRUCTION = ['id', 'resolved', 'source', 'link', 'verb', 'target', 'from', 'to'];
     private const array SELECTOR = ['id', 'resolved', 'source', 'quantity', 'owner', 'categories', 'filters'];
 
     /** The gap of the effect's cost, or null when it has none or when every action is one this engine pays. */
@@ -82,9 +84,9 @@ final class CostReading
             }
             $parts[] = $part;
         }
-        $hand = array_filter($parts, static fn (CostPart $part): bool => CostPart::TRASH_HAND === $part->kind);
-        if ([] === $parts || count($hand) > 1) {
-            return Gap::engine([] === $parts ? 'coût : sans action' : 'coût : deux défausses de la main', $cost->id());
+        $choosing = array_filter($parts, static fn (CostPart $part): bool => $part->chooses());
+        if ([] === $parts || count($choosing) > 1) {
+            return Gap::engine([] === $parts ? 'coût : sans action' : 'coût : deux choix de cartes', $cost->id());
         }
 
         return $parts;
@@ -121,9 +123,11 @@ final class CostReading
         if ([] !== $extra) {
             return Gap::engine(sprintf('coût : `%s` d\'un sélecteur de `%s`', implode('`, `', $extra), $verb), $id);
         }
-        $part = match ($verb) {
+        $part = null !== $instruction->node('to') && 'return' !== $verb ? null : match ($verb) {
             'rest' => self::rest($instruction, $target),
             'trash' => self::trash($instruction, $target),
+            'reveal' => self::reveal($instruction, $target),
+            'return' => self::returned($instruction, $target),
             default => null,
         };
 
@@ -145,7 +149,7 @@ final class CostReading
             : null;
     }
 
-    private static function trash(Node $instruction, Node $target): ?CostPart
+    private static function trash(Node $instruction, Node $target): CostPart|Gap|null
     {
         $from = $instruction->node('from');
         if ('this' === $target->string('owner')) {
@@ -154,21 +158,75 @@ final class CostReading
                 : null;
         }
         $count = self::exactly($target);
-        if (null === $count || null !== $target->string('owner') || ['card'] !== $target->strings('categories')
-            || 'your' !== $from?->string('owner')) {
+        if (null === $count || null !== $target->string('owner') || 'your' !== $from?->string('owner')) {
             return null;
         }
-        $types = self::types($target);
         $zone = $from->string('zone');
         $position = $from->string('position');
+        $plain = ['card'] === $target->strings('categories') && [] === $target->nodes('filters');
 
         return match (true) {
-            'hand_zone' === $zone && null === $position && null !== $types
-                => new CostPart(CostPart::TRASH_HAND, $count, $types),
-            'deck_zone' === $zone && 'top' === $position && [] === $types
-                => new CostPart(CostPart::TRASH_DECK, $count),
+            'hand_zone' === $zone && null === $position => self::fromHand(CostPart::TRASH_HAND, $target, $count),
+            'deck_zone' === $zone && 'top' === $position && $plain => new CostPart(CostPart::TRASH_DECK, $count),
             default => null,
         };
+    }
+
+    /** 11.2.2 — « reveal N cards from your hand »: the cards stay in the hand. */
+    private static function reveal(Node $instruction, Node $target): CostPart|Gap|null
+    {
+        $from = $instruction->node('from');
+        $count = self::exactly($target);
+        $hand = 'hand_zone' === $from?->string('zone') && 'your' === $from->string('owner')
+            && null === $from->string('position');
+
+        return null !== $count && $hand && null === $target->string('owner')
+            ? self::fromHand(CostPart::REVEAL_HAND, $target, $count)
+            : null;
+    }
+
+    /**
+     * « return N of your Characters to the owner's hand » (or to the top or the bottom of the deck): the player's own
+     * Characters on the field (3.6.3: a Leader is never moved), their filters read on the field.
+     */
+    private static function returned(Node $instruction, Node $target): CostPart|Gap|null
+    {
+        $count = self::exactly($target);
+        $to = $instruction->node('to');
+        if (null === $count || null !== $instruction->node('from') || 'your' !== $target->string('owner')
+            || ['character'] !== $target->strings('categories')
+            || !in_array($to?->string('owner'), ['owners', 'your'], true)) {
+            return null;
+        }
+        foreach ($target->nodes('filters') as $filter) {
+            $gap = CardFilters::gap($filter);
+            if (null !== $gap) {
+                return Gap::engine('coût : ' . $gap, $target->id());
+            }
+        }
+        $zone = $to->string('zone');
+        $position = $to->string('position');
+
+        return match (true) {
+            'hand_zone' === $zone && null === $position
+                => new CostPart(CostPart::RETURN_FIELD, $count, $target, ZoneKind::Hand),
+            'deck_zone' === $zone && null === $position
+                => Gap::ast('position absente sur `return` vers le deck', $instruction->id()),
+            'deck_zone' === $zone && in_array($position, ['top', 'bottom'], true)
+                => new CostPart(CostPart::RETURN_FIELD, $count, $target, ZoneKind::Deck, 'top' === $position),
+            default => null,
+        };
+    }
+
+    /** A choice of N cards of the hand, by the selector's printed category and filters (`Resolve/CardFilters`). */
+    private static function fromHand(string $kind, Node $target, int $count): CostPart|Gap
+    {
+        $gap = CardFilters::categoryGap($target->strings('categories'));
+        foreach ($target->nodes('filters') as $filter) {
+            $gap ??= CardFilters::gap($filter, ZoneKind::Hand);
+        }
+
+        return null === $gap ? new CostPart($kind, $count, $target) : Gap::engine('coût : ' . $gap, $target->id());
     }
 
     private static function exactly(Node $target): ?int
@@ -179,24 +237,6 @@ final class CostReading
         $value = $quantity?->int('value');
 
         return $plain && 'exactly_n' === $quantity->string('quantity') && null !== $value && $value > 0 ? $value : null;
-    }
-
-    /** @return list<string>|null the English types each filter asks for; null for any other filter */
-    private static function types(Node $target): ?array
-    {
-        $types = [];
-        foreach ($target->nodes('filters') as $filter) {
-            $value = $filter->node('value');
-            $plain = 'type' === $filter->string('filter') && null === $filter->string('comparator')
-                && true !== ($filter->data['negated'] ?? false) && 'type' === $value?->string('reference');
-            $text = $value?->string('text');
-            if (!$plain || null === $text) {
-                return null;
-            }
-            $types[] = $text;
-        }
-
-        return $types;
     }
 
     private static function described(Node $instruction, Node $target): string

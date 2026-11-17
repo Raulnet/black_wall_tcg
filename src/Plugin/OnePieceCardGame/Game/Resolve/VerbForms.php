@@ -6,6 +6,7 @@ namespace App\Plugin\OnePieceCardGame\Game\Resolve;
 
 use App\Plugin\OnePieceCardGame\Game\Card\Node;
 use App\Plugin\OnePieceCardGame\Game\Draft;
+use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
 
 /**
  * The FORMS of the verbs this engine executes, as the artefact writes them — and the gap for any other form. The
@@ -18,9 +19,11 @@ use App\Plugin\OnePieceCardGame\Game\Draft;
  * | `trash` | `exactly_n` or `up_to_n` cards `from` the player's hand: « défausser » | 10.2.14.1 |
  * | `add` | `exactly_n` or `up_to_n` cards from the TOP of the deck `to` the top of the Life, or the hand | 3.10.2 |
  * | `add` | `exactly_n` or `up_to_n` DON!! cards from the player's DON!! deck, `rested` or not, no `to` | 3.9.3 |
+ * | `add` | `exactly_n` or `up_to_n` cards from the player's TRASH to their hand, filtered (`CardFilters`) | 3.5.2 |
  *
- * A selector of these verbs carries no filter, no zone of its own, no anaphora: a filter or an anaphora is a gap
- * named here (« filtre `type` sur `trash` », « anaphore sur `add` ») until a fiche writes it. « Piocher jusqu'à »
+ * Except the `add` from the trash, a selector of these verbs carries no filter, no zone of its own, no anaphora: a
+ * filter or an anaphora is a gap named here (« filtre `type` sur `trash` », « anaphore sur `add` ») until a fiche
+ * writes it. « Piocher jusqu'à »
  * (4.5.4) and more than one card put on top of the Life (their order is not printed) are gaps too.
  *
  * The DON!! added with no `to` go to the cost area — 3.9.3 places them there « redressées, sauf indication contraire »
@@ -55,9 +58,25 @@ final class VerbForms
         if (null !== $form) {
             return Gap::engine($form, $node);
         }
-        $selector = self::selector($verb, $target);
+        $selector = self::fromTrash($instruction) ? self::trashSelector($target) : self::selector($verb, $target);
 
         return null === $selector ? null : Gap::engine($selector, $target->id() ?? $node);
+    }
+
+    /**
+     * 3.5.2 — `add` from the player's trash to their hand: the trash is an open zone, the player chooses the cards the
+     * selector designates there (its printed category and filters, `CardFilters`).
+     */
+    public static function fromTrash(Node $instruction): bool
+    {
+        $from = $instruction->node('from');
+        $to = $instruction->node('to');
+
+        return 'add' === $instruction->string('verb')
+            && 'trash_zone' === $from?->string('zone') && 'your' === $from->string('owner')
+            && null === $from->string('position')
+            && 'hand_zone' === $to?->string('zone') && 'your' === $to->string('owner')
+            && null === $to->string('position');
     }
 
     /** Whether the instruction acts on a card of the field: `FieldVerbForms`' verbs, or the predicate `gains` alone. */
@@ -117,6 +136,9 @@ final class VerbForms
         if (null !== $extra) {
             return $extra;
         }
+        if (self::fromTrash($instruction)) {
+            return null;
+        }
         $from = $instruction->node('from');
         $to = $instruction->node('to');
         $fromTop = 'deck_zone' === $from?->string('zone') && 'your' === $from->string('owner')
@@ -162,6 +184,27 @@ final class VerbForms
         if (1 !== count($categories) || !in_array($categories[0], ['card', 'don_card'], true)) {
             return sprintf('cible `%s` de `%s`', implode('`, `', $categories), $verb);
         }
+
+        return self::quantity($target, $verb);
+    }
+
+    /** The selector of an `add` from the trash: a printed category and filters read off the field, and a quantity. */
+    private static function trashSelector(Node $target): ?string
+    {
+        $extra = array_values(array_diff($target->filled(), [...self::SELECTOR, 'filters']));
+        if ([] !== $extra) {
+            return sprintf('`%s` d\'un sélecteur de `add`', implode('`, `', $extra));
+        }
+        $gap = CardFilters::categoryGap($target->strings('categories'));
+        foreach ($target->nodes('filters') as $filter) {
+            $gap ??= CardFilters::gap($filter, ZoneKind::Trash);
+        }
+
+        return null === $gap ? self::quantity($target, 'add') : sprintf('%s sur `add`', $gap);
+    }
+
+    private static function quantity(Node $target, string $verb): ?string
+    {
         $quantity = $target->node('quantity');
         if (null === $quantity) {
             return sprintf('quantité absente sur `%s`', $verb);

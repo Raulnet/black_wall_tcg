@@ -32,7 +32,7 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * to n (4.8.1); `all` — every card, no choice; none — the one card `this` or the one Leader, or the anaphora's cards.
  * No legal card is not a skip: the instruction is not carried out (1.3.2).
  *
- * The filters are `FieldFilters`'. Any other side, category, quantity or key is a gap named by `gap()`.
+ * The filters are `CardFilters`'. Any other side, category, quantity or key is a gap named by `gap()`.
  */
 #[Draft]
 final readonly class FieldTargets
@@ -46,7 +46,7 @@ final readonly class FieldTargets
         'stage' => [ZoneKind::Stage],
     ];
 
-    public function __construct(private FieldFilters $filters)
+    public function __construct(private CardFilters $filters)
     {
     }
 
@@ -73,7 +73,7 @@ final readonly class FieldTargets
             return sprintf('propriétaire `%s` d\'une cible de `%s`', $owner, $verb);
         }
         foreach ($target->nodes('filters') as $filter) {
-            $gap = FieldFilters::gap($filter);
+            $gap = CardFilters::gap($filter);
             if (null !== $gap) {
                 return sprintf('%s sur `%s`', $gap, $verb);
             }

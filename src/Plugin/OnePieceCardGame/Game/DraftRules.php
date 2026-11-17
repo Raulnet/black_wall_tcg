@@ -106,7 +106,7 @@ final class DraftRules
         $unknown = new UnknownPowers(new PrintedPower($cards));
         $rights = new AttackRights($unknown, $readers->keywords);
         $resolving = new ResolvingEffects($texts);
-        $plan = new CostPlan($cards);
+        $plan = new CostPlan($cards, $readers->filters);
         $costs = new CostApplier($plan);
         $check = new EffectCheck($conditions = $readers->conditions);
         $activated = new ActivatedEffects($texts, $check, $interference = new Interference($texts), $plan);

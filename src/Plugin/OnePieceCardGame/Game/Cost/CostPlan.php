@@ -6,6 +6,7 @@ namespace App\Plugin\OnePieceCardGame\Game\Cost;
 
 use App\Plugin\OnePieceCardGame\Game\Card\PrintedCards;
 use App\Plugin\OnePieceCardGame\Game\Draft;
+use App\Plugin\OnePieceCardGame\Game\Resolve\CardFilters;
 use App\Plugin\OnePieceCardGame\Game\Resolve\Pick;
 use App\Plugin\OnePieceCardGame\Game\State\CardInstance;
 use App\Plugin\OnePieceCardGame\Game\State\DonState;
@@ -20,19 +21,30 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * <a id="payable"></a>
  * **Payable in full** (« s'il n'est pas possible de s'acquitter du coût en partie ou dans sa totalité, le coût ne
  * peut pas être réglé »): the card to rest is on the field and active (4.4.1); the card to trash is in the Character or
- * Stage area; the hand holds enough cards of the types asked; the deck holds enough cards; the cost area holds the
- * active DON!! to rest (8.3.1.5), and the field (cost area, Leader, Characters, 8.3.1.6) as many more to return.
+ * Stage area; the hand holds enough cards the selector designates (to trash or to reveal); the field holds enough of
+ * the player's Characters it designates (to return); the deck holds enough cards; the cost area holds the active DON!!
+ * to rest (8.3.1.5), and the field (cost area, Leader, Characters, 8.3.1.6) as many more to return.
  *
  * <a id="les-cartes"></a>
  * **The cards of the payment**, in the order of the cost's actions (8.3.1.1): the card itself for « rest / trash this
- * », the cards the player chose for « trash N from your hand ». The cards trashed from the top of the deck are not
- * chosen — the deck is secret, and the top ones are taken —, so the payment does not name them.
+ * », the cards the player chose for the one choosing action (`CostPart::CHOOSING`). The cards trashed from the top of
+ * the deck are not chosen — the deck is secret, and the top ones are taken —, so the payment does not name them.
+ *
+ * <a id="les-filtres"></a>
+ * **Which cards a choosing action may take** is `Resolve/CardFilters`' — the one reading of a selector's filters, the
+ * hand's cards judged off the field, the Characters to return on it. A plan built without it (`$filters` null) reads
+ * an unfiltered « trash N cards from your hand » only, and THROWS on any other choice rather than guess.
  */
 #[Draft]
 final readonly class CostPlan
 {
-    public function __construct(private PrintedCards $cards)
+    /**
+     * @param PrintedCards $cards no longer read — the printed card is `CardFilters`' —, kept so that a caller building
+     *                            a plan without the filters (`new CostPlan($cards)`) still compiles
+     */
+    public function __construct(PrintedCards $cards, private ?CardFilters $filters = null)
     {
+        unset($cards);
     }
 
     /** @param list<CostPart> $parts */
@@ -48,9 +60,8 @@ final readonly class CostPlan
             $payable = match ($part->kind) {
                 CostPart::REST_THIS => Orientation::Active === self::inPlay($state, $seat, $cardId)?->orientation,
                 CostPart::TRASH_THIS => null !== self::zoneOf($state, $seat, $cardId, false),
-                CostPart::TRASH_HAND => count($this->candidates($state, $seat, $part)) >= $part->count,
                 CostPart::TRASH_DECK => $side->zone(ZoneKind::Deck)->count() >= $part->count,
-                default => true,
+                default => !$part->chooses() || count($this->candidates($state, $seat, $part)) >= $part->count,
             };
             if (!$payable) {
                 return false;
@@ -61,17 +72,17 @@ final readonly class CostPlan
     }
 
     /**
-     * The choices of cards the player may make for « trash N from your hand », smallest identities first — null when
+     * The choices of cards the player may make for the cost's choosing action, smallest identities first — null when
      * the cost chooses no card.
      *
      * @param list<CostPart> $parts
      *
      * @return list<list<string>>|null
      */
-    public function handChoices(GameState $state, int $seat, array $parts): ?array
+    public function choices(GameState $state, int $seat, array $parts): ?array
     {
         foreach ($parts as $part) {
-            if (CostPart::TRASH_HAND === $part->kind) {
+            if ($part->chooses()) {
                 return Pick::exactly($part->count, $this->candidates($state, $seat, $part), false)->options();
             }
         }
@@ -83,7 +94,7 @@ final readonly class CostPlan
      * The identities the payment carries, in the order of the cost's actions.
      *
      * @param list<CostPart> $parts
-     * @param list<string>   $chosen the cards chosen from the hand, if the cost chooses any
+     * @param list<string>   $chosen the cards chosen for the choosing action, if the cost has one
      *
      * @return list<string>
      */
@@ -91,14 +102,36 @@ final readonly class CostPlan
     {
         $cards = [];
         foreach ($parts as $part) {
-            match ($part->kind) {
-                CostPart::REST_THIS, CostPart::TRASH_THIS => $cards[] = $cardId,
-                CostPart::TRASH_HAND => array_push($cards, ...$chosen),
+            match (true) {
+                CostPart::REST_THIS === $part->kind, CostPart::TRASH_THIS === $part->kind => $cards[] = $cardId,
+                $part->chooses() => array_push($cards, ...$chosen),
                 default => null,
             };
         }
 
         return $cards;
+    }
+
+    /**
+     * The cards of a payment that the choosing action took — read by POSITION in the order of the cost (`cards()`),
+     * so that a card chosen may also be the card the effect comes from.
+     *
+     * @param list<CostPart> $parts
+     * @param list<string>   $paid  `Payment::$cards`
+     *
+     * @return list<string>
+     */
+    public static function chosen(array $parts, array $paid): array
+    {
+        $offset = 0;
+        foreach ($parts as $part) {
+            if ($part->chooses()) {
+                return array_slice($paid, $offset, $part->count);
+            }
+            $offset += CostPart::REST_THIS === $part->kind || CostPart::TRASH_THIS === $part->kind ? 1 : 0;
+        }
+
+        return [];
     }
 
     /**
@@ -118,18 +151,35 @@ final readonly class CostPlan
         return [$rest, $return];
     }
 
-    /** @return list<string> the cards of the seat's hand that « trash N from your hand » may take, in hand order */
+    /**
+     * The cards a choosing action may take, in zone order: the seat's hand for `trash_hand` and `reveal_hand`, the
+     * seat's Character area for `return_field` — each judged by the selector (`Resolve/CardFilters`).
+     *
+     * @return list<string>
+     */
     public function candidates(GameState $state, int $seat, CostPart $part): array
     {
-        $ids = [];
-        foreach ($state->seat($seat)->zone(ZoneKind::Hand)->cards as $card) {
-            $types = $this->cards->card($card->cardNumber)->types;
-            if ([] === array_diff($part->types, $types)) {
-                $ids[] = $card->id;
-            }
+        $target = $part->target ?? throw new \LogicException('A choosing cost action has a selector.');
+        $field = CostPart::RETURN_FIELD === $part->kind;
+        $zone = $field ? ZoneKind::Character : ZoneKind::Hand;
+        $cards = $state->seat($seat)->zone($zone);
+        if (!$field && ['card'] === $target->strings('categories') && [] === $target->nodes('filters')) {
+            return $cards->ids();
+        }
+        $filters = $this->filters ?? throw new \LogicException(
+            'This cost plan was built without the reading of the filters (`Resolve/CardFilters`).',
+        );
+        if (!$field) {
+            return $filters->candidates($state, $seat, $zone, $target);
         }
 
-        return $ids;
+        return array_values(array_map(
+            static fn (CardInstance $card): string => $card->id,
+            array_filter(
+                $cards->cards,
+                static fn (CardInstance $card): bool => $filters->hold($state, $seat, $card, $target->nodes('filters')),
+            ),
+        ));
     }
 
     /** The card on the seat's field — Leader, Character or Stage area —, or null. */

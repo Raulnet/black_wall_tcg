@@ -9,8 +9,8 @@ use App\Plugin\OnePieceCardGame\Game\Card\CompiledTexts;
 use App\Plugin\OnePieceCardGame\Game\Card\PrintedCards;
 use App\Plugin\OnePieceCardGame\Game\Draft;
 use App\Plugin\OnePieceCardGame\Game\Play\CurrentCost;
+use App\Plugin\OnePieceCardGame\Game\Resolve\CardFilters;
 use App\Plugin\OnePieceCardGame\Game\Resolve\Conditions;
-use App\Plugin\OnePieceCardGame\Game\Resolve\FieldFilters;
 use App\Plugin\OnePieceCardGame\Game\Resolve\FieldTargets;
 use App\Plugin\OnePieceCardGame\Game\Resolve\Verbs;
 
@@ -34,6 +34,7 @@ final readonly class Readers
         public CurrentKeywords $keywords,
         public Conditions $conditions,
         public Verbs $verbs,
+        public CardFilters $filters,
     ) {
     }
 
@@ -41,8 +42,9 @@ final readonly class Readers
     {
         $counts = new FieldCounts($texts);
         $first = new FieldPermanents($texts, new Conditions($cards));
-        $existence = new FieldFilters(
+        $existence = new CardFilters(
             $cards,
+            $texts,
             new CurrentCost($cards, $first, $counts),
             new CurrentPower($cards, $first, $counts),
         );
@@ -50,13 +52,15 @@ final readonly class Readers
         $permanents = new FieldPermanents($texts, $conditions);
         $cost = new CurrentCost($cards, $permanents, $counts);
         $power = new CurrentPower($cards, $permanents, $counts);
+        $filters = new CardFilters($cards, $texts, $cost, $power);
 
         return new self(
             $cost,
             $power,
             new CurrentKeywords($texts, $permanents),
             $conditions,
-            new Verbs(new FieldTargets(new FieldFilters($cards, $cost, $power))),
+            new Verbs(new FieldTargets($filters), $filters),
+            $filters,
         );
     }
 }

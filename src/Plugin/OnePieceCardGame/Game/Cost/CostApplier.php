@@ -28,6 +28,11 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * - `rest_this` — the card, rested;
  * - `trash_this`, `trash_hand` — the card(s) on top of the trash (3.5.2), through `MoveCard::inGame()` (its DON!!
  *   rested in the cost area, 6.5.5.4; a new card, 3.1.6, 10.2.13.4);
+ * - `reveal_hand` — nothing in the state: the cards stay in the hand, and a card a cost reveals is « non révélée »
+ *   again once the cost is paid (11.2.2). The opponent has SEEN it: the payment names it (`Payment::$cards`), which
+ *   is what the projection of a seat (E6) will show, and nothing else of it is kept;
+ * - `return_field` — each Character chosen, through `MoveCard::inGame()` (its DON!! rested in the cost area, 6.5.5.4;
+ *   a new card, 3.1.6), to its owner's hand, or to the top or the bottom of the deck as the cost prints it;
  * - `trash_deck` — the top cards of the deck, one after the other, on top of the trash.
  *
  * A payment that does not pay the cost in full, or names a card the cost cannot take, is refused (`\DomainException`,
@@ -45,7 +50,7 @@ final readonly class CostApplier
     {
         $this->check($state, $seat, $cardId, $parts, $payment);
         $returned = $payment->returned;
-        $chosen = array_values(array_diff($payment->cards, [$cardId]));
+        $chosen = CostPlan::chosen($parts, $payment->cards);
         foreach ($parts as $part) {
             $state = match ($part->kind) {
                 CostPart::REST_DON => self::rest($state, $seat, $part->count),
@@ -58,7 +63,9 @@ final readonly class CostApplier
                     CostPlan::zoneOf($state, $seat, $cardId, false) ?? ZoneKind::Character,
                     ZoneKind::Trash,
                 ),
-                CostPart::TRASH_HAND => self::trashed($state, $seat, array_splice($chosen, 0, $part->count)),
+                CostPart::TRASH_HAND => self::trashed($state, $seat, $chosen),
+                CostPart::REVEAL_HAND => $state,
+                CostPart::RETURN_FIELD => self::returnedCards($state, $seat, $chosen, $part),
                 default => self::milled($state, $seat, $part->count),
             };
         }
@@ -70,8 +77,8 @@ final readonly class CostApplier
     private function check(GameState $state, int $seat, string $cardId, array $parts, Payment $payment): void
     {
         [$rest, $return] = CostPlan::dues($parts);
-        $choices = $this->plan->handChoices($state, $seat, $parts);
-        $chosen = array_values(array_diff($payment->cards, [$cardId]));
+        $choices = $this->plan->choices($state, $seat, $parts);
+        $chosen = CostPlan::chosen($parts, $payment->cards);
         $cards = CostPlan::cards($parts, $cardId, $chosen);
         $fits = $payment->rested === $rest && count($payment->returned) === $return && $cards === $payment->cards
             && (null === $choices ? [] === $chosen : in_array($chosen, $choices, true))
@@ -159,6 +166,23 @@ final readonly class CostApplier
     {
         foreach ($ids as $id) {
             $state = MoveCard::inGame($state, $seat, $id, ZoneKind::Hand, ZoneKind::Trash);
+        }
+
+        return $state;
+    }
+
+    /** @param list<string> $ids the Characters chosen, each to its owner's hand or deck (the seat's: « your ») */
+    private static function returnedCards(GameState $state, int $seat, array $ids, CostPart $part): GameState
+    {
+        $to = $part->to ?? throw new \LogicException('A `return_field` cost says where the card goes.');
+        foreach ($ids as $id) {
+            $state = MoveCard::inGame($state, $seat, $id, ZoneKind::Character, $to);
+            if (ZoneKind::Deck === $to && $part->toTop) {
+                $side = $state->seat($seat);
+                $deck = $side->zone(ZoneKind::Deck)->cards;
+                $moved = array_pop($deck) ?? throw new \LogicException('The card returned to the deck is in it.');
+                $state = $state->withSeat($side->withZone(new CardZone(ZoneKind::Deck, [$moved, ...$deck])));
+            }
         }
 
         return $state;

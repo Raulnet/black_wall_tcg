@@ -833,12 +833,19 @@ instruction qui porte un `actor` reste un manque.
 
 <a id="filtres"></a>
 
-**Les filtres** (`Resolve/FieldFilters`) : `cost` et `power` sur la valeur **courante** (`Play/CurrentCost`,
-`Battle/CurrentPower`, permanents compris) ; `base_cost` et `base_power` sur le nombre imprimé ou la base qu'un effet en
-cours fixe (`4.9.2`) ; `state` (redressée, épuisée, `4.4.1`) ; `name`, `type` sur la face anglaise (`2.1.2`, `2.4`) ;
-`attribute` (`2.5`) ; chacun peut être nié. **Une puissance imprimée « - »** ne satisfait aucun filtre de puissance tant
-que la question est ouverte ([plus haut](#puissance-non-imprimee)) ; sans filtre de puissance, elle se désigne comme une
-autre. Tout autre filtre fait sauter l'effet, cause `moteur`, « filtre `…` ».
+**Les filtres** (`Resolve/CardFilters`) : **une seule lecture**, celle du terrain, de la main, de la Défausse ; un
+filtre se juge sur une carte, et la zone ne dit que ce qui s'y lit. `cost` et `power` sur la valeur **courante**
+(`Play/CurrentCost`, `Battle/CurrentPower`, permanents compris), qui vaut l'imprimée hors du terrain (aucune DON!!
+donnée, aucun effet en cours ne suit une carte qui quitte le terrain, `3.1.6`) ; `base_cost` et `base_power` sur le
+nombre imprimé ou la base qu'un effet en cours fixe (`4.9.2`) ; `state` (redressée, épuisée, `4.4.1`), sur le terrain
+seulement ; `name`, `other_than` d'un nom, `type`, `type_including` (un type qui **contient** le texte, `2.4.3.1`) sur
+la face anglaise (`2.1.2`, `2.4`) ; `attribute` (`2.5`), `color` (`2.3`) ; `has_keyword` `[Déclenchement]` hors du
+terrain seulement, lu sur le texte **imprimé** (la carte a une section `trigger`, `10.1.5.1`) et non sur un mot-clef
+porté maintenant ; un nombre comparé `or_less`, `or_more` ou exactement ; chacun peut être nié. La **catégorie
+imprimée** d'une carte hors du terrain : `card`, `character_card`, `event`, `stage_card` (`2.2`). **Une puissance
+imprimée « - »**, ou l'absence de puissance (un Événement), ne satisfait aucun filtre de puissance tant que la question
+est ouverte ([plus haut](#puissance-non-imprimee)) ; sans filtre de puissance, la carte se désigne comme une autre.
+Tout autre filtre, tout autre mot-clef, fait sauter l'effet, cause `moteur`, « filtre `…` ».
 
 <a id="verbes-du-terrain"></a>
 
@@ -849,6 +856,12 @@ autre. Tout autre filtre fait sauter l'effet, cause `moteur`, « filtre `…` »
 | `ko` | `10.2.1.2` | le Personnage désigné va sur le dessus de la Défausse de **son propriétaire** par `Move/MoveCard::inGame()` : ses DON!! reviennent épuisées (`6.5.5.4`), ses effets en cours tombent (`3.1.6`), ses `[Une fois par tour]` sont oubliés (`10.2.13.4`) ; un K.O. par effet n'est pas un combat, et la fenêtre `[En cas de KO]` (`10.2.17`) n'est pas encore écrite |
 | `rest`, `set_active` | `4.4.1` | la carte ou la DON!! désignée est épuisée ou redressée ; déjà dans cet état, elle ne change pas (`1.3.2.1`) |
 | `give_modifier`, prédicat `gains` | `8.1.4.2`, `2.6.3`, `2.7.6`, `10.1` | un effet en cours par modification — la puissance ou le coût d'un montant signé, chaque mot-clef accordé —, sur les cartes désignées (identités fixées, `8.4.4`), pour sa durée ; une durée sans règle ou absente, une valeur calculée font sauter l'effet |
+
+<a id="ajouter-depuis-la-defausse"></a>
+
+**Ajouter depuis la Défausse** (`Resolve/VerbForms`, `Resolve/Verbs`, `3.5.2`) : `add` de la Défausse du joueur à sa
+main ; la Défausse est une zone ouverte, le joueur choisit (une demande `target`) parmi les cartes que le sélecteur y
+désigne — sa catégorie imprimée et ses filtres, par [la même lecture](#filtres) —, chacune à sa main dans l'ordre choisi.
 
 <a id="conditions-is"></a>
 
@@ -884,12 +897,23 @@ un coût se paie en entier avant l'effet, et ce qui précède son paiement n'éc
 
 <a id="lire-un-cout"></a>
 
-**Lire un coût** (`CostReading`, `CostPart`) : les actions de `Effect.cost`, dans l'ordre imprimé (`8.3.1.1`), dans six
+**Lire un coût** (`CostReading`, `CostPart`) : les actions de `Effect.cost`, dans l'ordre imprimé (`8.3.1.1`), dans huit
 formes — épuiser des DON!! (le symbole ① ou « rest N of your DON!! cards », `8.3.1.5`), `DON!! −X` (`8.3.1.6`,
-`10.2.10.1`), épuiser cette carte, défausser cette carte, défausser N cartes de sa main (un filtre de type au plus,
-`10.2.14.1`), défausser N cartes du dessus de son deck. Toute autre forme est un manque `moteur` « coût : … » au grain
-de la forme, et l'effet est sauté **avant** qu'un coût soit réglé : on ne paie jamais un coût pour un effet que le
-moteur ne saurait pas appliquer.
+`10.2.10.1`), épuiser cette carte, défausser cette carte, défausser N cartes de sa main (`10.2.14.1`), révéler N cartes
+de sa main (`11.2.2`), renvoyer N de ses Personnages dans la main de leur propriétaire ou sur le dessus ou le dessous de
+son deck (`3.1.6`), défausser N cartes du dessus de son deck. Les cartes de la main et les Personnages se choisissent
+par la catégorie imprimée et les filtres du sélecteur, par [la lecture des filtres](#filtres) ; un coût en choisit au
+plus une fois. Toute autre forme, tout filtre que cette lecture ne juge pas, est un manque `moteur` « coût : … » au
+grain de la forme (« renvoyer au deck » sans position est un manque de l'AST), et l'effet est sauté **avant** qu'un coût
+soit réglé : on ne paie jamais un coût pour un effet que le moteur ne saurait pas appliquer.
+
+<a id="reveler"></a>
+
+**Révéler par un coût** ne change pas l'état : la carte reste dans la main et repasse « non révélée » une fois le coût
+réglé (`11.2.2`). L'adversaire l'a vue : le paiement la nomme (`payment.cards`), et c'est ce que la projection par siège
+(E6) montrera ; rien d'autre n'en est gardé. **Renvoyer un Personnage** passe par `Move/MoveCard::inGame()` : ses DON!!
+reviennent épuisées (`6.5.5.4`), ses effets en cours tombent (`3.1.6`) ; la carte de l'effet peut se renvoyer elle-même,
+et l'effet se résout quand même.
 
 <a id="qui-decide"></a>
 
@@ -1114,6 +1138,7 @@ Il sort en erreur seulement si une partie s'arrête sur un défaut du moteur.
 - les blocages, les `[Déclenchement]` et les tours par partie avec les mots-clefs : la fiche [E5/3.3](../../../../../docs/tasks/one-piece/E5-moteur/3.3-les-mots-clefs-d-effet-des-decks.md#mesures) ; ;
 - les coûts d'effet, l'activation et l'offre d'un `DON!! −X` : la fiche [E5/3.4](../../../../../docs/tasks/one-piece/E5-moteur/3.4-les-couts-d-effet-et-l-activation.md#mesures) ;
 - les verbes du terrain, les permanents lus et les cartes exécutées : la fiche [E5/3.6](../../../../../docs/tasks/one-piece/E5-moteur/3.6-les-verbes-restants-des-decks.md#mesures) ;
+- les coûts filtrés, révélés et renvoyés, l'ajout depuis la Défausse : la fiche [E5/3.6.2](../../../../../docs/tasks/one-piece/E5-moteur/3.6.2-les-couts-d-effet-restants.md#mesures) ;
 - les demandes `counter`, les Contres, les combats qu'un Contre a retournés et les tours par partie : la fiche [E5/3.5](../../../../../docs/tasks/one-piece/E5-moteur/3.5-l-etape-de-contre.md#mesures) ;
 - le registre statique du moteur et ce que les sept paires n'ont pas exécuté : la fiche [E5/4.2](../../../../../docs/tasks/one-piece/E5-moteur/4.2-ce-qu-une-partie-n-a-pas-execute.md#mesures) ;
 - l'avancement du moteur : le [README de l'étape](../../../../../docs/tasks/one-piece/E5-moteur/README.md), jamais ici.
