@@ -181,6 +181,9 @@ final class GameStateInvariants
         if (null !== $battle->target && !str_starts_with($battle->target, sprintf('s%d-c', 1 - $state->activeSeat))) {
             $violations[] = sprintf('Target %s is not the opponent\'s (7.1.1.2).', $battle->target);
         }
+        if (null === $battle->target && BattleStep::Attack !== $battle->step) {
+            $violations[] = sprintf('The battle reaches its %s step with no target (7.1.1.2).', $battle->step->value);
+        }
 
         return $violations;
     }

@@ -110,6 +110,20 @@ final class GameStateTest extends TestCase
         self::assertTrue($live->withBuffer(new PaymentBuffer())->buffer->isEmpty());
     }
 
+    /** 7.1.4.1.1.1, 9.2.1.1: a damage dealt to a Leader with no Life is kept on its seat, written only when true. */
+    public function test_a_damage_to_a_leader_without_life_is_kept_and_rereads(): void
+    {
+        $state = $this->midGame();
+        self::assertStringNotContainsString('leaderDamagedWithoutLife', $this->json($state));
+        $damaged = $state->withSeat($state->seat(1)->withLeaderDamagedWithoutLife());
+        $reread = GameState::fromArray($this->decode($this->json($damaged)));
+        self::assertTrue($reread->seat(1)->leaderDamagedWithoutLife);
+        self::assertFalse($reread->seat(0)->leaderDamagedWithoutLife);
+        self::assertSame($this->json($damaged), $this->json($reread));
+        $seat = $damaged->seat(1);
+        self::assertTrue($seat->withZone($seat->zone(ZoneKind::Hand))->withDons($seat->dons)->leaderDamagedWithoutLife);
+    }
+
     public function test_a_payload_the_state_cannot_carry_is_refused_on_reread(): void
     {
         $data = $this->decode($this->json($this->midGame()));
@@ -117,6 +131,10 @@ final class GameStateTest extends TestCase
             'unknown phase' => ['phase' => 'combat'] + $data,
             'missing seed' => array_diff_key($data, ['seed' => true]),
             'an effect before 3.1' => ['effects' => [['kind' => 'power']]] + $data,
+            'a damage without Life written false' => ['seats' => [
+                ['leaderDamagedWithoutLife' => false] + $data['seats'][0],
+                $data['seats'][1],
+            ]] + $data,
         ];
         foreach ($broken as $label => $payload) {
             try {

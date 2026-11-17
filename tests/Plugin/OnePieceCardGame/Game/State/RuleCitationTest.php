@@ -4,6 +4,15 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\OnePieceCardGame\Game\State;
 
+use App\Plugin\OnePieceCardGame\Game\Battle\AttackStep;
+use App\Plugin\OnePieceCardGame\Game\Battle\BattleEffects;
+use App\Plugin\OnePieceCardGame\Game\Battle\BlockStep;
+use App\Plugin\OnePieceCardGame\Game\Battle\CounterStep;
+use App\Plugin\OnePieceCardGame\Game\Battle\CurrentPower;
+use App\Plugin\OnePieceCardGame\Game\Battle\DamageStep;
+use App\Plugin\OnePieceCardGame\Game\Battle\DefenderChoices;
+use App\Plugin\OnePieceCardGame\Game\Battle\EndOfBattle;
+use App\Plugin\OnePieceCardGame\Game\Battle\LeaderDamage;
 use App\Plugin\OnePieceCardGame\Game\Card\TrackedCorpus;
 use App\Plugin\OnePieceCardGame\Game\Fact\FactKind;
 use App\Plugin\OnePieceCardGame\Game\Fact\PaymentMode;
@@ -106,7 +115,9 @@ final class RuleCitationTest extends TestCase
         $steps = [
             new ShuffleAndDesignate(), new OpeningHands(), new LifeAndFirstTurn(new TrackedCorpus()),
             new RefreshPhase($effects), new DrawPhase(), new DonPhase($effects), new MainRequest(),
-            new EndPhase($effects),
+            new EndPhase($effects), new AttackStep(new BattleEffects()), new BlockStep(new DefenderChoices()),
+            new CounterStep(new DefenderChoices()), new EndOfBattle(new BattleEffects()),
+            new DamageStep(new CurrentPower(new TrackedCorpus()), new LeaderDamage(new DefenderChoices())),
         ];
         foreach ($steps as $step) {
             self::assertArrayHasKey($step->rule(), $rules, $step::class);

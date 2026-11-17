@@ -14,6 +14,12 @@ use App\Plugin\OnePieceCardGame\Game\Draft;
  *
  * Complete by design (E5-7): the deck, the hand and the Life keep the identity and the order of their hidden cards,
  * so that a per-seat projection is later one more function, not a rewrite. No projection lives here.
+ *
+ * <a id="degat-sans-vie"></a>
+ * `$leaderDamagedWithoutLife` is the one EVENT the state keeps for a rule that reads it later: a damage was dealt to
+ * this seat's Leader while its Life was empty (7.1.4.1.1.1, 4.6.2) — the defeat condition of 9.2.1.1, which the rule
+ * processing (fiche 2.6) reads and turns into the end of the game. Nothing re-derives it once the battle is over:
+ * an empty Life alone is no defeat. Serialised only when true (`leaderDamagedWithoutLife: true`).
  */
 #[Draft]
 final readonly class SeatState
@@ -29,6 +35,7 @@ final readonly class SeatState
         public int $seat,
         array $zones,
         public array $dons,
+        public bool $leaderDamagedWithoutLife = false,
     ) {
         $ordered = [];
         foreach (ZoneKind::cardZones() as $kind) {
@@ -54,13 +61,24 @@ final readonly class SeatState
 
     public function withZone(CardZone $zone): self
     {
-        return new self($this->seat, [$zone->kind->value => $zone] + $this->zones, $this->dons);
+        return new self(
+            $this->seat,
+            [$zone->kind->value => $zone] + $this->zones,
+            $this->dons,
+            $this->leaderDamagedWithoutLife,
+        );
     }
 
     /** @param list<DonCard> $dons */
     public function withDons(array $dons): self
     {
-        return new self($this->seat, $this->zones, $dons);
+        return new self($this->seat, $this->zones, $dons, $this->leaderDamagedWithoutLife);
+    }
+
+    /** 7.1.4.1.1.1, 9.2.1.1 — a damage was dealt to this seat's Leader with no card left in its Life. */
+    public function withLeaderDamagedWithoutLife(): self
+    {
+        return new self($this->seat, $this->zones, $this->dons, true);
     }
 
     /** @return list<DonCard> */
@@ -95,15 +113,21 @@ final readonly class SeatState
      *     seat: int,
      *     zones: array<string, list<array<string, int|string|bool>>>,
      *     don: list<array<string, string>>,
+     *     leaderDamagedWithoutLife?: true,
      * }
      */
     public function toArray(): array
     {
-        return [
+        $data = [
             'seat' => $this->seat,
             'zones' => array_map(static fn (CardZone $zone): array => $zone->toArray(), $this->zones),
             'don' => array_map(static fn (DonCard $don): array => $don->toArray(), $this->dons),
         ];
+        if ($this->leaderDamagedWithoutLife) {
+            $data['leaderDamagedWithoutLife'] = true;
+        }
+
+        return $data;
     }
 
     /** @param array<mixed> $data */
@@ -122,6 +146,15 @@ final readonly class SeatState
             ArrayReader::listOfArrays($data, 'don'),
         );
 
-        return new self(ArrayReader::int($data, 'seat'), $zones, $dons);
+        if (array_key_exists('leaderDamagedWithoutLife', $data) && true !== $data['leaderDamagedWithoutLife']) {
+            throw new \InvalidArgumentException('Seat key "leaderDamagedWithoutLife" is written only as true.');
+        }
+
+        return new self(
+            ArrayReader::int($data, 'seat'),
+            $zones,
+            $dons,
+            array_key_exists('leaderDamagedWithoutLife', $data),
+        );
     }
 }

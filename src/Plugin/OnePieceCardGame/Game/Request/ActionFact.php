@@ -35,6 +35,8 @@ final class ActionFact
             ActionKind::GiveDon => [FactKind::GiveDon, null],
             ActionKind::PlayCard => [FactKind::PlayCard, null],
             ActionKind::DiscardCharacter => [FactKind::DiscardCharacter, null],
+            ActionKind::DeclareAttack => [FactKind::DeclareAttack, null],
+            ActionKind::AttackTarget => [FactKind::ChooseAttackTarget, null],
             default => throw new \LogicException(sprintf(
                 'No fact is built from a `%s` answer yet (%s): its rule fiche writes it.',
                 $action->kind->value,

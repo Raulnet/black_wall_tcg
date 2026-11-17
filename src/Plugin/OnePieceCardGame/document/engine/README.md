@@ -44,6 +44,7 @@ une classe qui le porte.
 | `Game/Play/` | jouer une carte en la payant, `6.5.3` et `2.7` ([Jouer une carte](#jouer)) |
 | `Game/Policy/` | le contrat d'une politique de siège CPU et `random_legal` ([Jouer une partie](#jouer-une-partie)) |
 | `Game/Run/`, `Game/Console/` | une partie jouée en mémoire, sa trace, et la commande `onepiece:game:draft` ([Jouer une partie](#jouer-une-partie)) |
+| `Game/Battle/` | le combat en cinq étapes, `7.1`, et la lecture de la puissance ([Le combat](#combat)) |
 
 ## Comment l'état est fait
 
@@ -65,6 +66,9 @@ une classe qui le porte.
   quitte le terrain laisse un porteur introuvable, que le vérificateur signale.
 - **Complet** (E5-7) : l'identité et l'ordre des cartes cachées sont gardés, pour qu'une projection par siège soit une
   fonction de plus. Aucune projection ici.
+- **Un seul événement est gardé pour une règle qui le lit plus tard** : un dégât infligé à un Leader sans Vie
+  (`SeatState::$leaderDamagedWithoutLife`, écrit seulement vrai), que le traitement des règles lit (`9.2.1.1`)
+  ([Le combat](#le-degat-sans-vie)).
 - **Les places à remplir** sont posées vides et typées : les effets en cours (fiche 3.1). La demande en attente a sa
   forme ([Les demandes](#demandes)) ; ce sont les fiches de règle qui l'écrivent.
 
@@ -255,11 +259,11 @@ la forme de la demande :
 - **Le refus (`add_to_hand`) a la même conséquence publique que la prise d'une carte sans `[Déclenchement]`** : une
   carte de Vie va à la main, face cachée ; le fait qu'il produit doit pouvoir se projeter à l'identique de la prise
   simple.
-- **L'existence même de la demande se voit** : si elle ne s'ouvre que pour une carte à `[Déclenchement]`, l'adversaire
-  qui reçoit `none` au lieu de la suite du combat apprend qu'il y en a une. Pour que la projection tienne, ou bien la
-  demande s'ouvre à chaque carte de Vie prise par un dégât — avec la seule action `add_to_hand` quand la carte n'a pas
-  de `[Déclenchement]` —, ou bien la projection retient la suite pour l'adversaire. C'est la fiche qui produit la
-  demande (2.5) qui le tranche.
+- **La demande ne s'ouvre que s'il y a un vrai choix** : pour une carte de Vie prise qui porte un `[Déclenchement]`
+  que son propriétaire peut activer, jamais pour une carte sans — sa seule réponse serait `add_to_hand`, et une demande
+  à réponse unique ne se pose pas ([Le combat](#reponse-unique)). Son existence se voit donc : l'adversaire qui reçoit
+  `none` au lieu de la suite du combat apprend qu'une carte à `[Déclenchement]` a été prise. Le lui cacher — retenir la
+  suite pour lui jusqu'à la réponse — est le travail de la projection par siège (E6), pas de l'état.
 
 ### Ce que le contrat ne dit pas encore
 
@@ -384,9 +388,9 @@ résolue ».
 
 **« Premier tour » a deux lectures**, écrites une fois dans `Turn/FirstTurn` : `ofTheFirstPlayer()` — le premier tour
 du joueur jouant en premier, que lisent `6.3.1` et `6.4.1` — et `isFirstTurnOf()` — le premier tour d'un siège donné,
-que lira `6.5.6.1`. Rien n'est stocké pour elles : les tours alternent (`6.6.1.4`), donc le tour 1 est celui du premier
-joueur et le tour 2 celui du second, et le numéro du tour avec `firstPlayer` suffit tant qu'aucune règle ne donne un tour
-de plus.
+que lit `6.5.6.1` ([Le combat](#combat)). Rien n'est stocké pour elles : les tours alternent (`6.6.1.4`), donc le
+tour 1 est celui du premier joueur et le tour 2 celui du second, et le numéro du tour avec `firstPlayer` suffit tant
+qu'aucune règle ne donne un tour de plus.
 
 <a id="deck-vide"></a>
 
@@ -458,6 +462,63 @@ et les faits rend la partie jouée avec ses gestes. Une carte qu'on ne peut pas 
 réponse est refusée par la règle de la demande (`6.5.2`), et un fait enregistré directement avec un paiement faux par
 la règle de sa catégorie (`2.7.2`, `2.7.3`, `2.7.4`).
 
+## Le combat
+
+<a id="combat"></a>
+
+`7.1`, sous `Game/Battle/`, **sans aucun effet de carte**. Un combat est l'état `GameState::$battle` (son étape,
+l'attaquant, la cible) : il commence par un fait, avance par cinq procédures — une par étape de `BattleStep` — et
+disparaît à sa fin ; pendant qu'il existe, `Turn/MainRequest` ne pose pas `main`.
+
+| règle | où | ce qui se passe |
+|---|---|---|
+| `7.1`, `7.1.1.1`, `6.5.6.1`, `3.7.4` | `AttackRights::attackers()`, `DeclareAttackSource` | une source de `main` : « Attaquer avec cette carte » (`declare_attack:{carte}`) pour le Leader **redressé** et chaque Personnage **redressé** du joueur actif ; rien pendant le premier tour de ce joueur (`FirstTurn::isFirstTurnOf()`), aucun Personnage arrivé ce tour ; offerte seulement s'il existe une cible (`1.3.2`) |
+| `7.1.1.1` | `BattleApplier` | le fait `declare_attack` épuise l'attaquant, ouvre le combat à l'étape d'Attaque sans cible et pose la demande `attack_target` au même siège |
+| `7.1.1.2` | `AttackRights::targets()`, `AttackTargetSource`, `BattleApplier` | « Attaquer cette carte » (`attack_target:{carte}`) pour le Leader adverse et chaque Personnage adverse **épuisé** — un Personnage redressé n'est jamais une cible ; le fait `choose_attack_target` fixe la cible et ne laisse aucune demande |
+| `7.1.1.3`, `7.1.1.4` | `AttackStep` (procédure) | la place des effets d'attaque (`BattleEffects::whenAttacking()`, vide), puis l'étape de Blocage |
+| `7.1.2` | `BlockStep` (procédure) | la demande `block` au joueur attaqué **seulement si une carte peut bloquer** (`DefenderChoices::blockers()`, vide) ; sinon l'étape de Contre |
+| `7.1.3` | `CounterStep` (procédure) | la demande `counter` au joueur attaqué **seulement s'il a de quoi contrer** (`DefenderChoices::counters()`, vide) ; sinon l'étape de Dégâts |
+| `7.1.4` | `DamageStep` (procédure), `CurrentPower` | les puissances comparées ; attaquant ≥ attaquée : sur un Leader, un dégât (`LeaderDamage`) ; sur un Personnage, le K.O. (`10.2.1.2`) par `Move/MoveCard` vers le dessus de la Défausse, ses DON!! revenant épuisées (`6.5.5.4`) ; attaquant < attaquée : rien (`7.1.4.2`) |
+| `7.1.5` | `EndOfBattle` (procédure) | la place des effets « à la fin de ce combat » (`7.1.5.2`), puis celle des effets « pour tout le combat » du joueur actif (`7.1.5.3`) et du non actif (`7.1.5.4`), vides ; le combat est retiré de l'état et `main` revient (`7.1.5.5`) |
+
+<a id="deux-faits"></a>
+
+**Une attaque est deux faits** : `declare_attack` (l'attaquant) puis `choose_attack_target` (la cible). Le règlement
+écrit deux actes — « D'abord […] déclare son attaque en épuisant », « Puis, le joueur choisit la cible » — et le premier
+change le plateau avant que la cible existe : l'attaquant épuisé sans cible est un état de la partie, qu'un retour
+arrière retrouve, et l'état ne change que par un fait ([Le fait](#le-fait)) ; le garder hors de l'état demanderait un
+second tampon, que l'[ADR 0224](../../../../../docs/adr/0224-le-moteur-one-piece-n-enregistre-pas-un-mouvement-de-don-le-fait-enregistre-est-le-jeu-avec-son-paiement.md)
+n'accorde qu'au paiement.
+
+<a id="reponse-unique"></a>
+
+**Une demande à réponse unique ne se pose pas.** Sans `[Bloqueur]`, `block` n'offrirait que « Ne pas bloquer » ; sans
+Contre, `counter` que « Ne pas contrer » ; une carte de Vie sans `[Déclenchement]`, `trigger` que « Ajouter à ma main ».
+`DefenderChoices` dit s'il y a un choix — aujourd'hui jamais — et l'étape pose sa demande quand il y en a un : c'est la
+place où les fiches 3.3 (`blockers()`, `hasTrigger()`) et 3.5 (`counters()`) se branchent. Une demande posée laisse
+l'étape où elle est : la réponse qui la clôt passe à l'étape suivante par `BattleSteps::after()`, et un Contre laisse
+l'étape au Contre pour que la demande se repose (« autant de fois qu'il le souhaite »).
+
+<a id="changement-de-zone"></a>
+
+**Une carte qui a changé de zone envoie à la Fin du combat** (`7.1.1.4`, `7.1.2.3`, `7.1.3.1.3`), lu une fois par
+`BattleSteps::after()` à la fin des étapes d'Attaque, de Blocage et de Contre : l'attaquant ou la cible n'est plus dans
+la zone du Leader ou de Personnage de son siège.
+
+<a id="la-puissance"></a>
+
+**La puissance se lit par `Battle/CurrentPower`**, comme le coût par `Play/CurrentCost` : la puissance imprimée, plus
+1000 par DON!! donnée à la carte **pendant le tour de son propriétaire** (`6.5.5.2`) — l'attaquant compte les siennes,
+la carte attaquée ne compte pas celles qu'elle porte encore de son propre tour. La fiche 3.1 remplace cette lecture par
+la valeur dérivée ; rien n'est stocké.
+
+<a id="le-degat-sans-vie"></a>
+
+**Un dégât à un Leader** (`Battle/LeaderDamage`, `4.6.2.1`, `7.1.4.1.1`) prend la carte du **dessus** de sa Vie et
+l'ajoute à sa main, face cachée — sauf si elle porte un `[Déclenchement]` à activer : la demande `trigger` est alors
+posée à son propriétaire, `about` = cette carte, qui reste sur la Vie jusqu'à la réponse. **Sans Vie** au moment où le
+dégât est déterminé (`7.1.4.1.1.1`), rien ne bouge et le siège garde l'événement, `SeatState::$leaderDamagedWithoutLife`,
+que le traitement des règles (fiche 2.6) lit comme la condition de défaite de `9.2.1.1`. Le combat ne déclare aucune fin.
 ## Jouer une partie
 
 <a id="jouer-une-partie"></a>
@@ -537,4 +598,5 @@ faits —, les faits par genre et par tour, les DON!! données et les cartes au 
 - donner des DON!!, la taille de l'offre et les faits par tour : la fiche [E5/2.4](../../../../../docs/tasks/one-piece/E5-moteur/2.4-donner-des-don.md#mesures) ;
 - jouer une carte, ses faits et ses gestes de tampon par tour : la fiche [E5/2.3](../../../../../docs/tasks/one-piece/E5-moteur/2.3-jouer-une-carte-en-la-payant.md#mesures) ;
 - une partie jouée par `random_legal`, ses deux tirages, la trace et le débit : la fiche [E5/4.1](../../../../../docs/tasks/one-piece/E5-moteur/4.1-onepiece-game-draft.md#mesures) ;
+- le combat, ses faits et les tours avant qu'une Vie tombe à zéro : la fiche [E5/2.5](../../../../../docs/tasks/one-piece/E5-moteur/2.5-le-combat-en-cinq-etapes.md#mesures) ;
 - l'avancement du moteur : le [README de l'étape](../../../../../docs/tasks/one-piece/E5-moteur/README.md), jamais ici.

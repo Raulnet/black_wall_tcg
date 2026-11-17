@@ -4,6 +4,18 @@ declare(strict_types=1);
 
 namespace App\Plugin\OnePieceCardGame\Game;
 
+use App\Plugin\OnePieceCardGame\Game\Battle\AttackStep;
+use App\Plugin\OnePieceCardGame\Game\Battle\AttackTargetSource;
+use App\Plugin\OnePieceCardGame\Game\Battle\BattleApplier;
+use App\Plugin\OnePieceCardGame\Game\Battle\BattleEffects;
+use App\Plugin\OnePieceCardGame\Game\Battle\BlockStep;
+use App\Plugin\OnePieceCardGame\Game\Battle\CounterStep;
+use App\Plugin\OnePieceCardGame\Game\Battle\CurrentPower;
+use App\Plugin\OnePieceCardGame\Game\Battle\DamageStep;
+use App\Plugin\OnePieceCardGame\Game\Battle\DeclareAttackSource;
+use App\Plugin\OnePieceCardGame\Game\Battle\DefenderChoices;
+use App\Plugin\OnePieceCardGame\Game\Battle\EndOfBattle;
+use App\Plugin\OnePieceCardGame\Game\Battle\LeaderDamage;
 use App\Plugin\OnePieceCardGame\Game\Card\ArtefactFiles;
 use App\Plugin\OnePieceCardGame\Game\Card\CompiledTexts;
 use App\Plugin\OnePieceCardGame\Game\Card\PrintedCards;
@@ -42,7 +54,7 @@ use App\Plugin\OnePieceCardGame\Game\Turn\TurnEffects;
  * `LegalActionSource`s. No service container (the Draft has no `services.yaml` entry): plain construction.
  *
  * Written today: the setup (5.2.1), the turn (6.2 → 6.6), and in its Main phase playing a card with its payment (6.5.3,
- * 2.7) beside the end of the phase (6.5.2.1).
+ * 2.7), giving DON!! (6.5.5) and the battle with no effect (7.1) beside the end of the phase (6.5.2.1).
  */
 #[Draft]
 final class DraftRules
@@ -52,6 +64,8 @@ final class DraftRules
         $effects = new TurnEffects();
         $cost = new CurrentCost($cards);
         $playable = new PlayableCards($cards, $texts);
+        $battle = new BattleEffects();
+        $choices = new DefenderChoices();
 
         return new Referee(
             new ComposedFactApplier(
@@ -59,6 +73,7 @@ final class DraftRules
                 new TurnApplier(),
                 new GiveDonApplier(),
                 new PlayApplier($playable, $cost),
+                new BattleApplier(),
             ),
             new Advance([
                 new ShuffleAndDesignate(),
@@ -68,11 +83,17 @@ final class DraftRules
                 new DrawPhase(),
                 new DonPhase($effects),
                 new MainRequest(),
+                new AttackStep($battle),
+                new BlockStep($choices),
+                new CounterStep($choices),
+                new DamageStep(new CurrentPower($cards), new LeaderDamage($choices)),
+                new EndOfBattle($battle),
                 new EndPhase($effects),
             ]),
             new LegalActionSources([
                 new FirstOrSecondSource(), new MulliganSource(), new EndMainPhaseSource(), new GiveDonSource(),
                 new PlayCardSource($playable, $cost), new PaySource(), new DiscardCharacterSource(),
+                new DeclareAttackSource(), new AttackTargetSource(),
             ]),
             new PaymentGestures($cost),
         );

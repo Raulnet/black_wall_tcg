@@ -22,6 +22,18 @@ final readonly class Battle
     ) {
     }
 
+    /** 7.1 — the battle moves on to its next step (7.1.1 → 7.1.5), the same attacker and target. */
+    public function withStep(BattleStep $step): self
+    {
+        return new self($step, $this->attacker, $this->target);
+    }
+
+    /** 7.1.1.2 — the target chosen for the attack declared. */
+    public function withTarget(string $target): self
+    {
+        return new self($this->step, $this->attacker, $target);
+    }
+
     /** @return array{step: string, attacker: string, target: string|null} */
     public function toArray(): array
     {

@@ -22,7 +22,10 @@ use App\Plugin\OnePieceCardGame\Game\State\CitesRule;
  * - `play_card` — the card played, from the hand (6.5.3.1);
  * - `activate_effect` — the card whose effect is activated (6.5.4.1); which effect is `Fact::$option`, opaque;
  * - `give_don` — the Leader or Character the DON!! go to (6.5.5.1); how many is `Fact::$count` (E5-4);
- * - `declare_attack` — the attacker, then the target (7.1.1.1, 7.1.1.2);
+ * - `declare_attack` — the attacker, rested to declare the attack (7.1.1.1);
+ * - `choose_attack_target` — the target of the attack declared (7.1.1.2): a second fact, because the rulebook makes
+ *   « d'abord » the declaration and « puis » the choice two acts, and the attacker rested with no target yet is a
+ *   state of the game (`Battle::$target` null, the `attack_target` request pending) that a rewind must find again;
  * - `block` — the blocker, or none (7.1.2.1);
  * - `counter` — the card used for one counter action (7.1.3.1.1, 7.1.3.1.2), or none to end the step;
  * - `respond_to_effect` — the cards chosen, in the order chosen, when an effect asks (8.4.4); `option` opaque;
@@ -39,6 +42,7 @@ enum FactKind: string implements CitesRule
     case ActivateEffect = 'activate_effect';
     case GiveDon = 'give_don';
     case DeclareAttack = 'declare_attack';
+    case ChooseAttackTarget = 'choose_attack_target';
     case Block = 'block';
     case Counter = 'counter';
     case RespondToEffect = 'respond_to_effect';
@@ -55,7 +59,8 @@ enum FactKind: string implements CitesRule
             self::PlayCard => '6.5.3',
             self::ActivateEffect => '6.5.4',
             self::GiveDon => '6.5.5',
-            self::DeclareAttack => '7.1.1',
+            self::DeclareAttack => '7.1.1.1',
+            self::ChooseAttackTarget => '7.1.1.2',
             self::Block => '7.1.2',
             self::Counter => '7.1.3',
             self::RespondToEffect => '8.4.4',
