@@ -15,7 +15,7 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 | Règles distinctes citées | 1 981 |
 | Fichiers citants | 1 756 |
 | Citations vers un numéro **inexistant** | 2 943 |
-| Candidats que la grammaire ne classe pas | 15 693 |
+| Candidats que la grammaire ne classe pas | 15 696 |
 
 ## Par racine
 
@@ -34,11 +34,11 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 34 652 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
-| tableau-de-mesure | 9 993 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| millier | 9 719 | un séparateur de milliers (« 1 072 cartes ») |
-| pas-un-numero-du-reglement | 6 129 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 5 614 | une date `AAAA-MM-JJ` |
+| carte | 34 674 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| tableau-de-mesure | 10 077 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
+| millier | 9 751 | un séparateur de milliers (« 1 072 cartes ») |
+| pas-un-numero-du-reglement | 6 130 | un nombre hors de toute plage du règlement, sans preuve |
+| date | 5 615 | une date `AAAA-MM-JJ` |
 | unite | 137 | une unité collée (`px`, `ms`, `Mo`…) |
 | pourcentage | 84 | un pourcentage |
 | code-http | 79 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
@@ -5043,8 +5043,8 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 | 144 | 128 | `.agent/mesures.md` — <a id="return-et-move-remesure"></a>**`#return-et-move-remesure`** (2026-08-31) →… |
 | 114 | 110 | `docs/adr/0125-cardast-2-174-la-population-dun-lieu-et-le-do-this.md` — **Décideur** : la task-199 (plan 30,… |
 | 710 | 104 | `docs/adr/0100-schema-1-69-la-note-prise-au-depart.md` — 710. Units on the board are evaluated according to… |
+| 120 | 103 | `.agent/ai.md` — (méthodes < 50 lignes, lignes < 120 caractères, < 10 méthodes par classe, ≤ 10 |
 | 195 | 103 | `docs/adr/0007-la-472-n-est-pas-la-seule-fin-de-partie.md` — **Décideur** : tranché par la règle — 431.3.c.1… |
-| 120 | 101 | `.agent/ai.md` — (méthodes < 50 lignes, lignes < 120 caractères, < 10 méthodes par classe, ≤ 10 |
 | 179 | 98 | `docs/adr/0073-schema-1-52-lidentite-du-fait.md` — 179), et la 359.3.e.14.a en fait une instruction… |
 
 ## Le `CLAUDE.md` racine ne doit citer aucun numéro
@@ -5055,10 +5055,10 @@ C'est une règle du dépôt, écrite dans ce fichier même : « *le moment où l
 
 | Ligne | Règle | Contexte |
 |---|---|---|
-| 382 | 340.1 | `EffectExecutor` (task-04, rule 340.1 — it resolves a Chain Item's instructions and, since |
-| 384 | 475 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
-| 384 | 482 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
-| 391 | 480 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
-| 391 | 481 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
-| 391 | 479.2 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
-| 393 | 479.4.b | cost. Snapshotting (479.4.b) is written since task-92 and moves no schema: what the rule remembers |
+| 384 | 340.1 | `EffectExecutor` (task-04, rule 340.1 — it resolves a Chain Item's instructions and, since |
+| 386 | 475 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
+| 386 | 482 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
+| 393 | 480 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
+| 393 | 481 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
+| 393 | 479.2 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
+| 395 | 479.4.b | cost. Snapshotting (479.4.b) is written since task-92 and moves no schema: what the rule remembers |
