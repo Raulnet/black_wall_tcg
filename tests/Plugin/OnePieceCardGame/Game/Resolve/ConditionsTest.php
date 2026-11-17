@@ -7,10 +7,8 @@ namespace App\Tests\Plugin\OnePieceCardGame\Game\Resolve;
 use App\Plugin\OnePieceCardGame\Game\Card\ArtefactFiles;
 use App\Plugin\OnePieceCardGame\Game\Card\CompiledEffect;
 use App\Plugin\OnePieceCardGame\Game\Card\Node;
-use App\Plugin\OnePieceCardGame\Game\Coverage\RuleQuestions;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EffectActivation;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EffectCheck;
-use App\Plugin\OnePieceCardGame\Game\Resolve\IsConditions;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -75,14 +73,11 @@ final class ConditionsTest extends TestCase
 
     /**
      * OP16-022 « [Activate: Main] [Once Per Turn] If the only Characters on your field are {Impel Down} type
-     * Characters, set up to 2 of your DON!! cards as active. » — what « the only » says of an empty field is open.
+     * Characters, set up to 2 of your DON!! cards as active. » — read since ADR 0262: no gap with a field reader.
      */
-    public function test_the_only_characters_is_a_question_of_rule(): void
+    public function test_the_only_characters_is_read(): void
     {
-        $gap = self::check()->gap(self::effect('OP16-022', 't0'));
-
-        self::assertSame([IsConditions::ONLY, 't0.i0.c'], [$gap?->missing, $gap?->node]);
-        self::assertTrue(RuleQuestions::isQuestion(IsConditions::ONLY));
+        self::assertNull(self::check()->gap(self::effect('OP16-022', 't0')));
     }
 
     private static function check(): EffectCheck

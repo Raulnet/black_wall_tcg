@@ -34,19 +34,15 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *
  * <a id="les-seuls"></a>
  * **« If the only Characters on your field are {Impel Down} type Characters »** — the subject `all` `character` of
- * `your` field, the object `character` with filters: every Character of the area satisfies them (2.2.4.1). With NO
- * Character on that field, nothing in the rules says whether « the only Characters are … » holds (vacuously) or fails
- * (nothing to be): the two readings change whether the effect applies, so the form is an open QUESTION OF RULE
- * (`ONLY`), the effect skipped — never decided here.
+ * `your` field, the object `character` with filters: AT LEAST ONE Character in the player's Character area (2.2.4.1),
+ * and EVERY one satisfies the filters (`CardFilters`; `{Impel Down}` is the filter `type`, 2.4). With no Character
+ * at all, nothing fills the condition: it FAILS (ADR 0262, « null == false »). Read only when a field reader is given.
  *
  * Any other `is` stays a gap, named as before (`condition d'existence (`is` sans objet)`, `condition `is``).
  */
 #[Draft]
 final readonly class IsConditions
 {
-    public const string ONLY = 'question de règle : « the only Characters on your field are … » quand ce terrain '
-        . 'n\'a aucun Personnage';
-
     public function __construct(private PrintedCards $cards, private ?CardFilters $field = null)
     {
     }
@@ -61,7 +57,7 @@ final readonly class IsConditions
         }
 
         if (self::only($condition)) {
-            return Gap::engine(self::ONLY, $node);
+            return null === $this->field ? Gap::engine('condition `is` « the only Characters … »', $node) : null;
         }
         if (self::playedThisTurn($condition)) {
             return null;
@@ -108,6 +104,9 @@ final readonly class IsConditions
 
             return false;
         }
+        if (self::only($condition)) {
+            return $this->onlyHolds($state, $seat, $condition);
+        }
         $subject = $condition->node('subject');
         if (null === $condition->node('object') && null !== $subject && null !== $this->field) {
             foreach ($state->seats as $side) {
@@ -127,6 +126,20 @@ final readonly class IsConditions
         }
 
         return null !== $leader && $this->cards->card($leader->cardNumber)->name === self::wantedName($condition);
+    }
+
+    /** [Les seuls](#les-seuls) — at least one Character of `$seat`, and every one of them filtered so (ADR 0262). */
+    private function onlyHolds(GameState $state, int $seat, Node $condition): bool
+    {
+        $characters = $state->seat($seat)->zone(ZoneKind::Character)->cards;
+        $filters = $condition->node('object')?->nodes('filters') ?? [];
+        foreach ($characters as $card) {
+            if (null === $this->field || !$this->field->hold($state, $seat, $card, $filters)) {
+                return false;
+            }
+        }
+
+        return [] !== $characters;
     }
 
     /** Whether the leaf is « this Character was played on this turn » ([plus haut](#jouee-ce-tour)), read in full. */

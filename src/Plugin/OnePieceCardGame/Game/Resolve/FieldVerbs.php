@@ -29,7 +29,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *   its `[Une fois par tour]` are forgotten (10.2.13.4), and the windows a K.O. satisfies open — its `[En cas de KO]`
  *   (10.2.17), the « when … is K.O.'d » of the cards in play — with the effect's seat as the cause (10.2.1.3).
  * - **`rest`**, **`set_active`** (4.4.1) — the card is turned rested / active, the DON!! of the cost area too; one
- *   already in that state does not change (1.3.2.1).
+ *   already in that state does not change (1.3.2.1); a card an effect in progress forbids to be rested (1.3.3, ADR
+ *   0261, `Prohibitions::restForbidden()`) is not rested — the action is impossible, the rest of the effect applies.
  * - **`give_modifier`**, predicate **`gains`** (8.1.4.2) — an effect in progress per modification: its power or cost
  *   raised or lowered by the signed amount (2.6.3, 2.7.6), each keyword granted (10.1), on the cards designated —
  *   identities fixed now (8.4.4) —, for its duration, the effect being the seat's; none designated, nothing written.
@@ -49,7 +50,10 @@ final class FieldVerbs
 
         return match ($verb) {
             'ko' => self::knockedOut($state, $effect->seat, $ids, $knockOut),
-            'rest' => self::oriented($state, $ids, Orientation::Rested),
+            'rest' => self::oriented($state, array_values(array_filter( // 1.3.3, ADR 0261: cannot be rested
+                $ids,
+                static fn (string $id): bool => !Prohibitions::restForbidden($state, $id),
+            )), Orientation::Rested),
             'set_active' => self::oriented($state, $ids, Orientation::Active),
             default => self::modified($state, $effect, $instruction, $ids),
         };

@@ -601,7 +601,7 @@ façons, lues de la même manière :
 | `[Initiative : Personnage]` | `10.1.6.1` | lève `3.7.4` pour attaquer un Personnage adverse seulement, jamais le Leader : les cibles dépendent de l'attaquant | `AttackRights::targets()` |
 | `[Déclenchement]` | `10.1.5.1` → `10.1.5.3`, `7.1.4.1.1.2`, `8.6.2.1` | la demande `trigger` pour une carte de Vie prise qui en porte un ; activé, sa carte n'est dans aucune zone pendant que son effet se résout, puis va à la Défausse | `LeaderDamage`, `TriggerSource`, `TriggerApplier`, `Resolve/TriggerAftermath` |
 | `[Exil]` | `10.1.3.1` | la carte de Vie prise va sur le dessus de la Défausse, sans demande `trigger` | `LeaderDamage` |
-| `[Double attaque]` | `10.1.2.1`, `7.1.4.1.1.3` | deux dégâts au Leader, un par passage de l'étape de Dégâts : deux demandes `trigger` successives, jamais une demande double ; le second dégât sans Vie est la défaite de `9.2.1.1` | `DamageStep`, `Battle::$damages` |
+| `[Double attaque]` | `10.1.2.1`, `7.1.4.1.1.3` | un dégât de 2 au Leader, appliqué une carte de Vie par passage de l'étape de Dégâts : deux demandes `trigger` successives, jamais une demande double ; le second sans Vie est la défaite de `9.2.1.1` ; un remplacement le remplace en entier ([Remplacer un dégât](#remplacer-un-degat)) | `DamageStep`, `Battle::$damages` |
 
 <a id="blocage"></a>
 
@@ -794,6 +794,12 @@ valeur fixe ou d'un `Count` compté, des mots-clefs accordés ; ou le prédicat 
 sur « all of your Characters with … », ses filtres jugés sur ce que la carte **imprime** (`4.9.2` : « de base » est le
 nombre tel qu'il apparaît sur la carte ; un `[Déclenchement]` imprimé), si bien que le permanent ne relit jamais la base
 qu'il fixe ; tout autre permanent est éteint, jamais à moitié allumé.
+**Un compte de noms** (« +1000 power for each of your Characters with a different card name », `Count.distinct:
+card_name`, `2.1`) compte les **noms** différents parmi les Personnages du joueur, la carte de l'effet comprise
+([ADR 0258](../../../../../docs/adr/0258-un-compte-de-noms-differents-one-piece-compte-les-noms-la-carte-comprise.md),
+`Effect/FieldCounts`) : le nom imprimé de la face anglaise ; un nom donné par un texte (`2.1.3`, `treat_name_as`) n'est
+pas lu — aucune carte des listes n'en porte, et un Personnage compté qui en porte un lève plutôt que d'être compté en
+silence.
 **Hors du terrain, là où son texte le dit** : une carte dont le texte nomme sa propre zone — « give this card in your
 hand −2 cost » — porte l'exception que `8.1.3.3` laisse au texte (comme `8.1.3.3.3` « selon les règles ») ; ce permanent
 se lit sur la carte dans la main de son propriétaire, une modification de coût seulement, à la lecture du coût
@@ -855,10 +861,12 @@ repose sa demande qu'une fois la file vide.
 <a id="une-instruction"></a>
 
 **Une instruction après l'autre**, dans l'ordre imprimé : son « si » se lit sur l'état au moment où sa clause arrive
-(`4.10.1` ; échoué, il bloque sa clause et la suivante, « puis » comprise, `4.10.2` ; au-delà, la portée n'est lue
-que quand chaque clause suivante ne désigne, par anaphore — de sa cible, ou de l'acteur d'une interdiction —, que ce
-qu'une clause bloquée aurait désigné — les deux
-lectures rendent alors le même état, [plus bas](#questions-de-regle-ouvertes)) ; « vous pouvez » est une demande
+(`4.10.1`). **Une clause se lit sur les liens de l'artefact** : l'instruction qui porte le « si » et celles qui lui sont
+liées par `and` forment **une** clause ([ADR 0259](../../../../../docs/adr/0259-deux-actions-liees-par-and-sous-un-si-one-piece-forment-une-seule-clause.md) :
+« si …, fais A et B ; sinon rien »), tout autre lien (`then`, une nouvelle phrase) ouvre la suivante. Échoué, le « si »
+bloque sa clause et la suivante, « puis » comprise (`4.10.2`, seconde phrase) ; au-delà, la portée n'est lue que quand
+chaque instruction suivante ne désigne, par anaphore — de sa cible, ou de l'acteur d'une interdiction —, que ce qu'une
+clause bloquée aurait désigné — les deux lectures rendent alors le même état, [plus bas](#questions-de-regle-ouvertes)) ; « vous pouvez » est une demande
 `choice` au joueur de l'effet (« Appliquer cet effet », « Ne pas activer cet effet », `8.1.2`) ; ce que l'instruction
 désigne est une demande `target` quand il y a un choix (`8.4.4`, « jusqu'à » de 0 à n, `4.8.1`), pris sans demande quand
 un seul résultat est possible ; puis le verbe s'applique. La réponse est le fait `respond_to_effect`, qui écrit le
@@ -977,8 +985,9 @@ more » : « s'il y a » désigne le terrain (`3.1.2.1`), des deux sièges sans 
 **nom du Leader** — « If your Leader is [X] » —, **un filtre sur le Leader** — « If your Leader is multicolored »,
 l'objet étant le filtre lui-même, jugé par [la seule lecture des filtres](#filtres) — et « **this Character was played on this turn** » : un Personnage est
 « joué » quand il est placé dans la zone de Personnage (`3.7.3`), la carte de l'effet y est et y est arrivée ce tour
-(`CardInstance::$arrivedOnTurn`, que lit `3.7.4`) ; le lecteur reçoit la carte de l'effet. « If the only Characters on your field are {X} type Characters » est une
-question de règle : sur un terrain sans Personnage, rien ne dit si elle tient.
+(`CardInstance::$arrivedOnTurn`, que lit `3.7.4`) ; le lecteur reçoit la carte de l'effet. « If the only Characters on your field are {X} type Characters » tient quand le joueur a **au moins un** Personnage et
+que **tous** tiennent le filtre (`2.2.4.1`, le type `2.4`) ; sans aucun Personnage, rien ne la remplit : elle est
+fausse ([ADR 0262](../../../../../docs/adr/0262-les-seuls-personnages-one-piece-sur-un-terrain-sans-personnage-la-condition-est-fausse.md)).
 
 <a id="compte-filtre"></a>
 
@@ -1190,9 +1199,12 @@ appliquer ce remplacement » quand chacune dit « you may ». **Appliqué** : é
 Personnage va à la Défausse de son propriétaire — une défausse, pas un K.O. (`10.2.1.3`) —, ses DON!! reviennent
 épuisées (`6.5.5.4`), et le dégât n'a pas lieu : aucune carte de Vie prise, aucun `[Déclenchement]`, aucune défaite sans
 Vie (`9.2.1.1` lit un dégât subi). **Refusé** : écrit non activé (`8.1.3.4.1`), le dégât a lieu. Le combat est alors
-`settled` : le dégât ne se redemande pas. **Un dégât de 2** (`[Double attaque]`) est une question de règle : le
-remplacement est écrit sauté avec elle et les deux dégâts ont lieu ([plus bas](#questions-de-regle-ouvertes)). Une forme
-non lue est écrite sautée, le dégât a lieu. Aucun dégât par effet n'est exécuté : `Interference` saute un effet qui en
+`settled` : le dégât ne se redemande pas. **Un dégât de 2** (`[Double attaque]`) est **un** dégât de valeur 2
+([ADR 0260](../../../../../docs/adr/0260-un-degat-de-double-attack-one-piece-est-un-seul-degat-de-deux-remplace-en-entier.md)) :
+le remplacement est demandé une fois, avant lui, et le remplace en entier — appliqué, aucune carte de Vie n'est prise ;
+refusé, les deux s'appliquent une carte de Vie après l'autre (`4.6.2.2`), chacune avec son `[Déclenchement]`, et un
+Leader resté sans Vie entre les deux subit le second sans Vie (`9.2.1.1`). Une forme non lue est écrite sautée, le
+dégât a lieu. Aucun dégât par effet n'est exécuté : `Interference` saute un effet qui en
 infligerait en présence d'un tel remplacement.
 
 <a id="interdire"></a>
@@ -1204,6 +1216,13 @@ l'instruction produit un effet en cours `cannot` sur ces cartes, que `Battle/Att
 déclaration (`7.1.1.1`) : une attaque déjà déclarée continue. Formes lues : prédicat `cannot`, verbe `attack`, un acteur,
 aucune cible, aucune `circumstance`, aucun `unless`, aucun `also`, une durée écrite. Une permission (`can`, `also`) n'est
 pas écrite.
+**« … cannot be rested until … »** (prédicat `cannot`, `state: rested`, les cartes que sa **cible** désigne) immobilise la
+carte ([ADR 0261](../../../../../docs/adr/0261-une-carte-one-piece-qui-ne-peut-pas-etre-epuisee-ne-peut-ni-attaquer-ni-bloquer.md),
+`1.3.3`) : un effet en cours `cannot` de verbe `rest`, que lisent la déclaration d'attaque (`Battle/AttackRights`,
+`7.1.1.1`), le choix d'un bloqueur (`Battle/DefenderChoices`, `10.1.4.1`), le règlement d'un coût « rest this Character »
+(`Cost/CostPlan` : impayable, `8.3.1.3`) et le verbe `rest` d'un effet (l'épuisement n'a pas lieu, le reste de l'effet
+s'applique). L'effet ne l'épuise pas : elle garde son état, et sa phase de Recharge la redresse comme toute autre
+(`6.2.4`) — c'est devenir épuisée qui est interdit.
 
 <a id="invalider"></a>
 
@@ -1511,11 +1530,8 @@ sauts et ce que chaque réponse changerait dans la [fiche 5.1](../../../../../do
 | les durées sans règle | — | la lecture littérale ([Les durées](#durees-litterales)) |
 | la forme de la demande d'ordre | `3.1.7` | une réponse par permutation ([La recherche](#la-recherche)) |
 | l'ordre des cartes défaussées d'une main | `3.1.7` | l'ordre de la main |
-| la portée d'un « si » au-delà de la clause suivante | `4.10.2` | l'effet est sauté, sauf quand chaque clause au-delà ne désigne, par anaphore, que ce qu'une clause bloquée aurait désigné ([Une instruction](#une-instruction), [fiche 3.6.11](../../../../../docs/tasks/one-piece/E5-moteur/3.6.11-le-moteur-lit-le-schema-1-7.md#question-portee-du-si)) |
-| un remplacement d'un dégât de 2 (`[Double attaque]`) : les deux dégâts, ou le premier ? | `4.6.2.2`, `10.1.2.1`, `8.1.3.4.4` | le remplacement est sauté, les deux dégâts ont lieu ([Remplacer un dégât](#remplacer-un-degat)) |
-| « for each of your Characters with a different card name » : différents entre eux, ou de cette carte ? | `2.1`, `1.3.6` | le permanent est éteint ([fiche 3.6.11](../../../../../docs/tasks/one-piece/E5-moteur/3.6.11-le-moteur-lit-le-schema-1-7.md#question-noms-differents)) |
+| une deuxième clause après la clause suivante d'un « si » échoué (une seconde « puis ») | `4.10.2` | l'effet est sauté, sauf quand chaque instruction au-delà ne désigne, par anaphore, que ce qu'une clause bloquée aurait désigné ([Une instruction](#une-instruction), [fiche 3.6.12](../../../../../docs/tasks/one-piece/E5-moteur/3.6.12-le-compte-de-noms-et-la-clause-en-deux-parties.md#ce-que-fixe-4-10-2)) |
 | « passez la puissance à 0 » | `4.12.1` | une baisse fixée à l'activation |
-| « the only Characters on your field are … » sur un terrain sans Personnage | `2.2.4.1` | l'effet est sauté ([Les conditions `is`](#conditions-is)) |
 | l'état d'une DON!! ajoutée sans état imprimé | `3.9.3` | redressée |
 
 <a id="restrictions-provisoires"></a>
@@ -1565,6 +1581,7 @@ questions dans la [fiche 5.1](../../../../../docs/tasks/one-piece/E5-moteur/5.1-
 - `[En cas de KO]`, « when … is K.O.'d » et le don par effet : la fiche [E5/3.6.4](../../../../../docs/tasks/one-piece/E5-moteur/3.6.4-en-cas-de-ko-et-le-don-par-effet.md#mesures) ;
 - le nom seul sur le terrain, « choose one: », l'invalidation d'une carte et ce que la seconde tranche de l'AST a démasqué : la fiche [E5/3.6.9](../../../../../docs/tasks/one-piece/E5-moteur/3.6.9-le-nom-seul-sur-le-terrain-et-ce-que-la-seconde-tranche-de-l-ast-a-demasque.md#mesures) ;
 - la fenêtre déclarée demandée, les permanents hors du terrain et le remplacement en plusieurs demandes : la fiche [E5/3.6.10](../../../../../docs/tasks/one-piece/E5-moteur/3.6.10-l-effet-qui-peut-etre-active-et-les-permanents-hors-du-terrain.md#mesures) ;
+- le compte de noms, la clause en deux parties, le dégât de 2 remplacé en entier, la carte immobilisée et « les seuls Personnages » : la fiche [E5/3.6.12](../../../../../docs/tasks/one-piece/E5-moteur/3.6.12-le-compte-de-noms-et-la-clause-en-deux-parties.md#mesures) ;
 - le remplacement d'un dégât, les valeurs fixées, `multicolored` et ce que la fin du saut d'`Interference` a libéré : la fiche [E5/3.6.11](../../../../../docs/tasks/one-piece/E5-moteur/3.6.11-le-moteur-lit-le-schema-1-7.md#mesures) ;
 - les remplacements, les interdictions et les invalidations : la fiche [E5/3.6.5](../../../../../docs/tasks/one-piece/E5-moteur/3.6.5-annuler-interdire-remplacer.md#mesures) ;
 - jouer une carte par un effet, ses sources et ses effets exécutés : la fiche [E5/3.6.1](../../../../../docs/tasks/one-piece/E5-moteur/3.6.1-jouer-une-carte-par-un-effet.md#mesures) ;

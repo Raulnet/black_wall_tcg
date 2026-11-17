@@ -9,6 +9,7 @@ use App\Plugin\OnePieceCardGame\Game\Card\CompiledTexts;
 use App\Plugin\OnePieceCardGame\Game\Draft;
 use App\Plugin\OnePieceCardGame\Game\Effect\CurrentKeywords;
 use App\Plugin\OnePieceCardGame\Game\Effect\EffectKeyword;
+use App\Plugin\OnePieceCardGame\Game\Resolve\Prohibitions;
 use App\Plugin\OnePieceCardGame\Game\State\CardInstance;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\Orientation;
@@ -66,7 +67,7 @@ final readonly class DefenderChoices
         $blockers = array_filter(
             [...$side->zone(ZoneKind::Leader)->cards, ...$side->zone(ZoneKind::Character)->cards],
             fn (CardInstance $card): bool => $card->id !== $battle->target
-                && Orientation::Active === $card->orientation
+                && Orientation::Active === $card->orientation && !Prohibitions::restForbidden($state, $card->id)
                 && $this->keywords->has($state, 1 - $active, $card, EffectKeyword::Blocker),
         );
 

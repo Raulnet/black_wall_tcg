@@ -18,7 +18,6 @@ use App\Plugin\OnePieceCardGame\Game\Resolve\Conditions;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EffectActivation;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EffectCheck;
 use App\Plugin\OnePieceCardGame\Game\Resolve\Interference;
-use App\Plugin\OnePieceCardGame\Game\Resolve\IsConditions;
 use App\Plugin\OnePieceCardGame\Game\Resolve\KoGuards;
 use App\Plugin\OnePieceCardGame\Game\State\DonState;
 use App\Plugin\OnePieceCardGame\Game\State\EffectOutcome;
@@ -273,12 +272,11 @@ final class CostTest extends TestCase
     }
 
     /**
-     * OP16-022 — an `[Activate: Main]` whose condition « If the only Characters on your field are {Impel Down} type
-     * Characters » is an open question of rule (no Character at all): not offered, and said why.
+     * OP08-074 — an `[Activate: Main]` whose text the AST does not read: not offered, and said why (cause `ast`).
      */
     public function test_an_activation_the_engine_cannot_execute_is_named_not_offered(): void
     {
-        [$game, $card] = CostGames::onField($this->turnFive(), 0, 'OP16-022');
+        [$game, $card] = CostGames::onField($this->turnFive(), 0, 'OP08-074');
         $corpus = SetupGames::corpus();
         $texts = new ArtefactFiles();
         $plan = new CostPlan($corpus);
@@ -288,8 +286,9 @@ final class CostTest extends TestCase
         $unoffered = (new UnofferedActivations($texts, $effects))->inPlay($game->state, 0);
 
         self::assertNotContains('activate_effect:' . $card . '=0', ResolveGames::ids($game));
-        self::assertSame(['number' => 'OP16-022', 'cause' => 'moteur', 'missing' => IsConditions::ONLY,
-            'node' => 't0.i0.c'], $unoffered[$card . ' t0'] ?? null);
+        $named = $unoffered[$card . ' t0'] ?? [];
+        self::assertSame(['OP08-074', 'ast', 'texte non lu par l\'AST'], [$named['number'] ?? null,
+            $named['cause'] ?? null, $named['missing'] ?? null]);
     }
 
     private function turnFive(): LiveGame

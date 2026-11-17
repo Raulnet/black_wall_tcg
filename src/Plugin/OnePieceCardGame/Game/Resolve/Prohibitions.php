@@ -27,38 +27,62 @@ use App\Plugin\OnePieceCardGame\Game\State\StateEffects;
  * (`ModifiedValue::Cannot`, the verb as its name): it ends with its duration, or when its card leaves its area (3.1.6).
  * An attack already declared is not stopped: the prohibition is read at the declaration (7.1.1.1), a `[Counter]` played
  * during a battle reaches the attacks still to be declared.
+ *
+ * <a id="ne-peut-pas-etre-epuisee"></a>
+ * **« … cannot be rested until … »** (ADR 0261, 1.3.3, 4.4.1) — predicate `cannot`, no verb, `state: rested`, the cards
+ * its `target` designates (8.4.4), the same fields otherwise: the card is IMMOBILISED, everything that would rest it is
+ * forbidden — declaring an attack (7.1.1.1, `Battle/AttackRights`), activating [Bloqueur] (10.1.4.1,
+ * `Battle/DefenderChoices`), a cost « rest this Character » (8.3.1.3, `Cost/CostPlan`: not payable), a `rest` of an
+ * effect (`Resolve/FieldVerbs`: the action is impossible, 1.3.2, the effect executes without it). The effect does not
+ * rest it: it keeps its orientation, and a rested card is set active by its Refresh Phase as usual (6.2.4) — what is
+ * forbidden is becoming rested, not being set active. The same effect in progress `cannot`, its verb `rest`.
  */
 #[Draft]
 final class Prohibitions
 {
     public const string VERB = 'attack';
+    /** The state a card may be forbidden to take ([ne peut pas être épuisée](#ne-peut-pas-etre-epuisee)). */
+    public const string RESTED = 'rested';
+    /** The verb such a prohibition forbids, its name in the effect in progress (`verb: rest`). */
+    public const string REST = 'rest';
 
     private const array READ = ['id', 'resolved', 'source', 'link', 'optional', 'condition', 'actor', 'verb',
+        'predicate', 'duration'];
+    private const array READ_STATE = ['id', 'resolved', 'source', 'link', 'optional', 'condition', 'target', 'state',
         'predicate', 'duration'];
 
     public static function handles(Node $instruction): bool
     {
-        return 'cannot' === $instruction->string('predicate') && self::VERB === $instruction->string('verb');
+        return 'cannot' === $instruction->string('predicate') && (self::VERB === $instruction->string('verb')
+            || (null === $instruction->string('verb') && self::RESTED === $instruction->string('state')));
+    }
+
+    /** The field of the selector the prohibition designates: the `actor` of an attack, the `target` of a state. */
+    public static function designating(Node $instruction): string
+    {
+        return self::VERB === $instruction->string('verb') ? 'actor' : 'target';
     }
 
     /** What keeps this class from producing it, or null. */
     public static function gap(Node $instruction): ?string
     {
-        $extra = array_values(array_diff($instruction->filled(), self::READ));
+        $attack = self::VERB === $instruction->string('verb');
+        $name = $attack ? '`cannot attack`' : '`cannot be rested`';
+        $extra = array_values(array_diff($instruction->filled(), $attack ? self::READ : self::READ_STATE));
         if ([] !== $extra) {
-            return sprintf('champ `%s` sur `cannot attack`', implode('`, `', $extra));
+            return sprintf('champ `%s` sur %s', implode('`, `', $extra), $name);
         }
-        $actor = $instruction->node('actor');
-        if (null === $actor) {
-            return '`cannot attack` sans acteur';
+        $designated = $instruction->node(self::designating($instruction));
+        if (null === $designated) {
+            return $attack ? '`cannot attack` sans acteur' : '`cannot be rested` sans cible';
         }
-        $form = FieldTargets::gap($actor, self::VERB);
+        $form = FieldTargets::gap($designated, $attack ? self::VERB : self::REST);
         if (null !== $form) {
             return $form;
         }
         $duration = $instruction->string('duration');
         if (null === $duration) {
-            return 'durée absente sur `cannot attack`';
+            return sprintf('durée absente sur %s', $name);
         }
 
         return null === EffectDuration::tryFrom($duration) ? sprintf('durée sans règle `%s`', $duration) : null;
@@ -75,7 +99,8 @@ final class Prohibitions
             return $state;
         }
         $source = (string) $instruction->id();
-        $modification = new Modification(ModifiedValue::Cannot, $effect->card, $source, keyword: self::VERB);
+        $forbidden = self::VERB === $instruction->string('verb') ? self::VERB : self::REST;
+        $modification = new Modification(ModifiedValue::Cannot, $effect->card, $source, keyword: $forbidden);
         $duration = EffectDuration::from((string) $instruction->string('duration'));
 
         return StateEffects::replaced(
@@ -84,11 +109,22 @@ final class Prohibitions
         );
     }
 
-    /** Whether an effect in progress forbids `$cardId` to attack (1.3.3). */
+    /** Whether an effect in progress forbids `$cardId` to attack (1.3.3) — or to be rested, which an attack does. */
     public static function forbids(GameState $state, string $cardId): bool
     {
+        return self::forbidden($state, $cardId, self::VERB) || self::restForbidden($state, $cardId);
+    }
+
+    /** [Ne peut pas être épuisée](#ne-peut-pas-etre-epuisee) — whether an effect in progress forbids resting it. */
+    public static function restForbidden(GameState $state, string $cardId): bool
+    {
+        return self::forbidden($state, $cardId, self::REST);
+    }
+
+    private static function forbidden(GameState $state, string $cardId, string $name): bool
+    {
         foreach ($state->effects->on($cardId) as $modification) {
-            if (ModifiedValue::Cannot === $modification->modifies && self::VERB === $modification->keyword) {
+            if (ModifiedValue::Cannot === $modification->modifies && $name === $modification->keyword) {
                 return true;
             }
         }

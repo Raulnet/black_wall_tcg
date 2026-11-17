@@ -39,9 +39,12 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * its DON!! back rested (6.5.5.4), and the damage is not dealt: no Life card taken, no [Trigger], and no defeat even
  * with no Life (9.2.1.1 reads a damage TAKEN). Declined, it is written not activated and the damage is dealt.
  *
- * **A damage of 2** ([Double attaque], 10.1.2.1, 4.6.2.2, 7.1.4.1.1.3) is a rule question this engine does not answer:
- * the replacement could replace the damage of 2 as a whole, or the first of its two repetitions only. It is written
- * skipped with that question, and the damage is dealt.
+ * <a id="un-degat-de-deux"></a>
+ * **A damage of 2** ([Double attaque], 10.1.2.1: « passer à 2 au lieu de 1 les dégâts infligés ») is ONE damage whose
+ * value is 2, not two damages (ADR 0260): the replacement is asked ONCE per attack, before it, whatever its value, and
+ * replaces it WHOLE — applied, no Life card is taken. 4.6.2.2 says how a damage of X APPLIES (one Life card after the
+ * other, 7.1.4.1.1.3), not that it is X events to replace: declined, both are dealt by `DamageStep`, each with its
+ * [Trigger], and a Leader left with no Life between the two takes the second with none (9.2.1.1).
  */
 #[Draft]
 final readonly class DamageReplacements
@@ -50,8 +53,6 @@ final readonly class DamageReplacements
     public const string PREDICATE = 'takes_damage';
     /** The verb that deals a damage by an effect: no effect this engine executes deals one. */
     public const string DEAL = 'deal_damage';
-    public const string QUESTION = 'question de règle : le remplacement d\'un dégât de 2 ([Double attaque]) '
-        . 'remplace-t-il les deux dégâts ou le premier ? (4.6.2.2, 10.1.2.1, 8.1.3.4.4)';
 
     private const array EVENT = ['id', 'resolved', 'source', 'predicate', 'replacedPredicate', 'target'];
     private const array ACTION = ['id', 'resolved', 'source', 'optional', 'verb', 'target'];
@@ -121,12 +122,6 @@ final readonly class DamageReplacements
             }
         }
         $choices = $this->choices($state, $seat);
-        if ((int) $battle->damages > 1) {
-            foreach ($choices as [$queued]) {
-                $skipped[] = [$queued, Gap::engine(self::QUESTION, sprintf('%s %s', $queued->number, $queued->effect))];
-            }
-            $choices = [];
-        }
         if ([] === $skipped && [] === $choices) {
             return null;
         }

@@ -80,7 +80,8 @@ final readonly class Verbs
      */
     public static function selector(Node $instruction): string
     {
-        $target = $instruction->node(Prohibitions::handles($instruction) ? 'actor' : 'target');
+        $field = Prohibitions::handles($instruction) ? Prohibitions::designating($instruction) : 'target';
+        $target = $instruction->node($field);
 
         return (string) (Negations::ofCard($instruction) ? $target?->node('of') : $target)?->id();
     }
@@ -99,9 +100,13 @@ final readonly class Verbs
         if (SearchForms::handles($instruction)) {
             return $this->search->pick($state, $current, $instruction);
         }
-        $actor = $instruction->node('actor');
-        if (null !== $actor && Prohibitions::handles($instruction)) {
-            return $this->field->pick($state, $current, $actor, Prohibitions::VERB);
+        $actor = Prohibitions::handles($instruction)
+            ? $instruction->node(Prohibitions::designating($instruction))
+            : null;
+        if (null !== $actor) {
+            $verb = 'actor' === Prohibitions::designating($instruction) ? Prohibitions::VERB : Prohibitions::REST;
+
+            return $this->field->pick($state, $current, $actor, $verb);
         }
         $of = Negations::ofCard($instruction) ? $instruction->node('target')?->node('of') : null;
         if (null !== $of) {

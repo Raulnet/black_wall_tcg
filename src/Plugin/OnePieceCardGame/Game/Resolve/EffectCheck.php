@@ -23,14 +23,17 @@ use App\Plugin\OnePieceCardGame\Game\Draft;
  * (`moteur`). An effect the compiler did not read is the compiler's gap, whatever its verbs.
  *
  * <a id="la-portee-d-un-si"></a>
- * **The reach of a « si »** (4.10.1, 4.10.2): a condition that fails blocks its clause and the clause after it, even
- * a « puis » one. Beyond that clause the rulebook is read two ways (does the next « puis » apply?): an effect whose
- * condition has more than one clause after it is a gap, named, until the question is settled — UNLESS every clause
- * beyond designates only by an anaphora what a blocked clause designated (« If …, look at 3 cards … and add up to 1
- * card to your hand. Then, place the rest at the bottom … »: the rest of no card looked at is no card; « … negate the
- * effect of up to 1 of your opponent's Characters and that Character cannot attack … »: « that Character », the actor
- * of the prohibition, is the Character the blocked « Then » clause did not designate). Both readings then give the
- * same state, and the engine, which blocks the rest, writes it (`moot()`).
+ * **The reach of a « si »** (4.10.1, 4.10.2) is counted in CLAUSES, and a clause is read on the links of the
+ * artefact: the instruction carrying the « si » and every instruction after it linked by `and` are ONE clause (ADR
+ * 0259: « If …, add … and set it as active, and add … and rest it » — the condition failed, none of them happens);
+ * any other link (`then`, a new sentence) starts the next clause. A condition that fails blocks its clause and the
+ * clause after it, even a « puis » one (4.10.2, second sentence: « si 4.10.1 n'est pas résolu, la clause suivante ne
+ * peut pas être appliquée »). Beyond that clause the rulebook says nothing (does a second « puis » apply?): an effect
+ * whose condition has more than one clause after it is a gap, named, until the question is settled — UNLESS every
+ * instruction beyond designates only by an anaphora what a blocked clause designated (« … negate the effect of up to 1
+ * of your opponent's Characters and that Character cannot attack … »: « that Character », the actor of the
+ * prohibition, is the Character the blocked « Then » clause did not designate). Both readings then give the same
+ * state, and the engine, which blocks the rest, writes it (`moot()`).
  *
  * <a id="la-duree-partagee"></a>
  * **A duration printed once after « … and … »** (« negate the effect of up to 1 … and that Character cannot attack
@@ -53,13 +56,6 @@ final readonly class EffectCheck
     private const array EFFECT = ['id', 'resolved', 'source', 'category', 'windows', 'restrictions', 'instructions',
         'cost'];
     private const array ACTIVATED = ['activate_main', 'main', 'counter'];
-
-    /**
-     * « … cannot be rested until … » (`cannot` with a `state`, no verb): what it forbids beyond an effect that rests
-     * the card — declaring an attack and blocking both rest it (7.1.1.1, 10.1.4.1) — is not written.
-     */
-    public const string CANNOT_STATE = 'interdiction d\'un état (`cannot`, `state`) : ce qu\'elle interdit au-delà '
-        . 'd\'un effet qui épuise — attaquer, bloquer (7.1.1.1, 10.1.4.1) — n\'est pas écrit';
 
     public function __construct(private Conditions $conditions, private EffectActivation $activation)
     {
@@ -238,17 +234,21 @@ final readonly class EffectCheck
 
     /**
      * [La portée d'un « si »](#la-portee-d-un-si) — whether the reach of the condition of `$instructions[$index]`
-     * beyond the clause after it changes nothing: at most one clause after it, or every clause beyond an anaphora of what a
-     * blocked clause designated.
+     * beyond the clause after it changes nothing: its own clause (the instructions linked to it by `and`, ADR 0259)
+     * and at most one clause after it (4.10.1, 4.10.2), or every instruction beyond an anaphora of what a blocked
+     * clause designated.
      *
      * @param list<Node> $instructions
      */
     private static function moot(array $instructions, int $index): bool
     {
         $blocked = [];
+        $clause = 0;
         foreach (array_slice($instructions, $index) as $offset => $instruction) {
-            $referent = self::referent($instruction);
-            if ($offset > 1 && !in_array($referent, $blocked, true)) {
+            if ($offset > 0 && 'and' !== $instruction->string('link')) {
+                ++$clause;
+            }
+            if ($clause > 1 && !in_array(self::referent($instruction), $blocked, true)) {
                 return false;
             }
             $blocked[] = Verbs::selector($instruction);
@@ -263,7 +263,9 @@ final readonly class EffectCheck
      */
     private static function referent(Node $instruction): ?string
     {
-        return $instruction->node(Prohibitions::handles($instruction) ? 'actor' : 'target')?->string('refersTo');
+        $field = Prohibitions::handles($instruction) ? Prohibitions::designating($instruction) : 'target';
+
+        return $instruction->node($field)?->string('refersTo');
     }
 
     /**
@@ -369,9 +371,6 @@ final readonly class EffectCheck
         }
         $predicate = $instruction->string('predicate');
         $verb = $instruction->string('verb');
-        if ('cannot' === $predicate && null === $verb && null !== $instruction->string('state')) {
-            return Gap::engine(self::CANNOT_STATE, $id);
-        }
         if (null !== $predicate && (null !== $verb || !in_array($predicate, FieldVerbForms::PREDICATES, true))) {
             return Gap::engine(sprintf('prédicat `%s`', $predicate), $id);
         }

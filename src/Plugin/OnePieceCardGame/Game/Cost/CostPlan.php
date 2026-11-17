@@ -8,6 +8,7 @@ use App\Plugin\OnePieceCardGame\Game\Card\PrintedCards;
 use App\Plugin\OnePieceCardGame\Game\Draft;
 use App\Plugin\OnePieceCardGame\Game\Resolve\CardFilters;
 use App\Plugin\OnePieceCardGame\Game\Resolve\Pick;
+use App\Plugin\OnePieceCardGame\Game\Resolve\Prohibitions;
 use App\Plugin\OnePieceCardGame\Game\State\CardInstance;
 use App\Plugin\OnePieceCardGame\Game\State\DonState;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
@@ -58,7 +59,8 @@ final readonly class CostPlan
         }
         foreach ($parts as $part) {
             $payable = match ($part->kind) {
-                CostPart::REST_THIS => Orientation::Active === self::inPlay($state, $seat, $cardId)?->orientation,
+                CostPart::REST_THIS => Orientation::Active === self::inPlay($state, $seat, $cardId)?->orientation
+                    && !Prohibitions::restForbidden($state, $cardId),
                 CostPart::TRASH_THIS => null !== self::zoneOf($state, $seat, $cardId, false),
                 CostPart::TRASH_DECK => $side->zone(ZoneKind::Deck)->count() >= $part->count,
                 default => !$part->chooses() || count($this->candidates($state, $seat, $part)) >= $part->count,

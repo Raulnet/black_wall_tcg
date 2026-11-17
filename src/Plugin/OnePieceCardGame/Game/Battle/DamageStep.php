@@ -41,7 +41,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * <a id="remplacer-un-degat"></a>
  * **A damage that a replacement may replace** (8.1.3.4, `DamageReplacements`): before the first damage is dealt, the
  * player who would take it is asked whether to apply the replacement (`choice`); the step stays at Damage until the
- * answer, which settles it for the battle — applied, no damage is dealt (`damages` falls to 0); declined, it is.
+ * answer, which settles it for the battle — applied, no damage is dealt (`damages` falls to 0); declined, it is. A
+ * damage of 2 is one damage, asked once and replaced whole (ADR 0260, `DamageReplacements#un-degat-de-deux`).
  */
 #[Draft]
 final readonly class DamageStep implements Procedure

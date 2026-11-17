@@ -98,27 +98,79 @@ final class DamageReplacementTest extends TestCase
     }
 
     /**
-     * Gloriosa replaces only ITS player's damage: seat 1's Gloriosa does not ask when seat 1's Leader attacks seat 0's.
-     * And a damage of 2 — OP16-003 Ace « [Your Turn] Your Leader gains [Double Attack] and +2000 power » on seat 0 — is
-     * the rule question: Gloriosa is written skipped with it, and both damages are dealt.
+     * ADR 0260 — a damage of 2 is ONE damage: OP16-003 Newgate « [Your Turn] Your Leader gains [Double Attack] and
+     * +2000 power » on seat 0 (no card of the lists prints [Double Attack] itself: the Leader is granted it by this
+     * permanent). Gloriosa is asked ONCE, before the damage; applied, it replaces the damage whole — both Life cards
+     * stay, the battle ends.
      */
-    public function test_a_damage_of_two_is_the_rule_question_and_is_dealt(): void
+    public function test_a_damage_of_two_is_asked_once_and_replaced_whole(): void
+    {
+        [$game, $gloriosa] = self::doubled();
+        $life = $game->state->seat(1)->zone(ZoneKind::Life)->ids();
+        $hand = $game->state->seat(1)->zone(ZoneKind::Hand)->ids();
+
+        $asked = BattleGames::attack($game, 's0-c00', 's1-c00');
+        self::assertSame(2, $asked->state->battle?->damages, 'one damage, of value 2 (10.1.2.1)');
+        self::assertSame(['apply_replacement:' . $gloriosa . '=0', 'decline_replacement'], ResolveGames::ids($asked));
+
+        $done = ResolveGames::answer($asked, 'apply_replacement:' . $gloriosa . '=0');
+
+        $side = $done->state->seat(1);
+        self::assertSame($life, $side->zone(ZoneKind::Life)->ids(), 'no Life card taken: the damage of 2 replaced');
+        self::assertSame($hand, $side->zone(ZoneKind::Hand)->ids());
+        self::assertSame($gloriosa, $side->zone(ZoneKind::Trash)->ids()[0]);
+        self::assertSame([['EB05-052', DamageReplacements::WINDOW, EffectOutcome::EXECUTED]], self::outcomes($done));
+        self::assertNull($done->state->battle);
+        self::assertSame(SetupGames::bytes($done->state), SetupGames::bytes(SetupGames::referee()->replay($done->log)));
+    }
+
+    /** Declined (8.1.3.4.1): both damages are dealt, one Life card after the other (4.6.2.2), never asked again. */
+    public function test_a_damage_of_two_declined_takes_two_life_cards(): void
+    {
+        [$game, $gloriosa] = self::doubled();
+        $life = $game->state->seat(1)->zone(ZoneKind::Life)->ids();
+
+        $done = BattleGames::declined(ResolveGames::answer(
+            BattleGames::attack($game, 's0-c00', 's1-c00'),
+            'decline_replacement',
+        ));
+
+        $side = $done->state->seat(1);
+        self::assertSame(array_slice($life, 2), $side->zone(ZoneKind::Life)->ids(), 'two Life cards taken');
+        self::assertContains($life[0], $side->zone(ZoneKind::Hand)->ids());
+        self::assertContains($life[1], $side->zone(ZoneKind::Hand)->ids());
+        self::assertContains($gloriosa, $side->zone(ZoneKind::Character)->ids());
+        self::assertNull($done->state->battle, 'the replacement is not asked a second time');
+        self::assertSame(SetupGames::bytes($done->state), SetupGames::bytes(SetupGames::referee()->replay($done->log)));
+    }
+
+    /**
+     * One Life card left: declined, the first damage takes it, the second is taken with no Life — the defeat of
+     * 9.2.1.1, seat 0 wins; applied, nothing is taken and nobody loses.
+     */
+    public function test_a_damage_of_two_on_one_life_card(): void
+    {
+        [$game] = self::doubled();
+        $game = ResolveGames::keep($game, 1, 'life', 1);
+        $asked = BattleGames::attack($game, 's0-c00', 's1-c00');
+        self::assertSame(RequestKind::Choice, $asked->state->pending?->kind);
+
+        $saved = ResolveGames::answer($asked, ResolveGames::ids($asked)[0]);
+        self::assertNull($saved->state->outcome);
+        self::assertCount(1, $saved->state->seat(1)->zone(ZoneKind::Life)->ids());
+
+        $lost = BattleGames::declined(ResolveGames::answer($asked, 'decline_replacement'));
+        self::assertSame(0, $lost->state->outcome?->winner);
+        self::assertSame([], $lost->state->seat(1)->zone(ZoneKind::Life)->ids());
+    }
+
+    /** @return array{0: LiveGame, 1: string} seat 0's Leader granted [Double Attack] by OP16-003, Gloriosa on seat 1 */
+    private static function doubled(): array
     {
         [$game, $gloriosa] = self::arranged();
         [$game] = FieldGames::place($game, 0, 'OP16-003');
-        $life = $game->state->seat(1)->zone(ZoneKind::Life)->ids();
 
-        $done = BattleGames::attack($game, 's0-c00', 's1-c00');
-
-        self::assertSame(array_slice($life, 2), $done->state->seat(1)->zone(ZoneKind::Life)->ids(), 'two damages');
-        self::assertContains($gloriosa, $done->state->seat(1)->zone(ZoneKind::Character)->ids());
-        $skipped = array_values(array_filter(
-            $done->log->facts === [] ? [] : self::allOutcomes($done),
-            static fn (EffectOutcome $outcome): bool => 'EB05-052' === $outcome->number,
-        ));
-        self::assertNotEmpty($skipped);
-        self::assertSame(EffectOutcome::SKIPPED, $skipped[0]->status);
-        self::assertSame(DamageReplacements::QUESTION, $skipped[0]->missing);
+        return [$game, $gloriosa];
     }
 
     /**
@@ -171,17 +223,5 @@ final class DamageReplacementTest extends TestCase
             static fn (EffectOutcome $outcome): array => [$outcome->number, $outcome->window, $outcome->status],
             $game->state->resolution->outcomes,
         );
-    }
-
-    /** @return list<EffectOutcome> the outcomes of every fact of the game, replayed one fact at a time */
-    private static function allOutcomes(LiveGame $game): array
-    {
-        $referee = SetupGames::referee();
-        $outcomes = [];
-        foreach (array_keys($game->log->facts) as $index) {
-            array_push($outcomes, ...$referee->rewind($game, $index + 1)->state->resolution->outcomes);
-        }
-
-        return $outcomes;
     }
 }

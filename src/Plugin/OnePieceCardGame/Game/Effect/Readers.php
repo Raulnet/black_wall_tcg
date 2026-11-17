@@ -57,7 +57,7 @@ final readonly class Readers
 
     public static function of(PrintedCards $cards, CompiledTexts $texts): self
     {
-        $counts = new FieldCounts($texts);
+        $counts = new FieldCounts($texts, $cards);
         $first = new FieldPermanents($texts, new Conditions($cards), $cards);
         $existence = new CardFilters(
             $cards,
