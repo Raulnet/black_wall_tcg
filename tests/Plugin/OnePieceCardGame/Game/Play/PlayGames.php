@@ -99,11 +99,20 @@ final class PlayGames
         return ['game' => $game, 'turns' => $measured];
     }
 
-    /** The questions of an effect resolving (`target`, `choice`), each answered by the first action of its offer. */
+    /**
+     * The questions of an effect resolving (`target`, `choice`), each answered by the first action of its offer — and
+     * a cost the first answer agreed to pay (fiche 3.4), paid: its first card choice, then `pay_cost`.
+     */
     public static function effectAnswers(LiveGame $game): LiveGame
     {
-        while (in_array(self::kind($game), [RequestKind::Target, RequestKind::Choice], true)) {
-            $game = self::answer($game, self::ids($game)[0]);
+        while (in_array(self::kind($game), [RequestKind::Target, RequestKind::Choice, RequestKind::Pay], true)) {
+            $ids = self::ids($game);
+            $paying = !$game->buffer->isEmpty();
+            $chosen = $paying ? array_values(array_filter(
+                $ids,
+                static fn (string $id): bool => 1 === preg_match('/^(choose_target|pay_cost)/', $id),
+            )) : $ids;
+            $game = self::answer($game, $chosen[0]);
         }
 
         return $game;

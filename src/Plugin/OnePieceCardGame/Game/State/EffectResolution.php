@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\OnePieceCardGame\Game\State;
 
 use App\Plugin\OnePieceCardGame\Game\Draft;
+use App\Plugin\OnePieceCardGame\Game\Request\Identities;
 
 /**
  * 8.6 — the effects of the game between their window and their end, WITHOUT a stack: what waits, what resolves, and
@@ -19,6 +20,9 @@ use App\Plugin\OnePieceCardGame\Game\Draft;
  *   skipped with its cause, or not activated. It is not history: `Procedure/AdvancingRules` empties it before each
  *   fact, and the game's runner (`Run/DraftGame`) gathers it after each one into the trace (`skippedEffects`). A
  *   replay of the same facts writes the same outcomes at the same places.
+ * - `activated` — the `[Une fois par tour]` effects activated THIS TURN (10.2.13.1), one `{card, effect}` per card
+ *   and per effect (10.2.13.2): written by `Cost/OncePerTurn`, emptied at the end of the turn and, for one card, when
+ *   it leaves the field (10.2.13.4, a new card). Only the restricted effects are kept: the rest needs no memory.
  *
  * - `outside` — the cards that belong to NO zone while their [Déclenchement] is activated (10.1.5.3): a Life card
  *   revealed to activate its `trigger` effect leaves the Life and joins no other zone until that effect is processed,
@@ -26,22 +30,28 @@ use App\Plugin\OnePieceCardGame\Game\Draft;
  *   source of, so that no zone counts it and the seat still has its fifty-one cards (`GameStateInvariants`). Written
  *   only when not empty; `State/NoZone` puts a card in and takes it out.
  *
- * Serialised as `null` when all four are empty: a state with no effect in flight says nothing more than before.
+ * `outside` and `activated` are written only when not empty. Serialised as `null` when all five are empty: a state
+ * with no effect in flight says nothing more than before.
  */
 #[Draft]
 final readonly class EffectResolution
 {
     /**
-     * @param list<QueuedEffect>  $queue
-     * @param list<EffectOutcome> $outcomes
-     * @param list<CardInstance>  $outside
+     * @param list<QueuedEffect>                         $queue
+     * @param list<EffectOutcome>                        $outcomes
+     * @param list<CardInstance>                         $outside
+     * @param list<array{card: string, effect: string}> $activated
      */
     public function __construct(
         public array $queue = [],
         public ?ResolvingEffect $current = null,
         public array $outcomes = [],
         public array $outside = [],
+        public array $activated = [],
     ) {
+        foreach ($activated as $entry) {
+            Identities::check([$entry['card']], 'A card whose effect was activated this turn');
+        }
     }
 
     /** No effect waits and none resolves: the game may ask its next ordinary request. */
@@ -52,36 +62,40 @@ final readonly class EffectResolution
 
     public function isEmpty(): bool
     {
-        return $this->isIdle() && [] === $this->outcomes && [] === $this->outside;
+        return $this->isIdle() && [] === $this->outcomes && [] === $this->outside && [] === $this->activated;
     }
 
     public function queued(QueuedEffect $effect): self
     {
-        return new self([...$this->queue, $effect], $this->current, $this->outcomes, $this->outside);
+        return new self([...$this->queue, $effect], $this->current, $this->outcomes, $this->outside, $this->activated);
     }
 
-    /** The queued effect at `$index` taken out of the queue; `$current` the resolution it starts, if any. */
-    public function taking(int $index, ?ResolvingEffect $current, EffectOutcome $outcome): self
+    /**
+     * The queued effect at `$index` taken out of the queue; `$current` the resolution it starts, if any; `$outcome`
+     * null when what becomes of it waits for its cost to be paid or declined (8.3.1.4).
+     */
+    public function taking(int $index, ?ResolvingEffect $current, ?EffectOutcome $outcome): self
     {
         $queue = $this->queue;
         array_splice($queue, $index, 1);
+        $outcomes = null === $outcome ? $this->outcomes : [...$this->outcomes, $outcome];
 
-        return new self($queue, $current, [...$this->outcomes, $outcome], $this->outside);
+        return new self($queue, $current, $outcomes, $this->outside, $this->activated);
     }
 
     public function resolving(?ResolvingEffect $current): self
     {
-        return new self($this->queue, $current, $this->outcomes, $this->outside);
+        return new self($this->queue, $current, $this->outcomes, $this->outside, $this->activated);
     }
 
     public function noting(EffectOutcome $outcome): self
     {
-        return new self($this->queue, $this->current, [...$this->outcomes, $outcome], $this->outside);
+        return new self($this->queue, $this->current, [...$this->outcomes, $outcome], $this->outside, $this->activated);
     }
 
     public function withoutOutcomes(): self
     {
-        return new self($this->queue, $this->current, [], $this->outside);
+        return new self($this->queue, $this->current, [], $this->outside, $this->activated);
     }
 
     /** @return array<string, mixed>|null */
@@ -96,11 +110,11 @@ final readonly class EffectResolution
             'current' => $this->current?->toArray(),
             'outcomes' => array_map(static fn (EffectOutcome $outcome): array => $outcome->toArray(), $this->outcomes),
         ];
+        if ([] !== $this->outside) {
+            $data['outside'] = array_map(static fn (CardInstance $card): array => $card->toArray(), $this->outside);
+        }
 
-        return [] === $this->outside ? $data : $data + ['outside' => array_map(
-            static fn (CardInstance $card): array => $card->toArray(),
-            $this->outside,
-        )];
+        return [] === $this->activated ? $data : $data + ['activated' => $this->activated];
     }
 
     /** @param array<mixed>|null $data */
@@ -117,6 +131,11 @@ final readonly class EffectResolution
             array_key_exists('outside', $data)
                 ? array_map(CardInstance::fromArray(...), ArrayReader::listOfArrays($data, 'outside'))
                 : [],
+            array_key_exists('activated', $data) ? array_map(
+                static fn (array $entry): array => ['card' => ArrayReader::string($entry, 'card'),
+                    'effect' => ArrayReader::string($entry, 'effect')],
+                ArrayReader::listOfArrays($data, 'activated'),
+            ) : [],
         );
         if ($resolution->isEmpty()) {
             throw new \InvalidArgumentException('An empty resolution is written null.');

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\OnePieceCardGame\Game\Turn;
 
+use App\Plugin\OnePieceCardGame\Game\Cost\OncePerTurn;
 use App\Plugin\OnePieceCardGame\Game\Draft;
 use App\Plugin\OnePieceCardGame\Game\Procedure\Procedure;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
@@ -16,7 +17,8 @@ use App\Plugin\OnePieceCardGame\Game\State\Phase;
  * 2. **6.6.1.2** the active seat's effects « pour tout le tour » / « jusqu'à la fin du tour » end, then **6.6.1.3** the
  *    other seat's — two calls, in that order (`TurnEffects::thisTurnEffectsEnd()`, `EffectDuration::ThisTurn`);
  * 3. **6.6.1.4** « le tour se termine, l'adversaire devient le joueur au tour actif et le jeu progresse à la phase de
- *    Recharge du tour suivant » — the turn number plus one, the other seat active, the Refresh phase.
+ *    Recharge du tour suivant » — the turn number plus one, the other seat active, the Refresh phase; the
+ *    `[Une fois par tour]` effects activated this turn are forgotten (10.2.13.1, `Cost/OncePerTurn`).
  *
  * « Quand il n'y a aucun effet "Fin de votre tour" pour lesquels les conditions n'ont pas encore été remplies »
  * (6.6.1.4) loops back to 6.6.1.1 once those effects exist; with none, the turn ends at once.
@@ -43,6 +45,6 @@ final readonly class EndPhase implements Procedure
         $state = $this->effects->thisTurnEffectsEnd($state, $active);
         $state = $this->effects->thisTurnEffectsEnd($state, 1 - $active);
 
-        return $state->withTurn($state->turn + 1, 1 - $active, Phase::Refresh);
+        return OncePerTurn::turnEnds($state)->withTurn($state->turn + 1, 1 - $active, Phase::Refresh);
     }
 }

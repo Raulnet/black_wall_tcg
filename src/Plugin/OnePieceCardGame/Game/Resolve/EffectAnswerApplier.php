@@ -4,11 +4,17 @@ declare(strict_types=1);
 
 namespace App\Plugin\OnePieceCardGame\Game\Resolve;
 
+use App\Plugin\OnePieceCardGame\Game\Card\CompiledEffect;
+use App\Plugin\OnePieceCardGame\Game\Cost\CostApplier;
+use App\Plugin\OnePieceCardGame\Game\Cost\CostPart;
+use App\Plugin\OnePieceCardGame\Game\Cost\CostStage;
+use App\Plugin\OnePieceCardGame\Game\Cost\OncePerTurn;
 use App\Plugin\OnePieceCardGame\Game\Draft;
 use App\Plugin\OnePieceCardGame\Game\Fact\Fact;
 use App\Plugin\OnePieceCardGame\Game\Fact\FactApplier;
 use App\Plugin\OnePieceCardGame\Game\Fact\FactKind;
 use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
+use App\Plugin\OnePieceCardGame\Game\State\EffectOutcome;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\StateResolution;
 
@@ -18,7 +24,8 @@ use App\Plugin\OnePieceCardGame\Game\State\StateResolution;
  * instruction applies at the next step, « juste avant l'application » being right after the choice (4.8.1).
  *
  * - to a `target` request: the cards chosen (`Fact::$cards`), checked against what the selector allows now (`Pick`);
- * - to a `choice` request (« vous pouvez »): the option `apply` or `decline`, no card.
+ * - to a `choice` request (« vous pouvez »): the option `apply` or `decline`, no card;
+ * - to the `choice` of a cost awaiting (8.3.1.4, `Cost/CostStage`): `apply` with the payment, or `decline`.
  *
  * It refuses (`\DomainException`, with the rule) a seat that is not asked, an answer of the other request, a choice
  * the selector does not allow.
@@ -29,8 +36,11 @@ final readonly class EffectAnswerApplier implements FactApplier
     public const string APPLY = 'apply';
     public const string DECLINE = 'decline';
 
-    public function __construct(private ResolvingEffects $effects)
-    {
+    public function __construct(
+        private ResolvingEffects $effects,
+        private CostStage $costs,
+        private CostApplier $applier,
+    ) {
     }
 
     public function kinds(): array
@@ -46,6 +56,10 @@ final readonly class EffectAnswerApplier implements FactApplier
             throw new \DomainException(sprintf('Seat %d is asked no effect\'s question (8.4.4).', $fact->seat));
         }
         $current = $this->effects->current($state);
+        $cost = RequestKind::Choice === $pending->kind ? $this->costs->awaiting($state) : null;
+        if (null !== $cost) {
+            return $this->settled($state, $fact, $cost);
+        }
         $instruction = $this->effects->instruction($current)
             ?? throw new \LogicException('An effect that asks stands at one of its instructions.');
         if (RequestKind::Choice === $pending->kind) {
@@ -64,5 +78,33 @@ final readonly class EffectAnswerApplier implements FactApplier
         }
 
         return StateResolution::replaced($state->withPending(null), $state->resolution->resolving($current));
+    }
+
+    /**
+     * 8.3.1.4 — the cost awaiting before the first instruction, paid (`apply`, the payment the fact carries, applied by
+     * `Cost/CostApplier`: the effect is executed) or declined (`decline`, nothing paid: the effect is not activated).
+     *
+     * @param array{card: string, effect: CompiledEffect, parts: list<CostPart>} $cost
+     */
+    private function settled(GameState $state, Fact $fact, array $cost): GameState
+    {
+        $current = $this->effects->current($state);
+        $id = (string) $cost['effect']->node->node('cost')?->id();
+        if ([] !== $fact->cards || !in_array($fact->option, [self::APPLY, self::DECLINE], true)
+            || (self::DECLINE === $fact->option && !$fact->payment->isNone())) {
+            throw new \DomainException('A cost is answered by paying or declining it (8.3.1.4).');
+        }
+        if (self::DECLINE === $fact->option) {
+            $resolution = $state->resolution->resolving(null)
+                ->noting(EffectOutcome::notActivated($current->effect, '8.3.1.4'));
+
+            return StateResolution::replaced($state->withPending(null), $resolution);
+        }
+        $paid = $this->applier->pay($state, $fact->seat, $cost['card'], $cost['parts'], $fact->payment);
+        $paid = OncePerTurn::activated($paid, $cost['card'], $cost['effect']->node);
+        $resolution = $paid->resolution->resolving($current->deciding($id, true))
+            ->noting(EffectOutcome::executed($current->effect));
+
+        return StateResolution::replaced($paid->withPending(null), $resolution);
     }
 }

@@ -31,6 +31,9 @@ final readonly class TargetSource implements LegalActionSource
 
     public function actions(LiveGame $game): array
     {
+        if (!$game->buffer->isEmpty()) {
+            return []; // a cost's cards are chosen in the buffer: `Cost/CostTargetSource`
+        }
         $state = $game->state;
         $seat = $state->pending?->seat;
         $current = $state->resolution->current;

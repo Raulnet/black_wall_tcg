@@ -189,7 +189,10 @@ final class ExecutorTest extends TestCase
         self::assertCount(count($inDeck) - 1, $done->state->seat(0)->donsIn(DonState::Deck));
     }
 
-    /** OP17-016 « [On Play] K.O. up to 2 … » and OP17-086's cost: skipped in full, the cause and what is missing said. */
+    /**
+     * OP17-016 « [On Play] K.O. up to 2 … »: skipped in full, the cause and what is missing said. OP17-086's cost
+     * (« You may trash 1 {Elbaph} type card from your hand »), with no such card in hand: not activated (8.3.1.3).
+     */
     public function test_a_verb_or_a_cost_the_engine_does_not_execute_is_skipped_whole(): void
     {
         [$game, $rakuyo] = ResolveGames::inHand(ResolveGames::atTurnFive(ResolveGames::ROBIN, ResolveGames::KAIDO), 0, 'OP17-016');
@@ -202,11 +205,11 @@ final class ExecutorTest extends TestCase
         $hand = $game->state->seat(0)->zone(ZoneKind::Hand)->count();
         $done = ResolveGames::play($game, $nami);
         self::assertSame($hand - 1, $done->state->seat(0)->zone(ZoneKind::Hand)->count(), 'no card drawn');
-        self::assertSame(['coût d\'effet', 't0.k'], [$this->outcomes($done)[0]['missing'] ?? null,
-            $this->outcomes($done)[0]['node'] ?? null]);
+        self::assertSame(['not_activated', '8.3.1.3'], [$this->outcomes($done)[0]['status'] ?? null,
+            $this->outcomes($done)[0]['missing'] ?? null]);
     }
 
-    /** An Event's `[Main]` is fiche 3.4's: it is written as skipped, never left out in silence. */
+    /** An Event's `[Main]` joins the queue (fiche 3.4): skipped here for what its artefact lacks, from the trash. */
     public function test_an_event_s_main_effect_is_written_as_skipped(): void
     {
         [$game, $event] = ResolveGames::inHand(ResolveGames::atTurnFive(ResolveGames::TEACH, ResolveGames::ROBIN), 0, 'OP09-096');
@@ -214,7 +217,8 @@ final class ExecutorTest extends TestCase
         $done = ResolveGames::play($game, $event);
 
         self::assertSame(RequestKind::Main, $done->state->pending?->kind);
-        self::assertSame('fenêtre `main` d\'un Événement (fiche 3.4)', $this->outcomes($done)[0]['missing'] ?? null);
+        self::assertSame('source d\'un `reveal` après un `look_at`', $this->outcomes($done)[0]['missing'] ?? null);
+        self::assertSame('main', $this->outcomes($done)[0]['window'] ?? null);
     }
 
     /** 9.1.2, 1.3.2: drawing two from a deck of one draws one; the empty deck ends the game before the next clause. */

@@ -44,6 +44,7 @@ final readonly class PaymentBuffer
     /**
      * @param list<string> $resting   ids of the DON!! engaged to rest, in the order they were engaged
      * @param list<string> $returning ids of the DON!! engaged to return, in the order they were engaged
+     * @param list<string> $about     the cards the payment is for, as its requests name them
      */
     public function __construct(
         public ?Fact $for = null,
@@ -51,6 +52,8 @@ final readonly class PaymentBuffer
         public int $dueReturn = 0,
         public array $resting = [],
         public array $returning = [],
+        public int $cardsDue = 0,
+        public array $about = [],
     ) {
     }
 
@@ -67,13 +70,24 @@ final readonly class PaymentBuffer
      */
     public function request(): ?PendingRequest
     {
-        return null === $this->for
-            ? null
-            : new PendingRequest($this->for->seat, RequestKind::Pay, $this->for->cards, $this->dueRest);
+        if (null === $this->for) {
+            return null;
+        }
+        $about = [] === $this->about ? $this->for->cards : $this->about;
+
+        return 0 < $this->cardsDue
+            ? new PendingRequest($this->for->seat, RequestKind::Target, $about, $this->cardsDue)
+            : new PendingRequest($this->for->seat, RequestKind::Pay, $about, $this->dueRest);
     }
 
-    /** Opens the payment of `$for`, whose own payment carries only the non-DON!! part (`Payment::$cards`). */
-    public function open(Fact $for, int $dueRest, int $dueReturn = 0): self
+    /**
+     * Opens the payment of `$for`, whose own payment carries only the non-DON!! part (`Payment::$cards`). A cost that
+     * makes the player choose cards (« trash N from your hand ») has them due first (`$cardsDue`): the request is then
+     * a `target` (8.4.4), and `choosing()` writes them into the fact before any DON!! is engaged (`Cost/CostGestures`).
+     *
+     * @param list<string> $about the cards the requests name — the fact's own cards when empty
+     */
+    public function open(Fact $for, int $dueRest, int $dueReturn = 0, int $cardsDue = 0, array $about = []): self
     {
         if (!$this->isEmpty()) {
             throw new PaymentRefused('A payment is already in progress.');
@@ -81,11 +95,27 @@ final readonly class PaymentBuffer
         if (!$for->kind->pays() || 0 !== $for->payment->rested || [] !== $for->payment->returned) {
             throw new \InvalidArgumentException('The buffer opens for a paying fact whose DON!! are not yet paid.');
         }
-        if ($dueRest < 0 || $dueReturn < 0) {
-            throw new \InvalidArgumentException('An amount due is zero DON!! or more.');
+        if ($dueRest < 0 || $dueReturn < 0 || $cardsDue < 0) {
+            throw new \InvalidArgumentException('An amount due is zero or more.');
         }
 
-        return new self($for, $dueRest, $dueReturn);
+        return new self($for, $dueRest, $dueReturn, [], [], $cardsDue, $about);
+    }
+
+    /**
+     * The cards of the cost chosen: `$cards` is the payment's whole list, in the order of the cost (8.3.1.1).
+     *
+     * @param list<string> $cards
+     */
+    public function choosing(array $cards): self
+    {
+        $for = $this->for ?? throw new PaymentRefused('No payment is in progress.');
+        if (0 === $this->cardsDue) {
+            throw new PaymentRefused('The cost asks for no card to choose.');
+        }
+        $payment = new Payment(0, [], $cards);
+
+        return new self($for->withPayment($payment), $this->dueRest, $this->dueReturn, [], [], 0, $this->about);
     }
 
     public function engage(GameState $state, string $donId, PaymentMode $mode): self
@@ -95,14 +125,15 @@ final readonly class PaymentBuffer
             throw new PaymentRefused(sprintf('DON!! %s is already engaged.', $donId), $mode->rule());
         }
         $engaged = PaymentMode::Rest === $mode ? $this->resting : $this->returning;
-        if (count($engaged) >= (PaymentMode::Rest === $mode ? $this->dueRest : $this->dueReturn)) {
+        $due = PaymentMode::Rest === $mode ? $this->dueRest : $this->dueReturn;
+        if (0 < $this->cardsDue || count($engaged) >= $due) {
             throw new PaymentRefused(sprintf('The cost asks for no more DON!! to %s.', $mode->value), $mode->rule());
         }
         self::eligible($state, $for->seat, $donId, $mode);
 
         return PaymentMode::Rest === $mode
-            ? new self($for, $this->dueRest, $this->dueReturn, [...$this->resting, $donId], $this->returning)
-            : new self($for, $this->dueRest, $this->dueReturn, $this->resting, [...$this->returning, $donId]);
+            ? $this->with($for, [...$this->resting, $donId], $this->returning)
+            : $this->with($for, $this->resting, [...$this->returning, $donId]);
     }
 
     public function disengage(string $donId): self
@@ -113,14 +144,15 @@ final readonly class PaymentBuffer
         }
         $without = static fn (array $ids): array => array_values(array_diff($ids, [$donId]));
 
-        return new self($for, $this->dueRest, $this->dueReturn, $without($this->resting), $without($this->returning));
+        return $this->with($for, $without($this->resting), $without($this->returning));
     }
 
     /** The ONE fact the payment ends in, ready to apply; the caller empties the buffer. */
     public function settle(GameState $state): Fact
     {
         $for = $this->for ?? throw new PaymentRefused('No payment is in progress.');
-        if (count($this->resting) !== $this->dueRest || count($this->returning) !== $this->dueReturn) {
+        if (0 < $this->cardsDue || count($this->resting) !== $this->dueRest
+            || count($this->returning) !== $this->dueReturn) {
             throw new PaymentRefused(sprintf(
                 'The cost is not paid in full: %d of %d to rest, %d of %d to return.',
                 count($this->resting),
@@ -145,7 +177,7 @@ final readonly class PaymentBuffer
      *
      * @return array{
      *     for: array<string, mixed>|null,
-     *     due: array{rest: int, return: int},
+     *     due: array{rest: int, return: int, cards: int},
      *     engaged: array{rest: list<string>, return: list<string>},
      * }
      */
@@ -153,9 +185,18 @@ final readonly class PaymentBuffer
     {
         return [
             'for' => $this->for?->toArray(),
-            'due' => ['rest' => $this->dueRest, 'return' => $this->dueReturn],
+            'due' => ['rest' => $this->dueRest, 'return' => $this->dueReturn, 'cards' => $this->cardsDue],
             'engaged' => ['rest' => $this->resting, 'return' => $this->returning],
         ];
+    }
+
+    /**
+     * @param list<string> $resting
+     * @param list<string> $returning
+     */
+    private function with(Fact $for, array $resting, array $returning): self
+    {
+        return new self($for, $this->dueRest, $this->dueReturn, $resting, $returning, $this->cardsDue, $this->about);
     }
 
     private static function eligible(GameState $state, int $seat, string $donId, PaymentMode $mode): DonCard

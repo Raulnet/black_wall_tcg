@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\OnePieceCardGame\Game\Run;
 
 use App\Plugin\OnePieceCardGame\Game\Battle\UnknownPowers;
+use App\Plugin\OnePieceCardGame\Game\Cost\UnofferedActivations;
 use App\Plugin\OnePieceCardGame\Game\Draft;
 use App\Plugin\OnePieceCardGame\Game\Play\UnknownCosts;
 use App\Plugin\OnePieceCardGame\Game\Request\Offer;
@@ -20,6 +21,9 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * **An answer is not a fact.** The answers that recorded NO fact (`bufferAnswers`: opening a payment, its gestures,
  * declining the play) are counted apart: that number is what ADR 0224 keeps out of the log. The facts themselves are
  * counted from the log (`DraftTrace`), by turn here, since a fact does not carry its turn.
+ *
+ * `unoffered` names, once each (keyed `{card} {effect}`, the first gap seen kept), the `[Activation : Principale]` a
+ * Main request left out because the engine could not execute it (`Cost/UnofferedActivations`).
  *
  * `unknownCosts` names, once each, the hand cards a Main request left out of its offer because the corpus does not
  * print their cost (`Play/UnknownCosts`, reason `cost_not_printed`) — identity → card number. `unknownPowers` names,
@@ -40,6 +44,8 @@ final readonly class Tally
      * @param array<string, string> $unknownCosts  identity → card number
      * @param array<string, string> $unknownPowers identity → card number
      * @param list<EffectOutcome>   $effects       what became of each effect whose window opened, in game order
+     * @param array<string, array{number: string, cause: string, missing: string, node: string|null}> $unoffered
+     *                                             `{card} {effect}` → the activation the engine did not offer, and why
      */
     public function __construct(
         public int $answers = 0,
@@ -49,12 +55,21 @@ final readonly class Tally
         public array $unknownCosts = [],
         public array $unknownPowers = [],
         public array $effects = [],
+        public array $unoffered = [],
     ) {
     }
 
-    /** An offer about to be answered: on a Main request, the cards it left out for an unprinted cost or power. */
-    public function seen(GameState $state, Offer $offer, UnknownCosts $costs, UnknownPowers $powers): self
-    {
+    /**
+     * An offer about to be answered: on a Main request, the cards it left out for an unprinted cost or power, and the
+     * `[Activation : Principale]` it left out for a gap of the engine (`Cost/UnofferedActivations`).
+     */
+    public function seen(
+        GameState $state,
+        Offer $offer,
+        UnknownCosts $costs,
+        UnknownPowers $powers,
+        ?UnofferedActivations $activations = null,
+    ): self {
         if (RequestKind::Main !== $offer->request->kind) {
             return $this;
         }
@@ -66,6 +81,8 @@ final readonly class Tally
             }
         }
         ksort($unknown, SORT_STRING);
+        $unoffered = $this->unoffered + ($activations?->inPlay($state, $offer->request->seat) ?? []);
+        ksort($unoffered, SORT_STRING);
 
         return new self(
             $this->answers,
@@ -75,6 +92,7 @@ final readonly class Tally
             $unknown,
             self::powers($state, $powers, $this->unknownPowers),
             $this->effects,
+            $unoffered,
         );
     }
 
@@ -120,6 +138,7 @@ final readonly class Tally
             $this->unknownCosts,
             $this->unknownPowers,
             [...$this->effects, ...(0 === $facts ? [] : $outcomes)],
+            $this->unoffered,
         );
     }
 }

@@ -22,8 +22,9 @@ use App\Plugin\OnePieceCardGame\Game\State\StateResolution;
  *   (8.1.3.1: an automatic effect activates once, when its event happens): each `on_play` effect of its text joins
  *   the queue (`State/EffectResolution`, 8.6). Two of them opening together are ordered by their player (8.6.1.1);
  *   the `order` request is not written yet, so both are skipped, cause `moteur`, rather than ordered for him.
- * - 2.7.3, 10.2.3.1 — `eventActivated()`: an Event has been paid for and placed in the trash « pour l'activer »; its
- *   `[Principale]` effect is fiche 3.4's: it is written as skipped, cause `moteur`, never left out in silence.
+ * - 2.7.3, 10.2.3.1, 6.5.3.1 — `eventActivated()`: an Event has been revealed, paid for and placed in the trash
+ *   « pour l'activer » (2.7.3, in that order); its `[Principale]` effect joins the queue, window `main`, resolved from
+ *   the trash. Its own activation cost, if any, is settled when it resolves (`Cost/CostStage`).
  */
 #[Draft]
 final readonly class PlayEffects
@@ -38,7 +39,16 @@ final readonly class PlayEffects
     /** 10.2.6.1 — `$cardId` was played by `$seat`; its `[Jouée]` effects activate. */
     public function played(GameState $state, int $seat, string $cardId): GameState
     {
-        $opened = $this->opened($state, $seat, $cardId, self::ON_PLAY);
+        return $this->opening($state, $this->opened($state, $seat, $cardId, self::ON_PLAY));
+    }
+
+    /**
+     * The effects opened together join the queue — or, being several of one player, are skipped (8.6.1.1).
+     *
+     * @param list<QueuedEffect> $opened
+     */
+    private function opening(GameState $state, array $opened): GameState
+    {
         $resolution = $state->resolution;
         if (1 === count($opened)) {
             return StateResolution::replaced($state, $resolution->queued($opened[0]));
@@ -54,19 +64,10 @@ final readonly class PlayEffects
         return StateResolution::replaced($state, $resolution);
     }
 
-    /** 2.7.3, 10.2.3.1 — the Event `$cardId`, now in `$seat`'s trash, activates its `[Principale]` effect (3.4). */
+    /** 2.7.3, 10.2.3.1 — the Event `$cardId`, now in `$seat`'s trash, activates its `[Principale]` effect. */
     public function eventActivated(GameState $state, int $seat, string $cardId): GameState
     {
-        $resolution = $state->resolution;
-        foreach ($this->opened($state, $seat, $cardId, self::MAIN) as $queued) {
-            $resolution = $resolution->noting(EffectOutcome::skipped(
-                $queued,
-                EffectOutcome::CAUSE_ENGINE,
-                'fenêtre `main` d\'un Événement (fiche 3.4)',
-            ));
-        }
-
-        return StateResolution::replaced($state, $resolution);
+        return $this->opening($state, $this->opened($state, $seat, $cardId, self::MAIN));
     }
 
     /** @return list<QueuedEffect> the text effects of the card whose window is `$window`, in text order */

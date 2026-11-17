@@ -47,6 +47,7 @@ une classe qui le porte.
 | `Game/Battle/` | le combat en cinq étapes, `7.1`, la lecture de la puissance, le blocage et le `[Déclenchement]` ([Le combat](#combat), [Les mots-clefs](#mots-clefs)) |
 | `Game/Effect/` | la valeur dérivée, la lecture des mots-clefs d'effet et les deux ports des permanents et des `Count`, encore vides ([Les effets en cours](#effets-en-cours), [Les mots-clefs](#mots-clefs)) |
 | `Game/Resolve/` | l'exécuteur d'effets : la vérification, l'ordre de résolution, les conditions, les verbes, les réponses à un effet qui demande ([L'exécuteur](#executeur)) |
+| `Game/Cost/` | les coûts d'effet et l'activation, `8.3` et `6.5.4` : lire un coût, le payer, `[Activation : Principale]`, `[Une fois par tour]` ([Les coûts d'effet](#couts-d-effet)) |
 | `Game/End/` | le traitement des règles et ses deux défaites, `9.1`, `9.2.1`, et l'abandon, `1.2.3` ([La fin de partie](#fin-de-partie)) |
 
 ## Comment l'état est fait
@@ -446,7 +447,7 @@ jouer une carte en N gestes écrit **un** fait.
 | `2.7.2` → `2.7.4` | `PaymentGestures`, `PaySource` | choisie, l'action n'est **pas** un fait : elle ouvre le tampon pour le fait `play_card`, son coût dû ; un coût de zéro n'a rien à payer et s'enregistre aussitôt |
 | `6.5.3`, `3.7`, `3.8`, `2.7.3` | `PlayApplier` | le fait `play_card` épuise `payment.rest` DON!! redressées, les premières dans l'ordre des identités, puis : un Personnage arrive **redressé** en zone de Personnage avec son tour d'arrivée ; un Lieu remplace celui en place, qui part en Défausse ; un Événement va sur le dessus de la Défausse |
 | `3.7.6.1` | `PlayApplier`, `DiscardCharacterSource` | au sixième Personnage, la carte payée reste révélée en main et la demande `discard_character` est posée, `about` = cette carte ; « Défausser ce Personnage » pour chacun des cinq ; le Personnage défaussé va en Défausse, ses DON!! données reviennent **épuisées** en zone de Coût (`6.5.5.4`, `Move/MoveCard`, qui appelle `DonFollowsCard::leaving()`), puis la carte est placée |
-| `10.2.6.1`, `10.2.3.1` | `PlayEffects` | deux places nommées : `played()` met les effets `[Jouée]` de la carte posée dans la file de l'exécuteur ([L'exécuteur](#executeur)) ; `eventActivated()` écrit l'effet `[Principale]` de l'Événement comme sauté, cause `moteur` (fiche 3.4) |
+| `10.2.6.1`, `10.2.3.1` | `PlayEffects` | deux places nommées : `played()` met les effets `[Jouée]` de la carte posée dans la file de l'exécuteur ([L'exécuteur](#executeur)) ; `eventActivated()` y met l'effet `[Principale]` de l'Événement, résolu depuis la Défausse ([Les coûts d'effet](#couts-d-effet)) |
 
 <a id="la-demande-pay"></a>
 
@@ -466,6 +467,9 @@ faits, aucun ne change l'état ; ils changent ce que `LiveGame::served()` rend a
 | `disengage_don:{DON!!}` | Reprendre cette DON!! | défait un engagement (`3.9.2`) |
 | `pay_cost` | Payer ce coût | complète l'engagement par les premières DON!! redressées dans l'ordre des identités, puis paie : le tampon se vide et **un** fait `play_card` s'écrit, `payment.rest` = le coût. Sans geste avant lui, c'est le paiement entier en une réponse — le chemin d'un siège qui ne fait pas les gestes un à un |
 | `decline_play:{carte}` | Ne pas jouer cette carte | vide le tampon sans fait ; la demande `main` revient |
+| `return_don:{DON!!}` | Renvoyer cette DON!! | engage pour un `DON!! −X` une DON!! du terrain — zone de Coût, redressée ou épuisée, ou donnée —, tant que le dû n'est pas atteint |
+| `pay_cost:{DON!!…}` | Payer ce coût | tant que des DON!! restent à renvoyer : une réponse par **répartition** de ce reste sur les origines, chacune désignant la première DON!! de chaque origine ([Les coûts d'effet](#payer-en-une-reponse)) |
+| `decline_cost` | Ne pas payer ce coût | vide le tampon du coût d'un effet sans fait ; la demande de l'état revient |
 
 Le fait est le même, et l'état après lui le même à l'octet, quels que soient les gestes : le rejeu depuis la graine
 et les faits rend la partie jouée avec ses gestes. Une carte qu'on ne peut pas payer n'est pas offerte ; forcée, la
@@ -738,7 +742,7 @@ l'effet s'exécute, l'action impossible n'est pas réalisée, le reste s'appliqu
 **Un saut a une cause et un manque.** La cause est `ast` — l'artefact n'est pas lu, ou il lui manque ce qu'un
 exécuteur doit savoir (la source d'un `reveal` après un `look_at`, le `from` d'un `add`, la valeur d'un `other_than`) —
 ou `moteur` — un verbe, une fenêtre, un coût, une durée, un prédicat ou une forme que le moteur n'exécute pas encore, ou
-une question de règle ouverte. Le manque se dit au grain de la capacité (« verbe `ko` », « coût d'effet », « condition
+une question de règle ouverte. Le manque se dit au grain de la capacité (« verbe `ko` », « coût : `return` », « condition
 d'existence »), jamais « non supporté », avec le nœud de l'artefact où il est apparu. L'ordre : ce que l'artefact n'a
 pas lu d'abord, puis ce qu'il écrit sans que l'exécuteur puisse s'en servir, puis ce que le moteur n'exécute pas.
 
@@ -769,6 +773,91 @@ anaphores. L'exécuteur ne choisit jamais à la place d'un joueur
 **Où vivent les issues.** L'état ne porte que celles du dernier fait (`resolution.outcomes`, vidées avant chaque fait
 par `AdvancingRules`) ; la partie jouée les recueille fait après fait (`Run/Tally`) dans sa trace, `skippedEffects` et
 `counts.effects`. Un rejeu des mêmes faits réécrit les mêmes issues.
+
+## Les coûts d'effet et l'activation
+
+<a id="couts-d-effet"></a>
+
+`8.3` et `6.5.4`, sous `Game/Cost/`. **Le fait enregistré est l'activation avec son coût**
+([ADR 0224](../../../../../docs/adr/0224-le-moteur-one-piece-n-enregistre-pas-un-mouvement-de-don-le-fait-enregistre-est-le-jeu-avec-son-paiement.md)) :
+un coût se paie en entier avant l'effet, et ce qui précède son paiement n'écrit rien.
+
+<a id="lire-un-cout"></a>
+
+**Lire un coût** (`CostReading`, `CostPart`) : les actions de `Effect.cost`, dans l'ordre imprimé (`8.3.1.1`), dans six
+formes — épuiser des DON!! (le symbole ① ou « rest N of your DON!! cards », `8.3.1.5`), `DON!! −X` (`8.3.1.6`,
+`10.2.10.1`), épuiser cette carte, défausser cette carte, défausser N cartes de sa main (un filtre de type au plus,
+`10.2.14.1`), défausser N cartes du dessus de son deck. Toute autre forme est un manque `moteur` « coût : … » au grain
+de la forme, et l'effet est sauté **avant** qu'un coût soit réglé : on ne paie jamais un coût pour un effet que le
+moteur ne saurait pas appliquer.
+
+<a id="qui-decide"></a>
+
+**Qui décide de payer.** Le coût d'un `[Activation : Principale]` se paie en activant (`6.5.4.1` : le joueur « peut »
+activer) — l'activation est la décision. Tout autre coût se règle quand l'effet se résout, seulement s'il est marqué
+`optional` (« You may », `8.3.1.4`) : avant la première instruction, une demande `choice` au joueur de l'effet,
+« Appliquer cet effet » (payer) ou « Ne pas activer cet effet » (refuser : l'effet n'est pas activé). Un coût qu'on ne
+peut pas payer en entier n'est pas demandé, l'effet n'est pas activé (`8.3.1.3`). **Un coût sans « You may » hors d'une
+activation est un manque** : pour `DON!! −X` et ①, le rappel imprimé dit « You may », mais un rappel « n'influence pas la
+manière de jouer » (`2.8.4.1`) et leurs définitions ne disent pas « peut » (`10.2.10.1`, `8.3.1.5`) — la question est
+nommée dans la [fiche 3.4](../../../../../docs/tasks/one-piece/E5-moteur/3.4-les-couts-d-effet-et-l-activation.md#doutes),
+et l'effet sauté tant qu'elle n'est pas tranchée.
+
+<a id="payer-un-cout"></a>
+
+**Payer** (`CostGestures`, `CostTargetSource`, `CostApplier`) passe par la boucle du tampon, sans la doubler : la
+décision de payer construit le fait qu'elle signifie (`activate_effect`, ou `respond_to_effect` « apply ») avec les
+identités que le coût fixe (« cette carte ») ; un coût qui ne choisit rien et ne paie aucune DON!! s'enregistre aussitôt.
+Sinon le tampon s'ouvre pour ce fait : d'abord les cartes à choisir — une demande `target` servie par le tampon
+(« Choisir cette cible » par choix possible, « Ne rien choisir » qui renonce), sauf si un seul choix est possible —,
+puis les DON!! à épuiser et à renvoyer — la demande `pay`. Le paiement effectué, **un** fait s'écrit, `payment.cards`
+portant les cartes dans l'ordre du coût, `payment.rest` le nombre de DON!! épuisées, `payment.return` l'origine de
+chaque DON!! renvoyée. `CostApplier` applique chaque action dans l'ordre imprimé ; une DON!! donnée renvoyée retire sa
+puissance à la carte qui la portait, à la lecture suivante (`Battle/CurrentPower`).
+
+<a id="payer-en-une-reponse"></a>
+
+**Un CPU paie en une réponse.** Pour un `DON!! −X`, le choix des DON!! renvoyées change la partie et revient au joueur
+([ADR 0065](../../../../../docs/adr/0065-mecanique-de-jeu-et-decision-de-lia-sont-decouplees-et-balisees.md)) :
+`pay_cost` est offert une fois par **répartition** des DON!! encore dues sur leurs origines (`ReturnChoices`) — deux
+DON!! d'une même origine sont interchangeables, deux d'origines différentes ne le sont pas —, une répartition qui
+laisserait moins de DON!! redressées que l'épuisement encore dû n'est pas offerte. Une politique CPU choisit parmi elles
+comme elle choisit toute chose, sans jamais recevoir `return_don`.
+
+<a id="activer"></a>
+
+**`[Activation : Principale]`** (`ActivatedEffects`, `ActivateEffectSource`, `ActivationApplier`, `6.5.4.1`,
+`8.1.3.2`) : une source de `main`, « Activer cet effet » (`activate_effect:{carte}=n`, `n` le numéro de l'effet dans le
+texte) pour chaque effet d'une carte du joueur actif en jeu — Leader, Personnage, Lieu — que le moteur sait exécuter en
+entier, dont les conditions tiennent et dont le coût peut être payé en entier. Un effet que le moteur sauterait n'est pas
+offert : il ne serait qu'un fait qui ne change rien, offert de nouveau aussitôt ; **il n'est pas invisible pour autant** :
+`UnofferedActivations` le nomme, pour un siège, avec la cause et ce qui manque, et la trace le recopie
+(`counts.unofferedActivations`). Une condition qui ne tient pas ou un coût impayable n'y figurent pas : c'est la règle
+qui refuse, pas le moteur. Le fait `activate_effect` paie le coût,
+retient l'effet s'il est `[Une fois par tour]`, et met l'effet dans la file, fenêtre `activate_main` ; il se résout même
+si son coût a défaussé sa carte.
+
+<a id="principale-evenement"></a>
+
+**Le `[Principale]` d'un Événement** (`2.7.3`) : révélé, payé, posé sur la Défausse « pour l'activer », son effet entre
+dans la file, fenêtre `main`, résolu depuis la Défausse ; son propre coût, s'il en a un, se règle à la résolution comme
+celui d'un `[Jouée]`. **Un `[Déclenchement]` à coût** de même : révélé et activé, sa carte dans aucune zone, la demande du
+coût vient avant sa première instruction ; refusé, l'effet n'est pas activé, et la carte va quand même à la Défausse
+(`10.1.5.3`, `Resolve/TriggerAftermath`).
+
+<a id="conditions-de-l-effet"></a>
+
+**Les conditions de l'effet** (`Restrictions`, `8.3.2`) : `[Votre tour]`, `[Tour adverse]`, `[DON!! xX]` (la carte
+porte au moins X DON!! données), `[Une fois par tour]`. **C'est la seule lecture des conditions d'un effet** : l'activation
+les lit à l'offre, l'exécuteur à l'ouverture d'un autre effet (une condition qui ne tient pas : non activé, avec sa
+règle), et `Effect/CurrentKeywords` pour un mot-clef porté sous condition ; une condition qu'elle ne lit pas ne tient pas.
+
+<a id="une-fois-par-tour"></a>
+
+**`[Une fois par tour]`** (`OncePerTurn`, `10.2.13`) : l'état retient, dans `resolution.activated`, un `{card, effect}`
+par effet restreint activé ce tour — par effet et par carte (`10.2.13.2`) —, écrit à l'activation, son coût payé ;
+vidé à la fin du tour (`Turn/EndPhase`) et, pour une carte, quand elle quitte le terrain (`Move/MoveCard::inGame()`,
+`10.2.13.4`). Seuls les effets restreints y sont : le reste n'a besoin d'aucune mémoire.
 
 ## Jouer une partie
 
@@ -821,7 +910,8 @@ sous `Policy/`. Les noms forment un vocabulaire fermé (`Policy/PolicyName`), qu
 ([ADR 0224](../../../../../docs/adr/0224-le-moteur-one-piece-n-enregistre-pas-un-mouvement-de-don-le-fait-enregistre-est-le-jeu-avec-son-paiement.md)) :
 c'est une règle du CONTRAT des politiques CPU, pas une préférence de l'une d'elles. L'offre qu'une politique reçoit
 est celle du moteur **sans** les gestes (`engage_don`, `disengage_don`, `return_don`, `Policy/CpuAnswers`) : pendant
-une demande `pay`, un CPU répond `pay_cost`, qui complète seul l'engagement, ou renonce. L'offre du moteur, elle, ne
+une demande `pay`, un CPU répond `pay_cost`, qui complète seul l'engagement — pour un `DON!! −X`, l'une des réponses
+par répartition ([Les coûts d'effet](#payer-en-une-reponse)) —, ou renonce. L'offre du moteur, elle, ne
 change pas, et un siège humain fera les gestes un à un ; le fait est le même. Une offre qui n'aurait plus que des
 gestes est un défaut, dit comme tel.
 
@@ -835,7 +925,8 @@ ce qui manque), `log` (l'origine et les faits)
 et `final` (l'état et, à côté, le tampon). `counts` porte les tours joués, les réponses par genre d'action, les
 **réponses sans fait** — ouvrir un paiement, y renoncer, chaque geste : ce que l'ADR 0224 garde hors de la suite des
 faits —, les faits par genre et par tour, les DON!! données, les cartes au coût non imprimé rencontrées en main
-(`Play/UnknownCosts`), les cartes à la puissance non imprimée rencontrées sur le terrain (`Battle/UnknownPowers`) et ce
+(`Play/UnknownCosts`), les cartes à la puissance non imprimée rencontrées sur le terrain (`Battle/UnknownPowers`), les
+`[Activation : Principale]` que le moteur n'offre pas (`unofferedActivations`, `Cost/UnofferedActivations`) et ce
 que sont devenus les effets ouverts (`counts.effects`, `Run/EffectCounts` : par fenêtre, les sauts par cause et par
 manque, les cartes dont un effet s'est exécuté). **Aucune horloge, aucun chemin absolu, aucune durée** : deux lancements aux mêmes entrées
 écrivent les mêmes octets ; les durées s'affichent, elles ne s'écrivent pas.
@@ -856,5 +947,6 @@ manque, les cartes dont un effet s'est exécuté). **Aucune horloge, aucun chemi
 - des parties jouées de la mise en place à la défaite, leurs causes et leurs tours : la fiche [E5/2.6](../../../../../docs/tasks/one-piece/E5-moteur/2.6-le-traitement-des-regles-et-les-deux-defaites.md#mesures) ;
 - le jalon rejoué avec la restriction provisoire, la taille d'un effet en cours : la fiche [E5/3.1](../../../../../docs/tasks/one-piece/E5-moteur/3.1-la-puissance-derivee-et-les-effets-en-cours.md#mesures) ;
 - les effets `[Jouée]` ouverts, exécutés et sautés, par cause et par manque : la fiche [E5/3.2](../../../../../docs/tasks/one-piece/E5-moteur/3.2-l-executeur-d-effets.md#mesures) ;
-- les blocages, les `[Déclenchement]` et les tours par partie avec les mots-clefs : la fiche [E5/3.3](../../../../../docs/tasks/one-piece/E5-moteur/3.3-les-mots-clefs-d-effet-des-decks.md#mesures) ;
+- les blocages, les `[Déclenchement]` et les tours par partie avec les mots-clefs : la fiche [E5/3.3](../../../../../docs/tasks/one-piece/E5-moteur/3.3-les-mots-clefs-d-effet-des-decks.md#mesures) ; ;
+- les coûts d'effet, l'activation et l'offre d'un `DON!! −X` : la fiche [E5/3.4](../../../../../docs/tasks/one-piece/E5-moteur/3.4-les-couts-d-effet-et-l-activation.md#mesures) ;
 - l'avancement du moteur : le [README de l'étape](../../../../../docs/tasks/one-piece/E5-moteur/README.md), jamais ici.

@@ -104,6 +104,7 @@ final readonly class DraftTrace
             'donsGiven' => $dons,
             'unknownCosts' => $tally->unknownCosts,
             'unknownPowers' => $tally->unknownPowers,
+            'unofferedActivations' => $tally->unoffered,
             'effects' => EffectCounts::of($tally->effects),
         ];
     }

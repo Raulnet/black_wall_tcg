@@ -6,13 +6,15 @@ namespace App\Plugin\OnePieceCardGame\Game\Resolve;
 
 use App\Plugin\OnePieceCardGame\Game\Card\CompiledEffect;
 use App\Plugin\OnePieceCardGame\Game\Card\Node;
+use App\Plugin\OnePieceCardGame\Game\Cost\CostReading;
+use App\Plugin\OnePieceCardGame\Game\Cost\Restrictions;
 use App\Plugin\OnePieceCardGame\Game\Draft;
 
 /**
  * E5-8 — BEFORE the state is touched, everything the effect names is checked to be known to this engine: the
- * artefact read (`resolved: true` at every node, no `_unparsed`), the window, its category, its restrictions, no
- * cost, no duration, each instruction — its link, its verb and the form of it, its selector, its condition. The first
- * thing missing is the gap; none, and the effect is executed in full.
+ * artefact read (`resolved: true` at every node, no `_unparsed`), the window, its category, its restrictions, its
+ * cost in a form `Cost/CostReading` pays, no duration, each instruction — its link, its verb and the form of it, its
+ * selector, its condition. The first thing missing is the gap; none, and the effect is executed in full.
  *
  * <a id="l-ordre-des-causes"></a>
  * **The order of the causes**: what the artefact did not read comes first (`ast`), then what the artefact writes but
@@ -28,8 +30,9 @@ use App\Plugin\OnePieceCardGame\Game\Draft;
 #[Draft]
 final readonly class EffectCheck
 {
-    private const array EFFECT = ['id', 'resolved', 'source', 'category', 'windows', 'restrictions', 'instructions'];
-    private const array RESTRICTIONS = ['your_turn', 'opponents_turn'];
+    private const array EFFECT = ['id', 'resolved', 'source', 'category', 'windows', 'restrictions', 'instructions',
+        'cost'];
+    private const array ACTIVATED = ['activate_main', 'main'];
 
     public function __construct(private Conditions $conditions)
     {
@@ -96,7 +99,7 @@ final readonly class EffectCheck
     {
         $id = $node->id();
         $category = $node->string('category');
-        if ('automatic' !== $category) {
+        if (!self::categoryKnown($node, $category)) {
             return Gap::engine(sprintf('effet de catégorie `%s`', $category ?? '?'), $id);
         }
         $keywords = array_map(
@@ -106,21 +109,36 @@ final readonly class EffectCheck
         if ([] !== array_diff($keywords, $trigger ? ['trigger'] : [])) {
             return Gap::engine('mot-clef d\'effet porté par l\'effet', $id);
         }
-        if (null !== $node->node('cost')) {
-            return Gap::engine('coût d\'effet', $id . '.k');
+        $cost = CostReading::gap($node);
+        if (null !== $cost) {
+            return $cost;
         }
         if (null !== $node->string('duration')) {
             return Gap::engine(sprintf('durée `%s` de l\'effet', $node->string('duration')), $id);
         }
         foreach ($node->nodes('restrictions') as $restriction) {
             $keyword = (string) $restriction->string('keyword');
-            if (!in_array($keyword, self::RESTRICTIONS, true)) {
+            if (!in_array($keyword, Restrictions::KEYWORDS, true)) {
                 return Gap::engine(sprintf('restriction `%s`', $keyword), $id);
             }
         }
         $extra = array_values(array_diff($node->filled(), [...self::EFFECT, 'effectKeywords']));
 
         return [] === $extra ? null : Gap::engine(sprintf('champ d\'effet `%s`', implode('`, `', $extra)), $id);
+    }
+
+    /**
+     * `automatic`, and `activated` in the windows of 6.5.4.1 (`[Activation : Principale]`, an Event's `[Principale]`):
+     * the `[Contre]` of an Event is fiche 3.5's.
+     */
+    private static function categoryKnown(Node $node, ?string $category): bool
+    {
+        if ('activated' !== $category) {
+            return 'automatic' === $category;
+        }
+        $windows = array_map(static fn (Node $window): ?string => $window->string('keyword'), $node->nodes('windows'));
+
+        return [] !== $windows && [] === array_diff($windows, self::ACTIVATED);
     }
 
     private function instructionsGap(CompiledEffect $effect): ?Gap

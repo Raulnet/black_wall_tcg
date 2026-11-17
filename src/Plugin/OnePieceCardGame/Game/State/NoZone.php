@@ -25,6 +25,7 @@ final class NoZone
             $resolution->current,
             $resolution->outcomes,
             [...$resolution->outside, $card],
+            $resolution->activated,
         ));
     }
 
@@ -42,6 +43,7 @@ final class NoZone
             $resolution->current,
             $resolution->outcomes,
             $outside,
+            $resolution->activated,
         ));
     }
 

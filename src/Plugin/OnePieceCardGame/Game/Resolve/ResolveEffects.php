@@ -5,7 +5,13 @@ declare(strict_types=1);
 namespace App\Plugin\OnePieceCardGame\Game\Resolve;
 
 use App\Plugin\OnePieceCardGame\Game\Card\CompiledEffect;
+use App\Plugin\OnePieceCardGame\Game\Cost\CostPlan;
+use App\Plugin\OnePieceCardGame\Game\Cost\CostReading;
+use App\Plugin\OnePieceCardGame\Game\Cost\CostStage;
+use App\Plugin\OnePieceCardGame\Game\Cost\OncePerTurn;
+use App\Plugin\OnePieceCardGame\Game\Cost\Restrictions;
 use App\Plugin\OnePieceCardGame\Game\Draft;
+use App\Plugin\OnePieceCardGame\Game\Play\PlayEffects;
 use App\Plugin\OnePieceCardGame\Game\Procedure\Procedure;
 use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
 use App\Plugin\OnePieceCardGame\Game\State\CardInstance;
@@ -32,7 +38,9 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * field, or no zone for a [Déclenchement] (10.1.5.3); then
  * EVERYTHING it names known (`EffectCheck`) and nothing in play that could alter it unevaluated (`Interference`) —
  * else it is SKIPPED, not one instruction applied, and the skip is written with its cause and what is missing; then
- * its conditions of effect (`[Votre tour]` 8.3.2.4, `[Tour adverse]` 8.3.2.5, else not activated). Then it is
+ * its conditions of effect (8.3.2, `Cost/Restrictions`, else not activated); then its cost — settled when it resolves
+ * unless the activation paid it: not payable in full, the effect is not activated (8.3.1.3); payable, the player is
+ * asked to pay or decline it (8.3.1.4, a `choice` before the first instruction, `Cost/CostStage`). Then it is
  * executed, the outcome written, and its resolution begins.
  *
  * <a id="une-instruction"></a>
@@ -50,6 +58,8 @@ final readonly class ResolveEffects implements Procedure
         private EffectCheck $check,
         private Interference $interference,
         private Conditions $conditions,
+        private CostStage $costs,
+        private CostPlan $plan,
     ) {
     }
 
@@ -83,14 +93,25 @@ final readonly class ResolveEffects implements Procedure
         }
         $queued = $queue[$index];
         [$current, $outcome] = $this->opened($state, $queued);
+        $state = StateResolution::replaced($state, $state->resolution->taking($index, $current, $outcome));
+        $executed = EffectOutcome::EXECUTED === $outcome?->status;
 
-        return StateResolution::replaced($state, $state->resolution->taking($index, $current, $outcome));
+        return $executed && CostReading::ACTIVATE_MAIN !== $queued->window
+            ? OncePerTurn::activated($state, $queued->card, $this->effects->effect($queued)->node)
+            : $state;
     }
 
-    /** @return array{0: ResolvingEffect|null, 1: EffectOutcome} */
+    /**
+     * An `[Activation : Principale]` effect was checked, its conditions read and its cost paid when it was activated
+     * (`Cost/ActivationApplier`); its card may have left the field by that cost. Any other effect is read here; one
+     * whose cost is settled when it resolves is executed or not once the player pays or declines it: no outcome yet.
+     *
+     * @return array{0: ResolvingEffect|null, 1: EffectOutcome|null}
+     */
     private function opened(GameState $state, QueuedEffect $queued): array
     {
-        if (!in_array($queued->card, self::present($state, $queued), true)) {
+        $activation = CostReading::ACTIVATE_MAIN === $queued->window;
+        if (!$activation && !self::located($state, $queued)) {
             return [null, EffectOutcome::notActivated($queued, '8.1.3.1.3')];
         }
         $effect = $this->effects->effect($queued);
@@ -99,30 +120,43 @@ final readonly class ResolveEffects implements Procedure
         if (null !== $gap) {
             return [null, EffectOutcome::skipped($queued, $gap->cause, $gap->missing, $gap->node)];
         }
-        foreach ($effect->node->nodes('restrictions') as $restriction) {
-            $yours = $queued->seat === $state->activeSeat;
-            $keyword = $restriction->string('keyword');
-            if ('your_turn' === $keyword && !$yours || 'opponents_turn' === $keyword && $yours) {
-                return [null, EffectOutcome::notActivated($queued, $yours ? '8.3.2.5' : '8.3.2.4')];
-            }
+        $rule = $activation ? null : Restrictions::failed($state, $queued->seat, $queued->card, $effect->node);
+        if (null !== $rule) {
+            return [null, EffectOutcome::notActivated($queued, $rule)];
+        }
+        $cost = $activation ? null : $effect->node->node('cost');
+        $parts = null === $cost ? [] : CostReading::parts($cost);
+        if (null === $cost || !is_array($parts)) {
+            return [new ResolvingEffect($queued), EffectOutcome::executed($queued)];
         }
 
-        return [new ResolvingEffect($queued), EffectOutcome::executed($queued)];
+        return $this->plan->payable($state, $queued->seat, $queued->card, $parts)
+            ? [new ResolvingEffect($queued), null]
+            : [null, EffectOutcome::notActivated($queued, '8.3.1.3')];
     }
 
     /**
-     * @return list<string> where the card of `$queued` must still be for its effect to activate: on the field — or, for
-     *                      a [Déclenchement], in no zone (10.1.5.3, `EffectResolution::$outside`)
+     * 8.1.3.1.3 — the card is where its window opened it: on the field; in no zone for a [Déclenchement] (10.1.5.3,
+     * `EffectResolution::$outside`); in the trash for an Event (2.7.3).
      */
-    private static function present(GameState $state, QueuedEffect $queued): array
+    private static function located(GameState $state, QueuedEffect $queued): bool
     {
         if (CompiledEffect::TRIGGER === $queued->window) {
-            return array_map(static fn (CardInstance $card): string => $card->id, $state->resolution->outside);
+            $outside = array_map(static fn (CardInstance $card): string => $card->id, $state->resolution->outside);
+
+            return in_array($queued->card, $outside, true);
         }
         $side = $state->seat($queued->seat);
+        $zones = PlayEffects::MAIN === $queued->window
+            ? [ZoneKind::Trash]
+            : [ZoneKind::Character, ZoneKind::Stage, ZoneKind::Leader];
+        foreach ($zones as $zone) {
+            if (in_array($queued->card, $side->zone($zone)->ids(), true)) {
+                return true;
+            }
+        }
 
-        return [...$side->zone(ZoneKind::Character)->ids(), ...$side->zone(ZoneKind::Stage)->ids(),
-            ...$side->zone(ZoneKind::Leader)->ids()];
+        return false;
     }
 
     private function step(GameState $state, ResolvingEffect $current): GameState
@@ -132,6 +166,9 @@ final readonly class ResolveEffects implements Procedure
             return StateResolution::replaced($state, $state->resolution->resolving(null));
         }
         $seat = $current->effect->seat;
+        if (null !== $this->costs->awaiting($state)) {
+            return $state->withPending(new PendingRequest($seat, RequestKind::Choice, [$current->effect->card]));
+        }
         $condition = $instruction->node('condition');
         if (null !== $condition && !$this->conditions->holds($state, $seat, $condition)) {
             return StateResolution::replaced($state, $state->resolution->resolving($current->blocking()));

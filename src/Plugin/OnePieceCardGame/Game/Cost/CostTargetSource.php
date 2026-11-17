@@ -1,0 +1,49 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\OnePieceCardGame\Game\Cost;
+
+use App\Plugin\OnePieceCardGame\Game\Draft;
+use App\Plugin\OnePieceCardGame\Game\LiveGame;
+use App\Plugin\OnePieceCardGame\Game\Request\ActionKind;
+use App\Plugin\OnePieceCardGame\Game\Request\LegalAction;
+use App\Plugin\OnePieceCardGame\Game\Request\LegalActionSource;
+use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
+
+/**
+ * 8.4.4, 10.2.14.1 — the `target` request of a COST while the buffer has cards due (`PaymentBuffer::request()`): the
+ * cards of the hand « trash N from your hand » takes, one « Choisir cette cible » per choice of N cards
+ * (`CostPlan::handChoices()`), and « Ne rien choisir » — choosing none is not paying (8.3.1.3): the buffer empties.
+ * It reads the buffer; the `target` of an effect resolving is `Resolve/TargetSource`'s, and neither offers while the
+ * other's request is served.
+ */
+#[Draft]
+final readonly class CostTargetSource implements LegalActionSource
+{
+    public function __construct(
+        private CostStage $stage,
+        private CostPlan $plan,
+    ) {
+    }
+
+    public function answers(): RequestKind
+    {
+        return RequestKind::Target;
+    }
+
+    public function actions(LiveGame $game): array
+    {
+        $for = $game->buffer->for;
+        if (null === $for || 0 === $game->buffer->cardsDue) {
+            return [];
+        }
+        $parts = $this->stage->subject($game->state, $for)['parts'];
+        $actions = [new LegalAction(ActionKind::ChooseNothing)];
+        foreach ($this->plan->handChoices($game->state, $for->seat, $parts) ?? [] as $ids) {
+            $actions[] = new LegalAction(ActionKind::ChooseTarget, $ids);
+        }
+
+        return $actions;
+    }
+}

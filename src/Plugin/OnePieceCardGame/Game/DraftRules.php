@@ -26,6 +26,14 @@ use App\Plugin\OnePieceCardGame\Game\Battle\UnknownPowers;
 use App\Plugin\OnePieceCardGame\Game\Card\ArtefactFiles;
 use App\Plugin\OnePieceCardGame\Game\Card\CompiledTexts;
 use App\Plugin\OnePieceCardGame\Game\Card\PrintedCards;
+use App\Plugin\OnePieceCardGame\Game\Cost\ActivatedEffects;
+use App\Plugin\OnePieceCardGame\Game\Cost\ActivateEffectSource;
+use App\Plugin\OnePieceCardGame\Game\Cost\ActivationApplier;
+use App\Plugin\OnePieceCardGame\Game\Cost\CostApplier;
+use App\Plugin\OnePieceCardGame\Game\Cost\CostGestures;
+use App\Plugin\OnePieceCardGame\Game\Cost\CostPlan;
+use App\Plugin\OnePieceCardGame\Game\Cost\CostStage;
+use App\Plugin\OnePieceCardGame\Game\Cost\CostTargetSource;
 use App\Plugin\OnePieceCardGame\Game\Effect\CurrentKeywords;
 use App\Plugin\OnePieceCardGame\Game\End\ConcessionApplier;
 use App\Plugin\OnePieceCardGame\Game\End\RuleProcessing;
@@ -41,6 +49,7 @@ use App\Plugin\OnePieceCardGame\Game\Play\PlayApplier;
 use App\Plugin\OnePieceCardGame\Game\Play\PlayCardSource;
 use App\Plugin\OnePieceCardGame\Game\Play\PlayEffects;
 use App\Plugin\OnePieceCardGame\Game\Procedure\Advance;
+use App\Plugin\OnePieceCardGame\Game\Request\LegalActionSource;
 use App\Plugin\OnePieceCardGame\Game\Request\LegalActionSources;
 use App\Plugin\OnePieceCardGame\Game\Resolve\ChoiceSource;
 use App\Plugin\OnePieceCardGame\Game\Resolve\Conditions;
@@ -78,7 +87,9 @@ use App\Plugin\OnePieceCardGame\Game\Turn\TurnEffects;
  * processing and its two defeats (9.1, 9.2.1), run by `Advance` before every step; conceding (1.2.3); the effect
  * executor (8.6, fiche 3.2): the `[Jouée]` window, three verbs, and every other effect skipped with its cause; the
  * effect keywords of the decks (10.1, fiche 3.3): [Bloqueur], [Initiative], [Déclenchement], [Exil], [Imblocable],
- * [Double attaque] and [Initiative : Personnage].
+ * [Double attaque] and [Initiative : Personnage]; the
+ * costs of effects and the activation (8.3, 6.5.4, fiche 3.4): `[Activation : Principale]`, an Event's `[Principale]`,
+ * the cost of an `[Jouée]`, paid through the buffer.
  */
 #[Draft]
 final class DraftRules
@@ -94,6 +105,11 @@ final class DraftRules
         $choices = new DefenderChoices($keywords, $unknown, $texts);
         $rights = new AttackRights($unknown, $keywords);
         $resolving = new ResolvingEffects($texts);
+        $plan = new CostPlan($cards);
+        $stage = new CostStage($resolving);
+        $costs = new CostApplier($plan);
+        $check = new EffectCheck($conditions = new Conditions($cards));
+        $activated = new ActivatedEffects($texts, $check, new Interference($texts), $plan);
 
         return new Referee(
             new ComposedFactApplier(
@@ -103,23 +119,17 @@ final class DraftRules
                 new PlayApplier($playable, $cost, new PlayEffects($texts)),
                 new BattleApplier($rights),
                 new ConcessionApplier(),
-                new EffectAnswerApplier($resolving),
+                new EffectAnswerApplier($resolving, $stage, $costs),
+                new ActivationApplier($activated, $costs),
                 new BlockApplier($choices, $battle),
                 new TriggerApplier($texts),
             ),
             new Advance(new RuleProcessing(), [
-                new ShuffleAndDesignate(),
-                new OpeningHands(),
-                new LifeAndFirstTurn($cards),
-                self::executor($cards, $texts, $resolving),
+                new ShuffleAndDesignate(), new OpeningHands(), new LifeAndFirstTurn($cards),
+                new ResolveEffects($resolving, $check, new Interference($texts), $conditions, $stage, $plan),
                 new TriggerAftermath(),
-                new RefreshPhase($effects),
-                new DrawPhase(),
-                new DonPhase($effects),
-                new MainRequest(),
-                new AttackStep($battle),
-                new BlockStep($choices),
-                new CounterStep($choices),
+                new RefreshPhase($effects), new DrawPhase(), new DonPhase($effects), new MainRequest(),
+                new AttackStep($battle), new BlockStep($choices), new CounterStep($choices),
                 new DamageStep(new CurrentPower($cards), new LeaderDamage($choices), $keywords),
                 new EndOfBattle($battle),
                 new EndPhase($effects),
@@ -129,20 +139,20 @@ final class DraftRules
                 new PlayCardSource($playable, $cost), new PaySource(), new DiscardCharacterSource(),
                 new DeclareAttackSource($rights), new AttackTargetSource($rights),
                 new TargetSource($resolving), new ChoiceSource(), new BlockSource($choices), new TriggerSource(),
+                ...self::costSources($activated, $stage, $plan),
             ]),
-            new PaymentGestures($cost),
+            new PaymentGestures($cost, new CostGestures($stage, $plan)),
         );
     }
 
-    /** 8.6 — the effect executor (fiche 3.2), one imposed step among the others: it applies when an effect waits. */
-    private static function executor(
-        PrintedCards $cards,
-        CompiledTexts $texts,
-        ResolvingEffects $resolving,
-    ): ResolveEffects {
-        $conditions = new Conditions($cards);
-
-        return new ResolveEffects($resolving, new EffectCheck($conditions), new Interference($texts), $conditions);
+    /**
+     * 6.5.4.1, 8.4.4 — the two sources of fiche 3.4: activating an effect, and choosing the cards a cost takes.
+     *
+     * @return list<LegalActionSource>
+     */
+    private static function costSources(ActivatedEffects $activated, CostStage $stage, CostPlan $plan): array
+    {
+        return [new ActivateEffectSource($activated), new CostTargetSource($stage, $plan)];
     }
 
     /**

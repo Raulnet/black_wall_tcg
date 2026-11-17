@@ -47,9 +47,10 @@ final readonly class LiveGame
         return new self($rules->apply($this->state, $fact), $this->buffer, $this->log->append($fact));
     }
 
-    public function openPayment(Fact $for, int $dueRest, int $dueReturn = 0): self
+    /** @param list<string> $about */
+    public function openPayment(Fact $for, int $dueRest, int $dueReturn = 0, int $cardsDue = 0, array $about = []): self
     {
-        return $this->withBuffer($this->buffer->open($for, $dueRest, $dueReturn));
+        return $this->withBuffer($this->buffer->open($for, $dueRest, $dueReturn, $cardsDue, $about));
     }
 
     public function engage(string $donId, PaymentMode $mode): self

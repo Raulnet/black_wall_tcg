@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\OnePieceCardGame\Game\Play;
 
+use App\Plugin\OnePieceCardGame\Game\Cost\CostGestures;
 use App\Plugin\OnePieceCardGame\Game\Draft;
 use App\Plugin\OnePieceCardGame\Game\Fact\FactApplier;
 use App\Plugin\OnePieceCardGame\Game\Fact\PaymentMode;
@@ -25,16 +26,22 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *   null, and its fact is recorded at once, `payment.rest = 0`.
  * - **`engage_don`**, **`disengage_don`** change the buffer only; **`decline_play`** empties it (no fact, `main`
  *   again).
- * - **`pay_cost`** engages the DON!! still owed (the first active ones in identity order, `PaySource::free()`) and
- *   makes the payment (`LiveGame::pay()`): the buffer empties and its ONE fact is recorded, with `payment.rest = n`.
+ * - **`pay_cost`** engages the DON!! it designates to return (a distribution of a `DON!! −X`, `Cost/ReturnChoices`),
+ *   then the DON!! still owed to rest (the first active ones in identity order, `PaySource::free()`), and makes the
+ *   payment (`LiveGame::pay()`): the buffer empties and its ONE fact is recorded, with `payment.rest = n` and the
+ *   origin of each DON!! returned.
+ * - the answers about an effect's COST (`activate_effect`, `apply_effect` to a cost, the buffer's `target`,
+ *   `return_don`, `decline_cost`) are `Cost/CostGestures`'.
  *
  * Every other answer is a fact: null.
  */
 #[Draft]
 final readonly class PaymentGestures
 {
-    public function __construct(private CurrentCost $cost)
-    {
+    public function __construct(
+        private CurrentCost $cost,
+        private CostGestures $costs,
+    ) {
     }
 
     public function answer(LiveGame $game, int $seat, LegalAction $action, FactApplier $rules): ?LiveGame
@@ -44,8 +51,8 @@ final readonly class PaymentGestures
             ActionKind::EngageDon => $game->engage(self::only($action), PaymentMode::Rest),
             ActionKind::DisengageDon => $game->disengage(self::only($action)),
             ActionKind::DeclinePlay => $game->abandonPayment(),
-            ActionKind::PayCost => self::pay($game, $rules),
-            default => null,
+            ActionKind::PayCost => self::pay($game, $action, $rules),
+            default => $this->costs->answer($game, $seat, $action, $rules),
         };
     }
 
@@ -61,8 +68,11 @@ final readonly class PaymentGestures
         return 0 === $cost ? null : $game->openPayment(ActionFact::of($seat, $action), $cost);
     }
 
-    private static function pay(LiveGame $game, FactApplier $rules): LiveGame
+    private static function pay(LiveGame $game, LegalAction $action, FactApplier $rules): LiveGame
     {
+        foreach ($action->designates as $donId) {
+            $game = $game->engage($donId, PaymentMode::Return);
+        }
         $owed = $game->buffer->dueRest - count($game->buffer->resting);
         foreach (array_slice(PaySource::free($game, $game->buffer), 0, $owed) as $donId) {
             $game = $game->engage($donId, PaymentMode::Rest);

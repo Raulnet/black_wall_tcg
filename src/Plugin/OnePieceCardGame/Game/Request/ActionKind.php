@@ -18,8 +18,9 @@ use App\Plugin\OnePieceCardGame\Game\State\CitesRule;
  * <a id="provisoire"></a>
  * **The rule fiches settle the grain** of the answers they produce (2.1 → 3.6): a case may be split or added there,
  * never renamed into a neutral word. The `pay` answers of a card played are settled by fiche 2.3: `engage_don`,
- * `disengage_don`, `pay_cost` (which also completes what is still owed) and `decline_play`; `return_don` (`DON!! −X`)
- * and `decline_cost` (an optional cost, 8.3.1.4) wait for fiche 3.4.
+ * `disengage_don`, `pay_cost` (which also completes what is still owed) and `decline_play`; those of an effect's cost
+ * by fiche 3.4: `return_don` (`DON!! −X`, 8.3.1.6), `pay_cost` once per distribution of the DON!! still owed to return,
+ * and `decline_cost` (8.3.1.4, the payment abandoned).
  *
  * The label is in French, the reference locale of the rulebook (ADR 0180).
  */

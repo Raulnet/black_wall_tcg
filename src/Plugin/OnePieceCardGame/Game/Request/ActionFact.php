@@ -19,7 +19,8 @@ use App\Plugin\OnePieceCardGame\Game\Fact\FactKind;
  *
  * A rule fiche that offers a new answer adds its line here; an answer no line translates yet THROWS, naming it — the
  * same stance as an applier no rule writes. A gesture of the payment buffer (`engage_don`, `disengage_don`,
- * `pay_cost`, `decline_play`) will never have a line: it is not a fact (ADR 0224, `Play/PaymentGestures`).
+ * `return_don`, `pay_cost`, `decline_play`, `decline_cost`) will never have a line: it is not a fact (ADR 0224,
+ * `Play/PaymentGestures`). `activate_effect` names its effect by the action's value (`=1` → `t1`, fiche 3.4).
  */
 #[Draft]
 final class ActionFact
@@ -34,6 +35,7 @@ final class ActionFact
             ActionKind::EndMainPhase => [FactKind::EndMainPhase, null],
             ActionKind::GiveDon => [FactKind::GiveDon, null],
             ActionKind::PlayCard => [FactKind::PlayCard, null],
+            ActionKind::ActivateEffect => [FactKind::ActivateEffect, sprintf('t%d', $action->value)],
             ActionKind::DiscardCharacter => [FactKind::DiscardCharacter, null],
             ActionKind::DeclareAttack => [FactKind::DeclareAttack, null],
             ActionKind::AttackTarget => [FactKind::ChooseAttackTarget, null],

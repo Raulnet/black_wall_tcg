@@ -1,0 +1,52 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\OnePieceCardGame\Game\Cost;
+
+use App\Plugin\OnePieceCardGame\Game\Card\Node;
+use App\Plugin\OnePieceCardGame\Game\Draft;
+use App\Plugin\OnePieceCardGame\Game\State\GameState;
+
+/**
+ * 8.3.2 — the conditions of an effect (`Effect.restrictions`), all of which must hold (8.3.2.1), read on the state at
+ * the moment the effect would activate. `failed()` names the first rule that does not hold, or null.
+ *
+ * <a id="les-conditions"></a>
+ * - `your_turn` (8.3.2.4, 10.2.11.1) — the turn of the effect's player; `opponents_turn` (8.3.2.5, 10.2.12.1) — the
+ *   other's;
+ * - `don_x` (8.3.2.3, 10.2.9.1) — the card carries at least X given DON!!;
+ * - `once_per_turn` (10.2.13.3) — not yet activated this turn by this card (`OncePerTurn`).
+ *
+ * **The one reading of the conditions of an effect**: the executor (an automatic effect when it opens), the activation
+ * (`ActivatedEffects`) and the keywords a card carries (`Effect/CurrentKeywords`) all ask here. Any other keyword is
+ * a gap of `Resolve/EffectCheck` before an effect is executed; read here, it does not hold (`8.3.2`), so a keyword
+ * carried under a condition nobody reads stays off, never on.
+ */
+#[Draft]
+final class Restrictions
+{
+    public const array KEYWORDS = ['your_turn', 'opponents_turn', 'don_x', 'once_per_turn'];
+
+    public static function failed(GameState $state, int $seat, string $cardId, Node $effect): ?string
+    {
+        $yours = $seat === $state->activeSeat;
+        $theirs = null !== $state->activeSeat && !$yours;
+        foreach ($effect->nodes('restrictions') as $restriction) {
+            $rule = match ($restriction->string('keyword')) {
+                'your_turn' => $yours ? null : '8.3.2.4',
+                'opponents_turn' => $theirs ? null : '8.3.2.5',
+                'don_x' => count($state->seat($seat)->donsGivenTo($cardId)) >= (int) $restriction->int('value')
+                    ? null
+                    : '8.3.2.3',
+                'once_per_turn' => OncePerTurn::used($state, $cardId, (string) $effect->id()) ? '10.2.13.3' : null,
+                default => '8.3.2',
+            };
+            if (null !== $rule) {
+                return $rule;
+            }
+        }
+
+        return null;
+    }
+}

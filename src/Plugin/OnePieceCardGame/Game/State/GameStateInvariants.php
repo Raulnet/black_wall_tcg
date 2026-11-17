@@ -96,6 +96,14 @@ final class GameStateInvariants
                 }
             }
         }
+        foreach ($state->resolution->activated as $entry) {
+            $side = $state->seat('s1' === substr($entry['card'], 0, 2) ? 1 : 0);
+            $field = [...$side->zone(ZoneKind::Leader)->ids(), ...$side->zone(ZoneKind::Character)->ids(),
+                ...$side->zone(ZoneKind::Stage)->ids()];
+            if (!in_array($entry['card'], $field, true)) {
+                $violations[] = sprintf('%s is remembered as activated off the field (10.2.13.4).', $entry['card']);
+            }
+        }
         $pending = $state->pending;
         $asks = null !== $pending && in_array($pending->kind, [RequestKind::Target, RequestKind::Choice], true);
         if ($asks && (null === $current || $current->effect->seat !== $pending->seat)) {

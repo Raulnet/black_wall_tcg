@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\OnePieceCardGame\Game\Play;
 
+use App\Plugin\OnePieceCardGame\Game\Cost\ReturnChoices;
 use App\Plugin\OnePieceCardGame\Game\Draft;
 use App\Plugin\OnePieceCardGame\Game\Fact\FactKind;
 use App\Plugin\OnePieceCardGame\Game\LiveGame;
@@ -29,7 +30,13 @@ use App\Plugin\OnePieceCardGame\Game\State\DonState;
  *   with nothing engaged it is the whole payment at once — the gesture-free path a CPU seat or a test takes. Which
  *   DON!! complete it changes nothing: the fact records a NUMBER (3.9.2);
  * - **`decline_play:{card}`** « Ne pas jouer cette carte » — the buffer is emptied, no fact, the `main` request is
- *   back.
+ *   back;
+ * - **`return_don:{don}`** « Renvoyer cette DON!! » (8.3.1.6, 10.2.10.1) — each DON!! of the paying seat's field not
+ *   yet engaged — cost area, active or rested, or given —, while fewer than the `DON!! −X` are;
+ * - **`pay_cost:{dons}`** — when DON!! are still owed to return, one `pay_cost` per DISTRIBUTION of them over their
+ *   origins (`Cost/ReturnChoices`): the one-answer path of a `DON!! −X`, which a CPU seat takes, the choice its own;
+ * - **`decline_cost`** « Ne pas payer ce coût » (8.3.1.4) — the payment of an effect's cost abandoned: the buffer is
+ *   emptied, no fact.
  *
  * None of them is a fact: they change only what `LiveGame::served()` gives both seats (`PaymentGestures`).
  */
@@ -55,18 +62,42 @@ final readonly class PaySource implements LegalActionSource
                 $actions[] = new LegalAction(ActionKind::EngageDon, [$donId]);
             }
         }
-        foreach ($buffer->resting as $donId) {
+        if (count($buffer->returning) < $buffer->dueReturn) {
+            foreach (ReturnChoices::returnable($game) as $don) {
+                $actions[] = new LegalAction(ActionKind::ReturnDon, [$don->id]);
+            }
+        }
+        foreach ([...$buffer->resting, ...$buffer->returning] as $donId) {
             $actions[] = new LegalAction(ActionKind::DisengageDon, [$donId]);
         }
-        $owed = $buffer->dueRest - count($buffer->resting);
-        if (count($free) >= $owed && count($buffer->returning) === $buffer->dueReturn) {
-            $actions[] = new LegalAction(ActionKind::PayCost);
-        }
-        if (FactKind::PlayCard === $for->kind) {
-            $actions[] = new LegalAction(ActionKind::DeclinePlay, $for->cards);
-        }
+        array_push($actions, ...self::payments($game, $free));
+        $actions[] = FactKind::PlayCard === $for->kind
+            ? new LegalAction(ActionKind::DeclinePlay, $for->cards)
+            : new LegalAction(ActionKind::DeclineCost);
 
         return $actions;
+    }
+
+    /**
+     * `pay_cost` once when no DON!! is still owed to return, else once per distribution of them (`ReturnChoices`).
+     *
+     * @param list<string> $free
+     *
+     * @return list<LegalAction>
+     */
+    private static function payments(LiveGame $game, array $free): array
+    {
+        $buffer = $game->buffer;
+        if (count($buffer->returning) === $buffer->dueReturn) {
+            $covered = count($free) >= $buffer->dueRest - count($buffer->resting);
+
+            return $covered ? [new LegalAction(ActionKind::PayCost)] : [];
+        }
+
+        return array_map(
+            static fn (array $ids): LegalAction => new LegalAction(ActionKind::PayCost, $ids),
+            ReturnChoices::of($game),
+        );
     }
 
     /**

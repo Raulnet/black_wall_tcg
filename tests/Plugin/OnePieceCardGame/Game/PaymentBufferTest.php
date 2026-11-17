@@ -134,7 +134,8 @@ final class PaymentBufferTest extends TestCase
         $card = PayingStates::handCard($state);
 
         self::assertSame(
-            ['for' => null, 'due' => ['rest' => 0, 'return' => 0], 'engaged' => ['rest' => [], 'return' => []]],
+            ['for' => null, 'due' => ['rest' => 0, 'return' => 0, 'cards' => 0],
+                'engaged' => ['rest' => [], 'return' => []]],
             (new PaymentBuffer())->toArray(),
         );
         self::assertSame([
@@ -144,7 +145,7 @@ final class PaymentBufferTest extends TestCase
                 'cards' => [$card],
                 'payment' => ['rest' => 0, 'return' => [], 'cards' => []],
             ],
-            'due' => ['rest' => 3, 'return' => 0],
+            'due' => ['rest' => 3, 'return' => 0, 'cards' => 0],
             'engaged' => ['rest' => ['s0-d04'], 'return' => []],
         ], $this->open($state, 3)->engage($state, 's0-d04', PaymentMode::Rest)->toArray());
     }

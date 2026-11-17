@@ -7,6 +7,7 @@ namespace App\Plugin\OnePieceCardGame\Game\Effect;
 use App\Plugin\OnePieceCardGame\Game\Card\CompiledEffect;
 use App\Plugin\OnePieceCardGame\Game\Card\CompiledTexts;
 use App\Plugin\OnePieceCardGame\Game\Card\Node;
+use App\Plugin\OnePieceCardGame\Game\Cost\Restrictions;
 use App\Plugin\OnePieceCardGame\Game\Draft;
 use App\Plugin\OnePieceCardGame\Game\State\CardInstance;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
@@ -24,8 +25,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *   (`resolved`), with no condition and no instruction, valid while its card is in its Leader or Character area —
  *   permanent effects are valid on the field (8.1.3.3.3 makes « selon les règles » the exception) — and while each of
  *   its restrictions holds: `[Votre tour]` (10.2.11.1), `[Tour adverse]` (10.2.12.1), `[DON!! xX]` — X DON!! or more
- *   given to the card (10.2.9.1). A restriction this class does not read keeps the keyword off, never on: none of the
- *   decks carries one;
+ *   given to the card (10.2.9.1) — read by `Cost/Restrictions`, the one reading of the conditions of an effect. A
+ *   restriction it does not read keeps the keyword off, never on: none of the decks carries one;
  * - **granted** — an effect in progress whose modification is the keyword (`ModifiedValue::Keyword`, « gains [Rush]
  *   during this turn »), with its duration and its end when the card leaves its area (3.1.6), like any other.
  *
@@ -81,20 +82,9 @@ final readonly class CurrentKeywords
         return false;
     }
 
+    /** The conditions of the effect, by THE one reading of them (`Cost/Restrictions`). */
     private function valid(GameState $state, int $seat, CardInstance $card, Node $effect): bool
     {
-        foreach ($effect->nodes('restrictions') as $restriction) {
-            $holds = match ($restriction->string('keyword')) {
-                'your_turn' => $state->activeSeat === $seat,
-                'opponents_turn' => null !== $state->activeSeat && $state->activeSeat !== $seat,
-                'don_x' => count($state->seat($seat)->donsGivenTo($card->id)) >= (int) $restriction->int('value'),
-                default => false,
-            };
-            if (!$holds) {
-                return false;
-            }
-        }
-
-        return true;
+        return null === Restrictions::failed($state, $seat, $card->id, $effect);
     }
 }

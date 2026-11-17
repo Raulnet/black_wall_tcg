@@ -1,0 +1,212 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\OnePieceCardGame\Game\Cost;
+
+use App\Plugin\OnePieceCardGame\Game\Card\Node;
+use App\Plugin\OnePieceCardGame\Game\Draft;
+use App\Plugin\OnePieceCardGame\Game\Resolve\Gap;
+
+/**
+ * 8.3.1 — the activation cost of an effect (`Effect.cost`) read into the actions this engine pays (`CostPart`), in
+ * printed order (8.3.1.1); any other form is a gap named « coût : … » at the grain of the form, and the effect is
+ * skipped BEFORE anything is paid — a cost is never paid for an effect the engine could not apply.
+ *
+ * <a id="facultatif"></a>
+ * **Who decides to pay.** An `[Activation : Principale]` cost is paid by activating (6.5.4.1: the player « peut »
+ * activer): the activation is the decision. Any other cost is settled when the effect resolves, and only a cost the
+ * artefact marks `optional` (« You may », 8.3.1.4) is read: the player pays or declines. A cost with no « You may »
+ * there is a gap, of two kinds:
+ * - `DON!! −X` and the symbol ①: their printed reminder says « You may », but a reminder « n'influence pas la manière
+ *   de jouer » (2.8.4.1), and their definitions say « nécessitant que vous choisissiez » (10.2.10.1) and « doit
+ *   choisir » (8.3.1.5), with no « peut ». Read literally, the cost is mandatory; the fiche read it optional. The two
+ *   readings make the engine do different things, so the effect is skipped and the question is named;
+ * - any other mandatory cost: no card of the decks prints one outside an activation.
+ */
+#[Draft]
+final class CostReading
+{
+    public const string ACTIVATE_MAIN = 'activate_main';
+
+    private const array INSTRUCTION = ['id', 'resolved', 'source', 'link', 'verb', 'target', 'from'];
+    private const array SELECTOR = ['id', 'resolved', 'source', 'quantity', 'owner', 'categories', 'filters'];
+
+    /** The gap of the effect's cost, or null when it has none or when every action is one this engine pays. */
+    public static function gap(Node $effect): ?Gap
+    {
+        $cost = $effect->node('cost');
+        if (null === $cost) {
+            return null;
+        }
+        $parts = self::parts($cost);
+        if ($parts instanceof Gap) {
+            return $parts;
+        }
+        if (self::paidByActivation($effect) || true === ($cost->data['optional'] ?? false)) {
+            return null;
+        }
+        $don = array_filter($parts, static fn (CostPart $part): bool => $part->isDon());
+
+        $missing = [] === $don
+            ? 'coût : coût obligatoire hors d\'une activation'
+            : 'coût : `DON!! −X` ou ① sans « You may » hors d\'une activation, facultatif ou non (2.8.4.1, 10.2.10.1)';
+
+        return Gap::engine($missing, $cost->id());
+    }
+
+    /** Whether the cost is paid by activating the effect (6.5.4.1) rather than when it resolves. */
+    public static function paidByActivation(Node $effect): bool
+    {
+        return in_array(self::ACTIVATE_MAIN, self::windows($effect), true);
+    }
+
+    /** @return list<CostPart>|Gap the actions in printed order, or the first one this engine does not pay */
+    public static function parts(Node $cost): array|Gap
+    {
+        $parts = [];
+        foreach ($cost->nodes('actions') as $action) {
+            $part = self::part($action, $cost->id());
+            if ($part instanceof Gap) {
+                return $part;
+            }
+            $parts[] = $part;
+        }
+        $hand = array_filter($parts, static fn (CostPart $part): bool => CostPart::TRASH_HAND === $part->kind);
+        if ([] === $parts || count($hand) > 1) {
+            return Gap::engine([] === $parts ? 'coût : sans action' : 'coût : deux défausses de la main', $cost->id());
+        }
+
+        return $parts;
+    }
+
+    private static function part(Node $action, ?string $costId): CostPart|Gap
+    {
+        $value = $action->int('value');
+        $symbol = $action->string('symbol') ?? $action->string('keyword');
+        if (null !== $symbol) {
+            return match (true) {
+                null === $value || $value < 1 => Gap::engine('coût : symbole sans valeur', $costId),
+                'don_rest_symbol' === $symbol => new CostPart(CostPart::REST_DON, $value),
+                'don_minus_x' === $symbol => new CostPart(CostPart::RETURN_DON, $value),
+                default => Gap::engine(sprintf('coût : symbole `%s`', $symbol), $costId),
+            };
+        }
+        $instruction = $action->node('instruction')
+            ?? throw new \UnexpectedValueException('A cost action is a symbol or an instruction.');
+
+        return self::instruction($instruction);
+    }
+
+    private static function instruction(Node $instruction): CostPart|Gap
+    {
+        $id = $instruction->id();
+        $verb = $instruction->string('verb') ?? '?';
+        $extra = array_values(array_diff($instruction->filled(), self::INSTRUCTION));
+        $target = $instruction->node('target');
+        if ([] !== $extra || null === $target) {
+            return Gap::engine(sprintf('coût : `%s` avec `%s`', $verb, implode('`, `', $extra ?: ['sans cible'])), $id);
+        }
+        $extra = array_values(array_diff($target->filled(), self::SELECTOR));
+        if ([] !== $extra) {
+            return Gap::engine(sprintf('coût : `%s` d\'un sélecteur de `%s`', implode('`, `', $extra), $verb), $id);
+        }
+        $part = match ($verb) {
+            'rest' => self::rest($instruction, $target),
+            'trash' => self::trash($instruction, $target),
+            default => null,
+        };
+
+        return $part ?? Gap::engine(sprintf('coût : `%s` %s', $verb, self::described($instruction, $target)), $id);
+    }
+
+    private static function rest(Node $instruction, Node $target): ?CostPart
+    {
+        if (null !== $instruction->node('from') || [] !== $target->nodes('filters')) {
+            return null;
+        }
+        if ('this' === $target->string('owner') && null === $target->node('quantity')) {
+            return new CostPart(CostPart::REST_THIS);
+        }
+        $count = self::exactly($target);
+
+        return null !== $count && 'your' === $target->string('owner') && ['don_card'] === $target->strings('categories')
+            ? new CostPart(CostPart::REST_DON, $count)
+            : null;
+    }
+
+    private static function trash(Node $instruction, Node $target): ?CostPart
+    {
+        $from = $instruction->node('from');
+        if ('this' === $target->string('owner')) {
+            return null === $from && null === $target->node('quantity') && [] === $target->nodes('filters')
+                ? new CostPart(CostPart::TRASH_THIS)
+                : null;
+        }
+        $count = self::exactly($target);
+        if (null === $count || null !== $target->string('owner') || ['card'] !== $target->strings('categories')
+            || 'your' !== $from?->string('owner')) {
+            return null;
+        }
+        $types = self::types($target);
+        $zone = $from->string('zone');
+        $position = $from->string('position');
+
+        return match (true) {
+            'hand_zone' === $zone && null === $position && null !== $types
+                => new CostPart(CostPart::TRASH_HAND, $count, $types),
+            'deck_zone' === $zone && 'top' === $position && [] === $types
+                => new CostPart(CostPart::TRASH_DECK, $count),
+            default => null,
+        };
+    }
+
+    private static function exactly(Node $target): ?int
+    {
+        $quantity = $target->node('quantity');
+        $plain = null !== $quantity
+            && [] === array_diff($quantity->filled(), ['quantity', 'value', 'resolved', 'source']);
+        $value = $quantity?->int('value');
+
+        return $plain && 'exactly_n' === $quantity->string('quantity') && null !== $value && $value > 0 ? $value : null;
+    }
+
+    /** @return list<string>|null the English types each filter asks for; null for any other filter */
+    private static function types(Node $target): ?array
+    {
+        $types = [];
+        foreach ($target->nodes('filters') as $filter) {
+            $value = $filter->node('value');
+            $plain = 'type' === $filter->string('filter') && null === $filter->string('comparator')
+                && true !== ($filter->data['negated'] ?? false) && 'type' === $value?->string('reference');
+            $text = $value?->string('text');
+            if (!$plain || null === $text) {
+                return null;
+            }
+            $types[] = $text;
+        }
+
+        return $types;
+    }
+
+    private static function described(Node $instruction, Node $target): string
+    {
+        $filters = array_map(static fn (Node $f): string => (string) $f->string('filter'), $target->nodes('filters'));
+
+        return sprintf(
+            '%s depuis `%s`%s',
+            implode('|', $target->strings('categories')) ?: ($target->string('owner') ?? '?'),
+            $instruction->node('from')?->string('zone') ?? '—',
+            [] === $filters ? '' : sprintf(' filtré `%s`', implode('`, `', $filters)),
+        );
+    }
+
+    /** @return list<string> */
+    private static function windows(Node $effect): array
+    {
+        return array_values(array_filter(array_map(
+            static fn (Node $window): ?string => $window->string('keyword'),
+            $effect->nodes('windows'),
+        )));
+    }
+}

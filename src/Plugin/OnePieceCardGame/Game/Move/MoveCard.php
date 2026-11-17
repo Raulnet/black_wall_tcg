@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\OnePieceCardGame\Game\Move;
 
+use App\Plugin\OnePieceCardGame\Game\Cost\OncePerTurn;
 use App\Plugin\OnePieceCardGame\Game\Draft;
 use App\Plugin\OnePieceCardGame\Game\State\CardInstance;
 use App\Plugin\OnePieceCardGame\Game\State\CardZone;
@@ -29,7 +30,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *   carte dans une nouvelle zone », and « les effets appliqués à la carte dans sa zone d'origine ne sont pas
  *   transférés avec elle » (3.1.6): the effects in progress on it no longer apply to it (`ActiveEffects::leaving()`).
  *   Its identity is kept, so 3.1.6 is written HERE, at the move, never read from the id. Every rule that makes a card
- *   leave one of those two areas moves it through `inGame()`.
+ *   leave one of those two areas moves it through `inGame()`, which also forgets its `[Une fois par tour]` effects
+ *   activated this turn (10.2.13.4, `Cost/OncePerTurn`).
  *
  * A card that is not in the zone named THROWS: this class moves, the rule that calls it has judged.
  */
@@ -44,7 +46,7 @@ final class MoveCard
             return $state;
         }
 
-        return StateEffects::replaced($state, $state->effects->leaving($cardId));
+        return OncePerTurn::leaving(StateEffects::replaced($state, $state->effects->leaving($cardId)), $cardId);
     }
 
     public static function to(SeatState $seat, string $cardId, ZoneKind $from, ZoneKind $to, int $turn): SeatState

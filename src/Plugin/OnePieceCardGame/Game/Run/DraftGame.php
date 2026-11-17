@@ -8,6 +8,9 @@ use App\Plugin\OnePieceCardGame\Game\Battle\PrintedPower;
 use App\Plugin\OnePieceCardGame\Game\Battle\UnknownPowers;
 use App\Plugin\OnePieceCardGame\Game\Card\CompiledTexts;
 use App\Plugin\OnePieceCardGame\Game\Card\PrintedCards;
+use App\Plugin\OnePieceCardGame\Game\Cost\ActivatedEffects;
+use App\Plugin\OnePieceCardGame\Game\Cost\CostPlan;
+use App\Plugin\OnePieceCardGame\Game\Cost\UnofferedActivations;
 use App\Plugin\OnePieceCardGame\Game\Draft;
 use App\Plugin\OnePieceCardGame\Game\DraftRules;
 use App\Plugin\OnePieceCardGame\Game\LiveGame;
@@ -19,6 +22,9 @@ use App\Plugin\OnePieceCardGame\Game\Policy\PolicyChance;
 use App\Plugin\OnePieceCardGame\Game\Policy\SeatPolicy;
 use App\Plugin\OnePieceCardGame\Game\Referee;
 use App\Plugin\OnePieceCardGame\Game\Request\Offer;
+use App\Plugin\OnePieceCardGame\Game\Resolve\Conditions;
+use App\Plugin\OnePieceCardGame\Game\Resolve\EffectCheck;
+use App\Plugin\OnePieceCardGame\Game\Resolve\Interference;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 
 /**
@@ -43,6 +49,7 @@ final readonly class DraftGame
         private Referee $referee,
         private UnknownCosts $unknownCosts,
         private UnknownPowers $unknownPowers,
+        private ?UnofferedActivations $activations = null,
     ) {
     }
 
@@ -52,6 +59,12 @@ final readonly class DraftGame
             DraftRules::referee($cards, $texts),
             new UnknownCosts(new PlayableCards($cards, $texts), new CurrentCost($cards)),
             new UnknownPowers(new PrintedPower($cards)),
+            new UnofferedActivations($texts, new ActivatedEffects(
+                $texts,
+                new EffectCheck(new Conditions($cards)),
+                new Interference($texts),
+                new CostPlan($cards),
+            )),
         );
     }
 
@@ -72,7 +85,7 @@ final readonly class DraftGame
                 return new DraftResult($game, $end, $tally);
             }
             $offer = $end;
-            $tally = $tally->seen($game->state, $offer, $this->unknownCosts, $this->unknownPowers);
+            $tally = $tally->seen($game->state, $offer, $this->unknownCosts, $this->unknownPowers, $this->activations);
             $seat = $offer->request->seat;
             $cpu = CpuAnswers::of($offer);
             if (null === $cpu) {

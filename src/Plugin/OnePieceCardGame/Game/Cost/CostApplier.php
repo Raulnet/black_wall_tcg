@@ -1,0 +1,175 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\OnePieceCardGame\Game\Cost;
+
+use App\Plugin\OnePieceCardGame\Game\Draft;
+use App\Plugin\OnePieceCardGame\Game\Fact\DonOrigin;
+use App\Plugin\OnePieceCardGame\Game\Fact\Payment;
+use App\Plugin\OnePieceCardGame\Game\Move\MoveCard;
+use App\Plugin\OnePieceCardGame\Game\State\CardInstance;
+use App\Plugin\OnePieceCardGame\Game\State\CardZone;
+use App\Plugin\OnePieceCardGame\Game\State\DonCard;
+use App\Plugin\OnePieceCardGame\Game\State\DonState;
+use App\Plugin\OnePieceCardGame\Game\State\GameState;
+use App\Plugin\OnePieceCardGame\Game\State\Orientation;
+use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
+
+/**
+ * 8.3.1 — a cost PAID: the payment a fact carries checked against the cost and the state, then each action applied in
+ * printed order (8.3.1.1). It applies without choosing: what the payment leaves open is taken first in identity order.
+ *
+ * <a id="les-actions"></a>
+ * - `rest_don` (8.3.1.5) — the first active DON!! of the cost area, as many as the action asks, rested;
+ * - `return_don` (8.3.1.6, 10.2.10.1) — for each origin the payment carries (`DonOrigin`), the first DON!! of that
+ *   origin, returned to the DON!! deck. A DON!! given to a card leaves it: the card loses its power at the next read
+ *   (6.5.5.2, `Battle/CurrentPower`);
+ * - `rest_this` — the card, rested;
+ * - `trash_this`, `trash_hand` — the card(s) on top of the trash (3.5.2), through `MoveCard::inGame()` (its DON!!
+ *   rested in the cost area, 6.5.5.4; a new card, 3.1.6, 10.2.13.4);
+ * - `trash_deck` — the top cards of the deck, one after the other, on top of the trash.
+ *
+ * A payment that does not pay the cost in full, or names a card the cost cannot take, is refused (`\DomainException`,
+ * 8.3.1.3): no part of it is applied.
+ */
+#[Draft]
+final readonly class CostApplier
+{
+    public function __construct(private CostPlan $plan)
+    {
+    }
+
+    /** @param list<CostPart> $parts */
+    public function pay(GameState $state, int $seat, string $cardId, array $parts, Payment $payment): GameState
+    {
+        $this->check($state, $seat, $cardId, $parts, $payment);
+        $returned = $payment->returned;
+        $chosen = array_values(array_diff($payment->cards, [$cardId]));
+        foreach ($parts as $part) {
+            $state = match ($part->kind) {
+                CostPart::REST_DON => self::rest($state, $seat, $part->count),
+                CostPart::RETURN_DON => self::returned($state, $seat, array_splice($returned, 0, $part->count)),
+                CostPart::REST_THIS => self::restCard($state, $seat, $cardId),
+                CostPart::TRASH_THIS => MoveCard::inGame(
+                    $state,
+                    $seat,
+                    $cardId,
+                    CostPlan::zoneOf($state, $seat, $cardId, false) ?? ZoneKind::Character,
+                    ZoneKind::Trash,
+                ),
+                CostPart::TRASH_HAND => self::trashed($state, $seat, array_splice($chosen, 0, $part->count)),
+                default => self::milled($state, $seat, $part->count),
+            };
+        }
+
+        return $state;
+    }
+
+    /** @param list<CostPart> $parts */
+    private function check(GameState $state, int $seat, string $cardId, array $parts, Payment $payment): void
+    {
+        [$rest, $return] = CostPlan::dues($parts);
+        $choices = $this->plan->handChoices($state, $seat, $parts);
+        $chosen = array_values(array_diff($payment->cards, [$cardId]));
+        $cards = CostPlan::cards($parts, $cardId, $chosen);
+        $fits = $payment->rested === $rest && count($payment->returned) === $return && $cards === $payment->cards
+            && (null === $choices ? [] === $chosen : in_array($chosen, $choices, true))
+            && $this->plan->payable($state, $seat, $cardId, $parts) && self::origins($state, $seat, $payment, $rest);
+        if (!$fits) {
+            throw new \DomainException(sprintf(
+                'The payment %s does not pay the cost of %s in full (8.3.1.3).',
+                json_encode($payment->toArray(), JSON_THROW_ON_ERROR),
+                $cardId,
+            ));
+        }
+    }
+
+    /** Whether each origin returned names a DON!! of the seat, the active ones left enough to rest. */
+    private static function origins(GameState $state, int $seat, Payment $payment, int $rest): bool
+    {
+        $dons = $state->seat($seat)->dons;
+        $taken = [];
+        foreach ($payment->returned as $origin) {
+            $found = array_values(array_filter(
+                $dons,
+                static fn (DonCard $don): bool => $origin->matches($don) && !in_array($don->id, $taken, true),
+            ));
+            if ([] === $found) {
+                return false;
+            }
+            $taken[] = $found[0]->id;
+        }
+        $active = array_map(
+            static fn (DonCard $d): string => $d->id,
+            array_filter($dons, static fn (DonCard $d): bool => DonState::Active === $d->state),
+        );
+
+        return count(array_diff($active, $taken)) >= $rest;
+    }
+
+    private static function rest(GameState $state, int $seat, int $count): GameState
+    {
+        $side = $state->seat($seat);
+        $active = array_map(static fn (DonCard $d): string => $d->id, $side->donsIn(DonState::Active));
+        $ids = array_slice($active, 0, $count);
+
+        return $state->withSeat($side->withDons(array_map(
+            static fn (DonCard $don): DonCard => in_array($don->id, $ids, true)
+                ? $don->withState(DonState::Rested)
+                : $don,
+            $side->dons,
+        )));
+    }
+
+    /** @param list<DonOrigin> $origins */
+    private static function returned(GameState $state, int $seat, array $origins): GameState
+    {
+        foreach ($origins as $origin) {
+            $side = $state->seat($seat);
+            $done = false;
+            $dons = [];
+            foreach ($side->dons as $don) {
+                $take = !$done && $origin->matches($don);
+                $done = $done || $take;
+                $dons[] = $take ? $don->withState(DonState::Deck) : $don;
+            }
+            $state = $state->withSeat($side->withDons($dons));
+        }
+
+        return $state;
+    }
+
+    private static function restCard(GameState $state, int $seat, string $cardId): GameState
+    {
+        $side = $state->seat($seat);
+        $zone = CostPlan::zoneOf($state, $seat, $cardId, true) ?? throw new \LogicException('Checked on the field.');
+        $cards = array_map(
+            static fn (CardInstance $card): CardInstance => $card->id === $cardId
+                ? $card->withOrientation(Orientation::Rested)
+                : $card,
+            $side->zone($zone)->cards,
+        );
+
+        return $state->withSeat($side->withZone(new CardZone($zone, $cards)));
+    }
+
+    /** @param list<string> $ids */
+    private static function trashed(GameState $state, int $seat, array $ids): GameState
+    {
+        foreach ($ids as $id) {
+            $state = MoveCard::inGame($state, $seat, $id, ZoneKind::Hand, ZoneKind::Trash);
+        }
+
+        return $state;
+    }
+
+    private static function milled(GameState $state, int $seat, int $count): GameState
+    {
+        foreach (array_slice($state->seat($seat)->zone(ZoneKind::Deck)->ids(), 0, $count) as $id) {
+            $state = MoveCard::inGame($state, $seat, $id, ZoneKind::Deck, ZoneKind::Trash);
+        }
+
+        return $state;
+    }
+}
