@@ -31,7 +31,10 @@ use App\Plugin\OnePieceCardGame\Game\Turn\TurnDurations;
  * <a id="si-de-tete"></a>
  * **A head « si » that is false** (« [Activate: Main] [Once Per Turn] If the only Characters on your field are … »):
  * the effect is not offered (ADR 0263) — nothing is paid, its `[Une fois par tour]` is not spent, and it is offered
- * again in the same turn once the condition holds. It is read on the state of the offer, before any cost is paid.
+ * again in the same turn once the condition holds. It is read on the state of the offer. **Unless the effect prints a
+ * cost before its two points** (« You may rest this Character: If … », « DON!! −1: If … »): then it is offered whatever
+ * the condition (ADR 0264) — its cost paid, its `[Une fois par tour]` retained (10.2.13.1), its « si » read after the
+ * cost, when its clause arrives (`Resolve/ResolveEffects`).
  */
 #[Draft]
 final readonly class ActivatedEffects

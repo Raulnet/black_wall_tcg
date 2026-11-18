@@ -18,11 +18,11 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * Fiche 3.6.13, ADR 0263 — « Quand le « si » d'un effet est faux, l'effet n'est pas proposé au joueur. », on REAL cards
- * of the decks. The `[Activate: Main]` bounds are in `OnlyCharactersTest` (OP16-022), `ThatCharacterTest` (OP09-093),
- * `NamesAndClauseTest` (EB04-031) and `SecondSliceTest` (OP17-063, a DON!! −1 before its « si »); an Event's `[Main]`
- * in `ExecutorTest` and `FixedValueTest` (OP16-058). Here: an Event's `[Counter]`, a « Then, if … » that stays
- * proposed, an automatic effect whose head « si » is false (left as it is, a question for Raulnet), and « false » kept
- * apart from « unreadable ».
+ * of the decks. The `[Activate: Main]` bounds are in `OnlyCharactersTest` (OP16-022), `ThatCharacterTest` (OP09-093)
+ * and `NamesAndClauseTest` (EB04-031); an Event's `[Main]` in `ExecutorTest` and `FixedValueTest` (OP16-058). An effect
+ * with a cost before its « si » is proposed whatever the condition (ADR 0264): `CostBeforeIfTest`, `SecondSliceTest`
+ * (OP17-063). Here: an Event's `[Counter]`, a « Then, if … » that stays proposed, an automatic effect whose head « si »
+ * is false, and « false » kept apart from « unreadable ».
  */
 final class HeadConditionTest extends TestCase
 {
@@ -65,8 +65,8 @@ final class HeadConditionTest extends TestCase
     /**
      * OP17-073 « [On Play] You may trash 1 card from your hand: If your Leader has the {Animal Kingdom Pirates} type,
      * add up to 1 DON!! card as active … », played under Robin's Leader (no {Animal Kingdom Pirates}): an AUTOMATIC
-     * effect — left as it is (8.1.3.1, a question for Raulnet in the fiche): its cost is still asked before the « si »,
-     * and paid, nothing is added.
+     * effect with a cost before its « si » (8.1.3.1, ADR 0264): its cost is asked whatever the condition, the « si »
+     * read after it.
      */
     public function test_an_automatic_effect_whose_head_if_is_false_still_asks_its_cost(): void
     {

@@ -1369,8 +1369,22 @@ clause arrive ; l'Événement sur l'état où il est déjà dans la Défausse, c
 payé, `[Une fois par tour]` n'est pas retenu, et l'effet est proposé de nouveau dans le même tour quand la condition
 vient à tenir. **Faux n'est pas illisible** : une condition que `Conditions` ne lit pas laisse l'effet à ce
 qu'`EffectCheck` en fait (sauté, donc non offert, avec son manque). **Un effet automatique** n'est pas lu ainsi : il est
-activé, et son « si » de tête bloque sa clause (`4.10.1`) — une question ouverte
+activé, et son « si » de tête bloque sa clause (`4.10.1`) — une question ouverte pour l'effet sans coût
 ([plus bas](#questions-de-regle-ouvertes)).
+
+<a id="cout-avant-le-si"></a>
+
+**Un effet qui imprime un coût devant ses deux points et un « si » après est toujours proposé**
+([ADR 0264](../../../../../docs/adr/0264-le-cout-d-un-effet-one-piece-se-propose-avant-son-si-qui-se-lit-apres-le-cout.md),
+`Resolve/HeadCondition`) — une `[Activation : Principale]` (« You may rest this Character: If … », « DON!! −1: If … »),
+un `[Principale]` ou un `[Contre]` d'Événement dont l'effet a son propre coût, comme un effet automatique (son coût
+« You may » ou son action facultative `DON!! −X`, [ADR 0251](../../../../../docs/adr/0251-l-effet-automatique-one-piece-a-cout-don-x-est-facultatif-son-cout-ne-l-est-pas.md)) :
+le coût est offert quelle que soit la condition, ses conditions (`8.3.2`) et son paiement entier (`8.3.1.3`) valant
+toujours ; le « si » se lit **après** le coût, quand sa clause arrive, sur l'état que le coût a produit — défausser la
+dixième carte rend vraie « 10 or more cards in your trash ». Payé et faux, le coût reste payé, rien ne s'applique,
+l'issue s'écrit « exécuté » et `[Une fois par tour]` est retenu (`10.2.13.1` : activé et résolu). Refusé, l'effet n'est
+pas activé, même si la condition tient déjà (`8.3.1.4`). Le coût de la **carte** d'un Événement n'est pas celui de son
+effet : un `[Principale]` sans coût propre et au « si » faux reste non proposé.
 
 **Les conditions de l'effet** (`Restrictions`, `8.3.2`) : `[Votre tour]`, `[Tour adverse]`, `[DON!! xX]` (la carte
 porte au moins X DON!! données), `[Une fois par tour]`. **C'est la seule lecture des conditions d'un effet** : l'activation
@@ -1551,7 +1565,8 @@ sauts et ce que chaque réponse changerait dans la [fiche 5.1](../../../../../do
 | l'ordre des cartes défaussées d'une main | `3.1.7` | l'ordre de la main |
 | une deuxième clause après la clause suivante d'un « si » échoué (une seconde « puis ») | `4.10.2` | l'effet est sauté, sauf quand chaque instruction au-delà ne désigne, par anaphore, que ce qu'une clause bloquée aurait désigné ([Une instruction](#une-instruction), [fiche 3.6.12](../../../../../docs/tasks/one-piece/E5-moteur/3.6.12-le-compte-de-noms-et-la-clause-en-deux-parties.md#ce-que-fixe-4-10-2)) |
 | « passez la puissance à 0 » | `4.12.1` | une baisse fixée à l'activation |
-| le « si » de tête faux d'un effet automatique — non activé, ou activé pour rien ? | `8.1.3.1`, `8.3.1`, `10.2.13.1` | activé, la clause bloquée (`4.10.1`) : son coût « You may » est demandé, son `[Une fois par tour]` retenu ([Le « si » de tête](#si-de-tete), [fiche 3.6.13](../../../../../docs/tasks/one-piece/E5-moteur/3.6.13-un-effet-dont-le-si-est-faux-n-est-pas-propose.md#questions-raulnet)) |
+| le « si » de tête faux d'un effet automatique SANS coût — non activé, ou activé pour rien ? | `8.1.3.1`, `8.3.1`, `10.2.13.1` | activé, la clause bloquée (`4.10.1`), l'issue « exécuté » ([Le « si » de tête](#si-de-tete), [fiche 3.6.13](../../../../../docs/tasks/one-piece/E5-moteur/3.6.13-un-effet-dont-le-si-est-faux-n-est-pas-propose.md#questions-raulnet)) |
+| un Événement dont le coût « You may » du `[Principale]` ne peut pas être réglé — offert ou non ? | `8.3.1.3`, `2.7.3` | offert pour son seul coût, son effet non activé (`8.3.1.3`) ([fiche 3.6.14](../../../../../docs/tasks/one-piece/E5-moteur/3.6.14-le-cout-avant-le-si.md#questions-raulnet)) |
 | l'état d'une DON!! ajoutée sans état imprimé | `3.9.3` | redressée |
 
 <a id="restrictions-provisoires"></a>
@@ -1602,6 +1617,7 @@ questions dans la [fiche 5.1](../../../../../docs/tasks/one-piece/E5-moteur/5.1-
 - le nom seul sur le terrain, « choose one: », l'invalidation d'une carte et ce que la seconde tranche de l'AST a démasqué : la fiche [E5/3.6.9](../../../../../docs/tasks/one-piece/E5-moteur/3.6.9-le-nom-seul-sur-le-terrain-et-ce-que-la-seconde-tranche-de-l-ast-a-demasque.md#mesures) ;
 - la fenêtre déclarée demandée, les permanents hors du terrain et le remplacement en plusieurs demandes : la fiche [E5/3.6.10](../../../../../docs/tasks/one-piece/E5-moteur/3.6.10-l-effet-qui-peut-etre-active-et-les-permanents-hors-du-terrain.md#mesures) ;
 - l'effet dont le « si » de tête est faux, non proposé, et ce que les parties activaient pour rien : la fiche [E5/3.6.13](../../../../../docs/tasks/one-piece/E5-moteur/3.6.13-un-effet-dont-le-si-est-faux-n-est-pas-propose.md#mesures) ;
+- le coût proposé avant le « si », les coûts payés pour une condition restée fausse et celles que le coût a rendues vraies : la fiche [E5/3.6.14](../../../../../docs/tasks/one-piece/E5-moteur/3.6.14-le-cout-avant-le-si.md#mesures) ;
 - le compte de noms, la clause en deux parties, le dégât de 2 remplacé en entier, la carte immobilisée et « les seuls Personnages » : la fiche [E5/3.6.12](../../../../../docs/tasks/one-piece/E5-moteur/3.6.12-le-compte-de-noms-et-la-clause-en-deux-parties.md#mesures) ;
 - le remplacement d'un dégât, les valeurs fixées, `multicolored` et ce que la fin du saut d'`Interference` a libéré : la fiche [E5/3.6.11](../../../../../docs/tasks/one-piece/E5-moteur/3.6.11-le-moteur-lit-le-schema-1-7.md#mesures) ;
 - les remplacements, les interdictions et les invalidations : la fiche [E5/3.6.5](../../../../../docs/tasks/one-piece/E5-moteur/3.6.5-annuler-interdire-remplacer.md#mesures) ;

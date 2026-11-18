@@ -40,7 +40,9 @@ use App\Plugin\OnePieceCardGame\Game\State\GameState;
  * **Not offered when the head « si » of its `[Principale]` is false** (ADR 0263, `refused()`): playing the Event is
  * activating that effect (ADR 0255), and an effect whose « si » is false is not proposed — so neither is the Event,
  * which would be played for nothing; read on the state where it is in the trash, like its conditions. A « si » the
- * engine does not read, or an effect it would skip, is not « false »: the Event stays offered as below.
+ * engine does not read, or an effect it would skip, is not « false »: the Event stays offered as below. A
+ * `[Principale]` that prints a cost of its own before its two points (« You may rest 6 of your DON!! cards: If … ») is
+ * offered whatever the condition (ADR 0264): its « si » is read after that cost; the card's cost is not its effect's.
  *
  * <a id="saute"></a>
  * **An effect the engine would skip owes nothing** (`Cost/ActivatedEffects::gap()`, the reading of every activation):

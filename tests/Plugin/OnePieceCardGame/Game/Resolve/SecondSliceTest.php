@@ -178,7 +178,9 @@ final class SecondSliceTest extends TestCase
      * turn, negate the effect of up to 1 of your opponent's Characters with a cost of 6 or less during this turn, and
      * K.O. it. »: played this turn, Van Augur (cost 5, « [On K.O.] Draw 1 card. ») is negated then K.O.'d — its
      * `[On K.O.]` is not activated (8.2.1.1), nothing drawn. On the field since an earlier turn, the head « si » is
-     * false: the effect is not proposed (ADR 0263), its DON!! −1 never paid.
+     * false, but the effect prints a cost before it: it is proposed (ADR 0264), its DON!! −1 paid, its
+     * `[Once Per Turn]` retained (10.2.13.1) — and its « si », read after the cost, still false: nothing negated,
+     * nothing K.O.'d.
      *
      * @return iterable<string, array{0: bool}>
      */
@@ -201,17 +203,24 @@ final class SecondSliceTest extends TestCase
             [$game, $kaido] = CostGames::onField($game, 0, self::KAIDO);
         }
         $theirHand = $game->state->seat(1)->zone(ZoneKind::Hand)->count();
-        if (!$thisTurn) { // ADR 0263: the head « si » is false, the effect is not proposed — no DON!! −1 paid
-            self::assertNotContains('activate_effect:' . $kaido . '=1', ResolveGames::ids($game));
-
-            return;
-        }
+        $inDeck = count($game->state->seat(0)->donsIn(DonState::Deck));
         $paying = ResolveGames::answer($game, 'activate_effect:' . $kaido . '=1');
         $pay = array_values(array_filter(
             ResolveGames::ids($paying),
             static fn (string $id): bool => str_starts_with($id, 'pay_cost'),
         ));
         $activated = ResolveGames::answer($paying, $pay[0]);
+        if (!$thisTurn) { // ADR 0264: the cost proposed and paid, the « si » read after it — false, nothing applies
+            self::assertSame(RequestKind::Main, $activated->state->pending?->kind);
+            self::assertCount($inDeck + 1, $activated->state->seat(0)->donsIn(DonState::Deck), 'the DON!! −1 paid');
+            self::assertContains($augur, $activated->state->seat(1)->zone(ZoneKind::Character)->ids());
+            self::assertSame([], $activated->state->effects->toArray(), 'nothing negated');
+            self::assertSame([['card' => $kaido, 'effect' => 't1']], $activated->state->resolution->activated);
+            self::assertNotContains('activate_effect:' . $kaido . '=1', ResolveGames::ids($activated), '10.2.13');
+            self::replayed($activated);
+
+            return;
+        }
         self::assertSame(['choose_nothing', 'choose_target:' . $augur], ResolveGames::ids($activated));
 
         $done = ResolveGames::answer($activated, 'choose_target:' . $augur);
