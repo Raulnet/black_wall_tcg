@@ -1,0 +1,167 @@
+{
+  "card": "OP02-027",
+  "set": "OP-02",
+  "producedBy": "5.1.1",
+  "covers": [
+    "permanent",
+    "condition",
+    "cause"
+  ],
+  "english": {
+    "name": "Inuarashi",
+    "text": "If all of your DON!! cards are rested, this Character cannot be removed from the field by your opponent's effects.",
+    "triggerText": null
+  },
+  "artifact": {
+    "schemaVersion": "1.8",
+    "card": "OP02-027",
+    "language": "en",
+    "text": [
+      {
+        "id": "t0",
+        "source": {
+          "text": "If all of your DON!! cards are rested, this Character cannot be removed from the field by your opponent's effects.",
+          "start": 0,
+          "end": 114
+        },
+        "resolved": true,
+        "category": "permanent",
+        "windows": [],
+        "restrictions": [],
+        "effectKeywords": [],
+        "condition": {
+          "id": "t0.c",
+          "source": {
+            "text": "If all of your DON!! cards are rested",
+            "start": 0,
+            "end": 37
+          },
+          "resolved": true,
+          "subject": {
+            "id": "t0.c.subject",
+            "source": {
+              "text": "all of your DON!! cards",
+              "start": 3,
+              "end": 26
+            },
+            "resolved": true,
+            "quantity": {
+              "quantity": "all",
+              "value": null,
+              "comparator": null,
+              "implicit": false,
+              "source": {
+                "text": "all of",
+                "start": 3,
+                "end": 9
+              }
+            },
+            "owner": "your",
+            "categories": [
+              "don_card"
+            ],
+            "filters": [],
+            "zone": null,
+            "refersTo": null
+          },
+          "predicate": "is",
+          "verb": null,
+          "negated": false,
+          "object": {
+            "filter": "state",
+            "comparator": null,
+            "value": {
+              "state": "rested"
+            },
+            "valueMax": null,
+            "negated": false,
+            "resolved": true,
+            "source": {
+              "text": "rested",
+              "start": 31,
+              "end": 37
+            }
+          },
+          "cause": null,
+          "from": null,
+          "to": null,
+          "duration": null
+        },
+        "replaces": null,
+        "cost": null,
+        "instructions": [
+          {
+            "id": "t0.i0",
+            "source": {
+              "text": "this Character cannot be removed from the field by your opponent's effects",
+              "start": 39,
+              "end": 113
+            },
+            "resolved": true,
+            "link": null,
+            "optional": false,
+            "also": false,
+            "condition": null,
+            "actor": null,
+            "verb": "leave",
+            "predicate": "cannot",
+            "target": {
+              "id": "t0.i0.target",
+              "source": {
+                "text": "this Character",
+                "start": 39,
+                "end": 53
+              },
+              "resolved": true,
+              "quantity": null,
+              "owner": "this",
+              "categories": [
+                "character"
+              ],
+              "filters": [],
+              "zone": null,
+              "refersTo": null
+            },
+            "recipient": null,
+            "from": {
+              "zone": "field",
+              "owner": null,
+              "position": null,
+              "order": null,
+              "source": {
+                "text": "from the field",
+                "start": 72,
+                "end": 86
+              }
+            },
+            "to": null,
+            "zone": null,
+            "modifier": null,
+            "grants": [],
+            "state": null,
+            "duration": null,
+            "circumstance": null,
+            "unless": null,
+            "phase": null,
+            "cause": {
+              "cause": "card_effect",
+              "owner": "opponents",
+              "agent": null,
+              "source": {
+                "text": "by your opponent's effects",
+                "start": 87,
+                "end": 113
+              }
+            },
+            "name": null,
+            "choices": []
+          }
+        ],
+        "duration": null,
+        "accordingToRules": false
+      }
+    ],
+    "trigger": [],
+    "diagnostics": []
+  }
+}

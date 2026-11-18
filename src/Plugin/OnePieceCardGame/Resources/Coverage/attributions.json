@@ -4,6 +4,19 @@
     {"card": "OP01-004", "text": "[DON!! x1] [Your Turn] [Once Per Turn] Draw 1 card when your opponent activates an Event.", "families": ["window_in_clause"]},
     {"card": "OP01-004", "text": "when your opponent activates an Event", "families": ["window_in_clause", "actor"]},
     {"card": "OP01-062", "text": "and haven't drawn a card using this Leader's effect during this turn", "families": ["past_event_filter"]},
-    {"card": "OP01-075", "text": "you may have any number of this card in your deck", "families": ["deck_construction_rule"]}
+    {"card": "OP01-075", "text": "you may have any number of this card in your deck", "families": ["deck_construction_rule"]},
+    {"card": "OP02-002", "text": "this Leader", "families": ["recipient_event"]},
+    {"card": "OP02-002", "text": "a DON!! card", "families": ["recipient_event"]},
+    {"card": "OP02-024", "text": "your [Edward.Newgate] and all your Characters with a type including \"Whitebeard Pirates\" gain +2000 power", "families": ["coordinated_groups"]},
+    {"card": "OP02-025", "text": "next time", "families": ["deferred_window"]},
+    {"card": "OP02-025", "text": ", the cost will be reduced by 1", "families": ["deferred_window"]},
+    {"card": "OP02-026", "text": "play a Character with no base effect from your hand", "families": ["no_base_effect"]},
+    {"card": "OP02-045", "text": "and no base effect from your hand", "families": ["no_base_effect"]},
+    {"card": "OP02-046", "text": "and no base effect from your hand", "families": ["no_base_effect"]},
+    {"card": "OP02-061", "text": "the [Blocker]", "families": ["keyword_effect"]},
+    {"card": "OP02-061", "text": "of any Character with a cost of 5 or less during this battle", "families": ["keyword_effect"]},
+    {"card": "OP02-094", "text": "and K.O.'s your opponent's Character", "families": ["battle_ko_event"]},
+    {"card": "OP02-101", "text": "the [Blocker]", "families": ["keyword_effect"]},
+    {"card": "OP02-101", "text": "of any Character with a cost of 5 or less during this battle", "families": ["keyword_effect"]}
   ]
 }

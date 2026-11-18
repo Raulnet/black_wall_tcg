@@ -1,5 +1,5 @@
 {
-  "version": "1.2",
+  "version": "1.3",
   "states": [
     {"id": "no_text", "definition": "L'artefact ne porte aucun effet et aucun reste : rien à compiler."},
     {"id": "treated", "definition": "Tous ses effets sont résolus et aucun reste : traitée, pas vérifiée — la colonne `golden` dit si quelqu'un l'a relue."},
@@ -182,6 +182,36 @@
       "definition": "Un sujet coordonné (« you and your opponent have a total of 4 or less Life cards ») : le total est celui des deux joueurs.",
       "example": {"card": "OP04-116", "text": "you and your opponent have a total of 4 or less Life cards"},
       "unblockedBy": {"kind": "decision", "ref": null, "note": "`ConditionReader` ne compose pas deux sujets, et `a total of {n}` reste hors du lexique tant qu'il les couperait en deux feuilles dont la seconde serait résolue et fausse (E4/2.3.2)."}
+    },
+    {
+      "id": "no_base_effect",
+      "definition": "« no base effect » : une carte sans texte de carte (2.8.5), que la règle 8.2.2 distingue d'une carte dont les effets sont invalidés (« a Character with no base effect », « … and no base effect from your hand »).",
+      "example": {"card": "OP02-026", "text": "a Character with no base effect"},
+      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "Aucun filtre de `selector.json` ne dit qu'une carte n'a pas de texte : le filtre `no_base_effect`, sans valeur, est proposé pour la montée 1.9 (E4/5.1.1)."}
+    },
+    {
+      "id": "keyword_effect",
+      "definition": "Le mot-clef d'effet d'une carte, objet d'un verbe (« cannot activate the [Blocker] of any Character with a cost of 5 or less ») : l'effet que le mot-clef nomme, sur les cartes que le groupe désigne.",
+      "example": {"card": "OP02-061", "text": "the [Blocker] of any Character with a cost of 5 or less"},
+      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "`CardEffect` désigne un effet par sa FENÊTRE (`window`), jamais par un mot-clef d'effet : le champ `CardEffect.keyword` est proposé pour la montée 1.9 (E4/5.1.1)."}
+    },
+    {
+      "id": "recipient_event",
+      "definition": "Un événement dont le sujet REÇOIT (« When this Leader or any of your Characters is given a DON!! card », 6.5.5.1) : ce qui est donné et qui le reçoit.",
+      "example": {"card": "OP02-002", "text": "is given a DON!! card"},
+      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "`ConditionLeaf` n'a pas de destinataire : avec le prédicat `is`, le sujet subit le verbe, et le sujet de `give_don` subi est la carte DON!! donnée, pas celle qui la reçoit. Le champ `ConditionLeaf.recipient` est proposé pour la montée 1.9 (E4/5.1.1)."}
+    },
+    {
+      "id": "battle_ko_event",
+      "definition": "« battles and K.O.'s » : l'événement d'une carte qui combat et met K.O. une carte adverse (« When this Character battles and K.O.'s your opponent's Character »).",
+      "example": {"card": "OP02-094", "text": "battles and K.O.'s your opponent's Character"},
+      "unblockedBy": {"kind": "decision", "ref": null, "note": "Une question pour Raulnet (E4/5.1.1) : un seul événement, le K.O. que le combat de la carte cause (7.1.4.1.2), ou deux événements coordonnés — combattre, et mettre K.O. — qu'un K.O. par effet pendant ce combat satisferait aussi."}
+    },
+    {
+      "id": "coordinated_groups",
+      "definition": "Deux groupes DIFFÉRENTS coordonnés par « and », sujets d'un même prédicat (« your [Edward.Newgate] and all your Characters with a type including \"Whitebeard Pirates\" gain +2000 power ») : chacun le subit.",
+      "example": {"card": "OP02-024", "text": "your [Edward.Newgate] and all your Characters with a type including \"Whitebeard Pirates\" gain +2000 power"},
+      "unblockedBy": {"kind": "task", "ref": null, "note": "Le schéma 1.8 l'écrit en deux instructions liées par `and`, chacune un groupe pour cible ; aucun parseur ne coupe encore un sujet coordonné. « your Leader and all of your Characters », un même propriétaire et les mêmes filtres, est un seul groupe (`leader_or_character`, E4/5.1.1)."}
     }
   ]
 }

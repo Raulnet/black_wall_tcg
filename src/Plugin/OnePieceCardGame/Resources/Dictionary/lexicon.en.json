@@ -1,5 +1,5 @@
 {
-    "version": "1.11",
+    "version": "1.12",
     "language": "en",
     "source": {
         "corpus": "Cards/cards.normalized.json",
@@ -1948,6 +1948,14 @@
                         "EB01-002",
                         "EB01-003"
                     ]
+                },
+                {
+                    "form": "your own",
+                    "cards": [
+                        "OP02-004",
+                        "OP02-023",
+                        "OP12-099"
+                    ]
                 }
             ]
         },
@@ -2087,6 +2095,12 @@
                         "EB01-002",
                         "EB01-003",
                         "EB01-006"
+                    ]
+                },
+                {
+                    "form": "card(s)",
+                    "cards": [
+                        "OP02-051"
                     ]
                 },
                 {
@@ -3884,6 +3898,13 @@
                         "OP08-074",
                         "EB01-059",
                         "OP14-054"
+                    ]
+                },
+                {
+                    "form": "so that",
+                    "cards": [
+                        "OP02-051",
+                        "OP02-069"
                     ]
                 }
             ]

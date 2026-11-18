@@ -197,8 +197,9 @@ sujet est l'acteur.
   sa source celle du possessif sans son suffixe, `owner` à `null` — le propriétaire, quand il est imprimé, est celui de
   la carte `of` (« your [X] Leader's »). « using your opponent's effect » a sa forme : `card_effect`, `owner`
   `opponents`, sans `of`, comme « by your opponent's effect ». `by` devant autre chose (« reduced by 1 », « by your opponent ») n'est pas une
-  cause et n'est pas lu — le recouvrement que le lexique déclare. Un groupe d'effet qui porte plus que son propriétaire
-  (« your own effects », « effects of Characters without … ») laisse ce surplus dans `_unparsed` ;
+  cause et n'est pas lu — le recouvrement que le lexique déclare. « using **your own** effects » est le propriétaire
+  `your` (lexique 1.12, une forme de `selector:your`) ; un groupe d'effet qui porte plus que son propriétaire
+  (« effects of Characters without … ») laisse ce surplus dans `_unparsed` ;
 - **la zone objet** d'un verbe est une zone imprimée sans préposition à la place de la cible (« shuffle your deck »,
   « reveals their hand ») : `zone`, ni `from` ni `to` (3.2.4).
 
@@ -279,6 +280,14 @@ sujet, quand le premier groupe désigne le `leader` et le second le `character` 
 les **mêmes** filtres mot pour mot, et que le premier n'imprime aucune quantité (celle du second est celle du groupe :
 « **1 of** your Characters ») ou la même (« **Up to 1** of your Leader with a type including "X" or **up to 1** of your
 Characters with a type including "X" gains … »).
+
+**« your Leader and all of your Characters » est un groupe** (`LeaderOrCharacter`, E4/5.1.1, [ADR 0231](../../../../../docs/adr/0231-le-lexique-du-compilateur-one-piece-1-12-your-own-so-that-et-card-s.md)) : « **Your
+Leader and all of your Characters** gain +1000 power … » (`OP02-120`) désigne chaque carte Leader ou Personnage du
+joueur — la catégorie composée `leader_or_character` sous la quantité `all`. Lu en destinataire comme en sujet quand le
+premier groupe désigne le `leader` sans quantité, le second **tous** (`all`) les `character` du **même** propriétaire,
+sans zone, avec les **mêmes** filtres mot pour mot. Deux groupes qui diffèrent (« your [Edward.Newgate] and all your
+Characters with a type including … », `OP02-024` ; « … all of your Characters that do not have a type including … »,
+`OP13-064`) ne forment rien et restent non lus : la famille `coordinated_groups`.
 
 **Le même groupe imprimé deux fois sur UNE catégorie, avec deux filtres différents, est une carte de l'une ou l'autre
 description** (`TwoDescriptions`, E4/5.1.4) : « Up to 1 of your {Land of Wano} type Characters **or up to 1 of your
@@ -445,7 +454,9 @@ ouvert : les instructions d'avant « Then, » s'appliquent quand il se résout. 
 (`OP14-054`), « … return DON!! cards from your field to your DON!! deck **until you have the same number of DON!! cards
 on your field as your opponent** » (`OP08-074`) —, lue comme une condition d'en-queue (`if`, `unless`), telle
 qu'imprimée (1.3.2 : déjà vraie, rien n'est fait). Jamais là où une durée s'ouvre (« until the end of your next
-turn »). La cible (« DON!! cards ») garde ce qu'elle imprime, sans quantité : c'est la condition qui borne.
+turn »). La cible (« DON!! cards ») garde ce qu'elle imprime, sans quantité : c'est la condition qui borne. **« so
+that … »** en est une autre forme (lexique 1.12, [ADR 0231](../../../../../docs/adr/0231-le-lexique-du-compilateur-one-piece-1-12-your-own-so-that-et-card-s.md)) : « draw cards **so that you have 2 cards in
+your hand** » (`OP02-069`) pioche jusqu'à ce que la main en compte deux, et rien si elle en compte déjà autant.
 
 ## Les options, le remplacement
 

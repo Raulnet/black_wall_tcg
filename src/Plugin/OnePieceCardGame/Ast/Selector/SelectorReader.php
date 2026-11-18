@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\OnePieceCardGame\Ast\Selector;
 
+use App\Plugin\OnePieceCardGame\Ast\Lexicon\LexiconAmbiguity;
 use App\Plugin\OnePieceCardGame\Ast\Lexicon\LexiconEntry;
 use App\Plugin\OnePieceCardGame\Ast\Lexicon\LexiconForm;
 use App\Plugin\OnePieceCardGame\Ast\Lexing\Token;
@@ -17,6 +18,9 @@ use App\Plugin\OnePieceCardGame\Ast\Lexing\TokenKind;
 final class SelectorReader
 {
     private const PLAYERS = ['self_player', 'opponent_player'];
+
+    /** The dictionary of the zones: a candidate a group's head never means (`Life cards`). */
+    private const ZONES = 'zones';
 
     /** The category a possessive may possess that no node of the schema 1.1 holds: the effect OF a card. */
     private const POSSESSED = 'effect';
@@ -166,7 +170,8 @@ final class SelectorReader
             return $at;
         }
         $ambiguity = $this->grammar->forms->table->ambiguities[$match->form->text] ?? null;
-        if ($ambiguity !== null && $ambiguity->relation === 'choice' && $draft->isEmpty()) {
+        if ($ambiguity !== null && $ambiguity->relation === 'choice' && $draft->isEmpty()
+            && !self::onlyZonesBeside($ambiguity, $match->entry->dictionary)) {
             $draft->candidates = $ambiguity->candidates;
 
             return $at;
@@ -180,6 +185,23 @@ final class SelectorReader
         }
 
         return $this->stream->nextWord($draft->last + 1);
+    }
+
+    /**
+     * Whether every other candidate of the `choice` is a ZONE (`Life cards`: `selector:life_card` or `zones:life_zone`,
+     * one-piece E4/5.1.1). A zone is read only after a direction, a position or a zone owner, which never open a
+     * group's span (the zone-only reading takes them first): at the head of the span the zone cannot be meant, and the
+     * form is the category — « you cannot add **Life cards** to your hand ». A choice with a verb (`rest`) stays open.
+     */
+    private static function onlyZonesBeside(LexiconAmbiguity $ambiguity, string $dictionary): bool
+    {
+        foreach ($ambiguity->candidates as $candidate) {
+            if ($candidate->dictionary !== $dictionary && $candidate->dictionary !== self::ZONES) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**

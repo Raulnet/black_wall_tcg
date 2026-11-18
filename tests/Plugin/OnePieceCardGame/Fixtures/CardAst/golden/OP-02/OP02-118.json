@@ -1,0 +1,340 @@
+{
+  "card": "OP02-118",
+  "set": "OP-02",
+  "producedBy": "5.1.1",
+  "covers": [
+    "counter",
+    "cost",
+    "participle_anaphora",
+    "trigger"
+  ],
+  "english": {
+    "name": "Yasakani Sacred Jewel",
+    "text": "[Counter] You may trash 1 card from your hand: Select up to 1 of your Characters. The selected Character cannot be K.O.'d during this battle.",
+    "triggerText": "[Trigger] K.O. up to 1 of your opponent's Stages with a cost of 3 or less."
+  },
+  "artifact": {
+    "schemaVersion": "1.8",
+    "card": "OP02-118",
+    "language": "en",
+    "text": [
+      {
+        "id": "t0",
+        "source": {
+          "text": "[Counter] You may trash 1 card from your hand: Select up to 1 of your Characters. The selected Character cannot be K.O.'d during this battle.",
+          "start": 0,
+          "end": 141
+        },
+        "resolved": true,
+        "category": "activated",
+        "windows": [
+          {
+            "keyword": "counter",
+            "source": {
+              "text": "[Counter]",
+              "start": 0,
+              "end": 9
+            }
+          }
+        ],
+        "restrictions": [],
+        "effectKeywords": [],
+        "condition": null,
+        "replaces": null,
+        "cost": {
+          "id": "t0.k",
+          "source": {
+            "text": "You may trash 1 card from your hand",
+            "start": 10,
+            "end": 45
+          },
+          "resolved": true,
+          "optional": true,
+          "actions": [
+            {
+              "instruction": {
+                "id": "t0.k.i0",
+                "source": {
+                  "text": "trash 1 card from your hand",
+                  "start": 18,
+                  "end": 45
+                },
+                "resolved": true,
+                "link": null,
+                "optional": false,
+                "also": false,
+                "condition": null,
+                "actor": null,
+                "verb": "trash",
+                "predicate": null,
+                "target": {
+                  "id": "t0.k.i0.target",
+                  "source": {
+                    "text": "1 card",
+                    "start": 24,
+                    "end": 30
+                  },
+                  "resolved": true,
+                  "quantity": {
+                    "quantity": "exactly_n",
+                    "value": 1,
+                    "comparator": null,
+                    "implicit": false,
+                    "source": {
+                      "text": "1",
+                      "start": 24,
+                      "end": 25
+                    }
+                  },
+                  "owner": null,
+                  "categories": [
+                    "card"
+                  ],
+                  "filters": [],
+                  "zone": null,
+                  "refersTo": null
+                },
+                "recipient": null,
+                "from": {
+                  "zone": "hand_zone",
+                  "owner": "your",
+                  "position": null,
+                  "order": null,
+                  "source": {
+                    "text": "from your hand",
+                    "start": 31,
+                    "end": 45
+                  }
+                },
+                "to": null,
+                "zone": null,
+                "modifier": null,
+                "grants": [],
+                "state": null,
+                "duration": null,
+                "circumstance": null,
+                "unless": null,
+                "phase": null,
+                "cause": null,
+                "name": null,
+                "choices": []
+              }
+            }
+          ]
+        },
+        "instructions": [
+          {
+            "id": "t0.i0",
+            "source": {
+              "text": "Select up to 1 of your Characters",
+              "start": 47,
+              "end": 80
+            },
+            "resolved": true,
+            "link": null,
+            "optional": false,
+            "also": false,
+            "condition": null,
+            "actor": null,
+            "verb": "choose",
+            "predicate": null,
+            "target": {
+              "id": "t0.i0.target",
+              "source": {
+                "text": "up to 1 of your Characters",
+                "start": 54,
+                "end": 80
+              },
+              "resolved": true,
+              "quantity": {
+                "quantity": "up_to_n",
+                "value": 1,
+                "comparator": null,
+                "implicit": false,
+                "source": {
+                  "text": "up to 1 of",
+                  "start": 54,
+                  "end": 64
+                }
+              },
+              "owner": "your",
+              "categories": [
+                "character"
+              ],
+              "filters": [],
+              "zone": null,
+              "refersTo": null
+            },
+            "recipient": null,
+            "from": null,
+            "to": null,
+            "zone": null,
+            "modifier": null,
+            "grants": [],
+            "state": null,
+            "duration": null,
+            "circumstance": null,
+            "unless": null,
+            "phase": null,
+            "cause": null,
+            "name": null,
+            "choices": []
+          },
+          {
+            "id": "t0.i1",
+            "source": {
+              "text": "The selected Character cannot be K.O.'d during this battle",
+              "start": 82,
+              "end": 140
+            },
+            "resolved": true,
+            "link": null,
+            "optional": false,
+            "also": false,
+            "condition": null,
+            "actor": null,
+            "verb": "ko",
+            "predicate": "cannot",
+            "target": {
+              "id": "t0.i1.target",
+              "source": {
+                "text": "The selected Character",
+                "start": 82,
+                "end": 104
+              },
+              "resolved": true,
+              "quantity": null,
+              "owner": "definite",
+              "categories": [
+                "character"
+              ],
+              "filters": [],
+              "zone": null,
+              "refersTo": "t0.i0.target"
+            },
+            "recipient": null,
+            "from": null,
+            "to": null,
+            "zone": null,
+            "modifier": null,
+            "grants": [],
+            "state": null,
+            "duration": "this_battle",
+            "circumstance": null,
+            "unless": null,
+            "phase": null,
+            "cause": null,
+            "name": null,
+            "choices": []
+          }
+        ],
+        "duration": null,
+        "accordingToRules": false
+      }
+    ],
+    "trigger": [
+      {
+        "id": "g0",
+        "source": {
+          "text": "[Trigger] K.O. up to 1 of your opponent's Stages with a cost of 3 or less.",
+          "start": 0,
+          "end": 74
+        },
+        "resolved": true,
+        "category": "automatic",
+        "windows": [],
+        "restrictions": [],
+        "effectKeywords": [
+          {
+            "keyword": "trigger",
+            "source": {
+              "text": "[Trigger]",
+              "start": 0,
+              "end": 9
+            },
+            "longForm": false
+          }
+        ],
+        "condition": null,
+        "replaces": null,
+        "cost": null,
+        "instructions": [
+          {
+            "id": "g0.i0",
+            "source": {
+              "text": "K.O. up to 1 of your opponent's Stages with a cost of 3 or less",
+              "start": 10,
+              "end": 73
+            },
+            "resolved": true,
+            "link": null,
+            "optional": false,
+            "also": false,
+            "condition": null,
+            "actor": null,
+            "verb": "ko",
+            "predicate": null,
+            "target": {
+              "id": "g0.i0.target",
+              "source": {
+                "text": "up to 1 of your opponent's Stages with a cost of 3 or less",
+                "start": 15,
+                "end": 73
+              },
+              "resolved": true,
+              "quantity": {
+                "quantity": "up_to_n",
+                "value": 1,
+                "comparator": null,
+                "implicit": false,
+                "source": {
+                  "text": "up to 1 of",
+                  "start": 15,
+                  "end": 25
+                }
+              },
+              "owner": "opponents",
+              "categories": [
+                "stage"
+              ],
+              "filters": [
+                {
+                  "filter": "cost",
+                  "comparator": "or_less",
+                  "value": 3,
+                  "valueMax": null,
+                  "negated": false,
+                  "resolved": true,
+                  "source": {
+                    "text": "with a cost of 3 or less",
+                    "start": 49,
+                    "end": 73
+                  }
+                }
+              ],
+              "zone": null,
+              "refersTo": null
+            },
+            "recipient": null,
+            "from": null,
+            "to": null,
+            "zone": null,
+            "modifier": null,
+            "grants": [],
+            "state": null,
+            "duration": null,
+            "circumstance": null,
+            "unless": null,
+            "phase": null,
+            "cause": null,
+            "name": null,
+            "choices": []
+          }
+        ],
+        "duration": null,
+        "accordingToRules": false
+      }
+    ],
+    "diagnostics": []
+  }
+}

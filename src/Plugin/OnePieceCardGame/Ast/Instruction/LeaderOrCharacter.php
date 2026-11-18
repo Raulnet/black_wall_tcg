@@ -27,6 +27,8 @@ use App\Plugin\OnePieceCardGame\Ast\Selector\SelectorReading;
 final readonly class LeaderOrCharacter
 {
     private const OR = 'or';
+    private const AND = 'and';
+    private const ALL = 'all';
     private const LEADER = 'leader';
     private const CHARACTER = 'character';
     private const COMPOSED = 'leader_or_character';
@@ -48,14 +50,26 @@ final readonly class LeaderOrCharacter
         if (!$leader && !self::single($first, null)) {
             return $first;
         }
-        $or = $this->vocabulary->match(self::OR, $stream, $stream->skipSpace($start + $first->consumed));
-        if ($or === null) {
+        $after = $stream->skipSpace($start + $first->consumed);
+        $or = $this->vocabulary->match(self::OR, $stream, $after);
+        $and = $or === null && $leader ? $this->vocabulary->match(self::AND, $stream, $after) : null;
+        if ($or === null && $and === null) {
             return $first;
         }
-        $at = $stream->skipSpace($or[0]);
+        $at = $stream->skipSpace(($or ?? $and)[0]);
         $second = $this->selectors->parse($stream->slice($at, $stream->count()), $id, $role, $first->section, $this->language);
         $end = $at + $second->consumed;
         [$one, $two] = [(array) $first->node, (array) $second->node];
+        if ($and !== null) {
+            $every = self::single($second, self::CHARACTER) && self::every($one, $two);
+
+            return $every ? new ParsedSelector(
+                SelectorReading::Selection,
+                $end - $start,
+                $first->section,
+                $this->joined($stream, $one, $two),
+            ) : $first;
+        }
         $complement = !$leader && self::single($second, null) && TwoDescriptions::apply($one, $two)
             ? TwoDescriptions::complement($stream, $end, fn (int $from): ParsedSelector => $this->selectors->parse(
                 $stream->slice($from, $stream->count()),
@@ -102,6 +116,21 @@ final readonly class LeaderOrCharacter
 
         return $first['quantity'] === null
             || self::bare($first['quantity'], false) === self::bare($second['quantity'], false);
+    }
+
+    /**
+     * « your Leader **and all of** your Characters » (one-piece E4/5.1.1): the Leader printed with no quantity, every
+     * Character of the same owner (`all`), the same filters word for word — the composed category with the quantity
+     * `all`, every card that is the Leader or a Character of that player.
+     *
+     * @param array<string, mixed> $first
+     * @param array<string, mixed> $second
+     */
+    private static function every(array $first, array $second): bool
+    {
+        return $first['owner'] === $second['owner'] && $first['quantity'] === null
+            && ($second['quantity']['quantity'] ?? null) === self::ALL
+            && self::bare($first['filters']) === self::bare($second['filters']);
     }
 
     /**

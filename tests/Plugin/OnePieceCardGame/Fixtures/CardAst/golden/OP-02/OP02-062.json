@@ -1,0 +1,291 @@
+{
+  "card": "OP02-062",
+  "set": "OP-02",
+  "producedBy": "5.1.1",
+  "covers": [
+    "automatic",
+    "cost"
+  ],
+  "english": {
+    "name": "Monkey.D.Luffy",
+    "text": "[On Play]/[When Attacking] You may trash 2 cards from your hand: Return up to 1 Character with a cost of 4 or less to the owner's hand. Then, this Character gains [Double Attack] during this turn.\n(This card deals 2 damage.)",
+    "triggerText": null
+  },
+  "artifact": {
+    "schemaVersion": "1.8",
+    "card": "OP02-062",
+    "language": "en",
+    "text": [
+      {
+        "id": "t0",
+        "source": {
+          "text": "[On Play]/[When Attacking] You may trash 2 cards from your hand: Return up to 1 Character with a cost of 4 or less to the owner's hand. Then, this Character gains [Double Attack] during this turn.",
+          "start": 0,
+          "end": 196
+        },
+        "resolved": true,
+        "category": "automatic",
+        "windows": [
+          {
+            "keyword": "on_play",
+            "source": {
+              "text": "[On Play]",
+              "start": 0,
+              "end": 9
+            }
+          },
+          {
+            "keyword": "when_attacking",
+            "source": {
+              "text": "[When Attacking]",
+              "start": 10,
+              "end": 26
+            }
+          }
+        ],
+        "restrictions": [],
+        "effectKeywords": [],
+        "condition": null,
+        "replaces": null,
+        "cost": {
+          "id": "t0.k",
+          "source": {
+            "text": "You may trash 2 cards from your hand",
+            "start": 27,
+            "end": 63
+          },
+          "resolved": true,
+          "optional": true,
+          "actions": [
+            {
+              "instruction": {
+                "id": "t0.k.i0",
+                "source": {
+                  "text": "trash 2 cards from your hand",
+                  "start": 35,
+                  "end": 63
+                },
+                "resolved": true,
+                "link": null,
+                "optional": false,
+                "also": false,
+                "condition": null,
+                "actor": null,
+                "verb": "trash",
+                "predicate": null,
+                "target": {
+                  "id": "t0.k.i0.target",
+                  "source": {
+                    "text": "2 cards",
+                    "start": 41,
+                    "end": 48
+                  },
+                  "resolved": true,
+                  "quantity": {
+                    "quantity": "exactly_n",
+                    "value": 2,
+                    "comparator": null,
+                    "implicit": false,
+                    "source": {
+                      "text": "2",
+                      "start": 41,
+                      "end": 42
+                    }
+                  },
+                  "owner": null,
+                  "categories": [
+                    "card"
+                  ],
+                  "filters": [],
+                  "zone": null,
+                  "refersTo": null
+                },
+                "recipient": null,
+                "from": {
+                  "zone": "hand_zone",
+                  "owner": "your",
+                  "position": null,
+                  "order": null,
+                  "source": {
+                    "text": "from your hand",
+                    "start": 49,
+                    "end": 63
+                  }
+                },
+                "to": null,
+                "zone": null,
+                "modifier": null,
+                "grants": [],
+                "state": null,
+                "duration": null,
+                "circumstance": null,
+                "unless": null,
+                "phase": null,
+                "cause": null,
+                "name": null,
+                "choices": []
+              }
+            }
+          ]
+        },
+        "instructions": [
+          {
+            "id": "t0.i0",
+            "source": {
+              "text": "Return up to 1 Character with a cost of 4 or less to the owner's hand",
+              "start": 65,
+              "end": 134
+            },
+            "resolved": true,
+            "link": null,
+            "optional": false,
+            "also": false,
+            "condition": null,
+            "actor": null,
+            "verb": "return",
+            "predicate": null,
+            "target": {
+              "id": "t0.i0.target",
+              "source": {
+                "text": "up to 1 Character with a cost of 4 or less",
+                "start": 72,
+                "end": 114
+              },
+              "resolved": true,
+              "quantity": {
+                "quantity": "up_to_n",
+                "value": 1,
+                "comparator": null,
+                "implicit": false,
+                "source": {
+                  "text": "up to 1",
+                  "start": 72,
+                  "end": 79
+                }
+              },
+              "owner": null,
+              "categories": [
+                "character"
+              ],
+              "filters": [
+                {
+                  "filter": "cost",
+                  "comparator": "or_less",
+                  "value": 4,
+                  "valueMax": null,
+                  "negated": false,
+                  "resolved": true,
+                  "source": {
+                    "text": "with a cost of 4 or less",
+                    "start": 90,
+                    "end": 114
+                  }
+                }
+              ],
+              "zone": null,
+              "refersTo": null
+            },
+            "recipient": null,
+            "from": null,
+            "to": {
+              "zone": "hand_zone",
+              "owner": "owners",
+              "position": null,
+              "order": null,
+              "source": {
+                "text": "to the owner's hand",
+                "start": 115,
+                "end": 134
+              }
+            },
+            "zone": null,
+            "modifier": null,
+            "grants": [],
+            "state": null,
+            "duration": null,
+            "circumstance": null,
+            "unless": null,
+            "phase": null,
+            "cause": null,
+            "name": null,
+            "choices": []
+          },
+          {
+            "id": "t0.i1",
+            "source": {
+              "text": "this Character gains [Double Attack] during this turn",
+              "start": 142,
+              "end": 195
+            },
+            "resolved": true,
+            "link": "then",
+            "optional": false,
+            "also": false,
+            "condition": null,
+            "actor": null,
+            "verb": null,
+            "predicate": "gains",
+            "target": {
+              "id": "t0.i1.target",
+              "source": {
+                "text": "this Character",
+                "start": 142,
+                "end": 156
+              },
+              "resolved": true,
+              "quantity": null,
+              "owner": "this",
+              "categories": [
+                "character"
+              ],
+              "filters": [],
+              "zone": null,
+              "refersTo": null
+            },
+            "recipient": null,
+            "from": null,
+            "to": null,
+            "zone": null,
+            "modifier": null,
+            "grants": [
+              {
+                "keyword": "double_attack",
+                "source": {
+                  "text": "[Double Attack]",
+                  "start": 163,
+                  "end": 178
+                },
+                "longForm": false
+              }
+            ],
+            "state": null,
+            "duration": "this_turn",
+            "circumstance": null,
+            "unless": null,
+            "phase": null,
+            "cause": null,
+            "name": null,
+            "choices": []
+          }
+        ],
+        "duration": null,
+        "accordingToRules": false
+      }
+    ],
+    "trigger": [],
+    "diagnostics": [
+      {
+        "code": "parenthesis_dropped",
+        "section": "text",
+        "node": null,
+        "source": {
+          "text": "(This card deals 2 damage.)",
+          "start": 197,
+          "end": 224
+        },
+        "keyword": "double_attack",
+        "symbol": null
+      }
+    ]
+  }
+}

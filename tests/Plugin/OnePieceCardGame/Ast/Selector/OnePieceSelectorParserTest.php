@@ -73,12 +73,18 @@ final class OnePieceSelectorParserTest extends SelectorTestCase
         $group = self::read('your Life cards to your hand');
         self::assertSame(['life_card'], $group->node['categories'] ?? null);
         self::assertSame('your', $group->node['owner']);
-        // Opening the span with nothing before it, the form is left with both candidates.
-        $alone = self::read('Life cards');
-        self::assertSame(SelectorReading::None, $alone->reading);
+        // Opening the span with nothing before it, the zone cannot be meant — it needs a direction, a position or a
+        // zone owner before it (E4/5.1.1, OP02-004 « you cannot add Life cards to your hand »): the category.
+        $alone = self::read('Life cards to your hand');
+        self::assertSame(SelectorReading::Selection, $alone->reading);
+        self::assertSame(['life_card'], $alone->node['categories'] ?? null);
+        self::assertNull($alone->node['owner']);
+        // A choice with a verb (`rest`) is still left with both candidates: there, the verb.
+        $rest = self::read('rest up to 1 of your opponent\'s Characters');
+        self::assertSame(SelectorReading::None, $rest->reading);
         self::assertEquals(
-            [new LexiconEntry('selector', 'life_card'), new LexiconEntry('zones', 'life_zone')],
-            $alone->candidates,
+            [new LexiconEntry('instructions', 'rest'), new LexiconEntry('selector', 'rest_of_cards')],
+            $rest->candidates,
         );
     }
 

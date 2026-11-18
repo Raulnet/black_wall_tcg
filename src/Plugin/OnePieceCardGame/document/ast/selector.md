@@ -170,8 +170,10 @@ Le critère est **la position dans le groupe**, jamais le silence :
 
 - **`Life cards`** (`selector:life_card` ou `zones:life_zone`) et **`rest`** (`instructions:rest` ou
   `selector:rest_of_cards`) sont la **catégorie** quand une partie du groupe les précède (« your Life cards », « 2 or
-  less Life cards », « the rest ») ; en tête de l'étendue, rien ne tranche : la lecture est `none` et rend les deux
-  candidats (`ParsedSelector::$candidates`) — `rest` y est le verbe ;
+  less Life cards », « the rest ») ; en tête de l'étendue, **`Life cards` est encore la catégorie** (E4/5.1.1) : la zone
+  ne se lit qu'après une direction, une position ou un propriétaire de zone, qui n'ouvrent jamais l'étendue d'un groupe
+  (« you cannot add **Life cards** to your hand », `OP02-004`) ; `rest`, dont l'autre candidat est un verbe, reste
+  `none` et rend les deux candidats (`ParsedSelector::$candidates`) — `rest` y est le verbe ;
 - **`Life cards`** et **`trash`** sont la **zone** après une direction, une position ou un propriétaire de zone
   (« to the top of your Life cards », « from your trash ») ;
 - **une préposition** n'est celle d'une zone que si une zone la suit : « to your Leader » n'est pas lu, l'appelant le
