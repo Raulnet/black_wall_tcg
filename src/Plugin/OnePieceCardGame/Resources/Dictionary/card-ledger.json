@@ -1,5 +1,5 @@
 {
-  "version": "1.9",
+  "version": "1.10",
   "states": [
     {"id": "no_text", "definition": "L'artefact ne porte aucun effet et aucun reste : rien à compiler."},
     {"id": "treated", "definition": "Tous ses effets sont résolus et aucun reste : traitée, pas vérifiée — la colonne `golden` dit si quelqu'un l'a relue."},
@@ -362,6 +362,18 @@
       "definition": "Une sélection partagée entre deux instructions, la seconde prenant « the other » (« Select up to 2 of your opponent's Characters, and give 1 Character −3000 power and the other −2000 power ») : la carte que la première n'a pas prise.",
       "example": {"card": "OP08-118", "text": "the other"},
       "unblockedBy": {"kind": "decision", "ref": null, "note": "Lisible dans le schéma 1.8 pour des cartes RÉVÉLÉES ou regardées (la catégorie `rest_of_cards`, « les cartes … que l'effet n'a pas encore déplacées », `refersTo` la sélection) ; l'étendre aux cartes CHOISIES (« Select », « Choose ») est une représentation à décider (E4/5.1.11). « the other » n'est jamais l'exclusion de la carte elle-même (`other_than` sans valeur)."}
+    },
+    {
+      "id": "trailing_complement",
+      "definition": "Un complément imprimé APRÈS la seconde branche d'une alternative entre deux descriptions d'une même catégorie (« Play up to 1 {Cross Guild} type Character card or Character card with a type including \"Baroque Works\" with a cost of 5 or less from your hand ») : il borne les deux branches, ou la seconde seule.",
+      "example": {"card": "OP09-046", "text": "Character card with a type including \"Baroque Works\" with a cost of 5 or less"},
+      "unblockedBy": {"kind": "decision", "ref": null, "note": "Une question de sens posée à Raulnet (E4/5.1.12). Si le complément vaut pour les deux branches, le schéma 1.8 le porte : le `FilterAny` des deux caractéristiques (⚖️ E4-16) et le complément, filtre du groupe ; s'il ne vaut que pour la seconde, chaque branche a ses filtres, la famille `alternative_in_group` (`Selector.anyOf`, montée 1.9 proposée)."}
+    },
+    {
+      "id": "alternative_grant",
+      "definition": "Une alternative entre des mots-clefs donnés (« this Character gains [Double Attack], [Banish] or [Blocker] until the end of your opponent's next turn ») : la carte en gagne UN, au choix du joueur, jamais tous.",
+      "example": {"card": "OP09-084", "text": "[Double Attack], [Banish] or [Blocker]"},
+      "unblockedBy": {"kind": "decision", "ref": null, "note": "`Instruction.grants` liste ce qui est donné, tout entier : lu là, la liste serait résolue et fausse, et elle ne l'est plus (E4/5.1.12). Lisible dans le schéma 1.8 par une alternative d'instructions (`choices`, lien `or`, ⚖️ E4-16), une par mot-clef, la cible et la durée recopiées — une représentation à décider."}
     }
   ]
 }

@@ -27,6 +27,8 @@ use App\Plugin\OnePieceCardGame\Ast\Selector\SelectorReading;
 final readonly class ConditionReader
 {
     private const DID = 'did';
+    /** The connector that joins the two subjects `either` announces (E4/5.1.12). */
+    private const OR = 'or';
     /**
      * The predicate of a possessive subject followed by a filter form that prints the verb itself
      * (`your Leader's type includes "X"`, 2.4.3.1): the filter form consumes the printed `includes`.
@@ -70,6 +72,10 @@ final readonly class ConditionReader
         $if = $this->vocabulary->match('if', $stream, $from) ?? $this->vocabulary->match('unless', $stream, $from)
             ?? $this->vocabulary->match('until', $stream, $from);
         $at = $if === null ? $from : $stream->skipSpace($if[0]);
+        $either = $this->either($stream, $at, $id, $section);
+        if ($either !== null) {
+            return [$this->node($stream, $either[0], self::OR, $id, $from, $either[1], $end), $either[2]];
+        }
         $leaves = [];
         $operator = null;
         $anaphora = [];
@@ -84,7 +90,9 @@ final readonly class ConditionReader
             $leaf = $joined === null || ($operator !== null && $operator !== $joined[1]) ? null
                 : self::predicatedOnly($this->leaf($stream, $next, $operand, $section, false))
                 ?? $this->elided($stream, $next, $previous, $operand, $section)
-                ?? $this->objectElided($stream, $next, $previous, $operand, $section);
+                ?? $this->objectElided($stream, $next, $previous, $operand, $section)
+                ?? $this->filterElided($stream, $next, $previous, $operand, $section)
+                ?? $this->eventElided($stream, $next, $previous, $operand, $section);
             $leaf = $leaf !== null && ($leaf[0]['predicate'] ?? $leaf[0]['verb']) !== null ? $leaf : null;
             $leaves = $leaf === null ? $leaves : self::sharedZone($leaves, $leaf[0]);
             $operator = $leaf === null ? $operator : $joined[1] ?? null;
@@ -461,10 +469,155 @@ final readonly class ConditionReader
 
             return [$filter, $at + $parsed->consumed, $filter['resolved'] === true, []];
         }
-        $any = $parsed->reading === SelectorReading::Filter && \count($parsed->filters) === 2
-            ? $this->alternative($stream, $at, $at + $parsed->consumed, $parsed->filters[0], $id, $section) : null;
+        $two = $parsed->reading === SelectorReading::Filter && \count($parsed->filters) === 2;
+        $any = $two ? $this->alternative($stream, $at, $at + $parsed->consumed, $parsed->filters[0], $id, $section)
+            : null;
+        $joined = $two && $any === null ? $this->beforeConjunction($stream, $parsed->filters[0]) : null;
+        if ($joined !== null) {
+            return [$parsed->filters[0], $joined, true, []];
+        }
 
         return $any === null ? [null, $last, true, []] : [$any, $at + $parsed->consumed, true, []];
+    }
+
+    /**
+     * **Two filters joined by `and` as what a subject has** (E4/5.1.12): « If your Leader has **7000 power or more
+     * and the {Kid Pirates} type** » — the object of a leaf is ONE filter, so the object stops before the `and`: the
+     * second filter is the object of a leaf whose subject and predicate are elided ({@see self::filterElided()}),
+     * both required, which is what the compound `and` says. The index after the first filter, when it is resolved and
+     * the connector `and` follows it; `null` otherwise.
+     *
+     * @param array<string, mixed> $first
+     */
+    private function beforeConjunction(TokenSpan $stream, array $first): ?int
+    {
+        $after = $stream->indexOf((int) $first['source']['end']);
+        if ($after === null || $first['resolved'] !== true) {
+            return null;
+        }
+
+        return $this->vocabulary->match('and', $stream, $stream->skipSpace($after)) === null ? null : $after;
+    }
+
+    /**
+     * A leaf whose subject AND predicate are elided after `and`, its object ONE filter (E4/5.1.12): « has 7000 power or
+     * more **and the {Kid Pirates} type** » — a filter read whole up to the end of the leaf, when the previous leaf's
+     * object is itself one filter; its subject and predicate recopied. `null` otherwise.
+     *
+     * @param array<string, mixed> $previous
+     *
+     * @return array{array<string, mixed>, int, array<string, AnaphoraKind>}|null
+     */
+    private function filterElided(TokenSpan $stream, int $at, array $previous, string $id, string $section): ?array
+    {
+        $subject = $previous['subject'] ?? null;
+        $object = $previous['object'] ?? null;
+        $parsed = $this->selector($stream, $at, $id, 'object', $section);
+        $end = $at + $parsed->consumed;
+        if (!\is_array($subject) || ($previous['predicate'] ?? null) === null || !\is_array($object)
+            || !isset($object['filter']) || $parsed->reading !== SelectorReading::Filter
+            || \count($parsed->filters) !== 1 || $parsed->filters[0]['resolved'] !== true
+            || !$this->closes($stream, $end)) {
+            return null;
+        }
+        $subject['id'] = "{$id}.subject";
+        $node = ['id' => $id, 'source' => $stream->source($at, $end), 'resolved' => $subject['resolved'] === true,
+            'subject' => ParsedSelector::ordered($subject), 'predicate' => $previous['predicate'], 'verb' => null,
+            'negated' => $previous['negated'], 'object' => $parsed->filters[0], ...self::NO_COMPLEMENTS];
+
+        return [self::ordered($node), $end, []];
+    }
+
+    /**
+     * A leaf whose subject AND auxiliary are elided after `or`, an EVENT the same subject undergoes (E4/5.1.12):
+     * « When your {Dressrosa} type Character is removed from the field by your opponent's effect **or K.O.'d** » — a
+     * past participle read as the event of the predicate `is`, its subject recopied, its own complements read after it.
+     * The complements of the first event are its own: printed before the `or`, they are not recopied (the cause of a
+     * removal is not that of the K.O.). Only after a leaf that is itself an event under `is`: an auxiliary (`would be
+     * … or K.O.'d`, a replaced event) is not elided here. `null` otherwise.
+     *
+     * @param array<string, mixed> $previous
+     *
+     * @return array{array<string, mixed>, int, array<string, AnaphoraKind>}|null
+     */
+    private function eventElided(TokenSpan $stream, int $at, array $previous, string $id, string $section): ?array
+    {
+        $subject = $previous['subject'] ?? null;
+        if (!\is_array($subject) || ($previous['predicate'] ?? null) !== self::BE
+            || ($previous['verb'] ?? null) === null || $this->vocabulary->match('predicate', $stream, $at) !== null) {
+            return null;
+        }
+        $event = $this->event($stream, $at, self::BE, $id, $section);
+        if ($event === null) {
+            return null;
+        }
+        [$verb, , $end, $read, $found, $around, $left] = $event;
+        $subject['id'] = "{$id}.subject";
+        $node = ['id' => $id, 'source' => $stream->source($at, $end), 'resolved' => $subject['resolved'] === true
+            && $read && $left === [], 'subject' => ParsedSelector::ordered($subject), 'predicate' => self::BE,
+            'verb' => $verb, 'negated' => false, 'object' => null, ...$around];
+        if ($left !== []) {
+            $node['_unparsed'] = $left;
+        }
+
+        return [self::ordered($node), $end, $found];
+    }
+
+    /**
+     * **Two subjects that `either` announces, joined by `or`** (E4/5.1.12, the `either` fold of the lexicon): « if
+     * **either you or your opponent has 0 Life cards** » — one of the two has it: a compound `or` of two leaves, the
+     * predicate and its object printed once after the second subject and read for both. The first subject is read
+     * whole up to the `or`; the second leaf is read as printed, and the first leaf reads the same predicate from the
+     * same place. The leaves, the index after them and their anaphoras; `null` when no `either` opens the condition.
+     *
+     * @return array{list<array<string, mixed>>, int, array<string, AnaphoraKind>}|null
+     */
+    private function either(TokenSpan $stream, int $at, string $id, string $section): ?array
+    {
+        $either = $this->vocabulary->match('either', $stream, $at);
+        $start = $either === null ? null : $stream->skipSpace($either[0]);
+        $or = $start === null ? null : $this->connectorAfter($stream, $start);
+        if ($or === null) {
+            return null;
+        }
+        $end = $stream->trimEnd($start, $or[0]);
+        $first = $this->selectors->parse(
+            $stream->slice($start, $end),
+            "{$id}.c0",
+            'subject',
+            $section,
+            $this->language,
+        );
+        $second = $this->leaf($stream, $stream->skipSpace($or[1]), "{$id}.c1", $section, false);
+        if (!self::isGroup($first) || $first->consumed !== $end - $start || $second === null
+            || ($second[0]['predicate'] ?? null) === null || !\is_array($second[0]['subject'])) {
+            return null;
+        }
+        $after = $stream->indexOf((int) $second[0]['subject']['source']['end']);
+        $leaf = $this->predicated($stream, $start, (int) $after, [(array) $first->node, $first->isFullyResolved(),
+            $first->possessive], [], "{$id}.c0", $section);
+
+        return [[$leaf[0], $second[0]], $second[1], $leaf[2] + $second[2]];
+    }
+
+    /**
+     * The first connector `or` after `$start`, before any predicate: the index where it opens and the index after it.
+     *
+     * @return array{int, int}|null
+     */
+    private function connectorAfter(TokenSpan $stream, int $start): ?array
+    {
+        for ($k = $start + 1; $k < $stream->count(); ++$k) {
+            if ($this->vocabulary->match('predicate', $stream, $k) !== null) {
+                return null;
+            }
+            $or = $this->vocabulary->match(self::OR, $stream, $k);
+            if ($or !== null) {
+                return [$k, $or[0]];
+            }
+        }
+
+        return null;
     }
 
     /**

@@ -1,0 +1,179 @@
+{
+  "card": "OP09-033",
+  "set": "OP-09",
+  "producedBy": "5.1.12",
+  "covers": [
+    "automatic",
+    "condition",
+    "none_of_prohibition"
+  ],
+  "english": {
+    "name": "Nico Robin",
+    "text": "[On Play] If you have 2 or more rested Characters, none of your {ODYSSEY} or {Straw Hat Crew} type Characters can be K.O.'d by effects until the end of your opponent's next turn.",
+    "triggerText": null
+  },
+  "artifact": {
+    "schemaVersion": "1.8",
+    "card": "OP09-033",
+    "language": "en",
+    "text": [
+      {
+        "id": "t0",
+        "source": {
+          "text": "[On Play] If you have 2 or more rested Characters, none of your {ODYSSEY} or {Straw Hat Crew} type Characters can be K.O.'d by effects until the end of your opponent's next turn.",
+          "start": 0,
+          "end": 178
+        },
+        "resolved": false,
+        "category": "automatic",
+        "windows": [
+          {
+            "keyword": "on_play",
+            "source": {
+              "text": "[On Play]",
+              "start": 0,
+              "end": 9
+            }
+          }
+        ],
+        "restrictions": [],
+        "effectKeywords": [],
+        "condition": null,
+        "replaces": null,
+        "cost": null,
+        "instructions": [
+          {
+            "id": "t0.i0",
+            "source": {
+              "text": "If you have 2 or more rested Characters, none of your {ODYSSEY} or {Straw Hat Crew} type Characters can be K.O.'d by effects until the end of your opponent's next turn",
+              "start": 10,
+              "end": 177
+            },
+            "resolved": false,
+            "_unparsed": [
+              {
+                "text": "none of your {ODYSSEY} or {Straw Hat Crew} type Characters can be K.O.'d by effects until the end of your opponent's next turn",
+                "start": 51,
+                "end": 177
+              }
+            ],
+            "link": null,
+            "optional": false,
+            "also": false,
+            "condition": {
+              "id": "t0.i0.c",
+              "source": {
+                "text": "If you have 2 or more rested Characters",
+                "start": 10,
+                "end": 49
+              },
+              "resolved": true,
+              "subject": {
+                "id": "t0.i0.c.subject",
+                "source": {
+                  "text": "you",
+                  "start": 13,
+                  "end": 16
+                },
+                "resolved": true,
+                "quantity": null,
+                "owner": null,
+                "categories": [
+                  "self_player"
+                ],
+                "filters": [],
+                "zone": null,
+                "refersTo": null
+              },
+              "predicate": "has",
+              "verb": null,
+              "negated": false,
+              "object": {
+                "id": "t0.i0.c.object",
+                "source": {
+                  "text": "2 or more rested Characters",
+                  "start": 22,
+                  "end": 49
+                },
+                "resolved": true,
+                "quantity": {
+                  "quantity": "exactly_n",
+                  "value": 2,
+                  "comparator": "or_more",
+                  "implicit": false,
+                  "source": {
+                    "text": "2 or more",
+                    "start": 22,
+                    "end": 31
+                  }
+                },
+                "owner": null,
+                "categories": [
+                  "character"
+                ],
+                "filters": [
+                  {
+                    "filter": "state",
+                    "comparator": null,
+                    "value": {
+                      "state": "rested"
+                    },
+                    "valueMax": null,
+                    "negated": false,
+                    "resolved": true,
+                    "source": {
+                      "text": "rested",
+                      "start": 32,
+                      "end": 38
+                    }
+                  }
+                ],
+                "zone": null,
+                "refersTo": null
+              },
+              "cause": null,
+              "from": null,
+              "to": null,
+              "duration": null
+            },
+            "actor": null,
+            "verb": null,
+            "predicate": null,
+            "target": null,
+            "recipient": null,
+            "from": null,
+            "to": null,
+            "zone": null,
+            "modifier": null,
+            "grants": [],
+            "state": null,
+            "duration": null,
+            "circumstance": null,
+            "unless": null,
+            "phase": null,
+            "cause": null,
+            "name": null,
+            "choices": []
+          }
+        ],
+        "duration": null,
+        "accordingToRules": false
+      }
+    ],
+    "trigger": [],
+    "diagnostics": [
+      {
+        "code": "unparsed",
+        "section": "text",
+        "node": "t0.i0",
+        "source": {
+          "text": "none of your {ODYSSEY} or {Straw Hat Crew} type Characters can be K.O.'d by effects until the end of your opponent's next turn",
+          "start": 51,
+          "end": 177
+        },
+        "keyword": null,
+        "symbol": null
+      }
+    ]
+  }
+}

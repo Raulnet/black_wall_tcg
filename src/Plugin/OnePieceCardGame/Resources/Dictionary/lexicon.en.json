@@ -1,5 +1,5 @@
 {
-    "version": "1.17",
+    "version": "1.18",
     "language": "en",
     "source": {
         "corpus": "Cards/cards.normalized.json",
@@ -296,6 +296,17 @@
             ],
             "dictionaries": [
                 "phases"
+            ]
+        },
+        {
+            "id": "either",
+            "kind": "read",
+            "description": "« either » devant le premier de deux sujets que joint le connecteur « or » en annonce l'alternative, celle que « or » dit seul : « if either you or your opponent has 0 Life cards » (OP09-118), « If either you or your opponent has 10 DON!! cards on the field » (P-104) — l'un ou l'autre, une condition composée `or` de deux feuilles. Le parseur ne lit le marqueur qu'en tête d'une condition.",
+            "markers": [
+                "either"
+            ],
+            "dictionaries": [
+                "connectors"
             ]
         },
         {

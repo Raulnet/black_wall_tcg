@@ -120,8 +120,9 @@ compléments**, dans n'importe quel ordre et chacun une fois :
   +1000 Counter ») ;
 - une **durée** de `durations.json` (8.1.4) ;
 - un **état** de `card-states.json` imprimé après le groupe ou la zone (« … from your trash **rested** ») ;
-- les **mots-clefs donnés** — des jetons mot-clef de rôle `effect_keyword`, joints par `and`, `or` ou une virgule
-  (`grants`) ;
+- les **mots-clefs donnés** — des jetons mot-clef de rôle `effect_keyword`, joints par `and` ou une virgule
+  (`grants`) ; une liste que ferme `or` (« gains [Double Attack], [Banish] **or** [Blocker] ») n'en donne qu'UN, au
+  choix du joueur, et n'est pas lue : `grants` dirait tous (`alternative_grant`, E4/5.1.12) ;
 - une **phase** — une préposition, le propriétaire du tour (un déterminant lu par le parseur de sélecteurs), une forme
   de `phases.json` (`PhaseRef`), `next` quand le marqueur du repli `next` l'ouvre ;
 - une **cause** ([`#acteur`](#acteur)).
@@ -421,7 +422,13 @@ après le prédicat (E4/5.1.11) : « If you have [Kuromarimo] **and [Chess]** in
 conjonction de deux feuilles, le joueur et le prédicat recopiés, chaque nom l'objet de la sienne ; la zone imprimée
 une fois après le second nom vaut pour les deux. Seulement quand les deux groupes ne sont que des noms : « [Portgas.D.Ace]
 and [Monkey.D.Luffy] Characters with 6000 base power » (`ST30-016`) reste non lu. Le prédicat `has` lit aussi
-« **a cost of** {n} » sans « with » (« If the trashed card **has a cost of 6 or more** », `OP08-096`, lexique 1.17).
+« **a cost of** {n} » sans « with » (« If the trashed card **has a cost of 6 or more** », `OP08-096`, lexique 1.17). **Deux
+filtres joints par `and`** après le prédicat (E4/5.1.12) : « If your Leader has **7000 power or more and the {Kid
+Pirates} type** » (`OP09-017`) est une conjonction de deux feuilles, le sujet et le prédicat recopiés, chaque filtre
+l'objet de la sienne — l'objet d'une feuille est UN filtre. **Deux sujets que `either` annonce** (le repli `either`,
+lexique 1.18) : « if **either you or your opponent** has 0 Life cards » (`OP09-118`) est une composée `or` de deux
+feuilles, le prédicat et son objet imprimés une fois après le second sujet et lus pour les deux ; sans `either`, « you
+and your opponent have a total of … » reste `coordinated_subject`.
 
 **L'événement d'une fenêtre** (`ConditionLeaf.verb`, E4/2.4.1) se lit quand le prédicat ne lit rien d'autre : après
 `is` (ou un auxiliaire et `be`), un participe passé que le sujet **subit** (« this Character is K.O.'d », « would be
@@ -433,7 +440,11 @@ fois (schéma 1.5, E4/3.1.1). Le participe est une forme repliée `past_particip
 (« removed », 4.11 : l'événement `leave`, la zone quittée en `from`). Un prédicat qui ne lit **aucun objet** peut être
 suivi de sa durée, qui clôt la feuille (« if the selected card **attacks during this turn** », `ConditionLeaf.duration` :
 la durée sur laquelle l'événement est attendu). L'événement doit **clore** la feuille (fin, ponctuation, `and`, `or`) : « was played on
-this turn » est un fait sur une durée — le filtre `past_event` —, pas un événement. Une fenêtre imprimée **deux fois**
+this turn » est un fait sur une durée — le filtre `past_event` —, pas un événement. **Après `or`, un participe
+seul** est un second événement du même sujet, `is` élidé (E4/5.1.12) : « When your {Dressrosa} type Character is
+removed from the field by your opponent's effect **or K.O.'d** » (`OP10-042`) est une composée `or` des événements
+`leave` et `ko`, le sujet recopié ; la cause imprimée avant `or` est celle du premier seul. Pas après un auxiliaire :
+« would be removed … or K.O.'d » (`OP08-045`) est un événement remplacé (`alternative_event`). Une fenêtre imprimée **deux fois**
 (« when A, **or when** B ») est lue par l'assembleur ([`assembler.md`](assembler.md#fenetre-repetee)).
 
 <a id="tour"></a>

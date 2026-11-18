@@ -425,27 +425,44 @@ final readonly class ImperativeReader
         return false;
     }
 
-    /** The effect keywords given (`[Rush]`, `[Rush] and [Blocker]`, `[Rush], [Blocker]`), at `$start`. */
+    /**
+     * The effect keywords given (`[Rush]`, `[Rush] and [Blocker]`, `[Rush], [Blocker]`), at `$start`: each one given.
+     *
+     * **A list closed by `or` is not read** (E4/5.1.12): « this Character gains [Double Attack], [Banish] **or**
+     * [Blocker] » gives ONE of them, the player's choice — `grants` lists what is given, all of it, and reading the
+     * list there would be resolved and false. The list is left to the instruction's remainder (`alternative_grant`).
+     */
     private function grants(TokenSpan $stream, ImperativeDraft $draft, int $start): bool
     {
-        $read = false;
+        $given = [];
         $at = $start;
         while (($token = $stream->tokens[$at] ?? null) !== null && $token->kind === TokenKind::Keyword
             && $this->vocabulary->hasRole($token->keyword, self::EFFECT_KEYWORD)) {
-            $draft->grants[] = [
-                'keyword' => (string) $token->keyword, 'source' => $stream->source($at, $at + 1), 'longForm' => false,
-            ];
-            $draft->last = $at + 1;
-            $read = true;
+            $given[] = $at;
             $next = $stream->skipSpace($at + 1);
             if (($stream->tokens[$next] ?? null)?->kind === TokenKind::Comma) {
                 $next = $stream->skipSpace($next + 1);
             }
-            $joined = $this->vocabulary->match('and', $stream, $next) ?? $this->vocabulary->match('or', $stream, $next);
+            $or = $this->vocabulary->match('or', $stream, $next);
+            if ($or !== null && $this->isEffectKeyword($stream->tokens[$stream->skipSpace($or[0])] ?? null)) {
+                return false;
+            }
+            $joined = $this->vocabulary->match('and', $stream, $next);
             $at = $joined === null ? $next : $stream->skipSpace($joined[0]);
         }
+        foreach ($given as $index) {
+            $draft->grants[] = ['keyword' => (string) $stream->tokens[$index]->keyword,
+                'source' => $stream->source($index, $index + 1), 'longForm' => false];
+            $draft->last = $index + 1;
+        }
 
-        return $read;
+        return $given !== [];
+    }
+
+    private function isEffectKeyword(?Token $token): bool
+    {
+        return $token !== null && $token->kind === TokenKind::Keyword
+            && $this->vocabulary->hasRole($token->keyword, self::EFFECT_KEYWORD);
     }
 
     /**

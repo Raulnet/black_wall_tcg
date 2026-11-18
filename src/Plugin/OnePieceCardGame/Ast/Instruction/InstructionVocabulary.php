@@ -35,9 +35,11 @@ final readonly class InstructionVocabulary
     /**
      * The `read` folds whose markers a reader asks for as a group (E4/1.4.2): the negation of a predicate (a condition
      * leaf's `negated`), the next occurrence of a phase (`PhaseRef.next`) and the obligation an instruction carries
-     * when no « may » is printed (8.1.2, E4/5.1.9). The fold id => the group's name.
+     * when no « may » is printed (8.1.2, E4/5.1.9), and the `either` that announces two subjects joined by `or`
+     * (E4/5.1.12). The fold id => the group's name.
      */
-    private const MARKER_GROUPS = ['predicate_negation' => 'negation', 'next' => 'next', 'obligation' => 'obligation'];
+    private const MARKER_GROUPS = ['predicate_negation' => 'negation', 'next' => 'next', 'obligation' => 'obligation',
+        'either' => 'either'];
 
     /**
      * @param list<VerbForm>                                           $verbs

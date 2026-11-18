@@ -100,6 +100,7 @@ que cela se décide, et chaque repli est **nommé** dans le fichier de la langue
 | `predicate_negation` | « don't », « do not » devant une forme de `predicates` en font la négation — le parseur ne la lit que dans une condition, seul nœud qui porte `negated` | `have` lit « don't have » |
 | `next` | « next » devant une forme de `phases` : la prochaine occurrence de la phase (`PhaseRef.next`) | `Refresh Phase` lit « next Refresh Phase » |
 | `obligation` | « must » entre un sujet et une forme d'`instructions` : l'instruction obligatoire, ce que l'absence de « may » dit déjà (8.1.2) — rien de plus n'est écrit, `optional` reste faux (lexique 1.15, [ADR 0235](../../../../../docs/adr/0235-le-lexique-du-compilateur-one-piece-1-15-la-puissance-de-base-une-plage-de-puissance-must-et-distinct-selection.md)) | `place` lit « your opponent must place » |
+| `either` | « either » devant le premier de deux sujets que joint `or` en annonce l'alternative, celle que `or` dit seul — le parseur ne le lit qu'en tête d'une condition (lexique 1.18, [ADR 0238](../../../../../docs/adr/0238-le-lexique-du-compilateur-one-piece-1-18-either-et-deux-familles.md)) | « if either you or your opponent has 0 Life cards » |
 | `option_dash` | le tiret se lit comme la puce, **en tête de ligne seulement** (`position: line_start`) : jamais dans le repli global des caractères | « - Trash 1 card » ouvre une option |
 
 **La négation est un repli, pas une entrée ni une forme d'un filtre** : elle ne nomme rien que les dictionnaires
