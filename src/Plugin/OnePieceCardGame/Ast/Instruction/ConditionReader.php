@@ -169,7 +169,9 @@ final readonly class ConditionReader
      * previous leaf's, recopied under this leaf's id (its source the words that name it). `null` when no predicate
      * follows, or the previous leaf has no subject — and when the predicate could also open an INVERTED leaf, its
      * subject printed after it (« and **there are** no other [Oars] cards », « or **is** [Portgas.D.Ace] »): which of
-     * the two the text says is not decided here, and the leaf is left unread.
+     * the two the text says is not decided here, and the leaf is left unread. An inverted reading whose subject is a
+     * bare card STATE (« and is **active** », E4/5.1.9: no category, no other filter) designates no card, so it does
+     * not compete: a state alone is what the predicate reads of a subject (4.4.1.1), never a subject.
      *
      * @param array<string, mixed> $previous
      *
@@ -178,8 +180,9 @@ final readonly class ConditionReader
     private function elided(TokenSpan $stream, int $at, array $previous, string $id, string $section): ?array
     {
         $subject = $previous['subject'] ?? null;
+        $inverted = $this->inverted($stream, $at, $id, $section);
         if (!\is_array($subject) || $this->vocabulary->match('predicate', $stream, $at) === null
-            || $this->inverted($stream, $at, $id, $section) !== null) {
+            || ($inverted !== null && !self::isBareState((array) $inverted[0]['subject']))) {
             return null;
         }
         $subject['id'] = "{$id}.subject";
@@ -386,6 +389,19 @@ final readonly class ConditionReader
             ...self::NO_COMPLEMENTS];
 
         return [self::ordered($node), $last, $anaphora];
+    }
+
+    /**
+     * Whether a selector node is a bare card state (`active`): no category, every filter a state.
+     *
+     * @param array<string, mixed> $node
+     */
+    private static function isBareState(array $node): bool
+    {
+        $filters = (array) ($node['filters'] ?? []);
+
+        return ($node['categories'] ?? []) === [] && $filters !== []
+            && array_filter($filters, static fn (mixed $filter): bool => ((array) $filter)['filter'] !== 'state') === [];
     }
 
     /**

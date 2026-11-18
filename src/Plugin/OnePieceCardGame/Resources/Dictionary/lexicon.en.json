@@ -1,5 +1,5 @@
 {
-    "version": "1.14",
+    "version": "1.15",
     "language": "en",
     "source": {
         "corpus": "Cards/cards.normalized.json",
@@ -262,6 +262,17 @@
             ],
             "dictionaries": [
                 "selector"
+            ]
+        },
+        {
+            "id": "obligation",
+            "kind": "read",
+            "description": "« must » entre un sujet et le verbe d'une instruction en dit la forme OBLIGATOIRE, celle que l'absence de « may » dit déjà (8.1.2 : « l'effet doit toujours être activé et appliqué dans la mesure du possible ») : l'instruction se lit comme sans le marqueur (« your opponent must place 1 card from their hand at the bottom of their deck » OP06-044), `optional` faux.",
+            "markers": [
+                "must"
+            ],
+            "dictionaries": [
+                "instructions"
             ]
         },
         {
@@ -2565,6 +2576,14 @@
                     ]
                 },
                 {
+                    "form": "with {n} to {m} power",
+                    "cards": [
+                        "EB02-039",
+                        "OP06-015",
+                        "PRB02-010"
+                    ]
+                },
+                {
                     "form": "the power of",
                     "cards": [
                         "EB04-010",
@@ -2599,6 +2618,14 @@
                     "cards": [
                         "OP17-112",
                         "OP18-041"
+                    ]
+                },
+                {
+                    "form": "with a base power of {n}",
+                    "cards": [
+                        "EB04-005",
+                        "OP06-012",
+                        "OP09-005"
                     ]
                 },
                 {
@@ -2987,6 +3014,14 @@
                         "EB03-060",
                         "OP05-088",
                         "OP05-091"
+                    ]
+                },
+                {
+                    "form": "with {n} to {m} power",
+                    "cards": [
+                        "EB02-039",
+                        "OP06-015",
+                        "PRB02-010"
                     ]
                 }
             ]
@@ -3998,6 +4033,21 @@
                 }
             ],
             "resolution": "La forme porte les deux à la fois : le filtre cost et le comparateur between, de bornes {n} et {m}."
+        },
+        {
+            "form": "with {n} to {m} power",
+            "relation": "compound",
+            "candidates": [
+                {
+                    "dictionary": "selector",
+                    "id": "power"
+                },
+                {
+                    "dictionary": "selector",
+                    "id": "between"
+                }
+            ],
+            "resolution": "La forme porte les deux à la fois : le filtre power et le comparateur between, de bornes {n} et {m}."
         },
         {
             "form": "give",

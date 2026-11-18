@@ -1,5 +1,5 @@
 {
-  "version": "1.6",
+  "version": "1.7",
   "states": [
     {"id": "no_text", "definition": "L'artefact ne porte aucun effet et aucun reste : rien à compiler."},
     {"id": "treated", "definition": "Tous ses effets sont résolus et aucun reste : traitée, pas vérifiée — la colonne `golden` dit si quelqu'un l'a relue."},
@@ -320,6 +320,12 @@
       "definition": "La zone qu'une carte quitte, objet du verbe (« If this Character would leave the field ») : « leave » sans « from », la forme active de « removed from the field ».",
       "example": {"card": "OP05-100", "text": "would leave the field"},
       "unblockedBy": {"kind": "task", "ref": null, "note": "Lisible dans le schéma 1.8 (le verbe `leave`, la zone quittée en `from`, comme « would be removed from the field ») : le lexique n'a pas la forme « leave », et la zone que le verbe régit sans préposition n'est lue nulle part."}
+    },
+    {
+      "id": "distinct_selection",
+      "definition": "Une SÉLECTION de cartes aux noms différents (« Play up to 4 {GERMA 66} type Character cards with different card names and 4000 power or less from your trash ») : une contrainte sur l'ensemble choisi, pas un filtre qu'une carte vérifie seule (2.1, le nom de carte).",
+      "example": {"card": "OP06-062", "text": "with different card names and 4000 power or less from your trash"},
+      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "`Count.distinct` (`card_name`, schéma 1.7) rend distinct un COMPTE, jamais une sélection : un champ `Selector.distinct` (le même `DistinctId`) est proposé pour la montée 1.9 (E4/5.1.9) ; le filtre qui suit (« and 4000 power or less ») et la zone restent avec lui tant qu'il n'est pas lu."}
     }
   ]
 }

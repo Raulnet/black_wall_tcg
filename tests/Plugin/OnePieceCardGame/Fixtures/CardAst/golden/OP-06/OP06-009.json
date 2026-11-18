@@ -1,0 +1,163 @@
+{
+  "card": "OP06-009",
+  "set": "OP-06",
+  "producedBy": "5.1.9",
+  "covers": [
+    "permanent",
+    "automatic",
+    "copied_value"
+  ],
+  "english": {
+    "name": "Shuraiya",
+    "text": "[Blocker] (After your opponent declares an attack, you may rest this card to make it the new target of the attack.)\n[When Attacking]/[On Block] [Once Per Turn] This Character's base power becomes the same as your opponent's Leader until the start of your next turn.",
+    "triggerText": null
+  },
+  "artifact": {
+    "schemaVersion": "1.8",
+    "card": "OP06-009",
+    "language": "en",
+    "text": [
+      {
+        "id": "t0",
+        "source": {
+          "text": "[Blocker]",
+          "start": 0,
+          "end": 9
+        },
+        "resolved": true,
+        "category": "permanent",
+        "windows": [],
+        "restrictions": [],
+        "effectKeywords": [
+          {
+            "keyword": "blocker",
+            "source": {
+              "text": "[Blocker]",
+              "start": 0,
+              "end": 9
+            },
+            "longForm": false
+          }
+        ],
+        "condition": null,
+        "replaces": null,
+        "cost": null,
+        "instructions": [],
+        "duration": null,
+        "accordingToRules": false
+      },
+      {
+        "id": "t1",
+        "source": {
+          "text": "[When Attacking]/[On Block] [Once Per Turn] This Character's base power becomes the same as your opponent's Leader until the start of your next turn.",
+          "start": 116,
+          "end": 265
+        },
+        "resolved": false,
+        "category": "automatic",
+        "windows": [
+          {
+            "keyword": "when_attacking",
+            "source": {
+              "text": "[When Attacking]",
+              "start": 116,
+              "end": 132
+            }
+          },
+          {
+            "keyword": "on_block",
+            "source": {
+              "text": "[On Block]",
+              "start": 133,
+              "end": 143
+            }
+          }
+        ],
+        "restrictions": [
+          {
+            "keyword": "once_per_turn",
+            "value": null,
+            "source": {
+              "text": "[Once Per Turn]",
+              "start": 144,
+              "end": 159
+            }
+          }
+        ],
+        "effectKeywords": [],
+        "condition": null,
+        "replaces": null,
+        "cost": null,
+        "instructions": [
+          {
+            "id": "t1.i0",
+            "source": {
+              "text": "This Character's base power becomes the same as your opponent's Leader until the start of your next turn",
+              "start": 160,
+              "end": 264
+            },
+            "resolved": false,
+            "_unparsed": [
+              {
+                "text": "This Character's base power becomes the same as your opponent's Leader until the start of your next turn",
+                "start": 160,
+                "end": 264
+              }
+            ],
+            "link": null,
+            "optional": false,
+            "also": false,
+            "condition": null,
+            "actor": null,
+            "verb": null,
+            "predicate": null,
+            "target": null,
+            "recipient": null,
+            "from": null,
+            "to": null,
+            "zone": null,
+            "modifier": null,
+            "grants": [],
+            "state": null,
+            "duration": null,
+            "circumstance": null,
+            "unless": null,
+            "phase": null,
+            "cause": null,
+            "name": null,
+            "choices": []
+          }
+        ],
+        "duration": null,
+        "accordingToRules": false
+      }
+    ],
+    "trigger": [],
+    "diagnostics": [
+      {
+        "code": "parenthesis_dropped",
+        "section": "text",
+        "node": null,
+        "source": {
+          "text": "(After your opponent declares an attack, you may rest this card to make it the new target of the attack.)",
+          "start": 10,
+          "end": 115
+        },
+        "keyword": "blocker",
+        "symbol": null
+      },
+      {
+        "code": "unparsed",
+        "section": "text",
+        "node": "t1.i0",
+        "source": {
+          "text": "This Character's base power becomes the same as your opponent's Leader until the start of your next turn",
+          "start": 160,
+          "end": 264
+        },
+        "keyword": null,
+        "symbol": null
+      }
+    ]
+  }
+}

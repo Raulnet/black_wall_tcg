@@ -128,7 +128,9 @@ compléments**, dans n'importe quel ordre et chacun une fois :
 Une zone imprimée sans préposition à la place de la cible (« shuffle **your deck** ») est la **zone objet** (`zone`).
 
 Un groupe de quantité nulle (« and **no** base effect ») n'est jamais l'objet d'un verbe élidé : `no` est ce qu'une
-condition compte.
+condition compte. Un groupe qui laisse un mot non lu ne l'est pas non plus (« … with 5000 to 7000 power **and the same
+card name as the trashed card** », `EB02-039`) : « the same card » n'est pas une seconde cible du verbe, et le texte
+reste le reste de l'instruction d'avant.
 
 **Le double objet** d'un verbe qui peut être `give_don` (« give **this Character** **up to 2 rested DON!! cards** »,
 6.5.5.1) : deux groupes sans préposition entre eux, le premier est le destinataire, le second la cible — lu seulement
@@ -370,6 +372,11 @@ façon (« trash 1 card from your hand **or rest 1 of your DON!! cards** »).
   `window` à `null` —, la durée imprimée son complément (« … during this turn »). L'objet d'un verbe élidé de `negate`
   (« Negate the effects of your opponent's Leader **and all of their Characters** ») en est un aussi. Une anaphore qui
   suit (« … **and K.O. it** », « **that Character** cannot attack ») reprend la carte `of`, jamais l'effet.
+- **l'effet possédé, sujet d'une déclarative** (« **This Character's effect** is negated during this turn », 8.2.1.1,
+  E4/5.1.9) : le prédicat dit ce qui arrive à l'effet, pas à la carte — la cible est le même `CardEffect`, `of` la carte
+  qui possède l'effet, `window` à `null`. Seulement quand l'effet est simple (aucune fenêtre, ou un mot-clef de
+  fenêtre) : « Your opponent's [On Play] effects are negated » (`OP09-081`, les effets d'un joueur) reste un groupe de
+  catégorie `effect`.
 - **L'effet d'une carte** (`CardEffectTarget`, 8.1.1) : « Activate **this card's [Main] effect** » → la cible est un
   `CardEffect` — `of`, le sélecteur de la carte (`{target}.of`, sa source sans le suffixe possessif), et `window`, le
   mot-clef de rôle `activation_window` ou `automatic_window` imprimé devant `effect`, `null` sans lui. Le parseur de
@@ -401,8 +408,10 @@ se lit ainsi. **Après `and` ou `or`, un prédicat sans sujet a le sujet de la f
 Leader attacks **or is attacked** » (`OP03-001`), « If your Leader is [Edward.Newgate] **or has the {Land of Wano}
 type** » (`OP17-003`) — le sujet recopié sous l'identifiant de la feuille, sa source les mots qui le nomment. Pas quand
 le prédicat pourrait aussi ouvrir une feuille **inversée**, son sujet imprimé après lui (« and **there are** no other
-[Oars] cards », `OP15-080` ; « or **is** [Portgas.D.Ace] », `EB02-006` ; « and **is** active », `OP06-088`) : laquelle
-des deux le texte dit n'est pas décidé, et la feuille reste non lue.
+[Oars] cards », `OP15-080` ; « or **is** [Portgas.D.Ace] », `EB02-006`) : laquelle des deux le texte dit n'est pas
+décidé, et la feuille reste non lue. Un **état seul** ne désigne aucune carte et n'ouvre donc pas de feuille inversée :
+« If your Leader has the {Dressrosa} type **and is active** » (`OP06-088`) est une conjonction de deux feuilles, le
+Leader recopié en sujet de la seconde, l'état `active` son objet (4.4.1.1).
 
 **L'événement d'une fenêtre** (`ConditionLeaf.verb`, E4/2.4.1) se lit quand le prédicat ne lit rien d'autre : après
 `is` (ou un auxiliaire et `be`), un participe passé que le sujet **subit** (« this Character is K.O.'d », « would be

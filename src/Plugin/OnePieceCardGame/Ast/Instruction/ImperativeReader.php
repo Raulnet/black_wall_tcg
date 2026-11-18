@@ -162,7 +162,7 @@ final readonly class ImperativeReader
     ): ?ReadImperative {
         $parsed = $this->selector($stream, $index, $id, 'target', $section);
         if ($parsed->node === null || $parsed->reading !== SelectorReading::Selection
-            || ($parsed->node['quantity']['value'] ?? null) === 0) {
+            || ($parsed->node['quantity']['value'] ?? null) === 0 || isset($parsed->node['_unparsed'])) {
             return null;
         }
         $draft = new ImperativeDraft($index + $parsed->consumed);

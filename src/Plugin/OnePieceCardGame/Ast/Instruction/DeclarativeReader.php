@@ -48,6 +48,7 @@ final readonly class DeclarativeReader
     /** The lexicon's forms that NAME a comparable filter without comparing it (schema 1.7). */
     private const CHARACTERISTIC = 'characteristic';
     private const DID = 'did';
+    private const OBLIGATION = 'obligation';
     private const ALSO = 'also';
     private const GAINS = 'gains';
     private const LONG_FORM = 'long_form';
@@ -105,8 +106,10 @@ final readonly class DeclarativeReader
             return $this->active($stream, $at, $subject, $id, $section, $optional, $link, $index);
         }
         $draft = new ImperativeDraft($predicate[0]);
-        $draft->place($subject, 'target');
-        $draft->resolved = $read && ($subject->zone === null || $subject->direction === 'location');
+        if (!$this->effectSubject($subject, $draft)) {
+            $draft->place($subject, 'target');
+            $draft->resolved = $read && ($subject->zone === null || $subject->direction === 'location');
+        }
         $draft->predicate = $predicate[1];
         $negation = $this->vocabulary->match('negation', $stream, $at);
         if ($negation !== null) {
@@ -114,6 +117,22 @@ final readonly class DeclarativeReader
         }
 
         return $this->predicate($stream, $draft, $at, $id, $section, $optional, $link, $index);
+    }
+
+    /**
+     * **A subject that is the EFFECT a card possesses** (« This Character's effect is negated during this turn »,
+     * 8.2.1.1, E4/5.1.9): the predicate says what happens to the effect, not to the card — the target is the
+     * `CardEffect` the imperative reader builds for « negate the effect of … » and « Activate this card's [Main]
+     * effect » ({@see CardEffectTarget::place()}), read only when the effect is PLAIN. Whether it was one.
+     */
+    private function effectSubject(ParsedSelector $subject, ImperativeDraft $draft): bool
+    {
+        if ($subject->effect === null || $subject->zone !== null) {
+            return false;
+        }
+        $draft->resolved = true;
+
+        return (new CardEffectTarget($this->vocabulary))->place($subject, $draft);
     }
 
     /**
@@ -402,6 +421,9 @@ final readonly class DeclarativeReader
         ?string $link,
         int $from,
     ): ?ReadImperative {
+        // `must` (the `obligation` fold, 8.1.2): what an instruction printed without « may » already is.
+        $obliged = $this->vocabulary->match(self::OBLIGATION, $stream, $at);
+        $at = $obliged === null ? $at : $stream->skipSpace($obliged[0]);
         $verb = $this->imperatives->verbAt($stream, $at, $id, $section);
         if ($verb === null || $subject->node === null) {
             return null;

@@ -213,6 +213,7 @@ final class LexiconTest extends TestCase
         self::assertSame([
             'than' => 'choice',
             'with a cost of {n} to {m}' => 'compound',
+            'with {n} to {m} power' => 'compound',
             'give' => 'choice',
             'trash' => 'choice',
             'rest' => 'choice',

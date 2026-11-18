@@ -93,7 +93,8 @@ vient d'un **jeton**, jamais d'un mot : un nombre (`number`), un type (`type` �
   d'une valeur fixée, que ce parseur ne lit pas ([`lexicon.md`](lexicon.md#caracteristiques)) ;
 - **`multicolored`** (2.3.6) : une carte d'au moins deux couleurs, un filtre sans valeur (« If your Leader is
   **multicolored** », objet seul d'une condition ; « [Boa Hancock] or multicolored », une branche d'un `FilterAny`) ;
-  `with a cost of {n} to {m}` est la forme composée que le lexique déclare, `between` avec `valueMax` ;
+  `with a cost of {n} to {m}` et `with {n} to {m} power` (lexique 1.15) sont les formes composées que le lexique
+  déclare, `between` avec `valueMax` ; « with a base power of {n} » est une forme de `base_power` (lexique 1.15) ;
 - deux noms ou deux types joints par la coordination sont **une** valeur `{any: […]}`, comme trois noms qu'une forme
   liste (`{name}, {name}, or {name}`, « [King], [Queen], or [Jack] », lexique 1.9) ; `both the {type} and
   {type} types` donne un filtre par type, tous requis ;
@@ -139,7 +140,7 @@ vient d'un **jeton**, jamais d'un mot : un nombre (`number`), un type (`type` �
   `multiplier` 1. Seul compte un groupe qui nomme une catégorie, sans quantité, lu en entier : « the total of your and
   your opponent's Life cards » (`combined_total`) n'en ouvre aucun, et la forme ne lit alors rien ; une zone d'origine
   que le groupe compté prendrait (« … on your field from your hand ») reste au groupe qui le tient ;
-- **une forme `compound`** porte son comparateur : `with a cost of {n} to {m}` (`between`), `{n} or less power`,
+- **une forme `compound`** porte son comparateur : `with a cost of {n} to {m}`, `with {n} to {m} power` (`between`), `{n} or less power`,
   `{n} or more power`, `with {n} or more power` (le comparateur imprimé entre le nombre et « power ») ;
 - **le fait passé** <a id="fait-passe"></a> (E4/2.3.2, ⚖️ E4-15) : un participe passé puis une forme de
   `selector:past_event` (« played on this turn », après le `was` qui reste le prédicat `is` de la condition) est le
