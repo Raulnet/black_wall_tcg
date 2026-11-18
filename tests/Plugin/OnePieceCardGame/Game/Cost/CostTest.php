@@ -273,7 +273,9 @@ final class CostTest extends TestCase
     }
 
     /**
-     * OP08-074 — an `[Activate: Main]` whose text the AST does not read: not offered, and said why (cause `ast`).
+     * OP08-074 — an `[Activate: Main]` the engine cannot execute: not offered, and said why. Its text the AST reads
+     * since E4/5.1.5 (schema 1.8: the instruction deferred to the end of the turn, `until`); the engine reads no
+     * filter on a counted group nor `return` of DON!! from the field — a `moteur` gap.
      */
     public function test_an_activation_the_engine_cannot_execute_is_named_not_offered(): void
     {
@@ -289,7 +291,8 @@ final class CostTest extends TestCase
 
         self::assertNotContains('activate_effect:' . $card . '=0', ResolveGames::ids($game));
         $named = $unoffered[$card . ' t0'] ?? [];
-        self::assertSame(['OP08-074', 'ast', 'texte non lu par l\'AST'], [$named['number'] ?? null,
+        // In play, the head condition is checked first (« no other [Black Maria] Characters »): its gap is named.
+        self::assertSame(['OP08-074', 'moteur', '`filters` d\'un sélecteur compté'], [$named['number'] ?? null,
             $named['cause'] ?? null, $named['missing'] ?? null]);
     }
 

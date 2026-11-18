@@ -36,7 +36,7 @@ final class LexiconOverlapsTest extends TestCase
     public function test_the_declared_overlaps_are_the_ones_the_lexicon_knows(): void
     {
         self::assertSame(
-            ['that', 'in', 'by', 'the', 'equal to', 'an', 'can'],
+            ['that', 'in', 'by', 'the', 'equal to', 'an', 'can', 'until'],
             array_column(self::json(self::LEXICON)['overlaps'], 'form'),
         );
     }

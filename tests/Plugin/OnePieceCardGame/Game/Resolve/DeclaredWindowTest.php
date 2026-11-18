@@ -9,7 +9,10 @@ use App\Plugin\OnePieceCardGame\Game\LiveGame;
 use App\Plugin\OnePieceCardGame\Game\Referee;
 use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
 use App\Plugin\OnePieceCardGame\Game\State\EffectOutcome;
+use App\Plugin\OnePieceCardGame\Game\State\GameStateInvariants;
+use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
 use App\Tests\Plugin\OnePieceCardGame\Game\Cost\CostGames;
+use App\Tests\Plugin\OnePieceCardGame\Game\Play\PlayGames;
 use App\Tests\Plugin\OnePieceCardGame\Game\Setup\SetupGames;
 use PHPUnit\Framework\TestCase;
 
@@ -31,6 +34,7 @@ final class DeclaredWindowTest extends TestCase
     private const string BUGGY = 'OP16-048';
     private const string PRISONER = 'OP16-042';   // « Prisoner of Impel Down », no [Blocker] printed
     private const string CHARACTER = 'OP16-042';  // the attackers of seat 0: any Character that can attack
+    private const string VANILLA = 'EB01-018';    // no text, 7000 power or more: K.O.'s Buggy (6000) in battle
 
     public function test_declined_then_activated_on_the_next_attack_and_its_blocker_blocks_that_attack(): void
     {
@@ -84,6 +88,37 @@ final class DeclaredWindowTest extends TestCase
             static fn (EffectOutcome $outcome): bool => $buggy === $outcome->card,
         ))[0] ?? null;
         self::assertSame([EffectOutcome::SKIPPED, 'ast'], [$outcome?->status, $outcome?->cause]);
+    }
+
+    /**
+     * 10.2.13.4 — the card left the field: what it activated is forgotten. Buggy, rested, its `[Once Per Turn]` effect
+     * activated at the attack declared on it, is K.O.'d in that battle: the K.O. (`Resolve/KnockOut`, the one place a
+     * K.O. by battle — `DamageStep` — and by effect — `FieldVerbs` — moves the card) must keep the resolution the move
+     * purged. It re-installed the one read BEFORE the move, the activation of a card in the trash remembered (fiche
+     * E4/5.1.5: the invariant broke in the 70 games once `OP16-001` gave [Rush] to an attacker).
+     */
+    public function test_a_card_knocked_out_after_its_once_per_turn_effect_forgets_it(): void
+    {
+        $referee = DraftRules::referee(SetupGames::corpus(), new WithoutEffectTexts(self::PRISONER, 't0'));
+        [$game, $buggy] = self::board();
+        [$game, $attacker] = CostGames::onField($game, 0, self::VANILLA);
+        $game = PlayGames::arranged($game, 1, static function (array $data) use ($buggy): array {
+            foreach ($data['zones']['character'] as $k => $card) {
+                $data['zones']['character'][$k]['state'] = $buggy === $card['id'] ? 'rested' : $card['state'];
+            }
+
+            return $data;
+        });
+
+        $declared = ResolveGames::answer($game, 'declare_attack:' . $attacker, $referee);
+        $asked = ResolveGames::answer($declared, 'attack_target:' . $buggy, $referee);
+        $applied = ResolveGames::answer($asked, 'apply_effect', $referee);
+        self::assertSame([['card' => $buggy, 'effect' => 't1']], $applied->state->resolution->activated);
+        $after = self::battleEnds(ResolveGames::answer($applied, 'choose_nothing', $referee), $referee);
+
+        self::assertContains($buggy, $after->state->seat(1)->zone(ZoneKind::Trash)->ids(), 'K.O.\'d in battle');
+        self::assertSame([], $after->state->resolution->activated, '10.2.13.4: forgotten with the card');
+        self::assertSame([], GameStateInvariants::violations($after->state));
     }
 
     /** @return array{0: LiveGame, 1: string, 2: string, 3: string, 4: string} */

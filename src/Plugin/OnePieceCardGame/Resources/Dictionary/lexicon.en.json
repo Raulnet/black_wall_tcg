@@ -1,5 +1,5 @@
 {
-    "version": "1.10",
+    "version": "1.11",
     "language": "en",
     "source": {
         "corpus": "Cards/cards.normalized.json",
@@ -607,6 +607,12 @@
                     "form": "during your opponent's turn",
                     "cards": [
                         "OP15-092"
+                    ]
+                },
+                {
+                    "form": "it is your opponent's turn",
+                    "cards": [
+                        "OP17-119"
                     ]
                 }
             ]
@@ -2464,6 +2470,13 @@
                         "OP03-091"
                     ],
                     "characteristic": true
+                },
+                {
+                    "form": "with a total cost of {n}",
+                    "cards": [
+                        "OP17-119"
+                    ],
+                    "total": true
                 }
             ]
         },
@@ -2536,6 +2549,14 @@
                         "OP07-002"
                     ],
                     "characteristic": true
+                },
+                {
+                    "form": "with a total power of {n}",
+                    "cards": [
+                        "OP05-007",
+                        "OP09-018"
+                    ],
+                    "total": true
                 }
             ]
         },
@@ -3724,6 +3745,14 @@
                         "EB05-051",
                         "OP04-112"
                     ]
+                },
+                {
+                    "form": "the number",
+                    "cards": [
+                        "EB02-035",
+                        "EB05-033",
+                        "OP09-092"
+                    ]
                 }
             ]
         },
@@ -3809,6 +3838,52 @@
                         "OP06-062",
                         "OP16-038",
                         "OP16-060"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "values",
+            "id": "fewer_by",
+            "forms": [
+                {
+                    "form": "at least {n} less than",
+                    "cards": [
+                        "EB05-033",
+                        "OP06-072",
+                        "OP09-092"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "values",
+            "id": "same_number",
+            "forms": [
+                {
+                    "form": "the same number of",
+                    "cards": [
+                        "OP08-074"
+                    ]
+                },
+                {
+                    "form": "as",
+                    "cards": [
+                        "OP08-074"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "connectors",
+            "id": "until",
+            "forms": [
+                {
+                    "form": "until",
+                    "cards": [
+                        "OP08-074",
+                        "EB01-059",
+                        "OP14-054"
                     ]
                 }
             ]
@@ -3991,6 +4066,11 @@
             "dictionary": "selector",
             "id": "state",
             "reason": "Ses valeurs sont les entrées de card-states.json (valuesFrom), dont les formes se lisent dans un sélecteur (« rested », « active », « face-up ») : le filtre n'a pas de forme propre."
+        },
+        {
+            "dictionary": "selector",
+            "id": "chosen",
+            "reason": "Aucun mot ne l'imprime : un pluriel nu sous une somme sur la sélection (« your opponent's Characters with a total cost of 4 or less », ADR 0229), que le parseur de sélecteurs écrit implicite."
         }
     ],
     "overlaps": [
@@ -4064,6 +4144,16 @@
                     "dictionary": "values",
                     "id": "count",
                     "form": "the total of"
+                },
+                {
+                    "dictionary": "values",
+                    "id": "count",
+                    "form": "the number"
+                },
+                {
+                    "dictionary": "values",
+                    "id": "same_number",
+                    "form": "the same number of"
                 }
             ],
             "resolution": "« the » devant un groupe nominal est le défini ; « the number of », « the total of » ouvrent un compte dont le sélecteur suit (« the number of DON!! cards on your field », EB02-035)."
@@ -4117,6 +4207,26 @@
                 }
             ],
             "resolution": "La plus longue l'emporte : « can attack Characters on the turn in which it is played » est la forme longue de [Rush: Character] (10.1.6.1, keywords.json), lue après le sujet avant tout prédicat ; « can » seul est l'auxiliaire d'une permission (« This Character can also attack … »)."
+        },
+        {
+            "form": "until",
+            "entry": {
+                "dictionary": "connectors",
+                "id": "until"
+            },
+            "longer": [
+                {
+                    "dictionary": "durations",
+                    "id": "until_end_of_opponents_next_turn",
+                    "form": "until the end of your opponent's next turn"
+                },
+                {
+                    "dictionary": "durations",
+                    "id": "until_start_of_your_next_turn",
+                    "form": "until the start of your next turn"
+                }
+            ],
+            "resolution": "« until » suivi d'une condition (« until you have 5 cards in your hand ») ouvre la condition d'arrêt d'une instruction (`Instruction.until`) ; « until the end of … », « until the start of … » sont des durées, dont la forme est la plus longue."
         }
     ]
 }

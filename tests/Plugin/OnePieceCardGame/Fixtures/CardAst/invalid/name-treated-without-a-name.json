@@ -3,7 +3,7 @@
   "from": "golden/OP-01/OP01-121",
   "error": "$.text[0].instructions[0].name: not of type object",
   "artifact": {
-    "schemaVersion": "1.7",
+    "schemaVersion": "1.8",
     "card": "OP01-121",
     "language": "en",
     "text": [

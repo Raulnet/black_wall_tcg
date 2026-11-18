@@ -51,8 +51,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * own, `document/ast/assembler.md#fenetre-declaree`): the compiler writes the effect automatic (8.1.3.1.1) and marks nothing
  * optional; the text says « can », and 8.1.2 lets its player choose not to activate it (ADR 0257). Such an effect is an
  * optional ACTION, asked by the `choice` of an optional action (ADR 0251, `Cost/CostStage::awaiting()`): `declared()`
- * says which. The schema carries no mark of it: the window's printed clause is read, on its `source` — the one place
- * where its words are kept —, and nothing else of the text.
+ * says which, read on the mark the compiler writes on the window (`Window.declared`, schema 1.8, ADR 0227) — never on
+ * the words of its `source`.
  */
 #[Draft]
 final readonly class WindowEvents
@@ -61,8 +61,8 @@ final readonly class WindowEvents
     public const string KO = 'ko';
     public const string ATTACKS = 'attacks';
 
-    /** The clause a declared window prints (assembler.md#fenetre-declaree), read on its `source`. */
-    private const string DECLARES = '/^this effect can be activated /i';
+    /** The mark of a window declared by « This effect can be activated when … » (schema 1.8, 8.1.3.1.1). */
+    private const string DECLARED = 'declared';
 
     private const array EVENT = ['id', 'resolved', 'source', 'subject', 'predicate', 'verb', 'object', 'cause'];
     private const array SUBJECT = ['id', 'resolved', 'source', 'quantity', 'owner', 'categories', 'filters'];
@@ -107,8 +107,7 @@ final readonly class WindowEvents
     public static function declared(Node $effect): bool
     {
         foreach ($effect->nodes('windows') as $window) {
-            $clause = (string) $window->node('source')?->string('text');
-            if (self::WHEN === $window->string('window') && 1 === preg_match(self::DECLARES, $clause)) {
+            if (self::WHEN === $window->string('window') && true === ($window->data[self::DECLARED] ?? null)) {
                 return true;
             }
         }
@@ -120,7 +119,7 @@ final readonly class WindowEvents
     public static function gap(Node $window): ?string
     {
         $event = $window->node('event');
-        if (null === $event || [] !== array_diff($window->filled(), ['window', 'event', 'source'])) {
+        if (null === $event || [] !== array_diff($window->filled(), ['window', 'event', 'declared', 'source'])) {
             return 'fenêtre `when` sans événement lu';
         }
         if (null !== $event->string('operator')) {

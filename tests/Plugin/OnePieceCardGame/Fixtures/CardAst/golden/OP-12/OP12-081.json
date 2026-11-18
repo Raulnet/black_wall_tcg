@@ -5,7 +5,8 @@
   "covers": [
     "declared_window_event_remainder",
     "repeated_window",
-    "cause_of"
+    "cause_of",
+    "declared_window_mark"
   ],
   "english": {
     "name": "Koala",
@@ -13,7 +14,7 @@
     "triggerText": null
   },
   "artifact": {
-    "schemaVersion": "1.7",
+    "schemaVersion": "1.8",
     "card": "OP12-081",
     "language": "en",
     "text": [
@@ -392,6 +393,7 @@
               ]
             },
             "phase": null,
+            "declared": true,
             "source": {
               "text": "This effect can be activated when your opponent plays a Character with a base cost of 8 or more, or when your opponent plays a Character using a Character's effect",
               "start": 137,

@@ -24,7 +24,13 @@ use App\Plugin\OnePieceCardGame\Ast\Lexicon\LexiconTable;
  */
 final readonly class InstructionVocabulary
 {
-    private const CONNECTORS = ['and', 'or', 'if', 'then', 'unless'];
+    private const CONNECTORS = ['and', 'or', 'if', 'then', 'unless', 'until'];
+
+    /** The comparators a comparison of two counts reads (`selector.json`, schema 1.8). */
+    private const COMPARATORS = ['or_less', 'or_more', 'equal'];
+
+    /** The keywords that say whose turn it is (10.2.11.1, 10.2.12.1): a condition leaf's `turn` (schema 1.8). */
+    private const TURNS = ['your_turn', 'opponents_turn'];
 
     /**
      * The `read` folds whose markers a reader asks for as a group (E4/1.4.2): the negation of a predicate (a condition
@@ -65,17 +71,30 @@ final readonly class InstructionVocabulary
         foreach (self::json($directory, 'modifiers.json')['modifiers'] ?? [] as $modifier) {
             $signs[(string) $modifier['id']] = (string) $modifier['sign'];
         }
+        $deferrable = [];
+        foreach (self::json($directory, 'windows.json')['windows'] ?? [] as $window) {
+            if (($window['parameter'] ?? null) === null) {
+                $deferrable[] = (string) $window['id'];
+            }
+        }
 
-        return self::of($table, $roles, $kinds, $signs);
+        return self::of($table, $roles, $kinds, $signs, $deferrable);
     }
 
     /**
      * @param array<string, string> $roles keyword id => role, from `keywords.json`
      * @param array<string, string> $kinds zone id => kind, from `zones.json`
      * @param array<string, string> $signs modifier id => sign, from `modifiers.json`
+     * @param list<string>          $deferrable the windows of `windows.json` that read no phase: what may open a
+     *                                          DEFERRED instruction (`window`, schema 1.8)
      */
-    public static function of(LexiconTable $table, array $roles, array $kinds, array $signs = []): self
-    {
+    public static function of(
+        LexiconTable $table,
+        array $roles,
+        array $kinds,
+        array $signs = [],
+        array $deferrable = [],
+    ): self {
         $verbs = [];
         $groups = [];
         $symbols = [];
@@ -95,7 +114,8 @@ final readonly class InstructionVocabulary
                     $verbs[] = VerbForm::of($form, $table, $entry);
                     continue;
                 }
-                $group = self::groupOf($entry, $kinds);
+                $group = $entry->dictionary === 'windows'
+                    ? (\in_array($entry->id, $deferrable, true) ? 'window' : null) : self::groupOf($entry, $kinds);
                 if ($group !== null) {
                     $groups[$group][] = ['pattern' => self::compile($form, $table, $entry), 'id' => $entry->id];
                 }
@@ -125,7 +145,7 @@ final readonly class InstructionVocabulary
     /**
      * The longest form of a group (`and`, `or`, `if`, `then`, `self`, `destination`, `direction`, `modifier`,
      * `duration`, `state`, `predicate`, `phase`, `cause`, `indefinite`, the `values` entries — `count`, `for_every`,
-     * `additional`, `also` —, `circumstance`, `unless`, `long_form` — the long forms of a keyword, ADR 0221 —, and the
+     * `additional`, `also` —, `circumstance`, `unless`, `until`, `window` — a window of no phase, schema 1.8 —, `turn` — the keywords of whose turn it is, schema 1.8 —, `long_form` — the long forms of a keyword, ADR 0221 —, and the
      * markers `negation` and `next`) at `$index`: the index after it and the entry id,
      * or `null`.
      *
@@ -215,12 +235,14 @@ final readonly class InstructionVocabulary
             $entry->dictionary === 'durations' => 'duration',
             $entry->dictionary === 'circumstances' => 'circumstance',
             $entry->dictionary === 'selector' && $entry->id === 'each' => 'each',
+            $entry->dictionary === 'selector' && \in_array($entry->id, self::COMPARATORS, true) => 'comparator',
             $entry->dictionary === 'card-states' => 'state',
             $entry->dictionary === 'predicates' => 'predicate',
             $entry->dictionary === 'phases' => 'phase',
             $entry->dictionary === 'causes' => 'cause',
             $entry->dictionary === 'values' => $entry->id,
             $entry->dictionary === 'connectors' && \in_array($entry->id, self::CONNECTORS, true) => $entry->id,
+            $entry->dictionary === 'keywords' && \in_array($entry->id, self::TURNS, true) => 'turn',
             default => null,
         };
     }

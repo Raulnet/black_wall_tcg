@@ -46,8 +46,8 @@ final class StaticCoverageTest extends TestCase
 
     public function test_a_text_not_read_is_the_compilers_gap_with_its_text(): void
     {
-        // EB05-033 rather than OP12-081, whose `t1` the compiler reads since E4/5.1.3 (a `moteur` gap now).
-        $card = self::coverage()->card('EB05-033');
+        // OP16-060 rather than EB05-033, which the compiler reads since E4/5.1.5 (schema 1.8: a `moteur` gap now).
+        $card = self::coverage()->card('OP16-060');
         $unread = array_values(array_filter(
             $card->remainders,
             static fn ($remainder): bool => EffectOutcome::CAUSE_AST === $remainder->cause,

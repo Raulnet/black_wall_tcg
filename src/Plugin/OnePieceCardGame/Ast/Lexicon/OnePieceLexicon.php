@@ -140,6 +140,7 @@ final readonly class OnePieceLexicon
                     \is_int($form['value'] ?? null) ? $form['value'] : null,
                     ($form['longForm'] ?? false) === true,
                     ($form['characteristic'] ?? false) === true,
+                    ($form['total'] ?? false) === true,
                 );
             }
             $entries[$entry->key()] = [$entry, $forms];

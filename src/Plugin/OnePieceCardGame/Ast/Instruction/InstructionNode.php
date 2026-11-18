@@ -7,14 +7,15 @@ namespace App\Plugin\OnePieceCardGame\Ast\Instruction;
 /**
  * **The `Instruction` node of `CardAst.schema.json` 1.2, as an array** (one-piece E4/2.5 ; 1.2 : E4/1.2.1): every field present, at
  * `null` or `[]`, in the schema's order; `_unparsed` only when text was left, and the two fields of the schema 1.7
- * (`replacedPredicate`, `value`) only when the text prints them.
+ * (`replacedPredicate`, `value`) and the two of the 1.8 (`window`, `until`) only when the text prints them.
  */
 final class InstructionNode
 {
     private const ORDER = ['id', 'source', 'resolved', '_unparsed', 'link', 'optional', 'also', 'condition', 'actor',
         'verb',
         'predicate', 'replacedPredicate', 'target', 'recipient', 'from', 'to', 'zone', 'modifier', 'value', 'grants',
-        'state', 'duration', 'circumstance', 'unless', 'phase', 'cause', 'name', 'choices', '_additional'];
+        'state', 'duration', 'circumstance', 'unless', 'until', 'phase', 'cause', 'name', 'window', 'choices',
+        '_additional'];
 
     /**
      * An instruction with nothing read yet.

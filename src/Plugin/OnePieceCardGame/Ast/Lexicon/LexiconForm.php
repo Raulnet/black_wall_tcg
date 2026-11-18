@@ -16,7 +16,9 @@ namespace App\Plugin\OnePieceCardGame\Ast\Lexicon;
  * says the form of a `keywords` entry is the keyword's LONG FORM (ADR 0221, one-piece E4/2.4.3): the words that say
  * exactly what the keyword says, declared in `keywords.json`, read as the keyword. `$characteristic` says the form of
  * a `selector` entry NAMES the characteristic of a comparable filter without comparing it (one-piece E4/5.1.3, schema
- * 1.7: « the base power of », the characteristic a value fixed carries) — never read by the selector parser.
+ * 1.7: « the base power of », the characteristic a value fixed carries) — never read by the selector parser. `$total`
+ * says the form of a `selector` filter is a SUM over the selection (lexicon 1.11, schema 1.8: « with a total cost of
+ * {n} », `Selector.total`, 8.4.4), not a characteristic of each card.
  */
 final readonly class LexiconForm
 {
@@ -31,6 +33,7 @@ final readonly class LexiconForm
         public ?int $value = null,
         public bool $longForm = false,
         public bool $characteristic = false,
+        public bool $total = false,
     ) {
     }
 

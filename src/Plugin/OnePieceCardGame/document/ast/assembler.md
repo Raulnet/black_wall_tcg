@@ -100,7 +100,13 @@ crochets, ni fenêtre sans crochets en tête, ni condition d'en-tête, ni coût)
 porte l'**événement** lu comme celui d'une fenêtre (`{effet}.w0`, ses sujets entrant dans la portée : « If **that
 Character** has … », `OP11-088`), sa `source` est la clause entière, et les instructions commencent à la clause
 suivante (`{effet}.i0`). Ce que l'événement ne lit pas reste dans son `_unparsed` (« , or when your opponent plays a
-Character using a Character's effect », `OP12-081`).
+Character using a Character's effect », `OP12-081`). La fenêtre porte la marque **`declared: true`** (schéma 1.8,
+[ADR 0227](../../../../../docs/adr/0227-le-schema-cardast-one-piece-monte-en-1-8.md)) : la catégorie reste
+`automatic`, c'est la fenêtre qui est imprimée autrement, et le moteur lit la marque au lieu des mots
+([ADR 0257](../../../../../docs/adr/0257-un-effet-one-piece-qui-peut-etre-active-quand-est-une-action-facultative.md)).
+`OP11-043` (« [On Your Opponent's Attack] … This effect can be activated when you only have Characters with a type
+including "GERMA" ») ne l'est pas : son effet a déjà une fenêtre entre crochets, et ce qui suit « when » y est une
+condition, pas un événement.
 
 <a id="fenetre-repetee"></a>
 

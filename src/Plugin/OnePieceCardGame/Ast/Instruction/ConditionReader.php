@@ -44,6 +44,8 @@ final readonly class ConditionReader
 
     private CauseReader $causes;
 
+    private CountComparison $comparison;
+
     public function __construct(
         private OnePieceSelectorParser $selectors,
         private InstructionVocabulary $vocabulary,
@@ -51,6 +53,7 @@ final readonly class ConditionReader
         private string $language,
     ) {
         $this->causes = new CauseReader($selectors, $vocabulary, $language);
+        $this->comparison = new CountComparison($selectors, $vocabulary, $language);
     }
 
     /**
@@ -62,8 +65,10 @@ final readonly class ConditionReader
     {
         $from = $stream->skipSpace(0);
         $end = $stream->trimEnd($from, $stream->count());
-        // `unless` opens the exception of a prohibition (schema 1.6), read as printed like an `if` condition.
-        $if = $this->vocabulary->match('if', $stream, $from) ?? $this->vocabulary->match('unless', $stream, $from);
+        // `unless` opens the exception of a prohibition (schema 1.6), `until` the condition that stops a repeated
+        // instruction (schema 1.8): both read as printed, like an `if` condition.
+        $if = $this->vocabulary->match('if', $stream, $from) ?? $this->vocabulary->match('unless', $stream, $from)
+            ?? $this->vocabulary->match('until', $stream, $from);
         $at = $if === null ? $from : $stream->skipSpace($if[0]);
         $leaves = [];
         $operator = null;
@@ -138,6 +143,14 @@ final readonly class ConditionReader
      */
     private function leaf(TokenSpan $stream, int $at, string $id, string $section, bool $first): ?array
     {
+        $turn = $this->turn($stream, $at, $id);
+        if ($turn !== null) {
+            return $turn;
+        }
+        $compared = $this->comparison->leaf($stream, $at, $id, $section);
+        if ($compared !== null) {
+            return [self::ordered([...$compared[0], ...self::NO_COMPLEMENTS]), $compared[1], []];
+        }
         $subject = $this->selector($stream, $at, $id, 'subject', $section);
         if (!self::isGroup($subject)) {
             return $first ? $this->inverted($stream, $at, $id, $section) : null;
@@ -165,7 +178,10 @@ final readonly class ConditionReader
             }
         } elseif ($predicate !== null) {
             $last = $predicate[0];
-            [$object, $last, $read, $found] = $this->object($stream, $stream->skipSpace($last), $last, $id, $section);
+            $same = $this->comparison->sameNumber($stream, $stream->skipSpace($last), $id, $section);
+            [$object, $last, $read, $found] = $same === null
+                ? $this->object($stream, $stream->skipSpace($last), $last, $id, $section)
+                : [$same[0], $same[1], $same[0]['resolved'] === true, []];
             $resolved = $resolved && $read;
             $anaphora += $found;
         }
@@ -185,6 +201,27 @@ final readonly class ConditionReader
         }
 
         return [self::ordered($node), $last, $anaphora];
+    }
+
+    /**
+     * **Whose turn it is** (schema 1.8, ADR 0227, 10.2.11.1, 10.2.12.1): « if it is your opponent's turn » — the
+     * condition [Votre tour] / [Tour adverse] is, printed in words inside a clause. A form of the `turn` group (the
+     * keywords `your_turn`, `opponents_turn`) read whole, up to the end of the leaf: the `it` it prints is the
+     * impersonal subject of the form, never an anaphora — the leaf has no subject, its predicate `is`, its `turn`.
+     *
+     * @return array{array<string, mixed>, int, array<string, AnaphoraKind>}|null
+     */
+    private function turn(TokenSpan $stream, int $at, string $id): ?array
+    {
+        $turn = $this->vocabulary->match('turn', $stream, $at);
+        if ($turn === null || !$this->closes($stream, $turn[0])) {
+            return null;
+        }
+        $node = ['id' => $id, 'source' => $stream->source($at, $turn[0]), 'resolved' => true, 'subject' => null,
+            'predicate' => self::BE, 'verb' => null, 'negated' => false, 'object' => null, ...self::NO_COMPLEMENTS,
+            'turn' => $turn[1]];
+
+        return [self::ordered($node), $turn[0], []];
     }
 
     /**
@@ -441,6 +478,14 @@ final readonly class ConditionReader
                 $leaf[$field]['id'] = $rename((string) $leaf[$field]['id']);
             }
         }
+        if (\is_array($leaf['object']['quantity']['value'] ?? null)) {
+            // A computed quantity (`Count`, schema 1.2) holds a selector of its own, renamed with the object.
+            $leaf['object']['quantity']['value'] = InstructionNode::rehomed(
+                $leaf['object']['quantity']['value'],
+                $from,
+                $to,
+            );
+        }
         foreach (['agent', 'of'] as $field) {
             if (\is_array($leaf['cause'] ?? null) && \is_array($leaf['cause'][$field] ?? null)) {
                 $leaf['cause'][$field] = InstructionNode::rehomed($leaf['cause'][$field], $from, $to);
@@ -463,7 +508,7 @@ final readonly class ConditionReader
     {
         $ordered = [];
         foreach (['id', 'source', 'resolved', '_unparsed', 'subject', 'predicate', 'verb', 'negated', 'object', 'cause',
-            'from', 'to', 'duration', 'operator', 'operands'] as $key) {
+            'from', 'to', 'duration', 'turn', 'operator', 'operands'] as $key) {
             if (\array_key_exists($key, $node)) {
                 $ordered[$key] = $node[$key];
             }

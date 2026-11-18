@@ -3,7 +3,8 @@
   "set": "OP-16",
   "producedBy": "5.1.2",
   "covers": [
-    "declared_window"
+    "declared_window",
+    "declared_window_mark"
   ],
   "english": {
     "name": "Buggy",
@@ -11,7 +12,7 @@
     "triggerText": null
   },
   "artifact": {
-    "schemaVersion": "1.7",
+    "schemaVersion": "1.8",
     "card": "OP16-048",
     "language": "en",
     "text": [
@@ -288,6 +289,7 @@
               "duration": null
             },
             "phase": null,
+            "declared": true,
             "source": {
               "text": "This effect can be activated when your opponent attacks",
               "start": 143,

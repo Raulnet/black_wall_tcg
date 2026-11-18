@@ -3,7 +3,7 @@
   "from": "OP16-034",
   "error": "$.text[0].instructions[0].modifier: no branch of anyOf",
   "artifact": {
-    "schemaVersion": "1.7",
+    "schemaVersion": "1.8",
     "card": "OP16-034",
     "language": "en",
     "text": [

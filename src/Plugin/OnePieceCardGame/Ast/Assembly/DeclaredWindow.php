@@ -23,6 +23,9 @@ use App\Plugin\OnePieceCardGame\Ast\Segmentation\EffectSegment;
  * that opens it (no bracketed window, no window written before its clauses, no header condition, no cost) and a
  * clause after the declaration. Anything else is left as it is: the clause stays an instruction, the effect without
  * a category ({@see EffectCategory}).
+ *
+ * The window carries the mark `declared: true` (schema 1.8, ADR 0227): its category stays `automatic` (8.1.3.1.1 says
+ * so), what is printed otherwise is the window — and the engine reads the mark, never the words (ADR 0257).
  */
 final class DeclaredWindow
 {
@@ -60,7 +63,8 @@ final class DeclaredWindow
         $event = RepeatedWindow::event($rest, $match[1], $vocabulary, $parser, "{$context->prefix}.w0", $context);
         $source = ['text' => $clause->text(), 'start' => $clause->start(), 'end' => $clause->end()];
 
-        return [$match[1], ['window' => $match[1], 'event' => $event, 'phase' => null, 'source' => $source]];
+        return [$match[1], ['window' => $match[1], 'event' => $event, 'phase' => null, 'declared' => true,
+            'source' => $source]];
     }
 
     /** The first clause, when nothing else opens the effect and a clause follows it. */

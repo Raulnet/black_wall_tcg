@@ -59,9 +59,9 @@ final class CompilerDictionariesTest extends TestCase
      */
     private const VERSIONS = [
         'effect-categories.json' => '1.0', 'windows.json' => '1.1', 'instructions.json' => '1.3',
-        'predicates.json' => '1.0', 'selector.json' => '1.4', 'zones.json' => '1.1', 'card-states.json' => '1.0',
+        'predicates.json' => '1.0', 'selector.json' => '1.5', 'zones.json' => '1.1', 'card-states.json' => '1.0',
         'durations.json' => '1.1', 'modifiers.json' => '1.0', 'don-symbols.json' => '1.0', 'phases.json' => '1.0',
-        'connectors.json' => '1.2', 'causes.json' => '1.0', 'values.json' => '1.2', 'circumstances.json' => '1.0',
+        'connectors.json' => '1.3', 'causes.json' => '1.0', 'values.json' => '1.3', 'circumstances.json' => '1.0',
     ];
 
     /** The links of `CardAst.schema.json` (`Link`), each a connector — the schema keeps its own vocabulary. */
@@ -139,8 +139,9 @@ final class CompilerDictionariesTest extends TestCase
         // four of E4/1.4.3 (`attack`, `values.json`'s `count`, `for_every` and `additional`), and the two of E4/2.4.2
         // (`leave`, `values.json`'s `also`), and the two of E4/2.4.3 (`connectors.json`'s `unless`,
         // `circumstances.json`'s `turn_played`), and the three of E4/5.1.3 (`selector.json`'s `multicolored` and
-        // `counter_symbol`, `values.json`'s `card_name`).
-        self::assertCount(24 + 120 + 5 + 5 + 5 + 4 + 4 + 2 + 2 + 3, $ids);
+        // `counter_symbol`, `values.json`'s `card_name`), and the four of E4/5.1.5 (`selector.json`'s `chosen`,
+        // `values.json`'s `fewer_by` and `same_number`, `connectors.json`'s `until`).
+        self::assertCount(24 + 120 + 5 + 5 + 5 + 4 + 4 + 2 + 2 + 3 + 4, $ids);
     }
 
     public function test_every_rule_cited_exists_in_the_rulebook(): void
@@ -168,7 +169,7 @@ final class CompilerDictionariesTest extends TestCase
         // (`attack`) and 1.3.6 (`for_every`); `count` and `additional` name none. E4/2.4.3 added 3.7.4
         // (`turn_played`); `unless` names none. E4/5.1.3 added 2.3.6 (`multicolored`), 2.10 (`counter_symbol`) and 2.1
         // (`card_name`).
-        self::assertSame(86, $cited);
+        self::assertSame(89, $cited);
     }
 
     public function test_a_reference_names_a_keyword_of_the_role_its_dictionary_holds(): void

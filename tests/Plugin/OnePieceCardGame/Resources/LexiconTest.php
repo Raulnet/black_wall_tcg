@@ -66,6 +66,7 @@ final class LexiconTest extends TestCase
         'effect-categories:permanent',
         'keywords:end_of_opponents_turn',
         'selector:state',
+        'selector:chosen',
     ];
 
     /** @var array<string, string>|null card number => English text and [Trigger] */

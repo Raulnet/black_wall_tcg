@@ -28,7 +28,7 @@ final class ArtifactNodes
         'target' => 'selector', 'recipient' => 'selector', 'subject' => 'selector', 'object' => 'selector',
         'actor' => 'selector', 'agent' => 'selector', 'counted' => 'selector', 'of' => 'selector',
         'filters' => 'filter', 'any' => 'filter', 'cost' => 'cost', 'condition' => 'condition', 'event' => 'condition',
-        'operands' => 'condition', 'unless' => 'condition',
+        'operands' => 'condition', 'unless' => 'condition', 'until' => 'condition',
         'replaces' => 'replaced_event',
     ];
     public const CARD_EFFECT = 'card_effect';

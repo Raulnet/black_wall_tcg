@@ -112,9 +112,10 @@ final class DeckCardsReadingsTest extends TestCase
             $recipient['owner']]);
         self::assertSame('your Leader or 1 of your Characters', $recipient['source']['text']);
 
-        // Two different filters (« [Monkey.D.Luffy] Characters » · « Characters with a type including … »): nothing.
-        $luffy = self::artifact('OP16-001')['text'][0]['instructions'][0];
-        self::assertFalse($luffy['resolved']);
+        // Two different filters (« [Monkey.D.Luffy] Characters » · « Characters with a type including … »): never the
+        // composed category — one `character` of either description (ADR 0228, the complement on both).
+        $luffy = self::artifact('OP16-001')['text'][0]['instructions'][0]['target'];
+        self::assertSame(['character'], $luffy['categories']);
     }
 
     public function testACommaInASeriesClosedByAndIsAnd(): void

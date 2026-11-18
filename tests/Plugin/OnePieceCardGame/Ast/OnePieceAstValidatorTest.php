@@ -63,12 +63,14 @@ final class OnePieceAstValidatorTest extends TestCase
 
     public function test_the_fixtures_are_all_there(): void
     {
-        // 21 and 19 until E4/5.1.3, which added one valid and one invalid fixture for each field of the 1.7.
-        self::assertCount(26, iterator_to_array(self::validFixtures()));
-        self::assertCount(24, iterator_to_array(self::invalidFixtures()));
+        // 21 and 19 until E4/5.1.3, which added one valid and one invalid fixture for each field of the 1.7; 26 and 24
+        // until E4/5.1.5, which added four valid and seven invalid ones for the fields of the 1.8.
+        self::assertCount(30, iterator_to_array(self::validFixtures()));
+        self::assertCount(31, iterator_to_array(self::invalidFixtures()));
         self::assertCount(0, glob(self::ROOT . self::FIXTURES . 'contract/*.json') ?: []);
-        // 17 until E4/2.4.3, which added its four golden cards (`producedBy` 2.4.3); 21 until E4/5.1.3 (its five).
-        self::assertCount(26, iterator_to_array(self::contractFixtures()));
+        // 17 until E4/2.4.3, which added its four golden cards (`producedBy` 2.4.3); 21 until E4/5.1.3 (its five);
+        // 26 until E4/5.1.5 (its four).
+        self::assertCount(30, iterator_to_array(self::contractFixtures()));
     }
 
     /**

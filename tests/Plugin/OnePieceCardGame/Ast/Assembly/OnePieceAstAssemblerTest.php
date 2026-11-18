@@ -60,8 +60,8 @@ final class OnePieceAstAssemblerTest extends TestCase
 
     public function testTheFourteenFixturesAreCompared(): void
     {
-        self::assertCount(26, glob(self::FIXTURES . '/*.json') ?: []);
-        self::assertSame(26, iterator_count(self::fixtures()));
+        self::assertCount(30, glob(self::FIXTURES . '/*.json') ?: []);
+        self::assertSame(30, iterator_count(self::fixtures()));
     }
 
     /** `OP01-029`: « an additional » is the flag of the modifier (E4/2.4.2), the instruction resolved, no diagnostic. */
@@ -193,7 +193,7 @@ final class OnePieceAstAssemblerTest extends TestCase
     {
         $artifact = self::assemble('EB01-005', new CardFace('en', null, null));
 
-        self::assertSame(['schemaVersion' => '1.7', 'card' => 'EB01-005', 'language' => 'en', 'text' => [],
+        self::assertSame(['schemaVersion' => '1.8', 'card' => 'EB01-005', 'language' => 'en', 'text' => [],
             'trigger' => [], 'diagnostics' => []], $artifact);
     }
 

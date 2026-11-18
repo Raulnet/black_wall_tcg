@@ -58,15 +58,20 @@ final class TwoDescriptionsReadingTest extends TestCase
     }
 
     /**
-     * « …, with 8000 power or more, gains … » (`OP16-001`): the complement after the comma qualifies both descriptions
-     * or the second only — the text does not say, so nothing is joined and the clause stays unread.
+     * « …, with 8000 power or more, gains … » (`OP16-001`, ADR 0228): the complement between commas holds for BOTH
+     * descriptions — written beside the `FilterAny`, on the group; a complement against one description without a
+     * comma (« with a type including … ») is that branch's filter.
      */
-    public function testAComplementAfterACommaKeepsTheClauseUnread(): void
+    public function testAComplementBetweenCommasHoldsForBothDescriptions(): void
     {
         $instruction = self::artifact('OP16-001')['text'][0]['instructions'][0];
+        $filters = $instruction['target']['filters'];
 
-        self::assertFalse($instruction['resolved']);
-        self::assertNull($instruction['target']);
+        self::assertTrue($instruction['resolved']);
+        self::assertSame(['name', 'type_including'], array_column($filters[0]['any'], 'filter'));
+        self::assertSame(['power', 'or_more', 8000], [$filters[1]['filter'], $filters[1]['comparator'],
+            $filters[1]['value']]);
+        self::assertSame('with 8000 power or more', $filters[1]['source']['text']);
     }
 
     /** The Leader and a Character with the SAME filter stay the composed category, never an alternative. */

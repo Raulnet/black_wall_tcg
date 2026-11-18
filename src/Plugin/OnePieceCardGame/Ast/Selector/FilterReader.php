@@ -283,6 +283,10 @@ final class FilterReader
             if ($skipFrom !== null) {
                 $filter['resolved'] = false;
             }
+            if ($match->form->total) {
+                // A SUM over the selection (schema 1.8): the group sets it apart (`SelectorReader`, `Selector.total`).
+                $filter[SelectionTotal::MARK] = true;
+            }
             $draft->filters[] = $filter;
         }
         $draft->reach($last);

@@ -285,10 +285,14 @@ description** (`TwoDescriptions`, E4/5.1.4) : « Up to 1 of your {Land of Wano} 
 Characters with a type including "Whitebeard Pirates"** » désigne un Personnage qui a l'une des deux caractéristiques —
 le `FilterAny` (schéma 1.2) que le texte imprime aussi dans un seul groupe (« {Land of Wano} type card or card with a
 type including … »). Lu quand les deux groupes ont la même catégorie, le même propriétaire, la même quantité, aucune
-zone et **un** filtre chacun (une branche de `FilterAny` est un filtre, jamais une conjonction). **Une virgule juste
-après le second groupe arrête la lecture** : « …, with 8000 power or more, gains … » imprime un complément dont la
-portée — les deux descriptions ou la seconde — n'est pas dite, la limite que [`selector.md`](selector.md#filtres) nomme
-pour un seul groupe ; la clause reste non lue. Le `leader` et le `character` avec deux filtres différents (« your
+zone et **un** filtre chacun (une branche de `FilterAny` est un filtre, jamais une conjonction). **Un complément entre
+virgules juste après le second groupe vaut pour les deux descriptions**
+([ADR 0228](../../../../../docs/adr/0228-un-complement-entre-virgules-apres-deux-descriptions-one-piece-vaut-pour-les-deux.md)) :
+« Up to 1 of your [Monkey.D.Luffy] Characters or up to 1 of your Characters with a type including "Whitebeard
+Pirates", **with 8000 power or more,** gains [Rush] … » (`OP16-001`) est le `FilterAny` des deux descriptions et, à côté,
+le filtre `power` `or_more` 8000 sur le groupe — il tient pour chaque branche. Le complément se lit en entier jusqu'à
+la virgule qui le ferme, des filtres simples tous résolus ; sinon la clause reste non lue. Un complément accolé à une
+description sans virgule (« with a type including … ») ne vaut que pour elle : c'est le filtre de sa branche. Le `leader` et le `character` avec deux filtres différents (« your
 Leader with X or … your Characters with Y ») ne forment rien : un `FilterAny` sur `leader_or_character` laisserait
 passer un Leader avec Y.
 
@@ -376,6 +380,30 @@ fois (schéma 1.5, E4/3.1.1). L'événement doit **clore** la feuille (fin, ponc
 this turn » est un fait sur une durée — le filtre `past_event` —, pas un événement. Une fenêtre imprimée **deux fois**
 (« when A, **or when** B ») est lue par l'assembleur ([`assembler.md`](assembler.md#fenetre-repetee)).
 
+<a id="tour"></a>
+
+**Le tour** (`ConditionLeaf.turn`, schéma 1.8) : « … and if **it is your opponent's turn**, this Character gains +3000
+power » (`OP17-119`) — la condition de [Tour adverse] (10.2.12.1) imprimée en mots. La forme entière, « it » compris, est
+une forme de `keywords:opponents_turn` (`keywords:your_turn` pour « your turn ») et doit clore la feuille : la feuille
+n'a ni sujet ni objet, son prédicat est `is`, son `turn` l'identifiant. Le « it » n'est jamais lu comme une anaphore.
+La clause qu'ouvre « and if » porte **sa** condition, la clause d'avant n'en dépend pas
+([ADR 0259](../../../../../docs/adr/0259-deux-actions-liees-par-and-sous-un-si-one-piece-forment-une-seule-clause.md) :
+« and if » ouvre une clause, pas une seconde action liée).
+
+<a id="deux-comptes"></a>
+
+**Deux comptes comparés** (`CountComparison`, schéma 1.8) : « If **the number of** DON!! cards on your field **is at
+least 6 less than the number** on your opponent's field » (`EB05-033`), « … is equal to or less than the number on your
+opponent's field » (`EB02-035`), « the number of your Life cards is equal to or less than the number of your opponent's
+Life cards » (`OP10-114`). La feuille se lit comme « le joueur **a** ces cartes, en quantité calculée » : sujet le joueur
+que le propriétaire du premier groupe — ou de sa zone — nomme, prédicat `has`, objet le premier groupe dont la quantité
+est `exactly_n` comparée (`or_less`…) au `Count` du second. « at least {n} less than » (`values:fewer_by`) donne
+`or_less` et `Count.offset` −n (1.3.6 : « les miennes ≤ les siennes − n »). Le second compte imprimé sans nom (« the
+number on your opponent's field », « the number in your opponent's hand ») est le premier groupe compté dans la zone
+imprimée. **« the same number of X … as your opponent »** (`values:same_number`, objet d'une feuille dont le sujet est
+imprimé : « until you have the same number of DON!! cards on your field as your opponent ») est X, quantité `equal` le
+`Count` du même groupe chez le joueur que « as » nomme. Un groupe qui ne nomme aucun joueur n'est pas lu.
+
 ## Les anaphores
 
 <a id="anaphores"></a>
@@ -399,6 +427,25 @@ would be K.O.'d, … give **that Character** … »). **La règle** :
 
 La portée de l'effet est celle de l'assembleur : il la reçoit dans `ParsedClause::$next`, et y ajoute lui-même ce qu'il
 place hors des clauses (`AnaphoraScope::withCondition()` pour un `Effect.condition`).
+
+## L'instruction différée, la condition d'arrêt
+
+<a id="instruction-differee"></a>
+
+**Une fenêtre en tête de clause, fermée par une virgule** (`DeferredWindow`, schéma 1.8) : « Then, **at the end of
+this turn,** return DON!! cards … » (`OP08-074`), « Then, **at the end of this battle,** place this Character … »
+(`OP02-064`) — une fenêtre de `windows.json` qui ne lit aucune phase (6.6.1.1, 10.2.7.1) : l'instruction que la clause
+donne est **différée**, `Instruction.window` sur sa première instruction. Pas la fenêtre de l'effet, qui s'est déjà
+ouvert : les instructions d'avant « Then, » s'appliquent quand il se résout. Lue sur une clause sans condition.
+
+<a id="until"></a>
+
+**« until … » à la fin d'une instruction** (`connectors:until`, `Instruction.until`, schéma 1.8) : la condition qui
+**arrête** une instruction répétée — « Trash cards from your hand **until you have 5 cards in your hand** »
+(`OP14-054`), « … return DON!! cards from your field to your DON!! deck **until you have the same number of DON!! cards
+on your field as your opponent** » (`OP08-074`) —, lue comme une condition d'en-queue (`if`, `unless`), telle
+qu'imprimée (1.3.2 : déjà vraie, rien n'est fait). Jamais là où une durée s'ouvre (« until the end of your next
+turn »). La cible (« DON!! cards ») garde ce qu'elle imprime, sans quantité : c'est la condition qui borne.
 
 ## Les options, le remplacement
 

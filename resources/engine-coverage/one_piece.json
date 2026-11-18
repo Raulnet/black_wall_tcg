@@ -10,16 +10,16 @@
         "cards": 95,
         "byState": {
             "sans_effet": 3,
-            "jouable_en_entier": 88,
+            "jouable_en_entier": 89,
             "partielle": 0,
-            "non_executee": 4
+            "non_executee": 3
         },
         "copies": 306,
         "copiesByState": {
             "sans_effet": 9,
-            "jouable_en_entier": 284,
+            "jouable_en_entier": 285,
             "partielle": 0,
-            "non_executee": 13
+            "non_executee": 12
         }
     },
     "groups": {
@@ -27,16 +27,16 @@
             "cards": 31,
             "byState": {
                 "sans_effet": 3,
-                "jouable_en_entier": 27,
+                "jouable_en_entier": 28,
                 "partielle": 0,
-                "non_executee": 1
+                "non_executee": 0
             },
             "copies": 102,
             "copiesByState": {
                 "sans_effet": 9,
-                "jouable_en_entier": 92,
+                "jouable_en_entier": 93,
                 "partielle": 0,
-                "non_executee": 1
+                "non_executee": 0
             }
         },
         "real": {
@@ -77,16 +77,16 @@
             "cards": 16,
             "byState": {
                 "sans_effet": 1,
-                "jouable_en_entier": 14,
+                "jouable_en_entier": 15,
                 "partielle": 0,
-                "non_executee": 1
+                "non_executee": 0
             },
             "copies": 51,
             "copiesByState": {
                 "sans_effet": 2,
-                "jouable_en_entier": 48,
+                "jouable_en_entier": 49,
                 "partielle": 0,
-                "non_executee": 1
+                "non_executee": 0
             }
         },
         "demonstration-luffy-vert-bleu": {
@@ -230,10 +230,9 @@
                     "windows": [
                         "on_play"
                     ],
-                    "cause": "ast",
-                    "missing": "texte non lu par l'AST",
-                    "node": "t0",
-                    "text": "[On Play] If your Leader has the {Straw Hat Crew} type and the number of DON!! cards on your field is at least 6 less than the number on your opponent's field, draw 3 cards and trash 2 cards from your hand. Then, add up to 4 DON!! cards as rested from your DON!! deck."
+                    "cause": "moteur",
+                    "missing": "quantité d'un sélecteur compté",
+                    "node": "t0.i0.c.c1"
                 }
             ],
             "decks": {
@@ -350,10 +349,9 @@
                     "windows": [
                         "activate_main"
                     ],
-                    "cause": "ast",
-                    "missing": "texte non lu par l'AST",
-                    "node": "t0",
-                    "text": "[Activate: Main] [Once Per Turn] If you have no other [Black Maria] Characters, add up to 5 DON!! cards from your DON!! deck and rest them. Then, at the end of this turn, return DON!! cards from your field to your DON!! deck until you have the same number of DON!! cards on your field as your opponent."
+                    "cause": "moteur",
+                    "missing": "verbe `return`",
+                    "node": "t0.i2"
                 }
             ],
             "decks": {
@@ -523,22 +521,10 @@
             }
         },
         "OP16-001": {
-            "state": "non_executee",
+            "state": "jouable_en_entier",
             "effects": 1,
-            "executable": 0,
-            "remainders": [
-                {
-                    "effect": "t0",
-                    "section": "text",
-                    "windows": [
-                        "activate_main"
-                    ],
-                    "cause": "ast",
-                    "missing": "texte non lu par l'AST",
-                    "node": "t0",
-                    "text": "[Activate: Main] [Once Per Turn] Up to 1 of your [Monkey.D.Luffy] Characters or up to 1 of your Characters with a type including \"Whitebeard Pirates\", with 8000 power or more, gains [Rush] during this turn."
-                }
-            ],
+            "executable": 1,
+            "remainders": [],
             "decks": {
                 "demonstration-ace-rouge": 1
             }
@@ -1002,10 +988,9 @@
                     "effect": "t0",
                     "section": "text",
                     "windows": [],
-                    "cause": "ast",
-                    "missing": "texte non lu par l'AST",
-                    "node": "t0",
-                    "text": "This Character gains +12 cost, and if it is your opponent's turn, this Character gains +3000 power."
+                    "cause": "moteur",
+                    "missing": "effet permanent non lu (`gains` sous une forme non lue)",
+                    "node": "t0"
                 },
                 {
                     "effect": "t1",
@@ -1013,10 +998,9 @@
                     "windows": [
                         "on_play"
                     ],
-                    "cause": "ast",
-                    "missing": "texte non lu par l'AST",
-                    "node": "t1",
-                    "text": "[On Play] K.O. your opponent's Characters with a total cost of 4 or less."
+                    "cause": "moteur",
+                    "missing": "`total` d'un sélecteur de `ko`",
+                    "node": "t1.i0.target"
                 }
             ],
             "decks": {

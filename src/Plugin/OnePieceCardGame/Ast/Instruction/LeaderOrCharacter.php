@@ -56,13 +56,21 @@ final readonly class LeaderOrCharacter
         $second = $this->selectors->parse($stream->slice($at, $stream->count()), $id, $role, $first->section, $this->language);
         $end = $at + $second->consumed;
         [$one, $two] = [(array) $first->node, (array) $second->node];
+        $complement = !$leader && self::single($second, null) && TwoDescriptions::apply($one, $two)
+            ? TwoDescriptions::complement($stream, $end, fn (int $from): ParsedSelector => $this->selectors->parse(
+                $stream->slice($from, $stream->count()),
+                $id,
+                $role,
+                $first->section,
+                $this->language,
+            )) : null;
         $node = match (true) {
             $leader && self::single($second, self::CHARACTER) && self::alike($one, $two)
                 => $this->joined($stream, $one, $two),
-            !$leader && self::single($second, null) && TwoDescriptions::apply($one, $two, $stream, $end)
-                => ParsedSelector::ordered(TwoDescriptions::joined($stream, $one, $two)),
+            $complement !== null => ParsedSelector::ordered(TwoDescriptions::joined($stream, $one, $two, $complement[0])),
             default => null,
         };
+        $end = $complement === null ? $end : $complement[1];
 
         return $node === null ? $first
             : new ParsedSelector(SelectorReading::Selection, $end - $start, $first->section, $node);

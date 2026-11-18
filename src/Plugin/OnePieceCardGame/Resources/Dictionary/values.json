@@ -1,5 +1,5 @@
 {
-  "version": "1.2",
+  "version": "1.3",
   "source": {
     "document": "OnePiece_Regles_completes_fr_FR.md",
     "revision": "1.2.1"
@@ -108,6 +108,48 @@
           "occurrences": 5,
           "cards": 5,
           "example": "OP06-062"
+        }
+      ]
+    },
+    {
+      "id": "fewer_by",
+      "definition": "L'écart entre deux comptes (« the number of DON!! cards on your field is at least 6 less than the number on your opponent's field ») : le compte imprimé avant vaut AU PLUS l'autre compte diminué du nombre imprimé — le comparateur `or_less` et `Count.offset` négatif.",
+      "rule": "1.3.6",
+      "evidence": [
+        {
+          "family": "residue",
+          "censusForm": "is at least N less than the number",
+          "occurrences": 4,
+          "cards": 4,
+          "example": "EB05-033"
+        },
+        {
+          "family": "residue",
+          "censusForm": "is at least N less than the number of",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "OP10-098"
+        }
+      ]
+    },
+    {
+      "id": "same_number",
+      "definition": "Un compte égal à un autre (« until you have the same number of DON!! cards on your field as your opponent ») : le groupe qui suit, compté, vaut le même groupe compté chez le joueur que « as » nomme — le comparateur `equal` et un `Count`.",
+      "rule": "1.3.6",
+      "evidence": [
+        {
+          "family": "residue",
+          "censusForm": "until you have the same number of DON!! cards",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "OP08-074"
+        },
+        {
+          "family": "residue",
+          "censusForm": "as",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "OP08-074"
         }
       ]
     }

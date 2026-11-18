@@ -1292,8 +1292,7 @@ demande : avant la première instruction, une demande `choice` au joueur de l'ef
   `[Lors d'une attaque adverse]`) est demandé à chacune, à son tour comme au tour adverse ;
 - l'effet d'une **fenêtre déclarée** « This effect can be activated when … »
   ([ADR 0257](../../../../../docs/adr/0257-un-effet-one-piece-qui-peut-etre-active-quand-est-une-action-facultative.md),
-  `Resolve/WindowEvents::declared()`, la clause imprimée de la fenêtre lue sur sa `source`, le schéma n'en portant
-  aucune marque) : une action facultative qui ne coûte rien, par la même demande ; refusée, l'effet n'est pas activé
+  `Resolve/WindowEvents::declared()`, qui lit la marque `declared` de la fenêtre, schéma 1.8) : une action facultative qui ne coûte rien, par la même demande ; refusée, l'effet n'est pas activé
   (`8.1.2`) et son `[Une fois par tour]` n'est pas retenu, la demande revient à l'événement suivant du tour.
 
 Un coût qu'on ne peut pas payer en entier n'est pas demandé, l'effet n'est pas activé (`8.3.1.3`). **L'exécuteur vérifie

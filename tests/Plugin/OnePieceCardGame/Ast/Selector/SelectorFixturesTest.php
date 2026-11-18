@@ -25,6 +25,10 @@ use PHPUnit\Framework\Attributes\DataProvider;
  * - `OP18-080 t0.w0.cause` (`your [Marshall.D.Teach] Leader`, schema 1.7): the card whose effect is the cause
  *   (`Cause.of`) — the parser reads the possessive group whole (`… Leader's effect`, the effect it possesses kept
  *   apart), and the cause reader keeps the possessor, as a `CardEffect` keeps its `of`.
+ * - the selectors of TWO COUNTS COMPARED (schema 1.8, `EB05-033 t0.i0.c.c1.*`, `OP08-074 t0.i2.until.object*`): the
+ *   leaf is written by `Instruction/CountComparison`, which reads the printed groups around the comparison, gives
+ *   the player as subject (its source the count printed), the first group a computed quantity and the second the
+ *   elided noun of the first — the parser, given the subject's source, reads « the number of … » as a group.
  */
 final class SelectorFixturesTest extends SelectorTestCase
 {
@@ -32,7 +36,9 @@ final class SelectorFixturesTest extends SelectorTestCase
      * `OP13-003 t0.c.object` (`any` alone) and `EB01-001 t0.i0.target` (`without a Counter`) left this list in
      * E4/1.4.1, when the lexicon gained the form `any` and the `negation` fold: both are read as the fixture writes them.
      */
-    private const NOT_AS_WRITTEN = ['OP13-003 t0.i0.target', 'OP18-080 t0.w0.cause'];
+    private const NOT_AS_WRITTEN = ['OP13-003 t0.i0.target', 'OP18-080 t0.w0.cause', 'EB05-033 t0.i0.c.c1.subject',
+        'EB05-033 t0.i0.c.c1.object', 'EB05-033 t0.i0.c.c1.object.count', 'OP08-074 t0.i2.until.object',
+        'OP08-074 t0.i2.until.object.count'];
 
     /** @return iterable<string, array{string, array<string, mixed>}> */
     public static function selectors(): iterable
@@ -92,6 +98,15 @@ final class SelectorFixturesTest extends SelectorTestCase
 
         self::assertSame("your [Marshall.D.Teach] Leader's effect", $read['node']['source']['text'] ?? null);
         self::assertSame($expected['source'], $read['parsed']->effect['possessor'] ?? null);
+    }
+
+    public function testTheComparisonOfTwoCountsWritesItsOwnSelectors(): void
+    {
+        $expected = self::find('EB05-033', 't0.i0.c.c1.subject');
+        $read = $this->readFixture('EB05-033', $expected);
+
+        self::assertSame(['self_player'], $expected['categories']);
+        self::assertSame(['don_card'], $read['node']['categories'] ?? null, 'the parser reads the printed group');
     }
 
     /**

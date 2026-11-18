@@ -48,7 +48,8 @@ final class OnePieceCoverageCommandsTest extends KernelTestCase
         $view->execute(['--view' => 'ast', '--format' => 'json']);
         $cards = json_decode($view->getDisplay(), true);
         self::assertIsArray($cards);
-        self::assertStringStartsWith('make onepiece-ast-ledger', $cards[0]['ledger']);
+        // Empty since E4/5.1.5 (schema 1.8): no card of the lists keeps a remainder of cause `ast`.
+        self::assertSame([], $cards);
     }
 
     public function test_the_measure_of_the_draft_is_json_with_no_duration_and_the_same_bytes_twice(): void

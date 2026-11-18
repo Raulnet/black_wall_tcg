@@ -1,5 +1,5 @@
 {
-  "version": "1.4",
+  "version": "1.5",
   "source": {
     "document": "OnePiece_Regles_completes_fr_FR.md",
     "revision": "1.2.1"
@@ -135,6 +135,20 @@
           "occurrences": 13,
           "cards": 13,
           "example": "OP01-075"
+        }
+      ]
+    },
+    {
+      "id": "chosen",
+      "definition": "Des cartes que le joueur CHOISIT parmi celles désignées, sans nombre imprimé (« K.O. your opponent's Characters with a total cost of 4 or less ») : la sélection n'est bornée que par ce que le sélecteur impose (`Selector.total`), jamais par un nombre de cartes. Que le joueur puisse n'en désigner aucune n'est pas dit : le texte n'imprime pas « up to ».",
+      "rule": "8.4.4",
+      "evidence": [
+        {
+          "family": "residue",
+          "censusForm": "with a total cost of N",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "OP17-119"
         }
       ]
     },

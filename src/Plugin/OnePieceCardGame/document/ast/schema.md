@@ -1,4 +1,4 @@
-# L'artefact compilé d'une carte One Piece — `CardAst.schema.json` 1.7
+# L'artefact compilé d'une carte One Piece — `CardAst.schema.json` 1.8
 
 Le compilateur du texte de carte écrit, pour chaque **numéro** de carte, un artefact JSON validé par
 [`Resources/Schema/CardAst.schema.json`](../../Resources/Schema/CardAst.schema.json). Ce document en dit la structure,
@@ -18,7 +18,10 @@ l'anaphore qui reprend une alternative, la zone et la durée d'un événement, `
 d'une interdiction, et la marque d'un mot-clef lu de sa forme longue ([plus bas](#montee-1-6)) ; la **1.7**
 ([ADR 0226](../../../../../docs/adr/0226-le-schema-cardast-one-piece-monte-en-1-7-cinq-familles.md)) l'événement
 remplacé qui est un prédicat, le compte de noms distincts, la valeur fixée, le filtre `multicolored` et la carte dont
-l'effet est la cause ([plus bas](#montee-1-7)). Un artefact d'une autre version est refusé.
+l'effet est la cause ([plus bas](#montee-1-7)) ; la **1.8**
+([ADR 0227](../../../../../docs/adr/0227-le-schema-cardast-one-piece-monte-en-1-8.md)) la somme sur la sélection, le
+tour d'une condition, l'écart entre deux comptes, la fenêtre déclarée, l'instruction différée et sa condition d'arrêt
+([plus bas](#montee-1-8)). Un artefact d'une autre version est refusé.
 
 ## Trois principes
 
@@ -41,7 +44,7 @@ l'effet est la cause ([plus bas](#montee-1-7)). Un artefact d'une autre version 
 
 | champ | ce qu'il porte | règle |
 |---|---|---|
-| `schemaVersion` | `1.7` | ADR 0216, ADR 0217, ADR 0219, ADR 0220, ADR 0222, ADR 0226 |
+| `schemaVersion` | `1.8` | ADR 0216, ADR 0217, ADR 0219, ADR 0220, ADR 0222, ADR 0226, ADR 0227 |
 | `card` | le numéro compilé ; une illustration alternative n'a pas d'artefact | 2.14, ADR 0206 |
 | `language` | `en`, la langue des `source` | ADR 0206 |
 | `text`, `trigger` | deux listes **ordonnées** d'effets : le texte, et le `[Trigger]` | 2.8.3, 2.11, 10.1.5 |
@@ -343,6 +346,44 @@ valide et qu'aucun champ existant ne change de sens.
   names », `OP06-062`) n'est pas un `Count` : c'est une contrainte sur ce qui est choisi, qu'aucun champ ne porte ; elle
   reste non lue.
 
+## La montée 1.8 — la somme, le tour, l'écart, la fenêtre déclarée, l'instruction différée
+
+<a id="montee-1-8"></a>
+
+La 1.8 ([ADR 0227](../../../../../docs/adr/0227-le-schema-cardast-one-piece-monte-en-1-8.md)) **ajoute** six champs et
+une valeur de quantité, et n'en change aucun : chaque champ est **absent** quand le texte ne l'imprime pas, si bien qu'un
+artefact 1.7 reste valide.
+
+| nœud ou champ | ce qu'il porte | carte témoin | règle |
+|---|---|---|---|
+| `Selector.total` | `{characteristic, comparator, value, source}` : une **somme** sur les cartes choisies, la caractéristique un filtre comparable de `selector.json` — une contrainte sur l'ensemble choisi, pas un filtre de chaque carte | `OP09-018` « K.O. up to 2 of your opponent's Characters with a total power of 4000 or less » | 8.4.4, 8.4.4.1 |
+| la quantité `chosen` | un **choix** du joueur sans nombre imprimé, `implicit: true` : le pluriel nu sous une somme ([ADR 0229](../../../../../docs/adr/0229-un-cout-total-sans-quantite-imprimee-one-piece-le-joueur-choisit-les-cartes.md)) | `OP17-119` « K.O. your opponent's Characters with a total cost of 4 or less » | 8.4.4 |
+| `ConditionLeaf.turn` | `your_turn` ou `opponents_turn` (des `RestrictionKeyword`) : le tour imprimé en mots dans une clause ; `subject` et `object` `null`, le prédicat `is` (une règle du schéma l'exige) | `OP17-119` « … and if it is your opponent's turn, this Character gains +3000 power » | 10.2.11.1, 10.2.12.1 |
+| `Count.offset` | un entier ajouté au compte, après `divisor` et `multiplier` | `EB05-033` « … is at least 6 less than the number on your opponent's field » : `or_less`, `offset` −6 | 1.3.6 |
+| `Window.declared` | `true` sur une fenêtre déclarée dans une phrase à elle ; l'effet reste `automatic` | `OP16-048` « [Once Per Turn] This effect can be activated when your opponent attacks. » | 8.1.3.1.1, ADR 0257 |
+| `Instruction.window` | une `Window` sans événement ni phase où l'instruction **différée** s'applique | `OP08-074` « Then, at the end of this turn, return … » : `at_end_of_turn` | 6.6.1.1, 10.2.7.1 |
+| `Instruction.until` | une `Condition` qui **arrête** une instruction répétée, lue telle qu'imprimée | `OP14-054` « Trash cards from your hand until you have 5 cards in your hand » | 1.3.2 |
+
+**Ce qu'un lecteur du schéma doit savoir** :
+
+- **Le « it » de « if it is your opponent's turn » n'est pas une anaphore** : la forme entière (« it is your
+  opponent's turn ») est une forme de `keywords:opponents_turn`, et la feuille n'a pas de sujet.
+- **Comparer deux comptes s'écrit « le joueur a ces cartes, en quantité calculée »** : « the number of DON!! cards on
+  your field is at least 6 less than the number on your opponent's field » est `self_player` `has` les DON!! de son
+  terrain, quantité `exactly_n` `or_less` le `Count` des DON!! du terrain adverse, `offset` −6 (« les miennes ≤ les
+  siennes − 6 ») — la forme que porte déjà « you have 2 or less Life cards », le nombre calculé au lieu d'imprimé. Le
+  second compte au nom élidé (« the number on your opponent's field ») est le premier groupe, compté dans la zone
+  imprimée. Le sujet `self_player` a pour `source` le compte imprimé (« the number of DON!! cards on your field »).
+- **« the same number of X … as your opponent »** est `equal` le `Count` du même groupe chez le joueur que « as »
+  nomme : la zone du groupe compté a pour `source` les mots qui nomment ce joueur.
+- **« field » pour des DON!! est le terrain entier** ([ADR 0230](../../../../../docs/adr/0230-les-don-du-terrain-one-piece-comprennent-les-don-donnees.md)) :
+  « DON!! cards from your field », « … on your field » désignent toutes les DON!! du joueur en jeu, la zone de Coût
+  **et** celles données à son Leader ou à ses Personnages, comme « DON!! −X » (8.3.1.6). L'artefact écrit `field`, le
+  groupe de zones de 3.1.2, jamais `cost_zone`, pour un compte (`EB05-033`, `OP16-058`) comme pour un départ
+  (`OP08-074`).
+- **Une somme sans quantité imprimée** est un choix (`chosen`, ADR 0229) ; que le joueur puisse n'y désigner aucune
+  carte n'est pas dit — le texte n'imprime pas « up to » — et l'artefact ne le dit pas non plus.
+
 ## Ce que la 1.2 laisse dehors
 
 <a id="dehors"></a>
@@ -369,7 +410,7 @@ l'assembleur, levés par la 1.5 (E4/3.1.1) ; `choices` sans `restrictions` est c
 
 ## Comment le schéma évolue
 
-- **Une montée qui AJOUTE un champ absent par défaut** (la 1.7) garde valides les artefacts de la version d'avant ; le
+- **Une montée qui AJOUTE un champ absent par défaut** (la 1.7, la 1.8) garde valides les artefacts de la version d'avant ; le
   moteur, qui refuse une version qu'il ne connaît pas, la lit seulement quand il l'a déclarée.
 - **E5 (l'exécution)** ajoute ce qu'elle calcule à côté des nœuds lus — l'ordre de résolution, l'état d'un effet
   continu —, jamais dans un nœud lu.

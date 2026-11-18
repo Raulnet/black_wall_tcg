@@ -124,6 +124,14 @@ vient d'un **jeton**, jamais d'un mot : un nombre (`number`), un type (`type` �
   — les cartes exclues), et une forme de couleur ou d'attribut qui n'imprime aucune valeur suivie d'un groupe (« a
   different color than the returned Character », le repli `negation` lisant « a different ») ; le groupe est lu par un
   lecteur à lui, nommé d'après celui qui le tient (`t0.i0.target.of`, puis `.of2`) ;
+- <a id="total"></a>**une somme sur la sélection** (`SelectionTotal`, schéma 1.8, ADR 0227) : une forme marquée
+  `total` au lexique (« with a total cost of {n} », « with a total power of {n} ») se lit comme un filtre, que le groupe
+  met à part en `Selector.total` — la caractéristique additionnée sur les cartes choisies (8.4.4). La quantité imprimée
+  reste la sienne (« up to 2 of … », `OP09-018`) ; un pluriel nu sous une somme est un choix du joueur, la quantité
+  `chosen` implicite ([ADR 0229](../../../../../docs/adr/0229-un-cout-total-sans-quantite-imprimee-one-piece-le-joueur-choisit-les-cartes.md),
+  `OP17-119`) ; toute autre absence de quantité, ou deux sommes, laissent le texte non lu. Une zone `field` sous des
+  DON!! (« DON!! cards on your field ») est le terrain entier, DON!! données comprises
+  ([ADR 0230](../../../../../docs/adr/0230-les-don-du-terrain-one-piece-comprennent-les-don-donnees.md)) ;
 - **une forme `compound`** porte son comparateur : `with a cost of {n} to {m}` (`between`), `{n} or less power`,
   `{n} or more power`, `with {n} or more power` (le comparateur imprimé entre le nombre et « power ») ;
 - **le fait passé** <a id="fait-passe"></a> (E4/2.3.2, ⚖️ E4-15) : un participe passé puis une forme de

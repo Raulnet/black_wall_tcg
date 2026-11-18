@@ -176,6 +176,15 @@ final readonly class KnockOut
             }
         }
         $moved = MoveCard::inGame($state, $seat, $cardId, ZoneKind::Character, ZoneKind::Trash);
+        // 10.2.13.4 — the move forgot what the card activated this turn; the rest is the resolution noted here.
+        $resolution = new EffectResolution(
+            $resolution->queue,
+            $resolution->current,
+            $resolution->outcomes,
+            $resolution->outside,
+            $moved->resolution->activated,
+            $resolution->knockOut,
+        );
 
         return StateResolution::replaced($moved, self::queued($resolution, $kept));
     }

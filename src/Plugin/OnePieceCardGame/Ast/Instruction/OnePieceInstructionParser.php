@@ -34,8 +34,8 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  */
 final class OnePieceInstructionParser
 {
-    /** The suffix of the id of a condition an instruction carries, by field (schema 1.6 for `unless`). */
-    private const SUFFIXES = ['condition' => '.c', 'unless' => '.u'];
+    /** The suffix of the id of a condition an instruction carries, by field (schema 1.6 `unless`, 1.8 `until`). */
+    private const SUFFIXES = ['condition' => '.c', 'unless' => '.u', 'until' => '.until'];
 
     /** The `instructions.json` verb of « choose one: » and the `selector.json` quantity of « one ». */
     private const CHOOSE = 'choose';
@@ -78,7 +78,10 @@ final class OnePieceInstructionParser
             $replaces = $this->replaced($clause->condition->tokens, "{$context->prefix}.r", $context);
             $condition = null;
         }
-        $reading = $this->reading($clause->body(), $context);
+        [$body, $window] = $clause->condition === null && $header === null
+            ? DeferredWindow::read($this->span($clause->body(), $context), $this->vocabulary($context->language))
+            : [$clause->body(), null];
+        $reading = $this->reading($body, $context);
         [$reads, $trailing] = $reading->instructions($clause->link?->value, $clause->optional, $closing?->value);
         $opened = $clause->optional && ($reads[0]->node['verb'] ?? null) === null
             && ($reads[0]->node['predicate'] ?? null) === null ? $this->fromOption($clause) : [];
@@ -94,7 +97,10 @@ final class OnePieceInstructionParser
             ), 0)];
         }
         $start = $condition !== null ? $condition->start : $this->opening($clause);
-        $parsed = $this->finish($reads, $trailing, $condition?->tokens, $start, $context);
+        $parsed = DeferredWindow::carried(
+            $this->finish($reads, $trailing, $condition?->tokens, $start, $context),
+            $window,
+        );
 
         return $this->options($clause, $parsed, $replaces);
     }
@@ -146,7 +152,7 @@ final class OnePieceInstructionParser
      * scope grown.
      *
      * @param list<ReadImperative>  $reads
-     * @param array<int, array{string, TokenSpan}> $trailing the field (`condition`, `unless`) and its span
+     * @param array<int, array{string, TokenSpan}> $trailing the field (`condition`, `unless`, `until`) and its span
      * @param list<Token>|null                     $condition
      */
     private function finish(

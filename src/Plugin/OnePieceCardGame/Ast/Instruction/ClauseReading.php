@@ -123,11 +123,15 @@ final readonly class ClauseReading
     /**
      * The field a condition that runs to the end of the body fills: `if` its condition (« Draw 1 card if … »),
      * `unless` the exception of a prohibition (« cannot attack unless … », schema 1.6) — read as printed, never
-     * negated.
+     * negated — and `until` the condition that STOPS a repeated instruction (« return … until you have … », schema
+     * 1.8, 1.3.2), read as printed; never where a duration opens (« until the end of your next turn »).
      */
     private function trailing(int $at): ?string
     {
-        foreach (['if' => 'condition', 'unless' => 'unless'] as $connector => $field) {
+        if ($this->vocabulary->match('duration', $this->span, $at) !== null) {
+            return null;
+        }
+        foreach (['if' => 'condition', 'unless' => 'unless', 'until' => 'until'] as $connector => $field) {
             if ($this->vocabulary->match($connector, $this->span, $at) !== null) {
                 return $field;
             }
