@@ -230,13 +230,15 @@ final class SelectorReader
     {
         $coordinator = $this->grammar->coordinator;
         $or = $this->stream->nextWord($first->last + 1);
-        if ($coordinator === null || $or === null || $this->stream->tokens[$or]->folded !== $coordinator) {
+        $folded = $or === null ? null : $this->stream->tokens[$or]->folded;
+        $joined = $folded !== null && $folded === $this->grammar->conjunction;
+        if ($coordinator === null || $or === null || ($folded !== $coordinator && !$joined)) {
             return;
         }
         $at = $this->stream->nextWord($or + 1);
         $keys = $this->grammar->keys('category');
         $second = $at === null ? null : $this->grammar->forms->longest($this->stream, $at, $keys);
-        if ($second === null || $second->suffixed) {
+        if ($second === null || $second->suffixed || ($joined && !$this->every($first, $second, $draft))) {
             return;
         }
         $pair = [$first->entry->id, $second->entry->id];
@@ -260,22 +262,51 @@ final class SelectorReader
     }
 
     /**
+     * **Two plural categories joined by the conjunction under no quantity** (ADR 0268, one-piece E4/5.1.23): « your
+     * {Supernovas} or {Navy} type **Leaders and Characters** gain +1000 power » — every card of either category, the
+     * possessive and the epithets printed once before them holding for both, as two categories joined by the
+     * coordinator are read; only a declared composition, both nouns plural, nothing printed between them, and no
+     * quantity (the bare plural then means every card, `BarePlural`). « Your Leader and all of your Characters » is
+     * two groups, never this.
+     */
+    private function every(FormMatch $first, FormMatch $second, SelectorDraft $draft): bool
+    {
+        $plural = SelectorGrammar::PLURAL;
+
+        return $draft->quantity === null && !$first->suffixed
+            && $this->grammar->forms->isInflection($first->form, $first->entry, $plural)
+            && $this->grammar->forms->isInflection($second->form, $second->entry, $plural)
+            && $this->grammar->vocabulary->isComposition([$first->entry->id, $second->entry->id]);
+    }
+
+    /**
      * One category printed twice around the coordinator, an epithet before the first and a complement after the
      * second (`{Land of Wano} type card or card with a type including "Whitebeard Pirates"`, `{Revolutionary Army}
      * type Characters or Characters with a [Trigger]`): the category once, and the alternative between the two
-     * characteristics (E4/2.3.2, ⚖️ E4-16). Any other count of filters on either side is not read — what a complement
-     * after the second branch qualifies (`… with a cost of 5 or less`) the text does not say.
+     * characteristics (E4/2.3.2, ⚖️ E4-16).
+     *
+     * **A complement printed after the second branch holds for both** (ADR 0268, one-piece E4/5.1.23), with or without
+     * a comma: « {Cross Guild} type Character card or Character card with a type including "Baroque Works" **with a
+     * cost of 5 or less** » — the second branch's own characteristic is its first filter, what follows it is a filter
+     * of the group, beside the alternative, as ADR 0228 writes a complement between commas. The bound: the first
+     * branch prints ONE characteristic and no complement, and no shared complement is of a characteristic either branch
+     * prints itself — a branch that prints its own keeps it. Any other count of filters is not read.
      */
     private function repeated(SelectorDraft $draft): void
     {
         $before = \array_slice($draft->filters, 0, (int) $draft->repeated);
         $after = \array_slice($draft->filters, (int) $draft->repeated);
-        if (\count($before) !== 1 || \count($after) !== 1 || FilterAlternative::isAny($before[0])) {
+        $shared = \array_slice($after, 1);
+        $printed = array_column([...$before, ...\array_slice($after, 0, 1)], 'filter');
+        if (\count($before) !== 1 || $after === [] || FilterAlternative::isAny($before[0])
+            || FilterAlternative::isAny($after[0])
+            || array_filter($shared, static fn (array $filter): bool => FilterAlternative::isAny($filter)
+                || \in_array($filter['filter'], $printed, true)) !== []) {
             $draft->resolved = false;
 
             return;
         }
-        $draft->filters = [FilterAlternative::of($before[0], $after[0], $this->stream)];
+        $draft->filters = [FilterAlternative::of($before[0], $after[0], $this->stream), ...$shared];
     }
 
     /**

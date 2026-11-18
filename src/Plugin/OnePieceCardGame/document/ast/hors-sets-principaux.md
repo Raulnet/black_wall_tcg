@@ -80,12 +80,10 @@ famille est celle de `Resources/Dictionary/card-ledger.json`, l'attribution dans
 | `keyword_effect` | `EB03-001`, `PRB01-001` ; `EB03-031` ; `EB05-048`, `ST01-012`, `ST01-016`, `ST10-006`, `ST21-003`, `ST21-016`, `P-097` | « without a [When Attacking] effect » ; « activate the [Main] effect of up to 1 Event card … in your trash » ; un [Bloqueur] objet ou sujet |
 | `alternative_zone` | `EB01-033`, `EB01-060`, `EB03-049`, `PRB02-018`, `ST13-003`, `ST35-004`, `ST35-005` ; `EB03-042` | « from your hand or trash » |
 | `alternative_in_group` | `EB02-059`, `EB03-012`, `EB05-007` | « … Character cards or [Sanji] with … », « DON!! cards or {Animal} or {SMILE} type Characters », « Event or {Punk Hazard} type cards » |
-| `trailing_complement` | `EB02-059` | « with a cost of 5 or less » imprimé après la seconde branche (Q2) |
 | `alternative` | `EB03-042`, `PRB02-017`, `ST32-001` | deux groupes, chacun avec sa quantité : « … other than [Koala] or up to 1 [Nico Robin] », « Your opponent's rested Leader or up to 1 of your opponent's Characters … cannot attack », « your … Leader or 1 of your DON!! cards » (coût) |
-| `shared_source` | `EB03-042` | « from your hand or trash » imprimé une fois pour les deux groupes (Q4) |
 | `alternative_verb` | `EB05-043` | « K.O. or rest up to 1 … » |
 | `alternative_recipient` | `ST01-001` | « Give this Leader or 1 of your Characters up to 1 rested DON!! card » |
-| `coordinated_groups` | `ST02-014`, `ST26-001`, `ST30-001`, `ST30-016` | « your {Supernovas} or {Navy} type Leaders and Characters gain … », « all of your [San-Gorou] and [Sanji] Characters », « All of your [Portgas.D.Ace] and [Monkey.D.Luffy] cards », « if you have [Portgas.D.Ace] and [Monkey.D.Luffy] Characters with 6000 base power » |
+| `coordinated_object` | `ST30-016` | « if you have [Portgas.D.Ace] and [Monkey.D.Luffy] Characters with 6000 base power » : deux feuilles, le complément valant pour les deux (ADR 0268, E4/5.1.23) |
 | `combined_total` | `EB01-059`, `EB05-051`, `ST29-013` | « the total of your and your opponent's Life cards » |
 | `each_recipient` | `EB03-026`, `ST30-014` | « … up to 1 rested DON!! card each » |
 | `each_of_groups` | `ST13-006` | « up to 1 each of [Sabo], [Portgas.D.Ace], and [Monkey.D.Luffy] » |
@@ -130,7 +128,7 @@ d'or d'Isuka (`OP02-094`) et de Chinjao (`OP04-086`) changent d'artefact avec l'
 | `P-084` Buggy | acteur, reste | `cannot` `attack` l'acteur `this` ; sous `your` `leader` `is` [Buggy], l'interdiction non lue (`alternative_value`) ; `on_play` `play` `up_to_n` 1 {Cross Guild} `cost` `or_less` 6 de `hand_zone` |
 | `ST14-006` Nami | [Bloqueur], reste | `blocker` ; `on_play`, sous `self_player` `has` 6 `or_less` `card` de `hand_zone`, « and a Character with a cost of 8 or more » non lu (`coordinated_object`), `draw` 1 |
 | `EB02-030` | [Contre], [Déclenchement], reste | `counter`, l'effet sans catégorie (`granted_replacement`) : `optional` `trash` 1 de `hand_zone` sous `your` `character` `would` `ko` `battle` `this_turn` ; `trigger` `draw` 1 |
-| `ST30-001` Luffy & Ace | Leader, reste | sous `self_player` `has` un `character` `base_power` `or_more` 7000, `give_modifier` −2000 `this` `leader` ; `opponents_turn` `gains` +3000 `all` `your` `card` aux deux noms, « and » non lu (`coordinated_groups`) |
+| `ST30-001` Luffy & Ace | Leader | sous `self_player` `has` un `character` `base_power` `or_more` 7000, `give_modifier` −2000 `this` `leader` ; `opponents_turn` `gains` +3000 `all` `your` `card` d'un nom ou de l'autre — la conjonction sous `all` (ADR 0268, E4/5.1.23) |
 
 ### Les lectures résolues que la relecture juge douteuses
 

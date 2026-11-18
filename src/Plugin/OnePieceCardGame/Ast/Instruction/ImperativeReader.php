@@ -179,6 +179,7 @@ final readonly class ImperativeReader
             // The closing part of the verb's gap form, printed once after this second object (E4/5.1.14).
             [$draft->last, $draft->state] = $closing;
         }
+        $this->commaComplement($stream, $draft, $id, $section);
         if ($verb === self::NEGATE) {
             // « Negate the effects of your opponent's Leader **and all of their Characters** »: the elided object of
             // `negate` is, like its own, the card whose effect is invalidated.
@@ -226,8 +227,9 @@ final readonly class ImperativeReader
      * instruction carries one modifier, so the second is an instruction of its own, with the same subject and the
      * same predicate (`gains`) or verb (`give_modifier`) as the instruction before it, its target recopied under this
      * instruction's identifier. Only when the instruction before has a modifier, a resolved target and nothing that
-     * could be shared or not (no grants, no cause), and the modifier read here ends the clause: « +1000 power and +2
-     * cost for every 5 cards in your trash » (`for every` may count for both or for the second) is not read.
+     * could be shared or not (no grants, no cause), and the modifier read here ends the clause — or a count follows it
+     * and ends the clause: « +1000 power and +2 cost **for every 5 cards in your trash** » counts for both (ADR 0268),
+     * the second read with its count here, the first given it by {@see SharedPrecision}.
      *
      * @param array<string, mixed> $before
      */
@@ -237,6 +239,7 @@ final readonly class ImperativeReader
         string $id,
         array $before,
         ?string $link,
+        string $section,
     ): ?ReadImperative {
         $target = $before['target'] ?? null;
         $shared = ($before['predicate'] === self::GAINS && $before['verb'] === null)
@@ -244,13 +247,18 @@ final readonly class ImperativeReader
         $modifier = $shared ? $this->values->modifier($stream, $index) : null;
         if ($modifier === null || $modifier[1] === null || !\is_array($target) || $before['modifier'] === null
             || $before['resolved'] !== true
-            || $before['grants'] !== [] || $before['cause'] !== null || isset($before['_unparsed'])
-            || $stream->skipSpace($modifier[0]) < $stream->count()) {
+            || $before['grants'] !== [] || $before['cause'] !== null || isset($before['_unparsed'])) {
             return null;
         }
         $draft = new ImperativeDraft($modifier[0]);
         $draft->modifier = $modifier[1];
         $draft->resolved = $this->vocabulary->agrees($modifier[1]['modifier'], $modifier[1]['value']);
+        $after = $stream->skipSpace($modifier[0]);
+        if ($after < $stream->count() && (!\is_int($before['modifier']['value'])
+            || !$this->values->count($stream, $draft, $after, $id, $section)
+            || $stream->skipSpace($draft->last) < $stream->count())) {
+            return null;
+        }
         $draft->target = InstructionNode::rehomed($target, (string) $target['id'], "{$id}.target");
         $draft->actor = \is_array($before['actor']) ? InstructionNode::rehomed(
             $before['actor'],
@@ -689,6 +697,34 @@ final readonly class ImperativeReader
         $draft->last = $group + $parsed->consumed;
 
         return true;
+    }
+
+    /**
+     * **A complement printed after a comma behind the last object of a series** (ADR 0268, one-piece E4/5.1.23): « play
+     * up to 1 [Absalom], up to 1 [Dr. Hogback], and up to 1 [Perona]**, with a cost of 4 or less** from your trash » —
+     * the filters are written on this object's group, OUTSIDE its source (they follow the comma), and
+     * {@see SharedPrecision} gives them to every object of the series that prints none of that characteristic. Only
+     * plain filters, all resolved, read whole by the selector as a complement; anything else leaves the comma to the
+     * clause, as before.
+     */
+    private function commaComplement(TokenSpan $stream, ImperativeDraft $draft, string $id, string $section): void
+    {
+        $comma = $stream->skipSpace($draft->last);
+        if (!\is_array($draft->target) || ($stream->tokens[$comma] ?? null)?->kind !== TokenKind::Comma) {
+            return;
+        }
+        $parsed = $this->selector($stream, $stream->skipSpace($comma + 1), $id, 'target', $section);
+        $filters = $parsed->filters;
+        $last = $filters === [] ? null : $filters[\count($filters) - 1];
+        $end = $last === null ? null : $stream->indexOf((int) $last['source']['end']);
+        if ($parsed->reading !== SelectorReading::Filter || $end === null || array_filter(
+            $filters,
+            static fn (array $filter): bool => $filter['resolved'] !== true || !isset($filter['filter']),
+        ) !== []) {
+            return;
+        }
+        $draft->target['filters'] = [...$draft->target['filters'], ...$filters];
+        $draft->last = $end;
     }
 
     private function selector(TokenSpan $stream, int $start, string $id, string $role, string $section): ParsedSelector

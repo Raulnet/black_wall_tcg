@@ -1,5 +1,5 @@
 {
-  "version": "1.20",
+  "version": "1.21",
   "states": [
     {"id": "no_text", "definition": "L'artefact ne porte aucun effet et aucun reste : rien à compiler."},
     {"id": "treated", "definition": "Tous ses effets sont résolus et aucun reste : traitée, pas vérifiée — la colonne `golden` dit si quelqu'un l'a relue."},
@@ -202,12 +202,6 @@
       "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "`ConditionLeaf` n'a pas de destinataire : avec le prédicat `is`, le sujet subit le verbe, et le sujet de `give_don` subi est la carte DON!! donnée, pas celle qui la reçoit. Le champ `ConditionLeaf.recipient` est proposé pour la montée 1.9 (E4/5.1.1)."}
     },
     {
-      "id": "coordinated_groups",
-      "definition": "Deux groupes DIFFÉRENTS coordonnés par « and », sujets d'un même prédicat (« your [Edward.Newgate] and all your Characters with a type including \"Whitebeard Pirates\" gain +2000 power ») : chacun le subit.",
-      "example": {"card": "OP02-024", "text": "your [Edward.Newgate] and all your Characters with a type including \"Whitebeard Pirates\" gain +2000 power"},
-      "unblockedBy": {"kind": "task", "ref": "one-piece E4/5.1.6", "note": "Lue par la E4/5.1.6 (schéma 1.8) : deux instructions liées par `and`, le prédicat imprimé une fois lu pour chacun des deux groupes — sujets d'une interdiction active aussi (« Up to 1 of … and up to 1 of … cannot attack », OP18-064, E4/5.1.21), chacun l'acteur de son instruction. Ce qui reste : deux CARACTÉRISTIQUES coordonnées (« All of your [Shura] cards' base power and this Character's base power become 6000 », OP15-070), qu'aucun lecteur de valeur fixée ne coupe encore."}
-    },
-    {
       "id": "damage_event",
       "definition": "Un événement de dégâts infligés à la Vie de l'adversaire (« When this Character's attack deals damage to your opponent's Life », « When you deal damage to your opponent's Life ») : 4.6.1, et 10.1.2.1 pour les dégâts qu'une attaque inflige à la Vie d'un Leader.",
       "example": {"card": "OP03-041", "text": "deals damage to your opponent's Life"},
@@ -217,7 +211,7 @@
       "id": "game_result_replacement",
       "definition": "Une condition de défaite des règles remplacée (« When your deck is reduced to 0, you win the game instead of losing ») : 1.2.1.1.2 et 9.2.1.2 — le deck vide fait perdre —, remplacés par une victoire, selon les règles.",
       "example": {"card": "OP03-040", "text": "instead of losing"},
-      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "`Effect.replaces` porte une instruction (`would` et `replacedPredicate`) : « perdre » s'y écrirait (`loses_game`), mais sa CAUSE — le deck réduit à 0, une condition de défaite (1.2.1.1.2) — n'est ni un événement que `ConditionLeaf` porte, ni une cause du dictionnaire `causes`."}
+      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "`Effect.replaces` porte une instruction (`would` et `replacedPredicate`) : « perdre » s'y écrirait (`loses_game`), mais sa CAUSE — le deck réduit à 0, une condition de défaite (1.2.1.1.2) — n'est ni un événement que `ConditionLeaf` porte, ni une cause du dictionnaire `causes`. Le sens est tranché (ADR 0267) : l'effet remplace la règle de défaite par deck vide ; seule la montée l'attend."}
     },
     {
       "id": "lost_attribute_icon",
@@ -325,13 +319,13 @@
       "id": "plural_anaphora",
       "definition": "Une anaphore au PLURIEL qui reprend les cibles de deux instructions (« select your opponent's rested Leader and up to 1 Character card. The selected cards will not become active … ») : les deux cartes choisies, jamais une seule.",
       "example": {"card": "OP07-059", "text": "The selected cards will not become active in your opponent's next Refresh Phase"},
-      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "`refersTo` nomme UN nœud (`NodeId`) : deux référents demandent une liste (`refersTo` accepte une liste de `NodeId`), proposée pour la montée 1.9 (E4/5.1.10) ; sans montée, l'instruction recopiée pour chacune des deux cibles — une représentation à décider avec elle."}
+      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "`refersTo` nomme UN nœud (`NodeId`) : deux référents demandent une liste (`refersTo` accepte une liste de `NodeId`), proposée pour la montée 1.9 (E4/5.1.10) ; sans montée, l'instruction recopiée pour chacune des deux cibles — une représentation à décider avec elle. Les deux sélections se lisent (ADR 0268, E4/5.1.23) : la seconde porte le possessif et l'état imprimés devant la première."}
     },
     {
       "id": "each_of_groups",
       "definition": "Une quantité DISTRIBUÉE sur deux groupes ou plus (« Give up to 1 each of your opponent's Leader and Character cards −2000 power ») : jusqu'à 1 de chacun, pas 1 en tout.",
       "example": {"card": "OP07-075", "text": "each of your opponent's Leader and Character cards"},
-      "unblockedBy": {"kind": "decision", "ref": null, "note": "Lisible dans le schéma 1.8 par une instruction par groupe, la quantité, le possessif et le modificateur recopiés (la lecture de `coordinated_groups`, E4/5.1.6) ; `each of` n'est pas au lexique, et la recopie de la quantité est une représentation à décider (E4/5.1.10)."}
+      "unblockedBy": {"kind": "decision", "ref": null, "note": "Lisible dans le schéma 1.8 par une instruction par groupe, la quantité, le possessif et le modificateur recopiés (la lecture de deux groupes coordonnés, E4/5.1.6) ; `each of` n'est pas au lexique, et la recopie de la quantité est une représentation à décider (E4/5.1.10)."}
     },
     {
       "id": "each_recipient",
@@ -356,12 +350,6 @@
       "definition": "Une sélection partagée entre deux instructions, la seconde prenant « the other » (« Select up to 2 of your opponent's Characters, and give 1 Character −3000 power and the other −2000 power ») : la carte que la première n'a pas prise.",
       "example": {"card": "OP08-118", "text": "the other"},
       "unblockedBy": {"kind": "decision", "ref": null, "note": "Lisible dans le schéma 1.8 pour des cartes RÉVÉLÉES ou regardées (la catégorie `rest_of_cards`, « les cartes … que l'effet n'a pas encore déplacées », `refersTo` la sélection) ; l'étendre aux cartes CHOISIES (« Select », « Choose ») est une représentation à décider (E4/5.1.11). « the other » n'est jamais l'exclusion de la carte elle-même (`other_than` sans valeur)."}
-    },
-    {
-      "id": "trailing_complement",
-      "definition": "Un complément imprimé APRÈS la seconde branche d'une alternative entre deux descriptions d'une même catégorie (« Play up to 1 {Cross Guild} type Character card or Character card with a type including \"Baroque Works\" with a cost of 5 or less from your hand ») : il borne les deux branches, ou la seconde seule.",
-      "example": {"card": "OP09-046", "text": "Character card with a type including \"Baroque Works\" with a cost of 5 or less"},
-      "unblockedBy": {"kind": "decision", "ref": null, "note": "Une question de sens posée à Raulnet (E4/5.1.12). Si le complément vaut pour les deux branches, le schéma 1.8 le porte : le `FilterAny` des deux caractéristiques (⚖️ E4-16) et le complément, filtre du groupe ; s'il ne vaut que pour la seconde, chaque branche a ses filtres, la famille `alternative_in_group` (`Selector.anyOf`, montée 1.9 proposée)."}
     },
     {
       "id": "alternative_grant",
@@ -418,7 +406,7 @@
       "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "`ConditionLeaf.duration` est la durée sur laquelle un événement est ATTENDU, et le filtre `past_event` (`EventValue`) n'a qu'un verbe et une durée : un fait passé avec un objet, comme « battles your opponent's Character », n'a pas de champ. Le même champ porterait le fait passé SUBI par une carte qui a depuis quitté la zone que son groupe nomme (« If your opponent's Character has been K.O.'d during this turn », OP16-100 : le Personnage K.O. est dans la défausse, 10.2.1.1)."}
     },
     {"id": "placed_in_phase", "definition": "Une carte désignée par la PHASE où elle a été placée (« 1 DON!! card placed during your DON!! Phase is given to your Leader ») : la DON!! que la phase DON!! (6.4.1) place, donnée au Leader — un fait passé dont la borne est une phase, pas une durée.", "example": {"card": "OP13-003", "text": "placed during your DON!! Phase"}, "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "Le filtre `past_event` (`EventValue`) a un verbe et une durée ; « during your DON!! Phase » est une phase (`PhaseRef`), que ni lui ni `ConditionLeaf.duration` ne portent : `EventValue.phase` est proposé pour la montée 1.9 (E4/5.1.16)."}},
-    {"id": "shared_relative", "definition": "Une relative imprimée après le SECOND de deux groupes coordonnés par « and » (« Your Leader and all of your Characters that do not have a type including \"Roger Pirates\" have their effects negated ») : elle borne les deux groupes, ou le second seul.", "example": {"card": "OP13-064", "text": "Your Leader and all of your Characters that do not have a type including \"Roger Pirates\" have their effects negated"}, "unblockedBy": {"kind": "decision", "ref": null, "note": "Une question de sens posée à Raulnet (E4/5.1.16) : les deux lectures donnent deux états de jeu (le Leader invalidé toujours, ou seulement sans le type). L'une et l'autre s'écrivent en 1.8 — deux `negate`, le filtre `type_including` nié sur le second groupe ou sur les deux — une fois la forme passive « have their effects negated » lue."}},
+    {"id": "shared_relative", "definition": "Une relative imprimée après le SECOND de deux groupes coordonnés par « and » (« Your Leader and all of your Characters that do not have a type including \"Roger Pirates\" have their effects negated ») : elle borne les deux groupes (ADR 0268).", "example": {"card": "OP13-064", "text": "Your Leader and all of your Characters that do not have a type including \"Roger Pirates\" have their effects negated"}, "unblockedBy": {"kind": "task", "ref": null, "note": "Le sens est tranché (ADR 0268, E4/5.1.23) : la relative vaut pour le Leader comme pour les Personnages. Lisible en 1.8 — deux `negate` dont la cible est l'effet de chaque groupe, le filtre `type_including` nié sur les deux — une fois lue la forme passive « have their effects negated », qu'aucune forme du lexique ne porte (un mot nouveau, avec son ADR)."}},
     {"id": "game_start_effect", "definition": "Un effet exécuté AU DÉBUT DE LA PARTIE, pendant la préparation d'avant-partie (« at the start of the game, play up to 1 {Mary Geoise} type Stage card from your deck ») : ni une règle de construction du deck, ni l'effet d'un tour (5.2.1).", "example": {"card": "OP13-079", "text": "at the start of the game, play up to 1 {Mary Geoise} type Stage card from your deck"}, "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "Aucune fenêtre du dictionnaire ne dit la préparation d'avant-partie (5.2.1) : une fenêtre `start_of_game` est proposée pour la montée 1.9 (E4/5.1.16) ; la règle de construction qui la précède dans la même phrase reste `deck_construction_rule`."}},
     {
       "id": "declared_condition",
@@ -469,12 +457,6 @@
       "unblockedBy": {"kind": "decision", "ref": null, "note": "Une question de sens posée à Raulnet (E4/5.1.18) : les deux lectures — les effets de l'adversaire (`card_effect`, propriétaire `opponents`) ou ses effets ET un K.O. en combat (10.2.1.1) — donnent deux états de jeu, et toutes deux s'écrivent en 1.8."}
     },
     {
-      "id": "shared_count",
-      "definition": "Un compte imprimé UNE fois après deux modificateurs coordonnés (« gains +1000 power and +2 cost for every 5 cards in your trash ») : il multiplie les deux, ou le second seul.",
-      "example": {"card": "EB04-048", "text": "and +2 cost for every 5 cards in your trash"},
-      "unblockedBy": {"kind": "decision", "ref": null, "note": "Une question de sens posée à Raulnet (E4/5.1.18) : les deux lectures donnent deux puissances ; l'une et l'autre s'écrivent en 1.8 comme deux instructions `gains`, le `Count` sur les deux modificateurs ou sur le second seul."}
-    },
-    {
       "id": "unzoned_existence",
       "definition": "Une existence imprimée SANS zone ni propriétaire, sur des cartes (« and there are no other [Oars] cards ») : sur le terrain du joueur, sur les deux terrains, ou partout.",
       "example": {"card": "OP15-080", "text": "and there are no other [Oars] cards"},
@@ -485,12 +467,6 @@
       "definition": "Une PARTIE de nom de carte comparée, imprimée en mots après un sujet possessif (« If your Leader's card name includes \"Ace\" ») : les cartes dont le nom contient le texte entre guillemets (2.1.2.1).",
       "example": {"card": "OP16-015", "text": "card name includes \"Ace\" and you have 6 or more DON!! cards on your field"},
       "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "Le filtre `name` compare un nom entier ; le type a son filtre `type_including` (2.4.3.1), le nom n'a pas d'équivalent dans `FilterId` : un filtre `name_including` est proposé pour la montée 1.9 (E4/5.1.19)."}
-    },
-    {
-      "id": "shared_source",
-      "definition": "Une ZONE d'origine (et un complément) imprimée UNE fois après le dernier de plusieurs groupes d'un même verbe (« play up to 1 [Absalom], up to 1 [Dr. Hogback], and up to 1 [Perona], with a cost of 4 or less from your trash ») : elle vaut pour tous les groupes, ou pour le dernier seul.",
-      "example": {"card": "OP16-105", "text": ", up to 1 [Dr. Hogback], and up to 1 [Perona], with a cost of 4 or less from your trash"},
-      "unblockedBy": {"kind": "decision", "ref": null, "note": "Une question de sens posée à Raulnet (E4/5.1.17, Q1, OP14-084) : la destination partagée (`SharedDestination`, E4/5.1.13) ne recopie délibérément que `to`. Une fois tranchée, chaque lecture s'écrit en 1.8 — un `play` par groupe, la zone et le complément recopiés dans chacun ou laissés au dernier."}
     },
     {
       "id": "activation_clause",
@@ -558,7 +534,7 @@
       "unblockedBy": {
         "kind": "task",
         "ref": null,
-        "note": "Lisible dans le schéma 1.8 (une `ConditionCompound` `and` de deux feuilles au même sujet `self_player`) : le lecteur de conditions ne relit le sujet et le prédicat élidés qu'avant un nom de carte seul (`objectElided`) ; l'étendre à un groupe doit se garder d'un filtre coordonné (« a Character with 8000 power or more and a type including … », `OP16-005`). Une seule carte au corpus."
+        "note": "Lisible dans le schéma 1.8 (une `ConditionCompound` `and` de deux feuilles au même sujet `self_player`) : le lecteur de conditions ne relit le sujet et le prédicat élidés qu'avant un nom de carte seul (`objectElided`) ; l'étendre à un groupe doit se garder d'un filtre coordonné (« a Character with 8000 power or more and a type including … », `OP16-005`). Deux cartes au corpus : « if you have [Portgas.D.Ace] and [Monkey.D.Luffy] Characters with 6000 base power » (`ST30-016`) en est, le complément imprimé une fois valant pour les deux feuilles (ADR 0268)."
       }
     }
   ]

@@ -23,7 +23,7 @@
           "start": 0,
           "end": 153
         },
-        "resolved": false,
+        "resolved": true,
         "category": "automatic",
         "windows": [
           {
@@ -48,7 +48,7 @@
               "start": 10,
               "end": 152
             },
-            "resolved": false,
+            "resolved": true,
             "link": null,
             "optional": false,
             "also": false,
@@ -63,7 +63,7 @@
                 "start": 15,
                 "end": 137
               },
-              "resolved": false,
+              "resolved": true,
               "quantity": {
                 "quantity": "up_to_n",
                 "value": 1,
@@ -81,42 +81,52 @@
               ],
               "filters": [
                 {
-                  "filter": "type",
-                  "comparator": null,
-                  "value": {
-                    "reference": "type",
-                    "text": "Cross Guild",
-                    "target": {
-                      "cards": 27,
-                      "example": "EB03-021"
+                  "any": [
+                    {
+                      "filter": "type",
+                      "comparator": null,
+                      "value": {
+                        "reference": "type",
+                        "text": "Cross Guild",
+                        "target": {
+                          "cards": 27,
+                          "example": "EB03-021"
+                        }
+                      },
+                      "valueMax": null,
+                      "negated": false,
+                      "resolved": true,
+                      "source": {
+                        "text": "{Cross Guild} type",
+                        "start": 23,
+                        "end": 41
+                      }
+                    },
+                    {
+                      "filter": "type_including",
+                      "comparator": null,
+                      "value": {
+                        "reference": "type",
+                        "text": "Baroque Works",
+                        "target": {
+                          "cards": 101,
+                          "example": "EB01-027"
+                        }
+                      },
+                      "valueMax": null,
+                      "negated": false,
+                      "resolved": true,
+                      "source": {
+                        "text": "with a type including \"Baroque Works\"",
+                        "start": 75,
+                        "end": 112
+                      }
                     }
-                  },
-                  "valueMax": null,
-                  "negated": false,
+                  ],
                   "resolved": true,
                   "source": {
-                    "text": "{Cross Guild} type",
+                    "text": "{Cross Guild} type Character card or Character card with a type including \"Baroque Works\"",
                     "start": 23,
-                    "end": 41
-                  }
-                },
-                {
-                  "filter": "type_including",
-                  "comparator": null,
-                  "value": {
-                    "reference": "type",
-                    "text": "Baroque Works",
-                    "target": {
-                      "cards": 101,
-                      "example": "EB01-027"
-                    }
-                  },
-                  "valueMax": null,
-                  "negated": false,
-                  "resolved": true,
-                  "source": {
-                    "text": "with a type including \"Baroque Works\"",
-                    "start": 75,
                     "end": 112
                   }
                 },
@@ -168,19 +178,6 @@
       }
     ],
     "trigger": [],
-    "diagnostics": [
-      {
-        "code": "unresolved",
-        "section": "text",
-        "node": "t0.i0.target",
-        "source": {
-          "text": "up to 1 {Cross Guild} type Character card or Character card with a type including \"Baroque Works\" with a cost of 5 or less",
-          "start": 15,
-          "end": 137
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

@@ -162,7 +162,7 @@
           "start": 84,
           "end": 174
         },
-        "resolved": false,
+        "resolved": true,
         "category": "permanent",
         "windows": [],
         "restrictions": [
@@ -188,7 +188,7 @@
               "start": 102,
               "end": 173
             },
-            "resolved": false,
+            "resolved": true,
             "link": null,
             "optional": false,
             "also": false,
@@ -203,14 +203,7 @@
                 "start": 102,
                 "end": 156
               },
-              "resolved": false,
-              "_unparsed": [
-                {
-                  "text": "and",
-                  "start": 130,
-                  "end": 133
-                }
-              ],
+              "resolved": true,
               "quantity": {
                 "quantity": "all",
                 "value": null,
@@ -231,39 +224,31 @@
                   "filter": "name",
                   "comparator": null,
                   "value": {
-                    "reference": "name",
-                    "text": "Portgas.D.Ace",
-                    "target": {
-                      "cards": 27,
-                      "example": "EB02-028"
-                    }
+                    "any": [
+                      {
+                        "reference": "name",
+                        "text": "Portgas.D.Ace",
+                        "target": {
+                          "cards": 27,
+                          "example": "EB02-028"
+                        }
+                      },
+                      {
+                        "reference": "name",
+                        "text": "Monkey.D.Luffy",
+                        "target": {
+                          "cards": 85,
+                          "example": "EB02-010"
+                        }
+                      }
+                    ]
                   },
                   "valueMax": null,
                   "negated": false,
                   "resolved": true,
                   "source": {
-                    "text": "[Portgas.D.Ace]",
+                    "text": "[Portgas.D.Ace] and [Monkey.D.Luffy]",
                     "start": 114,
-                    "end": 129
-                  }
-                },
-                {
-                  "filter": "name",
-                  "comparator": null,
-                  "value": {
-                    "reference": "name",
-                    "text": "Monkey.D.Luffy",
-                    "target": {
-                      "cards": 85,
-                      "example": "EB02-010"
-                    }
-                  },
-                  "valueMax": null,
-                  "negated": false,
-                  "resolved": false,
-                  "source": {
-                    "text": "and [Monkey.D.Luffy]",
-                    "start": 130,
                     "end": 150
                   }
                 }
@@ -301,19 +286,6 @@
       }
     ],
     "trigger": [],
-    "diagnostics": [
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t1.i0.target",
-        "source": {
-          "text": "and",
-          "start": 130,
-          "end": 133
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

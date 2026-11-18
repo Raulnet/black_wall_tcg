@@ -240,11 +240,27 @@
                   "end": 218
                 }
               },
-              "owner": null,
+              "owner": "opponents",
               "categories": [
                 "character_card"
               ],
-              "filters": [],
+              "filters": [
+                {
+                  "filter": "state",
+                  "comparator": null,
+                  "value": {
+                    "state": "rested"
+                  },
+                  "valueMax": null,
+                  "negated": false,
+                  "resolved": true,
+                  "source": {
+                    "text": "rested",
+                    "start": 193,
+                    "end": 199
+                  }
+                }
+              ],
               "zone": null,
               "refersTo": null
             },

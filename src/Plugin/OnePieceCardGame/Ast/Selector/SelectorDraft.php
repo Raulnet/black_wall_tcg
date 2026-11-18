@@ -58,6 +58,12 @@ final class SelectorDraft
     /** An epithet alternative holds a card name (`[Megalo] or {Neptunian} type cards`): only `card` may follow it. */
     public bool $namedAlternative = false;
 
+    /**
+     * Whether an alternative of the epithets was read across the CONJUNCTION under `all` (« all of your [A] and [B]
+     * Characters », ADR 0268): the category printed once after it describes every branch.
+     */
+    public bool $conjoined = false;
+
     /** The category is printed twice around the coordinator: how many filters stand before the first (E4/2.3.2). */
     public ?int $repeated = null;
 

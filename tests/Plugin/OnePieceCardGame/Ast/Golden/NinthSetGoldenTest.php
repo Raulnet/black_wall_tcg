@@ -170,15 +170,16 @@ final class NinthSetGoldenTest extends TestCase
     /**
      * A complement printed after the second branch of an alternative between two descriptions of one category
      * (« {Cross Guild} type Character card or Character card with a type including "Baroque Works" with a cost of 5 or
-     * less ») is not read — whether it bounds both branches is a question for Raulnet (`trailing_complement`); with
-     * nothing after the second branch (`OP09-044`), the alternative is read.
+     * less ») bounds both branches (ADR 0268, E4/5.1.23 — this test held it unread until Raulnet decided): a filter of
+     * the group beside the alternative; with nothing after the second branch (`OP09-044`), the alternative alone.
      */
-    public function testATrailingComplementIsNotRead(): void
+    public function testATrailingComplementBoundsBothBranches(): void
     {
         $trailing = self::artifact('OP09-046')['text'][0]['instructions'][0]['target'];
         $read = self::artifact('OP09-044')['text'][0]['instructions'][1]['target'];
 
-        self::assertFalse($trailing['resolved']);
+        self::assertTrue($trailing['resolved']);
+        self::assertSame([null, 'cost'], array_map(static fn (array $f): ?string => $f['filter'] ?? null, $trailing['filters']));
         self::assertTrue($read['resolved']);
         self::assertSame(['type', 'type_including'], array_column($read['filters'][0]['any'], 'filter'));
     }

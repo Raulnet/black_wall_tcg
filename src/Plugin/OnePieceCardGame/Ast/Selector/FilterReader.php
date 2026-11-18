@@ -32,6 +32,9 @@ final class FilterReader
 {
     private const MAX_SKIPPED = 2;
 
+    /** The quantity under which `and` between two epithets is a union (every card of either description). */
+    private const ALL = 'all';
+
     /** The epithets before the category; returns where the category is expected. */
     public function epithets(TokenStream $stream, ?int $at, SelectorGrammar $grammar, SelectorDraft $draft): ?int
     {
@@ -41,7 +44,7 @@ final class FilterReader
 
         $before = static fn (?int $index): bool => $index !== null && $isCategory($index);
         $at = $this->loop($stream, $at, $grammar, $draft, $accept, $isCategory, false, $before);
-        $draft->namedAlternative = FilterAlternative::names($draft->filters);
+        $draft->namedAlternative = !$draft->conjoined && FilterAlternative::names($draft->filters);
 
         return $at;
     }
@@ -115,7 +118,7 @@ final class FilterReader
                 return $skipFrom;
             }
             $alternative = $after === null ? false
-                : $this->alternative($stream, $at, $grammar, $draft, $accept, $after);
+                : $this->alternative($stream, $at, $grammar, $draft, $accept, $after, !$joins);
             if ($alternative !== false) {
                 $at = $alternative;
                 continue;
@@ -226,6 +229,12 @@ final class FilterReader
      * category, for epithets: an alternative that no category follows is not read). A third filter extends the same
      * alternative.
      *
+     * **The conjunction under `all` is the same union** (ADR 0268, one-piece E4/5.1.23): « all of your [San-Gorou]
+     * **and** [Sanji] Characters », « all of your [Donquixote Rosinante] and {Heart Pirates} type Characters » — every
+     * card of either description; the quantity, the possessive and the category printed once hold for both. Only among
+     * the epithets (`$epithets`) and only under the quantity `all`: under any other quantity (« if you have [A] and [B]
+     * Characters ») `and` asks for two cards, which one group does not say.
+     *
      * @param \Closure(LexiconForm, LexiconEntry): bool $accept
      * @param \Closure(?int): bool                      $after
      *
@@ -238,10 +247,13 @@ final class FilterReader
         SelectorDraft $draft,
         \Closure $accept,
         \Closure $after,
+        bool $epithets,
     ): int|false|null {
         $next = $stream->nextWord($at + 1);
+        $conjoined = $epithets && ($draft->quantity['quantity'] ?? null) === self::ALL
+            && $grammar->conjunction !== null && $stream->tokens[$at]->folded === $grammar->conjunction;
         if ($draft->filters === [] || $grammar->coordinator === null || $next === null
-            || $stream->tokens[$at]->folded !== $grammar->coordinator) {
+            || ($stream->tokens[$at]->folded !== $grammar->coordinator && !$conjoined)) {
             return false;
         }
         $match = $this->filterAt($stream, $next, $grammar, self::namedBranch($stream, $next, $draft, $accept));
@@ -252,7 +264,9 @@ final class FilterReader
         $kept = array_pop($draft->filters);
         $resume = $this->take($match, $stream, $grammar, $draft, null);
         $added = (array) array_pop($draft->filters);
-        $draft->filters[] = FilterAlternative::of((array) $kept, $added, $stream);
+        $draft->filters[] = $conjoined ? self::union((array) $kept, $added, $stream)
+            : FilterAlternative::of((array) $kept, $added, $stream);
+        $draft->conjoined = $draft->conjoined || $conjoined;
 
         return $resume;
     }
@@ -276,6 +290,30 @@ final class FilterReader
 
         return static fn (LexiconForm $form, LexiconEntry $entry): bool => $accept($form, $entry)
             || $entry->id === 'name';
+    }
+
+    /**
+     * The union of two epithets joined by the conjunction: two values of ONE characteristic are one filter whose value
+     * is their alternative (`[A] and [B]` as `[A] or [B]` is read), two characteristics a `FilterAny`.
+     *
+     * @param array<string, mixed> $kept
+     * @param array<string, mixed> $added
+     *
+     * @return array<string, mixed>
+     */
+    private static function union(array $kept, array $added, TokenStream $stream): array
+    {
+        $same = ($kept['filter'] ?? null) !== null && $kept['filter'] === ($added['filter'] ?? null)
+            && $kept['comparator'] === null && $added['comparator'] === null
+            && $kept['negated'] === false && $added['negated'] === false
+            && isset($kept['value']['reference'], $added['value']['reference']);
+        if (!$same) {
+            return FilterAlternative::of($kept, $added, $stream);
+        }
+
+        return [...$kept, 'value' => ['any' => [$kept['value'], $added['value']]],
+            'resolved' => $kept['resolved'] === true && $added['resolved'] === true,
+            'source' => $stream->between((int) $kept['source']['start'], (int) $added['source']['end'])];
     }
 
     private function previousWord(TokenStream $stream, int $index): int

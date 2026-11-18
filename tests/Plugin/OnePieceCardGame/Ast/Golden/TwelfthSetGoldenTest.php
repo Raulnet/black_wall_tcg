@@ -136,8 +136,8 @@ final class TwelfthSetGoldenTest extends TestCase
 
     /**
      * « this Character gains +2000 power **and +5 cost** » — one instruction carries one modifier: the second is an
-     * instruction of its own, the same target and predicate. The guard: « +1000 power and +2 cost for every 5 cards in
-     * your trash » (`EB04-048`), where `for every` may count for both, is left unread.
+     * instruction of its own, the same target and predicate. « +1000 power and +2 cost for every 5 cards in your trash »
+     * (`EB04-048`) counts for both since ADR 0268 (E4/5.1.23 — this test held it unread until Raulnet decided).
      */
     public function testASecondModifierAfterAnd(): void
     {
@@ -152,8 +152,11 @@ final class TwelfthSetGoldenTest extends TestCase
         self::assertSame(['this', ['character']], [$instructions[1]['target']['owner'],
             $instructions[1]['target']['categories']]);
         self::assertSame('t0.i1.target', $instructions[1]['target']['id']);
-        self::assertCount(1, $guard);
-        self::assertFalse($guard[0]['resolved']);
+        self::assertCount(2, $guard);
+        self::assertSame([1000, 2], array_map(
+            static fn (array $i): int => $i['modifier']['value']['multiplier'],
+            $guard,
+        ));
     }
 
     /** @return array<string, mixed> */

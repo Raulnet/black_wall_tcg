@@ -78,12 +78,18 @@ final class SelectorAfterInstructionsTest extends SelectorTestCase
         self::assertSame([], self::schemaErrors(self::node($read)));
     }
 
-    /** `and` between two names before the category is a union, not two filters: left as it was, unresolved. */
-    public function testTheConjunctionBetweenTwoEpithetsIsNotTwoFilters(): void
+    /**
+     * `and` between two names before the category, under `all`, is a union — one name filter of either value (ADR
+     * 0268, E4/5.1.23; this test held it unread until then); under any other quantity it asks for two cards and stays
+     * unread.
+     */
+    public function testTheConjunctionBetweenTwoEpithetsUnderAllIsAUnion(): void
     {
-        $read = self::readIn('ST26-001', 'all of your [San-Gorou]');
+        $node = self::node(self::readIn('ST26-001', 'all of your [San-Gorou]'));
 
-        self::assertFalse(self::node($read)['resolved'] ?? true);
+        self::assertTrue($node['resolved']);
+        self::assertSame(['San-Gorou', 'Sanji'], array_column($node['filters'][0]['value']['any'] ?? [], 'text'));
+        self::assertFalse(self::node(self::read('up to 1 [San-Gorou] and [Sanji] Character'))['resolved'] ?? true);
     }
 
     /** `your or your opponent's Life cards`: the zone of either player — no owner, the source over both. */

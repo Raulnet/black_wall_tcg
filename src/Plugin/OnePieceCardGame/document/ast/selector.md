@@ -130,9 +130,21 @@ vient d'un **jeton**, jamais d'un mot : un nombre (`number`), un type (`type` �
   catégorie suit ; une alternative qui tient un nom de carte n'est résolue que devant `card` (« [Portgas.D.Ace] or red
   Event » : Ace n'est pas un Événement) ; après la catégorie, un nom de carte n'ouvre la seconde branche que devant
   `card` aussi (« up to 1 card with a type including "Whitebeard Pirates" **or [Monkey.D.Luffy]** », `OP08-053`, E4/5.1.11 ;
-  « {Neptunian} type card or [Shirahoshi] », `OP11-036`) ; une catégorie imprimée deux fois avec un complément de plus après la seconde
-  branche n'est pas lue (ce qu'il qualifie, le texte ne le dit pas). Un filtre lu seul (`filter`) n'en lit aucune :
+  « {Neptunian} type card or [Shirahoshi] », `OP11-036`) ; <a id="complement-partage"></a>une catégorie imprimée deux
+  fois avec un complément de plus après la seconde branche le donne aux deux (ADR 0268, E4/5.1.23) : « {Cross Guild}
+  type Character card or Character card with a type including "Baroque Works" **with a cost of 5 or less** »
+  (`OP09-046`, `OP09-056`, `OP17-007`) — l'alternative des deux caractéristiques, et le complément filtre du groupe à
+  côté d'elle ; non lue quand la première branche imprime deux caractéristiques, ou quand le complément est d'une
+  caractéristique qu'une branche imprime elle-même. Un filtre lu seul (`filter`) n'en lit aucune :
   `ConditionLeaf.object` ne porte pas de `FilterAny` ;
+- <a id="conjonction-sous-all"></a>**la conjonction sous `all`** (ADR 0268, E4/5.1.23) : « all of your [San-Gorou]
+  **and** [Sanji] Characters » (`ST26-001`, `ST30-001`) est chaque carte de l'un ou l'autre nom — un filtre `name` dont
+  la valeur est l'alternative des deux, comme « [A] or [B] » ; deux caractéristiques différentes (« all of your
+  [Donquixote Rosinante] and {Heart Pirates} type Characters », `OP12-073`) font un `FilterAny`. La quantité, le
+  possessif et la catégorie imprimés une fois valent pour les deux. Seulement parmi les épithètes et sous `all` :
+  ailleurs (« if you have [A] and [B] Characters ») `and` demande deux cartes. **Deux catégories au pluriel jointes
+  par `and`**, sans quantité (« your {Supernovas} or {Navy} type **Leaders and Characters** », `ST02-014`), sont les
+  deux catégories d'une composition déclarée, comme jointes par `or` — le pluriel nu dit chaque carte ;
 - **« the other »** (E4/5.1.11) : après l'article défini, `other` elliptique n'est jamais l'exclusion de la carte
   elle-même (`other_than` sans valeur) — « give 1 Character −3000 power and **the other** −2000 power » (`OP08-118`)
   désigne la carte qu'une instruction d'avant n'a pas prise : le filtre reste non résolu (`split_selection`) ;

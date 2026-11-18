@@ -10,6 +10,7 @@ use App\Plugin\OnePieceCardGame\Ast\Instruction\InstructionNode;
 use App\Plugin\OnePieceCardGame\Ast\Instruction\InstructionVocabulary;
 use App\Plugin\OnePieceCardGame\Ast\Instruction\ReadImperative;
 use App\Plugin\OnePieceCardGame\Ast\Instruction\SharedDestination;
+use App\Plugin\OnePieceCardGame\Ast\Instruction\SharedPrecision;
 use App\Plugin\OnePieceCardGame\Ast\Instruction\TokenSpan;
 use App\Plugin\OnePieceCardGame\Ast\Lexing\TokenKind;
 use App\Plugin\OnePieceCardGame\Ast\Selector\AnaphoraKind;
@@ -52,12 +53,19 @@ final readonly class CostReading
                 $read = $this->imperative($index, \count($nodes), $link, $verb);
                 // The destination printed once after two objects of one verb is where both go (E4/5.1.13).
                 $previous = array_pop($nodes);
+                $second = $read->node;
                 if ($previous !== null) {
                     $first = isset($previous['instruction'])
                         ? SharedDestination::first($previous['instruction'], $read->node) : null;
+                    $first ??= $previous['instruction'] ?? null;
+                    // A source, a possessive or a count printed once holds for both objects (ADR 0268).
+                    if ($first !== null) {
+                        $first = SharedPrecision::share($first, $second)[0];
+                        $second = SharedPrecision::possessive($first, $second);
+                    }
                     $nodes[] = $first === null ? $previous : ['instruction' => $first];
                 }
-                $nodes[] = ['instruction' => $read->node];
+                $nodes[] = ['instruction' => $second];
                 $anaphora += $read->anaphora;
                 $verb = $read->node['verb'];
                 $index = $read->end;

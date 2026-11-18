@@ -22,7 +22,7 @@
           "start": 0,
           "end": 225
         },
-        "resolved": false,
+        "resolved": true,
         "category": "automatic",
         "windows": [
           {
@@ -47,7 +47,7 @@
               "start": 10,
               "end": 224
             },
-            "resolved": false,
+            "resolved": true,
             "link": null,
             "optional": false,
             "also": false,
@@ -195,7 +195,7 @@
                 "start": 82,
                 "end": 209
               },
-              "resolved": false,
+              "resolved": true,
               "quantity": {
                 "quantity": "up_to_n",
                 "value": 1,
@@ -213,42 +213,52 @@
               ],
               "filters": [
                 {
-                  "filter": "type",
-                  "comparator": null,
-                  "value": {
-                    "reference": "type",
-                    "text": "Land of Wano",
-                    "target": {
-                      "cards": 160,
-                      "example": "EB01-001"
+                  "any": [
+                    {
+                      "filter": "type",
+                      "comparator": null,
+                      "value": {
+                        "reference": "type",
+                        "text": "Land of Wano",
+                        "target": {
+                          "cards": 160,
+                          "example": "EB01-001"
+                        }
+                      },
+                      "valueMax": null,
+                      "negated": false,
+                      "resolved": true,
+                      "source": {
+                        "text": "{Land of Wano} type",
+                        "start": 90,
+                        "end": 109
+                      }
+                    },
+                    {
+                      "filter": "type_including",
+                      "comparator": null,
+                      "value": {
+                        "reference": "type",
+                        "text": "Whitebeard Pirates",
+                        "target": {
+                          "cards": 166,
+                          "example": "EB01-002"
+                        }
+                      },
+                      "valueMax": null,
+                      "negated": false,
+                      "resolved": true,
+                      "source": {
+                        "text": "with a type including \"Whitebeard Pirates\"",
+                        "start": 143,
+                        "end": 185
+                      }
                     }
-                  },
-                  "valueMax": null,
-                  "negated": false,
+                  ],
                   "resolved": true,
                   "source": {
-                    "text": "{Land of Wano} type",
+                    "text": "{Land of Wano} type Character card or Character card with a type including \"Whitebeard Pirates\"",
                     "start": 90,
-                    "end": 109
-                  }
-                },
-                {
-                  "filter": "type_including",
-                  "comparator": null,
-                  "value": {
-                    "reference": "type",
-                    "text": "Whitebeard Pirates",
-                    "target": {
-                      "cards": 166,
-                      "example": "EB01-002"
-                    }
-                  },
-                  "valueMax": null,
-                  "negated": false,
-                  "resolved": true,
-                  "source": {
-                    "text": "with a type including \"Whitebeard Pirates\"",
-                    "start": 143,
                     "end": 185
                   }
                 },
@@ -300,19 +310,6 @@
       }
     ],
     "trigger": [],
-    "diagnostics": [
-      {
-        "code": "unresolved",
-        "section": "text",
-        "node": "t0.i0.target",
-        "source": {
-          "text": "up to 1 {Land of Wano} type Character card or Character card with a type including \"Whitebeard Pirates\" with 6000 power or less",
-          "start": 82,
-          "end": 209
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

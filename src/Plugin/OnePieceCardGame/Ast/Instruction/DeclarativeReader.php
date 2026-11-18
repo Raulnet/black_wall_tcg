@@ -190,7 +190,10 @@ final readonly class DeclarativeReader
         ?string $link,
     ): ?array {
         $opened = $this->subject($stream, $index, $first, $section);
-        $group = $opened === null || $opened[2] !== null ? null : $opened[0];
+        if ($opened !== null && $opened[2] !== null) {
+            return $this->characteristics($stream, $opened, [$first, $second, $section, $link]);
+        }
+        $group = $opened === null ? null : $opened[0];
         if ($group === null || !$group->isFullyResolved() || $group->possessive || $group->anaphora !== null
             || $group->zone !== null || array_intersect($group->node['categories'] ?? [], self::PLAYERS) !== []) {
             return null;
@@ -207,6 +210,11 @@ final readonly class DeclarativeReader
                 === InstructionNode::rehomed($subject, (string) $subject['id'], self::COMPARED)) {
             return null;
         }
+        $value = CoordinatedValue::first($stream, $read->node, $subject, $first, null, $link);
+        if ($value !== null) {
+            // The possessive and the characteristic printed once, after the second group (ADR 0268).
+            return [new ReadImperative($value, $read->end, [], true), $read];
+        }
         $at = $stream->indexOf((int) $target['source']['end']);
         $shared = $at === null ? null
             : $this->readElided($stream, $stream->skipSpace($at), $first, $section, $subject);
@@ -219,6 +227,32 @@ final readonly class DeclarativeReader
         )];
 
         return [$shared->with($node, [], true), $read];
+    }
+
+    /**
+     * **Two characteristics coordinated by `and`, one predicate and one value** (ADR 0268): the first group read with
+     * its characteristic (`$opened`), `and`, then a value fixed read whole over the second group, printing the same
+     * characteristic ({@see CoordinatedValue}); `null` otherwise.
+     *
+     * @param array{ParsedSelector, int, array{string, int}} $opened
+     * @param array{string, string, string, ?string}         $ids    the two identifiers, the section, the link
+     *
+     * @return array{ReadImperative, ReadImperative}|null
+     */
+    private function characteristics(TokenSpan $stream, array $opened, array $ids): ?array
+    {
+        [$group, , $named] = $opened;
+        [$first, $second, $section, $link] = $ids;
+        if (!$group->isFullyResolved() || $group->anaphora !== null || $group->zone !== null) {
+            return null;
+        }
+        $and = $this->vocabulary->match('and', $stream, $named[1]);
+        $read = $and === null ? null
+            : $this->read($stream, $stream->skipSpace($and[0]), $second, $section, false, 'and');
+        $value = $read === null || !$read->read ? null
+            : CoordinatedValue::first($stream, $read->node, (array) $group->node, $first, $named[0], $link);
+
+        return $value === null || $read === null ? null : [new ReadImperative($value, $read->end, [], true), $read];
     }
 
     /**

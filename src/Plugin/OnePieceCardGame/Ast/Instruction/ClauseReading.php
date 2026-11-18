@@ -123,7 +123,7 @@ final readonly class ClauseReading
             $at = $next;
         }
 
-        return [$reads, $trailing, $series];
+        return [self::sharedPrecisions($reads), $trailing, $series];
     }
 
     /**
@@ -195,7 +195,7 @@ final readonly class ClauseReading
             ?? ($previous !== null && $link !== null && !$optional
                 ? $this->imperatives->readElided($this->span, $at, $id, $section, $previous, $link) : null)
             ?? ($before !== null && $link === self::AND && !$optional
-                ? $this->imperatives->readElidedModifier($this->span, $at, $id, $before, $link)
+                ? $this->imperatives->readElidedModifier($this->span, $at, $id, $before, $link, $section)
                     ?? SecondName::read($this->imperatives, $this->span, $at, $id, $before, $link) : null);
         if ($read === null && $after !== null) {
             // `you can` is the option only when an instruction follows (`You can trash`); else `can` is a predicate.
@@ -280,10 +280,20 @@ final readonly class ClauseReading
     private function probe(int $at, array $before, bool $alone = false): ?ReadImperative
     {
         if ($alone) {
-            // After a comma alone, only an imperative: a noun group there is the next item of a list.
+            // After a comma alone, an imperative — or the next object of the verb before it (« play up to 1 [A], up to
+            // 1 [B], and up to 1 [C] », ADR 0268), the series standing only when `and` closes it.
             $id = $this->context->id(0);
+            $verb = \is_string($before['verb'] ?? null) && ($before['name'] ?? null) === null ? $before['verb'] : null;
 
-            return $this->imperatives->read($this->span, $at, $id, $this->context->section, false, self::AND, $at);
+            return $this->imperatives->read($this->span, $at, $id, $this->context->section, false, self::AND, $at)
+                ?? ($verb === null ? null : $this->imperatives->readElided(
+                    $this->span,
+                    $at,
+                    $id,
+                    $this->context->section,
+                    $verb,
+                    self::AND,
+                ));
         }
 
         return $this->one($at, $this->context->id(0), self::AND, false, $before);
@@ -352,5 +362,31 @@ final readonly class ClauseReading
 
         return [...$reads, $first === null ? $previous : $previous->with($first, $previous->anaphora, $previous->read),
             $last];
+    }
+
+    /**
+     * A source, a possessive or a count printed once for two objects of one verb, recopied into the other
+     * ({@see SharedPrecision}, ADR 0268) — once the clause is read, so that a text left after the last object is seen.
+     *
+     * @param list<ReadImperative> $reads
+     *
+     * @return list<ReadImperative>
+     */
+    private static function sharedPrecisions(array $reads): array
+    {
+        // What is printed after the last object goes back through the series, the possessive before the first forward.
+        for ($rank = \count($reads) - 1; $rank >= 1; --$rank) {
+            $previous = $reads[$rank - 1];
+            $first = SharedPrecision::share($previous->node, $reads[$rank]->node)[0];
+            $reads[$rank - 1] = $first === $previous->node ? $previous
+                : $previous->with($first, $previous->anaphora, $previous->read);
+        }
+        for ($rank = 1; $rank < \count($reads); ++$rank) {
+            $last = $reads[$rank];
+            $second = SharedPrecision::possessive($reads[$rank - 1]->node, $last->node);
+            $reads[$rank] = $second === $last->node ? $last : $last->with($second, $last->anaphora, $last->read);
+        }
+
+        return array_values($reads);
     }
 }

@@ -78,8 +78,22 @@ Le corps (`Clause::body()`) se lit de gauche à droite. À chaque pas, dans cet 
    second objet est celle des deux** (`SharedDestination`, E4/5.1.13) : « Place up to 1 of your opponent's Characters …
    **and** up to 1 Character … at the bottom of the owner's deck » (`EB03-021`), et de même dans un coût (« place this
    Character and 1 [Kin'emon] … from your trash at the bottom of your deck in any order », `OP10-026`) — `to` recopié
-   dans la première instruction ; une source imprimée après le second objet (« from your trash ») reste la sienne, la
-   première carte étant ailleurs. Un verbe imprimé deux fois garde chaque destination la sienne.
+   dans la première instruction. Un verbe imprimé deux fois garde chaque destination la sienne.
+   <a id="precision-partagee"></a>**Une source, un possessif ou un compte imprimés une fois valent pour les deux
+   objets** (`SharedPrecision`, ADR 0268, E4/5.1.23), une fois la clause lue : la source imprimée après le dernier
+   (« play up to 1 … and a cost of 4 or less and up to 1 … and a cost of 1 **from your trash** », `OP14-084` ; « Choose
+   … and up to 1 … **from your trash** », `OP06-086`) est celle de chacun ; le possessif imprimé devant le premier
+   (« select **your opponent's rested** Leader and up to 1 Character card », `OP07-059` ; « Place up to 1 of **your
+   opponent's** Characters … and up to 1 Character … », `EB03-021` ; « Select your Leader and 1 Character »,
+   `OP14-009`) est le propriétaire du second, avec les épithètes imprimées devant le premier nom quand le premier groupe
+   n'imprime pas de quantité ; le compte imprimé après le second modificateur multiplie les deux (`EB04-048`). **La
+   borne** : rien n'est donné à un groupe qui imprime le sien — chaque Personnage d'`OP14-084` garde SON coût —, ni à
+   la carte elle-même (« place **this Character** and 1 [Kin'emon] … from your trash », `OP10-026` : this Character est
+   sur le terrain), à un pronom ou une anaphore, ni depuis une instruction qui n'est pas lue en entier (« … from your
+   hand **or trash** », `EB03-049`). Une **série** (« play up to 1 [Absalom], up to 1 [Dr. Hogback], and up to 1
+   [Perona]**, with a cost of 4 or less** from your trash », `OP16-105`) lit après une virgule seule l'objet suivant du
+   même verbe, la série ne tenant que si `and` la clôt, et le complément imprimé après une virgule derrière le dernier
+   objet (`ImperativeReader::commaComplement()`) est donné, avec la source, à chaque objet de la série.
    <a id="fermeture-partagee"></a>**La fermeture d'une forme à trou imprimée une fois après le second objet est celle des
    deux** (`SharedClosing`, E4/5.1.14) : « set up to 1 of your {Fish-Man} or {Merfolk} type Characters **and** up to 1
    of your DON!! cards **as active** » (`OP11-021`) — la forme `set {selector} as active` lit le premier objet dans son
@@ -97,8 +111,9 @@ Le corps (`Clause::body()`) se lit de gauche à droite. À chaque pas, dans cet 
    plus** (`ImperativeReader::readElidedModifier()`, E4/5.1.15) : « this Character gains +2000 power **and +5 cost** »
    (`OP12-063`) — une instruction porte un modificateur ; la seconde reprend la cible (recopiée sous son identifiant),
    le prédicat `gains` ou le verbe `give_modifier` et la durée de la première. Seulement quand la première est résolue,
-   sans mot-clef donné ni cause, et que le modificateur clôt la clause : « +1000 power and +2 cost **for every 5 cards
-   in your trash** » (`EB04-048`), où `for every` compte peut-être pour les deux, n'est pas lu.
+   sans mot-clef donné ni cause, et que le modificateur clôt la clause — ou qu'un compte le suit et la clôt : « +1000
+   power and +2 cost **for every 5 cards in your trash** » (`EB04-048`) compte pour les deux (ADR 0268), le premier
+   recevant le compte de [`#precision-partagee`](#precision-partagee), multiplié par sa propre valeur.
 
 Après une instruction :
 
@@ -213,8 +228,15 @@ avec le premier groupe pour sujet — le prédicat imprimé une fois est partag�
 anaphore, ni zone, ni caractéristique), la seconde déclarative lue en entier, son groupe imprimant **son propre**
 propriétaire ou sa quantité — « your {Supernovas} or {Navy} type **Leaders and Characters** » (`ST02-014`) est une liste
 dans un seul groupe — et les deux sujets différents ; « your Leader and all of your Characters », un seul groupe, est
-celui de [`#leader-ou-personnage`](#leader-ou-personnage). Deux caractéristiques coordonnées (« All of your [Shura]
-cards' base power and this Character's base power become 6000 ») ne se lisent pas ainsi.
+celui de [`#leader-ou-personnage`](#leader-ou-personnage).
+
+<a id="valeur-coordonnee"></a>**Une valeur fixée une fois pour deux groupes coordonnés** (`CoordinatedValue`, ADR 0268,
+E4/5.1.23) : « All of your [Shura] cards' base power **and** this Character's base power become 6000 » (`OP15-070`,
+`OP15-071`) — chaque groupe imprime sa caractéristique, le prédicat et la valeur une fois ; « Your Leader **and** this
+Character's base power becomes 7000 during this turn » (`OP16-015`) — le possessif et la caractéristique imprimés une
+fois, après le second. Deux `becomes`, le second lu tel qu'imprimé, le premier sa copie sur le premier groupe, avec ses
+compléments (la durée) ; seulement quand le second est lu en entier et, pour une caractéristique imprimée deux fois,
+la même.
 
 **Les deux groupes sont aussi les ACTEURS d'une interdiction active** (E4/5.1.21) : « Up to 1 of your opponent's
 Characters with 7000 base power or less **and** up to 1 of your opponent's Characters with 5000 base power or less cannot
@@ -353,7 +375,9 @@ joueur — la catégorie composée `leader_or_character` sous la quantité `all`
 premier groupe désigne le `leader` sans quantité, le second **tous** (`all`) les `character` du **même** propriétaire,
 sans zone, avec les **mêmes** filtres mot pour mot. Deux groupes qui diffèrent (« your [Edward.Newgate] and all your
 Characters with a type including … », `OP02-024` ; « … all of your Characters that do not have a type including … »,
-`OP13-064`) ne forment rien et restent non lus : la famille `coordinated_groups`.
+`OP13-064`) ne forment pas un groupe : le premier est lu par [`#groupes-coordonnes`](#groupes-coordonnes) ; le
+second reste non lu, la relative valant pour les deux (ADR 0268) mais la forme « have their effects negated » n'étant
+pas au lexique (`shared_relative`).
 
 **Le même groupe imprimé deux fois sur UNE catégorie, avec deux filtres différents, est une carte de l'une ou l'autre
 description** (`TwoDescriptions`, E4/5.1.4) : « Up to 1 of your {Land of Wano} type Characters **or up to 1 of your

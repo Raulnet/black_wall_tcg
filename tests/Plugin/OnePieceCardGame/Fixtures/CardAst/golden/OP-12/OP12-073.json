@@ -22,7 +22,7 @@
           "start": 0,
           "end": 323
         },
-        "resolved": false,
+        "resolved": true,
         "category": "automatic",
         "windows": [
           {
@@ -265,7 +265,7 @@
               "start": 187,
               "end": 322
             },
-            "resolved": false,
+            "resolved": true,
             "link": "then",
             "optional": false,
             "also": false,
@@ -280,14 +280,7 @@
                 "start": 187,
                 "end": 257
               },
-              "resolved": false,
-              "_unparsed": [
-                {
-                  "text": "and",
-                  "start": 222,
-                  "end": 225
-                }
-              ],
+              "resolved": true,
               "quantity": {
                 "quantity": "all",
                 "value": null,
@@ -305,42 +298,52 @@
               ],
               "filters": [
                 {
-                  "filter": "name",
-                  "comparator": null,
-                  "value": {
-                    "reference": "name",
-                    "text": "Donquixote Rosinante",
-                    "target": {
-                      "cards": 11,
-                      "example": "EB02-025"
+                  "any": [
+                    {
+                      "filter": "name",
+                      "comparator": null,
+                      "value": {
+                        "reference": "name",
+                        "text": "Donquixote Rosinante",
+                        "target": {
+                          "cards": 11,
+                          "example": "EB02-025"
+                        }
+                      },
+                      "valueMax": null,
+                      "negated": false,
+                      "resolved": true,
+                      "source": {
+                        "text": "[Donquixote Rosinante]",
+                        "start": 199,
+                        "end": 221
+                      }
+                    },
+                    {
+                      "filter": "type",
+                      "comparator": null,
+                      "value": {
+                        "reference": "type",
+                        "text": "Heart Pirates",
+                        "target": {
+                          "cards": 56,
+                          "example": "EB01-020"
+                        }
+                      },
+                      "valueMax": null,
+                      "negated": false,
+                      "resolved": true,
+                      "source": {
+                        "text": "{Heart Pirates} type",
+                        "start": 226,
+                        "end": 246
+                      }
                     }
-                  },
-                  "valueMax": null,
-                  "negated": false,
+                  ],
                   "resolved": true,
                   "source": {
-                    "text": "[Donquixote Rosinante]",
+                    "text": "[Donquixote Rosinante] and {Heart Pirates} type",
                     "start": 199,
-                    "end": 221
-                  }
-                },
-                {
-                  "filter": "type",
-                  "comparator": null,
-                  "value": {
-                    "reference": "type",
-                    "text": "Heart Pirates",
-                    "target": {
-                      "cards": 56,
-                      "example": "EB01-020"
-                    }
-                  },
-                  "valueMax": null,
-                  "negated": false,
-                  "resolved": false,
-                  "source": {
-                    "text": "and {Heart Pirates} type",
-                    "start": 222,
                     "end": 246
                   }
                 }
@@ -378,19 +381,6 @@
       }
     ],
     "trigger": [],
-    "diagnostics": [
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t0.i2.target",
-        "source": {
-          "text": "and",
-          "start": 222,
-          "end": 225
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

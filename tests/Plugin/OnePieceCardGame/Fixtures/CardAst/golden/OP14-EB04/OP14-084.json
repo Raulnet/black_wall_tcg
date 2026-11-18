@@ -169,7 +169,17 @@
               "refersTo": null
             },
             "recipient": null,
-            "from": null,
+            "from": {
+              "zone": "trash_zone",
+              "owner": "your",
+              "position": null,
+              "order": null,
+              "source": {
+                "text": "from your trash",
+                "start": 229,
+                "end": 244
+              }
+            },
             "to": null,
             "zone": null,
             "modifier": null,

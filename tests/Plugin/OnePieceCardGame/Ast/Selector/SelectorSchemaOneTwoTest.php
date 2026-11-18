@@ -90,10 +90,22 @@ final class SelectorSchemaOneTwoTest extends SelectorTestCase
         self::assertFalse(self::node($read)['filters'][0]['resolved'] ?? true);
     }
 
-    public function testAComplementAfterTheSecondBranchOfARepeatedCategoryIsNotRead(): void
+    public function testAComplementAfterTheSecondBranchOfARepeatedCategoryBoundsBoth(): void
     {
-        // OP09-046: « … type Character card or Character card with a type including … with a cost of 5 or less ».
-        self::assertFalse(self::node(self::readIn('OP09-046', 'up to 1 {Cross Guild}'))['resolved']);
+        // OP09-046: « … type Character card or Character card with a type including … with a cost of 5 or less » —
+        // the complement holds for both branches (ADR 0268): a filter of the group beside the alternative.
+        $node = self::node(self::readIn('OP09-046', 'up to 1 {Cross Guild}'));
+        self::assertTrue($node['resolved']);
+        self::assertSame([null, 'cost'], array_map(static fn (array $f): ?string => $f['filter'] ?? null, $node['filters']));
+        // The bounds: a complement of a characteristic a branch prints itself, or a first branch printing two, is not
+        // shared — nothing is read.
+        self::assertFalse(self::node(self::read(
+            'up to 1 {Cross Guild} type Character card or Character card with a cost of 3 with a cost of 5 or less',
+        ))['resolved']);
+        self::assertFalse(self::node(self::read(
+            'up to 1 red {Cross Guild} type Character card or Character card with a type including "Baroque Works" '
+            . 'with a cost of 5 or less',
+        ))['resolved']);
     }
 
     public function testBothATypeAndAKeywordAreTwoRequiredFilters(): void
