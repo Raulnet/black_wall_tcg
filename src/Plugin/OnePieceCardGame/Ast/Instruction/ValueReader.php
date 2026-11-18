@@ -29,8 +29,11 @@ use App\Plugin\OnePieceCardGame\Ast\Selector\SelectorReading;
  * A past participle printed after the counted noun (« for every card **trashed** », E4/5.1.6) is the anaphora by
  * participle of a counted group (`ParticipleAnaphora`): the cards the earlier instruction of that verb moved.
  *
+ * A count may also follow the TARGET of an instruction that read no modifier (« draw **a card for each of** … »,
+ * E4/5.1.17): it is then the value of the target's quantity ({@see self::quantity()}).
+ *
  * What it does not read stays the caller's: a count printed before its instruction (« For every DON!! card rested
- * this way, … »), a count on a quantity (« draw a card for each of … », « draw cards equal to the number of … »).
+ * this way, … »), a count with no printed group (« draw cards equal to the number of … »).
  * No word of a language is written here.
  */
 final readonly class ValueReader
@@ -38,6 +41,8 @@ final readonly class ValueReader
     private const ADDITIONAL = 'additional';
     private const FOR_EVERY = 'for_every';
     private const EXACTLY = 'exactly_n';
+    /** The owner the indefinite article gives a target (« a card »): one card, no player named. */
+    private const INDEFINITE = 'indefinite';
     /** `values:card_name` (schema 1.7): the counted cards of the same card name count once (2.1). */
     private const DISTINCT = 'card_name';
     private const CLOSING = ['and', 'if', 'then', 'duration'];
@@ -88,15 +93,89 @@ final readonly class ValueReader
         if (!\is_int($draft->modifier['value'] ?? null)) {
             return false;
         }
+        $count = $this->computed($stream, $draft, $start, (int) $draft->modifier['value'], $id, $section);
+        if ($count === null) {
+            return false;
+        }
+        $draft->modifier['value'] = $count;
+
+        return true;
+    }
+
+    /**
+     * **A count on the QUANTITY of the target** (E4/5.1.17, `Quantity.value` a `Count`, 1.3.6): « Draw **a card for
+     * each of** your {Neptunian} type Characters » — a draft with no modifier whose target is one card by the
+     * indefinite article (its owner `indefinite`, no quantity printed) or a plain number (`exactly_n`, no comparator):
+     * the count follows the target, its multiplier the number of cards (1 for the article), and the quantity of the
+     * target becomes `exactly_n` of the count, its source the article or the number. Whether one was read.
+     */
+    public function quantity(TokenSpan $stream, ImperativeDraft $draft, int $start, string $id, string $section): bool
+    {
+        $target = $draft->target;
+        if ($target === null || $draft->modifier !== null) {
+            return false;
+        }
+        $per = $this->perCount($stream, $target);
+        if ($per === null) {
+            return false;
+        }
+        $count = $this->computed($stream, $draft, $start, $per[0], $id, $section);
+        if ($count === null) {
+            return false;
+        }
+        $target['quantity'] = ['quantity' => self::EXACTLY, 'value' => $count, 'comparator' => null,
+            'implicit' => false, 'source' => $per[1]];
+        $target['owner'] = $target['owner'] === self::INDEFINITE ? null : $target['owner'];
+        $draft->target = $target;
+
+        return true;
+    }
+
+    /**
+     * How many cards a target counts per counted card, and the source of that number: the indefinite article (1) or a
+     * plain number printed at its head; `null` for any other quantity.
+     *
+     * @param array<string, mixed> $target
+     *
+     * @return array{int, array{text: string, start: int, end: int}}|null
+     */
+    private function perCount(TokenSpan $stream, array $target): ?array
+    {
+        $quantity = $target['quantity'] ?? null;
+        if ($quantity === null && ($target['owner'] ?? null) === self::INDEFINITE) {
+            $at = $stream->indexOf((int) $target['source']['start']);
+
+            return $at === null ? null : [1, $stream->source($at, $at + 1)];
+        }
+        $plain = \is_array($quantity) && $quantity['quantity'] === self::EXACTLY && $quantity['comparator'] === null
+            && \is_int($quantity['value']) && $quantity['value'] >= 1 && $quantity['implicit'] === false;
+
+        return $plain ? [(int) $quantity['value'], $quantity['source']] : null;
+    }
+
+    /**
+     * The `Count` opened by `values:for_every` at `$start`, `$multiplier` per counted card, the draft advanced past it;
+     * `null` when no count is printed there or its group is not read whole up to a closing.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function computed(
+        TokenSpan $stream,
+        ImperativeDraft $draft,
+        int $start,
+        int $multiplier,
+        string $id,
+        string $section,
+    ): ?array {
         $marker = $this->vocabulary->match(self::FOR_EVERY, $stream, $start);
         if ($marker === null) {
-            return false;
+            return null;
         }
         $at = $stream->skipSpace($marker[0]);
         $parsed = $this->selectors->parse($stream->slice($at, $stream->count()), $id, 'count', $section, $this->language);
         $counted = $this->counted($stream, $parsed);
         if ($counted === null) {
-            return false;
+            return null;
         }
         [$node, $divisor] = $counted;
         $end = $at + $parsed->consumed;
@@ -106,15 +185,10 @@ final readonly class ValueReader
             [$node, $end] = $this->taken($stream, $node, $end, $id, $section);
         }
         if (!$this->closes($stream, $stream->skipSpace($end))) {
-            return false;
+            return null;
         }
-        $count = [
-            'counted' => $node,
-            'divisor' => $divisor,
-            'multiplier' => $draft->modifier['value'],
-            'source' => $stream->source($start, $stream->trimEnd($start, $end)),
-        ];
-        $draft->modifier['value'] = $distinct === null ? $count : [...$count, 'distinct' => $distinct[1]];
+        $count = ['counted' => $node, 'divisor' => $divisor, 'multiplier' => $multiplier,
+            'source' => $stream->source($start, $stream->trimEnd($start, $end))];
         $draft->resolved = $draft->resolved && $parsed->isFullyResolved()
             && ($parsed->zone === null || $parsed->direction === 'location');
         if ($parsed->anaphora !== null) {
@@ -122,7 +196,7 @@ final readonly class ValueReader
         }
         $draft->last = $end;
 
-        return true;
+        return $distinct === null ? $count : [...$count, 'distinct' => $distinct[1]];
     }
 
     /**

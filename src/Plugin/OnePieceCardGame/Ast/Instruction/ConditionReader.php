@@ -35,6 +35,8 @@ final readonly class ConditionReader
      */
     private const INCLUDES = 'includes';
     private const BE = 'is';
+    /** The predicate of a CHANGE of state (« becomes rested »): an event, whose cause a leaf reads (E4/5.1.17). */
+    private const BECOMES = 'becomes';
     private const AUXILIARIES = ['would', 'cannot', 'can', 'will_not'];
     /**
      * The filters a leaf reads ALONE after its predicate, an epithet with no group (`is rested`, 4.4.1; `is
@@ -272,6 +274,9 @@ final readonly class ConditionReader
             [$resolved, $anaphora] = [$resolved && $read, $anaphora + $found];
         } elseif ($object === null && $left === [] && $predicate !== null) {
             [$last, $around['duration']] = $this->duration($stream, $last) ?? [$last, null];
+        } elseif ($left === []) {
+            [$around['cause'], $last] = ($predicate[1] ?? null) === self::BECOMES
+                ? $this->stateCause($stream, $object, $last, $id, $section) ?? [null, $last] : [null, $last];
         }
         $node = ['id' => $id, 'source' => $stream->source($at, $last), 'resolved' => $resolved
             && ($predicate !== null || $verb !== null) && $left === [], 'subject' => $named,
@@ -344,6 +349,29 @@ final readonly class ConditionReader
         [$around, $end, $left] = $this->complements($stream, $end, $id, $section);
 
         return $this->closes($stream, $end) ? [$verb[0][0], $object, $end, $read, $found, $around, $left] : null;
+    }
+
+    /**
+     * **The CAUSE of a state a subject comes into** (E4/5.1.17, `ConditionLeaf.cause`, 10.2.1.3): « When this
+     * Character becomes rested **by your opponent's Character's effect** » — after the predicate `becomes` whose object
+     * is a bare card state (the epithet `state`), a cause read whole, the leaf ending there. Never after `is`: « If a
+     * Character is rested by your effect » (`OP07-031`, `OP10-036`) is an event printed as a condition
+     * (`window_in_clause`, ⚖️ E4-19), which a cause read here would make look like a state the effect waits on. The cause and the index after it;
+     * `null` when the object is not a state, no cause opens there, the cause leaves text it cannot hold, or anything
+     * follows it — the text then stays where it was.
+     *
+     * @param array<string, mixed>|null $object
+     *
+     * @return array{array<string, mixed>, int}|null
+     */
+    private function stateCause(TokenSpan $stream, ?array $object, int $last, string $id, string $section): ?array
+    {
+        if (($object['filter'] ?? null) !== self::EPITHETS[0] || isset($object['id'])) {
+            return null;
+        }
+        $cause = $this->causes->read($stream, $stream->skipSpace($last), $id, $section);
+
+        return $cause === null || $cause[2] !== [] || !$this->closes($stream, $cause[1]) ? null : [$cause[0], $cause[1]];
     }
 
     /**

@@ -358,6 +358,7 @@ final readonly class ImperativeReader
             || $this->phase($stream, $draft, $start, $id, $section)
             || $this->cause($stream, $draft, $start, $id, $section)
             || $this->values->count($stream, $draft, $start, $id, $section)
+            || $this->values->quantity($stream, $draft, $start, $id, $section)
             || $this->zone($stream, $draft, $start, $id, $section)
             || $this->recipient($stream, $draft, $start, $id, $section);
     }

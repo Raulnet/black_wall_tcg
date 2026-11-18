@@ -40,7 +40,9 @@ final class ReferenceResolver
             $node['name'] = $this->value($node['name'], false);
         }
         foreach ($node as $key => $value) {
-            if (\is_array($value) && $key !== 'source' && $key !== '_unparsed' && $key !== 'value') {
+            if (\is_array($value) && $key !== 'source' && $key !== '_unparsed'
+                && ($key !== 'value' || \is_array($value['counted'] ?? null))) {
+                // A `Count` under `value` (a quantity's, a modifier's — E4/5.1.17) holds a selector of its own.
                 $node[$key] = $this->resolve($value);
             }
         }

@@ -112,13 +112,19 @@ final class AlternativeAndValuesTest extends InstructionTestCase
         self::assertSame(['reference' => 'name', 'text' => 'Kouzuki Oden', 'target' => null], $node['name']);
     }
 
-    /** Two names (`as [Trafalgar Law] and [Donquixote Rosinante]`): `name` holds one; the second is never an object. */
-    public function testASecondNameIsLeft(): void
+    /**
+     * Two names (`as [Trafalgar Law] and [Donquixote Rosinante]`): `name` holds one; the second is never an object, it
+     * is a second `treat_name_as` (E4/5.1.17, `SecondName`), the card and `also` recopied.
+     */
+    public function testASecondNameIsASecondInstruction(): void
     {
-        $node = self::nodes('EB04-038')['t0.i0'];
+        $nodes = self::nodes('EB04-038');
 
-        self::assertFalse($node['resolved']);
-        self::assertSame('and [Donquixote Rosinante]', $node['_unparsed'][0]['text']);
+        self::assertTrue($nodes['t0.i0']['resolved']);
+        self::assertSame(['treat_name_as', true, 'this card', 'Donquixote Rosinante', '[Donquixote Rosinante]'], [
+            $nodes['t0.i1']['verb'], $nodes['t0.i1']['also'], $nodes['t0.i1']['target']['source']['text'],
+            $nodes['t0.i1']['name']['text'], $nodes['t0.i1']['source']['text'],
+        ]);
     }
 
     public function testTheEffectOfACardIsTheTargetOfActivate(): void

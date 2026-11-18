@@ -386,6 +386,12 @@ façon (« trash 1 card from your hand **or rest 1 of your DON!! cards** »).
   un participe suivi d'un complément (« for every DON!! card given **to that Character** ») ne finit pas le compte,
   sauf la **destination** du verbe (« for every 3 cards placed **at the bottom of your deck** », `OP07-091`) : portée par
   le participe, elle restreint son référent à l'instruction qui a déplacé ses cibles vers cette zone.
+  <a id="compte-sur-la-quantite"></a>**Le compte sur la QUANTITÉ de la cible** (`ValueReader::quantity()`, E4/5.1.17) :
+  « Draw **a card for each of** your {Neptunian} type Characters » (`EB04-011`) — sans modificateur, une cible d'UNE
+  carte par l'article indéfini (son propriétaire `indefinite`, aucune quantité imprimée) ou d'un nombre nu (`exactly_n`,
+  sans comparateur) prend pour quantité `exactly_n` d'un `Count` : le multiplicateur est ce nombre (1 pour l'article),
+  la source de la quantité l'article ou le nombre, et le propriétaire `indefinite` tombe. Le groupe compté se lit comme
+  celui d'un modificateur ; une quantité « up to 2 » ou comparée ne prend aucun compte.
 - **`set_value`** (4.12.1) : « Set **the power of** up to 1 of your opponent's Characters **to 0** » — la forme
   `set {selector} to {n}` lit, en tête de son trou, une forme qui nomme la caractéristique, et le nombre de sa partie
   fermante : `Instruction.value` (schéma 1.7).
@@ -396,8 +402,10 @@ façon (« trash 1 card from your hand **or rest 1 of your DON!! cards** »).
   groupes, il reste dans `_unparsed` et le nœud non résolu.
 - **`treat_name_as`** (2.1.3) : la forme `treat {selector} name as` ; le groupe possessif du trou est la carte, sa
   source sans le suffixe (« this card »), et le nom imprimé après la forme est `Instruction.name`, une `Reference` que
-  l'assembleur résout. Deux noms (« as [Trafalgar Law] **and** [Donquixote Rosinante] ») : `name` n'en porte qu'un, le
-  second reste — jamais l'objet d'un verbe élidé.
+  l'assembleur résout. <a id="second-nom"></a>**Deux noms** (« as [Trafalgar Law] **and** [Donquixote Rosinante] »,
+  `EB04-038`, E4/5.1.17) : `name` n'en porte qu'un, le second est une seconde instruction `treat_name_as`
+  (`SecondName`), la carte et `also` recopiés, sa source le seul nom — jamais l'objet d'un verbe élidé ; seulement
+  quand la clause ouverte par `and` imprime un nom et finit là.
 
 <a id="effet"></a>
 
@@ -432,7 +440,11 @@ façon (« trash 1 card from your hand **or rest 1 of your DON!! cards** »).
 partie. Une **feuille** est un sujet (un groupe nominal, un joueur compris), un prédicat, et ce que le prédicat lit du
 sujet : un groupe ou un compte (« 2 or less Life cards »), ou **un** filtre (« the {X} type »). Un état imprimé après
 l'objet (« any DON!! cards **given** ») est un filtre `state` de l'objet ; un état **seul** après le prédicat (« If
-this Character **is rested** », « **becomes rested** ») est l'objet lui-même, ce filtre `state`. Un sujet possessif suivi d'une forme de
+this Character **is rested** », « **becomes rested** ») est l'objet lui-même, ce filtre `state` ;
+<a id="cause-d-un-etat"></a>après `becomes` seul, une **cause** lue en entier qui finit la feuille est `ConditionLeaf.cause` (« When this Character
+becomes rested **by your opponent's Character's effect** », `OP14-070`, E4/5.1.17) — jamais après `is` : « If a
+Character is rested by your effect » (`OP07-031`, `OP10-036`) est un événement imprimé comme une condition
+(`window_in_clause`, ⚖️ E4-19). Un sujet possessif suivi d'une forme de
 filtre qui imprime elle-même le verbe (« your Leader's **type includes** "X" ») donne le prédicat `includes` (2.4.3.1)
 et ce filtre pour objet. Deux feuilles jointes par `and` ou `or` sont une **composée** ; une seconde feuille sans
 prédicat ne compose pas. Ce qu'aucune feuille ne lit va dans `_unparsed` — de la feuille, ou du dernier opérande d'une

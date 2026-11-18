@@ -195,7 +195,8 @@ final readonly class ClauseReading
             ?? ($previous !== null && $link !== null && !$optional
                 ? $this->imperatives->readElided($this->span, $at, $id, $section, $previous, $link) : null)
             ?? ($before !== null && $link === self::AND && !$optional
-                ? $this->imperatives->readElidedModifier($this->span, $at, $id, $before, $link) : null);
+                ? $this->imperatives->readElidedModifier($this->span, $at, $id, $before, $link)
+                    ?? SecondName::read($this->imperatives, $this->span, $at, $id, $before, $link) : null);
         if ($read === null && $after !== null) {
             // `you can` is the option only when an instruction follows (`You can trash`); else `can` is a predicate.
             return $this->declaratives->read($this->span, $from, $id, $section, $wasOptional, $link);

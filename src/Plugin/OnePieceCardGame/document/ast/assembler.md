@@ -138,7 +138,8 @@ il va dans `Effect.replaces`. Un remplacement sans événement remplacé est `re
 <a id="references"></a>
 
 Chaque `Reference` (le `value` d'un filtre, chacune d'un `{any: […]}`, et le `name` d'une instruction
-`treat_name_as`, E4/2.4.2) reçoit sa cible par le port
+`treat_name_as`, E4/2.4.2 — y compris sous le groupe compté d'un `Count`, la valeur d'une quantité ou d'un
+modificateur, E4/5.1.17) reçoit sa cible par le port
 `ReferenceCorpus` (⚖️ E4-6) : un **nom** (`name`, `other_than`, la tête d'un groupe `[Enel]`) contre les noms anglais
 du corpus, un **type** entre accolades contre ses types, le texte entre guillemets d'un filtre `type_including`
 (« a type including "…" », 2.4.3.1) contre les types qui le contiennent. La cible est le nombre de **numéros** qui

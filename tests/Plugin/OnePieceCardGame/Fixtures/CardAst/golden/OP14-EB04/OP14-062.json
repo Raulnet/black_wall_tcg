@@ -1,0 +1,135 @@
+{
+  "card": "OP14-062",
+  "set": "OP14-EB04",
+  "producedBy": "5.1.17",
+  "covers": [
+    "alternative_verb",
+    "automatic"
+  ],
+  "english": {
+    "name": "Gladius",
+    "text": "[On K.O.] DON!! −1 (You may return the specified number of DON!! cards from your field to your DON!! deck.): K.O. or rest up to 1 of your opponent's Characters with a base power of 6000 or less.",
+    "triggerText": null
+  },
+  "artifact": {
+    "schemaVersion": "1.8",
+    "card": "OP14-062",
+    "language": "en",
+    "text": [
+      {
+        "id": "t0",
+        "source": {
+          "text": "[On K.O.] DON!! −1 (You may return the specified number of DON!! cards from your field to your DON!! deck.): K.O. or rest up to 1 of your opponent's Characters with a base power of 6000 or less.",
+          "start": 0,
+          "end": 194
+        },
+        "resolved": false,
+        "category": "automatic",
+        "windows": [
+          {
+            "keyword": "on_ko",
+            "source": {
+              "text": "[On K.O.]",
+              "start": 0,
+              "end": 9
+            }
+          }
+        ],
+        "restrictions": [],
+        "effectKeywords": [],
+        "condition": null,
+        "replaces": null,
+        "cost": {
+          "id": "t0.k",
+          "source": {
+            "text": "DON!! −1",
+            "start": 10,
+            "end": 18
+          },
+          "resolved": true,
+          "optional": false,
+          "actions": [
+            {
+              "keyword": "don_minus_x",
+              "value": 1,
+              "source": {
+                "text": "DON!! −1",
+                "start": 10,
+                "end": 18
+              }
+            }
+          ]
+        },
+        "instructions": [
+          {
+            "id": "t0.i0",
+            "source": {
+              "text": "K.O. or rest up to 1 of your opponent's Characters with a base power of 6000 or less",
+              "start": 109,
+              "end": 193
+            },
+            "resolved": false,
+            "_unparsed": [
+              {
+                "text": "or rest up to 1 of your opponent's Characters with a base power of 6000 or less",
+                "start": 114,
+                "end": 193
+              }
+            ],
+            "link": null,
+            "optional": false,
+            "also": false,
+            "condition": null,
+            "actor": null,
+            "verb": "ko",
+            "predicate": null,
+            "target": null,
+            "recipient": null,
+            "from": null,
+            "to": null,
+            "zone": null,
+            "modifier": null,
+            "grants": [],
+            "state": null,
+            "duration": null,
+            "circumstance": null,
+            "unless": null,
+            "phase": null,
+            "cause": null,
+            "name": null,
+            "choices": []
+          }
+        ],
+        "duration": null,
+        "accordingToRules": false
+      }
+    ],
+    "trigger": [],
+    "diagnostics": [
+      {
+        "code": "parenthesis_dropped",
+        "section": "text",
+        "node": null,
+        "source": {
+          "text": "(You may return the specified number of DON!! cards from your field to your DON!! deck.)",
+          "start": 19,
+          "end": 107
+        },
+        "keyword": "don_minus_x",
+        "symbol": null
+      },
+      {
+        "code": "unparsed",
+        "section": "text",
+        "node": "t0.i0",
+        "source": {
+          "text": "or rest up to 1 of your opponent's Characters with a base power of 6000 or less",
+          "start": 114,
+          "end": 193
+        },
+        "keyword": null,
+        "symbol": null
+      }
+    ]
+  }
+}

@@ -96,8 +96,9 @@ vient d'un **jeton**, jamais d'un mot : un nombre (`number`), un type (`type` �
 `Reference` a toujours `target: null` : la résolution contre le corpus est l'affaire de l'assembleur (E4/3.1).
 
 - un filtre de nombre (`cost`, `base_cost`, `power`, `base_power`, `counter_symbol`) sans comparateur imprimé est
-  `equal` ; `counter_symbol`, la valeur d'un Contre (2.10.3), n'a de forme que celle qui **nomme** la caractéristique
-  d'une valeur fixée, que ce parseur ne lit pas ([`lexicon.md`](lexicon.md#caracteristiques)) ;
+  `equal` ; « {n} cost » se lit aussi AVANT la catégorie (« your opponent's **0 cost** Characters », `OP14-083`,
+  lexique 1.23), comme « {n} power » ; `counter_symbol`, la valeur d'un Contre (2.10.3), n'a de forme que celle qui
+  **nomme** la caractéristique d'une valeur fixée, que ce parseur ne lit pas ([`lexicon.md`](lexicon.md#caracteristiques)) ;
 - **`multicolored`** (2.3.6) : une carte d'au moins deux couleurs, un filtre sans valeur (« If your Leader is
   **multicolored** », objet seul d'une condition ; « [Boa Hancock] or multicolored », une branche d'un `FilterAny`) ;
   `with a cost of {n} to {m}` et `with {n} to {m} power` (lexique 1.15) sont les formes composées que le lexique

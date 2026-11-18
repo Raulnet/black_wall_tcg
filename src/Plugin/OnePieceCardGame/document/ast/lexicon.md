@@ -231,6 +231,11 @@ ambiguïté : « K.O. up to 1 of your opponent's Characters **with a cost 5 or l
 [ADR 0239](../../../../../docs/adr/0239-le-lexique-du-compilateur-one-piece-1-19-une-coquille-une-relative-et-deux-familles.md)),
 avec sa seule carte ; la forme dit ce que la carte imprime, elle ne corrige rien.
 
+**Un coût peut être imprimé AVANT la catégorie** : « Give up to 1 of your opponent's **0 cost** Characters −3000
+power » (`OP14-083`) est la forme `{n} cost` de `selector:cost` (lexique 1.23,
+[ADR 0243](../../../../../docs/adr/0243-le-lexique-du-compilateur-one-piece-1-23-le-cout-avant-la-categorie-et-une-famille.md)),
+comme `{n} power` ; un modificateur de coût (« −2 cost ») reste un modificateur, que l'impératif lit avant.
+
 **Un filtre peut imprimer lui-même son verbe** après un sujet possessif : « your Leader's **type includes** "X" »
 (`type includes {quote}`) et « If your Leader's **colors include blue** » (`OP11-080`, la forme `colors include
 {color}` de `selector:color`, lexique 1.20) donnent le prédicat `includes` et ce filtre pour objet ; une carte de

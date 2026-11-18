@@ -1,0 +1,193 @@
+{
+  "card": "OP14-091",
+  "set": "OP14-EB04",
+  "producedBy": "5.1.17",
+  "covers": [
+    "alternative_zone",
+    "automatic"
+  ],
+  "english": {
+    "name": "Mr.2.Bon.Kurei(Bentham)",
+    "text": "[On K.O.] Play up to 1 Character card with a type including \"Baroque Works\" and a cost of 5 or less other than [Mr.2.Bon.Kurei(Bentham)] from your hand or trash.",
+    "triggerText": null
+  },
+  "artifact": {
+    "schemaVersion": "1.8",
+    "card": "OP14-091",
+    "language": "en",
+    "text": [
+      {
+        "id": "t0",
+        "source": {
+          "text": "[On K.O.] Play up to 1 Character card with a type including \"Baroque Works\" and a cost of 5 or less other than [Mr.2.Bon.Kurei(Bentham)] from your hand or trash.",
+          "start": 0,
+          "end": 161
+        },
+        "resolved": false,
+        "category": "automatic",
+        "windows": [
+          {
+            "keyword": "on_ko",
+            "source": {
+              "text": "[On K.O.]",
+              "start": 0,
+              "end": 9
+            }
+          }
+        ],
+        "restrictions": [],
+        "effectKeywords": [],
+        "condition": null,
+        "replaces": null,
+        "cost": null,
+        "instructions": [
+          {
+            "id": "t0.i0",
+            "source": {
+              "text": "Play up to 1 Character card with a type including \"Baroque Works\" and a cost of 5 or less other than [Mr.2.Bon.Kurei(Bentham)] from your hand or trash",
+              "start": 10,
+              "end": 160
+            },
+            "resolved": false,
+            "_unparsed": [
+              {
+                "text": "or trash",
+                "start": 152,
+                "end": 160
+              }
+            ],
+            "link": null,
+            "optional": false,
+            "also": false,
+            "condition": null,
+            "actor": null,
+            "verb": "play",
+            "predicate": null,
+            "target": {
+              "id": "t0.i0.target",
+              "source": {
+                "text": "up to 1 Character card with a type including \"Baroque Works\" and a cost of 5 or less other than [Mr.2.Bon.Kurei(Bentham)]",
+                "start": 15,
+                "end": 136
+              },
+              "resolved": true,
+              "quantity": {
+                "quantity": "up_to_n",
+                "value": 1,
+                "comparator": null,
+                "implicit": false,
+                "source": {
+                  "text": "up to 1",
+                  "start": 15,
+                  "end": 22
+                }
+              },
+              "owner": null,
+              "categories": [
+                "character_card"
+              ],
+              "filters": [
+                {
+                  "filter": "type_including",
+                  "comparator": null,
+                  "value": {
+                    "reference": "type",
+                    "text": "Baroque Works",
+                    "target": {
+                      "cards": 101,
+                      "example": "EB01-027"
+                    }
+                  },
+                  "valueMax": null,
+                  "negated": false,
+                  "resolved": true,
+                  "source": {
+                    "text": "with a type including \"Baroque Works\"",
+                    "start": 38,
+                    "end": 75
+                  }
+                },
+                {
+                  "filter": "cost",
+                  "comparator": "or_less",
+                  "value": 5,
+                  "valueMax": null,
+                  "negated": false,
+                  "resolved": true,
+                  "source": {
+                    "text": "and a cost of 5 or less",
+                    "start": 76,
+                    "end": 99
+                  }
+                },
+                {
+                  "filter": "other_than",
+                  "comparator": null,
+                  "value": {
+                    "reference": "name",
+                    "text": "Mr.2.Bon.Kurei(Bentham)",
+                    "target": {
+                      "cards": 10,
+                      "example": "EB01-061"
+                    }
+                  },
+                  "valueMax": null,
+                  "negated": false,
+                  "resolved": true,
+                  "source": {
+                    "text": "other than [Mr.2.Bon.Kurei(Bentham)]",
+                    "start": 100,
+                    "end": 136
+                  }
+                }
+              ],
+              "zone": null,
+              "refersTo": null
+            },
+            "recipient": null,
+            "from": {
+              "zone": "hand_zone",
+              "owner": "your",
+              "position": null,
+              "order": null,
+              "source": {
+                "text": "from your hand",
+                "start": 137,
+                "end": 151
+              }
+            },
+            "to": null,
+            "zone": null,
+            "modifier": null,
+            "grants": [],
+            "state": null,
+            "duration": null,
+            "circumstance": null,
+            "unless": null,
+            "phase": null,
+            "cause": null,
+            "name": null,
+            "choices": []
+          }
+        ],
+        "duration": null,
+        "accordingToRules": false
+      }
+    ],
+    "trigger": [],
+    "diagnostics": [
+      {
+        "code": "unparsed",
+        "section": "text",
+        "node": "t0.i0",
+        "source": {
+          "text": "or trash",
+          "start": 152,
+          "end": 160
+        },
+        "keyword": null,
+        "symbol": null
+      }
+    ]
+  }
+}

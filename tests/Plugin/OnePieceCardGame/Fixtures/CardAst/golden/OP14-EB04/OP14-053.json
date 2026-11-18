@@ -1,0 +1,202 @@
+{
+  "card": "OP14-053",
+  "set": "OP14-EB04",
+  "producedBy": "5.1.17",
+  "covers": [
+    "copied_value",
+    "permanent"
+  ],
+  "english": {
+    "name": "Vista",
+    "text": "[Blocker]\n[Opponent's Turn] If you have 7 or less cards in your hand, this Character's base power becomes the same as your Leader's base power.",
+    "triggerText": null
+  },
+  "artifact": {
+    "schemaVersion": "1.8",
+    "card": "OP14-053",
+    "language": "en",
+    "text": [
+      {
+        "id": "t0",
+        "source": {
+          "text": "[Blocker]",
+          "start": 0,
+          "end": 9
+        },
+        "resolved": true,
+        "category": "permanent",
+        "windows": [],
+        "restrictions": [],
+        "effectKeywords": [
+          {
+            "keyword": "blocker",
+            "source": {
+              "text": "[Blocker]",
+              "start": 0,
+              "end": 9
+            },
+            "longForm": false
+          }
+        ],
+        "condition": null,
+        "replaces": null,
+        "cost": null,
+        "instructions": [],
+        "duration": null,
+        "accordingToRules": false
+      },
+      {
+        "id": "t1",
+        "source": {
+          "text": "[Opponent's Turn] If you have 7 or less cards in your hand, this Character's base power becomes the same as your Leader's base power.",
+          "start": 10,
+          "end": 143
+        },
+        "resolved": false,
+        "category": "permanent",
+        "windows": [],
+        "restrictions": [
+          {
+            "keyword": "opponents_turn",
+            "value": null,
+            "source": {
+              "text": "[Opponent's Turn]",
+              "start": 10,
+              "end": 27
+            }
+          }
+        ],
+        "effectKeywords": [],
+        "condition": {
+          "id": "t1.c",
+          "source": {
+            "text": "If you have 7 or less cards in your hand",
+            "start": 28,
+            "end": 68
+          },
+          "resolved": true,
+          "subject": {
+            "id": "t1.c.subject",
+            "source": {
+              "text": "you",
+              "start": 31,
+              "end": 34
+            },
+            "resolved": true,
+            "quantity": null,
+            "owner": null,
+            "categories": [
+              "self_player"
+            ],
+            "filters": [],
+            "zone": null,
+            "refersTo": null
+          },
+          "predicate": "has",
+          "verb": null,
+          "negated": false,
+          "object": {
+            "id": "t1.c.object",
+            "source": {
+              "text": "7 or less cards in your hand",
+              "start": 40,
+              "end": 68
+            },
+            "resolved": true,
+            "quantity": {
+              "quantity": "exactly_n",
+              "value": 7,
+              "comparator": "or_less",
+              "implicit": false,
+              "source": {
+                "text": "7 or less",
+                "start": 40,
+                "end": 49
+              }
+            },
+            "owner": null,
+            "categories": [
+              "card"
+            ],
+            "filters": [],
+            "zone": {
+              "zone": "hand_zone",
+              "owner": "your",
+              "position": null,
+              "order": null,
+              "source": {
+                "text": "in your hand",
+                "start": 56,
+                "end": 68
+              }
+            },
+            "refersTo": null
+          },
+          "cause": null,
+          "from": null,
+          "to": null,
+          "duration": null
+        },
+        "replaces": null,
+        "cost": null,
+        "instructions": [
+          {
+            "id": "t1.i0",
+            "source": {
+              "text": "this Character's base power becomes the same as your Leader's base power",
+              "start": 70,
+              "end": 142
+            },
+            "resolved": false,
+            "_unparsed": [
+              {
+                "text": "this Character's base power becomes the same as your Leader's base power",
+                "start": 70,
+                "end": 142
+              }
+            ],
+            "link": null,
+            "optional": false,
+            "also": false,
+            "condition": null,
+            "actor": null,
+            "verb": null,
+            "predicate": null,
+            "target": null,
+            "recipient": null,
+            "from": null,
+            "to": null,
+            "zone": null,
+            "modifier": null,
+            "grants": [],
+            "state": null,
+            "duration": null,
+            "circumstance": null,
+            "unless": null,
+            "phase": null,
+            "cause": null,
+            "name": null,
+            "choices": []
+          }
+        ],
+        "duration": null,
+        "accordingToRules": false
+      }
+    ],
+    "trigger": [],
+    "diagnostics": [
+      {
+        "code": "unparsed",
+        "section": "text",
+        "node": "t1.i0",
+        "source": {
+          "text": "this Character's base power becomes the same as your Leader's base power",
+          "start": 70,
+          "end": 142
+        },
+        "keyword": null,
+        "symbol": null
+      }
+    ]
+  }
+}

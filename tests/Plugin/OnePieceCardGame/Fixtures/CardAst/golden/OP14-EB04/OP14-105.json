@@ -1,0 +1,373 @@
+{
+  "card": "OP14-105",
+  "set": "OP14-EB04",
+  "producedBy": "5.1.17",
+  "covers": [
+    "each_recipient",
+    "cost",
+    "trigger"
+  ],
+  "english": {
+    "name": "Gorgon Sisters",
+    "text": "[Activate: Main] [Once Per Turn] You may reveal 3 {Amazon Lily} or {Kuja Pirates} type cards from your hand: Give your Leader and all of your Characters up to 1 rested DON!! card each.",
+    "triggerText": "[Trigger] If your Leader has the {Kuja Pirates} type, play this card."
+  },
+  "artifact": {
+    "schemaVersion": "1.8",
+    "card": "OP14-105",
+    "language": "en",
+    "text": [
+      {
+        "id": "t0",
+        "source": {
+          "text": "[Activate: Main] [Once Per Turn] You may reveal 3 {Amazon Lily} or {Kuja Pirates} type cards from your hand: Give your Leader and all of your Characters up to 1 rested DON!! card each.",
+          "start": 0,
+          "end": 184
+        },
+        "resolved": false,
+        "category": "activated",
+        "windows": [
+          {
+            "keyword": "activate_main",
+            "source": {
+              "text": "[Activate: Main]",
+              "start": 0,
+              "end": 16
+            }
+          }
+        ],
+        "restrictions": [
+          {
+            "keyword": "once_per_turn",
+            "value": null,
+            "source": {
+              "text": "[Once Per Turn]",
+              "start": 17,
+              "end": 32
+            }
+          }
+        ],
+        "effectKeywords": [],
+        "condition": null,
+        "replaces": null,
+        "cost": {
+          "id": "t0.k",
+          "source": {
+            "text": "You may reveal 3 {Amazon Lily} or {Kuja Pirates} type cards from your hand",
+            "start": 33,
+            "end": 107
+          },
+          "resolved": true,
+          "optional": true,
+          "actions": [
+            {
+              "instruction": {
+                "id": "t0.k.i0",
+                "source": {
+                  "text": "reveal 3 {Amazon Lily} or {Kuja Pirates} type cards from your hand",
+                  "start": 41,
+                  "end": 107
+                },
+                "resolved": true,
+                "link": null,
+                "optional": false,
+                "also": false,
+                "condition": null,
+                "actor": null,
+                "verb": "reveal",
+                "predicate": null,
+                "target": {
+                  "id": "t0.k.i0.target",
+                  "source": {
+                    "text": "3 {Amazon Lily} or {Kuja Pirates} type cards",
+                    "start": 48,
+                    "end": 92
+                  },
+                  "resolved": true,
+                  "quantity": {
+                    "quantity": "exactly_n",
+                    "value": 3,
+                    "comparator": null,
+                    "implicit": false,
+                    "source": {
+                      "text": "3",
+                      "start": 48,
+                      "end": 49
+                    }
+                  },
+                  "owner": null,
+                  "categories": [
+                    "card"
+                  ],
+                  "filters": [
+                    {
+                      "filter": "type",
+                      "comparator": null,
+                      "value": {
+                        "any": [
+                          {
+                            "reference": "type",
+                            "text": "Amazon Lily",
+                            "target": {
+                              "cards": 14,
+                              "example": "EB03-027"
+                            }
+                          },
+                          {
+                            "reference": "type",
+                            "text": "Kuja Pirates",
+                            "target": {
+                              "cards": 35,
+                              "example": "EB03-026"
+                            }
+                          }
+                        ]
+                      },
+                      "valueMax": null,
+                      "negated": false,
+                      "resolved": true,
+                      "source": {
+                        "text": "{Amazon Lily} or {Kuja Pirates} type",
+                        "start": 50,
+                        "end": 86
+                      }
+                    }
+                  ],
+                  "zone": null,
+                  "refersTo": null
+                },
+                "recipient": null,
+                "from": {
+                  "zone": "hand_zone",
+                  "owner": "your",
+                  "position": null,
+                  "order": null,
+                  "source": {
+                    "text": "from your hand",
+                    "start": 93,
+                    "end": 107
+                  }
+                },
+                "to": null,
+                "zone": null,
+                "modifier": null,
+                "grants": [],
+                "state": null,
+                "duration": null,
+                "circumstance": null,
+                "unless": null,
+                "phase": null,
+                "cause": null,
+                "name": null,
+                "choices": []
+              }
+            }
+          ]
+        },
+        "instructions": [
+          {
+            "id": "t0.i0",
+            "source": {
+              "text": "Give your Leader and all of your Characters up to 1 rested DON!! card each",
+              "start": 109,
+              "end": 183
+            },
+            "resolved": false,
+            "_unparsed": [
+              {
+                "text": "and all of your Characters up to 1 rested DON!! card each",
+                "start": 126,
+                "end": 183
+              }
+            ],
+            "link": null,
+            "optional": false,
+            "also": false,
+            "condition": null,
+            "actor": null,
+            "verb": null,
+            "predicate": null,
+            "target": {
+              "id": "t0.i0.target",
+              "source": {
+                "text": "your Leader",
+                "start": 114,
+                "end": 125
+              },
+              "resolved": true,
+              "quantity": null,
+              "owner": "your",
+              "categories": [
+                "leader"
+              ],
+              "filters": [],
+              "zone": null,
+              "refersTo": null
+            },
+            "recipient": null,
+            "from": null,
+            "to": null,
+            "zone": null,
+            "modifier": null,
+            "grants": [],
+            "state": null,
+            "duration": null,
+            "circumstance": null,
+            "unless": null,
+            "phase": null,
+            "cause": null,
+            "name": null,
+            "choices": []
+          }
+        ],
+        "duration": null,
+        "accordingToRules": false
+      }
+    ],
+    "trigger": [
+      {
+        "id": "g0",
+        "source": {
+          "text": "[Trigger] If your Leader has the {Kuja Pirates} type, play this card.",
+          "start": 0,
+          "end": 69
+        },
+        "resolved": true,
+        "category": "automatic",
+        "windows": [],
+        "restrictions": [],
+        "effectKeywords": [
+          {
+            "keyword": "trigger",
+            "source": {
+              "text": "[Trigger]",
+              "start": 0,
+              "end": 9
+            },
+            "longForm": false
+          }
+        ],
+        "condition": null,
+        "replaces": null,
+        "cost": null,
+        "instructions": [
+          {
+            "id": "g0.i0",
+            "source": {
+              "text": "If your Leader has the {Kuja Pirates} type, play this card",
+              "start": 10,
+              "end": 68
+            },
+            "resolved": true,
+            "link": null,
+            "optional": false,
+            "also": false,
+            "condition": {
+              "id": "g0.i0.c",
+              "source": {
+                "text": "If your Leader has the {Kuja Pirates} type",
+                "start": 10,
+                "end": 52
+              },
+              "resolved": true,
+              "subject": {
+                "id": "g0.i0.c.subject",
+                "source": {
+                  "text": "your Leader",
+                  "start": 13,
+                  "end": 24
+                },
+                "resolved": true,
+                "quantity": null,
+                "owner": "your",
+                "categories": [
+                  "leader"
+                ],
+                "filters": [],
+                "zone": null,
+                "refersTo": null
+              },
+              "predicate": "has",
+              "verb": null,
+              "negated": false,
+              "object": {
+                "filter": "type",
+                "comparator": null,
+                "value": {
+                  "reference": "type",
+                  "text": "Kuja Pirates",
+                  "target": {
+                    "cards": 35,
+                    "example": "EB03-026"
+                  }
+                },
+                "valueMax": null,
+                "negated": false,
+                "resolved": true,
+                "source": {
+                  "text": "the {Kuja Pirates} type",
+                  "start": 29,
+                  "end": 52
+                }
+              },
+              "cause": null,
+              "from": null,
+              "to": null,
+              "duration": null
+            },
+            "actor": null,
+            "verb": "play",
+            "predicate": null,
+            "target": {
+              "id": "g0.i0.target",
+              "source": {
+                "text": "this card",
+                "start": 59,
+                "end": 68
+              },
+              "resolved": true,
+              "quantity": null,
+              "owner": "this",
+              "categories": [
+                "card"
+              ],
+              "filters": [],
+              "zone": null,
+              "refersTo": null
+            },
+            "recipient": null,
+            "from": null,
+            "to": null,
+            "zone": null,
+            "modifier": null,
+            "grants": [],
+            "state": null,
+            "duration": null,
+            "circumstance": null,
+            "unless": null,
+            "phase": null,
+            "cause": null,
+            "name": null,
+            "choices": []
+          }
+        ],
+        "duration": null,
+        "accordingToRules": false
+      }
+    ],
+    "diagnostics": [
+      {
+        "code": "unparsed",
+        "section": "text",
+        "node": "t0.i0",
+        "source": {
+          "text": "and all of your Characters up to 1 rested DON!! card each",
+          "start": 126,
+          "end": 183
+        },
+        "keyword": null,
+        "symbol": null
+      }
+    ]
+  }
+}

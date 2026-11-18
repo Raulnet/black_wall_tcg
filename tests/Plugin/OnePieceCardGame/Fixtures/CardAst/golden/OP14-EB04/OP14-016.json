@@ -1,0 +1,308 @@
+{
+  "card": "OP14-016",
+  "set": "OP14-EB04",
+  "producedBy": "5.1.17",
+  "covers": [
+    "replacement"
+  ],
+  "english": {
+    "name": "X.Drake",
+    "text": "[Opponent's Turn] [Once Per Turn] If your {Supernovas} type Character would be removed from the field by your opponent's effect, you may give your Leader −2000 power during this turn instead.\n[DON!! x1] [When Attacking] Give up to 1 of your opponent's Characters −2000 power during this turn.",
+    "triggerText": null
+  },
+  "artifact": {
+    "schemaVersion": "1.8",
+    "card": "OP14-016",
+    "language": "en",
+    "text": [
+      {
+        "id": "t0",
+        "source": {
+          "text": "[Opponent's Turn] [Once Per Turn] If your {Supernovas} type Character would be removed from the field by your opponent's effect, you may give your Leader −2000 power during this turn instead.",
+          "start": 0,
+          "end": 191
+        },
+        "resolved": true,
+        "category": "replacement",
+        "windows": [],
+        "restrictions": [
+          {
+            "keyword": "opponents_turn",
+            "value": null,
+            "source": {
+              "text": "[Opponent's Turn]",
+              "start": 0,
+              "end": 17
+            }
+          },
+          {
+            "keyword": "once_per_turn",
+            "value": null,
+            "source": {
+              "text": "[Once Per Turn]",
+              "start": 18,
+              "end": 33
+            }
+          }
+        ],
+        "effectKeywords": [],
+        "condition": null,
+        "replaces": {
+          "id": "t0.r",
+          "source": {
+            "text": "your {Supernovas} type Character would be removed from the field by your opponent's effect",
+            "start": 37,
+            "end": 127
+          },
+          "resolved": true,
+          "link": null,
+          "optional": false,
+          "also": false,
+          "condition": null,
+          "actor": null,
+          "verb": "leave",
+          "predicate": "would",
+          "target": {
+            "id": "t0.r.target",
+            "source": {
+              "text": "your {Supernovas} type Character",
+              "start": 37,
+              "end": 69
+            },
+            "resolved": true,
+            "quantity": null,
+            "owner": "your",
+            "categories": [
+              "character"
+            ],
+            "filters": [
+              {
+                "filter": "type",
+                "comparator": null,
+                "value": {
+                  "reference": "type",
+                  "text": "Supernovas",
+                  "target": {
+                    "cards": 166,
+                    "example": "EB01-003"
+                  }
+                },
+                "valueMax": null,
+                "negated": false,
+                "resolved": true,
+                "source": {
+                  "text": "{Supernovas} type",
+                  "start": 42,
+                  "end": 59
+                }
+              }
+            ],
+            "zone": null,
+            "refersTo": null
+          },
+          "recipient": null,
+          "from": {
+            "zone": "field",
+            "owner": null,
+            "position": null,
+            "order": null,
+            "source": {
+              "text": "from the field",
+              "start": 87,
+              "end": 101
+            }
+          },
+          "to": null,
+          "zone": null,
+          "modifier": null,
+          "grants": [],
+          "state": null,
+          "duration": null,
+          "circumstance": null,
+          "unless": null,
+          "phase": null,
+          "cause": {
+            "cause": "card_effect",
+            "owner": "opponents",
+            "agent": null,
+            "source": {
+              "text": "by your opponent's effect",
+              "start": 102,
+              "end": 127
+            }
+          },
+          "name": null,
+          "choices": []
+        },
+        "cost": null,
+        "instructions": [
+          {
+            "id": "t0.i0",
+            "source": {
+              "text": "you may give your Leader −2000 power during this turn",
+              "start": 129,
+              "end": 182
+            },
+            "resolved": true,
+            "link": null,
+            "optional": true,
+            "also": false,
+            "condition": null,
+            "actor": null,
+            "verb": "give_modifier",
+            "predicate": null,
+            "target": {
+              "id": "t0.i0.target",
+              "source": {
+                "text": "your Leader",
+                "start": 142,
+                "end": 153
+              },
+              "resolved": true,
+              "quantity": null,
+              "owner": "your",
+              "categories": [
+                "leader"
+              ],
+              "filters": [],
+              "zone": null,
+              "refersTo": null
+            },
+            "recipient": null,
+            "from": null,
+            "to": null,
+            "zone": null,
+            "modifier": {
+              "modifier": "power_decrease",
+              "value": -2000,
+              "additional": false,
+              "source": {
+                "text": "−2000 power",
+                "start": 154,
+                "end": 165
+              }
+            },
+            "grants": [],
+            "state": null,
+            "duration": "this_turn",
+            "circumstance": null,
+            "unless": null,
+            "phase": null,
+            "cause": null,
+            "name": null,
+            "choices": []
+          }
+        ],
+        "duration": null,
+        "accordingToRules": false
+      },
+      {
+        "id": "t1",
+        "source": {
+          "text": "[DON!! x1] [When Attacking] Give up to 1 of your opponent's Characters −2000 power during this turn.",
+          "start": 192,
+          "end": 292
+        },
+        "resolved": true,
+        "category": "automatic",
+        "windows": [
+          {
+            "keyword": "when_attacking",
+            "source": {
+              "text": "[When Attacking]",
+              "start": 203,
+              "end": 219
+            }
+          }
+        ],
+        "restrictions": [
+          {
+            "keyword": "don_x",
+            "value": 1,
+            "source": {
+              "text": "[DON!! x1]",
+              "start": 192,
+              "end": 202
+            }
+          }
+        ],
+        "effectKeywords": [],
+        "condition": null,
+        "replaces": null,
+        "cost": null,
+        "instructions": [
+          {
+            "id": "t1.i0",
+            "source": {
+              "text": "Give up to 1 of your opponent's Characters −2000 power during this turn",
+              "start": 220,
+              "end": 291
+            },
+            "resolved": true,
+            "link": null,
+            "optional": false,
+            "also": false,
+            "condition": null,
+            "actor": null,
+            "verb": "give_modifier",
+            "predicate": null,
+            "target": {
+              "id": "t1.i0.target",
+              "source": {
+                "text": "up to 1 of your opponent's Characters",
+                "start": 225,
+                "end": 262
+              },
+              "resolved": true,
+              "quantity": {
+                "quantity": "up_to_n",
+                "value": 1,
+                "comparator": null,
+                "implicit": false,
+                "source": {
+                  "text": "up to 1 of",
+                  "start": 225,
+                  "end": 235
+                }
+              },
+              "owner": "opponents",
+              "categories": [
+                "character"
+              ],
+              "filters": [],
+              "zone": null,
+              "refersTo": null
+            },
+            "recipient": null,
+            "from": null,
+            "to": null,
+            "zone": null,
+            "modifier": {
+              "modifier": "power_decrease",
+              "value": -2000,
+              "additional": false,
+              "source": {
+                "text": "−2000 power",
+                "start": 263,
+                "end": 274
+              }
+            },
+            "grants": [],
+            "state": null,
+            "duration": "this_turn",
+            "circumstance": null,
+            "unless": null,
+            "phase": null,
+            "cause": null,
+            "name": null,
+            "choices": []
+          }
+        ],
+        "duration": null,
+        "accordingToRules": false
+      }
+    ],
+    "trigger": [],
+    "diagnostics": []
+  }
+}

@@ -1,5 +1,5 @@
 {
-  "version": "1.14",
+  "version": "1.15",
   "states": [
     {"id": "no_text", "definition": "L'artefact ne porte aucun effet et aucun reste : rien à compiler."},
     {"id": "treated", "definition": "Tous ses effets sont résolus et aucun reste : traitée, pas vérifiée — la colonne `golden` dit si quelqu'un l'a relue."},
@@ -431,6 +431,12 @@
       "definition": "Une CONDITION imprimée après « This effect can be activated when », derrière une fenêtre entre crochets (« [On Your Opponent's Attack] [Once Per Turn] This effect can be activated when you only have Characters with a type including \"GERMA\". ») : un état, pas un événement — la fenêtre est déjà imprimée.",
       "example": {"card": "OP11-043", "text": "when you only have Characters with a type including \"GERMA\""},
       "unblockedBy": {"kind": "decision", "ref": null, "note": "La fenêtre déclarée (`Window.declared`, ADR 0257) n'est lue que sans fenêtre entre crochets et pour un événement ; ici la phrase pose une condition sur l'activation (8.1.3.1.1), qui se lirait comme la condition de l'effet — à décider, une seule carte au corpus."}
+    },
+    {
+      "id": "swapped_characteristic",
+      "definition": "Une caractéristique ÉCHANGÉE entre deux cartes choisies (« Swap the base power of the selected Characters with each other during this turn ») : chacune prend, pour la durée, la valeur que l'autre avait.",
+      "example": {"card": "OP14-001", "text": "the base power of the selected Characters with each other during this turn"},
+      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "Le verbe `swap` est au dictionnaire, mais `Instruction.value` (`SetValue`, 1.7) porte une caractéristique ET un nombre : la caractéristique échangée sans nombre, et les cartes qui l'échangent (l'anaphore « the selected Characters », les cartes de l'instruction `choose` d'avant), n'ont pas de champ — proposé à la montée 1.9 (E4/5.1.17)."}
     }
   ]
 }
