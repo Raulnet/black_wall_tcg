@@ -211,6 +211,7 @@ final class LexiconTest extends TestCase
         $relations = array_map(static fn ($a): string => $a->relation, self::table()->ambiguities);
 
         self::assertSame([
+            'than' => 'choice',
             'with a cost of {n} to {m}' => 'compound',
             'give' => 'choice',
             'trash' => 'choice',

@@ -132,6 +132,13 @@ vient d'un **jeton**, jamais d'un mot : un nombre (`number`), un type (`type` �
   `OP17-119`) ; toute autre absence de quantité, ou deux sommes, laissent le texte non lu. Une zone `field` sous des
   DON!! (« DON!! cards on your field ») est le terrain entier, DON!! données comprises
   ([ADR 0230](../../../../../docs/adr/0230-les-don-du-terrain-one-piece-comprennent-les-don-donnees.md)) ;
+- <a id="compte"></a>**un filtre comparé à un compte** (E4/5.1.8, lexique 1.14, [ADR 0234](../../../../../docs/adr/0234-le-lexique-du-compilateur-one-piece-1-14-un-filtre-compare-a-un-compte-more-than-et-neuf-familles.md)) :
+  une forme d'un filtre comparable qui n'imprime aucun nombre (« with a cost ») n'est un filtre que si un comparateur
+  et une forme de `values:count` la suivent (« with a cost **equal to or less than the number of** your opponent's Life
+  cards ») ; la valeur est le `Count` du groupe qui suit, lu par un lecteur à lui (`t0.i0.target.count`), `divisor` et
+  `multiplier` 1. Seul compte un groupe qui nomme une catégorie, sans quantité, lu en entier : « the total of your and
+  your opponent's Life cards » (`combined_total`) n'en ouvre aucun, et la forme ne lit alors rien ; une zone d'origine
+  que le groupe compté prendrait (« … on your field from your hand ») reste au groupe qui le tient ;
 - **une forme `compound`** porte son comparateur : `with a cost of {n} to {m}` (`between`), `{n} or less power`,
   `{n} or more power`, `with {n} or more power` (le comparateur imprimé entre le nombre et « power ») ;
 - **le fait passé** <a id="fait-passe"></a> (E4/2.3.2, ⚖️ E4-15) : un participe passé puis une forme de
@@ -144,7 +151,7 @@ vient d'un **jeton**, jamais d'un mot : un nombre (`number`), un type (`type` �
 
 **Les formes de `values.json` ne sont pas des formes du groupe** : un compte, « additional », « also », un compte de
 noms distincts se lisent autour d'un groupe, par le parseur d'instructions — jamais une partie que ce parseur attend,
-ni un mot qui l'arrête.
+ni un mot qui l'arrête ; seul le compte qu'un filtre compare ([ci-dessus](#compte)) se lit ici, après le comparateur.
 
 ## Les lectures
 
@@ -239,8 +246,9 @@ n'est forcé ici — les mots possédés vont dans `_unparsed`, le groupe est `r
 
 <a id="limites"></a>
 
-- **Les comparaisons à une quantité calculée** (« the number of », « equal to or less than the number of ») : le mot
-  sauté les garde dans `_unparsed`, le nœud est non résolu, la mesure les compte.
+- **Un compte qu'un filtre compare imprimé APRÈS la zone du groupe** (« … Character card from your hand with a cost
+  equal to or less than the number of DON!! cards on your field », `OP08-098`) et un compte sans « the number of »
+  (« equal to or less than your number of Life cards », `OP08-102`) : le texte reste dans `_unparsed`.
 - **Un comparateur se lit après toute quantité qui finit sur son nombre** (`{n}`, `up to {n}`, `a total of up to
   {n}` — E4/2.3.2), jamais après `{n} of`. La forme `a total of {n}` n'est pourtant pas au lexique : entrée, elle lirait
   bien « a total of 5 or less Life cards », mais la condition « you and your opponent have a total of … » est coupée

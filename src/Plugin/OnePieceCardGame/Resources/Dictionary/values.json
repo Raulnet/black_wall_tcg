@@ -1,5 +1,5 @@
 {
-  "version": "1.4",
+  "version": "1.5",
   "source": {
     "document": "OnePiece_Regles_completes_fr_FR.md",
     "revision": "1.2.1"
@@ -164,6 +164,20 @@
           "occurrences": 8,
           "cards": 8,
           "example": "OP03-108"
+        }
+      ]
+    },
+    {
+      "id": "more_than",
+      "definition": "Un compte strictement supérieur à un autre (« If your opponent has more DON!! cards on their field than you ») : le groupe qui suit, compté, vaut AU MOINS le même groupe compté chez le joueur que « than » nomme, augmenté de un — le comparateur `or_more`, un `Count` et `Count.offset` +1.",
+      "rule": "1.3.6",
+      "evidence": [
+        {
+          "family": "residue",
+          "censusForm": "more DON!! cards on their field than you",
+          "occurrences": 5,
+          "cards": 5,
+          "example": "OP05-071"
         }
       ]
     }

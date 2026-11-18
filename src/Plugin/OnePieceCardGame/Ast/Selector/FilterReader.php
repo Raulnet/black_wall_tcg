@@ -145,12 +145,12 @@ final class FilterReader
         $filter = static fn (LexiconForm $form, LexiconEntry $entry): bool => $accept($form, $entry)
             || $entry->id === 'name';
         $match = $grammar->forms->longest($stream, $at, $keys, $filter);
-        if ($match === null || $accept($match->form, $match->entry)
-            || $stream->ofKind($match->first, $match->last, TokenKind::Keyword) !== []) {
-            return $match;
+        if ($match !== null && !$accept($match->form, $match->entry)
+            && $stream->ofKind($match->first, $match->last, TokenKind::Keyword) === []) {
+            $match = $grammar->forms->longest($stream, $at, $keys, $accept);
         }
 
-        return $grammar->forms->longest($stream, $at, $keys, $accept);
+        return $match === null || (new FilterValues($stream, $grammar))->admits($match) ? $match : null;
     }
 
     /**

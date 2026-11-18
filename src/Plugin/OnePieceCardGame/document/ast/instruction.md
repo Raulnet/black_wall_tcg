@@ -440,7 +440,11 @@ imprimé : « until you have the same number of DON!! cards on your field as you
 lexique 1.13, [ADR 0232](../../../../../docs/adr/0232-le-lexique-du-compilateur-one-piece-1-13-less-than-et-attacked.md)) a la même forme : « If you have **less** Life cards **than** your opponent » (`OP03-108`)
 est X, quantité `or_less` le `Count` des mêmes cartes du joueur que « than » nomme, `Count.offset` −1 — strictement
 moins. Le second groupe n'imprimant pas de propriétaire, il prend celui de ce joueur (« your opponent's » Life cards).
-Un groupe qui ne nomme aucun joueur n'est pas lu.
+Un groupe qui ne nomme aucun joueur n'est pas lu. **« more X than you »** (`values:more_than`, lexique 1.14,
+[ADR 0234](../../../../../docs/adr/0234-le-lexique-du-compilateur-one-piece-1-14-un-filtre-compare-a-un-compte-more-than-et-neuf-familles.md)) en est
+le pendant : « If your opponent has **more** DON!! cards on their field **than** you » (`OP05-071`) est X, quantité
+`or_more` le `Count` des mêmes cartes du joueur que « than » nomme, `Count.offset` +1 — strictement plus ; la zone du
+premier groupe garde le propriétaire imprimé (`their`), celle du compte prend le joueur de « than ».
 
 ## Les anaphores
 
@@ -535,10 +539,10 @@ permet déjà la forme de plusieurs de ces familles, que les tasks E4/2.3.2 et E
 ([`schema.md`](schema.md#montee-1-2)) :
 
 - **un événement passé comme filtre** (« played this turn ») ;
-- **un compte VALEUR d'un filtre, d'une quantité ou d'une condition** (« with a cost equal to or less than the number
-  of … », « draw cards equal to the number of … », « If the number of … is equal to or less than … »), et un compte
-  imprimé avant son instruction (« For every DON!! card rested this way, … ») — seul le compte qui suit un modificateur
-  est lu ([`#valeurs`](#valeurs)) ;
+- **un compte VALEUR d'une quantité** (« draw cards equal to the number of … », « … equal to the number you returned
+  to your deck »), et un compte imprimé avant son instruction (« For every DON!! card rested this way, … ») — le compte
+  qui suit un modificateur ([`#valeurs`](#valeurs)), deux comptes comparés ([`#deux-comptes`](#deux-comptes)) et le
+  compte qu'un filtre compare ([`selector.md`](selector.md#compte)) sont lus ;
 - **ce que la `Cause` ne porte pas** : « your own effects », « Character effects » ;
 - **un sujet que le parseur de sélecteurs ne lit pas** (« The selected Character cannot attack », « {X} type Characters
   other than your [Y] cannot be K.O.'d ») : l'instruction entière reste ;

@@ -1,0 +1,195 @@
+{
+  "card": "OP05-001",
+  "set": "OP-05",
+  "producedBy": "5.1.8",
+  "covers": [
+    "permanent",
+    "condition",
+    "restated_replaced_event"
+  ],
+  "english": {
+    "name": "Sabo",
+    "text": "[DON!! x1] [Opponent's Turn] [Once Per Turn] If your Character with 5000 power or more would be K.O.'d, you may give that Character −1000 power during this turn instead of that Character being K.O.'d.",
+    "triggerText": null
+  },
+  "artifact": {
+    "schemaVersion": "1.8",
+    "card": "OP05-001",
+    "language": "en",
+    "text": [
+      {
+        "id": "t0",
+        "source": {
+          "text": "[DON!! x1] [Opponent's Turn] [Once Per Turn] If your Character with 5000 power or more would be K.O.'d, you may give that Character −1000 power during this turn instead of that Character being K.O.'d.",
+          "start": 0,
+          "end": 200
+        },
+        "resolved": false,
+        "category": "permanent",
+        "windows": [],
+        "restrictions": [
+          {
+            "keyword": "don_x",
+            "value": 1,
+            "source": {
+              "text": "[DON!! x1]",
+              "start": 0,
+              "end": 10
+            }
+          },
+          {
+            "keyword": "opponents_turn",
+            "value": null,
+            "source": {
+              "text": "[Opponent's Turn]",
+              "start": 11,
+              "end": 28
+            }
+          },
+          {
+            "keyword": "once_per_turn",
+            "value": null,
+            "source": {
+              "text": "[Once Per Turn]",
+              "start": 29,
+              "end": 44
+            }
+          }
+        ],
+        "effectKeywords": [],
+        "condition": {
+          "id": "t0.c",
+          "source": {
+            "text": "If your Character with 5000 power or more would be K.O.'d",
+            "start": 45,
+            "end": 102
+          },
+          "resolved": true,
+          "subject": {
+            "id": "t0.c.subject",
+            "source": {
+              "text": "your Character with 5000 power or more",
+              "start": 48,
+              "end": 86
+            },
+            "resolved": true,
+            "quantity": null,
+            "owner": "your",
+            "categories": [
+              "character"
+            ],
+            "filters": [
+              {
+                "filter": "power",
+                "comparator": "or_more",
+                "value": 5000,
+                "valueMax": null,
+                "negated": false,
+                "resolved": true,
+                "source": {
+                  "text": "with 5000 power or more",
+                  "start": 63,
+                  "end": 86
+                }
+              }
+            ],
+            "zone": null,
+            "refersTo": null
+          },
+          "predicate": "would",
+          "verb": "ko",
+          "negated": false,
+          "object": null,
+          "cause": null,
+          "from": null,
+          "to": null,
+          "duration": null
+        },
+        "replaces": null,
+        "cost": null,
+        "instructions": [
+          {
+            "id": "t0.i0",
+            "source": {
+              "text": "you may give that Character −1000 power during this turn instead of that Character being K.O.'d",
+              "start": 104,
+              "end": 199
+            },
+            "resolved": false,
+            "_unparsed": [
+              {
+                "text": "instead of that Character being K.O.'d",
+                "start": 161,
+                "end": 199
+              }
+            ],
+            "link": null,
+            "optional": true,
+            "also": false,
+            "condition": null,
+            "actor": null,
+            "verb": "give_modifier",
+            "predicate": null,
+            "target": {
+              "id": "t0.i0.target",
+              "source": {
+                "text": "that Character",
+                "start": 117,
+                "end": 131
+              },
+              "resolved": true,
+              "quantity": null,
+              "owner": "demonstrative",
+              "categories": [
+                "character"
+              ],
+              "filters": [],
+              "zone": null,
+              "refersTo": "t0.c.subject"
+            },
+            "recipient": null,
+            "from": null,
+            "to": null,
+            "zone": null,
+            "modifier": {
+              "modifier": "power_decrease",
+              "value": -1000,
+              "additional": false,
+              "source": {
+                "text": "−1000 power",
+                "start": 132,
+                "end": 143
+              }
+            },
+            "grants": [],
+            "state": null,
+            "duration": "this_turn",
+            "circumstance": null,
+            "unless": null,
+            "phase": null,
+            "cause": null,
+            "name": null,
+            "choices": []
+          }
+        ],
+        "duration": null,
+        "accordingToRules": false
+      }
+    ],
+    "trigger": [],
+    "diagnostics": [
+      {
+        "code": "unparsed",
+        "section": "text",
+        "node": "t0.i0",
+        "source": {
+          "text": "instead of that Character being K.O.'d",
+          "start": 161,
+          "end": 199
+        },
+        "keyword": null,
+        "symbol": null
+      }
+    ]
+  }
+}

@@ -1,5 +1,5 @@
 {
-  "version": "1.5",
+  "version": "1.6",
   "states": [
     {"id": "no_text", "definition": "L'artefact ne porte aucun effet et aucun reste : rien à compiler."},
     {"id": "treated", "definition": "Tous ses effets sont résolus et aucun reste : traitée, pas vérifiée — la colonne `golden` dit si quelqu'un l'a relue."},
@@ -71,9 +71,9 @@
     },
     {
       "id": "number_of",
-      "definition": "« the number of » : une valeur égale à un compte.",
-      "example": {"card": "OP05-102", "text": "with a cost equal to or less than the number of your opponent's Life cards"},
-      "unblockedBy": {"kind": "decision", "ref": null, "note": "Le nœud `Count` existe (schéma 1.2) et la E4/2.4.2 le lit après un modificateur ; un compte VALEUR d'un filtre (« equal to or less than the number of »), d'une quantité (« draw cards equal to the number of ») ou d'une condition n'a pas encore de fiche."}
+      "definition": "« the number of » : une valeur égale à un compte, sur une quantité ou une condition.",
+      "example": {"card": "OP04-048", "text": "draw cards equal to the number you returned to your deck"},
+      "unblockedBy": {"kind": "decision", "ref": null, "note": "Le nœud `Count` existe (schéma 1.2) : la E4/2.4.2 le lit après un modificateur, la E4/5.1.5 entre deux comptes comparés, la E4/5.1.8 comme valeur d'un filtre (« with a cost equal to or less than the number of your opponent's Life cards »). Restent un compte sur une quantité (« draw cards equal to the number you returned »), dont « the number » n'imprime aucun nom compté — le groupe repris est celui d'une instruction antérieure, une anaphore qu'aucune lecture n'ouvre —, et un filtre imprimé après la zone (« … card from your hand with a cost equal to or less than … », OP08-098)."}
     },
     {
       "id": "additional",
@@ -191,9 +191,9 @@
     },
     {
       "id": "keyword_effect",
-      "definition": "Le mot-clef d'effet d'une carte, objet d'un verbe (« cannot activate the [Blocker] of any Character with a cost of 5 or less ») : l'effet que le mot-clef nomme, sur les cartes que le groupe désigne.",
+      "definition": "Le mot-clef d'effet d'une carte, objet d'un verbe ou sujet d'un événement (« cannot activate the [Blocker] of any Character with a cost of 5 or less », « your opponent cannot activate [Blocker] », « When a [Trigger] activates ») : l'effet que le mot-clef nomme, sur les cartes que le groupe désigne.",
       "example": {"card": "OP02-061", "text": "the [Blocker] of any Character with a cost of 5 or less"},
-      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "`CardEffect` désigne un effet par sa FENÊTRE (`window`), jamais par un mot-clef d'effet : le champ `CardEffect.keyword` est proposé pour la montée 1.9 (E4/5.1.1)."}
+      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "`CardEffect` désigne un effet par sa FENÊTRE (`window`), jamais par un mot-clef d'effet : le champ `CardEffect.keyword` est proposé pour la montée 1.9 (E4/5.1.1) ; il porte aussi l'objet et le sujet d'un événement (« When your opponent activates [Blocker] », « When a [Trigger] activates », E4/5.1.8)."}
     },
     {
       "id": "recipient_event",
@@ -266,6 +266,60 @@
       "definition": "« None of your X can … » : une interdiction posée sur chacune des cartes d'un groupe, imprimée comme une permission sous la quantité « aucune » (« None of your Characters can be K.O.'d by effects until the start of your next turn »).",
       "example": {"card": "OP04-083", "text": "None of your Characters can be K.O.'d by effects"},
       "unblockedBy": {"kind": "decision", "ref": null, "note": "Deux représentations sans montée : « none of » au lexique comme la quantité `no` (`exactly_n` 0) sous `can` — lecture littérale, qu'un lecteur pressé prendrait pour une permission —, ou le groupe entier (`all`) sous `cannot` — la lecture de la règle, réécrite ; à décider."}
+    },
+    {
+      "id": "restated_replaced_event",
+      "definition": "Un remplacement qui REFORMULE l'événement qu'il remplace (« If your Character … would be K.O.'d, you may give that Character −1000 power during this turn instead of that Character being K.O.'d ») : « instead of … » redit l'événement que `would` a déjà nommé (8.1.3.4).",
+      "example": {"card": "OP05-001", "text": "instead of that Character being K.O.'d"},
+      "unblockedBy": {"kind": "task", "ref": null, "note": "Lisible dans le schéma 1.8 (`Effect.replaces`, la catégorie `replacement`) : le segmenteur ne lit « instead » que s'il ferme la clause ; lire « instead of » suivi de la reprise de l'événement remplacé demande une lecture du segmenteur et de l'assembleur, gardée contre « instead of » qui remplace une instruction (`instead_of_instruction`) ou une règle (`game_result_replacement`)."}
+    },
+    {
+      "id": "both_players_phase",
+      "definition": "Une interdiction posée sur la phase des DEUX joueurs (« all Characters with a cost of 5 or less do not become active in your and your opponent's Refresh Phases ») : 6.2, la phase de Recharge de chacun.",
+      "example": {"card": "OP05-040", "text": "in your and your opponent's Refresh Phases"},
+      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "`PhaseRef.owner` nomme un joueur : deux propriétaires coordonnés n'en sont pas un. « do not » (sans auxiliaire) se lirait comme le prédicat `will_not` de la E4/5.1.7 — un choix de représentation que la montée tranche."}
+    },
+    {
+      "id": "outside_phase_event",
+      "definition": "Un événement borné HORS d'une phase (« When you draw a card outside of your Draw Phase ») : la pioche de 6.3.1 n'ouvre pas la fenêtre, toute autre oui.",
+      "example": {"card": "OP05-053", "text": "draw a card outside of your Draw Phase"},
+      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "`ConditionLeaf` n'a ni phase ni négation de phase : un champ `ConditionLeaf.outside` (un `PhaseRef`) est proposé pour la montée 1.9."}
+    },
+    {
+      "id": "coordinated_actor",
+      "definition": "Deux acteurs coordonnés d'une même instruction (« you and your opponent trash cards from your hands until you each have 5 cards in your hands ») : chaque joueur agit sur ses propres cartes.",
+      "example": {"card": "OP05-058", "text": "you and your opponent trash cards from your hands until you each have 5 cards in your hands"},
+      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "`Instruction.actor` est un sélecteur d'un joueur : « you and your opponent … each » demande un acteur `each_player`, ou deux instructions dont la seconde est recopiée — à décider avec la montée."}
+    },
+    {
+      "id": "alternative_quantity",
+      "definition": "Un groupe compté sous deux quantités en alternative (« If you have 0 or 3 or more DON!! cards on your field ») : l'une OU l'autre est vraie.",
+      "example": {"card": "OP05-060", "text": "0 or 3 or more DON!! cards on your field"},
+      "unblockedBy": {"kind": "decision", "ref": null, "note": "Lisible dans le schéma 1.8 par une `ConditionCompound` `or` de deux feuilles qui recopient le sujet et le groupe, chacune sa quantité ; `ConditionReader` ne coupe pas une quantité en deux, et la recopie est une représentation à décider."}
+    },
+    {
+      "id": "zone_anaphora",
+      "definition": "Un pronom qui reprend une ZONE (« return 20 cards from your trash to your deck and shuffle it ») : « it » est le deck, pas les cartes.",
+      "example": {"card": "OP05-080", "text": "shuffle it"},
+      "unblockedBy": {"kind": "decision", "ref": null, "note": "`refersTo` reprend un nœud identifié, et un `ZoneRef` n'a pas d'identifiant : le pronom se lirait en recopiant la zone d'arrivée de l'instruction d'avant dans `Instruction.zone` — une représentation à décider."}
+    },
+    {
+      "id": "play_cost_reduction",
+      "definition": "Le coût à PAYER pour jouer une carte, réduit (« The cost of playing {Celestial Dragons} type Character cards with a cost of 2 or more from your hand will be reduced by 1 ») : 1.3.9.1 et 6.5.3.1, le paiement, et non la caractéristique de coût de la carte.",
+      "example": {"card": "OP05-097", "text": "The cost of playing {Celestial Dragons} type Character cards with a cost of 2 or more from your hand will be reduced by 1"},
+      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "Un modificateur `cost_decrease` sur les cartes de la main changerait leur caractéristique de coût, que d'autres effets lisent : une réduction du PAIEMENT est proposée pour la montée 1.9."}
+    },
+    {
+      "id": "count_event",
+      "definition": "Un compte qui ATTEINT une valeur, attendu par une fenêtre (« When your number of Life cards becomes 0 ») : l'événement est le changement du compte, pas un état.",
+      "example": {"card": "OP05-098", "text": "When your number of Life cards becomes 0"},
+      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "`ConditionLeaf` n'a pas de compte pour sujet : la feuille qui compare un compte à un nombre (`ConditionLeaf.count`, proposée pour `coordinated_subject`) et l'événement `becomes` sont proposés pour la montée 1.9."}
+    },
+    {
+      "id": "zone_left",
+      "definition": "La zone qu'une carte quitte, objet du verbe (« If this Character would leave the field ») : « leave » sans « from », la forme active de « removed from the field ».",
+      "example": {"card": "OP05-100", "text": "would leave the field"},
+      "unblockedBy": {"kind": "task", "ref": null, "note": "Lisible dans le schéma 1.8 (le verbe `leave`, la zone quittée en `from`, comme « would be removed from the field ») : le lexique n'a pas la forme « leave », et la zone que le verbe régit sans préposition n'est lue nulle part."}
     }
   ]
 }

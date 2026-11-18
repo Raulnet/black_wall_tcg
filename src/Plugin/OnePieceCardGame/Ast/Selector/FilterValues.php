@@ -47,12 +47,26 @@ final readonly class FilterValues
         return [$filters, $last];
     }
 
+    /**
+     * Whether the match may be read as a filter here: a comparable form that prints no number (`with a cost`) is one
+     * only when a comparator and a count follow it (`with a cost equal to or less than the number of …`, E4/5.1.8);
+     * any other match is.
+     */
+    public function admits(FormMatch $match): bool
+    {
+        return !$this->countable($match)
+            || CountValueReader::read($this->stream, $this->stream->nextWord($match->last + 1), $this->grammar, '') !== null;
+    }
+
     /** @return array{list<array<string, mixed>>, int} */
     private function values(FormMatch $match): array
     {
         $id = $match->entry->id;
         if ($match->entry->dictionary === 'card-states') {
             return [[self::filter('state', ['state' => $id])], $match->last];
+        }
+        if ($this->countable($match)) {
+            return $this->counted($match);
         }
         if (\in_array($id, $this->grammar->vocabulary->comparable, true)) {
             return $this->number($match);
@@ -95,6 +109,31 @@ final readonly class FilterValues
         }
 
         return [[self::filter($match->entry->id, $numbers[0] ?? null, $comparator)], $last];
+    }
+
+    /** A comparable filter whose form prints no number: its value can only be a count. */
+    private function countable(FormMatch $match): bool
+    {
+        return \in_array($match->entry->id, $this->grammar->vocabulary->comparable, true)
+            && $this->stream->ofKind($match->first, $match->last, TokenKind::Number) === [];
+    }
+
+    /**
+     * The filter compared to the `Count` that follows its form (`with a cost equal to or less than the number of your
+     * opponent's Life cards`): the comparator printed, the count as value ({@see CountValueReader}); unresolved, with
+     * no value, when no count follows.
+     *
+     * @return array{list<array<string, mixed>>, int}
+     */
+    private function counted(FormMatch $match): array
+    {
+        $id = ($this->holder->id ?? $match->entry->id) . '.count';
+        $read = CountValueReader::read($this->stream, $this->stream->nextWord($match->last + 1), $this->grammar, $id);
+        if ($read === null) {
+            return [[self::filter($match->entry->id, null, resolved: false)], $match->last];
+        }
+
+        return [[self::filter($match->entry->id, $read['value'], $read['comparator'])], $read['last']];
     }
 
     /**

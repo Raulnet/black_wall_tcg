@@ -1,5 +1,5 @@
 {
-    "version": "1.13",
+    "version": "1.14",
     "language": "en",
     "source": {
         "corpus": "Cards/cards.normalized.json",
@@ -1345,7 +1345,7 @@
             "id": "take_extra_turn",
             "forms": [
                 {
-                    "form": "take an extra turn",
+                    "form": "take an extra turn after this one",
                     "cards": [
                         "OP05-119"
                     ]
@@ -2471,6 +2471,14 @@
                     ]
                 },
                 {
+                    "form": "with a cost",
+                    "cards": [
+                        "OP05-102",
+                        "OP08-098",
+                        "OP13-099"
+                    ]
+                },
+                {
                     "form": "with a cost of {n} to {m}",
                     "cards": [
                         "EB03-060",
@@ -2756,6 +2764,12 @@
                         "EB01-012",
                         "EB02-018",
                         "EB04-031"
+                    ]
+                },
+                {
+                    "form": "except",
+                    "cards": [
+                        "OP05-119"
                     ]
                 }
             ]
@@ -3911,6 +3925,28 @@
             ]
         },
         {
+            "dictionary": "values",
+            "id": "more_than",
+            "forms": [
+                {
+                    "form": "more",
+                    "cards": [
+                        "OP05-069",
+                        "OP05-071",
+                        "OP09-066"
+                    ]
+                },
+                {
+                    "form": "than",
+                    "cards": [
+                        "OP05-069",
+                        "OP05-071",
+                        "OP09-066"
+                    ]
+                }
+            ]
+        },
+        {
             "dictionary": "connectors",
             "id": "until",
             "forms": [
@@ -3933,6 +3969,21 @@
         }
     ],
     "ambiguities": [
+        {
+            "form": "than",
+            "relation": "choice",
+            "candidates": [
+                {
+                    "dictionary": "values",
+                    "id": "fewer_than"
+                },
+                {
+                    "dictionary": "values",
+                    "id": "more_than"
+                }
+            ],
+            "resolution": "« than » ferme la comparaison que la forme d'avant a ouverte : après « less », un compte strictement inférieur (fewer_than, OP03-108) ; après « more », strictement supérieur (more_than, OP05-071)."
+        },
         {
             "form": "with a cost of {n} to {m}",
             "relation": "compound",

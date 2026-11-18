@@ -24,7 +24,9 @@ use App\Plugin\OnePieceCardGame\Ast\Selector\SelectorReading;
  *   object of a leaf whose subject is printed, `equal` the `Count` of the same cards on the field of the player `as`
  *   names;
  * - « you have **less** Life cards **than** your opponent » (`values:fewer_than`, E4/5.1.6): the same shape, the count
- *   `or_less` the same cards of the player `than` names, `Count.offset` −1 (« mine ≤ theirs − 1 », strictly fewer).
+ *   `or_less` the same cards of the player `than` names, `Count.offset` −1 (« mine ≤ theirs − 1 », strictly fewer);
+ * - « your opponent has **more** DON!! cards on their field **than** you » (`values:more_than`, E4/5.1.8): `or_more`,
+ *   `Count.offset` +1 (« theirs ≥ mine + 1 », strictly more).
  *
  * The player is the owner of the first group, or of its zone; a group that names no player is not read. No word of a
  * language is written here: the forms are the lexicon's, the identifiers the dictionaries'.
@@ -36,6 +38,7 @@ final readonly class CountComparison
     private const HAS = 'has';
     private const EXACTLY = 'exactly_n';
     private const OR_LESS = 'or_less';
+    private const OR_MORE = 'or_more';
     private const EQUAL = 'equal';
 
     public function __construct(
@@ -81,7 +84,8 @@ final readonly class CountComparison
 
     /**
      * « the same number of X as your opponent » at `$at`, the object of a leaf: X counted `equal` to the same cards of
-     * the player `as` names — or « less X than your opponent », `or_less` with the offset −1 —, and the index after
+     * the player `as` names — or « less X than your opponent », `or_less` with the offset −1, « more X than you »,
+     * `or_more` with +1 —, and the index after
      * it; `null` otherwise.
      *
      * @return array{array<string, mixed>, int}|null
@@ -89,7 +93,8 @@ final readonly class CountComparison
     public function sameNumber(TokenSpan $stream, int $at, string $id, string $section): ?array
     {
         return $this->relative('same_number', self::EQUAL, null, $stream, $at, $id, $section)
-            ?? $this->relative('fewer_than', self::OR_LESS, -1, $stream, $at, $id, $section);
+            ?? $this->relative('fewer_than', self::OR_LESS, -1, $stream, $at, $id, $section)
+            ?? $this->relative('more_than', self::OR_MORE, 1, $stream, $at, $id, $section);
     }
 
     /**

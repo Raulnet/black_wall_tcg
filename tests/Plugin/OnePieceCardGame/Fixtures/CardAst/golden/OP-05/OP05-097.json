@@ -1,0 +1,104 @@
+{
+  "card": "OP05-097",
+  "set": "OP-05",
+  "producedBy": "5.1.8",
+  "covers": [
+    "permanent",
+    "play_cost_reduction"
+  ],
+  "english": {
+    "name": "Mary Geoise",
+    "text": "[Your Turn] The cost of playing {Celestial Dragons} type Character cards with a cost of 2 or more from your hand will be reduced by 1.",
+    "triggerText": null
+  },
+  "artifact": {
+    "schemaVersion": "1.8",
+    "card": "OP05-097",
+    "language": "en",
+    "text": [
+      {
+        "id": "t0",
+        "source": {
+          "text": "[Your Turn] The cost of playing {Celestial Dragons} type Character cards with a cost of 2 or more from your hand will be reduced by 1.",
+          "start": 0,
+          "end": 134
+        },
+        "resolved": false,
+        "category": "permanent",
+        "windows": [],
+        "restrictions": [
+          {
+            "keyword": "your_turn",
+            "value": null,
+            "source": {
+              "text": "[Your Turn]",
+              "start": 0,
+              "end": 11
+            }
+          }
+        ],
+        "effectKeywords": [],
+        "condition": null,
+        "replaces": null,
+        "cost": null,
+        "instructions": [
+          {
+            "id": "t0.i0",
+            "source": {
+              "text": "The cost of playing {Celestial Dragons} type Character cards with a cost of 2 or more from your hand will be reduced by 1",
+              "start": 12,
+              "end": 133
+            },
+            "resolved": false,
+            "_unparsed": [
+              {
+                "text": "The cost of playing {Celestial Dragons} type Character cards with a cost of 2 or more from your hand will be reduced by 1",
+                "start": 12,
+                "end": 133
+              }
+            ],
+            "link": null,
+            "optional": false,
+            "also": false,
+            "condition": null,
+            "actor": null,
+            "verb": null,
+            "predicate": null,
+            "target": null,
+            "recipient": null,
+            "from": null,
+            "to": null,
+            "zone": null,
+            "modifier": null,
+            "grants": [],
+            "state": null,
+            "duration": null,
+            "circumstance": null,
+            "unless": null,
+            "phase": null,
+            "cause": null,
+            "name": null,
+            "choices": []
+          }
+        ],
+        "duration": null,
+        "accordingToRules": false
+      }
+    ],
+    "trigger": [],
+    "diagnostics": [
+      {
+        "code": "unparsed",
+        "section": "text",
+        "node": "t0.i0",
+        "source": {
+          "text": "The cost of playing {Celestial Dragons} type Character cards with a cost of 2 or more from your hand will be reduced by 1",
+          "start": 12,
+          "end": 133
+        },
+        "keyword": null,
+        "symbol": null
+      }
+    ]
+  }
+}

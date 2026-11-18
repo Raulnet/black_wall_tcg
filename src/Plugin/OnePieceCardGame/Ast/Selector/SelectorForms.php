@@ -23,6 +23,9 @@ final class SelectorForms
     /** @var array<string, list<array{LexiconEntry, LexiconForm, string, int}>> entry key => [entry, form, PCRE, printed length] */
     private array $patterns = [];
 
+    /** @var array<string, list<string>> a `values` entry key => its PCREs, read around a group, never as one of its parts */
+    private array $values = [];
+
     /** @var list<string> the `read` suffixes the lexicon lets follow a form of the selector (the possessive) */
     private array $suffixes = [];
 
@@ -44,11 +47,15 @@ final class SelectorForms
     {
         foreach ($table->entries() as $entry) {
             foreach ($table->forms($entry) as $form) {
-                if ($form->characteristic || $entry->dictionary === self::VALUES) {
+                if ($form->characteristic) {
                     continue;
                 }
                 $compiled = LexiconFormPattern::compile($form, $table, $entry);
                 $anchored = '/\G' . substr($compiled, 1, -2) . '/u';
+                if ($entry->dictionary === self::VALUES) {
+                    $this->values[$entry->key()][] = $anchored;
+                    continue;
+                }
                 $printed = \strlen((string) preg_replace('/\{[a-z]+\}/', '', $form->text));
                 $this->patterns[$entry->key()][] = [$entry, $form, $anchored, $printed];
             }
@@ -111,6 +118,26 @@ final class SelectorForms
         }
 
         return $best;
+    }
+
+    /**
+     * The last token of the longest form of the `values` entry `$id` that starts at token `$index`, or null: a value
+     * a reader reads AROUND a group (`the number of`, which opens a `Count`, one-piece E4/5.1.8) — never one of the
+     * group's parts, which {@see self::longest()} only reads.
+     */
+    public function value(TokenStream $stream, int $index, string $id): ?int
+    {
+        $offset = $stream->byteStart($index);
+        $last = null;
+        foreach ($this->values[self::VALUES . ':' . $id] ?? [] as $pattern) {
+            if (preg_match($pattern, $stream->text, $match, 0, $offset) !== 1 || $match[0] === '') {
+                continue;
+            }
+            $end = $stream->tokenEndingAt($offset + \strlen($match[0]));
+            $last = $end !== null && ($last === null || $end > $last) ? $end : $last;
+        }
+
+        return $last;
     }
 
     /**
