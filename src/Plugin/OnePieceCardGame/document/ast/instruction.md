@@ -74,7 +74,12 @@ Le corps (`Clause::body()`) se lit de gauche à droite. À chaque pas, dans cet 
    sinon sa cible, recopié sous l'identifiant de l'instruction comme l'acteur élidé ;
 5. **après `and`, le verbe élidé** — un groupe nominal qu'aucun prédicat ne suit est l'objet du verbe de l'instruction
    précédente (« K.O. up to 1 … **and up to 1 of your opponent's Characters** … ») : une seconde instruction de même
-   verbe, dont la source est le groupe.
+   verbe, dont la source est le groupe. <a id="destination-partagee"></a>**La destination imprimée une fois après le
+   second objet est celle des deux** (`SharedDestination`, E4/5.1.13) : « Place up to 1 of your opponent's Characters …
+   **and** up to 1 Character … at the bottom of the owner's deck » (`EB03-021`), et de même dans un coût (« place this
+   Character and 1 [Kin'emon] … from your trash at the bottom of your deck in any order », `OP10-026`) — `to` recopié
+   dans la première instruction ; une source imprimée après le second objet (« from your trash ») reste la sienne, la
+   première carte étant ailleurs. Un verbe imprimé deux fois garde chaque destination la sienne.
 
 Après une instruction :
 
@@ -221,7 +226,10 @@ cards' base power and this Character's base power become 6000 ») ne se lisent p
   `opponents`, sans `of`, comme « by your opponent's effect ». `by` devant autre chose (« reduced by 1 », « by your opponent ») n'est pas une
   cause et n'est pas lu — le recouvrement que le lexique déclare. « using **your own** effects » est le propriétaire
   `your` (lexique 1.12, une forme de `selector:your`) ; un groupe d'effet qui porte plus que son propriétaire
-  (« effects of Characters without … ») laisse ce surplus dans `_unparsed` ;
+  (« effects of Characters without … ») laisse ce surplus dans `_unparsed` ; **une catégorie imprimée sans déterminant
+  devant le nom de l'effet** (« using **Character** effects », E4/5.1.13) est `card_effect`, la catégorie en `Cause.of`,
+  `owner` à `null`, comme la carte de « using a Character's effect » — seulement une catégorie nue (ni quantité, ni
+  propriétaire, ni filtre) suivie d'un groupe d'effet nu ;
 - **la zone objet** d'un verbe est une zone imprimée sans préposition à la place de la cible (« shuffle your deck »,
   « reveals their hand ») : `zone`, ni `from` ni `to` (3.2.4).
 
@@ -428,7 +436,16 @@ Pirates} type** » (`OP09-017`) est une conjonction de deux feuilles, le sujet e
 l'objet de la sienne — l'objet d'une feuille est UN filtre. **Deux sujets que `either` annonce** (le repli `either`,
 lexique 1.18) : « if **either you or your opponent** has 0 Life cards » (`OP09-118`) est une composée `or` de deux
 feuilles, le prédicat et son objet imprimés une fois après le second sujet et lus pour les deux ; sans `either`, « you
-and your opponent have a total of … » reste `coordinated_subject`.
+and your opponent have a total of … » reste `coordinated_subject`. **Un groupe compté après le connecteur**, le
+sujet et le prédicat élidés (E4/5.1.13) : « if you have 7 or more DON!! cards on your field **and 5 or less cards in
+your hand** » (`OP10-080`) est une conjonction de deux feuilles, le joueur et le prédicat recopiés, chaque groupe compté
+l'objet de la sienne avec sa zone ; `or` de même (« 0 DON!! cards on your field **or 8 or more DON!! cards on your
+field** », `ST10-002`). Seulement quand l'objet de la feuille d'avant est lui-même compté et que le second groupe, avec
+sa quantité, se lit entier jusqu'à la fin de la feuille : deux quantités d'UN groupe (« 0 or 3 or more DON!! cards »,
+`OP05-060`) restent `alternative_quantity`. **Une virgule devant `and`** (E4/5.1.13) joint deux feuilles comme `and`
+seul : « If your Leader has the {Blackbeard Pirates} type**, and** this Character was played on this turn »
+(`OP10-086`) — seulement devant une feuille ENTIÈRE, son sujet et son prédicat imprimés ; aucune lecture élidée n'est
+tentée après une virgule.
 
 **L'événement d'une fenêtre** (`ConditionLeaf.verb`, E4/2.4.1) se lit quand le prédicat ne lit rien d'autre : après
 `is` (ou un auxiliaire et `be`), un participe passé que le sujet **subit** (« this Character is K.O.'d », « would be
@@ -557,6 +574,12 @@ entier ne se lit pas comme un seul événement, `conditionedReplaced()` cherche 
 est UN événement remplacé résolu, au prédicat `would`, et avant lequel le texte est une condition résolue — la
 condition va dans `Effect.condition` (`{effet}.c`), l'événement dans `Effect.replaces` (`{effet}.r`). Deux événements
 joints par `or` (« would be K.O.'d or would be removed », `OP13-046`) ne sont pas une condition et restent non lus.
+**Un événement remplacé imprimé comme ce qu'un joueur a** (E4/5.1.13) : « If **you have** a green Character other than
+[Tashigi] **that would** be removed from the field by your opponent's effect, … instead » (`OP10-032`) se lit « your
+green Character other than [Tashigi] would be removed … » — le groupe, objet de `has`, lu entier jusqu'à la relative
+« that would » (une forme de `would`, lexique 1.19), puis l'événement depuis l'auxiliaire, le propriétaire du groupe
+`your` (celui de « you »). Seulement quand l'en-tête se lit `has` au sujet `you` avec un reste, et que l'événement se
+lit entier ; une relative qui n'est pas un événement remplacé (« that has … ») laisse l'en-tête non lu.
 
 ## La frontière avec l'assembleur
 

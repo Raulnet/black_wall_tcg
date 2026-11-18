@@ -100,6 +100,7 @@ final readonly class ClauseReading
             $read = $this->elidedActor($read, \is_array($previous) ? $previous : null, $at);
             $read = $this->alternative->read($read, $this->span->skipSpace($read->end)) ?? $read;
             $reads[] = $read;
+            $reads = self::sharedDestination($reads);
             $at = $this->span->skipSpace($read->end);
             if ($at >= $this->span->count()) {
                 $series = $series || $closed;
@@ -328,5 +329,25 @@ final readonly class ClauseReading
         $source = $this->span->between((int) $last->node['source']['start'], $remainder['end']);
 
         return [...$reads, $last->withRemainder($remainder, $source, $this->span->count())];
+    }
+
+    /**
+     * The destination printed once after two objects of one verb, recopied into the first ({@see SharedDestination}).
+     *
+     * @param list<ReadImperative> $reads
+     *
+     * @return list<ReadImperative>
+     */
+    private static function sharedDestination(array $reads): array
+    {
+        $last = array_pop($reads);
+        $previous = array_pop($reads);
+        if ($last === null || $previous === null) {
+            return $last === null ? $reads : [...$reads, $last];
+        }
+        $first = SharedDestination::first($previous->node, $last->node);
+
+        return [...$reads, $first === null ? $previous : $previous->with($first, $previous->anaphora, $previous->read),
+            $last];
     }
 }

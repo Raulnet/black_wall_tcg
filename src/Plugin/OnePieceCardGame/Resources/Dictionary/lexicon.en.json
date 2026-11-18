@@ -1,5 +1,5 @@
 {
-    "version": "1.18",
+    "version": "1.19",
     "language": "en",
     "source": {
         "corpus": "Cards/cards.normalized.json",
@@ -1595,6 +1595,12 @@
                         "EB02-030",
                         "EB03-001"
                     ]
+                },
+                {
+                    "form": "that would",
+                    "cards": [
+                        "OP10-032"
+                    ]
                 }
             ]
         },
@@ -2499,6 +2505,12 @@
                         "EB01-029",
                         "OP08-096",
                         "OP09-098"
+                    ]
+                },
+                {
+                    "form": "with a cost {n}",
+                    "cards": [
+                        "OP10-079"
                     ]
                 },
                 {
@@ -4261,9 +4273,14 @@
                     "dictionary": "predicates",
                     "id": "is",
                     "form": "that is"
+                },
+                {
+                    "dictionary": "predicates",
+                    "id": "would",
+                    "form": "that would"
                 }
             ],
-            "resolution": "« that » suivi d'un groupe nominal est le démonstratif (« that card », « that Character ») ; suivi d'un prédicat, c'est le pronom d'une proposition relative (« a [Blocker] Character that has 2000 or less power », OP01-120), dont le prédicat porte la forme : la relative est la source du filtre qu'elle écrit."
+            "resolution": "« that » suivi d'un groupe nominal est le démonstratif (« that card », « that Character ») ; suivi d'un prédicat, c'est le pronom d'une proposition relative (« a [Blocker] Character that has 2000 or less power », OP01-120), dont le prédicat porte la forme : la relative est la source du filtre qu'elle écrit. « that would » ouvre l'événement qu'un remplacement remplace, imprimé comme une relative sur ce qu'un joueur a (« If you have a green Character other than [Tashigi] that would be removed from the field … », OP10-032)."
         },
         {
             "form": "in",

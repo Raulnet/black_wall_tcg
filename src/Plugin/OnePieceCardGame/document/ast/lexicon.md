@@ -179,7 +179,7 @@ liste exacte.
 
 | forme | entrée | ce qui la recouvre | ce qui tranche |
 |---|---|---|---|
-| `that` | `selector:demonstrative` | `that has`, `that is` (`predicates`) | suivi d'un prédicat, le pronom d'une relative (« a [Blocker] Character that has 2000 or less power », OP01-120) ; suivi d'un nom, le démonstratif |
+| `that` | `selector:demonstrative` | `that has`, `that is`, `that would` (`predicates`) | suivi d'un prédicat, le pronom d'une relative (« a [Blocker] Character that has 2000 or less power », OP01-120 ; « … that would be removed », l'événement remplacé de ce qu'un joueur a, OP10-032, lexique 1.19) ; suivi d'un nom, le démonstratif |
 | `in` | `zones:location` | `in battle`, `in battle by` (`causes:battle`) | devant une zone, le lieu ; « in battle », la cause (OP02-100) et son auteur (OP01-024) |
 | `by` | `causes:card_effect` | hors de l'entrée : « reduced by 1 » (OP02-025, OP05-097), « by your opponent » sans effet (EB05-061, OP15-098) | la cause n'est lue que devant un sélecteur d'effet |
 | `the` | `selector:definite` | `the number of`, `the total of` (`values:count`) | devant un groupe nominal, le défini ; « the number of », un compte |
@@ -221,6 +221,12 @@ possessif, et en tête du trou de `set_value`. Les entrées qui en portent : `po
 **`values:card_name`** a les formes « with a different card name » et son pluriel : le compte de noms distincts
 (`Count.distinct`, 2.1) ; **`values:additional`** a aussi la forme « additional » seule, devant un groupe qu'une
 instruction prolonge ([recouvrements](#recouvrements)).
+
+Une forme peut être la **coquille d'une face anglaise**, quand l'autre face de la même carte dit le sens sans
+ambiguïté : « K.O. up to 1 of your opponent's Characters **with a cost 5 or less** » (`OP10-079`, la face française
+« ayant un coût de 5 ou moins ») est la forme `with a cost {n}` de `selector:cost` (lexique 1.19,
+[ADR 0239](../../../../../docs/adr/0239-le-lexique-du-compilateur-one-piece-1-19-une-coquille-une-relative-et-deux-familles.md)),
+avec sa seule carte ; la forme dit ce que la carte imprime, elle ne corrige rien.
 
 ## Ce qui se lit sans forme propre
 

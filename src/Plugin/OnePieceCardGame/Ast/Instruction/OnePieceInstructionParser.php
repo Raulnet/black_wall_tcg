@@ -42,6 +42,14 @@ final class OnePieceInstructionParser
     private const EXACTLY = 'exactly_n';
     /** The `predicates.json` predicate of a replaced event (8.1.3.4: « would »). */
     private const WOULD = 'would';
+    /**
+     * A replaced event printed as what a player has (E4/5.1.13): the predicate `has`, its subject `self_player`, the
+     * owner `indefinite` of the group it has, which becomes `your`.
+     */
+    private const HAS = 'has';
+    private const YOU = 'self_player';
+    private const INDEFINITE = 'indefinite';
+    private const YOURS = 'your';
 
     /** @var array<string, InstructionVocabulary> */
     private array $vocabularies = [];
@@ -171,7 +179,77 @@ final class OnePieceInstructionParser
         [$reads] = $this->reading($body, $single)->instructions(null, false);
         $parsed = $this->finish($reads, [], null, null, $single);
         $node = $parsed->instructions[0] ?? InstructionNode::unreadable($id, $span->source($at, $span->count()), null, false);
-        return self::renamed($node, $single->id(0), $id);
+        $node = self::renamed($node, $single->id(0), $id);
+
+        return $node['resolved'] === true ? $node : ($this->hadReplaced($span, $node, $id, $context) ?? $node);
+    }
+
+    /**
+     * **A replaced event printed as what a player HAS** (E4/5.1.13, 8.1.3.4): « If **you have** a green Character
+     * other than [Tashigi] **that would** be removed from the field by your opponent's effect » — the event of one of
+     * your cards, its group the object of `has` and the replaced event the relative that follows it. Read as « your
+     * green Character other than [Tashigi] would be removed … »: the group, then the event from its auxiliary `would`
+     * on, the group's owner the player's (`your` for `you`). Only when the reading of the header is `has` with the
+     * subject `you` and text left, the group read whole up to a form of `would` that ends the relative, and the event
+     * read whole; `null` otherwise.
+     *
+     * @param array<string, mixed> $node the header read as printed
+     *
+     * @return array<string, mixed>|null
+     */
+    private function hadReplaced(TokenSpan $span, array $node, string $id, InstructionContext $context): ?array
+    {
+        $left = $node['_unparsed'][0]['start'] ?? null;
+        $at = \is_int($left) ? $span->indexOf($left) : null;
+        if ($at === null || $node['predicate'] !== self::HAS || ($node['target']['categories'] ?? null) !== [self::YOU]) {
+            return null;
+        }
+        $relative = $this->relative($span, $at, $context);
+        $end = $relative === null ? null : $span->trimEnd($at, $relative[0]);
+        $group = $end === null ? null
+            : $this->selectors->parse($span->slice($at, $end), $id, 'target', $context->section, $context->language);
+        if ($group === null || !$group->isFullyResolved() || $group->consumed !== $end - $at) {
+            return null;
+        }
+        $tokens = [...$span->slice($at, $end), ...$span->slice($relative[1] - 1, $span->count())];
+        $replaced = $this->replaced($tokens, $id, $context);
+        $target = $replaced['target'] ?? null;
+        if ($replaced['resolved'] !== true || $replaced['predicate'] !== self::WOULD || !\is_array($target)
+            || $target['source']['start'] !== $left || ($target['owner'] ?? null) !== self::INDEFINITE) {
+            return null;
+        }
+        $replaced['target'] = [...$target, 'owner' => self::YOURS];
+
+        return $replaced;
+    }
+
+    /**
+     * The first form of `would` after `$at` that a relative prints (« that would »): the index where it opens and the
+     * index of its auxiliary — the last index inside the form where a form of `would` ending at the same place opens,
+     * preceded by a space. `null` when no such form follows `$at`.
+     *
+     * @return array{int, int}|null
+     */
+    private function relative(TokenSpan $span, int $at, InstructionContext $context): ?array
+    {
+        $vocabulary = $this->vocabulary($context->language);
+        for ($k = $at + 1; $k < $span->count(); ++$k) {
+            $form = $vocabulary->match('predicate', $span, $k);
+            if ($form === null || $form[1] !== self::WOULD) {
+                continue;
+            }
+            for ($inner = $k + 1; $inner < $form[0]; ++$inner) {
+                $same = $vocabulary->match('predicate', $span, $inner);
+                if ($same !== null && $same[0] === $form[0] && $same[1] === self::WOULD
+                    && $span->skipSpace($inner - 1) === $inner) {
+                    return [$k, $inner];
+                }
+            }
+
+            return null;
+        }
+
+        return null;
     }
 
     /**

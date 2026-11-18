@@ -1,0 +1,333 @@
+{
+  "card": "OP10-026",
+  "set": "OP-10",
+  "producedBy": "5.1.13",
+  "covers": [
+    "activated",
+    "cost",
+    "shared_destination"
+  ],
+  "english": {
+    "name": "Kin'emon",
+    "text": "[Activate: Main] You may place this Character and 1 [Kin'emon] with 0 power from your trash at the bottom of your deck in any order: Play up to 1 [Kin'emon] with a cost of 6 from your hand.",
+    "triggerText": null
+  },
+  "artifact": {
+    "schemaVersion": "1.8",
+    "card": "OP10-026",
+    "language": "en",
+    "text": [
+      {
+        "id": "t0",
+        "source": {
+          "text": "[Activate: Main] You may place this Character and 1 [Kin'emon] with 0 power from your trash at the bottom of your deck in any order: Play up to 1 [Kin'emon] with a cost of 6 from your hand.",
+          "start": 0,
+          "end": 189
+        },
+        "resolved": true,
+        "category": "activated",
+        "windows": [
+          {
+            "keyword": "activate_main",
+            "source": {
+              "text": "[Activate: Main]",
+              "start": 0,
+              "end": 16
+            }
+          }
+        ],
+        "restrictions": [],
+        "effectKeywords": [],
+        "condition": null,
+        "replaces": null,
+        "cost": {
+          "id": "t0.k",
+          "source": {
+            "text": "You may place this Character and 1 [Kin'emon] with 0 power from your trash at the bottom of your deck in any order",
+            "start": 17,
+            "end": 131
+          },
+          "resolved": true,
+          "optional": true,
+          "actions": [
+            {
+              "instruction": {
+                "id": "t0.k.i0",
+                "source": {
+                  "text": "place this Character",
+                  "start": 25,
+                  "end": 45
+                },
+                "resolved": true,
+                "link": null,
+                "optional": false,
+                "also": false,
+                "condition": null,
+                "actor": null,
+                "verb": "place",
+                "predicate": null,
+                "target": {
+                  "id": "t0.k.i0.target",
+                  "source": {
+                    "text": "this Character",
+                    "start": 31,
+                    "end": 45
+                  },
+                  "resolved": true,
+                  "quantity": null,
+                  "owner": "this",
+                  "categories": [
+                    "character"
+                  ],
+                  "filters": [],
+                  "zone": null,
+                  "refersTo": null
+                },
+                "recipient": null,
+                "from": null,
+                "to": {
+                  "zone": "deck_zone",
+                  "owner": "your",
+                  "position": "bottom",
+                  "order": "any_order",
+                  "source": {
+                    "text": "at the bottom of your deck in any order",
+                    "start": 92,
+                    "end": 131
+                  }
+                },
+                "zone": null,
+                "modifier": null,
+                "grants": [],
+                "state": null,
+                "duration": null,
+                "circumstance": null,
+                "unless": null,
+                "phase": null,
+                "cause": null,
+                "name": null,
+                "choices": []
+              }
+            },
+            {
+              "instruction": {
+                "id": "t0.k.i1",
+                "source": {
+                  "text": "1 [Kin'emon] with 0 power from your trash at the bottom of your deck in any order",
+                  "start": 50,
+                  "end": 131
+                },
+                "resolved": true,
+                "link": "and",
+                "optional": false,
+                "also": false,
+                "condition": null,
+                "actor": null,
+                "verb": "place",
+                "predicate": null,
+                "target": {
+                  "id": "t0.k.i1.target",
+                  "source": {
+                    "text": "1 [Kin'emon] with 0 power",
+                    "start": 50,
+                    "end": 75
+                  },
+                  "resolved": true,
+                  "quantity": {
+                    "quantity": "exactly_n",
+                    "value": 1,
+                    "comparator": null,
+                    "implicit": false,
+                    "source": {
+                      "text": "1",
+                      "start": 50,
+                      "end": 51
+                    }
+                  },
+                  "owner": null,
+                  "categories": [],
+                  "filters": [
+                    {
+                      "filter": "name",
+                      "comparator": null,
+                      "value": {
+                        "reference": "name",
+                        "text": "Kin'emon",
+                        "target": {
+                          "cards": 10,
+                          "example": "OP01-040"
+                        }
+                      },
+                      "valueMax": null,
+                      "negated": false,
+                      "resolved": true,
+                      "source": {
+                        "text": "[Kin'emon]",
+                        "start": 52,
+                        "end": 62
+                      }
+                    },
+                    {
+                      "filter": "power",
+                      "comparator": "equal",
+                      "value": 0,
+                      "valueMax": null,
+                      "negated": false,
+                      "resolved": true,
+                      "source": {
+                        "text": "with 0 power",
+                        "start": 63,
+                        "end": 75
+                      }
+                    }
+                  ],
+                  "zone": null,
+                  "refersTo": null
+                },
+                "recipient": null,
+                "from": {
+                  "zone": "trash_zone",
+                  "owner": "your",
+                  "position": null,
+                  "order": null,
+                  "source": {
+                    "text": "from your trash",
+                    "start": 76,
+                    "end": 91
+                  }
+                },
+                "to": {
+                  "zone": "deck_zone",
+                  "owner": "your",
+                  "position": "bottom",
+                  "order": "any_order",
+                  "source": {
+                    "text": "at the bottom of your deck in any order",
+                    "start": 92,
+                    "end": 131
+                  }
+                },
+                "zone": null,
+                "modifier": null,
+                "grants": [],
+                "state": null,
+                "duration": null,
+                "circumstance": null,
+                "unless": null,
+                "phase": null,
+                "cause": null,
+                "name": null,
+                "choices": []
+              }
+            }
+          ]
+        },
+        "instructions": [
+          {
+            "id": "t0.i0",
+            "source": {
+              "text": "Play up to 1 [Kin'emon] with a cost of 6 from your hand",
+              "start": 133,
+              "end": 188
+            },
+            "resolved": true,
+            "link": null,
+            "optional": false,
+            "also": false,
+            "condition": null,
+            "actor": null,
+            "verb": "play",
+            "predicate": null,
+            "target": {
+              "id": "t0.i0.target",
+              "source": {
+                "text": "up to 1 [Kin'emon] with a cost of 6",
+                "start": 138,
+                "end": 173
+              },
+              "resolved": true,
+              "quantity": {
+                "quantity": "up_to_n",
+                "value": 1,
+                "comparator": null,
+                "implicit": false,
+                "source": {
+                  "text": "up to 1",
+                  "start": 138,
+                  "end": 145
+                }
+              },
+              "owner": null,
+              "categories": [],
+              "filters": [
+                {
+                  "filter": "name",
+                  "comparator": null,
+                  "value": {
+                    "reference": "name",
+                    "text": "Kin'emon",
+                    "target": {
+                      "cards": 10,
+                      "example": "OP01-040"
+                    }
+                  },
+                  "valueMax": null,
+                  "negated": false,
+                  "resolved": true,
+                  "source": {
+                    "text": "[Kin'emon]",
+                    "start": 146,
+                    "end": 156
+                  }
+                },
+                {
+                  "filter": "cost",
+                  "comparator": "equal",
+                  "value": 6,
+                  "valueMax": null,
+                  "negated": false,
+                  "resolved": true,
+                  "source": {
+                    "text": "with a cost of 6",
+                    "start": 157,
+                    "end": 173
+                  }
+                }
+              ],
+              "zone": null,
+              "refersTo": null
+            },
+            "recipient": null,
+            "from": {
+              "zone": "hand_zone",
+              "owner": "your",
+              "position": null,
+              "order": null,
+              "source": {
+                "text": "from your hand",
+                "start": 174,
+                "end": 188
+              }
+            },
+            "to": null,
+            "zone": null,
+            "modifier": null,
+            "grants": [],
+            "state": null,
+            "duration": null,
+            "circumstance": null,
+            "unless": null,
+            "phase": null,
+            "cause": null,
+            "name": null,
+            "choices": []
+          }
+        ],
+        "duration": null,
+        "accordingToRules": false
+      }
+    ],
+    "trigger": [],
+    "diagnostics": []
+  }
+}

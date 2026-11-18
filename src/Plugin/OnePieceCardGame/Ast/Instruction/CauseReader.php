@@ -62,6 +62,11 @@ final readonly class CauseReader
         if ($cause === self::CARD_EFFECT && $selected && self::isCardsEffect($group)) {
             return $this->cardsEffect($stream, $at, $groupAt, $group);
         }
+        $categories = $cause === self::CARD_EFFECT && $selected && self::isBareCategory($group)
+            ? $this->categoryEffects($stream, [$at, $groupAt], $group, $id, $section) : null;
+        if ($categories !== null) {
+            return $categories;
+        }
         if ($cause === self::CARD_EFFECT) {
             return $selected && self::isEffect($group) ? $this->effect($stream, $at, $groupAt, $group) : null;
         }
@@ -117,6 +122,59 @@ final readonly class CauseReader
         $node = [...self::node(self::CARD_EFFECT, null, null, $stream->source($at, $last)), 'of' => $of];
 
         return [$node, $last, $of['resolved'] === true && $group->anaphora === null ? [] : [$effect['source']]];
+    }
+
+    /**
+     * A `card_effect` cause whose effects are those of a CATEGORY of cards, printed before the effect noun with no
+     * determiner (E4/5.1.13, 10.2.1.3): « you cannot set DON!! cards as active **using Character effects** » — the
+     * category is `Cause.of`, as the card of « using a Character's effect » is, the owner of the effect `null`. Only a
+     * bare category (no quantity, owner, filter nor zone) directly followed by a bare group of the category `effect`;
+     * `null` otherwise.
+     *
+     * @param array{int, int} $at the index where the cause opens, and where its group does
+     *
+     * @return array{array<string, mixed>, int, list<array{text: string, start: int, end: int}>}|null
+     */
+    private function categoryEffects(
+        TokenSpan $stream,
+        array $at,
+        ParsedSelector $group,
+        string $id,
+        string $section,
+    ): ?array {
+        [$at, $groupAt] = $at;
+        $after = $stream->skipSpace($groupAt + $group->consumed);
+        $effect = $this->selectors->parse(
+            $stream->slice($after, $stream->count()),
+            $id,
+            'cause',
+            $section,
+            $this->language,
+        );
+        $node = (array) $effect->node;
+        if ($effect->node === null || $effect->reading !== SelectorReading::Selection || !self::isEffect($effect)
+            || !$effect->isFullyResolved() || $effect->anaphora !== null || $effect->zone !== null
+            || ($node['owner'] ?? null) !== null || ($node['quantity'] ?? null) !== null
+            || ($node['filters'] ?? []) !== []) {
+            return null;
+        }
+        $last = $after + $effect->consumed;
+
+        return [[...self::node(self::CARD_EFFECT, null, null, $stream->source($at, $last)), 'of' => $group->node],
+            $last, []];
+    }
+
+    /**
+     * Whether the group is a category and nothing else, read whole (`Character`): no quantity, owner, filter, zone or
+     * anaphora — the category `effect` excluded, which is the effect itself.
+     */
+    private static function isBareCategory(ParsedSelector $group): bool
+    {
+        $node = (array) $group->node;
+
+        return $group->isFullyResolved() && $group->anaphora === null && !self::isEffect($group)
+            && ($node['categories'] ?? []) !== [] && ($node['quantity'] ?? null) === null
+            && ($node['owner'] ?? null) === null && ($node['filters'] ?? []) === [];
     }
 
     /**

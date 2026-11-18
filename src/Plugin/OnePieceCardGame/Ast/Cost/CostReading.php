@@ -9,6 +9,7 @@ use App\Plugin\OnePieceCardGame\Ast\Instruction\ImperativeReader;
 use App\Plugin\OnePieceCardGame\Ast\Instruction\InstructionNode;
 use App\Plugin\OnePieceCardGame\Ast\Instruction\InstructionVocabulary;
 use App\Plugin\OnePieceCardGame\Ast\Instruction\ReadImperative;
+use App\Plugin\OnePieceCardGame\Ast\Instruction\SharedDestination;
 use App\Plugin\OnePieceCardGame\Ast\Instruction\TokenSpan;
 use App\Plugin\OnePieceCardGame\Ast\Lexing\TokenKind;
 use App\Plugin\OnePieceCardGame\Ast\Selector\AnaphoraKind;
@@ -49,6 +50,13 @@ final readonly class CostReading
                 ++$index;
             } else {
                 $read = $this->imperative($index, \count($nodes), $link, $verb);
+                // The destination printed once after two objects of one verb is where both go (E4/5.1.13).
+                $previous = array_pop($nodes);
+                if ($previous !== null) {
+                    $first = isset($previous['instruction'])
+                        ? SharedDestination::first($previous['instruction'], $read->node) : null;
+                    $nodes[] = $first === null ? $previous : ['instruction' => $first];
+                }
                 $nodes[] = ['instruction' => $read->node];
                 $anaphora += $read->anaphora;
                 $verb = $read->node['verb'];

@@ -1,5 +1,5 @@
 {
-  "version": "1.10",
+  "version": "1.11",
   "states": [
     {"id": "no_text", "definition": "L'artefact ne porte aucun effet et aucun reste : rien à compiler."},
     {"id": "treated", "definition": "Tous ses effets sont résolus et aucun reste : traitée, pas vérifiée — la colonne `golden` dit si quelqu'un l'a relue."},
@@ -374,6 +374,18 @@
       "definition": "Une alternative entre des mots-clefs donnés (« this Character gains [Double Attack], [Banish] or [Blocker] until the end of your opponent's next turn ») : la carte en gagne UN, au choix du joueur, jamais tous.",
       "example": {"card": "OP09-084", "text": "[Double Attack], [Banish] or [Blocker]"},
       "unblockedBy": {"kind": "decision", "ref": null, "note": "`Instruction.grants` liste ce qui est donné, tout entier : lu là, la liste serait résolue et fausse, et elle ne l'est plus (E4/5.1.12). Lisible dans le schéma 1.8 par une alternative d'instructions (`choices`, lien `or`, ⚖️ E4-16), une par mot-clef, la cible et la durée recopiées — une représentation à décider."}
+    },
+    {
+      "id": "characteristic_total",
+      "definition": "La SOMME d'une caractéristique sur les cartes d'un groupe, comparée à un nombre (« If the total cost of your Characters is 5 or more ») : un seul nombre, additionné sur toutes les cartes, pas un compte de cartes.",
+      "example": {"card": "OP10-022", "text": "If the total cost of your Characters is 5 or more"},
+      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "`Count` compte des cartes (`counted`, `divisor`, `multiplier`) ; la somme d'une caractéristique sur un groupe n'a pas de champ. `SelectionTotal` (1.8) additionne une caractéristique sur la SÉLECTION d'une instruction, pas sur un groupe qu'une condition compare : la montée 1.9 propose `Count.sum` (la caractéristique additionnée, un filtre comparable de `selector.json`)."}
+    },
+    {
+      "id": "once_per_turn_protection",
+      "definition": "Une interdiction posée sur une carte qui ne vaut qu'UNE FOIS PAR TOUR, imprimée en toutes lettres dans un effet permanent (« Once per turn, this Character cannot be K.O.'d by your opponent's effects ») : la première fois du tour seulement.",
+      "example": {"card": "OP10-118", "text": "Once per turn, this Character cannot be K.O.'d by your opponent's effects"},
+      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "La restriction `once_per_turn` (10.2.13) borne un effet « activé et résolu » (10.2.13.1), ce qu'un effet permanent n'est pas : la poser sur l'effet dirait une règle que le règlement n'écrit pas pour lui. La montée 1.9 propose `Instruction.limit` (`once_per_turn`) : l'interdiction ne vaut que pour le premier événement du tour qu'elle empêche — à confirmer par Raulnet (Q1 de la fiche E4/5.1.13)."}
     }
   ]
 }

@@ -85,14 +85,19 @@ final readonly class ConditionReader
             $anaphora += $leaf[2];
             $at = $stream->skipSpace($leaf[1]);
             $joined = $this->vocabulary->match('and', $stream, $at) ?? $this->vocabulary->match('or', $stream, $at);
+            $comma = $joined === null ? $this->commaAnd($stream, $at) : null;
+            $joined ??= $comma;
             $next = $joined === null ? 0 : $stream->skipSpace($joined[0]);
             [$operand, $previous] = ["{$id}.c" . \count($leaves), $leaves[\count($leaves) - 1]];
+            $full = $joined === null ? null
+                : self::predicatedOnly($this->leaf($stream, $next, $operand, $section, false));
             $leaf = $joined === null || ($operator !== null && $operator !== $joined[1]) ? null
-                : self::predicatedOnly($this->leaf($stream, $next, $operand, $section, false))
+                : ($comma !== null ? $full : $full
                 ?? $this->elided($stream, $next, $previous, $operand, $section)
                 ?? $this->objectElided($stream, $next, $previous, $operand, $section)
                 ?? $this->filterElided($stream, $next, $previous, $operand, $section)
-                ?? $this->eventElided($stream, $next, $previous, $operand, $section);
+                ?? $this->countElided($stream, $next, $previous, $operand, $section)
+                ?? $this->eventElided($stream, $next, $previous, $operand, $section));
             $leaf = $leaf !== null && ($leaf[0]['predicate'] ?? $leaf[0]['verb']) !== null ? $leaf : null;
             $leaves = $leaf === null ? $leaves : self::sharedZone($leaves, $leaf[0]);
             $operator = $leaf === null ? $operator : $joined[1] ?? null;
@@ -524,6 +529,56 @@ final readonly class ConditionReader
         $node = ['id' => $id, 'source' => $stream->source($at, $end), 'resolved' => $subject['resolved'] === true,
             'subject' => ParsedSelector::ordered($subject), 'predicate' => $previous['predicate'], 'verb' => null,
             'negated' => $previous['negated'], 'object' => $parsed->filters[0], ...self::NO_COMPLEMENTS];
+
+        return [self::ordered($node), $end, []];
+    }
+
+    /**
+     * **A comma before the connector `and`** (E4/5.1.13): « If your Leader has the {Blackbeard Pirates} type**, and**
+     * this Character was played on this turn » — the comma and `and` join two leaves as `and` alone does. Only a WHOLE
+     * leaf may follow (its own subject and its predicate or event, {@see self::read()}): no elided reading is tried
+     * after a comma. The index after `and` and the connector; `null` when no comma followed by `and` opens at `$at`.
+     *
+     * @return array{int, string}|null
+     */
+    private function commaAnd(TokenSpan $stream, int $at): ?array
+    {
+        if (($stream->tokens[$at] ?? null)?->kind !== TokenKind::Comma) {
+            return null;
+        }
+
+        return $this->vocabulary->match('and', $stream, $stream->skipSpace($at + 1));
+    }
+
+    /**
+     * A leaf whose subject AND predicate are elided after the connector, its object a COUNTED group (E4/5.1.13): « if
+     * you have 7 or more DON!! cards on your field **and 5 or less cards in your hand** », « 0 DON!! cards on your field
+     * **or 8 or more DON!! cards on your field** » — a group with its quantity, read whole up to the end of the leaf,
+     * when the previous leaf's object is itself a counted group; its subject and predicate recopied, the compound the
+     * connector's. A zone where the group is (`in your hand`) stays its own. Two quantities of ONE group (« 0 or 3 or
+     * more DON!! cards ») print no group after the connector, and are not read here. `null` otherwise.
+     *
+     * @param array<string, mixed> $previous
+     *
+     * @return array{array<string, mixed>, int, array<string, AnaphoraKind>}|null
+     */
+    private function countElided(TokenSpan $stream, int $at, array $previous, string $id, string $section): ?array
+    {
+        $subject = $previous['subject'] ?? null;
+        $object = $previous['object'] ?? null;
+        $parsed = $this->selector($stream, $at, $id, 'object', $section);
+        $end = $at + $parsed->consumed;
+        if (!\is_array($subject) || ($previous['predicate'] ?? null) === null || !\is_array($object)
+            || !isset($object['id']) || ($object['quantity'] ?? null) === null || !self::isGroup($parsed)
+            || ($parsed->node['quantity'] ?? null) === null || !$parsed->isFullyResolved()
+            || $parsed->anaphora !== null || ($parsed->zone !== null && $parsed->direction !== 'location')
+            || !$this->closes($stream, $end)) {
+            return null;
+        }
+        $subject['id'] = "{$id}.subject";
+        $node = ['id' => $id, 'source' => $stream->source($at, $end), 'resolved' => $subject['resolved'] === true,
+            'subject' => ParsedSelector::ordered($subject), 'predicate' => $previous['predicate'], 'verb' => null,
+            'negated' => $previous['negated'], 'object' => $parsed->node, ...self::NO_COMPLEMENTS];
 
         return [self::ordered($node), $end, []];
     }
