@@ -1,0 +1,103 @@
+{
+  "card": "EB05-043",
+  "set": "EB-05",
+  "producedBy": "5.1.22",
+  "covers": [
+    "alternative_verb",
+    "on_ko"
+  ],
+  "english": {
+    "name": "Perona",
+    "text": "[On K.O.] K.O. or rest up to 1 of your opponent's Characters with a cost of 6 or less.",
+    "triggerText": null
+  },
+  "artifact": {
+    "schemaVersion": "1.8",
+    "card": "EB05-043",
+    "language": "en",
+    "text": [
+      {
+        "id": "t0",
+        "source": {
+          "text": "[On K.O.] K.O. or rest up to 1 of your opponent's Characters with a cost of 6 or less.",
+          "start": 0,
+          "end": 86
+        },
+        "resolved": false,
+        "category": "automatic",
+        "windows": [
+          {
+            "keyword": "on_ko",
+            "source": {
+              "text": "[On K.O.]",
+              "start": 0,
+              "end": 9
+            }
+          }
+        ],
+        "restrictions": [],
+        "effectKeywords": [],
+        "condition": null,
+        "replaces": null,
+        "cost": null,
+        "instructions": [
+          {
+            "id": "t0.i0",
+            "source": {
+              "text": "K.O. or rest up to 1 of your opponent's Characters with a cost of 6 or less",
+              "start": 10,
+              "end": 85
+            },
+            "resolved": false,
+            "_unparsed": [
+              {
+                "text": "or rest up to 1 of your opponent's Characters with a cost of 6 or less",
+                "start": 15,
+                "end": 85
+              }
+            ],
+            "link": null,
+            "optional": false,
+            "also": false,
+            "condition": null,
+            "actor": null,
+            "verb": "ko",
+            "predicate": null,
+            "target": null,
+            "recipient": null,
+            "from": null,
+            "to": null,
+            "zone": null,
+            "modifier": null,
+            "grants": [],
+            "state": null,
+            "duration": null,
+            "circumstance": null,
+            "unless": null,
+            "phase": null,
+            "cause": null,
+            "name": null,
+            "choices": []
+          }
+        ],
+        "duration": null,
+        "accordingToRules": false
+      }
+    ],
+    "trigger": [],
+    "diagnostics": [
+      {
+        "code": "unparsed",
+        "section": "text",
+        "node": "t0.i0",
+        "source": {
+          "text": "or rest up to 1 of your opponent's Characters with a cost of 6 or less",
+          "start": 15,
+          "end": 85
+        },
+        "keyword": null,
+        "symbol": null
+      }
+    ]
+  }
+}

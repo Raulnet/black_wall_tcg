@@ -1,5 +1,5 @@
 {
-  "version": "1.19",
+  "version": "1.20",
   "states": [
     {"id": "no_text", "definition": "L'artefact ne porte aucun effet et aucun reste : rien à compiler."},
     {"id": "treated", "definition": "Tous ses effets sont résolus et aucun reste : traitée, pas vérifiée — la colonne `golden` dit si quelqu'un l'a relue."},
@@ -202,12 +202,6 @@
       "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "`ConditionLeaf` n'a pas de destinataire : avec le prédicat `is`, le sujet subit le verbe, et le sujet de `give_don` subi est la carte DON!! donnée, pas celle qui la reçoit. Le champ `ConditionLeaf.recipient` est proposé pour la montée 1.9 (E4/5.1.1)."}
     },
     {
-      "id": "battle_ko_event",
-      "definition": "« battles and K.O.'s » : l'événement d'une carte qui combat et met K.O. une carte adverse (« When this Character battles and K.O.'s your opponent's Character »).",
-      "example": {"card": "OP02-094", "text": "battles and K.O.'s your opponent's Character"},
-      "unblockedBy": {"kind": "decision", "ref": null, "note": "Une question pour Raulnet (E4/5.1.1) : un seul événement, le K.O. que le combat de la carte cause (7.1.4.1.2), ou deux événements coordonnés — combattre, et mettre K.O. — qu'un K.O. par effet pendant ce combat satisferait aussi."}
-    },
-    {
       "id": "coordinated_groups",
       "definition": "Deux groupes DIFFÉRENTS coordonnés par « and », sujets d'un même prédicat (« your [Edward.Newgate] and all your Characters with a type including \"Whitebeard Pirates\" gain +2000 power ») : chacun le subit.",
       "example": {"card": "OP02-024", "text": "your [Edward.Newgate] and all your Characters with a type including \"Whitebeard Pirates\" gain +2000 power"},
@@ -217,7 +211,7 @@
       "id": "damage_event",
       "definition": "Un événement de dégâts infligés à la Vie de l'adversaire (« When this Character's attack deals damage to your opponent's Life », « When you deal damage to your opponent's Life ») : 4.6.1, et 10.1.2.1 pour les dégâts qu'une attaque inflige à la Vie d'un Leader.",
       "example": {"card": "OP03-041", "text": "deals damage to your opponent's Life"},
-      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "`deal_damage` a un DESTINATAIRE (`Instruction.recipient`, « deal 1 damage to your opponent », EB03-055), et `ConditionLeaf` n'en a pas — le champ `ConditionLeaf.recipient` que la famille `recipient_event` attend ; et l'attaque, auteur des dégâts (« this Character's attack »), est une cause que le dictionnaire `causes` ne nomme pas."}
+      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "`deal_damage` a un DESTINATAIRE (`Instruction.recipient`, « deal 1 damage to your opponent », EB03-055), et `ConditionLeaf` n'en a pas — le champ `ConditionLeaf.recipient` que la famille `recipient_event` attend. Sans précision imprimée, « you deal damage » et « you take damage » couvrent tout dégât (ADR 0266) : l'événement se lit sans cause ; seule « this Character's attack » imprime le sujet de l'attaque, qui est un fait d'attaque et non une cause du dictionnaire `causes`."}
     },
     {
       "id": "game_result_replacement",
@@ -527,6 +521,45 @@
       "definition": "Un nom de carte imprimé entre ACCOLADES, la marque d'un type, sur la face anglaise (« If your Leader is {Sugar} ») : aucun type de ce nom n'existe, et la face française imprime « [Sugar] ».",
       "example": {"card": "OP18-071", "text": "{Sugar}"},
       "unblockedBy": {"kind": "outside", "ref": null, "note": "Une coquille du texte que la liste anglaise sert, que la face française corrige : rien que le `CardAst` puisse faire sans lire un type comme un nom. Ce qui la débloquerait est le CORPUS — un erratum de la face anglaise, ou la récolte qui la corrige (E4/5.1.21)."}
+    },
+    {
+      "id": "granted_replacement",
+      "definition": "Un effet de REMPLACEMENT créé par un effet, pour une durée (« [Counter] If any of your Characters would be K.O.'d in battle during this turn, you may trash 1 card from your hand instead. ») : l'Événement ne remplace rien lui-même, il installe un remplacement (8.1.3.4) jusqu'à la fin du tour.",
+      "example": {
+        "card": "EB02-030",
+        "text": "If any of your Characters would be K.O.'d in battle during this turn, you may trash 1 card from your hand instead"
+      },
+      "unblockedBy": {
+        "kind": "schema",
+        "ref": "1.9",
+        "note": "`Effect.replaces` porte l'événement remplacé d'un effet de la carte, pas celui d'un effet qu'une instruction CRÉE : il faudrait une instruction dont la valeur est un effet (`Instruction.value` de type `Effect`, catégorie `replacement`, avec sa durée). Une seule carte au corpus."
+      }
+    },
+    {
+      "id": "alternative_value",
+      "definition": "Deux VALEURS d'une même caractéristique en alternative dans un filtre (« all Characters with a cost of 3 or 4 cannot attack ») : le coût vaut 3 ou 4, pas un intervalle.",
+      "example": {
+        "card": "P-084",
+        "text": "all Characters with a cost of 3 or 4 cannot attack"
+      },
+      "unblockedBy": {
+        "kind": "task",
+        "ref": null,
+        "note": "Lisible dans le schéma 1.8 : un `FilterAny` de deux filtres `cost` `equal`, comme deux attributs en alternative (E4/2.3.2) ; le lecteur de filtres ne lit pas encore deux nombres joints par « or ». Une seule carte au corpus."
+      }
+    },
+    {
+      "id": "coordinated_object",
+      "definition": "Deux OBJETS d'un même « you have » joints par « and », chacun une feuille de la condition (« If you have 6 or less cards in your hand and a Character with a cost of 8 or more ») : le sujet et le prédicat imprimés une fois pour les deux.",
+      "example": {
+        "card": "ST14-006",
+        "text": "and a Character with a cost of 8 or more"
+      },
+      "unblockedBy": {
+        "kind": "task",
+        "ref": null,
+        "note": "Lisible dans le schéma 1.8 (une `ConditionCompound` `and` de deux feuilles au même sujet `self_player`) : le lecteur de conditions ne relit le sujet et le prédicat élidés qu'avant un nom de carte seul (`objectElided`) ; l'étendre à un groupe doit se garder d'un filtre coordonné (« a Character with 8000 power or more and a type including … », `OP16-005`). Une seule carte au corpus."
+      }
     }
   ]
 }

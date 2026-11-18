@@ -1,0 +1,319 @@
+{
+  "card": "ST30-001",
+  "set": "ST-30",
+  "producedBy": "5.1.22",
+  "covers": [
+    "coordinated_groups",
+    "leader"
+  ],
+  "english": {
+    "name": "Luffy & Ace",
+    "text": "If you have a Character with 7000 base power or more, give this Leader −2000 power.\n[Opponent's Turn] All of your [Portgas.D.Ace] and [Monkey.D.Luffy] cards gain +3000 power.",
+    "triggerText": null
+  },
+  "artifact": {
+    "schemaVersion": "1.8",
+    "card": "ST30-001",
+    "language": "en",
+    "text": [
+      {
+        "id": "t0",
+        "source": {
+          "text": "If you have a Character with 7000 base power or more, give this Leader −2000 power.",
+          "start": 0,
+          "end": 83
+        },
+        "resolved": true,
+        "category": "permanent",
+        "windows": [],
+        "restrictions": [],
+        "effectKeywords": [],
+        "condition": {
+          "id": "t0.c",
+          "source": {
+            "text": "If you have a Character with 7000 base power or more",
+            "start": 0,
+            "end": 52
+          },
+          "resolved": true,
+          "subject": {
+            "id": "t0.c.subject",
+            "source": {
+              "text": "you",
+              "start": 3,
+              "end": 6
+            },
+            "resolved": true,
+            "quantity": null,
+            "owner": null,
+            "categories": [
+              "self_player"
+            ],
+            "filters": [],
+            "zone": null,
+            "refersTo": null
+          },
+          "predicate": "has",
+          "verb": null,
+          "negated": false,
+          "object": {
+            "id": "t0.c.object",
+            "source": {
+              "text": "a Character with 7000 base power or more",
+              "start": 12,
+              "end": 52
+            },
+            "resolved": true,
+            "quantity": null,
+            "owner": "indefinite",
+            "categories": [
+              "character"
+            ],
+            "filters": [
+              {
+                "filter": "base_power",
+                "comparator": "or_more",
+                "value": 7000,
+                "valueMax": null,
+                "negated": false,
+                "resolved": true,
+                "source": {
+                  "text": "with 7000 base power or more",
+                  "start": 24,
+                  "end": 52
+                }
+              }
+            ],
+            "zone": null,
+            "refersTo": null
+          },
+          "cause": null,
+          "from": null,
+          "to": null,
+          "duration": null
+        },
+        "replaces": null,
+        "cost": null,
+        "instructions": [
+          {
+            "id": "t0.i0",
+            "source": {
+              "text": "give this Leader −2000 power",
+              "start": 54,
+              "end": 82
+            },
+            "resolved": true,
+            "link": null,
+            "optional": false,
+            "also": false,
+            "condition": null,
+            "actor": null,
+            "verb": "give_modifier",
+            "predicate": null,
+            "target": {
+              "id": "t0.i0.target",
+              "source": {
+                "text": "this Leader",
+                "start": 59,
+                "end": 70
+              },
+              "resolved": true,
+              "quantity": null,
+              "owner": "this",
+              "categories": [
+                "leader"
+              ],
+              "filters": [],
+              "zone": null,
+              "refersTo": null
+            },
+            "recipient": null,
+            "from": null,
+            "to": null,
+            "zone": null,
+            "modifier": {
+              "modifier": "power_decrease",
+              "value": -2000,
+              "additional": false,
+              "source": {
+                "text": "−2000 power",
+                "start": 71,
+                "end": 82
+              }
+            },
+            "grants": [],
+            "state": null,
+            "duration": null,
+            "circumstance": null,
+            "unless": null,
+            "phase": null,
+            "cause": null,
+            "name": null,
+            "choices": []
+          }
+        ],
+        "duration": null,
+        "accordingToRules": false
+      },
+      {
+        "id": "t1",
+        "source": {
+          "text": "[Opponent's Turn] All of your [Portgas.D.Ace] and [Monkey.D.Luffy] cards gain +3000 power.",
+          "start": 84,
+          "end": 174
+        },
+        "resolved": false,
+        "category": "permanent",
+        "windows": [],
+        "restrictions": [
+          {
+            "keyword": "opponents_turn",
+            "value": null,
+            "source": {
+              "text": "[Opponent's Turn]",
+              "start": 84,
+              "end": 101
+            }
+          }
+        ],
+        "effectKeywords": [],
+        "condition": null,
+        "replaces": null,
+        "cost": null,
+        "instructions": [
+          {
+            "id": "t1.i0",
+            "source": {
+              "text": "All of your [Portgas.D.Ace] and [Monkey.D.Luffy] cards gain +3000 power",
+              "start": 102,
+              "end": 173
+            },
+            "resolved": false,
+            "link": null,
+            "optional": false,
+            "also": false,
+            "condition": null,
+            "actor": null,
+            "verb": null,
+            "predicate": "gains",
+            "target": {
+              "id": "t1.i0.target",
+              "source": {
+                "text": "All of your [Portgas.D.Ace] and [Monkey.D.Luffy] cards",
+                "start": 102,
+                "end": 156
+              },
+              "resolved": false,
+              "_unparsed": [
+                {
+                  "text": "and",
+                  "start": 130,
+                  "end": 133
+                }
+              ],
+              "quantity": {
+                "quantity": "all",
+                "value": null,
+                "comparator": null,
+                "implicit": false,
+                "source": {
+                  "text": "All of",
+                  "start": 102,
+                  "end": 108
+                }
+              },
+              "owner": "your",
+              "categories": [
+                "card"
+              ],
+              "filters": [
+                {
+                  "filter": "name",
+                  "comparator": null,
+                  "value": {
+                    "reference": "name",
+                    "text": "Portgas.D.Ace",
+                    "target": {
+                      "cards": 27,
+                      "example": "EB02-028"
+                    }
+                  },
+                  "valueMax": null,
+                  "negated": false,
+                  "resolved": true,
+                  "source": {
+                    "text": "[Portgas.D.Ace]",
+                    "start": 114,
+                    "end": 129
+                  }
+                },
+                {
+                  "filter": "name",
+                  "comparator": null,
+                  "value": {
+                    "reference": "name",
+                    "text": "Monkey.D.Luffy",
+                    "target": {
+                      "cards": 85,
+                      "example": "EB02-010"
+                    }
+                  },
+                  "valueMax": null,
+                  "negated": false,
+                  "resolved": false,
+                  "source": {
+                    "text": "and [Monkey.D.Luffy]",
+                    "start": 130,
+                    "end": 150
+                  }
+                }
+              ],
+              "zone": null,
+              "refersTo": null
+            },
+            "recipient": null,
+            "from": null,
+            "to": null,
+            "zone": null,
+            "modifier": {
+              "modifier": "power_increase",
+              "value": 3000,
+              "additional": false,
+              "source": {
+                "text": "+3000 power",
+                "start": 162,
+                "end": 173
+              }
+            },
+            "grants": [],
+            "state": null,
+            "duration": null,
+            "circumstance": null,
+            "unless": null,
+            "phase": null,
+            "cause": null,
+            "name": null,
+            "choices": []
+          }
+        ],
+        "duration": null,
+        "accordingToRules": false
+      }
+    ],
+    "trigger": [],
+    "diagnostics": [
+      {
+        "code": "unparsed",
+        "section": "text",
+        "node": "t1.i0.target",
+        "source": {
+          "text": "and",
+          "start": 130,
+          "end": 133
+        },
+        "keyword": null,
+        "symbol": null
+      }
+    ]
+  }
+}

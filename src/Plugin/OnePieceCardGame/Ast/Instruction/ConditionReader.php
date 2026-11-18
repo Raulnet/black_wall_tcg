@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\OnePieceCardGame\Ast\Instruction;
 
+use App\Plugin\OnePieceCardGame\Ast\Lexing\Token;
 use App\Plugin\OnePieceCardGame\Ast\Lexing\TokenKind;
 use App\Plugin\OnePieceCardGame\Ast\Selector\AnaphoraKind;
 use App\Plugin\OnePieceCardGame\Ast\Selector\OnePieceSelectorParser;
@@ -56,6 +57,8 @@ final readonly class ConditionReader
 
     private ZoneSubject $zoneSubject;
 
+    private BattleKnockOut $knockOut;
+
     public function __construct(
         private OnePieceSelectorParser $selectors,
         private InstructionVocabulary $vocabulary,
@@ -67,6 +70,7 @@ final readonly class ConditionReader
         $this->only = new OnlyHave($selectors, $vocabulary, $language);
         $this->total = new GroupTotal($vocabulary);
         $this->zoneSubject = new ZoneSubject($selectors, $vocabulary, $language);
+        $this->knockOut = new BattleKnockOut($selectors, $vocabulary, $imperatives, $language);
     }
 
     /**
@@ -193,6 +197,10 @@ final readonly class ConditionReader
         if ($only !== null) {
             return [self::ordered($only[0]), $only[1], []];
         }
+        $knockOut = $this->knockOut->leaf($stream, $at, $at + $subject->consumed, $id, $section);
+        if ($knockOut !== null) {
+            return [self::ordered($knockOut[0]), $knockOut[1], $knockOut[2]];
+        }
 
         return $this->predicated($stream, $at, $at + $subject->consumed, [(array) $subject->node,
             $subject->isFullyResolved(), $subject->possessive], $anaphora, $id, $section);
@@ -203,8 +211,9 @@ final readonly class ConditionReader
      * « has the {X} type **and is active** » — the predicate follows the connector directly, and its subject is the
      * previous leaf's, recopied under this leaf's id (its source the words that name it). `null` when no predicate
      * follows, or the previous leaf has no subject — and when the predicate could also open an INVERTED leaf, its
-     * subject printed after it (« and **there are** no other [Oars] cards », « or **is** [Portgas.D.Ace] »): which of
-     * the two the text says is not decided here, and the leaf is left unread. An inverted reading whose subject is a
+     * subject printed after it (« and **there are** no other [Oars] cards »): which of the two the text says is not
+     * decided here, and the leaf is left unread — unless the predicate is ONE word (« or **is** [Portgas.D.Ace] »,
+     * E4/5.1.22), which no existence prints ({@see self::isOneWord()}). An inverted reading whose subject is a
      * bare card STATE (« and is **active** », E4/5.1.9: no category, no other filter) designates no card, so it does
      * not compete: a state alone is what the predicate reads of a subject (4.4.1.1), never a subject.
      *
@@ -216,8 +225,9 @@ final readonly class ConditionReader
     {
         $subject = $previous['subject'] ?? null;
         $inverted = $this->inverted($stream, $at, $id, $section);
-        if (!\is_array($subject) || $this->vocabulary->match('predicate', $stream, $at) === null
-            || ($inverted !== null && !self::isBareState((array) $inverted[0]['subject']))) {
+        $predicate = $this->vocabulary->match('predicate', $stream, $at);
+        if (!\is_array($subject) || $predicate === null || ($inverted !== null
+            && !self::isBareState((array) $inverted[0]['subject']) && !self::isOneWord($stream, $at, $predicate[0]))) {
             return null;
         }
         $subject['id'] = "{$id}.subject";
@@ -467,6 +477,22 @@ final readonly class ConditionReader
             ...self::NO_COMPLEMENTS];
 
         return [self::ordered($node), $last, $anaphora];
+    }
+
+    /**
+     * Whether the predicate printed from `$at` to `$end` is ONE word (E4/5.1.22): an inverted leaf of existence prints
+     * its predicate in two (`there is`, `there are`), so a bare `is` after a connector, with no subject before it, is
+     * the elided predicate of the previous subject (« has the {X} type **or is [Uta]** »), never an existence.
+     */
+    private static function isOneWord(TokenSpan $stream, int $at, int $end): bool
+    {
+        $words = array_filter($stream->slice($at, $end), static fn (Token $token): bool => !\in_array(
+            $token->kind,
+            [TokenKind::Space, TokenKind::Newline],
+            true,
+        ));
+
+        return \count($words) === 1;
     }
 
     /**

@@ -470,8 +470,10 @@ se lit ainsi. **Après `and` ou `or`, un prédicat sans sujet a le sujet de la f
 Leader attacks **or is attacked** » (`OP03-001`), « If your Leader is [Edward.Newgate] **or has the {Land of Wano}
 type** » (`OP17-003`) — le sujet recopié sous l'identifiant de la feuille, sa source les mots qui le nomment. Pas quand
 le prédicat pourrait aussi ouvrir une feuille **inversée**, son sujet imprimé après lui (« and **there are** no other
-[Oars] cards », `OP15-080` ; « or **is** [Portgas.D.Ace] », `EB02-006`) : laquelle des deux le texte dit n'est pas
-décidé, et la feuille reste non lue. Un **état seul** ne désigne aucune carte et n'ouvre donc pas de feuille inversée :
+[Oars] cards », `OP15-080`) : laquelle des deux le texte dit n'est pas décidé, et la feuille reste non lue. Un prédicat
+d'**un seul mot** n'ouvre jamais une existence, qui s'imprime en deux (`there is`) : « If your Leader has the {Land of
+Wano} type **or is [Portgas.D.Ace]** » (`EB02-006`, `ST23-002`, E4/5.1.22) est une composée `or`, le Leader recopié en
+sujet de la seconde feuille, le nom son objet. Un **état seul** ne désigne aucune carte et n'ouvre donc pas de feuille inversée :
 « If your Leader has the {Dressrosa} type **and is active** » (`OP06-088`) est une conjonction de deux feuilles, le
 Leader recopié en sujet de la seconde, l'état `active` son objet (4.4.1.1). **Deux noms de carte joints par `and`**
 après le prédicat (E4/5.1.11) : « If you have [Kuromarimo] **and [Chess]** in your trash » (`OP08-006`) est une
@@ -509,7 +511,14 @@ this turn » est un fait sur une durée — le filtre `past_event` —, pas un �
 seul** est un second événement du même sujet, `is` élidé (E4/5.1.12) : « When your {Dressrosa} type Character is
 removed from the field by your opponent's effect **or K.O.'d** » (`OP10-042`) est une composée `or` des événements
 `leave` et `ko`, le sujet recopié ; la cause imprimée avant `or` est celle du premier seul. Pas après un auxiliaire :
-« would be removed … or K.O.'d » (`OP08-045`) est un événement remplacé (`alternative_event`). Une fenêtre imprimée **deux fois**
+« would be removed … or K.O.'d » (`OP08-045`) est un événement remplacé (`alternative_event`).
+<a id="combat-et-ko"></a>**« X battles and K.O.'s Y » est UN événement** (`BattleKnockOut`, E4/5.1.22,
+[ADR 0265](../../../../../docs/adr/0265-battles-and-ko-s-one-piece-est-un-seul-evenement-le-ko-par-ce-combat.md)) :
+« When this Character battles and K.O.'s your opponent's Character » (`OP02-094`, `OP04-086`) se lit comme « When your
+opponent's Character is K.O.'d in battle by this Character » — la feuille a pour sujet la carte mise K.O. (l'objet de
+la forme active), le prédicat `is`, l'événement `ko`, la cause `battle` et pour AUTEUR (`Cause.agent`) la carte qui
+combat. Seulement le prédicat `battles` juste après le sujet, `and`, le verbe `ko` conjugué et une sélection lue
+entière ; un K.O. par effet pendant le combat n'est pas cet événement. Une fenêtre imprimée **deux fois**
 (« when A, **or when** B ») est lue par l'assembleur ([`assembler.md`](assembler.md#fenetre-repetee)).
 
 <a id="seulement"></a>

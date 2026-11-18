@@ -23,7 +23,7 @@
           "start": 0,
           "end": 122
         },
-        "resolved": false,
+        "resolved": true,
         "category": "automatic",
         "windows": [
           {
@@ -35,24 +35,17 @@
                 "start": 32,
                 "end": 91
               },
-              "resolved": false,
-              "_unparsed": [
-                {
-                  "text": "and K.O.'s your opponent's Character",
-                  "start": 55,
-                  "end": 91
-                }
-              ],
+              "resolved": true,
               "subject": {
                 "id": "t0.w0.subject",
                 "source": {
-                  "text": "this Character",
-                  "start": 32,
-                  "end": 46
+                  "text": "your opponent's Character",
+                  "start": 66,
+                  "end": 91
                 },
                 "resolved": true,
                 "quantity": null,
-                "owner": "this",
+                "owner": "opponents",
                 "categories": [
                   "character"
                 ],
@@ -60,11 +53,36 @@
                 "zone": null,
                 "refersTo": null
               },
-              "predicate": "battles",
-              "verb": null,
+              "predicate": "is",
+              "verb": "ko",
               "negated": false,
               "object": null,
-              "cause": null,
+              "cause": {
+                "cause": "battle",
+                "owner": null,
+                "agent": {
+                  "id": "t0.w0.cause",
+                  "source": {
+                    "text": "this Character",
+                    "start": 32,
+                    "end": 46
+                  },
+                  "resolved": true,
+                  "quantity": null,
+                  "owner": "this",
+                  "categories": [
+                    "character"
+                  ],
+                  "filters": [],
+                  "zone": null,
+                  "refersTo": null
+                },
+                "source": {
+                  "text": "this Character battles",
+                  "start": 32,
+                  "end": 54
+                }
+              },
               "from": null,
               "to": null,
               "duration": null
@@ -155,19 +173,6 @@
       }
     ],
     "trigger": [],
-    "diagnostics": [
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t0.w0",
-        "source": {
-          "text": "and K.O.'s your opponent's Character",
-          "start": 55,
-          "end": 91
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

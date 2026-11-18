@@ -126,8 +126,9 @@ final class SixthSetGoldenTest extends TestCase
 
     /**
      * « If your Leader has the {Dressrosa} type and is active » — the subject of the second leaf is elided, and a bare
-     * state (`active`) designates no card. The guard: « or is [Portgas.D.Ace] » (a name, an inverted leaf the text may
-     * also say) stays unread.
+     * state (`active`) designates no card. « or is [Portgas.D.Ace] » was left unread here, an inverted leaf being
+     * thought possible; since E4/5.1.22 a ONE-word `is` is never an existence (which prints `there is`), and the leaf
+     * is the elided predicate of « your Leader » (`OtherSetsGoldenTest::testOrIsNameIsTheElidedPredicate`).
      */
     public function testAnElidedSubjectBeforeABareState(): void
     {
@@ -138,7 +139,7 @@ final class SixthSetGoldenTest extends TestCase
         self::assertSame(['leader'], $condition['operands'][1]['subject']['categories']);
         self::assertSame(['state', 'active'], [$condition['operands'][1]['object']['filter'],
             $condition['operands'][1]['object']['value']['state']]);
-        self::assertFalse($inverted['resolved']);
+        self::assertSame(['or', true], [$inverted['operator'], $inverted['resolved']]);
     }
 
     /** @return array<string, mixed> */
