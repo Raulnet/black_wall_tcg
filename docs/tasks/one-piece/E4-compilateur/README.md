@@ -71,6 +71,7 @@ texte **anglais** de chaque **numéro** de carte ([ADR 0206](../../../adr/0206-l
 | [5.1.7](5.1.7-op-04.md) | `OP-04` | V5 |
 | [5.1.8](5.1.8-op-05.md) | `OP-05` | V5 |
 | [5.1.9](5.1.9-op-06.md) | `OP-06` | V5 |
+| [5.1.10](5.1.10-op-07.md) | `OP-07` | V5 |
 | [5.2](5.2-onepiece-index-build.md) | `onepiece:index:build` | V5 |
 | [5.3](5.3-la-documentation-du-pipeline.md) | La documentation du pipeline | V5 |
 
@@ -85,7 +86,7 @@ Puis : 1.2.1 ‖ 4.3.1 ; 1.4.3 ; 2.3.2 ‖ 2.4.1 ; 2.4.2 ; 3.1.1 ; 4.3.2 ; 2.4.3
 - **V2** services logiques — 2.1, 2.2, 2.3, 2.3.1, 2.3.2, 2.4, 2.4.1, 2.4.2, 2.4.3, 2.5
 - **V3** services métier — 3.1, 3.1.1, 3.2
 - **V4** exposants — 4.1, 4.2, 4.3, 4.3.1, 4.3.2
-- **V5** consommateurs — 5.1, 5.1.0, 5.1.1, 5.1.2, 5.1.3, 5.1.4, 5.1.5, 5.1.6, 5.1.7, 5.1.8, 5.1.9, 5.2, 5.3
+- **V5** consommateurs — 5.1, 5.1.0, 5.1.1, 5.1.2, 5.1.3, 5.1.4, 5.1.5, 5.1.6, 5.1.7, 5.1.8, 5.1.9, 5.1.10, 5.2, 5.3
 
 ## ⚖️ à trancher au cadrage de l'étape
 
