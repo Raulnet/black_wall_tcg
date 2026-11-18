@@ -204,6 +204,11 @@ played » et son pluriel « … they are played ». La forme ouvre sur l'auxilia
 
 <a id="caracteristiques"></a>
 
+Une forme d'une entrée de `instructions` peut être le **participe passé d'un verbe dont aucune carte n'imprime
+l'impératif** (`participle: true`, lexique 1.16) : « **removed** » (`leave`, 4.11). Elle se lit comme une forme repliée
+`past_participle`, sans forme de base — `fold` et `of` disent un repli vers une forme **imprimée**, et « remove » ne
+l'est sur aucune carte : l'inventer pour la replier serait une forme sans carte.
+
 Une forme d'une entrée de `selector` peut **nommer** la caractéristique d'un filtre comparable sans la comparer
 (`characteristic: true`, lexique 1.10) : « **the base power of** all of your Characters … becomes 8000 », « your
 Leader's **base power** becomes 7000 », « Set **the power of** … to 0 », « **The counter of** … becomes +2000 » — la

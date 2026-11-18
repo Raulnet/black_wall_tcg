@@ -1,5 +1,5 @@
 {
-    "version": "1.15",
+    "version": "1.16",
     "language": "en",
     "source": {
         "corpus": "Cards/cards.normalized.json",
@@ -1410,7 +1410,8 @@
                         "OP02-027",
                         "OP07-029",
                         "EB04-057"
-                    ]
+                    ],
+                    "participle": true
                 }
             ]
         },

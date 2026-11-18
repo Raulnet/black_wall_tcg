@@ -174,7 +174,10 @@ sélecteurs lit le groupe (`definite`, sa catégorie) et lui laisse le verbe du 
 pour référent la cible (puis le bénéficiaire) de la **dernière instruction imprimée avant lui dont le verbe est
 celui du participe** — celle d'un coût comprise, payé d'abord (8.3.1) —, suivie jusqu'à son propre référent. Le
 participe imprimé **après** le nom d'un groupe compté (« for every card trashed », E4/5.1.6) est lu de même : le
-parseur d'instructions laisse le verbe sur le groupe ([`instruction.md`](instruction.md#valeurs)). Sans
+parseur d'instructions laisse le verbe sur le groupe ([`instruction.md`](instruction.md#valeurs)). Quand le participe
+imprime sa **destination** (« for every 3 cards placed **at the bottom of your deck** », E4/5.1.10), il ne reprend que
+l'instruction de ce verbe qui a déplacé ses cibles **vers cette zone** — même zone, même propriétaire, même position :
+la zone imprimée n'est pas jetée, elle choisit le référent. Sans
 telle instruction (« Then, the selected Character … » après un « gains », EB02-021), ou pour un participe au pluriel que
 plusieurs cibles de ce verbe précèdent (« The selected cards », OP07-059), le groupe n'est **pas** résolu : le
 participe va dans `_unparsed`, et chaque nœud qui le tient est non résolu. Un « it » qui reprenait le groupe reprend

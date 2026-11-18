@@ -40,6 +40,8 @@ final class OnePieceInstructionParser
     /** The `instructions.json` verb of « choose one: » and the `selector.json` quantity of « one ». */
     private const CHOOSE = 'choose';
     private const EXACTLY = 'exactly_n';
+    /** The `predicates.json` predicate of a replaced event (8.1.3.4: « would »). */
+    private const WOULD = 'would';
 
     /** @var array<string, InstructionVocabulary> */
     private array $vocabularies = [];
@@ -170,6 +172,42 @@ final class OnePieceInstructionParser
         $parsed = $this->finish($reads, [], null, null, $single);
         $node = $parsed->instructions[0] ?? InstructionNode::unreadable($id, $span->source($at, $span->count()), null, false);
         return self::renamed($node, $single->id(0), $id);
+    }
+
+    /**
+     * A replacement's header that prints a CONDITION before the event it replaces, joined by `and` (E4/5.1.10,
+     * 8.1.3.3.2 read for 8.1.3.4): « If your Leader has the {The Seven Warlords of the Sea} type and this Character
+     * would be removed from the field by your opponent's effect » — the condition `{prefix}.c` (`Effect.condition`),
+     * the replaced event `{prefix}.r`. The first `and` after which the rest reads as ONE replaced event, resolved,
+     * with the predicate `would`, and before which the text reads as a resolved condition; `null` otherwise — the
+     * header then stays the one unread replaced event it was.
+     *
+     * @param list<Token> $tokens the header's tokens, `If` included
+     *
+     * @return array{array<string, mixed>, array<string, mixed>}|null the condition and the replaced event
+     *
+     * @throws UnknownLexiconLanguage when the language has no lexicon
+     */
+    public function conditionedReplaced(array $tokens, string $prefix, InstructionContext $context): ?array
+    {
+        $span = $this->span($tokens, $context);
+        $vocabulary = $this->vocabulary($context->language);
+        for ($at = 0; $at < $span->count(); ++$at) {
+            $and = $vocabulary->match('and', $span, $at);
+            if ($and === null) {
+                continue;
+            }
+            $replaced = $this->replaced(\array_slice($tokens, $span->skipSpace($and[0])), "{$prefix}.r", $context);
+            if ($replaced['resolved'] !== true || $replaced['predicate'] !== self::WOULD) {
+                continue;
+            }
+            $condition = $this->condition(\array_slice($tokens, 0, $at), "{$prefix}.c", $context)[0];
+            if ($condition['resolved'] === true) {
+                return [$condition, $replaced];
+            }
+        }
+
+        return null;
     }
 
     /**

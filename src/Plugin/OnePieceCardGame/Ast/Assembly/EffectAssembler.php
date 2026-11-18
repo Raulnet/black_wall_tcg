@@ -152,8 +152,16 @@ final class EffectAssembler
             return [null, null, null, $context];
         }
         if ($category === EffectCategory::REPLACEMENT && !self::clausePrintsReplaced($segment)) {
-            return [null, $this->instructions->replaced($header->tokens, "{$context->prefix}.r", $context), null,
-                $context];
+            $replaced = $this->instructions->replaced($header->tokens, "{$context->prefix}.r", $context);
+            // « If your Leader has the {X} type and this Character would be removed … » (E4/5.1.10): the condition
+            // that gates the replacement, then the replaced event — read only when the whole is not one event.
+            $split = $replaced['resolved'] === true ? null
+                : $this->instructions->conditionedReplaced($header->tokens, $context->prefix, $context);
+            if ($split === null) {
+                return [null, $replaced, null, $context];
+            }
+
+            return [$split[0], $split[1], null, self::scoped($context, $context->scope->withCondition($split[0]))];
         }
         if ($category === EffectCategory::PERMANENT) {
             $condition = $this->instructions->condition($header->tokens, "{$context->prefix}.c", $context)[0];

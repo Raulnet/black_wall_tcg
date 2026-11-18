@@ -1,0 +1,258 @@
+{
+  "card": "OP07-062",
+  "set": "OP-07",
+  "producedBy": "5.1.10",
+  "covers": [
+    "automatic",
+    "condition",
+    "count_comparison"
+  ],
+  "english": {
+    "name": "Vinsmoke Reiju",
+    "text": "[On Play] If the number of DON!! cards on your field is equal to or less than the number on your opponent's field, return up to 1 of your {The Vinsmoke Family} type Characters with a cost of 1 to the owner's hand.",
+    "triggerText": null
+  },
+  "artifact": {
+    "schemaVersion": "1.8",
+    "card": "OP07-062",
+    "language": "en",
+    "text": [
+      {
+        "id": "t0",
+        "source": {
+          "text": "[On Play] If the number of DON!! cards on your field is equal to or less than the number on your opponent's field, return up to 1 of your {The Vinsmoke Family} type Characters with a cost of 1 to the owner's hand.",
+          "start": 0,
+          "end": 213
+        },
+        "resolved": true,
+        "category": "automatic",
+        "windows": [
+          {
+            "keyword": "on_play",
+            "source": {
+              "text": "[On Play]",
+              "start": 0,
+              "end": 9
+            }
+          }
+        ],
+        "restrictions": [],
+        "effectKeywords": [],
+        "condition": null,
+        "replaces": null,
+        "cost": null,
+        "instructions": [
+          {
+            "id": "t0.i0",
+            "source": {
+              "text": "If the number of DON!! cards on your field is equal to or less than the number on your opponent's field, return up to 1 of your {The Vinsmoke Family} type Characters with a cost of 1 to the owner's hand",
+              "start": 10,
+              "end": 212
+            },
+            "resolved": true,
+            "link": null,
+            "optional": false,
+            "also": false,
+            "condition": {
+              "id": "t0.i0.c",
+              "source": {
+                "text": "If the number of DON!! cards on your field is equal to or less than the number on your opponent's field",
+                "start": 10,
+                "end": 113
+              },
+              "resolved": true,
+              "subject": {
+                "id": "t0.i0.c.subject",
+                "source": {
+                  "text": "the number of DON!! cards on your field",
+                  "start": 13,
+                  "end": 52
+                },
+                "resolved": true,
+                "quantity": null,
+                "owner": null,
+                "categories": [
+                  "self_player"
+                ],
+                "filters": [],
+                "zone": null,
+                "refersTo": null
+              },
+              "predicate": "has",
+              "verb": null,
+              "negated": false,
+              "object": {
+                "id": "t0.i0.c.object",
+                "source": {
+                  "text": "DON!! cards on your field is equal to or less than the number on your opponent's field",
+                  "start": 27,
+                  "end": 113
+                },
+                "resolved": true,
+                "quantity": {
+                  "quantity": "exactly_n",
+                  "value": {
+                    "counted": {
+                      "id": "t0.i0.c.object.count",
+                      "source": {
+                        "text": "on your opponent's field",
+                        "start": 89,
+                        "end": 113
+                      },
+                      "resolved": true,
+                      "quantity": null,
+                      "owner": null,
+                      "categories": [
+                        "don_card"
+                      ],
+                      "filters": [],
+                      "zone": {
+                        "zone": "field",
+                        "owner": "opponents",
+                        "position": null,
+                        "order": null,
+                        "source": {
+                          "text": "on your opponent's field",
+                          "start": 89,
+                          "end": 113
+                        }
+                      },
+                      "refersTo": null
+                    },
+                    "divisor": 1,
+                    "multiplier": 1,
+                    "source": {
+                      "text": "the number on your opponent's field",
+                      "start": 78,
+                      "end": 113
+                    }
+                  },
+                  "comparator": "or_less",
+                  "implicit": false,
+                  "source": {
+                    "text": "equal to or less than the number on your opponent's field",
+                    "start": 56,
+                    "end": 113
+                  }
+                },
+                "owner": null,
+                "categories": [
+                  "don_card"
+                ],
+                "filters": [],
+                "zone": {
+                  "zone": "field",
+                  "owner": "your",
+                  "position": null,
+                  "order": null,
+                  "source": {
+                    "text": "on your field",
+                    "start": 39,
+                    "end": 52
+                  }
+                },
+                "refersTo": null
+              },
+              "cause": null,
+              "from": null,
+              "to": null,
+              "duration": null
+            },
+            "actor": null,
+            "verb": "return",
+            "predicate": null,
+            "target": {
+              "id": "t0.i0.target",
+              "source": {
+                "text": "up to 1 of your {The Vinsmoke Family} type Characters with a cost of 1",
+                "start": 122,
+                "end": 192
+              },
+              "resolved": true,
+              "quantity": {
+                "quantity": "up_to_n",
+                "value": 1,
+                "comparator": null,
+                "implicit": false,
+                "source": {
+                  "text": "up to 1 of",
+                  "start": 122,
+                  "end": 132
+                }
+              },
+              "owner": "your",
+              "categories": [
+                "character"
+              ],
+              "filters": [
+                {
+                  "filter": "type",
+                  "comparator": null,
+                  "value": {
+                    "reference": "type",
+                    "text": "The Vinsmoke Family",
+                    "target": {
+                      "cards": 34,
+                      "example": "EB02-039"
+                    }
+                  },
+                  "valueMax": null,
+                  "negated": false,
+                  "resolved": true,
+                  "source": {
+                    "text": "{The Vinsmoke Family} type",
+                    "start": 138,
+                    "end": 164
+                  }
+                },
+                {
+                  "filter": "cost",
+                  "comparator": "equal",
+                  "value": 1,
+                  "valueMax": null,
+                  "negated": false,
+                  "resolved": true,
+                  "source": {
+                    "text": "with a cost of 1",
+                    "start": 176,
+                    "end": 192
+                  }
+                }
+              ],
+              "zone": null,
+              "refersTo": null
+            },
+            "recipient": null,
+            "from": null,
+            "to": {
+              "zone": "hand_zone",
+              "owner": "owners",
+              "position": null,
+              "order": null,
+              "source": {
+                "text": "to the owner's hand",
+                "start": 193,
+                "end": 212
+              }
+            },
+            "zone": null,
+            "modifier": null,
+            "grants": [],
+            "state": null,
+            "duration": null,
+            "circumstance": null,
+            "unless": null,
+            "phase": null,
+            "cause": null,
+            "name": null,
+            "choices": []
+          }
+        ],
+        "duration": null,
+        "accordingToRules": false
+      }
+    ],
+    "trigger": [],
+    "diagnostics": []
+  }
+}

@@ -18,7 +18,9 @@ namespace App\Plugin\OnePieceCardGame\Ast\Lexicon;
  * a `selector` entry NAMES the characteristic of a comparable filter without comparing it (one-piece E4/5.1.3, schema
  * 1.7: « the base power of », the characteristic a value fixed carries) — never read by the selector parser. `$total`
  * says the form of a `selector` filter is a SUM over the selection (lexicon 1.11, schema 1.8: « with a total cost of
- * {n} », `Selector.total`, 8.4.4), not a characteristic of each card.
+ * {n} », `Selector.total`, 8.4.4), not a characteristic of each card. `$participle` says the form of an
+ * `instructions` entry is the PAST PARTICIPLE of a verb no card prints in the imperative (lexicon 1.16, E4/5.1.10:
+ * « removed », 4.11): read as a `past_participle` fold, with no base form to fold.
  */
 final readonly class LexiconForm
 {
@@ -34,6 +36,7 @@ final readonly class LexiconForm
         public bool $longForm = false,
         public bool $characteristic = false,
         public bool $total = false,
+        public bool $participle = false,
     ) {
     }
 

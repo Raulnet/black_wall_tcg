@@ -102,15 +102,8 @@ final readonly class ValueReader
         $end = $at + $parsed->consumed;
         $distinct = $this->vocabulary->match(self::DISTINCT, $stream, $stream->skipSpace($end));
         $end = $distinct === null ? $end : $distinct[0];
-        $participle = $distinct === null && !$this->closes($stream, $stream->skipSpace($end))
-            ? $this->participle($stream, $stream->skipSpace($end)) : null;
-        if ($participle !== null) {
-            // « for every card trashed »: the cards the earlier instruction of that verb moved (ParticipleAnaphora).
-            $node[ParsedSelector::PARTICIPLE] = ['verb' => $participle[1], 'source' => $stream->source(
-                $stream->skipSpace($end),
-                $participle[0],
-            ), 'plural' => false];
-            $end = $participle[0];
+        if ($distinct === null && !$this->closes($stream, $stream->skipSpace($end))) {
+            [$node, $end] = $this->taken($stream, $node, $end, $id, $section);
         }
         if (!$this->closes($stream, $stream->skipSpace($end))) {
             return false;
@@ -130,6 +123,40 @@ final readonly class ValueReader
         $draft->last = $end;
 
         return true;
+    }
+
+    /**
+     * The counted group taken up by a participle printed after it (« for every card trashed »): the cards the earlier
+     * instruction of that verb moved (`ParticipleAnaphora`). A DESTINATION may follow the participle (« for every 3
+     * cards placed **at the bottom of your deck** », E4/5.1.10): it is the zone that instruction moved them to, carried
+     * on the participle (`to`) so that only an instruction of that verb TO that zone is taken up — never dropped.
+     * The node and the index after what was read; both unchanged when no participle is printed at `$end`.
+     *
+     * @param array<string, mixed> $node
+     *
+     * @return array{array<string, mixed>, int}
+     */
+    private function taken(TokenSpan $stream, array $node, int $end, string $id, string $section): array
+    {
+        $at = $stream->skipSpace($end);
+        $participle = $this->participle($stream, $at);
+        if ($participle === null) {
+            return [$node, $end];
+        }
+        $last = $participle[0];
+        $zone = $this->selectors->parse(
+            $stream->slice($stream->skipSpace($last), $stream->count()),
+            $id,
+            'zone',
+            $section,
+            $this->language,
+        );
+        $to = $zone->reading === SelectorReading::Zone && $zone->direction === 'destination' ? $zone->zone : null;
+        $last = $to === null ? $last : $stream->skipSpace($last) + $zone->consumed;
+        $node[ParsedSelector::PARTICIPLE] = ['verb' => $participle[1], 'source' => $stream->source($at, $last),
+            'plural' => false, ...($to === null ? [] : ['to' => $to])];
+
+        return [$node, $last];
     }
 
     /**

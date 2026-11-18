@@ -243,6 +243,8 @@ final readonly class ConditionReader
         if ($event !== null) {
             [$verb, $object, $last, $read, $found, $around, $left] = $event;
             [$resolved, $anaphora] = [$resolved && $read, $anaphora + $found];
+        } elseif ($object === null && $left === [] && $predicate !== null) {
+            [$last, $around['duration']] = $this->duration($stream, $last) ?? [$last, null];
         }
         $node = ['id' => $id, 'source' => $stream->source($at, $last), 'resolved' => $resolved
             && ($predicate !== null || $verb !== null) && $left === [], 'subject' => $named,
@@ -346,6 +348,20 @@ final readonly class ConditionReader
         }
 
         return [$around, $end, $left];
+    }
+
+    /**
+     * The DURATION over which a predicate with no object is awaited (E4/5.1.10, `ConditionLeaf.duration`): « if the
+     * selected card attacks **during this turn** » — a form of `durations` right after the predicate, the leaf ending
+     * there. The index after it and the duration; `null` when none is printed there or something follows it.
+     *
+     * @return array{int, string}|null
+     */
+    private function duration(TokenSpan $stream, int $last): ?array
+    {
+        $duration = $this->vocabulary->match('duration', $stream, $stream->skipSpace($last));
+
+        return $duration !== null && $this->closes($stream, $duration[0]) ? $duration : null;
     }
 
     /**

@@ -1,0 +1,135 @@
+{
+  "card": "OP07-026",
+  "set": "OP-07",
+  "producedBy": "5.1.10",
+  "covers": [
+    "automatic",
+    "refresh_active"
+  ],
+  "english": {
+    "name": "Jewelry Bonney",
+    "text": "[On Play] Up to 1 of your opponent's rested Character or DON!! cards will not become active in your opponent's next Refresh Phase.",
+    "triggerText": null
+  },
+  "artifact": {
+    "schemaVersion": "1.8",
+    "card": "OP07-026",
+    "language": "en",
+    "text": [
+      {
+        "id": "t0",
+        "source": {
+          "text": "[On Play] Up to 1 of your opponent's rested Character or DON!! cards will not become active in your opponent's next Refresh Phase.",
+          "start": 0,
+          "end": 130
+        },
+        "resolved": true,
+        "category": "automatic",
+        "windows": [
+          {
+            "keyword": "on_play",
+            "source": {
+              "text": "[On Play]",
+              "start": 0,
+              "end": 9
+            }
+          }
+        ],
+        "restrictions": [],
+        "effectKeywords": [],
+        "condition": null,
+        "replaces": null,
+        "cost": null,
+        "instructions": [
+          {
+            "id": "t0.i0",
+            "source": {
+              "text": "Up to 1 of your opponent's rested Character or DON!! cards will not become active in your opponent's next Refresh Phase",
+              "start": 10,
+              "end": 129
+            },
+            "resolved": true,
+            "link": null,
+            "optional": false,
+            "also": false,
+            "condition": null,
+            "actor": null,
+            "verb": null,
+            "predicate": "will_not",
+            "target": {
+              "id": "t0.i0.target",
+              "source": {
+                "text": "Up to 1 of your opponent's rested Character or DON!! cards",
+                "start": 10,
+                "end": 68
+              },
+              "resolved": true,
+              "quantity": {
+                "quantity": "up_to_n",
+                "value": 1,
+                "comparator": null,
+                "implicit": false,
+                "source": {
+                  "text": "Up to 1 of",
+                  "start": 10,
+                  "end": 20
+                }
+              },
+              "owner": "opponents",
+              "categories": [
+                "character",
+                "don_card"
+              ],
+              "filters": [
+                {
+                  "filter": "state",
+                  "comparator": null,
+                  "value": {
+                    "state": "rested"
+                  },
+                  "valueMax": null,
+                  "negated": false,
+                  "resolved": true,
+                  "source": {
+                    "text": "rested",
+                    "start": 37,
+                    "end": 43
+                  }
+                }
+              ],
+              "zone": null,
+              "refersTo": null
+            },
+            "recipient": null,
+            "from": null,
+            "to": null,
+            "zone": null,
+            "modifier": null,
+            "grants": [],
+            "state": "active",
+            "duration": null,
+            "circumstance": null,
+            "unless": null,
+            "phase": {
+              "phase": "refresh_phase",
+              "owner": "opponents",
+              "next": true,
+              "source": {
+                "text": "in your opponent's next Refresh Phase",
+                "start": 92,
+                "end": 129
+              }
+            },
+            "cause": null,
+            "name": null,
+            "choices": []
+          }
+        ],
+        "duration": null,
+        "accordingToRules": false
+      }
+    ],
+    "trigger": [],
+    "diagnostics": []
+  }
+}

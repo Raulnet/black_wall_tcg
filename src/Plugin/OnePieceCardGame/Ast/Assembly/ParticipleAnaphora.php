@@ -15,7 +15,8 @@ use App\Plugin\OnePieceCardGame\Ast\Selector\ParsedSelector;
  *
  * **The rule**: the participle takes up the target (then the recipient) of the LATEST instruction printed before it
  * whose verb is the participle's — a cost's included, the cost being paid first (8.3.1) — followed to its own
- * referent when that target is itself an anaphora. A player is never a referent. A PLURAL participle that more than
+ * referent when that target is itself an anaphora. A participle that prints its DESTINATION (« for every 3 cards
+ * placed at the bottom of your deck », E4/5.1.10) takes up only an instruction of that verb to that same zone. A player is never a referent. A PLURAL participle that more than
  * one target of that verb precedes (`select your opponent's rested Leader and up to 1 Character card. The selected
  * cards …`, OP07-059) takes them all up, which one `refersTo` cannot say. No such instruction, or such a plural: the
  * group is NOT resolved — `resolved: false`, the participle in `_unparsed`, and every node holding it unresolved
@@ -31,7 +32,10 @@ final class ParticipleAnaphora
 {
     private const PLAYERS = ['self_player', 'opponent_player'];
 
-    /** @var list<array{verb: string, referent: ?string}> a `null` referent: an option of an alternative (E4/2.4.2) */
+    /**
+     * @var list<array{verb: string, referent: ?string, to: mixed}> a `null` referent: an option of an alternative
+     *      (E4/2.4.2); `to`, the zone the instruction moved its target to (E4/5.1.10)
+     */
     private array $candidates = [];
 
     /** @var array<string, string> a participle node's id => the referent it took up */
@@ -83,12 +87,12 @@ final class ParticipleAnaphora
             }
             if ($verb !== null) {
                 $this->candidates = \array_slice($this->candidates, 0, $before);
-                $this->candidates[] = ['verb' => $verb, 'referent' => (string) $node['id']];
+                $this->candidates[] = ['verb' => $verb, 'referent' => (string) $node['id'], 'to' => null];
             }
         }
         if (\array_key_exists('verb', $node) && \array_key_exists('target', $node) && \is_string($node['verb'])) {
             foreach (['target', 'recipient'] as $field) {
-                $this->enter($node[$field] ?? null, $node['verb']);
+                $this->enter($node[$field] ?? null, $node['verb'], $node['to'] ?? null);
             }
         }
 
@@ -106,7 +110,8 @@ final class ParticipleAnaphora
         unset($node[ParsedSelector::PARTICIPLE]);
         $referents = [];
         foreach (array_reverse($this->candidates) as $candidate) {
-            if ($candidate['verb'] === $participle['verb']) {
+            if ($candidate['verb'] === $participle['verb']
+                && (!isset($participle['to']) || self::sameZone($candidate['to'], $participle['to']))) {
                 $referents[] = $candidate['referent'];
             }
         }
@@ -162,14 +167,32 @@ final class ParticipleAnaphora
             ? $verbs[0] : null;
     }
 
-    private function enter(mixed $selector, string $verb): void
+    /**
+     * Whether the zone an instruction moved its target to is the one a participle prints after it (« placed at the
+     * bottom of your deck »): the same zone, owner and position — the order, which the participle never prints, aside.
+     */
+    private static function sameZone(mixed $moved, mixed $printed): bool
+    {
+        if (!\is_array($moved) || !\is_array($printed)) {
+            return false;
+        }
+        foreach (['zone', 'owner', 'position'] as $key) {
+            if (($moved[$key] ?? null) !== ($printed[$key] ?? null)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private function enter(mixed $selector, string $verb, mixed $to): void
     {
         if (!\is_array($selector) || !\is_string($selector['id'] ?? null)
             || array_intersect((array) ($selector['categories'] ?? []), self::PLAYERS) !== []) {
             return;
         }
         $referent = \is_string($selector['refersTo'] ?? null) ? $selector['refersTo'] : $selector['id'];
-        $this->candidates[] = ['verb' => $verb, 'referent' => $referent];
+        $this->candidates[] = ['verb' => $verb, 'referent' => $referent, 'to' => $to];
     }
 
     /**

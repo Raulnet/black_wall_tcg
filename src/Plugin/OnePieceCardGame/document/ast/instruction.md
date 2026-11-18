@@ -40,6 +40,7 @@ $parsed  = $parser->parse(Clause $clause, InstructionContext $context, ?SegmentP
 $context = $parsed->next;                                                         // la clause suivante du même effet
 [$node, $open] = $parser->condition(array $tokens, string $id, InstructionContext $context);  // une condition seule
 $replaces      = $parser->replaced(array $tokens, string $id, InstructionContext $context);   // l'événement remplacé
+$split         = $parser->conditionedReplaced(array $tokens, string $prefix, InstructionContext $context); // condition, événement
 ```
 
 - Les instructions d'une clause sont `{prefix}.i{n}`, `n` comptant depuis `InstructionContext::$first` ; un sélecteur
@@ -351,7 +352,9 @@ façon (« trash 1 card from your hand **or rest 1 of your DON!! cards** »).
   compte est celui des noms différents. **Un participe passé imprimé après le nom compté** (« for every card
   **trashed** », `OP03-001` ; « for every Character **K.O.'d** », `OP06-095`) est l'anaphore par participe du groupe
   compté : les cartes que l'instruction de ce verbe d'avant a déplacées (`refersTo`, [`assembler.md`](assembler.md#anaphores)) ;
-  un participe suivi d'un complément (« for every DON!! card given **to that Character** ») ne finit pas le compte.
+  un participe suivi d'un complément (« for every DON!! card given **to that Character** ») ne finit pas le compte,
+  sauf la **destination** du verbe (« for every 3 cards placed **at the bottom of your deck** », `OP07-091`) : portée par
+  le participe, elle restreint son référent à l'instruction qui a déplacé ses cibles vers cette zone.
 - **`set_value`** (4.12.1) : « Set **the power of** up to 1 of your opponent's Characters **to 0** » — la forme
   `set {selector} to {n}` lit, en tête de son trou, une forme qui nomme la caractéristique, et le nombre de sa partie
   fermante : `Instruction.value` (schéma 1.7).
@@ -386,7 +389,9 @@ façon (« trash 1 card from your hand **or rest 1 of your DON!! cards** »).
 - **`leave`** (4.11, « Quitter », ADR 0219) : « **removed** from the field » — le déplacement d'une carte de sa zone vers
   une autre, quelle qu'elle soit, au passif sous une interdiction ou un remplacement (« cannot be removed from the field
   by your opponent's effects », « would be removed from the field ») ; la zone quittée est le `from`, la cause celle de
-  l'impératif.
+  l'impératif. La forme est un **participe passé dont aucune carte n'imprime l'impératif** (`participle: true`,
+  lexique 1.16) : elle se lit aussi comme l'événement subi d'une fenêtre (« when a Character **is removed from the
+  field by your effect** », « when a card is removed from your opponent's Life cards »), [ci-dessous](#condition).
 
 ## La condition
 
@@ -419,7 +424,10 @@ K.O.'d ») ; sans prédicat, un verbe conjugué que le sujet **accomplit** sur u
 Event ») — un verbe sans objet (« a [Trigger] activates ») n'est pas lu, son sujet étant ce qui est activé. Puis sa
 cause (« by your opponent's effect »), la zone qu'il fait quitter ou atteindre (« **from your hand** », « **to your DON!!
 deck** », `ConditionLeaf.from`, `to`) et sa durée (« **during this turn** »), dans n'importe quel ordre et chacun une
-fois (schéma 1.5, E4/3.1.1). L'événement doit **clore** la feuille (fin, ponctuation, `and`, `or`) : « was played on
+fois (schéma 1.5, E4/3.1.1). Le participe est une forme repliée `past_participle`, ou une forme marquée `participle`
+(« removed », 4.11 : l'événement `leave`, la zone quittée en `from`). Un prédicat qui ne lit **aucun objet** peut être
+suivi de sa durée, qui clôt la feuille (« if the selected card **attacks during this turn** », `ConditionLeaf.duration` :
+la durée sur laquelle l'événement est attendu). L'événement doit **clore** la feuille (fin, ponctuation, `and`, `or`) : « was played on
 this turn » est un fait sur une durée — le filtre `past_event` —, pas un événement. Une fenêtre imprimée **deux fois**
 (« when A, **or when** B ») est lue par l'assembleur ([`assembler.md`](assembler.md#fenetre-repetee)).
 
@@ -526,7 +534,13 @@ et rien d'autre — n'est pas gardé en cible (`target: null`) ; un `choose` don
 **Une clause de remplacement** (close par `instead`, 8.1.3.4) : quand sa propre condition imprime l'événement remplacé,
 `parse()` le rend dans `ParsedClause::$replaces`, instruction `{prefix}.r` au prédicat `would`, et la clause n'a plus de
 condition. Quand l'événement est la condition d'en-tête de l'effet (« If this Character would be K.O.'d, … instead »),
-l'assembleur l'appelle lui-même par `replaced()`, dont la source commence après le `If`.
+l'assembleur l'appelle lui-même par `replaced()`, dont la source commence après le `If`. **Une condition imprimée
+avant l'événement remplacé**, jointe par `and` (« If your Leader has the {The Seven Warlords of the Sea} type **and**
+this Character would be removed from the field by your opponent's effect, … instead », `OP07-042`) : quand l'en-tête
+entier ne se lit pas comme un seul événement, `conditionedReplaced()` cherche le premier `and` après lequel le reste
+est UN événement remplacé résolu, au prédicat `would`, et avant lequel le texte est une condition résolue — la
+condition va dans `Effect.condition` (`{effet}.c`), l'événement dans `Effect.replaces` (`{effet}.r`). Deux événements
+joints par `or` (« would be K.O.'d or would be removed », `OP13-046`) ne sont pas une condition et restent non lus.
 
 ## La frontière avec l'assembleur
 

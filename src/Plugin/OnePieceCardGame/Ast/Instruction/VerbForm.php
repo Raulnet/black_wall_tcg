@@ -31,6 +31,7 @@ final readonly class VerbForm
         public ?string $suffixText,
         public bool $distinguishes = false,
         public ?string $fold = null,
+        public bool $participle = false,
     ) {
     }
 
@@ -45,6 +46,7 @@ final readonly class VerbForm
                 null,
                 null,
                 fold: $form->fold,
+                participle: $form->participle,
             );
         }
         $before = trim(substr($form->text, 0, $at));
@@ -57,6 +59,7 @@ final readonly class VerbForm
             $after === '' ? null : InstructionVocabulary::compile(new LexiconForm($after, $form->cards), $table, $entry),
             $after === '' ? null : $after,
             fold: $form->fold,
+            participle: $form->participle,
         );
     }
 
@@ -78,16 +81,28 @@ final readonly class VerbForm
 
         return array_map(
             static fn (self $verb): self => \count($suffixes[$verb->entry->key()] ?? []) > 1
-                ? new self($verb->entry, $verb->text, $verb->pattern, $verb->suffix, $verb->suffixText, true, $verb->fold)
+                ? new self(
+                    $verb->entry,
+                    $verb->text,
+                    $verb->pattern,
+                    $verb->suffix,
+                    $verb->suffixText,
+                    true,
+                    $verb->fold,
+                    $verb->participle,
+                )
                 : $verb,
             $verbs,
         );
     }
 
-    /** Whether the form is a past participle (`placed`, `K.O.'d`): the listed fold that relates it to its verb. */
+    /**
+     * Whether the form is a past participle (`placed`, `K.O.'d`): the listed fold that relates it to its verb, or the
+     * participle of a verb no card prints in the imperative (`removed`, lexicon 1.16).
+     */
     public function isParticiple(): bool
     {
-        return $this->fold === self::PARTICIPLE;
+        return $this->fold === self::PARTICIPLE || $this->participle;
     }
 
     /** Whether the form is the third person of its verb (`reveals`): a subject accomplishes it, printed or elided. */
