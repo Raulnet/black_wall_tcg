@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**263 ADR.**
+**264 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -269,3 +269,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0263](0263-un-effet-one-piece-dont-le-si-est-faux-n-est-pas-propose.md) | 2026-11-21 | acceptée | Un effet One Piece dont le « si » est faux n'est pas proposé |
 | [0264](0264-le-cout-d-un-effet-one-piece-se-propose-avant-son-si-qui-se-lit-apres-le-cout.md) | 2026-11-21 | acceptée | Le coût d'un effet One Piece se propose avant son « si », qui se lit après le coût |
 | [0265](0265-battles-and-ko-s-one-piece-est-un-seul-evenement-le-ko-par-ce-combat.md) | 2026-11-21 | acceptée | « Battles and K.O.'s » One Piece est un seul événement : le K.O. par ce combat |
+| [0266](0266-infliger-ou-subir-un-degat-one-piece-sans-precision-couvre-tout-degat.md) | 2026-11-21 | acceptée | « Infliger » ou « subir un dégât » One Piece, sans précision, couvre tout dégât |
