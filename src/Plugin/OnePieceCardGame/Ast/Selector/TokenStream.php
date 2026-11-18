@@ -69,6 +69,18 @@ final readonly class TokenStream
         return null;
     }
 
+    /** The last token before `$index` that is not white space, or null at the start of the span. */
+    public function previousWord(int $index): ?int
+    {
+        for ($i = $index - 1; $i >= 0; --$i) {
+            if ($this->tokens[$i]->kind !== TokenKind::Space) {
+                return $i;
+            }
+        }
+
+        return null;
+    }
+
     /**
      * The `source` of tokens `$from` to `$to`, both included: the exact text, positions in code points.
      *

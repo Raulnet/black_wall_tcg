@@ -23,6 +23,10 @@ final readonly class CountValueReader
     private const COUNT = 'count';
     /** The comparator whose form prints two bounds: never before a count. */
     private const BETWEEN = 'between';
+    /** The owners that are a player: whose cards a count printed after them counts. */
+    private const PLAYERS = ['your', 'opponents'];
+    /** The key of the definite, which opens every count form but the one a player is printed before. */
+    private const DEFINITE = 'selector:definite';
 
     /**
      * The comparator at `$at`, the `Count` it compares to, and its last token; null when no count follows a
@@ -37,16 +41,23 @@ final readonly class CountValueReader
             return null;
         }
         $from = $stream->nextWord($comparator->last + 1);
-        $marker = $from === null ? null : $grammar->forms->value($stream, $from, self::COUNT);
+        $owner = $from === null ? null : self::owner($stream, $from, $grammar);
+        $opens = $owner === null ? $from : $stream->nextWord($owner->last + 1);
+        $marker = $opens === null ? null : $grammar->forms->value($stream, $opens, self::COUNT);
         $group = $marker === null ? null : $stream->nextWord($marker + 1);
-        if ($from === null || $group === null) {
+        if ($from === null || $group === null
+            || ($owner === null) !== ($grammar->forms->longest($stream, $from, [self::DEFINITE]) !== null)) {
             return null;
         }
         $read = (new SelectorReader($stream, $grammar, new FilterReader(), new ZoneReader()))->read($group, $id, 'text');
         $node = $read->node;
         if ($read->reading !== SelectorReading::Selection || $node === null || $node['categories'] === []
-            || $node['resolved'] !== true || $node['quantity'] !== null) {
+            || $node['resolved'] !== true || $node['quantity'] !== null
+            || ($owner !== null && $node['owner'] !== null)) {
             return null;
+        }
+        if ($owner !== null) {
+            $node = ParsedSelector::ordered([...$node, 'owner' => $owner->entry->id]);
         }
         $last = $group;
         for ($index = $group; $index < $stream->count(); ++$index) {
@@ -57,5 +68,17 @@ final readonly class CountValueReader
         $count = ['counted' => $node, 'divisor' => 1, 'multiplier' => 1, 'source' => $stream->source($from, $last)];
 
         return ['comparator' => $comparator->entry->id, 'value' => $count, 'last' => $last];
+    }
+
+    /**
+     * A PLAYER printed before the marker of a count (E4/5.1.11): « equal to or less than **your** number of Life
+     * cards » — whose cards are counted, the owner of the counted group. Only a player (`your`, `your opponent's`),
+     * never the definite that opens « the number of ».
+     */
+    private static function owner(TokenStream $stream, int $at, SelectorGrammar $grammar): ?FormMatch
+    {
+        $owner = $grammar->forms->longest($stream, $at, $grammar->keys('owner'));
+
+        return $owner !== null && \in_array($owner->entry->id, self::PLAYERS, true) ? $owner : null;
     }
 }

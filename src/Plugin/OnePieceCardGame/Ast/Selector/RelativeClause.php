@@ -47,7 +47,9 @@ final readonly class RelativeClause
             || \in_array($entry->id, $comparable, true);
         $filter = $grammar->forms->longest($stream, $first, $grammar->keys('filter'), $accept);
         if ($filter === null) {
-            return self::unread($stream, $at, $opening->last, $grammar, $draft);
+            $bound = self::bound($stream, $at, $first, $grammar, $draft);
+
+            return $bound === false ? self::unread($stream, $at, $opening->last, $grammar, $draft) : $bound;
         }
         [$last, $count, $detached] = [$draft->last, \count($draft->filters), $draft->detachedZone !== null];
         $next = $filters->complements($stream, $first, $grammar, $draft, $filter);
@@ -62,6 +64,41 @@ final readonly class RelativeClause
         }
 
         return $next;
+    }
+
+    /**
+     * A clause that BOUNDS the value of the filter before it (E4/5.1.11): « with a cost of 3 or more **that is equal to
+     * or less than the number of DON!! cards on your opponent's field** » — a card is never equal to a number, its
+     * cost is: a second filter of the same characteristic, compared to the count ({@see CountValueReader}). Only
+     * after a filter compared to a number, and only when a comparator and a count are read whole; the word after the
+     * clause when it is read (null at the end of the span), `false` otherwise.
+     */
+    private static function bound(
+        TokenStream $stream,
+        int $at,
+        int $first,
+        SelectorGrammar $grammar,
+        SelectorDraft $draft,
+    ): int|false|null {
+        $previous = end($draft->filters);
+        if (!\is_array($previous) || !\in_array($previous['filter'] ?? null, $grammar->vocabulary->comparable, true)
+            || !\is_int($previous['value'] ?? null)) {
+            return false;
+        }
+        $read = CountValueReader::read($stream, $first, $grammar, ($draft->id ?? $previous['filter']) . '.count');
+        if ($read === null) {
+            return false;
+        }
+        $draft->filters[] = ['filter' => $previous['filter'], 'comparator' => $read['comparator'],
+            'value' => $read['value'], 'valueMax' => null, 'negated' => false, 'resolved' => true,
+            'source' => $stream->source($at, $read['last'])];
+        [$last, $detached] = [$draft->last, $draft->detachedZone !== null];
+        $draft->reach($read['last']);
+        if ($detached) {
+            $draft->last = $last;
+        }
+
+        return $stream->nextWord($read['last'] + 1);
     }
 
     /** A form of a predicate that opens on a form of the demonstrative, at `$at`. */

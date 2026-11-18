@@ -291,9 +291,25 @@ final readonly class FilterValues
         if ($category !== null) {
             return [[self::filter('other_than', null)], $category->last];
         }
-        $resolved = $forms->longest($this->stream, $next, $this->grammar->keys('category')) !== null;
+        $resolved = $forms->longest($this->stream, $next, $this->grammar->keys('category')) !== null
+            && !$this->afterDefinite($match);
 
         return [[self::filter('other_than', null, resolved: $resolved)], $match->last];
+    }
+
+    /**
+     * Whether the elliptic `other` follows the definite (E4/5.1.11): « the other card » is the one of a selection that
+     * the instruction before it did not take (« give 1 Character −3000 power and the other −2000 power », OP08-118),
+     * never « a card other than this one » — a filter with no value would read it so, resolved and false; it stays
+     * unread (`split_selection`).
+     */
+    private function afterDefinite(FormMatch $match): bool
+    {
+        $previous = $this->stream->previousWord($match->first);
+        $definite = $previous === null ? null
+            : $this->grammar->forms->longest($this->stream, $previous, ['selector:definite']);
+
+        return $definite !== null && $definite->last === $previous;
     }
 
     /**

@@ -244,7 +244,7 @@ final class FilterReader
             || $stream->tokens[$at]->folded !== $grammar->coordinator) {
             return false;
         }
-        $match = $this->filterAt($stream, $next, $grammar, $accept);
+        $match = $this->filterAt($stream, $next, $grammar, self::namedBranch($stream, $next, $draft, $accept));
         $read = $match === null ? null : (new FilterValues($stream, $grammar, $draft))->read($match);
         if ($match === null || $read === null || \count($read[0]) !== 1 || !$after($stream->nextWord($read[1] + 1))) {
             return false;
@@ -255,6 +255,27 @@ final class FilterReader
         $draft->filters[] = FilterAlternative::of((array) $kept, $added, $stream);
 
         return $resume;
+    }
+
+    /**
+     * A CARD NAME as the second branch of an alternative printed after the category (E4/5.1.11): « up to 1 card with a
+     * type including "Whitebeard Pirates" or [Monkey.D.Luffy] » — a card with that type, or the card of that name.
+     * Accepted only when the category is any card at all (`card`): over another category, the category would describe
+     * the name's branch too, which the text does not say (`FilterAlternative::names()`, `alternative_in_group`).
+     *
+     * @param \Closure(LexiconForm, LexiconEntry): bool $accept
+     *
+     * @return \Closure(LexiconForm, LexiconEntry): bool
+     */
+    private static function namedBranch(TokenStream $stream, int $at, SelectorDraft $draft, \Closure $accept): \Closure
+    {
+        if ($draft->categories !== [FilterAlternative::ANY_CARD]
+            || $stream->tokens[$at]->kind !== TokenKind::CardName) {
+            return $accept;
+        }
+
+        return static fn (LexiconForm $form, LexiconEntry $entry): bool => $accept($form, $entry)
+            || $entry->id === 'name';
     }
 
     private function previousWord(TokenStream $stream, int $index): int

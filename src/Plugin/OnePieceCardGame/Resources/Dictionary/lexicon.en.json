@@ -1,5 +1,5 @@
 {
-    "version": "1.16",
+    "version": "1.17",
     "language": "en",
     "source": {
         "corpus": "Cards/cards.normalized.json",
@@ -2483,6 +2483,14 @@
                     ]
                 },
                 {
+                    "form": "a cost of {n}",
+                    "cards": [
+                        "EB01-029",
+                        "OP08-096",
+                        "OP09-098"
+                    ]
+                },
+                {
                     "form": "with a cost",
                     "cards": [
                         "OP05-102",
@@ -3816,6 +3824,13 @@
                         "EB02-035",
                         "EB05-033",
                         "OP09-092"
+                    ]
+                },
+                {
+                    "form": "number of",
+                    "cards": [
+                        "OP05-098",
+                        "OP08-102"
                     ]
                 }
             ]

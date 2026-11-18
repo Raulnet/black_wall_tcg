@@ -80,10 +80,13 @@ final readonly class ConditionReader
             $at = $stream->skipSpace($leaf[1]);
             $joined = $this->vocabulary->match('and', $stream, $at) ?? $this->vocabulary->match('or', $stream, $at);
             $next = $joined === null ? 0 : $stream->skipSpace($joined[0]);
+            [$operand, $previous] = ["{$id}.c" . \count($leaves), $leaves[\count($leaves) - 1]];
             $leaf = $joined === null || ($operator !== null && $operator !== $joined[1]) ? null
-                : $this->leaf($stream, $next, "{$id}.c" . \count($leaves), $section, false)
-                ?? $this->elided($stream, $next, $leaves[\count($leaves) - 1], "{$id}.c" . \count($leaves), $section);
+                : self::predicatedOnly($this->leaf($stream, $next, $operand, $section, false))
+                ?? $this->elided($stream, $next, $previous, $operand, $section)
+                ?? $this->objectElided($stream, $next, $previous, $operand, $section);
             $leaf = $leaf !== null && ($leaf[0]['predicate'] ?? $leaf[0]['verb']) !== null ? $leaf : null;
+            $leaves = $leaf === null ? $leaves : self::sharedZone($leaves, $leaf[0]);
             $operator = $leaf === null ? $operator : $joined[1] ?? null;
         }
         if ($operator === null && $leaves !== []) {
@@ -445,6 +448,8 @@ final readonly class ConditionReader
         }
         if ($parsed->node !== null && \in_array($parsed->reading, [SelectorReading::Selection,
             SelectorReading::Count], true)) {
+            $parsed = $parsed->isFullyResolved() ? $parsed : $this->beforeAnd($stream, $at, $parsed, $id, $section);
+            \assert($parsed->node !== null);
             $anaphora = $parsed->anaphora === null ? [] : [(string) $parsed->node['id'] => $parsed->anaphora];
             $zoneKept = $parsed->zone === null || $parsed->direction === 'location';
             [$node, $end] = $this->state($stream, $parsed->node, $at + $parsed->consumed);
@@ -460,6 +465,124 @@ final readonly class ConditionReader
             ? $this->alternative($stream, $at, $at + $parsed->consumed, $parsed->filters[0], $id, $section) : null;
 
         return $any === null ? [null, $last, true, []] : [$any, $at + $parsed->consumed, true, []];
+    }
+
+    /**
+     * **Two card names joined by `and` as what a player has** (E4/5.1.11): « If you have [Kuromarimo] and [Chess] in
+     * your trash » — the selector parser reads the two names as two filters of ONE card, the connector left unread.
+     * When the group before the first `and` is a bare card NAME read whole and the group after it another, the object
+     * stops before the `and`: the second name is the object of a leaf whose subject and predicate are elided
+     * ({@see self::objectElided()}). Anything else returns the reading unchanged.
+     */
+    private function beforeAnd(
+        TokenSpan $stream,
+        int $at,
+        ParsedSelector $parsed,
+        string $id,
+        string $section,
+    ): ParsedSelector {
+        for ($k = $at + 1; $k < $at + $parsed->consumed; ++$k) {
+            $and = $this->vocabulary->match('and', $stream, $k);
+            if ($and === null) {
+                continue;
+            }
+            $end = $stream->trimEnd($at, $k);
+            $first = $this->selectors->parse($stream->slice($at, $end), $id, 'object', $section, $this->language);
+            $second = $this->selector($stream, $stream->skipSpace($and[0]), $id, 'object', $section);
+
+            return $first->consumed === $end - $at && self::isBareName($first) && self::isBareName($second)
+                ? $first : $parsed;
+        }
+
+        return $parsed;
+    }
+
+    /**
+     * A leaf whose subject AND predicate are elided after `and` (E4/5.1.11): « you have [A] **and [B]** in your
+     * trash » — a bare card name, read whole up to the end of the leaf, is the object of the previous leaf's predicate,
+     * its subject recopied. A zone printed after the second name is where BOTH are had: recopied into the previous
+     * leaf's object by {@see self::sharedZone()}. `null` unless the previous leaf's object is itself a bare name.
+     *
+     * @param array<string, mixed> $previous
+     *
+     * @return array{array<string, mixed>, int, array<string, AnaphoraKind>}|null
+     */
+    private function objectElided(TokenSpan $stream, int $at, array $previous, string $id, string $section): ?array
+    {
+        $subject = $previous['subject'] ?? null;
+        $parsed = $this->selector($stream, $at, $id, 'object', $section);
+        $end = $at + $parsed->consumed;
+        if (!\is_array($subject) || ($previous['predicate'] ?? null) === null || !self::namesOnly($previous['object'])
+            || !self::isBareName($parsed) || !$this->closes($stream, $end)) {
+            return null;
+        }
+        $subject['id'] = "{$id}.subject";
+        $node = ['id' => $id, 'source' => $stream->source($at, $end), 'resolved' => true,
+            'subject' => ParsedSelector::ordered($subject), 'predicate' => $previous['predicate'], 'verb' => null,
+            'negated' => $previous['negated'], 'object' => $parsed->node, ...self::NO_COMPLEMENTS];
+
+        return [self::ordered($node), $end, []];
+    }
+
+    /**
+     * A leaf that reads a predicate or an event; `null` for a subject with neither, so that a leaf with elided parts
+     * is tried in its place.
+     *
+     * @param array{array<string, mixed>, int, array<string, AnaphoraKind>}|null $leaf
+     *
+     * @return array{array<string, mixed>, int, array<string, AnaphoraKind>}|null
+     */
+    private static function predicatedOnly(?array $leaf): ?array
+    {
+        return $leaf !== null && ($leaf[0]['predicate'] ?? $leaf[0]['verb'] ?? null) !== null ? $leaf : null;
+    }
+
+    /**
+     * The zone printed once after two bare names (« [A] and [B] **in your trash** »): recopied into the previous
+     * leaf's object when both objects are bare names and the previous one has no zone of its own, under the same
+     * predicate. The leaves unchanged otherwise.
+     *
+     * @param list<array<string, mixed>> $leaves
+     * @param array<string, mixed>       $leaf
+     *
+     * @return list<array<string, mixed>>
+     */
+    private static function sharedZone(array $leaves, array $leaf): array
+    {
+        $last = \count($leaves) - 1;
+        $previous = $leaves[$last]['object'] ?? null;
+        $zone = $leaf['object']['zone'] ?? null;
+        if ($zone === null || !self::namesOnly($previous) || !self::namesOnly($leaf['object'] ?? null)
+            || isset($previous['zone']) || $leaf['predicate'] !== $leaves[$last]['predicate']) {
+            return $leaves;
+        }
+        $leaves[$last]['object'] = ParsedSelector::ordered([...$previous, 'zone' => $zone]);
+
+        return $leaves;
+    }
+
+    /**
+     * Whether a selector reading is one or more card NAMES and nothing else, read whole: no anaphora; a zone where the
+     * cards are (`in your trash`) is allowed ({@see self::namesOnly()}).
+     */
+    private static function isBareName(ParsedSelector $parsed): bool
+    {
+        return $parsed->node !== null && $parsed->reading === SelectorReading::Selection
+            && $parsed->isFullyResolved() && $parsed->anaphora === null
+            && ($parsed->zone === null || $parsed->direction === 'location') && self::namesOnly($parsed->node);
+    }
+
+    /** Whether a selector node has card names for its only filters: no quantity, owner nor category. */
+    private static function namesOnly(mixed $node): bool
+    {
+        if (!\is_array($node) || !isset($node['id']) || ($node['filters'] ?? []) === []) {
+            return false;
+        }
+        $names = array_filter((array) $node['filters'], static fn (mixed $filter): bool
+            => ((array) $filter)['filter'] === 'name');
+
+        return ($node['quantity'] ?? null) === null && ($node['owner'] ?? null) === null
+            && ($node['categories'] ?? []) === [] && \count($names) === \count((array) $node['filters']);
     }
 
     /**

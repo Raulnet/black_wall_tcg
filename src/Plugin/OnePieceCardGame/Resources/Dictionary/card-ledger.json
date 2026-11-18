@@ -1,5 +1,5 @@
 {
-  "version": "1.8",
+  "version": "1.9",
   "states": [
     {"id": "no_text", "definition": "L'artefact ne porte aucun effet et aucun reste : rien à compiler."},
     {"id": "treated", "definition": "Tous ses effets sont résolus et aucun reste : traitée, pas vérifiée — la colonne `golden` dit si quelqu'un l'a relue."},
@@ -338,6 +338,30 @@
       "definition": "Une quantité DISTRIBUÉE sur deux groupes ou plus (« Give up to 1 each of your opponent's Leader and Character cards −2000 power ») : jusqu'à 1 de chacun, pas 1 en tout.",
       "example": {"card": "OP07-075", "text": "each of your opponent's Leader and Character cards"},
       "unblockedBy": {"kind": "decision", "ref": null, "note": "Lisible dans le schéma 1.8 par une instruction par groupe, la quantité, le possessif et le modificateur recopiés (la lecture de `coordinated_groups`, E4/5.1.6) ; `each of` n'est pas au lexique, et la recopie de la quantité est une représentation à décider (E4/5.1.10)."}
+    },
+    {
+      "id": "each_recipient",
+      "definition": "Une quantité de cartes DON!! données à CHACUN des destinataires (« Give up to 3 of your … Characters up to 1 rested DON!! card each ») : jusqu'à 1 par Personnage, pas 1 en tout (6.5.5.1).",
+      "example": {"card": "OP08-001", "text": "up to 1 rested DON!! card each"},
+      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "`Instruction.recipient` est un sélecteur et la quantité de la cible vaut pour l'instruction entière : une quantité PAR destinataire (un drapeau `Instruction.each`, ou la quantité `each` sur le destinataire) est proposée pour la montée 1.9 (E4/5.1.11) ; deux destinataires coordonnés (« your Leader and 1 Character ») se liraient aussi par une instruction par destinataire, la lecture de `coordinated_groups`."}
+    },
+    {
+      "id": "alternative_event",
+      "definition": "Deux événements joints par « or » qu'un seul effet de remplacement remplace (« If this Character would be removed from the field by your opponent's effect or K.O.'d … instead ») : l'un ou l'autre (8.1.3.4).",
+      "example": {"card": "OP08-045", "text": "would be removed from the field by your opponent's effect or K.O.'d"},
+      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "`Effect.replaces` porte UNE instruction (prédicat `would`) : deux événements remplacés demandent une liste, ou une alternative d'événements, proposée pour la montée 1.9 (E4/5.1.11) ; deux effets recopiés diraient deux [Une fois par tour] là où la carte n'en imprime qu'un."}
+    },
+    {
+      "id": "attack_tax",
+      "definition": "Une interdiction d'attaquer levée par un paiement à chaque attaque (« none of the selected Characters can attack unless your opponent trashes 2 cards from their hand whenever they attack ») : le coût d'une attaque, pas une condition vraie ou fausse (7.1.1.1).",
+      "example": {"card": "OP08-043", "text": "unless your opponent trashes 2 cards from their hand whenever they attack"},
+      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "`Instruction.unless` porte une `Condition`, lue telle qu'imprimée (schéma 1.6) : une action que l'adversaire accomplit À CHAQUE attaque pour lever l'interdiction n'est ni une condition ni un `Cost` d'effet — un coût de l'attaque est proposé pour la montée 1.9 (E4/5.1.11) ; « none of » reste `none_of_prohibition`."}
+    },
+    {
+      "id": "split_selection",
+      "definition": "Une sélection partagée entre deux instructions, la seconde prenant « the other » (« Select up to 2 of your opponent's Characters, and give 1 Character −3000 power and the other −2000 power ») : la carte que la première n'a pas prise.",
+      "example": {"card": "OP08-118", "text": "the other"},
+      "unblockedBy": {"kind": "decision", "ref": null, "note": "Lisible dans le schéma 1.8 pour des cartes RÉVÉLÉES ou regardées (la catégorie `rest_of_cards`, « les cartes … que l'effet n'a pas encore déplacées », `refersTo` la sélection) ; l'étendre aux cartes CHOISIES (« Select », « Choose ») est une représentation à décider (E4/5.1.11). « the other » n'est jamais l'exclusion de la carte elle-même (`other_than` sans valeur)."}
     }
   ]
 }

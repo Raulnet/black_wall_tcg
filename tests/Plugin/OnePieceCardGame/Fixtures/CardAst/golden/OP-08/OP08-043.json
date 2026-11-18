@@ -1,0 +1,296 @@
+{
+  "card": "OP08-043",
+  "set": "OP-08",
+  "producedBy": "5.1.11",
+  "covers": [
+    "automatic",
+    "condition",
+    "attack_tax",
+    "none_of_prohibition"
+  ],
+  "english": {
+    "name": "Edward.Newgate",
+    "text": "[On Play] If your Leader's type includes \"Whitebeard Pirates\" and you have 2 or less Life cards, select all of your opponent's Characters on their field. Until the end of your opponent's next turn, none of the selected Characters can attack unless your opponent trashes 2 cards from their hand whenever they attack.",
+    "triggerText": null
+  },
+  "artifact": {
+    "schemaVersion": "1.8",
+    "card": "OP08-043",
+    "language": "en",
+    "text": [
+      {
+        "id": "t0",
+        "source": {
+          "text": "[On Play] If your Leader's type includes \"Whitebeard Pirates\" and you have 2 or less Life cards, select all of your opponent's Characters on their field. Until the end of your opponent's next turn, none of the selected Characters can attack unless your opponent trashes 2 cards from their hand whenever they attack.",
+          "start": 0,
+          "end": 315
+        },
+        "resolved": false,
+        "category": "automatic",
+        "windows": [
+          {
+            "keyword": "on_play",
+            "source": {
+              "text": "[On Play]",
+              "start": 0,
+              "end": 9
+            }
+          }
+        ],
+        "restrictions": [],
+        "effectKeywords": [],
+        "condition": null,
+        "replaces": null,
+        "cost": null,
+        "instructions": [
+          {
+            "id": "t0.i0",
+            "source": {
+              "text": "If your Leader's type includes \"Whitebeard Pirates\" and you have 2 or less Life cards, select all of your opponent's Characters on their field",
+              "start": 10,
+              "end": 152
+            },
+            "resolved": true,
+            "link": null,
+            "optional": false,
+            "also": false,
+            "condition": {
+              "id": "t0.i0.c",
+              "source": {
+                "text": "If your Leader's type includes \"Whitebeard Pirates\" and you have 2 or less Life cards",
+                "start": 10,
+                "end": 95
+              },
+              "resolved": true,
+              "operator": "and",
+              "operands": [
+                {
+                  "id": "t0.i0.c.c0",
+                  "source": {
+                    "text": "your Leader's type includes \"Whitebeard Pirates\"",
+                    "start": 13,
+                    "end": 61
+                  },
+                  "resolved": true,
+                  "subject": {
+                    "id": "t0.i0.c.c0.subject",
+                    "source": {
+                      "text": "your Leader's",
+                      "start": 13,
+                      "end": 26
+                    },
+                    "resolved": true,
+                    "quantity": null,
+                    "owner": "your",
+                    "categories": [
+                      "leader"
+                    ],
+                    "filters": [],
+                    "zone": null,
+                    "refersTo": null
+                  },
+                  "predicate": "includes",
+                  "verb": null,
+                  "negated": false,
+                  "object": {
+                    "filter": "type_including",
+                    "comparator": null,
+                    "value": {
+                      "reference": "type",
+                      "text": "Whitebeard Pirates",
+                      "target": {
+                        "cards": 166,
+                        "example": "EB01-002"
+                      }
+                    },
+                    "valueMax": null,
+                    "negated": false,
+                    "resolved": true,
+                    "source": {
+                      "text": "type includes \"Whitebeard Pirates\"",
+                      "start": 27,
+                      "end": 61
+                    }
+                  },
+                  "cause": null,
+                  "from": null,
+                  "to": null,
+                  "duration": null
+                },
+                {
+                  "id": "t0.i0.c.c1",
+                  "source": {
+                    "text": "you have 2 or less Life cards",
+                    "start": 66,
+                    "end": 95
+                  },
+                  "resolved": true,
+                  "subject": {
+                    "id": "t0.i0.c.c1.subject",
+                    "source": {
+                      "text": "you",
+                      "start": 66,
+                      "end": 69
+                    },
+                    "resolved": true,
+                    "quantity": null,
+                    "owner": null,
+                    "categories": [
+                      "self_player"
+                    ],
+                    "filters": [],
+                    "zone": null,
+                    "refersTo": null
+                  },
+                  "predicate": "has",
+                  "verb": null,
+                  "negated": false,
+                  "object": {
+                    "id": "t0.i0.c.c1.object",
+                    "source": {
+                      "text": "2 or less Life cards",
+                      "start": 75,
+                      "end": 95
+                    },
+                    "resolved": true,
+                    "quantity": {
+                      "quantity": "exactly_n",
+                      "value": 2,
+                      "comparator": "or_less",
+                      "implicit": false,
+                      "source": {
+                        "text": "2 or less",
+                        "start": 75,
+                        "end": 84
+                      }
+                    },
+                    "owner": null,
+                    "categories": [
+                      "life_card"
+                    ],
+                    "filters": [],
+                    "zone": null,
+                    "refersTo": null
+                  },
+                  "cause": null,
+                  "from": null,
+                  "to": null,
+                  "duration": null
+                }
+              ]
+            },
+            "actor": null,
+            "verb": "choose",
+            "predicate": null,
+            "target": {
+              "id": "t0.i0.target",
+              "source": {
+                "text": "all of your opponent's Characters on their field",
+                "start": 104,
+                "end": 152
+              },
+              "resolved": true,
+              "quantity": {
+                "quantity": "all",
+                "value": null,
+                "comparator": null,
+                "implicit": false,
+                "source": {
+                  "text": "all of",
+                  "start": 104,
+                  "end": 110
+                }
+              },
+              "owner": "opponents",
+              "categories": [
+                "character"
+              ],
+              "filters": [],
+              "zone": {
+                "zone": "field",
+                "owner": "their",
+                "position": null,
+                "order": null,
+                "source": {
+                  "text": "on their field",
+                  "start": 138,
+                  "end": 152
+                }
+              },
+              "refersTo": null
+            },
+            "recipient": null,
+            "from": null,
+            "to": null,
+            "zone": null,
+            "modifier": null,
+            "grants": [],
+            "state": null,
+            "duration": null,
+            "circumstance": null,
+            "unless": null,
+            "phase": null,
+            "cause": null,
+            "name": null,
+            "choices": []
+          },
+          {
+            "id": "t0.i1",
+            "source": {
+              "text": "Until the end of your opponent's next turn, none of the selected Characters can attack unless your opponent trashes 2 cards from their hand whenever they attack",
+              "start": 154,
+              "end": 314
+            },
+            "resolved": false,
+            "_unparsed": [
+              {
+                "text": "Until the end of your opponent's next turn, none of the selected Characters can attack unless your opponent trashes 2 cards from their hand whenever they attack",
+                "start": 154,
+                "end": 314
+              }
+            ],
+            "link": null,
+            "optional": false,
+            "also": false,
+            "condition": null,
+            "actor": null,
+            "verb": null,
+            "predicate": null,
+            "target": null,
+            "recipient": null,
+            "from": null,
+            "to": null,
+            "zone": null,
+            "modifier": null,
+            "grants": [],
+            "state": null,
+            "duration": null,
+            "circumstance": null,
+            "unless": null,
+            "phase": null,
+            "cause": null,
+            "name": null,
+            "choices": []
+          }
+        ],
+        "duration": null,
+        "accordingToRules": false
+      }
+    ],
+    "trigger": [],
+    "diagnostics": [
+      {
+        "code": "unparsed",
+        "section": "text",
+        "node": "t0.i1",
+        "source": {
+          "text": "Until the end of your opponent's next turn, none of the selected Characters can attack unless your opponent trashes 2 cards from their hand whenever they attack",
+          "start": 154,
+          "end": 314
+        },
+        "keyword": null,
+        "symbol": null
+      }
+    ]
+  }
+}

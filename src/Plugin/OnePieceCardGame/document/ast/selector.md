@@ -63,7 +63,10 @@ Le parseur lit des **parties**, jamais un groupe entier comme une forme :
    your opponent's Life cards ») font la zone de l'un ou l'autre joueur, que les deux joueurs d'un Duel épuisent :
    `owner: null`, comme l'article défini, la `source` couvrant les deux. Après une zone **où se trouve** le groupe
    (`location` : « in your hand »), les compléments se lisent encore : « All Character cards in your hand **without a
-   Counter** » (`OP17-063`) porte le filtre comme s'il précédait la zone.
+   Counter** » (`OP17-063`) porte le filtre comme s'il précédait la zone. Après une zone **d'où vient** le groupe
+   (`source`, E4/5.1.11) aussi : « Play up to 1 {Shandian Warrior} type Character card from your hand **with a cost
+   equal to or less than the number of DON!! cards on your field** » (`OP08-098`) — la zone reste celle de
+   l'instruction, le filtre celui de la carte jouée.
 
 7. **la relative** <a id="relative"></a>, une forme d'un prédicat qui s'ouvre sur une forme du démonstratif (`that has`,
    `that is` — les `overlaps` du lexique) : ce qu'elle dit est un **filtre** du groupe, sa source la relative entière
@@ -71,7 +74,11 @@ Le parseur lit des **parties**, jamais un groupe entier comme une forme :
    returned Character » — après une zone `source`, la source du nœud s'arrête avant la zone). Une relative qu'aucun
    filtre ne lit (« that has 2 or more DON!! cards given ») reste au groupe, dans `_unparsed`, jusqu'au premier mot qui
    ouvre un prédicat, une durée, un connecteur (un comparateur n'en est pas un) ou un verbe, ou à une ponctuation ; le
-   groupe est non résolu, et l'appelant ne prend pas son prédicat pour celui de la clause.
+   groupe est non résolu, et l'appelant ne prend pas son prédicat pour celui de la clause. Une relative qu'aucun filtre
+   n'ouvre mais qu'un comparateur et un compte suivent **borne le filtre d'avant** (E4/5.1.11) : « with a cost of 3 or
+   more **that is equal to or less than the number of DON!! cards on your opponent's field** » (`OP08-062`) — une
+   carte n'est jamais égale à un nombre, son coût l'est : un second filtre de la même caractéristique, comparé au
+   `Count`. Seulement après un filtre comparé à un nombre.
 
 Un nom de carte entre crochets lu en épithète et que rien ne suit est la **tête** du groupe (« up to 1 [Enel] with a
 cost of 7 or less ») : aucune catégorie n'est imprimée, aucune n'est inventée. Un possessif (`your Leader's`) ferme le
@@ -117,9 +124,15 @@ vient d'un **jeton**, jamais d'un mot : un nombre (`number`), un type (`type` �
   seconde (« {Land of Wano} type card or card with a type including … ») — est un `FilterAny` : la carte remplit au
   moins un des filtres. Seulement quand UN filtre suit la coordination ; avant la catégorie, seulement quand une
   catégorie suit ; une alternative qui tient un nom de carte n'est résolue que devant `card` (« [Portgas.D.Ace] or red
-  Event » : Ace n'est pas un Événement) ; une catégorie imprimée deux fois avec un complément de plus après la seconde
+  Event » : Ace n'est pas un Événement) ; après la catégorie, un nom de carte n'ouvre la seconde branche que devant
+  `card` aussi (« up to 1 card with a type including "Whitebeard Pirates" **or [Monkey.D.Luffy]** », `OP08-053`, E4/5.1.11 ;
+  « {Neptunian} type card or [Shirahoshi] », `OP11-036`) ; une catégorie imprimée deux fois avec un complément de plus après la seconde
   branche n'est pas lue (ce qu'il qualifie, le texte ne le dit pas). Un filtre lu seul (`filter`) n'en lit aucune :
   `ConditionLeaf.object` ne porte pas de `FilterAny` ;
+- **« the other »** (E4/5.1.11) : après l'article défini, `other` elliptique n'est jamais l'exclusion de la carte
+  elle-même (`other_than` sans valeur) — « give 1 Character −3000 power and **the other** −2000 power » (`OP08-118`)
+  désigne la carte qu'une instruction d'avant n'a pas prise : le filtre reste non résolu (`split_selection`) ;
+  « no **other** [Black Maria] Characters » garde sa lecture ;
 - **une valeur lue sur d'autres cartes**, le `CardValue` (E4/2.3.2, ⚖️ E4-18) : `other than` suivi d'un groupe qui
   s'ouvre sur un propriétaire (« other than your [Kurozumi Semimaru] », « other than the Character [Eustass"Captain"Kid] »
   — les cartes exclues), et une forme de couleur ou d'attribut qui n'imprime aucune valeur suivie d'un groupe (« a
@@ -139,7 +152,9 @@ vient d'un **jeton**, jamais d'un mot : un nombre (`number`), un type (`type` �
   cards ») ; la valeur est le `Count` du groupe qui suit, lu par un lecteur à lui (`t0.i0.target.count`), `divisor` et
   `multiplier` 1. Seul compte un groupe qui nomme une catégorie, sans quantité, lu en entier : « the total of your and
   your opponent's Life cards » (`combined_total`) n'en ouvre aucun, et la forme ne lit alors rien ; une zone d'origine
-  que le groupe compté prendrait (« … on your field from your hand ») reste au groupe qui le tient ;
+  que le groupe compté prendrait (« … on your field from your hand ») reste au groupe qui le tient. Un **joueur**
+  imprimé avant le marqueur (« equal to or less than **your number of** Life cards », `OP08-102`, lexique 1.17 :
+  « number of ») est le propriétaire du groupe compté ; sans joueur, le marqueur s'ouvre sur l'article défini ;
 - **une forme `compound`** porte son comparateur : `with a cost of {n} to {m}`, `with {n} to {m} power` (`between`), `{n} or less power`,
   `{n} or more power`, `with {n} or more power` (le comparateur imprimé entre le nombre et « power ») ;
 - **le fait passé** <a id="fait-passe"></a> (E4/2.3.2, ⚖️ E4-15) : un participe passé puis une forme de

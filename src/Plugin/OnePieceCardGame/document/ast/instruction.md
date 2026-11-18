@@ -416,7 +416,12 @@ le prédicat pourrait aussi ouvrir une feuille **inversée**, son sujet imprimé
 [Oars] cards », `OP15-080` ; « or **is** [Portgas.D.Ace] », `EB02-006`) : laquelle des deux le texte dit n'est pas
 décidé, et la feuille reste non lue. Un **état seul** ne désigne aucune carte et n'ouvre donc pas de feuille inversée :
 « If your Leader has the {Dressrosa} type **and is active** » (`OP06-088`) est une conjonction de deux feuilles, le
-Leader recopié en sujet de la seconde, l'état `active` son objet (4.4.1.1).
+Leader recopié en sujet de la seconde, l'état `active` son objet (4.4.1.1). **Deux noms de carte joints par `and`**
+après le prédicat (E4/5.1.11) : « If you have [Kuromarimo] **and [Chess]** in your trash » (`OP08-006`) est une
+conjonction de deux feuilles, le joueur et le prédicat recopiés, chaque nom l'objet de la sienne ; la zone imprimée
+une fois après le second nom vaut pour les deux. Seulement quand les deux groupes ne sont que des noms : « [Portgas.D.Ace]
+and [Monkey.D.Luffy] Characters with 6000 base power » (`ST30-016`) reste non lu. Le prédicat `has` lit aussi
+« **a cost of** {n} » sans « with » (« If the trashed card **has a cost of 6 or more** », `OP08-096`, lexique 1.17).
 
 **L'événement d'une fenêtre** (`ConditionLeaf.verb`, E4/2.4.1) se lit quand le prédicat ne lit rien d'autre : après
 `is` (ou un auxiliaire et `be`), un participe passé que le sujet **subit** (« this Character is K.O.'d », « would be

@@ -1,0 +1,296 @@
+{
+  "card": "OP08-019",
+  "set": "OP-08",
+  "producedBy": "5.1.11",
+  "covers": [
+    "event",
+    "activated",
+    "main_and_counter",
+    "trigger"
+  ],
+  "english": {
+    "name": "Munch-Munch Mutation",
+    "text": "[Main]/[Counter] Give up to 1 of your opponent's Characters \u22123000 power during this turn. Then, up to 1 of your Characters gains +3000 power during this turn.",
+    "triggerText": "[Trigger] K.O. up to 1 of your opponent's Characters with 5000 power or less."
+  },
+  "artifact": {
+    "schemaVersion": "1.8",
+    "card": "OP08-019",
+    "language": "en",
+    "text": [
+      {
+        "id": "t0",
+        "source": {
+          "text": "[Main]/[Counter] Give up to 1 of your opponent's Characters \u22123000 power during this turn. Then, up to 1 of your Characters gains +3000 power during this turn.",
+          "start": 0,
+          "end": 158
+        },
+        "resolved": true,
+        "category": "activated",
+        "windows": [
+          {
+            "keyword": "main",
+            "source": {
+              "text": "[Main]",
+              "start": 0,
+              "end": 6
+            }
+          },
+          {
+            "keyword": "counter",
+            "source": {
+              "text": "[Counter]",
+              "start": 7,
+              "end": 16
+            }
+          }
+        ],
+        "restrictions": [],
+        "effectKeywords": [],
+        "condition": null,
+        "replaces": null,
+        "cost": null,
+        "instructions": [
+          {
+            "id": "t0.i0",
+            "source": {
+              "text": "Give up to 1 of your opponent's Characters \u22123000 power during this turn",
+              "start": 17,
+              "end": 88
+            },
+            "resolved": true,
+            "link": null,
+            "optional": false,
+            "also": false,
+            "condition": null,
+            "actor": null,
+            "verb": "give_modifier",
+            "predicate": null,
+            "target": {
+              "id": "t0.i0.target",
+              "source": {
+                "text": "up to 1 of your opponent's Characters",
+                "start": 22,
+                "end": 59
+              },
+              "resolved": true,
+              "quantity": {
+                "quantity": "up_to_n",
+                "value": 1,
+                "comparator": null,
+                "implicit": false,
+                "source": {
+                  "text": "up to 1 of",
+                  "start": 22,
+                  "end": 32
+                }
+              },
+              "owner": "opponents",
+              "categories": [
+                "character"
+              ],
+              "filters": [],
+              "zone": null,
+              "refersTo": null
+            },
+            "recipient": null,
+            "from": null,
+            "to": null,
+            "zone": null,
+            "modifier": {
+              "modifier": "power_decrease",
+              "value": -3000,
+              "additional": false,
+              "source": {
+                "text": "\u22123000 power",
+                "start": 60,
+                "end": 71
+              }
+            },
+            "grants": [],
+            "state": null,
+            "duration": "this_turn",
+            "circumstance": null,
+            "unless": null,
+            "phase": null,
+            "cause": null,
+            "name": null,
+            "choices": []
+          },
+          {
+            "id": "t0.i1",
+            "source": {
+              "text": "up to 1 of your Characters gains +3000 power during this turn",
+              "start": 96,
+              "end": 157
+            },
+            "resolved": true,
+            "link": "then",
+            "optional": false,
+            "also": false,
+            "condition": null,
+            "actor": null,
+            "verb": null,
+            "predicate": "gains",
+            "target": {
+              "id": "t0.i1.target",
+              "source": {
+                "text": "up to 1 of your Characters",
+                "start": 96,
+                "end": 122
+              },
+              "resolved": true,
+              "quantity": {
+                "quantity": "up_to_n",
+                "value": 1,
+                "comparator": null,
+                "implicit": false,
+                "source": {
+                  "text": "up to 1 of",
+                  "start": 96,
+                  "end": 106
+                }
+              },
+              "owner": "your",
+              "categories": [
+                "character"
+              ],
+              "filters": [],
+              "zone": null,
+              "refersTo": null
+            },
+            "recipient": null,
+            "from": null,
+            "to": null,
+            "zone": null,
+            "modifier": {
+              "modifier": "power_increase",
+              "value": 3000,
+              "additional": false,
+              "source": {
+                "text": "+3000 power",
+                "start": 129,
+                "end": 140
+              }
+            },
+            "grants": [],
+            "state": null,
+            "duration": "this_turn",
+            "circumstance": null,
+            "unless": null,
+            "phase": null,
+            "cause": null,
+            "name": null,
+            "choices": []
+          }
+        ],
+        "duration": null,
+        "accordingToRules": false
+      }
+    ],
+    "trigger": [
+      {
+        "id": "g0",
+        "source": {
+          "text": "[Trigger] K.O. up to 1 of your opponent's Characters with 5000 power or less.",
+          "start": 0,
+          "end": 77
+        },
+        "resolved": true,
+        "category": "automatic",
+        "windows": [],
+        "restrictions": [],
+        "effectKeywords": [
+          {
+            "keyword": "trigger",
+            "source": {
+              "text": "[Trigger]",
+              "start": 0,
+              "end": 9
+            },
+            "longForm": false
+          }
+        ],
+        "condition": null,
+        "replaces": null,
+        "cost": null,
+        "instructions": [
+          {
+            "id": "g0.i0",
+            "source": {
+              "text": "K.O. up to 1 of your opponent's Characters with 5000 power or less",
+              "start": 10,
+              "end": 76
+            },
+            "resolved": true,
+            "link": null,
+            "optional": false,
+            "also": false,
+            "condition": null,
+            "actor": null,
+            "verb": "ko",
+            "predicate": null,
+            "target": {
+              "id": "g0.i0.target",
+              "source": {
+                "text": "up to 1 of your opponent's Characters with 5000 power or less",
+                "start": 15,
+                "end": 76
+              },
+              "resolved": true,
+              "quantity": {
+                "quantity": "up_to_n",
+                "value": 1,
+                "comparator": null,
+                "implicit": false,
+                "source": {
+                  "text": "up to 1 of",
+                  "start": 15,
+                  "end": 25
+                }
+              },
+              "owner": "opponents",
+              "categories": [
+                "character"
+              ],
+              "filters": [
+                {
+                  "filter": "power",
+                  "comparator": "or_less",
+                  "value": 5000,
+                  "valueMax": null,
+                  "negated": false,
+                  "resolved": true,
+                  "source": {
+                    "text": "with 5000 power or less",
+                    "start": 53,
+                    "end": 76
+                  }
+                }
+              ],
+              "zone": null,
+              "refersTo": null
+            },
+            "recipient": null,
+            "from": null,
+            "to": null,
+            "zone": null,
+            "modifier": null,
+            "grants": [],
+            "state": null,
+            "duration": null,
+            "circumstance": null,
+            "unless": null,
+            "phase": null,
+            "cause": null,
+            "name": null,
+            "choices": []
+          }
+        ],
+        "duration": null,
+        "accordingToRules": false
+      }
+    ],
+    "diagnostics": []
+  }
+}

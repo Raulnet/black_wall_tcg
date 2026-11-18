@@ -330,11 +330,15 @@ final class SelectorReader
 
     /**
      * The complements printed after a zone where the group IS (`location`): « All Character cards in your hand
-     * **without a Counter** » — a filter of the group like one printed before the zone (E4/5.1.2).
+     * **without a Counter** » — a filter of the group like one printed before the zone (E4/5.1.2). And after a zone
+     * the group COMES FROM (`source`, E4/5.1.11): « play up to 1 {X} type Character card from your hand **with a cost
+     * equal to or less than the number of DON!! cards on your field** » — the filter of the card played, printed after
+     * the zone it is played from.
      */
     private function afterLocation(SelectorDraft $draft): void
     {
-        $next = $draft->direction === 'location' ? $this->stream->nextWord($draft->consumedTo + 1) : null;
+        $next = \in_array($draft->direction, ['location', 'source'], true)
+            ? $this->stream->nextWord($draft->consumedTo + 1) : null;
         if ($next !== null) {
             $this->filters->complements($this->stream, $next, $this->grammar, $draft);
         }
