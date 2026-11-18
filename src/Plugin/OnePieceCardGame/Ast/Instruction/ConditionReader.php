@@ -54,6 +54,8 @@ final readonly class ConditionReader
 
     private GroupTotal $total;
 
+    private ZoneSubject $zoneSubject;
+
     public function __construct(
         private OnePieceSelectorParser $selectors,
         private InstructionVocabulary $vocabulary,
@@ -64,6 +66,7 @@ final readonly class ConditionReader
         $this->comparison = new CountComparison($selectors, $vocabulary, $language);
         $this->only = new OnlyHave($selectors, $vocabulary, $language);
         $this->total = new GroupTotal($vocabulary);
+        $this->zoneSubject = new ZoneSubject($selectors, $vocabulary, $language);
     }
 
     /**
@@ -178,6 +181,10 @@ final readonly class ConditionReader
             return [self::ordered([...$compared[0], ...self::NO_COMPLEMENTS]), $compared[1], []];
         }
         $subject = $this->selector($stream, $at, $id, 'subject', $section);
+        $zone = $this->zoneSubject->leaf($stream, $at, $subject, $id, $section);
+        if ($zone !== null) {
+            return [self::ordered($zone[0]), $zone[1], []];
+        }
         if (!self::isGroup($subject)) {
             return $first ? $this->inverted($stream, $at, $id, $section) : null;
         }

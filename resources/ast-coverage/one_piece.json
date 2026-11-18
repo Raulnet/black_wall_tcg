@@ -5,16 +5,16 @@
     "total": {
         "numbers": 2941,
         "artifacts": 2941,
-        "withoutDiagnostic": 2209,
+        "withoutDiagnostic": 2210,
         "unresolved": {
             "cards": 2941,
             "with_text": 2648,
-            "all_resolved": 2389,
-            "cards_unresolved": 259,
-            "nodes": 627,
+            "all_resolved": 2390,
+            "cards_unresolved": 258,
+            "nodes": 623,
             "cause": 45,
-            "unparsed": 268,
-            "ancestor": 314,
+            "unparsed": 266,
+            "ancestor": 312,
             "silent": 0,
             "anonymous": 12,
             "no_category": 6,
@@ -22,9 +22,9 @@
         },
         "unparsed": {
             "cards": 2941,
-            "cards_unparsed": 236,
-            "fragments": 273,
-            "characters": 12359
+            "cards_unparsed": 235,
+            "fragments": 271,
+            "characters": 12197
         },
         "gaps": {
             "abandoned": 0,
@@ -36,8 +36,8 @@
             "parenthesis_dropped": 529
         },
         "found": {
-            "unresolved": 639,
-            "unparsed": 273,
+            "unresolved": 635,
+            "unparsed": 271,
             "gaps": 1
         }
     },
@@ -527,10 +527,10 @@
                 "with_text": 143,
                 "all_resolved": 119,
                 "cards_unresolved": 24,
-                "nodes": 60,
+                "nodes": 58,
                 "cause": 1,
-                "unparsed": 31,
-                "ancestor": 28,
+                "unparsed": 30,
+                "ancestor": 27,
                 "silent": 0,
                 "anonymous": 1,
                 "no_category": 1,
@@ -539,8 +539,8 @@
             "unparsed": {
                 "cards": 149,
                 "cards_unparsed": 25,
-                "fragments": 33,
-                "characters": 1407
+                "fragments": 32,
+                "characters": 1383
             },
             "gaps": {
                 "abandoned": 0,
@@ -574,7 +574,7 @@
                 "cards": 119,
                 "cards_unparsed": 11,
                 "fragments": 12,
-                "characters": 767
+                "characters": 719
             },
             "gaps": {
                 "abandoned": 0,
@@ -2051,16 +2051,16 @@
         "ST-36": {
             "numbers": 5,
             "artifacts": 5,
-            "withoutDiagnostic": 4,
+            "withoutDiagnostic": 5,
             "unresolved": {
                 "cards": 5,
                 "with_text": 5,
-                "all_resolved": 4,
-                "cards_unresolved": 1,
-                "nodes": 2,
+                "all_resolved": 5,
+                "cards_unresolved": 0,
+                "nodes": 0,
                 "cause": 0,
-                "unparsed": 1,
-                "ancestor": 1,
+                "unparsed": 0,
+                "ancestor": 0,
                 "silent": 0,
                 "anonymous": 0,
                 "no_category": 0,
@@ -2068,9 +2068,9 @@
             },
             "unparsed": {
                 "cards": 5,
-                "cards_unparsed": 1,
-                "fragments": 1,
-                "characters": 90
+                "cards_unparsed": 0,
+                "fragments": 0,
+                "characters": 0
             },
             "gaps": {
                 "abandoned": 0,

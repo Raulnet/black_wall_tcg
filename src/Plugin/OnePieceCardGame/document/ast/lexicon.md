@@ -241,6 +241,12 @@ from your hand » (`OP15-003`) est une forme de `selector:power` (lexique 1.24,
 [ADR 0244](../../../../../docs/adr/0244-le-lexique-du-compilateur-one-piece-1-24-a-power-of-et-huit-familles.md)),
 comme « with a base power of {n} » l'est de `selector:base_power`.
 
+**La cible nouvelle d'une attaque s'imprime aussi « change the target of the attack to »**, et « … of that attack
+to » : « Change the target of the attack to your [Eustass"Captain"Kid] with 5000 base power or more » (`ST36-005`) est
+une forme de `instructions:change_attack_target` (lexique 1.25,
+[ADR 0245](../../../../../docs/adr/0245-le-lexique-du-compilateur-one-piece-1-25-change-the-target-of-the-attack-et-deux-familles.md)),
+comme « change the attack target to » ; le groupe qui suit est la carte que l'attaque vise désormais (7.1.1.2).
+
 **Un filtre peut imprimer lui-même son verbe** après un sujet possessif : « your Leader's **type includes** "X" »
 (`type includes {quote}`) et « If your Leader's **colors include blue** » (`OP11-080`, la forme `colors include
 {color}` de `selector:color`, lexique 1.20) donnent le prédicat `includes` et ce filtre pour objet ; une carte de

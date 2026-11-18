@@ -1,0 +1,187 @@
+{
+  "card": "OP16-079",
+  "set": "OP-16",
+  "producedBy": "5.1.19",
+  "covers": [
+    "window_played_from_trash"
+  ],
+  "english": {
+    "name": "Yamato",
+    "text": "When a {Land of Wano} type Character card is played from your trash, that Character gains [Rush] during this turn.\n(This card can attack on the turn in which it is played.)",
+    "triggerText": null
+  },
+  "artifact": {
+    "schemaVersion": "1.8",
+    "card": "OP16-079",
+    "language": "en",
+    "text": [
+      {
+        "id": "t0",
+        "source": {
+          "text": "When a {Land of Wano} type Character card is played from your trash, that Character gains [Rush] during this turn.",
+          "start": 0,
+          "end": 114
+        },
+        "resolved": true,
+        "category": "automatic",
+        "windows": [
+          {
+            "window": "when",
+            "event": {
+              "id": "t0.w0",
+              "source": {
+                "text": "a {Land of Wano} type Character card is played from your trash",
+                "start": 5,
+                "end": 67
+              },
+              "resolved": true,
+              "subject": {
+                "id": "t0.w0.subject",
+                "source": {
+                  "text": "a {Land of Wano} type Character card",
+                  "start": 5,
+                  "end": 41
+                },
+                "resolved": true,
+                "quantity": null,
+                "owner": "indefinite",
+                "categories": [
+                  "character_card"
+                ],
+                "filters": [
+                  {
+                    "filter": "type",
+                    "comparator": null,
+                    "value": {
+                      "reference": "type",
+                      "text": "Land of Wano",
+                      "target": {
+                        "cards": 160,
+                        "example": "EB01-001"
+                      }
+                    },
+                    "valueMax": null,
+                    "negated": false,
+                    "resolved": true,
+                    "source": {
+                      "text": "{Land of Wano} type",
+                      "start": 7,
+                      "end": 26
+                    }
+                  }
+                ],
+                "zone": null,
+                "refersTo": null
+              },
+              "predicate": "is",
+              "verb": "play",
+              "negated": false,
+              "object": null,
+              "cause": null,
+              "from": {
+                "zone": "trash_zone",
+                "owner": "your",
+                "position": null,
+                "order": null,
+                "source": {
+                  "text": "from your trash",
+                  "start": 52,
+                  "end": 67
+                }
+              },
+              "to": null,
+              "duration": null
+            },
+            "phase": null,
+            "source": {
+              "text": "When a {Land of Wano} type Character card is played from your trash",
+              "start": 0,
+              "end": 67
+            }
+          }
+        ],
+        "restrictions": [],
+        "effectKeywords": [],
+        "condition": null,
+        "replaces": null,
+        "cost": null,
+        "instructions": [
+          {
+            "id": "t0.i0",
+            "source": {
+              "text": "that Character gains [Rush] during this turn",
+              "start": 69,
+              "end": 113
+            },
+            "resolved": true,
+            "link": null,
+            "optional": false,
+            "also": false,
+            "condition": null,
+            "actor": null,
+            "verb": null,
+            "predicate": "gains",
+            "target": {
+              "id": "t0.i0.target",
+              "source": {
+                "text": "that Character",
+                "start": 69,
+                "end": 83
+              },
+              "resolved": true,
+              "quantity": null,
+              "owner": "demonstrative",
+              "categories": [
+                "character"
+              ],
+              "filters": [],
+              "zone": null,
+              "refersTo": "t0.w0.subject"
+            },
+            "recipient": null,
+            "from": null,
+            "to": null,
+            "zone": null,
+            "modifier": null,
+            "grants": [
+              {
+                "keyword": "rush",
+                "source": {
+                  "text": "[Rush]",
+                  "start": 90,
+                  "end": 96
+                },
+                "longForm": false
+              }
+            ],
+            "state": null,
+            "duration": "this_turn",
+            "circumstance": null,
+            "unless": null,
+            "phase": null,
+            "cause": null,
+            "name": null,
+            "choices": []
+          }
+        ],
+        "duration": null,
+        "accordingToRules": false
+      }
+    ],
+    "trigger": [],
+    "diagnostics": [
+      {
+        "code": "parenthesis_dropped",
+        "section": "text",
+        "node": null,
+        "source": {
+          "text": "(This card can attack on the turn in which it is played.)",
+          "start": 115,
+          "end": 172
+        },
+        "keyword": "rush",
+        "symbol": null
+      }
+    ]
+  }
+}

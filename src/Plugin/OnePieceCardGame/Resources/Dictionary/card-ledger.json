@@ -1,5 +1,5 @@
 {
-  "version": "1.16",
+  "version": "1.17",
   "states": [
     {"id": "no_text", "definition": "L'artefact ne porte aucun effet et aucun reste : rien à compiler."},
     {"id": "treated", "definition": "Tous ses effets sont résolus et aucun reste : traitée, pas vérifiée — la colonne `golden` dit si quelqu'un l'a relue."},
@@ -421,7 +421,7 @@
       "id": "past_event_object",
       "definition": "Un fait PASSÉ dont le verbe a un objet, sur une durée (« If this Leader battles your opponent's Character during this turn ») : le combat a eu lieu ce tour, contre une carte adverse (7.1).",
       "example": {"card": "OP12-020", "text": "during this turn"},
-      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "`ConditionLeaf.duration` est la durée sur laquelle un événement est ATTENDU, et le filtre `past_event` (`EventValue`) n'a qu'un verbe et une durée : un fait passé avec un objet, comme « battles your opponent's Character », n'a pas de champ."}
+      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "`ConditionLeaf.duration` est la durée sur laquelle un événement est ATTENDU, et le filtre `past_event` (`EventValue`) n'a qu'un verbe et une durée : un fait passé avec un objet, comme « battles your opponent's Character », n'a pas de champ. Le même champ porterait le fait passé SUBI par une carte qui a depuis quitté la zone que son groupe nomme (« If your opponent's Character has been K.O.'d during this turn », OP16-100 : le Personnage K.O. est dans la défausse, 10.2.1.1)."}
     },
     {"id": "placed_in_phase", "definition": "Une carte désignée par la PHASE où elle a été placée (« 1 DON!! card placed during your DON!! Phase is given to your Leader ») : la DON!! que la phase DON!! (6.4.1) place, donnée au Leader — un fait passé dont la borne est une phase, pas une durée.", "example": {"card": "OP13-003", "text": "placed during your DON!! Phase"}, "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "Le filtre `past_event` (`EventValue`) a un verbe et une durée ; « during your DON!! Phase » est une phase (`PhaseRef`), que ni lui ni `ConditionLeaf.duration` ne portent : `EventValue.phase` est proposé pour la montée 1.9 (E4/5.1.16)."}},
     {"id": "shared_relative", "definition": "Une relative imprimée après le SECOND de deux groupes coordonnés par « and » (« Your Leader and all of your Characters that do not have a type including \"Roger Pirates\" have their effects negated ») : elle borne les deux groupes, ou le second seul.", "example": {"card": "OP13-064", "text": "Your Leader and all of your Characters that do not have a type including \"Roger Pirates\" have their effects negated"}, "unblockedBy": {"kind": "decision", "ref": null, "note": "Une question de sens posée à Raulnet (E4/5.1.16) : les deux lectures donnent deux états de jeu (le Leader invalidé toujours, ou seulement sans le type). L'une et l'autre s'écrivent en 1.8 — deux `negate`, le filtre `type_including` nié sur le second groupe ou sur les deux — une fois la forme passive « have their effects negated » lue."}},
@@ -454,7 +454,7 @@
       "id": "zone_subject",
       "definition": "Une ZONE sujet d'une condition de compte (« if your deck has 0 cards ») : le nombre de cartes qu'elle contient.",
       "example": {"card": "OP15-022", "text": "if your deck has 0 cards"},
-      "unblockedBy": {"kind": "task", "ref": null, "note": "Lisible dans le schéma 1.8 comme « you have 0 cards in your deck » (`self_player` `has` une sélection de la zone) ; le lecteur de conditions n'accepte qu'un joueur ou une carte pour sujet de `has` (E4/5.1.18)."}
+      "unblockedBy": {"kind": "task", "ref": "one-piece E4/5.1.19", "note": "Lue par la E4/5.1.19 (schéma 1.8) comme « you have 0 cards in your deck » : le joueur qui possède la zone (`self_player`, `opponent_player`) sujet de `has`, la zone portée par le groupe compté. Une zone sans propriétaire-joueur n'est pas lue."}
     },
     {
       "id": "apply_each_following",
@@ -485,6 +485,18 @@
       "definition": "Une existence imprimée SANS zone ni propriétaire, sur des cartes (« and there are no other [Oars] cards ») : sur le terrain du joueur, sur les deux terrains, ou partout.",
       "example": {"card": "OP15-080", "text": "and there are no other [Oars] cards"},
       "unblockedBy": {"kind": "decision", "ref": null, "note": "Une question de sens posée à Raulnet (E4/5.1.18) : « Characters » vit sur le terrain (« there is a Character with 12000 base power », EB04-051), « cards » non ; les lectures donnent des états de jeu différents, et chacune s'écrit en 1.8 (`exactly_n` 0, `other_than`, la zone choisie)."}
+    },
+    {
+      "id": "name_including",
+      "definition": "Une PARTIE de nom de carte comparée, imprimée en mots après un sujet possessif (« If your Leader's card name includes \"Ace\" ») : les cartes dont le nom contient le texte entre guillemets (2.1.2.1).",
+      "example": {"card": "OP16-015", "text": "card name includes \"Ace\" and you have 6 or more DON!! cards on your field"},
+      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "Le filtre `name` compare un nom entier ; le type a son filtre `type_including` (2.4.3.1), le nom n'a pas d'équivalent dans `FilterId` : un filtre `name_including` est proposé pour la montée 1.9 (E4/5.1.19)."}
+    },
+    {
+      "id": "shared_source",
+      "definition": "Une ZONE d'origine (et un complément) imprimée UNE fois après le dernier de plusieurs groupes d'un même verbe (« play up to 1 [Absalom], up to 1 [Dr. Hogback], and up to 1 [Perona], with a cost of 4 or less from your trash ») : elle vaut pour tous les groupes, ou pour le dernier seul.",
+      "example": {"card": "OP16-105", "text": ", up to 1 [Dr. Hogback], and up to 1 [Perona], with a cost of 4 or less from your trash"},
+      "unblockedBy": {"kind": "decision", "ref": null, "note": "Une question de sens posée à Raulnet (E4/5.1.17, Q1, OP14-084) : la destination partagée (`SharedDestination`, E4/5.1.13) ne recopie délibérément que `to`. Une fois tranchée, chaque lecture s'écrit en 1.8 — un `play` par groupe, la zone et le complément recopiés dans chacun ou laissés au dernier."}
     }
   ]
 }

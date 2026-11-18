@@ -518,6 +518,16 @@ puis la forme de `has`, l'objet une sélection de Personnages avec au moins un f
 la feuille, sans propriétaire, zone, anaphore ni quantité imprimée. « This effect can be activated when you only have
 … » derrière une fenêtre entre crochets (`OP11-043`) reste non lu : `declared_condition`.
 
+<a id="zone-sujet"></a>
+
+**Une ZONE sujet d'un compte** (`ZoneSubject`, E4/5.1.19) : « Then, **if your deck has 0 cards**, set up to 1 of your
+Characters as active » (`OP15-022`) s'écrit comme « if you have 0 cards in your deck » — le sujet le joueur qui possède
+la zone (`self_player` pour `your`, `opponent_player` pour `opponents`), le prédicat `has`, l'objet le groupe compté,
+qui porte la zone (`Selector.zone`, sa source les mots qui la nomment). Lu seulement quand le sujet est une zone seule
+qu'un joueur possède, suivie de la forme de `has` sans négation, puis d'un groupe lu en entier (une quantité imprimée,
+ni propriétaire, ni zone, ni anaphore à lui), la feuille finissant là. « if the deck has 0 cards », une zone sans
+propriétaire-joueur, n'est pas lu.
+
 <a id="total-d-un-groupe"></a>
 
 **« a total of N » devant UN groupe** (`GroupTotal`, E4/5.1.16, lexique 1.22) : « If you have **a total of** 2 or more

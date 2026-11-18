@@ -1,0 +1,225 @@
+{
+  "card": "OP16-041",
+  "set": "OP-16",
+  "producedBy": "5.1.19",
+  "covers": [
+    "declared_window_leave"
+  ],
+  "english": {
+    "name": "Buggy",
+    "text": "[DON!! x1] [Once Per Turn] This effect can be activated when your {Impel Down} type Character card is removed from the field. Play up to 1 [Prisoner of Impel Down] card from your hand.",
+    "triggerText": null
+  },
+  "artifact": {
+    "schemaVersion": "1.8",
+    "card": "OP16-041",
+    "language": "en",
+    "text": [
+      {
+        "id": "t0",
+        "source": {
+          "text": "[DON!! x1] [Once Per Turn] This effect can be activated when your {Impel Down} type Character card is removed from the field. Play up to 1 [Prisoner of Impel Down] card from your hand.",
+          "start": 0,
+          "end": 184
+        },
+        "resolved": true,
+        "category": "automatic",
+        "windows": [
+          {
+            "window": "when",
+            "event": {
+              "id": "t0.w0",
+              "source": {
+                "text": "your {Impel Down} type Character card is removed from the field",
+                "start": 61,
+                "end": 124
+              },
+              "resolved": true,
+              "subject": {
+                "id": "t0.w0.subject",
+                "source": {
+                  "text": "your {Impel Down} type Character card",
+                  "start": 61,
+                  "end": 98
+                },
+                "resolved": true,
+                "quantity": null,
+                "owner": "your",
+                "categories": [
+                  "character_card"
+                ],
+                "filters": [
+                  {
+                    "filter": "type",
+                    "comparator": null,
+                    "value": {
+                      "reference": "type",
+                      "text": "Impel Down",
+                      "target": {
+                        "cards": 102,
+                        "example": "EB01-021"
+                      }
+                    },
+                    "valueMax": null,
+                    "negated": false,
+                    "resolved": true,
+                    "source": {
+                      "text": "{Impel Down} type",
+                      "start": 66,
+                      "end": 83
+                    }
+                  }
+                ],
+                "zone": null,
+                "refersTo": null
+              },
+              "predicate": "is",
+              "verb": "leave",
+              "negated": false,
+              "object": null,
+              "cause": null,
+              "from": {
+                "zone": "field",
+                "owner": null,
+                "position": null,
+                "order": null,
+                "source": {
+                  "text": "from the field",
+                  "start": 110,
+                  "end": 124
+                }
+              },
+              "to": null,
+              "duration": null
+            },
+            "phase": null,
+            "declared": true,
+            "source": {
+              "text": "This effect can be activated when your {Impel Down} type Character card is removed from the field",
+              "start": 27,
+              "end": 124
+            }
+          }
+        ],
+        "restrictions": [
+          {
+            "keyword": "don_x",
+            "value": 1,
+            "source": {
+              "text": "[DON!! x1]",
+              "start": 0,
+              "end": 10
+            }
+          },
+          {
+            "keyword": "once_per_turn",
+            "value": null,
+            "source": {
+              "text": "[Once Per Turn]",
+              "start": 11,
+              "end": 26
+            }
+          }
+        ],
+        "effectKeywords": [],
+        "condition": null,
+        "replaces": null,
+        "cost": null,
+        "instructions": [
+          {
+            "id": "t0.i0",
+            "source": {
+              "text": "Play up to 1 [Prisoner of Impel Down] card from your hand",
+              "start": 126,
+              "end": 183
+            },
+            "resolved": true,
+            "link": null,
+            "optional": false,
+            "also": false,
+            "condition": null,
+            "actor": null,
+            "verb": "play",
+            "predicate": null,
+            "target": {
+              "id": "t0.i0.target",
+              "source": {
+                "text": "up to 1 [Prisoner of Impel Down] card",
+                "start": 131,
+                "end": 168
+              },
+              "resolved": true,
+              "quantity": {
+                "quantity": "up_to_n",
+                "value": 1,
+                "comparator": null,
+                "implicit": false,
+                "source": {
+                  "text": "up to 1",
+                  "start": 131,
+                  "end": 138
+                }
+              },
+              "owner": null,
+              "categories": [
+                "card"
+              ],
+              "filters": [
+                {
+                  "filter": "name",
+                  "comparator": null,
+                  "value": {
+                    "reference": "name",
+                    "text": "Prisoner of Impel Down",
+                    "target": {
+                      "cards": 1,
+                      "example": "OP16-042"
+                    }
+                  },
+                  "valueMax": null,
+                  "negated": false,
+                  "resolved": true,
+                  "source": {
+                    "text": "[Prisoner of Impel Down]",
+                    "start": 139,
+                    "end": 163
+                  }
+                }
+              ],
+              "zone": null,
+              "refersTo": null
+            },
+            "recipient": null,
+            "from": {
+              "zone": "hand_zone",
+              "owner": "your",
+              "position": null,
+              "order": null,
+              "source": {
+                "text": "from your hand",
+                "start": 169,
+                "end": 183
+              }
+            },
+            "to": null,
+            "zone": null,
+            "modifier": null,
+            "grants": [],
+            "state": null,
+            "duration": null,
+            "circumstance": null,
+            "unless": null,
+            "phase": null,
+            "cause": null,
+            "name": null,
+            "choices": []
+          }
+        ],
+        "duration": null,
+        "accordingToRules": false
+      }
+    ],
+    "trigger": [],
+    "diagnostics": []
+  }
+}

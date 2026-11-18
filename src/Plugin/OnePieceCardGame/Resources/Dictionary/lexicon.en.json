@@ -1,5 +1,5 @@
 {
-    "version": "1.24",
+    "version": "1.25",
     "language": "en",
     "source": {
         "corpus": "Cards/cards.normalized.json",
@@ -1331,6 +1331,18 @@
                     "cards": [
                         "EB01-038",
                         "OP14-060"
+                    ]
+                },
+                {
+                    "form": "change the target of the attack to",
+                    "cards": [
+                        "ST36-005"
+                    ]
+                },
+                {
+                    "form": "change the target of that attack to",
+                    "cards": [
+                        "OP16-080"
                     ]
                 }
             ]
