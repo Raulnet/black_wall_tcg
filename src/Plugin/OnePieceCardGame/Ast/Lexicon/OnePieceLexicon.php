@@ -142,6 +142,7 @@ final readonly class OnePieceLexicon
                     ($form['characteristic'] ?? false) === true,
                     ($form['total'] ?? false) === true,
                     ($form['participle'] ?? false) === true,
+                    ($form['negated'] ?? false) === true,
                 );
             }
             $entries[$entry->key()] = [$entry, $forms];

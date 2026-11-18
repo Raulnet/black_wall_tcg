@@ -1,0 +1,414 @@
+{
+  "card": "OP17-040",
+  "set": "OP-17",
+  "producedBy": "5.1.20",
+  "covers": [
+    "activation_clause",
+    "text_window"
+  ],
+  "english": {
+    "name": "Edward.Newgate",
+    "text": "[On Play] Draw 1 card.\n[Once Per Turn] When your Leader with a type including \"Rocks Pirates\" attacks or is attacked, you may trash 1 card from your hand to activate this effect. Your Leader gains +3000 power during this battle.",
+    "triggerText": null
+  },
+  "artifact": {
+    "schemaVersion": "1.8",
+    "card": "OP17-040",
+    "language": "en",
+    "text": [
+      {
+        "id": "t0",
+        "source": {
+          "text": "[On Play] Draw 1 card.",
+          "start": 0,
+          "end": 22
+        },
+        "resolved": true,
+        "category": "automatic",
+        "windows": [
+          {
+            "keyword": "on_play",
+            "source": {
+              "text": "[On Play]",
+              "start": 0,
+              "end": 9
+            }
+          }
+        ],
+        "restrictions": [],
+        "effectKeywords": [],
+        "condition": null,
+        "replaces": null,
+        "cost": null,
+        "instructions": [
+          {
+            "id": "t0.i0",
+            "source": {
+              "text": "Draw 1 card",
+              "start": 10,
+              "end": 21
+            },
+            "resolved": true,
+            "link": null,
+            "optional": false,
+            "also": false,
+            "condition": null,
+            "actor": null,
+            "verb": "draw",
+            "predicate": null,
+            "target": {
+              "id": "t0.i0.target",
+              "source": {
+                "text": "1 card",
+                "start": 15,
+                "end": 21
+              },
+              "resolved": true,
+              "quantity": {
+                "quantity": "exactly_n",
+                "value": 1,
+                "comparator": null,
+                "implicit": false,
+                "source": {
+                  "text": "1",
+                  "start": 15,
+                  "end": 16
+                }
+              },
+              "owner": null,
+              "categories": [
+                "card"
+              ],
+              "filters": [],
+              "zone": null,
+              "refersTo": null
+            },
+            "recipient": null,
+            "from": null,
+            "to": null,
+            "zone": null,
+            "modifier": null,
+            "grants": [],
+            "state": null,
+            "duration": null,
+            "circumstance": null,
+            "unless": null,
+            "phase": null,
+            "cause": null,
+            "name": null,
+            "choices": []
+          }
+        ],
+        "duration": null,
+        "accordingToRules": false
+      },
+      {
+        "id": "t1",
+        "source": {
+          "text": "[Once Per Turn] When your Leader with a type including \"Rocks Pirates\" attacks or is attacked, you may trash 1 card from your hand to activate this effect. Your Leader gains +3000 power during this battle.",
+          "start": 23,
+          "end": 228
+        },
+        "resolved": false,
+        "category": "automatic",
+        "windows": [
+          {
+            "window": "when",
+            "event": {
+              "id": "t1.w0",
+              "source": {
+                "text": "your Leader with a type including \"Rocks Pirates\" attacks or is attacked",
+                "start": 44,
+                "end": 116
+              },
+              "resolved": true,
+              "operator": "or",
+              "operands": [
+                {
+                  "id": "t1.w0.c0",
+                  "source": {
+                    "text": "your Leader with a type including \"Rocks Pirates\" attacks",
+                    "start": 44,
+                    "end": 101
+                  },
+                  "resolved": true,
+                  "subject": {
+                    "id": "t1.w0.c0.subject",
+                    "source": {
+                      "text": "your Leader with a type including \"Rocks Pirates\"",
+                      "start": 44,
+                      "end": 93
+                    },
+                    "resolved": true,
+                    "quantity": null,
+                    "owner": "your",
+                    "categories": [
+                      "leader"
+                    ],
+                    "filters": [
+                      {
+                        "filter": "type_including",
+                        "comparator": null,
+                        "value": {
+                          "reference": "type",
+                          "text": "Rocks Pirates",
+                          "target": {
+                            "cards": 25,
+                            "example": "EB03-034"
+                          }
+                        },
+                        "valueMax": null,
+                        "negated": false,
+                        "resolved": true,
+                        "source": {
+                          "text": "with a type including \"Rocks Pirates\"",
+                          "start": 56,
+                          "end": 93
+                        }
+                      }
+                    ],
+                    "zone": null,
+                    "refersTo": null
+                  },
+                  "predicate": "attacks",
+                  "verb": null,
+                  "negated": false,
+                  "object": null,
+                  "cause": null,
+                  "from": null,
+                  "to": null,
+                  "duration": null
+                },
+                {
+                  "id": "t1.w0.c1",
+                  "source": {
+                    "text": "is attacked",
+                    "start": 105,
+                    "end": 116
+                  },
+                  "resolved": true,
+                  "subject": {
+                    "id": "t1.w0.c1.subject",
+                    "source": {
+                      "text": "your Leader with a type including \"Rocks Pirates\"",
+                      "start": 44,
+                      "end": 93
+                    },
+                    "resolved": true,
+                    "quantity": null,
+                    "owner": "your",
+                    "categories": [
+                      "leader"
+                    ],
+                    "filters": [
+                      {
+                        "filter": "type_including",
+                        "comparator": null,
+                        "value": {
+                          "reference": "type",
+                          "text": "Rocks Pirates",
+                          "target": {
+                            "cards": 25,
+                            "example": "EB03-034"
+                          }
+                        },
+                        "valueMax": null,
+                        "negated": false,
+                        "resolved": true,
+                        "source": {
+                          "text": "with a type including \"Rocks Pirates\"",
+                          "start": 56,
+                          "end": 93
+                        }
+                      }
+                    ],
+                    "zone": null,
+                    "refersTo": null
+                  },
+                  "predicate": "is",
+                  "verb": "attack",
+                  "negated": false,
+                  "object": null,
+                  "cause": null,
+                  "from": null,
+                  "to": null,
+                  "duration": null
+                }
+              ]
+            },
+            "phase": null,
+            "source": {
+              "text": "When your Leader with a type including \"Rocks Pirates\" attacks or is attacked",
+              "start": 39,
+              "end": 116
+            }
+          }
+        ],
+        "restrictions": [
+          {
+            "keyword": "once_per_turn",
+            "value": null,
+            "source": {
+              "text": "[Once Per Turn]",
+              "start": 23,
+              "end": 38
+            }
+          }
+        ],
+        "effectKeywords": [],
+        "condition": null,
+        "replaces": null,
+        "cost": null,
+        "instructions": [
+          {
+            "id": "t1.i0",
+            "source": {
+              "text": "you may trash 1 card from your hand to activate this effect",
+              "start": 118,
+              "end": 177
+            },
+            "resolved": false,
+            "_unparsed": [
+              {
+                "text": "to activate this effect",
+                "start": 154,
+                "end": 177
+              }
+            ],
+            "link": null,
+            "optional": true,
+            "also": false,
+            "condition": null,
+            "actor": null,
+            "verb": "trash",
+            "predicate": null,
+            "target": {
+              "id": "t1.i0.target",
+              "source": {
+                "text": "1 card",
+                "start": 132,
+                "end": 138
+              },
+              "resolved": true,
+              "quantity": {
+                "quantity": "exactly_n",
+                "value": 1,
+                "comparator": null,
+                "implicit": false,
+                "source": {
+                  "text": "1",
+                  "start": 132,
+                  "end": 133
+                }
+              },
+              "owner": null,
+              "categories": [
+                "card"
+              ],
+              "filters": [],
+              "zone": null,
+              "refersTo": null
+            },
+            "recipient": null,
+            "from": {
+              "zone": "hand_zone",
+              "owner": "your",
+              "position": null,
+              "order": null,
+              "source": {
+                "text": "from your hand",
+                "start": 139,
+                "end": 153
+              }
+            },
+            "to": null,
+            "zone": null,
+            "modifier": null,
+            "grants": [],
+            "state": null,
+            "duration": null,
+            "circumstance": null,
+            "unless": null,
+            "phase": null,
+            "cause": null,
+            "name": null,
+            "choices": []
+          },
+          {
+            "id": "t1.i1",
+            "source": {
+              "text": "Your Leader gains +3000 power during this battle",
+              "start": 179,
+              "end": 227
+            },
+            "resolved": true,
+            "link": null,
+            "optional": false,
+            "also": false,
+            "condition": null,
+            "actor": null,
+            "verb": null,
+            "predicate": "gains",
+            "target": {
+              "id": "t1.i1.target",
+              "source": {
+                "text": "Your Leader",
+                "start": 179,
+                "end": 190
+              },
+              "resolved": true,
+              "quantity": null,
+              "owner": "your",
+              "categories": [
+                "leader"
+              ],
+              "filters": [],
+              "zone": null,
+              "refersTo": null
+            },
+            "recipient": null,
+            "from": null,
+            "to": null,
+            "zone": null,
+            "modifier": {
+              "modifier": "power_increase",
+              "value": 3000,
+              "additional": false,
+              "source": {
+                "text": "+3000 power",
+                "start": 197,
+                "end": 208
+              }
+            },
+            "grants": [],
+            "state": null,
+            "duration": "this_battle",
+            "circumstance": null,
+            "unless": null,
+            "phase": null,
+            "cause": null,
+            "name": null,
+            "choices": []
+          }
+        ],
+        "duration": null,
+        "accordingToRules": false
+      }
+    ],
+    "trigger": [],
+    "diagnostics": [
+      {
+        "code": "unparsed",
+        "section": "text",
+        "node": "t1.i0",
+        "source": {
+          "text": "to activate this effect",
+          "start": 154,
+          "end": 177
+        },
+        "keyword": null,
+        "symbol": null
+      }
+    ]
+  }
+}

@@ -230,6 +230,14 @@ ambiguïté : « K.O. up to 1 of your opponent's Characters **with a cost 5 or l
 « ayant un coût de 5 ou moins ») est la forme `with a cost {n}` de `selector:cost` (lexique 1.19,
 [ADR 0239](../../../../../docs/adr/0239-le-lexique-du-compilateur-one-piece-1-19-une-coquille-une-relative-et-deux-familles.md)),
 avec sa seule carte ; la forme dit ce que la carte imprime, elle ne corrige rien.
+« Up to 1 of your Leader or **Charactes** gains +3000 power » (`OP17-076`, la face française « Leaders ou
+Personnages ») en est une autre : la forme `Charactes` de `selector:character` (lexique 1.26,
+[ADR 0246](../../../../../docs/adr/0246-le-lexique-du-compilateur-one-piece-1-26-monocolored-une-coquille-et-trois-familles.md)).
+
+Une forme peut dire la **négation de son entrée** sans en imprimer le marqueur (`negated`, lexique 1.26) :
+« Your **monocolored** Leader » (`OP17-005`) est la forme `monocolored` de `selector:multicolored`, lue comme le filtre
+nié — une carte d'une seule couleur n'est pas multicolore, toute carte ayant des couleurs (2.3.2, 2.3.6) — et, comme
+une épithète, devant la catégorie.
 
 **Un coût peut être imprimé AVANT la catégorie** : « Give up to 1 of your opponent's **0 cost** Characters −3000
 power » (`OP14-083`) est la forme `{n} cost` de `selector:cost` (lexique 1.23,

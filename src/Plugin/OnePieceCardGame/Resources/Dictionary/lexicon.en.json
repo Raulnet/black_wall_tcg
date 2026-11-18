@@ -1,5 +1,5 @@
 {
-    "version": "1.25",
+    "version": "1.26",
     "language": "en",
     "source": {
         "corpus": "Cards/cards.normalized.json",
@@ -2210,6 +2210,12 @@
                     ],
                     "fold": "plural",
                     "of": "Character"
+                },
+                {
+                    "form": "Charactes",
+                    "cards": [
+                        "OP17-076"
+                    ]
                 }
             ]
         },
@@ -3005,6 +3011,13 @@
                         "EB02-061",
                         "EB03-004"
                     ]
+                },
+                {
+                    "form": "monocolored",
+                    "cards": [
+                        "OP17-005"
+                    ],
+                    "negated": true
                 }
             ]
         },

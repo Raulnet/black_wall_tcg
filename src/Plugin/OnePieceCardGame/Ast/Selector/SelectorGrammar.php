@@ -74,11 +74,13 @@ final readonly class SelectorGrammar
 
     /**
      * A filter form read BEFORE the category, as an epithet: one that opens on a value (`{type} type`, `{name}`, a
-     * colour, `{attribute} attribute`), a state (`rested`), or `other`.
+     * colour, `{attribute} attribute`), a state (`rested`), `other`, or a form that prints its entry's negation
+     * (`monocolored`, lexicon 1.26).
      */
     public function isEpithet(LexiconForm $form, LexiconEntry $entry): bool
     {
-        return $entry->dictionary === 'card-states' || $entry->id === 'other_than' || $this->opensOnValue($form);
+        return $entry->dictionary === 'card-states' || $entry->id === 'other_than' || $form->negated
+            || $this->opensOnValue($form);
     }
 
     /**

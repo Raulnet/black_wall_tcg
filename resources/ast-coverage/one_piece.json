@@ -5,16 +5,16 @@
     "total": {
         "numbers": 2941,
         "artifacts": 2941,
-        "withoutDiagnostic": 2210,
+        "withoutDiagnostic": 2212,
         "unresolved": {
             "cards": 2941,
             "with_text": 2648,
-            "all_resolved": 2390,
-            "cards_unresolved": 258,
-            "nodes": 623,
+            "all_resolved": 2392,
+            "cards_unresolved": 256,
+            "nodes": 618,
             "cause": 45,
-            "unparsed": 266,
-            "ancestor": 312,
+            "unparsed": 264,
+            "ancestor": 309,
             "silent": 0,
             "anonymous": 12,
             "no_category": 6,
@@ -22,9 +22,9 @@
         },
         "unparsed": {
             "cards": 2941,
-            "cards_unparsed": 235,
-            "fragments": 271,
-            "characters": 12197
+            "cards_unparsed": 233,
+            "fragments": 269,
+            "characters": 12114
         },
         "gaps": {
             "abandoned": 0,
@@ -36,8 +36,8 @@
             "parenthesis_dropped": 529
         },
         "found": {
-            "unresolved": 635,
-            "unparsed": 271,
+            "unresolved": 630,
+            "unparsed": 269,
             "gaps": 1
         }
     },
@@ -589,16 +589,16 @@
         "OP-17": {
             "numbers": 119,
             "artifacts": 119,
-            "withoutDiagnostic": 96,
+            "withoutDiagnostic": 98,
             "unresolved": {
                 "cards": 119,
                 "with_text": 113,
-                "all_resolved": 104,
-                "cards_unresolved": 9,
-                "nodes": 20,
+                "all_resolved": 106,
+                "cards_unresolved": 7,
+                "nodes": 15,
                 "cause": 1,
-                "unparsed": 8,
-                "ancestor": 11,
+                "unparsed": 6,
+                "ancestor": 8,
                 "silent": 0,
                 "anonymous": 0,
                 "no_category": 0,
@@ -606,9 +606,9 @@
             },
             "unparsed": {
                 "cards": 119,
-                "cards_unparsed": 8,
-                "fragments": 8,
-                "characters": 245
+                "cards_unparsed": 6,
+                "fragments": 6,
+                "characters": 162
             },
             "gaps": {
                 "abandoned": 0,

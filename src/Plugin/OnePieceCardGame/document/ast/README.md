@@ -35,7 +35,7 @@ il est hors ligne, déterministe, sans base ni réseau, et n'importe aucune clas
 
 Le recensement ([`census.md`](census.md)) est **à côté** du pipeline, pas dedans : il lit la liste anglaise entière
 depuis son cache, par motifs, et c'est de lui que sont partis les dictionnaires. Les restes d'un Set mené de bout en
-bout se nomment dans un document par Set ([`op-01.md`](op-01.md), [`op-02.md`](op-02.md), [`op-03.md`](op-03.md), [`op-04.md`](op-04.md), [`op-05.md`](op-05.md), [`op-06.md`](op-06.md), [`op-07.md`](op-07.md), [`op-08.md`](op-08.md), [`op-09.md`](op-09.md), [`op-10.md`](op-10.md), [`op-11.md`](op-11.md), [`op-12.md`](op-12.md), [`op-13.md`](op-13.md), [`op-14-eb04.md`](op-14-eb04.md), [`op-15-eb04.md`](op-15-eb04.md), [`op-16.md`](op-16.md)).
+bout se nomment dans un document par Set ([`op-01.md`](op-01.md), [`op-02.md`](op-02.md), [`op-03.md`](op-03.md), [`op-04.md`](op-04.md), [`op-05.md`](op-05.md), [`op-06.md`](op-06.md), [`op-07.md`](op-07.md), [`op-08.md`](op-08.md), [`op-09.md`](op-09.md), [`op-10.md`](op-10.md), [`op-11.md`](op-11.md), [`op-12.md`](op-12.md), [`op-13.md`](op-13.md), [`op-14-eb04.md`](op-14-eb04.md), [`op-15-eb04.md`](op-15-eb04.md), [`op-16.md`](op-16.md), [`op-17.md`](op-17.md)).
 
 ## Les commandes
 

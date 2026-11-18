@@ -114,8 +114,11 @@ final class SchemaOneSevenReadingsTest extends TestCase
             self::assertSame($value, $fixed, $number);
             self::assertNull($instruction['modifier'], $number);
         }
-        // « Your monocolored Leader's base power »: the value is read, the word no filter holds stays unread.
-        self::assertFalse(self::artifact('OP17-005')['text'][1]['instructions'][0]['resolved']);
+        // « Your monocolored Leader's base power »: the value is read, and since lexicon 1.26 (E4/5.1.20) the word is
+        // the filter `multicolored`, negated (2.3.2, 2.3.6).
+        $monocolored = self::artifact('OP17-005')['text'][1]['instructions'][0];
+        self::assertTrue($monocolored['resolved']);
+        self::assertSame(['base_power', 8000], [$monocolored['value']['characteristic'], $monocolored['value']['value']]);
     }
 
     /** 2.3.6: `multicolored` is the object of `is`, alone or as one side of an alternative (OP13-051). */

@@ -101,7 +101,8 @@ vient d'un **jeton**, jamais d'un mot : un nombre (`number`), un type (`type` �
   comme la puissance de base « with a base power of {n} » ; `counter_symbol`, la valeur d'un Contre (2.10.3), n'a de forme que celle qui
   **nomme** la caractéristique d'une valeur fixée, que ce parseur ne lit pas ([`lexicon.md`](lexicon.md#caracteristiques)) ;
 - **`multicolored`** (2.3.6) : une carte d'au moins deux couleurs, un filtre sans valeur (« If your Leader is
-  **multicolored** », objet seul d'une condition ; « [Boa Hancock] or multicolored », une branche d'un `FilterAny`) ;
+  **multicolored** », objet seul d'une condition ; « [Boa Hancock] or multicolored », une branche d'un `FilterAny`) ; « Your **monocolored** Leader » (`OP17-005`) est
+  ce filtre nié, lu devant la catégorie (lexique 1.26) ;
   `with a cost of {n} to {m}` et `with {n} to {m} power` (lexique 1.15) sont les formes composées que le lexique
   déclare, `between` avec `valueMax` ; « with a base power of {n} » est une forme de `base_power` (lexique 1.15) ;
 - deux noms ou deux types joints par la coordination sont **une** valeur `{any: […]}`, comme trois noms qu'une forme

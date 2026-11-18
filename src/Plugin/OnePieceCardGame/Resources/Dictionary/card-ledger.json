@@ -1,5 +1,5 @@
 {
-  "version": "1.17",
+  "version": "1.18",
   "states": [
     {"id": "no_text", "definition": "L'artefact ne porte aucun effet et aucun reste : rien à compiler."},
     {"id": "treated", "definition": "Tous ses effets sont résolus et aucun reste : traitée, pas vérifiée — la colonne `golden` dit si quelqu'un l'a relue."},
@@ -175,7 +175,7 @@
       "id": "multicolored",
       "definition": "« multicolored » : une carte de deux couleurs ou plus (« If your Leader is multicolored »).",
       "example": {"card": "EB02-026", "text": "If your Leader is multicolored"},
-      "unblockedBy": {"kind": "decision", "ref": null, "note": "Aucun filtre ne compte les couleurs d'une carte ; une valeur de plus de `color`, ou un filtre, à décider."}
+      "unblockedBy": {"kind": "task", "ref": "one-piece E4/5.1.20", "note": "Lue : le filtre `multicolored` (schéma 1.7, lexique 1.10, 2.3.6) et sa négation « monocolored » (lexique 1.26, E4/5.1.20 — une carte d'une seule couleur n'est pas multicolore, toute carte ayant des couleurs, 2.3.2). Aucun reste ne porte plus cette famille."}
     },
     {
       "id": "coordinated_subject",
@@ -497,6 +497,24 @@
       "definition": "Une ZONE d'origine (et un complément) imprimée UNE fois après le dernier de plusieurs groupes d'un même verbe (« play up to 1 [Absalom], up to 1 [Dr. Hogback], and up to 1 [Perona], with a cost of 4 or less from your trash ») : elle vaut pour tous les groupes, ou pour le dernier seul.",
       "example": {"card": "OP16-105", "text": ", up to 1 [Dr. Hogback], and up to 1 [Perona], with a cost of 4 or less from your trash"},
       "unblockedBy": {"kind": "decision", "ref": null, "note": "Une question de sens posée à Raulnet (E4/5.1.17, Q1, OP14-084) : la destination partagée (`SharedDestination`, E4/5.1.13) ne recopie délibérément que `to`. Une fois tranchée, chaque lecture s'écrit en 1.8 — un `play` par groupe, la zone et le complément recopiés dans chacun ou laissés au dernier."}
+    },
+    {
+      "id": "activation_clause",
+      "definition": "Un coût d'activation imprimé SANS deux points, dans la phrase qui l'annonce (« you may trash 1 card from your hand to activate this effect. ») : le paiement nécessaire pour activer l'effet (1.3.9.2), que 8.3.1 écrit d'ordinaire avant « : ».",
+      "example": {"card": "OP17-040", "text": "to activate this effect"},
+      "unblockedBy": {"kind": "task", "ref": null, "note": "Le segmenteur ne lit un coût qu'avant un deux-points (8.3.1) ; la phrase « you may … to activate this effect. » s'écrirait en 1.8 comme le coût `optional` de l'effet (`Effect.cost`), ce qui demande au segmenteur un second marqueur de fin de coût (E4/5.1.20)."}
+    },
+    {
+      "id": "order_chooser",
+      "definition": "L'ordre de cartes placées dans un deck choisi par un AUTRE joueur que celui qui résout l'effet (« at the bottom of the owner's deck in any order of the owner's choosing ») : le propriétaire de chaque carte en décide.",
+      "example": {"card": "OP17-041", "text": "of the owner's choosing"},
+      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "`ZoneRef.order` dit `any_order` sans dire QUI choisit l'ordre ; un champ qui le nomme (le propriétaire, `owners`) est proposé à la montée 1.9 (E4/5.1.20)."}
+    },
+    {
+      "id": "reorganized_order",
+      "definition": "« reorganize them in any order and place them at the top or bottom of your deck » : l'ordre imprimé comme une action à part, avant la destination « au-dessus OU au-dessous » des cartes regardées.",
+      "example": {"card": "OP17-050", "text": ", reorganize them in any order"},
+      "unblockedBy": {"kind": "decision", "ref": null, "note": "Une question de sens posée à Raulnet (E4/5.1.20) : les cartes réordonnées vont-elles ENSEMBLE au-dessus ou au-dessous du deck, ou chacune où l'on veut, comme le dit peut-être « place them at the top or bottom of the deck in any order » ? Une fois tranchée, la lecture A s'écrit en 1.8 — l'ordre `any_order` sur le `place` qui suit, `top_or_bottom` gardé ; la lecture B demande de dire, pour cette forme et l'autre, que les cartes se séparent."}
     }
   ]
 }

@@ -95,7 +95,7 @@ final class SelectorForms
                 if (preg_match($pattern, $stream->text, $match, 0, $offset) !== 1 || $match[0] === '') {
                     continue;
                 }
-                $negated = $this->negated($match[0], $form);
+                $negated = $form->negated || $this->negated($match[0], $form);
                 if ($negated && !\in_array($key, $this->negatable, true)) {
                     continue;
                 }

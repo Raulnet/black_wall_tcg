@@ -20,7 +20,9 @@ namespace App\Plugin\OnePieceCardGame\Ast\Lexicon;
  * says the form of a `selector` filter is a SUM over the selection (lexicon 1.11, schema 1.8: « with a total cost of
  * {n} », `Selector.total`, 8.4.4), not a characteristic of each card. `$participle` says the form of an
  * `instructions` entry is the PAST PARTICIPLE of a verb no card prints in the imperative (lexicon 1.16, E4/5.1.10:
- * « removed », 4.11): read as a `past_participle` fold, with no base form to fold.
+ * « removed », 4.11): read as a `past_participle` fold, with no base form to fold. `$negated` says the form of a
+ * `selector` entry prints the NEGATION of its entry with no marker (lexicon 1.26, E4/5.1.20: « monocolored », a card
+ * that is not multicolored, 2.3.2): read as the entry's filter, negated, as after the `negation` fold's marker.
  */
 final readonly class LexiconForm
 {
@@ -37,6 +39,7 @@ final readonly class LexiconForm
         public bool $characteristic = false,
         public bool $total = false,
         public bool $participle = false,
+        public bool $negated = false,
     ) {
     }
 

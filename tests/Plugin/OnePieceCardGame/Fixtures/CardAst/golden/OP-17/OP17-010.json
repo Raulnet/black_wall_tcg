@@ -1,0 +1,294 @@
+{
+  "card": "OP17-010",
+  "set": "OP-17",
+  "producedBy": "5.1.20",
+  "covers": [
+    "other_named_card"
+  ],
+  "english": {
+    "name": "Fossa",
+    "text": "[Activate: Main] [Once Per Turn] If your opponent has a Character with 10000 power or more and you have no other [Fossa], this Character gains [Blocker] and +2000 power until the end of your opponent's next End Phase.",
+    "triggerText": null
+  },
+  "artifact": {
+    "schemaVersion": "1.8",
+    "card": "OP17-010",
+    "language": "en",
+    "text": [
+      {
+        "id": "t0",
+        "source": {
+          "text": "[Activate: Main] [Once Per Turn] If your opponent has a Character with 10000 power or more and you have no other [Fossa], this Character gains [Blocker] and +2000 power until the end of your opponent's next End Phase.",
+          "start": 0,
+          "end": 217
+        },
+        "resolved": true,
+        "category": "activated",
+        "windows": [
+          {
+            "keyword": "activate_main",
+            "source": {
+              "text": "[Activate: Main]",
+              "start": 0,
+              "end": 16
+            }
+          }
+        ],
+        "restrictions": [
+          {
+            "keyword": "once_per_turn",
+            "value": null,
+            "source": {
+              "text": "[Once Per Turn]",
+              "start": 17,
+              "end": 32
+            }
+          }
+        ],
+        "effectKeywords": [],
+        "condition": null,
+        "replaces": null,
+        "cost": null,
+        "instructions": [
+          {
+            "id": "t0.i0",
+            "source": {
+              "text": "If your opponent has a Character with 10000 power or more and you have no other [Fossa], this Character gains [Blocker] and +2000 power until the end of your opponent's next End Phase",
+              "start": 33,
+              "end": 216
+            },
+            "resolved": true,
+            "link": null,
+            "optional": false,
+            "also": false,
+            "condition": {
+              "id": "t0.i0.c",
+              "source": {
+                "text": "If your opponent has a Character with 10000 power or more and you have no other [Fossa]",
+                "start": 33,
+                "end": 120
+              },
+              "resolved": true,
+              "operator": "and",
+              "operands": [
+                {
+                  "id": "t0.i0.c.c0",
+                  "source": {
+                    "text": "your opponent has a Character with 10000 power or more",
+                    "start": 36,
+                    "end": 90
+                  },
+                  "resolved": true,
+                  "subject": {
+                    "id": "t0.i0.c.c0.subject",
+                    "source": {
+                      "text": "your opponent",
+                      "start": 36,
+                      "end": 49
+                    },
+                    "resolved": true,
+                    "quantity": null,
+                    "owner": null,
+                    "categories": [
+                      "opponent_player"
+                    ],
+                    "filters": [],
+                    "zone": null,
+                    "refersTo": null
+                  },
+                  "predicate": "has",
+                  "verb": null,
+                  "negated": false,
+                  "object": {
+                    "id": "t0.i0.c.c0.object",
+                    "source": {
+                      "text": "a Character with 10000 power or more",
+                      "start": 54,
+                      "end": 90
+                    },
+                    "resolved": true,
+                    "quantity": null,
+                    "owner": "indefinite",
+                    "categories": [
+                      "character"
+                    ],
+                    "filters": [
+                      {
+                        "filter": "power",
+                        "comparator": "or_more",
+                        "value": 10000,
+                        "valueMax": null,
+                        "negated": false,
+                        "resolved": true,
+                        "source": {
+                          "text": "with 10000 power or more",
+                          "start": 66,
+                          "end": 90
+                        }
+                      }
+                    ],
+                    "zone": null,
+                    "refersTo": null
+                  },
+                  "cause": null,
+                  "from": null,
+                  "to": null,
+                  "duration": null
+                },
+                {
+                  "id": "t0.i0.c.c1",
+                  "source": {
+                    "text": "you have no other [Fossa]",
+                    "start": 95,
+                    "end": 120
+                  },
+                  "resolved": true,
+                  "subject": {
+                    "id": "t0.i0.c.c1.subject",
+                    "source": {
+                      "text": "you",
+                      "start": 95,
+                      "end": 98
+                    },
+                    "resolved": true,
+                    "quantity": null,
+                    "owner": null,
+                    "categories": [
+                      "self_player"
+                    ],
+                    "filters": [],
+                    "zone": null,
+                    "refersTo": null
+                  },
+                  "predicate": "has",
+                  "verb": null,
+                  "negated": false,
+                  "object": {
+                    "id": "t0.i0.c.c1.object",
+                    "source": {
+                      "text": "no other [Fossa]",
+                      "start": 104,
+                      "end": 120
+                    },
+                    "resolved": true,
+                    "quantity": {
+                      "quantity": "exactly_n",
+                      "value": 0,
+                      "comparator": null,
+                      "implicit": false,
+                      "source": {
+                        "text": "no",
+                        "start": 104,
+                        "end": 106
+                      }
+                    },
+                    "owner": null,
+                    "categories": [],
+                    "filters": [
+                      {
+                        "filter": "other_than",
+                        "comparator": null,
+                        "value": null,
+                        "valueMax": null,
+                        "negated": false,
+                        "resolved": true,
+                        "source": {
+                          "text": "other",
+                          "start": 107,
+                          "end": 112
+                        }
+                      },
+                      {
+                        "filter": "name",
+                        "comparator": null,
+                        "value": {
+                          "reference": "name",
+                          "text": "Fossa",
+                          "target": {
+                            "cards": 3,
+                            "example": "OP03-010"
+                          }
+                        },
+                        "valueMax": null,
+                        "negated": false,
+                        "resolved": true,
+                        "source": {
+                          "text": "[Fossa]",
+                          "start": 113,
+                          "end": 120
+                        }
+                      }
+                    ],
+                    "zone": null,
+                    "refersTo": null
+                  },
+                  "cause": null,
+                  "from": null,
+                  "to": null,
+                  "duration": null
+                }
+              ]
+            },
+            "actor": null,
+            "verb": null,
+            "predicate": "gains",
+            "target": {
+              "id": "t0.i0.target",
+              "source": {
+                "text": "this Character",
+                "start": 122,
+                "end": 136
+              },
+              "resolved": true,
+              "quantity": null,
+              "owner": "this",
+              "categories": [
+                "character"
+              ],
+              "filters": [],
+              "zone": null,
+              "refersTo": null
+            },
+            "recipient": null,
+            "from": null,
+            "to": null,
+            "zone": null,
+            "modifier": {
+              "modifier": "power_increase",
+              "value": 2000,
+              "additional": false,
+              "source": {
+                "text": "+2000 power",
+                "start": 157,
+                "end": 168
+              }
+            },
+            "grants": [
+              {
+                "keyword": "blocker",
+                "source": {
+                  "text": "[Blocker]",
+                  "start": 143,
+                  "end": 152
+                },
+                "longForm": false
+              }
+            ],
+            "state": null,
+            "duration": "until_end_of_opponents_next_end_phase",
+            "circumstance": null,
+            "unless": null,
+            "phase": null,
+            "cause": null,
+            "name": null,
+            "choices": []
+          }
+        ],
+        "duration": null,
+        "accordingToRules": false
+      }
+    ],
+    "trigger": [],
+    "diagnostics": []
+  }
+}
