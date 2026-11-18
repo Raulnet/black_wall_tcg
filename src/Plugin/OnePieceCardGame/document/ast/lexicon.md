@@ -236,6 +236,11 @@ power » (`OP14-083`) est la forme `{n} cost` de `selector:cost` (lexique 1.23,
 [ADR 0243](../../../../../docs/adr/0243-le-lexique-du-compilateur-one-piece-1-23-le-cout-avant-la-categorie-et-une-famille.md)),
 comme `{n} power` ; un modificateur de coût (« −2 cost ») reste un modificateur, que l'impératif lit avant.
 
+**La puissance s'imprime aussi « with a power of {n} »** : « trash 1 Character card **with a power of 6000 or less**
+from your hand » (`OP15-003`) est une forme de `selector:power` (lexique 1.24,
+[ADR 0244](../../../../../docs/adr/0244-le-lexique-du-compilateur-one-piece-1-24-a-power-of-et-huit-familles.md)),
+comme « with a base power of {n} » l'est de `selector:base_power`.
+
 **Un filtre peut imprimer lui-même son verbe** après un sujet possessif : « your Leader's **type includes** "X" »
 (`type includes {quote}`) et « If your Leader's **colors include blue** » (`OP11-080`, la forme `colors include
 {color}` de `selector:color`, lexique 1.20) donnent le prédicat `includes` et ce filtre pour objet ; une carte de

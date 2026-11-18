@@ -251,7 +251,11 @@ cards' base power and this Character's base power become 6000 ») ne se lisent p
   propriétaire de l'effet `null` ; **une catégorie imprimée sans déterminant
   devant le nom de l'effet** (« using **Character** effects », E4/5.1.13) est `card_effect`, la catégorie en `Cause.of`,
   `owner` à `null`, comme la carte de « using a Character's effect » — seulement une catégorie nue (ni quantité, ni
-  propriétaire, ni filtre) suivie d'un groupe d'effet nu ;
+  propriétaire, ni filtre) suivie d'un groupe d'effet nu ; **le Leader d'un joueur et la catégorie `character` devant
+  le nom de l'effet** (« cannot be rested by **your opponent's Leader and Character effects** », `OP15-024`,
+  E4/5.1.18) sont les effets de l'une ou l'autre carte : `card_effect`, le propriétaire celui du Leader, `Cause.of` la
+  catégorie composée `leader_or_character` — seulement le Leader nu sous son propriétaire, `and`, puis la lecture
+  ci-dessus de « Character effects » ; une autre catégorie après `and` n'est pas lue ;
 - **la zone objet** d'un verbe est une zone imprimée sans préposition à la place de la cible (« shuffle your deck »,
   « reveals their hand ») : `zone`, ni `from` ni `to` (3.2.4).
 
@@ -331,7 +335,11 @@ et que le texte imprime aussi d'un seul groupe (« Leader or Character card »).
 sujet, quand le premier groupe désigne le `leader` et le second le `character` du **même** propriétaire, sans zone, avec
 les **mêmes** filtres mot pour mot, et que le premier n'imprime aucune quantité (celle du second est celle du groupe :
 « **1 of** your Characters ») ou la même (« **Up to 1** of your Leader with a type including "X" or **up to 1** of your
-Characters with a type including "X" gains … »).
+Characters with a type including "X" gains … »). **`their` reprend le propriétaire du premier groupe** quand celui-ci
+est une tierce personne, l'adversaire ou le propriétaire d'une carte (`opponents`, `owners`) : « Give up to 1 rested
+DON!! card to **its owner's Leader or 1 of their Characters** » (`OP15-010`, E4/5.1.18) est le groupe
+`leader_or_character` du propriétaire de la DON!!, `owners` ; après `your`, `their` nomme quelqu'un d'autre et les deux
+groupes ne se joignent pas.
 
 **« your Leader and all of your Characters » est un groupe** (`LeaderOrCharacter`, E4/5.1.1, [ADR 0231](../../../../../docs/adr/0231-le-lexique-du-compilateur-one-piece-1-12-your-own-so-that-et-card-s.md)) : « **Your
 Leader and all of your Characters** gain +1000 power … » (`OP02-120`) désigne chaque carte Leader ou Personnage du

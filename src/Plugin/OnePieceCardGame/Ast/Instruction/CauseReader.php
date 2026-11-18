@@ -29,6 +29,10 @@ final readonly class CauseReader
     private const CARD_EFFECT = 'card_effect';
     private const EFFECT = 'effect';
     private const PLAYER_OWNERS = ['your', 'opponents', 'their'];
+    private const AND = 'and';
+    private const LEADER = 'leader';
+    private const CHARACTER = 'character';
+    private const COMPOSED = 'leader_or_character';
 
     public function __construct(
         private OnePieceSelectorParser $selectors,
@@ -66,6 +70,11 @@ final readonly class CauseReader
             ? $this->categoryEffects($stream, [$at, $groupAt], $group, $id, $section) : null;
         if ($categories !== null) {
             return $categories;
+        }
+        $owned = $cause === self::CARD_EFFECT && $selected
+            ? $this->ownedLeaderAndCharacter($stream, [$at, $groupAt], $group, $id, $section) : null;
+        if ($owned !== null) {
+            return $owned;
         }
         if ($cause === self::CARD_EFFECT) {
             return !$selected || !self::isEffect($group) ? null
@@ -164,6 +173,58 @@ final readonly class CauseReader
 
         return [[...self::node(self::CARD_EFFECT, null, null, $stream->source($at, $last)), 'of' => $group->node],
             $last, []];
+    }
+
+    /**
+     * A `card_effect` cause whose effects are those of a player's Leader AND Characters (E4/5.1.18, 10.2.1.3): « cannot
+     * be rested **by your opponent's Leader and Character effects** » — the Leader printed with its owner and nothing
+     * else, `and`, then the bare category `character` before a bare effect group (the reading of `categoryEffects`):
+     * the effects of either card, `Cause.of` the composed category `leader_or_character`, the OWNER of the effect the
+     * Leader's (`your`, `opponents`, `their`). `null` otherwise.
+     *
+     * @param array{int, int} $at the index where the cause opens, and where its group does
+     *
+     * @return array{array<string, mixed>, int, list<array{text: string, start: int, end: int}>}|null
+     */
+    private function ownedLeaderAndCharacter(
+        TokenSpan $stream,
+        array $at,
+        ParsedSelector $group,
+        string $id,
+        string $section,
+    ): ?array {
+        $node = (array) $group->node;
+        $owner = $node['owner'] ?? null;
+        if (($node['categories'] ?? []) !== [self::LEADER] || !\in_array($owner, self::PLAYER_OWNERS, true)
+            || !$group->isFullyResolved() || $group->anaphora !== null || $group->possessive
+            || ($node['quantity'] ?? null) !== null || ($node['filters'] ?? []) !== []) {
+            return null;
+        }
+        $and = $this->vocabulary->match(self::AND, $stream, $stream->skipSpace($at[1] + $group->consumed));
+        if ($and === null) {
+            return null;
+        }
+        $secondAt = $stream->skipSpace($and[0]);
+        $second = $this->selectors->parse(
+            $stream->slice($secondAt, $stream->count()),
+            $id,
+            'cause',
+            $section,
+            $this->language,
+        );
+        $read = $second->node !== null && $second->reading === SelectorReading::Selection && $second->zone === null
+            && self::isBareCategory($second) && ($second->node['categories'] ?? []) === [self::CHARACTER]
+            ? $this->categoryEffects($stream, [$at[0], $secondAt], $second, $id, $section) : null;
+        if ($read === null) {
+            return null;
+        }
+        $of = (array) $second->node;
+        $of['categories'] = [self::COMPOSED];
+        $of['source'] = $stream->between((int) $node['source']['start'], (int) $of['source']['end']);
+        $read[0]['owner'] = (string) $owner;
+        $read[0]['of'] = $of;
+
+        return $read;
     }
 
     /**

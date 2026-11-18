@@ -1,0 +1,284 @@
+{
+  "card": "OP15-038",
+  "set": "OP15-EB04",
+  "producedBy": "5.1.18",
+  "covers": [
+    "given_don_count",
+    "event_main",
+    "event_counter"
+  ],
+  "english": {
+    "name": "It's an Order! Do Not Defy Me!!!",
+    "text": "[Main] Up to 1 of your opponent's rested Characters with a cost of 8 or less that has 2 or more DON!! cards given will not become active in your opponent's next Refresh Phase.\n[Counter] Up to 1 of your [Krieg] cards gains +4000 power during this battle.",
+    "triggerText": null
+  },
+  "artifact": {
+    "schemaVersion": "1.8",
+    "card": "OP15-038",
+    "language": "en",
+    "text": [
+      {
+        "id": "t0",
+        "source": {
+          "text": "[Main] Up to 1 of your opponent's rested Characters with a cost of 8 or less that has 2 or more DON!! cards given will not become active in your opponent's next Refresh Phase.",
+          "start": 0,
+          "end": 175
+        },
+        "resolved": false,
+        "category": "activated",
+        "windows": [
+          {
+            "keyword": "main",
+            "source": {
+              "text": "[Main]",
+              "start": 0,
+              "end": 6
+            }
+          }
+        ],
+        "restrictions": [],
+        "effectKeywords": [],
+        "condition": null,
+        "replaces": null,
+        "cost": null,
+        "instructions": [
+          {
+            "id": "t0.i0",
+            "source": {
+              "text": "Up to 1 of your opponent's rested Characters with a cost of 8 or less that has 2 or more DON!! cards given will not become active in your opponent's next Refresh Phase",
+              "start": 7,
+              "end": 174
+            },
+            "resolved": false,
+            "link": null,
+            "optional": false,
+            "also": false,
+            "condition": null,
+            "actor": null,
+            "verb": null,
+            "predicate": "will_not",
+            "target": {
+              "id": "t0.i0.target",
+              "source": {
+                "text": "Up to 1 of your opponent's rested Characters with a cost of 8 or less that has 2 or more DON!! cards given",
+                "start": 7,
+                "end": 113
+              },
+              "resolved": false,
+              "_unparsed": [
+                {
+                  "text": "that has 2 or more DON!! cards given",
+                  "start": 77,
+                  "end": 113
+                }
+              ],
+              "quantity": {
+                "quantity": "up_to_n",
+                "value": 1,
+                "comparator": null,
+                "implicit": false,
+                "source": {
+                  "text": "Up to 1 of",
+                  "start": 7,
+                  "end": 17
+                }
+              },
+              "owner": "opponents",
+              "categories": [
+                "character"
+              ],
+              "filters": [
+                {
+                  "filter": "state",
+                  "comparator": null,
+                  "value": {
+                    "state": "rested"
+                  },
+                  "valueMax": null,
+                  "negated": false,
+                  "resolved": true,
+                  "source": {
+                    "text": "rested",
+                    "start": 34,
+                    "end": 40
+                  }
+                },
+                {
+                  "filter": "cost",
+                  "comparator": "or_less",
+                  "value": 8,
+                  "valueMax": null,
+                  "negated": false,
+                  "resolved": true,
+                  "source": {
+                    "text": "with a cost of 8 or less",
+                    "start": 52,
+                    "end": 76
+                  }
+                }
+              ],
+              "zone": null,
+              "refersTo": null
+            },
+            "recipient": null,
+            "from": null,
+            "to": null,
+            "zone": null,
+            "modifier": null,
+            "grants": [],
+            "state": "active",
+            "duration": null,
+            "circumstance": null,
+            "unless": null,
+            "phase": {
+              "phase": "refresh_phase",
+              "owner": "opponents",
+              "next": true,
+              "source": {
+                "text": "in your opponent's next Refresh Phase",
+                "start": 137,
+                "end": 174
+              }
+            },
+            "cause": null,
+            "name": null,
+            "choices": []
+          }
+        ],
+        "duration": null,
+        "accordingToRules": false
+      },
+      {
+        "id": "t1",
+        "source": {
+          "text": "[Counter] Up to 1 of your [Krieg] cards gains +4000 power during this battle.",
+          "start": 176,
+          "end": 253
+        },
+        "resolved": true,
+        "category": "activated",
+        "windows": [
+          {
+            "keyword": "counter",
+            "source": {
+              "text": "[Counter]",
+              "start": 176,
+              "end": 185
+            }
+          }
+        ],
+        "restrictions": [],
+        "effectKeywords": [],
+        "condition": null,
+        "replaces": null,
+        "cost": null,
+        "instructions": [
+          {
+            "id": "t1.i0",
+            "source": {
+              "text": "Up to 1 of your [Krieg] cards gains +4000 power during this battle",
+              "start": 186,
+              "end": 252
+            },
+            "resolved": true,
+            "link": null,
+            "optional": false,
+            "also": false,
+            "condition": null,
+            "actor": null,
+            "verb": null,
+            "predicate": "gains",
+            "target": {
+              "id": "t1.i0.target",
+              "source": {
+                "text": "Up to 1 of your [Krieg] cards",
+                "start": 186,
+                "end": 215
+              },
+              "resolved": true,
+              "quantity": {
+                "quantity": "up_to_n",
+                "value": 1,
+                "comparator": null,
+                "implicit": false,
+                "source": {
+                  "text": "Up to 1 of",
+                  "start": 186,
+                  "end": 196
+                }
+              },
+              "owner": "your",
+              "categories": [
+                "card"
+              ],
+              "filters": [
+                {
+                  "filter": "name",
+                  "comparator": null,
+                  "value": {
+                    "reference": "name",
+                    "text": "Krieg",
+                    "target": {
+                      "cards": 4,
+                      "example": "OP01-066"
+                    }
+                  },
+                  "valueMax": null,
+                  "negated": false,
+                  "resolved": true,
+                  "source": {
+                    "text": "[Krieg]",
+                    "start": 202,
+                    "end": 209
+                  }
+                }
+              ],
+              "zone": null,
+              "refersTo": null
+            },
+            "recipient": null,
+            "from": null,
+            "to": null,
+            "zone": null,
+            "modifier": {
+              "modifier": "power_increase",
+              "value": 4000,
+              "additional": false,
+              "source": {
+                "text": "+4000 power",
+                "start": 222,
+                "end": 233
+              }
+            },
+            "grants": [],
+            "state": null,
+            "duration": "this_battle",
+            "circumstance": null,
+            "unless": null,
+            "phase": null,
+            "cause": null,
+            "name": null,
+            "choices": []
+          }
+        ],
+        "duration": null,
+        "accordingToRules": false
+      }
+    ],
+    "trigger": [],
+    "diagnostics": [
+      {
+        "code": "unparsed",
+        "section": "text",
+        "node": "t0.i0.target",
+        "source": {
+          "text": "that has 2 or more DON!! cards given",
+          "start": 77,
+          "end": 113
+        },
+        "keyword": null,
+        "symbol": null
+      }
+    ]
+  }
+}

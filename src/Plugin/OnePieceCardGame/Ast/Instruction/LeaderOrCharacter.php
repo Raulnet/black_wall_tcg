@@ -32,6 +32,8 @@ final readonly class LeaderOrCharacter
     private const LEADER = 'leader';
     private const CHARACTER = 'character';
     private const COMPOSED = 'leader_or_character';
+    private const THEIR = 'their';
+    private const THIRD_PERSON = ['opponents', 'owners'];
 
     public function __construct(
         private OnePieceSelectorParser $selectors,
@@ -109,13 +111,24 @@ final readonly class LeaderOrCharacter
      */
     private static function alike(array $first, array $second): bool
     {
-        if ($first['owner'] !== $second['owner'] || $second['quantity'] === null
+        if (!self::sameOwner($first['owner'], $second['owner']) || $second['quantity'] === null
             || self::bare($first['filters']) !== self::bare($second['filters'])) {
             return false;
         }
 
         return $first['quantity'] === null
             || self::bare($first['quantity'], false) === self::bare($second['quantity'], false);
+    }
+
+    /**
+     * The second group's owner is the first's: the same identifier, or `their` — « the player the clause has just
+     * named » (`selector.json`) — after a first group owned by a THIRD person, the opponent or a card's owner (« its
+     * owner's Leader or 1 of **their** Characters », one-piece E4/5.1.18: the owner of the DON!! card, both times).
+     * After `your`, `their` names someone else and the two groups are not joined. The joined group keeps the first's.
+     */
+    private static function sameOwner(mixed $first, mixed $second): bool
+    {
+        return $first === $second || ($second === self::THEIR && \in_array($first, self::THIRD_PERSON, true));
     }
 
     /**

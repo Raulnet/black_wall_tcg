@@ -1,5 +1,5 @@
 {
-  "version": "1.15",
+  "version": "1.16",
   "states": [
     {"id": "no_text", "definition": "L'artefact ne porte aucun effet et aucun reste : rien à compiler."},
     {"id": "treated", "definition": "Tous ses effets sont résolus et aucun reste : traitée, pas vérifiée — la colonne `golden` dit si quelqu'un l'a relue."},
@@ -437,6 +437,54 @@
       "definition": "Une caractéristique ÉCHANGÉE entre deux cartes choisies (« Swap the base power of the selected Characters with each other during this turn ») : chacune prend, pour la durée, la valeur que l'autre avait.",
       "example": {"card": "OP14-001", "text": "the base power of the selected Characters with each other during this turn"},
       "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "Le verbe `swap` est au dictionnaire, mais `Instruction.value` (`SetValue`, 1.7) porte une caractéristique ET un nombre : la caractéristique échangée sans nombre, et les cartes qui l'échangent (l'anaphore « the selected Characters », les cartes de l'instruction `choose` d'avant), n'ont pas de champ — proposé à la montée 1.9 (E4/5.1.17)."}
+    },
+    {
+      "id": "given_don_count",
+      "definition": "Une carte désignée ou comptée par les cartes DON!! qui LUI sont données (« K.O. up to 1 of your opponent's Characters with 3000 power or less with a DON!! card given », « for every DON!! card given to that Character ») : 6.5.5.1, une DON!! placée sous un Leader ou un Personnage.",
+      "example": {"card": "OP15-018", "text": "with a DON!! card given"},
+      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "L'état `given` qualifie la carte DON!! elle-même (« If your opponent has any DON!! cards given ») ; le nombre de DON!! données à un Leader ou à un Personnage n'est ni une caractéristique de `selector.json` ni un `Count` (qui ne dit pas « données à cette carte ») — proposé à la montée 1.9 (E4/5.1.18)."}
+    },
+    {
+      "id": "turn_number",
+      "definition": "Une condition sur le RANG du tour d'un joueur (« If it is your second turn or later ») : combien de tours ce joueur a joués, pas la phase ni le joueur actif.",
+      "example": {"card": "OP15-058", "text": "your second turn or later"},
+      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "Les restrictions `your_turn` et `opponents_turn` disent QUEL joueur est actif ; aucun champ de `Condition` ne porte le rang d'un tour, et « it » n'a pas de référent carte — proposé à la montée 1.9 (E4/5.1.18)."}
+    },
+    {
+      "id": "zone_subject",
+      "definition": "Une ZONE sujet d'une condition de compte (« if your deck has 0 cards ») : le nombre de cartes qu'elle contient.",
+      "example": {"card": "OP15-022", "text": "if your deck has 0 cards"},
+      "unblockedBy": {"kind": "task", "ref": null, "note": "Lisible dans le schéma 1.8 comme « you have 0 cards in your deck » (`self_player` `has` une sélection de la zone) ; le lecteur de conditions n'accepte qu'un joueur ou une carte pour sujet de `has` (E4/5.1.18)."}
+    },
+    {
+      "id": "apply_each_following",
+      "definition": "Une liste à puces d'effets PERMANENTS appliqués chacun sous sa condition, la zone comptée imprimée une fois en tête (« Apply each of the following effects based on the number of cards in your trash: • If there are 10 or more cards, … ») : pas un choix, tous s'appliquent.",
+      "example": {"card": "OP15-092", "text": "based on the number of cards in your trash"},
+      "unblockedBy": {"kind": "task", "ref": null, "note": "Le segmenteur lit une liste à puces comme les options d'un `choose` ; chaque puce s'écrirait en 1.8 comme un effet permanent conditionnel, le compte de la tête recopié dans chaque condition et « during your opponent's turn » en restriction `opponents_turn` de la deuxième — une écriture à décider (E4/5.1.18)."}
+    },
+    {
+      "id": "attribute_grant",
+      "definition": "Un ATTRIBUT donné à une carte (« gains [Rush: Character] and the <Slash> attribute during this turn ») : un attribut, pas un mot-clef.",
+      "example": {"card": "OP15-093", "text": "and the <Slash> attribute during this turn"},
+      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "`Instruction.grants` ne porte que des mots-clefs (`EffectKeywordNode`) ; l'attribut gagné n'a pas de champ — proposé à la montée 1.9 (E4/5.1.18)."}
+    },
+    {
+      "id": "player_cause",
+      "definition": "Un JOUEUR imprimé comme cause, sans « effect » (« If your {Sky Island} type Character … would be removed from the field by your opponent ») : ses effets seulement, ou aussi le combat qu'il mène.",
+      "example": {"card": "OP15-098", "text": "by your opponent"},
+      "unblockedBy": {"kind": "decision", "ref": null, "note": "Une question de sens posée à Raulnet (E4/5.1.18) : les deux lectures — les effets de l'adversaire (`card_effect`, propriétaire `opponents`) ou ses effets ET un K.O. en combat (10.2.1.1) — donnent deux états de jeu, et toutes deux s'écrivent en 1.8."}
+    },
+    {
+      "id": "shared_count",
+      "definition": "Un compte imprimé UNE fois après deux modificateurs coordonnés (« gains +1000 power and +2 cost for every 5 cards in your trash ») : il multiplie les deux, ou le second seul.",
+      "example": {"card": "EB04-048", "text": "and +2 cost for every 5 cards in your trash"},
+      "unblockedBy": {"kind": "decision", "ref": null, "note": "Une question de sens posée à Raulnet (E4/5.1.18) : les deux lectures donnent deux puissances ; l'une et l'autre s'écrivent en 1.8 comme deux instructions `gains`, le `Count` sur les deux modificateurs ou sur le second seul."}
+    },
+    {
+      "id": "unzoned_existence",
+      "definition": "Une existence imprimée SANS zone ni propriétaire, sur des cartes (« and there are no other [Oars] cards ») : sur le terrain du joueur, sur les deux terrains, ou partout.",
+      "example": {"card": "OP15-080", "text": "and there are no other [Oars] cards"},
+      "unblockedBy": {"kind": "decision", "ref": null, "note": "Une question de sens posée à Raulnet (E4/5.1.18) : « Characters » vit sur le terrain (« there is a Character with 12000 base power », EB04-051), « cards » non ; les lectures donnent des états de jeu différents, et chacune s'écrit en 1.8 (`exactly_n` 0, `other_than`, la zone choisie)."}
     }
   ]
 }

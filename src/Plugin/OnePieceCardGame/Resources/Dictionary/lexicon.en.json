@@ -1,5 +1,5 @@
 {
-    "version": "1.23",
+    "version": "1.24",
     "language": "en",
     "source": {
         "corpus": "Cards/cards.normalized.json",
@@ -2652,6 +2652,12 @@
                         "EB02-039",
                         "OP06-015",
                         "PRB02-010"
+                    ]
+                },
+                {
+                    "form": "with a power of {n}",
+                    "cards": [
+                        "OP15-003"
                     ]
                 },
                 {
