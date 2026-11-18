@@ -1,0 +1,134 @@
+{
+  "card": "OP18-093",
+  "set": "OP-18",
+  "producedBy": "5.1.21",
+  "covers": [
+    "deck_construction_rule"
+  ],
+  "english": {
+    "name": "Sleeptids",
+    "text": "Under the rules of this game, you may have any number of this card in your deck.\n[Blocker] (After your opponent declares an attack, you may rest this card to make it the new target of the attack.)",
+    "triggerText": null
+  },
+  "artifact": {
+    "schemaVersion": "1.8",
+    "card": "OP18-093",
+    "language": "en",
+    "text": [
+      {
+        "id": "t0",
+        "source": {
+          "text": "Under the rules of this game, you may have any number of this card in your deck.",
+          "start": 0,
+          "end": 80
+        },
+        "resolved": false,
+        "category": "permanent",
+        "windows": [],
+        "restrictions": [],
+        "effectKeywords": [],
+        "condition": null,
+        "replaces": null,
+        "cost": null,
+        "instructions": [
+          {
+            "id": "t0.i0",
+            "source": {
+              "text": "you may have any number of this card in your deck",
+              "start": 30,
+              "end": 79
+            },
+            "resolved": false,
+            "_unparsed": [
+              {
+                "text": "you may have any number of this card in your deck",
+                "start": 30,
+                "end": 79
+              }
+            ],
+            "link": null,
+            "optional": false,
+            "also": false,
+            "condition": null,
+            "actor": null,
+            "verb": null,
+            "predicate": null,
+            "target": null,
+            "recipient": null,
+            "from": null,
+            "to": null,
+            "zone": null,
+            "modifier": null,
+            "grants": [],
+            "state": null,
+            "duration": null,
+            "circumstance": null,
+            "unless": null,
+            "phase": null,
+            "cause": null,
+            "name": null,
+            "choices": []
+          }
+        ],
+        "duration": null,
+        "accordingToRules": true
+      },
+      {
+        "id": "t1",
+        "source": {
+          "text": "[Blocker]",
+          "start": 81,
+          "end": 90
+        },
+        "resolved": true,
+        "category": "permanent",
+        "windows": [],
+        "restrictions": [],
+        "effectKeywords": [
+          {
+            "keyword": "blocker",
+            "source": {
+              "text": "[Blocker]",
+              "start": 81,
+              "end": 90
+            },
+            "longForm": false
+          }
+        ],
+        "condition": null,
+        "replaces": null,
+        "cost": null,
+        "instructions": [],
+        "duration": null,
+        "accordingToRules": false
+      }
+    ],
+    "trigger": [],
+    "diagnostics": [
+      {
+        "code": "unparsed",
+        "section": "text",
+        "node": "t0.i0",
+        "source": {
+          "text": "you may have any number of this card in your deck",
+          "start": 30,
+          "end": 79
+        },
+        "keyword": null,
+        "symbol": null
+      },
+      {
+        "code": "parenthesis_dropped",
+        "section": "text",
+        "node": null,
+        "source": {
+          "text": "(After your opponent declares an attack, you may rest this card to make it the new target of the attack.)",
+          "start": 91,
+          "end": 196
+        },
+        "keyword": "blocker",
+        "symbol": null
+      }
+    ]
+  }
+}

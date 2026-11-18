@@ -1,0 +1,451 @@
+{
+  "card": "OP18-004",
+  "set": "OP-18",
+  "producedBy": "5.1.21",
+  "covers": [
+    "apply_each_following"
+  ],
+  "english": {
+    "name": "Karoo",
+    "text": "Apply each of the following effects based on this Character's power:\n• If it has 5000 power or more, this Character gains [Rush].\n• If it has 6000 power or more, this Character gains [Banish].\n• If it has 7000 power or more, this Character gains [Unblockable].",
+    "triggerText": null
+  },
+  "artifact": {
+    "schemaVersion": "1.8",
+    "card": "OP18-004",
+    "language": "en",
+    "text": [
+      {
+        "id": "t0",
+        "source": {
+          "text": "Apply each of the following effects based on this Character's power:\n• If it has 5000 power or more, this Character gains [Rush].\n• If it has 6000 power or more, this Character gains [Banish].\n• If it has 7000 power or more, this Character gains [Unblockable].",
+          "start": 0,
+          "end": 260
+        },
+        "resolved": false,
+        "category": "permanent",
+        "windows": [],
+        "restrictions": [],
+        "effectKeywords": [],
+        "condition": null,
+        "replaces": null,
+        "cost": null,
+        "instructions": [
+          {
+            "id": "t0.i0",
+            "source": {
+              "text": "Apply each of the following effects based on this Character's power",
+              "start": 0,
+              "end": 67
+            },
+            "resolved": false,
+            "_unparsed": [
+              {
+                "text": "based on this Character's power",
+                "start": 36,
+                "end": 67
+              }
+            ],
+            "link": null,
+            "optional": false,
+            "also": false,
+            "condition": null,
+            "actor": null,
+            "verb": "apply",
+            "predicate": null,
+            "target": {
+              "id": "t0.i0.target",
+              "source": {
+                "text": "each of the following effects",
+                "start": 6,
+                "end": 35
+              },
+              "resolved": false,
+              "_unparsed": [
+                {
+                  "text": "following",
+                  "start": 18,
+                  "end": 27
+                }
+              ],
+              "quantity": {
+                "quantity": "each",
+                "value": null,
+                "comparator": null,
+                "implicit": false,
+                "source": {
+                  "text": "each of",
+                  "start": 6,
+                  "end": 13
+                }
+              },
+              "owner": "definite",
+              "categories": [
+                "effect"
+              ],
+              "filters": [],
+              "zone": null,
+              "refersTo": null
+            },
+            "recipient": null,
+            "from": null,
+            "to": null,
+            "zone": null,
+            "modifier": null,
+            "grants": [],
+            "state": null,
+            "duration": null,
+            "circumstance": null,
+            "unless": null,
+            "phase": null,
+            "cause": null,
+            "name": null,
+            "choices": [
+              [
+                {
+                  "id": "t0.i0.o0.i0",
+                  "source": {
+                    "text": "If it has 5000 power or more, this Character gains [Rush]",
+                    "start": 71,
+                    "end": 128
+                  },
+                  "resolved": true,
+                  "link": null,
+                  "optional": false,
+                  "also": false,
+                  "condition": {
+                    "id": "t0.i0.o0.i0.c",
+                    "source": {
+                      "text": "If it has 5000 power or more",
+                      "start": 71,
+                      "end": 99
+                    },
+                    "resolved": true,
+                    "subject": {
+                      "id": "t0.i0.o0.i0.c.subject",
+                      "source": {
+                        "text": "it",
+                        "start": 74,
+                        "end": 76
+                      },
+                      "resolved": true,
+                      "quantity": null,
+                      "owner": null,
+                      "categories": [
+                        "pronoun"
+                      ],
+                      "filters": [],
+                      "zone": null,
+                      "refersTo": "t0.i0.target"
+                    },
+                    "predicate": "has",
+                    "verb": null,
+                    "negated": false,
+                    "object": {
+                      "filter": "power",
+                      "comparator": "or_more",
+                      "value": 5000,
+                      "valueMax": null,
+                      "negated": false,
+                      "resolved": true,
+                      "source": {
+                        "text": "5000 power or more",
+                        "start": 81,
+                        "end": 99
+                      }
+                    },
+                    "cause": null,
+                    "from": null,
+                    "to": null,
+                    "duration": null
+                  },
+                  "actor": null,
+                  "verb": null,
+                  "predicate": "gains",
+                  "target": {
+                    "id": "t0.i0.o0.i0.target",
+                    "source": {
+                      "text": "this Character",
+                      "start": 101,
+                      "end": 115
+                    },
+                    "resolved": true,
+                    "quantity": null,
+                    "owner": "this",
+                    "categories": [
+                      "character"
+                    ],
+                    "filters": [],
+                    "zone": null,
+                    "refersTo": null
+                  },
+                  "recipient": null,
+                  "from": null,
+                  "to": null,
+                  "zone": null,
+                  "modifier": null,
+                  "grants": [
+                    {
+                      "keyword": "rush",
+                      "source": {
+                        "text": "[Rush]",
+                        "start": 122,
+                        "end": 128
+                      },
+                      "longForm": false
+                    }
+                  ],
+                  "state": null,
+                  "duration": null,
+                  "circumstance": null,
+                  "unless": null,
+                  "phase": null,
+                  "cause": null,
+                  "name": null,
+                  "choices": []
+                }
+              ],
+              [
+                {
+                  "id": "t0.i0.o1.i0",
+                  "source": {
+                    "text": "If it has 6000 power or more, this Character gains [Banish]",
+                    "start": 132,
+                    "end": 191
+                  },
+                  "resolved": true,
+                  "link": null,
+                  "optional": false,
+                  "also": false,
+                  "condition": {
+                    "id": "t0.i0.o1.i0.c",
+                    "source": {
+                      "text": "If it has 6000 power or more",
+                      "start": 132,
+                      "end": 160
+                    },
+                    "resolved": true,
+                    "subject": {
+                      "id": "t0.i0.o1.i0.c.subject",
+                      "source": {
+                        "text": "it",
+                        "start": 135,
+                        "end": 137
+                      },
+                      "resolved": true,
+                      "quantity": null,
+                      "owner": null,
+                      "categories": [
+                        "pronoun"
+                      ],
+                      "filters": [],
+                      "zone": null,
+                      "refersTo": "t0.i0.target"
+                    },
+                    "predicate": "has",
+                    "verb": null,
+                    "negated": false,
+                    "object": {
+                      "filter": "power",
+                      "comparator": "or_more",
+                      "value": 6000,
+                      "valueMax": null,
+                      "negated": false,
+                      "resolved": true,
+                      "source": {
+                        "text": "6000 power or more",
+                        "start": 142,
+                        "end": 160
+                      }
+                    },
+                    "cause": null,
+                    "from": null,
+                    "to": null,
+                    "duration": null
+                  },
+                  "actor": null,
+                  "verb": null,
+                  "predicate": "gains",
+                  "target": {
+                    "id": "t0.i0.o1.i0.target",
+                    "source": {
+                      "text": "this Character",
+                      "start": 162,
+                      "end": 176
+                    },
+                    "resolved": true,
+                    "quantity": null,
+                    "owner": "this",
+                    "categories": [
+                      "character"
+                    ],
+                    "filters": [],
+                    "zone": null,
+                    "refersTo": null
+                  },
+                  "recipient": null,
+                  "from": null,
+                  "to": null,
+                  "zone": null,
+                  "modifier": null,
+                  "grants": [
+                    {
+                      "keyword": "banish",
+                      "source": {
+                        "text": "[Banish]",
+                        "start": 183,
+                        "end": 191
+                      },
+                      "longForm": false
+                    }
+                  ],
+                  "state": null,
+                  "duration": null,
+                  "circumstance": null,
+                  "unless": null,
+                  "phase": null,
+                  "cause": null,
+                  "name": null,
+                  "choices": []
+                }
+              ],
+              [
+                {
+                  "id": "t0.i0.o2.i0",
+                  "source": {
+                    "text": "If it has 7000 power or more, this Character gains [Unblockable]",
+                    "start": 195,
+                    "end": 259
+                  },
+                  "resolved": true,
+                  "link": null,
+                  "optional": false,
+                  "also": false,
+                  "condition": {
+                    "id": "t0.i0.o2.i0.c",
+                    "source": {
+                      "text": "If it has 7000 power or more",
+                      "start": 195,
+                      "end": 223
+                    },
+                    "resolved": true,
+                    "subject": {
+                      "id": "t0.i0.o2.i0.c.subject",
+                      "source": {
+                        "text": "it",
+                        "start": 198,
+                        "end": 200
+                      },
+                      "resolved": true,
+                      "quantity": null,
+                      "owner": null,
+                      "categories": [
+                        "pronoun"
+                      ],
+                      "filters": [],
+                      "zone": null,
+                      "refersTo": "t0.i0.target"
+                    },
+                    "predicate": "has",
+                    "verb": null,
+                    "negated": false,
+                    "object": {
+                      "filter": "power",
+                      "comparator": "or_more",
+                      "value": 7000,
+                      "valueMax": null,
+                      "negated": false,
+                      "resolved": true,
+                      "source": {
+                        "text": "7000 power or more",
+                        "start": 205,
+                        "end": 223
+                      }
+                    },
+                    "cause": null,
+                    "from": null,
+                    "to": null,
+                    "duration": null
+                  },
+                  "actor": null,
+                  "verb": null,
+                  "predicate": "gains",
+                  "target": {
+                    "id": "t0.i0.o2.i0.target",
+                    "source": {
+                      "text": "this Character",
+                      "start": 225,
+                      "end": 239
+                    },
+                    "resolved": true,
+                    "quantity": null,
+                    "owner": "this",
+                    "categories": [
+                      "character"
+                    ],
+                    "filters": [],
+                    "zone": null,
+                    "refersTo": null
+                  },
+                  "recipient": null,
+                  "from": null,
+                  "to": null,
+                  "zone": null,
+                  "modifier": null,
+                  "grants": [
+                    {
+                      "keyword": "unblockable",
+                      "source": {
+                        "text": "[Unblockable]",
+                        "start": 246,
+                        "end": 259
+                      },
+                      "longForm": false
+                    }
+                  ],
+                  "state": null,
+                  "duration": null,
+                  "circumstance": null,
+                  "unless": null,
+                  "phase": null,
+                  "cause": null,
+                  "name": null,
+                  "choices": []
+                }
+              ]
+            ]
+          }
+        ],
+        "duration": null,
+        "accordingToRules": false
+      }
+    ],
+    "trigger": [],
+    "diagnostics": [
+      {
+        "code": "unparsed",
+        "section": "text",
+        "node": "t0.i0.target",
+        "source": {
+          "text": "following",
+          "start": 18,
+          "end": 27
+        },
+        "keyword": null,
+        "symbol": null
+      },
+      {
+        "code": "unparsed",
+        "section": "text",
+        "node": "t0.i0",
+        "source": {
+          "text": "based on this Character's power",
+          "start": 36,
+          "end": 67
+        },
+        "keyword": null,
+        "symbol": null
+      }
+    ]
+  }
+}

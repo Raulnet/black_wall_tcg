@@ -1,0 +1,309 @@
+{
+  "card": "OP18-061",
+  "set": "OP-18",
+  "producedBy": "5.1.21",
+  "covers": [
+    "alternative_in_group"
+  ],
+  "english": {
+    "name": "Iceburg",
+    "text": "[On Play] Look at 5 cards from the top of your deck; reveal up to a total of 2 Stage cards or {Water Seven} type cards and add them to your hand. Then, place the rest at the bottom of your deck in any order.",
+    "triggerText": null
+  },
+  "artifact": {
+    "schemaVersion": "1.8",
+    "card": "OP18-061",
+    "language": "en",
+    "text": [
+      {
+        "id": "t0",
+        "source": {
+          "text": "[On Play] Look at 5 cards from the top of your deck; reveal up to a total of 2 Stage cards or {Water Seven} type cards and add them to your hand. Then, place the rest at the bottom of your deck in any order.",
+          "start": 0,
+          "end": 207
+        },
+        "resolved": false,
+        "category": "automatic",
+        "windows": [
+          {
+            "keyword": "on_play",
+            "source": {
+              "text": "[On Play]",
+              "start": 0,
+              "end": 9
+            }
+          }
+        ],
+        "restrictions": [],
+        "effectKeywords": [],
+        "condition": null,
+        "replaces": null,
+        "cost": null,
+        "instructions": [
+          {
+            "id": "t0.i0",
+            "source": {
+              "text": "Look at 5 cards from the top of your deck",
+              "start": 10,
+              "end": 51
+            },
+            "resolved": true,
+            "link": null,
+            "optional": false,
+            "also": false,
+            "condition": null,
+            "actor": null,
+            "verb": "look_at",
+            "predicate": null,
+            "target": {
+              "id": "t0.i0.target",
+              "source": {
+                "text": "5 cards",
+                "start": 18,
+                "end": 25
+              },
+              "resolved": true,
+              "quantity": {
+                "quantity": "exactly_n",
+                "value": 5,
+                "comparator": null,
+                "implicit": false,
+                "source": {
+                  "text": "5",
+                  "start": 18,
+                  "end": 19
+                }
+              },
+              "owner": null,
+              "categories": [
+                "card"
+              ],
+              "filters": [],
+              "zone": null,
+              "refersTo": null
+            },
+            "recipient": null,
+            "from": {
+              "zone": "deck_zone",
+              "owner": "your",
+              "position": "top",
+              "order": null,
+              "source": {
+                "text": "from the top of your deck",
+                "start": 26,
+                "end": 51
+              }
+            },
+            "to": null,
+            "zone": null,
+            "modifier": null,
+            "grants": [],
+            "state": null,
+            "duration": null,
+            "circumstance": null,
+            "unless": null,
+            "phase": null,
+            "cause": null,
+            "name": null,
+            "choices": []
+          },
+          {
+            "id": "t0.i1",
+            "source": {
+              "text": "reveal up to a total of 2 Stage cards or {Water Seven} type cards",
+              "start": 53,
+              "end": 118
+            },
+            "resolved": false,
+            "_unparsed": [
+              {
+                "text": "or {Water Seven} type cards",
+                "start": 91,
+                "end": 118
+              }
+            ],
+            "link": "and",
+            "optional": false,
+            "also": false,
+            "condition": null,
+            "actor": null,
+            "verb": "reveal",
+            "predicate": null,
+            "target": {
+              "id": "t0.i1.target",
+              "source": {
+                "text": "up to a total of 2 Stage cards",
+                "start": 60,
+                "end": 90
+              },
+              "resolved": true,
+              "quantity": {
+                "quantity": "up_to_total_n",
+                "value": 2,
+                "comparator": null,
+                "implicit": false,
+                "source": {
+                  "text": "up to a total of 2",
+                  "start": 60,
+                  "end": 78
+                }
+              },
+              "owner": null,
+              "categories": [
+                "stage_card"
+              ],
+              "filters": [],
+              "zone": null,
+              "refersTo": "t0.i0.target"
+            },
+            "recipient": null,
+            "from": null,
+            "to": null,
+            "zone": null,
+            "modifier": null,
+            "grants": [],
+            "state": null,
+            "duration": null,
+            "circumstance": null,
+            "unless": null,
+            "phase": null,
+            "cause": null,
+            "name": null,
+            "choices": []
+          },
+          {
+            "id": "t0.i2",
+            "source": {
+              "text": "add them to your hand",
+              "start": 123,
+              "end": 144
+            },
+            "resolved": true,
+            "link": "and",
+            "optional": false,
+            "also": false,
+            "condition": null,
+            "actor": null,
+            "verb": "add",
+            "predicate": null,
+            "target": {
+              "id": "t0.i2.target",
+              "source": {
+                "text": "them",
+                "start": 127,
+                "end": 131
+              },
+              "resolved": true,
+              "quantity": null,
+              "owner": null,
+              "categories": [
+                "pronoun"
+              ],
+              "filters": [],
+              "zone": null,
+              "refersTo": "t0.i1.target"
+            },
+            "recipient": null,
+            "from": null,
+            "to": {
+              "zone": "hand_zone",
+              "owner": "your",
+              "position": null,
+              "order": null,
+              "source": {
+                "text": "to your hand",
+                "start": 132,
+                "end": 144
+              }
+            },
+            "zone": null,
+            "modifier": null,
+            "grants": [],
+            "state": null,
+            "duration": null,
+            "circumstance": null,
+            "unless": null,
+            "phase": null,
+            "cause": null,
+            "name": null,
+            "choices": []
+          },
+          {
+            "id": "t0.i3",
+            "source": {
+              "text": "place the rest at the bottom of your deck in any order",
+              "start": 152,
+              "end": 206
+            },
+            "resolved": true,
+            "link": "then",
+            "optional": false,
+            "also": false,
+            "condition": null,
+            "actor": null,
+            "verb": "place",
+            "predicate": null,
+            "target": {
+              "id": "t0.i3.target",
+              "source": {
+                "text": "the rest",
+                "start": 158,
+                "end": 166
+              },
+              "resolved": true,
+              "quantity": null,
+              "owner": "definite",
+              "categories": [
+                "rest_of_cards"
+              ],
+              "filters": [],
+              "zone": null,
+              "refersTo": "t0.i0.target"
+            },
+            "recipient": null,
+            "from": null,
+            "to": {
+              "zone": "deck_zone",
+              "owner": "your",
+              "position": "bottom",
+              "order": "any_order",
+              "source": {
+                "text": "at the bottom of your deck in any order",
+                "start": 167,
+                "end": 206
+              }
+            },
+            "zone": null,
+            "modifier": null,
+            "grants": [],
+            "state": null,
+            "duration": null,
+            "circumstance": null,
+            "unless": null,
+            "phase": null,
+            "cause": null,
+            "name": null,
+            "choices": []
+          }
+        ],
+        "duration": null,
+        "accordingToRules": false
+      }
+    ],
+    "trigger": [],
+    "diagnostics": [
+      {
+        "code": "unparsed",
+        "section": "text",
+        "node": "t0.i1",
+        "source": {
+          "text": "or {Water Seven} type cards",
+          "start": 91,
+          "end": 118
+        },
+        "keyword": null,
+        "symbol": null
+      }
+    ]
+  }
+}

@@ -1,5 +1,5 @@
 {
-  "version": "1.18",
+  "version": "1.19",
   "states": [
     {"id": "no_text", "definition": "L'artefact ne porte aucun effet et aucun reste : rien à compiler."},
     {"id": "treated", "definition": "Tous ses effets sont résolus et aucun reste : traitée, pas vérifiée — la colonne `golden` dit si quelqu'un l'a relue."},
@@ -211,7 +211,7 @@
       "id": "coordinated_groups",
       "definition": "Deux groupes DIFFÉRENTS coordonnés par « and », sujets d'un même prédicat (« your [Edward.Newgate] and all your Characters with a type including \"Whitebeard Pirates\" gain +2000 power ») : chacun le subit.",
       "example": {"card": "OP02-024", "text": "your [Edward.Newgate] and all your Characters with a type including \"Whitebeard Pirates\" gain +2000 power"},
-      "unblockedBy": {"kind": "task", "ref": "one-piece E4/5.1.6", "note": "Lue par la E4/5.1.6 (schéma 1.8) : deux instructions liées par `and`, le prédicat imprimé une fois lu pour chacun des deux groupes. Ce qui reste : deux CARACTÉRISTIQUES coordonnées (« All of your [Shura] cards' base power and this Character's base power become 6000 », OP15-070), qu'aucun lecteur de valeur fixée ne coupe encore."}
+      "unblockedBy": {"kind": "task", "ref": "one-piece E4/5.1.6", "note": "Lue par la E4/5.1.6 (schéma 1.8) : deux instructions liées par `and`, le prédicat imprimé une fois lu pour chacun des deux groupes — sujets d'une interdiction active aussi (« Up to 1 of … and up to 1 of … cannot attack », OP18-064, E4/5.1.21), chacun l'acteur de son instruction. Ce qui reste : deux CARACTÉRISTIQUES coordonnées (« All of your [Shura] cards' base power and this Character's base power become 6000 », OP15-070), qu'aucun lecteur de valeur fixée ne coupe encore."}
     },
     {
       "id": "damage_event",
@@ -515,6 +515,18 @@
       "definition": "« reorganize them in any order and place them at the top or bottom of your deck » : l'ordre imprimé comme une action à part, avant la destination « au-dessus OU au-dessous » des cartes regardées.",
       "example": {"card": "OP17-050", "text": ", reorganize them in any order"},
       "unblockedBy": {"kind": "decision", "ref": null, "note": "Une question de sens posée à Raulnet (E4/5.1.20) : les cartes réordonnées vont-elles ENSEMBLE au-dessus ou au-dessous du deck, ou chacune où l'on veut, comme le dit peut-être « place them at the top or bottom of the deck in any order » ? Une fois tranchée, la lecture A s'écrit en 1.8 — l'ordre `any_order` sur le `place` qui suit, `top_or_bottom` gardé ; la lecture B demande de dire, pour cette forme et l'autre, que les cartes se séparent."}
+    },
+    {
+      "id": "don_minus_instruction",
+      "definition": "« DON!! −X » imprimé comme une ACTION et non comme un coût (« If this Character would be K.O.'d, you may DON!! −1 instead ») : renvoyer X cartes DON!! de son terrain à son deck DON!! (8.3.1.6), ici l'action qui remplace l'événement (8.1.3.4).",
+      "example": {"card": "OP18-068", "text": "you may DON!! −1"},
+      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "Le schéma 1.8 ne porte `don_minus_x` que comme mot-clef de COÛT (`CostKeyword`) ; une instruction ne peut pas le nommer. Proposé à la montée 1.9 : `don_minus_x` parmi les verbes-mots-clefs d'une instruction (`InstructionKeyword`, comme `ko` et `trash`), X porté par la quantité de la cible (E4/5.1.21). Une écriture en 1.8 existe — la forme longue du rappel, `return` X `don_card` de `field` à `don_deck_zone` — et reste un choix de représentation à prendre."}
+    },
+    {
+      "id": "misprinted_reference",
+      "definition": "Un nom de carte imprimé entre ACCOLADES, la marque d'un type, sur la face anglaise (« If your Leader is {Sugar} ») : aucun type de ce nom n'existe, et la face française imprime « [Sugar] ».",
+      "example": {"card": "OP18-071", "text": "{Sugar}"},
+      "unblockedBy": {"kind": "outside", "ref": null, "note": "Une coquille du texte que la liste anglaise sert, que la face française corrige : rien que le `CardAst` puisse faire sans lire un type comme un nom. Ce qui la débloquerait est le CORPUS — un erratum de la face anglaise, ou la récolte qui la corrige (E4/5.1.21)."}
     }
   ]
 }

@@ -199,9 +199,9 @@ final readonly class DeclarativeReader
         $and = $this->vocabulary->match('and', $stream, $stream->skipSpace($opened[1]));
         $read = $and === null ? null
             : $this->read($stream, $stream->skipSpace($and[0]), $second, $section, false, 'and');
-        $target = $read?->node['target'] ?? null;
+        $target = $read === null ? null : self::sharedGroup($read->node);
         if ($read === null || !$read->read || $read->anaphora !== [] || isset($read->node['_unparsed'])
-            || $read->node['predicate'] === null || $read->node['actor'] !== null || !\is_array($target)
+            || $read->node['predicate'] === null || !\is_array($target)
             || !self::determined($target)
             || InstructionNode::rehomed($target, (string) $target['id'], self::COMPARED)
                 === InstructionNode::rehomed($subject, (string) $subject['id'], self::COMPARED)) {
@@ -219,6 +219,28 @@ final readonly class DeclarativeReader
         )];
 
         return [$shared->with($node, [], true), $read];
+    }
+
+    /**
+     * The group a declarative's predicate is shared over: its TARGET (« … gain +2000 power »), or — an auxiliary
+     * before an active verb with no object (« … cannot attack until … », E4/5.1.21) — its ACTOR, the group that the
+     * prohibition binds; `null` otherwise (a target AND an actor: a group acting on another is never shared).
+     *
+     * @param array<string, mixed> $node
+     *
+     * @return array<string, mixed>|null
+     */
+    private static function sharedGroup(array $node): ?array
+    {
+        $target = $node['target'] ?? null;
+        $actor = $node['actor'] ?? null;
+        if ($actor === null) {
+            return \is_array($target) ? $target : null;
+        }
+        $active = $target === null && $node['verb'] !== null
+            && \in_array($node['predicate'], self::AUXILIARIES, true);
+
+        return $active && \is_array($actor) ? $actor : null;
     }
 
     /**

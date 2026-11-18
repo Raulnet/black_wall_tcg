@@ -216,6 +216,12 @@ dans un seul groupe — et les deux sujets différents ; « your Leader and all 
 celui de [`#leader-ou-personnage`](#leader-ou-personnage). Deux caractéristiques coordonnées (« All of your [Shura]
 cards' base power and this Character's base power become 6000 ») ne se lisent pas ainsi.
 
+**Les deux groupes sont aussi les ACTEURS d'une interdiction active** (E4/5.1.21) : « Up to 1 of your opponent's
+Characters with 7000 base power or less **and** up to 1 of your opponent's Characters with 5000 base power or less cannot
+attack until the end of your opponent's next End Phase » (`OP18-064`) — deux `cannot` `attack`, chaque groupe l'acteur
+de son instruction, la durée lue pour chacun. Seulement quand l'instruction n'a pas de cible et que son prédicat est un
+auxiliaire suivi d'un verbe : un groupe qui agit sur un autre n'est jamais partagé.
+
 ## L'acteur, la cause, la zone objet
 
 <a id="acteur"></a>

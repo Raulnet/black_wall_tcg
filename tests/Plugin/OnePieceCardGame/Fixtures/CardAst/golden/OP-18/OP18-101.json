@@ -1,0 +1,283 @@
+{
+  "card": "OP18-101",
+  "set": "OP-18",
+  "producedBy": "5.1.21",
+  "covers": [
+    "alternative_verb"
+  ],
+  "english": {
+    "name": "Kumadori",
+    "text": "[On K.O.] Add up to 1 card with a type including \"CP\" from your hand to the top or bottom of your Life cards face-up.",
+    "triggerText": "[Trigger] If your Leader's type includes \"CP\", K.O. or rest up to 1 of your opponent's Characters with a cost of 6 or less."
+  },
+  "artifact": {
+    "schemaVersion": "1.8",
+    "card": "OP18-101",
+    "language": "en",
+    "text": [
+      {
+        "id": "t0",
+        "source": {
+          "text": "[On K.O.] Add up to 1 card with a type including \"CP\" from your hand to the top or bottom of your Life cards face-up.",
+          "start": 0,
+          "end": 117
+        },
+        "resolved": true,
+        "category": "automatic",
+        "windows": [
+          {
+            "keyword": "on_ko",
+            "source": {
+              "text": "[On K.O.]",
+              "start": 0,
+              "end": 9
+            }
+          }
+        ],
+        "restrictions": [],
+        "effectKeywords": [],
+        "condition": null,
+        "replaces": null,
+        "cost": null,
+        "instructions": [
+          {
+            "id": "t0.i0",
+            "source": {
+              "text": "Add up to 1 card with a type including \"CP\" from your hand to the top or bottom of your Life cards face-up",
+              "start": 10,
+              "end": 116
+            },
+            "resolved": true,
+            "link": null,
+            "optional": false,
+            "also": false,
+            "condition": null,
+            "actor": null,
+            "verb": "add",
+            "predicate": null,
+            "target": {
+              "id": "t0.i0.target",
+              "source": {
+                "text": "up to 1 card with a type including \"CP\"",
+                "start": 14,
+                "end": 53
+              },
+              "resolved": true,
+              "quantity": {
+                "quantity": "up_to_n",
+                "value": 1,
+                "comparator": null,
+                "implicit": false,
+                "source": {
+                  "text": "up to 1",
+                  "start": 14,
+                  "end": 21
+                }
+              },
+              "owner": null,
+              "categories": [
+                "card"
+              ],
+              "filters": [
+                {
+                  "filter": "type_including",
+                  "comparator": null,
+                  "value": {
+                    "reference": "type",
+                    "text": "CP",
+                    "target": {
+                      "cards": 67,
+                      "example": "EB01-017"
+                    }
+                  },
+                  "valueMax": null,
+                  "negated": false,
+                  "resolved": true,
+                  "source": {
+                    "text": "with a type including \"CP\"",
+                    "start": 27,
+                    "end": 53
+                  }
+                }
+              ],
+              "zone": null,
+              "refersTo": null
+            },
+            "recipient": null,
+            "from": {
+              "zone": "hand_zone",
+              "owner": "your",
+              "position": null,
+              "order": null,
+              "source": {
+                "text": "from your hand",
+                "start": 54,
+                "end": 68
+              }
+            },
+            "to": {
+              "zone": "life_zone",
+              "owner": "your",
+              "position": "top_or_bottom",
+              "order": null,
+              "source": {
+                "text": "to the top or bottom of your Life cards",
+                "start": 69,
+                "end": 108
+              }
+            },
+            "zone": null,
+            "modifier": null,
+            "grants": [],
+            "state": "face_up",
+            "duration": null,
+            "circumstance": null,
+            "unless": null,
+            "phase": null,
+            "cause": null,
+            "name": null,
+            "choices": []
+          }
+        ],
+        "duration": null,
+        "accordingToRules": false
+      }
+    ],
+    "trigger": [
+      {
+        "id": "g0",
+        "source": {
+          "text": "[Trigger] If your Leader's type includes \"CP\", K.O. or rest up to 1 of your opponent's Characters with a cost of 6 or less.",
+          "start": 0,
+          "end": 123
+        },
+        "resolved": false,
+        "category": "automatic",
+        "windows": [],
+        "restrictions": [],
+        "effectKeywords": [
+          {
+            "keyword": "trigger",
+            "source": {
+              "text": "[Trigger]",
+              "start": 0,
+              "end": 9
+            },
+            "longForm": false
+          }
+        ],
+        "condition": null,
+        "replaces": null,
+        "cost": null,
+        "instructions": [
+          {
+            "id": "g0.i0",
+            "source": {
+              "text": "If your Leader's type includes \"CP\", K.O. or rest up to 1 of your opponent's Characters with a cost of 6 or less",
+              "start": 10,
+              "end": 122
+            },
+            "resolved": false,
+            "_unparsed": [
+              {
+                "text": "or rest up to 1 of your opponent's Characters with a cost of 6 or less",
+                "start": 52,
+                "end": 122
+              }
+            ],
+            "link": null,
+            "optional": false,
+            "also": false,
+            "condition": {
+              "id": "g0.i0.c",
+              "source": {
+                "text": "If your Leader's type includes \"CP\"",
+                "start": 10,
+                "end": 45
+              },
+              "resolved": true,
+              "subject": {
+                "id": "g0.i0.c.subject",
+                "source": {
+                  "text": "your Leader's",
+                  "start": 13,
+                  "end": 26
+                },
+                "resolved": true,
+                "quantity": null,
+                "owner": "your",
+                "categories": [
+                  "leader"
+                ],
+                "filters": [],
+                "zone": null,
+                "refersTo": null
+              },
+              "predicate": "includes",
+              "verb": null,
+              "negated": false,
+              "object": {
+                "filter": "type_including",
+                "comparator": null,
+                "value": {
+                  "reference": "type",
+                  "text": "CP",
+                  "target": {
+                    "cards": 67,
+                    "example": "EB01-017"
+                  }
+                },
+                "valueMax": null,
+                "negated": false,
+                "resolved": true,
+                "source": {
+                  "text": "type includes \"CP\"",
+                  "start": 27,
+                  "end": 45
+                }
+              },
+              "cause": null,
+              "from": null,
+              "to": null,
+              "duration": null
+            },
+            "actor": null,
+            "verb": "ko",
+            "predicate": null,
+            "target": null,
+            "recipient": null,
+            "from": null,
+            "to": null,
+            "zone": null,
+            "modifier": null,
+            "grants": [],
+            "state": null,
+            "duration": null,
+            "circumstance": null,
+            "unless": null,
+            "phase": null,
+            "cause": null,
+            "name": null,
+            "choices": []
+          }
+        ],
+        "duration": null,
+        "accordingToRules": false
+      }
+    ],
+    "diagnostics": [
+      {
+        "code": "unparsed",
+        "section": "trigger",
+        "node": "g0.i0",
+        "source": {
+          "text": "or rest up to 1 of your opponent's Characters with a cost of 6 or less",
+          "start": 52,
+          "end": 122
+        },
+        "keyword": null,
+        "symbol": null
+      }
+    ]
+  }
+}

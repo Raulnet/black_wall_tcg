@@ -1,0 +1,295 @@
+{
+  "card": "OP18-105",
+  "set": "OP-18",
+  "producedBy": "5.1.21",
+  "covers": [
+    "keyword_effect"
+  ],
+  "english": {
+    "name": "Spandam",
+    "text": null,
+    "triggerText": "[Trigger] If your Leader's type includes \"CP\", reveal up to 1 card with a type including \"CP\" other than [Spandam] from your hand. Activate the [Trigger] effect of the revealed card."
+  },
+  "artifact": {
+    "schemaVersion": "1.8",
+    "card": "OP18-105",
+    "language": "en",
+    "text": [],
+    "trigger": [
+      {
+        "id": "g0",
+        "source": {
+          "text": "[Trigger] If your Leader's type includes \"CP\", reveal up to 1 card with a type including \"CP\" other than [Spandam] from your hand. Activate the [Trigger] effect of the revealed card.",
+          "start": 0,
+          "end": 182
+        },
+        "resolved": false,
+        "category": "automatic",
+        "windows": [],
+        "restrictions": [],
+        "effectKeywords": [
+          {
+            "keyword": "trigger",
+            "source": {
+              "text": "[Trigger]",
+              "start": 0,
+              "end": 9
+            },
+            "longForm": false
+          }
+        ],
+        "condition": null,
+        "replaces": null,
+        "cost": null,
+        "instructions": [
+          {
+            "id": "g0.i0",
+            "source": {
+              "text": "If your Leader's type includes \"CP\", reveal up to 1 card with a type including \"CP\" other than [Spandam] from your hand",
+              "start": 10,
+              "end": 129
+            },
+            "resolved": true,
+            "link": null,
+            "optional": false,
+            "also": false,
+            "condition": {
+              "id": "g0.i0.c",
+              "source": {
+                "text": "If your Leader's type includes \"CP\"",
+                "start": 10,
+                "end": 45
+              },
+              "resolved": true,
+              "subject": {
+                "id": "g0.i0.c.subject",
+                "source": {
+                  "text": "your Leader's",
+                  "start": 13,
+                  "end": 26
+                },
+                "resolved": true,
+                "quantity": null,
+                "owner": "your",
+                "categories": [
+                  "leader"
+                ],
+                "filters": [],
+                "zone": null,
+                "refersTo": null
+              },
+              "predicate": "includes",
+              "verb": null,
+              "negated": false,
+              "object": {
+                "filter": "type_including",
+                "comparator": null,
+                "value": {
+                  "reference": "type",
+                  "text": "CP",
+                  "target": {
+                    "cards": 67,
+                    "example": "EB01-017"
+                  }
+                },
+                "valueMax": null,
+                "negated": false,
+                "resolved": true,
+                "source": {
+                  "text": "type includes \"CP\"",
+                  "start": 27,
+                  "end": 45
+                }
+              },
+              "cause": null,
+              "from": null,
+              "to": null,
+              "duration": null
+            },
+            "actor": null,
+            "verb": "reveal",
+            "predicate": null,
+            "target": {
+              "id": "g0.i0.target",
+              "source": {
+                "text": "up to 1 card with a type including \"CP\" other than [Spandam]",
+                "start": 54,
+                "end": 114
+              },
+              "resolved": true,
+              "quantity": {
+                "quantity": "up_to_n",
+                "value": 1,
+                "comparator": null,
+                "implicit": false,
+                "source": {
+                  "text": "up to 1",
+                  "start": 54,
+                  "end": 61
+                }
+              },
+              "owner": null,
+              "categories": [
+                "card"
+              ],
+              "filters": [
+                {
+                  "filter": "type_including",
+                  "comparator": null,
+                  "value": {
+                    "reference": "type",
+                    "text": "CP",
+                    "target": {
+                      "cards": 67,
+                      "example": "EB01-017"
+                    }
+                  },
+                  "valueMax": null,
+                  "negated": false,
+                  "resolved": true,
+                  "source": {
+                    "text": "with a type including \"CP\"",
+                    "start": 67,
+                    "end": 93
+                  }
+                },
+                {
+                  "filter": "other_than",
+                  "comparator": null,
+                  "value": {
+                    "reference": "name",
+                    "text": "Spandam",
+                    "target": {
+                      "cards": 4,
+                      "example": "OP03-086"
+                    }
+                  },
+                  "valueMax": null,
+                  "negated": false,
+                  "resolved": true,
+                  "source": {
+                    "text": "other than [Spandam]",
+                    "start": 94,
+                    "end": 114
+                  }
+                }
+              ],
+              "zone": null,
+              "refersTo": null
+            },
+            "recipient": null,
+            "from": {
+              "zone": "hand_zone",
+              "owner": "your",
+              "position": null,
+              "order": null,
+              "source": {
+                "text": "from your hand",
+                "start": 115,
+                "end": 129
+              }
+            },
+            "to": null,
+            "zone": null,
+            "modifier": null,
+            "grants": [],
+            "state": null,
+            "duration": null,
+            "circumstance": null,
+            "unless": null,
+            "phase": null,
+            "cause": null,
+            "name": null,
+            "choices": []
+          },
+          {
+            "id": "g0.i1",
+            "source": {
+              "text": "Activate the [Trigger] effect of the revealed card",
+              "start": 131,
+              "end": 181
+            },
+            "resolved": false,
+            "_unparsed": [
+              {
+                "text": "of the revealed card",
+                "start": 161,
+                "end": 181
+              }
+            ],
+            "link": null,
+            "optional": false,
+            "also": false,
+            "condition": null,
+            "actor": null,
+            "verb": "activate",
+            "predicate": null,
+            "target": {
+              "id": "g0.i1.target",
+              "source": {
+                "text": "the [Trigger] effect",
+                "start": 140,
+                "end": 160
+              },
+              "resolved": true,
+              "quantity": null,
+              "owner": "definite",
+              "categories": [
+                "effect"
+              ],
+              "filters": [
+                {
+                  "filter": "has_keyword",
+                  "comparator": null,
+                  "value": {
+                    "keyword": "trigger"
+                  },
+                  "valueMax": null,
+                  "negated": false,
+                  "resolved": true,
+                  "source": {
+                    "text": "[Trigger]",
+                    "start": 144,
+                    "end": 153
+                  }
+                }
+              ],
+              "zone": null,
+              "refersTo": null
+            },
+            "recipient": null,
+            "from": null,
+            "to": null,
+            "zone": null,
+            "modifier": null,
+            "grants": [],
+            "state": null,
+            "duration": null,
+            "circumstance": null,
+            "unless": null,
+            "phase": null,
+            "cause": null,
+            "name": null,
+            "choices": []
+          }
+        ],
+        "duration": null,
+        "accordingToRules": false
+      }
+    ],
+    "diagnostics": [
+      {
+        "code": "unparsed",
+        "section": "trigger",
+        "node": "g0.i1",
+        "source": {
+          "text": "of the revealed card",
+          "start": 161,
+          "end": 181
+        },
+        "keyword": null,
+        "symbol": null
+      }
+    ]
+  }
+}
