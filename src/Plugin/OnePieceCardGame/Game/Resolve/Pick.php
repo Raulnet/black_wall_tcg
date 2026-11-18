@@ -27,13 +27,29 @@ final readonly class Pick
     /**
      * @param list<string> $candidates
      * @param list<int>    $sizes
+     * @param list<list<string>>|null $choices
      */
     public function __construct(
         public array $candidates,
         public array $sizes,
         public bool $byCount,
         public bool $ordered = false,
+        public ?array $choices = null,
     ) {
+    }
+
+    /**
+     * The designations themselves, when no size describes them: one per distribution of DON!! by origin
+     * (`Cost/ReturnChoices`, `DonReturns`) — two DON!! of one origin are interchangeable, two of different ones not.
+     *
+     * @param list<list<string>> $choices
+     */
+    public static function among(array $choices): self
+    {
+        $candidates = array_values(array_unique(array_merge([], ...$choices)));
+        $sizes = array_values(array_unique(array_map('count', $choices)));
+
+        return new self($candidates, $sizes, false, false, $choices);
     }
 
     /**
@@ -62,6 +78,9 @@ final readonly class Pick
     /** @return list<list<string>> every designation the player may answer, smallest first */
     public function options(): array
     {
+        if (null !== $this->choices) {
+            return $this->choices;
+        }
         $options = [];
         foreach ($this->sizes as $size) {
             if ($this->byCount) {

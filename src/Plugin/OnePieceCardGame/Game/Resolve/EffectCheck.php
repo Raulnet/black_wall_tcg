@@ -353,6 +353,13 @@ final readonly class EffectCheck
     private function instructionGap(Node $instruction, array $earlier): ?Gap
     {
         $id = $instruction->id();
+        if (DeferredInstructions::deferred($instruction)) { // 6.6.1.1: read as it applies at its window
+            $window = DeferredInstructions::gap($instruction);
+
+            return null === $window
+                ? $this->instructionGap(DeferredInstructions::now($instruction), $earlier)
+                : Gap::engine($window, $id);
+        }
         $link = $instruction->string('link');
         if (!in_array($link, [null, 'and', 'then'], true)) {
             return Gap::engine(sprintf('lien `%s`', $link), $id);
@@ -385,6 +392,9 @@ final readonly class EffectCheck
 
             return (null === $condition ? null : $this->conditions->gap($condition))
                 ?? (null === $search ? null : Gap::engine($search, $instruction->id()));
+        }
+        if (DonReturns::handles($instruction)) {
+            return (new DonReturns($this->conditions))->gap($instruction);
         }
         if (!in_array($verb, VerbForms::VERBS, true)) {
             $missing = null === $verb ? 'instruction sans verbe' : sprintf('verbe `%s`', $verb);

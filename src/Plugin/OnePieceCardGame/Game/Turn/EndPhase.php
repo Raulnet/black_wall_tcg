@@ -13,7 +13,8 @@ use App\Plugin\OnePieceCardGame\Game\State\Phase;
 /**
  * 6.6 — the End phase, in the order of 6.6.1, then the next turn.
  *
- * 1. **6.6.1.1** the « Fin de votre tour » effects activate (`TurnEffects::endOfYourTurn()`, empty until wave 3);
+ * 1. **6.6.1.1** the « Fin de votre tour » effects activate (`TurnEffects::endOfYourTurn()`): the instructions
+ *    deferred to « the end of this turn » join the queue, and the phase waits until they are resolved;
  * 2. **6.6.1.2** the active seat's effects « pour tout le tour » / « jusqu'à la fin du tour » end, then **6.6.1.3** the
  *    other seat's — two calls, in that order (`TurnEffects::thisTurnEffectsEnd()`, `EffectDuration::ThisTurn`);
  * 3. **6.6.1.4** « le tour se termine, l'adversaire devient le joueur au tour actif et le jeu progresse à la phase de
@@ -38,10 +39,15 @@ final readonly class EndPhase implements Procedure
     public function next(GameState $state): ?GameState
     {
         $active = $state->activeSeat;
-        if (Phase::End !== $state->phase || null === $active || null !== $state->pending) {
-            return null;
+        if (Phase::End !== $state->phase || null === $active || null !== $state->pending
+            || !$state->resolution->isIdle()) {
+            return null; // 6.6.1.4: an effect of 6.6.1.1 still resolving, the turn does not end
         }
-        $state = $this->effects->endOfYourTurn($state);
+        $deferred = $this->effects->endOfYourTurn($state);
+        if (!$deferred->resolution->isIdle()) {
+            return $deferred; // 6.6.1.1: resolved first (8.6), then this phase goes on
+        }
+        $state = $deferred;
         $state = $this->effects->thisTurnEffectsEnd($state, $active);
         $state = $this->effects->thisTurnEffectsEnd($state, 1 - $active);
 

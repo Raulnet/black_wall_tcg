@@ -16,8 +16,9 @@ use App\Plugin\OnePieceCardGame\Game\State\StateResolution;
  * <a id="la-memoire"></a>
  * **What the state keeps** (`EffectResolution::$activated`): one `{card, effect}` per restricted effect activated this
  * turn — by EFFECT and by CARD (10.2.13.2: two cards with the same effect each activate it once), one entry for an
- * effect with two windows (it is one effect). Written when the effect is activated — an activation pays its cost first,
- * and a cost that could not be paid in full still uses it (10.2.13.5) —; an effect whose cost or optional action
+ * effect with two windows (it is one effect). Written when the effect is activated, BEFORE its cost is paid — a cost
+ * that could not be paid in full still uses it (10.2.13.5), and a cost that moves the card itself (« You may trash this
+ * Character: ») makes it a new card that forgets it (10.2.13.4, 3.1.6, `leaving()`) —; an effect whose cost or optional action
  * (ADR 0251) its player declined is not activated (8.3.1.4), neither activated nor resolved, and does not use it
  * (10.2.13.1, 10.2.13.3): the next opening asks again; emptied at the end of the turn (`turnEnds()`,
  * the turn of 10.2.13.1), and for one card when it leaves the field: it comes back as a new card, which may activate

@@ -7,6 +7,7 @@ namespace App\Plugin\OnePieceCardGame\Game\Effect;
 use App\Plugin\OnePieceCardGame\Game\Battle\PrintedPower;
 use App\Plugin\OnePieceCardGame\Game\Card\CompiledEffect;
 use App\Plugin\OnePieceCardGame\Game\Card\CompiledTexts;
+use App\Plugin\OnePieceCardGame\Game\Card\Node;
 use App\Plugin\OnePieceCardGame\Game\Card\PrintedCards;
 use App\Plugin\OnePieceCardGame\Game\Cost\Restrictions;
 use App\Plugin\OnePieceCardGame\Game\Draft;
@@ -82,7 +83,8 @@ final readonly class FieldPermanents implements PermanentEffects
                 continue;
             }
             foreach ($reads as $read) {
-                $kept = $this->printed($state, $cardId, $read['filters']);
+                $kept = $this->printed($state, $cardId, $read['filters'])
+                    && $this->clauseHolds($state, $seat, $read['condition'], $carrier->id);
                 if (($targets[$read['target']] ?? null) === $cardId && $kept) {
                     $modifications[] = new Modification(
                         $read['modifies'],
@@ -97,6 +99,17 @@ final readonly class FieldPermanents implements PermanentEffects
         }
 
         return $modifications;
+    }
+
+    /**
+     * 4.10.1, ADR 0259 — the condition of the clause a modification belongs to (`PermanentReading#clause`), on the
+     * state now: none holds; one `Conditions` does not read never holds — the modification stays off.
+     */
+    private function clauseHolds(GameState $state, int $seat, ?Node $condition, string $carrier): bool
+    {
+        return null === $condition
+            || (null === $this->conditions->gap($condition)
+                && $this->conditions->holds($state, $seat, $condition, $carrier));
     }
 
     /**

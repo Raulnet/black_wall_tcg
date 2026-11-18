@@ -223,6 +223,16 @@ final readonly class CardFilters
         return $ids;
     }
 
+    /**
+     * The CURRENT `cost` or `power` of `$card`, which belongs to `$seat` — the one reading of a filter on a number
+     * (`Play/CurrentCost`, `Battle/CurrentPower`), that a sum on the cards chosen reads too (`FieldTargets#somme`);
+     * null when its category has none.
+     */
+    public function characteristic(GameState $state, int $seat, CardInstance $card, string $name): ?int
+    {
+        return $this->number($state, $seat, $card, $name);
+    }
+
     private function holds(GameState $state, int $seat, CardInstance $card, Node $filter): ?bool
     {
         if (isset($filter->data['any'])) {

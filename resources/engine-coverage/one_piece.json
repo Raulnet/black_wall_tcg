@@ -10,16 +10,16 @@
         "cards": 95,
         "byState": {
             "sans_effet": 3,
-            "jouable_en_entier": 89,
+            "jouable_en_entier": 92,
             "partielle": 0,
-            "non_executee": 3
+            "non_executee": 0
         },
         "copies": 306,
         "copiesByState": {
             "sans_effet": 9,
-            "jouable_en_entier": 285,
+            "jouable_en_entier": 297,
             "partielle": 0,
-            "non_executee": 12
+            "non_executee": 0
         }
     },
     "groups": {
@@ -43,16 +43,16 @@
             "cards": 64,
             "byState": {
                 "sans_effet": 0,
-                "jouable_en_entier": 61,
+                "jouable_en_entier": 64,
                 "partielle": 0,
-                "non_executee": 3
+                "non_executee": 0
             },
             "copies": 204,
             "copiesByState": {
                 "sans_effet": 0,
-                "jouable_en_entier": 192,
+                "jouable_en_entier": 204,
                 "partielle": 0,
-                "non_executee": 12
+                "non_executee": 0
             }
         }
     },
@@ -109,32 +109,32 @@
             "cards": 16,
             "byState": {
                 "sans_effet": 0,
-                "jouable_en_entier": 15,
+                "jouable_en_entier": 16,
                 "partielle": 0,
-                "non_executee": 1
+                "non_executee": 0
             },
             "copies": 51,
             "copiesByState": {
                 "sans_effet": 0,
-                "jouable_en_entier": 47,
+                "jouable_en_entier": 51,
                 "partielle": 0,
-                "non_executee": 4
+                "non_executee": 0
             }
         },
         "purple_kaido_shimomon_11_12_2026": {
             "cards": 15,
             "byState": {
                 "sans_effet": 0,
-                "jouable_en_entier": 13,
+                "jouable_en_entier": 15,
                 "partielle": 0,
-                "non_executee": 2
+                "non_executee": 0
             },
             "copies": 51,
             "copiesByState": {
                 "sans_effet": 0,
-                "jouable_en_entier": 43,
+                "jouable_en_entier": 51,
                 "partielle": 0,
-                "non_executee": 8
+                "non_executee": 0
             }
         },
         "robin_dalen_11_12_2026": {
@@ -220,21 +220,10 @@
             }
         },
         "EB05-033": {
-            "state": "non_executee",
+            "state": "jouable_en_entier",
             "effects": 1,
-            "executable": 0,
-            "remainders": [
-                {
-                    "effect": "t0",
-                    "section": "text",
-                    "windows": [
-                        "on_play"
-                    ],
-                    "cause": "moteur",
-                    "missing": "quantité d'un sélecteur compté",
-                    "node": "t0.i0.c.c1"
-                }
-            ],
+            "executable": 1,
+            "remainders": [],
             "decks": {
                 "purple_kaido_shimomon_11_12_2026": 4
             }
@@ -339,21 +328,10 @@
             }
         },
         "OP08-074": {
-            "state": "non_executee",
+            "state": "jouable_en_entier",
             "effects": 1,
-            "executable": 0,
-            "remainders": [
-                {
-                    "effect": "t0",
-                    "section": "text",
-                    "windows": [
-                        "activate_main"
-                    ],
-                    "cause": "moteur",
-                    "missing": "verbe `return`",
-                    "node": "t0.i2"
-                }
-            ],
+            "executable": 1,
+            "remainders": [],
             "decks": {
                 "purple_kaido_shimomon_11_12_2026": 4
             }
@@ -980,29 +958,10 @@
             }
         },
         "OP17-119": {
-            "state": "non_executee",
+            "state": "jouable_en_entier",
             "effects": 2,
-            "executable": 0,
-            "remainders": [
-                {
-                    "effect": "t0",
-                    "section": "text",
-                    "windows": [],
-                    "cause": "moteur",
-                    "missing": "effet permanent non lu (`gains` sous une forme non lue)",
-                    "node": "t0"
-                },
-                {
-                    "effect": "t1",
-                    "section": "text",
-                    "windows": [
-                        "on_play"
-                    ],
-                    "cause": "moteur",
-                    "missing": "`total` d'un sélecteur de `ko`",
-                    "node": "t1.i0.target"
-                }
-            ],
+            "executable": 2,
+            "remainders": [],
             "decks": {
                 "koala_hand_cream_11_10_2026": 4
             }

@@ -40,12 +40,10 @@ final class Restrictions
         if (Negations::cardNegated($state, $cardId)) {
             return '8.2.1.1';
         }
-        $yours = $seat === $state->activeSeat;
-        $theirs = null !== $state->activeSeat && !$yours;
         foreach ($effect->nodes('restrictions') as $restriction) {
-            $rule = match ($restriction->string('keyword')) {
-                'your_turn' => $yours ? null : '8.3.2.4',
-                'opponents_turn' => $theirs ? null : '8.3.2.5',
+            $keyword = (string) $restriction->string('keyword');
+            $rule = match ($keyword) {
+                'your_turn', 'opponents_turn' => self::turn($state, $seat, $keyword),
                 'don_x' => count($state->seat($seat)->donsGivenTo($cardId)) >= (int) $restriction->int('value')
                     ? null
                     : '8.3.2.3',
@@ -58,5 +56,21 @@ final class Restrictions
         }
 
         return null;
+    }
+
+    /**
+     * 10.2.11.1, 10.2.12.1 — `your_turn` holds during the turn of `$seat`, `opponents_turn` during the other's: the
+     * rule that does not hold (8.3.2.4, 8.3.2.5), or null. The one reading of a turn, whether it is printed as a
+     * restriction in brackets or in words in a clause (`ConditionLeaf.turn`, `Resolve/Conditions`).
+     */
+    public static function turn(GameState $state, int $seat, string $keyword): ?string
+    {
+        $yours = $seat === $state->activeSeat;
+
+        return match ($keyword) {
+            'your_turn' => $yours ? null : '8.3.2.4',
+            'opponents_turn' => null !== $state->activeSeat && !$yours ? null : '8.3.2.5',
+            default => '8.3.2',
+        };
     }
 }

@@ -6,6 +6,7 @@ namespace App\Plugin\OnePieceCardGame\Game\Resolve;
 
 use App\Plugin\OnePieceCardGame\Game\Card\Node;
 use App\Plugin\OnePieceCardGame\Game\Card\PrintedCards;
+use App\Plugin\OnePieceCardGame\Game\Cost\Restrictions;
 use App\Plugin\OnePieceCardGame\Game\Draft;
 use App\Plugin\OnePieceCardGame\Game\State\CardInstance;
 use App\Plugin\OnePieceCardGame\Game\State\DonState;
@@ -22,7 +23,9 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * - **a player HAS a number of cards** (`self_player has 2 or less life_card`): the subject a player (`self_player` is
  *   the player of the effect, 8.4.4.3), the object a selector counted — `life_card` (the Life, 3.10),
  *   `character` (the Character area, 3.7), `card` in a named zone of that player (hand, trash, deck, Life), `don_card`
- *   on the field (every DON!! not in the DON!! deck, 3.1.2); its comparison `or_less`, `or_more`, or none (exactly);
+ *   on the field (every DON!! not in the DON!! deck, given ones included, 3.1.2, ADR 0230); its comparison
+ *   `or_less`, `or_more`, or none (exactly) — to a printed number, or to a number computed from a second count
+ *   ([deux comptes](#deux-comptes), `Count.offset`);
  * - <a id="compte-filtre"></a>**with FILTERS** (« if you have 2 or more Characters with a cost of 8 or more »): only
  *   the cards of the counted zone that satisfy every filter are counted, each judged by `CardFilters` — the one
  *   reading of the filters, the cost read CURRENT — for `character` (a « Personnage » is a card of the Character area,
@@ -35,6 +38,10 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * - **your Leader HAS an attribute or a type** (`your leader has attribute=sagesse`, `type={X}`): the attribute
  *   (2.5) among the printed ones, the type (2.4) equal to one printed on the English face, the artefact's references
  *   being English (ADR 0208).
+ * - <a id="tour"></a>**a turn** (`ConditionLeaf.turn`, schema 1.8 — « and if it is your opponent's turn »): no
+ *   subject, no object, the predicate `is`; `your_turn` holds during the turn of the effect's player (10.2.11.1),
+ *   `opponents_turn` during the other's (10.2.12.1) — read by `Cost/Restrictions::turn()`, the reading of
+ *   `[Your Turn]` and `[Opponent's Turn]`;
  * - **an `is`**: the existence of a Character on the field, the Leader's name and « this Character was played on
  *   this turn », `IsConditions'` — the last needs the card of the effect (`holds()`'s `$card`).
  * A leaf may be `negated`.
@@ -43,6 +50,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
 final readonly class Conditions
 {
     private const array COUNTED = ['life_card', 'character', 'card', 'don_card'];
+    /** The comparisons of a count with a number computed ([deux comptes](#deux-comptes)): `equal` written as such. */
+    private const array COMPARED = ['or_less', 'or_more', 'equal'];
     /** The counted zones whose cards a filter is judged in (`CardFilters`): null is the field (the Character area). */
     private const array FILTERED = [ZoneKind::Character->value => null, ZoneKind::Hand->value => ZoneKind::Hand,
         ZoneKind::Trash->value => ZoneKind::Trash];
@@ -67,6 +76,9 @@ final readonly class Conditions
             return $this->operandsGap($condition, $operator);
         }
         $node = $condition->id();
+        if (null !== $condition->string('turn')) {
+            return self::turnGap($condition);
+        }
         $read = ['id', 'resolved', 'source', 'subject', 'predicate', 'object', 'negated'];
         $extra = array_diff($condition->filled(), $read);
         if ([] !== $extra) {
@@ -96,13 +108,26 @@ final readonly class Conditions
             return 'and' === $operator ? !in_array(false, $values, true) : in_array(true, $values, true);
         }
         $player = $this->player($condition);
+        $turn = $condition->string('turn');
         $held = match (true) {
+            null !== $turn => null === Restrictions::turn($state, $seat, $turn),
             'is' === $condition->string('predicate') => $this->is->holds($state, $seat, $condition, $card),
             null === $player => $this->leaderHas($state, $seat, $condition),
             default => $this->counts($state, $seat, $player, $condition, $card),
         };
 
         return $held !== (true === ($condition->data['negated'] ?? false));
+    }
+
+    /** [Above](#tour) — the leaf of a turn, read in full: `is`, no subject, no object, a turn the engine reads. */
+    private static function turnGap(Node $condition): ?Gap
+    {
+        $read = ['id', 'resolved', 'source', 'predicate', 'turn', 'negated'];
+
+        return 'is' !== $condition->string('predicate') || [] !== array_diff($condition->filled(), $read)
+            || !in_array($condition->string('turn'), ['your_turn', 'opponents_turn'], true)
+            ? Gap::engine(sprintf('condition de tour `%s`', (string) $condition->string('turn')), $condition->id())
+            : null;
     }
 
     private function operandsGap(Node $condition, string $operator): ?Gap
@@ -179,12 +204,59 @@ final readonly class Conditions
         if ($indefinite) {
             return null;
         }
+        $computed = $quantity?->node('value');
+        if ('exactly_n' === $quantity?->string('quantity') && null !== $computed) {
+            return null === $this->computedCount($computed) || !in_array($comparator, [null, ...self::COMPARED], true)
+                ? Gap::engine('quantité calculée d\'un sélecteur compté', $node)
+                : null;
+        }
         if ('exactly_n' !== $quantity?->string('quantity') || null === $quantity->int('value')
             || !in_array($comparator, [null, 'or_less', 'or_more'], true)) {
             return Gap::engine('quantité d\'un sélecteur compté', $node);
         }
 
         return null;
+    }
+
+    /**
+     * <a id="deux-comptes"></a>1.3.6 — a quantity COMPUTED from a second count (`Count`, schema 1.8: « the number of
+     * DON!! cards on your field is at least 6 less than the number on your opponent's field »): the counted selector
+     * — one category this class counts, no filter, in a zone of `your` or `opponents` it reads — then
+     * `intdiv(count, divisor) × multiplier + offset`, never clamped: it is a number compared, not a number of a card
+     * that an effect modifies (1.3.6 makes such a number 0 only « sauf dans les cas où les informations sont ajoutées
+     * ou soustraites »). The DON!! of a field are all of its DON!! out of the DON!! deck, given ones included
+     * (ADR 0230). The counted selector's category, zone and owner, or null when this class does not read it.
+     *
+     * @return array{0: string, 1: ?Node, 2: string}|null
+     */
+    private function computedCount(Node $value): ?array
+    {
+        $counted = $value->node('counted');
+        $zone = $counted?->node('zone');
+        $categories = $counted?->strings('categories') ?? [];
+        $owner = (string) $zone?->string('owner');
+        $plain = [] === array_diff($value->filled(), ['counted', 'divisor', 'multiplier', 'offset', 'source'])
+            && [] === array_diff($counted?->filled() ?? [], ['id', 'resolved', 'source', 'categories', 'zone'])
+            && [] === array_diff($zone?->filled() ?? [], ['zone', 'owner', 'source'])
+            && (int) ($value->int('divisor') ?? 1) > 0 && null !== $value->int('multiplier');
+        if (!$plain || 1 !== count($categories) || !in_array($categories[0], self::COUNTED, true)
+            || !in_array($owner, ['your', 'opponents'], true) || null === $this->zoneCounted($categories[0], $zone)) {
+            return null;
+        }
+
+        return [$categories[0], $zone, $owner];
+    }
+
+    /** [Above](#deux-comptes) — the number the count compares to, on the state now. */
+    private function computedValue(GameState $state, int $seat, Node $value): int
+    {
+        [$category, $zone, $owner] = $this->computedCount($value)
+            ?? throw new \LogicException('A computed quantity is read before it is counted.');
+        $side = $state->seat('your' === $owner ? $seat : 1 - $seat);
+        $counted = $this->counted($state, $side, $category, $zone, [], null);
+
+        return intdiv($counted, (int) ($value->int('divisor') ?? 1)) * (int) $value->int('multiplier')
+            + (int) ($value->int('offset') ?? 0);
     }
 
     /** « If you have [X] » (ADR 0256): a name alone, no number, its filters judged on the field (`CardFilters`). */
@@ -255,27 +327,45 @@ final readonly class Conditions
             return $this->hasNamed($state, $side, $object->nodes('filters'));
         }
         $category = $object->strings('categories')[0];
-        $zone = $this->zoneCounted($category, $object->node('zone'));
+        $count = $this->counted($state, $side, $category, $object->node('zone'), $object->nodes('filters'), $card);
+        if (self::indefinite($object)) {
+            return $count >= 1;
+        }
+        $quantity = $object->node('quantity') ?? throw new \LogicException('A count condition has its quantity.');
+        $computed = $quantity->node('value');
+        $value = null === $computed ? (int) $quantity->int('value') : $this->computedValue($state, $seat, $computed);
+
+        return match ($quantity->string('comparator')) {
+            'or_less' => $count <= $value,
+            'or_more' => $count >= $value,
+            default => $count === $value,
+        };
+    }
+
+    /**
+     * How many cards of `$category` `$side` has in the zone counted — the DON!! of its field are every DON!! out of its
+     * DON!! deck, in its cost area or given (3.1.2, ADR 0230) —, those that hold every filter.
+     *
+     * @param list<Node> $filters
+     */
+    private function counted(
+        GameState $state,
+        SeatState $side,
+        string $category,
+        ?Node $zoneNode,
+        array $filters,
+        ?string $card,
+    ): int {
+        $zone = $this->zoneCounted($category, $zoneNode);
         $field = $this->field;
-        $filters = $object->nodes('filters');
-        $count = match (true) {
+
+        return match (true) {
             'field' === $zone => count($side->dons) - count($side->donsIn(DonState::Deck)),
             [] === $filters || null === $field => $side->zone(ZoneKind::from((string) $zone))->count(),
             default => count(array_filter(
                 $side->zone(ZoneKind::from((string) $zone))->cards,
                 static fn (CardInstance $here): bool => $field->hold($state, $side->seat, $here, $filters, $card),
             )),
-        };
-        if (self::indefinite($object)) {
-            return $count >= 1;
-        }
-        $quantity = $object->node('quantity') ?? throw new \LogicException('A count condition has its quantity.');
-        $value = (int) $quantity->int('value');
-
-        return match ($quantity->string('comparator')) {
-            'or_less' => $count <= $value,
-            'or_more' => $count >= $value,
-            default => $count === $value,
         };
     }
 

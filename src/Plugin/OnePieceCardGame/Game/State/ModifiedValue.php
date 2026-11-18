@@ -21,7 +21,11 @@ use App\Plugin\OnePieceCardGame\Game\Draft;
  *   negated until … »): the window is the modification's name, the player the effect's (`ActiveEffect::$player`);
  *   read by `Resolve/Interference::negated()` (fiche 3.6.5);
  * - `cannot` — the cards it applies to cannot perform a verb (1.3.3, « … cannot attack during this turn »): the verb
- *   is the modification's name; read by `Battle/AttackRights` for `attack` (fiche 3.6.5).
+ *   is the modification's name; read by `Battle/AttackRights` for `attack` (fiche 3.6.5);
+ * - `deferred` — an instruction of a resolved effect is retained for a later window of this turn (6.6.1.1, « Then, at
+ *   the end of this turn, … », `Resolve/DeferredInstructions`): the window is the modification's name, the
+ *   instruction its source, the player the effect's (`ActiveEffect::$player`) — no value of a card is modified, the
+ *   one form an effect in progress lends to an obligation that outlives its card (fiche 3.6.15).
  *
  * <a id="ce-qui-n-est-pas-ici"></a>
  * **Not here**: a Counter value given (`counter_value`, 2.10.3) is fiche 3.5 — the power a Counter adds for a battle
@@ -40,6 +44,7 @@ enum ModifiedValue: string implements CitesRule
     case Keyword = 'keyword';
     case Negate = 'negate';
     case Cannot = 'cannot';
+    case Deferred = 'deferred';
 
     public function rule(): string
     {
@@ -51,6 +56,7 @@ enum ModifiedValue: string implements CitesRule
             self::Keyword => '10.1',
             self::Negate => '8.2.1.1',
             self::Cannot => '1.3.3',
+            self::Deferred => '6.6.1.1',
         };
     }
 }

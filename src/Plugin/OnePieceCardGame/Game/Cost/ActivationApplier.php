@@ -59,8 +59,8 @@ final readonly class ActivationApplier implements FactApplier
         if (!is_array($parts)) {
             throw new \LogicException('An activable effect has a cost this engine pays.');
         }
-        $state = $this->costs->pay($state, $seat, $cardId, $parts, $fact->payment);
-        $state = OncePerTurn::activated($state, $cardId, $effect->node);
+        $state = OncePerTurn::activated($state, $cardId, $effect->node); // 10.2.13.5: activated, THEN its cost paid
+        $state = $this->costs->pay($state, $seat, $cardId, $parts, $fact->payment); // a cost that moves it: 10.2.13.4
         $queued = new QueuedEffect($seat, $cardId, $number, $effect->id(), CostReading::ACTIVATE_MAIN);
 
         return StateResolution::replaced($state, $state->resolution->queued($queued))->withPending(null);

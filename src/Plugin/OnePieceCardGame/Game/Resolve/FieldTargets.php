@@ -36,13 +36,28 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * to n (4.8.1); `all` — every card, no choice; none — the one card `this` or the one Leader, or the anaphora's cards.
  * No legal card is not a skip: the instruction is not carried out (1.3.2).
  *
+ * <a id="somme"></a>
+ * **A sum on the cards chosen** (`Selector.total`, schema 1.8, with the quantity `chosen`, ADR 0229 — « K.O. your
+ * opponent's Characters with a total cost of 4 or less »): the player of the effect DESIGNATES the cards (8.4.4), one
+ * at a time — each step offers the cards that still fit in what is left of the total, their characteristic read
+ * CURRENT like any filter of a cost or a power (`CardFilters::characteristic()`), never the combinations at once.
+ * Lecture B of 8.4.4.1 (« autant que possible »): « Ne rien choisir » — finishing the designation — is offered only
+ * once one card is designated; while one card is designable, the first step must designate one. With none, nothing is
+ * designated and the instruction is not carried out (1.3.2). The cards designated so far are kept in the resolution
+ * under `{selector}.chosen` (`ResolvingEffect::$designated`), the selector designated when the player finishes or
+ * nothing fits any more. Whether the player may designate none at all is a question recorded for Raulnet (fiche
+ * 3.6.15): the text prints no « up to ».
+ *
  * The filters are `CardFilters`', the card of the effect known to them (« other than this Character »). Any other
  * side, category, quantity or key is a gap named by `gap()`.
  */
 #[Draft]
 final readonly class FieldTargets
 {
-    private const array SELECTOR = ['id', 'resolved', 'source', 'quantity', 'owner', 'categories', 'filters'];
+    private const array SELECTOR = ['id', 'resolved', 'source', 'quantity', 'owner', 'categories', 'filters',
+        'total'];
+    /** The suffix of the key under which the cards designated so far under a sum are kept ([la somme](#somme)). */
+    public const string CHOSEN = '.chosen';
     private const array CATEGORIES = [
         'leader' => [ZoneKind::Leader],
         'character' => [ZoneKind::Character],
@@ -84,7 +99,85 @@ final readonly class FieldTargets
             }
         }
 
-        return self::quantityGap($target, $verb);
+        return null === $target->node('total') ? self::quantityGap($target, $verb) : self::totalGap($target, $verb);
+    }
+
+    /** [La somme](#somme) — a total read: the quantity `chosen`, a cost or a power `or_less` a number, cards. */
+    private static function totalGap(Node $target, string $verb): ?string
+    {
+        $total = $target->node('total');
+        $quantity = $target->node('quantity');
+        $read = null !== $total && in_array($total->string('characteristic'), ['cost', 'power'], true)
+            && 'or_less' === $total->string('comparator') && null !== $total->int('value')
+            && [] === array_diff($total->filled(), ['characteristic', 'comparator', 'value', 'source'])
+            && 'chosen' === $quantity?->string('quantity')
+            && [] === array_diff($quantity->filled(), ['quantity', 'implicit', 'source'])
+            && 'don_card' !== self::category($target);
+
+        return $read ? null : sprintf('`total` d\'un sélecteur de `%s`', $verb);
+    }
+
+    /**
+     * [La somme](#somme) — the next step of a designation under a sum: the cards that fit in what is left, one at a
+     * time; « Ne rien choisir » once one is chosen; nothing when none fits.
+     *
+     * @param list<string> $candidates the cards the selector designates, filters held
+     */
+    private function totalPick(GameState $state, ResolvingEffect $current, Node $target, array $candidates): Pick
+    {
+        $total = $target->node('total') ?? throw new \LogicException('A sum has its total.');
+        $characteristic = (string) $total->string('characteristic');
+        $chosen = self::chosen($current, $target);
+        $left = (int) $total->int('value');
+        foreach ($chosen as $id) {
+            $left -= (int) $this->value($state, $id, $characteristic);
+        }
+        $fitting = array_values(array_filter(
+            array_diff($candidates, $chosen),
+            fn (string $id): bool => ($this->value($state, $id, $characteristic) ?? $left + 1) <= $left,
+        ));
+
+        return [] === $chosen ? Pick::exactly(1, $fitting, false) : Pick::upTo(1, $fitting, false);
+    }
+
+    /**
+     * [La somme](#somme) — what the selector designates after the answer `$ids` to a step: the next card kept with the
+     * others (`{selector}.chosen`), or, on « Ne rien choisir » or when nothing more fits, the cards chosen.
+     *
+     * @param list<string> $ids
+     */
+    public static function designating(
+        ResolvingEffect $current,
+        Node $target,
+        string $asked,
+        array $ids,
+    ): ResolvingEffect {
+        if (null === $target->node('total') || $asked !== $target->id()) {
+            return $current->designating($asked, $ids);
+        }
+        $chosen = self::chosen($current, $target);
+
+        return [] === $ids
+            ? $current->designating($asked, $chosen)
+            : $current->designating($asked . self::CHOSEN, [...$chosen, ...$ids]);
+    }
+
+    /** @return list<string> the cards designated so far under the sum of `$target` */
+    private static function chosen(ResolvingEffect $current, Node $target): array
+    {
+        return $current->designated[$target->id() . self::CHOSEN] ?? [];
+    }
+
+    private function value(GameState $state, string $id, string $characteristic): ?int
+    {
+        foreach ($state->seats as $side) {
+            $card = $side->cardsById()[$id] ?? null;
+            if (null !== $card) {
+                return $this->filters->characteristic($state, $side->seat, $card, $characteristic);
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -117,6 +210,9 @@ final readonly class FieldTargets
         $candidates = 'don_card' === $categories
             ? self::dons($state, $seat, $verb)
             : $this->cards($state, $current, $target, self::CATEGORIES[$categories] ?? []);
+        if (null !== $target->node('total')) {
+            return $this->totalPick($state, $current, $target, $candidates);
+        }
         $quantity = $target->node('quantity');
         $value = $quantity?->int('value');
 

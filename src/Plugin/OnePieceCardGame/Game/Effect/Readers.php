@@ -15,6 +15,7 @@ use App\Plugin\OnePieceCardGame\Game\Play\PlayedEvents;
 use App\Plugin\OnePieceCardGame\Game\Play\PlayEffects;
 use App\Plugin\OnePieceCardGame\Game\Resolve\CardFilters;
 use App\Plugin\OnePieceCardGame\Game\Resolve\Conditions;
+use App\Plugin\OnePieceCardGame\Game\Resolve\DonReturns;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EffectActivation;
 use App\Plugin\OnePieceCardGame\Game\Resolve\FieldTargets;
 use App\Plugin\OnePieceCardGame\Game\Resolve\GiveDonByEffect;
@@ -91,6 +92,7 @@ final readonly class Readers
                 $knockOut,
                 new GiveDonByEffect($field),
                 new PlayByEffect($filters, $cards, new Placement($played), $played),
+                new DonReturns($conditions),
             ),
             $filters,
             $knockOut,

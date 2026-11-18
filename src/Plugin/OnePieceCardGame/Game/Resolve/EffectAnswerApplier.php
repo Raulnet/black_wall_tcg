@@ -96,7 +96,8 @@ final readonly class EffectAnswerApplier implements FactApplier
                     implode(', ', $fact->cards),
                 ));
             }
-            $current = $current->designating((string) Verbs::asked($current, $instruction), $fact->cards);
+            $asked = (string) Verbs::asked($current, $instruction);
+            $current = Verbs::designating($current, $instruction, $asked, $fact->cards);
         }
 
         return StateResolution::replaced($state->withPending(null), $state->resolution->resolving($current));
@@ -138,8 +139,8 @@ final readonly class EffectAnswerApplier implements FactApplier
 
             return StateResolution::replaced($state->withPending(null), $resolution);
         }
-        $paid = $this->applier->pay($state, $fact->seat, $cost['card'], $cost['parts'], $fact->payment);
-        $paid = OncePerTurn::activated($paid, $cost['card'], $cost['effect']->node);
+        $paid = OncePerTurn::activated($state, $cost['card'], $cost['effect']->node); // 10.2.13.5, then the cost:
+        $paid = $this->applier->pay($paid, $fact->seat, $cost['card'], $cost['parts'], $fact->payment); // 10.2.13.4
         $resolution = $paid->resolution->resolving($current->deciding($id, true))
             ->noting(EffectOutcome::executed($current->effect));
 

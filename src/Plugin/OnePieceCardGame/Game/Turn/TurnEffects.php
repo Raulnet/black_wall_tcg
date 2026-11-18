@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\OnePieceCardGame\Game\Turn;
 
 use App\Plugin\OnePieceCardGame\Game\Draft;
+use App\Plugin\OnePieceCardGame\Game\Resolve\DeferredInstructions;
 use App\Plugin\OnePieceCardGame\Game\State\EffectDuration;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\StateEffects;
@@ -57,10 +58,14 @@ final readonly class TurnEffects
         return $state;
     }
 
-    /** 6.6.1.1 — the « End of your turn » effects activate, once only (6.6.1.1.1). Wave 3. */
+    /**
+     * 6.6.1.1 — the « End of your turn » effects activate, once only (6.6.1.1.1): the instructions an effect deferred
+     * to « the end of this turn » join the queue (`Resolve/DeferredInstructions`, 10.2.7.1); no `[End of Your Turn]`
+     * window is opened yet.
+     */
     public function endOfYourTurn(GameState $state): GameState
     {
-        return $state;
+        return DeferredInstructions::endOfTurn($state);
     }
 
     /**

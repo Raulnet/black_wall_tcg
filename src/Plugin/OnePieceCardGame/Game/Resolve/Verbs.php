@@ -54,6 +54,7 @@ final readonly class Verbs
         private KnockOut $knockOut,
         private GiveDonByEffect $giveDon,
         private PlayByEffect $play,
+        private DonReturns $returns,
     ) {
     }
 
@@ -86,6 +87,25 @@ final readonly class Verbs
         return (string) (Negations::ofCard($instruction) ? $target?->node('of') : $target)?->id();
     }
 
+    /**
+     * 8.4.4 — the resolution once `$asked` (`asked()`) is answered by `$ids`: designated, or one step further in a
+     * designation under a sum (`FieldTargets#somme`).
+     *
+     * @param list<string> $ids
+     */
+    public static function designating(
+        ResolvingEffect $current,
+        Node $instruction,
+        string $asked,
+        array $ids,
+    ): ResolvingEffect {
+        $target = $instruction->node('target');
+
+        return null === $target || !VerbForms::onField($instruction)
+            ? $current->designating($asked, $ids)
+            : FieldTargets::designating($current, $target, $asked, $ids);
+    }
+
     public function pick(GameState $state, ResolvingEffect $current, Node $instruction): Pick
     {
         if (GiveDonByEffect::VERB === $instruction->string('verb')) {
@@ -99,6 +119,9 @@ final readonly class Verbs
         }
         if (SearchForms::handles($instruction)) {
             return $this->search->pick($state, $current, $instruction);
+        }
+        if (DonReturns::handles($instruction)) {
+            return $this->returns->pick($state, $current, $instruction);
         }
         $actor = Prohibitions::handles($instruction)
             ? $instruction->node(Prohibitions::designating($instruction))
@@ -154,6 +177,9 @@ final readonly class Verbs
         }
         if (Negations::VERB === $instruction->string('verb')) {
             return Negations::produced($state, $current->effect, $instruction, $ids);
+        }
+        if (DonReturns::handles($instruction)) {
+            return DonReturns::apply($state, $current->effect->seat, $ids);
         }
         if (Prohibitions::handles($instruction)) {
             return Prohibitions::produced($state, $current->effect, $instruction, $ids);

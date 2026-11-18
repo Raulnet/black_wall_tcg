@@ -101,8 +101,9 @@ final readonly class ResolveEffects implements Procedure
         [$current, $outcome] = $this->opened($state, $queued);
         $state = StateResolution::replaced($state, $state->resolution->taking($index, $current, $outcome));
         $executed = EffectOutcome::EXECUTED === $outcome?->status;
+        $retained = !CostReading::activatedIn($queued->window) && DeferredInstructions::WINDOW !== $queued->window;
 
-        return $executed && !CostReading::activatedIn($queued->window)
+        return $executed && $retained
             ? OncePerTurn::activated($state, $queued->card, $this->effects->effect($queued)->node)
             : $state;
     }
@@ -117,6 +118,15 @@ final readonly class ResolveEffects implements Procedure
      */
     private function opened(GameState $state, QueuedEffect $queued): array
     {
+        if (DeferredInstructions::WINDOW === $queued->window) { // 8.2.3: part of an effect activated and resolved
+            $effect = $this->effects->effect($queued);
+            $gap = $this->check->gap($effect);
+            $start = new ResolvingEffect($queued, DeferredInstructions::start($effect));
+
+            return null === $gap
+                ? [$start, EffectOutcome::executed($queued)]
+                : [null, EffectOutcome::skipped($queued, $gap->cause, $gap->missing, $gap->node)];
+        }
         $activation = CostReading::activatedIn($queued->window);
         if (!$activation && !self::located($state, $queued)) {
             return [null, EffectOutcome::notActivated($queued, '8.1.3.1.3')];
@@ -216,7 +226,8 @@ final readonly class ResolveEffects implements Procedure
         }
         $condition = $instruction->node('condition');
         $target = Verbs::selector($instruction);
-        $arrived = isset($current->designated[$target]); // 4.10.1: its « si » was read when the clause arrived
+        $arrived = isset($current->designated[$target]) // 4.10.1: its « si » was read when the clause arrived
+            || isset($current->designated[$target . FieldTargets::CHOSEN]);
         $card = $current->effect->card;
         if (null !== $condition && !$arrived && !$this->conditions->holds($state, $seat, $condition, $card)) {
             return StateResolution::replaced($state, $state->resolution->resolving($current->blocking()));
@@ -233,6 +244,11 @@ final readonly class ResolveEffects implements Procedure
         }
         if (Alternative::awaiting($current, $instruction)) { // 8.4.4: which branch, asked to the player of the effect
             return $state->withPending(new PendingRequest($seat, RequestKind::Choice, [$current->effect->card]));
+        }
+        if (DeferredInstructions::deferred($instruction) && DeferredInstructions::WINDOW !== $current->effect->window) {
+            $state = DeferredInstructions::retained($state, $current, $instruction); // 6.6.1.1: at the end of the turn
+
+            return StateResolution::replaced($state, $state->resolution->resolving($current->advanced()));
         }
         $designated = $this->designated($state, $current, $instruction);
         if ($designated instanceof GameState) {
@@ -270,7 +286,7 @@ final readonly class ResolveEffects implements Procedure
 
                 return $kept->withPending($pending);
             }
-            $current = $current->designating($asked, $ids);
+            $current = Verbs::designating($current, $instruction, $asked, $ids);
         }
 
         return $current;

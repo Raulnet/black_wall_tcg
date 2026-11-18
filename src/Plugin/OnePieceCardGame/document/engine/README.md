@@ -393,7 +393,8 @@ joueur ; finir la phase Principale mène, par les pas imposés, à la demande `m
 
 **Les places nommées** sont les méthodes de `TurnEffects`, appelées dans l'ordre du règlement. Celles où des effets en
 cours prennent fin sont écrites (`6.2.1`, `6.6.1.2`, `6.6.1.3`, [Les durées](#durees)) ; celles où des effets
-automatiques s'activent (`6.2.2`, `6.5.1`, `6.6.1.1`) sont vides, pour la vague 3. `6.5.1` est appelée par le pas qui
+automatiques s'activent (`6.2.2`, `6.5.1`) sont vides, et `6.6.1.1` ne reçoit que les instructions différées « à la fin
+de ce tour » ([L'instruction différée](#instruction-differee)) ; la phase de Fin attend qu'elles soient résolues. `6.5.1` est appelée par le pas qui
 entre en phase Principale : l'état ne distingue pas « la phase vient de commencer » de « une action vient d'être
 résolue ».
 
@@ -740,6 +741,15 @@ hausses s'y ajoutent ([La puissance dérivée](#puissance-derivee)). « Passez l
 une baisse fixée à l'activation, que l'exécuteur calcule ; une puissance ou un coût fixé autrement que par la base reste
 un manque nommé.
 
+<a id="instruction-differee"></a>**Une instruction différée** (`Instruction.window`, schéma 1.8, `6.6.1.1`, `10.2.7.1` —
+« Then, at the end of this turn, return … », `Resolve/DeferredInstructions`) : quand sa clause arrive, elle ne s'applique
+pas, elle est **retenue** — un effet en cours `deferred` du joueur de l'effet (`ActiveEffect::$player`, aucune carte),
+sa fenêtre pour nom, l'instruction pour source, `this_turn`. Il ne tombe pas quand sa carte quitte le terrain : l'effet
+résolu a créé l'obligation (une question ouverte, [plus bas](#questions-de-regle-ouvertes)). À la place `6.6.1.1`, chaque
+instruction retenue entre dans la file, fenêtre `at_end_of_turn`, une fois (`6.6.1.1.1`), et se résout depuis elle,
+sans relire les conditions de l'effet ni une invalidation (`8.2.3`) ; la phase de Fin attend sa résolution. Plusieurs
+d'un même joueur ensemble attendent la demande `order` : sautées.
+
 <a id="durees"></a>
 
 **Les durées** (`State/EffectDuration`) sont celles que le règlement fait expirer, chacune à sa place :
@@ -794,6 +804,14 @@ valeur fixe ou d'un `Count` compté, des mots-clefs accordés ; ou le prédicat 
 sur « all of your Characters with … », ses filtres jugés sur ce que la carte **imprime** (`4.9.2` : « de base » est le
 nombre tel qu'il apparaît sur la carte ; un `[Déclenchement]` imprimé), si bien que le permanent ne relit jamais la base
 qu'il fixe ; tout autre permanent est éteint, jamais à moitié allumé.
+<a id="clause-d-un-permanent"></a>**Une clause d'un permanent porte sa condition** — « This Character gains +12 cost, and
+if it is your opponent's turn, this Character gains +3000 power » : l'instruction qui porte le « si » et celles qui lui
+sont liées par `and` forment une clause ([ADR 0259](../../../../../docs/adr/0259-deux-actions-liees-par-and-sous-un-si-one-piece-forment-une-seule-clause.md)),
+que sa condition gouverne seule ; la première moitié n'en dépend pas (`4.10.1`). Chaque modification lue porte la
+condition de sa clause, lue avec celle du permanent ; un autre lien (`then`) éteint le permanent. **Une condition de
+tour** (`ConditionLeaf.turn`, schéma 1.8) se lit comme `[Votre tour]` et `[Tour adverse]`, par `Cost/Restrictions::turn()` :
+« it is your opponent's turn » tient pendant le tour de l'adversaire du contrôleur de la carte (`10.2.12.1`). Le coût
+qu'un permanent de « This Character » donne vaut sur le terrain (`8.1.3.3`) : en main, la carte a son coût imprimé.
 **Un compte de noms** (« +1000 power for each of your Characters with a different card name », `Count.distinct:
 card_name`, `2.1`) compte les **noms** différents parmi les Personnages du joueur, la carte de l'effet comprise
 ([ADR 0258](../../../../../docs/adr/0258-un-compte-de-noms-differents-one-piece-compte-les-noms-la-carte-comprise.md),
@@ -887,7 +905,12 @@ your [Buggy] gains … », aucune catégorie) se lit `card`, les cartes de ce no
 ([ADR 0256](../../../../../docs/adr/0256-une-carte-one-piece-designee-par-son-seul-nom-se-lit-sur-le-terrain.md)) —, et `don_card` pour
 `rest` et `set_active` (les DON!! du siège dans la zone de Coût, interchangeables, `3.9.2` ; une DON!! donnée n'est ni
 redressée ni épuisée, `4.4.2`, et n'est pas désignée). Combien : `exactly_n` — autant que possible (`8.4.4.1`),
-`up_to_n` — de 0 à n, `all` — toutes, sans choix ; une anaphore (`pronoun`, ou un démonstratif « that Character »,
+`up_to_n` — de 0 à n, `all` — toutes, sans choix ; <a id="somme"></a>`chosen` sous une **somme** (`Selector.total`,
+schéma 1.8, [ADR 0229](../../../../../docs/adr/0229-un-cout-total-sans-quantite-imprimee-one-piece-le-joueur-choisit-les-cartes.md)
+— « K.O. your opponent's Characters with a total cost of 4 or less ») — le joueur de l'effet désigne une carte à la
+fois, chaque demande n'offrant que les cartes dont la valeur **courante** tient dans ce qui reste du total, et « Ne rien
+choisir » qui termine la désignation n'est offert qu'une carte désignée (lecture B de `8.4.4.1`, une question ouverte,
+[plus bas](#questions-de-regle-ouvertes)) ; les cartes déjà désignées attendent dans la résolution (`{sélecteur}.chosen`) ; une anaphore (`pronoun`, ou un démonstratif « that Character »,
 `refersTo`) reprend ce qu'une instruction précédente du même effet a désigné, et une anaphore vers autre chose est un
 manque. Aucune carte légale n'est pas un saut
 (`1.3.2`) ; une désignation à un seul résultat ne pose pas de demande. **Qui choisit** : le joueur de l'effet ; une
@@ -924,6 +947,7 @@ Tout autre filtre, tout autre mot-clef, fait sauter l'effet, cause `moteur`, « 
 | `rest`, `set_active` | `4.4.1` | la carte ou la DON!! désignée est épuisée ou redressée ; déjà dans cet état, elle ne change pas (`1.3.2.1`) |
 | `give_modifier`, prédicat `gains` | `8.1.4.2`, `2.6.3`, `2.7.6`, `10.1` | un effet en cours par modification — la puissance ou le coût d'un montant signé, chaque mot-clef accordé —, sur les cartes désignées (identités fixées, `8.4.4`), pour sa durée ; une durée sans règle ou absente, une valeur calculée font sauter l'effet |
 | `set_value`, prédicat `becomes` | `4.9.2.1`, `4.9.2.2` | un effet en cours `base_power` ou `base_cost` du nombre de `Instruction.value`, sur les cartes désignées, pour sa durée ; une autre caractéristique fixée fait sauter l'effet |
+| `return` de DON!! « until … » | `1.3.2`, ADR 0230 | « return DON!! cards from your field to your DON!! deck until you have the same number … as your opponent » (`Instruction.until`, `Resolve/DonReturns`) : le moins de DON!! après lequel la condition `until` tient — « les miennes − les siennes », rien quand elle tient déjà ou qu'aucun nombre ne la fait tenir ; le joueur choisit parmi **toutes** ses DON!! du terrain, données comprises, une réponse par répartition sur les origines (`Cost/ReturnChoices`, l'offre de `DON!! −X`) |
 
 <a id="ajouter-depuis-la-defausse"></a>
 
@@ -998,6 +1022,12 @@ sont les autres zones où un filtre se lit. « You have no **other** [King] Char
 `8.4.4.3`) se compte avec la carte de l'effet, que chaque lecteur d'une condition reçoit : elle ne se compte pas. Le seuil se lit comme le compte sans filtre (`or_more`, `or_less`, exactement) ;
 l'article sans nombre — « If your opponent has **a** Character with 10000 power or more » (`indefinite`) — veut une
 carte au moins.
+<a id="deux-comptes"></a>**Deux comptes comparés** (`Count.offset`, schéma 1.8, `1.3.6`) — « the number of DON!! cards
+on your field is at least 6 less than the number on your opponent's field » : le nombre comparé est calculé d'un second
+compte, `intdiv(compte, divisor) × multiplier + offset` (« les miennes ≤ les siennes − 6 »), sans le ramener à zéro :
+c'est un nombre comparé, pas un nombre d'une carte qu'un effet modifie. **Les DON!! du terrain** d'un joueur, pour tout
+compte, sont toutes ses DON!! hors du deck DON!! — sa zone de Coût et les DON!! données à ses cartes
+([ADR 0230](../../../../../docs/adr/0230-les-don-du-terrain-one-piece-comprennent-les-don-donnees.md)).
 **Une carte désignée par son seul nom** — « If you have [X] », « Up to 1 of your [X] gains … » — se lit **sur le
 terrain** ([ADR 0256](../../../../../docs/adr/0256-une-carte-one-piece-designee-par-son-seul-nom-se-lit-sur-le-terrain.md)) :
 `2.1.2` dit quelles cartes, de toute catégorie ; « avoir [X] », c'est au moins une carte de ce nom dans les zones du
@@ -1393,7 +1423,8 @@ règle), et `Effect/CurrentKeywords` pour un mot-clef porté sous condition ; un
 <a id="une-fois-par-tour"></a>
 
 **`[Une fois par tour]`** (`OncePerTurn`, `10.2.13`) : l'état retient, dans `resolution.activated`, un `{card, effect}`
-par effet restreint activé ce tour — par effet et par carte (`10.2.13.2`) —, écrit à l'activation, son coût payé ;
+par effet restreint activé ce tour — par effet et par carte (`10.2.13.2`) —, écrit à l'activation, **avant** son coût (`10.2.13.5`) — un coût qui fait quitter le terrain à sa propre carte
+(« You may trash this Character: ») en fait une nouvelle carte qui l'oublie (`10.2.13.4`) — ;
 vidé à la fin du tour (`Turn/EndPhase`) et, pour une carte, quand elle quitte le terrain (`Move/MoveCard::inGame()`,
 `10.2.13.4`). Seuls les effets restreints y sont : le reste n'a besoin d'aucune mémoire. Un coût ou une action refusés
 n'activent pas l'effet (`8.3.1.4`) : ni activé ni résolu, il n'est pas retenu (`10.2.13.1`, `10.2.13.3`), et sa
@@ -1567,6 +1598,8 @@ sauts et ce que chaque réponse changerait dans la [fiche 5.1](../../../../../do
 | le « si » de tête faux d'un effet automatique SANS coût — non activé, ou activé pour rien ? | `8.1.3.1`, `8.3.1`, `10.2.13.1` | activé, la clause bloquée (`4.10.1`), l'issue « exécuté » ([Le « si » de tête](#si-de-tete), [fiche 3.6.13](../../../../../docs/tasks/one-piece/E5-moteur/3.6.13-un-effet-dont-le-si-est-faux-n-est-pas-propose.md#questions-raulnet)) |
 | un Événement dont le coût « You may » du `[Principale]` ne peut pas être réglé — offert ou non ? | `8.3.1.3`, `2.7.3` | offert pour son seul coût, son effet non activé (`8.3.1.3`) ([fiche 3.6.14](../../../../../docs/tasks/one-piece/E5-moteur/3.6.14-le-cout-avant-le-si.md#questions-raulnet)) |
 | l'état d'une DON!! ajoutée sans état imprimé | `3.9.3` | redressée |
+| une somme sans « up to » : le joueur peut-il ne désigner aucune carte ? | `8.4.4`, `8.4.4.1` | non tant qu'une carte est désignable (lecture B) ([La somme](#somme), [fiche 3.6.15](../../../../../docs/tasks/one-piece/E5-moteur/3.6.15-le-moteur-lit-le-schema-1-8.md#questions-pour-raulnet)) |
+| une instruction différée dont la carte a quitté le terrain | — | elle s'applique : l'effet résolu a créé l'obligation ([L'instruction différée](#instruction-differee)) |
 
 <a id="restrictions-provisoires"></a>
 
@@ -1618,6 +1651,8 @@ questions dans la [fiche 5.1](../../../../../docs/tasks/one-piece/E5-moteur/5.1-
 - l'effet dont le « si » de tête est faux, non proposé, et ce que les parties activaient pour rien : la fiche [E5/3.6.13](../../../../../docs/tasks/one-piece/E5-moteur/3.6.13-un-effet-dont-le-si-est-faux-n-est-pas-propose.md#mesures) ;
 - le coût proposé avant le « si », les coûts payés pour une condition restée fausse et celles que le coût a rendues vraies : la fiche [E5/3.6.14](../../../../../docs/tasks/one-piece/E5-moteur/3.6.14-le-cout-avant-le-si.md#mesures) ;
 - le compte de noms, la clause en deux parties, le dégât de 2 remplacé en entier, la carte immobilisée et « les seuls Personnages » : la fiche [E5/3.6.12](../../../../../docs/tasks/one-piece/E5-moteur/3.6.12-le-compte-de-noms-et-la-clause-en-deux-parties.md#mesures) ;
+- la condition de tour d'un permanent, la somme désignée, deux comptes comparés, l'instruction différée et les coûts
+  qui font quitter le terrain : la fiche [E5/3.6.15](../../../../../docs/tasks/one-piece/E5-moteur/3.6.15-le-moteur-lit-le-schema-1-8.md#mesures) ;
 - le remplacement d'un dégât, les valeurs fixées, `multicolored` et ce que la fin du saut d'`Interference` a libéré : la fiche [E5/3.6.11](../../../../../docs/tasks/one-piece/E5-moteur/3.6.11-le-moteur-lit-le-schema-1-7.md#mesures) ;
 - les remplacements, les interdictions et les invalidations : la fiche [E5/3.6.5](../../../../../docs/tasks/one-piece/E5-moteur/3.6.5-annuler-interdire-remplacer.md#mesures) ;
 - jouer une carte par un effet, ses sources et ses effets exécutés : la fiche [E5/3.6.1](../../../../../docs/tasks/one-piece/E5-moteur/3.6.1-jouer-une-carte-par-un-effet.md#mesures) ;

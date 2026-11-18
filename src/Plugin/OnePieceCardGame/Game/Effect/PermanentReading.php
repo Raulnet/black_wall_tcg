@@ -22,7 +22,12 @@ use App\Plugin\OnePieceCardGame\Game\State\ModifiedValue;
  *   field) or `your` `leader` with no quantity;
  * - the modifier `power_*` / `cost_*` by a fixed signed value, or by a `Count` that `FieldCounts` counts;
  * - keywords granted among those the engine reads (`EffectKeyword`);
- * - its restrictions among those `Cost/Restrictions` reads; its condition (`Effect.condition`) read by `Conditions`.
+ * - its restrictions among those `Cost/Restrictions` reads; its condition (`Effect.condition`) read by `Conditions`;
+ * - <a id="clause"></a>a condition of a CLAUSE (`Instruction.condition`, « This Character gains +12 cost, and if it is
+ *   your opponent's turn, this Character gains +3000 power »): the instruction that carries the « si » and those
+ *   linked to it by `and` form one clause (ADR 0259), which that condition governs alone — the instructions before
+ *   it do not depend on it (4.10.1). Each modification read carries the condition of its clause, evaluated with the
+ *   permanent's (`FieldPermanents`). Any other link (`then`) leaves the permanent off.
  *
  * <a id="hors-du-terrain"></a>
  * **Valid out of the field, where its text says** — 8.1.3.3 reads a permanent while its card is in play, and a card
@@ -56,7 +61,8 @@ final class PermanentReading
     public const string YOUR_CHARACTERS = 'your_characters';
 
     private const array EFFECT = ['id', 'resolved', 'source', 'category', 'condition', 'restrictions', 'instructions'];
-    private const array INSTRUCTION = ['id', 'resolved', 'source', 'predicate', 'target', 'modifier', 'grants'];
+    private const array INSTRUCTION = ['id', 'resolved', 'source', 'link', 'condition', 'predicate', 'target',
+        'modifier', 'grants'];
     private const array IN_HAND = ['id', 'resolved', 'source', 'verb', 'predicate', 'target', 'modifier'];
     private const array COUNTER = ['id', 'resolved', 'source', 'predicate', 'target', 'modifier'];
     private const array COUNTER_SET = ['id', 'resolved', 'source', 'predicate', 'target', 'value'];
@@ -70,7 +76,7 @@ final class PermanentReading
      * amount, a Count's node id or a keyword — or null when it is not read.
      *
      * @return list<array{target: string, modifies: ModifiedValue, source: string, amount: ?int, count: ?string,
-     *     keyword: ?string, filters: list<array{0: string, 1: string, 2: int}>}>|null
+     *     keyword: ?string, filters: list<array{0: string, 1: string, 2: int}>, condition: ?Node}>|null
      */
     public static function of(CompiledEffect $effect): ?array
     {
@@ -81,8 +87,14 @@ final class PermanentReading
             return null;
         }
         $reads = [];
+        $clause = null;
         foreach ($effect->instructions() as $instruction) {
-            $read = self::instruction($instruction, $node->node('condition'));
+            $link = $instruction->string('link');
+            if (!in_array($link, [null, 'and'], true)) {
+                return null;
+            }
+            $clause = $instruction->node('condition') ?? ('and' === $link ? $clause : null);
+            $read = self::instruction($instruction, $node->node('condition'), $clause);
             if (null === $read) {
                 return null;
             }
@@ -207,18 +219,19 @@ final class PermanentReading
 
     /**
      * @return list<array{target: string, modifies: ModifiedValue, source: string, amount: ?int, count: ?string,
-     *     keyword: ?string, filters: list<array{0: string, 1: string, 2: int}>}>|null
+     *     keyword: ?string, filters: list<array{0: string, 1: string, 2: int}>, condition: ?Node}>|null
      */
-    private static function instruction(Node $instruction, ?Node $condition): ?array
+    private static function instruction(Node $instruction, ?Node $condition, ?Node $clause): ?array
     {
+        $plain = null === $clause && null === $instruction->string('link');
         if (FieldVerbForms::BECOMES === $instruction->string('predicate')) {
-            return self::fixedBase($instruction);
+            return $plain ? self::fixedBase($instruction) : null;
         }
         $target = self::target($instruction->node('target'));
         if (self::THIS_IN_HAND === $target) {
-            return self::inHand($instruction, $condition);
+            return $plain ? self::inHand($instruction, $condition) : null;
         }
-        $readsCost = self::readsCost($condition, false);
+        $readsCost = self::readsCost($condition, false) || self::readsCost($clause, false);
         if ('gains' !== $instruction->string('predicate') || null === $target
             || [] !== array_diff($instruction->filled(), self::INSTRUCTION)) {
             return null;
@@ -231,7 +244,7 @@ final class PermanentReading
             if (null === $read || ($readsCost && ModifiedValue::Cost === $read['modifies'])) {
                 return null;
             }
-            $reads[] = $read;
+            $reads[] = ['condition' => $clause] + $read;
         }
         foreach ($instruction->nodes('grants') as $grant) {
             $keyword = EffectKeyword::tryFrom((string) $grant->string('keyword'));
@@ -239,7 +252,8 @@ final class PermanentReading
                 return null;
             }
             $reads[] = ['target' => $target, 'modifies' => ModifiedValue::Keyword, 'source' => $source,
-                'amount' => null, 'count' => null, 'keyword' => $keyword->value, 'filters' => []];
+                'amount' => null, 'count' => null, 'keyword' => $keyword->value, 'filters' => [],
+                'condition' => $clause];
         }
 
         return [] === $reads ? null : $reads;
@@ -249,7 +263,7 @@ final class PermanentReading
      * [Above](#hors-du-terrain) — « give this card in your hand −2 cost »: a cost modifier on the card in its hand.
      *
      * @return list<array{target: string, modifies: ModifiedValue, source: string, amount: ?int, count: ?string,
-     *     keyword: ?string, filters: list<array{0: string, 1: string, 2: int}>}>|null
+     *     keyword: ?string, filters: list<array{0: string, 1: string, 2: int}>, condition: ?Node}>|null
      */
     private static function inHand(Node $instruction, ?Node $condition): ?array
     {
@@ -287,7 +301,7 @@ final class PermanentReading
 
     /**
      * @return array{target: string, modifies: ModifiedValue, source: string, amount: ?int, count: ?string,
-     *     keyword: null, filters: list<array{0: string, 1: string, 2: int}>}|null
+     *     keyword: null, filters: list<array{0: string, 1: string, 2: int}>, condition: ?Node}|null
      */
     private static function modifier(Node $modifier, string $target, string $source): ?array
     {
@@ -304,7 +318,7 @@ final class PermanentReading
         }
 
         return ['target' => $target, 'modifies' => $modifies, 'source' => $source, 'amount' => $amount,
-            'count' => $count, 'keyword' => null, 'filters' => []];
+            'count' => $count, 'keyword' => null, 'filters' => [], 'condition' => null];
     }
 
     /**
@@ -319,7 +333,7 @@ final class PermanentReading
      * printed `[Trigger]` (10.1.5.1) — so that the permanent never reads the base it fixes.
      *
      * @return list<array{target: string, modifies: ModifiedValue, source: string, amount: ?int, count: ?string,
-     *     keyword: ?string, filters: list<array{0: string, 1: string, 2: int}>}>|null
+     *     keyword: ?string, filters: list<array{0: string, 1: string, 2: int}>, condition: ?Node}>|null
      */
     private static function fixedBase(Node $instruction): ?array
     {
@@ -345,7 +359,7 @@ final class PermanentReading
         }
 
         return [['target' => self::YOUR_CHARACTERS, 'modifies' => $modifies, 'source' => (string) $instruction->id(),
-            'amount' => $number, 'count' => null, 'keyword' => null, 'filters' => $filters]];
+            'amount' => $number, 'count' => null, 'keyword' => null, 'filters' => $filters, 'condition' => null]];
     }
 
     /** @return array{0: string, 1: string, 2: int}|null [filter, comparator, value]; `trigger`: a printed [Trigger] */
@@ -382,6 +396,8 @@ final class PermanentReading
         );
         $costly = $costFilters ? array_intersect($filters, ['cost', 'base_cost']) : $filters;
 
-        return ('is' === $predicate && null === $condition->node('object')) || [] !== $costly;
+        $existence = 'is' === $predicate && null === $condition->node('object') && null === $condition->string('turn');
+
+        return $existence || [] !== $costly;
     }
 }

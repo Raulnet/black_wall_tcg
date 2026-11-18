@@ -26,7 +26,8 @@ use App\Plugin\OnePieceCardGame\Game\Request\Identities;
  * end when its card leaves its area (3.1.6) —, so it is this class and not a neighbouring form.
  *
  * **A window negated, a verb forbidden** (`negate`, `cannot`, fiche 3.6.5) carry their name the same way — the window
- * (`on_play`, written `window`) or the verb (`attack`, written `verb`) in place of the keyword.
+ * (`on_play`, written `window`) or the verb (`attack`, written `verb`) in place of the keyword; an instruction
+ * deferred (`deferred`, fiche 3.6.15) its window (`at_end_of_turn`, written `window`), its source the instruction.
  *
  * **From where**: the identity of the card whose effect it is (`sourceCard`, never a card number) and the identifier
  * of that effect in its artefact (`sourceEffect`, `t0.i1`).
@@ -35,7 +36,8 @@ use App\Plugin\OnePieceCardGame\Game\Request\Identities;
 final readonly class Modification
 {
     /** What carries a NAME and no amount (`key()`: its state key). */
-    private const array NAMED = [ModifiedValue::Keyword, ModifiedValue::Negate, ModifiedValue::Cannot];
+    private const array NAMED = [ModifiedValue::Keyword, ModifiedValue::Negate, ModifiedValue::Cannot,
+        ModifiedValue::Deferred];
 
     public function __construct(
         public ModifiedValue $modifies,
@@ -103,7 +105,7 @@ final readonly class Modification
     private static function key(ModifiedValue $modifies): string
     {
         return match ($modifies) {
-            ModifiedValue::Negate => 'window',
+            ModifiedValue::Negate, ModifiedValue::Deferred => 'window',
             ModifiedValue::Cannot => 'verb',
             default => 'keyword',
         };
