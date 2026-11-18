@@ -498,6 +498,16 @@ puis la forme de `has`, l'objet une sélection de Personnages avec au moins un f
 la feuille, sans propriétaire, zone, anaphore ni quantité imprimée. « This effect can be activated when you only have
 … » derrière une fenêtre entre crochets (`OP11-043`) reste non lu : `declared_condition`.
 
+<a id="total-d-un-groupe"></a>
+
+**« a total of N » devant UN groupe** (`GroupTotal`, E4/5.1.16, lexique 1.22) : « If you have **a total of** 2 or more
+given DON!! cards » (`OP13-112`) compte les DON!! données au Leader et aux Personnages (6.5.5.1) — un seul groupe, la
+feuille de « If you have 2 or more given DON!! cards », le marqueur du repli `total` dans la source de l'objet et de sa
+quantité. Lu seulement après le sujet `you` SEUL et la forme de `has`, l'objet une sélection comptée lue en entier (une
+quantité imprimée, ni propriétaire, ni zone, ni anaphore), la feuille finissant sur une ponctuation. Le total de deux
+joueurs (« you and your opponent have a total of 4 or less Life cards », `coordinated_subject`) et de deux zones (« a
+total of 4 or less cards in your Life area and hand », `combined_total`) ne sont pas lus ici.
+
 <a id="tour"></a>
 
 **Le tour** (`ConditionLeaf.turn`, schéma 1.8) : « … and if **it is your opponent's turn**, this Character gains +3000

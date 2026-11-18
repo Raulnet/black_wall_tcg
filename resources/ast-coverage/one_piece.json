@@ -5,16 +5,16 @@
     "total": {
         "numbers": 2941,
         "artifacts": 2941,
-        "withoutDiagnostic": 2196,
+        "withoutDiagnostic": 2199,
         "unresolved": {
             "cards": 2941,
             "with_text": 2648,
-            "all_resolved": 2375,
-            "cards_unresolved": 273,
-            "nodes": 661,
+            "all_resolved": 2380,
+            "cards_unresolved": 268,
+            "nodes": 649,
             "cause": 46,
-            "unparsed": 285,
-            "ancestor": 330,
+            "unparsed": 279,
+            "ancestor": 324,
             "silent": 0,
             "anonymous": 12,
             "no_category": 6,
@@ -22,9 +22,9 @@
         },
         "unparsed": {
             "cards": 2941,
-            "cards_unparsed": 250,
-            "fragments": 290,
-            "characters": 12969
+            "cards_unparsed": 245,
+            "fragments": 284,
+            "characters": 12742
         },
         "gaps": {
             "abandoned": 0,
@@ -36,8 +36,8 @@
             "parenthesis_dropped": 529
         },
         "found": {
-            "unresolved": 673,
-            "unparsed": 290,
+            "unresolved": 661,
+            "unparsed": 284,
             "gaps": 2
         }
     },
@@ -419,16 +419,16 @@
         "OP-12": {
             "numbers": 119,
             "artifacts": 119,
-            "withoutDiagnostic": 92,
+            "withoutDiagnostic": 94,
             "unresolved": {
                 "cards": 119,
                 "with_text": 95,
-                "all_resolved": 77,
-                "cards_unresolved": 18,
-                "nodes": 44,
+                "all_resolved": 79,
+                "cards_unresolved": 16,
+                "nodes": 40,
                 "cause": 5,
-                "unparsed": 17,
-                "ancestor": 22,
+                "unparsed": 15,
+                "ancestor": 20,
                 "silent": 0,
                 "anonymous": 2,
                 "no_category": 1,
@@ -436,9 +436,9 @@
             },
             "unparsed": {
                 "cards": 119,
-                "cards_unparsed": 15,
-                "fragments": 17,
-                "characters": 638
+                "cards_unparsed": 13,
+                "fragments": 15,
+                "characters": 562
             },
             "gaps": {
                 "abandoned": 0,
@@ -453,16 +453,16 @@
         "OP-13": {
             "numbers": 120,
             "artifacts": 120,
-            "withoutDiagnostic": 103,
+            "withoutDiagnostic": 104,
             "unresolved": {
                 "cards": 120,
                 "with_text": 104,
-                "all_resolved": 92,
-                "cards_unresolved": 12,
-                "nodes": 29,
+                "all_resolved": 94,
+                "cards_unresolved": 10,
+                "nodes": 25,
                 "cause": 3,
-                "unparsed": 13,
-                "ancestor": 13,
+                "unparsed": 11,
+                "ancestor": 11,
                 "silent": 0,
                 "anonymous": 0,
                 "no_category": 1,
@@ -470,9 +470,9 @@
             },
             "unparsed": {
                 "cards": 120,
-                "cards_unparsed": 13,
-                "fragments": 14,
-                "characters": 820
+                "cards_unparsed": 11,
+                "fragments": 12,
+                "characters": 745
             },
             "gaps": {
                 "abandoned": 0,
@@ -1885,12 +1885,12 @@
             "unresolved": {
                 "cards": 5,
                 "with_text": 5,
-                "all_resolved": 3,
-                "cards_unresolved": 2,
-                "nodes": 6,
+                "all_resolved": 4,
+                "cards_unresolved": 1,
+                "nodes": 2,
                 "cause": 0,
-                "unparsed": 3,
-                "ancestor": 3,
+                "unparsed": 1,
+                "ancestor": 1,
                 "silent": 0,
                 "anonymous": 0,
                 "no_category": 0,
@@ -1898,9 +1898,9 @@
             },
             "unparsed": {
                 "cards": 5,
-                "cards_unparsed": 2,
-                "fragments": 3,
-                "characters": 199
+                "cards_unparsed": 1,
+                "fragments": 1,
+                "characters": 123
             },
             "gaps": {
                 "abandoned": 0,

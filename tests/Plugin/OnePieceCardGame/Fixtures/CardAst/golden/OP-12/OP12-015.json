@@ -23,7 +23,7 @@
           "start": 0,
           "end": 85
         },
-        "resolved": false,
+        "resolved": true,
         "category": "permanent",
         "windows": [],
         "restrictions": [],
@@ -35,14 +35,7 @@
             "start": 0,
             "end": 50
           },
-          "resolved": false,
-          "_unparsed": [
-            {
-              "text": "a total of 2 or more given DON!! cards",
-              "start": 12,
-              "end": 50
-            }
-          ],
+          "resolved": true,
           "subject": {
             "id": "t0.c.subject",
             "source": {
@@ -63,7 +56,49 @@
           "predicate": "has",
           "verb": null,
           "negated": false,
-          "object": null,
+          "object": {
+            "id": "t0.c.object",
+            "source": {
+              "text": "a total of 2 or more given DON!! cards",
+              "start": 12,
+              "end": 50
+            },
+            "resolved": true,
+            "quantity": {
+              "quantity": "exactly_n",
+              "value": 2,
+              "comparator": "or_more",
+              "implicit": false,
+              "source": {
+                "text": "a total of 2 or more",
+                "start": 12,
+                "end": 32
+              }
+            },
+            "owner": null,
+            "categories": [
+              "don_card"
+            ],
+            "filters": [
+              {
+                "filter": "state",
+                "comparator": null,
+                "value": {
+                  "state": "given"
+                },
+                "valueMax": null,
+                "negated": false,
+                "resolved": true,
+                "source": {
+                  "text": "given",
+                  "start": 33,
+                  "end": 38
+                }
+              }
+            ],
+            "zone": null,
+            "refersTo": null
+          },
           "cause": null,
           "from": null,
           "to": null,
@@ -438,19 +473,6 @@
       }
     ],
     "trigger": [],
-    "diagnostics": [
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t0.c",
-        "source": {
-          "text": "a total of 2 or more given DON!! cards",
-          "start": 12,
-          "end": 50
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

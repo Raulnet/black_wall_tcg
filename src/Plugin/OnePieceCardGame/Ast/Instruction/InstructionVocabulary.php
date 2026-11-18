@@ -37,10 +37,12 @@ final readonly class InstructionVocabulary
      * leaf's `negated`), the next occurrence of a phase (`PhaseRef.next`) and the obligation an instruction carries
      * when no « may » is printed (8.1.2, E4/5.1.9), and the `either` that announces two subjects joined by `or`
      * (E4/5.1.12), and the `of` that names the cards whose effects a cause is (E4/5.1.14), and the `only` of « you only
-     * have Characters … » (E4/5.1.15). The fold id => the group's name.
+     * have Characters … » (E4/5.1.15), and the `a total of` of « you have a total of 2 or more given DON!! cards »
+     * (E4/5.1.16). The fold id => the group's name.
      */
     private const MARKER_GROUPS = ['predicate_negation' => 'negation', 'next' => 'next', 'obligation' => 'obligation',
-        'either' => 'either', 'effect_possessor' => 'effect_possessor', 'only' => 'only'];
+        'either' => 'either', 'effect_possessor' => 'effect_possessor', 'only' => 'only',
+        'total' => 'total'];
 
     /**
      * @param list<VerbForm>                                           $verbs

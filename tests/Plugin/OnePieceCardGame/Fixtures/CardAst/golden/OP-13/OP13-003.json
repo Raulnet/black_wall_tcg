@@ -1,0 +1,351 @@
+{
+  "card": "OP13-003",
+  "set": "OP-13",
+  "producedBy": "5.1.16",
+  "covers": [
+    "placed_in_phase",
+    "leader",
+    "permanent"
+  ],
+  "english": {
+    "name": "Gol.D.Roger",
+    "text": "If you have any DON!! cards on your field, 1 DON!! card placed during your DON!! Phase is given to your Leader.\nIf you have 9 or less DON!! cards on your field, give this Leader −2000 power.",
+    "triggerText": null
+  },
+  "artifact": {
+    "schemaVersion": "1.8",
+    "card": "OP13-003",
+    "language": "en",
+    "text": [
+      {
+        "id": "t0",
+        "source": {
+          "text": "If you have any DON!! cards on your field, 1 DON!! card placed during your DON!! Phase is given to your Leader.",
+          "start": 0,
+          "end": 111
+        },
+        "resolved": true,
+        "category": "permanent",
+        "windows": [],
+        "restrictions": [],
+        "effectKeywords": [],
+        "condition": {
+          "id": "t0.c",
+          "source": {
+            "text": "If you have any DON!! cards on your field",
+            "start": 0,
+            "end": 41
+          },
+          "resolved": true,
+          "subject": {
+            "id": "t0.c.subject",
+            "source": {
+              "text": "you",
+              "start": 3,
+              "end": 6
+            },
+            "resolved": true,
+            "quantity": null,
+            "owner": null,
+            "categories": [
+              "self_player"
+            ],
+            "filters": [],
+            "zone": null,
+            "refersTo": null
+          },
+          "predicate": "has",
+          "verb": null,
+          "negated": false,
+          "object": {
+            "id": "t0.c.object",
+            "source": {
+              "text": "any DON!! cards on your field",
+              "start": 12,
+              "end": 41
+            },
+            "resolved": true,
+            "quantity": {
+              "quantity": "any_number",
+              "value": null,
+              "comparator": null,
+              "implicit": false,
+              "source": {
+                "text": "any",
+                "start": 12,
+                "end": 15
+              }
+            },
+            "owner": null,
+            "categories": [
+              "don_card"
+            ],
+            "filters": [],
+            "zone": {
+              "zone": "field",
+              "owner": "your",
+              "position": null,
+              "order": null,
+              "source": {
+                "text": "on your field",
+                "start": 28,
+                "end": 41
+              }
+            },
+            "refersTo": null
+          },
+          "cause": null,
+          "from": null,
+          "to": null,
+          "duration": null
+        },
+        "replaces": null,
+        "cost": null,
+        "instructions": [
+          {
+            "id": "t0.i0",
+            "source": {
+              "text": "1 DON!! card placed during your DON!! Phase is given to your Leader",
+              "start": 43,
+              "end": 110
+            },
+            "resolved": true,
+            "link": null,
+            "optional": false,
+            "also": false,
+            "condition": null,
+            "actor": null,
+            "verb": null,
+            "predicate": "is",
+            "target": {
+              "id": "t0.i0.target",
+              "source": {
+                "text": "1 DON!! card placed during your DON!! Phase",
+                "start": 43,
+                "end": 86
+              },
+              "resolved": true,
+              "_unparsed": [
+                {
+                  "text": "placed during your DON!! Phase",
+                  "start": 56,
+                  "end": 86
+                }
+              ],
+              "quantity": {
+                "quantity": "exactly_n",
+                "value": 1,
+                "comparator": null,
+                "implicit": false,
+                "source": {
+                  "text": "1",
+                  "start": 43,
+                  "end": 44
+                }
+              },
+              "owner": null,
+              "categories": [
+                "don_card"
+              ],
+              "filters": [],
+              "zone": null,
+              "refersTo": null
+            },
+            "recipient": {
+              "id": "t0.i0.recipient",
+              "source": {
+                "text": "your Leader",
+                "start": 99,
+                "end": 110
+              },
+              "resolved": true,
+              "quantity": null,
+              "owner": "your",
+              "categories": [
+                "leader"
+              ],
+              "filters": [],
+              "zone": null,
+              "refersTo": null
+            },
+            "from": null,
+            "to": null,
+            "zone": null,
+            "modifier": null,
+            "grants": [],
+            "state": "given",
+            "duration": null,
+            "circumstance": null,
+            "unless": null,
+            "phase": null,
+            "cause": null,
+            "name": null,
+            "choices": []
+          }
+        ],
+        "duration": null,
+        "accordingToRules": false
+      },
+      {
+        "id": "t1",
+        "source": {
+          "text": "If you have 9 or less DON!! cards on your field, give this Leader −2000 power.",
+          "start": 112,
+          "end": 190
+        },
+        "resolved": true,
+        "category": "permanent",
+        "windows": [],
+        "restrictions": [],
+        "effectKeywords": [],
+        "condition": {
+          "id": "t1.c",
+          "source": {
+            "text": "If you have 9 or less DON!! cards on your field",
+            "start": 112,
+            "end": 159
+          },
+          "resolved": true,
+          "subject": {
+            "id": "t1.c.subject",
+            "source": {
+              "text": "you",
+              "start": 115,
+              "end": 118
+            },
+            "resolved": true,
+            "quantity": null,
+            "owner": null,
+            "categories": [
+              "self_player"
+            ],
+            "filters": [],
+            "zone": null,
+            "refersTo": null
+          },
+          "predicate": "has",
+          "verb": null,
+          "negated": false,
+          "object": {
+            "id": "t1.c.object",
+            "source": {
+              "text": "9 or less DON!! cards on your field",
+              "start": 124,
+              "end": 159
+            },
+            "resolved": true,
+            "quantity": {
+              "quantity": "exactly_n",
+              "value": 9,
+              "comparator": "or_less",
+              "implicit": false,
+              "source": {
+                "text": "9 or less",
+                "start": 124,
+                "end": 133
+              }
+            },
+            "owner": null,
+            "categories": [
+              "don_card"
+            ],
+            "filters": [],
+            "zone": {
+              "zone": "field",
+              "owner": "your",
+              "position": null,
+              "order": null,
+              "source": {
+                "text": "on your field",
+                "start": 146,
+                "end": 159
+              }
+            },
+            "refersTo": null
+          },
+          "cause": null,
+          "from": null,
+          "to": null,
+          "duration": null
+        },
+        "replaces": null,
+        "cost": null,
+        "instructions": [
+          {
+            "id": "t1.i0",
+            "source": {
+              "text": "give this Leader −2000 power",
+              "start": 161,
+              "end": 189
+            },
+            "resolved": true,
+            "link": null,
+            "optional": false,
+            "also": false,
+            "condition": null,
+            "actor": null,
+            "verb": "give_modifier",
+            "predicate": null,
+            "target": {
+              "id": "t1.i0.target",
+              "source": {
+                "text": "this Leader",
+                "start": 166,
+                "end": 177
+              },
+              "resolved": true,
+              "quantity": null,
+              "owner": "this",
+              "categories": [
+                "leader"
+              ],
+              "filters": [],
+              "zone": null,
+              "refersTo": null
+            },
+            "recipient": null,
+            "from": null,
+            "to": null,
+            "zone": null,
+            "modifier": {
+              "modifier": "power_decrease",
+              "value": -2000,
+              "additional": false,
+              "source": {
+                "text": "−2000 power",
+                "start": 178,
+                "end": 189
+              }
+            },
+            "grants": [],
+            "state": null,
+            "duration": null,
+            "circumstance": null,
+            "unless": null,
+            "phase": null,
+            "cause": null,
+            "name": null,
+            "choices": []
+          }
+        ],
+        "duration": null,
+        "accordingToRules": false
+      }
+    ],
+    "trigger": [],
+    "diagnostics": [
+      {
+        "code": "unparsed",
+        "section": "text",
+        "node": "t0.i0.target",
+        "source": {
+          "text": "placed during your DON!! Phase",
+          "start": 56,
+          "end": 86
+        },
+        "keyword": null,
+        "symbol": null
+      }
+    ]
+  }
+}

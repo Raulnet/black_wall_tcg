@@ -50,6 +50,8 @@ final readonly class ConditionReader
 
     private OnlyHave $only;
 
+    private GroupTotal $total;
+
     public function __construct(
         private OnePieceSelectorParser $selectors,
         private InstructionVocabulary $vocabulary,
@@ -59,6 +61,7 @@ final readonly class ConditionReader
         $this->causes = new CauseReader($selectors, $vocabulary, $language);
         $this->comparison = new CountComparison($selectors, $vocabulary, $language);
         $this->only = new OnlyHave($selectors, $vocabulary, $language);
+        $this->total = new GroupTotal($vocabulary);
     }
 
     /**
@@ -255,7 +258,8 @@ final readonly class ConditionReader
             $last = $predicate[0];
             $same = $this->comparison->sameNumber($stream, $stream->skipSpace($last), $id, $section);
             [$object, $last, $read, $found] = $same === null
-                ? $this->object($stream, $stream->skipSpace($last), $last, $id, $section)
+                ? $this->totalObject($stream, $last, $named, $predicate[1], $id, $section)
+                    ?? $this->object($stream, $stream->skipSpace($last), $last, $id, $section)
                 : [$same[0], $same[1], $same[0]['resolved'] === true, []];
             $resolved = $resolved && $read;
             $anaphora += $found;
@@ -452,6 +456,33 @@ final readonly class ConditionReader
     {
         return $parsed->node !== null
             && \in_array($parsed->reading, [SelectorReading::Selection, SelectorReading::Count], true);
+    }
+
+    /**
+     * **« a total of N » before the group a player has** (E4/5.1.16, {@see GroupTotal}): the object read after the
+     * marker, as `object()` returns it; `null` when the marker is not printed there or the guard refuses the group.
+     *
+     * @param array<string, mixed> $subject
+     *
+     * @return array{array<string, mixed>, int, bool, array<string, AnaphoraKind>}|null
+     */
+    private function totalObject(
+        TokenSpan $stream,
+        int $last,
+        array $subject,
+        ?string $predicate,
+        string $id,
+        string $section,
+    ): ?array {
+        $marker = $stream->skipSpace($last);
+        $after = $this->total->after($stream, $marker, $subject, $predicate);
+        if ($after === null) {
+            return null;
+        }
+        [$object, $end, $read, $found] = $this->object($stream, $stream->skipSpace($after), $after, $id, $section);
+        $object = $this->total->object($stream, $marker, $object, $end, $read);
+
+        return $object === null || $found !== [] ? null : [$object, $end, true, []];
     }
 
     /**

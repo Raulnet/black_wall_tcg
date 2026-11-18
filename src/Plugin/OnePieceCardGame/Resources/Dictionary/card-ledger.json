@@ -1,5 +1,5 @@
 {
-  "version": "1.13",
+  "version": "1.14",
   "states": [
     {"id": "no_text", "definition": "L'artefact ne porte aucun effet et aucun reste : rien à compiler."},
     {"id": "treated", "definition": "Tous ses effets sont résolus et aucun reste : traitée, pas vérifiée — la colonne `golden` dit si quelqu'un l'a relue."},
@@ -415,7 +415,7 @@
       "id": "group_total",
       "definition": "« a total of N » devant UN SEUL groupe compté (« If you have a total of 2 or more given DON!! cards ») : un compte sur des cartes réparties entre plusieurs autres — les DON!! données au Leader et aux Personnages (6.5.5.1).",
       "example": {"card": "OP12-015", "text": "a total of 2 or more given DON!! cards"},
-      "unblockedBy": {"kind": "task", "ref": null, "note": "Lisible dans le schéma 1.8 (`exactly_n` et l'état `given`) : la forme « a total of {n} » au lexique lirait aussi, à tort, le total de DEUX groupes comme un seul — « you and your opponent have a total of 4 or less Life cards » (`coordinated_subject`, la seconde feuille seule résolue) et « a total of 4 or less cards in your Life area and hand » (`combined_total`, la main perdue) ; mesuré à la E4/5.1.15 et retiré. Il faut d'abord une garde dans le lecteur de conditions : une feuille réduite à son sujet ne s'unit pas à la suivante, un groupe dont la zone est suivie de « and » ne se lit pas seul."}
+      "unblockedBy": {"kind": "task", "ref": "one-piece E4/5.1.16", "note": "Lue par la E4/5.1.16 (schéma 1.8, lexique 1.22) : le repli `total`, après le sujet `you` SEUL et la forme de `has`, l'objet une sélection comptée lue en entier, sans propriétaire, zone ni anaphore, la feuille finissant là — la feuille de « If you have 2 or more given DON!! cards ». Le total de deux joueurs (« you and your opponent have a total of 4 or less Life cards », `coordinated_subject`) et de deux zones (« a total of 4 or less cards in your Life area and hand », `combined_total`) ne sont pas lus ici, ce que la E4/5.1.15 avait mesuré."}
     },
     {
       "id": "past_event_object",
@@ -423,6 +423,9 @@
       "example": {"card": "OP12-020", "text": "during this turn"},
       "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "`ConditionLeaf.duration` est la durée sur laquelle un événement est ATTENDU, et le filtre `past_event` (`EventValue`) n'a qu'un verbe et une durée : un fait passé avec un objet, comme « battles your opponent's Character », n'a pas de champ."}
     },
+    {"id": "placed_in_phase", "definition": "Une carte désignée par la PHASE où elle a été placée (« 1 DON!! card placed during your DON!! Phase is given to your Leader ») : la DON!! que la phase DON!! (6.4.1) place, donnée au Leader — un fait passé dont la borne est une phase, pas une durée.", "example": {"card": "OP13-003", "text": "placed during your DON!! Phase"}, "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "Le filtre `past_event` (`EventValue`) a un verbe et une durée ; « during your DON!! Phase » est une phase (`PhaseRef`), que ni lui ni `ConditionLeaf.duration` ne portent : `EventValue.phase` est proposé pour la montée 1.9 (E4/5.1.16)."}},
+    {"id": "shared_relative", "definition": "Une relative imprimée après le SECOND de deux groupes coordonnés par « and » (« Your Leader and all of your Characters that do not have a type including \"Roger Pirates\" have their effects negated ») : elle borne les deux groupes, ou le second seul.", "example": {"card": "OP13-064", "text": "Your Leader and all of your Characters that do not have a type including \"Roger Pirates\" have their effects negated"}, "unblockedBy": {"kind": "decision", "ref": null, "note": "Une question de sens posée à Raulnet (E4/5.1.16) : les deux lectures donnent deux états de jeu (le Leader invalidé toujours, ou seulement sans le type). L'une et l'autre s'écrivent en 1.8 — deux `negate`, le filtre `type_including` nié sur le second groupe ou sur les deux — une fois la forme passive « have their effects negated » lue."}},
+    {"id": "game_start_effect", "definition": "Un effet exécuté AU DÉBUT DE LA PARTIE, pendant la préparation d'avant-partie (« at the start of the game, play up to 1 {Mary Geoise} type Stage card from your deck ») : ni une règle de construction du deck, ni l'effet d'un tour (5.2.1).", "example": {"card": "OP13-079", "text": "at the start of the game, play up to 1 {Mary Geoise} type Stage card from your deck"}, "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "Aucune fenêtre du dictionnaire ne dit la préparation d'avant-partie (5.2.1) : une fenêtre `start_of_game` est proposée pour la montée 1.9 (E4/5.1.16) ; la règle de construction qui la précède dans la même phrase reste `deck_construction_rule`."}},
     {
       "id": "declared_condition",
       "definition": "Une CONDITION imprimée après « This effect can be activated when », derrière une fenêtre entre crochets (« [On Your Opponent's Attack] [Once Per Turn] This effect can be activated when you only have Characters with a type including \"GERMA\". ») : un état, pas un événement — la fenêtre est déjà imprimée.",

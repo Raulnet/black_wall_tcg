@@ -1,0 +1,119 @@
+{
+  "card": "OP13-035",
+  "set": "OP-13",
+  "producedBy": "5.1.16",
+  "covers": [
+    "alternative_in_group",
+    "automatic"
+  ],
+  "english": {
+    "name": "Bepo",
+    "text": "[End of Your Turn] Set this Character or up to 1 of your DON!! cards as active.",
+    "triggerText": null
+  },
+  "artifact": {
+    "schemaVersion": "1.8",
+    "card": "OP13-035",
+    "language": "en",
+    "text": [
+      {
+        "id": "t0",
+        "source": {
+          "text": "[End of Your Turn] Set this Character or up to 1 of your DON!! cards as active.",
+          "start": 0,
+          "end": 79
+        },
+        "resolved": false,
+        "category": "automatic",
+        "windows": [
+          {
+            "keyword": "end_of_your_turn",
+            "source": {
+              "text": "[End of Your Turn]",
+              "start": 0,
+              "end": 18
+            }
+          }
+        ],
+        "restrictions": [],
+        "effectKeywords": [],
+        "condition": null,
+        "replaces": null,
+        "cost": null,
+        "instructions": [
+          {
+            "id": "t0.i0",
+            "source": {
+              "text": "Set this Character or up to 1 of your DON!! cards as active",
+              "start": 19,
+              "end": 78
+            },
+            "resolved": false,
+            "_unparsed": [
+              {
+                "text": "or up to 1 of your DON!! cards as active",
+                "start": 38,
+                "end": 78
+              }
+            ],
+            "link": null,
+            "optional": false,
+            "also": false,
+            "condition": null,
+            "actor": null,
+            "verb": "set_value",
+            "predicate": null,
+            "target": {
+              "id": "t0.i0.target",
+              "source": {
+                "text": "this Character",
+                "start": 23,
+                "end": 37
+              },
+              "resolved": true,
+              "quantity": null,
+              "owner": "this",
+              "categories": [
+                "character"
+              ],
+              "filters": [],
+              "zone": null,
+              "refersTo": null
+            },
+            "recipient": null,
+            "from": null,
+            "to": null,
+            "zone": null,
+            "modifier": null,
+            "grants": [],
+            "state": null,
+            "duration": null,
+            "circumstance": null,
+            "unless": null,
+            "phase": null,
+            "cause": null,
+            "name": null,
+            "choices": []
+          }
+        ],
+        "duration": null,
+        "accordingToRules": false
+      }
+    ],
+    "trigger": [],
+    "diagnostics": [
+      {
+        "code": "unparsed",
+        "section": "text",
+        "node": "t0.i0",
+        "source": {
+          "text": "or up to 1 of your DON!! cards as active",
+          "start": 38,
+          "end": 78
+        },
+        "keyword": null,
+        "symbol": null
+      }
+    ]
+  }
+}

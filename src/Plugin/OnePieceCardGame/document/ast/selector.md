@@ -103,7 +103,8 @@ vient d'un **jeton**, jamais d'un mot : un nombre (`number`), un type (`type` �
   `with a cost of {n} to {m}` et `with {n} to {m} power` (lexique 1.15) sont les formes composées que le lexique
   déclare, `between` avec `valueMax` ; « with a base power of {n} » est une forme de `base_power` (lexique 1.15) ;
 - deux noms ou deux types joints par la coordination sont **une** valeur `{any: […]}`, comme trois noms qu'une forme
-  liste (`{name}, {name}, or {name}`, « [King], [Queen], or [Jack] », lexique 1.9) ; `both the {type} and
+  liste (`{name}, {name}, or {name}`, « [King], [Queen], or [Jack] », lexique 1.9 ; `{name}, {name} or {name}`, sans
+  virgule devant « or », lexique 1.22) ; `both the {type} and
   {type} types` donne un filtre par type, tous requis ;
 - **`other_than` sans valeur (`null`) veut toujours dire « autre que la carte qui porte l'effet »** — « other than this
   Character », « other Characters », « no other [Fossa] » ; le moteur le lit ainsi, jamais comme une valeur manquante ;

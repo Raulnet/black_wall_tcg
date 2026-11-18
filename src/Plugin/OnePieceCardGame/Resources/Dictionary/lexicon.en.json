@@ -1,5 +1,5 @@
 {
-    "version": "1.21",
+    "version": "1.22",
     "language": "en",
     "source": {
         "corpus": "Cards/cards.normalized.json",
@@ -326,6 +326,17 @@
             "description": "« only » entre un joueur sujet et la forme de `has` dit une condition sur TOUS les Personnages de ce joueur : « If you only have Characters with a type including \"GERMA\" » (OP11-046) se lit comme « If the only Characters on your field are … » (OP16-022) — le sujet `all` `character` du terrain du joueur, le prédicat `is`, l'objet le groupe imprimé ; sans Personnage, rien ne remplit la condition (ADR 0262). Le parseur ne lit le marqueur qu'après le sujet `you` d'une feuille de condition, devant `have`, l'objet une sélection de Personnages filtrés lue en entier.",
             "markers": [
                 "only"
+            ],
+            "dictionaries": [
+                "predicates"
+            ]
+        },
+        {
+            "id": "total",
+            "kind": "read",
+            "description": "« a total of » entre la forme de `has` et le groupe compté d'un joueur sujet dit le compte d'UN groupe dont les cartes sont réparties sur plusieurs autres : « If you have a total of 2 or more given DON!! cards » (OP13-112) — les DON!! données au Leader et aux Personnages (6.5.5.1), un seul compte, la feuille de « If you have 2 or more given DON!! cards ». Le parseur ne lit le marqueur qu'après le sujet `you` SEUL et la forme de `has`, l'objet une sélection comptée lue en entier, sans propriétaire, zone ni anaphore, la feuille finissant là : le total de deux joueurs (« you and your opponent have a total of … ») ou de deux zones (« in your Life area and hand ») n'est pas lu ici.",
+            "markers": [
+                "a total of"
             ],
             "dictionaries": [
                 "predicates"
@@ -2823,6 +2834,12 @@
                         "OP17-061",
                         "PRB02-018",
                         "ST13-013"
+                    ]
+                },
+                {
+                    "form": "{name}, {name} or {name}",
+                    "cards": [
+                        "OP13-016"
                     ]
                 }
             ]
