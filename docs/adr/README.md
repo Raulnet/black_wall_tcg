@@ -271,4 +271,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0264](0264-le-cout-d-un-effet-one-piece-se-propose-avant-son-si-qui-se-lit-apres-le-cout.md) | 2026-11-21 | acceptée | Le coût d'un effet One Piece se propose avant son « si », qui se lit après le coût |
 | [0265](0265-battles-and-ko-s-one-piece-est-un-seul-evenement-le-ko-par-ce-combat.md) | 2026-11-21 | acceptée | « Battles and K.O.'s » One Piece est un seul événement : le K.O. par ce combat |
 | [0266](0266-infliger-ou-subir-un-degat-one-piece-sans-precision-couvre-tout-degat.md) | 2026-11-21 | acceptée | « Infliger » ou « subir un dégât » One Piece, sans précision, couvre tout dégât |
-| [0267](0267-la-defaite-par-deck-vide-one-piece-est-un-evenement-qu-un-effet-peut-remplacer.md) | 2026-11-21 | acceptée | La défaite par deck vide One Piece est un événement qu'un effet peut remplacer |
+| [0267](0267-l-effet-de-nami-remplace-la-regle-de-defaite-par-deck-vide-one-piece.md) | 2026-11-21 | acceptée | L'effet de Nami remplace la règle de défaite par deck vide One Piece |
