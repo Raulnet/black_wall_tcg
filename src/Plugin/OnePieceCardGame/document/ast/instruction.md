@@ -86,6 +86,19 @@ Le corps (`Clause::body()`) se lit de gauche à droite. À chaque pas, dans cet 
    trou quand `and`, une sélection entière et la fermeture le suivent, et le second, objet du verbe élidé, consomme la
    fermeture sans en faire un état ; deux `set_active`. Sans fermeture après le second objet, la forme à trou n'est pas
    lue.
+   <a id="modificateur-partage"></a>**Le modificateur imprimé une fois après le second objet de `give` est celui des
+   deux** (`ImperativeReader::sharedModifier()`, E4/5.1.15) : « give your opponent's Leader **and** all of their
+   Characters **−1000 power during this turn** » (`OP12-018`, `OP18-020`) — le premier objet ne dit pas si `give` est
+   `give_modifier` ou `give_don` ; quand `and`, une sélection entière (pas des cartes DON!!) et un modificateur le
+   suivent, le modificateur et la durée lus après le second objet sont aussi ceux du premier, et le second est l'objet
+   du verbe élidé ; deux `give_modifier`. Sans modificateur après le second objet, ou avec un autre complément, `give`
+   reste indécis.
+   <a id="second-modificateur"></a>**Un second modificateur après `and`, verbe et objet élidés, est une instruction de
+   plus** (`ImperativeReader::readElidedModifier()`, E4/5.1.15) : « this Character gains +2000 power **and +5 cost** »
+   (`OP12-063`) — une instruction porte un modificateur ; la seconde reprend la cible (recopiée sous son identifiant),
+   le prédicat `gains` ou le verbe `give_modifier` et la durée de la première. Seulement quand la première est résolue,
+   sans mot-clef donné ni cause, et que le modificateur clôt la clause : « +1000 power and +2 cost **for every 5 cards
+   in your trash** » (`EB04-048`), où `for every` compte peut-être pour les deux, n'est pas lu.
 
 Après une instruction :
 
@@ -472,6 +485,18 @@ removed from the field by your opponent's effect **or K.O.'d** » (`OP10-042`) e
 `leave` et `ko`, le sujet recopié ; la cause imprimée avant `or` est celle du premier seul. Pas après un auxiliaire :
 « would be removed … or K.O.'d » (`OP08-045`) est un événement remplacé (`alternative_event`). Une fenêtre imprimée **deux fois**
 (« when A, **or when** B ») est lue par l'assembleur ([`assembler.md`](assembler.md#fenetre-repetee)).
+
+<a id="seulement"></a>
+
+**« you only have X »** (`OnlyHave`, E4/5.1.15, [ADR 0262](../../../../../docs/adr/0262-les-seuls-personnages-one-piece-sur-un-terrain-sans-personnage-la-condition-est-fausse.md))
+: « If you **only have** Characters with a type including "GERMA" » (`OP11-046`) s'écrit comme la forme déjà lue « If
+**the only** Characters on your field **are** {Impel Down} type Characters » (`OP16-022`), pour qu'une seule règle
+s'applique aux deux : le sujet `all` `character` de la zone `field` de `your` (sa quantité le marqueur du repli `only`,
+sa zone les mots « you only have »), le prédicat `is`, l'objet le groupe imprimé, son pluriel nu sans quantité. Sans
+Personnage, rien ne remplit la condition (« null == false »). Lu seulement après le sujet `you` seul, le repli `only`
+puis la forme de `has`, l'objet une sélection de Personnages avec au moins un filtre, lue en entier jusqu'à la fin de
+la feuille, sans propriétaire, zone, anaphore ni quantité imprimée. « This effect can be activated when you only have
+… » derrière une fenêtre entre crochets (`OP11-043`) reste non lu : `declared_condition`.
 
 <a id="tour"></a>
 

@@ -1,5 +1,5 @@
 {
-    "version": "1.20",
+    "version": "1.21",
     "language": "en",
     "source": {
         "corpus": "Cards/cards.normalized.json",
@@ -318,6 +318,17 @@
             ],
             "dictionaries": [
                 "causes"
+            ]
+        },
+        {
+            "id": "only",
+            "kind": "read",
+            "description": "« only » entre un joueur sujet et la forme de `has` dit une condition sur TOUS les Personnages de ce joueur : « If you only have Characters with a type including \"GERMA\" » (OP11-046) se lit comme « If the only Characters on your field are … » (OP16-022) — le sujet `all` `character` du terrain du joueur, le prédicat `is`, l'objet le groupe imprimé ; sans Personnage, rien ne remplit la condition (ADR 0262). Le parseur ne lit le marqueur qu'après le sujet `you` d'une feuille de condition, devant `have`, l'objet une sélection de Personnages filtrés lue en entier.",
+            "markers": [
+                "only"
+            ],
+            "dictionaries": [
+                "predicates"
             ]
         },
         {

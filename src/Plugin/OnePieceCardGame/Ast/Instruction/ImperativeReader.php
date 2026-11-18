@@ -41,6 +41,8 @@ final readonly class ImperativeReader
     private const CHARACTERISTIC = 'characteristic';
     /** The verb whose gap holds the card whose effect it invalidates (`negate the effect of {selector}`, 8.2.1.1). */
     private const NEGATE = 'negate';
+    /** The predicate whose modifier a second modifier may follow, the predicate elided (E4/5.1.15). */
+    private const GAINS = 'gains';
     private const NAME = 'name';
     /** The predicate id of a prohibition and the two quantities it tells apart (`predicates`, `selector`). */
     private const CANNOT = 'cannot';
@@ -113,6 +115,9 @@ final readonly class ImperativeReader
         if ($ids === [self::SET_VALUE] && $target !== null) {
             $this->fixed($stream, $draft, $stream->skipSpace($index + 1), $end);
         }
+        if ($this->decide($ids, $draft) === null && \in_array(self::GIVE_MODIFIER, $ids, true)) {
+            $this->sharedModifier($stream, $draft, $id, $section);
+        }
         if ($ids === [self::NEGATE] && $target !== null && \is_array($draft->target)) {
             $words = $stream->skipSpace($index + 1);
             $this->effects->ofCard($draft, $stream->source($words, $stream->trimEnd($words, $end)));
@@ -184,6 +189,77 @@ final readonly class ImperativeReader
         $this->complements($stream, $draft, $id, $section);
 
         return $this->node($stream, $draft, $verb, $id, false, $link, $index);
+    }
+
+    /**
+     * **The modifier printed once after two objects of `give`** (E4/5.1.15, `document/ast/instruction.md#modificateur-partage`):
+     * « give your opponent's Leader **and** all of their Characters **−1000 power during this turn** » — the first
+     * object has no complement that tells `give_modifier` from `give_don`; when `and`, a whole selection and a
+     * modifier follow it, the modifier and the duration read after the second object are the first's too, the second
+     * being read as the elided verb's object ({@see self::readElided()}). Nothing is consumed here: the first
+     * instruction ends before `and`. Only when the first object is a selection, nothing but the modifier and a duration
+     * is read after the second object, and that object is not a DON!! card (`give_don`'s object).
+     */
+    private function sharedModifier(TokenSpan $stream, ImperativeDraft $draft, string $id, string $section): void
+    {
+        $and = \is_array($draft->target) ? $this->vocabulary->match('and', $stream, $stream->skipSpace($draft->last))
+            : null;
+        $start = $and === null ? null : $stream->skipSpace($and[0]);
+        $second = $start === null ? null : $this->selector($stream, $start, $id, 'target', $section);
+        if ($second === null || $second->node === null || $second->reading !== SelectorReading::Selection
+            || isset($second->node['_unparsed']) || \in_array(self::DON_CARD, $second->node['categories'], true)) {
+            return;
+        }
+        $after = new ImperativeDraft((int) $start + $second->consumed);
+        $this->complements($stream, $after, $id, $section);
+        $read = array_filter([$after->recipient, $after->from, $after->to, $after->zone, $after->phase, $after->cause,
+            $after->state, $after->circumstance, $after->value, $after->grants]);
+        if ($after->modifier !== null && $read === [] && $after->left === []) {
+            [$draft->modifier, $draft->duration] = [$after->modifier, $draft->duration ?? $after->duration];
+            $draft->resolved = $draft->resolved && $after->resolved;
+        }
+    }
+
+    /**
+     * **A second modifier after `and`, verb and object elided** (E4/5.1.15,
+     * `document/ast/instruction.md#second-modificateur`): « this Character gains +2000 power **and +5 cost** » — one
+     * instruction carries one modifier, so the second is an instruction of its own, with the same subject and the
+     * same predicate (`gains`) or verb (`give_modifier`) as the instruction before it, its target recopied under this
+     * instruction's identifier. Only when the instruction before has a modifier, a resolved target and nothing that
+     * could be shared or not (no grants, no cause), and the modifier read here ends the clause: « +1000 power and +2
+     * cost for every 5 cards in your trash » (`for every` may count for both or for the second) is not read.
+     *
+     * @param array<string, mixed> $before
+     */
+    public function readElidedModifier(
+        TokenSpan $stream,
+        int $index,
+        string $id,
+        array $before,
+        ?string $link,
+    ): ?ReadImperative {
+        $target = $before['target'] ?? null;
+        $shared = ($before['predicate'] === self::GAINS && $before['verb'] === null)
+            || ($before['verb'] === self::GIVE_MODIFIER && $before['predicate'] === null);
+        $modifier = $shared ? $this->values->modifier($stream, $index) : null;
+        if ($modifier === null || $modifier[1] === null || !\is_array($target) || $before['modifier'] === null
+            || $before['resolved'] !== true
+            || $before['grants'] !== [] || $before['cause'] !== null || isset($before['_unparsed'])
+            || $stream->skipSpace($modifier[0]) < $stream->count()) {
+            return null;
+        }
+        $draft = new ImperativeDraft($modifier[0]);
+        $draft->modifier = $modifier[1];
+        $draft->resolved = $this->vocabulary->agrees($modifier[1]['modifier'], $modifier[1]['value']);
+        $draft->target = InstructionNode::rehomed($target, (string) $target['id'], "{$id}.target");
+        $draft->actor = \is_array($before['actor']) ? InstructionNode::rehomed(
+            $before['actor'],
+            (string) $before['actor']['id'],
+            "{$id}.actor",
+        ) : null;
+        [$draft->predicate, $draft->duration] = [$before['predicate'], $before['duration']];
+
+        return $this->node($stream, $draft, $before['verb'], $id, false, $link, $index);
     }
 
     /**

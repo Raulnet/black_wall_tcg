@@ -48,6 +48,8 @@ final readonly class ConditionReader
 
     private CountComparison $comparison;
 
+    private OnlyHave $only;
+
     public function __construct(
         private OnePieceSelectorParser $selectors,
         private InstructionVocabulary $vocabulary,
@@ -56,6 +58,7 @@ final readonly class ConditionReader
     ) {
         $this->causes = new CauseReader($selectors, $vocabulary, $language);
         $this->comparison = new CountComparison($selectors, $vocabulary, $language);
+        $this->only = new OnlyHave($selectors, $vocabulary, $language);
     }
 
     /**
@@ -174,6 +177,10 @@ final readonly class ConditionReader
             return $first ? $this->inverted($stream, $at, $id, $section) : null;
         }
         $anaphora = $subject->anaphora === null ? [] : [(string) $subject->node['id'] => $subject->anaphora];
+        $only = $this->only->leaf($stream, $at, $at + $subject->consumed, $subject->node, $id, $section);
+        if ($only !== null) {
+            return [self::ordered($only[0]), $only[1], []];
+        }
 
         return $this->predicated($stream, $at, $at + $subject->consumed, [(array) $subject->node,
             $subject->isFullyResolved(), $subject->possessive], $anaphora, $id, $section);

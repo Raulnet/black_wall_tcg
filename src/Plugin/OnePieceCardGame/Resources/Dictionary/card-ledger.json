@@ -1,5 +1,5 @@
 {
-  "version": "1.12",
+  "version": "1.13",
   "states": [
     {"id": "no_text", "definition": "L'artefact ne porte aucun effet et aucun reste : rien à compiler."},
     {"id": "treated", "definition": "Tous ses effets sont résolus et aucun reste : traitée, pas vérifiée — la colonne `golden` dit si quelqu'un l'a relue."},
@@ -397,7 +397,7 @@
       "id": "only_have",
       "definition": "Une condition sur TOUS les Personnages d'un joueur (« If you only have Characters with a type including \"GERMA\" ») : chacun porte la caractéristique — et, selon la lecture, au moins un Personnage est requis.",
       "example": {"card": "OP11-046", "text": "only have Characters with a type including \"GERMA\""},
-      "unblockedBy": {"kind": "decision", "ref": null, "note": "Une question de sens posée à Raulnet (E4/5.1.14) : sans Personnage, la condition est-elle remplie (« tous » vaut pour un ensemble vide) ou non (« only have » suppose d'en avoir) ? Lisible dans le schéma 1.8 par une feuille qui compte les Personnages SANS la caractéristique (`exactly_n` 0, un filtre nié), avec, pour la seconde lecture, une feuille de plus (`or_more` 1) — l'écriture attend la réponse."}
+      "unblockedBy": {"kind": "task", "ref": "one-piece E4/5.1.15", "note": "Lue par la E4/5.1.15 (schéma 1.8, ADR 0262) : écrite comme « the only Characters on your field are … » — le sujet `all` `character` du terrain du joueur, le prédicat `is`, l'objet le groupe imprimé ; sans Personnage, la condition est fausse. Ce qui reste : la condition imprimée après « This effect can be activated when » derrière une fenêtre entre crochets (`declared_condition`)."}
     },
     {
       "id": "condition_list",
@@ -410,6 +410,24 @@
       "definition": "Une anaphore par participe imprimé APRÈS le nom, avec sa cause (« place the 1 Character played by this effect at the bottom of the owner's deck ») : la carte que l'instruction de ce verbe, dans le même effet, a désignée.",
       "example": {"card": "OP11-092", "text": "played by this effect at the bottom of the owner's deck"},
       "unblockedBy": {"kind": "task", "ref": null, "note": "Lisible dans le schéma 1.8 (`refersTo` la cible de l'instruction `play` du même effet, comme « the played Character », ⚖️ E4-14) : le parseur de sélecteurs ne lit le participe qu'avant le nom ; le participe postposé et sa cause « by this effect » restent (E4/5.1.14)."}
+    },
+    {
+      "id": "group_total",
+      "definition": "« a total of N » devant UN SEUL groupe compté (« If you have a total of 2 or more given DON!! cards ») : un compte sur des cartes réparties entre plusieurs autres — les DON!! données au Leader et aux Personnages (6.5.5.1).",
+      "example": {"card": "OP12-015", "text": "a total of 2 or more given DON!! cards"},
+      "unblockedBy": {"kind": "task", "ref": null, "note": "Lisible dans le schéma 1.8 (`exactly_n` et l'état `given`) : la forme « a total of {n} » au lexique lirait aussi, à tort, le total de DEUX groupes comme un seul — « you and your opponent have a total of 4 or less Life cards » (`coordinated_subject`, la seconde feuille seule résolue) et « a total of 4 or less cards in your Life area and hand » (`combined_total`, la main perdue) ; mesuré à la E4/5.1.15 et retiré. Il faut d'abord une garde dans le lecteur de conditions : une feuille réduite à son sujet ne s'unit pas à la suivante, un groupe dont la zone est suivie de « and » ne se lit pas seul."}
+    },
+    {
+      "id": "past_event_object",
+      "definition": "Un fait PASSÉ dont le verbe a un objet, sur une durée (« If this Leader battles your opponent's Character during this turn ») : le combat a eu lieu ce tour, contre une carte adverse (7.1).",
+      "example": {"card": "OP12-020", "text": "during this turn"},
+      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "`ConditionLeaf.duration` est la durée sur laquelle un événement est ATTENDU, et le filtre `past_event` (`EventValue`) n'a qu'un verbe et une durée : un fait passé avec un objet, comme « battles your opponent's Character », n'a pas de champ."}
+    },
+    {
+      "id": "declared_condition",
+      "definition": "Une CONDITION imprimée après « This effect can be activated when », derrière une fenêtre entre crochets (« [On Your Opponent's Attack] [Once Per Turn] This effect can be activated when you only have Characters with a type including \"GERMA\". ») : un état, pas un événement — la fenêtre est déjà imprimée.",
+      "example": {"card": "OP11-043", "text": "when you only have Characters with a type including \"GERMA\""},
+      "unblockedBy": {"kind": "decision", "ref": null, "note": "La fenêtre déclarée (`Window.declared`, ADR 0257) n'est lue que sans fenêtre entre crochets et pour un événement ; ici la phrase pose une condition sur l'activation (8.1.3.1.1), qui se lirait comme la condition de l'effet — à décider, une seule carte au corpus."}
     }
   ]
 }

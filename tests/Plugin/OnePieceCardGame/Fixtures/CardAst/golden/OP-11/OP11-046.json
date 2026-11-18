@@ -65,35 +65,85 @@
             "start": 116,
             "end": 173
           },
-          "resolved": false,
-          "_unparsed": [
-            {
-              "text": "only have Characters with a type including \"GERMA\"",
-              "start": 123,
-              "end": 173
-            }
-          ],
+          "resolved": true,
           "subject": {
             "id": "t1.c.subject",
             "source": {
-              "text": "you",
+              "text": "you only have",
               "start": 119,
-              "end": 122
+              "end": 132
+            },
+            "resolved": true,
+            "quantity": {
+              "quantity": "all",
+              "value": null,
+              "comparator": null,
+              "implicit": false,
+              "source": {
+                "text": "only",
+                "start": 123,
+                "end": 127
+              }
+            },
+            "owner": null,
+            "categories": [
+              "character"
+            ],
+            "filters": [],
+            "zone": {
+              "zone": "field",
+              "owner": "your",
+              "position": null,
+              "order": null,
+              "source": {
+                "text": "you only have",
+                "start": 119,
+                "end": 132
+              }
+            },
+            "refersTo": null
+          },
+          "predicate": "is",
+          "verb": null,
+          "negated": false,
+          "object": {
+            "id": "t1.c.object",
+            "source": {
+              "text": "Characters with a type including \"GERMA\"",
+              "start": 133,
+              "end": 173
             },
             "resolved": true,
             "quantity": null,
             "owner": null,
             "categories": [
-              "self_player"
+              "character"
             ],
-            "filters": [],
+            "filters": [
+              {
+                "filter": "type_including",
+                "comparator": null,
+                "value": {
+                  "reference": "type",
+                  "text": "GERMA",
+                  "target": {
+                    "cards": 31,
+                    "example": "EB02-039"
+                  }
+                },
+                "valueMax": null,
+                "negated": false,
+                "resolved": true,
+                "source": {
+                  "text": "with a type including \"GERMA\"",
+                  "start": 144,
+                  "end": 173
+                }
+              }
+            ],
             "zone": null,
             "refersTo": null
           },
-          "predicate": null,
-          "verb": null,
-          "negated": false,
-          "object": null,
           "cause": null,
           "from": null,
           "to": null,
@@ -173,18 +223,6 @@
           "end": 115
         },
         "keyword": "blocker",
-        "symbol": null
-      },
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t1.c",
-        "source": {
-          "text": "only have Characters with a type including \"GERMA\"",
-          "start": 123,
-          "end": 173
-        },
-        "keyword": null,
         "symbol": null
       },
       {
