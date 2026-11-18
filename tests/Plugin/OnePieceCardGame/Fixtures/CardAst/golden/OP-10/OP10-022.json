@@ -67,19 +67,19 @@
             "end": 150
           },
           "resolved": true,
-          "optional": false,
+          "optional": true,
           "actions": [
             {
               "instruction": {
                 "id": "t0.k.i0",
                 "source": {
-                  "text": "you may return 1 of your Characters to the owner's hand",
-                  "start": 95,
+                  "text": "return 1 of your Characters to the owner's hand",
+                  "start": 103,
                   "end": 150
                 },
                 "resolved": true,
                 "link": null,
-                "optional": true,
+                "optional": false,
                 "also": false,
                 "condition": null,
                 "actor": null,

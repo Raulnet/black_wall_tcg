@@ -51,6 +51,7 @@ final readonly class ImperativeReader
     private ValueReader $values;
     private CardEffectTarget $effects;
     private LeaderOrCharacter $joined;
+    private SharedClosing $closing;
 
     public function __construct(
         private OnePieceSelectorParser $selectors,
@@ -61,6 +62,7 @@ final readonly class ImperativeReader
         $this->values = new ValueReader($selectors, $vocabulary, $language);
         $this->effects = new CardEffectTarget($vocabulary);
         $this->joined = new LeaderOrCharacter($selectors, $vocabulary, $language);
+        $this->closing = new SharedClosing($selectors, $vocabulary, $language);
     }
 
     /**
@@ -167,6 +169,11 @@ final readonly class ImperativeReader
         }
         $draft = new ImperativeDraft($index + $parsed->consumed);
         $draft->place($parsed, 'target');
+        $closing = $this->closing->afterElided($stream, $verb, $stream->skipSpace($draft->last));
+        if ($closing !== null) {
+            // The closing part of the verb's gap form, printed once after this second object (E4/5.1.14).
+            [$draft->last, $draft->state] = $closing;
+        }
         if ($verb === self::NEGATE) {
             // « Negate the effects of your opponent's Leader **and all of their Characters** »: the elided object of
             // `negate` is, like its own, the card whose effect is invalidated.
@@ -557,7 +564,11 @@ final readonly class ImperativeReader
         $closing = $stream->skipSpace($after);
         $close = $stream->match($form->suffix, $closing);
         if ($close === null) {
-            return null;
+            // The closing part printed once after a second object (`set A and B as active`, E4/5.1.14): the gap holds
+            // the first, and the second is the elided verb's object, read next by the clause.
+            $shared = $this->closing->state($stream, $form, $closing, $id, $section);
+
+            return $shared === null ? null : [$after, $parsed, $shared === '' ? null : $shared];
         }
         $state = $form->distinguishes ? $this->vocabulary->match('state', $stream, $closing) : null;
 

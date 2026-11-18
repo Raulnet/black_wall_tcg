@@ -84,7 +84,9 @@ Dans un effet, dans cet ordre :
    liste : devant un type, un texte entre guillemets, un nom de carte, un attribut, `or` ou `and`
    (`If your Leader has the {Blackbeard Pirates} type, and this Character was played on this turn`, `OP10-086`).
 3. **Le coût** (8.3.1) : ce qui précède **les premiers deux points de la première phrase**, quand ils n'annoncent pas
-   une liste. `You may` qui l'ouvre le rend optionnel (8.3.1.4) ; un symbole cerclé (8.3.1.5) ou `DON!! −X` (8.3.1.6)
+   une liste. `You may` qui l'ouvre le rend optionnel (8.3.1.4), y compris imprimé après une condition qui ouvre le
+   corps (« If your Leader is [Shirahoshi], **you may** rest this Character and turn 1 card …: », `OP11-103`,
+   E4/5.1.14) — le coût entier, toutes ses actions un seul choix, jamais sa première action seule ; un symbole cerclé (8.3.1.5) ou `DON!! −X` (8.3.1.6)
    y sont des actions comme les autres ; une note entre le coût et ses deux points en est sortie (`➃ (You may rest …):`,
    `OP01-003`).
 4. **Une fenêtre sans crochets APRÈS le coût** (`EffectReader::windowAfterCost()`) : « [Your Turn] [Once Per Turn] You

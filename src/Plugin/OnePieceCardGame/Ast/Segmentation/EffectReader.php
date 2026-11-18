@@ -164,6 +164,14 @@ final class EffectReader
         if ($colon === null) {
             return [null, $index];
         }
+        // « If your Leader is [Shirahoshi], **you may** rest this Character and turn 1 card …: » (E4/5.1.14) — after a
+        // condition that opens the body, `you may` opens the cost as it does at the head of the effect: the cost is
+        // optional, all its actions one choice (8.3.1.4), never its first action alone.
+        $at = $this->sink->stream->skipSpace($index);
+        if ($at !== $index && $this->condition !== null
+            && $this->vocabulary->optional($this->sink->stream, $at) !== null) {
+            $index = $this->sink->spaces($index, $this->to, false);
+        }
         $mark = $this->sink->count();
         $optional = $this->vocabulary->optional($this->sink->stream, $index);
         $marker = null;

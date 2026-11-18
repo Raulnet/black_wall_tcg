@@ -101,6 +101,7 @@ que cela se décide, et chaque repli est **nommé** dans le fichier de la langue
 | `next` | « next » devant une forme de `phases` : la prochaine occurrence de la phase (`PhaseRef.next`) | `Refresh Phase` lit « next Refresh Phase » |
 | `obligation` | « must » entre un sujet et une forme d'`instructions` : l'instruction obligatoire, ce que l'absence de « may » dit déjà (8.1.2) — rien de plus n'est écrit, `optional` reste faux (lexique 1.15, [ADR 0235](../../../../../docs/adr/0235-le-lexique-du-compilateur-one-piece-1-15-la-puissance-de-base-une-plage-de-puissance-must-et-distinct-selection.md)) | `place` lit « your opponent must place » |
 | `either` | « either » devant le premier de deux sujets que joint `or` en annonce l'alternative, celle que `or` dit seul — le parseur ne le lit qu'en tête d'une condition (lexique 1.18, [ADR 0238](../../../../../docs/adr/0238-le-lexique-du-compilateur-one-piece-1-18-either-et-deux-familles.md)) | « if either you or your opponent has 0 Life cards » |
+| `effect_possessor` | « of » après le nom d'un effet nu nomme les cartes dont c'est l'effet, `Cause.of` — rattaché aux causes et non au sélecteur, dont « of » précède des formes dans d'autres sens (« the same number of cards ») ; le lecteur de causes seul le lit (lexique 1.20, [ADR 0240](../../../../../docs/adr/0240-le-lexique-du-compilateur-one-piece-1-20-colors-include-effects-of-et-quatre-familles.md)) | « by effects of Characters without the ＜Special＞ attribute » |
 | `option_dash` | le tiret se lit comme la puce, **en tête de ligne seulement** (`position: line_start`) : jamais dans le repli global des caractères | « - Trash 1 card » ouvre une option |
 
 **La négation est un repli, pas une entrée ni une forme d'un filtre** : elle ne nomme rien que les dictionnaires
@@ -227,6 +228,11 @@ ambiguïté : « K.O. up to 1 of your opponent's Characters **with a cost 5 or l
 « ayant un coût de 5 ou moins ») est la forme `with a cost {n}` de `selector:cost` (lexique 1.19,
 [ADR 0239](../../../../../docs/adr/0239-le-lexique-du-compilateur-one-piece-1-19-une-coquille-une-relative-et-deux-familles.md)),
 avec sa seule carte ; la forme dit ce que la carte imprime, elle ne corrige rien.
+
+**Un filtre peut imprimer lui-même son verbe** après un sujet possessif : « your Leader's **type includes** "X" »
+(`type includes {quote}`) et « If your Leader's **colors include blue** » (`OP11-080`, la forme `colors include
+{color}` de `selector:color`, lexique 1.20) donnent le prédicat `includes` et ce filtre pour objet ; une carte de
+plusieurs couleurs possède chacune d'elles (2.3.5).
 
 ## Ce qui se lit sans forme propre
 

@@ -1,5 +1,5 @@
 {
-  "version": "1.11",
+  "version": "1.12",
   "states": [
     {"id": "no_text", "definition": "L'artefact ne porte aucun effet et aucun reste : rien à compiler."},
     {"id": "treated", "definition": "Tous ses effets sont résolus et aucun reste : traitée, pas vérifiée — la colonne `golden` dit si quelqu'un l'a relue."},
@@ -386,6 +386,30 @@
       "definition": "Une interdiction posée sur une carte qui ne vaut qu'UNE FOIS PAR TOUR, imprimée en toutes lettres dans un effet permanent (« Once per turn, this Character cannot be K.O.'d by your opponent's effects ») : la première fois du tour seulement.",
       "example": {"card": "OP10-118", "text": "Once per turn, this Character cannot be K.O.'d by your opponent's effects"},
       "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "La restriction `once_per_turn` (10.2.13) borne un effet « activé et résolu » (10.2.13.1), ce qu'un effet permanent n'est pas : la poser sur l'effet dirait une règle que le règlement n'écrit pas pour lui. La montée 1.9 propose `Instruction.limit` (`once_per_turn`) : l'interdiction ne vaut que pour le premier événement du tour qu'elle empêche — à confirmer par Raulnet (Q1 de la fiche E4/5.1.13)."}
+    },
+    {
+      "id": "chosen_value",
+      "definition": "Un NOMBRE que le joueur choisit, sans carte ni joueur désigné, puis repris par une condition (« Choose a cost and reveal 1 card from the top of your opponent's deck. If the revealed card has the chosen cost, … ») : le choix d'un nombre (1.3.5) et la valeur qu'un filtre lui compare.",
+      "example": {"card": "OP11-066", "text": "the chosen cost"},
+      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "`choose` désigne des cartes ou des joueurs (8.4.4) : choisir un nombre n'a ni cible ni champ, et un filtre n'a pas de valeur qui reprenne un nombre choisi. La montée 1.9 propose `Instruction.chosen` (la caractéristique dont le joueur choisit une valeur, 1.3.5) et la valeur `ChosenValue` d'un filtre (`refersTo` l'instruction qui l'a choisie), E4/5.1.14."}
+    },
+    {
+      "id": "only_have",
+      "definition": "Une condition sur TOUS les Personnages d'un joueur (« If you only have Characters with a type including \"GERMA\" ») : chacun porte la caractéristique — et, selon la lecture, au moins un Personnage est requis.",
+      "example": {"card": "OP11-046", "text": "only have Characters with a type including \"GERMA\""},
+      "unblockedBy": {"kind": "decision", "ref": null, "note": "Une question de sens posée à Raulnet (E4/5.1.14) : sans Personnage, la condition est-elle remplie (« tous » vaut pour un ensemble vide) ou non (« only have » suppose d'en avoir) ? Lisible dans le schéma 1.8 par une feuille qui compte les Personnages SANS la caractéristique (`exactly_n` 0, un filtre nié), avec, pour la seconde lecture, une feuille de plus (`or_more` 1) — l'écriture attend la réponse."}
+    },
+    {
+      "id": "condition_list",
+      "definition": "Une condition de trois feuilles imprimée en liste, la première séparée par une virgule (« If your Leader has the {Fish-Man} type, you have 3 or less Life cards and your opponent has 5 or more rested cards, … ») : la conjonction des trois.",
+      "example": {"card": "OP11-023", "text": "3 or less Life cards and your opponent has 5 or more rested cards, give this card in your hand −3 cost"},
+      "unblockedBy": {"kind": "task", "ref": null, "note": "Lisible dans le schéma 1.8 (une `ConditionCompound` `and` de trois feuilles) : le segmenteur ferme une condition d'en-tête à la première virgule qu'aucun `and` ni `or` ne suit, et la suite de la liste devient le corps ; lire la liste demande au segmenteur de reconnaître une feuille entre deux virgules, gardée contre un corps qui s'ouvrirait sur un sujet (E4/5.1.14)."}
+    },
+    {
+      "id": "postposed_participle",
+      "definition": "Une anaphore par participe imprimé APRÈS le nom, avec sa cause (« place the 1 Character played by this effect at the bottom of the owner's deck ») : la carte que l'instruction de ce verbe, dans le même effet, a désignée.",
+      "example": {"card": "OP11-092", "text": "played by this effect at the bottom of the owner's deck"},
+      "unblockedBy": {"kind": "task", "ref": null, "note": "Lisible dans le schéma 1.8 (`refersTo` la cible de l'instruction `play` du même effet, comme « the played Character », ⚖️ E4-14) : le parseur de sélecteurs ne lit le participe qu'avant le nom ; le participe postposé et sa cause « by this effect » restent (E4/5.1.14)."}
     }
   ]
 }

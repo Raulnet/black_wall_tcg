@@ -294,14 +294,18 @@ final class OnePieceInstructionParserTest extends InstructionTestCase
         self::assertSame([], self::schemaErrors($replaced));
     }
 
-    /** `cannot be K.O.'d by effects of Characters without …`: what the `Cause` cannot hold is left, never forced. */
+    /**
+     * `cannot be K.O.'d in battle by  attribute cards` (the attribute icon lost upstream): what the `Cause` cannot hold
+     * is left, never forced. `OP11-005` (« by effects of Characters without the ＜Special＞ attribute ») was this test's
+     * card until E4/5.1.14 read the cards whose effects a cause is (`Cause.of`).
+     */
     public function testWhatTheSchemaDoesNotRepresentIsLeft(): void
     {
-        $node = self::nodes('OP11-005')['t1.i0'];
+        $node = self::nodes('OP03-032')['t0.i0'];
 
         self::assertSame(['ko', 'cannot'], [$node['verb'], $node['predicate']]);
         self::assertFalse($node['resolved']);
-        self::assertSame(['of Characters without the ＜Special＞ attribute'], array_column($node['_unparsed'], 'text'));
+        self::assertSame(['in battle by', 'attribute cards'], array_column($node['_unparsed'], 'text'));
     }
 
     public function testAClauseWithNoVerbOfTheDictionariesIsOneUnresolvedInstruction(): void

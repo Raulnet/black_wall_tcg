@@ -68,7 +68,9 @@ final readonly class CauseReader
             return $categories;
         }
         if ($cause === self::CARD_EFFECT) {
-            return $selected && self::isEffect($group) ? $this->effect($stream, $at, $groupAt, $group) : null;
+            return !$selected || !self::isEffect($group) ? null
+                : $this->effectOf($stream, [$at, $groupAt], $group, $id, $section)
+                ?? $this->effect($stream, $at, $groupAt, $group);
         }
         if ($selected && !self::isEffect($group)) {
             $last = $groupAt + $group->consumed;
@@ -162,6 +164,45 @@ final readonly class CauseReader
 
         return [[...self::node(self::CARD_EFFECT, null, null, $stream->source($at, $last)), 'of' => $group->node],
             $last, []];
+    }
+
+    /**
+     * A `card_effect` cause whose effects are those of the cards printed AFTER the effect noun (E4/5.1.14, 10.2.1.3):
+     * « cannot be K.O.'d by **effects of Characters without the ＜Special＞ attribute** » — the cards, a selection read
+     * whole after the marker of the lexicon's `effect_possessor` fold, are `Cause.of`, as the card of « using a
+     * Character's effect » is; the owner of the effect `null`. Only after a bare group of the category `effect` (no
+     * determiner, quantity, filter nor zone); `null` otherwise.
+     *
+     * @param array{int, int} $at the index where the cause opens, and where its group does
+     *
+     * @return array{array<string, mixed>, int, list<array{text: string, start: int, end: int}>}|null
+     */
+    private function effectOf(TokenSpan $stream, array $at, ParsedSelector $group, string $id, string $section): ?array
+    {
+        [$at, $groupAt] = $at;
+        $node = (array) $group->node;
+        $marker = $this->vocabulary->match('effect_possessor', $stream, $stream->skipSpace($groupAt + $group->consumed));
+        if ($marker === null || !$group->isFullyResolved() || $group->anaphora !== null
+            || ($node['owner'] ?? null) !== null || ($node['quantity'] ?? null) !== null
+            || ($node['filters'] ?? []) !== []) {
+            return null;
+        }
+        $cardsAt = $stream->skipSpace($marker[0]);
+        $cards = $this->selectors->parse(
+            $stream->slice($cardsAt, $stream->count()),
+            $id,
+            'cause',
+            $section,
+            $this->language,
+        );
+        if ($cards->node === null || $cards->reading !== SelectorReading::Selection || self::isEffect($cards)
+            || $cards->zone !== null || $cards->anaphora !== null || ($cards->node['categories'] ?? []) === []) {
+            return null;
+        }
+        $last = $cardsAt + $cards->consumed;
+
+        return [[...self::node(self::CARD_EFFECT, null, null, $stream->source($at, $last)), 'of' => $cards->node],
+            $last, $cards->isFullyResolved() ? [] : $this->rest($cards)];
     }
 
     /**

@@ -1,5 +1,5 @@
 {
-    "version": "1.19",
+    "version": "1.20",
     "language": "en",
     "source": {
         "corpus": "Cards/cards.normalized.json",
@@ -307,6 +307,17 @@
             ],
             "dictionaries": [
                 "connectors"
+            ]
+        },
+        {
+            "id": "effect_possessor",
+            "kind": "read",
+            "description": "« of » après le nom d'un effet nu nomme les cartes dont c'est l'effet : « cannot be K.O.'d by effects of Characters without the ＜Special＞ attribute » (OP11-005) — la cause `card_effect`, ces cartes en `Cause.of` (10.2.1.3), comme « using a Character's effect ». Le parseur ne lit le marqueur que dans une cause, après un groupe de la catégorie `effect` sans déterminant, quantité ni filtre : le repli est rattaché aux causes, et non aux formes du sélecteur, que « of » précède dans d'autres sens (« the same number of cards »).",
+            "markers": [
+                "of"
+            ],
+            "dictionaries": [
+                "causes"
             ]
         },
         {
@@ -2850,6 +2861,12 @@
                     "cards": [
                         "OP01-002",
                         "EB01-020"
+                    ]
+                },
+                {
+                    "form": "colors include {color}",
+                    "cards": [
+                        "OP11-080"
                     ]
                 }
             ]

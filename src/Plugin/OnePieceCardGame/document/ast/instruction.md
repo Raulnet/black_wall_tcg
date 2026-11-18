@@ -80,6 +80,12 @@ Le corps (`Clause::body()`) se lit de gauche à droite. À chaque pas, dans cet 
    Character and 1 [Kin'emon] … from your trash at the bottom of your deck in any order », `OP10-026`) — `to` recopié
    dans la première instruction ; une source imprimée après le second objet (« from your trash ») reste la sienne, la
    première carte étant ailleurs. Un verbe imprimé deux fois garde chaque destination la sienne.
+   <a id="fermeture-partagee"></a>**La fermeture d'une forme à trou imprimée une fois après le second objet est celle des
+   deux** (`SharedClosing`, E4/5.1.14) : « set up to 1 of your {Fish-Man} or {Merfolk} type Characters **and** up to 1
+   of your DON!! cards **as active** » (`OP11-021`) — la forme `set {selector} as active` lit le premier objet dans son
+   trou quand `and`, une sélection entière et la fermeture le suivent, et le second, objet du verbe élidé, consomme la
+   fermeture sans en faire un état ; deux `set_active`. Sans fermeture après le second objet, la forme à trou n'est pas
+   lue.
 
 Après une instruction :
 
@@ -225,8 +231,11 @@ cards' base power and this Character's base power become 6000 ») ne se lisent p
   la carte `of` (« your [X] Leader's »). « using your opponent's effect » a sa forme : `card_effect`, `owner`
   `opponents`, sans `of`, comme « by your opponent's effect ». `by` devant autre chose (« reduced by 1 », « by your opponent ») n'est pas une
   cause et n'est pas lu — le recouvrement que le lexique déclare. « using **your own** effects » est le propriétaire
-  `your` (lexique 1.12, une forme de `selector:your`) ; un groupe d'effet qui porte plus que son propriétaire
-  (« effects of Characters without … ») laisse ce surplus dans `_unparsed` ; **une catégorie imprimée sans déterminant
+  `your` (lexique 1.12, une forme de `selector:your`) ; un groupe d'effet qui porte plus que son propriétaire laisse ce
+  surplus dans `_unparsed` ; **les cartes imprimées après un groupe d'effet nu**, derrière le marqueur « of » du repli
+  `effect_possessor` (« by **effects of Characters without the ＜Special＞ attribute** », `OP11-005` ; « by effects of
+  your opponent's Characters with 5000 base power or less », `OP14-003` ; lexique 1.20, E4/5.1.14) sont `Cause.of`, le
+  propriétaire de l'effet `null` ; **une catégorie imprimée sans déterminant
   devant le nom de l'effet** (« using **Character** effects », E4/5.1.13) est `card_effect`, la catégorie en `Cause.of`,
   `owner` à `null`, comme la carte de « using a Character's effect » — seulement une catégorie nue (ni quantité, ni
   propriétaire, ni filtre) suivie d'un groupe d'effet nu ;

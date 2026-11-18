@@ -137,10 +137,13 @@ final class DeckCardsReadingsTest extends TestCase
 
     public function testAStateAfterSetValueIsNeverRead(): void
     {
-        // « Set … and up to 1 of your DON!! cards as active »: `set_active` cut by a coordination, not a value fixed.
-        $set = self::artifact('OP18-031')['text'][1]['instructions'][1];
-        self::assertSame(['set_value', null, false], [$set['verb'], $set['state'], $set['resolved']]);
-        self::assertSame('as active', $set['_unparsed'][0]['text']);
+        // « Set … and up to 1 of your DON!! cards as active »: `set_active` whose closing part follows the second
+        // object (E4/5.1.14), never a value fixed — until then the state was left unread on a `set_value`.
+        $instructions = self::artifact('OP18-031')['text'][1]['instructions'];
+        self::assertSame([['set_active', null, true], ['set_active', null, true]], array_map(
+            static fn (array $set): array => [$set['verb'], $set['state'], $set['resolved']],
+            $instructions,
+        ));
     }
 
     public function testARevealWithNoLookBeforeItKeepsItsOwnZone(): void
