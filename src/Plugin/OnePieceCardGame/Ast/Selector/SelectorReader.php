@@ -56,7 +56,7 @@ final class SelectorReader
             $draft->resolved = false;
         }
         $draft->headless = $draft->categories === [] && $draft->skipped === [] && $draft->candidates === []
-            && $draft->filters !== [] && (end($draft->filters)['filter'] ?? null) === 'name';
+            && $draft->filters !== [] && self::namedHead($draft->filters);
         if ($draft->categories === [] && !$draft->headless) {
             return $this->withoutCategory($draft, $id, $section);
         }
@@ -78,6 +78,23 @@ final class SelectorReader
         }
 
         return $this->result($draft, $id, $section);
+    }
+
+    /**
+     * Whether a group with no category is a card NAME (`a [Sarfunkel]`): its last filter is the name, or the name is
+     * followed only by the exclusion of the card itself (`a [Kung Fu Jugon] other than this Character`, E4/5.1.7) —
+     * an `other_than` with no value, which takes nothing from the name.
+     *
+     * @param list<array<string, mixed>> $filters
+     */
+    private static function namedHead(array $filters): bool
+    {
+        while ($filters !== [] && (end($filters)['filter'] ?? null) === 'other_than'
+            && end($filters)['value'] === null && end($filters)['resolved'] === true) {
+            array_pop($filters);
+        }
+
+        return $filters !== [] && (end($filters)['filter'] ?? null) === 'name';
     }
 
     /** The quantity: its value is the number printed, or the `value` of a word printed in place of one (`one`, `no`). */

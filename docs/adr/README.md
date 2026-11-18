@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**248 ADR.**
+**249 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -239,6 +239,7 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0230](0230-les-don-du-terrain-one-piece-comprennent-les-don-donnees.md) | 2026-11-21 | acceptée | « Les DON!! de votre terrain » One Piece comprennent les DON!! données |
 | [0231](0231-le-lexique-du-compilateur-one-piece-1-12-your-own-so-that-et-card-s.md) | 2026-11-18 | acceptée | Le lexique du compilateur One Piece 1.12 : « your own », « so that » et « card(s) » ; cinq familles du registre |
 | [0232](0232-le-lexique-du-compilateur-one-piece-1-13-less-than-et-attacked.md) | 2026-11-18 | acceptée | Le lexique du compilateur One Piece 1.13 : « less … than » et « attacked » ; quatre familles du registre |
+| [0233](0233-le-registre-du-compilateur-one-piece-1-5-will-not-become-active-et-cinq-familles.md) | 2026-11-18 | acceptée | Le registre du compilateur One Piece 1.5 : « will not become active » se lit, cinq familles entrent |
 | [0250](0250-e5-one-piece-s-ouvre-en-draft-un-moteur-en-memoire-sur-les-quatre-decks-en-place.md) | 2026-11-17 | acceptée | E5 de One Piece s'ouvre en Draft : un moteur en mémoire, sur les quatre decks en place |
 | [0251](0251-l-effet-automatique-one-piece-a-cout-don-x-est-facultatif-son-cout-ne-l-est-pas.md) | 2026-11-17 | acceptée | Un effet automatique de One Piece à coût `DON!! −X` est facultatif ; son coût ne l'est pas |
 | [0252](0252-une-carte-one-piece-jouee-par-un-effet-ne-paie-pas-son-cout.md) | 2026-11-17 | acceptée | Une carte One Piece jouée par un effet ne paie pas son coût |

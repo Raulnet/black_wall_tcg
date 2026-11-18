@@ -1,5 +1,5 @@
 {
-  "version": "1.4",
+  "version": "1.5",
   "states": [
     {"id": "no_text", "definition": "L'artefact ne porte aucun effet et aucun reste : rien à compiler."},
     {"id": "treated", "definition": "Tous ses effets sont résolus et aucun reste : traitée, pas vérifiée — la colonne `golden` dit si quelqu'un l'a relue."},
@@ -169,7 +169,7 @@
       "id": "refresh_active",
       "definition": "Une carte qui ne redevient pas active à la phase de Remise en jeu (« will not become active in your opponent's next Refresh Phase »).",
       "example": {"card": "EB05-018", "text": "will not become active in your opponent's next Refresh Phase"},
-      "unblockedBy": {"kind": "decision", "ref": null, "note": "Deux prédicats (`will not` puis `become`) et la négation d'une instruction : `Instruction` n'a pas de `negated` ; à décider."}
+      "unblockedBy": {"kind": "task", "ref": "one-piece E4/5.1.7", "note": "Lue par la E4/5.1.7 (schéma 1.8) : le prédicat `will_not` (« Ce que la règle ferait … ne se produit pas »), l'état d'arrivée `state: active` et la phase nommée `Instruction.phase` (6.2.4) — aucune négation d'instruction. Ce qui reste : une interdiction différée (« at the end of this turn, … will not become active … », OP15-025)."}
     },
     {
       "id": "multicolored",
@@ -236,6 +236,36 @@
       "definition": "Une alternative À L'INTÉRIEUR d'un groupe, chaque branche avec sa catégorie et son filtre, la quantité imprimée une fois (« K.O. up to 1 of your opponent's Characters with a cost of 0 or your opponent's Stages with a cost of 3 or less ») : une seule carte, de l'une ou l'autre description.",
       "example": {"card": "OP03-096", "text": "or your opponent's Stages with a cost of 3 or less"},
       "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "Un `FilterAny` choisit entre deux FILTRES d'une même catégorie (`TwoDescriptions`, E4/5.1.4) ; une branche qui porte sa propre catégorie n'a pas de champ. L'autre voie, sans montée : deux options d'une alternative (`choices`, ⚖️ E4-16), la quantité recopiée dans la seconde — que `Alternative` refuse aujourd'hui, une alternative dans un groupe n'étant pas une alternative entre deux."}
+    },
+    {
+      "id": "combined_total",
+      "definition": "Un TOTAL sur deux groupes que le texte réunit : deux zones (« a total of 4 or less cards in your Life area and hand ») ou deux propriétaires (« the total of your and your opponent's Life cards ») — un seul nombre, compté sur les deux.",
+      "example": {"card": "OP04-112", "text": "the total of your and your opponent's Life cards"},
+      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "`Count.counted` est UN sélecteur, d'une zone (`ZoneRef.zone`) et d'un propriétaire : un compte sur deux zones ou sur les cartes des deux joueurs demande une liste de sélecteurs additionnés (`Count.plus`), ce que la famille `coordinated_subject` attend aussi."}
+    },
+    {
+      "id": "instead_of_instruction",
+      "definition": "Une instruction qui en REMPLACE une autre du même effet, sous une condition (« If you have a Character with a cost of 8 or more, you may add up to 1 card … to the top of your Life cards instead of drawing 1 card ») : un effet de remplacement sur une partie de l'effet (8.1.3.4, 8.1.3.4.4).",
+      "example": {"card": "OP04-094", "text": "instead of a Character with a cost of 4 or less"},
+      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "`Effect.replaces` porte un ÉVÉNEMENT (« would be K.O.'d »), jamais une instruction du même effet : le remplacement d'une partie d'un effet demande que l'instruction nomme celle qu'elle remplace (`Instruction.insteadOf`)."}
+    },
+    {
+      "id": "battle_partner",
+      "definition": "Le combat d'une carte et la carte qu'elle a combattue (« At the end of a battle in which this Character battles your opponent's Character …, place the opponent's Character you battled with … ») : 7.1.5.2, la fin du combat, et l'adversaire de ce combat repris plus loin.",
+      "example": {"card": "OP04-047", "text": "Character you battled with"},
+      "unblockedBy": {"kind": "decision", "ref": null, "note": "La fenêtre `at_end_of_battle` porte un événement (`Window.event`) : « in which this Character battles … » s'y lirait ; mais « the opponent's Character you battled with » reprend l'OBJET de cet événement, et une anaphore ne reprend aujourd'hui qu'un sélecteur d'instruction — l'ouvrir à l'objet d'un événement de fenêtre est à décider."}
+    },
+    {
+      "id": "copied_value",
+      "definition": "Une valeur fixée COPIÉE sur une autre carte (« This Character's base power becomes the same as the power of your opponent's attacking Leader or Character ») : la puissance de base vaut celle qu'une autre carte a (4.9.2).",
+      "example": {"card": "OP04-069", "text": "base power becomes the same as the power of your opponent's attacking Leader or Character"},
+      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "`SetValue.value` est un entier (1.7) : la valeur lue sur une autre carte demande un `CardValue` (la caractéristique de la carte que `of` désigne), comme celle d'un filtre."}
+    },
+    {
+      "id": "none_of_prohibition",
+      "definition": "« None of your X can … » : une interdiction posée sur chacune des cartes d'un groupe, imprimée comme une permission sous la quantité « aucune » (« None of your Characters can be K.O.'d by effects until the start of your next turn »).",
+      "example": {"card": "OP04-083", "text": "None of your Characters can be K.O.'d by effects"},
+      "unblockedBy": {"kind": "decision", "ref": null, "note": "Deux représentations sans montée : « none of » au lexique comme la quantité `no` (`exactly_n` 0) sous `can` — lecture littérale, qu'un lecteur pressé prendrait pour une permission —, ou le groupe entier (`all`) sous `cannot` — la lecture de la règle, réécrite ; à décider."}
     }
   ]
 }

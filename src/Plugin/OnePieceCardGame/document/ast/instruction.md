@@ -163,6 +163,10 @@ défaut du recensement, qui coupait le sujet trop tôt. Puis :
   power of** all of your Characters … ») ou après un sujet possessif (« your Leader's **base power** », « all of your
   [X] cards' base power »), puis le prédicat `becomes` et le nombre imprimé juste après lui : `Instruction.value`
   (`characteristic`, `value`, signé comme imprimé) ; sans `becomes` et un nombre, rien n'est lu ainsi ;
+- **un état d'arrivée après une interdiction** (« … **will not become active** in your opponent's next Refresh Phase »,
+  6.2.4) : après `will not` ou `cannot`, `becomes` suivi d'un état de carte n'est pas un second prédicat — l'auxiliaire
+  reste le prédicat, l'état est `Instruction.state` (là où la carte arriverait), la phase nommée `Instruction.phase` ;
+  sans état juste après, rien n'est lu ainsi, et `would become` reste un événement remplacé ;
 - **le marqueur du repli `predicate_negation`** devant le prédicat (« do not become ») : une `Instruction` ne porte pas
   `negated`, si bien que le marqueur reste dans `_unparsed` et le nœud non résolu — jamais lu comme le positif ;
 - **les compléments** sont ceux de l'impératif.
@@ -551,7 +555,7 @@ permet déjà la forme de plusieurs de ces familles, que les tasks E4/2.3.2 et E
 - **un sujet coordonné** (« you and your opponent have a total of … ») : deux sujets ne composent pas une feuille ;
 - **une fenêtre différée sur un événement** (« **The next time you** play … » — lu comme un acteur non résolu,
   `OP02-025`, `OP12-061`), avec la fenêtre imprimée dans une clause ([`schema.md`](schema.md#dehors)) ;
-- **deux prédicats** (« cannot become active ») : l'auxiliaire est lu, le second reste ;
+- **deux prédicats** autres qu'un état d'arrivée : l'auxiliaire est lu, le second reste ;
 - **la négation d'une instruction** (« do not become active ») : `Instruction` n'a pas de `negated` ;
 - **une condition de validité imprimée sans crochets** dans le corps d'une option (« during your opponent's turn »,
   OP15-092) : `choices` porte des `Instruction`, sans `restrictions`, et `opponents_turn` n'est pas une `DurationId`.

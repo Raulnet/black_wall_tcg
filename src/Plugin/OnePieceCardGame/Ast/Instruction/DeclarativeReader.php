@@ -25,7 +25,9 @@ use App\Plugin\OnePieceCardGame\Ast\Selector\SelectorReading;
  *   staying the target); a verb with no `be` is ACTIVE (`cannot activate …`): the subject is then the one who acts,
  *   the ACTOR (`Instruction.actor`, E4/2.4.1), and the object becomes the target; one word no dictionary reads
  *   between the auxiliary and the verb is kept in `_unparsed`, the verb read — `also` (`can also attack`) is the
- *   flag `Instruction.also` (E4/2.4.2);
+ *   flag `Instruction.also` (E4/2.4.2); after `will not` or `cannot`, `becomes` and a card state are the ARRIVAL
+ *   state (`will not become active in your next Refresh Phase`, E4/5.1.7): `Instruction.state`, the auxiliary staying
+ *   the predicate;
  * - the `predicate_negation` fold's marker before the predicate (`do not become`): an `Instruction` carries no
  *   `negated`, so the marker is kept in `_unparsed` and the node is unresolved (E4/1.4.2) — never read as the
  *   positive; a form of `did` followed by another predicate is an auxiliary: the second predicate is read;
@@ -38,6 +40,8 @@ use App\Plugin\OnePieceCardGame\Ast\Selector\SelectorReading;
 final readonly class DeclarativeReader
 {
     private const AUXILIARIES = ['would', 'cannot', 'can', 'will_not'];
+    /** The auxiliaries whose second predicate `becomes` may name an arrival state (`will not become active`). */
+    private const PROHIBITIONS = ['cannot', 'will_not'];
     private const BE = 'is';
     private const WOULD = 'would';
     private const BECOMES = 'becomes';
@@ -331,6 +335,10 @@ final readonly class DeclarativeReader
             // The event a replacement replaces is itself a predicate (`would take damage`, 8.1.3.4, 4.6, schema 1.7):
             // `would` stays the instruction's predicate, the replaced one is `replacedPredicate`.
             [$draft->last, $draft->replacedPredicate] = $second;
+        } elseif ($second !== null && $this->arrival($stream, $draft, $second)) {
+            // `will not become active` (6.2.4): the second predicate names the ARRIVAL state, which the state
+            // complement reads — the auxiliary stays the predicate, the state is `Instruction.state`.
+            $draft->last = $second[0];
         } elseif (\in_array($draft->predicate, self::AUXILIARIES, true)) {
             $passive = $second !== null && $second[1] === self::BE;
             $draft->last = $passive ? $second[0] : $draft->last;
@@ -364,6 +372,20 @@ final readonly class DeclarativeReader
             $link,
             $from,
         );
+    }
+
+    /**
+     * Whether the second predicate after a prohibition (`will not`, `cannot`) is `becomes` followed right away by a
+     * card state (`will not become active`, E4/5.1.7): the state is where the card would ARRIVE, and nothing else is
+     * printed between them. `would become` is a replaced event, never this.
+     *
+     * @param array{int, string} $second
+     */
+    private function arrival(TokenSpan $stream, ImperativeDraft $draft, array $second): bool
+    {
+        return $second[1] === self::BECOMES
+            && \in_array($draft->predicate, self::PROHIBITIONS, true)
+            && $this->vocabulary->match('state', $stream, $stream->skipSpace($second[0])) !== null;
     }
 
     /**
@@ -409,7 +431,7 @@ final readonly class DeclarativeReader
      * The verb one word after an auxiliary (`can also attack`, E4/2.4.1): `also` is the flag `Instruction.also`
      * (`values:also`, E4/2.4.2) — the permission adds to the rule, replacing nothing —; any other word between them,
      * which no dictionary reads, is kept in `_unparsed` — the node stays unresolved —, and the verb and its object are
-     * read. One WORD only, never a predicate: `will not become active` is two predicates.
+     * read. One WORD only, never a predicate: `will not become active` is read by {@see self::arrival()}.
      *
      * @return array{list<string>, int, ?ParsedSelector, ?string, bool, bool}|null
      */
