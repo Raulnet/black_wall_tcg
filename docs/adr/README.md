@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**267 ADR.**
+**268 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -273,3 +273,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0265](0265-battles-and-ko-s-one-piece-est-un-seul-evenement-le-ko-par-ce-combat.md) | 2026-11-21 | acceptée | « Battles and K.O.'s » One Piece est un seul événement : le K.O. par ce combat |
 | [0266](0266-infliger-ou-subir-un-degat-one-piece-sans-precision-couvre-tout-degat.md) | 2026-11-21 | acceptée | « Infliger » ou « subir un dégât » One Piece, sans précision, couvre tout dégât |
 | [0267](0267-l-effet-de-nami-remplace-la-regle-de-defaite-par-deck-vide-one-piece.md) | 2026-11-21 | acceptée | L'effet de Nami remplace la règle de défaite par deck vide One Piece |
+| [0268](0268-une-precision-imprimee-une-fois-one-piece-vaut-pour-tous-les-groupes-qu-elle-accompagne.md) | 2026-11-21 | acceptée | Une précision imprimée une fois One Piece vaut pour tous les groupes qu'elle accompagne |
