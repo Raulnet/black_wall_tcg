@@ -87,7 +87,13 @@ Dans un effet, dans cet ordre :
    une liste. `You may` qui l'ouvre le rend optionnel (8.3.1.4) ; un symbole cerclé (8.3.1.5) ou `DON!! −X` (8.3.1.6)
    y sont des actions comme les autres ; une note entre le coût et ses deux points en est sortie (`➃ (You may rest …):`,
    `OP01-003`).
-4. **Les clauses**, jusqu'à la fin de l'effet.
+4. **Une fenêtre sans crochets APRÈS le coût** (`EffectReader::windowAfterCost()`) : « [Your Turn] [Once Per Turn] You
+   may trash 2 cards from your hand: **When your opponent's Character is K.O.'d,** set this Leader as active. »
+   (`OP03-076`, `OP09-052`, `OP09-080`) — le coût d'un effet automatique se paie quand sa fenêtre s'ouvre (8.1.3.1,
+   8.3.1), et la carte l'imprime d'abord : c'est la même fenêtre sans crochets que celle de l'ouverture. Seulement quand
+   rien n'a ouvert le corps avant le coût et que l'effet n'imprime aucune fenêtre entre crochets : après `[Activate:
+   Main] … DON!! −1:`, « The next time you play … » est une instruction différée, pas la fenêtre de l'effet.
+5. **Les clauses**, jusqu'à la fin de l'effet.
 
 <a id="deux-points"></a>
 

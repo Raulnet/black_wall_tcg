@@ -86,6 +86,11 @@ final readonly class ClauseReading
             // A verb that read a NAME (`treat_name_as`) has no elided object: what follows `and` is another name.
             $before = $reads[$rank - 1]->node ?? null;
             $read = $this->one($at, $this->context->id($rank), $link, $rank === 0 && $optional, $before);
+            $pair = $this->coordinated($read, $at, $rank, $link);
+            if ($pair !== null) {
+                [$reads[], $read] = $pair;
+                ++$rank;
+            }
             if ($read === null) {
                 $reads = $this->left($reads, $at, ...$opening);
                 break;
@@ -118,6 +123,29 @@ final readonly class ClauseReading
         }
 
         return [$reads, $trailing, $series];
+    }
+
+    /**
+     * Two different groups coordinated by `and`, subjects of one predicate (E4/5.1.6), when the reading at `$at` did
+     * not read the clause whole: the two instructions, ranked `$rank` and `$rank + 1`
+     * ({@see DeclarativeReader::coordinated()}); `null` otherwise.
+     *
+     * @return array{ReadImperative, ReadImperative}|null
+     */
+    private function coordinated(?ReadImperative $read, int $at, int $rank, ?string $link): ?array
+    {
+        if ($read !== null && $read->read && !isset($read->node['_unparsed'])) {
+            return null;
+        }
+
+        return $this->declaratives->coordinated(
+            $this->span,
+            $at,
+            $this->context->id($rank),
+            $this->context->id($rank + 1),
+            $this->context->section,
+            $link,
+        );
     }
 
     /**

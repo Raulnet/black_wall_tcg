@@ -109,7 +109,9 @@ final class OnePieceAstAssemblerTest extends TestCase
         yield 'null — a window and « instead »' => ['EB02-030', 'text', 't0', null];
         yield 'null — « when » in a clause of an effect with no window' => ['OP01-004', 'text', 't0', null];
         yield 'automatic — a window declared in a clause of its own (E4/5.1.2)' => ['OP09-001', 'text', 't0', 'automatic'];
-        yield 'null — a cost with no window' => ['OP03-076', 'text', 't0', null];
+        // E4/5.1.6: the window printed after the cost is the effect's text window — no effect of the corpus is left
+        // with a cost and no window.
+        yield 'automatic — a window printed after the cost (E4/5.1.6)' => ['OP03-076', 'text', 't0', 'automatic'];
     }
 
     #[DataProvider('categories')]
@@ -247,14 +249,16 @@ final class OnePieceAstAssemblerTest extends TestCase
         );
     }
 
-    /** An anaphora no earlier selector takes up is rendered as a selector not read: the schema accepts it. */
+    /**
+     * An anaphora no earlier selector takes up is rendered as a selector not read: the schema accepts it. (`OP09-080`
+     * left the list with E4/5.1.6: its window, printed after the cost, is read, and « rest it » takes up the DON!!
+     * card added — no instruction of the corpus keeps an open « it » after a first instruction any more.)
+     */
     public function testAnAnaphoraWithoutReferentIsASelectorNotRead(): void
     {
-        foreach (['OP05-080' => ['t0', 'cost'], 'OP09-080' => ['t0', 'instructions']] as $number => [$id, $field]) {
+        foreach (['OP05-080' => 't0'] as $number => $id) {
             $artifact = self::assembleNumber($number);
-            $effect = self::effect($artifact, 'text', $id);
-            $selector = $field === 'cost' ? $effect['cost']['actions'][1]['instruction']['target']
-                : $effect['instructions'][1]['target'];
+            $selector = self::effect($artifact, 'text', $id)['cost']['actions'][1]['instruction']['target'];
 
             self::assertFalse($selector['resolved'], $number);
             self::assertNull($selector['refersTo'], $number);

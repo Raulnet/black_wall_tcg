@@ -26,6 +26,9 @@ use App\Plugin\OnePieceCardGame\Ast\Selector\SelectorReading;
  *   A form of `values:card_name` right after the group (« for each of your Characters **with a different card
  *   name** ») is `Count.distinct` (schema 1.7, 2.1): the count is of the different card names, not of the cards.
  *
+ * A past participle printed after the counted noun (« for every card **trashed** », E4/5.1.6) is the anaphora by
+ * participle of a counted group (`ParticipleAnaphora`): the cards the earlier instruction of that verb moved.
+ *
  * What it does not read stays the caller's: a count printed before its instruction (« For every DON!! card rested
  * this way, … »), a count on a quantity (« draw a card for each of … », « draw cards equal to the number of … »).
  * No word of a language is written here.
@@ -99,6 +102,16 @@ final readonly class ValueReader
         $end = $at + $parsed->consumed;
         $distinct = $this->vocabulary->match(self::DISTINCT, $stream, $stream->skipSpace($end));
         $end = $distinct === null ? $end : $distinct[0];
+        $participle = $distinct === null && !$this->closes($stream, $stream->skipSpace($end))
+            ? $this->participle($stream, $stream->skipSpace($end)) : null;
+        if ($participle !== null) {
+            // « for every card trashed »: the cards the earlier instruction of that verb moved (ParticipleAnaphora).
+            $node[ParsedSelector::PARTICIPLE] = ['verb' => $participle[1], 'source' => $stream->source(
+                $stream->skipSpace($end),
+                $participle[0],
+            ), 'plural' => false];
+            $end = $participle[0];
+        }
         if (!$this->closes($stream, $stream->skipSpace($end))) {
             return false;
         }
@@ -117,6 +130,25 @@ final readonly class ValueReader
         $draft->last = $end;
 
         return true;
+    }
+
+    /**
+     * A past participle at `$at` printed AFTER the counted noun (« for every card **trashed** », E4/5.1.6): the index
+     * after it and its verb, when a single verb's participle form without a gap is printed there; `null` otherwise.
+     *
+     * @return array{int, string}|null
+     */
+    private function participle(TokenSpan $stream, int $at): ?array
+    {
+        $found = null;
+        foreach ($this->vocabulary->verbs as $form) {
+            $end = $form->isParticiple() && !$form->hasGap() ? $stream->match($form->pattern, $at) : null;
+            if ($end !== null && ($found === null || $end > $found[0])) {
+                $found = [$end, $form->entry->id];
+            }
+        }
+
+        return $found;
     }
 
     /**

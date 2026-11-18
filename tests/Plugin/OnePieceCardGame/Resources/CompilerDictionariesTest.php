@@ -55,13 +55,14 @@ final class CompilerDictionariesTest extends TestCase
      * The version each file carries: E4/1.3.1 (ADR 0210) took four to 1.1, E4/1.4.1 (ADR 0211) `selector` to 1.2,
      * E4/1.2.1 (ADR 0216) `instructions` and `connectors` to 1.1, `selector` to 1.3, and wrote `causes` 1.0; E4/1.4.3
      * (ADR 0217) `instructions` to 1.2 and wrote `values` 1.0; E4/2.4.3 (ADR 0222) `connectors` to 1.2 and wrote
-     * `circumstances` 1.0; E4/5.1.3 (ADR 0226) `selector` to 1.4 and `values` to 1.2.
+     * `circumstances` 1.0; E4/5.1.3 (ADR 0226) `selector` to 1.4 and `values` to 1.2; E4/5.1.6 (ADR 0232) `values`
+     * to 1.4.
      */
     private const VERSIONS = [
         'effect-categories.json' => '1.0', 'windows.json' => '1.1', 'instructions.json' => '1.3',
         'predicates.json' => '1.0', 'selector.json' => '1.5', 'zones.json' => '1.1', 'card-states.json' => '1.0',
         'durations.json' => '1.1', 'modifiers.json' => '1.0', 'don-symbols.json' => '1.0', 'phases.json' => '1.0',
-        'connectors.json' => '1.3', 'causes.json' => '1.0', 'values.json' => '1.3', 'circumstances.json' => '1.0',
+        'connectors.json' => '1.3', 'causes.json' => '1.0', 'values.json' => '1.4', 'circumstances.json' => '1.0',
     ];
 
     /** The links of `CardAst.schema.json` (`Link`), each a connector — the schema keeps its own vocabulary. */
@@ -140,8 +141,9 @@ final class CompilerDictionariesTest extends TestCase
         // (`leave`, `values.json`'s `also`), and the two of E4/2.4.3 (`connectors.json`'s `unless`,
         // `circumstances.json`'s `turn_played`), and the three of E4/5.1.3 (`selector.json`'s `multicolored` and
         // `counter_symbol`, `values.json`'s `card_name`), and the four of E4/5.1.5 (`selector.json`'s `chosen`,
-        // `values.json`'s `fewer_by` and `same_number`, `connectors.json`'s `until`).
-        self::assertCount(24 + 120 + 5 + 5 + 5 + 4 + 4 + 2 + 2 + 3 + 4, $ids);
+        // `values.json`'s `fewer_by` and `same_number`, `connectors.json`'s `until`), and the one of E4/5.1.6
+        // (`values.json`'s `fewer_than`).
+        self::assertCount(24 + 120 + 5 + 5 + 5 + 4 + 4 + 2 + 2 + 3 + 4 + 1, $ids);
     }
 
     public function test_every_rule_cited_exists_in_the_rulebook(): void
@@ -168,8 +170,8 @@ final class CompilerDictionariesTest extends TestCase
         // `stage_card`, printed for a Stage on the field (OP10-057) — `past_event` names none. E4/1.4.3 added 7.1
         // (`attack`) and 1.3.6 (`for_every`); `count` and `additional` name none. E4/2.4.3 added 3.7.4
         // (`turn_played`); `unless` names none. E4/5.1.3 added 2.3.6 (`multicolored`), 2.10 (`counter_symbol`) and 2.1
-        // (`card_name`).
-        self::assertSame(89, $cited);
+        // (`card_name`). E4/5.1.6 added 1.3.6 (`fewer_than`).
+        self::assertSame(90, $cited);
     }
 
     public function test_a_reference_names_a_keyword_of_the_role_its_dictionary_holds(): void

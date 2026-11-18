@@ -172,7 +172,9 @@ la cible est un joueur, le participe n'est pas résolu. Le parseur d'instruction
 **L'anaphore par participe** (« the revealed card », « The selected Character », E4/2.3.2) : le parseur de
 sélecteurs lit le groupe (`definite`, sa catégorie) et lui laisse le verbe du participe ; `ParticipleAnaphora` lui donne
 pour référent la cible (puis le bénéficiaire) de la **dernière instruction imprimée avant lui dont le verbe est
-celui du participe** — celle d'un coût comprise, payé d'abord (8.3.1) —, suivie jusqu'à son propre référent. Sans
+celui du participe** — celle d'un coût comprise, payé d'abord (8.3.1) —, suivie jusqu'à son propre référent. Le
+participe imprimé **après** le nom d'un groupe compté (« for every card trashed », E4/5.1.6) est lu de même : le
+parseur d'instructions laisse le verbe sur le groupe ([`instruction.md`](instruction.md#valeurs)). Sans
 telle instruction (« Then, the selected Character … » après un « gains », EB02-021), ou pour un participe au pluriel que
 plusieurs cibles de ce verbe précèdent (« The selected cards », OP07-059), le groupe n'est **pas** résolu : le
 participe va dans `_unparsed`, et chaque nœud qui le tient est non résolu. Un « it » qui reprenait le groupe reprend

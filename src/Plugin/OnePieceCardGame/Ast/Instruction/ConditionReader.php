@@ -79,8 +79,10 @@ final readonly class ConditionReader
             $anaphora += $leaf[2];
             $at = $stream->skipSpace($leaf[1]);
             $joined = $this->vocabulary->match('and', $stream, $at) ?? $this->vocabulary->match('or', $stream, $at);
+            $next = $joined === null ? 0 : $stream->skipSpace($joined[0]);
             $leaf = $joined === null || ($operator !== null && $operator !== $joined[1]) ? null
-                : $this->leaf($stream, $stream->skipSpace($joined[0]), "{$id}.c" . \count($leaves), $section, false);
+                : $this->leaf($stream, $next, "{$id}.c" . \count($leaves), $section, false)
+                ?? $this->elided($stream, $next, $leaves[\count($leaves) - 1], "{$id}.c" . \count($leaves), $section);
             $leaf = $leaf !== null && ($leaf[0]['predicate'] ?? $leaf[0]['verb']) !== null ? $leaf : null;
             $operator = $leaf === null ? $operator : $joined[1] ?? null;
         }
@@ -136,8 +138,8 @@ final readonly class ConditionReader
 
     /**
      * A leaf at `$at`: the node, the index after it, its anaphoras; `null` when no subject opens there. Only the
-     * FIRST leaf may be inverted: after `and`, a predicate with no subject before it has the first leaf's subject
-     * elided (`has the {Dressrosa} type and is active`), which the schema 1.1 does not represent.
+     * FIRST leaf may be inverted: after `and`, a predicate with no subject before it has the previous leaf's subject
+     * elided (`has the {Dressrosa} type and is active`), read by {@see self::elided()}.
      *
      * @return array{array<string, mixed>, int, array<string, AnaphoraKind>}|null
      */
@@ -156,8 +158,55 @@ final readonly class ConditionReader
             return $first ? $this->inverted($stream, $at, $id, $section) : null;
         }
         $anaphora = $subject->anaphora === null ? [] : [(string) $subject->node['id'] => $subject->anaphora];
-        $last = $at + $subject->consumed;
-        $resolved = $subject->isFullyResolved();
+
+        return $this->predicated($stream, $at, $at + $subject->consumed, [(array) $subject->node,
+            $subject->isFullyResolved(), $subject->possessive], $anaphora, $id, $section);
+    }
+
+    /**
+     * A leaf whose subject is ELIDED after `and` / `or` (E4/5.1.6): « When this Leader attacks **or is attacked** »,
+     * « has the {X} type **and is active** » — the predicate follows the connector directly, and its subject is the
+     * previous leaf's, recopied under this leaf's id (its source the words that name it). `null` when no predicate
+     * follows, or the previous leaf has no subject — and when the predicate could also open an INVERTED leaf, its
+     * subject printed after it (« and **there are** no other [Oars] cards », « or **is** [Portgas.D.Ace] »): which of
+     * the two the text says is not decided here, and the leaf is left unread.
+     *
+     * @param array<string, mixed> $previous
+     *
+     * @return array{array<string, mixed>, int, array<string, AnaphoraKind>}|null
+     */
+    private function elided(TokenSpan $stream, int $at, array $previous, string $id, string $section): ?array
+    {
+        $subject = $previous['subject'] ?? null;
+        if (!\is_array($subject) || $this->vocabulary->match('predicate', $stream, $at) === null
+            || $this->inverted($stream, $at, $id, $section) !== null) {
+            return null;
+        }
+        $subject['id'] = "{$id}.subject";
+
+        return $this->predicated($stream, $at, $at, [ParsedSelector::ordered($subject), $subject['resolved'] === true,
+            false], [], $id, $section);
+    }
+
+    /**
+     * The leaf from its predicate on, its subject read: `$subject` is the node, whether it is fully resolved, and
+     * whether it is possessive.
+     *
+     * @param array{array<string, mixed>, bool, bool} $subject
+     * @param array<string, AnaphoraKind>             $anaphora
+     *
+     * @return array{array<string, mixed>, int, array<string, AnaphoraKind>}
+     */
+    private function predicated(
+        TokenSpan $stream,
+        int $at,
+        int $last,
+        array $subject,
+        array $anaphora,
+        string $id,
+        string $section,
+    ): array {
+        [$named, $resolved, $possessive] = $subject;
         $left = [];
         $predicate = $this->vocabulary->match('predicate', $stream, $stream->skipSpace($last));
         $negated = $predicate !== null
@@ -169,7 +218,7 @@ final readonly class ConditionReader
             $predicate = $second;
         }
         $object = null;
-        if ($predicate === null && $subject->possessive) {
+        if ($predicate === null && $possessive) {
             [$object, $end, $read] = $this->object($stream, $stream->skipSpace($last), $last, $id, $section);
             if ($object !== null && !isset($object['id'])) {
                 [$last, $resolved, $predicate] = [$end, $resolved && $read, [$end, self::INCLUDES]];
@@ -193,7 +242,7 @@ final readonly class ConditionReader
             [$resolved, $anaphora] = [$resolved && $read, $anaphora + $found];
         }
         $node = ['id' => $id, 'source' => $stream->source($at, $last), 'resolved' => $resolved
-            && ($predicate !== null || $verb !== null) && $left === [], 'subject' => $subject->node,
+            && ($predicate !== null || $verb !== null) && $left === [], 'subject' => $named,
             'predicate' => $predicate[1] ?? null, 'verb' => $verb, 'negated' => $negated, 'object' => $object,
             ...$around];
         if ($left !== []) {

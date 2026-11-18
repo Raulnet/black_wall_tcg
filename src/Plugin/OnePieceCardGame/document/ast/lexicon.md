@@ -159,7 +159,9 @@ interdit ou permet de faire (« your opponent cannot attack any card other than 
 opponent's active Characters », OP01-021) — la carte qui attaque en est l'acteur, ce qu'elle attaque la cible ;
 l'événement est ce qu'une fenêtre ou une condition attend (« When this Leader attacks », OP03-001). La forme `attack`
 de l'événement cite les cartes où « attack » est le nom de l'attaque (OP03-040, OP03-041, OP03-047), plus des rappels
-de [Rush] et de [Blocker] qu'elle citait avant que le verbe existe.
+de [Rush] et de [Blocker] qu'elle citait avant que le verbe existe. **« attacked » est le participe du verbe** (lexique
+1.13, [ADR 0232](../../../../../docs/adr/0232-le-lexique-du-compilateur-one-piece-1-13-less-than-et-attacked.md)) : « When this Leader attacks or **is attacked** » (OP03-001) — avec `is`, le sujet
+subit l'attaque (`ConditionLeaf.verb` `attack`), ce que l'événement `attacks` ne dit pas.
 
 ## Les recouvrements
 

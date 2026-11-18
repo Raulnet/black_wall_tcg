@@ -1,5 +1,5 @@
 {
-  "version": "1.3",
+  "version": "1.4",
   "states": [
     {"id": "no_text", "definition": "L'artefact ne porte aucun effet et aucun reste : rien à compiler."},
     {"id": "treated", "definition": "Tous ses effets sont résolus et aucun reste : traitée, pas vérifiée — la colonne `golden` dit si quelqu'un l'a relue."},
@@ -211,7 +211,31 @@
       "id": "coordinated_groups",
       "definition": "Deux groupes DIFFÉRENTS coordonnés par « and », sujets d'un même prédicat (« your [Edward.Newgate] and all your Characters with a type including \"Whitebeard Pirates\" gain +2000 power ») : chacun le subit.",
       "example": {"card": "OP02-024", "text": "your [Edward.Newgate] and all your Characters with a type including \"Whitebeard Pirates\" gain +2000 power"},
-      "unblockedBy": {"kind": "task", "ref": null, "note": "Le schéma 1.8 l'écrit en deux instructions liées par `and`, chacune un groupe pour cible ; aucun parseur ne coupe encore un sujet coordonné. « your Leader and all of your Characters », un même propriétaire et les mêmes filtres, est un seul groupe (`leader_or_character`, E4/5.1.1)."}
+      "unblockedBy": {"kind": "task", "ref": "one-piece E4/5.1.6", "note": "Lue par la E4/5.1.6 (schéma 1.8) : deux instructions liées par `and`, le prédicat imprimé une fois lu pour chacun des deux groupes. Ce qui reste : deux CARACTÉRISTIQUES coordonnées (« All of your [Shura] cards' base power and this Character's base power become 6000 », OP15-070), qu'aucun lecteur de valeur fixée ne coupe encore."}
+    },
+    {
+      "id": "damage_event",
+      "definition": "Un événement de dégâts infligés à la Vie de l'adversaire (« When this Character's attack deals damage to your opponent's Life », « When you deal damage to your opponent's Life ») : 4.6.1, et 10.1.2.1 pour les dégâts qu'une attaque inflige à la Vie d'un Leader.",
+      "example": {"card": "OP03-041", "text": "deals damage to your opponent's Life"},
+      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "`deal_damage` a un DESTINATAIRE (`Instruction.recipient`, « deal 1 damage to your opponent », EB03-055), et `ConditionLeaf` n'en a pas — le champ `ConditionLeaf.recipient` que la famille `recipient_event` attend ; et l'attaque, auteur des dégâts (« this Character's attack »), est une cause que le dictionnaire `causes` ne nomme pas."}
+    },
+    {
+      "id": "game_result_replacement",
+      "definition": "Une condition de défaite des règles remplacée (« When your deck is reduced to 0, you win the game instead of losing ») : 1.2.1.1.2 et 9.2.1.2 — le deck vide fait perdre —, remplacés par une victoire, selon les règles.",
+      "example": {"card": "OP03-040", "text": "instead of losing"},
+      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "`Effect.replaces` porte une instruction (`would` et `replacedPredicate`) : « perdre » s'y écrirait (`loses_game`), mais sa CAUSE — le deck réduit à 0, une condition de défaite (1.2.1.1.2) — n'est ni un événement que `ConditionLeaf` porte, ni une cause du dictionnaire `causes`."}
+    },
+    {
+      "id": "lost_attribute_icon",
+      "definition": "Un attribut imprimé comme une ICÔNE, que la face anglaise du corpus a perdue (« cannot be K.O.'d in battle by  attribute cards ») : le texte suivi garde les mots autour, pas l'attribut.",
+      "example": {"card": "OP03-032", "text": "attribute cards"},
+      "unblockedBy": {"kind": "outside", "ref": null, "note": "Le texte que la liste anglaise sert ne porte pas l'icône, et la face française non plus (OP03-008 : « une carte ayant l'attribut . ») : rien que le `CardAst` puisse faire. Ce qui la débloquerait est le CORPUS — la récolte lisant l'icône (son texte alternatif ou son image), une task de `onepiece:cards:fetch`."}
+    },
+    {
+      "id": "alternative_in_group",
+      "definition": "Une alternative À L'INTÉRIEUR d'un groupe, chaque branche avec sa catégorie et son filtre, la quantité imprimée une fois (« K.O. up to 1 of your opponent's Characters with a cost of 0 or your opponent's Stages with a cost of 3 or less ») : une seule carte, de l'une ou l'autre description.",
+      "example": {"card": "OP03-096", "text": "or your opponent's Stages with a cost of 3 or less"},
+      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "Un `FilterAny` choisit entre deux FILTRES d'une même catégorie (`TwoDescriptions`, E4/5.1.4) ; une branche qui porte sa propre catégorie n'a pas de champ. L'autre voie, sans montée : deux options d'une alternative (`choices`, ⚖️ E4-16), la quantité recopiée dans la seconde — que `Alternative` refuse aujourd'hui, une alternative dans un groupe n'étant pas une alternative entre deux."}
     }
   ]
 }

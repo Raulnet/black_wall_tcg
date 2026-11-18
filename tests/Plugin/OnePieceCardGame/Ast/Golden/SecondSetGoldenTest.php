@@ -123,7 +123,8 @@ final class SecondSetGoldenTest extends TestCase
 
     /**
      * « your Leader and all of your Characters » is every Leader or Character card of the player; two groups of
-     * different filters are not one group, and stay unread.
+     * different filters are not one group: each undergoes the predicate printed once, two instructions joined by `and`
+     * (E4/5.1.6, `coordinated_groups`) — and a relative clause after the second (OP13-064) stays unread.
      */
     public function testTheLeaderAndAllOfTheCharactersIsOneGroup(): void
     {
@@ -131,7 +132,11 @@ final class SecondSetGoldenTest extends TestCase
         self::assertSame(['all', 'your', ['leader_or_character']], [$target['quantity']['quantity'], $target['owner'],
             $target['categories']]);
 
-        self::assertFalse(self::artifact('OP02-024')['text'][0]['instructions'][0]['resolved']);
+        [$named, $all] = self::artifact('OP02-024')['text'][0]['instructions'];
+        self::assertSame([null, 'gains', 2000, 'Edward.Newgate'], [$named['link'], $named['predicate'],
+            $named['modifier']['value'], $named['target']['filters'][0]['value']['text']]);
+        self::assertSame(['and', 'gains', 2000, 'all', ['character']], [$all['link'], $all['predicate'],
+            $all['modifier']['value'], $all['target']['quantity']['quantity'], $all['target']['categories']]);
         self::assertFalse(self::artifact('OP13-064')['text'][0]['instructions'][0]['resolved']);
     }
 

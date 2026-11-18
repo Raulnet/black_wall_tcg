@@ -1,5 +1,5 @@
 {
-    "version": "1.12",
+    "version": "1.13",
     "language": "en",
     "source": {
         "corpus": "Cards/cards.normalized.json",
@@ -1377,6 +1377,15 @@
                         "OP01-051",
                         "OP01-085"
                     ]
+                },
+                {
+                    "form": "attacked",
+                    "cards": [
+                        "OP03-001",
+                        "OP17-040"
+                    ],
+                    "fold": "past_participle",
+                    "of": "attack"
                 }
             ]
         },
@@ -1664,15 +1673,6 @@
                         "OP09-001"
                     ],
                     "fold": "third_person",
-                    "of": "attack"
-                },
-                {
-                    "form": "attacked",
-                    "cards": [
-                        "OP03-001",
-                        "OP17-040"
-                    ],
-                    "fold": "past_participle",
                     "of": "attack"
                 }
             ]
@@ -3884,6 +3884,28 @@
                     "form": "as",
                     "cards": [
                         "OP08-074"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "values",
+            "id": "fewer_than",
+            "forms": [
+                {
+                    "form": "less",
+                    "cards": [
+                        "OP03-108",
+                        "OP03-119",
+                        "OP04-106"
+                    ]
+                },
+                {
+                    "form": "than",
+                    "cards": [
+                        "OP03-108",
+                        "OP03-119",
+                        "OP04-106"
                     ]
                 }
             ]

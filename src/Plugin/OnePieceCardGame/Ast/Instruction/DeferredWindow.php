@@ -17,6 +17,12 @@ use App\Plugin\OnePieceCardGame\Ast\Lexing\TokenKind;
  *
  * Read on a clause that prints no condition, onto its FIRST instruction; anything else is left as it is. No word of a
  * language is written here: the window forms are the lexicon's, the comma a token kind.
+ *
+ * **The same window printed at the TAIL of a clause** (one-piece E4/5.1.6): « Then, trash this Character **at the end
+ * of this turn**. » — the window closes the body, after a space. It is the same field, carried by the clause's ONLY
+ * instruction: {@see self::tail()} cuts it, and the parser keeps the cut only when the rest reads as one instruction
+ * with nothing trailing — « add up to 1 DON!! card … and set it as active at the end of this turn » (two instructions)
+ * is read whole, the window left where it is printed, because which of the two waits is not printed.
  */
 final class DeferredWindow
 {
@@ -39,16 +45,45 @@ final class DeferredWindow
     }
 
     /**
-     * The clause with the window on its first instruction, when one was read.
+     * The body before a window that closes it and the window node, or `null` when no window closes the body: the
+     * earliest word, after a space, from which a window form runs to the last token that is not white space.
+     *
+     * @return array{list<Token>, array<string, mixed>}|null
+     */
+    public static function tail(TokenSpan $span, InstructionVocabulary $vocabulary): ?array
+    {
+        $end = $span->trimEnd(0, $span->count());
+        for ($at = 1; $at < $end; ++$at) {
+            if ($span->tokens[$at - 1]->kind !== TokenKind::Space) {
+                continue;
+            }
+            $match = $vocabulary->match('window', $span, $at);
+            if ($match !== null && $match[0] === $end) {
+                $node = ['window' => $match[1], 'event' => null, 'phase' => null, 'source' => $span->source($at, $end)];
+
+                return [$span->slice(0, $span->trimEnd(0, $at)), $node];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The clause with the window on its first instruction, when one was read; a window printed after the instruction
+     * (the tail) extends its source to the window's end, as a window printed before it starts it.
      *
      * @param array<string, mixed>|null $window
      */
-    public static function carried(ParsedClause $parsed, ?array $window): ParsedClause
+    public static function carried(ParsedClause $parsed, ?array $window, ?TokenSpan $section = null): ParsedClause
     {
         if ($window === null || $parsed->instructions === []) {
             return $parsed;
         }
         $nodes = $parsed->instructions;
+        $end = (int) $window['source']['end'];
+        if ($section !== null && $end > (int) $nodes[0]['source']['end']) {
+            $nodes[0]['source'] = $section->between((int) $nodes[0]['source']['start'], $end);
+        }
         $nodes[0] = InstructionNode::ordered([...$nodes[0], 'window' => $window]);
 
         return new ParsedClause($nodes, $parsed->next, $parsed->anaphora, $parsed->references, $parsed->replaces);

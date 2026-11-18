@@ -43,6 +43,7 @@ final class EffectReader
         $index = $this->headers($this->from);
         $index = $this->lead($index);
         [$cost, $index] = $this->cost($index);
+        $index = $cost === null ? $index : $this->windowAfterCost($index);
         [$clauses, $index] = $this->clauses->clauses($index, $this->to, false);
         $this->sink->spaces($index, $this->to, true);
         $parts = $this->sink->parts;
@@ -130,6 +131,26 @@ final class EffectReader
                 return $index;
             }
         }
+    }
+
+    /**
+     * **A text window printed AFTER the cost** (E4/5.1.6): « [Your Turn] [Once Per Turn] You may trash 2 cards from
+     * your hand: **When your opponent's Character is K.O.'d,** set this Leader as active. » — the cost of an automatic
+     * effect is paid when its window opens (8.1.3.1, 8.3.1), and the card prints it first; the window is the same text
+     * window as one opening the body. Only a window, only when nothing opened the body before the cost, and only on an
+     * effect that prints no bracketed activation window: after `[Activate: Main] … DON!! −1:`, « The next time you play
+     * … » is an instruction deferred to an event, not the effect's window.
+     */
+    private function windowAfterCost(int $index): int
+    {
+        $at = $this->sink->spaces($index, $this->to, false);
+        if ($this->textWindow !== null || $this->condition !== null || $this->headersOf(PartKind::Window) !== []
+            || $this->vocabulary->match(V::WINDOW, $this->sink->stream, $at) === null) {
+            return $at;
+        }
+        [$this->textWindow, $next] = $this->clauses->opening(PartKind::TextWindow, $at, $this->to);
+
+        return $next;
     }
 
     /**

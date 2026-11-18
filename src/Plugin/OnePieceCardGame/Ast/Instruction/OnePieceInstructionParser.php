@@ -78,11 +78,7 @@ final class OnePieceInstructionParser
             $replaces = $this->replaced($clause->condition->tokens, "{$context->prefix}.r", $context);
             $condition = null;
         }
-        [$body, $window] = $clause->condition === null && $header === null
-            ? DeferredWindow::read($this->span($clause->body(), $context), $this->vocabulary($context->language))
-            : [$clause->body(), null];
-        $reading = $this->reading($body, $context);
-        [$reads, $trailing] = $reading->instructions($clause->link?->value, $clause->optional, $closing?->value);
+        [$reads, $trailing, $window] = $this->body($clause, $context, $header === null, $closing);
         $opened = $clause->optional && ($reads[0]->node['verb'] ?? null) === null
             && ($reads[0]->node['predicate'] ?? null) === null ? $this->fromOption($clause) : [];
         if ($opened !== []) {
@@ -100,9 +96,38 @@ final class OnePieceInstructionParser
         $parsed = DeferredWindow::carried(
             $this->finish($reads, $trailing, $condition?->tokens, $start, $context),
             $window,
+            $this->span([], $context),
         );
 
         return $this->options($clause, $parsed, $replaces);
+    }
+
+    /**
+     * The body read, with the deferred window it prints: at its head when the clause prints no condition (« at the end
+     * of this turn, return … »), else at its tail when the rest is one instruction with nothing trailing (« trash this
+     * Character at the end of this turn », E4/5.1.6) — {@see DeferredWindow}.
+     *
+     * @return array{list<ReadImperative>, array<int, array{string, TokenSpan}>, array<string, mixed>|null}
+     */
+    private function body(Clause $clause, InstructionContext $context, bool $headless, ?ClauseLink $closing): array
+    {
+        $vocabulary = $this->vocabulary($context->language);
+        [$body, $window] = $clause->condition === null && $headless
+            ? DeferredWindow::read($this->span($clause->body(), $context), $vocabulary)
+            : [$clause->body(), null];
+        $tail = $window === null ? DeferredWindow::tail($this->span($body, $context), $vocabulary) : null;
+        if ($tail !== null) {
+            [$reads, $trailing] = $this->reading($tail[0], $context)
+                ->instructions($clause->link?->value, $clause->optional, $closing?->value);
+            $node = $reads[0]->node ?? [];
+            if (\count($reads) === 1 && $trailing === [] && ($node['verb'] ?? $node['predicate'] ?? null) !== null) {
+                return [$reads, $trailing, $tail[1]];
+            }
+        }
+        [$reads, $trailing] = $this->reading($body, $context)
+            ->instructions($clause->link?->value, $clause->optional, $closing?->value);
+
+        return [$reads, $trailing, $window];
     }
 
     /**

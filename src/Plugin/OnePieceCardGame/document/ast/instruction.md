@@ -170,6 +170,20 @@ défaut du recensement, qui coupait le sujet trop tôt. Puis :
 Un sujet suivi d'un verbe conjugué sans prédicat (« Your opponent **trashes** 1 card ») se lit comme l'actif : le
 sujet est l'acteur.
 
+<a id="groupes-coordonnes"></a>
+
+**Deux groupes DIFFÉRENTS coordonnés par « and », sujets d'un même prédicat** (`DeclarativeReader::coordinated()`) :
+« your [Edward.Newgate] **and** all your Characters with a type including "Whitebeard Pirates" gain +2000 power »
+(`OP02-024`), « All of your [Shura] cards **and** this Character gain [Unblockable] » (`OP15-070`). Chacun subit le
+prédicat : **deux instructions liées par `and`**, la seconde lue telle qu'imprimée, la première le même prédicat relu
+avec le premier groupe pour sujet — le prédicat imprimé une fois est partagé, comme le sujet élidé de « … and gains
+[Blocker] ». Lu seulement quand rien ne se perd : le premier groupe lu en entier et résolu (ni joueur, ni possessif, ni
+anaphore, ni zone, ni caractéristique), la seconde déclarative lue en entier, son groupe imprimant **son propre**
+propriétaire ou sa quantité — « your {Supernovas} or {Navy} type **Leaders and Characters** » (`ST02-014`) est une liste
+dans un seul groupe — et les deux sujets différents ; « your Leader and all of your Characters », un seul groupe, est
+celui de [`#leader-ou-personnage`](#leader-ou-personnage). Deux caractéristiques coordonnées (« All of your [Shura]
+cards' base power and this Character's base power become 6000 ») ne se lisent pas ainsi.
+
 ## L'acteur, la cause, la zone objet
 
 <a id="acteur"></a>
@@ -328,7 +342,10 @@ façon (« trash 1 card from your hand **or rest 1 of your DON!! cards** »).
   finir le compte (fin, ponctuation, connecteur, durée) : « for every DON!! card **given to that Character** » qualifie
   les cartes comptées au-delà de ce que le groupe lit, et rien n'est lu. Une forme de `values:card_name` juste après le
   groupe (« for each of your Characters **with a different card name** ») est `Count.distinct` (schéma 1.7, 2.1) : le
-  compte est celui des noms différents.
+  compte est celui des noms différents. **Un participe passé imprimé après le nom compté** (« for every card
+  **trashed** », `OP03-001` ; « for every Character **K.O.'d** », `OP06-095`) est l'anaphore par participe du groupe
+  compté : les cartes que l'instruction de ce verbe d'avant a déplacées (`refersTo`, [`assembler.md`](assembler.md#anaphores)) ;
+  un participe suivi d'un complément (« for every DON!! card given **to that Character** ») ne finit pas le compte.
 - **`set_value`** (4.12.1) : « Set **the power of** up to 1 of your opponent's Characters **to 0** » — la forme
   `set {selector} to {n}` lit, en tête de son trou, une forme qui nomme la caractéristique, et le nombre de sa partie
   fermante : `Instruction.value` (schéma 1.7).
@@ -376,8 +393,12 @@ composée —, et le nœud passe non résolu. **`negated`** est lu, jamais devin
 `predicate_negation` (« don't », « do not ») ouvre le prédicat — « If you don't have [Penguin] », et « If they do
 not, » où la forme de `did` s'ouvre sur lui. **Une condition d'existence** imprime son prédicat avant son sujet
 (« If there is a Character with a cost of 8 or more », `there is` étant une forme de `is`) : seule la première feuille
-se lit ainsi — après `and`, un prédicat sans sujet a le sujet de la première élidé (« has the {X} type and is
-active »), que le schéma ne représente pas.
+se lit ainsi. **Après `and` ou `or`, un prédicat sans sujet a le sujet de la feuille d'avant élidé** : « When this
+Leader attacks **or is attacked** » (`OP03-001`), « If your Leader is [Edward.Newgate] **or has the {Land of Wano}
+type** » (`OP17-003`) — le sujet recopié sous l'identifiant de la feuille, sa source les mots qui le nomment. Pas quand
+le prédicat pourrait aussi ouvrir une feuille **inversée**, son sujet imprimé après lui (« and **there are** no other
+[Oars] cards », `OP15-080` ; « or **is** [Portgas.D.Ace] », `EB02-006` ; « and **is** active », `OP06-088`) : laquelle
+des deux le texte dit n'est pas décidé, et la feuille reste non lue.
 
 **L'événement d'une fenêtre** (`ConditionLeaf.verb`, E4/2.4.1) se lit quand le prédicat ne lit rien d'autre : après
 `is` (ou un auxiliaire et `be`), un participe passé que le sujet **subit** (« this Character is K.O.'d », « would be
@@ -411,7 +432,11 @@ est `exactly_n` comparée (`or_less`…) au `Count` du second. « at least {n} l
 number on your opponent's field », « the number in your opponent's hand ») est le premier groupe compté dans la zone
 imprimée. **« the same number of X … as your opponent »** (`values:same_number`, objet d'une feuille dont le sujet est
 imprimé : « until you have the same number of DON!! cards on your field as your opponent ») est X, quantité `equal` le
-`Count` du même groupe chez le joueur que « as » nomme. Un groupe qui ne nomme aucun joueur n'est pas lu.
+`Count` du même groupe chez le joueur que « as » nomme. **« less X than your opponent »** (`values:fewer_than`,
+lexique 1.13, [ADR 0232](../../../../../docs/adr/0232-le-lexique-du-compilateur-one-piece-1-13-less-than-et-attacked.md)) a la même forme : « If you have **less** Life cards **than** your opponent » (`OP03-108`)
+est X, quantité `or_less` le `Count` des mêmes cartes du joueur que « than » nomme, `Count.offset` −1 — strictement
+moins. Le second groupe n'imprimant pas de propriétaire, il prend celui de ce joueur (« your opponent's » Life cards).
+Un groupe qui ne nomme aucun joueur n'est pas lu.
 
 ## Les anaphores
 
@@ -446,6 +471,19 @@ this turn,** return DON!! cards … » (`OP08-074`), « Then, **at the end of th
 (`OP02-064`) — une fenêtre de `windows.json` qui ne lit aucune phase (6.6.1.1, 10.2.7.1) : l'instruction que la clause
 donne est **différée**, `Instruction.window` sur sa première instruction. Pas la fenêtre de l'effet, qui s'est déjà
 ouvert : les instructions d'avant « Then, » s'appliquent quand il se résout. Lue sur une clause sans condition.
+
+<a id="fenetre-en-queue"></a>
+
+**La même fenêtre imprimée en QUEUE de clause** : « Then, trash this Character **at the end of this turn**. »
+(`OP03-005`), « Return this Character to the owner's hand at the end of this turn » (`OP04-009`) — une forme de fenêtre
+sans phase qui court jusqu'au dernier mot du corps, après une espace. C'est le même champ, porté par la **seule**
+instruction de la clause : le reste se lit sans la fenêtre, et la coupe ne tient que s'il donne une instruction, rien
+en queue. « … add up to 1 DON!! card **and** set it as active at the end of this turn » (`OP13-066`) : le segmenteur
+coupe la clause à « and », la fenêtre est celle de « set it as active ». Une clause de deux instructions garde sa queue
+non lue : laquelle des deux attend n'est pas imprimé. La source de l'instruction s'étend sur la fenêtre, comme une
+fenêtre en tête la commence ; « This effect can be activated **at the start of your turn**. » reste la déclaration
+d'une fenêtre ([`assembler.md`](assembler.md#fenetre-declaree)), qui lit la fenêtre en queue comme le reste qu'elle
+attendait.
 
 <a id="until"></a>
 
@@ -511,8 +549,8 @@ permet déjà la forme de plusieurs de ces familles, que les tasks E4/2.3.2 et E
 - **ce qu'un possessif possède** quand ce n'est pas un effet simple (« your opponent's Character's effect ») : le
   parseur de sélecteurs le garde dans le `_unparsed` du groupe ([`selector.md`](selector.md#non-resolu)) ;
 - **un sujet coordonné** (« you and your opponent have a total of … ») : deux sujets ne composent pas une feuille ;
-- **une fenêtre différée** dans une clause (« at the end of this turn », « **The next time you** play … » — lu comme un
-  acteur non résolu, `OP02-025`, `OP12-061`), avec la fenêtre imprimée dans une clause ([`schema.md`](schema.md#dehors)) ;
+- **une fenêtre différée sur un événement** (« **The next time you** play … » — lu comme un acteur non résolu,
+  `OP02-025`, `OP12-061`), avec la fenêtre imprimée dans une clause ([`schema.md`](schema.md#dehors)) ;
 - **deux prédicats** (« cannot become active ») : l'auxiliaire est lu, le second reste ;
 - **la négation d'une instruction** (« do not become active ») : `Instruction` n'a pas de `negated` ;
 - **une condition de validité imprimée sans crochets** dans le corps d'une option (« during your opponent's turn »,

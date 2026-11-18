@@ -22,7 +22,9 @@ use App\Plugin\OnePieceCardGame\Ast\Selector\SelectorReading;
  *   (`values:fewer_by`, « mine ≤ theirs − 6 »);
  * - « you have **the same number of** DON!! cards on your field **as** your opponent » (`values:same_number`): the
  *   object of a leaf whose subject is printed, `equal` the `Count` of the same cards on the field of the player `as`
- *   names.
+ *   names;
+ * - « you have **less** Life cards **than** your opponent » (`values:fewer_than`, E4/5.1.6): the same shape, the count
+ *   `or_less` the same cards of the player `than` names, `Count.offset` −1 (« mine ≤ theirs − 1 », strictly fewer).
  *
  * The player is the owner of the first group, or of its zone; a group that names no player is not read. No word of a
  * language is written here: the forms are the lexicon's, the identifiers the dictionaries'.
@@ -79,15 +81,35 @@ final readonly class CountComparison
 
     /**
      * « the same number of X as your opponent » at `$at`, the object of a leaf: X counted `equal` to the same cards of
-     * the player `as` names, and the index after it; `null` otherwise.
+     * the player `as` names — or « less X than your opponent », `or_less` with the offset −1 —, and the index after
+     * it; `null` otherwise.
      *
      * @return array{array<string, mixed>, int}|null
      */
     public function sameNumber(TokenSpan $stream, int $at, string $id, string $section): ?array
     {
-        $same = $this->vocabulary->match('same_number', $stream, $at);
+        return $this->relative('same_number', self::EQUAL, null, $stream, $at, $id, $section)
+            ?? $this->relative('fewer_than', self::OR_LESS, -1, $stream, $at, $id, $section);
+    }
+
+    /**
+     * The group a form of `$group` opens, counted `$comparator` (plus `$offset`) the same cards of the player the
+     * closing form of `$group` names (« as », « than »), and the index after it; `null` otherwise.
+     *
+     * @return array{array<string, mixed>, int}|null
+     */
+    private function relative(
+        string $form,
+        string $comparator,
+        ?int $offset,
+        TokenSpan $stream,
+        int $at,
+        string $id,
+        string $section,
+    ): ?array {
+        $same = $this->vocabulary->match($form, $stream, $at);
         $group = $same === null ? null : $this->group($stream, $stream->skipSpace($same[0]), $id, $section);
-        $as = $group === null ? null : $this->vocabulary->match('same_number', $stream, $stream->skipSpace($group[1]));
+        $as = $group === null ? null : $this->vocabulary->match($form, $stream, $stream->skipSpace($group[1]));
         $other = $as === null ? null
             : $this->selectors->parse(
                 $stream->slice($stream->skipSpace($as[0]), $stream->count()),
@@ -105,8 +127,8 @@ final readonly class CountComparison
         }
         $end = $stream->skipSpace($as[0]) + $other->consumed;
         $counted = self::owned($group[0], $player, (array) $other->node['source'], "{$id}.object.count");
-        $value = self::count($counted, $stream->source($stream->skipSpace($group[1]), $end), null);
-        $object = $this->quantified($group[0], $value, self::EQUAL, $stream->source($at, $end));
+        $value = self::count($counted, $stream->source($stream->skipSpace($group[1]), $end), $offset);
+        $object = $this->quantified($group[0], $value, $comparator, $stream->source($at, $end));
         $object['source'] = $stream->source($at, $end);
 
         return [$object, $end];
@@ -200,7 +222,9 @@ final readonly class CountComparison
         if (\is_array($node['zone']) && $node['zone']['owner'] !== null) {
             // The zone is the other player's: designated by the words that name that player (« as your opponent »).
             $node['zone'] = [...$node['zone'], 'owner' => $owner, 'source' => $source];
-        } elseif ($node['owner'] !== null) {
+        } else {
+            // The cards of that player: « less Life cards than your opponent » names no owner on the first group (the
+            // subject « you » owns it), and the second is the opponent's.
             $node['owner'] = $owner;
         }
 

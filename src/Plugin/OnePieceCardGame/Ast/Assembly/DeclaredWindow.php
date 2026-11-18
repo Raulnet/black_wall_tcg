@@ -19,7 +19,8 @@ use App\Plugin\OnePieceCardGame\Ast\Segmentation\EffectSegment;
  *
  * Read off what the instruction parser already gives, never off words: the first clause reads as ONE instruction —
  * the predicate `can`, the verb `activate`, its target the effect of this card (`owner: this`, category `effect`),
- * nothing else — whose only remainder opens on a window form of `windows.json`. The effect must have nothing else
+ * nothing else — whose only remainder opens on a window form of `windows.json` (or whose tail window the parser read
+ * there, E4/5.1.6). The effect must have nothing else
  * that opens it (no bracketed window, no window written before its clauses, no header condition, no cost) and a
  * clause after the declaration. Anything else is left as it is: the clause stays an instruction, the effect without
  * a category ({@see EffectCategory}).
@@ -94,6 +95,16 @@ final class DeclaredWindow
             && \is_array($target) && ($target['owner'] ?? null) === self::OWNER
             && ($target['categories'] ?? null) === [self::CATEGORY] && ($target['resolved'] ?? false) === true
             && ($instruction['condition'] ?? null) === null && ($instruction['actor'] ?? null) === null
-            && \is_array($left) && \count($left) === 1 && ($left[0]['start'] ?? null) === $window;
+            && (self::leftAt($left, $window) || ($left === [] && ($instruction['window']['source']['start'] ?? null)
+                === $window));
+    }
+
+    /**
+     * Whether the only text left opens at the window; a window the parser read at the clause's tail (« … can be
+     * activated at the start of your turn », `Instruction.window`, E4/5.1.6) is the same declaration.
+     */
+    private static function leftAt(mixed $left, int $window): bool
+    {
+        return \is_array($left) && \count($left) === 1 && ($left[0]['start'] ?? null) === $window;
     }
 }

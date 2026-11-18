@@ -47,6 +47,10 @@ final readonly class DeclarativeReader
     private const ALSO = 'also';
     private const GAINS = 'gains';
     private const LONG_FORM = 'long_form';
+    /** The players: never one of two coordinated groups (« you and your opponent », `coordinated_subject`). */
+    private const PLAYERS = ['self_player', 'opponent_player'];
+    /** The identifier two groups are compared under, their own ids set aside. */
+    private const COMPARED = '#';
 
     public function __construct(
         private OnePieceSelectorParser $selectors,
@@ -136,6 +140,76 @@ final readonly class DeclarativeReader
         }
 
         return $this->predicate($stream, $draft, $index, $id, $section, false, 'and', $index);
+    }
+
+    /**
+     * **Two DIFFERENT groups coordinated by `and`, subjects of one predicate** (E4/5.1.6, the family
+     * `coordinated_groups` of E4/5.1.1): « your [Edward.Newgate] **and** all your Characters with a type including
+     * "Whitebeard Pirates" gain +2000 power », « All of your [Shura] cards **and** this Character gain [Unblockable] ».
+     * Each group undergoes the predicate: two instructions, the second read as printed (`$second`, its link `and`),
+     * the first the same predicate read again with the first group as its subject (`$first`, the clause's link) — the
+     * predicate printed once is shared, as the elided subject of « … and gains [Blocker] » is (E4/3.1.1).
+     *
+     * Read only when nothing is lost: the first group is a selection read whole and resolved — no player, no
+     * possessive, no anaphora, no characteristic —, `and` follows it, and the second is a declarative read whole and
+     * resolved with nothing left, its group printing its own owner or quantity (« … type Leaders and Characters » is
+     * one group); the two subjects differ (one group the two describe is `LeaderOrCharacter`'s).
+     * `null` otherwise, and the clause is left to the other readings.
+     *
+     * @return array{ReadImperative, ReadImperative}|null
+     */
+    public function coordinated(
+        TokenSpan $stream,
+        int $index,
+        string $first,
+        string $second,
+        string $section,
+        ?string $link,
+    ): ?array {
+        $opened = $this->subject($stream, $index, $first, $section);
+        $group = $opened === null || $opened[2] !== null ? null : $opened[0];
+        if ($group === null || !$group->isFullyResolved() || $group->possessive || $group->anaphora !== null
+            || $group->zone !== null || array_intersect($group->node['categories'] ?? [], self::PLAYERS) !== []) {
+            return null;
+        }
+        $subject = (array) $group->node;
+        $and = $this->vocabulary->match('and', $stream, $stream->skipSpace($opened[1]));
+        $read = $and === null ? null
+            : $this->read($stream, $stream->skipSpace($and[0]), $second, $section, false, 'and');
+        $target = $read?->node['target'] ?? null;
+        if ($read === null || !$read->read || $read->anaphora !== [] || isset($read->node['_unparsed'])
+            || $read->node['predicate'] === null || $read->node['actor'] !== null || !\is_array($target)
+            || !self::determined($target)
+            || InstructionNode::rehomed($target, (string) $target['id'], self::COMPARED)
+                === InstructionNode::rehomed($subject, (string) $subject['id'], self::COMPARED)) {
+            return null;
+        }
+        $at = $stream->indexOf((int) $target['source']['end']);
+        $shared = $at === null ? null
+            : $this->readElided($stream, $stream->skipSpace($at), $first, $section, $subject);
+        if ($shared === null || !$shared->read || isset($shared->node['_unparsed']) || $shared->end !== $read->end) {
+            return null;
+        }
+        $node = [...$shared->node, 'link' => $link, 'source' => $stream->between(
+            (int) $subject['source']['start'],
+            (int) $read->node['source']['end'],
+        )];
+
+        return [$shared->with($node, [], true), $read];
+    }
+
+    /**
+     * Whether a group prints its own owner or quantity: « … type Leaders **and Characters** » is one list inside one
+     * group, whose second noun shares the first's description — never a second group.
+     *
+     * @param array<string, mixed> $group
+     */
+    private static function determined(array $group): bool
+    {
+        $quantity = $group['quantity'] ?? null;
+
+        return ($group['owner'] ?? null) !== null
+            || (\is_array($quantity) && ($quantity['implicit'] ?? false) !== true);
     }
 
     /**
