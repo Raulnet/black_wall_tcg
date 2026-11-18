@@ -67,6 +67,7 @@ texte **anglais** de chaque **numéro** de carte ([ADR 0206](../../../adr/0206-l
 | [5.1.3](5.1.3-la-montee-1-7-et-les-dernieres-cartes-des-decks.md) | La montée 1.7 et les dernières cartes des decks | V5 |
 | [5.1.4](5.1.4-les-quatre-dernieres-cartes-des-decks.md) | Les quatre dernières cartes des decks | V5 |
 | [5.1.5](5.1.5-la-montee-1-8.md) | La montée 1.8 | V5 |
+| [5.1.6](5.1.6-op-03.md) | `OP-03` | V5 |
 | [5.2](5.2-onepiece-index-build.md) | `onepiece:index:build` | V5 |
 | [5.3](5.3-la-documentation-du-pipeline.md) | La documentation du pipeline | V5 |
 
@@ -81,7 +82,7 @@ Puis : 1.2.1 ‖ 4.3.1 ; 1.4.3 ; 2.3.2 ‖ 2.4.1 ; 2.4.2 ; 3.1.1 ; 4.3.2 ; 2.4.3
 - **V2** services logiques — 2.1, 2.2, 2.3, 2.3.1, 2.3.2, 2.4, 2.4.1, 2.4.2, 2.4.3, 2.5
 - **V3** services métier — 3.1, 3.1.1, 3.2
 - **V4** exposants — 4.1, 4.2, 4.3, 4.3.1, 4.3.2
-- **V5** consommateurs — 5.1, 5.1.0, 5.1.1, 5.1.2, 5.1.3, 5.1.4, 5.1.5, 5.2, 5.3
+- **V5** consommateurs — 5.1, 5.1.0, 5.1.1, 5.1.2, 5.1.3, 5.1.4, 5.1.5, 5.1.6, 5.2, 5.3
 
 ## ⚖️ à trancher au cadrage de l'étape
 
