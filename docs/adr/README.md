@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**271 ADR.**
+**272 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -277,3 +277,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0268](0268-une-precision-imprimee-une-fois-one-piece-vaut-pour-tous-les-groupes-qu-elle-accompagne.md) | 2026-11-21 | acceptée | Une précision imprimée une fois One Piece vaut pour tous les groupes qu'elle accompagne |
 | [0269](0269-instead-dans-une-instruction-one-piece-est-une-variante-pas-un-remplacement.md) | 2026-11-21 | acceptée | « Instead » dans une instruction One Piece est une variante, pas un effet de remplacement |
 | [0270](0270-la-reduction-du-cout-pour-jouer-one-piece-porte-sur-le-paiement.md) | 2026-11-21 | acceptée | « The cost of playing … will be reduced » One Piece porte sur le paiement, pas sur le coût de la carte |
+| [0271](0271-la-defausse-de-edward-newgate-one-piece-se-paie-a-chaque-attaque.md) | 2026-11-21 | acceptée | « unless your opponent trashes 2 cards … whenever they attack » One Piece se paie à chaque attaque |
