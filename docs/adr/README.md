@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**273 ADR.**
+**274 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -279,3 +279,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0270](0270-la-reduction-du-cout-pour-jouer-one-piece-porte-sur-le-paiement.md) | 2026-11-21 | acceptée | « The cost of playing … will be reduced » One Piece porte sur le paiement, pas sur le coût de la carte |
 | [0271](0271-la-defausse-de-edward-newgate-one-piece-se-paie-a-chaque-attaque.md) | 2026-11-21 | acceptée | « unless your opponent trashes 2 cards … whenever they attack » One Piece se paie à chaque attaque |
 | [0272](0272-la-protection-une-fois-par-tour-one-piece-s-applique-d-office.md) | 2026-11-21 | acceptée | « Once per turn, this Character cannot be K.O.'d » One Piece s'applique d'office au premier K.O. |
+| [0273](0273-removed-from-the-field-by-your-opponent-one-piece-couvre-les-effets-et-le-combat.md) | 2026-11-21 | acceptée | « removed from the field by your opponent » One Piece couvre les effets adverses et le combat |
