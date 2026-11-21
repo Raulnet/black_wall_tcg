@@ -25,5 +25,5 @@ au-dessus du deck dans l'ordre qu'il veut.
 - L'artefact doit pouvoir porter un choix dessus ou dessous par carte, ce que le schéma 1.8 ne distingue pas.
 - Lecture de Fable : sur `OP18-053`, le joueur place de même 0 à 3 cartes au-dessous ; les cartes placées au-dessous le
   sont aussi dans l'ordre qu'il choisit.
-- Reste à confirmer par Raulnet : les vingt-quatre cartes de l'autre tournure, « place them at the top or bottom of the
-  deck in any order », se lisent-elles de même.
+- Les vingt-quatre cartes de l'autre tournure, « place them at the top or bottom of the deck in any order », se lisent de
+  même : [ADR 0280](0280-place-them-at-the-top-or-bottom-of-the-deck-in-any-order-one-piece-se-lit-comme-l-adr-0277.md).
