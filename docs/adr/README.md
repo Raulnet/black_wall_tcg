@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**277 ADR.**
+**278 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -283,3 +283,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0274](0274-that-character-de-krieg-one-piece-est-le-personnage-adverse-qui-a-recu-les-don.md) | 2026-11-22 | acceptée | « that Character » de Krieg One Piece est le Personnage adverse qui a reçu les DON!!, et le compte est ce qu'il porte |
 | [0275](0275-there-are-no-other-oars-cards-one-piece-regarde-ton-terrain.md) | 2026-11-22 | acceptée | « there are no other [Oars] cards » One Piece regarde ton terrain |
 | [0276](0276-you-only-have-characters-one-piece-est-faux-sans-personnage.md) | 2026-11-22 | acceptée | « If you only have Characters … » One Piece est faux sans Personnage, comme l'ADR 0262 |
+| [0277](0277-reorganize-them-and-place-them-at-the-top-or-bottom-one-piece-se-fait-carte-par-carte.md) | 2026-11-22 | acceptée | « reorganize them … and place them at the top or bottom of your deck » One Piece se fait carte par carte |
