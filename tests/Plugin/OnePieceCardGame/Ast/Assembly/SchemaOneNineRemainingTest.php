@@ -134,9 +134,10 @@ final class SchemaOneNineRemainingTest extends TestCase
             $target = self::artifact($number)['text'][$effect]['instructions'][$at]['target'];
             self::assertSame([true, null, $all], [$target['resolved'], $target['refersTo'], $target['refersToAll']]);
         }
-        // A singular participle keeps `refersTo`; EB02-021, with no selection of its verb, stays open.
+        // A singular participle keeps `refersTo`; EB02-021 takes up the target `gains` let the player select (5.1.27).
         self::assertArrayNotHasKey('refersToAll', self::artifact('EB02-021')['text'][0]['instructions'][1]['target']);
-        self::assertFalse(self::artifact('EB02-021')['text'][0]['instructions'][1]['target']['resolved']);
+        $selected = self::artifact('EB02-021')['text'][0]['instructions'][1]['target'];
+        self::assertSame('t0.i0.target', $selected['refersTo']);
     }
 
     /** ADR 0267: Nami's effect replaces the defeat of an empty deck; « you win the game » alone stays automatic. */

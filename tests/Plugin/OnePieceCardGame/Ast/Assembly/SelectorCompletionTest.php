@@ -44,13 +44,14 @@ final class SelectorCompletionTest extends TestCase
         self::assertSame(['the revealed card', 't0.k.i0.target'], [$target['source']['text'], $target['refersTo']]);
     }
 
-    public function testAParticipleWithoutAnInstructionOfItsVerbIsNotResolved(): void
+    public function testSelectedWithoutASelectionTakesUpThePredicatesTarget(): void
     {
-        // EB02-021: « Up to 1 of your … Characters gains +6000 power … Then, the selected Character will not … »
+        // EB02-021: « Up to 1 of your … Characters gains +6000 power … Then, the selected Character will not … » — no
+        // instruction selects; the one card the player selected under `gains` is taken up (E4/5.1.27).
         $target = self::artifact('EB02-021')['text'][0]['instructions'][1]['target'];
 
-        self::assertSame([false, null, 'selected'], [$target['resolved'], $target['refersTo'],
-            $target['_unparsed'][0]['text'] ?? null]);
+        self::assertSame([true, 't0.i0.target'], [$target['resolved'], $target['refersTo']]);
+        self::assertArrayNotHasKey('_unparsed', $target);
     }
 
     public function testAPluralParticipleOfTwoTargetsTakesThemAllUp(): void

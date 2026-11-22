@@ -111,7 +111,6 @@
     {"card": "ST32-005", "text": "the  attribute", "families": ["lost_attribute_icon"]},
     {"card": "ST35-004", "text": "or trash", "families": ["alternative_zone"]},
     {"card": "ST35-005", "text": "or trash", "families": ["alternative_zone"]},
-    {"card": "EB02-021", "text": "selected", "families": ["participle_anaphora"]},
     {"card": "EB02-039", "text": "and the same card name as the trashed card from your trash", "families": ["card_relation"]},
     {"card": "EB03-042", "text": "or up to 1 [Nico Robin] with a cost of 6 or less from your hand or trash", "families": ["alternative", "alternative_zone"]},
     {"card": "EB05-007", "text": "a total of 3 Event or {Punk Hazard} type cards from your hand", "families": ["total_quantity"]},

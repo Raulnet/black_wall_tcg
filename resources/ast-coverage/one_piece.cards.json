@@ -6,15 +6,15 @@
         "numbers": 2941,
         "states": {
             "no_text": 293,
-            "treated": 2541,
-            "partial": 55,
+            "treated": 2542,
+            "partial": 54,
             "unread": 52,
             "refused": 0
         },
-        "remainders": 134,
-        "named": 134,
+        "remainders": 133,
+        "named": 133,
         "unnamed": 0,
-        "golden": 423
+        "golden": 424
     },
     "bySet": {
         "OP-01": {
@@ -287,15 +287,15 @@
             "numbers": 61,
             "states": {
                 "no_text": 6,
-                "treated": 53,
-                "partial": 1,
+                "treated": 54,
+                "partial": 0,
                 "unread": 1,
                 "refused": 0
             },
-            "remainders": 2,
-            "named": 2,
+            "remainders": 1,
+            "named": 1,
             "unnamed": 0,
-            "golden": 3
+            "golden": 4
         },
         "EB-03": {
             "numbers": 62,
@@ -3179,7 +3179,7 @@
         {"number":"EB02-018","set":"EB-02","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"EB02-019","set":"EB-02","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"EB02-020","set":"EB-02","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
-        {"number":"EB02-021","set":"EB-02","state":"partial","effects":2,"unresolved":3,"golden":false,"remainders":[{"section":"text","node":"t0.i1.target","kind":"fragment","text":"selected","families":["participle_anaphora"]}]},
+        {"number":"EB02-021","set":"EB-02","state":"treated","effects":2,"unresolved":0,"golden":true,"remainders":[]},
         {"number":"EB02-022","set":"EB-02","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"EB02-023","set":"EB-02","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"EB02-024","set":"EB-02","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},

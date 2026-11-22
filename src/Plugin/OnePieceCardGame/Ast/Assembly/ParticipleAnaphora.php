@@ -31,6 +31,15 @@ use App\Plugin\OnePieceCardGame\Ast\Selector\ParsedSelector;
 final class ParticipleAnaphora
 {
     private const PLAYERS = ['self_player', 'opponent_player'];
+    /** The verb of « selected » (`instructions:choose`). */
+    private const CHOOSE = 'choose';
+    /**
+     * Not a verb: the mark of a predicate's target the player selects (« Up to 1 of your … Characters gains … »),
+     * which only « the selected … » takes up when no instruction selects (E4/5.1.27).
+     */
+    private const SELECTED = '_selected';
+    /** The quantities by which a player selects cards (4.8): a number of them, not all. */
+    private const SELECTING = ['up_to_n', 'exactly_n'];
 
     /**
      * @var list<array{verb: string, referent: ?string, to: mixed}> a `null` referent: an option of an alternative
@@ -94,6 +103,10 @@ final class ParticipleAnaphora
             foreach (['target', 'recipient'] as $field) {
                 $this->enter($node[$field] ?? null, $node['verb'], $node['to'] ?? null);
             }
+        } elseif (\array_key_exists('verb', $node) && \is_string($node['predicate'] ?? null)
+            && self::isSelection($node['target'] ?? null)) {
+            // « Up to 1 of your … Characters gains … » (E4/5.1.27): the player selects that Character, with no verb.
+            $this->enter($node['target'], self::SELECTED, null);
         }
 
         return [$node, $failed];
@@ -114,6 +127,13 @@ final class ParticipleAnaphora
                 && (!isset($participle['to']) || self::sameZone($candidate['to'], $participle['to']))) {
                 $matching[$index] = $candidate['referent'];
             }
+        }
+        if ($matching === [] && $participle['verb'] === self::CHOOSE && $participle['plural'] !== true) {
+            // No instruction selects: « the selected Character » takes up the ONE card a predicate's target let the
+            // player select (E4/5.1.27).
+            $selected = array_filter($this->candidates, static fn (array $c): bool => $c['verb'] === self::SELECTED);
+            $matching = \count($selected) === 1 ? array_map(static fn (array $c): ?string => $c['referent'], $selected)
+                : [];
         }
         $referents = array_reverse($matching);
         $referent = $referents[0] ?? null;
@@ -221,6 +241,14 @@ final class ParticipleAnaphora
         }
 
         return true;
+    }
+
+    /** Whether a target is cards a player selects: a quantity of them (not all), neither the card itself nor a player. */
+    private static function isSelection(mixed $target): bool
+    {
+        return \is_array($target) && \in_array($target['quantity']['quantity'] ?? null, self::SELECTING, true)
+            && ($target['owner'] ?? null) !== 'this' && !isset($target['refersTo'])
+            && array_intersect((array) ($target['categories'] ?? []), self::PLAYERS) === [];
     }
 
     private function enter(mixed $selector, string $verb, mixed $to): void
