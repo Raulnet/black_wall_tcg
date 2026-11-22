@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**307 ADR.**
+**308 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -269,7 +269,7 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0260](0260-un-degat-de-double-attack-one-piece-est-un-seul-degat-de-deux-remplace-en-entier.md) | 2026-11-21 | acceptée | Le dégât d'une `[Double Attack]` One Piece est un seul dégât de 2, remplacé en entier |
 | [0261](0261-une-carte-one-piece-qui-ne-peut-pas-etre-epuisee-ne-peut-ni-attaquer-ni-bloquer.md) | 2026-11-21 | acceptée | Une carte One Piece qui « ne peut pas être épuisée » ne peut ni attaquer ni bloquer |
 | [0262](0262-les-seuls-personnages-one-piece-sur-un-terrain-sans-personnage-la-condition-est-fausse.md) | 2026-11-21 | acceptée | « Les seuls Personnages … » One Piece : sur un terrain sans Personnage, la condition est fausse |
-| [0263](0263-un-effet-one-piece-dont-le-si-est-faux-n-est-pas-propose.md) | 2026-11-21 | acceptée | Un effet One Piece dont le « si » est faux n'est pas proposé |
+| [0263](0263-un-effet-one-piece-dont-le-si-est-faux-n-est-pas-propose.md) | 2026-11-21 | remplacée par ADR 0309 | Un effet One Piece dont le « si » est faux n'est pas proposé |
 | [0264](0264-le-cout-d-un-effet-one-piece-se-propose-avant-son-si-qui-se-lit-apres-le-cout.md) | 2026-11-21 | acceptée | Le coût d'un effet One Piece se propose avant son « si », qui se lit après le coût |
 | [0265](0265-battles-and-ko-s-one-piece-est-un-seul-evenement-le-ko-par-ce-combat.md) | 2026-11-21 | acceptée | « Battles and K.O.'s » One Piece est un seul événement : le K.O. par ce combat |
 | [0266](0266-infliger-ou-subir-un-degat-one-piece-sans-precision-couvre-tout-degat.md) | 2026-11-21 | acceptée | « Infliger » ou « subir un dégât » One Piece, sans précision, couvre tout dégât |
@@ -308,8 +308,9 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0301](0301-l-ordre-de-plusieurs-cartes-one-piece-se-donne-dans-un-seul-panneau-valide-une-fois.md) | 2026-11-22 | acceptée | L'ordre de plusieurs cartes One Piece se donne dans un seul panneau, validé une fois |
 | [0302](0302-les-cartes-one-piece-defaussees-ensemble-s-empilent-dans-l-ordre-de-leur-selection.md) | 2026-11-22 | acceptée | Les cartes One Piece défaussées ensemble s'empilent dans l'ordre de leur sélection |
 | [0303](0303-set-the-power-to-0-one-piece-est-une-baisse-fixe-calculee-a-la-resolution.md) | 2026-11-22 | acceptée | « Set the power to 0 » One Piece est une baisse fixe, calculée à la résolution |
-| [0304](0304-un-effet-automatique-one-piece-dont-le-si-de-tete-est-faux-ne-se-declenche-pas.md) | 2026-11-22 | acceptée | Un effet automatique One Piece dont le « si » de tête est faux ne se déclenche pas |
+| [0304](0304-un-effet-automatique-one-piece-dont-le-si-de-tete-est-faux-ne-se-declenche-pas.md) | 2026-11-22 | remplacée par ADR 0309 | Un effet automatique One Piece dont le « si » de tête est faux ne se déclenche pas |
 | [0305](0305-becomes-the-same-as-your-opponent-s-leader-one-piece-copie-la-puissance-actuelle.md) | 2026-11-22 | acceptée | « Base power becomes the same as your opponent's Leader » One Piece copie la puissance actuelle du Leader |
 | [0306](0306-if-this-leader-battles-during-this-turn-one-piece-est-un-fait-deja-arrive.md) | 2026-11-22 | acceptée | « If this Leader battles your opponent's Character during this turn » One Piece est un fait déjà arrivé |
 | [0307](0307-brook-one-piece-la-defaite-reportee-a-la-fin-du-tour-est-acquise-quoi-qu-il-arrive.md) | 2026-11-22 | acceptée | Brook `OP15-022` : la défaite reportée à la fin du tour est acquise quoi qu'il arrive |
 | [0308](0308-place-2-cards-from-your-hand-at-the-top-or-bottom-one-piece-se-lit-carte-par-carte.md) | 2026-11-22 | acceptée | « Place 2 cards from your hand at the top or bottom of your deck in any order » One Piece se lit carte par carte |
+| [0309](0309-un-effet-one-piece-dont-le-si-est-faux-peut-etre-active-son-cout-se-paie-pour-rien.md) | 2026-11-22 | acceptée | Un effet One Piece dont le « si » est faux peut être activé : son coût se paie, rien ne se passe |

@@ -1,7 +1,7 @@
 # ADR 0263 — Un effet One Piece dont le « si » est faux n'est pas proposé
 
 **Date** : 2026-11-21
-**Statut** : acceptée
+**Statut** : remplacée par ADR 0309
 **Décideur** : Raulnet (« *Non, si le « si » est faux l'effet n'est pas proposé* ») — rédigé par Fable
 **Task** : `docs/tasks/one-piece/E5-moteur/3.6.13-un-effet-dont-le-si-est-faux-n-est-pas-propose.md`
 

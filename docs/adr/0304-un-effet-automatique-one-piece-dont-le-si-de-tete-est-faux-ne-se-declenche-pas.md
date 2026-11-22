@@ -1,7 +1,7 @@
 # ADR 0304 — Un effet automatique One Piece dont le « si » de tête est faux ne se déclenche pas
 
 **Date** : 2026-11-22
-**Statut** : acceptée
+**Statut** : remplacée par ADR 0309
 **Décideur** : Raulnet (« *B, l'effet ne se déclenche pas* ») — rédigé par Fable
 **Task** : `docs/tasks/one-piece/E5-moteur/3.6.13-un-effet-dont-le-si-est-faux-n-est-pas-propose.md` (la question enregistrée), à cadrer dans `docs/tasks/one-piece/E5-moteur/`
 
