@@ -42,7 +42,7 @@ une classe qui le porte.
 | `Game/Setup/` | la mise en place, `5.2.1` ([La mise en place](#mise-en-place)) |
 | `Game/Turn/` | le tour, `6.2` → `6.6`, et ce que « premier tour » veut dire ([Le tour](#tour)) |
 | `Game/Play/` | jouer une carte en la payant, `6.5.3` et `2.7`, et placer une carte jouée, que l'action et l'effet `play` partagent ([Jouer une carte](#jouer)) |
-| `Game/Policy/` | le contrat d'une politique de siège CPU et `random_legal` ([Jouer une partie](#jouer-une-partie)) |
+| `Game/Policy/` | le contrat d'une politique de siège CPU, `random_legal` et `not_for_nothing:kind` ([Jouer une partie](#jouer-une-partie)) |
 | `Game/Run/`, `Game/Console/` | une partie jouée en mémoire, sa trace, et les commandes `onepiece:game:draft`, `onepiece:game:skipped` et `onepiece:engine:coverage` ([Jouer une partie](#jouer-une-partie), [Ce que le moteur n'exécute pas](#ce-que-le-moteur-n-execute-pas)) |
 | `Game/Run/DraftBench.php`, `Game/Run/OfferSizes.php`, `Game/Run/ProtocolPairs.php` | la mesure du Draft sur les paires du protocole et la commande `onepiece:draft:measure` ([La mesure et le bilan du Draft](#bilan-du-draft)) |
 | `Game/Coverage/` | le registre statique du moteur, carte par carte, et le rapport de ce que des parties n'ont pas exécuté ([Ce que le moteur n'exécute pas](#ce-que-le-moteur-n-execute-pas)) |
@@ -639,7 +639,7 @@ qu'il veut**, jusqu'à ce qu'il refuse ou qu'il n'ait plus rien pour contrer.
 |---|---|---|
 | `7.1.3.1` | `CounterStep` (procédure), `DefenderChoices::counters()` | la demande `counter` au joueur attaqué, `about` vide, **seulement s'il a de quoi contrer** — un Personnage à symbole Contre en main, un Événement `[Contre]` offrable ; elle attend la fin d'une résolution en cours (`8.6.3`) et se repose après chaque Contre, l'étape restant à Contre |
 | `2.10`, `7.1.3.1.1` | `CounterValues`, `CounterSource`, `CounterApplier` | « Contrer avec ce Personnage » (`counter_character:{carte},{bénéficiaire}`) pour chaque Personnage de la main qui imprime une valeur de Contre et chaque carte qui peut la recevoir — le Leader et chacun des Personnages du joueur attaqué, la carte attaquée ou non ; le fait `counter` désigne les deux : la carte va sur le dessus de la Défausse, et un effet en cours `power` de sa valeur, du siège qui contre, sur le bénéficiaire, dure `this_battle` — il expire à la Fin du combat (`7.1.5.4`) |
-| `7.1.3.1.2`, `2.7.3`, `10.2.4.1` | `CounterEvents`, `CounterSource`, `Cost/CostGestures`, `CounterApplier` | « Contrer avec cet Événement » (`counter_event:{carte}`) pour chaque Événement de la main qui imprime **un** effet `[Contre]` que le moteur sait exécuter en entier, dont les conditions tiennent, dont le « si » de tête n'est pas faux ([Le « si » de tête](#si-de-tete)) et dont le coût entier se paie ; choisie, l'action ouvre le tampon ([Les coûts d'effet](#payer-un-cout)) : le coût de la carte en DON!! redressées, puis le coût de l'effet `[Contre]`, réglés par le joueur attaqué avec **ses** DON!! ; payé, **un** fait `counter` s'écrit avec son paiement, l'Événement va sur le dessus de la Défausse et son effet entre dans la file, fenêtre `counter`, résolu depuis la Défausse — exécuté en entier ou sauté avec sa cause |
+| `7.1.3.1.2`, `2.7.3`, `10.2.4.1` | `CounterEvents`, `CounterSource`, `Cost/CostGestures`, `CounterApplier` | « Contrer avec cet Événement » (`counter_event:{carte}`) pour chaque Événement de la main qui imprime **un** effet `[Contre]` que le moteur sait exécuter en entier, dont les conditions tiennent et dont le coût entier se paie — un « si » de tête faux ne le retire pas de l'offre, il le dit `idle` ([Le « si » de tête](#si-de-tete)) ; choisie, l'action ouvre le tampon ([Les coûts d'effet](#payer-un-cout)) : le coût de la carte en DON!! redressées, puis le coût de l'effet `[Contre]`, réglés par le joueur attaqué avec **ses** DON!! ; payé, **un** fait `counter` s'écrit avec son paiement, l'Événement va sur le dessus de la Défausse et son effet entre dans la file, fenêtre `counter`, résolu depuis la Défausse — exécuté en entier ou sauté avec sa cause |
 | `7.1.3.1` | `CounterSource`, `CounterApplier` | « Ne pas contrer » (`no_counter`) : le fait `counter` ne désigne rien, et `BattleSteps::after()` passe aux Dégâts ou, une carte ayant changé de zone, à la Fin du combat (`7.1.3.1.3`) |
 
 **Le bénéficiaire est dans la réponse** : le règlement dit « son Leader ou 1 de ses cartes Personnage », sans autre
@@ -685,14 +685,21 @@ avance après chaque fait, le traitement passe aussi après chaque fait appliqu�
 | `9.2.1.2`, `1.2.2.2` | son deck vide : « n'a plus de cartes dans son deck », **dès** qu'il l'est, jamais à une pioche manquée | l'adversaire |
 
 Un siège qui remplit les deux perd une fois, par la première. **Les deux sièges en défaite au même traitement**
-(« ces joueurs perdent la partie ») est une fin **sans vainqueur** (`GameOutcome::$winner` à `null`) : une lecture, le
-règlement ne nommant « match nul » que pour une boucle sans fin (`11.1.1.1`). Deux causes différentes au même
-traitement n'ont pas de forme dans `GameOutcome` (une cause) et n'arrivent pas sans effet de carte : elles lèvent.
+(« ces joueurs perdent la partie ») est une **double défaite**
+([ADR 0295](../../../../../docs/adr/0295-deux-joueurs-one-piece-qui-perdent-ensemble-perdent-tous-les-deux-ce-n-est-pas-un-match-nul.md)) :
+les deux perdent, personne ne gagne, et ce n'est **pas** un match nul — le règlement ne nomme « match nul » que pour une
+boucle sans fin (`11.1.1.1`). Chaque siège porte sa cause, la même ou non (l'un par son deck, l'autre par son Leader).
 
 <a id="partie-finie"></a>
 
-**Une partie finie** porte `GameState::$outcome` — le vainqueur ou `null`, la cause (`EndCause`, chaque valeur citant
-sa règle) ; son tour est `GameState::$turn`, qu'aucun pas ne bouge plus. Elle n'a **plus de demande** (la fin la
+**Une partie finie** porte `GameState::$outcome` (`State/GameOutcome`) : son résultat (`State/GameResult`, chaque
+valeur citant sa règle) — une **victoire** (`1.2.1`), une **double défaite** (`9.2.1`) ou un **match nul**
+(`11.1.1.1`, dont aucune règle du Draft n'est encore le producteur : la forme existe pour qu'un nul ne s'écrive jamais
+comme une double défaite) —, le vainqueur ou `null`, et la cause que porte chaque siège (`EndCause`), le gagnant d'une
+victoire n'en portant aucune. Sérialisé `{"result": "victory", "winner": 1, "causes": ["no_life", null]}` ; une
+relecture lève sur un résultat, un vainqueur et des causes qui se contredisent. La trace nomme la fin par la cause du
+perdant (`no_life`), ou par `double_defeat:no_life,deck_out` et `draw:loop,loop`. Son tour est `GameState::$turn`,
+qu'aucun pas ne bouge plus. Elle n'a **plus de demande** (la fin la
 remplace), n'offre **aucune action**, `Advance` n'y fait plus aucun pas ; `judge()` refuse toute réponse par la règle de
 sa fin, et `AdvancingRules` refuse tout fait de la même règle — un abandon compris. `GameStateInvariants` refuse une
 partie finie qui demande encore.
@@ -745,7 +752,7 @@ un manque nommé.
 « Then, at the end of this turn, return … », `Resolve/DeferredInstructions`) : quand sa clause arrive, elle ne s'applique
 pas, elle est **retenue** — un effet en cours `deferred` du joueur de l'effet (`ActiveEffect::$player`, aucune carte),
 sa fenêtre pour nom, l'instruction pour source, `this_turn`. Il ne tombe pas quand sa carte quitte le terrain : l'effet
-résolu a créé l'obligation (une question ouverte, [plus bas](#questions-de-regle-ouvertes)). À la place `6.6.1.1`, chaque
+résolu a créé l'obligation ([ADR 0292](../../../../../docs/adr/0292-une-instruction-differee-one-piece-s-applique-meme-si-la-carte-a-quitte-le-terrain.md)). À la place `6.6.1.1`, chaque
 instruction retenue entre dans la file, fenêtre `at_end_of_turn`, une fois (`6.6.1.1.1`), et se résout depuis elle,
 sans relire les conditions de l'effet ni une invalidation (`8.2.3`) ; la phase de Fin attend sa résolution. Plusieurs
 d'un même joueur ensemble attendent la demande `order` : sautées.
@@ -759,18 +766,19 @@ d'un même joueur ensemble attendent la demande `order` : sautées.
 | `this_turn` | `6.6.1.2`, `6.6.1.3` | `Turn/TurnEffects::thisTurnEffectsEnd()`, en phase de Fin : celles du joueur actif, puis celles de l'autre |
 | `this_battle` | `7.1.5.3`, `7.1.5.4` | `Battle/BattleEffects::thisBattleEffectsEnd()`, à la Fin du combat : celles du joueur actif, puis celles de l'autre |
 | `until_start_of_your_next_turn` | `6.2.1` | `Turn/TurnEffects::untilYourNextTurnEnds()`, à la phase de Recharge du siège dont c'est l'effet |
-
-| `until_end_of_opponents_next_turn`, `until_end_of_opponents_next_end_phase` | aucune — la place `6.6.1.3` | `Turn/TurnEffects::thisTurnEffectsEnd()` pour le joueur non actif, au tour qui suit celui où l'effet est produit |
+| `until_end_of_opponents_next_turn`, `until_end_of_opponents_next_end_phase` | aucune — la place `6.6.1.3` ([ADR 0300](../../../../../docs/adr/0300-une-duree-one-piece-jusqu-a-la-fin-du-prochain-tour-adverse-tombe-a-la-premiere-phase-de-fin-adverse-qui-vient.md)) | `Turn/TurnEffects::thisTurnEffectsEnd()` pour le joueur non actif, à la première phase de Fin adverse qui vient |
 
 <a id="durees-litterales"></a>
 
-**Deux durées n'ont pas de règle qui les fasse expirer et sont écrites par la lecture littérale de leurs mots** (un doute
-nommé pour Raulnet, [fiche 3.6.5](../../../../../docs/tasks/one-piece/E5-moteur/3.6.5-annuler-interdire-remplacer.md#doutes)) :
-produites pendant le tour du siège dont c'est l'effet, « le prochain tour de votre adversaire » est le tour suivant, où ce
-siège n'est pas actif ; elles prennent fin à `6.6.1.3`, la place où finissent les effets du joueur non actif « jusqu'à la
-fin du tour » — la fin de ce tour et la fin de sa phase de Fin sont le même instant. Produites pendant le tour adverse,
-« prochain » se lit de deux façons et l'effet est sauté (`Turn/TurnDurations`). `until_end_of_your_next_turn` n'est pas
-écrite ; un test tient l'égalité avec le dictionnaire.
+**Deux durées n'ont pas de règle qui les fasse expirer** : « until the end of your opponent's next turn » et « … of your
+opponent's next End Phase » prennent fin à **la première phase de Fin d'un tour adverse qui vient**
+([ADR 0300](../../../../../docs/adr/0300-une-duree-one-piece-jusqu-a-la-fin-du-prochain-tour-adverse-tombe-a-la-premiere-phase-de-fin-adverse-qui-vient.md),
+pour les deux formules). Produites pendant le tour du siège dont c'est l'effet, elles durent tout le tour adverse
+suivant ; produites pendant le tour adverse, elles prennent fin dans la phase de Fin de ce tour-là. Dans les deux cas à
+`6.6.1.3`, la place où finissent les effets du joueur non actif « jusqu'à la fin du tour », après les effets « Fin de
+votre tour » (`6.6.1.1`) — la fin de ce tour et la fin de sa phase de Fin sont le même instant. Aucun numéro de tour
+n'est gardé : la première place `6.6.1.3` où son siège n'est pas actif est celle-là, quel que soit le tour qui l'a
+produite. `until_end_of_your_next_turn` n'est pas écrite ; un test tient l'égalité avec le dictionnaire.
 
 <a id="nouvelle-carte"></a>
 
@@ -892,6 +900,12 @@ choix dans la résolution en cours ; ce que chaque sélecteur a désigné y rest
 anaphores. L'exécuteur ne choisit jamais à la place d'un joueur
 ([ADR 0065](../../../../../docs/adr/0065-mecanique-de-jeu-et-decision-de-lia-sont-decouplees-et-balisees.md)).
 
+<a id="defausse-ensemble"></a>**Des cartes défaussées ensemble de la main** — par l'instruction `trash` (`10.2.14.1`) ou
+par un coût — s'empilent sur la Défausse **dans l'ordre de leur sélection**, la dernière sélectionnée au-dessus, sans
+seconde question (`3.1.7`, [ADR 0302](../../../../../docs/adr/0302-les-cartes-one-piece-defaussees-ensemble-s-empilent-dans-l-ordre-de-leur-selection.md),
+`Resolve/Pick::inSelectionOrder()`) : chaque ordre d'un même choix est une réponse `choose_target` à part, si bien que
+« défausser 2 » d'une main de deux cartes demande encore l'ordre.
+
 <a id="terrain"></a>
 
 ### Le terrain : ce qu'un effet désigne, et les verbes qui y agissent
@@ -909,8 +923,8 @@ redressée ni épuisée, `4.4.2`, et n'est pas désignée). Combien : `exactly_n
 schéma 1.8, [ADR 0229](../../../../../docs/adr/0229-un-cout-total-sans-quantite-imprimee-one-piece-le-joueur-choisit-les-cartes.md)
 — « K.O. your opponent's Characters with a total cost of 4 or less ») — le joueur de l'effet désigne une carte à la
 fois, chaque demande n'offrant que les cartes dont la valeur **courante** tient dans ce qui reste du total, et « Ne rien
-choisir » qui termine la désignation n'est offert qu'une carte désignée (lecture B de `8.4.4.1`, une question ouverte,
-[plus bas](#questions-de-regle-ouvertes)) ; les cartes déjà désignées attendent dans la résolution (`{sélecteur}.chosen`) ; une anaphore (`pronoun`, ou un démonstratif « that Character »,
+choisir » qui termine la désignation n'est offert qu'une carte désignée (lecture B de `8.4.4.1`, [ADR 0291](../../../../../docs/adr/0291-une-somme-sans-up-to-one-piece-demande-au-moins-une-carte.md),
+[plus bas](#questions-tranchees)) ; les cartes déjà désignées attendent dans la résolution (`{sélecteur}.chosen`) ; une anaphore (`pronoun`, ou un démonstratif « that Character »,
 `refersTo`) reprend ce qu'une instruction précédente du même effet a désigné, et une anaphore vers autre chose est un
 manque. Aucune carte légale n'est pas un saut
 (`1.3.2`) ; une désignation à un seul résultat ne pose pas de demande. **Qui choisit** : le joueur de l'effet ; une
@@ -1315,11 +1329,13 @@ demande : avant la première instruction, une demande `choice` au joueur de l'ef
 « Ne pas activer cet effet » (refuser : l'effet n'est pas activé, `8.3.1.4`) —
 
 - un coût marqué `optional` (« You may », `8.3.1.4`) ;
-- <a id="action-facultative"></a>le coût `DON!! −X` seul d'un **effet automatique** : c'est l'**action** qui est
-  facultative, pas le coût ([ADR 0251](../../../../../docs/adr/0251-l-effet-automatique-one-piece-a-cout-don-x-est-facultatif-son-cout-ne-l-est-pas.md),
-  `Cost/CostReading::optionalAction()`) ; faite, elle règle le coût en entier par l'offre par origine
-  ([plus bas](#payer-en-une-reponse)), puis l'effet se résout. Un effet à deux fenêtres (`[En attaquant]` et
-  `[Lors d'une attaque adverse]`) est demandé à chacune, à son tour comme au tour adverse ;
+- <a id="action-facultative"></a>le coût d'un **effet automatique** fait des seuls symboles de DON!! — `DON!! −X`
+  ([ADR 0251](../../../../../docs/adr/0251-l-effet-automatique-one-piece-a-cout-don-x-est-facultatif-son-cout-ne-l-est-pas.md))
+  et le symbole ① ([ADR 0294](../../../../../docs/adr/0294-le-symbole-de-don-one-piece-devant-un-effet-automatique-est-un-cout-facultatif.md)),
+  quel que soit le nombre qu'il imprime : c'est l'**action** qui est facultative, pas le coût
+  (`Cost/CostReading::optionalAction()`) ; faite, elle règle le coût en entier — les DON!! épuisées, ou renvoyées par
+  l'offre par origine ([plus bas](#payer-en-une-reponse)) —, puis l'effet se résout. Un effet à deux fenêtres
+  (`[En attaquant]` et `[Lors d'une attaque adverse]`) est demandé à chacune, à son tour comme au tour adverse ;
 - l'effet d'une **fenêtre déclarée** « This effect can be activated when … »
   ([ADR 0257](../../../../../docs/adr/0257-un-effet-one-piece-qui-peut-etre-active-quand-est-une-action-facultative.md),
   `Resolve/WindowEvents::declared()`, qui lit la marque `declared` de la fenêtre, schéma 1.8) : une action facultative qui ne coûte rien, par la même demande ; refusée, l'effet n'est pas activé
@@ -1327,9 +1343,9 @@ demande : avant la première instruction, une demande `choice` au joueur de l'ef
 
 Un coût qu'on ne peut pas payer en entier n'est pas demandé, l'effet n'est pas activé (`8.3.1.3`). **L'exécuteur vérifie
 l'effet entier avant la demande** ([En entier ou pas du tout](#en-entier-ou-pas-du-tout)) : un effet sauté pour une autre cause l'est
-avec cette cause, et ne demande rien. **Un coût sans « You may » hors d'une activation, sous une autre forme, est un
-manque** nommé comme question : le symbole ① (son rappel dit « You may », mais un rappel « n'influence pas la manière de
-jouer », `2.8.4.1`, et `8.3.1.5` ne dit pas « peut » — l'ADR 0251 ne le couvre pas).
+avec cette cause, et ne demande rien. **Un coût sans « You may » hors d'une activation, sous une autre forme** (« rest N
+of your DON!! cards » écrit en toutes lettres, une carte à défausser…), **est un manque** `moteur`, « coût obligatoire
+hors d'une activation » : aucune carte des listes n'en imprime.
 
 <a id="payer-un-cout"></a>
 
@@ -1357,8 +1373,8 @@ comme elle choisit toute chose, sans jamais recevoir `return_don`.
 **`[Activation : Principale]`** (`ActivatedEffects`, `ActivateEffectSource`, `ActivationApplier`, `6.5.4.1`,
 `8.1.3.2`) : une source de `main`, « Activer cet effet » (`activate_effect:{carte}=n`, `n` le numéro de l'effet dans le
 texte) pour chaque effet d'une carte du joueur actif en jeu — Leader, Personnage, Lieu — que le moteur sait exécuter en
-entier, dont les conditions tiennent, dont le « si » de tête n'est pas faux ([plus bas](#si-de-tete)) et dont le coût
-peut être payé en entier. Un effet que le moteur sauterait n'est pas
+entier, dont les conditions tiennent et dont le coût peut être payé en entier ; un « si » de tête faux ne le retire pas
+de l'offre ([plus bas](#si-de-tete)). Un effet que le moteur sauterait n'est pas
 offert : il ne serait qu'un fait qui ne change rien, offert de nouveau aussitôt ; **il n'est pas invisible pour autant** :
 `UnofferedActivations` le nomme, pour un siège, avec la cause et ce qui manque, et la trace le recopie
 (`counts.unofferedActivations`). Une condition qui ne tient pas ou un coût impayable n'y figurent pas : c'est la règle
@@ -1370,7 +1386,7 @@ si son coût a défaussé sa carte.
 
 **Le `[Principale]` d'un Événement** (`2.7.3`) : révélé, payé, posé sur la Défausse « pour l'activer », son effet entre
 dans la file, fenêtre `main`, résolu depuis la Défausse. Un Événement dont le « si » de tête de ce `[Principale]` est
-faux n'est pas offert ([Le « si » de tête](#si-de-tete)). **Un coût que ce `[Principale]` imprime sans « You may »**
+faux est offert, dit `idle` ([Le « si » de tête](#si-de-tete)). **Un coût que ce `[Principale]` imprime sans « You may »**
 (`DON!! −2:`, `8.3.1.6`) **est dû avec la carte** ([ADR 0255](../../../../../docs/adr/0255-jouer-un-evenement-one-piece-engage-le-cout-de-l-effet-joue-main-ou-counter.md),
 `Play/EventMainCost`) : jouer l'Événement est l'action, sans seconde demande ; il n'est offert que si le coût de la
 carte puis celui de l'effet se paient en entier (`8.3.1.3`), sur l'état où l'Événement est déjà dans la Défausse
@@ -1386,34 +1402,39 @@ coût vient avant sa première instruction ; refusé, l'effet n'est pas activé,
 
 <a id="si-de-tete"></a>
 
-**Un effet dont le « si » de tête est faux n'est pas proposé**
-([ADR 0263](../../../../../docs/adr/0263-un-effet-one-piece-dont-le-si-est-faux-n-est-pas-propose.md),
-`Resolve/HeadCondition`, `Cost/ActivatedEffects::refused()`) : une `[Activation : Principale]`, un Événement joué pour
-son `[Principale]` ou en Contre pour son `[Contre]`. **De tête** : la condition que l'artefact porte sur la **première**
-instruction (`instructions[0].condition`), après le coût quand il y en a un (« You may rest this Character: If … ») ; un
-« si » qui ouvre une clause plus loin (« Draw 1 card. Then, if … », « …, and if … », `link` `then` ou `and`) reste la
-condition de sa clause (`4.10.1`, [Une instruction](#une-instruction)) et l'effet est proposé. Le « si » se lit à
-l'offre, avant tout coût, par `Resolve/Conditions` — la lecture du « si » d'une instruction, qui le relit quand sa
-clause arrive ; l'Événement sur l'état où il est déjà dans la Défausse, comme ses conditions. Non proposé : rien n'est
-payé, `[Une fois par tour]` n'est pas retenu, et l'effet est proposé de nouveau dans le même tour quand la condition
-vient à tenir. **Faux n'est pas illisible** : une condition que `Conditions` ne lit pas laisse l'effet à ce
-qu'`EffectCheck` en fait (sauté, donc non offert, avec son manque). **Un effet automatique** n'est pas lu ainsi : il est
-activé, et son « si » de tête bloque sa clause (`4.10.1`) — une question ouverte pour l'effet sans coût
-([plus bas](#questions-de-regle-ouvertes)).
+**Un effet dont le « si » de tête est faux peut être activé : son coût se paie, rien ne se passe**
+([ADR 0309](../../../../../docs/adr/0309-un-effet-one-piece-dont-le-si-est-faux-peut-etre-active-son-cout-se-paie-pour-rien.md),
+qui suit la FAQ officielle). Un effet que le joueur active — une `[Activation : Principale]`, un Événement joué pour son
+`[Principale]` ou en Contre pour son `[Contre]`, un `[Déclenchement]` — est offert ; activé, son coût est payé, son
+`[Une fois par tour]` retenu (`10.2.13.1`), et son « si », lu quand sa clause arrive (`4.10.1`), n'applique rien. Un
+effet automatique est activé (`8.1.3.1`), son coût facultatif demandé : le joueur peut le payer pour rien. **De tête** :
+la condition que l'artefact porte sur la **première** instruction (`instructions[0].condition`), après le coût quand il
+y en a un (« You may rest this Character: If … ») ; un « si » qui ouvre une clause plus loin (« Draw 1 card. Then,
+if … », « …, and if … », `link` `then` ou `and`) reste la condition de sa clause (`4.10.1`,
+[Une instruction](#une-instruction)).
+
+<a id="idle"></a>**Ce que l'offre en dit** (`Resolve/HeadCondition`, `Request/LegalAction::$idle`) : une action qui
+active un effet dont le « si » de tête est faux, ou qui paie le coût facultatif d'un tel effet, est dite **`idle`** —
+`activate_effect`, `play_card` d'un Événement, `counter_event`, `reveal_trigger`, `apply_effect` d'un coût demandé. Le «
+si » se lit sur l'état de l'offre, avant tout coût, par `Resolve/Conditions` (l'Événement sur l'état où il est déjà dans
+la Défausse) ; ce n'est pas une règle — l'action est légale et offerte —, c'est une **vue** pour une politique
+([ADR 0065](../../../../../docs/adr/0065-mecanique-de-jeu-et-decision-de-lia-sont-decouplees-et-balisees.md)), que
+`not_for_nothing:kind` écarte ([Jouer une partie](#not-for-nothing)). Elle n'entre ni dans l'identifiant de l'action ni
+dans sa forme servie, et ne déplace aucun fait. **Faux n'est pas illisible** : une condition que `Conditions` ne lit pas
+n'est jamais fausse ici, l'effet reste ce qu'`EffectCheck` en fait (sauté, donc non offert, avec son manque).
 
 <a id="cout-avant-le-si"></a>
 
-**Un effet qui imprime un coût devant ses deux points et un « si » après est toujours proposé**
-([ADR 0264](../../../../../docs/adr/0264-le-cout-d-un-effet-one-piece-se-propose-avant-son-si-qui-se-lit-apres-le-cout.md),
-`Resolve/HeadCondition`) — une `[Activation : Principale]` (« You may rest this Character: If … », « DON!! −1: If … »),
-un `[Principale]` ou un `[Contre]` d'Événement dont l'effet a son propre coût, comme un effet automatique (son coût
-« You may » ou son action facultative `DON!! −X`, [ADR 0251](../../../../../docs/adr/0251-l-effet-automatique-one-piece-a-cout-don-x-est-facultatif-son-cout-ne-l-est-pas.md)) :
-le coût est offert quelle que soit la condition, ses conditions (`8.3.2`) et son paiement entier (`8.3.1.3`) valant
-toujours ; le « si » se lit **après** le coût, quand sa clause arrive, sur l'état que le coût a produit — défausser la
-dixième carte rend vraie « 10 or more cards in your trash ». Payé et faux, le coût reste payé, rien ne s'applique,
-l'issue s'écrit « exécuté » et `[Une fois par tour]` est retenu (`10.2.13.1` : activé et résolu). Refusé, l'effet n'est
-pas activé, même si la condition tient déjà (`8.3.1.4`). Le coût de la **carte** d'un Événement n'est pas celui de son
-effet : un `[Principale]` sans coût propre et au « si » faux reste non proposé.
+**Le « si » d'un effet qui imprime un coût devant ses deux points se lit après ce coût**
+([ADR 0264](../../../../../docs/adr/0264-le-cout-d-un-effet-one-piece-se-propose-avant-son-si-qui-se-lit-apres-le-cout.md))
+— une `[Activation : Principale]` (« You may rest this Character: If … », « DON!! −1: If … »), un `[Principale]` ou un
+`[Contre]` d'Événement dont l'effet a son propre coût, un effet automatique (son coût « You may » ou son action
+facultative, [ADR 0251](../../../../../docs/adr/0251-l-effet-automatique-one-piece-a-cout-don-x-est-facultatif-son-cout-ne-l-est-pas.md)) :
+ses conditions (`8.3.2`) et son paiement entier (`8.3.1.3`) valent toujours ; le « si » se lit quand sa clause arrive,
+sur l'état que le coût a produit — défausser la dixième carte rend vraie « 10 or more cards in your trash ». Payé et
+faux, le coût reste payé, rien ne s'applique, l'issue s'écrit « exécuté » et `[Une fois par tour]` est retenu
+(`10.2.13.1` : activé et résolu). Refusé, l'effet n'est pas activé, même si la condition tient déjà (`8.3.1.4`). La vue
+`idle` est lue avant le coût : elle ne voit pas le coût qui rendrait le « si » vrai.
 
 **Les conditions de l'effet** (`Restrictions`, `8.3.2`) : `[Votre tour]`, `[Tour adverse]`, `[DON!! xX]` (la carte
 porte au moins X DON!! données), `[Une fois par tour]`. **C'est la seule lecture des conditions d'un effet** : l'activation
@@ -1466,9 +1487,18 @@ sous `Policy/`. Les noms forment un vocabulaire fermé (`Policy/PolicyName`), qu
 
 - **`random_legal`** (E5-9) est un aveu nommé : une action de l'offre tirée à la graine, sans aucune préférence, en
   deux tirages — uniforme sur les **actions** (`random_legal:action`), ou uniforme sur les **genres** d'action puis
-  dans le genre (`random_legal:kind`). `random_legal` seul désigne `random_legal:kind`, le défaut, pour la raison que
-  la [fiche 4.1](../../../../../docs/tasks/one-piece/E5-moteur/4.1-onepiece-game-draft.md#mesures) mesure. Ni l'un ni
-  l'autre ne joue bien, et aucun ne dit la force d'un deck.
+  dans le genre (`random_legal:kind`). `random_legal` seul désigne `random_legal:kind`, pour la raison que la
+  [fiche 4.1](../../../../../docs/tasks/one-piece/E5-moteur/4.1-onepiece-game-draft.md#mesures) mesure.
+- <a id="not-for-nothing"></a>**`not_for_nothing:kind`**, le **défaut** du Draft (`PolicyName::default()`, celui que
+  jouent `onepiece:game:draft`, `onepiece:game:skipped` et `onepiece:draft:measure`), est `random_legal:kind` moins ce
+  qui serait activé ou payé **pour rien** (`Policy/NotForNothing`,
+  [ADR 0309](../../../../../docs/adr/0309-un-effet-one-piece-dont-le-si-est-faux-peut-etre-active-son-cout-se-paie-pour-rien.md)) :
+  il ne choisit jamais une action que l'offre dit `idle` — activer un effet dont le « si » de tête est faux, ou payer le
+  coût facultatif d'un effet automatique dans ce cas ([Le « si » de tête](#si-de-tete)). C'est une **décision**, pas une
+  règle : le moteur offre ces actions, la politique les écarte, puis tire parmi le reste comme `random_legal:kind` ; une
+  offre qui ne tiendrait que des actions `idle` se tire entière. La lecture se fait avant le coût : un coût qui rendrait
+  le « si » vrai est écarté aussi, une imprécision de la politique. Son nom est écrit dans chaque trace (`policies`).
+- Aucune de ces politiques ne joue bien, et aucune ne dit la force d'un deck.
 - **Son hasard est le sien** (`Policy/PolicyChance`) : une fonction pure de `(graine, siège, n)`, `n` étant le nombre
   de tirages déjà faits par cette politique ; chaque tirage construit son générateur depuis
   `sha256("policy:{graine}:{siège}:{n}")`. Il ne passe jamais par `Game/Chance`, dont le compteur est dans l'état :
@@ -1573,7 +1603,8 @@ chaque partie par `Referee::replay()`, comparé à l'octet ; la suite des faits 
 hors de la suite des faits — les faits qui paient en DON!! et les DON!! qu'ils déplacent, les réponses sans fait, les
 faits `give_don` et les DON!! qu'ils donnent — ; la taille des **offres** (`Run/OfferSizes`, un champ de `Run/Tally`
 jamais écrit dans une trace : par genre de demande, la plus grande offre du moteur et celle d'un CPU ; par genre
-d'action, le plus grand nombre dans une offre) ; les fenêtres. Son json n'a aucune durée ; aucun taux de victoire.
+d'action, le plus grand nombre dans une offre et combien en furent offertes `idle`, [Le « si » de tête](#idle)) ; les
+fenêtres. Son json n'a aucune durée ; aucun taux de victoire.
 Elle sort en erreur sur un défaut, un rejeu différent ou une violation d'invariant.
 
 <a id="questions-de-regle-ouvertes"></a>
@@ -1583,30 +1614,36 @@ sauts et ce que chaque réponse changerait dans la [fiche 5.1](../../../../../do
 
 | question | règle | lecture écrite |
 |---|---|---|
-| ① sans « You may » hors d'une activation | `2.8.4.1`, `8.3.1.5` | l'effet est sauté ([Qui décide de payer](#qui-decide)) |
-| une carte du deck posée en Vie est-elle révélée ? | `11.2.1` | non révélée |
-| deux joueurs qui perdent au même traitement | `9.2.1` | une fin sans vainqueur ([Les deux défaites](#deux-defaites)) |
-| l'ordre de ses effets ouverts ensemble | `8.6.1.1` | la demande `order` n'est pas écrite : sautés ([L'ordre](#l-ordre-de-resolution)) |
-| « all your Characters gain » et un Personnage joué ensuite | `8.4.4` | les identités fixées à la résolution |
-| l'ordre des cartes de Vie | `5.2.1.7` | un renversement ([La mise en place](#mise-en-place)) |
-| refuser le coût d'un `[Déclenchement]` activé | `8.3.1.4`, `10.1.5.3` | la carte va à la Défausse |
-| les durées sans règle | — | la lecture littérale ([Les durées](#durees-litterales)) |
-| la forme de la demande d'ordre | `3.1.7` | une réponse par permutation ([La recherche](#la-recherche)) |
-| l'ordre des cartes défaussées d'une main | `3.1.7` | l'ordre de la main |
 | une deuxième clause après la clause suivante d'un « si » échoué (une seconde « puis ») | `4.10.2` | l'effet est sauté, sauf quand chaque instruction au-delà ne désigne, par anaphore, que ce qu'une clause bloquée aurait désigné ([Une instruction](#une-instruction), [fiche 3.6.12](../../../../../docs/tasks/one-piece/E5-moteur/3.6.12-le-compte-de-noms-et-la-clause-en-deux-parties.md#ce-que-fixe-4-10-2)) |
-| « passez la puissance à 0 » | `4.12.1` | une baisse fixée à l'activation |
-| le « si » de tête faux d'un effet automatique SANS coût — non activé, ou activé pour rien ? | `8.1.3.1`, `8.3.1`, `10.2.13.1` | activé, la clause bloquée (`4.10.1`), l'issue « exécuté » ([Le « si » de tête](#si-de-tete), [fiche 3.6.13](../../../../../docs/tasks/one-piece/E5-moteur/3.6.13-un-effet-dont-le-si-est-faux-n-est-pas-propose.md#questions-raulnet)) |
-| un Événement dont le coût « You may » du `[Principale]` ne peut pas être réglé — offert ou non ? | `8.3.1.3`, `2.7.3` | offert pour son seul coût, son effet non activé (`8.3.1.3`) ([fiche 3.6.14](../../../../../docs/tasks/one-piece/E5-moteur/3.6.14-le-cout-avant-le-si.md#questions-raulnet)) |
 | l'état d'une DON!! ajoutée sans état imprimé | `3.9.3` | redressée |
-| une somme sans « up to » : le joueur peut-il ne désigner aucune carte ? | `8.4.4`, `8.4.4.1` | non tant qu'une carte est désignable (lecture B) ([La somme](#somme), [fiche 3.6.15](../../../../../docs/tasks/one-piece/E5-moteur/3.6.15-le-moteur-lit-le-schema-1-8.md#questions-pour-raulnet)) |
-| une instruction différée dont la carte a quitté le terrain | — | elle s'applique : l'effet résolu a créé l'obligation ([L'instruction différée](#instruction-differee)) |
+
+<a id="questions-tranchees"></a>
+
+**Les questions de règle tranchées**, chacune par son ADR, et ce que le moteur écrit :
+
+| question | règle | ce que le moteur écrit | ADR |
+|---|---|---|---|
+| ① sans « You may » devant un effet automatique | `2.8.4.1`, `8.3.1.5` | un coût facultatif, demandé puis payé ([Qui décide de payer](#action-facultative)) | [0294](../../../../../docs/adr/0294-le-symbole-de-don-one-piece-devant-un-effet-automatique-est-un-cout-facultatif.md) |
+| une carte du deck posée en Vie est-elle révélée ? | `11.2.1` | non révélée | [0293](../../../../../docs/adr/0293-une-carte-one-piece-posee-du-deck-en-vie-n-est-pas-revelee.md) |
+| deux joueurs qui perdent au même traitement | `9.2.1` | une double défaite, chaque siège avec sa cause ([Les deux défaites](#deux-defaites)) | [0295](../../../../../docs/adr/0295-deux-joueurs-one-piece-qui-perdent-ensemble-perdent-tous-les-deux-ce-n-est-pas-un-match-nul.md) |
+| l'ordre de ses effets ouverts ensemble | `8.6.1.1` | le joueur choisit ; la demande `order` n'est pas encore écrite ([fiche 3.6.17](../../../../../docs/tasks/one-piece/E5-moteur/README.md)) : sautés ([L'ordre](#l-ordre-de-resolution)) | [0296](../../../../../docs/adr/0296-le-joueur-one-piece-resout-ses-effets-ouverts-ensemble-dans-l-ordre-qu-il-veut.md) |
+| « all your Characters gain » et un Personnage joué ensuite | `8.4.4` | les identités fixées à la résolution | [0297](../../../../../docs/adr/0297-all-of-your-characters-gain-one-piece-se-fixe-a-la-resolution.md) |
+| l'ordre des cartes de Vie | `5.2.1.7` | dernier arrivé, premier sorti ([La mise en place](#mise-en-place)) | [0298](../../../../../docs/adr/0298-les-cartes-de-vie-one-piece-s-empilent-dernier-arrive-premier-sorti.md) |
+| refuser le coût d'un `[Déclenchement]` activé | `8.3.1.4`, `10.1.5.3` | la carte va à la Défausse | [0299](../../../../../docs/adr/0299-un-declenchement-one-piece-revele-dont-le-cout-est-refuse-va-a-la-defausse.md) |
+| les durées « jusqu'à la fin du prochain tour adverse / de sa prochaine phase de Fin » | — | la première phase de Fin adverse qui vient ([Les durées](#durees-litterales)) | [0300](../../../../../docs/adr/0300-une-duree-one-piece-jusqu-a-la-fin-du-prochain-tour-adverse-tombe-a-la-premiere-phase-de-fin-adverse-qui-vient.md) |
+| la forme de la demande d'ordre | `3.1.7` | un seul panneau validé une fois, pas encore écrit (fiche 3.6.17) : une réponse par permutation ([La recherche](#la-recherche)) | [0301](../../../../../docs/adr/0301-l-ordre-de-plusieurs-cartes-one-piece-se-donne-dans-un-seul-panneau-valide-une-fois.md) |
+| l'ordre des cartes défaussées ensemble | `3.1.7` | l'ordre de leur sélection, sans seconde question (`Resolve/Pick::inSelectionOrder()`) | [0302](../../../../../docs/adr/0302-les-cartes-one-piece-defaussees-ensemble-s-empilent-dans-l-ordre-de-leur-selection.md) |
+| « passez la puissance à 0 » | `4.12.1` | une baisse fixée à l'activation | [0303](../../../../../docs/adr/0303-set-the-power-to-0-one-piece-est-une-baisse-fixe-calculee-a-la-resolution.md) |
+| un effet dont le « si » de tête est faux — activé ou non ? | `8.1.3.1`, `8.3.1`, `10.2.13.1` | activé (proposé, ou demandé), son coût payé, rien appliqué ([Le « si » de tête](#si-de-tete)) | [0309](../../../../../docs/adr/0309-un-effet-one-piece-dont-le-si-est-faux-peut-etre-active-son-cout-se-paie-pour-rien.md) |
+| un Événement dont le coût « You may » du `[Principale]` ne peut pas être réglé — offert ou non ? | `8.3.1.3`, `2.7.3` | offert pour son seul coût, son effet non activé (`8.3.1.3`) | [0290](../../../../../docs/adr/0290-un-evenement-one-piece-au-cout-d-effet-impayable-reste-offert.md) |
+| une somme sans « up to » : le joueur peut-il ne désigner aucune carte ? | `8.4.4`, `8.4.4.1` | non tant qu'une carte est désignable ([La somme](#somme)) | [0291](../../../../../docs/adr/0291-une-somme-sans-up-to-one-piece-demande-au-moins-une-carte.md) |
+| une instruction différée dont la carte a quitté le terrain | — | elle s'applique : l'effet résolu a créé l'obligation ([L'instruction différée](#instruction-differee)) | [0292](../../../../../docs/adr/0292-une-instruction-differee-one-piece-s-applique-meme-si-la-carte-a-quitte-le-terrain.md) |
 
 <a id="restrictions-provisoires"></a>
 
 **Les restrictions provisoires**, qui ne sont pas des règles du jeu, et ce qui lève chacune : une activation que le moteur sauterait n'est pas offerte (`Cost/UnofferedActivations`), par chaque manque levé ;
 `Resolve/Interference` saute un effet qu'un effet en jeu non lu pourrait altérer, par la lecture de cet effet ; deux
-effets d'un même joueur ouverts ensemble sont sautés, par la demande `order` ; une durée sans règle produite pendant le
-tour adverse est sautée, par la réponse sur « prochain ».
+effets d'un même joueur ouverts ensemble sont sautés, par la demande `order`.
 
 <a id="pour-l-ecran"></a>
 
@@ -1648,7 +1685,9 @@ questions dans la [fiche 5.1](../../../../../docs/tasks/one-piece/E5-moteur/5.1-
 - `[En cas de KO]`, « when … is K.O.'d » et le don par effet : la fiche [E5/3.6.4](../../../../../docs/tasks/one-piece/E5-moteur/3.6.4-en-cas-de-ko-et-le-don-par-effet.md#mesures) ;
 - le nom seul sur le terrain, « choose one: », l'invalidation d'une carte et ce que la seconde tranche de l'AST a démasqué : la fiche [E5/3.6.9](../../../../../docs/tasks/one-piece/E5-moteur/3.6.9-le-nom-seul-sur-le-terrain-et-ce-que-la-seconde-tranche-de-l-ast-a-demasque.md#mesures) ;
 - la fenêtre déclarée demandée, les permanents hors du terrain et le remplacement en plusieurs demandes : la fiche [E5/3.6.10](../../../../../docs/tasks/one-piece/E5-moteur/3.6.10-l-effet-qui-peut-etre-active-et-les-permanents-hors-du-terrain.md#mesures) ;
-- l'effet dont le « si » de tête est faux, non proposé, et ce que les parties activaient pour rien : la fiche [E5/3.6.13](../../../../../docs/tasks/one-piece/E5-moteur/3.6.13-un-effet-dont-le-si-est-faux-n-est-pas-propose.md#mesures) ;
+- ce que les parties activaient pour rien avant que le « si » de tête soit lu : la fiche [E5/3.6.13](../../../../../docs/tasks/one-piece/E5-moteur/3.6.13-un-effet-dont-le-si-est-faux-n-est-pas-propose.md#mesures) ;
+- le ① facultatif, le « si » faux proposé et la politique qui ne paie pas pour rien, les durées du tour adverse, la
+  défausse dans l'ordre de la sélection et la double défaite : la fiche [E5/3.6.16](../../../../../docs/tasks/one-piece/E5-moteur/3.6.16-les-reponses-du-22-novembre-couts-durees-fins.md#mesures) ;
 - le coût proposé avant le « si », les coûts payés pour une condition restée fausse et celles que le coût a rendues vraies : la fiche [E5/3.6.14](../../../../../docs/tasks/one-piece/E5-moteur/3.6.14-le-cout-avant-le-si.md#mesures) ;
 - le compte de noms, la clause en deux parties, le dégât de 2 remplacé en entier, la carte immobilisée et « les seuls Personnages » : la fiche [E5/3.6.12](../../../../../docs/tasks/one-piece/E5-moteur/3.6.12-le-compte-de-noms-et-la-clause-en-deux-parties.md#mesures) ;
 - la condition de tour d'un permanent, la somme désignée, deux comptes comparés, l'instruction différée et les coûts
