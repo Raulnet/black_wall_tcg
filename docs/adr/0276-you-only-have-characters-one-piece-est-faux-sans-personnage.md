@@ -22,4 +22,6 @@ Lecture **B** : « you only have Characters … » se lit comme l'ADR 0262. Sans
 - La condition est vraie quand le joueur a au moins un Personnage et que tous ont la caractéristique nommée.
 - `EB03-038`, joué sur un terrain sans Personnage, n'ajoute aucune DON!!.
 - `OP17-118`, en main sur un terrain sans Personnage, n'a pas le Counter de +2000.
-- L'artefact porte deux feuilles : aucun Personnage sans la caractéristique, et au moins un Personnage.
+- Lecture de Fable, corrigée à la fiche E4/5.1.27 : l'artefact porte une seule feuille, « tous les Personnages du terrain
+  ont la caractéristique », la même pour « you only have » et « the only … are » ; c'est le moteur qui la lit « au moins
+  un Personnage, et tous » (`IsConditions::onlyHolds`). Deux feuilles ne sont pas écrites.
