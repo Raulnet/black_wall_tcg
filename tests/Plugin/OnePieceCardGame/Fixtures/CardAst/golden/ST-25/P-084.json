@@ -4,7 +4,8 @@
   "producedBy": "5.1.22",
   "covers": [
     "alternative_value",
-    "actor"
+    "actor",
+    "alternative_value_read"
   ],
   "english": {
     "name": "Buggy",
@@ -90,7 +91,7 @@
           "start": 30,
           "end": 108
         },
-        "resolved": false,
+        "resolved": true,
         "category": "permanent",
         "windows": [],
         "restrictions": [],
@@ -174,21 +175,77 @@
               "start": 57,
               "end": 107
             },
-            "resolved": false,
-            "_unparsed": [
-              {
-                "text": "all Characters with a cost of 3 or 4 cannot attack",
-                "start": 57,
-                "end": 107
-              }
-            ],
+            "resolved": true,
             "link": null,
             "optional": false,
             "also": false,
             "condition": null,
-            "actor": null,
-            "verb": null,
-            "predicate": null,
+            "actor": {
+              "id": "t1.i0.actor",
+              "source": {
+                "text": "all Characters with a cost of 3 or 4",
+                "start": 57,
+                "end": 93
+              },
+              "resolved": true,
+              "quantity": {
+                "quantity": "all",
+                "value": null,
+                "comparator": null,
+                "implicit": false,
+                "source": {
+                  "text": "all",
+                  "start": 57,
+                  "end": 60
+                }
+              },
+              "owner": null,
+              "categories": [
+                "character"
+              ],
+              "filters": [
+                {
+                  "any": [
+                    {
+                      "filter": "cost",
+                      "comparator": "equal",
+                      "value": 3,
+                      "valueMax": null,
+                      "negated": false,
+                      "resolved": true,
+                      "source": {
+                        "text": "with a cost of 3",
+                        "start": 72,
+                        "end": 88
+                      }
+                    },
+                    {
+                      "filter": "cost",
+                      "comparator": "equal",
+                      "value": 4,
+                      "valueMax": null,
+                      "negated": false,
+                      "resolved": true,
+                      "source": {
+                        "text": "4",
+                        "start": 92,
+                        "end": 93
+                      }
+                    }
+                  ],
+                  "resolved": true,
+                  "source": {
+                    "text": "with a cost of 3 or 4",
+                    "start": 72,
+                    "end": 93
+                  }
+                }
+              ],
+              "zone": null,
+              "refersTo": null
+            },
+            "verb": "attack",
+            "predicate": "cannot",
             "target": null,
             "recipient": null,
             "from": null,
@@ -341,19 +398,6 @@
       }
     ],
     "trigger": [],
-    "diagnostics": [
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t1.i0",
-        "source": {
-          "text": "all Characters with a cost of 3 or 4 cannot attack",
-          "start": 57,
-          "end": 107
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

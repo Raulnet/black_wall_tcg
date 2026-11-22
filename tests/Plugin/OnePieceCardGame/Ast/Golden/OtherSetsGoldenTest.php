@@ -86,8 +86,8 @@ final class OtherSetsGoldenTest extends TestCase
     /**
      * « If your Leader has the {Land of Wano} type **or is [Portgas.D.Ace]** » — a bare `is` after the connector is the
      * elided predicate of the previous subject, never an existence (which prints `there is`): a compound `or` of two
-     * leaves on « your Leader ». The guards: « and there are no other [Oars] cards » (`OP15-080`) is an existence (ADR 0275), and
-     * « and is active » (`OP06-088`) keeps its reading.
+     * leaves on « your Leader ». The guards: « and there are no other [Oars] cards » (`OP15-080`) is an existence
+     * (ADR 0275), and « and is active » (`OP06-088`) keeps its reading.
      */
     public function testOrIsNameIsTheElidedPredicate(): void
     {

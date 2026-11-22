@@ -32,6 +32,8 @@ final readonly class ConditionReader
     private const OR = 'or';
     private const AND = 'and';
     private const FIELD = 'field';
+    /** The owner the indefinite article gives a group (« a Character »): one card. */
+    private const INDEFINITE = 'indefinite';
     /**
      * The predicate of a possessive subject followed by a filter form that prints the verb itself
      * (`your Leader's type includes "X"`, 2.4.3.1): the filter form consumes the printed `includes`.
@@ -1004,7 +1006,7 @@ final readonly class ConditionReader
         $end = $at + $parsed->consumed;
         if (!\is_array($subject) || ($previous['predicate'] ?? null) === null || !\is_array($object)
             || !isset($object['id']) || ($object['quantity'] ?? null) === null || !self::isGroup($parsed)
-            || ($parsed->node['quantity'] ?? null) === null || !$parsed->isFullyResolved()
+            || !self::counted((array) $parsed->node) || !$parsed->isFullyResolved()
             || $parsed->anaphora !== null || ($parsed->zone !== null && $parsed->direction !== 'location')
             || !$this->closes($stream, $end)) {
             return null;
@@ -1015,6 +1017,19 @@ final readonly class ConditionReader
             'negated' => $previous['negated'], 'object' => $parsed->node, ...self::NO_COMPLEMENTS];
 
         return [self::ordered($node), $end, []];
+    }
+
+    /**
+     * Whether a group is counted: a quantity printed, or ONE card by the indefinite article (« you have 6 or less cards
+     * in your hand **and a Character with a cost of 8 or more** », E4/5.1.27 — the indefinite group read whole, its
+     * own zone or none; « a Character … and a type including … » is one group, read by the selector parser).
+     *
+     * @param array<string, mixed> $node
+     */
+    private static function counted(array $node): bool
+    {
+        return ($node['quantity'] ?? null) !== null
+            || (($node['owner'] ?? null) === self::INDEFINITE && ($node['categories'] ?? []) !== []);
     }
 
     /**

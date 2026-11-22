@@ -34,6 +34,7 @@ final class FilterReader
 
     /** The quantity under which `and` between two epithets is a union (every card of either description). */
     private const ALL = 'all';
+    private const EQUAL = 'equal';
 
     /** The epithets before the category; returns where the category is expected. */
     public function epithets(TokenStream $stream, ?int $at, SelectorGrammar $grammar, SelectorDraft $draft): ?int
@@ -256,6 +257,10 @@ final class FilterReader
             || ($stream->tokens[$at]->folded !== $grammar->coordinator && !$conjoined)) {
             return false;
         }
+        $bare = $conjoined ? null : self::bareValue($stream, $next, $grammar, $draft, $after);
+        if ($bare !== null) {
+            return $stream->nextWord($bare + 1);
+        }
         $match = $this->filterAt($stream, $next, $grammar, self::namedBranch($stream, $next, $draft, $accept));
         $read = $match === null ? null : (new FilterValues($stream, $grammar, $draft))->read($match);
         if ($match === null || $read === null || \count($read[0]) !== 1 || !$after($stream->nextWord($read[1] + 1))) {
@@ -269,6 +274,38 @@ final class FilterReader
         $draft->conjoined = $draft->conjoined || $conjoined;
 
         return $resume;
+    }
+
+    /**
+     * **A second VALUE of the same filter, its form not reprinted** (one-piece E4/5.1.27): « all Characters with a cost
+     * of 3 **or 4** » — after a comparable filter read with the comparator `equal` and a number, the coordinator and a
+     * bare number that no comparator follows: the alternative of the two values, a `FilterAny` of two filters `equal`
+     * (« with a cost of 0 or with a cost of 8 or more » is the same alternative, its form reprinted). Only where `$after`
+     * says the alternative may end. The index of the number, the filters rewritten; `null` when that is not printed.
+     *
+     * @param \Closure(?int): bool $after
+     */
+    private static function bareValue(
+        TokenStream $stream,
+        int $at,
+        SelectorGrammar $grammar,
+        SelectorDraft $draft,
+        \Closure $after,
+    ): ?int {
+        $kept = $draft->filters[\count($draft->filters) - 1];
+        $token = $stream->tokens[$at];
+        $following = $stream->nextWord($at + 1);
+        if ($token->kind !== TokenKind::Number || $token->value === null || !\is_array($kept)
+            || ($kept['comparator'] ?? null) !== self::EQUAL || !\is_int($kept['value'] ?? null)
+            || ($following !== null && $grammar->forms->longest($stream, $following, $grammar->keys('comparator')) !== null)
+            || !$after($following)) {
+            return null;
+        }
+        $added = [...$kept, 'value' => $token->value, 'source' => $stream->source($at, $at)];
+        $draft->filters[\count($draft->filters) - 1] = FilterAlternative::of($kept, $added, $stream);
+        $draft->reach($at);
+
+        return $at;
     }
 
     /**

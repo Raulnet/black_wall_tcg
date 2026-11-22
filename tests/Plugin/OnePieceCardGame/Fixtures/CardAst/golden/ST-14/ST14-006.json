@@ -4,7 +4,8 @@
   "producedBy": "5.1.22",
   "covers": [
     "coordinated_object",
-    "blocker"
+    "blocker",
+    "coordinated_object_read"
   ],
   "english": {
     "name": "Nami",
@@ -52,7 +53,7 @@
           "start": 116,
           "end": 221
         },
-        "resolved": false,
+        "resolved": true,
         "category": "automatic",
         "windows": [
           {
@@ -88,75 +89,144 @@
                 "start": 126,
                 "end": 207
               },
-              "resolved": false,
-              "_unparsed": [
+              "resolved": true,
+              "operator": "and",
+              "operands": [
                 {
-                  "text": "and a Character with a cost of 8 or more",
-                  "start": 167,
-                  "end": 207
-                }
-              ],
-              "subject": {
-                "id": "t1.i0.c.subject",
-                "source": {
-                  "text": "you",
-                  "start": 129,
-                  "end": 132
-                },
-                "resolved": true,
-                "quantity": null,
-                "owner": null,
-                "categories": [
-                  "self_player"
-                ],
-                "filters": [],
-                "zone": null,
-                "refersTo": null
-              },
-              "predicate": "has",
-              "verb": null,
-              "negated": false,
-              "object": {
-                "id": "t1.i0.c.object",
-                "source": {
-                  "text": "6 or less cards in your hand",
-                  "start": 138,
-                  "end": 166
-                },
-                "resolved": true,
-                "quantity": {
-                  "quantity": "exactly_n",
-                  "value": 6,
-                  "comparator": "or_less",
-                  "implicit": false,
+                  "id": "t1.i0.c.c0",
                   "source": {
-                    "text": "6 or less",
-                    "start": 138,
-                    "end": 147
-                  }
-                },
-                "owner": null,
-                "categories": [
-                  "card"
-                ],
-                "filters": [],
-                "zone": {
-                  "zone": "hand_zone",
-                  "owner": "your",
-                  "position": null,
-                  "order": null,
-                  "source": {
-                    "text": "in your hand",
-                    "start": 154,
+                    "text": "you have 6 or less cards in your hand",
+                    "start": 129,
                     "end": 166
-                  }
+                  },
+                  "resolved": true,
+                  "subject": {
+                    "id": "t1.i0.c.c0.subject",
+                    "source": {
+                      "text": "you",
+                      "start": 129,
+                      "end": 132
+                    },
+                    "resolved": true,
+                    "quantity": null,
+                    "owner": null,
+                    "categories": [
+                      "self_player"
+                    ],
+                    "filters": [],
+                    "zone": null,
+                    "refersTo": null
+                  },
+                  "predicate": "has",
+                  "verb": null,
+                  "negated": false,
+                  "object": {
+                    "id": "t1.i0.c.c0.object",
+                    "source": {
+                      "text": "6 or less cards in your hand",
+                      "start": 138,
+                      "end": 166
+                    },
+                    "resolved": true,
+                    "quantity": {
+                      "quantity": "exactly_n",
+                      "value": 6,
+                      "comparator": "or_less",
+                      "implicit": false,
+                      "source": {
+                        "text": "6 or less",
+                        "start": 138,
+                        "end": 147
+                      }
+                    },
+                    "owner": null,
+                    "categories": [
+                      "card"
+                    ],
+                    "filters": [],
+                    "zone": {
+                      "zone": "hand_zone",
+                      "owner": "your",
+                      "position": null,
+                      "order": null,
+                      "source": {
+                        "text": "in your hand",
+                        "start": 154,
+                        "end": 166
+                      }
+                    },
+                    "refersTo": null
+                  },
+                  "cause": null,
+                  "from": null,
+                  "to": null,
+                  "duration": null
                 },
-                "refersTo": null
-              },
-              "cause": null,
-              "from": null,
-              "to": null,
-              "duration": null
+                {
+                  "id": "t1.i0.c.c1",
+                  "source": {
+                    "text": "a Character with a cost of 8 or more",
+                    "start": 171,
+                    "end": 207
+                  },
+                  "resolved": true,
+                  "subject": {
+                    "id": "t1.i0.c.c1.subject",
+                    "source": {
+                      "text": "you",
+                      "start": 129,
+                      "end": 132
+                    },
+                    "resolved": true,
+                    "quantity": null,
+                    "owner": null,
+                    "categories": [
+                      "self_player"
+                    ],
+                    "filters": [],
+                    "zone": null,
+                    "refersTo": null
+                  },
+                  "predicate": "has",
+                  "verb": null,
+                  "negated": false,
+                  "object": {
+                    "id": "t1.i0.c.c1.object",
+                    "source": {
+                      "text": "a Character with a cost of 8 or more",
+                      "start": 171,
+                      "end": 207
+                    },
+                    "resolved": true,
+                    "quantity": null,
+                    "owner": "indefinite",
+                    "categories": [
+                      "character"
+                    ],
+                    "filters": [
+                      {
+                        "filter": "cost",
+                        "comparator": "or_more",
+                        "value": 8,
+                        "valueMax": null,
+                        "negated": false,
+                        "resolved": true,
+                        "source": {
+                          "text": "with a cost of 8 or more",
+                          "start": 183,
+                          "end": 207
+                        }
+                      }
+                    ],
+                    "zone": null,
+                    "refersTo": null
+                  },
+                  "cause": null,
+                  "from": null,
+                  "to": null,
+                  "duration": null
+                }
+              ]
             },
             "actor": null,
             "verb": "draw",
@@ -220,18 +290,6 @@
           "end": 115
         },
         "keyword": "blocker",
-        "symbol": null
-      },
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t1.i0.c",
-        "source": {
-          "text": "and a Character with a cost of 8 or more",
-          "start": 167,
-          "end": 207
-        },
-        "keyword": null,
         "symbol": null
       }
     ]

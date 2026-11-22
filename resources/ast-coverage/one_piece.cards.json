@@ -6,15 +6,15 @@
         "numbers": 2941,
         "states": {
             "no_text": 293,
-            "treated": 2539,
-            "partial": 57,
+            "treated": 2541,
+            "partial": 55,
             "unread": 52,
             "refused": 0
         },
-        "remainders": 136,
-        "named": 136,
+        "remainders": 134,
+        "named": 134,
         "unnamed": 0,
-        "golden": 421
+        "golden": 423
     },
     "bySet": {
         "OP-01": {
@@ -225,7 +225,7 @@
             "remainders": 13,
             "named": 13,
             "unnamed": 0,
-            "golden": 25
+            "golden": 26
         },
         "OP-16": {
             "numbers": 119,
@@ -379,7 +379,7 @@
             "remainders": 0,
             "named": 0,
             "unnamed": 0,
-            "golden": 1
+            "golden": 2
         },
         "ST-03": {
             "numbers": 17,
@@ -539,13 +539,13 @@
             "numbers": 16,
             "states": {
                 "no_text": 2,
-                "treated": 13,
-                "partial": 1,
+                "treated": 14,
+                "partial": 0,
                 "unread": 0,
                 "refused": 0
             },
-            "remainders": 1,
-            "named": 1,
+            "remainders": 0,
+            "named": 0,
             "unnamed": 0,
             "golden": 1
         },
@@ -693,13 +693,13 @@
             "numbers": 6,
             "states": {
                 "no_text": 0,
-                "treated": 5,
-                "partial": 1,
+                "treated": 6,
+                "partial": 0,
                 "unread": 0,
                 "refused": 0
             },
-            "remainders": 1,
-            "named": 1,
+            "remainders": 0,
+            "named": 0,
             "unnamed": 0,
             "golden": 1
         },
@@ -2629,7 +2629,7 @@
         {"number":"OP15-005","set":"OP15-EB04","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP15-006","set":"OP15-EB04","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP15-007","set":"OP15-EB04","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
-        {"number":"OP15-008","set":"OP15-EB04","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
+        {"number":"OP15-008","set":"OP15-EB04","state":"treated","effects":2,"unresolved":0,"golden":true,"remainders":[]},
         {"number":"OP15-009","set":"OP15-EB04","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP15-010","set":"OP15-EB04","state":"treated","effects":1,"unresolved":0,"golden":true,"remainders":[]},
         {"number":"OP15-011","set":"OP15-EB04","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
@@ -3391,7 +3391,7 @@
         {"number":"ST02-007","set":"ST-02","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"ST02-008","set":"ST-02","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"ST02-009","set":"ST-02","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
-        {"number":"ST02-010","set":"ST-02","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
+        {"number":"ST02-010","set":"ST-02","state":"treated","effects":1,"unresolved":0,"golden":true,"remainders":[]},
         {"number":"ST02-011","set":"ST-02","state":"no_text","effects":0,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"ST02-012","set":"ST-02","state":"no_text","effects":0,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"ST02-013","set":"ST-02","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
@@ -3576,7 +3576,7 @@
         {"number":"ST14-003","set":"ST-14","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"ST14-004","set":"ST-14","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"ST14-005","set":"ST-14","state":"no_text","effects":0,"unresolved":0,"golden":false,"remainders":[]},
-        {"number":"ST14-006","set":"ST-14","state":"partial","effects":2,"unresolved":2,"golden":true,"remainders":[{"section":"text","node":"t1.i0.c","kind":"fragment","text":"and a Character with a cost of 8 or more","families":["coordinated_object"]}]},
+        {"number":"ST14-006","set":"ST-14","state":"treated","effects":2,"unresolved":0,"golden":true,"remainders":[]},
         {"number":"ST14-007","set":"ST-14","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"ST14-008","set":"ST-14","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"ST14-009","set":"ST-14","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
@@ -3661,7 +3661,7 @@
         {"number":"ST24-003","set":"ST-24","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"ST24-004","set":"ST-24","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"ST24-005","set":"ST-24","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
-        {"number":"P-084","set":"ST-25","state":"partial","effects":3,"unresolved":2,"golden":true,"remainders":[{"section":"text","node":"t1.i0","kind":"fragment","text":"all Characters with a cost of 3 or 4 cannot attack","families":["alternative_value"]}]},
+        {"number":"P-084","set":"ST-25","state":"treated","effects":3,"unresolved":0,"golden":true,"remainders":[]},
         {"number":"ST25-001","set":"ST-25","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"ST25-002","set":"ST-25","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"ST25-003","set":"ST-25","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
