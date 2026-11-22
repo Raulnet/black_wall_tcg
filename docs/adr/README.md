@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**292 ADR.**
+**293 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -298,3 +298,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0292](0292-une-instruction-differee-one-piece-s-applique-meme-si-la-carte-a-quitte-le-terrain.md) | 2026-11-22 | acceptée | Une instruction différée One Piece s'applique même si la carte a quitté le terrain |
 | [0293](0293-une-carte-one-piece-posee-du-deck-en-vie-n-est-pas-revelee.md) | 2026-11-22 | acceptée | Une carte One Piece posée du dessus du deck en Vie n'est pas révélée |
 | [0294](0294-le-symbole-de-don-one-piece-devant-un-effet-automatique-est-un-cout-facultatif.md) | 2026-11-22 | acceptée | Le symbole ① One Piece devant un effet automatique est un coût facultatif |
+| [0295](0295-deux-joueurs-one-piece-qui-perdent-ensemble-perdent-tous-les-deux-ce-n-est-pas-un-match-nul.md) | 2026-11-22 | acceptée | Deux joueurs One Piece qui perdent au même traitement perdent tous les deux, ce n'est pas un match nul |
