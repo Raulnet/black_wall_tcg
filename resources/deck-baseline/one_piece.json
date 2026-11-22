@@ -1,8 +1,8 @@
 {
     "schemaVersion": "1.0",
     "game": "one_piece",
-    "algorithmVersion": "1.0",
-    "generatedAt": "2026-11-16T00:43:32+00:00",
+    "algorithmVersion": "1.1",
+    "generatedAt": "2026-11-22T23:19:28+00:00",
     "corpus": {
         "deckCount": 6,
         "provenance": "6 liste(s) mesurée(s) sur 6 en base (6 importée(s), 0 construite(s) dans l’application). Échantillon de construction, pas un échantillon de méta : les quantiles décrivent ces listes-là.",
@@ -6355,6 +6355,3998 @@
                 10,
                 10,
                 10
+            ]
+        },
+        "effect_don_acceleration.by_cost.1.first.at_best": {
+            "count": 6,
+            "undefined": 0,
+            "min": 1,
+            "q1": 1,
+            "median": 1,
+            "q3": 1,
+            "max": 1,
+            "values": [
+                1,
+                1,
+                1,
+                1,
+                1,
+                1
+            ]
+        },
+        "effect_don_acceleration.by_cost.1.first.by": {
+            "count": 0,
+            "undefined": 6,
+            "min": null,
+            "q1": null,
+            "median": null,
+            "q3": null,
+            "max": null,
+            "values": []
+        },
+        "effect_don_acceleration.by_cost.1.first.without": {
+            "count": 6,
+            "undefined": 0,
+            "min": 1,
+            "q1": 1,
+            "median": 1,
+            "q3": 1,
+            "max": 1,
+            "values": [
+                1,
+                1,
+                1,
+                1,
+                1,
+                1
+            ]
+        },
+        "effect_don_acceleration.by_cost.1.second.at_best": {
+            "count": 6,
+            "undefined": 0,
+            "min": 1,
+            "q1": 1,
+            "median": 1,
+            "q3": 1,
+            "max": 1,
+            "values": [
+                1,
+                1,
+                1,
+                1,
+                1,
+                1
+            ]
+        },
+        "effect_don_acceleration.by_cost.1.second.by": {
+            "count": 0,
+            "undefined": 6,
+            "min": null,
+            "q1": null,
+            "median": null,
+            "q3": null,
+            "max": null,
+            "values": []
+        },
+        "effect_don_acceleration.by_cost.1.second.without": {
+            "count": 6,
+            "undefined": 0,
+            "min": 1,
+            "q1": 1,
+            "median": 1,
+            "q3": 1,
+            "max": 1,
+            "values": [
+                1,
+                1,
+                1,
+                1,
+                1,
+                1
+            ]
+        },
+        "effect_don_acceleration.by_cost.10.first.at_best": {
+            "count": 3,
+            "undefined": 0,
+            "min": 5,
+            "q1": 5,
+            "median": 6,
+            "q3": 6,
+            "max": 6,
+            "values": [
+                5,
+                6,
+                6
+            ]
+        },
+        "effect_don_acceleration.by_cost.10.first.by": {
+            "count": 0,
+            "undefined": 2,
+            "min": null,
+            "q1": null,
+            "median": null,
+            "q3": null,
+            "max": null,
+            "values": []
+        },
+        "effect_don_acceleration.by_cost.10.first.without": {
+            "count": 3,
+            "undefined": 0,
+            "min": 6,
+            "q1": 6,
+            "median": 6,
+            "q3": 6,
+            "max": 6,
+            "values": [
+                6,
+                6,
+                6
+            ]
+        },
+        "effect_don_acceleration.by_cost.10.second.at_best": {
+            "count": 3,
+            "undefined": 0,
+            "min": 4,
+            "q1": 4,
+            "median": 5,
+            "q3": 5,
+            "max": 5,
+            "values": [
+                4,
+                5,
+                5
+            ]
+        },
+        "effect_don_acceleration.by_cost.10.second.by": {
+            "count": 0,
+            "undefined": 2,
+            "min": null,
+            "q1": null,
+            "median": null,
+            "q3": null,
+            "max": null,
+            "values": []
+        },
+        "effect_don_acceleration.by_cost.10.second.without": {
+            "count": 3,
+            "undefined": 0,
+            "min": 5,
+            "q1": 5,
+            "median": 5,
+            "q3": 5,
+            "max": 5,
+            "values": [
+                5,
+                5,
+                5
+            ]
+        },
+        "effect_don_acceleration.by_cost.2.first.at_best": {
+            "count": 6,
+            "undefined": 0,
+            "min": 2,
+            "q1": 2,
+            "median": 2,
+            "q3": 2,
+            "max": 2,
+            "values": [
+                2,
+                2,
+                2,
+                2,
+                2,
+                2
+            ]
+        },
+        "effect_don_acceleration.by_cost.2.first.by": {
+            "count": 0,
+            "undefined": 6,
+            "min": null,
+            "q1": null,
+            "median": null,
+            "q3": null,
+            "max": null,
+            "values": []
+        },
+        "effect_don_acceleration.by_cost.2.first.without": {
+            "count": 6,
+            "undefined": 0,
+            "min": 2,
+            "q1": 2,
+            "median": 2,
+            "q3": 2,
+            "max": 2,
+            "values": [
+                2,
+                2,
+                2,
+                2,
+                2,
+                2
+            ]
+        },
+        "effect_don_acceleration.by_cost.2.second.at_best": {
+            "count": 6,
+            "undefined": 0,
+            "min": 1,
+            "q1": 1,
+            "median": 1,
+            "q3": 1,
+            "max": 1,
+            "values": [
+                1,
+                1,
+                1,
+                1,
+                1,
+                1
+            ]
+        },
+        "effect_don_acceleration.by_cost.2.second.by": {
+            "count": 0,
+            "undefined": 6,
+            "min": null,
+            "q1": null,
+            "median": null,
+            "q3": null,
+            "max": null,
+            "values": []
+        },
+        "effect_don_acceleration.by_cost.2.second.without": {
+            "count": 6,
+            "undefined": 0,
+            "min": 1,
+            "q1": 1,
+            "median": 1,
+            "q3": 1,
+            "max": 1,
+            "values": [
+                1,
+                1,
+                1,
+                1,
+                1,
+                1
+            ]
+        },
+        "effect_don_acceleration.by_cost.3.first.at_best": {
+            "count": 4,
+            "undefined": 0,
+            "min": 2,
+            "q1": 2,
+            "median": 2,
+            "q3": 2,
+            "max": 2,
+            "values": [
+                2,
+                2,
+                2,
+                2
+            ]
+        },
+        "effect_don_acceleration.by_cost.3.first.by": {
+            "count": 0,
+            "undefined": 4,
+            "min": null,
+            "q1": null,
+            "median": null,
+            "q3": null,
+            "max": null,
+            "values": []
+        },
+        "effect_don_acceleration.by_cost.3.first.without": {
+            "count": 4,
+            "undefined": 0,
+            "min": 2,
+            "q1": 2,
+            "median": 2,
+            "q3": 2,
+            "max": 2,
+            "values": [
+                2,
+                2,
+                2,
+                2
+            ]
+        },
+        "effect_don_acceleration.by_cost.3.second.at_best": {
+            "count": 4,
+            "undefined": 0,
+            "min": 2,
+            "q1": 2,
+            "median": 2,
+            "q3": 2,
+            "max": 2,
+            "values": [
+                2,
+                2,
+                2,
+                2
+            ]
+        },
+        "effect_don_acceleration.by_cost.3.second.by": {
+            "count": 0,
+            "undefined": 4,
+            "min": null,
+            "q1": null,
+            "median": null,
+            "q3": null,
+            "max": null,
+            "values": []
+        },
+        "effect_don_acceleration.by_cost.3.second.without": {
+            "count": 4,
+            "undefined": 0,
+            "min": 2,
+            "q1": 2,
+            "median": 2,
+            "q3": 2,
+            "max": 2,
+            "values": [
+                2,
+                2,
+                2,
+                2
+            ]
+        },
+        "effect_don_acceleration.by_cost.4.first.at_best": {
+            "count": 5,
+            "undefined": 0,
+            "min": 3,
+            "q1": 3,
+            "median": 3,
+            "q3": 3,
+            "max": 3,
+            "values": [
+                3,
+                3,
+                3,
+                3,
+                3
+            ]
+        },
+        "effect_don_acceleration.by_cost.4.first.by": {
+            "count": 0,
+            "undefined": 5,
+            "min": null,
+            "q1": null,
+            "median": null,
+            "q3": null,
+            "max": null,
+            "values": []
+        },
+        "effect_don_acceleration.by_cost.4.first.without": {
+            "count": 5,
+            "undefined": 0,
+            "min": 3,
+            "q1": 3,
+            "median": 3,
+            "q3": 3,
+            "max": 3,
+            "values": [
+                3,
+                3,
+                3,
+                3,
+                3
+            ]
+        },
+        "effect_don_acceleration.by_cost.4.second.at_best": {
+            "count": 5,
+            "undefined": 0,
+            "min": 2,
+            "q1": 2,
+            "median": 2,
+            "q3": 2,
+            "max": 2,
+            "values": [
+                2,
+                2,
+                2,
+                2,
+                2
+            ]
+        },
+        "effect_don_acceleration.by_cost.4.second.by": {
+            "count": 0,
+            "undefined": 5,
+            "min": null,
+            "q1": null,
+            "median": null,
+            "q3": null,
+            "max": null,
+            "values": []
+        },
+        "effect_don_acceleration.by_cost.4.second.without": {
+            "count": 5,
+            "undefined": 0,
+            "min": 2,
+            "q1": 2,
+            "median": 2,
+            "q3": 2,
+            "max": 2,
+            "values": [
+                2,
+                2,
+                2,
+                2,
+                2
+            ]
+        },
+        "effect_don_acceleration.by_cost.5.first.at_best": {
+            "count": 5,
+            "undefined": 0,
+            "min": 3,
+            "q1": 3,
+            "median": 3,
+            "q3": 3,
+            "max": 3,
+            "values": [
+                3,
+                3,
+                3,
+                3,
+                3
+            ]
+        },
+        "effect_don_acceleration.by_cost.5.first.by": {
+            "count": 0,
+            "undefined": 5,
+            "min": null,
+            "q1": null,
+            "median": null,
+            "q3": null,
+            "max": null,
+            "values": []
+        },
+        "effect_don_acceleration.by_cost.5.first.without": {
+            "count": 5,
+            "undefined": 0,
+            "min": 3,
+            "q1": 3,
+            "median": 3,
+            "q3": 3,
+            "max": 3,
+            "values": [
+                3,
+                3,
+                3,
+                3,
+                3
+            ]
+        },
+        "effect_don_acceleration.by_cost.5.second.at_best": {
+            "count": 5,
+            "undefined": 0,
+            "min": 3,
+            "q1": 3,
+            "median": 3,
+            "q3": 3,
+            "max": 3,
+            "values": [
+                3,
+                3,
+                3,
+                3,
+                3
+            ]
+        },
+        "effect_don_acceleration.by_cost.5.second.by": {
+            "count": 0,
+            "undefined": 5,
+            "min": null,
+            "q1": null,
+            "median": null,
+            "q3": null,
+            "max": null,
+            "values": []
+        },
+        "effect_don_acceleration.by_cost.5.second.without": {
+            "count": 5,
+            "undefined": 0,
+            "min": 3,
+            "q1": 3,
+            "median": 3,
+            "q3": 3,
+            "max": 3,
+            "values": [
+                3,
+                3,
+                3,
+                3,
+                3
+            ]
+        },
+        "effect_don_acceleration.by_cost.6.first.at_best": {
+            "count": 5,
+            "undefined": 0,
+            "min": 3,
+            "q1": 4,
+            "median": 4,
+            "q3": 4,
+            "max": 4,
+            "values": [
+                3,
+                4,
+                4,
+                4,
+                4
+            ]
+        },
+        "effect_don_acceleration.by_cost.6.first.by": {
+            "count": 0,
+            "undefined": 4,
+            "min": null,
+            "q1": null,
+            "median": null,
+            "q3": null,
+            "max": null,
+            "values": []
+        },
+        "effect_don_acceleration.by_cost.6.first.without": {
+            "count": 5,
+            "undefined": 0,
+            "min": 4,
+            "q1": 4,
+            "median": 4,
+            "q3": 4,
+            "max": 4,
+            "values": [
+                4,
+                4,
+                4,
+                4,
+                4
+            ]
+        },
+        "effect_don_acceleration.by_cost.6.second.at_best": {
+            "count": 5,
+            "undefined": 0,
+            "min": 3,
+            "q1": 3,
+            "median": 3,
+            "q3": 3,
+            "max": 3,
+            "values": [
+                3,
+                3,
+                3,
+                3,
+                3
+            ]
+        },
+        "effect_don_acceleration.by_cost.6.second.by": {
+            "count": 0,
+            "undefined": 5,
+            "min": null,
+            "q1": null,
+            "median": null,
+            "q3": null,
+            "max": null,
+            "values": []
+        },
+        "effect_don_acceleration.by_cost.6.second.without": {
+            "count": 5,
+            "undefined": 0,
+            "min": 3,
+            "q1": 3,
+            "median": 3,
+            "q3": 3,
+            "max": 3,
+            "values": [
+                3,
+                3,
+                3,
+                3,
+                3
+            ]
+        },
+        "effect_don_acceleration.by_cost.7.first.at_best": {
+            "count": 4,
+            "undefined": 0,
+            "min": 4,
+            "q1": 4,
+            "median": 4,
+            "q3": 4,
+            "max": 4,
+            "values": [
+                4,
+                4,
+                4,
+                4
+            ]
+        },
+        "effect_don_acceleration.by_cost.7.first.by": {
+            "count": 0,
+            "undefined": 4,
+            "min": null,
+            "q1": null,
+            "median": null,
+            "q3": null,
+            "max": null,
+            "values": []
+        },
+        "effect_don_acceleration.by_cost.7.first.without": {
+            "count": 4,
+            "undefined": 0,
+            "min": 4,
+            "q1": 4,
+            "median": 4,
+            "q3": 4,
+            "max": 4,
+            "values": [
+                4,
+                4,
+                4,
+                4
+            ]
+        },
+        "effect_don_acceleration.by_cost.7.second.at_best": {
+            "count": 4,
+            "undefined": 0,
+            "min": 3,
+            "q1": 3,
+            "median": 4,
+            "q3": 4,
+            "max": 4,
+            "values": [
+                3,
+                4,
+                4,
+                4
+            ]
+        },
+        "effect_don_acceleration.by_cost.7.second.by": {
+            "count": 0,
+            "undefined": 3,
+            "min": null,
+            "q1": null,
+            "median": null,
+            "q3": null,
+            "max": null,
+            "values": []
+        },
+        "effect_don_acceleration.by_cost.7.second.without": {
+            "count": 4,
+            "undefined": 0,
+            "min": 4,
+            "q1": 4,
+            "median": 4,
+            "q3": 4,
+            "max": 4,
+            "values": [
+                4,
+                4,
+                4,
+                4
+            ]
+        },
+        "effect_don_acceleration.by_cost.8.first.at_best": {
+            "count": 2,
+            "undefined": 0,
+            "min": 5,
+            "q1": 5,
+            "median": 5,
+            "q3": 5,
+            "max": 5,
+            "values": [
+                5,
+                5
+            ]
+        },
+        "effect_don_acceleration.by_cost.8.first.by": {
+            "count": 0,
+            "undefined": 2,
+            "min": null,
+            "q1": null,
+            "median": null,
+            "q3": null,
+            "max": null,
+            "values": []
+        },
+        "effect_don_acceleration.by_cost.8.first.without": {
+            "count": 2,
+            "undefined": 0,
+            "min": 5,
+            "q1": 5,
+            "median": 5,
+            "q3": 5,
+            "max": 5,
+            "values": [
+                5,
+                5
+            ]
+        },
+        "effect_don_acceleration.by_cost.8.second.at_best": {
+            "count": 2,
+            "undefined": 0,
+            "min": 4,
+            "q1": 4,
+            "median": 4,
+            "q3": 4,
+            "max": 4,
+            "values": [
+                4,
+                4
+            ]
+        },
+        "effect_don_acceleration.by_cost.8.second.by": {
+            "count": 0,
+            "undefined": 2,
+            "min": null,
+            "q1": null,
+            "median": null,
+            "q3": null,
+            "max": null,
+            "values": []
+        },
+        "effect_don_acceleration.by_cost.8.second.without": {
+            "count": 2,
+            "undefined": 0,
+            "min": 4,
+            "q1": 4,
+            "median": 4,
+            "q3": 4,
+            "max": 4,
+            "values": [
+                4,
+                4
+            ]
+        },
+        "effect_don_acceleration.by_cost.9.first.at_best": {
+            "count": 1,
+            "undefined": 0,
+            "min": 5,
+            "q1": 5,
+            "median": 5,
+            "q3": 5,
+            "max": 5,
+            "values": [
+                5
+            ]
+        },
+        "effect_don_acceleration.by_cost.9.first.by": {
+            "count": 0,
+            "undefined": 1,
+            "min": null,
+            "q1": null,
+            "median": null,
+            "q3": null,
+            "max": null,
+            "values": []
+        },
+        "effect_don_acceleration.by_cost.9.first.without": {
+            "count": 1,
+            "undefined": 0,
+            "min": 5,
+            "q1": 5,
+            "median": 5,
+            "q3": 5,
+            "max": 5,
+            "values": [
+                5
+            ]
+        },
+        "effect_don_acceleration.by_cost.9.second.at_best": {
+            "count": 1,
+            "undefined": 0,
+            "min": 4,
+            "q1": 4,
+            "median": 4,
+            "q3": 4,
+            "max": 4,
+            "values": [
+                4
+            ]
+        },
+        "effect_don_acceleration.by_cost.9.second.without": {
+            "count": 1,
+            "undefined": 0,
+            "min": 5,
+            "q1": 5,
+            "median": 5,
+            "q3": 5,
+            "max": 5,
+            "values": [
+                5
+            ]
+        },
+        "effect_don_acceleration.gain_copies.all": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 30,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                30
+            ]
+        },
+        "effect_don_acceleration.gain_copies.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 22,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                22
+            ]
+        },
+        "effect_don_acceleration.gain_copies.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 3,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                3
+            ]
+        },
+        "effect_don_acceleration.population": {
+            "count": 6,
+            "undefined": 0,
+            "min": 50,
+            "q1": 50,
+            "median": 50,
+            "q3": 50,
+            "max": 50,
+            "values": [
+                50,
+                50,
+                50,
+                50,
+                50,
+                50
+            ]
+        },
+        "effect_don_acceleration.return_copies.all": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 12,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                12
+            ]
+        },
+        "effect_don_acceleration.return_copies.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 12,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                12
+            ]
+        },
+        "effect_don_acceleration.return_copies.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 8,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                8
+            ]
+        },
+        "effect_draw_search.by_family.card_draw.all": {
+            "count": 6,
+            "undefined": 0,
+            "min": 4,
+            "q1": 7,
+            "median": 11,
+            "q3": 17,
+            "max": 19,
+            "values": [
+                4,
+                7,
+                11,
+                16,
+                17,
+                19
+            ]
+        },
+        "effect_draw_search.by_family.card_draw.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 4,
+            "q1": 7,
+            "median": 10,
+            "q3": 12,
+            "max": 19,
+            "values": [
+                4,
+                7,
+                10,
+                11,
+                12,
+                19
+            ]
+        },
+        "effect_draw_search.by_family.card_draw.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 4,
+            "q1": 4,
+            "median": 6,
+            "q3": 12,
+            "max": 15,
+            "values": [
+                4,
+                4,
+                6,
+                11,
+                12,
+                15
+            ]
+        },
+        "effect_draw_search.by_family.deck_search.all": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 8,
+            "median": 8,
+            "q3": 8,
+            "max": 12,
+            "values": [
+                0,
+                8,
+                8,
+                8,
+                8,
+                12
+            ]
+        },
+        "effect_draw_search.by_family.deck_search.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 4,
+            "median": 8,
+            "q3": 8,
+            "max": 12,
+            "values": [
+                0,
+                4,
+                8,
+                8,
+                8,
+                12
+            ]
+        },
+        "effect_draw_search.by_family.deck_search.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 4,
+            "median": 6,
+            "q3": 8,
+            "max": 12,
+            "values": [
+                0,
+                4,
+                6,
+                8,
+                8,
+                12
+            ]
+        },
+        "effect_draw_search.copies.all": {
+            "count": 6,
+            "undefined": 0,
+            "min": 12,
+            "q1": 15,
+            "median": 16,
+            "q3": 21,
+            "max": 31,
+            "values": [
+                12,
+                15,
+                16,
+                19,
+                21,
+                31
+            ]
+        },
+        "effect_draw_search.copies.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 12,
+            "q1": 12,
+            "median": 14,
+            "q3": 19,
+            "max": 31,
+            "values": [
+                12,
+                12,
+                14,
+                15,
+                19,
+                31
+            ]
+        },
+        "effect_draw_search.copies.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 10,
+            "q1": 10,
+            "median": 12,
+            "q3": 19,
+            "max": 27,
+            "values": [
+                10,
+                10,
+                12,
+                12,
+                19,
+                27
+            ]
+        },
+        "effect_draw_search.population": {
+            "count": 6,
+            "undefined": 0,
+            "min": 50,
+            "q1": 50,
+            "median": 50,
+            "q3": 50,
+            "max": 50,
+            "values": [
+                50,
+                50,
+                50,
+                50,
+                50,
+                50
+            ]
+        },
+        "effect_draw_search.seen_by_turn.first.1.cards_seen": {
+            "count": 6,
+            "undefined": 0,
+            "min": 5,
+            "q1": 5,
+            "median": 5,
+            "q3": 5,
+            "max": 5,
+            "values": [
+                5,
+                5,
+                5,
+                5,
+                5,
+                5
+            ]
+        },
+        "effect_draw_search.seen_by_turn.first.1.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.763096,
+            "q1": 0.763096,
+            "median": 0.82207,
+            "q3": 0.919806,
+            "max": 0.994512,
+            "values": [
+                0.763096,
+                0.763096,
+                0.82207,
+                0.846782,
+                0.919806,
+                0.994512
+            ]
+        },
+        "effect_draw_search.seen_by_turn.first.1.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.689437,
+            "q1": 0.689437,
+            "median": 0.763096,
+            "q3": 0.919806,
+            "max": 0.984119,
+            "values": [
+                0.689437,
+                0.689437,
+                0.763096,
+                0.763096,
+                0.919806,
+                0.984119
+            ]
+        },
+        "effect_draw_search.seen_by_turn.first.10.cards_seen": {
+            "count": 6,
+            "undefined": 0,
+            "min": 14,
+            "q1": 14,
+            "median": 14,
+            "q3": 14,
+            "max": 14,
+            "values": [
+                14,
+                14,
+                14,
+                14,
+                14,
+                14
+            ]
+        },
+        "effect_draw_search.seen_by_turn.first.10.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.98969,
+            "q1": 0.98969,
+            "median": 0.995952,
+            "q3": 0.999717,
+            "max": 1,
+            "values": [
+                0.98969,
+                0.98969,
+                0.995952,
+                0.997526,
+                0.999717,
+                1
+            ]
+        },
+        "effect_draw_search.seen_by_turn.first.10.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.975255,
+            "q1": 0.975255,
+            "median": 0.98969,
+            "q3": 0.999717,
+            "max": 0.999999,
+            "values": [
+                0.975255,
+                0.975255,
+                0.98969,
+                0.98969,
+                0.999717,
+                0.999999
+            ]
+        },
+        "effect_draw_search.seen_by_turn.first.2.cards_seen": {
+            "count": 6,
+            "undefined": 0,
+            "min": 6,
+            "q1": 6,
+            "median": 6,
+            "q3": 6,
+            "max": 6,
+            "values": [
+                6,
+                6,
+                6,
+                6,
+                6,
+                6
+            ]
+        },
+        "effect_draw_search.seen_by_turn.first.2.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.826271,
+            "q1": 0.826271,
+            "median": 0.877426,
+            "q3": 0.953666,
+            "max": 0.998293,
+            "values": [
+                0.826271,
+                0.826271,
+                0.877426,
+                0.897855,
+                0.953666,
+                0.998293
+            ]
+        },
+        "effect_draw_search.seen_by_turn.first.2.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.758451,
+            "q1": 0.758451,
+            "median": 0.826271,
+            "q3": 0.953666,
+            "max": 0.993647,
+            "values": [
+                0.758451,
+                0.758451,
+                0.826271,
+                0.826271,
+                0.953666,
+                0.993647
+            ]
+        },
+        "effect_draw_search.seen_by_turn.first.3.cards_seen": {
+            "count": 6,
+            "undefined": 0,
+            "min": 7,
+            "q1": 7,
+            "median": 7,
+            "q3": 7,
+            "max": 7,
+            "values": [
+                7,
+                7,
+                7,
+                7,
+                7,
+                7
+            ]
+        },
+        "effect_draw_search.seen_by_turn.first.3.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.873651,
+            "q1": 0.873651,
+            "median": 0.916427,
+            "q3": 0.973674,
+            "max": 0.999496,
+            "values": [
+                0.873651,
+                0.873651,
+                0.916427,
+                0.932677,
+                0.973674,
+                0.999496
+            ]
+        },
+        "effect_draw_search.seen_by_turn.first.3.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.813349,
+            "q1": 0.813349,
+            "median": 0.873651,
+            "q3": 0.973674,
+            "max": 0.997546,
+            "values": [
+                0.813349,
+                0.813349,
+                0.873651,
+                0.873651,
+                0.973674,
+                0.997546
+            ]
+        },
+        "effect_draw_search.seen_by_turn.first.4.cards_seen": {
+            "count": 6,
+            "undefined": 0,
+            "min": 8,
+            "q1": 8,
+            "median": 8,
+            "q3": 8,
+            "max": 8,
+            "values": [
+                8,
+                8,
+                8,
+                8,
+                8,
+                8
+            ]
+        },
+        "effect_draw_search.seen_by_turn.first.4.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.908911,
+            "q1": 0.908911,
+            "median": 0.943637,
+            "q3": 0.985306,
+            "max": 0.999859,
+            "values": [
+                0.908911,
+                0.908911,
+                0.943637,
+                0.956162,
+                0.985306,
+                0.999859
+            ]
+        },
+        "effect_draw_search.seen_by_turn.first.4.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.856756,
+            "q1": 0.856756,
+            "median": 0.908911,
+            "q3": 0.985306,
+            "max": 0.999087,
+            "values": [
+                0.856756,
+                0.856756,
+                0.908911,
+                0.908911,
+                0.985306,
+                0.999087
+            ]
+        },
+        "effect_draw_search.seen_by_turn.first.5.cards_seen": {
+            "count": 6,
+            "undefined": 0,
+            "min": 9,
+            "q1": 9,
+            "median": 9,
+            "q3": 9,
+            "max": 9,
+            "values": [
+                9,
+                9,
+                9,
+                9,
+                9,
+                9
+            ]
+        },
+        "effect_draw_search.seen_by_turn.first.5.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.934937,
+            "q1": 0.934937,
+            "median": 0.962424,
+            "q3": 0.991953,
+            "max": 0.999963,
+            "values": [
+                0.934937,
+                0.934937,
+                0.962424,
+                0.971818,
+                0.991953,
+                0.999963
+            ]
+        },
+        "effect_draw_search.seen_by_turn.first.5.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.890862,
+            "q1": 0.890862,
+            "median": 0.934937,
+            "q3": 0.991953,
+            "max": 0.999674,
+            "values": [
+                0.890862,
+                0.890862,
+                0.934937,
+                0.934937,
+                0.991953,
+                0.999674
+            ]
+        },
+        "effect_draw_search.seen_by_turn.first.6.cards_seen": {
+            "count": 6,
+            "undefined": 0,
+            "min": 10,
+            "q1": 10,
+            "median": 10,
+            "q3": 10,
+            "max": 10,
+            "values": [
+                10,
+                10,
+                10,
+                10,
+                10,
+                10
+            ]
+        },
+        "effect_draw_search.seen_by_turn.first.6.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.95398,
+            "q1": 0.95398,
+            "median": 0.975255,
+            "q3": 0.995682,
+            "max": 0.999991,
+            "values": [
+                0.95398,
+                0.95398,
+                0.975255,
+                0.982129,
+                0.995682,
+                0.999991
+            ]
+        },
+        "effect_draw_search.seen_by_turn.first.6.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.917481,
+            "q1": 0.917481,
+            "median": 0.95398,
+            "q3": 0.995682,
+            "max": 0.999889,
+            "values": [
+                0.917481,
+                0.917481,
+                0.95398,
+                0.95398,
+                0.995682,
+                0.999889
+            ]
+        },
+        "effect_draw_search.seen_by_turn.first.7.cards_seen": {
+            "count": 6,
+            "undefined": 0,
+            "min": 11,
+            "q1": 11,
+            "median": 11,
+            "q3": 11,
+            "max": 11,
+            "values": [
+                11,
+                11,
+                11,
+                11,
+                11,
+                11
+            ]
+        },
+        "effect_draw_search.seen_by_turn.first.7.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.967786,
+            "q1": 0.967786,
+            "median": 0.983916,
+            "q3": 0.997733,
+            "max": 0.999998,
+            "values": [
+                0.967786,
+                0.967786,
+                0.983916,
+                0.98883,
+                0.997733,
+                0.999998
+            ]
+        },
+        "effect_draw_search.seen_by_turn.first.7.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.938111,
+            "q1": 0.938111,
+            "median": 0.967786,
+            "q3": 0.997733,
+            "max": 0.999964,
+            "values": [
+                0.938111,
+                0.938111,
+                0.967786,
+                0.967786,
+                0.997733,
+                0.999964
+            ]
+        },
+        "effect_draw_search.seen_by_turn.first.8.cards_seen": {
+            "count": 6,
+            "undefined": 0,
+            "min": 12,
+            "q1": 12,
+            "median": 12,
+            "q3": 12,
+            "max": 12,
+            "values": [
+                12,
+                12,
+                12,
+                12,
+                12,
+                12
+            ]
+        },
+        "effect_draw_search.seen_by_turn.first.8.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.977698,
+            "q1": 0.977698,
+            "median": 0.98969,
+            "q3": 0.998838,
+            "max": 1,
+            "values": [
+                0.977698,
+                0.977698,
+                0.98969,
+                0.993126,
+                0.998838,
+                1
+            ]
+        },
+        "effect_draw_search.seen_by_turn.first.8.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.95398,
+            "q1": 0.95398,
+            "median": 0.977698,
+            "q3": 0.998838,
+            "max": 0.999989,
+            "values": [
+                0.95398,
+                0.95398,
+                0.977698,
+                0.977698,
+                0.998838,
+                0.999989
+            ]
+        },
+        "effect_draw_search.seen_by_turn.first.9.cards_seen": {
+            "count": 6,
+            "undefined": 0,
+            "min": 13,
+            "q1": 13,
+            "median": 13,
+            "q3": 13,
+            "max": 13,
+            "values": [
+                13,
+                13,
+                13,
+                13,
+                13,
+                13
+            ]
+        },
+        "effect_draw_search.seen_by_turn.first.9.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.984741,
+            "q1": 0.984741,
+            "median": 0.993488,
+            "q3": 0.999419,
+            "max": 1,
+            "values": [
+                0.984741,
+                0.984741,
+                0.993488,
+                0.99584,
+                0.999419,
+                1
+            ]
+        },
+        "effect_draw_search.seen_by_turn.first.9.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.96609,
+            "q1": 0.96609,
+            "median": 0.984741,
+            "q3": 0.999419,
+            "max": 0.999997,
+            "values": [
+                0.96609,
+                0.96609,
+                0.984741,
+                0.984741,
+                0.999419,
+                0.999997
+            ]
+        },
+        "effect_draw_search.seen_by_turn.second.1.cards_seen": {
+            "count": 6,
+            "undefined": 0,
+            "min": 6,
+            "q1": 6,
+            "median": 6,
+            "q3": 6,
+            "max": 6,
+            "values": [
+                6,
+                6,
+                6,
+                6,
+                6,
+                6
+            ]
+        },
+        "effect_draw_search.seen_by_turn.second.1.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.826271,
+            "q1": 0.826271,
+            "median": 0.877426,
+            "q3": 0.953666,
+            "max": 0.998293,
+            "values": [
+                0.826271,
+                0.826271,
+                0.877426,
+                0.897855,
+                0.953666,
+                0.998293
+            ]
+        },
+        "effect_draw_search.seen_by_turn.second.1.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.758451,
+            "q1": 0.758451,
+            "median": 0.826271,
+            "q3": 0.953666,
+            "max": 0.993647,
+            "values": [
+                0.758451,
+                0.758451,
+                0.826271,
+                0.826271,
+                0.953666,
+                0.993647
+            ]
+        },
+        "effect_draw_search.seen_by_turn.second.10.cards_seen": {
+            "count": 6,
+            "undefined": 0,
+            "min": 15,
+            "q1": 15,
+            "median": 15,
+            "q3": 15,
+            "max": 15,
+            "values": [
+                15,
+                15,
+                15,
+                15,
+                15,
+                15
+            ]
+        },
+        "effect_draw_search.seen_by_turn.second.10.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.993126,
+            "q1": 0.993126,
+            "median": 0.997526,
+            "q3": 0.999866,
+            "max": 1,
+            "values": [
+                0.993126,
+                0.993126,
+                0.997526,
+                0.998557,
+                0.999866,
+                1
+            ]
+        },
+        "effect_draw_search.seen_by_turn.second.10.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.982129,
+            "q1": 0.982129,
+            "median": 0.993126,
+            "q3": 0.999866,
+            "max": 1,
+            "values": [
+                0.982129,
+                0.982129,
+                0.993126,
+                0.993126,
+                0.999866,
+                1
+            ]
+        },
+        "effect_draw_search.seen_by_turn.second.2.cards_seen": {
+            "count": 6,
+            "undefined": 0,
+            "min": 7,
+            "q1": 7,
+            "median": 7,
+            "q3": 7,
+            "max": 7,
+            "values": [
+                7,
+                7,
+                7,
+                7,
+                7,
+                7
+            ]
+        },
+        "effect_draw_search.seen_by_turn.second.2.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.873651,
+            "q1": 0.873651,
+            "median": 0.916427,
+            "q3": 0.973674,
+            "max": 0.999496,
+            "values": [
+                0.873651,
+                0.873651,
+                0.916427,
+                0.932677,
+                0.973674,
+                0.999496
+            ]
+        },
+        "effect_draw_search.seen_by_turn.second.2.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.813349,
+            "q1": 0.813349,
+            "median": 0.873651,
+            "q3": 0.973674,
+            "max": 0.997546,
+            "values": [
+                0.813349,
+                0.813349,
+                0.873651,
+                0.873651,
+                0.973674,
+                0.997546
+            ]
+        },
+        "effect_draw_search.seen_by_turn.second.3.cards_seen": {
+            "count": 6,
+            "undefined": 0,
+            "min": 8,
+            "q1": 8,
+            "median": 8,
+            "q3": 8,
+            "max": 8,
+            "values": [
+                8,
+                8,
+                8,
+                8,
+                8,
+                8
+            ]
+        },
+        "effect_draw_search.seen_by_turn.second.3.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.908911,
+            "q1": 0.908911,
+            "median": 0.943637,
+            "q3": 0.985306,
+            "max": 0.999859,
+            "values": [
+                0.908911,
+                0.908911,
+                0.943637,
+                0.956162,
+                0.985306,
+                0.999859
+            ]
+        },
+        "effect_draw_search.seen_by_turn.second.3.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.856756,
+            "q1": 0.856756,
+            "median": 0.908911,
+            "q3": 0.985306,
+            "max": 0.999087,
+            "values": [
+                0.856756,
+                0.856756,
+                0.908911,
+                0.908911,
+                0.985306,
+                0.999087
+            ]
+        },
+        "effect_draw_search.seen_by_turn.second.4.cards_seen": {
+            "count": 6,
+            "undefined": 0,
+            "min": 9,
+            "q1": 9,
+            "median": 9,
+            "q3": 9,
+            "max": 9,
+            "values": [
+                9,
+                9,
+                9,
+                9,
+                9,
+                9
+            ]
+        },
+        "effect_draw_search.seen_by_turn.second.4.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.934937,
+            "q1": 0.934937,
+            "median": 0.962424,
+            "q3": 0.991953,
+            "max": 0.999963,
+            "values": [
+                0.934937,
+                0.934937,
+                0.962424,
+                0.971818,
+                0.991953,
+                0.999963
+            ]
+        },
+        "effect_draw_search.seen_by_turn.second.4.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.890862,
+            "q1": 0.890862,
+            "median": 0.934937,
+            "q3": 0.991953,
+            "max": 0.999674,
+            "values": [
+                0.890862,
+                0.890862,
+                0.934937,
+                0.934937,
+                0.991953,
+                0.999674
+            ]
+        },
+        "effect_draw_search.seen_by_turn.second.5.cards_seen": {
+            "count": 6,
+            "undefined": 0,
+            "min": 10,
+            "q1": 10,
+            "median": 10,
+            "q3": 10,
+            "max": 10,
+            "values": [
+                10,
+                10,
+                10,
+                10,
+                10,
+                10
+            ]
+        },
+        "effect_draw_search.seen_by_turn.second.5.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.95398,
+            "q1": 0.95398,
+            "median": 0.975255,
+            "q3": 0.995682,
+            "max": 0.999991,
+            "values": [
+                0.95398,
+                0.95398,
+                0.975255,
+                0.982129,
+                0.995682,
+                0.999991
+            ]
+        },
+        "effect_draw_search.seen_by_turn.second.5.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.917481,
+            "q1": 0.917481,
+            "median": 0.95398,
+            "q3": 0.995682,
+            "max": 0.999889,
+            "values": [
+                0.917481,
+                0.917481,
+                0.95398,
+                0.95398,
+                0.995682,
+                0.999889
+            ]
+        },
+        "effect_draw_search.seen_by_turn.second.6.cards_seen": {
+            "count": 6,
+            "undefined": 0,
+            "min": 11,
+            "q1": 11,
+            "median": 11,
+            "q3": 11,
+            "max": 11,
+            "values": [
+                11,
+                11,
+                11,
+                11,
+                11,
+                11
+            ]
+        },
+        "effect_draw_search.seen_by_turn.second.6.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.967786,
+            "q1": 0.967786,
+            "median": 0.983916,
+            "q3": 0.997733,
+            "max": 0.999998,
+            "values": [
+                0.967786,
+                0.967786,
+                0.983916,
+                0.98883,
+                0.997733,
+                0.999998
+            ]
+        },
+        "effect_draw_search.seen_by_turn.second.6.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.938111,
+            "q1": 0.938111,
+            "median": 0.967786,
+            "q3": 0.997733,
+            "max": 0.999964,
+            "values": [
+                0.938111,
+                0.938111,
+                0.967786,
+                0.967786,
+                0.997733,
+                0.999964
+            ]
+        },
+        "effect_draw_search.seen_by_turn.second.7.cards_seen": {
+            "count": 6,
+            "undefined": 0,
+            "min": 12,
+            "q1": 12,
+            "median": 12,
+            "q3": 12,
+            "max": 12,
+            "values": [
+                12,
+                12,
+                12,
+                12,
+                12,
+                12
+            ]
+        },
+        "effect_draw_search.seen_by_turn.second.7.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.977698,
+            "q1": 0.977698,
+            "median": 0.98969,
+            "q3": 0.998838,
+            "max": 1,
+            "values": [
+                0.977698,
+                0.977698,
+                0.98969,
+                0.993126,
+                0.998838,
+                1
+            ]
+        },
+        "effect_draw_search.seen_by_turn.second.7.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.95398,
+            "q1": 0.95398,
+            "median": 0.977698,
+            "q3": 0.998838,
+            "max": 0.999989,
+            "values": [
+                0.95398,
+                0.95398,
+                0.977698,
+                0.977698,
+                0.998838,
+                0.999989
+            ]
+        },
+        "effect_draw_search.seen_by_turn.second.8.cards_seen": {
+            "count": 6,
+            "undefined": 0,
+            "min": 13,
+            "q1": 13,
+            "median": 13,
+            "q3": 13,
+            "max": 13,
+            "values": [
+                13,
+                13,
+                13,
+                13,
+                13,
+                13
+            ]
+        },
+        "effect_draw_search.seen_by_turn.second.8.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.984741,
+            "q1": 0.984741,
+            "median": 0.993488,
+            "q3": 0.999419,
+            "max": 1,
+            "values": [
+                0.984741,
+                0.984741,
+                0.993488,
+                0.99584,
+                0.999419,
+                1
+            ]
+        },
+        "effect_draw_search.seen_by_turn.second.8.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.96609,
+            "q1": 0.96609,
+            "median": 0.984741,
+            "q3": 0.999419,
+            "max": 0.999997,
+            "values": [
+                0.96609,
+                0.96609,
+                0.984741,
+                0.984741,
+                0.999419,
+                0.999997
+            ]
+        },
+        "effect_draw_search.seen_by_turn.second.9.cards_seen": {
+            "count": 6,
+            "undefined": 0,
+            "min": 14,
+            "q1": 14,
+            "median": 14,
+            "q3": 14,
+            "max": 14,
+            "values": [
+                14,
+                14,
+                14,
+                14,
+                14,
+                14
+            ]
+        },
+        "effect_draw_search.seen_by_turn.second.9.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.98969,
+            "q1": 0.98969,
+            "median": 0.995952,
+            "q3": 0.999717,
+            "max": 1,
+            "values": [
+                0.98969,
+                0.98969,
+                0.995952,
+                0.997526,
+                0.999717,
+                1
+            ]
+        },
+        "effect_draw_search.seen_by_turn.second.9.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.975255,
+            "q1": 0.975255,
+            "median": 0.98969,
+            "q3": 0.999717,
+            "max": 0.999999,
+            "values": [
+                0.975255,
+                0.975255,
+                0.98969,
+                0.98969,
+                0.999717,
+                0.999999
+            ]
+        },
+        "effect_removal.by_bound.base_cost_or_less_4.all": {
+            "count": 1,
+            "undefined": 0,
+            "min": 1,
+            "q1": 1,
+            "median": 1,
+            "q3": 1,
+            "max": 1,
+            "values": [
+                1
+            ]
+        },
+        "effect_removal.by_bound.base_cost_or_less_4.possible": {
+            "count": 1,
+            "undefined": 0,
+            "min": 1,
+            "q1": 1,
+            "median": 1,
+            "q3": 1,
+            "max": 1,
+            "values": [
+                1
+            ]
+        },
+        "effect_removal.by_bound.base_cost_or_less_4.unconditional": {
+            "count": 1,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 0,
+            "values": [
+                0
+            ]
+        },
+        "effect_removal.by_bound.base_power_or_less_2000.all": {
+            "count": 1,
+            "undefined": 0,
+            "min": 12,
+            "q1": 12,
+            "median": 12,
+            "q3": 12,
+            "max": 12,
+            "values": [
+                12
+            ]
+        },
+        "effect_removal.by_bound.base_power_or_less_2000.possible": {
+            "count": 1,
+            "undefined": 0,
+            "min": 12,
+            "q1": 12,
+            "median": 12,
+            "q3": 12,
+            "max": 12,
+            "values": [
+                12
+            ]
+        },
+        "effect_removal.by_bound.base_power_or_less_2000.unconditional": {
+            "count": 1,
+            "undefined": 0,
+            "min": 12,
+            "q1": 12,
+            "median": 12,
+            "q3": 12,
+            "max": 12,
+            "values": [
+                12
+            ]
+        },
+        "effect_removal.by_bound.base_power_or_less_7000.all": {
+            "count": 1,
+            "undefined": 0,
+            "min": 4,
+            "q1": 4,
+            "median": 4,
+            "q3": 4,
+            "max": 4,
+            "values": [
+                4
+            ]
+        },
+        "effect_removal.by_bound.base_power_or_less_7000.possible": {
+            "count": 1,
+            "undefined": 0,
+            "min": 4,
+            "q1": 4,
+            "median": 4,
+            "q3": 4,
+            "max": 4,
+            "values": [
+                4
+            ]
+        },
+        "effect_removal.by_bound.base_power_or_less_7000.unconditional": {
+            "count": 1,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 0,
+            "values": [
+                0
+            ]
+        },
+        "effect_removal.by_bound.cost_or_less_1.all": {
+            "count": 1,
+            "undefined": 0,
+            "min": 4,
+            "q1": 4,
+            "median": 4,
+            "q3": 4,
+            "max": 4,
+            "values": [
+                4
+            ]
+        },
+        "effect_removal.by_bound.cost_or_less_1.possible": {
+            "count": 1,
+            "undefined": 0,
+            "min": 4,
+            "q1": 4,
+            "median": 4,
+            "q3": 4,
+            "max": 4,
+            "values": [
+                4
+            ]
+        },
+        "effect_removal.by_bound.cost_or_less_1.unconditional": {
+            "count": 1,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 0,
+            "values": [
+                0
+            ]
+        },
+        "effect_removal.by_bound.cost_or_less_3.all": {
+            "count": 2,
+            "undefined": 0,
+            "min": 4,
+            "q1": 4,
+            "median": 4,
+            "q3": 4,
+            "max": 4,
+            "values": [
+                4,
+                4
+            ]
+        },
+        "effect_removal.by_bound.cost_or_less_3.possible": {
+            "count": 2,
+            "undefined": 0,
+            "min": 1,
+            "q1": 1,
+            "median": 1,
+            "q3": 4,
+            "max": 4,
+            "values": [
+                1,
+                4
+            ]
+        },
+        "effect_removal.by_bound.cost_or_less_3.unconditional": {
+            "count": 2,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 1,
+            "max": 1,
+            "values": [
+                0,
+                1
+            ]
+        },
+        "effect_removal.by_bound.cost_or_less_6.all": {
+            "count": 2,
+            "undefined": 0,
+            "min": 2,
+            "q1": 2,
+            "median": 2,
+            "q3": 4,
+            "max": 4,
+            "values": [
+                2,
+                4
+            ]
+        },
+        "effect_removal.by_bound.cost_or_less_6.possible": {
+            "count": 2,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 2,
+            "max": 2,
+            "values": [
+                0,
+                2
+            ]
+        },
+        "effect_removal.by_bound.cost_or_less_6.unconditional": {
+            "count": 2,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 0,
+            "values": [
+                0,
+                0
+            ]
+        },
+        "effect_removal.by_bound.cost_or_less_7.all": {
+            "count": 1,
+            "undefined": 0,
+            "min": 4,
+            "q1": 4,
+            "median": 4,
+            "q3": 4,
+            "max": 4,
+            "values": [
+                4
+            ]
+        },
+        "effect_removal.by_bound.cost_or_less_7.possible": {
+            "count": 1,
+            "undefined": 0,
+            "min": 4,
+            "q1": 4,
+            "median": 4,
+            "q3": 4,
+            "max": 4,
+            "values": [
+                4
+            ]
+        },
+        "effect_removal.by_bound.cost_or_less_7.unconditional": {
+            "count": 1,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 0,
+            "values": [
+                0
+            ]
+        },
+        "effect_removal.by_bound.none.all": {
+            "count": 2,
+            "undefined": 0,
+            "min": 3,
+            "q1": 3,
+            "median": 3,
+            "q3": 6,
+            "max": 6,
+            "values": [
+                3,
+                6
+            ]
+        },
+        "effect_removal.by_bound.none.possible": {
+            "count": 2,
+            "undefined": 0,
+            "min": 3,
+            "q1": 3,
+            "median": 3,
+            "q3": 6,
+            "max": 6,
+            "values": [
+                3,
+                6
+            ]
+        },
+        "effect_removal.by_bound.none.unconditional": {
+            "count": 2,
+            "undefined": 0,
+            "min": 3,
+            "q1": 3,
+            "median": 3,
+            "q3": 4,
+            "max": 4,
+            "values": [
+                3,
+                4
+            ]
+        },
+        "effect_removal.by_bound.power_or_less_5000.all": {
+            "count": 1,
+            "undefined": 0,
+            "min": 4,
+            "q1": 4,
+            "median": 4,
+            "q3": 4,
+            "max": 4,
+            "values": [
+                4
+            ]
+        },
+        "effect_removal.by_bound.power_or_less_5000.possible": {
+            "count": 1,
+            "undefined": 0,
+            "min": 4,
+            "q1": 4,
+            "median": 4,
+            "q3": 4,
+            "max": 4,
+            "values": [
+                4
+            ]
+        },
+        "effect_removal.by_bound.power_or_less_5000.unconditional": {
+            "count": 1,
+            "undefined": 0,
+            "min": 4,
+            "q1": 4,
+            "median": 4,
+            "q3": 4,
+            "max": 4,
+            "values": [
+                4
+            ]
+        },
+        "effect_removal.by_bound.power_or_less_8000.all": {
+            "count": 1,
+            "undefined": 0,
+            "min": 3,
+            "q1": 3,
+            "median": 3,
+            "q3": 3,
+            "max": 3,
+            "values": [
+                3
+            ]
+        },
+        "effect_removal.by_bound.power_or_less_8000.possible": {
+            "count": 1,
+            "undefined": 0,
+            "min": 3,
+            "q1": 3,
+            "median": 3,
+            "q3": 3,
+            "max": 3,
+            "values": [
+                3
+            ]
+        },
+        "effect_removal.by_bound.power_or_less_8000.unconditional": {
+            "count": 1,
+            "undefined": 0,
+            "min": 3,
+            "q1": 3,
+            "median": 3,
+            "q3": 3,
+            "max": 3,
+            "values": [
+                3
+            ]
+        },
+        "effect_removal.by_bound.total_cost_or_less_4.all": {
+            "count": 1,
+            "undefined": 0,
+            "min": 4,
+            "q1": 4,
+            "median": 4,
+            "q3": 4,
+            "max": 4,
+            "values": [
+                4
+            ]
+        },
+        "effect_removal.by_bound.total_cost_or_less_4.possible": {
+            "count": 1,
+            "undefined": 0,
+            "min": 4,
+            "q1": 4,
+            "median": 4,
+            "q3": 4,
+            "max": 4,
+            "values": [
+                4
+            ]
+        },
+        "effect_removal.by_bound.total_cost_or_less_4.unconditional": {
+            "count": 1,
+            "undefined": 0,
+            "min": 4,
+            "q1": 4,
+            "median": 4,
+            "q3": 4,
+            "max": 4,
+            "values": [
+                4
+            ]
+        },
+        "effect_removal.by_kind.ko.all": {
+            "count": 5,
+            "undefined": 0,
+            "min": 2,
+            "q1": 6,
+            "median": 7,
+            "q3": 9,
+            "max": 12,
+            "values": [
+                2,
+                6,
+                7,
+                9,
+                12
+            ]
+        },
+        "effect_removal.by_kind.ko.possible": {
+            "count": 5,
+            "undefined": 0,
+            "min": 2,
+            "q1": 6,
+            "median": 6,
+            "q3": 7,
+            "max": 12,
+            "values": [
+                2,
+                6,
+                6,
+                7,
+                12
+            ]
+        },
+        "effect_removal.by_kind.ko.unconditional": {
+            "count": 5,
+            "undefined": 0,
+            "min": 0,
+            "q1": 1,
+            "median": 3,
+            "q3": 4,
+            "max": 12,
+            "values": [
+                0,
+                1,
+                3,
+                4,
+                12
+            ]
+        },
+        "effect_removal.by_kind.rest.all": {
+            "count": 3,
+            "undefined": 0,
+            "min": 4,
+            "q1": 4,
+            "median": 7,
+            "q3": 12,
+            "max": 12,
+            "values": [
+                4,
+                7,
+                12
+            ]
+        },
+        "effect_removal.by_kind.rest.possible": {
+            "count": 3,
+            "undefined": 0,
+            "min": 3,
+            "q1": 3,
+            "median": 4,
+            "q3": 12,
+            "max": 12,
+            "values": [
+                3,
+                4,
+                12
+            ]
+        },
+        "effect_removal.by_kind.rest.unconditional": {
+            "count": 3,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 3,
+            "q3": 8,
+            "max": 8,
+            "values": [
+                0,
+                3,
+                8
+            ]
+        },
+        "effect_removal.copies.all": {
+            "count": 6,
+            "undefined": 0,
+            "min": 4,
+            "q1": 6,
+            "median": 9,
+            "q3": 14,
+            "max": 14,
+            "values": [
+                4,
+                6,
+                9,
+                12,
+                14,
+                14
+            ]
+        },
+        "effect_removal.copies.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 4,
+            "q1": 6,
+            "median": 6,
+            "q3": 12,
+            "max": 14,
+            "values": [
+                4,
+                6,
+                6,
+                10,
+                12,
+                14
+            ]
+        },
+        "effect_removal.copies.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 1,
+            "median": 4,
+            "q3": 8,
+            "max": 12,
+            "values": [
+                0,
+                1,
+                4,
+                6,
+                8,
+                12
+            ]
+        },
+        "effect_removal.population": {
+            "count": 6,
+            "undefined": 0,
+            "min": 50,
+            "q1": 50,
+            "median": 50,
+            "q3": 50,
+            "max": 50,
+            "values": [
+                50,
+                50,
+                50,
+                50,
+                50,
+                50
+            ]
+        },
+        "effect_removal.seen_by_turn.first.1.cards_seen": {
+            "count": 6,
+            "undefined": 0,
+            "min": 5,
+            "q1": 5,
+            "median": 5,
+            "q3": 5,
+            "max": 5,
+            "values": [
+                5,
+                5,
+                5,
+                5,
+                5,
+                5
+            ]
+        },
+        "effect_removal.seen_by_turn.first.1.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.35304,
+            "q1": 0.487432,
+            "median": 0.487432,
+            "q3": 0.763096,
+            "max": 0.82207,
+            "values": [
+                0.35304,
+                0.487432,
+                0.487432,
+                0.689437,
+                0.763096,
+                0.82207
+            ]
+        },
+        "effect_removal.seen_by_turn.first.1.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0.1,
+            "median": 0.35304,
+            "q3": 0.598507,
+            "max": 0.763096,
+            "values": [
+                0,
+                0.1,
+                0.35304,
+                0.487432,
+                0.598507,
+                0.763096
+            ]
+        },
+        "effect_removal.seen_by_turn.first.10.cards_seen": {
+            "count": 6,
+            "undefined": 0,
+            "min": 14,
+            "q1": 14,
+            "median": 14,
+            "q3": 14,
+            "max": 14,
+            "values": [
+                14,
+                14,
+                14,
+                14,
+                14,
+                14
+            ]
+        },
+        "effect_removal.seen_by_turn.first.10.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.744225,
+            "q1": 0.877426,
+            "median": 0.877426,
+            "q3": 0.98969,
+            "max": 0.995952,
+            "values": [
+                0.744225,
+                0.877426,
+                0.877426,
+                0.975255,
+                0.98969,
+                0.995952
+            ]
+        },
+        "effect_removal.seen_by_turn.first.10.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0.28,
+            "median": 0.744225,
+            "q3": 0.943637,
+            "max": 0.98969,
+            "values": [
+                0,
+                0.28,
+                0.744225,
+                0.877426,
+                0.943637,
+                0.98969
+            ]
+        },
+        "effect_removal.seen_by_turn.first.2.cards_seen": {
+            "count": 6,
+            "undefined": 0,
+            "min": 6,
+            "q1": 6,
+            "median": 6,
+            "q3": 6,
+            "max": 6,
+            "values": [
+                6,
+                6,
+                6,
+                6,
+                6,
+                6
+            ]
+        },
+        "effect_removal.seen_by_turn.first.2.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.410547,
+            "q1": 0.555775,
+            "median": 0.555775,
+            "q3": 0.826271,
+            "max": 0.877426,
+            "values": [
+                0.410547,
+                0.555775,
+                0.555775,
+                0.758451,
+                0.826271,
+                0.877426
+            ]
+        },
+        "effect_removal.seen_by_turn.first.2.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0.12,
+            "median": 0.410547,
+            "q3": 0.669883,
+            "max": 0.826271,
+            "values": [
+                0,
+                0.12,
+                0.410547,
+                0.555775,
+                0.669883,
+                0.826271
+            ]
+        },
+        "effect_removal.seen_by_turn.first.3.cards_seen": {
+            "count": 6,
+            "undefined": 0,
+            "min": 7,
+            "q1": 7,
+            "median": 7,
+            "q3": 7,
+            "max": 7,
+            "values": [
+                7,
+                7,
+                7,
+                7,
+                7,
+                7
+            ]
+        },
+        "effect_removal.seen_by_turn.first.3.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.464134,
+            "q1": 0.616351,
+            "median": 0.616351,
+            "q3": 0.873651,
+            "max": 0.916427,
+            "values": [
+                0.464134,
+                0.616351,
+                0.616351,
+                0.813349,
+                0.873651,
+                0.916427
+            ]
+        },
+        "effect_removal.seen_by_turn.first.3.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0.14,
+            "median": 0.464134,
+            "q3": 0.729904,
+            "max": 0.873651,
+            "values": [
+                0,
+                0.14,
+                0.464134,
+                0.616351,
+                0.729904,
+                0.873651
+            ]
+        },
+        "effect_removal.seen_by_turn.first.4.cards_seen": {
+            "count": 6,
+            "undefined": 0,
+            "min": 8,
+            "q1": 8,
+            "median": 8,
+            "q3": 8,
+            "max": 8,
+            "values": [
+                8,
+                8,
+                8,
+                8,
+                8,
+                8
+            ]
+        },
+        "effect_removal.seen_by_turn.first.4.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.513982,
+            "q1": 0.669883,
+            "median": 0.669883,
+            "q3": 0.908911,
+            "max": 0.943637,
+            "values": [
+                0.513982,
+                0.669883,
+                0.669883,
+                0.856756,
+                0.908911,
+                0.943637
+            ]
+        },
+        "effect_removal.seen_by_turn.first.4.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0.16,
+            "median": 0.513982,
+            "q3": 0.780155,
+            "max": 0.908911,
+            "values": [
+                0,
+                0.16,
+                0.513982,
+                0.669883,
+                0.780155,
+                0.908911
+            ]
+        },
+        "effect_removal.seen_by_turn.first.5.cards_seen": {
+            "count": 6,
+            "undefined": 0,
+            "min": 9,
+            "q1": 9,
+            "median": 9,
+            "q3": 9,
+            "max": 9,
+            "values": [
+                9,
+                9,
+                9,
+                9,
+                9,
+                9
+            ]
+        },
+        "effect_removal.seen_by_turn.first.5.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.560269,
+            "q1": 0.717043,
+            "median": 0.717043,
+            "q3": 0.934937,
+            "max": 0.962424,
+            "values": [
+                0.560269,
+                0.717043,
+                0.717043,
+                0.890862,
+                0.934937,
+                0.962424
+            ]
+        },
+        "effect_removal.seen_by_turn.first.5.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0.18,
+            "median": 0.560269,
+            "q3": 0.82203,
+            "max": 0.934937,
+            "values": [
+                0,
+                0.18,
+                0.560269,
+                0.717043,
+                0.82203,
+                0.934937
+            ]
+        },
+        "effect_removal.seen_by_turn.first.6.cards_seen": {
+            "count": 6,
+            "undefined": 0,
+            "min": 10,
+            "q1": 10,
+            "median": 10,
+            "q3": 10,
+            "max": 10,
+            "values": [
+                10,
+                10,
+                10,
+                10,
+                10,
+                10
+            ]
+        },
+        "effect_removal.seen_by_turn.first.6.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.60317,
+            "q1": 0.758451,
+            "median": 0.758451,
+            "q3": 0.95398,
+            "max": 0.975255,
+            "values": [
+                0.60317,
+                0.758451,
+                0.758451,
+                0.917481,
+                0.95398,
+                0.975255
+            ]
+        },
+        "effect_removal.seen_by_turn.first.6.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0.2,
+            "median": 0.60317,
+            "q3": 0.856756,
+            "max": 0.95398,
+            "values": [
+                0,
+                0.2,
+                0.60317,
+                0.758451,
+                0.856756,
+                0.95398
+            ]
+        },
+        "effect_removal.seen_by_turn.first.7.cards_seen": {
+            "count": 6,
+            "undefined": 0,
+            "min": 11,
+            "q1": 11,
+            "median": 11,
+            "q3": 11,
+            "max": 11,
+            "values": [
+                11,
+                11,
+                11,
+                11,
+                11,
+                11
+            ]
+        },
+        "effect_removal.seen_by_turn.first.7.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.642853,
+            "q1": 0.794683,
+            "median": 0.794683,
+            "q3": 0.967786,
+            "max": 0.983916,
+            "values": [
+                0.642853,
+                0.794683,
+                0.794683,
+                0.938111,
+                0.967786,
+                0.983916
+            ]
+        },
+        "effect_removal.seen_by_turn.first.7.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0.22,
+            "median": 0.642853,
+            "q3": 0.885405,
+            "max": 0.967786,
+            "values": [
+                0,
+                0.22,
+                0.642853,
+                0.794683,
+                0.885405,
+                0.967786
+            ]
+        },
+        "effect_removal.seen_by_turn.first.8.cards_seen": {
+            "count": 6,
+            "undefined": 0,
+            "min": 12,
+            "q1": 12,
+            "median": 12,
+            "q3": 12,
+            "max": 12,
+            "values": [
+                12,
+                12,
+                12,
+                12,
+                12,
+                12
+            ]
+        },
+        "effect_removal.seen_by_turn.first.8.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.679483,
+            "q1": 0.826271,
+            "median": 0.826271,
+            "q3": 0.977698,
+            "max": 0.98969,
+            "values": [
+                0.679483,
+                0.826271,
+                0.826271,
+                0.95398,
+                0.977698,
+                0.98969
+            ]
+        },
+        "effect_removal.seen_by_turn.first.8.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0.24,
+            "median": 0.679483,
+            "q3": 0.908911,
+            "max": 0.977698,
+            "values": [
+                0,
+                0.24,
+                0.679483,
+                0.826271,
+                0.908911,
+                0.977698
+            ]
+        },
+        "effect_removal.seen_by_turn.first.9.cards_seen": {
+            "count": 6,
+            "undefined": 0,
+            "min": 13,
+            "q1": 13,
+            "median": 13,
+            "q3": 13,
+            "max": 13,
+            "values": [
+                13,
+                13,
+                13,
+                13,
+                13,
+                13
+            ]
+        },
+        "effect_removal.seen_by_turn.first.9.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.713222,
+            "q1": 0.853702,
+            "median": 0.853702,
+            "q3": 0.984741,
+            "max": 0.993488,
+            "values": [
+                0.713222,
+                0.853702,
+                0.853702,
+                0.96609,
+                0.984741,
+                0.993488
+            ]
+        },
+        "effect_removal.seen_by_turn.first.9.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0.26,
+            "median": 0.713222,
+            "q3": 0.928088,
+            "max": 0.984741,
+            "values": [
+                0,
+                0.26,
+                0.713222,
+                0.853702,
+                0.928088,
+                0.984741
+            ]
+        },
+        "effect_removal.seen_by_turn.second.1.cards_seen": {
+            "count": 6,
+            "undefined": 0,
+            "min": 6,
+            "q1": 6,
+            "median": 6,
+            "q3": 6,
+            "max": 6,
+            "values": [
+                6,
+                6,
+                6,
+                6,
+                6,
+                6
+            ]
+        },
+        "effect_removal.seen_by_turn.second.1.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.410547,
+            "q1": 0.555775,
+            "median": 0.555775,
+            "q3": 0.826271,
+            "max": 0.877426,
+            "values": [
+                0.410547,
+                0.555775,
+                0.555775,
+                0.758451,
+                0.826271,
+                0.877426
+            ]
+        },
+        "effect_removal.seen_by_turn.second.1.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0.12,
+            "median": 0.410547,
+            "q3": 0.669883,
+            "max": 0.826271,
+            "values": [
+                0,
+                0.12,
+                0.410547,
+                0.555775,
+                0.669883,
+                0.826271
+            ]
+        },
+        "effect_removal.seen_by_turn.second.10.cards_seen": {
+            "count": 6,
+            "undefined": 0,
+            "min": 15,
+            "q1": 15,
+            "median": 15,
+            "q3": 15,
+            "max": 15,
+            "values": [
+                15,
+                15,
+                15,
+                15,
+                15,
+                15
+            ]
+        },
+        "effect_removal.seen_by_turn.second.10.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.772644,
+            "q1": 0.897855,
+            "median": 0.897855,
+            "q3": 0.993126,
+            "max": 0.997526,
+            "values": [
+                0.772644,
+                0.897855,
+                0.897855,
+                0.982129,
+                0.993126,
+                0.997526
+            ]
+        },
+        "effect_removal.seen_by_turn.second.10.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0.3,
+            "median": 0.772644,
+            "q3": 0.956162,
+            "max": 0.993126,
+            "values": [
+                0,
+                0.3,
+                0.772644,
+                0.897855,
+                0.956162,
+                0.993126
+            ]
+        },
+        "effect_removal.seen_by_turn.second.2.cards_seen": {
+            "count": 6,
+            "undefined": 0,
+            "min": 7,
+            "q1": 7,
+            "median": 7,
+            "q3": 7,
+            "max": 7,
+            "values": [
+                7,
+                7,
+                7,
+                7,
+                7,
+                7
+            ]
+        },
+        "effect_removal.seen_by_turn.second.2.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.464134,
+            "q1": 0.616351,
+            "median": 0.616351,
+            "q3": 0.873651,
+            "max": 0.916427,
+            "values": [
+                0.464134,
+                0.616351,
+                0.616351,
+                0.813349,
+                0.873651,
+                0.916427
+            ]
+        },
+        "effect_removal.seen_by_turn.second.2.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0.14,
+            "median": 0.464134,
+            "q3": 0.729904,
+            "max": 0.873651,
+            "values": [
+                0,
+                0.14,
+                0.464134,
+                0.616351,
+                0.729904,
+                0.873651
+            ]
+        },
+        "effect_removal.seen_by_turn.second.3.cards_seen": {
+            "count": 6,
+            "undefined": 0,
+            "min": 8,
+            "q1": 8,
+            "median": 8,
+            "q3": 8,
+            "max": 8,
+            "values": [
+                8,
+                8,
+                8,
+                8,
+                8,
+                8
+            ]
+        },
+        "effect_removal.seen_by_turn.second.3.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.513982,
+            "q1": 0.669883,
+            "median": 0.669883,
+            "q3": 0.908911,
+            "max": 0.943637,
+            "values": [
+                0.513982,
+                0.669883,
+                0.669883,
+                0.856756,
+                0.908911,
+                0.943637
+            ]
+        },
+        "effect_removal.seen_by_turn.second.3.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0.16,
+            "median": 0.513982,
+            "q3": 0.780155,
+            "max": 0.908911,
+            "values": [
+                0,
+                0.16,
+                0.513982,
+                0.669883,
+                0.780155,
+                0.908911
+            ]
+        },
+        "effect_removal.seen_by_turn.second.4.cards_seen": {
+            "count": 6,
+            "undefined": 0,
+            "min": 9,
+            "q1": 9,
+            "median": 9,
+            "q3": 9,
+            "max": 9,
+            "values": [
+                9,
+                9,
+                9,
+                9,
+                9,
+                9
+            ]
+        },
+        "effect_removal.seen_by_turn.second.4.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.560269,
+            "q1": 0.717043,
+            "median": 0.717043,
+            "q3": 0.934937,
+            "max": 0.962424,
+            "values": [
+                0.560269,
+                0.717043,
+                0.717043,
+                0.890862,
+                0.934937,
+                0.962424
+            ]
+        },
+        "effect_removal.seen_by_turn.second.4.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0.18,
+            "median": 0.560269,
+            "q3": 0.82203,
+            "max": 0.934937,
+            "values": [
+                0,
+                0.18,
+                0.560269,
+                0.717043,
+                0.82203,
+                0.934937
+            ]
+        },
+        "effect_removal.seen_by_turn.second.5.cards_seen": {
+            "count": 6,
+            "undefined": 0,
+            "min": 10,
+            "q1": 10,
+            "median": 10,
+            "q3": 10,
+            "max": 10,
+            "values": [
+                10,
+                10,
+                10,
+                10,
+                10,
+                10
+            ]
+        },
+        "effect_removal.seen_by_turn.second.5.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.60317,
+            "q1": 0.758451,
+            "median": 0.758451,
+            "q3": 0.95398,
+            "max": 0.975255,
+            "values": [
+                0.60317,
+                0.758451,
+                0.758451,
+                0.917481,
+                0.95398,
+                0.975255
+            ]
+        },
+        "effect_removal.seen_by_turn.second.5.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0.2,
+            "median": 0.60317,
+            "q3": 0.856756,
+            "max": 0.95398,
+            "values": [
+                0,
+                0.2,
+                0.60317,
+                0.758451,
+                0.856756,
+                0.95398
+            ]
+        },
+        "effect_removal.seen_by_turn.second.6.cards_seen": {
+            "count": 6,
+            "undefined": 0,
+            "min": 11,
+            "q1": 11,
+            "median": 11,
+            "q3": 11,
+            "max": 11,
+            "values": [
+                11,
+                11,
+                11,
+                11,
+                11,
+                11
+            ]
+        },
+        "effect_removal.seen_by_turn.second.6.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.642853,
+            "q1": 0.794683,
+            "median": 0.794683,
+            "q3": 0.967786,
+            "max": 0.983916,
+            "values": [
+                0.642853,
+                0.794683,
+                0.794683,
+                0.938111,
+                0.967786,
+                0.983916
+            ]
+        },
+        "effect_removal.seen_by_turn.second.6.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0.22,
+            "median": 0.642853,
+            "q3": 0.885405,
+            "max": 0.967786,
+            "values": [
+                0,
+                0.22,
+                0.642853,
+                0.794683,
+                0.885405,
+                0.967786
+            ]
+        },
+        "effect_removal.seen_by_turn.second.7.cards_seen": {
+            "count": 6,
+            "undefined": 0,
+            "min": 12,
+            "q1": 12,
+            "median": 12,
+            "q3": 12,
+            "max": 12,
+            "values": [
+                12,
+                12,
+                12,
+                12,
+                12,
+                12
+            ]
+        },
+        "effect_removal.seen_by_turn.second.7.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.679483,
+            "q1": 0.826271,
+            "median": 0.826271,
+            "q3": 0.977698,
+            "max": 0.98969,
+            "values": [
+                0.679483,
+                0.826271,
+                0.826271,
+                0.95398,
+                0.977698,
+                0.98969
+            ]
+        },
+        "effect_removal.seen_by_turn.second.7.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0.24,
+            "median": 0.679483,
+            "q3": 0.908911,
+            "max": 0.977698,
+            "values": [
+                0,
+                0.24,
+                0.679483,
+                0.826271,
+                0.908911,
+                0.977698
+            ]
+        },
+        "effect_removal.seen_by_turn.second.8.cards_seen": {
+            "count": 6,
+            "undefined": 0,
+            "min": 13,
+            "q1": 13,
+            "median": 13,
+            "q3": 13,
+            "max": 13,
+            "values": [
+                13,
+                13,
+                13,
+                13,
+                13,
+                13
+            ]
+        },
+        "effect_removal.seen_by_turn.second.8.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.713222,
+            "q1": 0.853702,
+            "median": 0.853702,
+            "q3": 0.984741,
+            "max": 0.993488,
+            "values": [
+                0.713222,
+                0.853702,
+                0.853702,
+                0.96609,
+                0.984741,
+                0.993488
+            ]
+        },
+        "effect_removal.seen_by_turn.second.8.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0.26,
+            "median": 0.713222,
+            "q3": 0.928088,
+            "max": 0.984741,
+            "values": [
+                0,
+                0.26,
+                0.713222,
+                0.853702,
+                0.928088,
+                0.984741
+            ]
+        },
+        "effect_removal.seen_by_turn.second.9.cards_seen": {
+            "count": 6,
+            "undefined": 0,
+            "min": 14,
+            "q1": 14,
+            "median": 14,
+            "q3": 14,
+            "max": 14,
+            "values": [
+                14,
+                14,
+                14,
+                14,
+                14,
+                14
+            ]
+        },
+        "effect_removal.seen_by_turn.second.9.possible": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.744225,
+            "q1": 0.877426,
+            "median": 0.877426,
+            "q3": 0.98969,
+            "max": 0.995952,
+            "values": [
+                0.744225,
+                0.877426,
+                0.877426,
+                0.975255,
+                0.98969,
+                0.995952
+            ]
+        },
+        "effect_removal.seen_by_turn.second.9.unconditional": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0.28,
+            "median": 0.744225,
+            "q3": 0.943637,
+            "max": 0.98969,
+            "values": [
+                0,
+                0.28,
+                0.744225,
+                0.877426,
+                0.943637,
+                0.98969
+            ]
+        },
+        "engine_coverage.by_state.jouable_en_entier.cards": {
+            "count": 6,
+            "undefined": 0,
+            "min": 13,
+            "q1": 15,
+            "median": 15,
+            "q3": 17,
+            "max": 17,
+            "values": [
+                13,
+                15,
+                15,
+                16,
+                17,
+                17
+            ]
+        },
+        "engine_coverage.by_state.jouable_en_entier.copies": {
+            "count": 6,
+            "undefined": 0,
+            "min": 44,
+            "q1": 49,
+            "median": 51,
+            "q3": 51,
+            "max": 51,
+            "values": [
+                44,
+                49,
+                51,
+                51,
+                51,
+                51
+            ]
+        },
+        "engine_coverage.by_state.non_executee.cards": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 0,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+            ]
+        },
+        "engine_coverage.by_state.non_executee.copies": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 0,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+            ]
+        },
+        "engine_coverage.by_state.partielle.cards": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 0,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+            ]
+        },
+        "engine_coverage.by_state.partielle.copies": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 0,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+            ]
+        },
+        "engine_coverage.by_state.sans_effet.cards": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 1,
+            "max": 2,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                1,
+                2
+            ]
+        },
+        "engine_coverage.by_state.sans_effet.copies": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 2,
+            "max": 7,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                2,
+                7
+            ]
+        },
+        "leader_conditions.by_verdict.met": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 1,
+            "median": 2,
+            "q3": 7,
+            "max": 7,
+            "values": [
+                0,
+                1,
+                2,
+                4,
+                7,
+                7
+            ]
+        },
+        "leader_conditions.by_verdict.never": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 1,
+            "max": 1,
+            "values": [
+                0,
+                0,
+                0,
+                1,
+                1,
+                1
+            ]
+        },
+        "leader_conditions.by_verdict.other_branch": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 0,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+            ]
+        },
+        "leader_conditions.by_verdict.unread": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 0,
+            "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+            ]
+        },
+        "leader_conditions.effect_copies.share": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.021739,
+            "q1": 0.068493,
+            "median": 0.111111,
+            "q3": 0.25,
+            "max": 0.345238,
+            "values": [
+                0.021739,
+                0.068493,
+                0.111111,
+                0.131313,
+                0.25,
+                0.345238
+            ]
+        },
+        "leader_conditions.effect_copies.total": {
+            "count": 6,
+            "undefined": 0,
+            "min": 63,
+            "q1": 73,
+            "median": 84,
+            "q3": 92,
+            "max": 99,
+            "values": [
+                63,
+                73,
+                84,
+                88,
+                92,
+                99
+            ]
+        },
+        "leader_conditions.effect_copies.with_leader_condition": {
+            "count": 6,
+            "undefined": 0,
+            "min": 2,
+            "q1": 5,
+            "median": 7,
+            "q3": 22,
+            "max": 29,
+            "values": [
+                2,
+                5,
+                7,
+                13,
+                22,
+                29
+            ]
+        },
+        "leader_conditions.effects.share": {
+            "count": 6,
+            "undefined": 0,
+            "min": 0.034483,
+            "q1": 0.086957,
+            "median": 0.105263,
+            "q3": 0.233333,
+            "max": 0.333333,
+            "values": [
+                0.034483,
+                0.086957,
+                0.105263,
+                0.121212,
+                0.233333,
+                0.333333
+            ]
+        },
+        "leader_conditions.effects.total": {
+            "count": 6,
+            "undefined": 0,
+            "min": 19,
+            "q1": 23,
+            "median": 24,
+            "q3": 30,
+            "max": 33,
+            "values": [
+                19,
+                23,
+                24,
+                29,
+                30,
+                33
+            ]
+        },
+        "leader_conditions.effects.with_leader_condition": {
+            "count": 6,
+            "undefined": 0,
+            "min": 1,
+            "q1": 2,
+            "median": 2,
+            "q3": 7,
+            "max": 8,
+            "values": [
+                1,
+                2,
+                2,
+                4,
+                7,
+                8
             ]
         },
         "legality.verdict.failing_count": {
