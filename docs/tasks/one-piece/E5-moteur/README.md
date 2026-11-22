@@ -61,6 +61,7 @@ tasks de la vague 3 n'est pas promis : la `3.6` se scinde. **Cinq tranches insé
 | [3.6.15](3.6.15-le-moteur-lit-le-schema-1-8.md) | Le moteur lit le schéma 1.8 | V3 |
 | [3.6.16](3.6.16-les-reponses-du-22-novembre-couts-durees-fins.md) | Les réponses du 22 novembre : coûts, « si » faux, durées, défausse, double défaite | V3 |
 | [3.6.17](3.6.17-les-demandes-d-ordre-et-le-combat-de-zoro.md) | Les demandes d'ordre, et le combat de Zoro | V3 |
+| [3.6.18](3.6.18-le-corpus-entier-premier-lot-return-fin-de-tour-blocage.md) | Le corpus entier, premier lot : `return`, la fin de son tour, le blocage, l'attaque interdite sur une cible | V3 |
 | [4.1](4.1-onepiece-game-draft.md) | `onepiece:game:draft` | V4 |
 | [4.2](4.2-ce-qu-une-partie-n-a-pas-execute.md) | Ce qu'une partie n'a pas exécuté | V4 |
 | [5.1](5.1-la-mesure-du-draft.md) | La mesure du Draft | V5 |
@@ -73,7 +74,7 @@ tasks de la vague 3 n'est pas promis : la `3.6` se scinde. **Cinq tranches insé
 - **V0** questions ouvertes et décisions — 0.1 ; les ⚖️ sont tranchés par les ADR 0223, 0224 et 0250
 - **V1** contrats — 1.1, 1.2, 1.3
 - **V2** services logiques — 2.1, 2.2, 2.3, 2.4, 2.5, 2.6
-- **V3** services métier — 3.1, 3.1.1, 3.2, 3.3, 3.4, 3.4.1, 3.5, 3.6, 3.6.1, 3.6.2, 3.6.3, 3.6.4, 3.6.5, 3.6.6, 3.6.7, 3.6.8, 3.6.9, 3.6.10, 3.6.11, 3.6.12, 3.6.13, 3.6.14, 3.6.15, 3.6.16, 3.6.17
+- **V3** services métier — 3.1, 3.1.1, 3.2, 3.3, 3.4, 3.4.1, 3.5, 3.6, 3.6.1, 3.6.2, 3.6.3, 3.6.4, 3.6.5, 3.6.6, 3.6.7, 3.6.8, 3.6.9, 3.6.10, 3.6.11, 3.6.12, 3.6.13, 3.6.14, 3.6.15, 3.6.16, 3.6.17, 3.6.18
 - **V4** exposants — 4.1, 4.2
 - **V5** consommateurs — 5.1
 
