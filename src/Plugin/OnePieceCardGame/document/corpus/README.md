@@ -31,6 +31,18 @@ anglaise imprime sa base (l'identifiant sans suffixe), cette base anglaise entre
 ou au Set français que sa page sans code représente ; la carte garde son texte français. Une réimpression n'est jamais
 promue en base (⚖️ E1-10).
 
+**Une carte dont la seule impression française est illisible entre par sa base anglaise**
+([ADR 0315](../../../../../docs/adr/0315-une-carte-one-piece-dont-la-seule-impression-francaise-est-illisible-entre-par-sa-base-anglaise.md)) :
+quand ses impressions françaises ne sont que des parallèles ou des réimpressions et que la première s'arrête sur une
+valeur que le normaliseur ne lit pas, la carte est sa base anglaise, en anglais, sans ses impressions françaises ; le
+refus français est publié par `onepiece:cards:fetch`, jamais corrigé ni deviné.
+
+## Les crochets d'une page asia-en
+
+La liste asia-en imprime parfois un mot-clef entre crochets japonais (`【On K.O.】`). Le brut garde ce que la page
+imprime ; le normalisé lit `[On K.O.]` quand le contenu est un mot-clef que le dictionnaire déclare en anglais, et
+`onepiece:cards:fetch` liste les impressions corrigées.
+
 ## Les commandes
 
 ```bash

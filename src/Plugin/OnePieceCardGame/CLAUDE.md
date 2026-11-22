@@ -9,7 +9,7 @@ la guidance de Riftbound, jamais celle-ci.
 - **Le règlement est intégré** : les Règles complètes officielles (version 1.2.1, mise à jour du `28/08/2026`) sont en
   base par `onepiece:rules:import`, que `make db` lance juste après `onepiece:game:create`, indexées par numéro,
   découpées par chapitre, et servies par `/rules?game=<id>` et `GET /api/rules/one_piece/{numéro}`.
-- **Le corpus de cartes est intégré** : `make db` crée le jeu et importe les 4 769 impressions des 2 999 cartes par
+- **Le corpus de cartes est intégré** : `make db` crée le jeu et importe les 4 771 impressions des 3 001 cartes par
   `onepiece:game:create` (`Entity/CardOnePiece`, table `card_one_piece`, CTI sous `card`, une ligne par impression
   clefée par `Card::$originId` dans le Set du sélecteur —
   [ADR 0191](../../../docs/adr/0191-une-ligne-de-carte-one-piece-par-impression-les-sets-sont-ceux-du-selecteur.md)) et télécharge les images manquantes dans
