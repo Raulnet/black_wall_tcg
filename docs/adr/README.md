@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**305 ADR.**
+**306 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -311,3 +311,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0305](0305-becomes-the-same-as-your-opponent-s-leader-one-piece-copie-la-puissance-actuelle.md) | 2026-11-22 | acceptée | « Base power becomes the same as your opponent's Leader » One Piece copie la puissance actuelle du Leader |
 | [0306](0306-if-this-leader-battles-during-this-turn-one-piece-est-un-fait-deja-arrive.md) | 2026-11-22 | acceptée | « If this Leader battles your opponent's Character during this turn » One Piece est un fait déjà arrivé |
 | [0307](0307-brook-one-piece-la-defaite-reportee-a-la-fin-du-tour-est-acquise-quoi-qu-il-arrive.md) | 2026-11-22 | acceptée | Brook `OP15-022` : la défaite reportée à la fin du tour est acquise quoi qu'il arrive |
+| [0308](0308-place-2-cards-from-your-hand-at-the-top-or-bottom-one-piece-se-lit-carte-par-carte.md) | 2026-11-22 | acceptée | « Place 2 cards from your hand at the top or bottom of your deck in any order » One Piece se lit carte par carte |
