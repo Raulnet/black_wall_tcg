@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**285 ADR.**
+**286 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -291,3 +291,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0290](0290-un-evenement-one-piece-au-cout-d-effet-impayable-reste-offert.md) | 2026-11-22 | acceptée | Un Événement One Piece dont le coût « You may » de l'effet ne peut pas être réglé reste offert |
 | [0291](0291-une-somme-sans-up-to-one-piece-demande-au-moins-une-carte.md) | 2026-11-22 | acceptée | Une somme sans « up to » One Piece demande au moins une carte, tant qu'une carte est désignable |
 | [0292](0292-une-instruction-differee-one-piece-s-applique-meme-si-la-carte-a-quitte-le-terrain.md) | 2026-11-22 | acceptée | Une instruction différée One Piece s'applique même si la carte a quitté le terrain |
+| [0293](0293-une-carte-one-piece-posee-du-deck-en-vie-n-est-pas-revelee.md) | 2026-11-22 | acceptée | Une carte One Piece posée du dessus du deck en Vie n'est pas révélée |
