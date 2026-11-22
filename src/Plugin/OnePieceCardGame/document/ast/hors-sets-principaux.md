@@ -28,7 +28,7 @@ ni le lexique ni le schéma ne bougent (1.8).
 - **« … or is [X] » après un prédicat** ([`instruction.md`](instruction.md#condition)) : un `is` d'un seul mot, imprimé
   après `or` sans sujet, est le prédicat élidé du sujet d'avant — jamais une existence, qui s'imprime `there is`. « If
   your Leader has the {Land of Wano} type or is [Portgas.D.Ace] » est une composée `or` de deux feuilles sur « your
-  Leader ». La garde : « and there are no other [Oars] cards » (`OP15-080`) reste non lu.
+  Leader ». La garde : « and there are no other [Oars] cards » (`OP15-080`) est une existence, lue par la E4/5.1.27 (ADR 0275).
 - **« X battles and K.O.'s Y »** ([`instruction.md`](instruction.md#combat-et-ko),
   [ADR 0265](../../../../../docs/adr/0265-battles-and-ko-s-one-piece-est-un-seul-evenement-le-ko-par-ce-combat.md)) :
   un seul événement, le K.O. de Y, de cause `battle`, dont l'auteur est X. Les deux cartes qui l'impriment sont dans
@@ -88,7 +88,7 @@ famille est celle de `Resources/Dictionary/card-ledger.json`, l'attribution dans
 | `player_cause`, lue par la E4/5.1.26 (la cause `player`, ADR 0273) | `EB05-061` | « removed from the field by your opponent » (Q13) |
 | `deferred_window` | `PRB02-005` | « your opponent rests 1 of their active DON!! cards at the start of their next Main Phase » (⚖️ E4-19) |
 | `deck_construction_rule`, `game_result_replacement` | `P-117` | « Under the rules of this game, you can only include {East Blue} type cards in your deck and when your deck is reduced to 0, you win the game instead of losing » |
-| `participle_anaphora` | `EB02-021` | « the **selected** Character » après une instruction qui ne sélectionne pas (« Up to 1 of your … gains ») |
+| `participle_anaphora`, lue par la E4/5.1.27 | `EB02-021` | « the **selected** Character » après une instruction qui ne sélectionne pas (« Up to 1 of your … gains ») |
 | `card_relation` | `EB02-039` | « with … the same card name as the trashed card » |
 | `cause` | `PRB02-009` | « when this Character is rested **by your opponent's effect** » : la cause après `is` n'est lue que derrière `becomes` |
 | `restated_replaced_event` | `ST13-003` | « Your face-up Life cards are placed at the bottom of your deck **instead of being added to your hand**, according to the rules » |
@@ -97,8 +97,8 @@ famille est celle de `Resources/Dictionary/card-ledger.json`, l'attribution dans
 | `none_of_prohibition`, lue par la E4/5.1.26.1 | `ST06-016` | « and none of your Characters can be K.O.'d during this turn » |
 | `battle_partner` | `ST08-013` | « At the end of a battle in which this Character battles your opponent's Character … the Character you battled with » |
 | `granted_replacement`, lue par la E4/5.1.26.1 (`Instruction.granted`) | `EB02-030` | « [Counter] If any of your Characters would be K.O.'d in battle during this turn, you may trash 1 card from your hand instead. » : un remplacement que l'Événement installe pour le tour (montée 1.9) |
-| `alternative_value` | `P-084` | « all Characters with a cost of **3 or 4** cannot attack » : lisible en 1.8 par un `FilterAny` |
-| `coordinated_object` | `ST14-006` | « If you have 6 or less cards in your hand **and a Character with a cost of 8 or more** » : lisible en 1.8 par une composée `and` |
+| `alternative_value`, lue par la E4/5.1.27 | `P-084` | « all Characters with a cost of **3 or 4** cannot attack » : lisible en 1.8 par un `FilterAny` |
+| `coordinated_object`, lue par la E4/5.1.27 | `ST14-006` | « If you have 6 or less cards in your hand **and a Character with a cost of 8 or more** » : lisible en 1.8 par une composée `and` |
 
 **Lus par la E4/5.1.24** (schéma 1.9, [ADR 0281](../../../../../docs/adr/0281-le-schema-cardast-one-piece-monte-en-1-9.md)) :
 `no_base_effect` — `EB02-022`, `EB03-003`, `EB03-007`, `EB03-009`, `EB03-039`, `P-011` ; `keyword_effect` — `EB03-001`,
@@ -130,8 +130,8 @@ card in your hand is trashed by an effect » est le fait passé `indefinite` `ca
 | `ST01-001` Monkey.D.Luffy | Leader, reste | `activate_main` `once_per_turn` : la cible `this` `leader`, « or 1 of your Characters up to 1 rested DON!! card » non lu (`alternative_recipient`) |
 | `EB03-009` Makino | coût | `activate_main`, coût `optional` `rest` `this` : l'instruction entière lue par la E4/5.1.24 (`no_base_effect`) |
 | `ST13-003` Monkey.D.Luffy | règle, `[DON!! x2]`, restes | « according to the rules » `accordingToRules`, `place` `all` `your` `life_card` `face_up` à `deck_zone` `bottom`, « instead of being added to your hand » non lu (`restated_replaced_event`) ; `don_x` 2 `activate_main` `once_per_turn`, coût `optional` `trash` 1 : sous 0 `life_card`, `add` `up_to_n` 2 `character_card` `cost` `equal` 5 de `hand_zone`, « or trash to the top of your Life cards face-up » non lu (`alternative_zone`) |
-| `P-084` Buggy | acteur, reste | `cannot` `attack` l'acteur `this` ; sous `your` `leader` `is` [Buggy], l'interdiction non lue (`alternative_value`) ; `on_play` `play` `up_to_n` 1 {Cross Guild} `cost` `or_less` 6 de `hand_zone` |
-| `ST14-006` Nami | [Bloqueur], reste | `blocker` ; `on_play`, sous `self_player` `has` 6 `or_less` `card` de `hand_zone`, « and a Character with a cost of 8 or more » non lu (`coordinated_object`), `draw` 1 |
+| `P-084` Buggy | acteur, reste | `cannot` `attack` l'acteur `this` ; sous `your` `leader` `is` [Buggy], `cannot` `attack` l'acteur `all` `character` `cost` 3 ou 4 (un `FilterAny`, lu par la E4/5.1.27) ; `on_play` `play` `up_to_n` 1 {Cross Guild} `cost` `or_less` 6 de `hand_zone` |
+| `ST14-006` Nami | [Bloqueur], reste | `blocker` ; `on_play`, sous `self_player` `has` 6 `or_less` `card` de `hand_zone`, `and` `self_player` `has` un `character` `cost` `or_more` 8 (lu par la E4/5.1.27), `draw` 1 |
 | `EB02-030` | [Contre], [Déclenchement], reste | `counter`, l'effet sans catégorie (`granted_replacement`) : `optional` `trash` 1 de `hand_zone` sous `your` `character` `would` `ko` `battle` `this_turn` ; `trigger` `draw` 1 |
 | `ST30-001` Luffy & Ace | Leader | sous `self_player` `has` un `character` `base_power` `or_more` 7000, `give_modifier` −2000 `this` `leader` ; `opponents_turn` `gains` +3000 `all` `your` `card` d'un nom ou de l'autre — la conjonction sous `all` (ADR 0268, E4/5.1.23) |
 
@@ -150,7 +150,8 @@ Aucune lecture n'est corrigée ; aucune n'est retirée. Des représentations en 
   `ST07-016`, `ST20-003`, et des Sets principaux) : une zone de Vie sans propriétaire, comme déjà noté dans `op-07.md`.
 - « [DON!! x1] [Once Per Turn] [Your Turn] **If** this Character battles your opponent's Character, set this card as
   active. » (`ST02-010`) : un effet `permanent` sous la condition `battles` et une action ; la formulation ancienne
-  dit un déclenchement (« When … battles », `ST05-010`). La question est dans la fiche (Q19).
+  dit un déclenchement (« When … battles », `ST05-010`). Tranché par l'ADR 0279 et lu par la E4/5.1.27 : un effet
+  `automatic`, sa fenêtre `when` sur le combat ([`assembler.md`](assembler.md#combat-declenche)).
 - « you may trash this Character **and** draw 1 card instead » (`ST30-009`) : `optional` sur la première action seule
   (`optional_scope`, lue par la E4/5.1.26 (`Instruction.optionalScope`), montée 1.9).
 - « If your Leader is [Shirahoshi], you may turn 1 card from the top of your Life cards face-down: Rest … »

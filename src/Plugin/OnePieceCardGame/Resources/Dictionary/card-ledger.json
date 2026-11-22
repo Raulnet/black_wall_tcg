@@ -1,5 +1,5 @@
 {
-  "version": "1.25",
+  "version": "1.26",
   "states": [
     {"id": "no_text", "definition": "L'artefact ne porte aucun effet et aucun reste : rien à compiler."},
     {"id": "treated", "definition": "Tous ses effets sont résolus et aucun reste : traitée, pas vérifiée — la colonne `golden` dit si quelqu'un l'a relue."},
@@ -31,7 +31,7 @@
       "id": "cause",
       "definition": "La cause d'un événement (« in battle », « by your opponent's effects », « by ＜Strike＞ attribute Characters »).",
       "example": {"card": "OP01-024", "text": "in battle by ＜Strike＞ attribute Characters"},
-      "unblockedBy": {"kind": "task", "ref": "one-piece E4/2.4.1", "note": "Le champ `cause` et le dictionnaire `causes`, schéma 1.2 (⚖️ E4-12)."}
+      "unblockedBy": {"kind": "task", "ref": "one-piece E4/2.4.1", "note": "Le champ `cause` et le dictionnaire `causes`, schéma 1.2 (⚖️ E4-12). Reste `PRB02-009` : « when this Character is rested by your opponent's effect », la cause après `is` et un état dans une fenêtre déclarée ; la lire dans toute condition la lirait aussi sur `OP07-031` et `OP10-036` (« If a Character is rested by your effect, … »), des déclenchements du ⚖️ E4-19 (`window_in_clause`) qui passeraient traités sous une lecture permanente (E4/5.1.27)."}
     },
     {
       "id": "effect_possessive",
@@ -55,7 +55,7 @@
       "id": "participle_anaphora",
       "definition": "L'anaphore par participe (« the revealed card », « The selected Character »).",
       "example": {"card": "OP01-063", "text": "If the revealed card is an Event"},
-      "unblockedBy": {"kind": "task", "ref": "one-piece E4/2.3.2", "note": "`refersTo` vers la cible du verbe dont le participe est la forme, schéma 1.2 (⚖️ E4-14)."}
+      "unblockedBy": {"kind": "task", "ref": "one-piece E4/2.3.2", "note": "`refersTo` vers la cible du verbe dont le participe est la forme, schéma 1.2 (⚖️ E4-14) ; « the selected … » sans instruction qui sélectionne prend la seule cible qu'un prédicat a laissé choisir (« Up to 1 of your … Characters gains … », `EB02-021`, E4/5.1.27)."}
     },
     {
       "id": "zone_object",
@@ -319,7 +319,7 @@
       "id": "given_don_count",
       "definition": "Une carte désignée ou comptée par les cartes DON!! qui LUI sont données (« K.O. up to 1 of your opponent's Characters with 3000 power or less with a DON!! card given », « for every DON!! card given to that Character ») : 6.5.5.1, une DON!! placée sous un Leader ou un Personnage.",
       "example": {"card": "OP15-018", "text": "with a DON!! card given"},
-      "unblockedBy": {"kind": "task", "ref": "one-piece E4/5.1.24", "note": "Lue par la E4/5.1.24 (schéma 1.9, ADR 0281) : le filtre `given_don` (`selector.json` 1.6, 6.5.5.1), « with a DON!! card given » (1 ou plus) et « with/that has N or more DON!! cards given ». Restent deux renvois, non écrits par la E4/5.1.26 : Krieg (`OP15-008`, « for every DON!! card given to that Character », le Personnage désigné par l'effet [Jouée], ADR 0274) demande un renvoi d'un effet à un autre, qu'aucune anaphore ne suit aujourd'hui (la portée d'une anaphore est son effet) ; « a cost equal to the number of DON!! cards given to it » (`OP15-031`) demande un `CardValue` de `given_don` sur une anaphore lue dans la valeur d'un filtre de condition, qu'aucune lecture n'ouvre."}
+      "unblockedBy": {"kind": "task", "ref": "one-piece E4/5.1.24", "note": "Lue par la E4/5.1.24 (schéma 1.9, ADR 0281) : le filtre `given_don` (`selector.json` 1.6, 6.5.5.1), « with a DON!! card given » (1 ou plus) et « with/that has N or more DON!! cards given ». Krieg (`OP15-008`) est lu par la E4/5.1.27 (ADR 0274) : `Count.sum` `given_don` sur « that Character », l'anaphore suivie dans l'effet précédent de la carte. Reste « a cost equal to the number of DON!! cards given to it » (`OP15-031`), une question posée à Raulnet."}
     },
     {
       "id": "zone_subject",
@@ -332,12 +332,6 @@
       "definition": "Une liste à puces d'effets PERMANENTS appliqués chacun sous sa condition, la zone comptée imprimée une fois en tête (« Apply each of the following effects based on the number of cards in your trash: • If there are 10 or more cards, … ») : pas un choix, tous s'appliquent.",
       "example": {"card": "OP15-092", "text": "based on the number of cards in your trash"},
       "unblockedBy": {"kind": "task", "ref": null, "note": "Le segmenteur lit une liste à puces comme les options d'un `choose` ; chaque puce s'écrirait en 1.8 comme un effet permanent conditionnel, le compte de la tête recopié dans chaque condition et « during your opponent's turn » en restriction `opponents_turn` de la deuxième — une écriture à décider (E4/5.1.18)."}
-    },
-    {
-      "id": "unzoned_existence",
-      "definition": "Une existence imprimée SANS zone ni propriétaire, sur des cartes (« and there are no other [Oars] cards ») : sur le terrain du joueur, sur les deux terrains, ou partout.",
-      "example": {"card": "OP15-080", "text": "and there are no other [Oars] cards"},
-      "unblockedBy": {"kind": "decision", "ref": null, "note": "Une question de sens posée à Raulnet (E4/5.1.18) : « Characters » vit sur le terrain (« there is a Character with 12000 base power », EB04-051), « cards » non ; les lectures donnent des états de jeu différents, et chacune s'écrit en 1.8 (`exactly_n` 0, `other_than`, la zone choisie)."}
     },
     {
       "id": "activation_clause",
@@ -364,16 +358,10 @@
       "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "Non écrite par la E4/5.1.26 : il faudrait une instruction dont la valeur est un effet de remplacement, avec sa durée — un nœud `Effect` sous une `Instruction`, le plus gros champ de la montée, pour une seule carte au corpus."}
     },
     {
-      "id": "alternative_value",
-      "definition": "Deux VALEURS d'une même caractéristique en alternative dans un filtre (« all Characters with a cost of 3 or 4 cannot attack ») : le coût vaut 3 ou 4, pas un intervalle.",
-      "example": {"card": "P-084", "text": "all Characters with a cost of 3 or 4 cannot attack"},
-      "unblockedBy": {"kind": "task", "ref": null, "note": "Lisible dans le schéma 1.8 : un `FilterAny` de deux filtres `cost` `equal`, comme deux attributs en alternative (E4/2.3.2) ; le lecteur de filtres ne lit pas encore deux nombres joints par « or ». Une seule carte au corpus."}
-    },
-    {
       "id": "coordinated_object",
       "definition": "Deux OBJETS d'un même « you have » joints par « and », chacun une feuille de la condition (« If you have 6 or less cards in your hand and a Character with a cost of 8 or more ») : le sujet et le prédicat imprimés une fois pour les deux.",
-      "example": {"card": "ST14-006", "text": "and a Character with a cost of 8 or more"},
-      "unblockedBy": {"kind": "task", "ref": null, "note": "Lisible dans le schéma 1.8 (une `ConditionCompound` `and` de deux feuilles au même sujet `self_player`) : le lecteur de conditions ne relit le sujet et le prédicat élidés qu'avant un nom de carte seul (`objectElided`) ; l'étendre à un groupe doit se garder d'un filtre coordonné (« a Character with 8000 power or more and a type including … », `OP16-005`). Deux cartes au corpus : « if you have [Portgas.D.Ace] and [Monkey.D.Luffy] Characters with 6000 base power » (`ST30-016`) en est, le complément imprimé une fois valant pour les deux feuilles (ADR 0268)."}
+      "example": {"card": "ST30-016", "text": "and"},
+      "unblockedBy": {"kind": "task", "ref": null, "note": "Lue par la E4/5.1.27 pour un groupe indéfini après un compte (« you have 6 or less cards in your hand and a Character with a cost of 8 or more », `ST14-006`), gardée contre un filtre coordonné (`OP16-005`). Reste `ST30-016` : « if you have [Portgas.D.Ace] and [Monkey.D.Luffy] Characters with 6000 base power » — deux feuilles, le complément imprimé une fois valant pour les deux (ADR 0268), sous une quantité qui n'est pas `all` : non écrite par la E4/5.1.27."}
     },
     {
       "id": "total_quantity",

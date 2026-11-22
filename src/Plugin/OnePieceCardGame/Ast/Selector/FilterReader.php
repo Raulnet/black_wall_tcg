@@ -295,9 +295,10 @@ final class FilterReader
         $kept = $draft->filters[\count($draft->filters) - 1];
         $token = $stream->tokens[$at];
         $following = $stream->nextWord($at + 1);
-        if ($token->kind !== TokenKind::Number || $token->value === null || !\is_array($kept)
+        $compared = $following !== null
+            && $grammar->forms->longest($stream, $following, $grammar->keys('comparator')) !== null;
+        if ($token->kind !== TokenKind::Number || $token->value === null || $compared
             || ($kept['comparator'] ?? null) !== self::EQUAL || !\is_int($kept['value'] ?? null)
-            || ($following !== null && $grammar->forms->longest($stream, $following, $grammar->keys('comparator')) !== null)
             || !$after($following)) {
             return null;
         }

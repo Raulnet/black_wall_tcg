@@ -398,8 +398,8 @@ final readonly class ValueReader
 
     /**
      * Whether the counted group ends at `$at`: the end of the clause, a punctuation, a connector or a duration
-     * (« for each of your Characters **during this turn** »). Anything else (« for every DON!! card **given to that
-     * Character** ») qualifies the counted cards in a way the group did not read: the count is not read.
+     * (« for each of your Characters **during this turn** »). Anything else qualifies the counted cards in a way the
+     * group did not read: the count is not read here (the DON!! cards given to a card are, by {@see self::givenTo()}).
      */
     private function closes(TokenSpan $stream, int $at): bool
     {

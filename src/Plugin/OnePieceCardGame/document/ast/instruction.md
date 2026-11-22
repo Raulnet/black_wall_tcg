@@ -415,14 +415,16 @@ façon (« trash 1 card from your hand **or rest 1 of your DON!! cards** »).
   nombre imprimé en tête (« for every **2** Events », « for every **3** of your rested DON!! cards ») est le
   **diviseur** — une quantité `exactly_n` sans comparateur, ôtée du groupe, dont la source commence alors après lui —,
   sinon 1 ; la valeur imprimée du modificateur, son signe avec elle, est le **multiplicateur**. Le groupe compté doit
-  finir le compte (fin, ponctuation, connecteur, durée) : « for every DON!! card **given to that Character** » qualifie
-  les cartes comptées au-delà de ce que le groupe lit, et rien n'est lu. Une forme de `values:card_name` juste après le
+  finir le compte (fin, ponctuation, connecteur, durée). <a id="donnees-a"></a>**Les DON!! données à une carte**
+  (E4/5.1.27, ADR 0274, 6.5.5.1) : « for every DON!! card **given to that Character** » — un groupe de DON!! seul,
+  l'état `given`, la destination, puis un groupe lu en entier jusqu'à la fin du compte — est `Count.sum` `given_don`
+  sur ce second groupe : toutes les DON!! que la carte porte, pas seulement celles qu'une instruction d'avant lui a
+  données ; son anaphore se résout comme toute autre ([`assembler.md`](assembler.md#anaphore-entre-effets)). Une forme de `values:card_name` juste après le
   groupe (« for each of your Characters **with a different card name** ») est `Count.distinct` (schéma 1.7, 2.1) : le
   compte est celui des noms différents. **Un participe passé imprimé après le nom compté** (« for every card
   **trashed** », `OP03-001` ; « for every Character **K.O.'d** », `OP06-095`) est l'anaphore par participe du groupe
   compté : les cartes que l'instruction de ce verbe d'avant a déplacées (`refersTo`, [`assembler.md`](assembler.md#anaphores)) ;
-  un participe suivi d'un complément (« for every DON!! card given **to that Character** ») ne finit pas le compte,
-  sauf la **destination** du verbe (« for every 3 cards placed **at the bottom of your deck** », `OP07-091`) : portée par
+  un participe suivi d'un complément ne finit pas le compte, sauf la **destination** du verbe (« for every 3 cards placed **at the bottom of your deck** », `OP07-091`) : portée par
   le participe, elle restreint son référent à l'instruction qui a déplacé ses cibles vers cette zone.
   <a id="compte-sur-la-quantite"></a>**Le compte sur la QUANTITÉ de la cible** (`ValueReader::quantity()`, E4/5.1.17) :
   « Draw **a card for each of** your {Neptunian} type Characters » (`EB04-011`) — sans modificateur, une cible d'UNE
@@ -494,7 +496,16 @@ se lit ainsi. **Après `and` ou `or`, un prédicat sans sujet a le sujet de la f
 Leader attacks **or is attacked** » (`OP03-001`), « If your Leader is [Edward.Newgate] **or has the {Land of Wano}
 type** » (`OP17-003`) — le sujet recopié sous l'identifiant de la feuille, sa source les mots qui le nomment. Pas quand
 le prédicat pourrait aussi ouvrir une feuille **inversée**, son sujet imprimé après lui (« and **there are** no other
-[Oars] cards », `OP15-080`) : laquelle des deux le texte dit n'est pas décidé, et la feuille reste non lue. Un prédicat
+[Oars] cards », `OP15-080`). <a id="existence-sans-zone"></a>**Une telle existence, après `and`, regarde la zone
+que la feuille d'avant imprime** (E4/5.1.27, ADR 0275) : quand son sujet est un groupe lu en entier sans zone ni
+propriétaire et que la feuille d'avant imprime un terrain (« you have [Gecko Moria] … **on your field** »), la feuille
+est l'existence, prédicat `is`, son sujet recevant ce terrain — « no other [Oars] cards » est `exactly_n` 0,
+`other_than` et le nom, sur `field` `your`. Sans terrain imprimé avant, la feuille reste non lue.
+<a id="groupe-indefini-apres-un-compte"></a>**Après un objet compté, un groupe indéfini élide le sujet et le prédicat**
+(E4/5.1.27) : « If you have 6 or less cards in your hand **and a Character with a cost of 8 or more** » (`ST14-006`)
+est une composée `and` de deux feuilles `has` au sujet recopié, chaque groupe avec sa zone ou aucune ; « a Character
+with 8000 power or more and a type including … » (`OP16-005`) reste un seul groupe, que le parseur de sélecteurs lit
+avant. Un prédicat
 d'**un seul mot** n'ouvre jamais une existence, qui s'imprime en deux (`there is`) : « If your Leader has the {Land of
 Wano} type **or is [Portgas.D.Ace]** » (`EB02-006`, `ST23-002`, E4/5.1.22) est une composée `or`, le Leader recopié en
 sujet de la seconde feuille, le nom son objet. Un **état seul** ne désigne aucune carte et n'ouvre donc pas de feuille inversée :
@@ -621,7 +632,8 @@ would be K.O.'d, … give **that Character** … »). **La règle** :
 - `the rest` (`rest_of_cards`) reprend la dernière cible d'un `look_at`, sinon d'un `reveal` — les cartes regardées
   ou révélées ;
 - `it`, `them`, `they` (`pronoun`) et `that card`, `those cards` (`demonstrative`) reprennent le **dernier** sélecteur
-  de la portée ;
+  de la portée ; un démonstratif ne reprend jamais la carte elle-même (`this`, « this Character ») : « that
+  Character » n'est pas « this Character » (E4/5.1.27, ADR 0274) ;
 - un joueur (`self_player`, `opponent_player`) n'est jamais le référent d'une carte, ni un compte, ni l'objet d'une
   condition ; **un pronom ACTEUR** (« If your opponent has 9 or more cards in their hand, **they** trash 4 cards ») prend
   le dernier sélecteur de la portée, joueurs compris (E4/3.1.1) ;
@@ -629,7 +641,8 @@ would be K.O.'d, … give **that Character** … »). **La règle** :
 - un référent qui est lui-même une anaphore est suivi jusqu'au sien : `refersTo` nomme toujours un sélecteur qui
   désigne quelque chose ;
 - sans candidat, l'anaphore reste ouverte (`refersTo: null`), l'instruction non résolue, et `ParsedClause::$anaphora` la
-  nomme.
+  nomme ; l'assembleur la cherche ensuite dans les effets précédents de la carte
+  ([`assembler.md`](assembler.md#anaphore-entre-effets)).
 
 La portée de l'effet est celle de l'assembleur : il la reçoit dans `ParsedClause::$next`, et y ajoute lui-même ce qu'il
 place hors des clauses (`AnaphoraScope::withCondition()` pour un `Effect.condition`).

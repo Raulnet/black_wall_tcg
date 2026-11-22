@@ -258,8 +258,8 @@ final readonly class ConditionReader
      * previous leaf's, recopied under this leaf's id (its source the words that name it). `null` when no predicate
      * follows, or the previous leaf has no subject — and when the predicate could also open an INVERTED leaf, its
      * subject printed after it (« and **there are** no other [Oars] cards »): which of the two the text says is not
-     * decided here, and the leaf is left unread — unless the predicate is ONE word (« or **is** [Portgas.D.Ace] »,
-     * E4/5.1.22), which no existence prints ({@see self::isOneWord()}). An inverted reading whose subject is a
+     * decided here ({@see self::unzonedExistence()} reads the existence after `and`) — unless the predicate is ONE
+     * word (« or **is** [Portgas.D.Ace] », E4/5.1.22), which no existence prints ({@see self::isOneWord()}). An inverted reading whose subject is a
      * bare card STATE (« and is **active** », E4/5.1.9: no category, no other filter) designates no card, so it does
      * not compete: a state alone is what the predicate reads of a subject (4.4.1.1), never a subject.
      *

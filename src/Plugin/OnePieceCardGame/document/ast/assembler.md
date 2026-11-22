@@ -183,9 +183,22 @@ que plusieurs cibles de ce verbe précèdent (« select your opponent's rested L
 selected cards … », OP07-059 ; « Select your Leader and 1 Character. Swap … the selected cards », OP14-009) les reprend
 **ensemble** (schéma 1.9, ADR 0268) : `Selector.refersToAll`, les cibles de la dernière suite de candidats de ce verbe
 qu'aucun autre candidat n'interrompt, dans l'ordre imprimé — `refersTo` reste `null` ; une option d'alternative dans la
-suite la rompt. Sans telle instruction (« Then, the selected Character … » après un « gains », EB02-021), le groupe
-n'est **pas** résolu : le participe va dans `_unparsed`, et chaque nœud qui le tient est non résolu. Un « it » qui
-reprenait le groupe reprend alors son référent.
+suite la rompt. **« selected » sans instruction qui sélectionne** (« Up to 1 of your … Characters gains +6000 power …
+Then, the selected Character … », EB02-021, E4/5.1.27) reprend la cible d'un prédicat que le joueur a choisie — une
+quantité `up_to_n` ou `exactly_n`, ni la carte elle-même ni un joueur —, quand l'effet n'en porte qu'une. Sans telle
+instruction ni telle cible, le groupe n'est **pas** résolu : le participe va dans `_unparsed`, et chaque nœud qui le
+tient est non résolu. Un « it » qui reprenait le groupe reprend alors son référent.
+
+<a id="anaphore-entre-effets"></a>
+
+**Une anaphore qui ne trouve pas son référent dans son effet le cherche dans les effets précédents de la carte**
+(`CrossEffectAnaphora`, E4/5.1.27, ADR 0274) : « [On Play] Give up to 3 of your opponent's rested DON!! cards **to 1 of
+your opponent's Characters**. … » puis « [Activate: Main] … for every DON!! card given to **that Character** »
+(`OP15-008`). Les candidats sont les cibles et les destinataires des instructions des effets précédents de la même
+section, options d'une alternative comprises, qui désignent des cartes — ni un joueur, ni la carte elle-même (`this`),
+ni l'effet d'une carte (sa carte est prise) — et dont les catégories rencontrent celles que l'anaphore imprime
+(« that Character » : un Personnage). **Un seul référent possible**, sinon l'anaphore reste ouverte et
+[`OpenAnaphora`](#anaphores) la rend non lue. Mesuré sur le corpus : seul `OP15-008` change.
 
 ## Parmi les cartes regardées
 
@@ -303,6 +316,16 @@ fenêtres d'activation, ni coût ni mot-clef d'effet, et UNE clause fermée par 
 imprimé (en en-tête ou dans la clause) : l'effet est `activated`, sa seule instruction n'a ni verbe ni prédicat et porte
 dans `granted` l'effet de remplacement (`{id}.e`) et dans `duration` la durée que l'événement imprimait, retirée de
 lui : combien de temps l'effet octroyé vaut.
+
+<a id="combat-declenche"></a>
+
+**« If this Character battles … , <une action> » est un effet automatique** (`BattleWindow`, E4/5.1.27, ADR 0279) :
+« [DON!! x1] [Once Per Turn] [Your Turn] If this Character battles your opponent's Character, set this card as active. »
+(`ST02-010`) est la formulation ancienne de « When this Character battles … » (`ST05-010`, 8.1.3.1.1), déclenchée quand
+le combat s'engage. Un effet `permanent` sans fenêtre, dont la condition d'en-tête est UNE feuille résolue du prédicat
+`battles` sur `this`, et dont chaque instruction est une action (un verbe, aucun prédicat), devient `automatic` : sa
+fenêtre `when` porte la condition comme événement (`{id}.w0`), ses restrictions restent ses conditions. Un effet sous
+une fenêtre d'activation (`OP12-020`, `[Activate: Main]`) n'est pas touché.
 
 <a id="portee-du-may"></a>
 

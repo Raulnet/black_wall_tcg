@@ -126,7 +126,9 @@ vient d'un **jeton**, jamais d'un mot : un nombre (`number`), un type (`type` �
   type or <Slash> attribute Character card »), deux valeurs d'attribut d'une même forme (« with the <Special> or
   <Wisdom> attribute ») ou une catégorie imprimée deux fois, une épithète avant la première et un complément après la
   seconde (« {Land of Wano} type card or card with a type including … ») — est un `FilterAny` : la carte remplit au
-  moins un des filtres. Seulement quand UN filtre suit la coordination ; avant la catégorie, seulement quand une
+  moins un des filtres. <a id="seconde-valeur"></a>Une **seconde valeur** sans sa forme (« with a cost of 3 **or 4** »,
+  `P-084`, E4/5.1.27) — après un filtre comparable `equal`, la coordination et un nombre nu qu'aucun comparateur ne
+  suit — est la même alternative, deux filtres `equal`. Seulement quand UN filtre suit la coordination ; avant la catégorie, seulement quand une
   catégorie suit ; une alternative qui tient un nom de carte n'est résolue que devant `card` (« [Portgas.D.Ace] or red
   Event » : Ace n'est pas un Événement) ; après la catégorie, un nom de carte n'ouvre la seconde branche que devant
   `card` aussi (« up to 1 card with a type including "Whitebeard Pirates" **or [Monkey.D.Luffy]** », `OP08-053`, E4/5.1.11 ;
