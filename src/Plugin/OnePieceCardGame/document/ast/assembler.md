@@ -84,7 +84,8 @@ le nomme — jamais un choix par défaut :
 - **un coût sans fenêtre** : 8.3.1 en fait le coût d'une activation, et rien ne dit laquelle (`OP03-076`) ;
 - **un « When … » écrit dans une clause** d'un effet sans fenêtre : 8.1.3.1.1 en fait un automatique, mais le
   segmenteur ne l'a pas coupé comme sa fenêtre et aucune clause ne la déclare ([`#fenetre-declaree`](#fenetre-declaree)) :
-  « Draw 1 card when … », `OP01-004` ; « Under the rules of this game, you do not lose when … », `OP15-022`.
+  « Draw 1 card when … », `OP01-004` ; « Under the rules of this game, you do not lose when … » (`OP15-022`) en est
+  un aussi, que [`#resultat-differe`](#resultat-differe) relit ensuite en remplacement.
 
 <a id="fenetre-declaree"></a>
 
@@ -286,15 +287,14 @@ n'en fait pas un remplacement) est la cible de l'instruction d'avant. Aucun nœu
 
 <a id="dessus-ou-dessous-par-carte"></a>
 
-**Dessus ou dessous, carte par carte** (`PerCardPosition`, schéma 1.9, ADR 0277, ADR 0280) : toute arrivée
-`top_or_bottom` en `any_order` de cartes que l'effet a déjà désignées (une cible qui renvoie, `refersTo` : « them »,
-« the rest » — les cartes regardées) porte `ZoneRef.perCard` — le joueur place autant de cartes qu'il veut au-dessous, le reste
-au-dessus, chaque groupe dans l'ordre qu'il choisit ; une mécanique pour N cartes. « reorganize them in any order and
-place them at the top or bottom of your deck » imprime l'ordre avant le `place` : la marque de l'instruction qui finit
-sur ces mots donne `any_order` au `place` lié par `and` qui suit, s'il arrive en `top_or_bottom` ; sinon les mots
-retournent dans `_unparsed`. Des cartes choisies dans la main (« place 2 cards from your hand at the top or bottom of
-your deck in any order », `OP07-053`, `OP08-050`, `OP11-054`, `P-103`) ne sont pas ce que l'ADR 0280 tranche : elles
-gardent leur lecture, et la question est posée (fiche E4/5.1.26).
+**Dessus ou dessous, carte par carte** (`PerCardPosition`, schéma 1.9, ADR 0277, ADR 0280, ADR 0308) : toute arrivée
+`top_or_bottom` en `any_order` porte `ZoneRef.perCard`, d'où que viennent les cartes — les cartes regardées (une cible
+qui renvoie, `refersTo` : « them », « the rest ») comme des cartes choisies dans la main (« place 2 cards from your hand
+at the top or bottom of your deck in any order », `P-103`) : le joueur place autant de cartes qu'il veut au-dessous, le
+reste au-dessus, chaque groupe dans l'ordre qu'il choisit ; une mécanique pour N cartes. « reorganize them in any order
+and place them at the top or bottom of your deck » imprime l'ordre avant le `place` : la marque de l'instruction qui
+finit sur ces mots donne `any_order` au `place` lié par `and` qui suit, s'il arrive en `top_or_bottom` ; sinon les mots
+retournent dans `_unparsed`.
 
 <a id="evenement-remplace"></a>
 
@@ -326,6 +326,31 @@ le combat s'engage. Un effet `permanent` sans fenêtre, dont la condition d'en-t
 `battles` sur `this`, et dont chaque instruction est une action (un verbe, aucun prédicat), devient `automatic` : sa
 fenêtre `when` porte la condition comme événement (`{id}.w0`), ses restrictions restent ses conditions. Un effet sous
 une fenêtre d'activation (`OP12-020`, `[Activate: Main]`) n'est pas touché.
+
+<a id="fait-du-tour"></a>
+
+**Un présent sur une durée, avant une action, est un fait du tour** (`PastFact`, E4/5.1.28, ADR 0306, schéma 1.9
+`ConditionLeaf.past`) : « If this Leader battles your opponent's Character during this turn, set this Leader as
+active » (`OP12-020`) — une action s'applique quand l'effet se résout, sa condition ne peut donc se vérifier que sur ce
+qui est arrivé pendant la durée : la feuille est `past`, comme « If you have activated an Event … during this turn »
+(`OP15-002`). Lu sur la condition d'une instruction qui est une action (un verbe, aucun prédicat) : une feuille d'un
+prédicat sans verbe d'événement, une durée lue (après l'objet : `ConditionReader`). **Sous une interdiction, les mêmes
+mots restent un événement attendu** : « If the selected Character attacks during this turn, your opponent cannot
+activate [Blocker] » (`ST21-003`, `ST01-016`, `OP07-057`, `OP12-077`) — l'interdiction vaut pendant le tour et mord
+quand l'attaque vient, après la résolution.
+
+<a id="resultat-differe"></a>
+
+**Un résultat de partie remplacé par le même résultat différé** (`DeferredGameResult`, E4/5.1.28, ADR 0307, 8.1.3.4,
+6.6.1.1) : « Under the rules of this game, you do not lose when your deck has 0 cards. You lose at the end of the turn
+in which your deck becomes 0 cards. » (`OP15-022`) — l'effet est `replacement` : `replaces` porte `would`, le prédicat
+que la première phrase nie (`predicate_negation`, `OnePieceInstructionParser::negation()`) et l'événement que son
+« when » imprime ; son instruction est le même prédicat, mis de côté jusqu'à la fenêtre que la seconde phrase imprime
+(`Instruction.window`, `at_end_of_turn`), sans condition. Le tour de la fenêtre est celui où l'événement remplacé arrive,
+que la seconde phrase redit (« the turn in which your deck becomes 0 cards ») : la redite est lue pour s'assurer qu'elle
+est un événement, et reste dans la source de la fenêtre. Lu sur un effet `accordingToRules` sans fenêtre, coût,
+condition ni catégorie, de deux phrases d'une instruction chacune, du même prédicat sur le même joueur ; toute autre
+forme reste telle quelle.
 
 <a id="portee-du-may"></a>
 

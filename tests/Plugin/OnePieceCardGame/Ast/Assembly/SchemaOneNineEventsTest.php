@@ -139,8 +139,9 @@ final class SchemaOneNineEventsTest extends TestCase
 
         // An awaited event over a duration is not a fact (« if the selected Character attacks during this turn »).
         self::assertArrayNotHasKey('past', self::artifact('ST21-003')['text'][0]['instructions'][1]['condition']);
-        // « If this Leader battles your opponent's Character during this turn » (present tense): not read, a question.
-        self::assertArrayHasKey('_unparsed', self::artifact('OP12-020')['text'][0]['instructions'][0]['condition']);
+        // « If this Leader battles your opponent's Character during this turn » (present tense, an action after it): a
+        // fact, ADR 0306 (E4/5.1.28).
+        self::assertTrue(self::artifact('OP12-020')['text'][0]['instructions'][0]['condition']['past']);
     }
 
     /** 6.1.1, 6.2, 6.3.1, 6.4.1: a turn's rank, two players' phase, a phase excluded, the phase of a past fact. */

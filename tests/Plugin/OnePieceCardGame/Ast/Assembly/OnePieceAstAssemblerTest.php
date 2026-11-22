@@ -222,8 +222,8 @@ final class OnePieceAstAssemblerTest extends TestCase
     /** @return iterable<string, array{string, string}> */
     public static function codes(): iterable
     {
-        yield 'unresolved' => ['OP15-022', Diagnostics::UNRESOLVED];
-        yield 'unparsed' => ['OP12-020', Diagnostics::UNPARSED];
+        yield 'unresolved' => ['P-117', Diagnostics::UNRESOLVED];
+        yield 'unparsed' => ['OP01-062', Diagnostics::UNPARSED];
         yield 'parenthesis_dropped' => ['EB01-017', Diagnostics::DROPPED];
         yield 'parenthesis_unexplained' => ['OP02-051', Diagnostics::UNEXPLAINED];
     }

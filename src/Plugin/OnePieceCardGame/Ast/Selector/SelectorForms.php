@@ -190,17 +190,21 @@ final class SelectorForms
     /**
      * Whether a form is the INFLECTION a `listed` fold of the lexicon names, of another form of the same entry: it
      * ends with one of the fold's suffixes, and the form without it is listed too (`Characters` and `Character` for
-     * `plural`, `revealed` and `reveal` for `past_participle` — E4/2.3.2). An irregular form (`chosen`) is not.
+     * `plural`, `revealed` and `reveal` for `past_participle` — E4/2.3.2). An irregular form is one only when the
+     * lexicon declares its fold and the form it folds, listed too (`chosen` of `choose`, lexicon 1.31, E4/5.1.28).
      */
     public function isInflection(LexiconForm $form, LexiconEntry $entry, string $fold): bool
     {
+        $others = array_map(static fn (LexiconForm $other): string => $other->text, $this->table->forms($entry));
+        if ($form->fold === $fold && $form->of !== null && \in_array($form->of, $others, true)) {
+            return true;
+        }
         $suffixes = [];
         foreach ($this->table->folds as $candidate) {
             if ($candidate->id === $fold) {
                 $suffixes = $candidate->suffixes;
             }
         }
-        $others = array_map(static fn (LexiconForm $other): string => $other->text, $this->table->forms($entry));
         foreach ($suffixes as $suffix) {
             $stem = substr($form->text, 0, -\strlen($suffix));
             if (str_ends_with($form->text, $suffix) && $stem !== '' && \in_array($stem, $others, true)) {

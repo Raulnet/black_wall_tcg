@@ -254,6 +254,10 @@ final class LexiconTest extends TestCase
                 self::assertArrayHasKey($form->fold, $listed, "« {$form->text} » names an unknown listed fold");
                 self::assertContains($form->of, $texts, "« {$form->of} » is not a form of {$entry->key()}");
                 $suffixes = array_map(static fn (string $s): string => $form->of . $s, $listed[$form->fold]);
+                // The irregular forms, a closed list: each declares the form it folds (lexicon 1.31, E4/5.1.28).
+                if ((['chosen' => 'choose'][$form->text] ?? null) === $form->of) {
+                    $suffixes[] = $form->text;
+                }
                 self::assertContains($form->text, $suffixes, "« {$form->text} » is not « {$form->of} » + a suffix");
                 ++$folded;
             }

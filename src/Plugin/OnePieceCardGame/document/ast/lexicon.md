@@ -284,7 +284,8 @@ porte déjà, et une forme par carte les recopierait (la raison du repli `negati
 sur une carte qui l'imprime, pavée exactement par les formes de ses entrées :
 
 - **l'anaphore par participe** — `the` puis le participe passé du verbe dont elle reprend la cible : « the revealed »
-  (OP01-063), « The selected » (OP01-085), « the returned » (OP01-002), « the chosen » (OP15-031), « the trashed »
+  (OP01-063), « The selected » (OP01-085), « the returned » (OP01-002), « the chosen » (OP15-031 ; « chosen » est
+  irrégulier, son repli `past_participle` de « choose » déclaré par le lexique 1.31), « the trashed »
   (EB02-039) ;
 - **l'acteur d'un verbe conjugué ou d'une interdiction** — `your` et `opponent`, puis le verbe à la troisième
   personne ou un prédicat : « Your opponent chooses » (OP01-038), « Your opponent cannot activate » (OP01-120), « This

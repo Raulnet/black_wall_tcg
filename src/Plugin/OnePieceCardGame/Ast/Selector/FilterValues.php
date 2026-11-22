@@ -54,8 +54,10 @@ final readonly class FilterValues
      */
     public function admits(FormMatch $match): bool
     {
-        return !$this->countable($match)
-            || CountValueReader::read($this->stream, $this->stream->nextWord($match->last + 1), $this->grammar, '') !== null;
+        $after = $this->stream->nextWord($match->last + 1);
+
+        return !$this->countable($match) || GivenDonValue::read($this->stream, $after, $this->grammar, '') !== null
+            || CountValueReader::read($this->stream, $after, $this->grammar, '') !== null;
     }
 
     /** @return array{list<array<string, mixed>>, int} */
@@ -130,15 +132,17 @@ final readonly class FilterValues
 
     /**
      * The filter compared to the `Count` that follows its form (`with a cost equal to or less than the number of your
-     * opponent's Life cards`): the comparator printed, the count as value ({@see CountValueReader}); unresolved, with
-     * no value, when no count follows.
+     * opponent's Life cards`): the comparator printed, the count as value ({@see CountValueReader}), or the DON!! cards
+     * given to a card ({@see GivenDonValue}); unresolved, with no value, when neither follows.
      *
      * @return array{list<array<string, mixed>>, int}
      */
     private function counted(FormMatch $match): array
     {
-        $id = ($this->holder->id ?? $match->entry->id) . '.count';
-        $read = CountValueReader::read($this->stream, $this->stream->nextWord($match->last + 1), $this->grammar, $id);
+        $holder = $this->holder->id ?? $match->entry->id;
+        $after = $this->stream->nextWord($match->last + 1);
+        $read = GivenDonValue::read($this->stream, $after, $this->grammar, "{$holder}.of")
+            ?? CountValueReader::read($this->stream, $after, $this->grammar, "{$holder}.count");
         if ($read === null) {
             return [[self::filter($match->entry->id, null, resolved: false)], $match->last];
         }

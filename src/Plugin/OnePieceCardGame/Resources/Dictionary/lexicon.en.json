@@ -1,5 +1,5 @@
 {
-    "version": "1.30",
+    "version": "1.31",
     "language": "en",
     "source": {
         "corpus": "Cards/cards.normalized.json",
@@ -857,6 +857,12 @@
                     "cards": [
                         "OP15-022"
                     ]
+                },
+                {
+                    "form": "at the end of the turn in which",
+                    "cards": [
+                        "OP15-022"
+                    ]
                 }
             ]
         },
@@ -1223,7 +1229,9 @@
                         "OP11-066",
                         "OP11-071",
                         "OP11-073"
-                    ]
+                    ],
+                    "fold": "past_participle",
+                    "of": "choose"
                 },
                 {
                     "form": "select",
@@ -2617,6 +2625,12 @@
                         "EB01-029",
                         "OP08-096",
                         "OP09-098"
+                    ]
+                },
+                {
+                    "form": "a cost",
+                    "cards": [
+                        "OP15-031"
                     ]
                 },
                 {

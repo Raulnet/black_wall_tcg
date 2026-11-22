@@ -174,6 +174,13 @@ vient d'un **jeton**, jamais d'un mot : un nombre (`number`), un type (`type` �
   que le groupe compté prendrait (« … on your field from your hand ») reste au groupe qui le tient. Un **joueur**
   imprimé avant le marqueur (« equal to or less than **your number of** Life cards », `OP08-102`, lexique 1.17 :
   « number of ») est le propriétaire du groupe compté ; sans joueur, le marqueur s'ouvre sur l'article défini ;
+- <a id="don-donnees-a"></a>**un filtre comparé aux DON!! données à une carte** (`GivenDonValue`, E4/5.1.28, lexique
+  1.31, ADR 0274) : « If the chosen Character has **a cost equal to the number of DON!! cards given to it** »
+  (`OP15-031`) — après le comparateur et le marqueur `values:count`, un groupe de seules DON!!, l'état `given`, la
+  destination et un groupe lu comme une sélection : la valeur est un `CardValue` de `characteristic` `given_don` sur ce
+  groupe (toutes les DON!! que la carte porte), pas un `Count` des DON!! d'un terrain. Lu seul comme objet d'une
+  condition, le filtre n'a pas de groupe qui le tienne : son `of` est nommé `{feuille}.object.of`, et un pronom y est une
+  anaphore de la feuille, que la portée de l'instruction résout (« it », le Personnage choisi) ;
 - **une forme `compound`** porte son comparateur : `with a cost of {n} to {m}`, `with {n} to {m} power` (`between`), `{n} or less power`,
   `{n} or more power`, `with {n} or more power` (le comparateur imprimé entre le nombre et « power ») ;
 - **le fait passé** <a id="fait-passe"></a> (E4/2.3.2, ⚖️ E4-15) : un participe passé puis une forme de

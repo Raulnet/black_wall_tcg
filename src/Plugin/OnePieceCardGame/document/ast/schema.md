@@ -450,8 +450,8 @@ sans changer le numéro (ADR 0281).
 - **Un effet qui « s'active »** (« When a [Trigger] activates ») est écrit `is` `activate` : l'effet subit son
   activation (8.1), comme un Personnage « is K.O.'d ».
 - **Une valeur recopiée sans caractéristique imprimée** (« the same as your opponent's Leader ») lit la **puissance**
-  de la carte : la face française des cartes qui l'impriment dit « identique à la puissance du Leader adverse »
-  (`EB04-052`, `OP16-036`).
+  ACTUELLE de la carte, jamais sa puissance de base (ADR 0305, la réponse officielle de Bandai : `OP06-009`,
+  `EB04-052`, `OP16-036`).
 - **Dans un compte, « with a different card name » reste `Count.distinct`** (1.7) ; sur une sélection, « with different
   card names » est `Selector.distinct`.
 - **Sans précision, un dégât est tout dégât** (ADR 0266) : « When you deal damage » n'a pas de cause ; « this Character's

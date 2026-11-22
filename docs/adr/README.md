@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**308 ADR.**
+**309 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -314,3 +314,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0307](0307-brook-one-piece-la-defaite-reportee-a-la-fin-du-tour-est-acquise-quoi-qu-il-arrive.md) | 2026-11-22 | acceptée | Brook `OP15-022` : la défaite reportée à la fin du tour est acquise quoi qu'il arrive |
 | [0308](0308-place-2-cards-from-your-hand-at-the-top-or-bottom-one-piece-se-lit-carte-par-carte.md) | 2026-11-22 | acceptée | « Place 2 cards from your hand at the top or bottom of your deck in any order » One Piece se lit carte par carte |
 | [0309](0309-un-effet-one-piece-dont-le-si-est-faux-peut-etre-active-son-cout-se-paie-pour-rien.md) | 2026-11-22 | acceptée | Un effet One Piece dont le « si » est faux peut être activé : son coût se paie, rien ne se passe |
+| [0313](0313-le-lexique-1-31-et-le-registre-1-27-du-compilateur-one-piece-les-reponses-du-22-novembre.md) | 2026-11-22 | acceptée | Le lexique 1.31 et le registre 1.27 du compilateur One Piece : les réponses du 22 novembre |

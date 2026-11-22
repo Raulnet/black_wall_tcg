@@ -58,11 +58,12 @@ final readonly class CountLeaf
         $predicate = $count === null ? null : $this->vocabulary->match('predicate', $stream, $stream->skipSpace($count[1]));
         $number = $predicate === null || !\in_array($predicate[1], self::PREDICATES, true) ? null
             : $this->number($stream, $stream->skipSpace($predicate[0]));
-        if ($number === null || !$this->closes($stream, $number[1])) {
+        $end = $number === null ? null : $this->restated($stream, $number[1], $count[0]['counted'], $id, $section);
+        if ($number === null || $end === null) {
             return null;
         }
 
-        return [self::node($stream, [$at, $number[1]], $id, $predicate[1], $count[0], $number[0]), $number[1]];
+        return [self::node($stream, [$at, $end], $id, $predicate[1], $count[0], $number[0]), $end];
     }
 
     /**
@@ -218,6 +219,28 @@ final readonly class CountLeaf
 
         return [['quantity' => 'exactly_n', 'value' => $token->value, 'comparator' => $comparator[1] ?? null,
             'implicit' => false, 'source' => $stream->source($at, $end)], $end];
+    }
+
+    /**
+     * Where the leaf ends after its number: there, or after the counted CATEGORY printed again (« your deck becomes 0
+     * **cards** », E4/5.1.28, `OP15-022`) — a plain group of the counted group's categories and nothing else, read
+     * whole up to the end of the leaf. `null` when the leaf does not end there.
+     *
+     * @param array<string, mixed> $counted
+     */
+    private function restated(TokenSpan $stream, int $end, array $counted, string $id, string $section): ?int
+    {
+        if ($this->closes($stream, $end)) {
+            return $end;
+        }
+        $from = $stream->skipSpace($end);
+        $parsed = $this->parse($stream, $from, "{$id}.noun", $section);
+        $node = $parsed->node;
+        $after = $from + $parsed->consumed;
+
+        return $parsed->reading === SelectorReading::Selection && $node !== null && $parsed->zone === null
+            && $node['categories'] === $counted['categories'] && $node['filters'] === [] && $node['owner'] === null
+            && $node['quantity'] === null && $this->closes($stream, $after) ? $after : null;
     }
 
     /**

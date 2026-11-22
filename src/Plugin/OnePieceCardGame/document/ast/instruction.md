@@ -731,8 +731,9 @@ verbe recopiés, `eventObjectElided`) ; le **sujet** d'un événement sans objet
 d'une valeur fixée — devant le groupe (« the power of … ») ou après un groupe possessif (« your Leader's base power »).
 La valeur est un `CardValue` (`of` nommé `{id}.value.of`, une anaphore résolue comme toute autre) et sa
 `characteristic` quand ce n'est pas celle qui est fixée. **Sans caractéristique imprimée** (« the same as your
-opponent's Leader »), la puissance : la face française de `EB04-052` et d'`OP16-036` dit « identique à la puissance du
-Leader adverse ».
+opponent's Leader », `OP06-009`, `EB04-052`, `OP16-036`), la puissance **actuelle** du Leader, jamais sa puissance de
+base : la réponse officielle de Bandai ([ADR 0305](../../../../../docs/adr/0305-becomes-the-same-as-your-opponent-s-leader-one-piece-copie-la-puissance-actuelle.md)),
+que la face française d'`EB04-052` et d'`OP16-036` dit aussi (« identique à la puissance du Leader adverse »).
 
 <a id="valeur-choisie"></a>
 
@@ -803,6 +804,9 @@ est l'événement du compte qui devient la valeur), « If the total cost of your
 caractéristique, `of` : `Count.sum`), « If you have a total of 4 or less cards in your Life area and hand » (après `has`
 et le joueur seul, le marqueur `total`, un groupe dans une zone, puis `and` et une seconde zone du même joueur :
 `Count.plus`). La feuille n'a ni sujet ni objet ; le nombre est l'entier imprimé et le comparateur qui le suit.
+<a id="categorie-redite"></a>La catégorie comptée peut être **redite après le nombre** (« your deck becomes 0 **cards** »,
+`OP15-022`, E4/5.1.28) : un groupe des seules catégories du groupe compté, sans rien d'autre, lu jusqu'à la fin de la
+feuille, qui en étend la source.
 
 <a id="fait-passe"></a>
 
@@ -810,10 +814,11 @@ et le joueur seul, le marqueur `total`, un groupe dans une zone, puis `and` et u
 turn » (`has`, un participe que le sujet accomplit sur un objet), « If your opponent's Character has been K.O.'d during
 this turn » (`has`, `been`, un participe que le sujet subit) —, lu comme un événement et marqué `past` quand une durée est
 imprimée ; et « During the turn in which a card in your hand is trashed by an effect », forme de `if` et de
-`values:past_turn` à la fois, qui donne `past` et `this_turn` à l'événement de sa feuille. **Un présent sur une durée
-n'est pas lu comme un fait passé** : « if the selected Character attacks during this turn » (`ST21-003`) est un événement
-attendu, et « If this Leader battles your opponent's Character during this turn » (`OP12-020`), de la même forme, reste
-nommé (`past_event_object`, question posée dans la fiche E4/5.1.25). « was played on this turn » reste le filtre
+`values:past_turn` à la fois, qui donne `past` et `this_turn` à l'événement de sa feuille. **Un présent sur une durée**
+(la durée lue après le prédicat, ou après son objet) est un événement attendu sous une interdiction (« if the selected
+Character attacks during this turn », `ST21-003`) et un fait passé avant une action (« If this Leader battles your
+opponent's Character during this turn », `OP12-020`, ADR 0306) : c'est l'assembleur qui le marque `past`
+([`assembler.md`](assembler.md#fait-du-tour)). « was played on this turn » reste le filtre
 `past_event` (1.2) : la carte est encore là, qualifiée ; un Personnage K.O. est dans la défausse, que son groupe ne nomme
 plus.
 

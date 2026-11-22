@@ -78,8 +78,16 @@ final class EffectAssembler
             unset($node['_unparsed']);
         }
         [$node, $category] = BattleWindow::resolve(...InsteadOfEvent::resolve($node, $category));
+        [$node, $category] = DeferredGameResult::resolve(
+            $node,
+            $category,
+            $segment,
+            $vocabulary,
+            $this->instructions,
+            $context,
+        );
         $replaces = $node['replaces'];
-        $node = Variant::resolve(PerCardPosition::resolve(OptionalScope::resolve($node)));
+        $node = Variant::resolve(PerCardPosition::resolve(PastFact::resolve(OptionalScope::resolve($node))));
         $node = SharedDuration::spread(AdditionalSource::resolve($node));
         $node = ChosenValues::resolve(BarePlural::resolve(ParticipleAnaphora::resolve($node)));
         $node = CarriedLongForm::carry($this->references->resolve(OpenAnaphora::close(

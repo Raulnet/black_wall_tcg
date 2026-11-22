@@ -391,8 +391,8 @@ final readonly class DeclarativeReader
      * `values:same_as`, then a group read whole, the characteristic it carries named as a fixed value's is (before the
      * group, or after a possessive group). The value is a `CardValue`: the group (`of`, named `{id}.value.of`) and the
      * characteristic read on it when it is not the one fixed. **Printed with no characteristic** (« … the same as your
-     * opponent's Leader »), it is the group's POWER: the French face of the cards that print it says « identique à la
-     * puissance du Leader adverse » (EB04-052, OP16-036). `null` when no copy is printed there.
+     * opponent's Leader »), it is the group's CURRENT power, never its base power — Bandai's official answer (ADR 0305),
+     * which the French face of EB04-052 and OP16-036 says too. `null` when no copy is printed there.
      *
      * @param array{string, string, bool, ?string, int} $at the instruction's id, section, optional flag, link, start
      */

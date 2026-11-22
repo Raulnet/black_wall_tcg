@@ -118,8 +118,9 @@ final class ReadableFormsTest extends TestCase
     public function testTheAnaphoraAcrossEffectsNeedsOneReferent(): void
     {
         // OP15-031: « If the chosen Character has a cost equal to the number of DON!! cards given to it » — its own
-        // effect, a question to Raulnet: still unread.
-        self::assertFalse(self::artifact('OP15-031')['text'][0]['resolved']);
+        // effect: « it » is the chosen Character, read in its own scope by E4/5.1.28 (`NovemberAnswersTest`).
+        self::assertSame('t0.i0.target', self::artifact('OP15-031')['text'][0]['instructions'][1]['condition']['object']
+            ['value']['of']['refersTo']);
         // OP05-080, « shuffle it » (a deck, `zone_anaphora`): no earlier effect, still open.
         self::assertFalse(self::artifact('OP05-080')['text'][0]['resolved']);
     }

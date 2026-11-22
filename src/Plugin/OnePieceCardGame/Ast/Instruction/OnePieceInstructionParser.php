@@ -198,6 +198,23 @@ final class OnePieceInstructionParser
     }
 
     /**
+     * Whether `$tokens` print the NEGATION of a predicate and nothing else (the `predicate_negation` markers, « do
+     * not »): what a reader that knows which predicate is negated takes as such — « you do not lose when … »
+     * (E4/5.1.28, `Assembly\DeferredGameResult`).
+     *
+     * @param list<Token> $tokens
+     *
+     * @throws UnknownLexiconLanguage when the language has no lexicon
+     */
+    public function negation(array $tokens, InstructionContext $context): bool
+    {
+        $span = $this->span($tokens, $context);
+        $match = $this->vocabulary($context->language)->match('negation', $span, $span->skipSpace(0));
+
+        return $match !== null && $span->trimEnd(0, $span->count()) <= $match[0];
+    }
+
+    /**
      * Reads the event a replacement effect replaces (8.1.3.4) — `If this Character would be K.O.'d` — as the
      * instruction the schema puts in `Effect.replaces`: a declarative with the predicate `would` (`ko` and `would`),
      * its source after the `If`.

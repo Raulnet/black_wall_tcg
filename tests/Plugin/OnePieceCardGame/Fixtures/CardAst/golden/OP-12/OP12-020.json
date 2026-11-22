@@ -4,7 +4,8 @@
   "producedBy": "5.1.15",
   "covers": [
     "past_event_object",
-    "leader"
+    "leader",
+    "past_fact_read"
   ],
   "english": {
     "name": "Roronoa Zoro",
@@ -23,7 +24,7 @@
           "start": 0,
           "end": 244
         },
-        "resolved": false,
+        "resolved": true,
         "category": "activated",
         "windows": [
           {
@@ -78,14 +79,7 @@
                 "start": 44,
                 "end": 109
               },
-              "resolved": false,
-              "_unparsed": [
-                {
-                  "text": "during this turn",
-                  "start": 93,
-                  "end": 109
-                }
-              ],
+              "resolved": true,
               "subject": {
                 "id": "t0.i0.c.subject",
                 "source": {
@@ -126,7 +120,8 @@
               "cause": null,
               "from": null,
               "to": null,
-              "duration": null
+              "duration": "this_turn",
+              "past": true
             },
             "actor": null,
             "verb": "set_active",
@@ -246,19 +241,6 @@
       }
     ],
     "trigger": [],
-    "diagnostics": [
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t0.i0.c",
-        "source": {
-          "text": "during this turn",
-          "start": 93,
-          "end": 109
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

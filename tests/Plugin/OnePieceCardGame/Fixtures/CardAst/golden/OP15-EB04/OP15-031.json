@@ -4,7 +4,8 @@
   "producedBy": "5.1.18",
   "covers": [
     "given_don_count",
-    "participle_anaphora"
+    "participle_anaphora",
+    "given_don_value_read"
   ],
   "english": {
     "name": "Purinpurin",
@@ -23,7 +24,7 @@
           "start": 0,
           "end": 154
         },
-        "resolved": false,
+        "resolved": true,
         "category": "automatic",
         "windows": [
           {
@@ -132,19 +133,59 @@
                 "start": 63,
                 "end": 144
               },
-              "resolved": false,
-              "_unparsed": [
-                {
-                  "text": "If the chosen Character has a cost equal to the number of DON!! cards given to it",
-                  "start": 63,
-                  "end": 144
-                }
-              ],
-              "subject": null,
-              "predicate": null,
+              "resolved": true,
+              "subject": {
+                "id": "t0.i1.c.subject",
+                "source": {
+                  "text": "the chosen Character",
+                  "start": 66,
+                  "end": 86
+                },
+                "resolved": true,
+                "quantity": null,
+                "owner": "definite",
+                "categories": [
+                  "character"
+                ],
+                "filters": [],
+                "zone": null,
+                "refersTo": "t0.i0.target"
+              },
+              "predicate": "has",
               "verb": null,
               "negated": false,
-              "object": null,
+              "object": {
+                "filter": "cost",
+                "comparator": "equal",
+                "value": {
+                  "of": {
+                    "id": "t0.i1.c.object.of",
+                    "source": {
+                      "text": "it",
+                      "start": 142,
+                      "end": 144
+                    },
+                    "resolved": true,
+                    "quantity": null,
+                    "owner": null,
+                    "categories": [
+                      "pronoun"
+                    ],
+                    "filters": [],
+                    "zone": null,
+                    "refersTo": "t0.i0.target"
+                  },
+                  "characteristic": "given_don"
+                },
+                "valueMax": null,
+                "negated": false,
+                "resolved": true,
+                "source": {
+                  "text": "a cost equal to the number of DON!! cards given to it",
+                  "start": 91,
+                  "end": 144
+                }
+              },
               "cause": null,
               "from": null,
               "to": null,
@@ -191,19 +232,6 @@
       }
     ],
     "trigger": [],
-    "diagnostics": [
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t0.i1.c",
-        "source": {
-          "text": "If the chosen Character has a cost equal to the number of DON!! cards given to it",
-          "start": 63,
-          "end": 144
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

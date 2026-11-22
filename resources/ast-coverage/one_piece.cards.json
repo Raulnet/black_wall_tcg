@@ -6,15 +6,15 @@
         "numbers": 2941,
         "states": {
             "no_text": 293,
-            "treated": 2542,
-            "partial": 54,
-            "unread": 52,
+            "treated": 2545,
+            "partial": 53,
+            "unread": 50,
             "refused": 0
         },
-        "remainders": 133,
-        "named": 133,
+        "remainders": 127,
+        "named": 127,
         "unnamed": 0,
-        "golden": 424
+        "golden": 425
     },
     "bySet": {
         "OP-01": {
@@ -175,13 +175,13 @@
             "numbers": 119,
             "states": {
                 "no_text": 24,
-                "treated": 90,
+                "treated": 91,
                 "partial": 3,
-                "unread": 2,
+                "unread": 1,
                 "refused": 0
             },
-            "remainders": 6,
-            "named": 6,
+            "remainders": 5,
+            "named": 5,
             "unnamed": 0,
             "golden": 21
         },
@@ -217,13 +217,13 @@
             "numbers": 149,
             "states": {
                 "no_text": 6,
-                "treated": 135,
-                "partial": 5,
-                "unread": 3,
+                "treated": 137,
+                "partial": 4,
+                "unread": 2,
                 "refused": 0
             },
-            "remainders": 13,
-            "named": 13,
+            "remainders": 8,
+            "named": 8,
             "unnamed": 0,
             "golden": 26
         },
@@ -869,7 +869,7 @@
             "remainders": 4,
             "named": 4,
             "unnamed": 0,
-            "golden": 1
+            "golden": 2
         },
         "622801": {
             "numbers": 5,
@@ -2221,7 +2221,7 @@
         {"number":"OP12-017","set":"OP-12","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP12-018","set":"OP-12","state":"treated","effects":1,"unresolved":0,"golden":true,"remainders":[]},
         {"number":"OP12-019","set":"OP-12","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
-        {"number":"OP12-020","set":"OP-12","state":"unread","effects":1,"unresolved":2,"golden":true,"remainders":[{"section":"text","node":"t0.i0.c","kind":"fragment","text":"during this turn","families":["past_event_object"]}]},
+        {"number":"OP12-020","set":"OP-12","state":"treated","effects":1,"unresolved":0,"golden":true,"remainders":[]},
         {"number":"OP12-021","set":"OP-12","state":"treated","effects":2,"unresolved":0,"golden":true,"remainders":[]},
         {"number":"OP12-022","set":"OP-12","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP12-023","set":"OP-12","state":"no_text","effects":0,"unresolved":0,"golden":false,"remainders":[]},
@@ -2643,7 +2643,7 @@
         {"number":"OP15-019","set":"OP15-EB04","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP15-020","set":"OP15-EB04","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP15-021","set":"OP15-EB04","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
-        {"number":"OP15-022","set":"OP15-EB04","state":"partial","effects":2,"unresolved":3,"golden":true,"remainders":[{"section":"text","node":"t0","kind":"cause","text":"Under the rules of this game, you do not lose when your deck has 0 cards. You lose at the end of the turn in which your deck becomes 0 cards.","families":["game_result_replacement"]},{"section":"text","node":"t0.i0","kind":"fragment","text":"do not","families":["game_result_replacement"]},{"section":"text","node":"t0.i0","kind":"fragment","text":"when your deck has 0 cards","families":["game_result_replacement"]},{"section":"text","node":"t0.i1","kind":"fragment","text":"at the end of the turn in which your deck becomes 0 cards","families":["game_result_replacement"]}]},
+        {"number":"OP15-022","set":"OP15-EB04","state":"treated","effects":2,"unresolved":0,"golden":true,"remainders":[]},
         {"number":"OP15-023","set":"OP15-EB04","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP15-024","set":"OP15-EB04","state":"treated","effects":2,"unresolved":0,"golden":true,"remainders":[]},
         {"number":"OP15-025","set":"OP15-EB04","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
@@ -2652,7 +2652,7 @@
         {"number":"OP15-028","set":"OP15-EB04","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP15-029","set":"OP15-EB04","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP15-030","set":"OP15-EB04","state":"no_text","effects":0,"unresolved":0,"golden":false,"remainders":[]},
-        {"number":"OP15-031","set":"OP15-EB04","state":"unread","effects":1,"unresolved":2,"golden":true,"remainders":[{"section":"text","node":"t0.i1.c","kind":"fragment","text":"If the chosen Character has a cost equal to the number of DON!! cards given to it","families":["given_don_count"]}]},
+        {"number":"OP15-031","set":"OP15-EB04","state":"treated","effects":1,"unresolved":0,"golden":true,"remainders":[]},
         {"number":"OP15-032","set":"OP15-EB04","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP15-033","set":"OP15-EB04","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP15-034","set":"OP15-EB04","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
@@ -3808,7 +3808,7 @@
         {"number":"P-100","set":"622901","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"P-101","set":"622901","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"P-102","set":"622901","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
-        {"number":"P-103","set":"622901","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
+        {"number":"P-103","set":"622901","state":"treated","effects":1,"unresolved":0,"golden":true,"remainders":[]},
         {"number":"P-104","set":"622901","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"P-105","set":"622901","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"P-106","set":"622901","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},

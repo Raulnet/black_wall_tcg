@@ -44,14 +44,15 @@ final class EngineLedgerTest extends TestCase
 
     public function test_the_view_for_the_compiler_points_at_its_ledger_by_weight(): void
     {
-        // OP12-020 and OP15-031, still the compiler's (a cause `ast`): « If this Leader battles your opponent's
-        // Character during this turn » and « … a cost equal to the number of DON!! cards given to it » — OP10-022 is
-        // read since E4/5.1.25, OP17-118 and OP16-060 since E4/5.1.24 (schema 1.9), EB05-033 and OP16-001 since E4/5.1.5.
-        $ledger = self::ledger()->build(['a' => ['OP15-031' => 1, 'OP12-020' => 4], 'b' => ['EB04-058' => 4]]);
+        // OP01-062 and OP05-060, still the compiler's (a cause `ast`): « haven't drawn a card using this Leader's
+        // effect during this turn » and « … 0 or 3 or more DON!! cards on your field » — OP12-020 and OP15-031 are read
+        // since E4/5.1.28, OP10-022 since E4/5.1.25, OP17-118 and OP16-060 since E4/5.1.24, EB05-033 and OP16-001 since
+        // E4/5.1.5.
+        $ledger = self::ledger()->build(['a' => ['OP05-060' => 1, 'OP01-062' => 4], 'b' => ['EB04-058' => 4]]);
         $cards = LedgerViews::forAst($ledger);
 
-        self::assertSame(['OP12-020', 'OP15-031'], array_column($cards, 'number'));
-        self::assertSame('make onepiece-ast-ledger ARGS="--card=OP12-020"', $cards[0]['ledger']);
+        self::assertSame(['OP01-062', 'OP05-060'], array_column($cards, 'number'));
+        self::assertSame('make onepiece-ast-ledger ARGS="--card=OP01-062"', $cards[0]['ledger']);
     }
 
     private static function ledger(): EngineLedger

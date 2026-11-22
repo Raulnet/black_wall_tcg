@@ -149,8 +149,8 @@ final class SchemaOneNineInstructionsTest extends TestCase
         }
         // One card revealed and « place the rest at the top or bottom »: nothing to choose card by card.
         self::assertArrayNotHasKey('perCard', self::artifact('ST12-010')['text'][0]['instructions'][2]['to']);
-        // Cards newly chosen from the hand are not what ADR 0280 decides: the question is asked, the reading kept.
-        self::assertArrayNotHasKey('perCard', self::artifact('P-103')['text'][0]['instructions'][1]['to']);
+        // Cards newly chosen from the hand: card by card too, ADR 0308 (E4/5.1.28).
+        self::assertTrue(self::artifact('P-103')['text'][0]['instructions'][1]['to']['perCard']);
         // The Life zone, one card: no order printed, no `perCard`.
         self::assertArrayNotHasKey('perCard', self::artifact('ST07-008')['text'][0]['instructions'][1]['to']);
     }

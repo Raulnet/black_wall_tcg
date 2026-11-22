@@ -1,5 +1,5 @@
 {
-  "version": "1.26",
+  "version": "1.27",
   "states": [
     {"id": "no_text", "definition": "L'artefact ne porte aucun effet et aucun reste : rien à compiler."},
     {"id": "treated", "definition": "Tous ses effets sont résolus et aucun reste : traitée, pas vérifiée — la colonne `golden` dit si quelqu'un l'a relue."},
@@ -187,7 +187,7 @@
       "id": "game_result_replacement",
       "definition": "Une condition de défaite des règles remplacée (« When your deck is reduced to 0, you win the game instead of losing ») : 1.2.1.1.2 et 9.2.1.2 — le deck vide fait perdre —, remplacés par une victoire, selon les règles.",
       "example": {"card": "OP03-040", "text": "instead of losing"},
-      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "Non écrite par la E4/5.1.26 (montée 1.9, ADR 0281) : le sens est tranché (ADR 0267, l'effet remplace la règle de défaite par deck vide), et l'écriture proposée est `Effect.replaces` `would` `loses_game` avec, pour condition, le compte des cartes du deck qui devient 0 (`ConditionLeaf.count`, 1.9) ; elle demande de relire « When your deck is reduced to 0 », imprimé comme une fenêtre sans crochets, en condition du remplacement — une lecture de l'assembleur que la task n'a pas livrée. `P-117` attend aussi le ⚖️ E4-19 (`deck_construction_rule`) ; `OP15-022` (« you do not lose … You lose at the end of the turn … ») n'imprime pas « instead »."}
+      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "Non écrite par la E4/5.1.26 (montée 1.9, ADR 0281) : le sens est tranché (ADR 0267, l'effet remplace la règle de défaite par deck vide), et l'écriture proposée est `Effect.replaces` `would` `loses_game` avec, pour condition, le compte des cartes du deck qui devient 0 (`ConditionLeaf.count`, 1.9) ; elle demande de relire « When your deck is reduced to 0 », imprimé comme une fenêtre sans crochets, en condition du remplacement — une lecture de l'assembleur que la task n'a pas livrée. `P-117` attend aussi le ⚖️ E4-19 (`deck_construction_rule`) . `OP15-022` (« you do not lose when your deck has 0 cards. You lose at the end of the turn in which … ») est lu par la E4/5.1.28 (ADR 0307) : la défaite par deck vide remplacée par la même défaite différée à la fin du tour (`Instruction.window`), sans condition relue."}
     },
     {
       "id": "lost_attribute_icon",
@@ -295,7 +295,7 @@
       "id": "past_event_object",
       "definition": "Un fait PASSÉ dont le verbe a un objet, sur une durée (« If this Leader battles your opponent's Character during this turn ») : le combat a eu lieu ce tour, contre une carte adverse (7.1).",
       "example": {"card": "OP12-020", "text": "during this turn"},
-      "unblockedBy": {"kind": "decision", "ref": null, "note": "Lue par la E4/5.1.25 (schéma 1.9, `ConditionLeaf.past`) quand le texte dit le fait passé : le parfait (« If you have activated an Event … during this turn », OP15-002 ; « has been K.O.'d during this turn », OP16-100) et « During the turn in which … » (ST33-004). Reste un PRÉSENT sur une durée, « If this Leader battles your opponent's Character during this turn » (OP12-020) : la forme est celle d'un événement attendu (« if the selected Character attacks during this turn », ST21-003) — question à Raulnet, fiche E4/5.1.25."}
+      "unblockedBy": {"kind": "task", "ref": "one-piece E4/5.1.28", "note": "Lue par la E4/5.1.25 (schéma 1.9, `ConditionLeaf.past`) quand le texte dit le fait passé : le parfait (« If you have activated an Event … during this turn », OP15-002 ; « has been K.O.'d during this turn », OP16-100) et « During the turn in which … » (ST33-004). Le PRÉSENT sur une durée, « If this Leader battles your opponent's Character during this turn » (OP12-020), est lu par la E4/5.1.28 (ADR 0306) : un fait passé quand il conditionne une action ; sous une interdiction (« if the selected Character attacks during this turn », ST21-003), un événement attendu."}
     },
     {
       "id": "shared_relative",
@@ -319,7 +319,7 @@
       "id": "given_don_count",
       "definition": "Une carte désignée ou comptée par les cartes DON!! qui LUI sont données (« K.O. up to 1 of your opponent's Characters with 3000 power or less with a DON!! card given », « for every DON!! card given to that Character ») : 6.5.5.1, une DON!! placée sous un Leader ou un Personnage.",
       "example": {"card": "OP15-018", "text": "with a DON!! card given"},
-      "unblockedBy": {"kind": "task", "ref": "one-piece E4/5.1.24", "note": "Lue par la E4/5.1.24 (schéma 1.9, ADR 0281) : le filtre `given_don` (`selector.json` 1.6, 6.5.5.1), « with a DON!! card given » (1 ou plus) et « with/that has N or more DON!! cards given ». Krieg (`OP15-008`) est lu par la E4/5.1.27 (ADR 0274) : `Count.sum` `given_don` sur « that Character », l'anaphore suivie dans l'effet précédent de la carte. Reste « a cost equal to the number of DON!! cards given to it » (`OP15-031`), une question posée à Raulnet."}
+      "unblockedBy": {"kind": "task", "ref": "one-piece E4/5.1.24", "note": "Lue par la E4/5.1.24 (schéma 1.9, ADR 0281) : le filtre `given_don` (`selector.json` 1.6, 6.5.5.1), « with a DON!! card given » (1 ou plus) et « with/that has N or more DON!! cards given ». Krieg (`OP15-008`) est lu par la E4/5.1.27 (ADR 0274) : `Count.sum` `given_don` sur « that Character », l'anaphore suivie dans l'effet précédent de la carte. « a cost equal to the number of DON!! cards given to it » (`OP15-031`) est lu par la E4/5.1.28 (ADR 0274) : le filtre `cost` comparé au `given_don` de « it », un `CardValue` dont l'anaphore reprend le Personnage choisi."}
     },
     {
       "id": "zone_subject",

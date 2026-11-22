@@ -7,12 +7,12 @@ namespace App\Plugin\OnePieceCardGame\Ast\Assembly;
 use App\Plugin\OnePieceCardGame\Ast\Instruction\InstructionNode;
 
 /**
- * **« at the top or bottom … in any order » is chosen card by card** (one-piece E4/5.1.26, schema 1.9,
- * `document/ast/assembler.md#dessus-ou-dessous-par-carte`, ADR 0277, ADR 0280): « Look at N cards from the top of your
- * deck and place them at the top or bottom of the deck in any order » — the player places as many of the cards as they
+ * **« at the top or bottom … in any order » is chosen card by card** (one-piece E4/5.1.26 and E4/5.1.28, schema 1.9,
+ * `document/ast/assembler.md#dessus-ou-dessous-par-carte`, ADR 0277, ADR 0280, ADR 0308): « Look at N cards from the
+ * top of your deck and place them at the top or bottom of the deck in any order » — the player places as many of the cards as they
  * like at the bottom and the rest at the top, each group in the order they choose. One mechanic for N cards, never
  * written for the number a card prints: every arrival `to` whose position is `top_or_bottom` and whose order is
- * `any_order`, of cards the effect designated before (the cards looked at), carries `perCard`.
+ * `any_order` carries `perCard`, the cards looked at as well as cards placed from the hand (ADR 0308).
  *
  * The other printing, « Look at N cards …, **reorganize them in any order and** place them at the top or bottom of
  * your deck », prints the order as its own words before the `place`: the clause reading marks the instruction that
@@ -54,10 +54,10 @@ final class PerCardPosition
     }
 
     /**
-     * Every `to` arrival of `top_or_bottom` in `any_order` of an instruction whose target takes up cards already
-     * designated (`refersTo`: « them », « the rest » — the cards looked at), at any depth (the options of an
-     * alternative included). Cards newly chosen from the hand (« place 2 cards from your hand at the top or bottom of
-     * your deck in any order ») are not what ADR 0280 decides: they keep their reading, and the question is asked.
+     * Every `to` arrival of `top_or_bottom` in `any_order`, at any depth (the options of an alternative included),
+     * wherever its cards come from: cards already designated (`refersTo`: « them », « the rest » — the cards looked
+     * at, ADR 0280) or cards newly chosen from the hand (« place 2 cards from your hand at the top or bottom of your
+     * deck in any order », ADR 0308) — the phrase has one reading, card by card.
      *
      * @param array<mixed> $node
      *
@@ -67,7 +67,7 @@ final class PerCardPosition
     {
         $to = $node['to'] ?? null;
         if (\is_array($to) && ($to['position'] ?? null) === self::TOP_OR_BOTTOM
-            && ($to['order'] ?? null) === self::ANY_ORDER && \is_string(($node['target'] ?? null)['refersTo'] ?? null)) {
+            && ($to['order'] ?? null) === self::ANY_ORDER) {
             $node['to'] = self::ordered([...$to, 'perCard' => true]);
         }
         foreach ($node as $key => $value) {

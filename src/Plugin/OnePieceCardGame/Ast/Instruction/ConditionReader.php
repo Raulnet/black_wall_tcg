@@ -392,9 +392,12 @@ final readonly class ConditionReader
             [$resolved, $anaphora] = [$resolved && $read, $anaphora + $found];
         } elseif ($object === null && $left === [] && $predicate !== null) {
             [$last, $around['duration']] = $this->duration($stream, $last) ?? [$last, null];
-        } elseif ($left === []) {
-            [$around['cause'], $last] = ($predicate[1] ?? null) === self::BECOMES
-                ? $this->stateCause($stream, $object, $last, $id, $section) ?? [null, $last] : [null, $last];
+        } elseif ($left === [] && ($predicate[1] ?? null) === self::BECOMES) {
+            [$around['cause'], $last] = $this->stateCause($stream, $object, $last, $id, $section) ?? [null, $last];
+        } elseif ($left === [] && $object !== null) {
+            // « If this Leader battles your opponent's Character during this turn » (E4/5.1.28, ADR 0306): the
+            // duration printed after the object, the leaf ending there; whether it is a fact is the assembler's.
+            [$last, $around['duration']] = $this->duration($stream, $last) ?? [$last, null];
         }
         $node = ['id' => $id, 'source' => $stream->source($at, $last), 'resolved' => $resolved
             && ($predicate !== null || $verb !== null) && $left === [], 'subject' => $named,
@@ -906,9 +909,9 @@ final readonly class ConditionReader
             return [$node, $end, $parsed->isFullyResolved() && $zoneKept, $anaphora];
         }
         if ($parsed->reading === SelectorReading::Filter && \count($parsed->filters) === 1) {
-            $filter = $parsed->filters[0];
+            [$filter, $anaphora] = self::valueOf($parsed->filters[0], "{$id}.object.of");
 
-            return [$filter, $at + $parsed->consumed, $filter['resolved'] === true, []];
+            return [$filter, $at + $parsed->consumed, $filter['resolved'] === true, $anaphora];
         }
         $two = $parsed->reading === SelectorReading::Filter && \count($parsed->filters) === 2;
         $any = $two ? $this->alternative($stream, $at, $at + $parsed->consumed, $parsed->filters[0], $id, $section)
@@ -919,6 +922,28 @@ final readonly class ConditionReader
         }
 
         return $any === null ? [null, $last, true, []] : [$any, $at + $parsed->consumed, true, []];
+    }
+
+    /**
+     * **The value of a filter read alone as the object** (E4/5.1.28, ADR 0274): a `CardValue` group is named
+     * `{leaf}.object.of` — a filter read alone has no holder to name it after — and a PRONOUN in it (« has a cost equal
+     * to the number of DON!! cards given to **it** », `OP15-031`) is an open anaphora of the leaf, which the scope of the
+     * instruction resolves as it resolves the leaf's other anaphoras.
+     *
+     * @param array<string, mixed> $filter
+     *
+     * @return array{array<string, mixed>, array<string, AnaphoraKind>}
+     */
+    private static function valueOf(array $filter, string $id): array
+    {
+        $of = \is_array($filter['value'] ?? null) ? ($filter['value']['of'] ?? null) : null;
+        if (!\is_array($of)) {
+            return [$filter, []];
+        }
+        $filter['value']['of'] = ['id' => $id] + $of;
+        $pronoun = ($of['categories'] ?? null) === [AnaphoraKind::Pronoun->value] && ($of['refersTo'] ?? null) === null;
+
+        return [$filter, $pronoun ? [$id => AnaphoraKind::Pronoun] : []];
     }
 
     /**
@@ -1420,6 +1445,10 @@ final readonly class ConditionReader
                 $leaf[$field] = InstructionNode::rehomed($leaf[$field], $from, $to);
             }
         }
+        if (\is_array($leaf['object']['value']['of'] ?? null) && !isset($leaf['object']['id'])) {
+            // A filter read alone as the object (E4/5.1.28): its `CardValue` group is named after the leaf.
+            $leaf['object']['value']['of'] = InstructionNode::rehomed($leaf['object']['value']['of'], $from, $to);
+        }
         $renamed = [];
         foreach ($anaphora as $id => $kind) {
             $renamed[$rename((string) $id)] = $kind;
@@ -1433,7 +1462,7 @@ final readonly class ConditionReader
      *
      * @return array<string, mixed>
      */
-    private static function ordered(array $node): array
+    public static function ordered(array $node): array
     {
         $ordered = [];
         foreach (['id', 'source', 'resolved', '_unparsed', 'subject', 'predicate', 'verb', 'negated', 'object', 'cause',
