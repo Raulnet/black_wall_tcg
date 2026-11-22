@@ -49,6 +49,7 @@ texte d'effet ; E4 (compilateur) vient après, et les KPI d'effet avec lui.
 | [4.2](4.2-la-ligne-de-base-de-corpus-de-one-piece.md) | La ligne de base de corpus de One Piece | V4 |
 | [5.1](5.1-les-limites-de-l-analyse.md) | Les limites de l'analyse | V5 |
 | [2.8](2.8-les-kpi-qui-lisent-l-effet-compile-premier-lot.md) | Les KPI qui lisent l'effet compilé, premier lot | V2 |
+| [2.9](2.9-les-kpi-qui-lisent-l-effet-compile-second-lot.md) | Les KPI qui lisent l'effet compilé, second lot | V2 |
 
 **Ordre de lancement** : 1.1 ‖ 1.2 ; puis 2.1 ‖ 2.2 ; puis 2.3 ‖ 2.4 ; 2.5 ‖ 2.6 ; 2.7 ; puis 3.1 ; 4.1 ; 4.2 ; 5.1.
 
@@ -56,7 +57,7 @@ texte d'effet ; E4 (compilateur) vient après, et les KPI d'effet avec lui.
 
 - **V0** questions ouvertes et décisions — tranchées par l'ADR 0204, sans fiche
 - **V1** contrats — 1.1, 1.2
-- **V2** services logiques — 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8
+- **V2** services logiques — 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9
 - **V3** services métier — 3.1
 - **V4** exposants — 4.1, 4.2
 - **V5** consommateurs — 5.1
