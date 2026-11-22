@@ -135,6 +135,20 @@ final class StaticCoverageTest extends TestCase
         yield 'EventValue.phase' => ['OP13-003', 't0'];
         // « During the turn in which … » opens a permanent of the hand whose `give_modifier` the ledger names first.
         yield 'ConditionLeaf.past, a permanent of the hand' => ['ST33-004', 't0'];
+        // One-piece E4/5.1.26 — the instructions and the replacements of the 1.9, none in a deck list.
+        yield 'Instruction.insteadOf, a target' => ['OP04-094', 't0'];
+        yield 'Instruction.insteadOf, an instruction' => ['OP04-040', 't0'];
+        yield 'Instruction.insteadOf, the target before' => ['OP12-096', 't0'];
+        yield 'Modifier play_cost_decrease' => ['OP05-097', 't0'];
+        yield 'Instruction.limit' => ['OP10-118', 't0'];
+        yield 'Effect.replaces, an alternative of events' => ['OP08-045', 't0'];
+        yield 'Instruction.attribute' => ['OP15-093', 't0'];
+        yield 'Instruction.amount' => ['OP14-115', 't0'];
+        yield 'Instruction.actorOptional' => ['OP12-075', 't0'];
+        yield 'Instruction.optionalScope' => ['OP11-024', 't0'];
+        yield 'Cause player' => ['OP15-098', 't0'];
+        yield 'ZoneRef.perCard' => ['OP01-073', 't1'];
+        yield 'ZoneRef.perCard, the order reorganized' => ['OP17-050', 't0'];
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('schemaOneNine')]

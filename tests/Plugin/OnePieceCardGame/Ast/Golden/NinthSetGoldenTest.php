@@ -147,7 +147,9 @@ final class NinthSetGoldenTest extends TestCase
             $event['operands'],
         ));
         self::assertSame($event['operands'][0]['subject']['filters'], $event['operands'][1]['subject']['filters']);
-        self::assertFalse($replaced['resolved']);
+        // Two replaced events joined by `or` are read since E4/5.1.26 (schema 1.9): the options of an alternative.
+        self::assertSame([true, ['leave', 'ko']], [$replaced['resolved'], [$replaced['choices'][0][0]['verb'],
+            $replaced['choices'][1][0]['verb']]]);
     }
 
     /**

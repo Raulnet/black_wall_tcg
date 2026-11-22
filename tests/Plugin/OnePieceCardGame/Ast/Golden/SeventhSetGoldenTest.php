@@ -110,7 +110,8 @@ final class SeventhSetGoldenTest extends TestCase
         self::assertSame(['would', 'leave', 'opponents', true], [$effect['replaces']['predicate'],
             $effect['replaces']['verb'], $effect['replaces']['cause']['owner'], $effect['resolved']]);
         self::assertNull($two['condition']);
-        self::assertFalse($two['replaces']['resolved']);
+        // « would be K.O.'d or would be removed … » is read since E4/5.1.26 (schema 1.9): an alternative of events.
+        self::assertSame([true, 'or'], [$two['replaces']['resolved'], $two['replaces']['choices'][1][0]['link']]);
     }
 
     /**

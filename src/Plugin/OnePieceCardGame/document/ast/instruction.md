@@ -535,7 +535,7 @@ this turn » est un fait sur une durée — le filtre `past_event` —, pas un �
 seul** est un second événement du même sujet, `is` élidé (E4/5.1.12) : « When your {Dressrosa} type Character is
 removed from the field by your opponent's effect **or K.O.'d** » (`OP10-042`) est une composée `or` des événements
 `leave` et `ko`, le sujet recopié ; la cause imprimée avant `or` est celle du premier seul. Pas après un auxiliaire :
-« would be removed … or K.O.'d » (`OP08-045`) est un événement remplacé (`alternative_event`).
+« would be removed … or K.O.'d » (`OP08-045`) est un événement remplacé (`alternative_event`, lu par la E4/5.1.26 en alternative : [ci-dessous](#instructions-1-9)).
 <a id="combat-et-ko"></a>**« X battles and K.O.'s Y » est UN événement** (`BattleKnockOut`, E4/5.1.22,
 [ADR 0265](../../../../../docs/adr/0265-battles-and-ko-s-one-piece-est-un-seul-evenement-le-ko-par-ce-combat.md)) :
 « When this Character battles and K.O.'s your opponent's Character » (`OP02-094`, `OP04-086`) se lit comme « When your
@@ -822,6 +822,36 @@ comme pour `turn`, le « it » est le sujet impersonnel de la forme.
 **Ce qui ne se lit pas** : « at the start of the game » (`OP13-079`) a sa fenêtre (`at_start_of_game`) mais est imprimé au
 milieu de la phrase d'une règle de construction (« Under the rules of this game, … and at the start of the game, … ») —
 une fenêtre dans une clause derrière une règle de construction, que le ⚖️ E4-19 attend (`game_start_effect`).
+
+## La montée 1.9 — les instructions et les remplacements
+
+<a id="instructions-1-9"></a>
+
+La E4/5.1.26 lit les champs de la troisième part de la montée ([`schema.md#montee-1-9`](schema.md#montee-1-9),
+ADR 0284). Chacun est une forme du lexique et sa garde ; ce qui demande l'effet entier est à l'assembleur
+([`assembler.md#variante`](assembler.md#variante), [`#dessus-ou-dessous-par-carte`](assembler.md#dessus-ou-dessous-par-carte),
+[`#portee-du-may`](assembler.md#portee-du-may)).
+
+- **Le nombre d'une forme** (`Instruction.amount`, 4.6.2.2) : une forme de verbe sans trou ou de prédicat qui imprime un
+  nombre le porte — « deal 1 damage to your opponent », « you take 1 damage ».
+- **Un attribut donné** (`Instruction.attribute`, 2.5) : après les mots-clefs que donne « gains », `and` et la forme
+  `selector:attribute` (« the <Slash> attribute ») — l'attribut, à côté de `grants`.
+- **Une interdiction limitée** (`Instruction.limit`, ADR 0272) : « Once per turn, » (`values:limit_once_per_turn`)
+  devant une déclarative `cannot` — `once_per_turn`, sans `optional` : la limite s'applique d'office.
+- **Une cause qui est un joueur** (`Cause` `player`, ADR 0273) : « by » devant un joueur seul (« by your opponent ») —
+  la cause `player`, le joueur dans `owner` ; « by your opponent's effect(s) » reste `card_effect`.
+- **Le « may » d'un autre joueur** (`Instruction.actorOptional`, 8.1.2) : « Your opponent may trash … » — l'acteur
+  `opponent_player`, `optional` faux (le joueur de l'effet ne choisit rien), `actorOptional` vrai.
+- **Deux événements remplacés** (`alternative_event`, 8.1.3.4) : « If this Character would be removed from the field by
+  your opponent's effect or K.O.'d » — l'en-tête qui ne se lit pas en un événement est coupé au premier `or` après
+  `would` ; le second événement reprend ce que le premier imprime avant lui (le sujet, `would`, et `be` devant un
+  participe nu) ; `Effect.replaces` est l'alternative des deux, le second ouvert par `or`.
+- **La réduction du paiement** (`play_cost_decrease`, ADR 0270) : « The cost of playing » (`values:play_cost`), le
+  groupe des cartes, « will be reduced by {n} » — `give_modifier`, la valeur signée par le modificateur ; « from your
+  hand » est le `from` du groupe, la zone d'où les cartes se jouent.
+- **Les marques de l'assembleur** : « …, reorganize them in any order » (`values:reorganized`) et « instead of X »
+  (`values:instead_of`) qui ferment une clause sont des marques transitoires (`_reorganized`, `_insteadOf`), jamais
+  dans un artefact : ce qu'elles disent porte sur une autre instruction de l'effet.
 
 ## La frontière avec l'assembleur
 

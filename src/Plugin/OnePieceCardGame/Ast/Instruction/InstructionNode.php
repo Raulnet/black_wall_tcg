@@ -7,8 +7,9 @@ namespace App\Plugin\OnePieceCardGame\Ast\Instruction;
 /**
  * **The `Instruction` node of `CardAst.schema.json` 1.2, as an array** (one-piece E4/2.5 ; 1.2 : E4/1.2.1): every field present, at
  * `null` or `[]`, in the schema's order; `_unparsed` only when text was left, and the two fields of the schema 1.7
- * (`replacedPredicate`, `value`), the two of the 1.8 (`window`, `until`) and the three of the 1.9 (`each`, `swapped`,
- * `chosen`) only when the text prints them.
+ * (`replacedPredicate`, `value`), the two of the 1.8 (`window`, `until`) and the nine of the 1.9 (`each`, `swapped`,
+ * `chosen`, `amount`, `attribute`, `limit`, `insteadOf`, `actorOptional`, `optionalScope`) only when the text prints
+ * them.
  */
 final class InstructionNode
 {
@@ -16,7 +17,8 @@ final class InstructionNode
         'verb',
         'predicate', 'replacedPredicate', 'target', 'recipient', 'from', 'to', 'zone', 'modifier', 'value', 'grants',
         'state', 'duration', 'circumstance', 'unless', 'until', 'phase', 'cause', 'name', 'window', 'each',
-        'swapped', 'chosen', 'choices', '_additional'];
+        'swapped', 'chosen', 'amount', 'attribute', 'limit', 'insteadOf', 'actorOptional', 'optionalScope', 'choices',
+        '_additional', '_reorganized', '_insteadOf'];
 
     /**
      * An instruction with nothing read yet.

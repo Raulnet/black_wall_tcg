@@ -3,7 +3,8 @@
   "set": "OP15-EB04",
   "producedBy": "5.1.18",
   "covers": [
-    "player_cause"
+    "player_cause",
+    "player_cause_read"
   ],
   "english": {
     "name": "Monkey.D.Luffy",
@@ -22,7 +23,7 @@
           "start": 0,
           "end": 187
         },
-        "resolved": false,
+        "resolved": true,
         "category": "replacement",
         "windows": [],
         "restrictions": [],
@@ -35,14 +36,7 @@
             "start": 3,
             "end": 113
           },
-          "resolved": false,
-          "_unparsed": [
-            {
-              "text": "by your opponent",
-              "start": 97,
-              "end": 113
-            }
-          ],
+          "resolved": true,
           "link": null,
           "optional": false,
           "also": false,
@@ -122,7 +116,16 @@
           "circumstance": null,
           "unless": null,
           "phase": null,
-          "cause": null,
+          "cause": {
+            "cause": "player",
+            "owner": "opponents",
+            "agent": null,
+            "source": {
+              "text": "by your opponent",
+              "start": 97,
+              "end": 113
+            }
+          },
           "name": null,
           "choices": []
         },
@@ -211,19 +214,6 @@
       }
     ],
     "trigger": [],
-    "diagnostics": [
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t0.r",
-        "source": {
-          "text": "by your opponent",
-          "start": 97,
-          "end": 113
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

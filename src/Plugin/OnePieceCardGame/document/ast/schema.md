@@ -399,7 +399,9 @@ des valeurs, et n'en change aucun : chaque champ est **absent** quand le texte n
 nommer de carte), et `ConditionLeaf.subject` et `object` acceptent un `CardEffect`. La E4/5.1.24 en écrit la sélection,
 les valeurs et les comptes, la E4/5.1.25 les événements et les conditions
 ([ADR 0283](../../../../../docs/adr/0283-le-registre-et-les-dictionnaires-du-compilateur-one-piece-apres-la-seconde-part-de-la-montee-1-9.md),
-[`instruction.md#evenements-1-9`](instruction.md#evenements-1-9)) ; la E4/5.1.26 complète le même numéro (ADR 0281).
+[`instruction.md#evenements-1-9`](instruction.md#evenements-1-9)) ; la E4/5.1.26 les instructions et les remplacements
+([ADR 0284](../../../../../docs/adr/0284-le-registre-et-les-dictionnaires-du-compilateur-one-piece-apres-la-troisieme-part-de-la-montee-1-9.md),
+[`instruction.md#instructions-1-9`](instruction.md#instructions-1-9)), sans changer le numéro (ADR 0281).
 
 | nœud ou champ | ce qu'il porte | carte témoin | règle |
 |---|---|---|---|
@@ -421,6 +423,15 @@ les valeurs et les comptes, la E4/5.1.25 les événements et les conditions
 | `ConditionLeaf.outside` | la phase **hors** de laquelle l'événement arrive (un `PhaseRef`) | `OP05-053` « When you draw a card outside of your Draw Phase » | 6.3.1 |
 | `ConditionLeaf.turnNumber` | `{value, comparator, source}` : le **rang** du tour du joueur de l'effet ; `subject` et `object` `null`, le prédicat `is` | `OP15-058` « If it is your second turn or later » | 6.1.1 |
 | `PhaseRef.plus` | les **autres** joueurs dont la même phase est désignée | `OP05-040` « in your and your opponent's Refresh Phases » | 6.2 |
+| `Instruction.insteadOf` | le nœud du même effet qu'une **variante** remplace quand sa condition tient — une instruction, ou une cible | `OP04-094` « … instead of a Character with a cost of 4 or less » ; `OP04-040` « … instead of drawing 1 card » | 8.1.3.4.4, ADR 0269 |
+| `ModifierId` `play_cost_decrease` | ce qui se **paie** pour jouer les cartes désignées, réduit — pas leur caractéristique de coût | `OP05-097` « The cost of playing … will be reduced by 1 » | 1.3.9.1, ADR 0270 |
+| `Instruction.limit` | `once_per_turn` : l'interdiction vaut pour le premier événement du tour, **d'office** | `OP10-118` « Once per turn, this Character cannot be K.O.'d by your opponent's effects » | 10.2.13, ADR 0272 |
+| `CauseId` `player` | un **joueur** pour cause : ses effets et le combat de ses cartes, le joueur dans `owner` | `OP15-098` « … would be removed from the field by your opponent » | 10.2.1.3, ADR 0273 |
+| `ZoneRef.perCard` | la position `top_or_bottom` choisie **carte par carte**, pour N cartes | `OP01-073` « … place them at the top or bottom of the deck in any order » ; `OP17-050` « reorganize them in any order and place them … » | 3.1.7, ADR 0277, ADR 0280 |
+| `Instruction.amount` | le **nombre** que la forme du verbe ou du prédicat imprime | `OP14-115` « you take 1 damage » | 4.6.2.2 |
+| `Instruction.attribute` | l'**attribut** que la phrase donne, à côté de `grants` | `OP15-093` « … and the <Slash> attribute during this turn » | 2.5 |
+| `Instruction.actorOptional` | le « may » de l'**acteur** imprimé, un autre joueur ; `optional` reste faux | `OP12-075` « your opponent may add 1 DON!! card … » | 8.1.2 |
+| `Instruction.optionalScope` | la **dernière** instruction que couvre le « may » de celle-ci | `OP11-024` « you may trash 1 card from your hand and rest 1 of your DON!! cards » | 8.1.2 |
 
 **Ce qu'un lecteur du schéma doit savoir** :
 
@@ -443,6 +454,11 @@ les valeurs et les comptes, la E4/5.1.25 les événements et les conditions
 - **Un fait passé se lit quand le texte le dit** : le parfait, ou « During the turn in which » ; un présent sur une durée
   (« if the selected Character attacks during this turn ») reste l'événement attendu sur `duration`.
 - **« do not become active »** est l'interdiction `will_not` de « will not become active » (6.2.4).
+- **Deux événements remplacés joints par « or »** sont une ALTERNATIVE dans `Effect.replaces` — une instruction sans
+  verbe ni prédicat, ses `choices` les deux événements `would` (8.1.3.4) — et non deux effets, qui diraient deux
+  [Une fois par tour].
+- **Une variante n'est pas un remplacement** (ADR 0269) : `Effect.replaces` reste `null` ; l'instruction porte sa
+  condition et `insteadOf`.
 
 ## Ce que la 1.2 laisse dehors
 

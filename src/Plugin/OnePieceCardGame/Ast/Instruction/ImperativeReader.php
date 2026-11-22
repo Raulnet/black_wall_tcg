@@ -111,6 +111,8 @@ final readonly class ImperativeReader
         [$ids, $end, $target, $state] = $verb;
         $draft = new ImperativeDraft($end);
         $draft->state = $state;
+        // A form with no gap that prints a number carries it (« deal 1 damage », schema 1.9): the amount, 4.6.2.2.
+        $draft->amount = $target === null ? $this->vocabulary->amount($stream, $index, $end) : null;
         if ($target === null && \in_array(self::GIVE_DON, $ids, true) && $this->dative($stream, $draft, $id, $section)) {
             $this->complements($stream, $draft, $id, $section);
         } elseif ($target === null && $ids === [self::CHOOSE] && $this->chosenValue($stream, $draft)) {
@@ -535,13 +537,16 @@ final readonly class ImperativeReader
             $node[$field] = $draft->{$field};
         }
         $node['verb'] = $verb;
-        foreach (['replacedPredicate', 'value', 'swapped', 'chosen'] as $field) {
+        foreach (['replacedPredicate', 'value', 'swapped', 'chosen', 'amount', 'attribute'] as $field) {
             if ($draft->{$field} !== null) {
                 $node[$field] = $draft->{$field};
             }
         }
         if ($draft->each) {
             $node['each'] = true;
+        }
+        if ($draft->actorOptional) {
+            $node['actorOptional'] = true;
         }
         if ($draft->additional !== null) {
             $node['_additional'] = $draft->additional;
@@ -677,8 +682,30 @@ final readonly class ImperativeReader
                 'source' => $stream->source($index, $index + 1), 'longForm' => false];
             $draft->last = $index + 1;
         }
+        if ($given !== [] && $at > $stream->skipSpace($draft->last)) {
+            $this->grantedAttribute($stream, $draft, $at);
+        }
 
         return $given !== [];
+    }
+
+    /**
+     * **An attribute given after the keywords** (schema 1.9, 2.5): « gains [Rush: Character] and the <Slash>
+     * attribute » — the form of the selector entry `attribute` after `and`, its one attribute the instruction's.
+     */
+    private function grantedAttribute(TokenSpan $stream, ImperativeDraft $draft, int $at): void
+    {
+        $form = $this->vocabulary->match('attribute', $stream, $at);
+        if ($form === null) {
+            return;
+        }
+        $attributes = array_values(array_filter(array_map(
+            fn (Token $token): ?string => $this->vocabulary->attribute($token),
+            \array_slice($stream->tokens, $at, $form[0] - $at),
+        )));
+        if (\count($attributes) === 1) {
+            [$draft->attribute, $draft->last] = [$attributes[0], $form[0]];
+        }
     }
 
     private function isEffectKeyword(?Token $token): bool
@@ -849,6 +876,12 @@ final readonly class ImperativeReader
         }
         $draft->target['filters'] = [...$draft->target['filters'], ...$filters];
         $draft->last = $end;
+    }
+
+    /** The noun group at `$start`, read as the selector parser reads a target (« instead of a Character … », 1.9). */
+    public function group(TokenSpan $stream, int $start, string $id, string $section): ParsedSelector
+    {
+        return $this->selector($stream, $start, $id, 'target', $section);
     }
 
     private function selector(TokenSpan $stream, int $start, string $id, string $role, string $section): ParsedSelector

@@ -74,6 +74,12 @@ final class ImperativeDraft
     public ?string $swapped = null;
     /** The characteristic whose value the player CHOOSES (« Choose a cost », schema 1.9, 1.3.5). */
     public ?string $chosen = null;
+    /** The number the verb's or predicate's form prints itself (« deal 1 damage », schema 1.9, 4.6.2.2). */
+    public ?int $amount = null;
+    /** « Your opponent may … » (schema 1.9, 8.1.2): the printed actor, another player, may not apply it. */
+    public bool $actorOptional = false;
+    /** The attribute the sentence gives (« gains … the <Slash> attribute », schema 1.9, 2.5). */
+    public ?string $attribute = null;
     /**
      * @var array{text: string, start: int, end: int}|null « additional » taken off the target (E4/5.1.3): the
      *     assembler gives the instruction the source of the one it adds to, or puts the word back

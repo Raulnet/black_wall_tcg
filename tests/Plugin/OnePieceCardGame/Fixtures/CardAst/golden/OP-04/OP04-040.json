@@ -5,7 +5,8 @@
   "covers": [
     "combined_total",
     "instead_of_instruction",
-    "count_leaf_plus"
+    "count_leaf_plus",
+    "instead_of_instruction_read"
   ],
   "english": {
     "name": "Queen",
@@ -24,7 +25,7 @@
           "start": 0,
           "end": 265
         },
-        "resolved": false,
+        "resolved": true,
         "category": "automatic",
         "windows": [
           {
@@ -209,14 +210,7 @@
               "start": 108,
               "end": 264
             },
-            "resolved": false,
-            "_unparsed": [
-              {
-                "text": "instead of drawing 1 card",
-                "start": 239,
-                "end": 264
-              }
-            ],
+            "resolved": true,
             "link": "if",
             "optional": true,
             "also": false,
@@ -347,6 +341,7 @@
             "phase": null,
             "cause": null,
             "name": null,
+            "insteadOf": "t0.i0",
             "choices": []
           }
         ],
@@ -355,19 +350,6 @@
       }
     ],
     "trigger": [],
-    "diagnostics": [
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t0.i1",
-        "source": {
-          "text": "instead of drawing 1 card",
-          "start": 239,
-          "end": 264
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

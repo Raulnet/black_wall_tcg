@@ -1,5 +1,5 @@
 {
-    "version": "1.28",
+    "version": "1.29",
     "language": "en",
     "source": {
         "corpus": "Cards/cards.normalized.json",
@@ -994,6 +994,12 @@
                     ],
                     "fold": "third_person",
                     "of": "draw"
+                },
+                {
+                    "form": "drawing",
+                    "cards": [
+                        "OP04-040"
+                    ]
                 }
             ]
         },
@@ -3010,7 +3016,8 @@
                     "cards": [
                         "OP11-088",
                         "EB05-016",
-                        "OP11-005"
+                        "OP11-005",
+                        "OP15-093"
                     ]
                 },
                 {
@@ -3887,6 +3894,19 @@
             ]
         },
         {
+            "dictionary": "modifiers",
+            "id": "play_cost_decrease",
+            "forms": [
+                {
+                    "form": "will be reduced by {n}",
+                    "cards": [
+                        "OP05-097",
+                        "OP18-097"
+                    ]
+                }
+            ]
+        },
+        {
             "dictionary": "don-symbols",
             "id": "don_rest_symbol",
             "forms": [
@@ -4380,6 +4400,57 @@
             ]
         },
         {
+            "dictionary": "values",
+            "id": "limit_once_per_turn",
+            "forms": [
+                {
+                    "form": "once per turn",
+                    "cards": [
+                        "OP10-118"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "values",
+            "id": "reorganized",
+            "forms": [
+                {
+                    "form": "reorganize them in any order",
+                    "cards": [
+                        "OP17-050",
+                        "OP18-053"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "values",
+            "id": "instead_of",
+            "forms": [
+                {
+                    "form": "instead of",
+                    "cards": [
+                        "OP04-094",
+                        "OP04-040"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "values",
+            "id": "play_cost",
+            "forms": [
+                {
+                    "form": "the cost of playing",
+                    "cards": [
+                        "OP05-097",
+                        "OP18-097"
+                    ]
+                }
+            ]
+        },
+        {
             "dictionary": "connectors",
             "id": "until",
             "forms": [
@@ -4673,6 +4744,11 @@
             "dictionary": "selector",
             "id": "chosen",
             "reason": "Aucun mot ne l'imprime : un pluriel nu sous une somme sur la sélection (« your opponent's Characters with a total cost of 4 or less », ADR 0229), que le parseur de sélecteurs écrit implicite."
+        },
+        {
+            "dictionary": "causes",
+            "id": "player",
+            "reason": "Se lit par la forme « by » de `causes:card_effect` quand le groupe qui la suit est un JOUEUR et non un effet (« by your opponent », ADR 0273) : la cause n'a pas de forme propre, le groupe la dit."
         }
     ],
     "overlaps": [

@@ -256,6 +256,36 @@ lecture résolue et fausse.
 la DERNIÈRE instruction imprimée avant lui qui fait choisir une valeur de cette caractéristique (`Instruction.chosen`) :
 la valeur est `{chosen: <son identifiant>}`. Aucune : le filtre n'est pas résolu, ni ce qui le tient.
 
+<a id="variante"></a>
+
+**Une variante** (`Variant`, schéma 1.9, ADR 0269) : « If you have 15 or more cards in your trash, choose up to 1 …
+with a cost of 6 or less **instead of a Character with a cost of 4 or less** » — pas un effet de remplacement : quand sa
+condition tient, l'instruction prend la place d'un nœud de l'effet, qu'elle nomme dans `insteadOf`. Le parseur marque
+l'instruction et ce que « instead of » nomme ; ici le nœud se cherche parmi les instructions ANTÉRIEURES, la plus proche
+d'abord : une instruction nommée (« instead of drawing 1 card ») est celle du même verbe et de la même cible ; un groupe
+nommé (« instead of a Character … ») est la cible de mêmes catégories et de mêmes filtres ; « instead » seul après une
+sélection (« you may select … instead », une clause qui imprime sa propre condition après une autre — `EffectCategory`
+n'en fait pas un remplacement) est la cible de l'instruction d'avant. Aucun nœud : la marque retourne dans
+`_unparsed`. « you may … instead » garde `optional` : le joueur choisit la version.
+
+<a id="dessus-ou-dessous-par-carte"></a>
+
+**Dessus ou dessous, carte par carte** (`PerCardPosition`, schéma 1.9, ADR 0277, ADR 0280) : toute arrivée
+`top_or_bottom` en `any_order` de cartes que l'effet a déjà désignées (une cible qui renvoie, `refersTo` : « them »,
+« the rest » — les cartes regardées) porte `ZoneRef.perCard` — le joueur place autant de cartes qu'il veut au-dessous, le reste
+au-dessus, chaque groupe dans l'ordre qu'il choisit ; une mécanique pour N cartes. « reorganize them in any order and
+place them at the top or bottom of your deck » imprime l'ordre avant le `place` : la marque de l'instruction qui finit
+sur ces mots donne `any_order` au `place` lié par `and` qui suit, s'il arrive en `top_or_bottom` ; sinon les mots
+retournent dans `_unparsed`. Des cartes choisies dans la main (« place 2 cards from your hand at the top or bottom of
+your deck in any order », `OP07-053`, `OP08-050`, `OP11-054`, `P-103`) ne sont pas ce que l'ADR 0280 tranche : elles
+gardent leur lecture, et la question est posée (fiche E4/5.1.26).
+
+<a id="portee-du-may"></a>
+
+**La portée d'un « may »** (`OptionalScope`, schéma 1.9, 8.1.2) : « you may trash 1 card from your hand **and** rest 1
+of your DON!! cards » — un seul choix pour les deux actions, comme un coût facultatif : l'instruction `optional` porte
+`optionalScope`, l'identifiant de la dernière instruction non facultative qui la suit liée par `and`.
+
 ## Les diagnostics
 
 <a id="diagnostics"></a>

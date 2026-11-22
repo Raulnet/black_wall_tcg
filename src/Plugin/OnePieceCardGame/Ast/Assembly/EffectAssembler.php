@@ -68,6 +68,7 @@ final class EffectAssembler
         if ($left === []) {
             unset($node['_unparsed']);
         }
+        $node = Variant::resolve(PerCardPosition::resolve(OptionalScope::resolve($node)));
         $node = SharedDuration::spread(AdditionalSource::resolve($node));
         $node = ChosenValues::resolve(BarePlural::resolve(ParticipleAnaphora::resolve($node)));
         $node = CarriedLongForm::carry($this->references->resolve(OpenAnaphora::close(LookedCards::source($node))));

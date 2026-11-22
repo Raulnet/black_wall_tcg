@@ -29,6 +29,9 @@ final readonly class CauseReader
     private const CARD_EFFECT = 'card_effect';
     private const EFFECT = 'effect';
     private const PLAYER_OWNERS = ['your', 'opponents', 'their'];
+    private const PLAYER = 'player';
+    /** A player's category => the owner a `player` cause writes (schema 1.9, ADR 0273). */
+    private const PLAYERS = ['opponent_player' => 'opponents', 'self_player' => 'your'];
     private const AND = 'and';
     private const LEADER = 'leader';
     private const CHARACTER = 'character';
@@ -75,6 +78,13 @@ final readonly class CauseReader
             ? $this->ownedLeaderAndCharacter($stream, [$at, $groupAt], $group, $id, $section) : null;
         if ($owned !== null) {
             return $owned;
+        }
+        if ($cause === self::CARD_EFFECT && $selected && self::isPlayer($group)) {
+            // « by your opponent », no « effect » (schema 1.9, ADR 0273): the player, its effects and its battles.
+            $last = $groupAt + $group->consumed;
+            $owner = self::PLAYERS[($group->node['categories'] ?? [])[0] ?? ''] ?? null;
+
+            return [self::node(self::PLAYER, $owner, null, $stream->source($at, $last)), $last, []];
         }
         if ($cause === self::CARD_EFFECT) {
             return !$selected || !self::isEffect($group) ? null
@@ -305,6 +315,16 @@ final readonly class CauseReader
         }
 
         return false;
+    }
+
+    /** A player alone, printed with nothing else: « your opponent ». */
+    private static function isPlayer(ParsedSelector $group): bool
+    {
+        $node = (array) $group->node;
+
+        return \count((array) ($node['categories'] ?? [])) === 1
+            && isset(self::PLAYERS[$node['categories'][0]]) && ($node['quantity'] ?? null) === null
+            && ($node['filters'] ?? []) === [] && $group->isFullyResolved() && $group->anaphora === null;
     }
 
     private static function isEffect(ParsedSelector $group): bool

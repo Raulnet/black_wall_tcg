@@ -3,7 +3,8 @@
   "set": "OP-18",
   "producedBy": "5.1.21",
   "covers": [
-    "play_cost_reduction"
+    "play_cost_reduction",
+    "play_cost_decrease_read"
   ],
   "english": {
     "name": "Abyss Pentagram",
@@ -22,7 +23,7 @@
           "start": 0,
           "end": 190
         },
-        "resolved": false,
+        "resolved": true,
         "category": "permanent",
         "windows": [],
         "restrictions": [],
@@ -90,27 +91,107 @@
               "start": 49,
               "end": 189
             },
-            "resolved": false,
-            "_unparsed": [
-              {
-                "text": "the cost of playing {Holy Knights of God} or {Five Elders} type Character cards with a cost of 2 or more from your hand will be reduced by 1",
-                "start": 49,
-                "end": 189
-              }
-            ],
+            "resolved": true,
             "link": null,
             "optional": false,
             "also": false,
             "condition": null,
             "actor": null,
-            "verb": null,
+            "verb": "give_modifier",
             "predicate": null,
-            "target": null,
+            "target": {
+              "id": "t0.i0.target",
+              "source": {
+                "text": "{Holy Knights of God} or {Five Elders} type Character cards with a cost of 2 or more",
+                "start": 69,
+                "end": 153
+              },
+              "resolved": true,
+              "quantity": {
+                "quantity": "all",
+                "value": null,
+                "comparator": null,
+                "implicit": true,
+                "source": null
+              },
+              "owner": null,
+              "categories": [
+                "character_card"
+              ],
+              "filters": [
+                {
+                  "filter": "type",
+                  "comparator": null,
+                  "value": {
+                    "any": [
+                      {
+                        "reference": "type",
+                        "text": "Holy Knights of God",
+                        "target": {
+                          "cards": 11,
+                          "example": "OP18-060"
+                        }
+                      },
+                      {
+                        "reference": "type",
+                        "text": "Five Elders",
+                        "target": {
+                          "cards": 10,
+                          "example": "OP13-080"
+                        }
+                      }
+                    ]
+                  },
+                  "valueMax": null,
+                  "negated": false,
+                  "resolved": true,
+                  "source": {
+                    "text": "{Holy Knights of God} or {Five Elders} type",
+                    "start": 69,
+                    "end": 112
+                  }
+                },
+                {
+                  "filter": "cost",
+                  "comparator": "or_more",
+                  "value": 2,
+                  "valueMax": null,
+                  "negated": false,
+                  "resolved": true,
+                  "source": {
+                    "text": "with a cost of 2 or more",
+                    "start": 129,
+                    "end": 153
+                  }
+                }
+              ],
+              "zone": null,
+              "refersTo": null
+            },
             "recipient": null,
-            "from": null,
+            "from": {
+              "zone": "hand_zone",
+              "owner": "your",
+              "position": null,
+              "order": null,
+              "source": {
+                "text": "from your hand",
+                "start": 154,
+                "end": 168
+              }
+            },
             "to": null,
             "zone": null,
-            "modifier": null,
+            "modifier": {
+              "modifier": "play_cost_decrease",
+              "value": -1,
+              "additional": false,
+              "source": {
+                "text": "will be reduced by 1",
+                "start": 169,
+                "end": 189
+              }
+            },
             "grants": [],
             "state": null,
             "duration": null,
@@ -280,19 +361,6 @@
       }
     ],
     "trigger": [],
-    "diagnostics": [
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t0.i0",
-        "source": {
-          "text": "the cost of playing {Holy Knights of God} or {Five Elders} type Character cards with a cost of 2 or more from your hand will be reduced by 1",
-          "start": 49,
-          "end": 189
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

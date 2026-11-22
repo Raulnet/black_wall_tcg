@@ -55,8 +55,10 @@ final class EffectCategory
             $proposals[] = $vocabulary->windowCategory($textWindow);
         }
         $windowed = $proposals !== [];
-        foreach ($segment->clauses as $clause) {
-            if ($clause->replacement) {
+        foreach ($segment->clauses as $index => $clause) {
+            // A later clause closed by `instead` that prints its own condition is a VARIANT of an earlier
+            // instruction (schema 1.9, ADR 0269), not a replacement: the replaced event is printed in the first.
+            if ($clause->replacement && ($index === 0 || $clause->condition === null)) {
                 $proposals[] = self::REPLACEMENT;
             }
         }

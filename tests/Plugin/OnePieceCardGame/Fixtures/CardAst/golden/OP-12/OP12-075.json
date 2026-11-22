@@ -4,7 +4,8 @@
   "producedBy": "5.1.15",
   "covers": [
     "trigger",
-    "actor_optional"
+    "actor_optional",
+    "actor_optional_read"
   ],
   "english": {
     "name": "Ms. All Sunday",
@@ -193,6 +194,7 @@
             "phase": null,
             "cause": null,
             "name": null,
+            "actorOptional": true,
             "choices": []
           },
           {

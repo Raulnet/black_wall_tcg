@@ -5,7 +5,8 @@
   "covers": [
     "actor_optional",
     "counter_event",
-    "trigger"
+    "trigger",
+    "actor_optional_read"
   ],
   "english": {
     "name": "Maser Saber",
@@ -240,6 +241,7 @@
             "phase": null,
             "cause": null,
             "name": null,
+            "actorOptional": true,
             "choices": []
           },
           {

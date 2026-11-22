@@ -6,7 +6,8 @@
     "permanent",
     "automatic",
     "cost",
-    "once_per_turn_protection"
+    "once_per_turn_protection",
+    "once_per_turn_limit"
   ],
   "english": {
     "name": "Monkey.D.Luffy",
@@ -25,7 +26,7 @@
           "start": 0,
           "end": 74
         },
-        "resolved": false,
+        "resolved": true,
         "category": "permanent",
         "windows": [],
         "restrictions": [],
@@ -41,22 +42,31 @@
               "start": 0,
               "end": 73
             },
-            "resolved": false,
-            "_unparsed": [
-              {
-                "text": "Once per turn, this Character cannot be K.O.'d by your opponent's effects",
-                "start": 0,
-                "end": 73
-              }
-            ],
+            "resolved": true,
             "link": null,
             "optional": false,
             "also": false,
             "condition": null,
             "actor": null,
-            "verb": null,
-            "predicate": null,
-            "target": null,
+            "verb": "ko",
+            "predicate": "cannot",
+            "target": {
+              "id": "t0.i0.target",
+              "source": {
+                "text": "this Character",
+                "start": 15,
+                "end": 29
+              },
+              "resolved": true,
+              "quantity": null,
+              "owner": "this",
+              "categories": [
+                "character"
+              ],
+              "filters": [],
+              "zone": null,
+              "refersTo": null
+            },
             "recipient": null,
             "from": null,
             "to": null,
@@ -68,8 +78,18 @@
             "circumstance": null,
             "unless": null,
             "phase": null,
-            "cause": null,
+            "cause": {
+              "cause": "card_effect",
+              "owner": "opponents",
+              "agent": null,
+              "source": {
+                "text": "by your opponent's effects",
+                "start": 47,
+                "end": 73
+              }
+            },
             "name": null,
+            "limit": "once_per_turn",
             "choices": []
           }
         ],
@@ -349,19 +369,6 @@
       }
     ],
     "trigger": [],
-    "diagnostics": [
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t0.i0",
-        "source": {
-          "text": "Once per turn, this Character cannot be K.O.'d by your opponent's effects",
-          "start": 0,
-          "end": 73
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

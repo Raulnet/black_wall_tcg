@@ -3,7 +3,8 @@
   "set": "OP-17",
   "producedBy": "5.1.20",
   "covers": [
-    "reorganized_order"
+    "reorganized_order",
+    "reorganized_order_read"
   ],
   "english": {
     "name": "Streusen",
@@ -22,7 +23,7 @@
           "start": 0,
           "end": 150
         },
-        "resolved": false,
+        "resolved": true,
         "category": "automatic",
         "windows": [
           {
@@ -47,14 +48,7 @@
               "start": 10,
               "end": 81
             },
-            "resolved": false,
-            "_unparsed": [
-              {
-                "text": ", reorganize them in any order",
-                "start": 51,
-                "end": 81
-              }
-            ],
+            "resolved": true,
             "link": null,
             "optional": false,
             "also": false,
@@ -152,7 +146,8 @@
               "zone": "deck_zone",
               "owner": "your",
               "position": "top_or_bottom",
-              "order": null,
+              "order": "any_order",
+              "perCard": true,
               "source": {
                 "text": "at the top or bottom of your deck",
                 "start": 97,
@@ -234,19 +229,6 @@
       }
     ],
     "trigger": [],
-    "diagnostics": [
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t0.i0",
-        "source": {
-          "text": ", reorganize them in any order",
-          "start": 51,
-          "end": 81
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

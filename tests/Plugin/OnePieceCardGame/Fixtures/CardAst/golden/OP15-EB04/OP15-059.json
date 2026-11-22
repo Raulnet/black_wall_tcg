@@ -3,7 +3,8 @@
   "set": "OP15-EB04",
   "producedBy": "5.1.18",
   "covers": [
-    "actor_optional"
+    "actor_optional",
+    "actor_optional_read"
   ],
   "english": {
     "name": "Amazon",
@@ -197,6 +198,7 @@
             "phase": null,
             "cause": null,
             "name": null,
+            "actorOptional": true,
             "choices": []
           },
           {

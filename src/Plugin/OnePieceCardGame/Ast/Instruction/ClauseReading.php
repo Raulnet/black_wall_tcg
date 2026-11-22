@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Plugin\OnePieceCardGame\Ast\Instruction;
 
+use App\Plugin\OnePieceCardGame\Ast\Assembly\PerCardPosition;
+use App\Plugin\OnePieceCardGame\Ast\Assembly\Variant;
 use App\Plugin\OnePieceCardGame\Ast\Lexing\TokenKind;
 
 /**
@@ -38,6 +40,26 @@ final readonly class ClauseReading
 
     /** The `instructions.json` identifier `also` may open (ADR 0219). */
     private const TREAT_NAME_AS = 'treat_name_as';
+
+    /** « Once per turn, … » before a prohibition (`values:limit_once_per_turn`, schema 1.9, ADR 0272). */
+    private const ONCE_PER_TURN = 'limit_once_per_turn';
+
+    /** « instead of » closing a variant (`values:instead_of`, schema 1.9, ADR 0269). */
+    private const INSTEAD_OF = 'instead_of';
+
+    /** « reorganize them in any order » before a `place` (`values:reorganized`, schema 1.9, ADR 0277). */
+    private const REORGANIZED = 'reorganized';
+
+    /** « the cost of playing » (`values:play_cost`, schema 1.9, ADR 0270), its modifier, and the verb they make. */
+    private const PLAY_COST = 'play_cost';
+    private const PLAY_COST_DECREASE = 'play_cost_decrease';
+    private const GIVE_MODIFIER = 'give_modifier';
+
+    /** The `RestrictionKeyword` that limit writes (10.2.13). */
+    private const LIMIT = 'once_per_turn';
+
+    /** The predicate a limit bounds: a prohibition. */
+    private const CANNOT = 'cannot';
 
     private Alternative $alternative;
 
@@ -112,6 +134,17 @@ final readonly class ClauseReading
                     $this->span->slice($at, $this->span->count()),
                     $this->context->text,
                 )];
+                break;
+            }
+            $instead = $this->insteadOf($at, $this->context->id($rank));
+            $reorganized = $instead === null ? $this->reorganized($at) : null;
+            if ($instead !== null || $reorganized !== null) {
+                $reads = $this->marked(
+                    $reads,
+                    $instead !== null ? Variant::MARK : PerCardPosition::MARK,
+                    $instead ?? $reorganized,
+                    (int) ($instead['source']['end'] ?? $reorganized['end'] ?? 0),
+                );
                 break;
             }
             [$next, $link, $alone] = $this->separator($at, $comma);
@@ -190,6 +223,8 @@ final readonly class ClauseReading
         $section = $this->context->section;
         $read = $this->imperatives->read($this->span, $at, $id, $section, $optional, $link, $from)
             ?? $this->also($at, $id, $optional, $link, $from)
+            ?? $this->limited($at, $id, $optional, $link, $from)
+            ?? $this->playCost($at, $id, $optional, $link, $from)
             ?? $this->declaratives->read($this->span, $at, $id, $section, $optional, $link)
             ?? ($link === self::AND && !$optional ? $this->elidedSubject($at, $id, $before) : null)
             ?? ($previous !== null && $link !== null && !$optional
@@ -226,6 +261,60 @@ final readonly class ClauseReading
         // Raulnet's reserve: « also » may say AND or OR): at the head of `treat … name as`; anywhere else it is left.
         return $read !== null && $read->node['verb'] === self::TREAT_NAME_AS
             ? $read->with([...$read->node, 'also' => true], $read->anaphora, $read->read) : null;
+    }
+
+    /**
+     * **A prohibition bounded « once per turn »** (schema 1.9, ADR 0272): « Once per turn, this Character cannot be
+     * K.O.'d by your opponent's effects » — the declarative after the marker and its comma, `limit` `once_per_turn`,
+     * the source opening on the marker. Only on `cannot`: the limit says the prohibition holds for the first event of
+     * the turn it prevents, of itself, then no more this turn.
+     */
+    private function limited(int $at, string $id, bool $optional, ?string $link, int $from): ?ReadImperative
+    {
+        $limit = $this->vocabulary->match(self::ONCE_PER_TURN, $this->span, $at);
+        if ($limit === null) {
+            return null;
+        }
+        $next = $this->span->skipSpace($limit[0]);
+        if (($this->span->tokens[$next] ?? null)?->kind === TokenKind::Comma) {
+            $next = $this->span->skipSpace($next + 1);
+        }
+        $read = $this->declaratives->read($this->span, $next, $id, $this->context->section, $optional, $link);
+        if ($read === null || $read->node['predicate'] !== self::CANNOT) {
+            return null;
+        }
+        $node = [...$read->node, 'limit' => self::LIMIT,
+            'source' => $this->span->source($from, $this->span->trimEnd($from, $read->end))];
+
+        return $read->with(InstructionNode::ordered($node), $read->anaphora, $read->read);
+    }
+
+    /**
+     * **The cost of PLAYING cards, reduced** (schema 1.9, ADR 0270): « The cost of playing {Celestial Dragons} type
+     * Character cards with a cost of 2 or more from your hand will be reduced by 1 » — `give_modifier` on the cards the
+     * group designates, the modifier `play_cost_decrease` (what is paid, 1.3.9.1, never the cost characteristic), its
+     * value signed by the modifier; the group's filter is read on the current cost, as every filter is.
+     */
+    private function playCost(int $at, string $id, bool $optional, ?string $link, int $from): ?ReadImperative
+    {
+        $marker = $this->vocabulary->match(self::PLAY_COST, $this->span, $at);
+        if ($marker === null) {
+            return null;
+        }
+        $start = $this->span->skipSpace($marker[0]);
+        $group = $this->imperatives->group($this->span, $start, $id, $this->context->section);
+        $after = $this->span->skipSpace($start + $group->consumed);
+        $modifier = $group->node === null ? null : $this->vocabulary->match('modifier', $this->span, $after);
+        $amount = $modifier === null ? null : $this->vocabulary->amount($this->span, $after, $modifier[0]);
+        if ($modifier === null || $modifier[1] !== self::PLAY_COST_DECREASE || $amount === null) {
+            return null;
+        }
+        $draft = new ImperativeDraft($modifier[0]);
+        $draft->place($group, 'target');
+        $draft->modifier = ['modifier' => $modifier[1], 'value' => -abs($amount), 'additional' => false,
+            'source' => $this->span->source($after, $modifier[0])];
+
+        return $this->imperatives->node($this->span, $draft, self::GIVE_MODIFIER, $id, $optional, $link, $from);
     }
 
     /**
@@ -317,6 +406,75 @@ final readonly class ClauseReading
         }
 
         return $comma && $after !== null ? [$after, self::AND, true] : [$index, null, false];
+    }
+
+    /**
+     * The last instruction read, carrying a transient mark for the assembler, its source stretched to the end of what
+     * the mark covers (the words are read, never left unrepresented).
+     *
+     * @param list<ReadImperative> $reads
+     * @param array<string, mixed> $mark
+     *
+     * @return list<ReadImperative>
+     */
+    private function marked(array $reads, string $key, array $mark, int $end): array
+    {
+        $last = array_pop($reads);
+        if ($last === null) {
+            return $reads;
+        }
+        $node = [...$last->node, $key => $mark];
+        $node['source'] = $this->span->between((int) $node['source']['start'], $end);
+        $reads[] = $last->with($node, $last->anaphora, $last->read);
+
+        return $reads;
+    }
+
+    /**
+     * « … instead of X » closing the clause (`values:instead_of`, schema 1.9, ADR 0269): what X names, read whole — an
+     * instruction (« instead of drawing 1 card ») or a noun group (« instead of a Character with a cost of 4 or
+     * less ») — with the source, that {@see Variant} matches against an earlier instruction of the effect; `null`
+     * when the form does not open there or X does not read whole to the end of the clause.
+     *
+     * @return array{source: array{text: string, start: int, end: int}, instruction?: array<string, mixed>,
+     *     selector?: array<string, mixed>}|null
+     */
+    private function insteadOf(int $at, string $id): ?array
+    {
+        $form = $this->vocabulary->match(self::INSTEAD_OF, $this->span, $at);
+        $end = $this->span->trimEnd($at, $this->span->count());
+        if ($form === null || $end <= $at) {
+            return null;
+        }
+        $from = $this->span->skipSpace($form[0]);
+        $section = $this->context->section;
+        $read = $this->imperatives->read($this->span, $from, "{$id}.x", $section, false, null, $from);
+        if ($read !== null && $read->read && $read->anaphora === [] && $this->span->skipSpace($read->end) >= $end) {
+            return ['source' => $this->span->source($at, $end), 'instruction' => $read->node];
+        }
+        $group = $this->imperatives->group($this->span, $from, "{$id}.x", $section);
+        if ($group->node !== null && $group->isFullyResolved() && $group->anaphora === null
+            && $this->span->skipSpace($from + $group->consumed) >= $end) {
+            return ['source' => $this->span->source($at, $end), 'selector' => $group->node];
+        }
+
+        return null;
+    }
+
+    /**
+     * « …, reorganize them in any order » closing the clause (`values:reorganized`, schema 1.9, ADR 0277): its source,
+     * that {@see PerCardPosition} gives to the `place` after it as its order — or `null` when the form does not run to
+     * the end of the clause.
+     *
+     * @return array{text: string, start: int, end: int}|null
+     */
+    private function reorganized(int $at): ?array
+    {
+        $from = ($this->span->tokens[$at] ?? null)?->kind === TokenKind::Comma ? $this->span->skipSpace($at + 1) : $at;
+        $form = $this->vocabulary->match(self::REORGANIZED, $this->span, $from);
+        $end = $this->span->trimEnd($at, $this->span->count());
+
+        return $form === null || $form[0] < $end ? null : $this->span->source($at, $end);
     }
 
     /**

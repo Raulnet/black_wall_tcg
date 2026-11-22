@@ -5,7 +5,8 @@
   "covers": [
     "main",
     "trigger",
-    "instead_of_instruction"
+    "instead_of_instruction",
+    "instead_of_target"
   ],
   "english": {
     "name": "Trueno Bastardo",
@@ -24,7 +25,7 @@
           "start": 0,
           "end": 252
         },
-        "resolved": false,
+        "resolved": true,
         "category": "activated",
         "windows": [
           {
@@ -167,14 +168,7 @@
               "start": 90,
               "end": 251
             },
-            "resolved": false,
-            "_unparsed": [
-              {
-                "text": "instead of a Character with a cost of 4 or less",
-                "start": 204,
-                "end": 251
-              }
-            ],
+            "resolved": true,
             "link": "if",
             "optional": false,
             "also": false,
@@ -305,6 +299,7 @@
             "phase": null,
             "cause": null,
             "name": null,
+            "insteadOf": "t0.i0.target",
             "choices": []
           }
         ],
@@ -475,19 +470,6 @@
         "accordingToRules": false
       }
     ],
-    "diagnostics": [
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t0.i2",
-        "source": {
-          "text": "instead of a Character with a cost of 4 or less",
-          "start": 204,
-          "end": 251
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

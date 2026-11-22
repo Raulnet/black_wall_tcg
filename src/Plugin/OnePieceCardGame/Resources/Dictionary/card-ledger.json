@@ -1,5 +1,5 @@
 {
-  "version": "1.23",
+  "version": "1.24",
   "states": [
     {"id": "no_text", "definition": "L'artefact ne porte aucun effet et aucun reste : rien à compiler."},
     {"id": "treated", "definition": "Tous ses effets sont résolus et aucun reste : traitée, pas vérifiée — la colonne `golden` dit si quelqu'un l'a relue."},
@@ -187,19 +187,13 @@
       "id": "game_result_replacement",
       "definition": "Une condition de défaite des règles remplacée (« When your deck is reduced to 0, you win the game instead of losing ») : 1.2.1.1.2 et 9.2.1.2 — le deck vide fait perdre —, remplacés par une victoire, selon les règles.",
       "example": {"card": "OP03-040", "text": "instead of losing"},
-      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "`Effect.replaces` porte une instruction (`would` et `replacedPredicate`) : « perdre » s'y écrirait (`loses_game`), mais sa CAUSE — le deck réduit à 0, une condition de défaite (1.2.1.1.2) — n'est ni un événement que `ConditionLeaf` porte, ni une cause du dictionnaire `causes`. Le sens est tranché (ADR 0267) : l'effet remplace la règle de défaite par deck vide ; seule la montée l'attend."}
+      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "Non écrite par la E4/5.1.26 (montée 1.9, ADR 0281) : le sens est tranché (ADR 0267, l'effet remplace la règle de défaite par deck vide), et l'écriture proposée est `Effect.replaces` `would` `loses_game` avec, pour condition, le compte des cartes du deck qui devient 0 (`ConditionLeaf.count`, 1.9) ; elle demande de relire « When your deck is reduced to 0 », imprimé comme une fenêtre sans crochets, en condition du remplacement — une lecture de l'assembleur que la task n'a pas livrée. `P-117` attend aussi le ⚖️ E4-19 (`deck_construction_rule`) ; `OP15-022` (« you do not lose … You lose at the end of the turn … ») n'imprime pas « instead »."}
     },
     {
       "id": "lost_attribute_icon",
       "definition": "Un attribut imprimé comme une ICÔNE, que la face anglaise du corpus a perdue (« cannot be K.O.'d in battle by  attribute cards ») : le texte suivi garde les mots autour, pas l'attribut.",
       "example": {"card": "OP03-032", "text": "attribute cards"},
       "unblockedBy": {"kind": "outside", "ref": null, "note": "Le texte que la liste anglaise sert ne porte pas l'icône, et la face française non plus (OP03-008 : « une carte ayant l'attribut . ») : rien que le `CardAst` puisse faire. Ce qui la débloquerait est le CORPUS — la récolte lisant l'icône (son texte alternatif ou son image), une task de `onepiece:cards:fetch`."}
-    },
-    {
-      "id": "instead_of_instruction",
-      "definition": "Une instruction qui en REMPLACE une autre du même effet, sous une condition (« If you have a Character with a cost of 8 or more, you may add up to 1 card … to the top of your Life cards instead of drawing 1 card ») : un effet de remplacement sur une partie de l'effet (8.1.3.4, 8.1.3.4.4).",
-      "example": {"card": "OP04-094", "text": "instead of a Character with a cost of 4 or less"},
-      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "`Effect.replaces` porte un ÉVÉNEMENT (« would be K.O.'d »), jamais une instruction du même effet : le remplacement d'une partie d'un effet demande que l'instruction nomme celle qu'elle remplace (`Instruction.insteadOf`)."}
     },
     {
       "id": "battle_partner",
@@ -223,7 +217,7 @@
       "id": "coordinated_actor",
       "definition": "Deux acteurs coordonnés d'une même instruction (« you and your opponent trash cards from your hands until you each have 5 cards in your hands ») : chaque joueur agit sur ses propres cartes.",
       "example": {"card": "OP05-058", "text": "you and your opponent trash cards from your hands until you each have 5 cards in your hands"},
-      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "`Instruction.actor` est un sélecteur d'un joueur : « you and your opponent … each » demande un acteur `each_player`, ou deux instructions dont la seconde est recopiée — à décider avec la montée."}
+      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "Non écrite par la E4/5.1.26 : « you and your opponent … until you each have 5 cards » demande un acteur des deux joueurs, chacun sur ses cartes, et une condition d'arrêt évaluée pour chacun — `Instruction.actor` à deux catégories et `each` sur l'acteur, ou deux instructions recopiées, à décider."}
     },
     {
       "id": "alternative_quantity",
@@ -238,12 +232,6 @@
       "unblockedBy": {"kind": "decision", "ref": null, "note": "`refersTo` reprend un nœud identifié, et un `ZoneRef` n'a pas d'identifiant : le pronom se lirait en recopiant la zone d'arrivée de l'instruction d'avant dans `Instruction.zone` — une représentation à décider."}
     },
     {
-      "id": "play_cost_reduction",
-      "definition": "Le coût à PAYER pour jouer une carte, réduit (« The cost of playing {Celestial Dragons} type Character cards with a cost of 2 or more from your hand will be reduced by 1 ») : 1.3.9.1 et 6.5.3.1, le paiement, et non la caractéristique de coût de la carte.",
-      "example": {"card": "OP05-097", "text": "The cost of playing {Celestial Dragons} type Character cards with a cost of 2 or more from your hand will be reduced by 1"},
-      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "Un modificateur `cost_decrease` sur les cartes de la main changerait leur caractéristique de coût, que d'autres effets lisent : une réduction du PAIEMENT est proposée pour la montée 1.9."}
-    },
-    {
       "id": "zone_left",
       "definition": "La zone qu'une carte quitte, objet du verbe (« If this Character would leave the field ») : « leave » sans « from », la forme active de « removed from the field ».",
       "example": {"card": "OP05-100", "text": "would leave the field"},
@@ -253,7 +241,7 @@
       "id": "plural_anaphora",
       "definition": "Une anaphore au PLURIEL qui reprend les cibles de deux instructions (« select your opponent's rested Leader and up to 1 Character card. The selected cards will not become active … ») : les deux cartes choisies, jamais une seule.",
       "example": {"card": "OP07-059", "text": "The selected cards will not become active in your opponent's next Refresh Phase"},
-      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "`refersTo` nomme UN nœud (`NodeId`) : deux référents demandent une liste (`refersTo` accepte une liste de `NodeId`), proposée pour la montée 1.9 (E4/5.1.10) ; sans montée, l'instruction recopiée pour chacune des deux cibles — une représentation à décider avec elle. Les deux sélections se lisent (ADR 0268, E4/5.1.23) : la seconde porte le possessif et l'état imprimés devant la première."}
+      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "Non écrite par la E4/5.1.26 : `refersTo` nomme UN nœud (`NodeId`) ; deux référents demandent une liste, que le moteur lit aujourd'hui comme une chaîne — changer le type d'un champ que l'exécuteur lit n'est pas une montée qui AJOUTE (`schema.md`, « Comment le schéma évolue »), et la task n'ouvre pas `Game/`. Les deux sélections se lisent (ADR 0268, E4/5.1.23)."}
     },
     {
       "id": "each_of_groups",
@@ -262,16 +250,10 @@
       "unblockedBy": {"kind": "decision", "ref": null, "note": "Lisible dans le schéma 1.8 par une instruction par groupe, la quantité, le possessif et le modificateur recopiés (la lecture de deux groupes coordonnés, E4/5.1.6) ; `each of` n'est pas au lexique, et la recopie de la quantité est une représentation à décider (E4/5.1.10)."}
     },
     {
-      "id": "alternative_event",
-      "definition": "Deux événements joints par « or » qu'un seul effet de remplacement remplace (« If this Character would be removed from the field by your opponent's effect or K.O.'d … instead ») : l'un ou l'autre (8.1.3.4).",
-      "example": {"card": "OP08-045", "text": "would be removed from the field by your opponent's effect or K.O.'d"},
-      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "`Effect.replaces` porte UNE instruction (prédicat `would`) : deux événements remplacés demandent une liste, ou une alternative d'événements, proposée pour la montée 1.9 (E4/5.1.11) ; deux effets recopiés diraient deux [Une fois par tour] là où la carte n'en imprime qu'un."}
-    },
-    {
       "id": "attack_tax",
       "definition": "Une interdiction d'attaquer levée par un paiement à chaque attaque (« none of the selected Characters can attack unless your opponent trashes 2 cards from their hand whenever they attack ») : le coût d'une attaque, pas une condition vraie ou fausse (7.1.1.1).",
       "example": {"card": "OP08-043", "text": "unless your opponent trashes 2 cards from their hand whenever they attack"},
-      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "`Instruction.unless` porte une `Condition`, lue telle qu'imprimée (schéma 1.6) : une action que l'adversaire accomplit À CHAQUE attaque pour lever l'interdiction n'est ni une condition ni un `Cost` d'effet — un coût de l'attaque est proposé pour la montée 1.9 (E4/5.1.11) ; « none of » reste `none_of_prohibition`."}
+      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "Non écrite par la E4/5.1.26 : le sens est tranché (ADR 0271, une défausse à chaque attaque), mais la seule carte, `OP08-043`, imprime l'interdiction sous « none of the selected Characters can attack » (`none_of_prohibition`, une représentation à décider) : écrire le coût d'attaque sans lire l'interdiction qu'il lève laisserait la carte non lue."}
     },
     {
       "id": "split_selection",
@@ -284,12 +266,6 @@
       "definition": "Une alternative entre des mots-clefs donnés (« this Character gains [Double Attack], [Banish] or [Blocker] until the end of your opponent's next turn ») : la carte en gagne UN, au choix du joueur, jamais tous.",
       "example": {"card": "OP09-084", "text": "[Double Attack], [Banish] or [Blocker]"},
       "unblockedBy": {"kind": "decision", "ref": null, "note": "`Instruction.grants` liste ce qui est donné, tout entier : lu là, la liste serait résolue et fausse, et elle ne l'est plus (E4/5.1.12). Lisible dans le schéma 1.8 par une alternative d'instructions (`choices`, lien `or`, ⚖️ E4-16), une par mot-clef, la cible et la durée recopiées — une représentation à décider."}
-    },
-    {
-      "id": "once_per_turn_protection",
-      "definition": "Une interdiction posée sur une carte qui ne vaut qu'UNE FOIS PAR TOUR, imprimée en toutes lettres dans un effet permanent (« Once per turn, this Character cannot be K.O.'d by your opponent's effects ») : la première fois du tour seulement.",
-      "example": {"card": "OP10-118", "text": "Once per turn, this Character cannot be K.O.'d by your opponent's effects"},
-      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "La restriction `once_per_turn` (10.2.13) borne un effet « activé et résolu » (10.2.13.1), ce qu'un effet permanent n'est pas : la poser sur l'effet dirait une règle que le règlement n'écrit pas pour lui. La montée 1.9 propose `Instruction.limit` (`once_per_turn`) : l'interdiction ne vaut que pour le premier événement du tour qu'elle empêche — à confirmer par Raulnet (Q1 de la fiche E4/5.1.13)."}
     },
     {
       "id": "only_have",
@@ -343,7 +319,7 @@
       "id": "given_don_count",
       "definition": "Une carte désignée ou comptée par les cartes DON!! qui LUI sont données (« K.O. up to 1 of your opponent's Characters with 3000 power or less with a DON!! card given », « for every DON!! card given to that Character ») : 6.5.5.1, une DON!! placée sous un Leader ou un Personnage.",
       "example": {"card": "OP15-018", "text": "with a DON!! card given"},
-      "unblockedBy": {"kind": "task", "ref": "one-piece E4/5.1.24", "note": "Lue par la E4/5.1.24 (schéma 1.9, ADR 0281) : le filtre `given_don` (`selector.json` 1.6, 6.5.5.1), « with a DON!! card given » (1 ou plus) et « with/that has N or more DON!! cards given ». Restent deux renvois : Krieg (`OP15-008`, « for every DON!! card given to that Character », le Personnage désigné par l'effet [Jouée], ADR 0274) relève de la E4/5.1.26 ; « a cost equal to the number of DON!! cards given to it » (`OP15-031`) demande un `CardValue` de `given_don` sur une anaphore lue dans la valeur d'un filtre de condition, qu'aucune lecture n'ouvre."}
+      "unblockedBy": {"kind": "task", "ref": "one-piece E4/5.1.24", "note": "Lue par la E4/5.1.24 (schéma 1.9, ADR 0281) : le filtre `given_don` (`selector.json` 1.6, 6.5.5.1), « with a DON!! card given » (1 ou plus) et « with/that has N or more DON!! cards given ». Restent deux renvois, non écrits par la E4/5.1.26 : Krieg (`OP15-008`, « for every DON!! card given to that Character », le Personnage désigné par l'effet [Jouée], ADR 0274) demande un renvoi d'un effet à un autre, qu'aucune anaphore ne suit aujourd'hui (la portée d'une anaphore est son effet) ; « a cost equal to the number of DON!! cards given to it » (`OP15-031`) demande un `CardValue` de `given_don` sur une anaphore lue dans la valeur d'un filtre de condition, qu'aucune lecture n'ouvre."}
     },
     {
       "id": "zone_subject",
@@ -358,18 +334,6 @@
       "unblockedBy": {"kind": "task", "ref": null, "note": "Le segmenteur lit une liste à puces comme les options d'un `choose` ; chaque puce s'écrirait en 1.8 comme un effet permanent conditionnel, le compte de la tête recopié dans chaque condition et « during your opponent's turn » en restriction `opponents_turn` de la deuxième — une écriture à décider (E4/5.1.18)."}
     },
     {
-      "id": "attribute_grant",
-      "definition": "Un ATTRIBUT donné à une carte (« gains [Rush: Character] and the <Slash> attribute during this turn ») : un attribut, pas un mot-clef.",
-      "example": {"card": "OP15-093", "text": "and the <Slash> attribute during this turn"},
-      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "`Instruction.grants` ne porte que des mots-clefs (`EffectKeywordNode`) ; l'attribut gagné n'a pas de champ — proposé à la montée 1.9 (E4/5.1.18)."}
-    },
-    {
-      "id": "player_cause",
-      "definition": "Un JOUEUR imprimé comme cause, sans « effect » (« If your {Sky Island} type Character … would be removed from the field by your opponent ») : ses effets seulement, ou aussi le combat qu'il mène.",
-      "example": {"card": "OP15-098", "text": "by your opponent"},
-      "unblockedBy": {"kind": "decision", "ref": null, "note": "Une question de sens posée à Raulnet (E4/5.1.18) : les deux lectures — les effets de l'adversaire (`card_effect`, propriétaire `opponents`) ou ses effets ET un K.O. en combat (10.2.1.1) — donnent deux états de jeu, et toutes deux s'écrivent en 1.8."}
-    },
-    {
       "id": "unzoned_existence",
       "definition": "Une existence imprimée SANS zone ni propriétaire, sur des cartes (« and there are no other [Oars] cards ») : sur le terrain du joueur, sur les deux terrains, ou partout.",
       "example": {"card": "OP15-080", "text": "and there are no other [Oars] cards"},
@@ -382,16 +346,10 @@
       "unblockedBy": {"kind": "task", "ref": null, "note": "Le segmenteur ne lit un coût qu'avant un deux-points (8.3.1) ; la phrase « you may … to activate this effect. » s'écrirait en 1.8 comme le coût `optional` de l'effet (`Effect.cost`), ce qui demande au segmenteur un second marqueur de fin de coût (E4/5.1.20)."}
     },
     {
-      "id": "reorganized_order",
-      "definition": "« reorganize them in any order and place them at the top or bottom of your deck » : l'ordre imprimé comme une action à part, avant la destination « au-dessus OU au-dessous » des cartes regardées.",
-      "example": {"card": "OP17-050", "text": ", reorganize them in any order"},
-      "unblockedBy": {"kind": "decision", "ref": null, "note": "Une question de sens posée à Raulnet (E4/5.1.20) : les cartes réordonnées vont-elles ENSEMBLE au-dessus ou au-dessous du deck, ou chacune où l'on veut, comme le dit peut-être « place them at the top or bottom of the deck in any order » ? Une fois tranchée, la lecture A s'écrit en 1.8 — l'ordre `any_order` sur le `place` qui suit, `top_or_bottom` gardé ; la lecture B demande de dire, pour cette forme et l'autre, que les cartes se séparent."}
-    },
-    {
       "id": "don_minus_instruction",
       "definition": "« DON!! −X » imprimé comme une ACTION et non comme un coût (« If this Character would be K.O.'d, you may DON!! −1 instead ») : renvoyer X cartes DON!! de son terrain à son deck DON!! (8.3.1.6), ici l'action qui remplace l'événement (8.1.3.4).",
       "example": {"card": "OP18-068", "text": "you may DON!! −1"},
-      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "Le schéma 1.8 ne porte `don_minus_x` que comme mot-clef de COÛT (`CostKeyword`) ; une instruction ne peut pas le nommer. Proposé à la montée 1.9 : `don_minus_x` parmi les verbes-mots-clefs d'une instruction (`InstructionKeyword`, comme `ko` et `trash`), X porté par la quantité de la cible (E4/5.1.21). Une écriture en 1.8 existe — la forme longue du rappel, `return` X `don_card` de `field` à `don_deck_zone` — et reste un choix de représentation à prendre."}
+      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "Non écrite par la E4/5.1.26 : `don_minus_x` est un mot-clef de rôle `cost_keyword` dans `keywords.json` ; en faire aussi un verbe d'instruction (`InstructionKeyword`, rôle `instruction`) demande un rôle double que le dictionnaire ne porte pas — une décision de dictionnaire. L'écriture 1.8 par la forme longue du rappel (`return` X `don_card` du terrain au deck DON!!) reste l'autre voie."}
     },
     {
       "id": "misprinted_reference",
@@ -403,7 +361,7 @@
       "id": "granted_replacement",
       "definition": "Un effet de REMPLACEMENT créé par un effet, pour une durée (« [Counter] If any of your Characters would be K.O.'d in battle during this turn, you may trash 1 card from your hand instead. ») : l'Événement ne remplace rien lui-même, il installe un remplacement (8.1.3.4) jusqu'à la fin du tour.",
       "example": {"card": "EB02-030", "text": "If any of your Characters would be K.O.'d in battle during this turn, you may trash 1 card from your hand instead"},
-      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "`Effect.replaces` porte l'événement remplacé d'un effet de la carte, pas celui d'un effet qu'une instruction CRÉE : il faudrait une instruction dont la valeur est un effet (`Instruction.value` de type `Effect`, catégorie `replacement`, avec sa durée). Une seule carte au corpus."}
+      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "Non écrite par la E4/5.1.26 : il faudrait une instruction dont la valeur est un effet de remplacement, avec sa durée — un nœud `Effect` sous une `Instruction`, le plus gros champ de la montée, pour une seule carte au corpus."}
     },
     {
       "id": "alternative_value",

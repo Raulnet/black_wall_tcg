@@ -3,7 +3,8 @@
   "set": "OP-18",
   "producedBy": "5.1.21",
   "covers": [
-    "reorganized_order"
+    "reorganized_order",
+    "reorganized_order_read"
   ],
   "english": {
     "name": "Mr.7 & Miss.Father'sDay",
@@ -108,7 +109,7 @@
           "start": 45,
           "end": 176
         },
-        "resolved": false,
+        "resolved": true,
         "category": "automatic",
         "windows": [
           {
@@ -133,14 +134,7 @@
               "start": 55,
               "end": 126
             },
-            "resolved": false,
-            "_unparsed": [
-              {
-                "text": ", reorganize them in any order",
-                "start": 96,
-                "end": 126
-              }
-            ],
+            "resolved": true,
             "link": null,
             "optional": false,
             "also": false,
@@ -238,7 +232,8 @@
               "zone": "deck_zone",
               "owner": "your",
               "position": "top_or_bottom",
-              "order": null,
+              "order": "any_order",
+              "perCard": true,
               "source": {
                 "text": "at the top or bottom of your deck",
                 "start": 142,
@@ -263,19 +258,6 @@
       }
     ],
     "trigger": [],
-    "diagnostics": [
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t1.i0",
-        "source": {
-          "text": ", reorganize them in any order",
-          "start": 96,
-          "end": 126
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

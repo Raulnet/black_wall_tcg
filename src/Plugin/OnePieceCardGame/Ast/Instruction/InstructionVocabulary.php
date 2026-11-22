@@ -8,6 +8,8 @@ use App\Plugin\OnePieceCardGame\Ast\Lexicon\LexiconEntry;
 use App\Plugin\OnePieceCardGame\Ast\Lexicon\LexiconForm;
 use App\Plugin\OnePieceCardGame\Ast\Lexicon\LexiconFormPattern;
 use App\Plugin\OnePieceCardGame\Ast\Lexicon\LexiconTable;
+use App\Plugin\OnePieceCardGame\Ast\Lexing\Token;
+use App\Plugin\OnePieceCardGame\Ast\Lexing\TokenKind;
 
 /**
  * **What the instruction and cost parsers read of a language** (one-piece E4/2.5, extended by E4/2.4,
@@ -51,6 +53,7 @@ final readonly class InstructionVocabulary
      * @param array<string, string>                                    $symbols  printed DON!! symbol => its id
      * @param array<string, string>                                    $roles    keyword id => role
      * @param array<string, string>                                    $signs    modifier id => `+` or `-`
+     * @param array<string, string>                                    $attributes printed attribute => its id
      */
     public function __construct(
         public array $verbs,
@@ -59,6 +62,7 @@ final readonly class InstructionVocabulary
         private array $symbols,
         private array $roles,
         private array $signs = [],
+        private array $attributes = [],
     ) {
     }
 
@@ -140,7 +144,9 @@ final readonly class InstructionVocabulary
             }
         }
 
-        return new self(VerbForm::marked($verbs), $groups, self::markers($table), $symbols, $roles, $signs);
+        $attributes = array_map('strval', $table->variables['attribute']->values ?? []);
+
+        return new self(VerbForm::marked($verbs), $groups, self::markers($table), $symbols, $roles, $signs, $attributes);
     }
 
     /** A form compiled by the reference reading and anchored by `\G`. */
@@ -171,6 +177,28 @@ final readonly class InstructionVocabulary
         return $best;
     }
 
+    /** The id of the attribute a token prints between chevrons (`<Slash>`: `tranche`, 2.5), or `null`. */
+    public function attribute(?Token $token): ?string
+    {
+        return $token === null || $token->kind !== TokenKind::Attribute
+            ? null : ($this->attributes[$token->inner ?? $token->text] ?? null);
+    }
+
+    /**
+     * The number a form prints in its own text (`deal {n} damage`, `take {n} damage`, schema 1.9): the value of the one
+     * number token between `$from` and `$to`, or `null` when the form prints none.
+     */
+    public function amount(TokenSpan $stream, int $from, int $to): ?int
+    {
+        foreach (\array_slice($stream->tokens, $from, $to - $from) as $token) {
+            if ($token->kind === TokenKind::Number && $token->value !== null) {
+                return $token->value;
+            }
+        }
+
+        return null;
+    }
+
     /**
      * Whether a whole printed text is one form of a group (`each`: the quantity a prohibition reads, E4/2.4.3) — the
      * lexicon's ambiguity `any` (`any_number` or `each`) is told by the predicate, never by this text alone.
@@ -184,6 +212,12 @@ final readonly class InstructionVocabulary
         }
 
         return false;
+    }
+
+    /** Whether the token at `$index` is a marker of the `optional` fold (« may »), printed after another subject. */
+    public function marksOption(TokenSpan $stream, int $index): bool
+    {
+        return \in_array($stream->tokens[$index]->folded ?? null, $this->optional, true);
     }
 
     /** The index after `you may` at `$index`, or `null`. */
@@ -243,6 +277,7 @@ final readonly class InstructionVocabulary
             $entry->dictionary === 'durations' => 'duration',
             $entry->dictionary === 'circumstances' => 'circumstance',
             $entry->dictionary === 'selector' && $entry->id === 'each' => 'each',
+            $entry->dictionary === 'selector' && $entry->id === 'attribute' => 'attribute',
             $entry->dictionary === 'selector' && \in_array($entry->id, self::COMPARATORS, true) => 'comparator',
             $entry->dictionary === 'card-states' => 'state',
             $entry->dictionary === 'predicates' => 'predicate',

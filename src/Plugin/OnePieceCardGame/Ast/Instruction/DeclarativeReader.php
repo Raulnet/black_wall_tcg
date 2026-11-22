@@ -44,6 +44,7 @@ final readonly class DeclarativeReader
     private const PROHIBITIONS = ['cannot', 'will_not'];
     private const BE = 'is';
     private const WOULD = 'would';
+    private const OPPONENT_PLAYER = 'opponent_player';
     private const BECOMES = 'becomes';
     /** `values:same_as` (schema 1.9): « becomes the same as … », a value copied from another card. */
     private const SAME_AS = 'same_as';
@@ -125,6 +126,7 @@ final readonly class DeclarativeReader
             $draft->resolved = $read && ($subject->zone === null || $subject->direction === 'location');
         }
         $draft->predicate = $predicate[1];
+        $draft->amount = $this->vocabulary->amount($stream, $at, $predicate[0]);
         $negation = $this->vocabulary->match('negation', $stream, $at);
         if ($negation !== null && !$this->deniedArrival($stream, $draft)) {
             $draft->left[] = $stream->source($at, $negation[0]);
@@ -574,6 +576,9 @@ final readonly class DeclarativeReader
         }
         $draft = new ImperativeDraft($verb[1]);
         $draft->state = $verb[3];
+        // « Your opponent may trash … » (schema 1.9, 8.1.2): the choice is the printed actor's, never the effect's player.
+        $draft->actorOptional = $this->vocabulary->marksOption($stream, $at)
+            && ($subject->node['categories'] ?? null) === [self::OPPONENT_PLAYER];
         $draft->act(
             $subject->node,
             $id,

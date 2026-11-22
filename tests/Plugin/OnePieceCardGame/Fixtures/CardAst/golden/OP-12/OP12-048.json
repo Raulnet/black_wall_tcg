@@ -4,7 +4,8 @@
   "producedBy": "5.1.15",
   "covers": [
     "replacement",
-    "optional_scope"
+    "optional_scope",
+    "optional_scope_read"
   ],
   "english": {
     "name": "Donquixote Rosinante",
@@ -188,6 +189,7 @@
             "phase": null,
             "cause": null,
             "name": null,
+            "optionalScope": "t0.i1",
             "choices": []
           },
           {

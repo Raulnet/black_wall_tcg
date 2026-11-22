@@ -4,7 +4,8 @@
   "producedBy": "5.1.17",
   "covers": [
     "damage_amount",
-    "trigger"
+    "trigger",
+    "damage_amount_read"
   ],
   "english": {
     "name": "Rindo",
@@ -173,6 +174,7 @@
             "phase": null,
             "cause": null,
             "name": null,
+            "amount": 1,
             "choices": []
           }
         ],

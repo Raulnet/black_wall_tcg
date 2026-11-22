@@ -125,13 +125,18 @@ final class ActorCauseZoneTest extends InstructionTestCase
         self::assertTrue($owned['resolved'] && $any['resolved']);
     }
 
-    /** `the cost will be reduced by 1`, `removed from the field by your opponent`: `by` before no effect: no cause. */
+    /**
+     * `the cost will be reduced by 1`: `by` before no effect and no player is no cause; `removed from the field by your
+     * opponent` is the cause `player` (schema 1.9, ADR 0273, E4/5.1.26).
+     */
     public function testByBeforeAnythingButAnEffectIsNoCause(): void
     {
-        foreach (['OP02-025', 'EB05-061', 'OP15-098'] as $card) {
-            foreach (self::nodes($card) as $id => $node) {
-                self::assertNull($node['cause'] ?? null, "{$card} {$id}");
-            }
+        foreach (self::nodes('OP02-025') as $id => $node) {
+            self::assertNull($node['cause'] ?? null, "OP02-025 {$id}");
+        }
+        foreach (['EB05-061', 'OP15-098'] as $card) {
+            self::assertSame(['player', 'opponents'], [self::nodes($card)['t0.r']['cause']['cause'],
+                self::nodes($card)['t0.r']['cause']['owner']], $card);
         }
     }
 

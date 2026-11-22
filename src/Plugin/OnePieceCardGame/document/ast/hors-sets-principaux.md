@@ -85,7 +85,7 @@ famille est celle de `Resources/Dictionary/card-ledger.json`, l'attribution dans
 | `each_of_groups` | `ST13-006` | « up to 1 each of [Sabo], [Portgas.D.Ace], and [Monkey.D.Luffy] » |
 | `number_of` | `P-002`, `P-046` | « equal to the number you returned to your deck » |
 | `lost_attribute_icon` | `ST32-001`, `ST32-003`, `ST32-004`, `ST32-005` | l'attribut imprimé en icône, absent de la face anglaise suivie (« your  attribute Leader ») — une correction en amont |
-| `player_cause` | `EB05-061` | « removed from the field by your opponent » (Q13) |
+| `player_cause`, lue par la E4/5.1.26 (la cause `player`, ADR 0273) | `EB05-061` | « removed from the field by your opponent » (Q13) |
 | `deferred_window` | `PRB02-005` | « your opponent rests 1 of their active DON!! cards at the start of their next Main Phase » (⚖️ E4-19) |
 | `deck_construction_rule`, `game_result_replacement` | `P-117` | « Under the rules of this game, you can only include {East Blue} type cards in your deck and when your deck is reduced to 0, you win the game instead of losing » |
 | `participle_anaphora` | `EB02-021` | « the **selected** Character » après une instruction qui ne sélectionne pas (« Up to 1 of your … gains ») |
@@ -152,12 +152,12 @@ Aucune lecture n'est corrigée ; aucune n'est retirée. Des représentations en 
   active. » (`ST02-010`) : un effet `permanent` sous la condition `battles` et une action ; la formulation ancienne
   dit un déclenchement (« When … battles », `ST05-010`). La question est dans la fiche (Q19).
 - « you may trash this Character **and** draw 1 card instead » (`ST30-009`) : `optional` sur la première action seule
-  (`optional_scope`, montée 1.9).
+  (`optional_scope`, lue par la E4/5.1.26 (`Instruction.optionalScope`), montée 1.9).
 - « If your Leader is [Shirahoshi], you may turn 1 card from the top of your Life cards face-down: Rest … »
   (`EB05-011`) : la condition imprimée AVANT le coût est portée par l'instruction ; ce que le moteur en fait relève
   des ADR 0263 et 0264.
 - « You may deal 1 damage to your opponent » (`EB03-055`) : le nombre de dégâts n'est pas représenté
-  (`damage_amount`, montée 1.9).
+  (`damage_amount`, lue par la E4/5.1.26 (`Instruction.amount`), montée 1.9).
 - « Change the attack target to the selected Character » sous « If your Leader's type includes "Baroque Works" »
   (`EB01-038`) : la condition sur `choose`, la seconde phrase sans condition ni lien.
 - « other than this card » (`ST01-005`, `ST22-005`) : `other_than` sans valeur, la carte qui porte l'effet

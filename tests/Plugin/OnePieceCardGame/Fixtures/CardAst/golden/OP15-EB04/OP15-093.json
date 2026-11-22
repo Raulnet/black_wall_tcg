@@ -3,7 +3,8 @@
   "set": "OP15-EB04",
   "producedBy": "5.1.18",
   "covers": [
-    "attribute_grant"
+    "attribute_grant",
+    "attribute_granted"
   ],
   "english": {
     "name": "The Risky Brothers",
@@ -22,7 +23,7 @@
           "start": 0,
           "end": 202
         },
-        "resolved": false,
+        "resolved": true,
         "category": "activated",
         "windows": [
           {
@@ -107,14 +108,7 @@
               "start": 47,
               "end": 201
             },
-            "resolved": false,
-            "_unparsed": [
-              {
-                "text": "and the <Slash> attribute during this turn",
-                "start": 159,
-                "end": 201
-              }
-            ],
+            "resolved": true,
             "link": null,
             "optional": false,
             "also": false,
@@ -256,12 +250,13 @@
               }
             ],
             "state": null,
-            "duration": null,
+            "duration": "this_turn",
             "circumstance": null,
             "unless": null,
             "phase": null,
             "cause": null,
             "name": null,
+            "attribute": "tranche",
             "choices": []
           }
         ],
@@ -270,19 +265,6 @@
       }
     ],
     "trigger": [],
-    "diagnostics": [
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t0.i0",
-        "source": {
-          "text": "and the <Slash> attribute during this turn",
-          "start": 159,
-          "end": 201
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

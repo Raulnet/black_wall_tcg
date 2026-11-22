@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\OnePieceCardGame\Ast\Instruction;
 
+use App\Plugin\OnePieceCardGame\Ast\Assembly\Variant;
 use App\Plugin\OnePieceCardGame\Ast\Lexicon\OnePieceLexicon;
 use App\Plugin\OnePieceCardGame\Ast\Lexicon\UnknownLexiconLanguage;
 use App\Plugin\OnePieceCardGame\Ast\Lexing\Token;
@@ -42,6 +43,9 @@ final class OnePieceInstructionParser
     private const EXACTLY = 'exactly_n';
     /** The `predicates.json` predicate of a replaced event (8.1.3.4: « would »). */
     private const WOULD = 'would';
+
+    /** The connector of two replaced events (schema 1.9, `alternative_event`). */
+    private const OR = 'or';
     /**
      * A replaced event printed as what a player has (E4/5.1.13): the predicate `has`, its subject `self_player`, the
      * owner `indefinite` of the group it has, which becomes `your`.
@@ -84,7 +88,8 @@ final class OnePieceInstructionParser
         }
         $replaces = null;
         $condition = $header ?? $clause->condition;
-        if ($clause->replacement && $clause->condition !== null) {
+        $variant = self::isVariant($clause, $context);
+        if ($clause->replacement && $clause->condition !== null && !$variant) {
             $replaces = $this->replaced($clause->condition->tokens, "{$context->prefix}.r", $context);
             $condition = null;
         }
@@ -102,6 +107,14 @@ final class OnePieceInstructionParser
                 $clause->optional,
             ), 0)];
         }
+        $marker = $variant ? self::insteadMarker($clause) : null;
+        if ($marker !== null) {
+            $node = [...$reads[0]->node, Variant::MARK => ['source' => $this->span([], $context)->between(
+                $marker->start,
+                $marker->end,
+            )]];
+            $reads[0] = $reads[0]->with($node, $reads[0]->anaphora, $reads[0]->read);
+        }
         $start = $condition !== null ? $condition->start : $this->opening($clause);
         $parsed = DeferredWindow::carried(
             $this->finish($reads, $trailing, $condition?->tokens, $start, $context),
@@ -110,6 +123,29 @@ final class OnePieceInstructionParser
         );
 
         return $this->options($clause, $parsed, $replaces);
+    }
+
+    /**
+     * **A clause closed by `instead` that is a VARIANT, not a replacement** (schema 1.9, ADR 0269): it prints its own
+     * condition and an earlier instruction of the effect exists — « K.O. up to 1 … . If you have a Character with a
+     * cost of 8 or more, you may select your opponent's Character with a cost of 6 or less instead. » A replacement
+     * effect prints its replaced event (« If … would ») in its FIRST clause (`EffectCategory`).
+     */
+    private static function isVariant(Clause $clause, InstructionContext $context): bool
+    {
+        return $clause->replacement && $clause->condition !== null && $context->first > 0
+            && self::insteadMarker($clause) !== null;
+    }
+
+    private static function insteadMarker(Clause $clause): ?SegmentPart
+    {
+        foreach ($clause->parts as $part) {
+            if ($part->kind === PartKind::Replacement) {
+                return $part;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -181,7 +217,51 @@ final class OnePieceInstructionParser
         $node = $parsed->instructions[0] ?? InstructionNode::unreadable($id, $span->source($at, $span->count()), null, false);
         $node = self::renamed($node, $single->id(0), $id);
 
-        return $node['resolved'] === true ? $node : ($this->hadReplaced($span, $node, $id, $context) ?? $node);
+        return $node['resolved'] === true ? $node : ($this->hadReplaced($span, $node, $id, $context)
+            ?? $this->eitherReplaced($span, $id, $context) ?? $node);
+    }
+
+    /**
+     * **Two replaced events joined by `or`** (schema 1.9, `alternative_event`, 8.1.3.4): « If this Character would be
+     * removed from the field by your opponent's effect **or** K.O.'d », « … would be K.O.'d **or** would be removed … »
+     * — either event is replaced. Written as an ALTERNATIVE (an instruction with no verb nor predicate, its `choices`
+     * the two events, the second opening on `or`). The second event elides what the first prints before it: its
+     * subject and `would` (and the `be` after it when the second is a bare participle) are read from the first. Only
+     * when both read whole as replaced events; `null` otherwise.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function eitherReplaced(TokenSpan $span, string $id, InstructionContext $context): ?array
+    {
+        $vocabulary = $this->vocabulary($context->language);
+        $would = null;
+        for ($at = 0; $at < $span->count() && $would === null; ++$at) {
+            $form = $vocabulary->match('predicate', $span, $at);
+            $would = $form !== null && $form[1] === self::WOULD ? [$at, $form[0]] : null;
+        }
+        for ($at = $would[1] ?? $span->count(); $at < $span->count(); ++$at) {
+            $or = $vocabulary->match(self::OR, $span, $at);
+            if ($or === null || $would === null) {
+                continue;
+            }
+            $second = $span->slice($span->skipSpace($or[0]), $span->count());
+            $alone = $this->span($second, $context);
+            $repeats = ($vocabulary->match('predicate', $alone, $alone->skipSpace(0))[1] ?? null) === self::WOULD;
+            $be = $vocabulary->match('predicate', $span, $span->skipSpace($would[1]));
+            $elided = $repeats ? $would[0] : ($be === null ? $span->skipSpace($would[1]) : $span->skipSpace($be[0]));
+            $first = $this->replaced($span->slice(0, $at), "{$id}.o0.i0", $context);
+            $other = $this->replaced([...$span->slice(0, $elided), ...$second], "{$id}.o1.i0", $context);
+            if ($first['resolved'] === true && $other['resolved'] === true && $first['predicate'] === self::WOULD
+                && $other['predicate'] === self::WOULD) {
+                $other['link'] = self::OR;
+                $other['source'] = $span->source($span->skipSpace($or[0]), $span->count());
+                $node = InstructionNode::blank($id, $span->source($span->skipSpace(0), $span->count()), null, false);
+
+                return [...$node, 'resolved' => true, 'choices' => [[$first], [$other]]];
+            }
+        }
+
+        return null;
     }
 
     /**

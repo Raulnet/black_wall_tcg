@@ -6,7 +6,8 @@
     "event",
     "activated",
     "named_branch",
-    "trigger"
+    "trigger",
+    "per_card_position"
   ],
   "english": {
     "name": "Thank You...for Loving Me!!",
@@ -366,6 +367,7 @@
               "owner": "your",
               "position": "top_or_bottom",
               "order": "any_order",
+              "perCard": true,
               "source": {
                 "text": "at the top or bottom of your deck in any order",
                 "start": 232,

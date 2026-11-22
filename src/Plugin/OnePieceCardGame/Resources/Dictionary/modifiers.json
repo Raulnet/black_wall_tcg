@@ -1,5 +1,5 @@
 {
-  "version": "1.0",
+  "version": "1.1",
   "source": {
     "document": "OnePiece_Regles_completes_fr_FR.md",
     "revision": "1.2.1"
@@ -82,6 +82,22 @@
           "occurrences": 5,
           "cards": 5,
           "example": "EB01-001"
+        }
+      ]
+    },
+    {
+      "id": "play_cost_decrease",
+      "definition": "Réduit du nombre donné ce qui se PAIE pour jouer la carte (« The cost of playing … will be reduced by 1 ») : le paiement de 1.3.9.1, pas la caractéristique de coût que d'autres effets lisent (ADR 0270) ; le filtre de la carte désignée se lit sur son coût courant.",
+      "rule": "1.3.9.1",
+      "characteristic": "cost",
+      "sign": "-",
+      "evidence": [
+        {
+          "family": "residue",
+          "censusForm": "will be reduced by N",
+          "occurrences": 2,
+          "cards": 2,
+          "example": "OP05-097"
         }
       ]
     }

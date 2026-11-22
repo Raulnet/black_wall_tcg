@@ -4,7 +4,8 @@
   "covers": [
     "effect_keyword",
     "pronoun",
-    "top_or_bottom"
+    "top_or_bottom",
+    "per_card_position"
   ],
   "english": {
     "name": "Donquixote Doflamingo",
@@ -176,6 +177,7 @@
               "owner": null,
               "position": "top_or_bottom",
               "order": "any_order",
+              "perCard": true,
               "source": {
                 "text": "at the top or bottom of the deck in any order",
                 "start": 183,
