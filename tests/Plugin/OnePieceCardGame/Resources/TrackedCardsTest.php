@@ -33,8 +33,8 @@ final class TrackedCardsTest extends TestCase
     private const COUNTS = [
         '556801' => [15, 16], '556901' => [17, 18], '569001' => [17, 17], '569002' => [17, 17], '569003' => [17, 17],
         '569004' => [17, 17], '569005' => [17, 17], '569006' => [17, 17], '569007' => [17, 17], '569008' => [15, 15],
-        '569009' => [15, 15], '569010' => [17, 18], '569011' => [5, 14], '569012' => [17, 17], '569013' => [18, 25],
-        '569014' => [16, 16], '569101' => [121, 143], '569102' => [121, 144], '569103' => [122, 144],
+        '569009' => [15, 15], '569010' => [17, 18], '569011' => [5, 14], '569012' => [17, 17], '569013' => [19, 26],
+        '569014' => [16, 16], '569101' => [121, 143], '569102' => [121, 144], '569103' => [123, 145],
         '569104' => [119, 138], '569105' => [118, 131], '569106' => [119, 134], '569107' => [119, 136],
         '569108' => [119, 138], '569201' => [61, 73], '622015' => [5, 14], '622016' => [5, 15], '622017' => [5, 15],
         '622018' => [5, 15], '622019' => [5, 15], '622020' => [5, 15], '622021' => [17, 32], '622022' => [17, 31],
@@ -47,7 +47,7 @@ final class TrackedCardsTest extends TestCase
         '622301' => [4, 319], '622302' => [23, 320], '622801' => [5, 79], '622901' => [96, 275],
     ];
     /** The raw entries (one per block served, both lists) and the normalized cards and printings, on that day. */
-    private const TOTALS = ['entries' => 8217, 'cards' => 2999, 'printings' => 4769];
+    private const TOTALS = ['entries' => 8217, 'cards' => 3001, 'printings' => 4771];
 
     public function test_both_tracked_files_validate_their_schema(): void
     {
@@ -78,7 +78,7 @@ final class TrackedCardsTest extends TestCase
         );
         self::assertSame(['en' => 23, 'fr' => 39, 'asia-en' => 2], array_count_values(array_column($normalized['sets'], 'source')));
         self::assertSame(
-            ['fr' => 1974, 'en' => 1025],
+            ['fr' => 1974, 'en' => 1027],
             array_count_values(array_column($normalized['cards'], 'language')),
         );
         self::assertSame([

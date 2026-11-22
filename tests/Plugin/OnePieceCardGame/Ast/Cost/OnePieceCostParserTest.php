@@ -284,7 +284,7 @@ final class OnePieceCostParserTest extends TestCase
                 }
             }
         }
-        self::assertSame(970, $costs);
+        self::assertSame(971, $costs);
     }
 
     public function testTheSameCostGivesTheSameNodeAndTheTokensReadTheSame(): void

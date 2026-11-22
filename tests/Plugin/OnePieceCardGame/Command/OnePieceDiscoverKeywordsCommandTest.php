@@ -59,7 +59,7 @@ final class OnePieceDiscoverKeywordsCommandTest extends KernelTestCase
         $json = json_decode($tester->getDisplay(), true, 512, \JSON_THROW_ON_ERROR);
         self::assertIsArray($json);
         self::assertSame(['card_name' => 221, 'excluded' => 2, 'unknown' => 0, 'total' => 223], $json['counts']);
-        self::assertSame(2999, $json['cards']);
+        self::assertSame(3001, $json['cards']);
         $first = array_intersect_key($json['verbForms'][5], array_flip(['keyword', 'form', 'reading', 'cards']));
         self::assertSame(['keyword' => 'trash', 'form' => 'Défausse', 'reading' => 'noun', 'cards' => 299], $first);
         self::assertArrayNotHasKey('verbForms', json_decode(

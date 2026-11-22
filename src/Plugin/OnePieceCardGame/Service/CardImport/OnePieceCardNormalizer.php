@@ -10,7 +10,7 @@ use App\Plugin\OnePieceCardGame\Service\Keyword\PrintedKeyword;
 
 /**
  * **The raw list (`CardsRaw.schema.json` 1.5) → the normalized corpus (`Cards.schema.json` 1.7)** (one-piece E1/2.1,
- * 2.1.3, 3.1.1, 1.2.1, 2.1.6, E4/1.1, E1/4.1.2). Pure and deterministic: no network, no database, no clock;
+ * 2.1.3, 3.1.1, 1.2.1, 2.1.6, E4/1.1, E1/4.1.2, E1/4.1.3). Pure and deterministic: no network, no database, no clock;
  * the same raw document always gives the same bytes.
  *
  * - **Two lists, and the French wins** (2.1.6, ADR 0199, ADR 0203): the English printings the raw document carries
@@ -21,7 +21,12 @@ use App\Plugin\OnePieceCardGame\Service\Keyword\PrintedKeyword;
  * - **Then the Asian English list, for what neither serves** (4.1.2, ADR 0314, {@see OnePieceAsiaSupplement}): a
  *   number no French nor English printing carries enters from its Asian printings — an `en` card, read and compiled
  *   in English, in its Asian Set (`source: asia-en`), with the image of the Japanese printing. The order of
- *   preference is French, English, Asian English.
+ *   preference is French, English, Asian English. The `【…】` such a printing prints around a keyword are read `[…]`
+ *   ({@see AsiaEnglishBrackets}, 4.1.3), counted in the report; the raw corpus keeps them as printed.
+ * - **A card whose only French printings do not read enters by its English base** (4.1.3, ADR 0315, amending
+ *   ADR 0203): when its French printings are only parallels or reprints, the first of them stops on a value, and the
+ *   English list serves its base, the card is that base — `en`, without its French printings, neither corrected nor
+ *   guessed — and the French refusal is published in the report (`readInEnglish`), not dropped.
  * - **Merged before grouped.** The raw document holds every Set read, and a printing may be served by another Set
  *   than its card's (`ST15-005_p3` in OP-16): printings are grouped by their printed `number` over the whole
  *   document, never Set by Set.
@@ -74,6 +79,8 @@ final readonly class OnePieceCardNormalizer
     {
         $faces = OnePieceEnglishFaces::of(array_map(self::printed(...), $raw['printings']));
         $folded = OnePieceAsiaSupplement::fold($raw);
+        [$folded['printings'], $asiaBrackets] = (new AsiaEnglishBrackets($this->keywords))
+            ->read($folded['sets'], $folded['printings']);
         $sets = PrintedSetIndex::fromRaw($folded['sets']);
         $cards = [];
         $refusals = [];
@@ -83,6 +90,7 @@ final readonly class OnePieceCardNormalizer
         $gained = [];
         $crossLanguage = [];
         $faceless = [];
+        $readInEnglish = [];
         [$groups, $servedTwice] = self::groups(array_map(self::printed(...), $folded['printings']), $sets);
         foreach ($groups as $number => $printings) {
             try {
@@ -95,7 +103,10 @@ final readonly class OnePieceCardNormalizer
                 $absent[] = $card;
                 continue;
             }
-            [$cards[], $parallels, $spans, $gainsBase, $across] = $card;
+            [$cards[], $parallels, $spans, $gainsBase, $across, $refusedFrench] = $card;
+            if ($refusedFrench !== null) {
+                $readInEnglish[] = $refusedFrench;
+            }
             if (end($cards)['english'] === null) {
                 $faceless[] = (string) $number;
             }
@@ -123,6 +134,8 @@ final readonly class OnePieceCardNormalizer
             $servedTwice,
             $folded['left'],
             new OnePieceEnglishFaceReport($faceless, $faces->divergent, $faces->refusals),
+            $readInEnglish,
+            $asiaBrackets,
         );
 
         return new OnePieceNormalization($this->document($raw, $sets, $cards), $report);
@@ -132,7 +145,7 @@ final readonly class OnePieceCardNormalizer
      * @param list<array<string, string|null>> $printings
      *
      * @return AbsentBase|array{0: array<string, mixed>, 1: list<DivergentPrinting>, 2: list<string>, 3: bool,
-     *                    4: array<string, array{fr: mixed, en: mixed}>}
+     *                    4: array<string, array{fr: mixed, en: mixed}>, 5: CardRefusal|null}
      */
     private function card(
         string $number,
@@ -144,14 +157,11 @@ final readonly class OnePieceCardNormalizer
         if ($base === null) {
             return new AbsentBase($number, array_map(static fn (array $p): string => (string) $p['id'], $printings));
         }
-        $languages = PrintingLanguages::of($printings, $base);
-        $reference = $languages->reference();
+        [$languages, $printings, $language, $characteristics, $refusedFrench] = self::read($number, $printings, $base);
         $divergent = [];
         foreach ($languages->comparisons() as [$compared, $group]) {
             array_push($divergent, ...self::divergences($number, $compared, $group));
         }
-        $language = self::language($reference);
-        $characteristics = PrintedCharacteristics::of($reference, $language);
         $extraction = $this->keywords->extract(
             (string) $characteristics['text'],
             (string) $characteristics['triggerText'],
@@ -178,7 +188,47 @@ final readonly class OnePieceCardNormalizer
             $extraction->undeclared,
             $languages->gainsBase(),
             $languages->crossLanguage($characteristics),
+            $refusedFrench,
         ];
+    }
+
+    /**
+     * **The card read from its reference printing — and, when its only French printings do not read, from its
+     * English base** (E1/4.1.3, ADR 0315). A card whose French printings are only parallels or reprints, whose
+     * French reference stops on a value this class cannot read, and whose base the English list serves, enters by
+     * that base: an `en` card, read from it, carrying only the printings of the other lists. Its French printings
+     * stay out, neither corrected nor guessed, and the refusal of its French reference is returned for the report.
+     * Any other refusal stops the card, as before.
+     *
+     * @param list<array<string, string|null>> $printings
+     * @param array<string, string|null>       $base
+     *
+     * @return array{0: PrintingLanguages, 1: list<array<string, string|null>>, 2: OnePieceCardLanguage,
+     *               3: array<string, mixed>, 4: CardRefusal|null}
+     */
+    private static function read(string $number, array $printings, array $base): array
+    {
+        $languages = PrintingLanguages::of($printings, $base);
+        $reference = $languages->reference();
+        try {
+            $language = self::language($reference);
+
+            return [$languages, $printings, $language, PrintedCharacteristics::of($reference, $language), null];
+        } catch (UnclassifiedValue $value) {
+            if (!$languages->gainsBase()) {
+                throw $value;
+            }
+            $refused = new CardRefusal($number, $value->field, $value->value, $value->reason);
+        }
+        $french = OnePieceEnglishSupplement::FRENCH;
+        $others = array_values(array_filter(
+            $printings,
+            static fn (array $p): bool => ($p['language'] ?? $french) !== $french,
+        ));
+        $language = self::language($base);
+        $characteristics = PrintedCharacteristics::of($base, $language);
+
+        return [PrintingLanguages::of($others, $base), $others, $language, $characteristics, $refused];
     }
 
     /**

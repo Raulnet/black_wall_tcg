@@ -3,17 +3,17 @@
     "version": "1.0",
     "source": "onepiece:ast:ledger — les artefacts de onepiece:ast:generate, les attributions de Resources/Coverage/attributions.json, les tests d'or",
     "total": {
-        "numbers": 2999,
+        "numbers": 3001,
         "states": {
             "no_text": 298,
-            "treated": 2593,
+            "treated": 2595,
             "partial": 53,
             "unread": 55,
             "refused": 0
         },
-        "remainders": 134,
+        "remainders": 132,
         "named": 127,
-        "unnamed": 7,
+        "unnamed": 5,
         "golden": 425
     },
     "bySet": {
@@ -46,10 +46,10 @@
             "golden": 26
         },
         "OP-03": {
-            "numbers": 122,
+            "numbers": 123,
             "states": {
                 "no_text": 15,
-                "treated": 106,
+                "treated": 107,
                 "partial": 0,
                 "unread": 1,
                 "refused": 0
@@ -522,10 +522,10 @@
             "golden": 0
         },
         "ST-13": {
-            "numbers": 18,
+            "numbers": 19,
             "states": {
                 "no_text": 0,
-                "treated": 15,
+                "treated": 16,
                 "partial": 2,
                 "unread": 1,
                 "refused": 0
@@ -894,9 +894,9 @@
                 "unread": 2,
                 "refused": 0
             },
-            "remainders": 4,
+            "remainders": 2,
             "named": 0,
-            "unnamed": 4,
+            "unnamed": 2,
             "golden": 0
         },
         "556901": {
@@ -1165,6 +1165,7 @@
         {"number":"OP03-006","set":"OP-03","state":"no_text","effects":0,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP03-007","set":"OP-03","state":"no_text","effects":0,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP03-008","set":"OP-03","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
+        {"number":"OP03-009","set":"OP-03","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP03-010","set":"OP-03","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP03-011","set":"OP-03","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP03-012","set":"OP-03","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
@@ -3586,6 +3587,7 @@
         {"number":"ST12-015","set":"ST-12","state":"no_text","effects":0,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"ST12-016","set":"ST-12","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"ST12-017","set":"ST-12","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
+        {"number":"ST13-001","set":"ST-13","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"ST13-002","set":"ST-13","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"ST13-003","set":"ST-13","state":"unread","effects":2,"unresolved":4,"golden":true,"remainders":[{"section":"text","node":"t0.i0","kind":"fragment","text":"instead of being added to your hand","families":["restated_replaced_event"]},{"section":"text","node":"t1.i0","kind":"fragment","text":"or trash to the top of your Life cards face-up","families":["alternative_zone"]}]},
         {"number":"ST13-004","set":"ST-13","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
@@ -3896,7 +3898,7 @@
         {"number":"P-147","set":"556801","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"P-148","set":"556801","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"P-149","set":"556801","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
-        {"number":"P-159","set":"556801","state":"unread","effects":1,"unresolved":2,"golden":false,"remainders":[{"section":"text","node":"t0","kind":"fragment","text":"【","families":"unnamed"},{"section":"text","node":"t0.i0","kind":"fragment","text":"On K.O.】If you have any DON!! cards given to your Leader, play up to 1 {Straw Hat Crew} type Character with 6000 power or less from your hand","families":"unnamed"},{"section":"text","node":"t0","kind":"fragment","text":"】","families":"unnamed"}]},
+        {"number":"P-159","set":"556801","state":"unread","effects":1,"unresolved":2,"golden":false,"remainders":[{"section":"text","node":"t0.i0.c","kind":"fragment","text":"to your Leader","families":"unnamed"}]},
         {"number":"P-038","set":"556901","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"P-040","set":"556901","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"P-064","set":"556901","state":"no_text","effects":0,"unresolved":0,"golden":false,"remainders":[]},

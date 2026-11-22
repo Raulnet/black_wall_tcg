@@ -20,7 +20,11 @@ namespace App\Plugin\OnePieceCardGame\Service\CardImport;
  *   French kept); `$servedUnderLabels`, the printings served under several product labels and kept once; `$leftOut`,
  *   the English printings the French list makes redundant, counted by why ({@see OnePieceEnglishSupplement::fold()});
  * - `$english` (E4/1.1): the cards with no English face, the English printings whose face diverges, the faces that
- *   do not read ({@see OnePieceEnglishFaceReport}).
+ *   do not read ({@see OnePieceEnglishFaceReport});
+ * - `$readInEnglish` (E1/4.1.3, ADR 0315): one refusal per card whose only French printings do not read and which
+ *   entered by its English base — the French value as printed, never corrected; the card IS in the corpus;
+ * - `$asiaBrackets` (E1/4.1.3): the Asian English printings whose `【…】` around a keyword were read `[…]`, printing
+ *   id => spans read ({@see AsiaEnglishBrackets}).
  */
 final readonly class OnePieceNormalizationReport
 {
@@ -34,6 +38,8 @@ final readonly class OnePieceNormalizationReport
      * @param array<string, array<string, array{fr: mixed, en: mixed}>>    $crossLanguage      number => field => both
      * @param array<string, list<array{seriesId: string, extension: string}>> $servedUnderLabels printing id => copies
      * @param array<string, int>                                           $leftOut            why => English printings
+     * @param list<CardRefusal>                                            $readInEnglish      by number
+     * @param array<string, int>                                           $asiaBrackets       printing id => spans
      */
     public function __construct(
         public int $cards,
@@ -47,6 +53,8 @@ final readonly class OnePieceNormalizationReport
         public array $servedUnderLabels = [],
         public array $leftOut = [],
         public OnePieceEnglishFaceReport $english = new OnePieceEnglishFaceReport(),
+        public array $readInEnglish = [],
+        public array $asiaBrackets = [],
     ) {
     }
 

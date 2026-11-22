@@ -90,7 +90,7 @@
                   "reference": "type",
                   "text": "Whitebeard Pirates",
                   "target": {
-                    "cards": 168,
+                    "cards": 169,
                     "example": "EB01-002"
                   }
                 },
@@ -211,7 +211,7 @@
                         "reference": "type",
                         "text": "Whitebeard Pirates",
                         "target": {
-                          "cards": 168,
+                          "cards": 169,
                           "example": "EB01-002"
                         }
                       },

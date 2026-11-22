@@ -30327,6 +30327,55 @@
             ]
         },
         {
+            "number": "OP03-009",
+            "set": "569103",
+            "language": "en",
+            "name": "Haruta",
+            "category": "personnage",
+            "colors": [
+                "rouge"
+            ],
+            "types": [
+                "Whitebeard Pirates"
+            ],
+            "attributes": [
+                "tranche"
+            ],
+            "power": 3000,
+            "cost": 2,
+            "life": null,
+            "counter": 1000,
+            "text": "[Activate: Main] [Once Per Turn] Give up to 1 rested DON!! card to your Leader or 1 of your Characters.",
+            "triggerText": null,
+            "block": "1",
+            "english": {
+                "name": "Haruta",
+                "types": [
+                    "Whitebeard Pirates"
+                ],
+                "text": "[Activate: Main] [Once Per Turn] Give up to 1 rested DON!! card to your Leader or 1 of your Characters.",
+                "triggerText": null
+            },
+            "keywords": [
+                {
+                    "id": "activate_main"
+                },
+                {
+                    "id": "once_per_turn"
+                }
+            ],
+            "printings": [
+                {
+                    "id": "OP03-009",
+                    "base": true,
+                    "set": "569103",
+                    "extension": "-PILLARS OF STRENGTH- [OP03]",
+                    "rarity": "C",
+                    "image": "https://en.onepiece-cardgame.com/images/cardlist/card/OP03-009.png?261016"
+                }
+            ]
+        },
+        {
             "number": "OP03-010",
             "set": "569103",
             "language": "fr",
@@ -139179,7 +139228,7 @@
             "cost": 1,
             "life": null,
             "counter": 2000,
-            "text": "【On K.O.】If you have any DON!! cards given to your Leader, play up to 1 {Straw Hat Crew} type Character with 6000 power or less from your hand.",
+            "text": "[On K.O.]If you have any DON!! cards given to your Leader, play up to 1 {Straw Hat Crew} type Character with 6000 power or less from your hand.",
             "triggerText": null,
             "block": "5",
             "english": {
@@ -139189,12 +139238,12 @@
                     "The Four Emperors",
                     "Straw Hat Crew"
                 ],
-                "text": "【On K.O.】If you have any DON!! cards given to your Leader, play up to 1 {Straw Hat Crew} type Character with 6000 power or less from your hand.",
+                "text": "[On K.O.]If you have any DON!! cards given to your Leader, play up to 1 {Straw Hat Crew} type Character with 6000 power or less from your hand.",
                 "triggerText": null
             },
             "keywords": [
                 {
-                    "id": "ko"
+                    "id": "on_ko"
                 }
             ],
             "printings": [
@@ -150493,6 +150542,62 @@
                     "extension": "PREMIUM BOOSTER -ONE PIECE CARD THE BEST VOL.2- [PRB-02]",
                     "rarity": "C",
                     "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/ST12-017_r1.webp?261016"
+                }
+            ]
+        },
+        {
+            "number": "ST13-001",
+            "set": "569013",
+            "language": "en",
+            "name": "Sabo",
+            "category": "leader",
+            "colors": [
+                "rouge",
+                "jaune"
+            ],
+            "types": [
+                "Dressrosa",
+                "Revolutionary Army"
+            ],
+            "attributes": [
+                "special"
+            ],
+            "power": 5000,
+            "cost": null,
+            "life": 4,
+            "counter": null,
+            "text": "[DON!! x1] [Activate: Main] [Once Per Turn] You may add 1 of your Characters with a cost of 3 or more and 7000 power or more to the top of your Life cards face-up: Up to 1 of your Characters gains +2000 power until the start of your next turn.",
+            "triggerText": null,
+            "block": "2",
+            "english": {
+                "name": "Sabo",
+                "types": [
+                    "Dressrosa",
+                    "Revolutionary Army"
+                ],
+                "text": "[DON!! x1] [Activate: Main] [Once Per Turn] You may add 1 of your Characters with a cost of 3 or more and 7000 power or more to the top of your Life cards face-up: Up to 1 of your Characters gains +2000 power until the start of your next turn.",
+                "triggerText": null
+            },
+            "keywords": [
+                {
+                    "id": "don_x",
+                    "value": 1
+                },
+                {
+                    "id": "activate_main"
+                },
+                {
+                    "id": "once_per_turn"
+                }
+            ],
+            "printings": [
+                {
+                    "id": "ST13-001",
+                    "base": true,
+                    "set": "569013",
+                    "extension": "-The Three Brothers-[ST13]",
+                    "rarity": "L",
+                    "image": "https://en.onepiece-cardgame.com/images/cardlist/card/ST13-001.png?261016"
                 }
             ]
         },

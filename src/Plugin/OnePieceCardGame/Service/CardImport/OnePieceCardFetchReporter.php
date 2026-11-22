@@ -60,6 +60,7 @@ final readonly class OnePieceCardFetchReporter
                 $report->refusals,
             ));
         }
+        $this->readInEnglish($io, $report);
         $io->text(\sprintf('Bases absentes : %d', count($report->absentBases)));
         $io->listing(array_map(
             static fn (AbsentBase $absent): string => \sprintf(
@@ -97,6 +98,34 @@ final readonly class OnePieceCardFetchReporter
         $this->languages($io, $report);
         $this->emptySets($io, $harvest, $corpus);
         $this->diff($io, $corpus, $before, OnePieceFetchedCorpus::countsBySet($corpus->normalization->document));
+    }
+
+    /**
+     * The cards whose only French printings do not read, entered by their English base (4.1.3, ADR 0315) — the French
+     * refusal published all the same —, and the Asian English printings whose Japanese brackets were read (4.1.3).
+     */
+    private function readInEnglish(SymfonyStyle $io, OnePieceNormalizationReport $report): void
+    {
+        $io->text(\sprintf('Cartes entrées par leur base anglaise, impression française illisible : %d', count(
+            $report->readInEnglish,
+        )));
+        if ($report->readInEnglish !== []) {
+            $io->table(['numéro', 'champ', 'valeur française', 'raison'], array_map(
+                static fn (CardRefusal $refusal): array => [
+                    $refusal->number, $refusal->field, $refusal->value ?? 'null', $refusal->reason,
+                ],
+                $report->readInEnglish,
+            ));
+        }
+        $io->text(\sprintf(
+            'Impressions asia-en aux crochets japonais lus : %d%s',
+            count($report->asiaBrackets),
+            $report->asiaBrackets === [] ? '' : ' (' . implode(', ', array_map(
+                static fn (string $id, int $spans): string => "{$id} ×{$spans}",
+                array_keys($report->asiaBrackets),
+                $report->asiaBrackets,
+            )) . ')',
+        ));
     }
 
     /** What the English supplement brought and left out (2.1.6, ADR 0203) — nothing to say without one. */

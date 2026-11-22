@@ -206,6 +206,51 @@ final class OnePieceEnglishSupplementTest extends TestCase
     }
 
     /**
+     * E1/4.1.3 (ADR 0315): a card whose only French printing does not read and whose base the English list serves
+     * enters by that base, in English, without its French printing; the French refusal is published all the same.
+     */
+    public function test_a_card_whose_only_french_printing_does_not_read_enters_by_its_english_base(): void
+    {
+        $raw = self::raw();
+        foreach ($raw['printings'] as $index => $printing) {
+            if ($printing['id'] === 'OP01-016_p1' && $printing['language'] === 'fr') {
+                $raw['printings'][$index]['power'] = '3 000';
+            }
+        }
+
+        $result = self::normalize($raw);
+        $card = array_column($result->document['cards'], null, 'number')['OP01-016'];
+
+        self::assertSame([], $result->report->refusals);
+        self::assertSame(['en', '569101'], [$card['language'], $card['set']]);
+        self::assertSame(['OP01-016'], array_column($card['printings'], 'id'), 'its French printing stays out');
+        self::assertSame([], $result->report->gainedBases);
+        self::assertSame([], $result->report->crossLanguage);
+        self::assertCount(1, $result->report->readInEnglish);
+        self::assertSame(
+            ['OP01-016', 'power', '3 000'],
+            [
+                $result->report->readInEnglish[0]->number,
+                $result->report->readInEnglish[0]->field,
+                $result->report->readInEnglish[0]->value,
+            ],
+        );
+        self::assertSame([], JsonSchemaSubset::validate($result->document, self::schema('Cards.schema.json')));
+        self::assertSame([], CorpusInvariants::violations($result->document));
+    }
+
+    public function test_a_french_base_that_does_not_read_still_refuses_its_card(): void
+    {
+        $raw = self::raw();
+        $raw['printings'][0]['power'] = '3 000';
+
+        $result = self::normalize($raw);
+
+        self::assertSame(['OP16-019'], array_map(static fn ($r): string => $r->number, $result->report->refusals));
+        self::assertSame([], $result->report->readInEnglish);
+    }
+
+    /**
      * E4/1.1 (ADR 0208): the English face is read from EVERY English printing, those the fold leaves to the French
      * included — OP16-019's comes from the English OP-16, a Set the corpus does not take —; a French card gets the face
      * of its English base, an English card is its own face.
