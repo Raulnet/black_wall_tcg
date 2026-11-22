@@ -34,6 +34,8 @@ stop: ## Stop and remove all Docker containers
 	docker compose down
 
 ## db: Drop, recreate the database, run all Doctrine migrations and load fixtures
+# One Piece : les artefacts CardAst et l'index des effets se régénèrent avant son analyse, sans base ni réseau
+# (one-piece E3/2.8, ADR 0323) ; sans eux, les quatre KPI qui lisent l'effet compilé sont « non mesurés ».
 db: ## Drop, recreate the database, run all Doctrine migrations and load fixtures
 	docker compose exec php php bin/console doctrine:database:drop --no-interaction --force --if-exists
 	docker compose exec php php bin/console doctrine:database:create --no-interaction --if-not-exists
@@ -44,6 +46,8 @@ db: ## Drop, recreate the database, run all Doctrine migrations and load fixture
 	$(MAKE) rules-import GAME=$(GAME)
 	$(MAKE) onepiece-game-create ARGS="--with-images"
 	$(MAKE) onepiece-decks-import
+	$(MAKE) onepiece-ast-generate
+	$(MAKE) onepiece-index-build
 	$(MAKE) deck-analyse GAME=one_piece
 	$(MAKE) rules-import GAME=onepiece
 	$(MAKE) rules-import-all

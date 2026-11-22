@@ -24,7 +24,7 @@ use Symfony\Component\Console\Tester\CommandTester;
 
 /**
  * `OnePieceDeckAnalyse` through the Core, on the test database (one-piece E3/3.1): the tagged analyser is the one
- * `DeckAnalyseService` resolves for a One Piece deck, the `deck_analyse` row it writes carries the fourteen
+ * `DeckAnalyseService` resolves for a One Piece deck, the `deck_analyse` row it writes carries the nineteen
  * identifiers in `payloads` and the population's snapshot in `cards`; `app:deck:analyse --game=one_piece` reports a
  * deck the population refuses and still analyses the other.
  *
@@ -67,7 +67,7 @@ final class OnePieceDeckAnalysePersistenceTest extends KernelTestCase
         parent::tearDown();
     }
 
-    public function test_the_core_resolves_the_analyser_and_stores_the_fourteen_payloads(): void
+    public function test_the_core_resolves_the_analyser_and_stores_the_nineteen_payloads(): void
     {
         $deck = $this->aceDeck('Ace (test)');
         $service = static::getContainer()->get(DeckAnalyseService::class);
@@ -82,11 +82,12 @@ final class OnePieceDeckAnalysePersistenceTest extends KernelTestCase
         self::assertNotNull($stored);
         self::assertSame([
             'blocker_density', 'composition', 'cost_curve', 'counter_density', 'dead_hand', 'deck_exhaustion',
-            'don_by_turn', 'legality', 'life_triggers', 'mulligan_gain', 'opening_hand', 'playability', 'redundancy',
-            'seen_by_turn',
+            'don_by_turn', 'effect_don_acceleration', 'effect_draw_search', 'effect_removal', 'engine_coverage',
+            'leader_conditions', 'legality', 'life_triggers', 'mulligan_gain', 'opening_hand', 'playability',
+            'redundancy', 'seen_by_turn',
         ], array_keys($stored->getPayloads()));
         self::assertSame(['onThePlay' => true], $stored->getParameters());
-        self::assertSame('1.0', $stored->getAlgorithmVersion());
+        self::assertSame('1.1', $stored->getAlgorithmVersion());
         self::assertSame(1, $stored->getCards()['leader']['OP16-001'] ?? null);
         self::assertSame(50, array_sum($stored->getCards()['main'] ?? []));
         self::assertSame([], $stored->getRuneEconomy());
@@ -106,7 +107,7 @@ final class OnePieceDeckAnalysePersistenceTest extends KernelTestCase
         $display = $tester->getDisplay();
 
         self::assertSame(Command::FAILURE, $tester->getStatusCode(), $display);
-        self::assertMatchesRegularExpression('/Ace \(test\)\s+1\s+1\.0\s+51/', $display);
+        self::assertMatchesRegularExpression('/Ace \(test\)\s+1\s+1\.1\s+51/', $display);
         self::assertStringContainsString('Sans Leader (test)', $display);
     }
 

@@ -14,10 +14,12 @@ use App\Plugin\OnePieceCardGame\OnePieceGame;
  * The deck analysis of the One Piece Card Game — one-piece E3/3.1, documented in
  * `document/deck-analyse/README.md#utilisation`.
  *
- * It builds the {@see OnePiecePopulation} once, hands it to the five KPI families and returns their fourteen payloads
- * in `DeckAnalyseResult::$payloads`, keys sorted (ADR 0205). The twenty-eight named fields are Riftbound's and stay at
- * their `[]` default; `cards` is the population's snapshot, copied as it is (printings kept); `parameters` is the
- * merged set the analysis was read with.
+ * It builds the {@see OnePiecePopulation} once, hands it to the ten KPI families and returns their nineteen payloads
+ * in `DeckAnalyseResult::$payloads`, keys sorted (ADR 0205): the fourteen of E3 that read no effect, and the five of
+ * E3/2.8 that read the compiled effect ({@see OnePieceCompiledKpi}, « not measured » without the artifacts, ADR 0323).
+ * Version `1.1` since those five (`1.0`: the fourteen alone, whose values did not move). The twenty-eight named fields
+ * are Riftbound's and stay at their `[]` default; `cards` is the population's snapshot, copied as it is (printings
+ * kept); `parameters` is the merged set the analysis was read with.
  *
  * **One parameter, `onThePlay`** (default `true`): a reading hypothesis, copied into `parameters`. It removes no seat
  * from the payloads — every KPI that depends on the seat publishes both (⚖️ E3-5) — it only says which one the
@@ -29,7 +31,7 @@ use App\Plugin\OnePieceCardGame\OnePieceGame;
  */
 final readonly class OnePieceDeckAnalyse implements DeckAnalyseInterface
 {
-    public const ALGORITHM_VERSION = '1.0';
+    public const ALGORITHM_VERSION = '1.1';
 
     public const DEFAULT_PARAMETERS = ['onThePlay' => true];
 
@@ -40,6 +42,7 @@ final readonly class OnePieceDeckAnalyse implements DeckAnalyseInterface
         private OnePieceDefenseKpi $defense,
         private OnePieceLifeKpi $life,
         private OnePieceCompositionKpi $composition,
+        private OnePieceCompiledKpi $compiled,
     ) {
     }
 
@@ -71,6 +74,7 @@ final readonly class OnePieceDeckAnalyse implements DeckAnalyseInterface
             $this->defense->payloads($population),
             $this->life->payloads($population),
             $this->composition->payloads($deck, $population),
+            $this->compiled->payloads($population),
         );
         ksort($payloads);
 

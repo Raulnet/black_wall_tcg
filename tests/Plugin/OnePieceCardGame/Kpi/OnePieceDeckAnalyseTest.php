@@ -33,7 +33,7 @@ use App\Repository\CardLegalityRepository;
 use PHPUnit\Framework\TestCase;
 
 /**
- * `OnePieceDeckAnalyse` on the demonstration deck (one-piece E3/3.1): the fourteen identifiers, sorted, in `payloads`
+ * `OnePieceDeckAnalyse` on the demonstration deck (one-piece E3/3.1): the nineteen identifiers, sorted, in `payloads`
  * alone; `cards` the population's snapshot; `parameters` the merged set; two runs identical to the byte; a population
  * refusal and an unknown parameter arriving as the `\RuntimeException` the generic command reports and skips.
  */
@@ -41,18 +41,19 @@ final class OnePieceDeckAnalyseTest extends TestCase
 {
     private const IDENTIFIERS = [
         'blocker_density', 'composition', 'cost_curve', 'counter_density', 'dead_hand', 'deck_exhaustion',
-        'don_by_turn', 'legality', 'life_triggers', 'mulligan_gain', 'opening_hand', 'playability', 'redundancy',
-        'seen_by_turn',
+        'don_by_turn', 'effect_don_acceleration', 'effect_draw_search', 'effect_removal', 'engine_coverage',
+        'leader_conditions', 'legality', 'life_triggers', 'mulligan_gain', 'opening_hand', 'playability',
+        'redundancy', 'seen_by_turn',
     ];
 
     public function test_it_supports_the_one_piece_game_only(): void
     {
         self::assertTrue($this->analyser()->supports((new Game())->setSlug('one_piece')));
         self::assertFalse($this->analyser()->supports((new Game())->setSlug('riftbound')));
-        self::assertSame('1.0', $this->analyser()->algorithmVersion());
+        self::assertSame('1.1', $this->analyser()->algorithmVersion());
     }
 
-    public function test_the_fourteen_identifiers_are_in_payloads_sorted(): void
+    public function test_the_nineteen_identifiers_are_in_payloads_sorted(): void
     {
         $result = $this->analyser()->analyse($this->deck());
 
@@ -147,6 +148,7 @@ final class OnePieceDeckAnalyseTest extends TestCase
             new OnePieceDefenseKpi($hypergeometric, $turns),
             new OnePieceLifeKpi($hypergeometric),
             new OnePieceCompositionKpi($groups, $this->legality(), new OnePieceDeckVerdict()),
+            OnePieceCompiledKpiTest::compiled($hypergeometric, $turns, '/nonexistent-project'),
         );
     }
 
