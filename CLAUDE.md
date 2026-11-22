@@ -216,6 +216,10 @@ php bin/console onepiece:ast:ledger --set=OP-02 --unnamed           # the tracke
 make onepiece-ast-ledger                                          # rewrites resources/ast-coverage/one_piece.cards.json
 php bin/console onepiece:index:build                              # the effect index by family (Resources/Knowledge/EffectIndex.json, gitignored)
 make onepiece-index-build                                         # the same; the families are Resources/Dictionary/effect-families.json
+# The official FAQ: one gitignored JSON per PDF of the English FAQ page, only the missing or revised PDFs fetched, none kept
+php bin/console onepiece:faq:fetch --dry-run                       # --force, --pdf=qa_op06, --delay=1; network
+make onepiece-faq-fetch
+make onepiece-faq ARGS="--card=OP06-009"                          # onepiece:faq:show: --search, --category, --format
 
 # The rule INDEX of a game — voir docs/tasks/task-45-index-par-numero-de-regle.md
 # Resolved by GAME=: each plugin carries its own recipe (tools/rules/{plugin}/rules.mk) and shares

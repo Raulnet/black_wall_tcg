@@ -113,9 +113,21 @@ Les deux cibles `make` tournent sur l'**hôte** (Python 3 standard). **Rejouer l
 (poppler) : sans lui, la recette le dit et vérifie quand même l'index et les chapitres. Le parseur et l'extracteur de
 renvois de ce document sont dans `Service/RuleImport/`.
 
+## La FAQ officielle
+
+- **La source** : <https://en.onepiece-cardgame.com/rules/faq/>, les réponses officielles de Bandai aux questions sur
+  les cartes et les règles ; beaucoup de réponses à un doute sur une carte viennent de là.
+- **Elle est gitignorée** (`Resources/Knowledge/Faq/`), donc **vide sur un poste neuf ou un worktree neuf** : vide ou
+  ancienne, lancer `make onepiece-faq-fetch` (réseau, environ une minute, ne recharge que ce qui manque ou a changé de
+  révision).
+- **Chercher** : `make onepiece-faq ARGS="--card=OP06-009"`, ou `--search="…"`, `--category="…"`.
+- **Avant de poser à Raulnet une question de sens sur une carte ou une règle, chercher la carte dans la FAQ et citer la
+  réponse de Bandai** : une réponse de la FAQ prime sur une lecture de mémoire.
+- Le reste — le format, la mise à jour, ce que le découpage ne sait pas : [`document/faq/README.md`](document/faq/README.md).
+
 ## Limites connues
 
 - Les renvois du texte (« voir 6.5.6. ») sont des liens dans `/rules`.
 - Le fil d'Ariane d'une entrée-intitulé sans titre (`1.2`, « Fin de la partie ») n'y montre que son numéro (⚖️ E0-9,
   ouvert — [README de E0](../../../docs/tasks/one-piece/E0-reglement/README.md)).
-- Le règlement de tournoi et les FAQ ne sont pas intégrés.
+- Le règlement de tournoi n'est pas intégré.
