@@ -8,6 +8,7 @@ use App\Plugin\OnePieceCardGame\Game\Card\Node;
 use App\Plugin\OnePieceCardGame\Game\Draft;
 use App\Plugin\OnePieceCardGame\Game\Effect\EffectKeyword;
 use App\Plugin\OnePieceCardGame\Game\State\EffectDuration;
+use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
 
 /**
  * The FORMS of the instructions that act on a card of the field, as the artefact writes them — and the gap for any
@@ -20,6 +21,7 @@ use App\Plugin\OnePieceCardGame\Game\State\EffectDuration;
  * | `rest`, `set_active` | a Leader, Character or Stage of the field, or the seat's DON!! of the cost area | 4.4.1 |
  * | `give_modifier` | a modifier `power_*` / `cost_*` of a fixed signed value, and its duration | 2.6.3, 2.7.6 |
  * | predicate `gains` | the same modifier, and / or effect keywords granted (`grants`), and its duration | 10.1 |
+ * | `return` | a Character or a Stage of the field, `to` its owner's hand or the bottom of its owner's deck | 3.1.6 |
  *
  * <a id="la-duree"></a>
  * **The duration** of a modifier or a keyword granted is one of the three the Règles complètes make expire
@@ -30,7 +32,8 @@ use App\Plugin\OnePieceCardGame\Game\State\EffectDuration;
 #[Draft]
 final class FieldVerbForms
 {
-    public const array VERBS = ['ko', 'rest', 'set_active', 'give_modifier', self::SET_VALUE];
+    public const array VERBS = ['ko', 'rest', 'set_active', 'give_modifier', self::SET_VALUE, self::RETURN];
+    public const string RETURN = 'return';
     public const string GAINS = 'gains';
     public const string BECOMES = 'becomes';
     public const string SET_VALUE = 'set_value';
@@ -54,6 +57,7 @@ final class FieldVerbForms
         $read = match (true) {
             $modifies => [...self::INSTRUCTION, 'predicate', 'modifier', 'grants', 'duration'],
             $sets => [...self::INSTRUCTION, 'predicate', 'value', 'duration'],
+            self::RETURN === $verb => [...self::INSTRUCTION, 'to'],
             default => self::INSTRUCTION,
         };
         $extra = array_values(array_diff($instruction->filled(), $read));
@@ -64,7 +68,11 @@ final class FieldVerbForms
         if (null === $target) {
             return sprintf('`%s` sans cible', $verb);
         }
-        $form = FieldTargets::gap($target, $verb) ?? ('ko' === $verb ? self::characters($target) : null);
+        $form = FieldTargets::gap($target, $verb) ?? match ($verb) {
+            'ko' => self::characters($target),
+            self::RETURN => self::returned($instruction, $target),
+            default => null,
+        };
 
         if (null !== $form || $sets) {
             return $form ?? self::fixed($instruction, $verb);
@@ -141,6 +149,39 @@ final class FieldVerbForms
         return null !== $target->string('refersTo') || ['character'] === $categories
             ? null
             : sprintf('cible `%s` de `ko`', implode('`, `', $categories));
+    }
+
+    /**
+     * `return` (`FieldVerbs#renvoyer`) — a Character or a Stage of the field (a Leader never leaves its area), to its
+     * OWNER's hand, or to the bottom of its owner's deck; any other destination is named.
+     */
+    public static function destination(Node $instruction): ?ZoneKind
+    {
+        $to = $instruction->node('to');
+        $owners = 'owners' === $to?->string('owner') && null === $to->string('order')
+            && [] === array_diff($to->filled(), ['zone', 'owner', 'position', 'source']);
+
+        return match (true) {
+            $owners && 'hand_zone' === $to->string('zone') && null === $to->string('position') => ZoneKind::Hand,
+            $owners && 'deck_zone' === $to->string('zone') && 'bottom' === $to->string('position') => ZoneKind::Deck,
+            default => null,
+        };
+    }
+
+    private static function returned(Node $instruction, Node $target): ?string
+    {
+        $categories = $target->strings('categories');
+        if (null === $target->string('refersTo') && !in_array($categories, [['character'], ['stage']], true)) {
+            return sprintf('cible `%s` de `return`', implode('`, `', $categories));
+        }
+        $to = $instruction->node('to');
+
+        return null !== self::destination($instruction) ? null : sprintf(
+            '`return` vers `%s` `%s` `%s`',
+            $to?->string('zone') ?? '?',
+            $to?->string('position') ?? '-',
+            $to?->string('order') ?? '-',
+        );
     }
 
     private static function modification(Node $instruction, string $verb): ?string

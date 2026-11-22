@@ -23,6 +23,7 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * | `place` | `rest_of_cards` of an earlier `look_at`, `to` the BOTTOM of the player's deck, `any_order` | 3.1.7, 3.1.8 |
  * | `place` | « the rest » or « them » of a `look_at`, TOP OR BOTTOM of the deck, `perCard`, `any_order` | ADR 0277 |
  * | `place` | `exactly_n` cards `from` the hand, TOP OR BOTTOM of the deck, `perCard`, `any_order` | ADR 0308 |
+ * | `return` | « them » of a `look_at`, TOP OR BOTTOM of the deck, `perCard`, `any_order`, as `place` | ADR 0277 |
  * | `trash` | `rest_of_cards` of an earlier `look_at`, no zone: to the player's trash | 3.1.7, 3.5.2 |
  *
  * **A `reveal` by a name alone** — « reveal up to 1 [Monkey.D.Luffy] », no category — designates among the cards
@@ -40,6 +41,8 @@ final class SearchForms
 {
     public const array VERBS = ['look_at', 'reveal', 'place'];
     public const string REST = 'rest_of_cards';
+    /** « … and return them to the top or bottom of the deck in any order »: the `place` card by card. */
+    private const string RETURN = 'return';
 
     private const array INSTRUCTION = ['id', 'resolved', 'source', 'link', 'optional', 'condition', 'verb', 'target'];
     private const array SELECTOR = ['id', 'resolved', 'source', 'quantity', 'categories'];
@@ -50,7 +53,8 @@ final class SearchForms
         $verb = $instruction->string('verb');
 
         return in_array($verb, self::VERBS, true)
-            || (in_array($verb, ['trash', 'add'], true) && null !== $instruction->node('target')?->string('refersTo'));
+            || (in_array($verb, ['trash', 'add'], true) && null !== $instruction->node('target')?->string('refersTo'))
+            || (self::RETURN === $verb && self::topOrBottom($instruction));
     }
 
     /**
@@ -180,7 +184,8 @@ final class SearchForms
     {
         $to = $instruction->node('to');
 
-        return 'place' === $instruction->string('verb') && 'deck_zone' === $to?->string('zone')
+        return in_array($instruction->string('verb'), ['place', self::RETURN], true)
+            && 'deck_zone' === $to?->string('zone')
             && in_array($to->string('owner'), ['your', null], true) && 'top_or_bottom' === $to->string('position')
             && 'any_order' === $to->string('order') && true === ($to->data['perCard'] ?? false);
     }

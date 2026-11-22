@@ -6,6 +6,7 @@ namespace App\Plugin\OnePieceCardGame\Game\Resolve;
 
 use App\Plugin\OnePieceCardGame\Game\Card\Node;
 use App\Plugin\OnePieceCardGame\Game\Draft;
+use App\Plugin\OnePieceCardGame\Game\Move\MoveCard;
 use App\Plugin\OnePieceCardGame\Game\State\ActiveEffect;
 use App\Plugin\OnePieceCardGame\Game\State\CardInstance;
 use App\Plugin\OnePieceCardGame\Game\State\CardZone;
@@ -34,6 +35,12 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * - **`give_modifier`**, predicate **`gains`** (8.1.4.2) — an effect in progress per modification: its power or cost
  *   raised or lowered by the signed amount (2.6.3, 2.7.6), each keyword granted (10.1), on the cards designated —
  *   identities fixed now (8.4.4) —, for its duration, the effect being the seat's; none designated, nothing written.
+ * - <a id="renvoyer"></a>**`return`** — the Character or Stage leaves the field for its OWNER's hand, or the bottom
+ *   of its owner's deck (the last returned the bottom card), by `Move/MoveCard::inGame()`: its DON!! go to the cost
+ *   area rested (6.5.5.4), it is a new card (3.1.6) — its effects in progress end, its `[Une fois par tour]` are
+ *   forgotten (10.2.13.4), what it battled too (ADR 0306). Not a K.O. (10.2.1.2): no window of a K.O. opens. A
+ *   protection of `leave` in play is not applied to it: such an effect is skipped before
+ *   (`KoGuards::mayAlterLeaving()`, `Interference`).
  */
 #[Draft]
 final class FieldVerbs
@@ -55,6 +62,7 @@ final class FieldVerbs
                 static fn (string $id): bool => !Prohibitions::restForbidden($state, $id),
             )), Orientation::Rested),
             'set_active' => self::oriented($state, $ids, Orientation::Active),
+            FieldVerbForms::RETURN => self::returned($state, $ids, FieldVerbForms::destination($instruction)),
             default => self::modified($state, $effect, $instruction, $ids),
         };
     }
@@ -69,6 +77,29 @@ final class FieldVerbs
             foreach ($state->seats as $side) {
                 if (in_array($id, $side->zone(ZoneKind::Character)->ids(), true)) {
                     return $knockOut->of($state, $side->seat, $id, $seat, array_slice($ids, $index + 1));
+                }
+            }
+        }
+
+        return $state;
+    }
+
+    /**
+     * [Renvoyer](#renvoyer) — each card designated, still in the Character or Stage area of its owner, to `$to`.
+     *
+     * @param list<string> $ids
+     */
+    private static function returned(GameState $state, array $ids, ?ZoneKind $to): GameState
+    {
+        if (null === $to) {
+            throw new \LogicException('A `return` is applied once its destination is read (`FieldVerbForms`).');
+        }
+        foreach ($ids as $id) {
+            foreach ($state->seats as $side) {
+                foreach ([ZoneKind::Character, ZoneKind::Stage] as $zone) {
+                    if (in_array($id, $side->zone($zone)->ids(), true)) {
+                        $state = MoveCard::inGame($state, $side->seat, $id, $zone, $to);
+                    }
                 }
             }
         }

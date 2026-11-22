@@ -118,6 +118,12 @@ final readonly class Interference
                 return $protected;
             }
         }
+        if (in_array(EffectCheck::LEAVE, $verbs, true)) { // a card returned leaves the field (`FieldVerbs#renvoyer`)
+            $protected = $this->guards->mayAlterLeaving($state, $seat);
+            if (null !== $protected) {
+                return $protected;
+            }
+        }
         foreach ($state->seats as $side) {
             $concerned = [
                 'your' => $side->seat === $seat,

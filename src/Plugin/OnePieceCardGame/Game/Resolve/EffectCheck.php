@@ -56,6 +56,8 @@ final readonly class EffectCheck
     private const array EFFECT = ['id', 'resolved', 'source', 'category', 'windows', 'restrictions', 'instructions',
         'cost'];
     private const array ACTIVATED = ['activate_main', 'main', 'counter'];
+    /** What a card returned from the field does (`verbs()`). */
+    public const string LEAVE = 'leave';
 
     public function __construct(private Conditions $conditions, private EffectActivation $activation)
     {
@@ -76,7 +78,8 @@ final readonly class EffectCheck
     }
 
     /**
-     * The verbs the effect performs, in order — what another effect in play could prohibit or replace.
+     * The verbs the effect performs, in order — what another effect in play could prohibit or replace; a `return` of
+     * a card of the field is followed by `leave`, what it makes that card do (`FieldVerbs#renvoyer`).
      *
      * @return list<string>
      */
@@ -87,6 +90,9 @@ final readonly class EffectCheck
             $verb = $instruction->string('verb');
             if (null !== $verb) {
                 $verbs[] = $verb;
+            }
+            if (FieldVerbForms::RETURN === $verb && VerbForms::onField($instruction)) {
+                $verbs[] = self::LEAVE;
             }
         }
 

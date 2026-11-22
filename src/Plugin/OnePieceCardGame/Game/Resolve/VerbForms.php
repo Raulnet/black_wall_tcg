@@ -126,10 +126,17 @@ final class VerbForms
             && [] === array_diff($actor->filled(), ['id', 'resolved', 'source', 'categories']);
     }
 
-    /** Whether the instruction acts on a card of the field: `FieldVerbForms`' verbs, or the predicate `gains` alone. */
+    /**
+     * Whether the instruction acts on a card of the field: `FieldVerbForms`' verbs, or the predicate `gains` alone — a
+     * `return` of DON!! (`DonReturns`) or of cards looked at (`SearchForms`) being theirs.
+     */
     public static function onField(Node $instruction): bool
     {
         $verb = $instruction->string('verb');
+        $elsewhere = DonReturns::handles($instruction) || SearchForms::handles($instruction);
+        if (FieldVerbForms::RETURN === $verb && $elsewhere) {
+            return false;
+        }
 
         return in_array($verb, FieldVerbForms::VERBS, true)
             || (null === $verb && in_array($instruction->string('predicate'), FieldVerbForms::PREDICATES, true));

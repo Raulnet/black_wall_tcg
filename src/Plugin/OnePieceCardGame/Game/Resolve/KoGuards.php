@@ -114,6 +114,27 @@ final readonly class KoGuards
         return null;
     }
 
+    /**
+     * For an EFFECT about to resolve that returns a card from the field (`return`, `Interference`): a protection of
+     * `leave` in play — read or not — that may concern a card leaving the field by `$bySeat`'s effect. This class
+     * applies a protection at a K.O. only: the effect is skipped, the protection named, never ignored.
+     */
+    public function mayAlterLeaving(GameState $state, int $bySeat): ?Gap
+    {
+        foreach ($this->protections($state) as [$queued, $effect, $node]) {
+            if ('leave' === $node->string('verb') && self::mayConcern($queued, $node, null, $bySeat)) {
+                $what = sprintf('`%s leave`', $node->string('predicate'));
+
+                return self::unreadable($effect, $node) ?? Gap::engine(
+                    sprintf('protection %s en jeu, et un effet qui renvoie une carte du terrain', $what),
+                    sprintf('%s %s', $effect->number, $effect->id()),
+                );
+            }
+        }
+
+        return null;
+    }
+
     /** Whether `$effect` prints a prohibition or a replacement of `ko` / `leave` (4.11.2). */
     public static function isProtection(CompiledEffect $effect): bool
     {
