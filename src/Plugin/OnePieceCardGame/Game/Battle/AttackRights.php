@@ -39,7 +39,9 @@ use App\Plugin\OnePieceCardGame\Game\Turn\FirstTurn;
  * <a id="qui-est-attaque"></a>
  * **The targets** (7.1.1.2): the opponent's Leader, or one of the opponent's RESTED Characters. An active Character is
  * never a legal target. **They depend on the attacker**: a Character attacking on the turn it was played by
- * [Initiative : Personnage] alone attacks « une carte Personnage adverse » (10.1.6.1), never the Leader.
+ * [Initiative : Personnage] alone attacks « une carte Personnage adverse » (10.1.6.1), never the Leader — and a card
+ * an effect in progress forbids this attacker to attack (« … cannot attack your opponent's Characters with a base cost
+ * of 7 or less », 1.3.3, `AttackBans`) is no target of it; with no target left, it declares no attack (1.3.2).
  *
  * A Leader or a Character whose power the corpus prints « - » attacks and is attacked like any other: its power is 0
  * (`PrintedPower`, ADR 0253).
@@ -49,7 +51,8 @@ use App\Plugin\OnePieceCardGame\Game\Turn\FirstTurn;
 #[Draft]
 final readonly class AttackRights
 {
-    public function __construct(private CurrentKeywords $keywords)
+    /** `$bans`: the prohibitions restricted to a target (`AttackBans`); none read without it, as a test builds it. */
+    public function __construct(private CurrentKeywords $keywords, private ?AttackBans $bans = null)
     {
     }
 
@@ -90,8 +93,12 @@ final readonly class AttackRights
             static fn (CardInstance $card): bool => Orientation::Rested === $card->orientation,
         );
         $leaders = $this->charactersOnly($state, $active, $attacker) ? [] : $opponent->zone(ZoneKind::Leader)->cards;
+        $allowed = array_filter( // 1.3.3: a target an effect in progress forbids this attacker to attack (`AttackBans`)
+            [...$leaders, ...$rested],
+            fn (CardInstance $card): bool => !$this->bans?->forbids($state, $attacker, $card, 1 - $active),
+        );
 
-        return self::ids([...$leaders, ...$rested]);
+        return self::ids($allowed);
     }
 
     /** 10.1.1.1, 10.1.6.1 — a Character with one of the two keywords that lift 3.7.4. */

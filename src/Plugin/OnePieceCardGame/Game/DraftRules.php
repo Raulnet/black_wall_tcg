@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\OnePieceCardGame\Game;
 
+use App\Plugin\OnePieceCardGame\Game\Battle\AttackBans;
 use App\Plugin\OnePieceCardGame\Game\Battle\AttackRights;
 use App\Plugin\OnePieceCardGame\Game\Battle\AttackStep;
 use App\Plugin\OnePieceCardGame\Game\Battle\AttackTargetSource;
@@ -111,11 +112,11 @@ final class DraftRules
 {
     public static function referee(PrintedCards $cards, CompiledTexts $texts = new ArtefactFiles()): Referee
     {
-        $effects = new TurnEffects();
+        $effects = new TurnEffects($texts);
         $readers = Readers::of($cards, $texts);
         $playable = new PlayableCards($cards, $texts);
         $battle = new BattleEffects($texts);
-        $rights = new AttackRights($readers->keywords);
+        $rights = new AttackRights($readers->keywords, new AttackBans($texts, $readers->filters));
         $resolving = new ResolvingEffects($texts);
         $plan = new CostPlan($cards, $readers->filters);
         $costs = new CostApplier($plan);

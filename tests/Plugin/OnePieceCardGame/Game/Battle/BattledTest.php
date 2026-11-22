@@ -31,20 +31,45 @@ final class BattledTest extends TestCase
     private const string ZORO = 'OP12-020';
     private const string ROSINANTE = 'OP05-022'; // Leader, [Blocker]
     private const string YAMATO = 'OP17-074';    // [Blocker], power 1000
+    private const string BIG = 'P-041';          // cost 10, no effect
 
     /**
-     * The condition is read now — its leaf `past`, `this_turn`, `battles` —, and false before any battle. What keeps
-     * the effect from being executed is the next instruction, named: « this Leader cannot attack your opponent's
-     * Characters with a base cost of 7 or less », an attack prohibition restricted to a target.
+     * The condition is read — its leaf `past`, `this_turn`, `battles` —, false before any battle; the effect is
+     * executable in full since fiche 3.6.18, its prohibition restricted to a target included (`Battle/AttackBans`).
      */
-    public function test_the_condition_is_read_and_the_prohibition_after_it_is_the_gap_left(): void
+    public function test_the_condition_is_read_and_the_effect_is_whole(): void
     {
         $remainders = (StaticCoverage::create(new TrackedCorpus(), new ArtefactFiles()))->card(self::ZORO)->remainders;
 
-        self::assertCount(1, $remainders);
-        self::assertSame('champ `target` sur `cannot attack`', $remainders[0]->missing);
+        self::assertSame([], $remainders);
         self::assertNull(FieldGames::readers()->conditions->gap(self::condition()));
         self::assertFalse(self::holds(self::armed(self::board())->state));
+    }
+
+    /**
+     * Fiche 3.6.18 — Zoro battled a Character, its effect activated: set active, then « cannot attack your opponent's
+     * Characters with a base cost of 7 or less during this turn » — a rested cost-3 Character is no target of its next
+     * attack, the Leader and a rested cost-10 Character are (1.3.3, 7.1.1.2).
+     */
+    public function test_the_whole_effect_restricts_the_targets_of_its_next_attack(): void
+    {
+        [$game, $yamato] = FieldGames::place(self::board(), 1, self::YAMATO);
+        [$game, $small] = FieldGames::place($game, 1, self::YAMATO, Orientation::Rested->value);
+        [$game, $big] = FieldGames::place($game, 1, self::BIG, Orientation::Rested->value);
+        $fought = PlayGames::answer(self::aimed(self::armed($game), 's1-c00'), 'block:' . $yamato);
+        self::assertTrue(self::holds($fought->state));
+
+        $active = PlayGames::effectAnswers(PlayGames::answer($fought, 'activate_effect:s0-c00=0'));
+        self::assertSame(Orientation::Active, $active->state->seat(0)->zone(ZoneKind::Leader)->cards[0]->orientation);
+        $declared = PlayGames::answer($active, 'declare_attack:s0-c00');
+
+        $targets = PlayGames::ids($declared);
+        self::assertContains('attack_target:s1-c00', $targets);
+        self::assertContains('attack_target:' . $big, $targets);
+        self::assertNotContains('attack_target:' . $small, $targets);
+        $referee = SetupGames::referee();
+        self::assertFalse($referee->answer($declared, 0, 'attack_target:' . $small)->verdict->isAccepted());
+        self::assertSame(SetupGames::bytes($declared->state), SetupGames::bytes($referee->replay($declared->log)));
     }
 
     /**

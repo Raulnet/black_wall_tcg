@@ -22,11 +22,18 @@ use App\Plugin\OnePieceCardGame\Game\State\StateEffects;
  *
  * <a id="la-forme-lue"></a>
  * **The one form read**: predicate `cannot`, verb `attack`, an `actor` that `FieldTargets` designates on the field,
- * no target (« cannot attack » any card — a target would restrict WHAT it attacks), no `circumstance`, no `unless`,
- * no `also`, a duration the rulebook ends (`EffectDuration`). It is an effect in progress `cannot` on those cards
+ * no `circumstance`, no `unless`, no `also`, a duration the rulebook ends (`EffectDuration`). It is an effect in
+ * progress `cannot` on those cards
  * (`ModifiedValue::Cannot`, the verb as its name): it ends with its duration, or when its card leaves its area (3.1.6).
  * An attack already declared is not stopped: the prohibition is read at the declaration (7.1.1.1), a `[Counter]` played
  * during a battle reaches the attacks still to be declared.
+ *
+ * <a id="une-cible"></a>
+ * **Restricted to a target** — « this Leader cannot attack your opponent's Characters with a base cost of 7 or less »:
+ * the instruction's `target` says WHAT may not be attacked — a side (`opponents`, or none), a category
+ * (`leader`, `character`, both), filters `CardFilters` reads on the field, no quantity. The effect in progress is
+ * then named `attack_target` (`TARGETED`): the attacker may still declare an attack, and the cards its `target`
+ * designates are not targets it may choose (7.1.1.2, `Battle/AttackBans`, read then from the instruction).
  *
  * <a id="ne-peut-pas-etre-epuisee"></a>
  * **« … cannot be rested until … »** (ADR 0261, 1.3.3, 4.4.1) — predicate `cannot`, no verb, `state: rested`, the cards
@@ -45,9 +52,13 @@ final class Prohibitions
     public const string RESTED = 'rested';
     /** The verb such a prohibition forbids, its name in the effect in progress (`verb: rest`). */
     public const string REST = 'rest';
+    /** [Une cible](#une-cible) — the name of a prohibition of attacking restricted to a target. */
+    public const string TARGETED = 'attack_target';
+    private const array TARGET = ['id', 'resolved', 'source', 'owner', 'categories', 'filters'];
+    private const array CATEGORIES = [['leader'], ['character'], ['leader_or_character'], ['leader', 'character']];
 
     private const array READ = ['id', 'resolved', 'source', 'link', 'optional', 'condition', 'actor', 'verb',
-        'predicate', 'duration'];
+        'predicate', 'duration', 'target'];
     private const array READ_STATE = ['id', 'resolved', 'source', 'link', 'optional', 'condition', 'target', 'state',
         'predicate', 'duration'];
 
@@ -76,7 +87,8 @@ final class Prohibitions
         if (null === $designated) {
             return $attack ? '`cannot attack` sans acteur' : '`cannot be rested` sans cible';
         }
-        $form = FieldTargets::gap($designated, $attack ? self::VERB : self::REST);
+        $form = FieldTargets::gap($designated, $attack ? self::VERB : self::REST)
+            ?? ($attack ? self::targetGap($instruction->node('target')) : null);
         if (null !== $form) {
             return $form;
         }
@@ -100,6 +112,7 @@ final class Prohibitions
         }
         $source = (string) $instruction->id();
         $forbidden = self::VERB === $instruction->string('verb') ? self::VERB : self::REST;
+        $forbidden = null === $instruction->node('target') || self::REST === $forbidden ? $forbidden : self::TARGETED;
         $modification = new Modification(ModifiedValue::Cannot, $effect->card, $source, keyword: $forbidden);
         $duration = EffectDuration::from((string) $instruction->string('duration'));
 
@@ -119,6 +132,22 @@ final class Prohibitions
     public static function restForbidden(GameState $state, string $cardId): bool
     {
         return self::forbidden($state, $cardId, self::REST);
+    }
+
+    /** [Une cible](#une-cible) — what keeps the target of a `cannot attack` from being read, or null. */
+    private static function targetGap(?Node $target): ?string
+    {
+        if (null === $target) {
+            return null;
+        }
+        $read = [] === array_diff($target->filled(), self::TARGET)
+            && in_array($target->string('owner'), [null, 'opponents'], true)
+            && in_array($target->strings('categories'), self::CATEGORIES, true);
+        foreach ($read ? $target->nodes('filters') : [] as $filter) {
+            $read = $read && null === CardFilters::gap($filter, null, true);
+        }
+
+        return $read ? null : 'cible d\'une interdiction d\'attaquer dont la forme n\'est pas lue';
     }
 
     private static function forbidden(GameState $state, string $cardId, string $name): bool

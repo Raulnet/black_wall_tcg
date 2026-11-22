@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Plugin\OnePieceCardGame\Game\Battle;
 
 use App\Plugin\OnePieceCardGame\Entity\OnePieceCardCategory;
+use App\Plugin\OnePieceCardGame\Game\Battle\AttackBans;
 use App\Plugin\OnePieceCardGame\Game\Battle\AttackRights;
 use App\Plugin\OnePieceCardGame\Game\Battle\CounterEvents;
 use App\Plugin\OnePieceCardGame\Game\Battle\CounterValues;
@@ -13,6 +14,7 @@ use App\Plugin\OnePieceCardGame\Game\Card\ArtefactFiles;
 use App\Plugin\OnePieceCardGame\Game\Cost\ActivatedEffects;
 use App\Plugin\OnePieceCardGame\Game\Cost\CostPlan;
 use App\Plugin\OnePieceCardGame\Game\Effect\CurrentKeywords;
+use App\Plugin\OnePieceCardGame\Game\Effect\Readers;
 use App\Plugin\OnePieceCardGame\Game\LiveGame;
 use App\Plugin\OnePieceCardGame\Game\Play\CurrentCost;
 use App\Plugin\OnePieceCardGame\Game\Referee;
@@ -44,7 +46,11 @@ final class BattleGames
     /** `AttackRights` on the tracked corpus, as `DraftRules` builds it. */
     public static function rights(): AttackRights
     {
-        return new AttackRights(self::keywords());
+        $texts = new ArtefactFiles();
+
+        $bans = new AttackBans($texts, Readers::of(SetupGames::corpus(), $texts)->filters);
+
+        return new AttackRights(self::keywords(), $bans);
     }
 
     /** `DefenderChoices` on the tracked corpus and the artefacts, as `DraftRules` builds it. */
