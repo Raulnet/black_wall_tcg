@@ -26,8 +26,9 @@ dictionnaire ne change que par version et ADR. Le schéma, le lexique et les aut
 
 ## Conséquences
 
-- 7 artefacts changent, 6 cartes passent traitées et une partielle perd un reste ; aucune ne recule, le corpus reste à
-  zéro reste `unnamed`. Aucune carte d'une liste de deck ne change d'artefact.
+- 6 artefacts changent : 5 cartes passent de `partial` à traitées, et une traitée change de lecture (`ST02-010`,
+  ADR 0279) ; aucune ne recule, le corpus reste à zéro reste `unnamed`. Aucune carte d'une liste de deck ne change
+  d'artefact.
 - Le registre du moteur et les 70 parties ne bougent pas.
 - `assembler.md#combat-declenche`, `assembler.md#anaphore-entre-effets`, `instruction.md#existence-sans-zone`,
   `instruction.md#donnees-a`, `instruction.md#groupe-indefini-apres-un-compte` et `selector.md#seconde-valeur` portent
