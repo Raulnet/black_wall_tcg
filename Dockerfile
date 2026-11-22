@@ -4,6 +4,8 @@
 # À ré-essayer à la 8.4.28.
 FROM php:8.4.26-fpm
 
+# `poppler-utils` porte `pdftotext`, dont `onepiece:faq:fetch` lit les positions des mots (one-piece E4/5.4).
+
 RUN apt-get update && apt-get install -y \
     git \
     unzip \
@@ -14,6 +16,7 @@ RUN apt-get update && apt-get install -y \
     libpng-dev \
     libwebp-dev \
     libzip-dev \
+    poppler-utils \
     && docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp \
     && docker-php-ext-install -j$(nproc) \
         pdo_pgsql \
