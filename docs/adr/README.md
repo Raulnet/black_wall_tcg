@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**312 ADR.**
+**314 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -318,3 +318,5 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0311](0311-les-effets-one-piece-ouverts-ensemble-sont-ceux-d-un-meme-evenement-le-groupe-se-range-a-sa-place-dans-la-file.md) | 2026-11-22 | acceptée | Les effets One Piece ouverts ensemble sont ceux d'un même événement ; leur groupe se range à sa place dans la file |
 | [0313](0313-le-lexique-1-31-et-le-registre-1-27-du-compilateur-one-piece-les-reponses-du-22-novembre.md) | 2026-11-22 | acceptée | Le lexique 1.31 et le registre 1.27 du compilateur One Piece : les réponses du 22 novembre |
 | [0314](0314-le-corpus-one-piece-prend-a-la-liste-asia-en-les-numeros-qu-aucune-autre-ne-sert.md) | 2026-11-22 | acceptée | Le corpus One Piece prend à la liste asia-en les numéros qu'aucune autre ne sert |
+| [0315](0315-une-carte-one-piece-dont-la-seule-impression-francaise-est-illisible-entre-par-sa-base-anglaise.md) | 2026-11-22 | acceptée | Une carte One Piece dont la seule impression française est illisible entre au corpus par sa base anglaise |
+| [0316](0316-les-cartes-one-piece-servies-par-la-liste-asia-en-gardent-leurs-propres-sets.md) | 2026-11-22 | acceptée | Les cartes One Piece servies par la liste asia-en gardent leurs propres Sets |
