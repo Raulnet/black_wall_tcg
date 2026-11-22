@@ -100,7 +100,7 @@
                       "reference": "name",
                       "text": "Portgas.D.Ace",
                       "target": {
-                        "cards": 27,
+                        "cards": 28,
                         "example": "EB02-028"
                       }
                     },
@@ -234,7 +234,7 @@
                         "reference": "name",
                         "text": "Portgas.D.Ace",
                         "target": {
-                          "cards": 27,
+                          "cards": 28,
                           "example": "EB02-028"
                         }
                       },

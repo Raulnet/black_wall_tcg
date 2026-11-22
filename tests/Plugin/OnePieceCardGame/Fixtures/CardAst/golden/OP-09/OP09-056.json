@@ -157,7 +157,7 @@
                         "reference": "type",
                         "text": "Cross Guild",
                         "target": {
-                          "cards": 27,
+                          "cards": 29,
                           "example": "EB03-021"
                         }
                       },
@@ -177,7 +177,7 @@
                         "reference": "type",
                         "text": "Baroque Works",
                         "target": {
-                          "cards": 101,
+                          "cards": 102,
                           "example": "EB01-027"
                         }
                       },

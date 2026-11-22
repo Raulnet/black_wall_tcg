@@ -132693,6 +132693,58 @@
             ]
         },
         {
+            "number": "P-023",
+            "set": "622901",
+            "language": "fr",
+            "name": "Yasopp",
+            "category": "personnage",
+            "colors": [
+                "rouge"
+            ],
+            "types": [
+                "FILM",
+                "Équipage du Roux"
+            ],
+            "attributes": [
+                "distance"
+            ],
+            "power": 8000,
+            "cost": 6,
+            "life": null,
+            "counter": 1000,
+            "text": null,
+            "triggerText": null,
+            "block": "1",
+            "english": {
+                "name": "Yasopp",
+                "types": [
+                    "FILM",
+                    "Red-Haired Pirates"
+                ],
+                "text": null,
+                "triggerText": null
+            },
+            "keywords": [],
+            "printings": [
+                {
+                    "id": "P-023",
+                    "base": true,
+                    "set": "622901",
+                    "extension": "Included in FILM RED Promotion Card Set",
+                    "rarity": "P",
+                    "image": "https://en.onepiece-cardgame.com/images/cardlist/card/P-023.png?261016"
+                },
+                {
+                    "id": "P-023_p1",
+                    "base": false,
+                    "set": "622901",
+                    "extension": "Pack de Bienvenue Vol.1",
+                    "rarity": "P",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/P-023_p1.webp?261016"
+                }
+            ]
+        },
+        {
             "number": "P-024",
             "set": "622901",
             "language": "en",
@@ -132926,6 +132978,146 @@
                     "extension": "Dash Pack Vol.2",
                     "rarity": "P",
                     "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/P-028.webp?261016"
+                }
+            ]
+        },
+        {
+            "number": "P-029",
+            "set": "622901",
+            "language": "fr",
+            "name": "Bartolomeo",
+            "category": "personnage",
+            "colors": [
+                "vert"
+            ],
+            "types": [
+                "FILM",
+                "Supernovae",
+                "Barto Club"
+            ],
+            "attributes": [
+                "special"
+            ],
+            "power": 3000,
+            "cost": 2,
+            "life": null,
+            "counter": 1000,
+            "text": "[Fin de votre tour] Vous pouvez épuiser ce Personnage : Redressez jusqu'à 1 de vos Personnages de type {FILM} autre que [Bartolomeo].",
+            "triggerText": null,
+            "block": "1",
+            "english": {
+                "name": "Bartolomeo",
+                "types": [
+                    "FILM",
+                    "Supernovas",
+                    "Barto Club"
+                ],
+                "text": "[End of Your Turn] You may rest this Character: Set up to 1 of your {FILM} type Characters other than [Bartolomeo] as active.",
+                "triggerText": null
+            },
+            "keywords": [
+                {
+                    "id": "end_of_your_turn"
+                }
+            ],
+            "printings": [
+                {
+                    "id": "P-029",
+                    "base": true,
+                    "set": "622901",
+                    "extension": "Included in Event Pack Vol.1",
+                    "rarity": "P",
+                    "image": "https://en.onepiece-cardgame.com/images/cardlist/card/P-029.png?261016"
+                },
+                {
+                    "id": "P-029_p1",
+                    "base": false,
+                    "set": "622016",
+                    "extension": "-VERT Uta- [ST-16]",
+                    "rarity": "P",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/P-029_p1.webp?261016"
+                },
+                {
+                    "id": "P-029_p2",
+                    "base": false,
+                    "set": "622301",
+                    "extension": "-ONE PIECE CARD THE BEST- [PRB-01]",
+                    "rarity": "P",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/P-029_p2.webp?261016"
+                },
+                {
+                    "id": "P-029_p3",
+                    "base": false,
+                    "set": "622301",
+                    "extension": "-ONE PIECE CARD THE BEST- [PRB-01]",
+                    "rarity": "P",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/P-029_p3.webp?261016"
+                },
+                {
+                    "id": "P-029_p4",
+                    "base": false,
+                    "set": "622301",
+                    "extension": "-ONE PIECE CARD THE BEST- [PRB-01]",
+                    "rarity": "P",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/P-029_p4.webp?261016"
+                }
+            ]
+        },
+        {
+            "number": "P-030",
+            "set": "622901",
+            "language": "fr",
+            "name": "Jinbe",
+            "category": "personnage",
+            "colors": [
+                "bleu"
+            ],
+            "types": [
+                "Hommes-poissons",
+                "Sept grands corsaires",
+                "Équipage des pirates du soleil"
+            ],
+            "attributes": [
+                "frappe"
+            ],
+            "power": 5000,
+            "cost": 4,
+            "life": null,
+            "counter": 1000,
+            "text": "[En cas de KO] Placez au-dessous du deck de son propriétaire jusqu'à 1 Personnage ayant un coût de 3 ou moins.",
+            "triggerText": null,
+            "block": "1",
+            "english": {
+                "name": "Jinbe",
+                "types": [
+                    "Fish-Man",
+                    "The Seven Warlords of the Sea",
+                    "The Sun Pirates"
+                ],
+                "text": "[On K.O.] Place up to 1 Character with a cost of 3 or less at the bottom of the owner's deck.",
+                "triggerText": null
+            },
+            "keywords": [
+                {
+                    "id": "on_ko"
+                }
+            ],
+            "printings": [
+                {
+                    "id": "P-030",
+                    "base": true,
+                    "set": "622901",
+                    "extension": "Included in Event Pack Vol.1",
+                    "rarity": "P",
+                    "image": "https://en.onepiece-cardgame.com/images/cardlist/card/P-030.png?261016"
+                },
+                {
+                    "id": "P-030_p1",
+                    "base": false,
+                    "set": "622017",
+                    "extension": "–BLEU Don Quijote Doflamingo- [ST-17]",
+                    "rarity": "P",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/P-030_p1.webp?261016"
                 }
             ]
         },
@@ -133418,6 +133610,185 @@
                     "extension": "Event Pack Vol.3",
                     "rarity": "P",
                     "image": "https://en.onepiece-cardgame.com/images/cardlist/card/P-042.png?261016"
+                }
+            ]
+        },
+        {
+            "number": "P-043",
+            "set": "622901",
+            "language": "fr",
+            "name": "Monkey D. Luffy",
+            "category": "personnage",
+            "colors": [
+                "bleu"
+            ],
+            "types": [
+                "Équipage de Chapeau de paille"
+            ],
+            "attributes": [
+                "frappe"
+            ],
+            "power": 7000,
+            "cost": 7,
+            "life": null,
+            "counter": 1000,
+            "text": "[Jouée] Renvoyez à la main de son propriétaire jusqu'à 1 Personnage ayant un coût de 3 ou moins.",
+            "triggerText": null,
+            "block": "2",
+            "english": {
+                "name": "Monkey.D.Luffy",
+                "types": [
+                    "Straw Hat Crew"
+                ],
+                "text": "[On Play] Return up to 1 Character with a cost of 3 or less to the owner's hand.",
+                "triggerText": null
+            },
+            "keywords": [
+                {
+                    "id": "on_play"
+                }
+            ],
+            "printings": [
+                {
+                    "id": "P-043",
+                    "base": true,
+                    "set": "622901",
+                    "extension": "Dreamhack Dallas 2024",
+                    "rarity": "P",
+                    "image": "https://en.onepiece-cardgame.com/images/cardlist/card/P-043.png?261016"
+                },
+                {
+                    "id": "P-043_p1",
+                    "base": false,
+                    "set": "622901",
+                    "extension": "Événement de sortie spécial OP-09",
+                    "rarity": "P",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/P-043_p1.webp?261016"
+                }
+            ]
+        },
+        {
+            "number": "P-044",
+            "set": "622302",
+            "language": "fr",
+            "name": "Sabo",
+            "category": "personnage",
+            "colors": [
+                "rouge"
+            ],
+            "types": [
+                "Armée révolutionnaire"
+            ],
+            "attributes": [
+                "special"
+            ],
+            "power": 4000,
+            "cost": 3,
+            "life": null,
+            "counter": 1000,
+            "text": "[DON!! x1] Si vous avez 4 cartes ou moins dans votre main, ce Personnage gagne +2000 de puissance.",
+            "triggerText": null,
+            "block": "2",
+            "english": {
+                "name": "Sabo",
+                "types": [
+                    "Revolutionary Army"
+                ],
+                "text": "[DON!! x1] If you have 4 or less cards in your hand, this Character gains +2000 power.",
+                "triggerText": null
+            },
+            "keywords": [
+                {
+                    "id": "don_x",
+                    "value": 1
+                }
+            ],
+            "printings": [
+                {
+                    "id": "P-044",
+                    "base": true,
+                    "set": "622302",
+                    "extension": "-ONE PIECE CARD THE BEST vol.2- [PRB-02]",
+                    "rarity": "P",
+                    "image": "https://en.onepiece-cardgame.com/images/cardlist/card/P-044.png?261016"
+                },
+                {
+                    "id": "P-044_p1",
+                    "base": false,
+                    "set": "622302",
+                    "extension": "PREMIUM BOOSTER -ONE PIECE CARD THE BEST VOL.2- [PRB-02]",
+                    "rarity": "P",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/P-044_p1.webp?261016"
+                },
+                {
+                    "id": "P-044_r1",
+                    "base": false,
+                    "set": "622302",
+                    "extension": "PREMIUM BOOSTER -ONE PIECE CARD THE BEST VOL.2- [PRB-02]",
+                    "rarity": "P",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/P-044_r1.webp?261016"
+                }
+            ]
+        },
+        {
+            "number": "P-045",
+            "set": "622901",
+            "language": "fr",
+            "name": "Roronoa Zoro",
+            "category": "personnage",
+            "colors": [
+                "violet"
+            ],
+            "types": [
+                "Équipage de Chapeau de paille"
+            ],
+            "attributes": [
+                "tranche"
+            ],
+            "power": 7000,
+            "cost": 6,
+            "life": null,
+            "counter": 1000,
+            "text": "[Exil] (Quand cette carte inflige des dégâts, la carte cible est placée dans la Défausse sans activer Déclenchement.)",
+            "triggerText": null,
+            "block": "2",
+            "english": {
+                "name": "Roronoa Zoro",
+                "types": [
+                    "Straw Hat Crew"
+                ],
+                "text": "[Banish] (When this card deals damage, the target card is trashed without activating its Trigger.)",
+                "triggerText": null
+            },
+            "keywords": [
+                {
+                    "id": "banish"
+                }
+            ],
+            "printings": [
+                {
+                    "id": "P-045",
+                    "base": true,
+                    "set": "622901",
+                    "extension": "Pre-Release OP06",
+                    "rarity": "P",
+                    "image": "https://en.onepiece-cardgame.com/images/cardlist/card/P-045.png?261016"
+                },
+                {
+                    "id": "P-045_p1",
+                    "base": false,
+                    "set": "622901",
+                    "extension": "Pack d’Événement de Sortie ST-15～ST-20",
+                    "rarity": "P",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/P-045_p1.webp?261016"
+                },
+                {
+                    "id": "P-045_p2",
+                    "base": false,
+                    "set": "622901",
+                    "extension": "Pack Winner d’Événement de Sortie ST-15～ST-20",
+                    "rarity": "P",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/P-045_p2.webp?261016"
                 }
             ]
         },
@@ -134041,6 +134412,280 @@
             ]
         },
         {
+            "number": "P-057",
+            "set": "622901",
+            "language": "fr",
+            "name": "Berceuse éphémère",
+            "category": "evenement",
+            "colors": [
+                "vert"
+            ],
+            "types": [
+                "Musique",
+                "FILM"
+            ],
+            "attributes": [],
+            "power": null,
+            "cost": 3,
+            "life": null,
+            "counter": null,
+            "text": "[Principale] Si votre Leader est [Uta], jusqu'à 2 Personnages adverses épuisés ayant un coût de 4 ou moins ne pourront pas être redressés lors de la prochaine phase de Recharge de votre adversaire.",
+            "triggerText": "[Déclenchement] Activez l'effet [Principale] de cette carte.",
+            "block": "2",
+            "english": {
+                "name": "Fleeting Lullaby",
+                "types": [
+                    "Music",
+                    "FILM"
+                ],
+                "text": "[Main] If your Leader is [Uta], up to 2 of your opponent's rested Characters with a cost of 4 or less will not become active in your opponent's next Refresh Phase.",
+                "triggerText": "[Trigger] Activate this card's [Main] effect."
+            },
+            "keywords": [
+                {
+                    "id": "main"
+                },
+                {
+                    "id": "trigger"
+                }
+            ],
+            "printings": [
+                {
+                    "id": "P-057",
+                    "base": true,
+                    "set": "622901",
+                    "extension": "ST-11 Uta Deck Battle Participation Pack",
+                    "rarity": "P",
+                    "image": "https://en.onepiece-cardgame.com/images/cardlist/card/P-057.png?261016"
+                },
+                {
+                    "id": "P-057_p1",
+                    "base": false,
+                    "set": "622016",
+                    "extension": "-VERT Uta- [ST-16]",
+                    "rarity": "P",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/P-057_p1.webp?261016"
+                }
+            ]
+        },
+        {
+            "number": "P-058",
+            "set": "622901",
+            "language": "fr",
+            "name": "Où souffle le vent",
+            "category": "evenement",
+            "colors": [
+                "vert"
+            ],
+            "types": [
+                "Musique",
+                "FILM"
+            ],
+            "attributes": [],
+            "power": null,
+            "cost": 2,
+            "life": null,
+            "counter": null,
+            "text": "[Principale] Si votre Leader est [Uta], redressez tous vos Personnages de type {FILM} à la fin de ce tour.",
+            "triggerText": "[Déclenchement] Redressez tous vos Personnages de type {FILM}.",
+            "block": "2",
+            "english": {
+                "name": "Where the Wind Blows",
+                "types": [
+                    "Music",
+                    "FILM"
+                ],
+                "text": "[Main] If your Leader is [Uta], set all of your {FILM} type Characters as active at the end of this turn.",
+                "triggerText": "[Trigger] Set all of your {FILM} type Characters as active."
+            },
+            "keywords": [
+                {
+                    "id": "main"
+                },
+                {
+                    "id": "trigger"
+                }
+            ],
+            "printings": [
+                {
+                    "id": "P-058",
+                    "base": true,
+                    "set": "622901",
+                    "extension": "ST-11 Uta Deck Battle Participation Pack",
+                    "rarity": "P",
+                    "image": "https://en.onepiece-cardgame.com/images/cardlist/card/P-058.png?261016"
+                },
+                {
+                    "id": "P-058_p1",
+                    "base": false,
+                    "set": "622016",
+                    "extension": "-VERT Uta- [ST-16]",
+                    "rarity": "P",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/P-058_p1.webp?261016"
+                }
+            ]
+        },
+        {
+            "number": "P-059",
+            "set": "622901",
+            "language": "fr",
+            "name": "Le monde continue",
+            "category": "evenement",
+            "colors": [
+                "vert"
+            ],
+            "types": [
+                "Musique",
+                "FILM"
+            ],
+            "attributes": [],
+            "power": null,
+            "cost": 2,
+            "life": null,
+            "counter": null,
+            "text": "[Contre] Si votre Leader est [Uta], vous pouvez renvoyer à votre main autant de Personnages de votre terrain que vous le voulez. Pour chaque Personnage renvoyé, jusqu'à 1 de vos Leaders ou Personnages gagne +2000 de puissance pour tout le combat.",
+            "triggerText": null,
+            "block": "2",
+            "english": {
+                "name": "The World's Continuation",
+                "types": [
+                    "Music",
+                    "FILM"
+                ],
+                "text": "[Counter] If your Leader is [Uta], you may return any number of Characters on your field to the owner's hand. Up to 1 of your Leader or Character cards gains +2000 power during this battle for every returned Character.",
+                "triggerText": null
+            },
+            "keywords": [
+                {
+                    "id": "counter"
+                }
+            ],
+            "printings": [
+                {
+                    "id": "P-059",
+                    "base": true,
+                    "set": "622901",
+                    "extension": "ST-11 Uta Deck Battle Participation Pack",
+                    "rarity": "P",
+                    "image": "https://en.onepiece-cardgame.com/images/cardlist/card/P-059.png?261016"
+                },
+                {
+                    "id": "P-059_p1",
+                    "base": false,
+                    "set": "622016",
+                    "extension": "-VERT Uta- [ST-16]",
+                    "rarity": "P",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/P-059_p1.webp?261016"
+                }
+            ]
+        },
+        {
+            "number": "P-060",
+            "set": "622901",
+            "language": "fr",
+            "name": "Tot Musica",
+            "category": "evenement",
+            "colors": [
+                "vert"
+            ],
+            "types": [
+                "Musique",
+                "FILM"
+            ],
+            "attributes": [],
+            "power": null,
+            "cost": 2,
+            "life": null,
+            "counter": null,
+            "text": "[Principale] Vous pouvez épuiser 1 de vos [Uta] : Épuisez jusqu'à 2 cartes DON!! adverses.",
+            "triggerText": null,
+            "block": "2",
+            "english": {
+                "name": "Tot Musica",
+                "types": [
+                    "Music",
+                    "FILM"
+                ],
+                "text": "[Main] You may rest 1 of your [Uta] cards: Rest up to 2 of your opponent's DON!! cards.",
+                "triggerText": null
+            },
+            "keywords": [
+                {
+                    "id": "main"
+                }
+            ],
+            "printings": [
+                {
+                    "id": "P-060",
+                    "base": true,
+                    "set": "622901",
+                    "extension": "ST-11 Uta Deck Battle Participation Pack",
+                    "rarity": "P",
+                    "image": "https://en.onepiece-cardgame.com/images/cardlist/card/P-060.png?261016"
+                },
+                {
+                    "id": "P-060_p1",
+                    "base": false,
+                    "set": "622016",
+                    "extension": "-VERT Uta- [ST-16]",
+                    "rarity": "P",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/P-060_p1.webp?261016"
+                }
+            ]
+        },
+        {
+            "number": "P-061",
+            "set": "622901",
+            "language": "fr",
+            "name": "Monkey D. Luffy",
+            "category": "personnage",
+            "colors": [
+                "vert"
+            ],
+            "types": [
+                "FILM",
+                "Équipage de Chapeau de paille"
+            ],
+            "attributes": [
+                "frappe"
+            ],
+            "power": 10000,
+            "cost": 8,
+            "life": null,
+            "counter": 1000,
+            "text": null,
+            "triggerText": null,
+            "block": "2",
+            "english": {
+                "name": "Monkey.D.Luffy",
+                "types": [
+                    "FILM",
+                    "Straw Hat Crew"
+                ],
+                "text": null,
+                "triggerText": null
+            },
+            "keywords": [],
+            "printings": [
+                {
+                    "id": "P-061",
+                    "base": true,
+                    "set": "622901",
+                    "extension": "ST-11 Uta Deck Battle Participation Pack",
+                    "rarity": "P",
+                    "image": "https://en.onepiece-cardgame.com/images/cardlist/card/P-061.png?261016"
+                },
+                {
+                    "id": "P-061_p1",
+                    "base": false,
+                    "set": "622016",
+                    "extension": "-VERT Uta- [ST-16]",
+                    "rarity": "P",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/P-061_p1.webp?261016"
+                }
+            ]
+        },
+        {
             "number": "P-062",
             "set": "622901",
             "language": "en",
@@ -134091,6 +134736,76 @@
                     "extension": "Pirates Party Vol.6",
                     "rarity": "P",
                     "image": "https://en.onepiece-cardgame.com/images/cardlist/card/P-062.png?261016"
+                }
+            ]
+        },
+        {
+            "number": "P-063",
+            "set": "622302",
+            "language": "fr",
+            "name": "Jinbe",
+            "category": "personnage",
+            "colors": [
+                "vert"
+            ],
+            "types": [
+                "Hommes-poissons"
+            ],
+            "attributes": [
+                "frappe"
+            ],
+            "power": 5000,
+            "cost": 4,
+            "life": null,
+            "counter": 2000,
+            "text": "[Jouée] Épuisez jusqu'à 1 Personnage adverse ayant un coût de 1 ou moins.",
+            "triggerText": null,
+            "block": "2",
+            "english": {
+                "name": "Jinbe",
+                "types": [
+                    "Fish-Man"
+                ],
+                "text": "[On Play] Rest up to 1 of your opponent's Characters with a cost of 1 or less.",
+                "triggerText": null
+            },
+            "keywords": [
+                {
+                    "id": "on_play"
+                }
+            ],
+            "printings": [
+                {
+                    "id": "P-063",
+                    "base": true,
+                    "set": "622302",
+                    "extension": "-ONE PIECE CARD THE BEST vol.2- [PRB-02]",
+                    "rarity": "P",
+                    "image": "https://en.onepiece-cardgame.com/images/cardlist/card/P-063.png?261016"
+                },
+                {
+                    "id": "P-063_p1",
+                    "base": false,
+                    "set": "622302",
+                    "extension": "PREMIUM BOOSTER -ONE PIECE CARD THE BEST VOL.2- [PRB-02]",
+                    "rarity": "P",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/P-063_p1.webp?261016"
+                },
+                {
+                    "id": "P-063_p2",
+                    "base": false,
+                    "set": "622302",
+                    "extension": "PREMIUM BOOSTER -ONE PIECE CARD THE BEST VOL.2- [PRB-02]",
+                    "rarity": "P",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/P-063_p2.webp?261016"
+                },
+                {
+                    "id": "P-063_r1",
+                    "base": false,
+                    "set": "622302",
+                    "extension": "PREMIUM BOOSTER -ONE PIECE CARD THE BEST VOL.2- [PRB-02]",
+                    "rarity": "P",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/P-063_r1.webp?261016"
                 }
             ]
         },
@@ -134155,6 +134870,197 @@
                     "extension": "CS 25-26 Event Pack Finalist Ver.",
                     "rarity": "P",
                     "image": "https://en.onepiece-cardgame.com/images/cardlist/card/P-065_p2.png?261016"
+                }
+            ]
+        },
+        {
+            "number": "P-068",
+            "set": "622901",
+            "language": "fr",
+            "name": "Sanji",
+            "category": "personnage",
+            "colors": [
+                "bleu"
+            ],
+            "types": [
+                "Royaume de Germa",
+                "Famille Vinsmoke"
+            ],
+            "attributes": [
+                "frappe"
+            ],
+            "power": 4000,
+            "cost": 3,
+            "life": null,
+            "counter": 2000,
+            "text": "[Activation : Principale] Vous pouvez placer ce Personnage dans votre Défausse : Regardez 5 cartes du dessus de votre deck, réorganisez-les dans l'ordre de votre choix et placez-les au-dessus ou au-dessous de votre deck.",
+            "triggerText": null,
+            "block": "2",
+            "english": {
+                "name": "Sanji",
+                "types": [
+                    "Kingdom of GERMA",
+                    "The Vinsmoke Family"
+                ],
+                "text": "[Activate: Main] You may trash this Character: Look at 5 cards from the top of your deck and place them at the top or bottom of the deck in any order.",
+                "triggerText": null
+            },
+            "keywords": [
+                {
+                    "id": "activate_main"
+                }
+            ],
+            "printings": [
+                {
+                    "id": "P-068",
+                    "base": true,
+                    "set": "622901",
+                    "extension": "Pirates Party Vol.7",
+                    "rarity": "P",
+                    "image": "https://en.onepiece-cardgame.com/images/cardlist/card/P-068.png?261016"
+                },
+                {
+                    "id": "P-068_p1",
+                    "base": false,
+                    "set": "622302",
+                    "extension": "PREMIUM BOOSTER -ONE PIECE CARD THE BEST VOL.2- [PRB-02]",
+                    "rarity": "P",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/P-068_p1.webp?261016"
+                },
+                {
+                    "id": "P-068_r1",
+                    "base": false,
+                    "set": "622302",
+                    "extension": "PREMIUM BOOSTER -ONE PIECE CARD THE BEST VOL.2- [PRB-02]",
+                    "rarity": "P",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/P-068_r1.webp?261016"
+                }
+            ]
+        },
+        {
+            "number": "P-069",
+            "set": "622901",
+            "language": "fr",
+            "name": "Koala",
+            "category": "personnage",
+            "colors": [
+                "rouge"
+            ],
+            "types": [
+                "Armée révolutionnaire"
+            ],
+            "attributes": [
+                "frappe"
+            ],
+            "power": 1000,
+            "cost": 1,
+            "life": null,
+            "counter": 1000,
+            "text": "[Activation : Principale] [Une fois par tour] Donnez jusqu'à 1 carte DON!! épuisée à votre Leader ou à 1 de vos Personnages.",
+            "triggerText": null,
+            "block": "2",
+            "english": {
+                "name": "Koala",
+                "types": [
+                    "Revolutionary Army"
+                ],
+                "text": "[Activate: Main] [Once Per Turn] Give up to 1 rested DON!! card to your Leader or 1 of your Characters.",
+                "triggerText": null
+            },
+            "keywords": [
+                {
+                    "id": "activate_main"
+                },
+                {
+                    "id": "once_per_turn"
+                }
+            ],
+            "printings": [
+                {
+                    "id": "P-069",
+                    "base": true,
+                    "set": "622901",
+                    "extension": "Event Pack Vol.5",
+                    "rarity": "P",
+                    "image": "https://en.onepiece-cardgame.com/images/cardlist/card/P-069.png?261016"
+                },
+                {
+                    "id": "P-069_p1",
+                    "base": false,
+                    "set": "622302",
+                    "extension": "PREMIUM BOOSTER -ONE PIECE CARD THE BEST VOL.2- [PRB-02]",
+                    "rarity": "P",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/P-069_p1.webp?261016"
+                },
+                {
+                    "id": "P-069_r1",
+                    "base": false,
+                    "set": "622302",
+                    "extension": "PREMIUM BOOSTER -ONE PIECE CARD THE BEST VOL.2- [PRB-02]",
+                    "rarity": "P",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/P-069_r1.webp?261016"
+                }
+            ]
+        },
+        {
+            "number": "P-070",
+            "set": "622901",
+            "language": "fr",
+            "name": "Carrot",
+            "category": "personnage",
+            "colors": [
+                "vert"
+            ],
+            "types": [
+                "Minks"
+            ],
+            "attributes": [
+                "special"
+            ],
+            "power": 2000,
+            "cost": 2,
+            "life": null,
+            "counter": 1000,
+            "text": "[Bloqueur] (Après que votre adversaire a déclaré une attaque, vous pouvez épuiser cette carte pour qu'elle devienne la cible de l'attaque.)",
+            "triggerText": null,
+            "block": "2",
+            "english": {
+                "name": "Carrot",
+                "types": [
+                    "Minks"
+                ],
+                "text": "[Blocker] (After your opponent declares an attack, you may rest this card to make it the new target of the attack.)",
+                "triggerText": null
+            },
+            "keywords": [
+                {
+                    "id": "blocker"
+                }
+            ],
+            "printings": [
+                {
+                    "id": "P-070",
+                    "base": true,
+                    "set": "622901",
+                    "extension": "Event Pack Vol.6",
+                    "rarity": "P",
+                    "image": "https://en.onepiece-cardgame.com/images/cardlist/card/P-070.png?261016"
+                },
+                {
+                    "id": "P-070_p1",
+                    "base": false,
+                    "set": "622302",
+                    "extension": "PREMIUM BOOSTER -ONE PIECE CARD THE BEST VOL.2- [PRB-02]",
+                    "rarity": "P",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/P-070_p1.webp?261016"
+                },
+                {
+                    "id": "P-070_r1",
+                    "base": false,
+                    "set": "622302",
+                    "extension": "PREMIUM BOOSTER -ONE PIECE CARD THE BEST VOL.2- [PRB-02]",
+                    "rarity": "P",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/P-070_r1.webp?261016"
                 }
             ]
         },
@@ -134250,6 +135156,202 @@
                     "extension": "Premium Card Collection -Best Selection Vol.3-",
                     "rarity": "P",
                     "image": "https://en.onepiece-cardgame.com/images/cardlist/card/P-072.png?261016"
+                }
+            ]
+        },
+        {
+            "number": "P-073",
+            "set": "622302",
+            "language": "fr",
+            "name": "Sabo",
+            "category": "personnage",
+            "colors": [
+                "jaune"
+            ],
+            "types": [
+                "Dressrosa",
+                "Armée révolutionnaire"
+            ],
+            "attributes": [
+                "special"
+            ],
+            "power": 5000,
+            "cost": 5,
+            "life": null,
+            "counter": 2000,
+            "text": "[Activation : Principale] [Une fois par tour] Vous pouvez ajouter à votre main 1 carte du dessus ou du dessous de votre Vie : Ce Personnage gagne +1000 de puissance pour tout le tour.",
+            "triggerText": null,
+            "block": "2",
+            "english": {
+                "name": "Sabo",
+                "types": [
+                    "Dressrosa",
+                    "Revolutionary Army"
+                ],
+                "text": "[Activate: Main] [Once Per Turn] You may add 1 card from the top or bottom of your Life cards to your hand: This Character gains +1000 power during this turn.",
+                "triggerText": null
+            },
+            "keywords": [
+                {
+                    "id": "activate_main"
+                },
+                {
+                    "id": "once_per_turn"
+                }
+            ],
+            "printings": [
+                {
+                    "id": "P-073",
+                    "base": true,
+                    "set": "622302",
+                    "extension": "-ONE PIECE CARD THE BEST vol.2- [PRB-02]",
+                    "rarity": "P",
+                    "image": "https://en.onepiece-cardgame.com/images/cardlist/card/P-073.png?261016"
+                },
+                {
+                    "id": "P-073_p1",
+                    "base": false,
+                    "set": "622302",
+                    "extension": "PREMIUM BOOSTER -ONE PIECE CARD THE BEST VOL.2- [PRB-02]",
+                    "rarity": "P",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/P-073_p1.webp?261016"
+                },
+                {
+                    "id": "P-073_r1",
+                    "base": false,
+                    "set": "622302",
+                    "extension": "PREMIUM BOOSTER -ONE PIECE CARD THE BEST VOL.2- [PRB-02]",
+                    "rarity": "P",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/P-073_r1.webp?261016"
+                }
+            ]
+        },
+        {
+            "number": "P-074",
+            "set": "622302",
+            "language": "fr",
+            "name": "Portgas D. Ace",
+            "category": "personnage",
+            "colors": [
+                "bleu"
+            ],
+            "types": [
+                "Équipage de Barbe Blanche"
+            ],
+            "attributes": [
+                "special"
+            ],
+            "power": 4000,
+            "cost": 3,
+            "life": null,
+            "counter": 1000,
+            "text": "[Activation : Principale] Vous pouvez renvoyer ce Personnage à la main de son propriétaire : Regardez 5 cartes du dessus de votre deck, réorganisez-les dans l'ordre de votre choix et placez-les au-dessus ou au-dessous de votre deck.",
+            "triggerText": null,
+            "block": "2",
+            "english": {
+                "name": "Portgas.D.Ace",
+                "types": [
+                    "Whitebeard Pirates"
+                ],
+                "text": "[Activate: Main] You may return this Character to the owner's hand: Look at 5 cards from the top of your deck and place them at the top or bottom of the deck in any order.",
+                "triggerText": null
+            },
+            "keywords": [
+                {
+                    "id": "activate_main"
+                }
+            ],
+            "printings": [
+                {
+                    "id": "P-074",
+                    "base": true,
+                    "set": "622302",
+                    "extension": "-ONE PIECE CARD THE BEST vol.2- [PRB-02]",
+                    "rarity": "P",
+                    "image": "https://en.onepiece-cardgame.com/images/cardlist/card/P-074.png?261016"
+                },
+                {
+                    "id": "P-074_p1",
+                    "base": false,
+                    "set": "622302",
+                    "extension": "PREMIUM BOOSTER -ONE PIECE CARD THE BEST VOL.2- [PRB-02]",
+                    "rarity": "P",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/P-074_p1.webp?261016"
+                },
+                {
+                    "id": "P-074_r1",
+                    "base": false,
+                    "set": "622302",
+                    "extension": "PREMIUM BOOSTER -ONE PIECE CARD THE BEST VOL.2- [PRB-02]",
+                    "rarity": "P",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/P-074_r1.webp?261016"
+                }
+            ]
+        },
+        {
+            "number": "P-075",
+            "set": "622302",
+            "language": "fr",
+            "name": "Monkey D. Luffy",
+            "category": "personnage",
+            "colors": [
+                "noir"
+            ],
+            "types": [
+                "Supernovae",
+                "Équipage de Chapeau de paille"
+            ],
+            "attributes": [
+                "frappe"
+            ],
+            "power": 7000,
+            "cost": 7,
+            "life": null,
+            "counter": null,
+            "text": "[Jouée] Donnez jusqu'à 1 carte DON!! épuisée à votre Leader ou à 1 de vos Personnages.\n[En attaquant] Si vous avez un Personnage ayant un coût de 8 ou plus sur votre terrain, piochez 1 carte et défaussez 1 carte de votre main.",
+            "triggerText": null,
+            "block": "2",
+            "english": {
+                "name": "Monkey.D.Luffy",
+                "types": [
+                    "Supernovas",
+                    "Straw Hat Crew"
+                ],
+                "text": "[On Play] Give up to 1 rested DON!! card to your Leader or 1 of your Characters.\n[When Attacking] If you have a Character with a cost of 8 or more on your field, draw 1 card and trash 1 card from your hand.",
+                "triggerText": null
+            },
+            "keywords": [
+                {
+                    "id": "on_play"
+                },
+                {
+                    "id": "when_attacking"
+                }
+            ],
+            "printings": [
+                {
+                    "id": "P-075",
+                    "base": true,
+                    "set": "622302",
+                    "extension": "-ONE PIECE CARD THE BEST vol.2- [PRB-02]",
+                    "rarity": "P",
+                    "image": "https://en.onepiece-cardgame.com/images/cardlist/card/P-075.png?261016"
+                },
+                {
+                    "id": "P-075_p1",
+                    "base": false,
+                    "set": "622302",
+                    "extension": "PREMIUM BOOSTER -ONE PIECE CARD THE BEST VOL.2- [PRB-02]",
+                    "rarity": "P",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/P-075_p1.webp?261016"
+                },
+                {
+                    "id": "P-075_r1",
+                    "base": false,
+                    "set": "622302",
+                    "extension": "PREMIUM BOOSTER -ONE PIECE CARD THE BEST VOL.2- [PRB-02]",
+                    "rarity": "P",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/P-075_r1.webp?261016"
                 }
             ]
         },
@@ -134366,6 +135468,326 @@
             ]
         },
         {
+            "number": "P-078",
+            "set": "622901",
+            "language": "fr",
+            "name": "Adio",
+            "category": "personnage",
+            "colors": [
+                "vert"
+            ],
+            "types": [
+                "ODYSSEY"
+            ],
+            "attributes": [
+                "distance"
+            ],
+            "power": 5000,
+            "cost": 4,
+            "life": null,
+            "counter": 2000,
+            "text": "Si vous avez 2 Personnages ou plus épuisés de type {ODYSSEY}, ce Personnage gagne +1000 de puissance.",
+            "triggerText": null,
+            "block": "3",
+            "english": {
+                "name": "Adio",
+                "types": [
+                    "ODYSSEY"
+                ],
+                "text": "If you have 2 or more rested {ODYSSEY} type Characters, this Character gains +1000 power.",
+                "triggerText": null
+            },
+            "keywords": [],
+            "printings": [
+                {
+                    "id": "P-078",
+                    "base": true,
+                    "set": "622901",
+                    "extension": "Offline Regional Participation Pack 2025 Vol.1",
+                    "rarity": "P",
+                    "image": "https://en.onepiece-cardgame.com/images/cardlist/card/P-078.png?261016"
+                },
+                {
+                    "id": "P-078_p1",
+                    "base": false,
+                    "set": "622302",
+                    "extension": "PREMIUM BOOSTER -ONE PIECE CARD THE BEST VOL.2- [PRB-02]",
+                    "rarity": "P",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/P-078_p1.webp?261016"
+                },
+                {
+                    "id": "P-078_r1",
+                    "base": false,
+                    "set": "622302",
+                    "extension": "PREMIUM BOOSTER -ONE PIECE CARD THE BEST VOL.2- [PRB-02]",
+                    "rarity": "P",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/P-078_r1.webp?261016"
+                }
+            ]
+        },
+        {
+            "number": "P-079",
+            "set": "622901",
+            "language": "fr",
+            "name": "Lim",
+            "category": "personnage",
+            "colors": [
+                "vert"
+            ],
+            "types": [
+                "ODYSSEY"
+            ],
+            "attributes": [
+                "sagesse"
+            ],
+            "power": null,
+            "cost": 2,
+            "life": null,
+            "counter": 1000,
+            "text": "[Bloqueur] (Après que votre adversaire a déclaré une attaque, vous pouvez épuiser cette carte pour qu'elle devienne la cible de l'attaque.)\n[Fin de votre tour] Si vous avez 2 Personnages ou plus épuisés de type {ODYSSEY}, redressez ce Personnage.",
+            "triggerText": null,
+            "block": "3",
+            "english": {
+                "name": "Lim",
+                "types": [
+                    "ODYSSEY"
+                ],
+                "text": "[Blocker] (After your opponent declares an attack, you may rest this card to make it the new target of the attack.)\n[End of Your Turn] If you have 2 or more rested {ODYSSEY} type Characters, set this Character as active.",
+                "triggerText": null
+            },
+            "keywords": [
+                {
+                    "id": "blocker"
+                },
+                {
+                    "id": "end_of_your_turn"
+                }
+            ],
+            "printings": [
+                {
+                    "id": "P-079",
+                    "base": true,
+                    "set": "622901",
+                    "extension": "Event Pack Vol.6",
+                    "rarity": "P",
+                    "image": "https://en.onepiece-cardgame.com/images/cardlist/card/P-079.png?261016"
+                },
+                {
+                    "id": "P-079_p1",
+                    "base": false,
+                    "set": "622302",
+                    "extension": "PREMIUM BOOSTER -ONE PIECE CARD THE BEST VOL.2- [PRB-02]",
+                    "rarity": "P",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/P-079_p1.webp?261016"
+                },
+                {
+                    "id": "P-079_r1",
+                    "base": false,
+                    "set": "622302",
+                    "extension": "PREMIUM BOOSTER -ONE PIECE CARD THE BEST VOL.2- [PRB-02]",
+                    "rarity": "P",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/P-079_r1.webp?261016"
+                }
+            ]
+        },
+        {
+            "number": "P-081",
+            "set": "622901",
+            "language": "fr",
+            "name": "Dracule Mihawk",
+            "category": "personnage",
+            "colors": [
+                "bleu"
+            ],
+            "types": [
+                "Cross Guild"
+            ],
+            "attributes": [
+                "tranche"
+            ],
+            "power": 5000,
+            "cost": 4,
+            "life": null,
+            "counter": 1000,
+            "text": "[Activation : Principale] Vous pouvez renvoyer ce Personnage à la main de son propriétaire : Si vous avez 3 Personnages bleus ou plus de type {Cross Guild}, jouez jusqu'à 1 carte Personnage de type {Cross Guild} de votre main ayant un coût de 5.",
+            "triggerText": null,
+            "block": "3",
+            "english": {
+                "name": "Dracule Mihawk",
+                "types": [
+                    "Cross Guild"
+                ],
+                "text": "[Activate: Main] You may return this Character to the owner's hand: If you have 3 or more blue {Cross Guild} type Characters, play up to 1 {Cross Guild} type Character card with a cost of 5 from your hand.",
+                "triggerText": null
+            },
+            "keywords": [
+                {
+                    "id": "activate_main"
+                }
+            ],
+            "printings": [
+                {
+                    "id": "P-081",
+                    "base": true,
+                    "set": "622901",
+                    "extension": "OP-11 Release Event",
+                    "rarity": "P",
+                    "image": "https://en.onepiece-cardgame.com/images/cardlist/card/P-081.png?261016"
+                },
+                {
+                    "id": "P-081_p1",
+                    "base": false,
+                    "set": "622302",
+                    "extension": "PREMIUM BOOSTER -ONE PIECE CARD THE BEST VOL.2- [PRB-02]",
+                    "rarity": "P",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/P-081_p1.webp?261016"
+                },
+                {
+                    "id": "P-081_r1",
+                    "base": false,
+                    "set": "622302",
+                    "extension": "PREMIUM BOOSTER -ONE PIECE CARD THE BEST VOL.2- [PRB-02]",
+                    "rarity": "P",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/P-081_r1.webp?261016"
+                }
+            ]
+        },
+        {
+            "number": "P-082",
+            "set": "622901",
+            "language": "fr",
+            "name": "Crocodile",
+            "category": "personnage",
+            "colors": [
+                "bleu"
+            ],
+            "types": [
+                "Cross Guild",
+                "Ex-Baroque Works"
+            ],
+            "attributes": [
+                "special"
+            ],
+            "power": 7000,
+            "cost": 5,
+            "life": null,
+            "counter": null,
+            "text": "[Votre tour] [Jouée] Si votre Leader est de type {Cross Guild} ou qu'il inclut «Baroque Works» dans son type, placez au-dessous du deck de son propriétaire jusqu'à 1 Personnage adverse ayant 2000 de puissance ou moins.",
+            "triggerText": null,
+            "block": "3",
+            "english": {
+                "name": "Crocodile",
+                "types": [
+                    "Cross Guild",
+                    "Former Baroque Works"
+                ],
+                "text": "[Your Turn] [On Play] If your Leader has the {Cross Guild} type or a type including \"Baroque Works\", place up to 1 of your opponent's Characters with 2000 power or less at the bottom of the owner's deck.",
+                "triggerText": null
+            },
+            "keywords": [
+                {
+                    "id": "your_turn"
+                },
+                {
+                    "id": "on_play"
+                }
+            ],
+            "printings": [
+                {
+                    "id": "P-082",
+                    "base": true,
+                    "set": "622901",
+                    "extension": "Store 2-on-2 Battle",
+                    "rarity": "P",
+                    "image": "https://en.onepiece-cardgame.com/images/cardlist/card/P-082.png?261016"
+                },
+                {
+                    "id": "P-082_p1",
+                    "base": false,
+                    "set": "622302",
+                    "extension": "PREMIUM BOOSTER -ONE PIECE CARD THE BEST VOL.2- [PRB-02]",
+                    "rarity": "P",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/P-082_p1.webp?261016"
+                },
+                {
+                    "id": "P-082_r1",
+                    "base": false,
+                    "set": "622302",
+                    "extension": "PREMIUM BOOSTER -ONE PIECE CARD THE BEST VOL.2- [PRB-02]",
+                    "rarity": "P",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/P-082_r1.webp?261016"
+                }
+            ]
+        },
+        {
+            "number": "P-083",
+            "set": "622901",
+            "language": "fr",
+            "name": "Shanks",
+            "category": "personnage",
+            "colors": [
+                "rouge"
+            ],
+            "types": [
+                "Quatre Empereurs",
+                "Équipage du Roux"
+            ],
+            "attributes": [
+                "tranche"
+            ],
+            "power": 7000,
+            "cost": 6,
+            "life": null,
+            "counter": 1000,
+            "text": "[DON!!x1] [En attaquant] Vous pouvez défausser 1 carte Personnage de votre main : Jusqu'à 1 Personnage adverse perd −1000 de puissance pour tout le tour. Puis, piochez 1 carte.",
+            "triggerText": null,
+            "block": "3",
+            "english": {
+                "name": "Shanks",
+                "types": [
+                    "The Four Emperors",
+                    "Red-Haired Pirates"
+                ],
+                "text": "[DON!! x1] [When Attacking] You may trash 1 Character card from your hand: Give up to 1 of your opponent's Characters −1000 power during this turn. Then, draw 1 card.",
+                "triggerText": null
+            },
+            "keywords": [
+                {
+                    "id": "don_x",
+                    "value": 1
+                },
+                {
+                    "id": "when_attacking"
+                }
+            ],
+            "printings": [
+                {
+                    "id": "P-083",
+                    "base": true,
+                    "set": "622901",
+                    "extension": "Event Pack Vol.6",
+                    "rarity": "P",
+                    "image": "https://en.onepiece-cardgame.com/images/cardlist/card/P-083.png?261016"
+                },
+                {
+                    "id": "P-083_p1",
+                    "base": false,
+                    "set": "622302",
+                    "extension": "PREMIUM BOOSTER -ONE PIECE CARD THE BEST VOL.2- [PRB-02]",
+                    "rarity": "P",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/P-083_p1.webp?261016"
+                },
+                {
+                    "id": "P-083_p2",
+                    "base": false,
+                    "set": "622302",
+                    "extension": "PREMIUM BOOSTER -ONE PIECE CARD THE BEST VOL.2- [PRB-02]",
+                    "rarity": "P",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/P-083_p2.webp?261016"
+                }
+            ]
+        },
+        {
             "number": "P-084",
             "set": "622025",
             "language": "fr",
@@ -134418,6 +135840,150 @@
                     "extension": "BOOSTER -LES GUERRIERS LES PLUS PUISSANTS AU MONDE- [OP-17]",
                     "rarity": "SP CARD",
                     "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/P-084_p1.webp?261016"
+                }
+            ]
+        },
+        {
+            "number": "P-085",
+            "set": "622901",
+            "language": "fr",
+            "name": "Jewelry Bonney",
+            "category": "personnage",
+            "colors": [
+                "jaune"
+            ],
+            "types": [
+                "Supernovae",
+                "Équipage de Bonney"
+            ],
+            "attributes": [
+                "special"
+            ],
+            "power": 6000,
+            "cost": 5,
+            "life": null,
+            "counter": 1000,
+            "text": "[Jouée] Si votre Leader est de type {Supernovae} et que le nombre de cartes de votre Vie est inférieur ou égal à celui de la Vie adverse, ajoutez face visible au-dessus ou au-dessous de la Vie de son propriétaire jusqu'à 1 Personnage adverse ayant un coût de 4 ou moins.",
+            "triggerText": null,
+            "block": "3",
+            "english": {
+                "name": "Jewelry Bonney",
+                "types": [
+                    "Supernovas",
+                    "Bonney Pirates"
+                ],
+                "text": "[On Play] If your Leader has the {Supernovas} type and the number of your Life cards is equal to or less than the number of your opponent's Life cards, add up to 1 of your opponent's Characters with a cost of 4 or less to the top or bottom of the owner's Life cards face-up.",
+                "triggerText": null
+            },
+            "keywords": [
+                {
+                    "id": "on_play"
+                }
+            ],
+            "printings": [
+                {
+                    "id": "P-085",
+                    "base": true,
+                    "set": "622901",
+                    "extension": "Offline Regional Participation Pack 2025 Vol.2",
+                    "rarity": "P",
+                    "image": "https://en.onepiece-cardgame.com/images/cardlist/card/P-085.png?261016"
+                },
+                {
+                    "id": "P-085_p1",
+                    "base": false,
+                    "set": "622302",
+                    "extension": "PREMIUM BOOSTER -ONE PIECE CARD THE BEST VOL.2- [PRB-02]",
+                    "rarity": "P",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/P-085_p1.webp?261016"
+                },
+                {
+                    "id": "P-085_r1",
+                    "base": false,
+                    "set": "622302",
+                    "extension": "PREMIUM BOOSTER -ONE PIECE CARD THE BEST VOL.2- [PRB-02]",
+                    "rarity": "P",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/P-085_r1.webp?261016"
+                },
+                {
+                    "id": "P-085_r2",
+                    "base": false,
+                    "set": "622036",
+                    "extension": "DECK POUR DÉBUTANT -JAUNE Eustass \"Captain\" Kidd- [ST-36]",
+                    "rarity": "P",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/P-085_r2.webp?261016"
+                }
+            ]
+        },
+        {
+            "number": "P-088",
+            "set": "622901",
+            "language": "fr",
+            "name": "Trafalgar Law",
+            "category": "personnage",
+            "colors": [
+                "jaune"
+            ],
+            "types": [
+                "Supernovae",
+                "Équipage du Heart"
+            ],
+            "attributes": [
+                "tranche"
+            ],
+            "power": 5000,
+            "cost": 4,
+            "life": null,
+            "counter": 2000,
+            "text": null,
+            "triggerText": "[Déclenchement] Si votre Leader est de type {Supernovae} et que vous et votre adversaire avez un total de 5 cartes ou moins dans vos Vies, jouez cette carte.",
+            "block": "3",
+            "english": {
+                "name": "Trafalgar Law",
+                "types": [
+                    "Supernovas",
+                    "Heart Pirates"
+                ],
+                "text": null,
+                "triggerText": "[Trigger] If your Leader has the {Supernovas} type and you and your opponent have a total of 5 or less Life cards, play this card."
+            },
+            "keywords": [
+                {
+                    "id": "trigger"
+                }
+            ],
+            "printings": [
+                {
+                    "id": "P-088",
+                    "base": true,
+                    "set": "622901",
+                    "extension": "Event Pack vol.7",
+                    "rarity": "P",
+                    "image": "https://en.onepiece-cardgame.com/images/cardlist/card/P-088.png?261016"
+                },
+                {
+                    "id": "P-088_p1",
+                    "base": false,
+                    "set": "622302",
+                    "extension": "PREMIUM BOOSTER -ONE PIECE CARD THE BEST VOL.2- [PRB-02]",
+                    "rarity": "P",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/P-088_p1.webp?261016"
+                },
+                {
+                    "id": "P-088_p2",
+                    "base": false,
+                    "set": "622302",
+                    "extension": "PREMIUM BOOSTER -ONE PIECE CARD THE BEST VOL.2- [PRB-02]",
+                    "rarity": "P",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/P-088_p2.webp?261016"
+                },
+                {
+                    "id": "P-088_r1",
+                    "base": false,
+                    "set": "622036",
+                    "extension": "DECK POUR DÉBUTANT -JAUNE Eustass \"Captain\" Kidd- [ST-36]",
+                    "rarity": "P",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/P-088_r1.webp?261016"
                 }
             ]
         },
@@ -134478,6 +136044,63 @@
                     "extension": "Offline Regional Champion Card Set 2025 Vol.2",
                     "rarity": "P",
                     "image": "https://en.onepiece-cardgame.com/images/cardlist/card/P-089_p2.png?261016"
+                }
+            ]
+        },
+        {
+            "number": "P-090",
+            "set": "622901",
+            "language": "fr",
+            "name": "Charlotte Smoothie",
+            "category": "personnage",
+            "colors": [
+                "violet"
+            ],
+            "types": [
+                "Équipage de Big Mom"
+            ],
+            "attributes": [
+                "special"
+            ],
+            "power": 7000,
+            "cost": 7,
+            "life": null,
+            "counter": 1000,
+            "text": "[Tour adverse] [En cas de KO] DON!! −1 : Jouez jusqu'à 1 carte Personnage de type {Équipage de Big Mom} de votre main autre que [Charlotte Smoothie] ayant un coût inférieur ou égal au nombre de cartes DON!! sur le terrain de votre adversaire.",
+            "triggerText": null,
+            "block": "3",
+            "english": {
+                "name": "Charlotte Smoothie",
+                "types": [
+                    "Big Mom Pirates"
+                ],
+                "text": "[Opponent's Turn] [On K.O.] DON!! −1: Play up to 1 {Big Mom Pirates} type Character card with a cost equal to or less than the number of DON!! cards on your opponent's field other than [Charlotte Smoothie] from your hand.",
+                "triggerText": null
+            },
+            "keywords": [
+                {
+                    "id": "opponents_turn"
+                },
+                {
+                    "id": "on_ko"
+                }
+            ],
+            "printings": [
+                {
+                    "id": "P-090",
+                    "base": true,
+                    "set": "622901",
+                    "extension": "Event Pack vol.7",
+                    "rarity": "P",
+                    "image": "https://en.onepiece-cardgame.com/images/cardlist/card/P-090.png?261016"
+                },
+                {
+                    "id": "P-090_r1",
+                    "base": false,
+                    "set": "622034",
+                    "extension": "DECK POUR DÉBUTANT -VIOLET Charlotte Katakuri- [ST-34]",
+                    "rarity": "P",
+                    "image": "https://fr.onepiece-cardgame.com/images/cardlist/card/P-090_r1.webp?261016"
                 }
             ]
         },

@@ -98,7 +98,7 @@
                             "reference": "type",
                             "text": "Music",
                             "target": {
-                              "cards": 9,
+                              "cards": 13,
                               "example": "EB02-008"
                             }
                           },
@@ -106,7 +106,7 @@
                             "reference": "type",
                             "text": "FILM",
                             "target": {
-                              "cards": 126,
+                              "cards": 133,
                               "example": "EB01-014"
                             }
                           }

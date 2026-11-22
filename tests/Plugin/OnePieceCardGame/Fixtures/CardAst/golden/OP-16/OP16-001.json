@@ -98,7 +98,7 @@
                         "reference": "name",
                         "text": "Monkey.D.Luffy",
                         "target": {
-                          "cards": 85,
+                          "cards": 88,
                           "example": "EB02-010"
                         }
                       },
@@ -118,7 +118,7 @@
                         "reference": "type",
                         "text": "Whitebeard Pirates",
                         "target": {
-                          "cards": 166,
+                          "cards": 167,
                           "example": "EB01-002"
                         }
                       },

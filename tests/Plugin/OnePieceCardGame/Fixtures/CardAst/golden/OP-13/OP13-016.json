@@ -102,7 +102,7 @@
                           "reference": "name",
                           "text": "Sabo",
                           "target": {
-                            "cards": 16,
+                            "cards": 18,
                             "example": "EB02-002"
                           }
                         },
@@ -110,7 +110,7 @@
                           "reference": "name",
                           "text": "Portgas.D.Ace",
                           "target": {
-                            "cards": 27,
+                            "cards": 28,
                             "example": "EB02-028"
                           }
                         },
@@ -118,7 +118,7 @@
                           "reference": "name",
                           "text": "Monkey.D.Luffy",
                           "target": {
-                            "cards": 85,
+                            "cards": 88,
                             "example": "EB02-010"
                           }
                         }

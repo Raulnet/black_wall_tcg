@@ -73,6 +73,44 @@ final class OnePieceEnglishSupplementTest extends TestCase
         );
     }
 
+    /**
+     * E1/4.1.2: a number the French list prints only as a parallel takes the English BASE the French rule would leave
+     * out — in the French Set of its code, or in the French Set its codeless page answers to —; a reprint never enters.
+     */
+    public function test_an_english_base_the_french_does_not_print_enters_in_the_french_set_it_stands_for(): void
+    {
+        $raw = self::raw();
+        $french = $raw['printings'][0];
+        $english = $raw['printings'][3];
+        array_push(
+            $raw['printings'],
+            self::moved($french, 'OP16-030_p1', '622116'),
+            self::moved($english, 'OP16-030', '569116'),
+            self::moved($french, 'P-002_p1', '622901'),
+            self::moved($english, 'P-002', '569901'),
+            self::moved($english, 'P-003_r1', '569901'),
+            self::moved($french, 'P-003_p1', '622901'),
+        );
+
+        $folded = OnePieceEnglishSupplement::fold($raw);
+        $entered = array_map(
+            static fn (array $p): string => "{$p['id']}|{$p['seriesId']}",
+            array_values(array_filter($folded['printings'], static fn (array $p): bool => $p['language'] === 'en')),
+        );
+
+        self::assertContains('OP16-030|622116', $entered, 'a coded English Set the French serves: its French Set');
+        self::assertContains('P-002|622901', $entered, 'a codeless English page: its French counterpart');
+        self::assertNotContains('P-003_r1|622901', $entered, 'a reprint is never promoted (E1-10)');
+        self::assertSame(['frenchSet' => 1, 'frenchPrinting' => 1, 'frenchNumber' => 2], $folded['left']);
+        $cards = array_column(self::normalize($raw)->document['cards'], null, 'number');
+        self::assertSame(['fr', '622901', 'P-002'], [
+            $cards['P-002']['language'],
+            $cards['P-002']['set'],
+            $cards['P-002']['printings'][0]['id'],
+        ]);
+        self::assertArrayNotHasKey('P-003', $cards);
+    }
+
     public function test_a_document_of_one_list_is_given_back_as_it_is(): void
     {
         $french = self::raw();

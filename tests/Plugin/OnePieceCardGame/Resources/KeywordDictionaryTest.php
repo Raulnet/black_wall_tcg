@@ -118,8 +118,9 @@ final class KeywordDictionaryTest extends TestCase
             }
         }
 
-        // Measured: one variant in the whole rulebook, `[DON!! xX]` without the space of 10.2.9.
-        self::assertSame(1, $variants);
+        // Measured: one variant in the whole rulebook, `[DON!! xX]` without the space of 10.2.9, and one on the cards,
+        // `[DON!!xX]` without either space (`P-083`, PRB-02 — the card enters the corpus with E1/4.1.2).
+        self::assertSame(2, $variants);
     }
 
     public function test_every_level_three_entry_of_ten_one_and_ten_two_has_exactly_one_entry(): void

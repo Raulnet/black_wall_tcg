@@ -136,9 +136,9 @@ final class OnePieceKeywordDiscoveryTest extends TestCase
     {
         $report = $this->discovery()->discover();
 
-        self::assertSame([2941, self::RETRIEVED_ON], [$report->cards, $report->retrievedOn]);
-        self::assertSame(['card_name' => 218, 'excluded' => 2, 'unknown' => 0], $report->countsByClass());
-        self::assertCount(220, $report->brackets);
+        self::assertSame([2967, self::RETRIEVED_ON], [$report->cards, $report->retrievedOn]);
+        self::assertSame(['card_name' => 220, 'excluded' => 2, 'unknown' => 0], $report->countsByClass());
+        self::assertCount(222, $report->brackets);
         self::assertSame(
             ['[Onigashima]', '[Zo]'],
             self::sortedForms($report->of(BracketClass::Excluded)),
@@ -147,14 +147,14 @@ final class OnePieceKeywordDiscoveryTest extends TestCase
             $report->keywords,
             static fn (int $n): bool => $n === 0,
         )));
-        self::assertSame([1005, 551, 390, 427], [
+        self::assertSame([1010, 554, 392, 427], [
             $report->keywords['on_play'],
             $report->keywords['trigger'],
             $report->keywords['blocker'],
             $report->keywords['ko'],
         ]);
         self::assertCount(62, $report->sets);
-        self::assertSame(2941, array_sum(array_column($report->sets, 'cards')));
+        self::assertSame(2967, array_sum(array_column($report->sets, 'cards')));
     }
 
     public function test_the_verb_census_reads_case_and_position_by_its_rule(): void
@@ -189,7 +189,7 @@ final class OnePieceKeywordDiscoveryTest extends TestCase
         self::assertSame([
             'ko|Mettez KO|printed' => 112, 'ko|mettez KO|printed' => 72, 'ko|mis KO|printed' => 67,
             'ko|mettre KO|printed' => 9, 'ko|mettez-le KO|printed' => 3,
-            'trash|Défausse|noun' => 297, 'trash|défausser|verb' => 210, 'trash|défaussez|verb' => 103,
+            'trash|Défausse|noun' => 299, 'trash|défausser|verb' => 211, 'trash|défaussez|verb' => 104,
             'trash|défausse|verb' => 17, 'trash|Défaussez|verb' => 8, 'trash|défaussées|verb' => 7,
             'trash|défaussée|verb' => 3,
         ], array_combine(

@@ -17,6 +17,11 @@ namespace App\Plugin\OnePieceCardGame\Service\CardImport;
  *   enter only when the French list does not know their NUMBER, and they are attached to the French Set it stands for
  *   ({@see self::COUNTERPARTS}, by label). A codeless English label with no counterpart is refused, never guessed.
  * - **A coded English Set the French selector also serves** contributes nothing: what the French serves stays French.
+ * - **Save the BASE the French list does not print** (4.1.2): an English base printing (its id is its number) that one
+ *   of the two rules above leaves out enters all the same when the French list prints no base of that number — only
+ *   parallels or reprints —, attached to the French Set of its code, or to the French Set its codeless label answers
+ *   to: the card then has its base, and keeps its French text ({@see PrintingLanguages}). A reprint is never promoted
+ *   (⚖️ E1-10): only a printing without suffix enters this way.
  *
  * {@see self::selection()} gives the English Sets worth reading (the fetch reads no other page, the site being slow);
  * {@see self::fold()} applies the rule to a raw document, and says what it left out — a document of ONE list (the
@@ -84,31 +89,51 @@ final class OnePieceEnglishSupplement
         $printings = [];
         foreach ($raw['printings'] as $printing) {
             $series = (string) $printing['seriesId'];
+            $why = null;
             if (($printing['language'] ?? self::FRENCH) === self::FRENCH) {
                 $printings[] = $printing;
             } elseif (isset($dropped[$series])) {
-                ++$left['frenchSet'];
+                $why = 'frenchSet';
+            } elseif (isset($moved[$series]) && isset($numbers[(string) $printing['number']])) {
+                $why = 'frenchNumber';
             } elseif (isset($moved[$series])) {
-                if (isset($numbers[(string) $printing['number']])) {
-                    ++$left['frenchNumber'];
-                    continue;
-                }
                 $printings[] = ['seriesId' => $moved[$series]] + $printing;
             } elseif (isset($ids[(string) $printing['id']])) {
                 ++$left['frenchPrinting'];
             } else {
                 $printings[] = $printing;
             }
+            if ($why === null) {
+                continue;
+            }
+            if (self::savedBase($printing, $ids)) {
+                $printings[] = ['seriesId' => $dropped[$series] ?? $moved[$series]] + $printing;
+                continue;
+            }
+            ++$left[$why];
         }
 
         return ['sets' => $sets, 'printings' => $printings, 'left' => $left];
     }
 
     /**
+     * An English printing left out by the French rule enters all the same when it is the BASE of its number and the
+     * French list prints no base of that number (4.1.2) — never a parallel nor a reprint (⚖️ E1-10).
+     *
+     * @param array<string, mixed> $printing
+     * @param array<string, true>  $frenchIds
+     */
+    private static function savedBase(array $printing, array $frenchIds): bool
+    {
+        return $printing['id'] === $printing['number'] && !isset($frenchIds[(string) $printing['number']]);
+    }
+
+    /**
      * @param list<array<string, string>> $raw
      *
-     * @return array{0: list<array<string, string>>, 1: array<string, string>, 2: array<string, true>} the Sets that
-     *         enter; codeless English series => French series; coded English series the French serves
+     * @return array{0: list<array<string, string>>, 1: array<string, string>, 2: array<string, string>} the Sets that
+     *         enter; codeless English series => French series; coded English series the French serves => the French
+     *         series of that code
      */
     private static function sets(array $raw): array
     {
@@ -121,7 +146,7 @@ final class OnePieceEnglishSupplement
             if ($code === null) {
                 $codeless[$set['label']] = $set['seriesId'];
             } else {
-                $codes[$code] = true;
+                $codes[$code] ??= $set['seriesId'];
             }
         }
         $sets = $french;
@@ -135,7 +160,7 @@ final class OnePieceEnglishSupplement
             if ($code === null) {
                 $moved[$set['seriesId']] = self::counterpart($set, $codeless);
             } elseif (isset($codes[$code])) {
-                $dropped[$set['seriesId']] = true;
+                $dropped[$set['seriesId']] = $codes[$code];
             } else {
                 $sets[] = $set;
             }

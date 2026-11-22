@@ -162,7 +162,7 @@
                         "reference": "type",
                         "text": "ODYSSEY",
                         "target": {
-                          "cards": 32,
+                          "cards": 34,
                           "example": "EB03-037"
                         }
                       },
@@ -170,7 +170,7 @@
                         "reference": "type",
                         "text": "Straw Hat Crew",
                         "target": {
-                          "cards": 452,
+                          "cards": 456,
                           "example": "EB01-006"
                         }
                       }
