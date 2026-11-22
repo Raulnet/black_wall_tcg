@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**316 ADR.**
+**317 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -322,3 +322,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0316](0316-les-cartes-one-piece-servies-par-la-liste-asia-en-gardent-leurs-propres-sets.md) | 2026-11-22 | acceptée | Les cartes One Piece servies par la liste asia-en gardent leurs propres Sets |
 | [0317](0317-le-registre-1-28-du-compilateur-one-piece-les-cartes-entrees-le-22-novembre.md) | 2026-11-22 | acceptée | Le registre 1.28 du compilateur One Piece : les cartes entrées le 22 novembre |
 | [0318](0318-lilith-p-118-one-piece-le-cout-apres-la-virgule-borne-les-deux-descriptions.md) | 2026-11-22 | acceptée | Lilith `P-118` : le coût imprimé après la virgule borne les deux descriptions jointes par « or » |
+| [0322](0322-l-analyse-de-deck-one-piece-ouvre-les-kpi-qui-lisent-l-effet-compile.md) | 2026-11-22 | acceptée | L'analyse de deck One Piece ouvre les KPI qui lisent l'effet compilé |
