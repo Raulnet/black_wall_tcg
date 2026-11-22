@@ -55,6 +55,7 @@ final class LegalActionSourcesTest extends TestCase
                 ['id' => 'no_block', 'kind' => 'no_block', 'label' => 'Ne pas bloquer', 'designates' => [],
                     'value' => null],
             ],
+            'arrangements' => [],
         ], $offer->toArray());
     }
 

@@ -15,6 +15,7 @@ use App\Plugin\OnePieceCardGame\Game\Draft;
 use App\Plugin\OnePieceCardGame\Game\Fact\Fact;
 use App\Plugin\OnePieceCardGame\Game\Fact\FactApplier;
 use App\Plugin\OnePieceCardGame\Game\Fact\FactKind;
+use App\Plugin\OnePieceCardGame\Game\Request\Arrangement;
 use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
 use App\Plugin\OnePieceCardGame\Game\State\Battle;
 use App\Plugin\OnePieceCardGame\Game\State\EffectOutcome;
@@ -90,17 +91,38 @@ final readonly class EffectAnswerApplier implements FactApplier
             }
             $current = $current->deciding((string) $instruction->id(), self::APPLY === $fact->option);
         } else {
-            if (null !== $fact->option || !$this->verbs->pick($state, $current, $instruction)->allows($fact->cards)) {
-                throw new \DomainException(sprintf(
-                    'The effect cannot designate [%s] (8.4.4.1, 4.8.1).',
-                    implode(', ', $fact->cards),
-                ));
-            }
-            $asked = (string) Verbs::asked($current, $instruction);
-            $current = Verbs::designating($current, $instruction, $asked, $fact->cards);
+            $current = $this->designated($state, $current, $instruction, $fact);
         }
 
         return StateResolution::replaced($state->withPending(null), $state->resolution->resolving($current));
+    }
+
+    /**
+     * 8.4.4, 4.8.1 — what the effect designates, checked by the selector's own reading (`Pick::allows()`); a choice
+     * where each card goes to the top or the bottom of a deck also carries how many go to the top (`top{k}`, ADR 0277),
+     * kept beside the designation (`Search::TOP`).
+     */
+    private function designated(
+        GameState $state,
+        ResolvingEffect $current,
+        Node $instruction,
+        Fact $fact,
+    ): ResolvingEffect {
+        $pick = $this->verbs->pick($state, $current, $instruction);
+        $top = Arrangement::top($fact->option);
+        $placed = $pick->sides ? null !== $top && $top <= count($fact->cards) : null === $fact->option;
+        if (!$placed || !$pick->allows($fact->cards)) {
+            throw new \DomainException(sprintf(
+                'The effect cannot designate [%s] (8.4.4.1, 4.8.1).',
+                implode(', ', $fact->cards),
+            ));
+        }
+        $asked = (string) Verbs::asked($current, $instruction);
+        $current = Verbs::designating($current, $instruction, $asked, $fact->cards);
+
+        return null === $top
+            ? $current
+            : $current->designating($asked . Search::TOP, array_slice($fact->cards, 0, $top));
     }
 
     /** 8.4.4 — the branch `o{n}` of the alternative the resolution stands at, chosen: its first instruction decided. */

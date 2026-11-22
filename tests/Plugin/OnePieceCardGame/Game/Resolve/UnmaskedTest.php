@@ -130,7 +130,7 @@ final class UnmaskedTest extends TestCase
 
         self::assertContains($looked[$position], $ordering->state->seat(0)->zone(ZoneKind::Hand)->ids());
         $rest = array_values(array_diff($looked, [$looked[$position]]));
-        self::assertCount(24, ResolveGames::ids($ordering, $referee), 'four left to order');
+        self::assertSame($rest, ResolveGames::arrangements($ordering, $referee)[0]->candidates, 'four left to order');
         $done = ResolveGames::answer($ordering, 'place_in_order:' . implode(',', $rest), $referee);
         self::assertSame($rest, array_slice($done->state->seat(0)->zone(ZoneKind::Deck)->ids(), -4));
         $fact = $done->log->facts[$done->log->count() - 3]->toArray();

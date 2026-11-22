@@ -15,7 +15,8 @@ use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
  * 8.4.4, 10.2.14.1 — the `target` request of a COST while the buffer has cards due (`PaymentBuffer::request()`): the
  * cards the cost's choosing action takes — to trash or to reveal from the hand, to return from the field —, one
  * « Choisir cette cible » per choice of N cards
- * (`CostPlan::choices()`), and « Ne rien choisir » — choosing none is not paying (8.3.1.3): the buffer empties.
+ * (`CostPlan::pick()`) — one verified answer when the order of the selection is part of it (ADR 0302, ADR 0310) —,
+ * and « Ne rien choisir » — choosing none is not paying (8.3.1.3): the buffer empties.
  * It reads the buffer; the `target` of an effect resolving is `Resolve/TargetSource`'s, and neither offers while the
  * other's request is served.
  */
@@ -41,11 +42,8 @@ final readonly class CostTargetSource implements LegalActionSource
         }
         $subject = $this->stage->subject($game->state, $for);
         $parts = $subject['parts'];
-        $actions = [new LegalAction(ActionKind::ChooseNothing)];
-        foreach ($this->plan->choices($subject['state'], $for->seat, $parts) ?? [] as $ids) {
-            $actions[] = new LegalAction(ActionKind::ChooseTarget, $ids);
-        }
+        $pick = $this->plan->pick($subject['state'], $for->seat, $parts);
 
-        return $actions;
+        return [new LegalAction(ActionKind::ChooseNothing), ...(null === $pick ? [] : $pick->legal())];
     }
 }

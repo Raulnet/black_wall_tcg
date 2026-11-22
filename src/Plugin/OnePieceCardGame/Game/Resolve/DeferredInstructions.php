@@ -7,18 +7,15 @@ namespace App\Plugin\OnePieceCardGame\Game\Resolve;
 use App\Plugin\OnePieceCardGame\Game\Card\CompiledEffect;
 use App\Plugin\OnePieceCardGame\Game\Card\Node;
 use App\Plugin\OnePieceCardGame\Game\Draft;
-use App\Plugin\OnePieceCardGame\Game\Play\PlayEffects;
 use App\Plugin\OnePieceCardGame\Game\State\ActiveEffect;
 use App\Plugin\OnePieceCardGame\Game\State\ActiveEffects;
 use App\Plugin\OnePieceCardGame\Game\State\EffectDuration;
-use App\Plugin\OnePieceCardGame\Game\State\EffectOutcome;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\Modification;
 use App\Plugin\OnePieceCardGame\Game\State\ModifiedValue;
 use App\Plugin\OnePieceCardGame\Game\State\QueuedEffect;
 use App\Plugin\OnePieceCardGame\Game\State\ResolvingEffect;
 use App\Plugin\OnePieceCardGame\Game\State\StateEffects;
-use App\Plugin\OnePieceCardGame\Game\State\StateResolution;
 
 /**
  * 6.6.1.1, 10.2.7.1 — an instruction DEFERRED to the end of this turn (`Instruction.window`, schema 1.8: « Then, at
@@ -143,21 +140,9 @@ final class DeferredInstructions
         return explode('.', $instruction)[0];
     }
 
-    /** @param list<QueuedEffect> $opened one seat's, together: one joins the queue, several are skipped (8.6.1.1) */
+    /** @param list<QueuedEffect> $opened one seat's, together: a group when several (8.6.1.1, `EffectOrder`) */
     private static function opening(GameState $state, array $opened): GameState
     {
-        $resolution = $state->resolution;
-        if (1 === count($opened)) {
-            return StateResolution::replaced($state, $resolution->queued($opened[0]));
-        }
-        foreach ($opened as $queued) {
-            $resolution = $resolution->noting(EffectOutcome::skipped(
-                $queued,
-                EffectOutcome::CAUSE_ENGINE,
-                PlayEffects::ORDER,
-            ));
-        }
-
-        return [] === $opened ? $state : StateResolution::replaced($state, $resolution);
+        return EffectOrder::opening($state, $opened);
     }
 }

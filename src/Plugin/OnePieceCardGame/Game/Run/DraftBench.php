@@ -64,7 +64,8 @@ final readonly class DraftBench
             'bytes' => self::bytes($rows),
             'buffer' => self::summed($rows, ['facts', 'bufferAnswers', 'paidFacts', 'paidRested', 'paidReturned',
                 'giveDonFacts', 'donsGiven']),
-            'offers' => ['requests' => $offers->requests, 'actions' => $offers->actions, 'idle' => $offers->idle],
+            'offers' => ['requests' => $offers->requests, 'actions' => $offers->actions, 'idle' => $offers->idle,
+                'verified' => $offers->verified],
             'windows' => self::windows(array_column($rows, 'windows')),
             'events' => self::summedEvents(array_column($rows, 'events')),
         ];

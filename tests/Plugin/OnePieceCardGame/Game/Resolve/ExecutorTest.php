@@ -6,6 +6,7 @@ namespace App\Tests\Plugin\OnePieceCardGame\Game\Resolve;
 
 use App\Plugin\OnePieceCardGame\Game\DraftRules;
 use App\Plugin\OnePieceCardGame\Game\LiveGame;
+use App\Plugin\OnePieceCardGame\Game\Request\ActionKind;
 use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
 use App\Plugin\OnePieceCardGame\Game\State\DonState;
 use App\Plugin\OnePieceCardGame\Game\State\EffectOutcome;
@@ -39,9 +40,17 @@ final class ExecutorTest extends TestCase
         self::assertCount($hand - 1 + 2, $inHand);
         self::assertSame(array_slice($deck, 0, 2), array_slice($inHand, -2), 'the two top cards, drawn');
         self::assertSame($this->outcome($sanji, 'OP17-082', 't1'), $this->outcomes($asked));
-        $offered = ResolveGames::ids($asked);
-        self::assertCount(count($inHand) * (count($inHand) - 1), $offered, 'every pair of the hand, in both orders');
-        self::assertNotContains('choose_nothing', $offered, 'an exact number: nothing is not an answer');
+        $offer = SetupGames::referee()->offer($asked);
+        self::assertSame([], $offer?->actions, 'an exact number: nothing is not an answer');
+        self::assertCount(1, $offer->arrangements, 'ADR 0310: one verified answer, not every pair in both orders');
+        $arrangement = $offer->arrangements[0];
+        self::assertSame([ActionKind::ChooseTarget, $inHand, [2], false], [$arrangement->kind, $arrangement->candidates,
+            $arrangement->sizes, $arrangement->sides]);
+        self::assertFalse(
+            SetupGames::referee()->answer($asked, 0, 'choose_target:' . $inHand[0] . ',' . $inHand[0])
+                ->verdict->isAccepted(),
+            'a card selected twice is refused',
+        );
 
         $chosen = [$inHand[3], $inHand[0]]; // ADR 0302: selected out of the hand's order, they stack as selected
         $done = ResolveGames::answer($asked, 'choose_target:' . implode(',', $chosen));
@@ -72,7 +81,7 @@ final class ExecutorTest extends TestCase
 
     /**
      * OP11-083 « [On Play] Trash 2 cards from your hand. » — with two cards left, which cards is no choice, their order
-     * is (3.1.7, ADR 0302): the two orders are offered, and the cards stack in the order of their selection.
+     * is (3.1.7, ADR 0302): one verified answer asks it (ADR 0310), and the cards stack in the order of selection.
      */
     public function test_trash_from_a_hand_of_two_asks_only_the_order(): void
     {
@@ -82,8 +91,9 @@ final class ExecutorTest extends TestCase
 
         $asked = ResolveGames::play($game, $caribou);
         $selected = [$left[1], $left[0]];
-        self::assertEqualsCanonicalizing(['choose_target:' . implode(',', $left),
-            'choose_target:' . implode(',', $selected)], ResolveGames::ids($asked));
+        self::assertSame(['choose_target:' . implode(',', $left)], ResolveGames::ids($asked));
+        self::assertSame([[2], $left], [ResolveGames::arrangements($asked)[0]->sizes,
+            ResolveGames::arrangements($asked)[0]->candidates]);
         $done = ResolveGames::answer($asked, 'choose_target:' . implode(',', $selected));
 
         self::assertSame(RequestKind::Main, $done->state->pending?->kind);

@@ -6,6 +6,7 @@ namespace App\Tests\Plugin\OnePieceCardGame\Game\Resolve;
 
 use App\Plugin\OnePieceCardGame\Game\LiveGame;
 use App\Plugin\OnePieceCardGame\Game\Referee;
+use App\Plugin\OnePieceCardGame\Game\Request\Arrangement;
 use App\Plugin\OnePieceCardGame\Game\Request\LegalAction;
 use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
@@ -97,13 +98,39 @@ final class ResolveGames
         return $ruling->game;
     }
 
-    /** @return list<string> */
+    /**
+     * The identifiers of the offer's actions, then, for each verified answer (`Arrangement`, ADR 0310), the first one
+     * it allows: its smallest size, the candidates in the state's order, all to the bottom when each card goes to the
+     * top or the bottom — the answer a test that takes the first action meant.
+     *
+     * @return list<string>
+     */
     public static function ids(LiveGame $game, ?Referee $referee = null): array
     {
         $offer = ($referee ?? SetupGames::referee())->offer($game);
         Assert::assertNotNull($offer);
 
-        return array_map(static fn (LegalAction $action): string => $action->id, $offer->actions);
+        return [
+            ...array_map(static fn (LegalAction $action): string => $action->id, $offer->actions),
+            ...array_map(self::first(...), $offer->arrangements),
+        ];
+    }
+
+    /** The first answer a verified answer allows (see `ids()`). */
+    public static function first(Arrangement $arrangement): string
+    {
+        $cards = array_slice($arrangement->candidates, 0, $arrangement->sizes[0]);
+
+        return (new LegalAction($arrangement->kind, $cards, $arrangement->sides ? 0 : null))->id;
+    }
+
+    /** @return list<Arrangement> the verified answers of the offer (ADR 0310) */
+    public static function arrangements(LiveGame $game, ?Referee $referee = null): array
+    {
+        $offer = ($referee ?? SetupGames::referee())->offer($game);
+        Assert::assertNotNull($offer);
+
+        return $offer->arrangements;
     }
 
     /** @return list<string> the actions of the offer said idle (ADR 0309: a false head « si », a view, never a refusal) */

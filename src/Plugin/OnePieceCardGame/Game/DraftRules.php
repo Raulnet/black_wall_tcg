@@ -60,9 +60,12 @@ use App\Plugin\OnePieceCardGame\Game\Resolve\ChoiceSource;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EffectActivation;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EffectAnswerApplier;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EffectCheck;
+use App\Plugin\OnePieceCardGame\Game\Resolve\EffectOrder;
 use App\Plugin\OnePieceCardGame\Game\Resolve\HeadCondition;
 use App\Plugin\OnePieceCardGame\Game\Resolve\Interference;
 use App\Plugin\OnePieceCardGame\Game\Resolve\KoGuards;
+use App\Plugin\OnePieceCardGame\Game\Resolve\OrderApplier;
+use App\Plugin\OnePieceCardGame\Game\Resolve\OrderSource;
 use App\Plugin\OnePieceCardGame\Game\Resolve\ReplacementAnswer;
 use App\Plugin\OnePieceCardGame\Game\Resolve\ReplacementSource;
 use App\Plugin\OnePieceCardGame\Game\Resolve\ReplacementTargetSource;
@@ -138,6 +141,7 @@ final class DraftRules
                 new BlockApplier($choices, $battle),
                 new TriggerApplier($texts),
                 new CounterApplier($values, $events, $costs),
+                new OrderApplier($order = new EffectOrder($texts)),
             ),
             new Advance(new RuleProcessing(), [
                 new ShuffleAndDesignate(), new OpeningHands(), new LifeAndFirstTurn($cards),
@@ -159,6 +163,7 @@ final class DraftRules
                 new FirstOrSecondSource(), new MulliganSource(), new EndMainPhaseSource(), new GiveDonSource(),
                 new PlayCardSource($playable, $readers->cost, $mains), new PaySource(), new DiscardCharacterSource(),
                 ...self::effectSources($resolving, $readers, $stage, $head),
+                new OrderSource($order),
                 ...self::costSources($activated, $stage, $plan),
                 ...self::battleSources($rights, $choices, $values, $events, new TriggerSource($texts, $head)),
             ]),

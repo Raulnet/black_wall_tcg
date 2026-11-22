@@ -32,7 +32,7 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * **The order, without a stack** (8.6.1 → 8.6.3): an effect whose window opens waits in the queue
  * (`State/EffectResolution`); none starts while another resolves (8.6.3); among the waiting ones, the active
  * player's first, in the order they opened (8.6.1). Several effects of ONE player opening together are ordered by
- * that player (8.6.1.1 presupposes it): `Play/PlayEffects` skips them, the `order` request is not written yet.
+ * that player (8.6.1.1, ADR 0296): the `order` request asks which starts first (`EffectOrder`).
  *
  * <a id="en-entier-ou-pas-du-tout"></a>
  * **Starting an effect** (E5-8): its card still where its window opened it (8.1.3.1.3, else not activated) — the
@@ -95,6 +95,10 @@ final readonly class ResolveEffects implements Procedure
                 $index = $position;
                 break;
             }
+        }
+        $asked = EffectOrder::asked($state, $index); // 8.6.1.1, ADR 0296: its player orders the effects opened together
+        if (null !== $asked) {
+            return $asked;
         }
         $queued = $queue[$index];
         [$current, $outcome] = $this->opened($state, $queued);

@@ -161,7 +161,7 @@ final class KoProtectionTest extends TestCase
      * OP17-016 Rakuyo « [On Play] K.O. up to 2 of your opponent's Characters with 2000 base power or less » (Zoro,
      * 2000, chosen): the replacement in SUCCESSIVE requests, the K.O. waiting all along — (a) apply it or not, one answer
      * each (`choice`); (b) each of the 3 cards, one `target` request per card among the trash not chosen yet (5, 4,
-     * 3 answers); (c) their order, one answer per permutation (6). Done: the 3 cards at the bottom of the deck in that
+     * 3 answers); (c) their order, one verified answer (ADR 0310). Done: the 3 cards at the bottom of the deck in that
      * order, the last chosen the bottom card, Zoro still on the field, the replacement executed.
      */
     public function test_zoro_places_three_cards_of_the_trash_in_three_requests_instead_of_the_ko(): void
@@ -180,8 +180,9 @@ final class KoProtectionTest extends TestCase
             $game = ResolveGames::answer($game, 'choose_target:' . $card);
         }
         self::assertSame([5, 4, 3], $offered);
-        $orders = ResolveGames::ids($game);
-        self::assertCount(6, $orders, '3.1.7: one answer per order');
+        $arrangements = ResolveGames::arrangements($game);
+        self::assertCount(1, $arrangements, '3.1.7: one verified answer for the order');
+        self::assertSame([$trash[3], $trash[0], $trash[4]], $arrangements[0]->candidates);
         $order = [$trash[4], $trash[3], $trash[0]];
         $done = ResolveGames::answer($game, 'place_in_order:' . implode(',', $order));
 

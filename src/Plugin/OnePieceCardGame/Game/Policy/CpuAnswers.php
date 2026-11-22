@@ -37,6 +37,6 @@ final class CpuAnswers
             static fn (LegalAction $action): bool => !in_array($action->kind, self::GESTURES, true),
         ));
 
-        return [] === $answers ? null : new Offer($offer->request, $answers);
+        return [] === $answers && [] === $offer->arrangements ? null : $offer->withActions($answers);
     }
 }

@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Plugin\OnePieceCardGame\Game\Resolve;
 
 use App\Plugin\OnePieceCardGame\Game\Draft;
+use App\Plugin\OnePieceCardGame\Game\Request\ActionKind;
+use App\Plugin\OnePieceCardGame\Game\Request\Arrangement;
+use App\Plugin\OnePieceCardGame\Game\Request\LegalAction;
 
 /**
  * What a selector lets the player of the effect choose, at the moment its instruction applies (8.4.4, 4.8.1).
@@ -19,10 +22,19 @@ use App\Plugin\OnePieceCardGame\Game\Draft;
  *   the order, « in any order »): every permutation of each size is an option, never the state's order alone;
  * - `bySelection` — the cards chosen are placed in the order they were SELECTED (3.1.7, ADR 0302: cards trashed
  *   together): every permutation of each choice is an option too, but it answers « which cards », with no second
- *   question — a `choose_target`, not a « Placer dans cet ordre ».
+ *   question — a `choose_target`, not a « Placer dans cet ordre »;
+ * - `sides` — each card designated goes to the top or the bottom of a deck, in the order chosen (ADR 0277, 0280,
+ *   0308): the answer also says how many go to the top (`Request/Arrangement`).
  *
  * **A choice with one possible result poses no request** (`only()`): « piocher 1 », « défausser 1 » from a hand of
- * one, « jusqu'à 1 » with nothing to choose from — « défausser 2 » from a hand of two asks the order of selection.
+ * one, « jusqu'à 1 » with nothing to choose from — « défausser 2 » from a hand of two asks the order of selection, and
+ * one card that goes to the top or the bottom asks where.
+ *
+ * <a id="verifiee"></a>
+ * **A choice whose order is part of the answer is offered VERIFIED** (`legal()`, ADR 0301, ADR 0310): one
+ * `Arrangement` — its candidates, its sizes, top or bottom — instead of one action per permutation (n! of them), and
+ * « Ne rien choisir » beside it when none may be chosen. `allows()` checks a designation without enumerating, so the
+ * applier and the offer judge the same answer the same way. The other choices stay enumerated.
  */
 #[Draft]
 final readonly class Pick
@@ -39,6 +51,7 @@ final readonly class Pick
         public bool $ordered = false,
         public ?array $choices = null,
         public bool $bySelection = false,
+        public bool $sides = false,
     ) {
     }
 
@@ -88,6 +101,42 @@ final readonly class Pick
         return new self($this->candidates, $this->sizes, $this->byCount, $this->ordered, $this->choices, !$this->byCount);
     }
 
+    /** ADR 0277, 0280, 0308 — the same choice, in the order chosen, each card to the top or the bottom of a deck. */
+    public function withSides(): self
+    {
+        return new self($this->candidates, $this->sizes, false, true, null, false, true);
+    }
+
+    /** [Above](#verifiee) — whether the answer is a verified one: an order to give, or a top and a bottom. */
+    public function arranged(): bool
+    {
+        return null === $this->choices && !$this->byCount
+            && ($this->sides || (($this->ordered || $this->bySelection) && max([0, ...$this->sizes]) >= 2));
+    }
+
+    /**
+     * [Above](#verifiee) — the answers the player may give: one `Arrangement` (and « Ne rien choisir ») when the order
+     * is part of the answer, else one action per designation.
+     *
+     * @return list<LegalAction|Arrangement>
+     */
+    public function legal(): array
+    {
+        $kind = $this->ordered ? ActionKind::PlaceInOrder : ActionKind::ChooseTarget;
+        if (!$this->arranged()) {
+            return array_map(
+                static fn (array $ids): LegalAction => [] === $ids
+                    ? new LegalAction(ActionKind::ChooseNothing)
+                    : new LegalAction($kind, $ids),
+                $this->options(),
+            );
+        }
+        $sizes = array_values(array_filter($this->sizes, static fn (int $size): bool => $size > 0));
+        $none = in_array(0, $this->sizes, true) ? [new LegalAction(ActionKind::ChooseNothing)] : [];
+
+        return [] === $sizes ? $none : [...$none, new Arrangement($kind, $this->candidates, $sizes, $this->sides)];
+    }
+
     /** @return list<list<string>> every designation the player may answer, smallest first */
     public function options(): array
     {
@@ -108,18 +157,56 @@ final readonly class Pick
         return $options;
     }
 
-    /** @return list<string>|null the one designation possible, or null when the player must choose */
+    /**
+     * The one designation possible, or null when the player must choose — counted, never enumerated: one size, and
+     * nothing left to choose within it (no card, every card unordered, the one card of an order) — never with `sides`,
+     * where one card still goes to the top or the bottom.
+     *
+     * @return list<string>|null
+     */
     public function only(): ?array
     {
-        $options = $this->options();
+        if (null !== $this->choices) {
+            return 1 === count($this->choices) ? $this->choices[0] : null;
+        }
+        if (1 !== count($this->sizes)) {
+            return null;
+        }
+        $size = $this->sizes[0];
+        $count = count($this->candidates);
+        $single = match (true) {
+            0 === $size, $this->byCount => true,
+            $this->sides => false,
+            $this->ordered || $this->bySelection => 1 === $size && 1 === $count,
+            default => $size === $count,
+        };
 
-        return 1 === count($options) ? $options[0] : null;
+        return $single ? array_slice($this->candidates, 0, $size) : null;
     }
 
-    /** @param list<string> $ids */
+    /**
+     * Whether the player may answer the designation `$ids` — checked, never enumerated: a size allowed, the first cards
+     * of a choice of number, cards among the candidates and each once, in the candidates' order unless the order is
+     * the choice.
+     *
+     * @param list<string> $ids
+     */
     public function allows(array $ids): bool
     {
-        return in_array($ids, $this->options(), true);
+        if (null !== $this->choices) {
+            return in_array($ids, $this->choices, true);
+        }
+        if (!in_array(count($ids), $this->sizes, true)) {
+            return false;
+        }
+        if ($this->byCount) {
+            return $ids === array_slice($this->candidates, 0, count($ids));
+        }
+        if (count(array_unique($ids)) !== count($ids) || [] !== array_diff($ids, $this->candidates)) {
+            return false;
+        }
+
+        return $this->ordered || $this->bySelection || $ids === array_values(array_intersect($this->candidates, $ids));
     }
 
     /**

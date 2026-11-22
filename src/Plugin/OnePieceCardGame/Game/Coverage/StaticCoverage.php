@@ -40,7 +40,7 @@ final readonly class StaticCoverage
         $effects = $this->texts->effects($number);
         $remainders = [];
         foreach ($effects as $effect) {
-            $gap = $this->reading->gap($effect, $printed->category, $effects);
+            $gap = $this->reading->gap($effect, $printed->category);
             if (null !== $gap) {
                 $remainders[] = Remainder::of($effect, $gap);
             }

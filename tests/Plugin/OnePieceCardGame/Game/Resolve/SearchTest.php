@@ -12,6 +12,7 @@ use App\Plugin\OnePieceCardGame\Game\DraftRules;
 use App\Plugin\OnePieceCardGame\Game\Effect\Readers;
 use App\Plugin\OnePieceCardGame\Game\LiveGame;
 use App\Plugin\OnePieceCardGame\Game\Referee;
+use App\Plugin\OnePieceCardGame\Game\Request\ActionKind;
 use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EffectActivation;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EffectCheck;
@@ -97,7 +98,8 @@ final class SearchTest extends TestCase
      * EB05-050 « [On Play] Look at 4 cards from the top of your deck; reveal up to 1 card with the <Wisdom> attribute
      * and add it to your hand. Then, place the rest at the bottom of your deck in any order. » — the four top cards
      * looked at (they stay, 11.3.2), the one <Wisdom> card offered (« up to 1 »: or nothing), revealed and added, the
-     * three others placed at the bottom in the order the player chooses (3.1.7, six answers). Replays to the byte.
+     * three others placed at the bottom in the order the player chooses (3.1.7, one verified answer). Replays to the
+     * byte.
      */
     public function test_a_search_reveals_adds_and_places_the_rest_at_the_bottom_in_the_order_chosen(): void
     {
@@ -117,9 +119,10 @@ final class SearchTest extends TestCase
         $ordering = ResolveGames::answer($asked, 'choose_target:' . $wise, $referee);
 
         self::assertContains($wise, $ordering->state->seat(0)->zone(ZoneKind::Hand)->ids(), 'revealed, then added');
-        $orders = ResolveGames::ids($ordering, $referee);
-        self::assertCount(6, $orders);
-        self::assertContains('place_in_order:' . implode(',', [$c, $a, $b]), $orders, 'ordered by the bytes of the id');
+        $arrangement = ResolveGames::arrangements($ordering, $referee)[0];
+        self::assertSame([ActionKind::PlaceInOrder, [$a, $b, $c], [3], false], [$arrangement->kind,
+            $arrangement->candidates, $arrangement->sizes, $arrangement->sides]);
+        self::assertNull($arrangement->judge('place_in_order:' . implode(',', [$c, $a])), 'every card is placed');
 
         $done = ResolveGames::answer($ordering, 'place_in_order:' . implode(',', [$c, $a, $b]), $referee);
 
@@ -167,9 +170,8 @@ final class SearchTest extends TestCase
 
         $ordering = ResolveGames::play($game, $atlas, $referee);
 
-        $expected = ['place_in_order:' . $a . ',' . $b, 'place_in_order:' . $b . ',' . $a];
-        sort($expected, SORT_STRING);
-        self::assertSame($expected, ResolveGames::ids($ordering, $referee));
+        self::assertSame(['place_in_order:' . $a . ',' . $b], ResolveGames::ids($ordering, $referee));
+        self::assertSame([$a, $b], ResolveGames::arrangements($ordering, $referee)[0]->candidates);
         $done = ResolveGames::answer($ordering, 'place_in_order:' . $b . ',' . $a, $referee);
         self::assertSame([$b, $a], $done->state->seat(0)->zone(ZoneKind::Deck)->ids());
     }
@@ -206,7 +208,7 @@ final class SearchTest extends TestCase
         self::assertSame([$card], array_map(static fn ($held): string => $held->id, $ordering->state->resolution->outside));
         self::assertSame(['seat' => $defender, 'card' => $card, 'number' => self::ATLAS, 'effect' => 't0',
             'window' => 'trigger'], $ordering->state->resolution->current?->effect->toArray());
-        self::assertCount(24, ResolveGames::ids($ordering, $referee), 'nothing <Wisdom>: four cards to order');
+        self::assertSame($looked, ResolveGames::arrangements($ordering, $referee)[0]->candidates, 'four to order');
 
         $done = ResolveGames::answer($ordering, 'place_in_order:' . implode(',', $looked), $referee);
 

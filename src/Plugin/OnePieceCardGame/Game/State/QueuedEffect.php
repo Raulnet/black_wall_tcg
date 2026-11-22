@@ -12,6 +12,11 @@ use App\Plugin\OnePieceCardGame\Game\Request\Identities;
  * and number), the effect (its artefact id) and the window that opened it (`on_play`).
  *
  * Nothing of the effect itself is copied: the artefact is read again when it resolves (`Card/CompiledTexts`).
+ *
+ * <a id="ensemble"></a>
+ * `together` — the group of the effects of ONE seat whose windows one event opened together, when they are several
+ * (8.6.1.1, ADR 0296): their player chooses which resolves first, by the `order` request (`Resolve/OrderSource`). The
+ * number only tells the groups waiting apart (`EffectResolution::queuedTogether()`); written only when set.
  */
 #[Draft]
 final readonly class QueuedEffect
@@ -22,6 +27,7 @@ final readonly class QueuedEffect
         public string $number,
         public string $effect,
         public string $window,
+        public ?int $together = null,
     ) {
         if (0 !== $seat && 1 !== $seat) {
             throw new \InvalidArgumentException(sprintf('An effect belongs to seat 0 or 1, not %d.', $seat));
@@ -29,11 +35,19 @@ final readonly class QueuedEffect
         Identities::check([$card], 'The card of a queued effect');
     }
 
-    /** @return array{seat: int, card: string, number: string, effect: string, window: string} */
+    /** The same effect in the group `$together` (null: alone, its player has nothing to order). */
+    public function withTogether(?int $together): self
+    {
+        return new self($this->seat, $this->card, $this->number, $this->effect, $this->window, $together);
+    }
+
+    /** @return array{seat: int, card: string, number: string, effect: string, window: string, together?: int} */
     public function toArray(): array
     {
-        return ['seat' => $this->seat, 'card' => $this->card, 'number' => $this->number, 'effect' => $this->effect,
+        $data = ['seat' => $this->seat, 'card' => $this->card, 'number' => $this->number, 'effect' => $this->effect,
             'window' => $this->window];
+
+        return null === $this->together ? $data : $data + ['together' => $this->together];
     }
 
     /** @param array<mixed> $data */
@@ -45,6 +59,7 @@ final readonly class QueuedEffect
             ArrayReader::string($data, 'number'),
             ArrayReader::string($data, 'effect'),
             ArrayReader::string($data, 'window'),
+            array_key_exists('together', $data) ? ArrayReader::int($data, 'together') : null,
         );
     }
 }

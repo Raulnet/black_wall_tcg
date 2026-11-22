@@ -70,7 +70,7 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *   the windows.
  * The Characters the same instruction K.O.s after this one (« K.O. up to 2 ») wait with it (`PendingKnockOut::$then`).
  *
- * Several effects of ONE seat opening together are ordered by that seat (8.6.1.1): skipped, cause `moteur`, like those
+ * Several effects of ONE seat opening together are ordered by that seat (8.6.1.1, ADR 0296, `EffectOrder`), like those
  * of a card played (`Play/PlayEffects`).
  */
 #[Draft]
@@ -246,26 +246,12 @@ final readonly class KnockOut
     }
 
     /**
-     * The effects kept join the queue, seat by seat — or, several of one seat opening together, are skipped (8.6.1.1).
+     * The effects kept join the queue, seat by seat — in a group when one seat has several (8.6.1.1, `EffectOrder`).
      *
      * @param list<QueuedEffect> $kept
      */
     private static function queued(EffectResolution $resolution, array $kept): EffectResolution
     {
-        foreach ([0, 1] as $seat) {
-            $mine = array_values(array_filter(
-                $kept,
-                static fn (QueuedEffect $queued): bool => $queued->seat === $seat,
-            ));
-            foreach ($mine as $queued) {
-                $resolution = 1 === count($mine)
-                    ? $resolution->queued($queued)
-                    : $resolution->noting(
-                        EffectOutcome::skipped($queued, EffectOutcome::CAUSE_ENGINE, PlayEffects::ORDER),
-                    );
-            }
-        }
-
-        return $resolution;
+        return EffectOrder::queued($resolution, $kept);
     }
 }

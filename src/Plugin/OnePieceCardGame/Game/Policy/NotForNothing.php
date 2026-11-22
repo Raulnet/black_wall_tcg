@@ -48,6 +48,6 @@ final readonly class NotForNothing implements SeatPolicy
     {
         $kept = array_values(array_filter($offer->actions, static fn (LegalAction $action): bool => !$action->idle));
 
-        return [] === $kept || count($kept) === count($offer->actions) ? $offer : new Offer($offer->request, $kept);
+        return [] === $kept || count($kept) === count($offer->actions) ? $offer : $offer->withActions($kept);
     }
 }

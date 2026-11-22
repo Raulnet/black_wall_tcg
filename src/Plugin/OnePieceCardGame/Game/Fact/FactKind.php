@@ -31,6 +31,8 @@ use App\Plugin\OnePieceCardGame\Game\State\CitesRule;
  * - `respond_to_effect` — the cards chosen, in the order chosen, when an effect asks (8.4.4); `option` opaque;
  * - `respond_to_trigger` — the Life card whose `[Trigger]` is activated or declined (10.1.5.1, 10.1.5.2);
  * - `discard_character` — the Character trashed for a sixth one (3.7.6.1);
+ * - `order_effects` — the card whose effect resolves first among the effects of its seat opened together (8.6.1.1,
+ *   ADR 0296); which effect is `Fact::$option`, `e{n}` — the n-th effect of the card's artefact;
  * - `choose_turn_order`, `mulligan`, `end_main_phase`, `concede` — nothing.
  */
 #[Draft]
@@ -50,6 +52,7 @@ enum FactKind: string implements CitesRule
     case DiscardCharacter = 'discard_character';
     case EndMainPhase = 'end_main_phase';
     case Concede = 'concede';
+    case OrderEffects = 'order_effects';
 
     public function rule(): string
     {
@@ -68,6 +71,7 @@ enum FactKind: string implements CitesRule
             self::DiscardCharacter => '3.7.6.1',
             self::EndMainPhase => '6.5.2.1',
             self::Concede => '1.2.3',
+            self::OrderEffects => '8.6.1.1',
         };
     }
 
@@ -93,7 +97,8 @@ enum FactKind: string implements CitesRule
     /** Whether a fact of this kind may carry an option at all — a closed one, or an opaque one. */
     public function hasOption(): bool
     {
-        return null !== $this->options() || self::ActivateEffect === $this || self::RespondToEffect === $this;
+        return null !== $this->options()
+            || in_array($this, [self::ActivateEffect, self::RespondToEffect, self::OrderEffects], true);
     }
 
     /**

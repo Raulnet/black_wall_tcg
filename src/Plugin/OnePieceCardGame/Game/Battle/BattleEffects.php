@@ -7,14 +7,13 @@ namespace App\Plugin\OnePieceCardGame\Game\Battle;
 use App\Plugin\OnePieceCardGame\Game\Card\CompiledEffect;
 use App\Plugin\OnePieceCardGame\Game\Card\CompiledTexts;
 use App\Plugin\OnePieceCardGame\Game\Draft;
+use App\Plugin\OnePieceCardGame\Game\Resolve\EffectOrder;
 use App\Plugin\OnePieceCardGame\Game\Resolve\WindowEvents;
 use App\Plugin\OnePieceCardGame\Game\State\CardInstance;
 use App\Plugin\OnePieceCardGame\Game\State\EffectDuration;
-use App\Plugin\OnePieceCardGame\Game\State\EffectOutcome;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\QueuedEffect;
 use App\Plugin\OnePieceCardGame\Game\State\StateEffects;
-use App\Plugin\OnePieceCardGame\Game\State\StateResolution;
 use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
 
 /**
@@ -27,11 +26,10 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *   `when_attacking` window of the ATTACKER's text, then the `on_opponents_attack` windows of the attacked seat's
  *   Leader, Characters and Stage. Each joins the queue of the executor (`Resolve/ResolveEffects`), the active seat's
  *   first (8.6.1: [Attaque adverse] activates « après les effets [En attaquant] »); several of ONE seat opening
- *   together are ordered by that seat (8.6.1.1), whose `order` request is not written: they are skipped, cause
- *   `moteur` — the stance of `Play/PlayEffects`. They resolve before the Block step (`BlockStep`, 8.6.3). The
- *   attacker's `when` window whose event is this attack (« When this Leader attacks … », 8.1.3.1.1) opens with its
- *   [En attaquant]; the attacked seat's `when` windows whose event is « your opponent attacks » (« quand vous vous
- *   faites attaquer », 7.1.1.3) open with its [Attaque adverse];
+ *   together are ordered by that seat (8.6.1.1, ADR 0296, `Resolve/EffectOrder`). They resolve before the Block step
+ *   (`BlockStep`, 8.6.3). The attacker's `when` window whose event is this attack (« When this Leader attacks … »,
+ *   8.1.3.1.1) opens with its [En attaquant]; the attacked seat's `when` windows whose event is « your opponent
+ *   attacks » (« quand vous vous faites attaquer », 7.1.1.3) open with its [Attaque adverse];
  * - 7.1.2.2 — `whenBlocking()`: [En bloquant] and « quand vous bloquez » activate once a [Bloqueur] is activated
  *   (10.2.15.1, wave 3);
  * - 7.1.5.2 — `atEndOfBattle()`: « à la fin de ce combat » and « si ce … combat » activate (wave 3);
@@ -127,25 +125,14 @@ final readonly class BattleEffects
     }
 
     /**
-     * The effects of ONE seat opened together join the queue — or, being several, are skipped (8.6.1.1).
+     * The effects of ONE seat opened together join the queue — in a group when they are several (8.6.1.1,
+     * `Resolve/EffectOrder`).
      *
      * @param list<QueuedEffect> $opened
      */
     private function opening(GameState $state, array $opened): GameState
     {
-        $resolution = $state->resolution;
-        if (1 === count($opened)) {
-            return StateResolution::replaced($state, $resolution->queued($opened[0]));
-        }
-        foreach ($opened as $queued) {
-            $resolution = $resolution->noting(EffectOutcome::skipped(
-                $queued,
-                EffectOutcome::CAUSE_ENGINE,
-                'ordre de plusieurs effets d\'un joueur ouverts ensemble (8.6.1.1, demande `order`)',
-            ));
-        }
-
-        return [] === $opened ? $state : StateResolution::replaced($state, $resolution);
+        return EffectOrder::opening($state, $opened);
     }
 
     /** 7.1.2.2 — a [Bloqueur] was activated: the [En bloquant] effects activate. Wave 3. */

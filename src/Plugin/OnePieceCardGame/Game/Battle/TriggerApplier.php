@@ -12,13 +12,12 @@ use App\Plugin\OnePieceCardGame\Game\Fact\FactApplier;
 use App\Plugin\OnePieceCardGame\Game\Fact\FactKind;
 use App\Plugin\OnePieceCardGame\Game\Move\MoveCard;
 use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
+use App\Plugin\OnePieceCardGame\Game\Resolve\EffectOrder;
 use App\Plugin\OnePieceCardGame\Game\State\CardInstance;
 use App\Plugin\OnePieceCardGame\Game\State\CardZone;
-use App\Plugin\OnePieceCardGame\Game\State\EffectOutcome;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\NoZone;
 use App\Plugin\OnePieceCardGame\Game\State\QueuedEffect;
-use App\Plugin\OnePieceCardGame\Game\State\StateResolution;
 use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
 
 /**
@@ -35,8 +34,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *   (`State/NoZone`), and each effect of its `trigger` section joins the queue of the executor (`Resolve/`, 8.6),
  *   window `trigger`. The executor resolves it — or SKIPS it with its cause, as any effect —, and the card then goes
  *   to its owner's trash (`Resolve/TriggerAftermath`). The choice stays the player's: an effect the engine skips is
- *   written in the trace, the card follows 10.1.5.3 all the same. Two effects in the section opening together would be
- *   ordered by their player (8.6.1.1): the `order` request is not written, both are skipped, cause `moteur`.
+ *   written in the trace, the card follows 10.1.5.3 all the same. Two effects in the section opening together are
+ *   ordered by their player (8.6.1.1, ADR 0296, `Resolve/EffectOrder`).
  *
  * The damage was suspended (8.6.2.1): nothing here touches the battle — `DamageStep` resumes once no request is
  * pending and no effect waits. It refuses (`\DomainException`, with the rule) a seat not asked, another card than the
@@ -98,18 +97,6 @@ final readonly class TriggerApplier implements FactApplier
                 $opened[] = new QueuedEffect($seat, $card->id, $number, $effect->id(), CompiledEffect::TRIGGER);
             }
         }
-        $resolution = $state->resolution;
-        if (1 === count($opened)) {
-            return StateResolution::replaced($state, $resolution->queued($opened[0]));
-        }
-        foreach ($opened as $queued) {
-            $resolution = $resolution->noting(EffectOutcome::skipped(
-                $queued,
-                EffectOutcome::CAUSE_ENGINE,
-                'ordre de plusieurs effets d\'un joueur ouverts ensemble (8.6.1.1, demande `order`)',
-            ));
-        }
-
-        return StateResolution::replaced($state, $resolution);
+        return EffectOrder::opening($state, $opened);
     }
 }

@@ -24,7 +24,9 @@ use App\Plugin\OnePieceCardGame\Game\Fact\FactKind;
  * answers of `counter` are one `counter` fact (fiche 3.5): a Character and its receiver, an Event (its fact built when
  * the buffer opens, `Cost/CostGestures`), or nothing. A replacement of a K.O. (8.1.3.4, `Resolve/ReplacementAnswer`) is
  * a `respond_to_effect`: applied, it names the replacement's effect (`=0` → `t0`) and designates its card then the
- * DON!! it returns; declined, `decline`.
+ * DON!! it returns; declined, `decline`. `resolve_first` names the effect chosen by its index in its card's artefact
+ * (`=1` → `e1`, `Resolve/EffectOrder`). `place_in_order` carries, when each card goes to the top or the bottom of a
+ * deck (ADR 0277), how many go to the top (`=2` → `top2`, `Arrangement::option()`).
  */
 #[Draft]
 final class ActionFact
@@ -47,12 +49,13 @@ final class ActionFact
             ActionKind::CounterCharacter, ActionKind::CounterEvent, ActionKind::NoCounter => [FactKind::Counter, null],
             ActionKind::RevealTrigger => [FactKind::RespondToTrigger, 'activate'],
             ActionKind::AddToHand => [FactKind::RespondToTrigger, 'decline'],
-            ActionKind::ChooseTarget, ActionKind::ChooseNothing,
-            ActionKind::PlaceInOrder => [FactKind::RespondToEffect, null],
+            ActionKind::ChooseTarget, ActionKind::ChooseNothing => [FactKind::RespondToEffect, null],
+            ActionKind::PlaceInOrder => [FactKind::RespondToEffect, Arrangement::option($action->value)],
             ActionKind::ApplyEffect => [FactKind::RespondToEffect, 'apply'],
             ActionKind::ChooseOption => [FactKind::RespondToEffect, sprintf('o%d', $action->value)],
             ActionKind::DeclineEffect, ActionKind::DeclineReplacement => [FactKind::RespondToEffect, 'decline'],
             ActionKind::ApplyReplacement => [FactKind::RespondToEffect, sprintf('t%d', $action->value)],
+            ActionKind::ResolveFirst => [FactKind::OrderEffects, sprintf('e%d', $action->value)],
             default => throw new \LogicException(sprintf(
                 'No fact is built from a `%s` answer yet (%s): its rule fiche writes it.',
                 $action->kind->value,

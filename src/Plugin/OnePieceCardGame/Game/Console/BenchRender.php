@@ -99,12 +99,14 @@ final readonly class BenchRender
 
     /**
      * The idle column counts the actions offered whose head « si » is false (ADR 0309), which the default policy
-     * declines (`Policy/NotForNothing`).
+     * declines (`Policy/NotForNothing`); the verified column, the offers that described a verified answer of that kind
+     * (`Request/Arrangement`, ADR 0310), each one entry of its offer.
      *
      * @param array{
      *     requests: array<string, array<string, int>>,
      *     actions: array<string, int>,
-     *     idle: array<string, int>
+     *     idle: array<string, int>,
+     *     verified: array<string, int>
      * } $offers
      */
     private static function offers(ReportTables $tables, array $offers): void
@@ -118,9 +120,12 @@ final readonly class BenchRender
         $tables->title('Par genre d\'action');
         $rows = [];
         foreach ($offers['actions'] as $kind => $count) {
-            $rows[] = [$kind, $count, $offers['idle'][$kind] ?? 0];
+            $rows[] = [$kind, $count, $offers['idle'][$kind] ?? 0, $offers['verified'][$kind] ?? 0];
         }
-        $tables->table(['action', 'le plus dans une offre', 'offertes pour rien (« si » de tête faux)'], $rows);
+        $tables->table(
+            ['action', 'le plus dans une offre', 'offertes pour rien (« si » de tête faux)', 'réponses vérifiées'],
+            $rows,
+        );
     }
 
     /**

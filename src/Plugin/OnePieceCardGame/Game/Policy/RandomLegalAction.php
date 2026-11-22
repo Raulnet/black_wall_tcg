@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\OnePieceCardGame\Game\Policy;
 
 use App\Plugin\OnePieceCardGame\Game\Draft;
+use App\Plugin\OnePieceCardGame\Game\Request\Arrangement;
 use App\Plugin\OnePieceCardGame\Game\Request\Offer;
 
 /**
@@ -12,6 +13,7 @@ use App\Plugin\OnePieceCardGame\Game\Request\Offer;
  *
  * No preference, but not no consequence: the weight of a KIND of action is the number of actions the engine offers
  * of it, so the grain of the offer plays — a Main phase offers up to sixty `give_don` beside one end of the phase.
+ * A verified answer (`Arrangement`, ADR 0310) weighs as one entry of the offer, composed by `ArrangedAnswer`.
  */
 #[Draft]
 final readonly class RandomLegalAction implements SeatPolicy
@@ -23,8 +25,12 @@ final readonly class RandomLegalAction implements SeatPolicy
 
     public function choose(Offer $offer, PolicyChance $chance): PolicyAnswer
     {
-        [$chance, $index] = $chance->pick(count($offer->actions));
+        $entries = [...$offer->actions, ...$offer->arrangements];
+        [$chance, $index] = $chance->pick(count($entries));
+        $entry = $entries[$index];
 
-        return new PolicyAnswer($offer->actions[$index]->id, $chance);
+        return $entry instanceof Arrangement
+            ? ArrangedAnswer::drawn($entry, $chance)
+            : new PolicyAnswer($entry->id, $chance);
     }
 }

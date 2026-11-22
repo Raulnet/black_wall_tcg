@@ -10,6 +10,7 @@ use App\Plugin\OnePieceCardGame\Game\Request\LegalAction;
 use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\GameStateInvariants;
+use App\Tests\Plugin\OnePieceCardGame\Game\Resolve\ResolveGames;
 use App\Tests\Plugin\OnePieceCardGame\Game\Setup\SetupGames;
 use PHPUnit\Framework\Assert;
 
@@ -44,7 +45,10 @@ final class PlayGames
         $offer = SetupGames::referee()->offer($game);
         Assert::assertNotNull($offer);
 
-        return array_map(static fn (LegalAction $action): string => $action->id, $offer->actions);
+        return [
+            ...array_map(static fn (LegalAction $action): string => $action->id, $offer->actions),
+            ...array_map(ResolveGames::first(...), $offer->arrangements),
+        ];
     }
 
     public static function kind(LiveGame $game): RequestKind

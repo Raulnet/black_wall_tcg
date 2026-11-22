@@ -34,10 +34,19 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *   BOTTOM of the deck the first designated ends above the next, the last designated is the bottom card; on the trash
  *   each goes on top (3.5.2), the last designated on top. The order at the bottom of the deck is hidden from the
  *   opponent (3.1.8): the projection of E6 hides it.
+ * - <a id="dessus-ou-dessous"></a>**`place` at the top or the bottom, card by card** (ADR 0277, 0280, 0308) — « place
+ *   them at the top or bottom of the deck in any order »: the looked cards still in the deck (« them », « the rest »),
+ *   or N cards of the player's hand (« place 2 cards from your hand … »). ONE verified answer (`Pick::withSides()`,
+ *   ADR 0301, ADR 0310) gives the cards in an order and how many go to the top (`TOP`, kept beside the designation):
+ *   the first of those is the top card of the deck, the others go to the bottom, the last of them the bottom card. A
+ *   single card still asks where.
  */
 #[Draft]
 final readonly class Search
 {
+    /** The suffix of the designation that keeps the cards placed at the TOP ([above](#dessus-ou-dessous)). */
+    public const string TOP = '.top';
+
     public function __construct(private CardFilters $filters)
     {
     }
@@ -52,6 +61,11 @@ final readonly class Search
         $value = (int) $quantity?->int('value');
         $chosen = 'reveal' === $instruction->string('verb') || null !== $quantity; // an `add` of the looked cards
 
+        if ('place' === $instruction->string('verb') && SearchForms::fromHand($instruction)) {
+            return Pick::exactly($value, $state->seat($seat)->zone(ZoneKind::Hand)->ids(), false)->withSides();
+        }
+        $rest = Pick::inOrder(array_values(array_intersect($referred, $deck)));
+
         return match (true) {
             'look_at' === $instruction->string('verb') => Pick::exactly($value, $deck, true),
             $chosen => self::reveal($value, 'up_to_n' === $quantity?->string('quantity'), array_values(
@@ -64,7 +78,7 @@ final readonly class Search
             )),
             'add' === $instruction->string('verb')
                 => Pick::exactly(count($referred), array_values(array_intersect($referred, $deck)), false),
-            default => Pick::inOrder(array_values(array_intersect($referred, $deck))),
+            default => SearchForms::topOrBottom($instruction) ? $rest->withSides() : $rest,
         };
     }
 
@@ -77,8 +91,45 @@ final readonly class Search
             'look_at', 'reveal' => $state,
             'add' => self::moved($state, $seat, $ids, ZoneKind::Hand),
             'trash' => self::moved($state, $seat, $ids, ZoneKind::Trash),
-            default => self::underneath($state, $seat, $ids),
+            default => SearchForms::topOrBottom($instruction)
+                ? self::placed($state, $current, $instruction, $ids)
+                : self::underneath($state, $seat, $ids),
         };
+    }
+
+    /**
+     * [Above](#dessus-ou-dessous) — the cards to the top and the bottom of the deck, from the deck or the hand.
+     *
+     * @param list<string> $ids in the order chosen, the top ones first
+     */
+    private static function placed(
+        GameState $state,
+        ResolvingEffect $current,
+        Node $instruction,
+        array $ids,
+    ): GameState {
+        $seat = $current->effect->seat;
+        $top = $current->designated[Verbs::selector($instruction) . self::TOP] ?? [];
+        if (SearchForms::fromHand($instruction)) {
+            foreach ($ids as $id) {
+                $state = MoveCard::inGame($state, $seat, $id, ZoneKind::Hand, ZoneKind::Deck);
+            }
+        }
+        $side = $state->seat($seat);
+        $deck = $side->zone(ZoneKind::Deck)->cards;
+        $byId = [];
+        foreach ($deck as $card) {
+            $byId[$card->id] = $card;
+        }
+        $kept = array_values(array_filter(
+            $deck,
+            static fn (CardInstance $card): bool => !in_array($card->id, $ids, true),
+        ));
+        $card = static fn (string $id): CardInstance => $byId[$id];
+        $bottom = array_values(array_diff($ids, $top));
+        $placed = [...array_map($card, $top), ...$kept, ...array_map($card, $bottom)];
+
+        return $state->withSeat($side->withZone(new CardZone(ZoneKind::Deck, $placed)));
     }
 
     /** @param list<string> $candidates */

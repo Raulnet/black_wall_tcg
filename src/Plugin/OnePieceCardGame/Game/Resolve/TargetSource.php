@@ -6,8 +6,6 @@ namespace App\Plugin\OnePieceCardGame\Game\Resolve;
 
 use App\Plugin\OnePieceCardGame\Game\Draft;
 use App\Plugin\OnePieceCardGame\Game\LiveGame;
-use App\Plugin\OnePieceCardGame\Game\Request\ActionKind;
-use App\Plugin\OnePieceCardGame\Game\Request\LegalAction;
 use App\Plugin\OnePieceCardGame\Game\Request\LegalActionSource;
 use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
 
@@ -15,8 +13,9 @@ use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
  * 8.4.4, 4.8.1 — the answers to a `target` request: one « Choisir cette cible » per designation the selector allows
  * (`Pick::options()`, the cards chosen together in the action's designation), and « Ne rien choisir » when
  * « jusqu'à » allows none (8.4.4.1). A choice of number only (the top of a deck, DON!! cards) designates the first
- * cards, in order. An ORDER to choose (3.1.7, « in any order », `Pick::$ordered`) is one « Placer dans cet ordre » per
- * permutation, the cards designated in the order chosen.
+ * cards, in order. An ORDER to choose (3.1.7, « in any order », `Pick::$ordered`; ADR 0302, the order of selection) is
+ * one VERIFIED answer (`Pick::legal()`, ADR 0310), « Placer dans cet ordre » or « Choisir cette cible », the cards
+ * designated in the order chosen.
  */
 #[Draft]
 final readonly class TargetSource implements LegalActionSource
@@ -43,14 +42,6 @@ final readonly class TargetSource implements LegalActionSource
             return [];
         }
 
-        $pick = $this->verbs->pick($state, $current, $instruction);
-        $kind = $pick->ordered ? ActionKind::PlaceInOrder : ActionKind::ChooseTarget;
-
-        return array_map(
-            static fn (array $ids): LegalAction => [] === $ids
-                ? new LegalAction(ActionKind::ChooseNothing)
-                : new LegalAction($kind, $ids),
-            $pick->options(),
-        );
+        return $this->verbs->pick($state, $current, $instruction)->legal();
     }
 }

@@ -77,11 +77,11 @@ final readonly class CostApplier
     private function check(GameState $state, int $seat, string $cardId, array $parts, Payment $payment): void
     {
         [$rest, $return] = CostPlan::dues($parts);
-        $choices = $this->plan->choices($state, $seat, $parts);
+        $pick = $this->plan->pick($state, $seat, $parts);
         $chosen = CostPlan::chosen($parts, $payment->cards);
         $cards = CostPlan::cards($parts, $cardId, $chosen);
         $fits = $payment->rested === $rest && count($payment->returned) === $return && $cards === $payment->cards
-            && (null === $choices ? [] === $chosen : in_array($chosen, $choices, true))
+            && (null === $pick ? [] === $chosen : $pick->allows($chosen))
             && $this->plan->payable($state, $seat, $cardId, $parts) && self::origins($state, $seat, $payment, $rest);
         if (!$fits) {
             throw new \DomainException(sprintf(

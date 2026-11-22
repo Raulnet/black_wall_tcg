@@ -107,10 +107,10 @@ final class CardFiltersTest extends TestCase
 
         self::assertSame(
             [[$hand[0]], [$hand[1]], [$hand[2]], [$hand[3]]],
-            $plan->choices($game->state, 0, $parts),
+            $plan->pick($game->state, 0, $parts)?->options(),
         );
         $this->expectException(\LogicException::class);
-        (new CostPlan(SetupGames::corpus()))->choices($game->state, 0, $parts);
+        (new CostPlan(SetupGames::corpus()))->pick($game->state, 0, $parts);
     }
 
     /** OP16-045's cost read on the field; « to the deck » with no position is a gap of the AST, top or bottom read. */

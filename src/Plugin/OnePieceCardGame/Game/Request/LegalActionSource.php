@@ -28,9 +28,10 @@ interface LegalActionSource
     public function answers(): RequestKind;
 
     /**
-     * The actions this source's rule allows the asked seat at this state.
+     * The actions this source's rule allows the asked seat at this state — a selection in an order described once, as
+     * a verified answer (`Arrangement`, ADR 0310), rather than one action per permutation.
      *
-     * @return list<LegalAction>
+     * @return list<LegalAction|Arrangement>
      */
     public function actions(LiveGame $game): array;
 }

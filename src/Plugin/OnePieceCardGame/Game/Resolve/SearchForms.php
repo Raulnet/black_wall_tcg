@@ -21,6 +21,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * | `add` | an anaphora (`refersTo`) to the target of an earlier `reveal`, `to` the player's hand | 3.2.3, 11.2.1 |
  * | `add` | `exactly_n` / `up_to_n` cards of an earlier `look_at` (`refersTo`), filtered, to the hand | 11.2.1 |
  * | `place` | `rest_of_cards` of an earlier `look_at`, `to` the BOTTOM of the player's deck, `any_order` | 3.1.7, 3.1.8 |
+ * | `place` | « the rest » or « them » of a `look_at`, TOP OR BOTTOM of the deck, `perCard`, `any_order` | ADR 0277 |
+ * | `place` | `exactly_n` cards `from` the hand, TOP OR BOTTOM of the deck, `perCard`, `any_order` | ADR 0308 |
  * | `trash` | `rest_of_cards` of an earlier `look_at`, no zone: to the player's trash | 3.1.7, 3.5.2 |
  *
  * **A `reveal` by a name alone** — « reveal up to 1 [Monkey.D.Luffy] », no category — designates among the cards
@@ -31,8 +33,7 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *
  * **The source of a `reveal` is read, never guessed**: a `reveal` after a `look_at` that has neither `refersTo` nor
  * `from` is the compiler's gap (`EffectCheck`, cause `ast`); one with a `from` is a gap here, the engine reading the
- * looked cards only through the anaphora. A `place` `top_or_bottom`, or to the top, is a gap: no card of the decks
- * prints it.
+ * looked cards only through the anaphora. A `place` to the top only, or `top_or_bottom` not card by card, is a gap.
  */
 #[Draft]
 final class SearchForms
@@ -60,6 +61,10 @@ final class SearchForms
         $target = $instruction->node('target');
         if (null === $target) {
             return sprintf('`%s` sans cible', (string) $instruction->string('verb'));
+        }
+
+        if ('place' === $instruction->string('verb') && null !== $instruction->node('from')) {
+            return self::fromHand($instruction) ? self::handPlaced($instruction, $target) : '`place` d\'une autre zone';
         }
 
         return match ($instruction->string('verb')) {
@@ -167,11 +172,39 @@ final class SearchForms
             && null !== $quantity->int('value') ? null : 'quantité d\'un `add` des cartes regardées');
     }
 
+    /** ADR 0277, 0280, 0308 — a `place` to the top or the bottom of the player's deck, card by card, in any order. */
+    public static function topOrBottom(Node $instruction): bool
+    {
+        $to = $instruction->node('to');
+
+        return 'place' === $instruction->string('verb') && self::top($to, 'deck_zone', 'top_or_bottom')
+            && 'any_order' === $to?->string('order') && true === ($to->data['perCard'] ?? false);
+    }
+
+    /** ADR 0308 — a `place` of cards of the player's hand. */
+    public static function fromHand(Node $instruction): bool
+    {
+        return self::top($instruction->node('from'), 'hand_zone', null);
+    }
+
+    /** ADR 0308 — « place 2 cards from your hand at the top or bottom of your deck in any order ». */
+    private static function handPlaced(Node $instruction, Node $target): ?string
+    {
+        $quantity = $target->node('quantity');
+
+        return self::extra($instruction, [...self::INSTRUCTION, 'from', 'to'])
+            ?? self::extraSelector($target, self::SELECTOR, 'place')
+            ?? (['card'] === $target->strings('categories') && 'exactly_n' === $quantity?->string('quantity')
+                && null !== $quantity->int('value') ? null : 'cible ou quantité d\'un `place` de la main')
+            ?? (self::topOrBottom($instruction) ? null : '`place` de la main hors du dessus ou du dessous du deck');
+    }
+
     /** @param list<Node> $earlier */
     private static function rest(Node $instruction, Node $target, array $earlier): ?string
     {
         $verb = (string) $instruction->string('verb');
-        if ([self::REST] !== $target->strings('categories')
+        $pronoun = ['pronoun'] === $target->strings('categories') && self::topOrBottom($instruction);
+        if (([self::REST] !== $target->strings('categories') && !$pronoun)
             || 'look_at' !== self::referent($target->string('refersTo'), $earlier)) {
             return sprintf('anaphore sur `%s`', $verb);
         }
@@ -181,8 +214,11 @@ final class SearchForms
         }
         $to = $instruction->node('to');
 
+        $placed = (self::top($to, 'deck_zone', 'bottom') && 'any_order' === $to?->string('order'))
+            || self::topOrBottom($instruction);
+
         return self::extra($instruction, [...self::INSTRUCTION, 'to']) ?? $selector
-            ?? (self::top($to, 'deck_zone', 'bottom') && 'any_order' === $to?->string('order') ? null : sprintf(
+            ?? ($placed ? null : sprintf(
                 '`place` vers `%s` `%s` `%s`',
                 $to?->string('zone') ?? '?',
                 $to?->string('position') ?? '-',

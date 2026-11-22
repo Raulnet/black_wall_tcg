@@ -19,7 +19,13 @@ use App\Plugin\OnePieceCardGame\Game\State\PendingRequest;
  *
  * <a id="ce-qu-une-offre-refuse"></a>
  * An offer is refused when it is empty (a request nobody can answer blocks the game), when two actions share an
- * identifier, or when an action answers another request than the one pending.
+ * identifier, when an action answers another request than the one pending, or when a kind is offered both enumerated
+ * and verified.
+ *
+ * <a id="verifiees"></a>
+ * **Beside the enumerated actions, the verified ones** (`Arrangement`, ADR 0310): a selection of cards in an order is
+ * described once — its candidates, its sizes, top or bottom — instead of one action per permutation, and `judge()`
+ * checks the identifier the seat composed. The order of the arrangements is the byte order of their kind.
  */
 #[Draft]
 final readonly class Offer
@@ -27,11 +33,19 @@ final readonly class Offer
     /** @var list<LegalAction> */
     public array $actions;
 
-    /** @param list<LegalAction> $actions */
+    /** @var list<Arrangement> */
+    public array $arrangements;
+
+    /**
+     * @param list<LegalAction> $actions
+     * @param list<Arrangement> $arrangements
+     */
     public function __construct(
         public PendingRequest $request,
         array $actions,
+        array $arrangements = [],
     ) {
+        $this->arrangements = self::arranged($request, $arrangements, $actions);
         $byId = [];
         foreach ($actions as $action) {
             if ($action->kind->request() !== $request->kind) {
@@ -47,7 +61,7 @@ final readonly class Offer
             }
             $byId[$action->id] = $action;
         }
-        if ([] === $byId) {
+        if ([] === $byId && [] === $this->arrangements) {
             throw new \LogicException(sprintf(
                 'The `%s` request offers no action: nobody could answer it.',
                 $request->kind->value,
@@ -78,6 +92,12 @@ final readonly class Offer
                 return ActionVerdict::accept($action);
             }
         }
+        foreach ($this->arrangements as $arrangement) {
+            $action = $arrangement->judge($actionId);
+            if (null !== $action) {
+                return ActionVerdict::accept($action);
+            }
+        }
 
         return ActionVerdict::refuse($rule, sprintf(
             '"%s" is not a legal action of the `%s` request.',
@@ -87,15 +107,57 @@ final readonly class Offer
     }
 
     /**
+     * The same request and arrangements with the enumerated actions `$actions` — what a policy's view keeps of an offer
+     * (`Policy/CpuAnswers`, `Policy/NotForNothing`).
+     *
+     * @param list<LegalAction> $actions
+     */
+    public function withActions(array $actions): self
+    {
+        return new self($this->request, $actions, $this->arrangements);
+    }
+
+    /**
      * The shape served to the seat that answers — the projection for the other seat is E6's (it is served `none`).
      *
-     * @return array{awaiting: array<string, mixed>, legalActions: list<array<string, mixed>>}
+     * @return array{awaiting: array<string, mixed>, legalActions: list<array<string, mixed>>,
+     *     arrangements: list<array<string, mixed>>}
      */
     public function toArray(): array
     {
         return [
             'awaiting' => $this->request->toArray(),
             'legalActions' => array_map(static fn (LegalAction $action): array => $action->toArray(), $this->actions),
+            'arrangements' => array_map(static fn (Arrangement $one): array => $one->toArray(), $this->arrangements),
         ];
+    }
+
+    /**
+     * [Above](#verifiees) — the arrangements, checked against the request and the enumerated actions, by kind.
+     *
+     * @param list<Arrangement> $arrangements
+     * @param list<LegalAction> $actions
+     *
+     * @return list<Arrangement>
+     */
+    private static function arranged(PendingRequest $request, array $arrangements, array $actions): array
+    {
+        $byKind = [];
+        $enumerated = array_map(static fn (LegalAction $action): ActionKind => $action->kind, $actions);
+        foreach ($arrangements as $arrangement) {
+            $kind = $arrangement->kind;
+            if ($kind->request() !== $request->kind || isset($byKind[$kind->value])
+                || in_array($kind, $enumerated, true)) {
+                throw new \LogicException(sprintf(
+                    'The verified answer "%s" does not belong to this `%s` offer, or is offered twice.',
+                    $kind->value,
+                    $request->kind->value,
+                ));
+            }
+            $byKind[$kind->value] = $arrangement;
+        }
+        ksort($byKind, SORT_STRING);
+
+        return array_values($byKind);
     }
 }

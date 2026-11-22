@@ -7,6 +7,7 @@ namespace App\Plugin\OnePieceCardGame\Game\Play;
 use App\Plugin\OnePieceCardGame\Game\Card\CompiledEffect;
 use App\Plugin\OnePieceCardGame\Game\Card\CompiledTexts;
 use App\Plugin\OnePieceCardGame\Game\Draft;
+use App\Plugin\OnePieceCardGame\Game\Resolve\EffectOrder;
 use App\Plugin\OnePieceCardGame\Game\State\BattleStep;
 use App\Plugin\OnePieceCardGame\Game\State\EffectOutcome;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
@@ -24,8 +25,8 @@ use App\Plugin\OnePieceCardGame\Game\State\StateResolution;
  *   the queue (`State/EffectResolution`, 8.6); and, the same event, the `when` windows of the other cards in play
  *   that wait for it (« when your opponent plays a Character … », 8.1.3.1.1, `PlayedEvents`), the card whose effect
  *   played it named as its cause. They join the queue seat by seat — the active player's resolve first, by the
- *   executor (8.6.1); two of ONE player opening together are ordered by that player (8.6.1.1): the `order` request is
- *   not written yet, so they are skipped, cause `moteur`, rather than ordered for him.
+ *   executor (8.6.1); two of ONE player opening together are ordered by that player (8.6.1.1, ADR 0296): they wait
+ *   in a group, and the `order` request asks him which resolves first (`Resolve/EffectOrder`).
  * - 2.7.3, 10.2.3.1, 6.5.3.1 — `eventActivated()`: an Event has been revealed, paid for and placed in the trash
  *   « pour l'activer » (2.7.3, in that order); its `[Principale]` effect joins the queue, window `main`, resolved from
  *   the trash. A « You may » cost of that effect is settled when it resolves (`Cost/CostStage`); one with no « You
@@ -56,9 +57,6 @@ final readonly class PlayEffects
     public const string BY_EFFECT_COST = 'coût sans « You may » du `[Principale]` d\'un Événement joué par un effet '
         . '(2.7.3, 8.3.1)';
 
-    /** What a skip names when several effects of one player open together (8.6.1.1): `order` is not written. */
-    public const string ORDER = 'ordre de plusieurs effets d\'un joueur ouverts ensemble (8.6.1.1, demande `order`)';
-
     public function __construct(private CompiledTexts $texts, private PlayedEvents $events)
     {
     }
@@ -76,27 +74,14 @@ final readonly class PlayEffects
     }
 
     /**
-     * The effects opened together join the queue, seat by seat — or, being several of one player, are skipped
-     * (8.6.1.1).
+     * The effects opened together join the queue, seat by seat, in a group when one seat has several (8.6.1.1,
+     * `Resolve/EffectOrder`).
      *
      * @param list<QueuedEffect> $opened
      */
     private function opening(GameState $state, array $opened): GameState
     {
-        $resolution = $state->resolution;
-        foreach ([0, 1] as $seat) {
-            $mine = array_values(array_filter(
-                $opened,
-                static fn (QueuedEffect $queued): bool => $queued->seat === $seat,
-            ));
-            foreach ($mine as $queued) {
-                $resolution = 1 === count($mine)
-                    ? $resolution->queued($queued)
-                    : $resolution->noting(EffectOutcome::skipped($queued, EffectOutcome::CAUSE_ENGINE, self::ORDER));
-            }
-        }
-
-        return [] === $opened ? $state : StateResolution::replaced($state, $resolution);
+        return EffectOrder::opening($state, $opened);
     }
 
     /** 2.7.3, 10.2.3.1 — the Event `$cardId`, now in `$seat`'s trash, activates its `[Principale]` effect. */

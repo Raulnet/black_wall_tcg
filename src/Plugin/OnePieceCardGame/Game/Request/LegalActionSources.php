@@ -14,7 +14,8 @@ use App\Plugin\OnePieceCardGame\Game\LiveGame;
  * It knows NO rule: it asks every source that answers the pending request's kind and hands their union to `Offer`,
  * which sorts it and refuses a duplicate or a stray action. Adding a rule is adding a source, never editing this
  * class. A pending kind that no source answers yet is a missing producer, named by an exception — never an empty
- * offer that would look like a request nobody may answer.
+ * offer that would look like a request nobody may answer. A source may return verified answers (`Arrangement`) beside
+ * its actions: they go to the offer's arrangements.
  */
 #[Draft]
 final readonly class LegalActionSources
@@ -39,11 +40,15 @@ final readonly class LegalActionSources
             return null;
         }
         $actions = [];
+        $arrangements = [];
         $answered = false;
         foreach ($this->sources as $source) {
-            if ($source->answers() === $request->kind) {
-                $answered = true;
-                array_push($actions, ...$source->actions($game));
+            if ($source->answers() !== $request->kind) {
+                continue;
+            }
+            $answered = true;
+            foreach ($source->actions($game) as $answer) {
+                $answer instanceof Arrangement ? $arrangements[] = $answer : $actions[] = $answer;
             }
         }
         if (!$answered) {
@@ -54,7 +59,7 @@ final readonly class LegalActionSources
             ));
         }
 
-        return new Offer($request, $actions);
+        return new Offer($request, $actions, $arrangements);
     }
 
     /** Accepted or refused(rule, reason) — the same offer the seat was served, recomputed from the same game. */

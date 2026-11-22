@@ -6,14 +6,11 @@ namespace App\Tests\Plugin\OnePieceCardGame\Game\Coverage;
 
 use App\Plugin\OnePieceCardGame\Entity\OnePieceCardCategory;
 use App\Plugin\OnePieceCardGame\Game\Card\ArtefactFiles;
-use App\Plugin\OnePieceCardGame\Game\Card\CompiledEffect;
-use App\Plugin\OnePieceCardGame\Game\Card\Node;
 use App\Plugin\OnePieceCardGame\Game\Card\TrackedCorpus;
 use App\Plugin\OnePieceCardGame\Game\Coverage\CardState;
 use App\Plugin\OnePieceCardGame\Game\Coverage\EffectReading;
 use App\Plugin\OnePieceCardGame\Game\Coverage\StaticCoverage;
 use App\Plugin\OnePieceCardGame\Game\Effect\Readers;
-use App\Plugin\OnePieceCardGame\Game\Play\PlayEffects;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EffectActivation;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EffectCheck;
 use App\Plugin\OnePieceCardGame\Game\State\EffectOutcome;
@@ -75,20 +72,21 @@ final class StaticCoverageTest extends TestCase
         }
     }
 
-    public function test_two_effects_of_one_card_opening_together_are_skipped_for_the_order(): void
+    /**
+     * Fiche 3.6.17, ADR 0296 — two effects of one card opening together are ordered by their player (the `order`
+     * request), no longer a gap; a window the engine does not open for that category still is.
+     */
+    public function test_two_effects_of_one_card_opening_together_are_no_gap(): void
     {
         $texts = new ArtefactFiles();
         $effect = $texts->effects('EB04-018')[0];
-        $twin = new CompiledEffect($effect->number, $effect->section, new Node(['id' => 't9'] + $effect->node->data));
         $check = new EffectCheck(Readers::of(new TrackedCorpus(), $texts)->conditions, new EffectActivation($texts));
         $reading = new EffectReading($check);
 
-        self::assertNull($reading->gap($effect, OnePieceCardCategory::Character, [$effect]));
-        $gap = $reading->gap($effect, OnePieceCardCategory::Character, [$effect, $twin]);
-        self::assertSame(PlayEffects::ORDER, $gap?->missing);
+        self::assertNull($reading->gap($effect, OnePieceCardCategory::Character));
         self::assertSame(
             'fenêtre `on_play` d\'une carte `leader` que le moteur n\'ouvre pas',
-            $reading->gap($effect, OnePieceCardCategory::Leader, [$effect])?->missing,
+            $reading->gap($effect, OnePieceCardCategory::Leader)?->missing,
         );
     }
 
@@ -148,7 +146,6 @@ final class StaticCoverageTest extends TestCase
         yield 'Instruction.optionalScope' => ['OP11-024', 't0'];
         yield 'Cause player' => ['OP15-098', 't0'];
         yield 'ZoneRef.perCard' => ['OP01-073', 't1'];
-        yield 'ZoneRef.perCard, the order reorganized' => ['OP17-050', 't0'];
         // One-piece E4/5.1.26.1 — the last families of the 1.9, none in a deck list.
         yield 'Instruction.unlessCost' => ['OP08-043', 't0'];
         yield 'Selector.refersToAll, refersTo null' => ['OP07-059', 't0'];
