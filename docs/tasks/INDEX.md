@@ -20,7 +20,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E1 | chaque carte de One Piece Card Game est une ligne `cards` + `cards_one_piece` (CTI), rattachée à son Set, importée de façon idempotente, navigable par `/cards`, et chaque mot-clef qu'elle imprime est déclaré dans un dictionnaire fermé du plugin. | 32/35 | [README](one-piece/E1-corpus-et-mots-clefs/README.md) |
 | E2 | un deck de One Piece Card Game se construit à l'écran ou s'importe d'une liste, et le plugin dit s'il est légal selon les règles de construction du jeu et la légalité du format. | 21/21 | [README](one-piece/E2-construction-de-deck/README.md) |
 | E3 | un deck se mesure par des KPI hypergéométriques propres au plugin, situés dans une ligne de base de corpus suivie (`resources/deck-baseline/one_piece.json`). | 13/13 | [README](one-piece/E3-analyse-de-deck/README.md) |
-| E4 | le texte de règle de chaque carte est compilé hors ligne, de façon déterministe, en connaissance structurée validée par un schéma versionné — le pendant du `CardAst` de Riftbound, écrit pour ce jeu. | 57/57 | [README](one-piece/E4-compilateur/README.md) |
+| E4 | le texte de règle de chaque carte est compilé hors ligne, de façon déterministe, en connaissance structurée validée par un schéma versionné — le pendant du `CardAst` de Riftbound, écrit pour ce jeu. | 57/58 | [README](one-piece/E4-compilateur/README.md) |
 | E5 | une partie de One Piece Card Game à deux joueurs se joue CPU contre CPU du Setup à la victoire, par les trois contrats de siège du Core, avec un état sérialisé et versionné. | 36/36 | [README](one-piece/E5-moteur/README.md) |
 
 ### One Piece — E0 : Règlement
@@ -178,6 +178,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [5.1.22](one-piece/E4-compilateur/5.1.22-les-extensions-les-decks-de-demarrage-et-les-promos.md) — Les extensions, les decks de démarrage et les promos · V5
 - [x] [5.1.23](one-piece/E4-compilateur/5.1.23-une-precision-imprimee-une-fois.md) — Une précision imprimée une fois · V5
 - [x] [5.1.24](one-piece/E4-compilateur/5.1.24-la-montee-1-9-la-selection-les-valeurs-et-les-comptes.md) — La montée 1.9 : la sélection, les valeurs et les comptes · V5
+- [ ] [5.1.25](one-piece/E4-compilateur/5.1.25-la-montee-1-9-les-evenements-et-les-conditions.md) — La montée 1.9 : les événements et les conditions · V5 *(en cours)*
 - [x] [5.2](one-piece/E4-compilateur/5.2-onepiece-index-build.md) — `onepiece:index:build` · V5
 - [x] [5.3](one-piece/E4-compilateur/5.3-la-documentation-du-pipeline.md) — La documentation du pipeline · V5
 

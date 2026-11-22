@@ -86,6 +86,7 @@ texte **anglais** de chaque **numéro** de carte ([ADR 0206](../../../adr/0206-l
 | [5.1.22](5.1.22-les-extensions-les-decks-de-demarrage-et-les-promos.md) | Les extensions, les decks de démarrage et les promos | V5 |
 | [5.1.23](5.1.23-une-precision-imprimee-une-fois.md) | Une précision imprimée une fois | V5 |
 | [5.1.24](5.1.24-la-montee-1-9-la-selection-les-valeurs-et-les-comptes.md) | La montée 1.9 : la sélection, les valeurs et les comptes | V5 |
+| [5.1.25](5.1.25-la-montee-1-9-les-evenements-et-les-conditions.md) | La montée 1.9 : les événements et les conditions | V5 |
 | [5.2](5.2-onepiece-index-build.md) | `onepiece:index:build` | V5 |
 | [5.3](5.3-la-documentation-du-pipeline.md) | La documentation du pipeline | V5 |
 
@@ -100,7 +101,7 @@ Puis : 1.2.1 ‖ 4.3.1 ; 1.4.3 ; 2.3.2 ‖ 2.4.1 ; 2.4.2 ; 3.1.1 ; 4.3.2 ; 2.4.3
 - **V2** services logiques — 2.1, 2.2, 2.3, 2.3.1, 2.3.2, 2.4, 2.4.1, 2.4.2, 2.4.3, 2.5
 - **V3** services métier — 3.1, 3.1.1, 3.2
 - **V4** exposants — 4.1, 4.2, 4.3, 4.3.1, 4.3.2
-- **V5** consommateurs — 5.1, 5.1.0, 5.1.1, 5.1.2, 5.1.3, 5.1.4, 5.1.5, 5.1.6, 5.1.7, 5.1.8, 5.1.9, 5.1.10, 5.1.11, 5.1.12, 5.1.13, 5.1.14, 5.1.15, 5.1.16, 5.1.17, 5.1.18, 5.1.19, 5.1.20, 5.1.21, 5.1.22, 5.1.23, 5.1.24, 5.2, 5.3
+- **V5** consommateurs — 5.1, 5.1.0, 5.1.1, 5.1.2, 5.1.3, 5.1.4, 5.1.5, 5.1.6, 5.1.7, 5.1.8, 5.1.9, 5.1.10, 5.1.11, 5.1.12, 5.1.13, 5.1.14, 5.1.15, 5.1.16, 5.1.17, 5.1.18, 5.1.19, 5.1.20, 5.1.21, 5.1.22, 5.1.23, 5.1.24, 5.1.25, 5.2, 5.3
 
 ## ⚖️ à trancher au cadrage de l'étape
 
