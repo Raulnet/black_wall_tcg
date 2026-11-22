@@ -27,7 +27,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *     `[En cas de KO]`, the « when … is K.O.'d » of the cards in play —, resolved before the End (8.6.2, 7.1.5).
  * - **Attacker < attacked** (7.1.4.2): nothing happens.
  *
- * Then the battle goes to its End (7.1.5).
+ * Then the battle goes to its End (7.1.5). Before the powers are compared, the cards that battle a Character are kept
+ * for the turn (`Battled`, ADR 0306): a battle that reaches this step is one that happened.
  *
  * <a id="degats-un-par-un"></a>
  * **The damages to a Leader, one at a time** (`Battle::$damages`): the battle won, the step FIXES how many damages it
@@ -74,6 +75,7 @@ final readonly class DamageStep implements Procedure
         $defender = 1 - $active;
         $attacker = self::card($state, $active, $battle->attacker);
         $target = self::card($state, $defender, $battle->target);
+        $state = Battled::atDamage($state, $battle, $active); // ADR 0306: a Character battled, kept for the turn
         if ($this->power($state, $active, $attacker) < $this->power($state, $defender, $target)) {
             return self::end($state, $battle);
         }

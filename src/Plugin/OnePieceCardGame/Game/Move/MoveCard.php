@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\OnePieceCardGame\Game\Move;
 
+use App\Plugin\OnePieceCardGame\Game\Battle\Battled;
 use App\Plugin\OnePieceCardGame\Game\Cost\OncePerTurn;
 use App\Plugin\OnePieceCardGame\Game\Draft;
 use App\Plugin\OnePieceCardGame\Game\State\CardInstance;
@@ -45,6 +46,8 @@ final class MoveCard
         if (ZoneKind::Character !== $from && ZoneKind::Stage !== $from) {
             return $state;
         }
+
+        $state = Battled::leaving($state, $seat, $cardId); // 3.1.6: a new card has battled nothing (ADR 0306)
 
         return OncePerTurn::leaving(StateEffects::replaced($state, $state->effects->leaving($cardId)), $cardId);
     }

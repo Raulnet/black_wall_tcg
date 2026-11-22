@@ -44,6 +44,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *   `[Your Turn]` and `[Opponent's Turn]`;
  * - **an `is`**: the existence of a Character on the field, the Leader's name and « this Character was played on
  *   this turn », `IsConditions'` — the last needs the card of the effect (`holds()`'s `$card`).
+ * - **a battle already happened** (ADR 0306, « If this Leader battles your opponent's Character during this turn »):
+ *   `BattledCondition`, the card of the effect needed too.
  * A leaf may be `negated`.
  */
 #[Draft]
@@ -79,6 +81,9 @@ final readonly class Conditions
         if (null !== $condition->string('turn')) {
             return self::turnGap($condition);
         }
+        if (BattledCondition::PREDICATE === $condition->string('predicate')) {
+            return BattledCondition::gap($condition);
+        }
         $read = ['id', 'resolved', 'source', 'subject', 'predicate', 'object', 'negated'];
         $extra = array_diff($condition->filled(), $read);
         if ([] !== $extra) {
@@ -111,6 +116,8 @@ final readonly class Conditions
         $turn = $condition->string('turn');
         $held = match (true) {
             null !== $turn => null === Restrictions::turn($state, $seat, $turn),
+            BattledCondition::PREDICATE === $condition->string('predicate')
+                => BattledCondition::holds($state, $seat, $card),
             'is' === $condition->string('predicate') => $this->is->holds($state, $seat, $condition, $card),
             null === $player => $this->leaderHas($state, $seat, $condition),
             default => $this->counts($state, $seat, $player, $condition, $card),
