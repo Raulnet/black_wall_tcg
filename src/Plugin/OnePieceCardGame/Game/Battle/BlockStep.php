@@ -24,7 +24,9 @@ use App\Plugin\OnePieceCardGame\Game\State\PendingRequest;
  *
  * When blockers exist, the request goes to the attacked seat, about the battle (`about` empty), and the step STAYS at
  * Block: the applier of the `block` answer (`BlockApplier`) changes the target (7.1.2.2's effects in between) and hands
- * over through `BattleSteps::after()` to the Counter step, so that this procedure does not pose the request again.
+ * over through `BattleSteps::after()` to the Counter step, so that this procedure does not pose the request again —
+ * unless an [En bloquant] opened: the battle is then `blocked` (`State/Battle#bloque`), and this procedure hands over
+ * once the queue is empty, reading the guard of 7.1.2.3 after those effects.
  */
 #[Draft]
 final readonly class BlockStep implements Procedure
@@ -43,6 +45,9 @@ final readonly class BlockStep implements Procedure
         $battle = BattleSteps::at($state, BattleStep::Block);
         if (null === $battle || null === $state->activeSeat || !$state->resolution->isIdle()) {
             return null;
+        }
+        if ($battle->blocked) { // 7.1.2.2 resolved: the block's effects done, 7.1.2.3 read now
+            return BattleSteps::after($state, $battle, BattleStep::Counter);
         }
         if (!BattleSteps::stayed($state, $battle)) {
             return $state->withBattle($battle->withStep(BattleStep::End));

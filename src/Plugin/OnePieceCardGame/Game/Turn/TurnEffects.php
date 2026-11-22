@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace App\Plugin\OnePieceCardGame\Game\Turn;
 
+use App\Plugin\OnePieceCardGame\Game\Card\ArtefactFiles;
+use App\Plugin\OnePieceCardGame\Game\Card\CompiledTexts;
 use App\Plugin\OnePieceCardGame\Game\Draft;
-use App\Plugin\OnePieceCardGame\Game\Resolve\DeferredInstructions;
 use App\Plugin\OnePieceCardGame\Game\State\EffectDuration;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\StateEffects;
@@ -14,14 +15,14 @@ use App\Plugin\OnePieceCardGame\Game\State\StateEffects;
  * The NAMED PLACES of the turn where effects begin or end — called by the phases in the order the rulebook prints.
  *
  * <a id="places"></a>
- * The two places where effects in progress END are written (fiche 3.1, `GameState::$effects`, `EffectDuration`);
- * the three where automatic effects « s'activent » are empty, for the executor of wave 3 (3.2). The phases call them
- * in the right order, so filling one changes no phase.
+ * The two places where effects in progress END are written (fiche 3.1, `GameState::$effects`, `EffectDuration`), and
+ * 6.6.1.1 where the `[End of Your Turn]` effects activate; 6.2.2 and 6.5.1 are empty. The phases call them in the right
+ * order, so filling one changes no phase.
  *
  * - 6.2.1 — `untilYourNextTurnEnds()`: « jusqu'au début de votre prochain tour » ends;
  * - 6.2.2 — `startOfTurn()`: « au début de votre tour / du tour de votre adversaire » activates;
  * - 6.5.1 — `startOfMainPhase()`: « au début de la phase Principale » activates;
- * - 6.6.1.1 — `endOfYourTurn()`: « Fin de votre tour » activates (once only, 6.6.1.1.1);
+ * - 6.6.1.1 — `endOfYourTurn()`: « Fin de votre tour » activates (once only, 6.6.1.1.1, `EndOfYourTurn`);
  * - 6.6.1.2, 6.6.1.3 — `thisTurnEffectsEnd()`: « pour tout le tour » and « jusqu'à la fin du tour » of a seat end,
  *   the active seat's first, then the other's — and, for the other, « until the end of your opponent's next turn /
  *   End Phase », at the first End phase of an opponent's turn that comes (`EffectDuration`, ADR 0300).
@@ -29,6 +30,13 @@ use App\Plugin\OnePieceCardGame\Game\State\StateEffects;
 #[Draft]
 final readonly class TurnEffects
 {
+    private EndOfYourTurn $endOfYourTurn;
+
+    public function __construct(CompiledTexts $texts = new ArtefactFiles())
+    {
+        $this->endOfYourTurn = new EndOfYourTurn($texts);
+    }
+
     /**
      * 6.2.1 — the ACTIVE seat's effects in progress lasting « until the start of your next turn » end, at its Refresh
      * phase. Any Refresh of that seat after the effect was applied is « votre prochain tour »: no turn number needed.
@@ -59,13 +67,13 @@ final readonly class TurnEffects
     }
 
     /**
-     * 6.6.1.1 — the « End of your turn » effects activate, once only (6.6.1.1.1): the instructions an effect deferred
-     * to « the end of this turn » join the queue (`Resolve/DeferredInstructions`, 10.2.7.1); no `[End of Your Turn]`
-     * window is opened yet.
+     * 6.6.1.1 — the « End of your turn » effects activate, once only (6.6.1.1.1): the `[End of Your Turn]` effects of
+     * the active seat's field and the instructions an effect deferred to « the end of this turn » join the queue
+     * (`EndOfYourTurn`, 10.2.7.1).
      */
     public function endOfYourTurn(GameState $state): GameState
     {
-        return DeferredInstructions::endOfTurn($state);
+        return $this->endOfYourTurn->opened($state);
     }
 
     /**

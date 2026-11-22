@@ -33,12 +33,12 @@ final class StaticCoverageTest extends TestCase
 
     public function test_a_window_the_engine_never_opens_is_an_engine_gap(): void
     {
-        $card = self::coverage()->card('EB04-053'); // its t1 opens [On Block]
+        $card = self::coverage()->card('OP11-040'); // its one effect opens « at the start of your turn » (6.2.2)
 
-        self::assertSame(CardState::Partial, $card->state());
-        self::assertSame('t1', $card->remainders[0]->effect);
+        self::assertSame(CardState::NotExecuted, $card->state());
+        self::assertSame('t0', $card->remainders[0]->effect);
         self::assertSame(EffectOutcome::CAUSE_ENGINE, $card->remainders[0]->cause);
-        self::assertSame('fenêtre `on_block` que le moteur n\'ouvre pas', $card->remainders[0]->missing);
+        self::assertSame('fenêtre `at_start_of_turn` que le moteur n\'ouvre pas', $card->remainders[0]->missing);
     }
 
     public function test_a_text_not_read_is_the_compilers_gap_with_its_text(): void

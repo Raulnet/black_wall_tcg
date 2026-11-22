@@ -31,12 +31,12 @@ use App\Plugin\OnePieceCardGame\Game\State\StateEffects;
  * for Raulnet (fiche 3.6.15).
  *
  * <a id="a-la-fin-du-tour"></a>
- * **Applied at the end of the turn** (`endOfTurn()`): at the place 6.6.1.1, where the « Fin de votre tour » effects
+ * **Applied at the end of the turn** (`taken()`): at the place 6.6.1.1, where the « Fin de votre tour » effects
  * activate (10.2.7.1), each one retained joins the queue of the executor with the window `at_end_of_turn` and leaves the
  * effects in progress — once (6.6.1.1.1). The executor resolves it from its own instruction (`start()`), its card
  * wherever it is, neither its conditions (8.3.2) nor an invalidation read again: it is part of an effect already
- * activated and resolved (8.2.3). Several of one player at once are ordered by that player (8.6.1.1), whose `order`
- * request is not written: skipped, as everywhere.
+ * activated and resolved (8.2.3). Several of one player at once are ordered by that player (8.6.1.1, ADR 0296); they
+ * open once every `[End of Your Turn]` effect has activated and resolved (`Turn/EndOfYourTurn`, FAQ `qa_st-23-28`).
  */
 #[Draft]
 final class DeferredInstructions
@@ -87,8 +87,14 @@ final class DeferredInstructions
         return StateEffects::replaced($state, $state->effects->with($retained));
     }
 
-    /** [Above](#a-la-fin-du-tour) — 6.6.1.1: what was retained joins the queue, the active seat's first. */
-    public static function endOfTurn(GameState $state): GameState
+    /**
+     * [Above](#a-la-fin-du-tour) — 6.6.1.1: what was retained leaves the effects in progress, each one an effect to
+     * open with the window `at_end_of_turn`, by seat — `Turn/EndOfYourTurn` opens them once the `[End of Your Turn]`
+     * effects are resolved.
+     *
+     * @return array{0: GameState, 1: array<int, list<QueuedEffect>>} the effects to open, keyed by seat (0 and 1)
+     */
+    public static function taken(GameState $state): array
     {
         $kept = [];
         $opened = [0 => [], 1 => []];
@@ -111,15 +117,10 @@ final class DeferredInstructions
             );
         }
         if ([] === $opened[0] && [] === $opened[1]) {
-            return $state;
-        }
-        $state = StateEffects::replaced($state, new ActiveEffects($kept));
-        $active = (int) $state->activeSeat;
-        foreach ([$active, 1 - $active] as $seat) {
-            $state = self::opening($state, $opened[$seat]);
+            return [$state, $opened];
         }
 
-        return $state;
+        return [StateEffects::replaced($state, new ActiveEffects($kept)), $opened];
     }
 
     /** The index of the instruction the deferred resolution starts from: the first that carries a window. */
@@ -138,11 +139,5 @@ final class DeferredInstructions
     private static function effectOf(string $instruction): string
     {
         return explode('.', $instruction)[0];
-    }
-
-    /** @param list<QueuedEffect> $opened one seat's, together: a group when several (8.6.1.1, `EffectOrder`) */
-    private static function opening(GameState $state, array $opened): GameState
-    {
-        return EffectOrder::opening($state, $opened);
     }
 }

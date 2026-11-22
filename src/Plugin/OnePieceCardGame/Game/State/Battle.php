@@ -22,6 +22,12 @@ use App\Plugin\OnePieceCardGame\Game\Draft;
  * `replacement` is where the replacement of that damage stands (8.1.3.4, `Battle/DamageReplacements`): `asked` while
  * the player who would take it is asked whether to apply one (8.1.3.4.1), `settled` once it is answered or written
  * skipped — the damage is then never asked about again in this battle. Written only when it is not null.
+ *
+ * <a id="bloque"></a>
+ * `blocked` says the Block step was answered by a [Bloqueur] whose « when you block » effects are resolving (7.1.2.2,
+ * `Battle/BattleEffects::whenBlocking()`): the step stays at Block, its request is not posed again, and it hands over
+ * once those effects are resolved, the guard of a changed zone read then (7.1.2.3). Cleared by the next step; written
+ * only when true.
  */
 #[Draft]
 final readonly class Battle
@@ -35,6 +41,7 @@ final readonly class Battle
         public ?string $target = null,
         public ?int $damages = null,
         public ?string $replacement = null,
+        public bool $blocked = false,
     ) {
         if (null !== $damages && $damages < 0) {
             throw new \InvalidArgumentException('A battle deals no negative number of damages (4.6.2.2).');
@@ -54,7 +61,13 @@ final readonly class Battle
     /** 7.1.1.2 — the target chosen for the attack declared. */
     public function withTarget(string $target): self
     {
-        return new self($this->step, $this->attacker, $target, $this->damages, $this->replacement);
+        return new self($this->step, $this->attacker, $target, $this->damages, $this->replacement, $this->blocked);
+    }
+
+    /** [Above](#bloque) — the Block step waits for the effects of the block. */
+    public function withBlocked(): self
+    {
+        return new self($this->step, $this->attacker, $this->target, $this->damages, $this->replacement, true);
     }
 
     /** 7.1.4.1.1, 7.1.4.1.1.3 — the damages still to deal to the Leader of the won battle. */
@@ -69,13 +82,14 @@ final readonly class Battle
         return new self($this->step, $this->attacker, $this->target, $this->damages, $replacement);
     }
 
-    /** @return array<string, int|string|null> `damages` and `replacement` only when they are not null */
+    /** @return array<string, int|string|bool|null> `damages`, `replacement` when not null, `blocked` when true */
     public function toArray(): array
     {
         $data = ['step' => $this->step->value, 'attacker' => $this->attacker, 'target' => $this->target];
         $data = null === $this->damages ? $data : $data + ['damages' => $this->damages];
+        $data = null === $this->replacement ? $data : $data + ['replacement' => $this->replacement];
 
-        return null === $this->replacement ? $data : $data + ['replacement' => $this->replacement];
+        return $this->blocked ? $data + ['blocked' => true] : $data;
     }
 
     /** @param array<mixed> $data */
@@ -87,6 +101,7 @@ final readonly class Battle
             ArrayReader::nullableString($data, 'target'),
             array_key_exists('damages', $data) ? ArrayReader::int($data, 'damages') : null,
             array_key_exists('replacement', $data) ? ArrayReader::string($data, 'replacement') : null,
+            true === ($data['blocked'] ?? false),
         );
     }
 }

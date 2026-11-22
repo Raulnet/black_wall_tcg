@@ -14,8 +14,9 @@ use App\Plugin\OnePieceCardGame\Game\State\Phase;
 /**
  * 6.6 — the End phase, in the order of 6.6.1, then the next turn.
  *
- * 1. **6.6.1.1** the « Fin de votre tour » effects activate (`TurnEffects::endOfYourTurn()`): the instructions
- *    deferred to « the end of this turn » join the queue, and the phase waits until they are resolved;
+ * 1. **6.6.1.1** the « Fin de votre tour » effects activate (`TurnEffects::endOfYourTurn()`): the `[End of Your
+ *    Turn]` effects of the active seat and the instructions deferred to « the end of this turn » join the queue, and
+ *    the phase waits until they are resolved;
  * 2. **6.6.1.2** the active seat's effects « pour tout le tour » / « jusqu'à la fin du tour » end, then **6.6.1.3** the
  *    other seat's — two calls, in that order (`TurnEffects::thisTurnEffectsEnd()`, `EffectDuration::ThisTurn`);
  * 3. **6.6.1.4** « le tour se termine, l'adversaire devient le joueur au tour actif et le jeu progresse à la phase de
@@ -24,7 +25,8 @@ use App\Plugin\OnePieceCardGame\Game\State\Phase;
  *    that battled a Character this turn (`Battle/Battled`, ADR 0306).
  *
  * « Quand il n'y a aucun effet "Fin de votre tour" pour lesquels les conditions n'ont pas encore été remplies »
- * (6.6.1.4) loops back to 6.6.1.1 once those effects exist; with none, the turn ends at once.
+ * (6.6.1.4): once the queue is empty the phase comes back to 6.6.1.1, which opens only what has not opened yet this
+ * turn (6.6.1.1.1, `EndOfYourTurn#une-seule-fois`); with nothing new, the turn ends.
  */
 #[Draft]
 final readonly class EndPhase implements Procedure

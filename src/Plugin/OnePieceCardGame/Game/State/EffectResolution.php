@@ -22,7 +22,9 @@ use App\Plugin\OnePieceCardGame\Game\Request\Identities;
  *   replay of the same facts writes the same outcomes at the same places.
  * - `activated` — the `[Une fois par tour]` effects activated THIS TURN (10.2.13.1), one `{card, effect}` per card
  *   and per effect (10.2.13.2): written by `Cost/OncePerTurn`, emptied at the end of the turn and, for one card, when
- *   it leaves the field (10.2.13.4, a new card). Only the restricted effects are kept: the rest needs no memory.
+ *   it leaves the field (10.2.13.4, a new card). Only the restricted effects are kept: the rest needs no memory. The
+ *   `[End of Your Turn]` effects opened this turn are kept there too, once only (6.6.1.1.1), under the key
+ *   `end_of_your_turn:{effect}` (`Turn/EndOfYourTurn`).
  *
  * - `outside` — the cards that belong to NO zone while their [Déclenchement] is activated (10.1.5.3): a Life card
  *   revealed to activate its `trigger` effect leaves the Life and joins no other zone until that effect is processed,

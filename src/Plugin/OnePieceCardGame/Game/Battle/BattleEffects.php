@@ -18,8 +18,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
 
 /**
  * The NAMED PLACES of a battle where effects activate or end — called by the steps in the order the rulebook prints
- * (the stance of `Turn/TurnEffects`): two where effects activate are empty (wave 3), the attack's is written (fiche
- * 3.5), the one where they end is written (fiche 3.1).
+ * (the stance of `Turn/TurnEffects`): the attack's (fiche 3.5) and the block's are written, the end of the battle's is
+ * empty, the one where they end is written (fiche 3.1).
  *
  * <a id="places"></a>
  * - 7.1.1.3 — `whenAttacking()`: [En attaquant] (10.2.5.1) and [Attaque adverse] (10.2.16.1) activate — the artefact's
@@ -30,8 +30,9 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *   (`BlockStep`, 8.6.3). The attacker's `when` window whose event is this attack (« When this Leader attacks … »,
  *   8.1.3.1.1) opens with its [En attaquant]; the attacked seat's `when` windows whose event is « your opponent
  *   attacks » (« quand vous vous faites attaquer », 7.1.1.3) open with its [Attaque adverse];
- * - 7.1.2.2 — `whenBlocking()`: [En bloquant] and « quand vous bloquez » activate once a [Bloqueur] is activated
- *   (10.2.15.1, wave 3);
+ * - 7.1.2.2 — `whenBlocking()`: [En bloquant] activates once a [Bloqueur] is activated (10.2.15.1) — the `on_block`
+ *   windows of the card that blocked; the Block step waits for them (`State/Battle#bloque`). A `when` window whose
+ *   event is a block is not read (`Resolve/WindowEvents`);
  * - 7.1.5.2 — `atEndOfBattle()`: « à la fin de ce combat » and « si ce … combat » activate (wave 3);
  * - 7.1.5.3, 7.1.5.4 — `thisBattleEffectsEnd()`: the « pour tout le combat » effects of a seat become invalid, the
  *   active seat's first, then the other's (fiche 3.1, `GameState::$effects`).
@@ -43,6 +44,7 @@ final readonly class BattleEffects
 {
     public const string WHEN_ATTACKING = 'when_attacking';
     public const string ON_OPPONENTS_ATTACK = 'on_opponents_attack';
+    public const string ON_BLOCK = 'on_block';
 
     public function __construct(private CompiledTexts $texts)
     {
@@ -135,10 +137,24 @@ final readonly class BattleEffects
         return EffectOrder::opening($state, $opened);
     }
 
-    /** 7.1.2.2 — a [Bloqueur] was activated: the [En bloquant] effects activate. Wave 3. */
+    /**
+     * 7.1.2.2, 10.2.15.1 — a [Bloqueur] was activated: the [En bloquant] effects of the card that blocked — the target
+     * of the battle now — activate, its `on_block` windows, in text order; several are ordered by its seat (8.6.1.1).
+     */
     public function whenBlocking(GameState $state): GameState
     {
-        return $state;
+        $active = $state->activeSeat;
+        $blocker = $state->battle?->target;
+        if (null === $active || null === $blocker) {
+            return $state;
+        }
+        $side = $state->seat(1 - $active);
+        $cards = array_values(array_filter(
+            [...$side->zone(ZoneKind::Leader)->cards, ...$side->zone(ZoneKind::Character)->cards],
+            static fn (CardInstance $card): bool => $card->id === $blocker,
+        ));
+
+        return $this->opening($state, $this->opened(1 - $active, $cards, self::ON_BLOCK));
     }
 
     /** 7.1.5.2 — the « at the end of this battle » effects activate. Wave 3. */

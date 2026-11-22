@@ -23,6 +23,7 @@ use App\Plugin\OnePieceCardGame\Game\Resolve\KoGuards;
 use App\Plugin\OnePieceCardGame\Game\Resolve\Negations;
 use App\Plugin\OnePieceCardGame\Game\Resolve\WindowEvents;
 use App\Plugin\OnePieceCardGame\Game\State\EffectOutcome;
+use App\Plugin\OnePieceCardGame\Game\Turn\EndOfYourTurn;
 
 /**
  * What the engine would do with ONE effect of a card, WITHOUT playing a game (fiche 4.2): executed in full when its
@@ -35,7 +36,8 @@ use App\Plugin\OnePieceCardGame\Game\State\EffectOutcome;
  * - **the window** — `OPENED`, the windows the engine opens and the categories of card it opens them for: `on_play`
  *   (`Play/PlayEffects::played()`), an Event's `main` (`eventActivated()`) and `counter` (`Battle/CounterEvents`),
  *   `activate_main` (`Cost/ActivatedEffects`), `when_attacking` and `on_opponents_attack`
- *   (`Battle/BattleEffects::whenAttacking()`), `on_ko` of a Character (`Resolve/KnockOut`), and a `when` window on
+ *   (`Battle/BattleEffects::whenAttacking()`), `on_block` (`whenBlocking()`), `end_of_your_turn`
+ *   (`Turn/EndOfYourTurn`), `on_ko` of a Character (`Resolve/KnockOut`), and a `when` window on
  *   the field whose event `Resolve/WindowEvents` reads (a K.O., this card's attack); the `trigger` section always
  *   opens (`Battle/TriggerApplier`). Any other window is never opened: a `moteur` gap;
  * A replacement is executable when `Resolve/KoGuards` reads it and `Resolve/KoReplacements` applies its action (a
@@ -58,6 +60,8 @@ final readonly class EffectReading
         CostReading::ACTIVATE_MAIN => [Category::Leader, Category::Character, Category::Stage],
         BattleEffects::WHEN_ATTACKING => [Category::Leader, Category::Character],
         BattleEffects::ON_OPPONENTS_ATTACK => [Category::Leader, Category::Character, Category::Stage],
+        BattleEffects::ON_BLOCK => [Category::Leader, Category::Character],
+        EndOfYourTurn::WINDOW => [Category::Leader, Category::Character, Category::Stage],
         KnockOut::ON_KO => [Category::Character],
         WindowEvents::WHEN => [Category::Leader, Category::Character, Category::Stage],
     ];

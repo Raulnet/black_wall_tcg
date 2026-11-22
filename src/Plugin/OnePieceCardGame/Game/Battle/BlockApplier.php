@@ -19,7 +19,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * <a id="bloquer"></a>
  * - **One card** (10.1.4.1): it must be one `DefenderChoices::blockers()` allows. It is RESTED — « en épuisant cette
  *   carte » — and « prend la place de la carte attaquée »: it becomes the target of the attack. Then the effects « when
- *   you block » activate (7.1.2.2, `BattleEffects::whenBlocking()`).
+ *   you block » activate (7.1.2.2, `BattleEffects::whenBlocking()`); when one opens, the step stays at Block, the
+ *   battle `blocked` (`State/Battle#bloque`), and `BlockStep` hands over once they are resolved.
  * - **No card**: « Ne pas bloquer », nothing moves.
  *
  * Either way the Block step ends and hands over to the Counter step through `BattleSteps::after()`, which reads the
@@ -63,6 +64,9 @@ final readonly class BlockApplier implements FactApplier
         $state = $this->effects->whenBlocking(
             $state->withSeat(BattleSteps::rest($side, $zone, $blocker))->withBattle($blocked)->withPending(null),
         );
+        if (!$state->resolution->isIdle()) { // 7.1.2.2: the Block step waits for them, `BlockStep` hands over
+            return $state->withBattle($blocked->withBlocked());
+        }
 
         return BattleSteps::after($state, $blocked, BattleStep::Counter);
     }
