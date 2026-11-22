@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**297 ADR.**
+**298 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -303,3 +303,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0297](0297-all-of-your-characters-gain-one-piece-se-fixe-a-la-resolution.md) | 2026-11-22 | acceptée | « All of your Characters gain … during this turn » One Piece se fixe à la résolution |
 | [0298](0298-les-cartes-de-vie-one-piece-s-empilent-dernier-arrive-premier-sorti.md) | 2026-11-22 | acceptée | Les cartes de Vie One Piece s'empilent dernier arrivé, premier sorti |
 | [0299](0299-un-declenchement-one-piece-revele-dont-le-cout-est-refuse-va-a-la-defausse.md) | 2026-11-22 | acceptée | Un [Déclenchement] One Piece révélé dont le coût est refusé va à la Défausse |
+| [0300](0300-une-duree-one-piece-jusqu-a-la-fin-du-prochain-tour-adverse-tombe-a-la-premiere-phase-de-fin-adverse-qui-vient.md) | 2026-11-22 | acceptée | Une durée One Piece « jusqu'à la fin du prochain tour adverse » tombe à la première phase de Fin adverse qui vient |
