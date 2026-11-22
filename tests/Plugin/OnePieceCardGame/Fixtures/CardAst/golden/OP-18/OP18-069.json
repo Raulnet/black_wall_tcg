@@ -1,0 +1,234 @@
+{
+  "card": "OP18-069",
+  "set": "OP-18",
+  "producedBy": "5.1.26.1",
+  "covers": [
+    "don_minus_instruction_read"
+  ],
+  "english": {
+    "name": "Sodomu & Gomora",
+    "text": "If your {The Franky Family} type Character would be K.O.'d, you may DON!! −1 and rest this Character instead.",
+    "triggerText": null
+  },
+  "artifact": {
+    "schemaVersion": "1.9",
+    "card": "OP18-069",
+    "language": "en",
+    "text": [
+      {
+        "id": "t0",
+        "source": {
+          "text": "If your {The Franky Family} type Character would be K.O.'d, you may DON!! −1 and rest this Character instead.",
+          "start": 0,
+          "end": 109
+        },
+        "resolved": true,
+        "category": "replacement",
+        "windows": [],
+        "restrictions": [],
+        "effectKeywords": [],
+        "condition": null,
+        "replaces": {
+          "id": "t0.r",
+          "source": {
+            "text": "your {The Franky Family} type Character would be K.O.'d",
+            "start": 3,
+            "end": 58
+          },
+          "resolved": true,
+          "link": null,
+          "optional": false,
+          "also": false,
+          "condition": null,
+          "actor": null,
+          "verb": "ko",
+          "predicate": "would",
+          "target": {
+            "id": "t0.r.target",
+            "source": {
+              "text": "your {The Franky Family} type Character",
+              "start": 3,
+              "end": 42
+            },
+            "resolved": true,
+            "quantity": null,
+            "owner": "your",
+            "categories": [
+              "character"
+            ],
+            "filters": [
+              {
+                "filter": "type",
+                "comparator": null,
+                "value": {
+                  "reference": "type",
+                  "text": "The Franky Family",
+                  "target": {
+                    "cards": 11,
+                    "example": "OP03-061"
+                  }
+                },
+                "valueMax": null,
+                "negated": false,
+                "resolved": true,
+                "source": {
+                  "text": "{The Franky Family} type",
+                  "start": 8,
+                  "end": 32
+                }
+              }
+            ],
+            "zone": null,
+            "refersTo": null
+          },
+          "recipient": null,
+          "from": null,
+          "to": null,
+          "zone": null,
+          "modifier": null,
+          "grants": [],
+          "state": null,
+          "duration": null,
+          "circumstance": null,
+          "unless": null,
+          "phase": null,
+          "cause": null,
+          "name": null,
+          "choices": []
+        },
+        "cost": null,
+        "instructions": [
+          {
+            "id": "t0.i0",
+            "source": {
+              "text": "you may DON!! −1",
+              "start": 60,
+              "end": 76
+            },
+            "resolved": true,
+            "link": null,
+            "optional": true,
+            "also": false,
+            "condition": null,
+            "actor": null,
+            "verb": "return",
+            "predicate": null,
+            "target": {
+              "id": "t0.i0.target",
+              "source": {
+                "text": "DON!! −1",
+                "start": 68,
+                "end": 76
+              },
+              "resolved": true,
+              "quantity": {
+                "quantity": "exactly_n",
+                "value": 1,
+                "comparator": null,
+                "implicit": false,
+                "source": {
+                  "text": "DON!! −1",
+                  "start": 68,
+                  "end": 76
+                }
+              },
+              "owner": null,
+              "categories": [
+                "don_card"
+              ],
+              "filters": [],
+              "zone": null,
+              "refersTo": null
+            },
+            "recipient": null,
+            "from": {
+              "zone": "field",
+              "owner": "your",
+              "position": null,
+              "order": null,
+              "source": {
+                "text": "DON!! −1",
+                "start": 68,
+                "end": 76
+              }
+            },
+            "to": {
+              "zone": "don_deck_zone",
+              "owner": "your",
+              "position": null,
+              "order": null,
+              "source": {
+                "text": "DON!! −1",
+                "start": 68,
+                "end": 76
+              }
+            },
+            "zone": null,
+            "modifier": null,
+            "grants": [],
+            "state": null,
+            "duration": null,
+            "circumstance": null,
+            "unless": null,
+            "phase": null,
+            "cause": null,
+            "name": null,
+            "optionalScope": "t0.i1",
+            "choices": []
+          },
+          {
+            "id": "t0.i1",
+            "source": {
+              "text": "rest this Character",
+              "start": 81,
+              "end": 100
+            },
+            "resolved": true,
+            "link": "and",
+            "optional": false,
+            "also": false,
+            "condition": null,
+            "actor": null,
+            "verb": "rest",
+            "predicate": null,
+            "target": {
+              "id": "t0.i1.target",
+              "source": {
+                "text": "this Character",
+                "start": 86,
+                "end": 100
+              },
+              "resolved": true,
+              "quantity": null,
+              "owner": "this",
+              "categories": [
+                "character"
+              ],
+              "filters": [],
+              "zone": null,
+              "refersTo": null
+            },
+            "recipient": null,
+            "from": null,
+            "to": null,
+            "zone": null,
+            "modifier": null,
+            "grants": [],
+            "state": null,
+            "duration": null,
+            "circumstance": null,
+            "unless": null,
+            "phase": null,
+            "cause": null,
+            "name": null,
+            "choices": []
+          }
+        ],
+        "duration": null,
+        "accordingToRules": false
+      }
+    ],
+    "trigger": [],
+    "diagnostics": []
+  }
+}

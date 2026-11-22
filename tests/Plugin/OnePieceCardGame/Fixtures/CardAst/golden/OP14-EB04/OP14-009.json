@@ -4,7 +4,8 @@
   "producedBy": "5.1.17",
   "covers": [
     "swapped_characteristic",
-    "cost"
+    "cost",
+    "refers_to_all_read"
   ],
   "english": {
     "name": "Trafalgar Law",
@@ -52,7 +53,7 @@
           "start": 7,
           "end": 202
         },
-        "resolved": false,
+        "resolved": true,
         "category": "automatic",
         "windows": [
           {
@@ -271,7 +272,7 @@
               "start": 125,
               "end": 201
             },
-            "resolved": false,
+            "resolved": true,
             "link": null,
             "optional": false,
             "also": false,
@@ -286,14 +287,7 @@
                 "start": 148,
                 "end": 166
               },
-              "resolved": false,
-              "_unparsed": [
-                {
-                  "text": "selected",
-                  "start": 152,
-                  "end": 160
-                }
-              ],
+              "resolved": true,
               "quantity": null,
               "owner": "definite",
               "categories": [
@@ -301,7 +295,11 @@
               ],
               "filters": [],
               "zone": null,
-              "refersTo": null
+              "refersTo": null,
+              "refersToAll": [
+                "t1.i0.target",
+                "t1.i1.target"
+              ]
             },
             "recipient": null,
             "from": null,
@@ -325,19 +323,6 @@
       }
     ],
     "trigger": [],
-    "diagnostics": [
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t1.i2.target",
-        "source": {
-          "text": "selected",
-          "start": 152,
-          "end": 160
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

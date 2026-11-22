@@ -175,11 +175,13 @@ final class SchemaOneNineInstructionsTest extends TestCase
         self::assertArrayNotHasKey('optionalScope', self::artifact('OP04-040')['text'][0]['instructions'][1]);
     }
 
-    /** What the task leaves named: each card still unread, its family on the ledger. */
+    /**
+     * What the task leaves named: each card still unread, its family on the ledger (E4/5.1.26.1 read OP03-040,
+     * OP08-043, OP07-059 and OP18-068 — `SchemaOneNineRemainingTest`).
+     */
     public function testTheFamiliesLeftAreStillUnread(): void
     {
-        foreach (['OP03-040' => 0, 'OP08-043' => 0, 'OP07-059' => 0, 'OP18-068' => 0, 'OP05-058' => 0,
-            'OP15-008' => 1] as $number => $at) {
+        foreach (['OP05-058' => 0, 'OP15-008' => 1] as $number => $at) {
             self::assertFalse(self::artifact($number)['text'][$at]['resolved'], $number);
         }
     }

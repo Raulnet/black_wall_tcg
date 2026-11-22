@@ -215,6 +215,15 @@ final class OnePieceAstIntegrity
                         "{$id} refers to {$referent}, no earlier selector",
                     );
                 }
+                foreach ((array) ($node['refersToAll'] ?? []) as $rank => $each) {
+                    if (is_string($each) && !isset($selectors[$each])) {
+                        $violations[] = new OnePieceAstViolation(
+                            "{$path}.refersToAll[{$rank}]",
+                            self::EARLIER_REFERENT,
+                            "{$id} refers to {$each}, no earlier selector",
+                        );
+                    }
+                }
                 $selectors[$id] = true;
             }
         }

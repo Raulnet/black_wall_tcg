@@ -44,6 +44,10 @@ final class OnePieceInstructionParser
     /** The `predicates.json` predicate of a replaced event (8.1.3.4: « would »). */
     private const WOULD = 'would';
 
+    /** The prohibition a cost lifts (`Instruction.unlessCost`), and the form that repeats it (schema 1.9, ADR 0271). */
+    private const CANNOT = 'cannot';
+    private const EACH_TIME = 'each_time';
+
     /** The connector of two replaced events (schema 1.9, `alternative_event`). */
     private const OR = 'or';
     /**
@@ -390,7 +394,11 @@ final class OnePieceInstructionParser
             $node = $read->node;
             [$field, $span] = $rank === 0 && $condition !== null ? ['condition', $this->span($condition, $context)]
                 : ($trailing[$rank] ?? [null, null]);
-            if ($span !== null && $field !== null) {
+            $cost = $field === 'unless' && $span !== null ? $this->unlessCost($span, $node, $context) : null;
+            if ($cost !== null) {
+                // « … cannot attack unless your opponent trashes 2 cards … whenever they attack » (ADR 0271).
+                [$node['unlessCost'], $field] = [$cost, 'unlessCost'];
+            } elseif ($span !== null && $field !== null) {
                 [$node[$field], $left] = $scope->resolve(...$this->conditions($context->language)->read(
                     $span,
                     $node['id'] . self::SUFFIXES[$field],
@@ -426,6 +434,67 @@ final class OnePieceInstructionParser
             $open,
             self::references($nodes),
         );
+    }
+
+    /**
+     * **A COST paid at each occurrence of what a prohibition forbids** (schema 1.9, `Instruction.unlessCost`, ADR 0271,
+     * 7.1.1.1): « none of the selected Characters can attack **unless your opponent trashes 2 cards from their hand
+     * whenever they attack** » — after `unless`, one instruction whose actor is printed (who pays), then a form of
+     * `values:each_time` and the verb the prohibition forbids, to the end of the span: the `Cost` (`{id}.uk`) whose
+     * one action is that instruction. The prohibition holds for each occurrence the actor does not pay for; paying
+     * once lifts it for that occurrence only. `null` otherwise: the exception is then the condition `unless` reads.
+     *
+     * @param array<string, mixed> $node the prohibition read so far
+     *
+     * @return array<string, mixed>|null
+     */
+    private function unlessCost(TokenSpan $span, array $node, InstructionContext $context): ?array
+    {
+        $vocabulary = $this->vocabulary($context->language);
+        $unless = $vocabulary->match('unless', $span, $span->skipSpace(0));
+        if ($unless === null || !\is_string($node['verb']) || $node['predicate'] !== self::CANNOT) {
+            return null;
+        }
+        $start = $span->skipSpace($unless[0]);
+        $end = $span->trimEnd($start, $span->count());
+        $imperatives = new ImperativeReader($this->selectors, $vocabulary, $context->language);
+        for ($at = $start; $at < $end; ++$at) {
+            $each = $vocabulary->match(self::EACH_TIME, $span, $at);
+            $verb = $each === null ? null
+                : $imperatives->verbAt($span, $span->skipSpace($each[0]), "{$node['id']}.uk", $context->section);
+            if ($verb === null || $verb[1] !== $end || !\in_array($node['verb'], $verb[0], true)) {
+                continue;
+            }
+
+            return $this->costAction($span, [$start, $at, $end], (string) $node['id'], $context);
+        }
+
+        return null;
+    }
+
+    /**
+     * The `Cost` of {@see self::unlessCost()}: the instruction printed between `$start` and `$at`, read alone and
+     * resolved with its actor printed, as its one action; `null` otherwise.
+     *
+     * @param array{int, int, int} $bounds where the action opens, where the repeated form opens, where the span ends
+     *
+     * @return array<string, mixed>|null
+     */
+    private function costAction(TokenSpan $span, array $bounds, string $owner, InstructionContext $context): ?array
+    {
+        [$start, $at, $end] = $bounds;
+        $id = "{$owner}.uk.i0";
+        $single = new InstructionContext($id, $context->section, $context->text, $context->language, 0, $context->scope);
+        [$reads, $trailing] = $this->reading($span->slice($start, $span->trimEnd($start, $at)), $single)
+            ->instructions(null, false);
+        $parsed = $this->finish($reads, $trailing, null, null, $single)->instructions;
+        $action = \count($parsed) === 1 ? self::renamed($parsed[0], $single->id(0), $id) : null;
+        if ($action === null || $action['resolved'] !== true || $action['actor'] === null) {
+            return null;
+        }
+
+        return ['id' => "{$owner}.uk", 'source' => $span->source($start, $end), 'resolved' => true,
+            'optional' => false, 'actions' => [['instruction' => $action]]];
     }
 
     /**

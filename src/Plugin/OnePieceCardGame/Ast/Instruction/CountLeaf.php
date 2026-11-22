@@ -34,6 +34,8 @@ final readonly class CountLeaf
     private const PREDICATES = [self::BE, self::BECOMES];
     private const PLAYERS = ['your', 'opponents'];
     private const PLAYER_CATEGORIES = ['self_player', 'opponent_player'];
+    /** The category of the cards a zone holds, counted (« your deck is reduced to 0 »). */
+    private const CARD = 'card';
     /** How far a player printed before a count marker may reach (« your opponent's number of »). */
     private const OWNER_SPAN = 6;
 
@@ -51,7 +53,8 @@ final readonly class CountLeaf
      */
     public function leaf(TokenSpan $stream, int $at, string $id, string $section): ?array
     {
-        $count = $this->counted($stream, $at, $id, $section) ?? $this->summed($stream, $at, $id, $section);
+        $count = $this->counted($stream, $at, $id, $section) ?? $this->summed($stream, $at, $id, $section)
+            ?? $this->zoned($stream, $at, $id, $section);
         $predicate = $count === null ? null : $this->vocabulary->match('predicate', $stream, $stream->skipSpace($count[1]));
         $number = $predicate === null || !\in_array($predicate[1], self::PREDICATES, true) ? null
             : $this->number($stream, $stream->skipSpace($predicate[0]));
@@ -124,6 +127,44 @@ final readonly class CountLeaf
 
         return $group === null ? null : [['counted' => $group[0], 'divisor' => 1, 'multiplier' => 1,
             'source' => $stream->source($at, $group[1])], $group[1]];
+    }
+
+    /**
+     * « **your deck** is reduced to 0 » (one-piece E4/5.1.26.1, 1.2.1.1.2): a player and a ZONE, the cards in it
+     * counted — the `Count` of the `card` category located in that zone of that player, and the index after the zone.
+     * Only a zone of `zones.json` of kind `zone`, its player printed before it and nothing else.
+     *
+     * @return array{array<string, mixed>, int}|null
+     */
+    private function zoned(TokenSpan $stream, int $at, string $id, string $section): ?array
+    {
+        for ($k = $at + 1; $k <= $at + self::OWNER_SPAN && $k < $stream->count(); ++$k) {
+            $zone = $this->vocabulary->match('zone', $stream, $k);
+            if ($zone === null) {
+                continue;
+            }
+            $printed = $this->selectors->parse(
+                $stream->slice($at, $stream->trimEnd($at, $k)),
+                "{$id}.counted",
+                'count',
+                $section,
+                $this->language,
+            );
+            $whole = $printed->reading === SelectorReading::Determiner
+                && $printed->consumed === $stream->trimEnd($at, $k) - $at;
+            if (!$whole || !\in_array($printed->owner, self::PLAYERS, true)) {
+                return null;
+            }
+            $source = $stream->source($at, $zone[0]);
+            $counted = ['id' => "{$id}.counted", 'source' => $source, 'resolved' => true, 'quantity' => null,
+                'owner' => null, 'categories' => [self::CARD], 'filters' => [], 'zone' => ['zone' => $zone[1],
+                    'owner' => $printed->owner, 'position' => null, 'order' => null, 'source' => $source],
+                'refersTo' => null];
+
+            return [['counted' => $counted, 'divisor' => 1, 'multiplier' => 1, 'source' => $source], $zone[0]];
+        }
+
+        return null;
     }
 
     /**

@@ -107,18 +107,21 @@ final class EighteenthSetGoldenTest extends TestCase
     }
 
     /**
-     * « you may **DON!! −1** instead » — the keyword written as an ACTION, which the schema 1.8 carries only as a cost:
-     * the instruction stays unread and named (`don_minus_instruction`), the replaced event read.
+     * « you may **DON!! −X** instead » — the keyword written as an ACTION (E4/5.1.26.1, 10.2.10.1): what the rule says
+     * it is, X DON!! returned from the field to the DON!! deck, the form EB04-030 prints in words; the source keeps the
+     * keyword as printed.
      */
-    public function testDonMinusAsAnActionStaysNamed(): void
+    public function testDonMinusAsAnActionIsAReturn(): void
     {
         $effect = self::artifact('OP18-068')['text'][0];
         $instruction = $effect['instructions'][0];
 
         self::assertSame(['replacement', true, 'ko'], [$effect['category'], $effect['replaces']['resolved'],
             $effect['replaces']['verb']]);
-        self::assertSame([false, null, 'you may DON!! −1'], [$instruction['resolved'], $instruction['verb'],
-            $instruction['_unparsed'][0]['text']]);
+        self::assertSame([true, true, 'return', 1, ['don_card'], 'field', 'don_deck_zone', 'DON!! −1'], [
+            $instruction['resolved'], $instruction['optional'], $instruction['verb'],
+            $instruction['target']['quantity']['value'], $instruction['target']['categories'],
+            $instruction['from']['zone'], $instruction['to']['zone'], $instruction['target']['source']['text']]);
     }
 
     /** @return array<string, mixed> */

@@ -4,7 +4,8 @@
   "producedBy": "5.1.21",
   "covers": [
     "don_minus_instruction",
-    "misprinted_reference"
+    "misprinted_reference",
+    "don_minus_instruction_read"
   ],
   "english": {
     "name": "Trebol",
@@ -23,7 +24,7 @@
           "start": 0,
           "end": 144
         },
-        "resolved": false,
+        "resolved": true,
         "category": "replacement",
         "windows": [],
         "restrictions": [
@@ -135,25 +136,64 @@
               "start": 119,
               "end": 135
             },
-            "resolved": false,
-            "_unparsed": [
-              {
-                "text": "you may DON!! −1",
-                "start": 119,
-                "end": 135
-              }
-            ],
+            "resolved": true,
             "link": null,
-            "optional": false,
+            "optional": true,
             "also": false,
             "condition": null,
             "actor": null,
-            "verb": null,
+            "verb": "return",
             "predicate": null,
-            "target": null,
+            "target": {
+              "id": "t0.i0.target",
+              "source": {
+                "text": "DON!! −1",
+                "start": 127,
+                "end": 135
+              },
+              "resolved": true,
+              "quantity": {
+                "quantity": "exactly_n",
+                "value": 1,
+                "comparator": null,
+                "implicit": false,
+                "source": {
+                  "text": "DON!! −1",
+                  "start": 127,
+                  "end": 135
+                }
+              },
+              "owner": null,
+              "categories": [
+                "don_card"
+              ],
+              "filters": [],
+              "zone": null,
+              "refersTo": null
+            },
             "recipient": null,
-            "from": null,
-            "to": null,
+            "from": {
+              "zone": "field",
+              "owner": "your",
+              "position": null,
+              "order": null,
+              "source": {
+                "text": "DON!! −1",
+                "start": 127,
+                "end": 135
+              }
+            },
+            "to": {
+              "zone": "don_deck_zone",
+              "owner": "your",
+              "position": null,
+              "order": null,
+              "source": {
+                "text": "DON!! −1",
+                "start": 127,
+                "end": 135
+              }
+            },
             "zone": null,
             "modifier": null,
             "grants": [],
@@ -309,18 +349,6 @@
     ],
     "trigger": [],
     "diagnostics": [
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t0.i0",
-        "source": {
-          "text": "you may DON!! −1",
-          "start": 119,
-          "end": 135
-        },
-        "keyword": null,
-        "symbol": null
-      },
       {
         "code": "unparsed",
         "section": "text",

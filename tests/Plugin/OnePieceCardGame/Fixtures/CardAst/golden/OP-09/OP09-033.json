@@ -5,7 +5,8 @@
   "covers": [
     "automatic",
     "condition",
-    "none_of_prohibition"
+    "none_of_prohibition",
+    "none_of_read"
   ],
   "english": {
     "name": "Nico Robin",
@@ -24,7 +25,7 @@
           "start": 0,
           "end": 178
         },
-        "resolved": false,
+        "resolved": true,
         "category": "automatic",
         "windows": [
           {
@@ -49,14 +50,7 @@
               "start": 10,
               "end": 177
             },
-            "resolved": false,
-            "_unparsed": [
-              {
-                "text": "none of your {ODYSSEY} or {Straw Hat Crew} type Characters can be K.O.'d by effects until the end of your opponent's next turn",
-                "start": 51,
-                "end": 177
-              }
-            ],
+            "resolved": true,
             "link": null,
             "optional": false,
             "also": false,
@@ -137,9 +131,64 @@
               "duration": null
             },
             "actor": null,
-            "verb": null,
-            "predicate": null,
-            "target": null,
+            "verb": "ko",
+            "predicate": "cannot",
+            "target": {
+              "id": "t0.i0.target",
+              "source": {
+                "text": "your {ODYSSEY} or {Straw Hat Crew} type Characters",
+                "start": 59,
+                "end": 109
+              },
+              "resolved": true,
+              "quantity": {
+                "quantity": "all",
+                "value": null,
+                "comparator": null,
+                "implicit": true,
+                "source": null
+              },
+              "owner": "your",
+              "categories": [
+                "character"
+              ],
+              "filters": [
+                {
+                  "filter": "type",
+                  "comparator": null,
+                  "value": {
+                    "any": [
+                      {
+                        "reference": "type",
+                        "text": "ODYSSEY",
+                        "target": {
+                          "cards": 32,
+                          "example": "EB03-037"
+                        }
+                      },
+                      {
+                        "reference": "type",
+                        "text": "Straw Hat Crew",
+                        "target": {
+                          "cards": 452,
+                          "example": "EB01-006"
+                        }
+                      }
+                    ]
+                  },
+                  "valueMax": null,
+                  "negated": false,
+                  "resolved": true,
+                  "source": {
+                    "text": "{ODYSSEY} or {Straw Hat Crew} type",
+                    "start": 64,
+                    "end": 98
+                  }
+                }
+              ],
+              "zone": null,
+              "refersTo": null
+            },
             "recipient": null,
             "from": null,
             "to": null,
@@ -147,11 +196,20 @@
             "modifier": null,
             "grants": [],
             "state": null,
-            "duration": null,
+            "duration": "until_end_of_opponents_next_turn",
             "circumstance": null,
             "unless": null,
             "phase": null,
-            "cause": null,
+            "cause": {
+              "cause": "card_effect",
+              "owner": null,
+              "agent": null,
+              "source": {
+                "text": "by effects",
+                "start": 124,
+                "end": 134
+              }
+            },
             "name": null,
             "choices": []
           }
@@ -161,19 +219,6 @@
       }
     ],
     "trigger": [],
-    "diagnostics": [
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t0.i0",
-        "source": {
-          "text": "none of your {ODYSSEY} or {Straw Hat Crew} type Characters can be K.O.'d by effects until the end of your opponent's next turn",
-          "start": 51,
-          "end": 177
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

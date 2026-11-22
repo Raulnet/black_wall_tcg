@@ -401,7 +401,9 @@ les valeurs et les comptes, la E4/5.1.25 les événements et les conditions
 ([ADR 0283](../../../../../docs/adr/0283-le-registre-et-les-dictionnaires-du-compilateur-one-piece-apres-la-seconde-part-de-la-montee-1-9.md),
 [`instruction.md#evenements-1-9`](instruction.md#evenements-1-9)) ; la E4/5.1.26 les instructions et les remplacements
 ([ADR 0284](../../../../../docs/adr/0284-le-registre-et-les-dictionnaires-du-compilateur-one-piece-apres-la-troisieme-part-de-la-montee-1-9.md),
-[`instruction.md#instructions-1-9`](instruction.md#instructions-1-9)), sans changer le numéro (ADR 0281).
+[`instruction.md#instructions-1-9`](instruction.md#instructions-1-9)), la E4/5.1.26.1 les dernières familles
+([ADR 0285](../../../../../docs/adr/0285-le-registre-et-les-dictionnaires-du-compilateur-one-piece-apres-la-derniere-part-de-la-montee-1-9.md)),
+sans changer le numéro (ADR 0281).
 
 | nœud ou champ | ce qu'il porte | carte témoin | règle |
 |---|---|---|---|
@@ -432,6 +434,9 @@ les valeurs et les comptes, la E4/5.1.25 les événements et les conditions
 | `Instruction.attribute` | l'**attribut** que la phrase donne, à côté de `grants` | `OP15-093` « … and the <Slash> attribute during this turn » | 2.5 |
 | `Instruction.actorOptional` | le « may » de l'**acteur** imprimé, un autre joueur ; `optional` reste faux | `OP12-075` « your opponent may add 1 DON!! card … » | 8.1.2 |
 | `Instruction.optionalScope` | la **dernière** instruction que couvre le « may » de celle-ci | `OP11-024` « you may trash 1 card from your hand and rest 1 of your DON!! cards » | 8.1.2 |
+| `Instruction.unlessCost` | le **coût** qui lève une interdiction pour une occurrence, payé à chaque fois par l'acteur de son action ; `unless` reste `null` | `OP08-043` « none of the selected Characters can attack unless your opponent trashes 2 cards from their hand whenever they attack » | 7.1.1.1, ADR 0271 |
+| `Selector.refersToAll` | les sélections qu'une anaphore **plurielle** reprend ensemble, au moins deux ; `refersTo` reste `null` | `OP07-059` « select your opponent's rested Leader and up to 1 Character card. The selected cards … » | ADR 0268 |
+| `Instruction.granted` | l'**effet de remplacement** que l'instruction crée, pour sa `duration` ; ni verbe ni prédicat, `choices` vide | `EB02-030` « [Counter] If any of your Characters would be K.O.'d in battle during this turn, you may trash 1 card from your hand instead. » | 8.1.3.4 |
 
 **Ce qu'un lecteur du schéma doit savoir** :
 
@@ -459,6 +464,13 @@ les valeurs et les comptes, la E4/5.1.25 les événements et les conditions
   [Une fois par tour].
 - **Une variante n'est pas un remplacement** (ADR 0269) : `Effect.replaces` reste `null` ; l'instruction porte sa
   condition et `insteadOf`.
+- **« None of X can … »** est l'interdiction `cannot` sur X ; aucun champ ne la distingue de « X cannot … ».
+- **« DON!! −X » en instruction** est `return` X `don_card` du terrain au deck DON!! (10.2.10.1) ; `don_minus_x` ne
+  reste qu'un mot-clef de coût.
+- **Une condition de défaite remplacée** (ADR 0267) : « When your deck is reduced to 0, you win the game instead of
+  losing » est un effet `replacement` sans fenêtre, `Effect.replaces` `would` `loses_game` sur le joueur, sa
+  `condition` le compte des cartes du deck qui devient 0 ; l'événement de défaite remplaçable, au moteur, reste à
+  confirmer avec Raulnet.
 
 ## Ce que la 1.2 laisse dehors
 

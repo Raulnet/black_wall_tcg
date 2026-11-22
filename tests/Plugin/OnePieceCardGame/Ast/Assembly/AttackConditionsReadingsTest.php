@@ -137,7 +137,8 @@ final class AttackConditionsReadingsTest extends TestCase
     {
         $prohibition = self::artifact('OP01-051')['text'][0]['instructions'][0];
         $choice = self::artifact('OP03-001')['text'][0]['instructions'][0];
-        $existential = self::artifact('EB02-030')['text'][0]['instructions'][0];
+        // E4/5.1.26.1: the replaced event of the replacement EB02-030 grants (`Instruction.granted`).
+        $existential = self::artifact('EB02-030')['text'][0]['instructions'][0]['granted']['replaces'];
 
         self::assertSame(
             ['cannot', 'each'],
@@ -145,7 +146,7 @@ final class AttackConditionsReadingsTest extends TestCase
         );
         self::assertSame(['any number of', 'any_number'], [$choice['target']['quantity']['source']['text'],
             $choice['target']['quantity']['quantity']]);
-        self::assertSame('any_number', $existential['condition']['subject']['quantity']['quantity']);
+        self::assertSame('any_number', $existential['target']['quantity']['quantity']);
     }
 
     /** @return array<string, mixed> */

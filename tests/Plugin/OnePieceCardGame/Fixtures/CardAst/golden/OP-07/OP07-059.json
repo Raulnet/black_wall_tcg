@@ -6,7 +6,8 @@
     "leader",
     "automatic",
     "cost",
-    "plural_anaphora"
+    "plural_anaphora",
+    "refers_to_all_read"
   ],
   "english": {
     "name": "Foxy",
@@ -25,7 +26,7 @@
           "start": 0,
           "end": 315
         },
-        "resolved": false,
+        "resolved": true,
         "category": "automatic",
         "windows": [
           {
@@ -286,7 +287,7 @@
               "start": 235,
               "end": 314
             },
-            "resolved": false,
+            "resolved": true,
             "link": null,
             "optional": false,
             "also": false,
@@ -301,14 +302,7 @@
                 "start": 235,
                 "end": 253
               },
-              "resolved": false,
-              "_unparsed": [
-                {
-                  "text": "selected",
-                  "start": 239,
-                  "end": 247
-                }
-              ],
+              "resolved": true,
               "quantity": null,
               "owner": "definite",
               "categories": [
@@ -316,7 +310,11 @@
               ],
               "filters": [],
               "zone": null,
-              "refersTo": null
+              "refersTo": null,
+              "refersToAll": [
+                "t0.i0.target",
+                "t0.i1.target"
+              ]
             },
             "recipient": null,
             "from": null,
@@ -359,18 +357,6 @@
           "end": 114
         },
         "keyword": "don_minus_x",
-        "symbol": null
-      },
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t0.i2.target",
-        "source": {
-          "text": "selected",
-          "start": 239,
-          "end": 247
-        },
-        "keyword": null,
         "symbol": null
       }
     ]

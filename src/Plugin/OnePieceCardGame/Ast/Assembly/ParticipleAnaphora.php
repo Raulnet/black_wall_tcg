@@ -18,8 +18,8 @@ use App\Plugin\OnePieceCardGame\Ast\Selector\ParsedSelector;
  * referent when that target is itself an anaphora. A participle that prints its DESTINATION (« for every 3 cards
  * placed at the bottom of your deck », E4/5.1.10) takes up only an instruction of that verb to that same zone. A player is never a referent. A PLURAL participle that more than
  * one target of that verb precedes (`select your opponent's rested Leader and up to 1 Character card. The selected
- * cards …`, OP07-059) takes them all up, which one `refersTo` cannot say. No such instruction, or such a plural: the
- * group is NOT resolved — `resolved: false`, the participle in `_unparsed`, and every node holding it unresolved
+ * cards …`, OP07-059) takes them all up: `refersToAll` (schema 1.9, ADR 0268), `refersTo` staying null
+ * ({@see self::latestRun()}). No such instruction: the group is NOT resolved — `resolved: false`, the participle in `_unparsed`, and every node holding it unresolved
  * too: a group read « the card » would be a reading resolved and false. Last, an anaphora that took up the
  * participle's node
  * (`… place the revealed card at the bottom …, then …`) is followed to the participle's own referent. The targets of
@@ -108,17 +108,25 @@ final class ParticipleAnaphora
     {
         $participle = $node[ParsedSelector::PARTICIPLE];
         unset($node[ParsedSelector::PARTICIPLE]);
-        $referents = [];
-        foreach (array_reverse($this->candidates) as $candidate) {
+        $matching = [];
+        foreach ($this->candidates as $index => $candidate) {
             if ($candidate['verb'] === $participle['verb']
                 && (!isset($participle['to']) || self::sameZone($candidate['to'], $participle['to']))) {
-                $referents[] = $candidate['referent'];
+                $matching[$index] = $candidate['referent'];
             }
         }
+        $referents = array_reverse($matching);
         $referent = $referents[0] ?? null;
         if ($referent !== null && ($participle['plural'] !== true || \count(array_unique($referents)) === 1)) {
             $node['refersTo'] = $referent;
             $this->taken[(string) $node['id']] = $referent;
+
+            return [$node, false];
+        }
+        $all = $participle['plural'] === true ? $this->latestRun($matching) : [];
+        if (\count($all) >= 2) {
+            // « select your opponent's rested Leader and up to 1 Character card. The selected cards … » (schema 1.9).
+            $node['refersToAll'] = $all;
 
             return [$node, false];
         }
@@ -135,6 +143,36 @@ final class ParticipleAnaphora
         }
 
         return [$ordered, true];
+    }
+
+    /**
+     * **The selections a PLURAL participle takes up together** (schema 1.9, `Selector.refersToAll`, ADR 0268): the
+     * latest run of candidates of the participle's verb that no other candidate interrupts — « select your opponent's
+     * rested Leader **and** up to 1 Character card. The selected cards … », « Select your Leader and 1 Character. Swap
+     * … the selected cards » — in printed order. An option of an alternative (a `null` referent) ends the run: a
+     * participle never takes one up alone.
+     *
+     * @param array<int, ?string> $matching candidate index => referent, of the participle's verb
+     *
+     * @return list<string>
+     */
+    private function latestRun(array $matching): array
+    {
+        $run = [];
+        for ($index = \count($this->candidates) - 1; $index >= 0; --$index) {
+            if (!\array_key_exists($index, $matching)) {
+                if ($run !== []) {
+                    break;
+                }
+                continue;
+            }
+            if ($matching[$index] === null) {
+                return [];
+            }
+            array_unshift($run, $matching[$index]);
+        }
+
+        return array_values(array_unique($run));
     }
 
     /** @param array<mixed> $node */

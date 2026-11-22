@@ -86,7 +86,10 @@ final class SchemaOneFiveReadingsTest extends TestCase
     {
         $returned = self::artifact('EB02-023')['text'][0]['windows'][0]['event'];
         $trashed = self::artifact('OP14-045')['text'][0]['windows'][0]['event'];
-        $during = self::artifact('EB02-030')['text'][0]['instructions'][0]['condition'];
+        // E4/5.1.26.1: the event is the replaced event of the replacement EB02-030 grants; its duration, how long the
+        // granted effect lasts, is the granting instruction's.
+        $granting = self::artifact('EB02-030')['text'][0]['instructions'][0];
+        $during = [...$granting['granted']['replaces'], 'duration' => $granting['duration']];
 
         self::assertSame(['return', 'hand_zone', 'owners', 'card_effect', true], [$returned['verb'],
             $returned['to']['zone'], $returned['to']['owner'], $returned['cause']['cause'], $returned['resolved']]);

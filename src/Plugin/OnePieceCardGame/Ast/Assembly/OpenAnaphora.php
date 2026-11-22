@@ -48,7 +48,7 @@ final class OpenAnaphora
     /** @param array<mixed> $node */
     public static function open(array $node): bool
     {
-        if (!\array_key_exists('refersTo', $node) || $node['refersTo'] !== null) {
+        if (!\array_key_exists('refersTo', $node) || $node['refersTo'] !== null || isset($node['refersToAll'])) {
             return false;
         }
 

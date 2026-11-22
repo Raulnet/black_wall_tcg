@@ -178,11 +178,14 @@ participe imprimé **après** le nom d'un groupe compté (« for every card tras
 parseur d'instructions laisse le verbe sur le groupe ([`instruction.md`](instruction.md#valeurs)). Quand le participe
 imprime sa **destination** (« for every 3 cards placed **at the bottom of your deck** », E4/5.1.10), il ne reprend que
 l'instruction de ce verbe qui a déplacé ses cibles **vers cette zone** — même zone, même propriétaire, même position :
-la zone imprimée n'est pas jetée, elle choisit le référent. Sans
-telle instruction (« Then, the selected Character … » après un « gains », EB02-021), ou pour un participe au pluriel que
-plusieurs cibles de ce verbe précèdent (« The selected cards », OP07-059), le groupe n'est **pas** résolu : le
-participe va dans `_unparsed`, et chaque nœud qui le tient est non résolu. Un « it » qui reprenait le groupe reprend
-alors son référent.
+la zone imprimée n'est pas jetée, elle choisit le référent. **Un participe au pluriel**
+que plusieurs cibles de ce verbe précèdent (« select your opponent's rested Leader and up to 1 Character card. The
+selected cards … », OP07-059 ; « Select your Leader and 1 Character. Swap … the selected cards », OP14-009) les reprend
+**ensemble** (schéma 1.9, ADR 0268) : `Selector.refersToAll`, les cibles de la dernière suite de candidats de ce verbe
+qu'aucun autre candidat n'interrompt, dans l'ordre imprimé — `refersTo` reste `null` ; une option d'alternative dans la
+suite la rompt. Sans telle instruction (« Then, the selected Character … » après un « gains », EB02-021), le groupe
+n'est **pas** résolu : le participe va dans `_unparsed`, et chaque nœud qui le tient est non résolu. Un « it » qui
+reprenait le groupe reprend alors son référent.
 
 ## Parmi les cartes regardées
 
@@ -279,6 +282,27 @@ sur ces mots donne `any_order` au `place` lié par `and` qui suit, s'il arrive e
 retournent dans `_unparsed`. Des cartes choisies dans la main (« place 2 cards from your hand at the top or bottom of
 your deck in any order », `OP07-053`, `OP08-050`, `OP11-054`, `P-103`) ne sont pas ce que l'ADR 0280 tranche : elles
 gardent leur lecture, et la question est posée (fiche E4/5.1.26).
+
+<a id="evenement-remplace"></a>
+
+**Un événement remplacé que nomme un prédicat** (`InsteadOfEvent`, schéma 1.9, ADR 0267) : « When your deck is reduced
+to 0, you win the game **instead of losing**, according to the rules. » — ni une variante (aucun nœud antérieur de
+l'effet n'est remplacé), ni un effet automatique (rien ne s'active après la défaite) : l'effet REMPLACE l'événement, et
+l'événement de la fenêtre est la condition sous laquelle il l'est. Écrit quand l'effet a une instruction, une
+déclarative dont le sujet est un joueur, et une fenêtre `when` dont l'événement est lu : catégorie `replacement`, aucune
+fenêtre, `Effect.replaces` le sujet, `would` et le prédicat remplacé (`replacedPredicate`), sa `condition` l'événement
+de la fenêtre. Sinon la marque retourne dans `_unparsed`. L'événement de défaite remplaçable que l'ADR 0267 évoque est
+« une idée à confirmer » : c'est la lecture du texte, pas une règle du moteur.
+
+<a id="remplacement-octroye"></a>
+
+**Un remplacement octroyé** (`GrantedReplacement`, schéma 1.9, 8.1.3.4) : « [Counter] If any of your Characters would be
+K.O.'d in battle during this turn, you may trash 1 card from your hand instead. » — la fenêtre propose `activated`, la
+clause fermée par « instead » `replacement` ; aucune des deux seule n'est l'effet. Lu quand l'effet n'imprime que des
+fenêtres d'activation, ni coût ni mot-clef d'effet, et UNE clause fermée par « instead » dont l'événement remplacé est
+imprimé (en en-tête ou dans la clause) : l'effet est `activated`, sa seule instruction n'a ni verbe ni prédicat et porte
+dans `granted` l'effet de remplacement (`{id}.e`) et dans `duration` la durée que l'événement imprimait, retirée de
+lui : combien de temps l'effet octroyé vaut.
 
 <a id="portee-du-may"></a>
 

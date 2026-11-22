@@ -3,7 +3,8 @@
   "set": "OP-18",
   "producedBy": "5.1.21",
   "covers": [
-    "don_minus_instruction"
+    "don_minus_instruction",
+    "don_minus_instruction_read"
   ],
   "english": {
     "name": "Senor Pink",
@@ -22,7 +23,7 @@
           "start": 0,
           "end": 76
         },
-        "resolved": false,
+        "resolved": true,
         "category": "replacement",
         "windows": [],
         "restrictions": [
@@ -94,25 +95,64 @@
               "start": 51,
               "end": 67
             },
-            "resolved": false,
-            "_unparsed": [
-              {
-                "text": "you may DON!! −1",
-                "start": 51,
-                "end": 67
-              }
-            ],
+            "resolved": true,
             "link": null,
-            "optional": false,
+            "optional": true,
             "also": false,
             "condition": null,
             "actor": null,
-            "verb": null,
+            "verb": "return",
             "predicate": null,
-            "target": null,
+            "target": {
+              "id": "t0.i0.target",
+              "source": {
+                "text": "DON!! −1",
+                "start": 59,
+                "end": 67
+              },
+              "resolved": true,
+              "quantity": {
+                "quantity": "exactly_n",
+                "value": 1,
+                "comparator": null,
+                "implicit": false,
+                "source": {
+                  "text": "DON!! −1",
+                  "start": 59,
+                  "end": 67
+                }
+              },
+              "owner": null,
+              "categories": [
+                "don_card"
+              ],
+              "filters": [],
+              "zone": null,
+              "refersTo": null
+            },
             "recipient": null,
-            "from": null,
-            "to": null,
+            "from": {
+              "zone": "field",
+              "owner": "your",
+              "position": null,
+              "order": null,
+              "source": {
+                "text": "DON!! −1",
+                "start": 59,
+                "end": 67
+              }
+            },
+            "to": {
+              "zone": "don_deck_zone",
+              "owner": "your",
+              "position": null,
+              "order": null,
+              "source": {
+                "text": "DON!! −1",
+                "start": 59,
+                "end": 67
+              }
+            },
             "zone": null,
             "modifier": null,
             "grants": [],
@@ -251,19 +291,6 @@
       }
     ],
     "trigger": [],
-    "diagnostics": [
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t0.i0",
-        "source": {
-          "text": "you may DON!! −1",
-          "start": 51,
-          "end": 67
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

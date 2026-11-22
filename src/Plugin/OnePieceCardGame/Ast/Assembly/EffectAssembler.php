@@ -49,6 +49,11 @@ final class EffectAssembler
         [$windows, $textWindow, $context, $left] = $this->windows($segment, $context, $vocabulary, $left);
         [$windows, $textWindow, $context, $declared] = $this->declared($segment, $vocabulary, $windows, $textWindow, $context);
         $category = EffectCategory::of($segment, $vocabulary, $textWindow, self::windowInBody($segment, $vocabulary));
+        if ($category === null && $textWindow === null && GrantedReplacement::applies($segment, $vocabulary)) {
+            // « [Counter] If any of your Characters would be K.O.'d …, you may trash 1 card … instead. » (schema 1.9)
+            $category = EffectCategory::ACTIVATED;
+            $granted = GrantedReplacement::instruction($segment, $this->instructions, $context);
+        }
         [$condition, $replaces, $header, $context] = $this->header($segment, $category, $context);
         if ($segment->condition !== null && $condition === null && $replaces === null && $header === null) {
             $left[] = self::fragment($segment->condition);
@@ -56,7 +61,8 @@ final class EffectAssembler
         $cost = $this->cost($segment, $context);
         // The replaced event is printed before what replaces it (schema 1.5): its target is a referent of the clauses.
         $context = $replaces === null ? $context : self::scoped($context, $context->scope->withInstruction($replaces));
-        [$instructions, $clauseReplaces] = $this->clauses($segment, $context, $header, $declared ? 1 : 0);
+        [$instructions, $clauseReplaces] = isset($granted) ? [[$granted], null]
+            : $this->clauses($segment, $context, $header, $declared ? 1 : 0);
         $replaces ??= $clauseReplaces;
         $node = [
             'id' => $context->prefix, 'source' => self::source($text, $segment->start, $segment->readEnd()),
@@ -68,6 +74,8 @@ final class EffectAssembler
         if ($left === []) {
             unset($node['_unparsed']);
         }
+        [$node, $category] = InsteadOfEvent::resolve($node, $category);
+        $replaces = $node['replaces'];
         $node = Variant::resolve(PerCardPosition::resolve(OptionalScope::resolve($node)));
         $node = SharedDuration::spread(AdditionalSource::resolve($node));
         $node = ChosenValues::resolve(BarePlural::resolve(ParticipleAnaphora::resolve($node)));

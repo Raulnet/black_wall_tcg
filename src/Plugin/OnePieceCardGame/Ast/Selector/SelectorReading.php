@@ -30,6 +30,9 @@ enum SelectorReading: string
      * {Navy} type` after `has`). The `Filter` nodes, no `Selector`; the caller places them (a condition reads one).
      */
     case Filter = 'filter';
-    /** The span does not open a noun group: nothing is consumed. */
-    case None = 'none';
+    /**
+     * The span does not open a noun group: nothing is consumed. Its value is no printed word (`grammar-literals.py`):
+     * « none of » is a form of the lexicon since E4/5.1.26.1.
+     */
+    case None = 'no_group';
 }

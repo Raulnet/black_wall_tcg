@@ -851,7 +851,27 @@ ADR 0284). Chacun est une forme du lexique et sa garde ; ce qui demande l'effet 
   hand » est le `from` du groupe, la zone d'où les cartes se jouent.
 - **Les marques de l'assembleur** : « …, reorganize them in any order » (`values:reorganized`) et « instead of X »
   (`values:instead_of`) qui ferment une clause sont des marques transitoires (`_reorganized`, `_insteadOf`), jamais
-  dans un artefact : ce qu'elles disent porte sur une autre instruction de l'effet.
+  dans un artefact : ce qu'elles disent porte sur une autre instruction de l'effet. X peut être un prédicat
+  (« instead of losing ») : l'événement qu'il nomme, remplacé ([`assembler.md#evenement-remplace`](assembler.md#evenement-remplace)).
+
+La E4/5.1.26.1 lit les dernières familles de la montée ([ADR 0285](../../../../../docs/adr/0285-le-registre-et-les-dictionnaires-du-compilateur-one-piece-apres-la-derniere-part-de-la-montee-1-9.md)) :
+
+- **« None of X can … »** (`values:none_of`, 1.3.3) : la déclarative après la marque, son prédicat `can` écrit
+  `cannot` — la même instruction que « X cannot … », X sujet (la cible d'un passif, l'acteur d'un verbe actif), son
+  pluriel nu `all` comme celui d'un sujet d'énoncé ([`assembler.md#pluriel-nu`](assembler.md#pluriel-nu)).
+- **Une durée en tête** : une durée suivie d'une virgule devant l'instruction (« Until the end of your opponent's next
+  turn, none of … ») est la `duration` de l'instruction lue après la virgule, quand elle n'en imprime pas d'autre.
+- **Un coût répété sous une interdiction** (`Instruction.unlessCost`, ADR 0271, 7.1.1.1) : après `unless`, une
+  instruction dont l'acteur est imprimé (qui paie), puis « whenever they » (`values:each_time`) et le verbe que
+  l'interdiction défend, jusqu'à la fin — un `Cost` (`{id}.uk`) dont l'action est cette instruction ; `unless` reste
+  `null`. Toute autre exception reste la condition que `unless` lit (schéma 1.6).
+- **« DON!! −X » en instruction** (10.2.10.1) : le jeton du mot-clef, là où une instruction est attendue, s'écrit
+  comme ce que la règle dit qu'il est — `return` X `don_card` de `field` au `don_deck_zone`, `your` —, la forme que
+  « return 1 DON!! card from your field to your DON!! deck » imprime en mots ; chaque `source` est le mot-clef imprimé.
+  `don_minus_x` garde son seul rôle de mot-clef de coût.
+- **« your deck is reduced to 0 »** : « is reduced to » est une forme de `becomes`, et un joueur suivi d'une zone de
+  `zones.json` un compte des cartes de cette zone (`ConditionLeaf.count`, le `counted` de catégorie `card` situé dans
+  la zone) — la condition de défaite de 1.2.1.1.2.
 
 ## La frontière avec l'assembleur
 

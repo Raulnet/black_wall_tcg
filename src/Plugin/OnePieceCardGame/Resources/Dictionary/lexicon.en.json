@@ -1,5 +1,5 @@
 {
-    "version": "1.29",
+    "version": "1.30",
     "language": "en",
     "source": {
         "corpus": "Cards/cards.normalized.json",
@@ -1660,6 +1660,13 @@
                         "EB02-021",
                         "EB05-018"
                     ]
+                },
+                {
+                    "form": "is reduced to",
+                    "cards": [
+                        "OP03-040",
+                        "P-117"
+                    ]
                 }
             ]
         },
@@ -1840,6 +1847,13 @@
                     "form": "lose",
                     "cards": [
                         "OP15-022"
+                    ]
+                },
+                {
+                    "form": "losing",
+                    "cards": [
+                        "OP03-040",
+                        "P-117"
                     ]
                 }
             ]
@@ -4446,6 +4460,32 @@
                     "cards": [
                         "OP05-097",
                         "OP18-097"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "values",
+            "id": "none_of",
+            "forms": [
+                {
+                    "form": "none of",
+                    "cards": [
+                        "OP04-083",
+                        "OP08-038",
+                        "OP08-043"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "values",
+            "id": "each_time",
+            "forms": [
+                {
+                    "form": "whenever they",
+                    "cards": [
+                        "OP08-043"
                     ]
                 }
             ]

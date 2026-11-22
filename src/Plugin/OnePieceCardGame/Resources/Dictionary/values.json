@@ -1,5 +1,5 @@
 {
-  "version": "1.8",
+  "version": "1.9",
   "source": {
     "document": "OnePiece_Regles_completes_fr_FR.md",
     "revision": "1.2.1"
@@ -332,6 +332,34 @@
           "occurrences": 2,
           "cards": 2,
           "example": "OP05-097"
+        }
+      ]
+    },
+    {
+      "id": "none_of",
+      "definition": "« None of X can … » (« None of your Characters can be K.O.'d by effects until the start of your next turn », « none of the selected Characters can attack unless … ») : l'interdiction `cannot` sur chacune des cartes que X désigne — la même instruction que « X cannot … », le prédicat `cannot` et X pour sujet (1.9). L'effet qui empêche une action prime sur celui qui l'oblige (1.3.3).",
+      "rule": "1.3.3",
+      "evidence": [
+        {
+          "family": "residue",
+          "censusForm": "None of your Characters can be K.O.'d by effects",
+          "occurrences": 5,
+          "cards": 5,
+          "example": "OP04-083"
+        }
+      ]
+    },
+    {
+      "id": "each_time",
+      "definition": "« whenever they {verbe} » après le coût d'une exception (« none of the selected Characters can attack unless your opponent trashes 2 cards from their hand whenever they attack ») : le coût se paie à CHAQUE fois que l'acteur de l'interdiction accomplit le verbe interdit, et ne lève l'interdiction que pour cette fois — `Instruction.unlessCost` (1.9, ADR 0271). Pas une fenêtre : aucun effet ne s'active.",
+      "rule": "7.1.1.1",
+      "evidence": [
+        {
+          "family": "residue",
+          "censusForm": "unless your opponent trashes N cards from their hand whenever they attack",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "OP08-043"
         }
       ]
     }

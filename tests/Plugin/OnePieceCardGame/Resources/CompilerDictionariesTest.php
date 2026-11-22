@@ -62,7 +62,7 @@ final class CompilerDictionariesTest extends TestCase
         'effect-categories.json' => '1.0', 'windows.json' => '1.1', 'instructions.json' => '1.3',
         'predicates.json' => '1.0', 'selector.json' => '1.6', 'zones.json' => '1.1', 'card-states.json' => '1.0',
         'durations.json' => '1.1', 'modifiers.json' => '1.1', 'don-symbols.json' => '1.0', 'phases.json' => '1.0',
-        'connectors.json' => '1.3', 'causes.json' => '1.1', 'values.json' => '1.8', 'circumstances.json' => '1.0',
+        'connectors.json' => '1.3', 'causes.json' => '1.1', 'values.json' => '1.9', 'circumstances.json' => '1.0',
     ];
 
     /** The links of `CardAst.schema.json` (`Link`), each a connector — the schema keeps its own vocabulary. */
@@ -147,8 +147,8 @@ final class CompilerDictionariesTest extends TestCase
         // and `chosen_value`), and the five of E4/5.1.25 (`values.json`'s `sum`, `turn_number`, `outside_phase`,
         // `past_turn` and `during_phase`), and the six of E4/5.1.26 (`values.json`'s `limit_once_per_turn`,
         // `reorganized`, `instead_of` and `play_cost`, `modifiers.json`'s `play_cost_decrease`, `causes.json`'s
-        // `player`).
-        self::assertCount(24 + 120 + 5 + 5 + 5 + 4 + 4 + 2 + 2 + 3 + 4 + 1 + 1 + 5 + 5 + 6, $ids);
+        // `player`), and the two of E4/5.1.26.1 (`values.json`'s `none_of` and `each_time`).
+        self::assertCount(24 + 120 + 5 + 5 + 5 + 4 + 4 + 2 + 2 + 3 + 4 + 1 + 1 + 5 + 5 + 6 + 2, $ids);
     }
 
     public function test_every_rule_cited_exists_in_the_rulebook(): void
@@ -179,8 +179,9 @@ final class CompilerDictionariesTest extends TestCase
         // (`name_including`), 2.8.5 (`no_base_effect`), 6.5.5.1 (`given_don`), 4.9.2 (`same_as`) and 1.3.5
         // (`chosen_value`). E4/5.1.25 added 1.3.6 (`sum`), 6.1.1 (`turn_number`, `past_turn`), 6.3.1 (`outside_phase`)
         // and 6.4.1 (`during_phase`). E4/5.1.26 added 10.2.13 (`limit_once_per_turn`), 3.1.7 (`reorganized`),
-        // 8.1.3.4.4 (`instead_of`), 1.3.9.1 (`play_cost`, `play_cost_decrease`) and 10.2.1.3 (`player`).
-        self::assertSame(107, $cited);
+        // 8.1.3.4.4 (`instead_of`), 1.3.9.1 (`play_cost`, `play_cost_decrease`) and 10.2.1.3 (`player`). E4/5.1.26.1
+        // added 1.3.3 (`none_of`) and 7.1.1.1 (`each_time`).
+        self::assertSame(109, $cited);
     }
 
     public function test_a_reference_names_a_keyword_of_the_role_its_dictionary_holds(): void

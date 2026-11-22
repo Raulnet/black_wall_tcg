@@ -7,6 +7,7 @@ namespace App\Plugin\OnePieceCardGame\Ast\Instruction;
 use App\Plugin\OnePieceCardGame\Ast\Assembly\PerCardPosition;
 use App\Plugin\OnePieceCardGame\Ast\Assembly\Variant;
 use App\Plugin\OnePieceCardGame\Ast\Lexing\TokenKind;
+use App\Plugin\OnePieceCardGame\Ast\Selector\ParsedSelector;
 
 /**
  * **The instructions of one clause body, read left to right** (one-piece E4/2.4, `document/ast/instruction.md#corps`).
@@ -60,6 +61,12 @@ final readonly class ClauseReading
 
     /** The predicate a limit bounds: a prohibition. */
     private const CANNOT = 'cannot';
+
+    /** « None of X can … » (`values:none_of`, schema 1.9): the prohibition `cannot` on X; `can`, what it denies. */
+    private const NONE_OF = 'none_of';
+    private const CAN = 'can';
+    private const EVERY = ['quantity' => 'all', 'value' => null, 'comparator' => null, 'implicit' => true,
+        'source' => null];
 
     private Alternative $alternative;
 
@@ -210,6 +217,10 @@ final readonly class ClauseReading
      */
     private function one(int $at, string $id, ?string $link, bool $optional, ?array $before): ?ReadImperative
     {
+        $led = $this->ledByDuration($at, $id, $link, $optional, $before);
+        if ($led !== null) {
+            return $led;
+        }
         // A verb that read a NAME (`treat_name_as`) has no elided object: what follows `and` is another name.
         $previous = $before === null || $before['name'] !== null || !\is_string($before['verb']) ? null
             : $before['verb'];
@@ -222,8 +233,10 @@ final readonly class ClauseReading
         }
         $section = $this->context->section;
         $read = $this->imperatives->read($this->span, $at, $id, $section, $optional, $link, $from)
+            ?? DonMinusInstruction::read($this->span, $this->vocabulary, $at, $id, [$optional, $link, $from])
             ?? $this->also($at, $id, $optional, $link, $from)
             ?? $this->limited($at, $id, $optional, $link, $from)
+            ?? $this->noneOf($at, $id, $optional, $link, $from)
             ?? $this->playCost($at, $id, $optional, $link, $from)
             ?? $this->declaratives->read($this->span, $at, $id, $section, $optional, $link)
             ?? ($link === self::AND && !$optional ? $this->elidedSubject($at, $id, $before) : null)
@@ -238,6 +251,31 @@ final readonly class ClauseReading
         }
 
         return $read;
+    }
+
+    /**
+     * **A duration printed at the HEAD of the instruction, then a comma** (schema 1.9): « Until the end of your
+     * opponent's next turn, none of the selected Characters can attack … » — the duration of the instruction read after
+     * the comma, as it would be printed after it (8.1.4.2), the source opening on the duration. Only when the
+     * instruction read prints no duration of its own; `null` otherwise.
+     *
+     * @param array<string, mixed>|null $before
+     */
+    private function ledByDuration(int $at, string $id, ?string $link, bool $optional, ?array $before): ?ReadImperative
+    {
+        $duration = $this->vocabulary->match('duration', $this->span, $at);
+        $comma = $duration === null ? null : $this->span->skipSpace($duration[0]);
+        if ($comma === null || ($this->span->tokens[$comma] ?? null)?->kind !== TokenKind::Comma) {
+            return null;
+        }
+        $read = $this->one($this->span->skipSpace($comma + 1), $id, $link, $optional, $before);
+        if ($read === null || $read->node['duration'] !== null) {
+            return null;
+        }
+        $node = [...$read->node, 'duration' => $duration[1],
+            'source' => $this->span->between($this->span->tokens[$at]->start, (int) $read->node['source']['end'])];
+
+        return $read->with($node, $read->anaphora, $read->read);
     }
 
     /**
@@ -285,6 +323,34 @@ final readonly class ClauseReading
         }
         $node = [...$read->node, 'limit' => self::LIMIT,
             'source' => $this->span->source($from, $this->span->trimEnd($from, $read->end))];
+
+        return $read->with(InstructionNode::ordered($node), $read->anaphora, $read->read);
+    }
+
+    /**
+     * **« None of X can … »** (`values:none_of`, schema 1.9, 1.3.3): « None of your Characters can be K.O.'d by effects
+     * until the start of your next turn », « none of the selected Characters can attack … » — the declarative after the
+     * marker, its predicate `can` written `cannot`: the same instruction as « X cannot … », X its subject (the target
+     * of a passive, the actor of an active verb), the source opening on the marker. Only on `can`.
+     */
+    private function noneOf(int $at, string $id, bool $optional, ?string $link, int $from): ?ReadImperative
+    {
+        $marker = $this->vocabulary->match(self::NONE_OF, $this->span, $at);
+        $section = $this->context->section;
+        $read = $marker === null ? null
+            : $this->declaratives->read($this->span, $this->span->skipSpace($marker[0]), $id, $section, $optional, $link);
+        if ($read === null || $read->node['predicate'] !== self::CAN) {
+            return null;
+        }
+        $node = [...$read->node, 'predicate' => self::CANNOT,
+            'source' => $this->span->between($this->span->tokens[$from]->start, (int) $read->node['source']['end'])];
+        foreach (['actor', 'target'] as $field) {
+            // X is the subject of the statement, as in « X cannot … »: its bare plural is every card (`BarePlural`).
+            if (\is_array($node[$field]) && ($node[$field][ParsedSelector::BARE_PLURAL] ?? false) === true) {
+                $node[$field]['quantity'] = self::EVERY;
+                unset($node[$field][ParsedSelector::BARE_PLURAL]);
+            }
+        }
 
         return $read->with(InstructionNode::ordered($node), $read->anaphora, $read->read);
     }
@@ -437,7 +503,7 @@ final readonly class ClauseReading
      * when the form does not open there or X does not read whole to the end of the clause.
      *
      * @return array{source: array{text: string, start: int, end: int}, instruction?: array<string, mixed>,
-     *     selector?: array<string, mixed>}|null
+     *     selector?: array<string, mixed>, predicate?: string}|null
      */
     private function insteadOf(int $at, string $id): ?array
     {
@@ -456,6 +522,11 @@ final readonly class ClauseReading
         if ($group->node !== null && $group->isFullyResolved() && $group->anaphora === null
             && $this->span->skipSpace($from + $group->consumed) >= $end) {
             return ['source' => $this->span->source($at, $end), 'selector' => $group->node];
+        }
+        // « … instead of losing » (schema 1.9, ADR 0267): the EVENT a predicate names, replaced (`InsteadOfEvent`).
+        $predicate = $this->vocabulary->match('predicate', $this->span, $from);
+        if ($predicate !== null && $this->span->skipSpace($predicate[0]) >= $end) {
+            return ['source' => $this->span->source($at, $end), 'predicate' => $predicate[1]];
         }
 
         return null;

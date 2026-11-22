@@ -53,13 +53,14 @@ final class SelectorCompletionTest extends TestCase
             $target['_unparsed'][0]['text'] ?? null]);
     }
 
-    public function testAPluralParticipleOfTwoTargetsIsNotResolved(): void
+    public function testAPluralParticipleOfTwoTargetsTakesThemAllUp(): void
     {
         // OP07-059: « select your opponent's rested Leader and up to 1 Character card. The selected cards will not … »
+        // — schema 1.9 (E4/5.1.26.1): `refersToAll`, `refersTo` staying null.
         $target = self::artifact('OP07-059')['text'][0]['instructions'][2]['target'];
 
-        self::assertSame(['The selected cards', false, null], [$target['source']['text'], $target['resolved'],
-            $target['refersTo']]);
+        self::assertSame(['The selected cards', true, null, ['t0.i0.target', 't0.i1.target']], [
+            $target['source']['text'], $target['resolved'], $target['refersTo'], $target['refersToAll']]);
     }
 
     public function testABarePluralIsEveryCardWhereTheClauseSaysSo(): void

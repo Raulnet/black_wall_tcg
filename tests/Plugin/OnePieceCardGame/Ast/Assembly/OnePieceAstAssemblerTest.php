@@ -108,7 +108,8 @@ final class OnePieceAstAssemblerTest extends TestCase
         yield 'permanent — an effect keyword on its own' => ['EB01-017', 'text', 't0', 'permanent'];
         yield 'replacement — « instead » (8.1.3.4)' => ['EB04-030', 'text', 't0', 'replacement'];
         yield 'automatic — a window written without brackets' => ['OP16-079', 'text', 't0', 'automatic'];
-        yield 'null — a window and « instead »' => ['EB02-030', 'text', 't0', null];
+        // E4/5.1.26.1: a [Counter] whose clause is closed by « instead » GRANTS a replacement (`Instruction.granted`).
+        yield 'activated — a window and « instead », a replacement granted' => ['EB02-030', 'text', 't0', 'activated'];
         yield 'null — « when » in a clause of an effect with no window' => ['OP01-004', 'text', 't0', null];
         yield 'automatic — a window declared in a clause of its own (E4/5.1.2)' => ['OP09-001', 'text', 't0', 'automatic'];
         // E4/5.1.6: the window printed after the cost is the effect's text window — no effect of the corpus is left
@@ -221,7 +222,7 @@ final class OnePieceAstAssemblerTest extends TestCase
     /** @return iterable<string, array{string, string}> */
     public static function codes(): iterable
     {
-        yield 'unresolved' => ['EB02-030', Diagnostics::UNRESOLVED];
+        yield 'unresolved' => ['OP15-022', Diagnostics::UNRESOLVED];
         yield 'unparsed' => ['OP12-020', Diagnostics::UNPARSED];
         yield 'parenthesis_dropped' => ['EB01-017', Diagnostics::DROPPED];
         yield 'parenthesis_unexplained' => ['OP02-051', Diagnostics::UNEXPLAINED];

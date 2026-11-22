@@ -6,15 +6,15 @@
         "numbers": 2941,
         "states": {
             "no_text": 293,
-            "treated": 2526,
-            "partial": 65,
-            "unread": 57,
+            "treated": 2537,
+            "partial": 59,
+            "unread": 52,
             "refused": 0
         },
-        "remainders": 151,
-        "named": 151,
+        "remainders": 138,
+        "named": 138,
         "unnamed": 0,
-        "golden": 419
+        "golden": 421
     },
     "bySet": {
         "OP-01": {
@@ -49,13 +49,13 @@
             "numbers": 122,
             "states": {
                 "no_text": 15,
-                "treated": 105,
-                "partial": 1,
+                "treated": 106,
+                "partial": 0,
                 "unread": 1,
                 "refused": 0
             },
-            "remainders": 4,
-            "named": 4,
+            "remainders": 2,
+            "named": 2,
             "unnamed": 0,
             "golden": 12
         },
@@ -63,13 +63,13 @@
             "numbers": 119,
             "states": {
                 "no_text": 8,
-                "treated": 104,
-                "partial": 3,
+                "treated": 105,
+                "partial": 2,
                 "unread": 4,
                 "refused": 0
             },
-            "remainders": 9,
-            "named": 9,
+            "remainders": 8,
+            "named": 8,
             "unnamed": 0,
             "golden": 14
         },
@@ -105,13 +105,13 @@
             "numbers": 119,
             "states": {
                 "no_text": 6,
-                "treated": 110,
+                "treated": 111,
                 "partial": 1,
-                "unread": 2,
+                "unread": 1,
                 "refused": 0
             },
-            "remainders": 4,
-            "named": 4,
+            "remainders": 3,
+            "named": 3,
             "unnamed": 0,
             "golden": 20
         },
@@ -119,13 +119,13 @@
             "numbers": 119,
             "states": {
                 "no_text": 10,
-                "treated": 105,
-                "partial": 2,
-                "unread": 2,
+                "treated": 107,
+                "partial": 1,
+                "unread": 1,
                 "refused": 0
             },
-            "remainders": 4,
-            "named": 4,
+            "remainders": 2,
+            "named": 2,
             "unnamed": 0,
             "golden": 21
         },
@@ -133,13 +133,13 @@
             "numbers": 119,
             "states": {
                 "no_text": 10,
-                "treated": 102,
+                "treated": 103,
                 "partial": 3,
-                "unread": 4,
+                "unread": 3,
                 "refused": 0
             },
-            "remainders": 10,
-            "named": 10,
+            "remainders": 9,
+            "named": 9,
             "unnamed": 0,
             "golden": 24
         },
@@ -203,13 +203,13 @@
             "numbers": 151,
             "states": {
                 "no_text": 8,
-                "treated": 138,
-                "partial": 3,
+                "treated": 139,
+                "partial": 2,
                 "unread": 2,
                 "refused": 0
             },
-            "remainders": 5,
-            "named": 5,
+            "remainders": 4,
+            "named": 4,
             "unnamed": 0,
             "golden": 23
         },
@@ -259,15 +259,15 @@
             "numbers": 119,
             "states": {
                 "no_text": 7,
-                "treated": 103,
+                "treated": 105,
                 "partial": 4,
-                "unread": 5,
+                "unread": 3,
                 "refused": 0
             },
-            "remainders": 11,
-            "named": 11,
+            "remainders": 8,
+            "named": 8,
             "unnamed": 0,
-            "golden": 24
+            "golden": 25
         },
         "EB-01": {
             "numbers": 61,
@@ -287,13 +287,13 @@
             "numbers": 61,
             "states": {
                 "no_text": 6,
-                "treated": 52,
-                "partial": 2,
+                "treated": 53,
+                "partial": 1,
                 "unread": 1,
                 "refused": 0
             },
-            "remainders": 3,
-            "named": 3,
+            "remainders": 2,
+            "named": 2,
             "unnamed": 0,
             "golden": 3
         },
@@ -427,15 +427,15 @@
             "numbers": 17,
             "states": {
                 "no_text": 4,
-                "treated": 12,
-                "partial": 1,
+                "treated": 13,
+                "partial": 0,
                 "unread": 0,
                 "refused": 0
             },
-            "remainders": 1,
-            "named": 1,
+            "remainders": 0,
+            "named": 0,
             "unnamed": 0,
-            "golden": 0
+            "golden": 1
         },
         "ST-07": {
             "numbers": 17,
@@ -1167,7 +1167,7 @@
         {"number":"OP03-037","set":"OP-03","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP03-038","set":"OP-03","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP03-039","set":"OP-03","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
-        {"number":"OP03-040","set":"OP-03","state":"partial","effects":2,"unresolved":3,"golden":true,"remainders":[{"section":"text","node":"t0.w0","kind":"fragment","text":"your deck is reduced to 0","families":["game_result_replacement"]},{"section":"text","node":"t0.i0","kind":"fragment","text":"instead of losing","families":["game_result_replacement"]}]},
+        {"number":"OP03-040","set":"OP-03","state":"treated","effects":2,"unresolved":0,"golden":true,"remainders":[]},
         {"number":"OP03-041","set":"OP-03","state":"treated","effects":2,"unresolved":0,"golden":true,"remainders":[]},
         {"number":"OP03-042","set":"OP-03","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP03-043","set":"OP-03","state":"treated","effects":1,"unresolved":0,"golden":true,"remainders":[]},
@@ -1333,7 +1333,7 @@
         {"number":"OP04-080","set":"OP-04","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP04-081","set":"OP-04","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP04-082","set":"OP-04","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
-        {"number":"OP04-083","set":"OP-04","state":"partial","effects":2,"unresolved":2,"golden":true,"remainders":[{"section":"text","node":"t1.i0","kind":"fragment","text":"None of your Characters can be K.O.'d by effects until the start of your next turn","families":["none_of_prohibition"]}]},
+        {"number":"OP04-083","set":"OP-04","state":"treated","effects":2,"unresolved":0,"golden":true,"remainders":[]},
         {"number":"OP04-084","set":"OP-04","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP04-085","set":"OP-04","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP04-086","set":"OP-04","state":"treated","effects":1,"unresolved":0,"golden":true,"remainders":[]},
@@ -1665,7 +1665,7 @@
         {"number":"OP07-056","set":"OP-07","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP07-057","set":"OP-07","state":"treated","effects":2,"unresolved":0,"golden":true,"remainders":[]},
         {"number":"OP07-058","set":"OP-07","state":"treated","effects":1,"unresolved":0,"golden":true,"remainders":[]},
-        {"number":"OP07-059","set":"OP-07","state":"unread","effects":1,"unresolved":3,"golden":true,"remainders":[{"section":"text","node":"t0.i2.target","kind":"fragment","text":"selected","families":["plural_anaphora"]}]},
+        {"number":"OP07-059","set":"OP-07","state":"treated","effects":1,"unresolved":0,"golden":true,"remainders":[]},
         {"number":"OP07-060","set":"OP-07","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP07-061","set":"OP-07","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP07-062","set":"OP-07","state":"treated","effects":1,"unresolved":0,"golden":true,"remainders":[]},
@@ -1763,12 +1763,12 @@
         {"number":"OP08-035","set":"OP-08","state":"no_text","effects":0,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP08-036","set":"OP-08","state":"treated","effects":2,"unresolved":0,"golden":true,"remainders":[]},
         {"number":"OP08-037","set":"OP-08","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
-        {"number":"OP08-038","set":"OP-08","state":"partial","effects":2,"unresolved":2,"golden":true,"remainders":[{"section":"text","node":"t0.i0","kind":"fragment","text":"None of your Characters can be K.O.'d by your opponent's effects until the end of your opponent's next turn","families":["none_of_prohibition"]}]},
+        {"number":"OP08-038","set":"OP-08","state":"treated","effects":2,"unresolved":0,"golden":true,"remainders":[]},
         {"number":"OP08-039","set":"OP-08","state":"treated","effects":2,"unresolved":0,"golden":true,"remainders":[]},
         {"number":"OP08-040","set":"OP-08","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP08-041","set":"OP-08","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP08-042","set":"OP-08","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
-        {"number":"OP08-043","set":"OP-08","state":"unread","effects":1,"unresolved":2,"golden":true,"remainders":[{"section":"text","node":"t0.i1","kind":"fragment","text":"Until the end of your opponent's next turn, none of the selected Characters can attack unless your opponent trashes 2 cards from their hand whenever they attack","families":["none_of_prohibition","attack_tax"]}]},
+        {"number":"OP08-043","set":"OP-08","state":"treated","effects":1,"unresolved":0,"golden":true,"remainders":[]},
         {"number":"OP08-044","set":"OP-08","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP08-045","set":"OP-08","state":"treated","effects":1,"unresolved":0,"golden":true,"remainders":[]},
         {"number":"OP08-046","set":"OP-08","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
@@ -1877,7 +1877,7 @@
         {"number":"OP09-030","set":"OP-09","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP09-031","set":"OP-09","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP09-032","set":"OP-09","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
-        {"number":"OP09-033","set":"OP-09","state":"unread","effects":1,"unresolved":2,"golden":true,"remainders":[{"section":"text","node":"t0.i0","kind":"fragment","text":"none of your {ODYSSEY} or {Straw Hat Crew} type Characters can be K.O.'d by effects until the end of your opponent's next turn","families":["none_of_prohibition"]}]},
+        {"number":"OP09-033","set":"OP-09","state":"treated","effects":1,"unresolved":0,"golden":true,"remainders":[]},
         {"number":"OP09-034","set":"OP-09","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP09-035","set":"OP-09","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP09-036","set":"OP-09","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
@@ -2480,7 +2480,7 @@
         {"number":"OP14-006","set":"OP14-EB04","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP14-007","set":"OP14-EB04","state":"no_text","effects":0,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP14-008","set":"OP14-EB04","state":"no_text","effects":0,"unresolved":0,"golden":false,"remainders":[]},
-        {"number":"OP14-009","set":"OP14-EB04","state":"partial","effects":2,"unresolved":3,"golden":true,"remainders":[{"section":"text","node":"t1.i2.target","kind":"fragment","text":"selected","families":["plural_anaphora"]}]},
+        {"number":"OP14-009","set":"OP14-EB04","state":"treated","effects":2,"unresolved":0,"golden":true,"remainders":[]},
         {"number":"OP14-010","set":"OP14-EB04","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP14-011","set":"OP14-EB04","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP14-012","set":"OP14-EB04","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
@@ -3046,10 +3046,10 @@
         {"number":"OP18-065","set":"OP-18","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP18-066","set":"OP-18","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP18-067","set":"OP-18","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
-        {"number":"OP18-068","set":"OP-18","state":"partial","effects":2,"unresolved":2,"golden":true,"remainders":[{"section":"text","node":"t0.i0","kind":"fragment","text":"you may DON!! −1","families":["don_minus_instruction"]}]},
-        {"number":"OP18-069","set":"OP-18","state":"unread","effects":1,"unresolved":2,"golden":false,"remainders":[{"section":"text","node":"t0.i0","kind":"fragment","text":"you may DON!! −1","families":["don_minus_instruction"]}]},
+        {"number":"OP18-068","set":"OP-18","state":"treated","effects":2,"unresolved":0,"golden":true,"remainders":[]},
+        {"number":"OP18-069","set":"OP-18","state":"treated","effects":1,"unresolved":0,"golden":true,"remainders":[]},
         {"number":"OP18-070","set":"OP-18","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
-        {"number":"OP18-071","set":"OP-18","state":"unread","effects":2,"unresolved":4,"golden":true,"remainders":[{"section":"text","node":"t0.i0","kind":"fragment","text":"you may DON!! −1","families":["don_minus_instruction"]},{"section":"text","node":"t1.c","kind":"fragment","text":"{Sugar}","families":["misprinted_reference"]}]},
+        {"number":"OP18-071","set":"OP-18","state":"partial","effects":2,"unresolved":2,"golden":true,"remainders":[{"section":"text","node":"t1.c","kind":"fragment","text":"{Sugar}","families":["misprinted_reference"]}]},
         {"number":"OP18-072","set":"OP-18","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP18-073","set":"OP-18","state":"no_text","effects":0,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP18-074","set":"OP-18","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
@@ -3188,7 +3188,7 @@
         {"number":"EB02-027","set":"EB-02","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"EB02-028","set":"EB-02","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"EB02-029","set":"EB-02","state":"no_text","effects":0,"unresolved":0,"golden":false,"remainders":[]},
-        {"number":"EB02-030","set":"EB-02","state":"partial","effects":2,"unresolved":1,"golden":true,"remainders":[{"section":"text","node":"t0","kind":"cause","text":"[Counter] If any of your Characters would be K.O.'d in battle during this turn, you may trash 1 card from your hand instead.","families":["granted_replacement"]}]},
+        {"number":"EB02-030","set":"EB-02","state":"treated","effects":2,"unresolved":0,"golden":true,"remainders":[]},
         {"number":"EB02-031","set":"EB-02","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"EB02-032","set":"EB-02","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"EB02-033","set":"EB-02","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
@@ -3465,7 +3465,7 @@
         {"number":"ST06-013","set":"ST-06","state":"no_text","effects":0,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"ST06-014","set":"ST-06","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"ST06-015","set":"ST-06","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
-        {"number":"ST06-016","set":"ST-06","state":"partial","effects":2,"unresolved":2,"golden":false,"remainders":[{"section":"trigger","node":"g0.i0","kind":"fragment","text":"and none of your Characters can be K.O.'d during this turn","families":["none_of_prohibition"]}]},
+        {"number":"ST06-016","set":"ST-06","state":"treated","effects":2,"unresolved":0,"golden":true,"remainders":[]},
         {"number":"ST06-017","set":"ST-06","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"ST07-001","set":"ST-07","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"ST07-002","set":"ST-07","state":"no_text","effects":0,"unresolved":0,"golden":false,"remainders":[]},

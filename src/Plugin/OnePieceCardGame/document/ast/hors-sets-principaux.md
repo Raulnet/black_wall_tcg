@@ -94,9 +94,9 @@ famille est celle de `Resources/Dictionary/card-ledger.json`, l'attribution dans
 | `restated_replaced_event` | `ST13-003` | « Your face-up Life cards are placed at the bottom of your deck **instead of being added to your hand**, according to the rules » |
 | `split_selection` | `ST13-016` | « Look at all your Life cards; place **1** at the top of your deck and place the rest back » |
 | `for_every` | `ST31-004` | « For every {Straw Hat Crew} type card on your field, give … » imprimé avant son instruction |
-| `none_of_prohibition` | `ST06-016` | « and none of your Characters can be K.O.'d during this turn » |
+| `none_of_prohibition`, lue par la E4/5.1.26.1 | `ST06-016` | « and none of your Characters can be K.O.'d during this turn » |
 | `battle_partner` | `ST08-013` | « At the end of a battle in which this Character battles your opponent's Character … the Character you battled with » |
-| `granted_replacement` | `EB02-030` | « [Counter] If any of your Characters would be K.O.'d in battle during this turn, you may trash 1 card from your hand instead. » : un remplacement que l'Événement installe pour le tour (montée 1.9) |
+| `granted_replacement`, lue par la E4/5.1.26.1 (`Instruction.granted`) | `EB02-030` | « [Counter] If any of your Characters would be K.O.'d in battle during this turn, you may trash 1 card from your hand instead. » : un remplacement que l'Événement installe pour le tour (montée 1.9) |
 | `alternative_value` | `P-084` | « all Characters with a cost of **3 or 4** cannot attack » : lisible en 1.8 par un `FilterAny` |
 | `coordinated_object` | `ST14-006` | « If you have 6 or less cards in your hand **and a Character with a cost of 8 or more** » : lisible en 1.8 par une composée `and` |
 

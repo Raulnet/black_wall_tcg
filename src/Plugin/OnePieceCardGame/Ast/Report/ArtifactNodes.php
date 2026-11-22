@@ -30,7 +30,7 @@ final class ArtifactNodes
         'actor' => 'selector', 'agent' => 'selector', 'counted' => 'selector', 'plus' => 'selector',
         'of' => 'selector', 'filters' => 'filter', 'any' => 'filter', 'cost' => 'cost', 'condition' => 'condition',
         'event' => 'condition', 'operands' => 'condition', 'unless' => 'condition', 'until' => 'condition',
-        'replaces' => 'replaced_event',
+        'replaces' => 'replaced_event', 'unlessCost' => 'cost', 'granted' => 'granted_effect',
     ];
     public const CARD_EFFECT = 'card_effect';
     private const SKIPPED = ['source', '_unparsed'];

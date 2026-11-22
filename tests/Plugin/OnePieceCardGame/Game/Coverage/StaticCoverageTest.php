@@ -149,6 +149,12 @@ final class StaticCoverageTest extends TestCase
         yield 'Cause player' => ['OP15-098', 't0'];
         yield 'ZoneRef.perCard' => ['OP01-073', 't1'];
         yield 'ZoneRef.perCard, the order reorganized' => ['OP17-050', 't0'];
+        // One-piece E4/5.1.26.1 — the last families of the 1.9, none in a deck list.
+        yield 'Instruction.unlessCost' => ['OP08-043', 't0'];
+        yield 'Selector.refersToAll, refersTo null' => ['OP07-059', 't0'];
+        yield 'Selector.refersToAll, a swap' => ['OP14-009', 't1'];
+        yield 'Instruction.granted' => ['EB02-030', 't0'];
+        yield 'Effect.replaces, the defeat of an empty deck' => ['OP03-040', 't0'];
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('schemaOneNine')]
