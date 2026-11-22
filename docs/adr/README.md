@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**302 ADR.**
+**303 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -308,3 +308,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0302](0302-les-cartes-one-piece-defaussees-ensemble-s-empilent-dans-l-ordre-de-leur-selection.md) | 2026-11-22 | acceptée | Les cartes One Piece défaussées ensemble s'empilent dans l'ordre de leur sélection |
 | [0303](0303-set-the-power-to-0-one-piece-est-une-baisse-fixe-calculee-a-la-resolution.md) | 2026-11-22 | acceptée | « Set the power to 0 » One Piece est une baisse fixe, calculée à la résolution |
 | [0304](0304-un-effet-automatique-one-piece-dont-le-si-de-tete-est-faux-ne-se-declenche-pas.md) | 2026-11-22 | acceptée | Un effet automatique One Piece dont le « si » de tête est faux ne se déclenche pas |
+| [0305](0305-becomes-the-same-as-your-opponent-s-leader-one-piece-copie-la-puissance-actuelle.md) | 2026-11-22 | acceptée | « Base power becomes the same as your opponent's Leader » One Piece copie la puissance actuelle du Leader |
