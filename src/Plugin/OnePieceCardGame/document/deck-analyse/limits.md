@@ -1,24 +1,30 @@
 # Les limites de l'analyse de deck One Piece
 
-L'analyse ne lit **aucun texte d'effet** : elle compte ce que le règlement impose à toute partie
-([`game-model.md`](game-model.md#ce-qui-n-est-pas-compte)). Chaque ligne ci-dessous dit ce qui n'est pas mesuré et ce
-qui le débloquerait. Les numéros sont ceux de `../OnePiece_Regles_completes_fr_FR.md`, à points.
+Quatorze KPI comptent ce que le règlement impose à toute partie ([`game-model.md`](game-model.md#ce-qui-n-est-pas-compte)) ;
+cinq lisent l'effet compilé, tel que l'index des effets et les artefacts le portent ([`kpi-effect.md`](kpi-effect.md#lecture)).
+Chaque ligne ci-dessous dit ce qui n'est pas mesuré et ce qui le débloquerait. Les numéros sont ceux de
+`../OnePiece_Regles_completes_fr_FR.md`, à points.
 
-**Tout ce qui dépend d'un effet attend E4** — le compilateur du texte de carte et son index des effets
-([README de E4](../../../../../docs/tasks/one-piece/E4-compilateur/README.md)). Les lignes marquées « E4 » ci-dessous
-ne se redisent pas.
+**Un KPI de l'effet n'en sait pas plus que le compilateur** : une carte qu'il ne lit pas en entier est listée à part
+(`unread`), une lecture `resolved: true` fausse est comptée comme juste, et une famille que l'index ne range pas n'est
+lue nulle part. Ce qui débloque ces lignes est un Set du compilateur
+([README de E4](../../../../../docs/tasks/one-piece/E4-compilateur/README.md)), ou le second lot de KPI de
+l'[ADR 0322](../../../../../docs/adr/0322-l-analyse-de-deck-one-piece-ouvre-les-kpi-qui-lisent-l-effet-compile.md).
 
 <a id="effets"></a>
 ## Ce qu'un effet change
 
 | Ce qui n'est pas mesuré | Règle | Ce qui le débloquerait |
 |---|---|---|
-| <a id="pioche-par-effet"></a>la pioche, la recherche et le retrait par effet : les cartes vues sont la main et les pioches de la phase de Pioche, rien d'autre | 6.3.1 | E4 : l'index des effets qui piochent, cherchent ou retirent |
-| <a id="don-par-effet"></a>les DON!! gagnés, rendus ou donnés par un effet, et `[DON!! −X]` : la ressource est la table déterministe | 6.4.1, 10.2.10 | E4 : les effets qui ajoutent ou rendent des DON!!, et le coût `[DON!! −X]` d'une capacité |
-| <a id="reduction-de-cout"></a>la réduction de coût : une carte est jouable sur son coût imprimé | 2.7.6 | E4 : les effets qui modifient un coût, et leur condition |
-| <a id="leader"></a>la capacité du Leader : le Leader ne pèse que par sa Vie, sa puissance et ses couleurs | 2.9 | E4 : le texte compilé du Leader |
-| <a id="synergies-de-type"></a>les synergies de type : `composition.by_type` dit combien d'exemplaires portent un type, pas quel type le Leader ou une carte récompense | 2.4 | E4 : les sélecteurs de type des effets compilés |
-| <a id="valeurs-modifiees"></a>la Vie, le coût ou le Contre modifiés par un effet : chacun est lu tel qu'imprimé | 2.9.4, 2.7.6, 2.10.3 | E4 : les effets qui modifient ces valeurs |
+| <a id="pioche-par-effet"></a>ce que la pioche et la recherche par effet ajoutent aux cartes vues : `effect_draw_search` dit qui pioche ou cherche et combien, mais `seen_by_turn` et les autres tirages restent ceux de la phase de Pioche ; ce que la recherche rapporte n'est pas lu | 6.3.1, 11.3.1 | un modèle de pioche qui rejoue les effets (une simulation), et la source d'une révélation dans l'index (second lot, les cibles de recherche) |
+| <a id="retrait-cible"></a>si un retrait trouve sa cible : `effect_removal` lit la borne imprimée, jamais le deck adverse ; un retrait de Leader ou de Lieu, un malus de puissance ne sont pas comptés | 4.11, 2.6 | une analyse « contre » un deck adverse, hors de l'étape |
+| <a id="don-par-effet"></a>les DON!! d'un effet au-delà d'une résolution : `effect_don_acceleration.at_best` est un plafond — une résolution d'un seul effet, au premier tour payable, quelle que soit sa fenêtre — ; deux gains cumulés, les DON!! données et `[DON!! −X]` ne sont pas modélisés | 6.4.1, 6.5.5, 10.2.10 | une simulation de partie ; `[DON!! −X]` est un coût, lisible dans l'entrée de l'index |
+| <a id="reduction-de-cout"></a>la réduction de coût : une carte est jouable sur son coût imprimé | 2.7.6 | une famille de l'index pour les effets qui modifient un coût, et leur condition |
+| <a id="leader"></a>la capacité du Leader au-delà de ses lignes d'effet : ses gains de DON!! entrent au plafond, ses pioches sont listées à part (`leader`), le reste ne pèse pas | 2.9 | le second lot (enchaînements entre cartes) |
+| <a id="condition-non-lue"></a>une condition de Leader de forme non lue — la puissance ou l'état du Leader, une référence à alternatives — : comptée `unread` et nommée dans `unread_forms`, jamais supposée remplie ni fausse ; un Leader qui change de type ou de nom en partie | 8.3.3 | une forme de plus dans `OnePieceLeaderConditions`, quand une carte du corpus la demande |
+| <a id="portee-du-si"></a>la portée d'un « si » : une ligne hérite de la condition de chaque instruction qui la précède dans l'effet (8.3.3, FAQ EB05-033) ; une carte dont le « si » ne porterait que sur sa phrase serait comptée conditionnelle à tort | 8.3.3 | la portée écrite par le compilateur dans l'artefact ([ADR 0324](../../../../../docs/adr/0324-la-condition-d-un-si-one-piece-porte-sur-les-instructions-qui-la-suivent.md)) |
+| <a id="synergies-de-type"></a>les synergies de type entre cartes : `leader_conditions` dit quel type le Leader doit porter, pas quel type une carte cherche ou renforce chez une autre | 2.4 | les sélecteurs de type des effets compilés (second lot, enchaînements entre cartes) |
+| <a id="valeurs-modifiees"></a>la Vie, le coût ou le Contre modifiés par un effet : chacun est lu tel qu'imprimé | 2.9.4, 2.7.6, 2.10.3 | une famille de l'index pour les effets qui modifient ces valeurs |
 
 <a id="partie"></a>
 ## Ce qui dépend de la partie
@@ -49,6 +55,16 @@ ne se redisent pas.
 
 <a id="contrat"></a>
 ## Ce que le contrat refuse ou emprunte
+
+- <a id="artefacts-absents"></a>**Les KPI de l'effet dépendent de fichiers ignorés par git** : sans artefacts ni index,
+  quatre disent « non mesuré » ([ADR 0323](../../../../../docs/adr/0323-un-kpi-one-piece-qui-lit-l-effet-compile-dit-non-mesure-sans-artefacts.md)).
+  `make db` les génère ; un `app:deck:analyse` lancé seul sur un poste neuf ne le fait pas. Des artefacts plus anciens
+  que le compilateur sont lus tels quels. *Débloquerait* : rien côté analyse — c'est la stance de tout rapport du
+  compilateur ([`../ast/README.md`](../ast/README.md#discipline)).
+- <a id="moteur-hors-listes"></a>**La couverture par le moteur ne couvre que les listes de `Resources/Decks/`** : elle
+  recopie le registre suivi du moteur, qui n'est écrit que pour elles ; une carte d'un deck construit ailleurs va dans
+  `not_in_ledger`. *Débloquerait* : un registre du moteur sur le corpus entier, suivi — une décision du chantier moteur,
+  qui est en Draft ([ADR 0325](../../../../../docs/adr/0325-la-couverture-d-un-deck-one-piece-par-le-moteur-se-lit-dans-son-registre-suivi.md)).
 
 - <a id="checklist"></a>**L'analyse dépend d'une classe de l'écran du constructeur** : `legality` nomme une carte
   accusée par son numéro au moyen de `OnePieceDeckChecklist::numbers()` (`Deck/Build/State/`), qui sert d'abord

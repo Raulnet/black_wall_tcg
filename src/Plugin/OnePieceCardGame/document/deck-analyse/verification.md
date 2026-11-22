@@ -16,7 +16,7 @@ remesure. Les tests vivent dans `tests/Plugin/OnePieceCardGame/Kpi/` et passent 
   identiques.
 
 <a id="kpi"></a>
-## Les quatorze KPI
+## Les dix-neuf KPI
 
 `N` la taille du deck, `k` les exemplaires visés, `n` les cartes vues ([tables](game-model.md#tables)), `V` la Vie.
 
@@ -36,13 +36,27 @@ remesure. Les tests vivent dans `tests/Plugin/OnePieceCardGame/Kpi/` et passent 
 | `life_triggers` | Life · `test_the_life_draw_of_the_demonstration_deck_is_computed_by_hand` | `C(t, k) C(N−t, V−k) / C(N, V)`, `V·t / N` | un `[Déclenchement]` auquel on renonce |
 | `composition` | Composition · `test_the_composition_of_the_demonstration_deck_is_counted_by_hand` | des sommes d'exemplaires, `mean = Σ(p·e) / Σ e` | les types écrits dans deux langues ([limite](limits.md#type-deux-langues)) |
 | `legality` | Composition · `test_the_legality_is_the_checklist_and_verdict_of_the_legality_copied_as_they_are` | une recopie, aucun calcul | une ligne de format saisie : aucun format n'est nommé |
+| `effect_draw_search` | Compiled · `test_draw_and_search_count_three_groups_and_draw_them_by_turn` | des sommes d'exemplaires ; `1 − C(N−k, n) / C(N, n)` par groupe | une recherche dont la source est lue (l'index ne la porte pas) |
+| `effect_removal` | Compiled · `test_removal_counts_opponent_characters_by_kind_and_bound` | des sommes d'exemplaires par genre et par borne | une cible de genre `deck_top`, `life` ou `trash` |
+| `effect_don_acceleration` | Compiled · `test_don_acceleration_reads_the_amounts_and_the_turn_at_best` | le premier tour où `D(T) ≥ c`, ou `min(D(T) + a, 10) ≥ c` après résolution | un gain `amount_unread` ou `no_cost` |
+| `leader_conditions` | Compiled · `test_leader_conditions_are_read_against_the_decks_leader` | `share = with / total`, l'arbre à trois valeurs | les formes `type_including`, `name_including`, `color`, `attribute` hors des six decks |
+| `engine_coverage` | Compiled · `test_engine_coverage_copies_the_engine_ledger_card_by_card` | une recopie, des sommes par état | — |
 
 Les cas limites ont leur test à côté : un deck de 49 cartes mesuré sur 49
 (`test_a_deck_of_forty_nine_cards_is_measured_as_it_is`), un deck sans Contre, sans `[Bloqueur]`, sans
-`[Déclenchement]`, sans carte de coût 1. L'analyseur (`OnePieceDeckAnalyseTest`) tient les quatorze identifiants
+`[Déclenchement]`, sans carte de coût 1. L'analyseur (`OnePieceDeckAnalyseTest`) tient les dix-neuf identifiants
 triés dans `payloads`, l'identité au octet de deux passages, le refus d'un deck que la population refuse et d'un
 paramètre inconnu (`test_an_unknown_parameter_is_refused_not_echoed`) ; `OnePieceDeckAnalysePersistenceTest` tient
-l'écriture des quatorze payloads par le Core.
+l'écriture des dix-neuf payloads par le Core.
+
+**Les cinq KPI de l'effet compilé** (`OnePieceCompiledKpiTest`) se mesurent sur des artefacts **synthétiques**, écrits à
+la main dans un dossier temporaire par `OnePieceCompiledFixture` pour toucher chaque branche (une condition de Leader
+remplie, une jamais remplie dont le « then » hérite, un `or` à l'autre branche, une forme non lue, chaque genre de
+retrait, un auto-K.O., un gain épuisé, un gain qui rend aussi, un `[Déclenchement]`, des cartes `partial`, `unread` et
+absentes du registre) ; **l'index est construit par le vrai `EffectIndexBuilder`** sur le vrai `effect-families.json`,
+si bien que les familles sont celles de l'index et jamais celles du test. Deux tests tiennent le cas « non mesuré » :
+sans index (`test_without_the_index_the_four_effect_families_are_not_measured_and_nothing_throws`) et sans aucun
+fichier (`test_without_any_file_every_new_family_is_not_measured`).
 
 <a id="ligne-de-base"></a>
 ## Le garde de la ligne de base

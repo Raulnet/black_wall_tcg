@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**319 ADR.**
+**322 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -325,3 +325,6 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0319](0319-fin-de-votre-tour-one-piece-une-fois-par-effet-les-instructions-differees-apres.md) | 2026-11-23 | acceptée | `[Fin de votre tour]` One Piece s'ouvre une fois par effet ; les instructions différées se résolvent après |
 | [0320](0320-un-effet-one-piece-qui-renvoie-une-carte-du-terrain-est-saute-devant-une-protection-de-leave.md) | 2026-11-23 | acceptée | Un effet One Piece qui renvoie une carte du terrain est sauté devant une protection de `leave` en jeu |
 | [0322](0322-l-analyse-de-deck-one-piece-ouvre-les-kpi-qui-lisent-l-effet-compile.md) | 2026-11-22 | acceptée | L'analyse de deck One Piece ouvre les KPI qui lisent l'effet compilé |
+| [0323](0323-un-kpi-one-piece-qui-lit-l-effet-compile-dit-non-mesure-sans-artefacts.md) | 2026-11-23 | acceptée | Un KPI One Piece qui lit l'effet compilé dit « non mesuré » sans artefacts |
+| [0324](0324-la-condition-d-un-si-one-piece-porte-sur-les-instructions-qui-la-suivent.md) | 2026-11-23 | acceptée | La condition d'un « si » One Piece porte sur les instructions qui la suivent dans l'effet |
+| [0325](0325-la-couverture-d-un-deck-one-piece-par-le-moteur-se-lit-dans-son-registre-suivi.md) | 2026-11-23 | acceptée | La couverture d'un deck One Piece par le moteur se lit dans son registre suivi |
