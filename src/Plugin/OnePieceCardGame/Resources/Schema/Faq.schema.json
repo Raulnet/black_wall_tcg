@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://black-wall-tcg.local/schema/one-piece/Faq.schema.json",
+  "title": "One Piece Card Game — one official FAQ PDF, imported",
+  "description": "One file per PDF of https://en.onepiece-cardgame.com/rules/faq/, written by onepiece:faq:fetch into Resources/Knowledge/Faq/ (ignored by git). The entries keep the document's order; question and answer are word for word, only the table's line breaks and the literal <br> are gone (one-piece E4/5.4).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["pdf", "title", "source", "revision", "kind", "entries"],
+  "properties": {
+    "pdf": {"type": "string", "pattern": "^[A-Za-z0-9._-]+$", "description": "The PDF's file name without .pdf."},
+    "title": {"type": "string", "description": "The title of its tile on the FAQ page."},
+    "source": {"type": "string", "pattern": "^https://en\\.onepiece-cardgame\\.com/pdf/[A-Za-z0-9._-]+\\.pdf\\?[0-9]{8}$"},
+    "revision": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "description": "The <time datetime> of its tile."},
+    "kind": {"enum": ["cards", "rules"]},
+    "entries": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "anyOf": [
+          {"$ref": "#/$defs/cardEntry"},
+          {"$ref": "#/$defs/ruleEntry"}
+        ]
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"kind": {"const": "cards"}}},
+      "then": {"properties": {"entries": {"items": {"$ref": "#/$defs/cardEntry"}}}}
+    },
+    {
+      "if": {"properties": {"kind": {"const": "rules"}}},
+      "then": {"properties": {"entries": {"items": {"$ref": "#/$defs/ruleEntry"}}}}
+    }
+  ],
+  "$defs": {
+    "cardEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["card", "name", "question", "answer", "page"],
+      "properties": {
+        "card": {"type": "string", "pattern": "^[A-Z]{1,4}[0-9]{0,2}-[0-9]{3}$"},
+        "name": {"type": "string", "minLength": 1},
+        "question": {"type": "string", "minLength": 1},
+        "answer": {"type": "string", "minLength": 1},
+        "page": {"type": "integer", "minimum": 1}
+      }
+    },
+    "ruleEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["category", "question", "answer", "page"],
+      "properties": {
+        "category": {"type": "string", "minLength": 1},
+        "question": {"type": "string", "minLength": 1},
+        "answer": {"type": "string", "minLength": 1},
+        "page": {"type": "integer", "minimum": 1}
+      }
+    }
+  }
+}

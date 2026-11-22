@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails onepiece-game-create onepiece-cards-import onepiece-decks-import rules-import rules-import-all rules-index rules-check docs-check tasks-index tasks-check checklist context-size context-check check-anchors rules-diff rules-impact rules-convert moteur-index moteur-check decks-import test test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-index deck-index-check deck-analyse deck-baseline deck-position kpi-coverage scenario-agreement effects-coverage mechanics-backlog game-measure game-simulate ai-optimize keywords-discover onepiece-keywords-discover onepiece-keywords-long-forms onepiece-ast-census onepiece-ast-generate onepiece-ast-report onepiece-ast-coverage onepiece-ast-coverage-check onepiece-ast-ledger onepiece-ast-verify onepiece-index-build onepiece-game-draft onepiece-game-skipped onepiece-draft-measure onepiece-engine-coverage keywords-long-forms js js-install js-check js-test js-e2e js-e2e-full e2e-server e2e-server-stop
+.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails onepiece-game-create onepiece-cards-import onepiece-decks-import rules-import rules-import-all rules-index rules-check docs-check tasks-index tasks-check checklist context-size context-check check-anchors rules-diff rules-impact rules-convert moteur-index moteur-check decks-import test test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-index deck-index-check deck-analyse deck-baseline deck-position kpi-coverage scenario-agreement effects-coverage mechanics-backlog game-measure game-simulate ai-optimize keywords-discover onepiece-keywords-discover onepiece-keywords-long-forms onepiece-ast-census onepiece-ast-generate onepiece-ast-report onepiece-ast-coverage onepiece-ast-coverage-check onepiece-ast-ledger onepiece-ast-verify onepiece-index-build onepiece-faq-fetch onepiece-faq onepiece-game-draft onepiece-game-skipped onepiece-draft-measure onepiece-engine-coverage keywords-long-forms js js-install js-check js-test js-e2e js-e2e-full e2e-server e2e-server-stop
 
 GAME ?= riftbound
 # Les quatre domaines de `phpunit.dist.xml`, listés ici parce que `test-suites-check` les
@@ -373,6 +373,16 @@ onepiece-ast-verify: ## Recompile the One Piece corpus and check the tracked cov
 # part. Refuse d'écrire sans artefacts ou après un run partiel. Aucun seuil.
 onepiece-index-build: ## Build the One Piece effect index by family from the CardAst artifacts
 	docker compose exec php php bin/console onepiece:index:build $(ARGS)
+
+## onepiece-faq-fetch: La FAQ officielle One Piece, un JSON par PDF dans Resources/Knowledge/Faq/ (one-piece E4/5.4)
+# Lit https://en.onepiece-cardgame.com/rules/faq/ et ne télécharge que les PDF dont le JSON manque ou porte une autre
+# révision ; aucun PDF n'est gardé, le dossier est ignoré par git, rien en base, jamais dans `db`. Réseau.
+onepiece-faq-fetch: ## Fetch the official One Piece FAQ PDFs missing or revised (ARGS="--dry-run", "--force", "--pdf=qa_op06")
+	docker compose exec php php bin/console onepiece:faq:fetch $(ARGS)
+
+## onepiece-faq: Cherche dans la FAQ importée — par carte, par texte, par catégorie de règle (one-piece E4/5.4)
+onepiece-faq: ## Find official One Piece FAQ answers (ARGS="--card=OP06-009", "--search='base power'", "--category=…")
+	docker compose exec php php bin/console onepiece:faq:show $(ARGS)
 
 ## onepiece-game-draft: Une partie One Piece du moteur Draft, CPU contre CPU, sa trace dans var/onepiece/games/ (one-piece E5/4.1)
 # En mémoire, sans base : deux listes de `Resources/Decks/`, une graine, une politique par siège (`random_legal`, un aveu
