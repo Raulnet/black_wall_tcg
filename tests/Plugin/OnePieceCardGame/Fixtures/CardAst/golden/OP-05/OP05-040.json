@@ -5,7 +5,8 @@
   "covers": [
     "permanent",
     "automatic",
-    "both_players_phase"
+    "both_players_phase",
+    "both_players_phase_read"
   ],
   "english": {
     "name": "Birdcage",
@@ -24,7 +25,7 @@
           "start": 0,
           "end": 147
         },
-        "resolved": false,
+        "resolved": true,
         "category": "permanent",
         "windows": [],
         "restrictions": [],
@@ -108,26 +109,14 @@
               "start": 43,
               "end": 146
             },
-            "resolved": false,
-            "_unparsed": [
-              {
-                "text": "do not",
-                "start": 83,
-                "end": 89
-              },
-              {
-                "text": "in your and your opponent's Refresh Phases",
-                "start": 104,
-                "end": 146
-              }
-            ],
+            "resolved": true,
             "link": null,
             "optional": false,
             "also": false,
             "condition": null,
             "actor": null,
             "verb": null,
-            "predicate": "becomes",
+            "predicate": "will_not",
             "target": {
               "id": "t0.i0.target",
               "source": {
@@ -179,7 +168,19 @@
             "duration": null,
             "circumstance": null,
             "unless": null,
-            "phase": null,
+            "phase": {
+              "phase": "refresh_phase",
+              "owner": "your",
+              "next": false,
+              "source": {
+                "text": "in your and your opponent's Refresh Phases",
+                "start": 104,
+                "end": 146
+              },
+              "plus": [
+                "opponents"
+              ]
+            },
             "cause": null,
             "name": null,
             "choices": []
@@ -421,31 +422,6 @@
       }
     ],
     "trigger": [],
-    "diagnostics": [
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t0.i0",
-        "source": {
-          "text": "do not",
-          "start": 83,
-          "end": 89
-        },
-        "keyword": null,
-        "symbol": null
-      },
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t0.i0",
-        "source": {
-          "text": "in your and your opponent's Refresh Phases",
-          "start": 104,
-          "end": 146
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

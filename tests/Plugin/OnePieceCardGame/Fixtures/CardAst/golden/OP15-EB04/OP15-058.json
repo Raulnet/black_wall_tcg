@@ -4,7 +4,8 @@
   "producedBy": "5.1.18",
   "covers": [
     "turn_number",
-    "deck_construction_rule"
+    "deck_construction_rule",
+    "turn_number_read"
   ],
   "english": {
     "name": "Enel",
@@ -81,7 +82,7 @@
           "start": 67,
           "end": 318
         },
-        "resolved": false,
+        "resolved": true,
         "category": "activated",
         "windows": [
           {
@@ -127,36 +128,8 @@
                 "start": 100,
                 "end": 134
               },
-              "resolved": false,
-              "_unparsed": [
-                {
-                  "text": "your second turn or later",
-                  "start": 109,
-                  "end": 134
-                }
-              ],
-              "subject": {
-                "id": "t1.i0.c.subject",
-                "source": {
-                  "text": "it",
-                  "start": 103,
-                  "end": 105
-                },
-                "resolved": false,
-                "_unparsed": [
-                  {
-                    "text": "it",
-                    "start": 103,
-                    "end": 105
-                  }
-                ],
-                "quantity": null,
-                "owner": null,
-                "categories": [],
-                "filters": [],
-                "zone": null,
-                "refersTo": null
-              },
+              "resolved": true,
+              "subject": null,
               "predicate": "is",
               "verb": null,
               "negated": false,
@@ -164,7 +137,16 @@
               "cause": null,
               "from": null,
               "to": null,
-              "duration": null
+              "duration": null,
+              "turnNumber": {
+                "value": 2,
+                "comparator": "or_more",
+                "source": {
+                  "text": "it is your second turn or later",
+                  "start": 103,
+                  "end": 134
+                }
+              }
             },
             "actor": null,
             "verb": "add",
@@ -496,30 +478,6 @@
           "text": "your DON!! deck consists of 6 cards",
           "start": 30,
           "end": 65
-        },
-        "keyword": null,
-        "symbol": null
-      },
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t1.i0.c.subject",
-        "source": {
-          "text": "it",
-          "start": 103,
-          "end": 105
-        },
-        "keyword": null,
-        "symbol": null
-      },
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t1.i0.c",
-        "source": {
-          "text": "your second turn or later",
-          "start": 109,
-          "end": 134
         },
         "keyword": null,
         "symbol": null

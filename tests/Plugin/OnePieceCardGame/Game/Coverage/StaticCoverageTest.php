@@ -123,6 +123,18 @@ final class StaticCoverageTest extends TestCase
         yield 'filter no_base_effect' => ['EB03-009', 't0'];
         // `name_including` (OP16-015 t0) sits in the condition of a permanent of the hand, which this ledger does not
         // judge: the engine leaves it unapplied (`FieldPermanents`, the gap « condition `includes` ») — see the fiche.
+        // One-piece E4/5.1.25 — the events and the conditions of the 1.9, none in a deck list.
+        yield 'ConditionLeaf.recipient, damage' => ['OP03-043', 't0'];
+        yield 'ConditionLeaf.recipient, a DON!! given' => ['OP02-002', 't0'];
+        yield 'ConditionLeaf.count, an event' => ['OP05-098', 't0'];
+        yield 'ConditionLeaf.count, a sum' => ['OP10-022', 't0'];
+        yield 'ConditionLeaf.past' => ['OP16-100', 't0'];
+        yield 'ConditionLeaf.outside' => ['OP05-053', 't0'];
+        yield 'ConditionLeaf.turnNumber' => ['OP15-058', 't1'];
+        yield 'PhaseRef.plus' => ['OP05-040', 't0'];
+        yield 'EventValue.phase' => ['OP13-003', 't0'];
+        // « During the turn in which … » opens a permanent of the hand whose `give_modifier` the ledger names first.
+        yield 'ConditionLeaf.past, a permanent of the hand' => ['ST33-004', 't0'];
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('schemaOneNine')]

@@ -59,6 +59,8 @@ final readonly class ImperativeReader
     private LeaderOrCharacter $joined;
     private SharedClosing $closing;
 
+    private PhaseReference $phases;
+
     public function __construct(
         private OnePieceSelectorParser $selectors,
         private InstructionVocabulary $vocabulary,
@@ -69,6 +71,7 @@ final readonly class ImperativeReader
         $this->effects = new CardEffectTarget($vocabulary);
         $this->joined = new LeaderOrCharacter($selectors, $vocabulary, $language);
         $this->closing = new SharedClosing($selectors, $vocabulary, $language);
+        $this->phases = new PhaseReference($selectors, $vocabulary, $language);
     }
 
     /**
@@ -696,17 +699,11 @@ final readonly class ImperativeReader
         $preposition = $this->vocabulary->match('direction', $stream, $start)
             ?? $this->vocabulary->match('destination', $stream, $start);
         $at = $preposition === null ? $start : $stream->skipSpace($preposition[0]);
-        $owner = $this->selector($stream, $at, $id, 'phase', $section);
-        $owned = $owner->reading === SelectorReading::Determiner ? $owner->owner : null;
-        $at = $owned === null ? $at : $stream->skipSpace($at + $owner->consumed);
-        $phase = $this->vocabulary->match('phase', $stream, $at);
+        $phase = $this->phases->read($stream, $start, $at, $id, $section);
         if ($phase === null) {
             return false;
         }
-        $next = $this->vocabulary->match('next', $stream, $at) !== null;
-        $draft->phase = ['phase' => $phase[1], 'owner' => $owned, 'next' => $next,
-            'source' => $stream->source($start, $phase[0])];
-        $draft->last = $phase[0];
+        [$draft->phase, $draft->last] = $phase;
 
         return true;
     }

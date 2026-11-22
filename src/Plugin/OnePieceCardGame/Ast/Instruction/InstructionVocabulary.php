@@ -46,7 +46,7 @@ final readonly class InstructionVocabulary
 
     /**
      * @param list<VerbForm>                                           $verbs
-     * @param array<string, list<array{pattern: string, id: string}>> $groups   group => compiled forms
+     * @param array<string, list<array{pattern: string, id: string, value?: ?int}>> $groups   group => compiled forms
      * @param list<string>                                             $optional the markers of the `optional` fold
      * @param array<string, string>                                    $symbols  printed DON!! symbol => its id
      * @param array<string, string>                                    $roles    keyword id => role
@@ -123,7 +123,8 @@ final readonly class InstructionVocabulary
                 $group = $entry->dictionary === 'windows'
                     ? (\in_array($entry->id, $deferrable, true) ? 'window' : null) : self::groupOf($entry, $kinds);
                 if ($group !== null) {
-                    $groups[$group][] = ['pattern' => self::compile($form, $table, $entry), 'id' => $entry->id];
+                    $groups[$group][] = ['pattern' => self::compile($form, $table, $entry), 'id' => $entry->id,
+                        'value' => $form->value];
                 }
                 if ($entry->dictionary === 'don-symbols') {
                     $symbols[$form->text] = $entry->id;
@@ -152,18 +153,18 @@ final readonly class InstructionVocabulary
      * The longest form of a group (`and`, `or`, `if`, `then`, `self`, `destination`, `direction`, `modifier`,
      * `duration`, `state`, `predicate`, `phase`, `cause`, `indefinite`, the `values` entries — `count`, `for_every`,
      * `additional`, `also` —, `circumstance`, `unless`, `until`, `window` — a window of no phase, schema 1.8 —, `turn` — the keywords of whose turn it is, schema 1.8 —, `long_form` — the long forms of a keyword, ADR 0221 —, and the
-     * markers `negation` and `next`) at `$index`: the index after it and the entry id,
-     * or `null`.
+     * markers `negation` and `next`) at `$index`: the index after it and the entry id — and, third, the number the
+     * form itself carries when it carries one (`it is your second turn`: 2, schema 1.9) —, or `null`.
      *
-     * @return array{int, string}|null
+     * @return array{0: int, 1: string, 2?: int}|null
      */
     public function match(string $group, TokenSpan $stream, int $index): ?array
     {
         $best = null;
-        foreach ($this->groups[$group] ?? [] as ['pattern' => $pattern, 'id' => $id]) {
-            $end = $stream->match($pattern, $index);
+        foreach ($this->groups[$group] ?? [] as $form) {
+            $end = $stream->match($form['pattern'], $index);
             if ($end !== null && ($best === null || $end > $best[0])) {
-                $best = [$end, $id];
+                $best = isset($form['value']) ? [$end, $form['id'], $form['value']] : [$end, $form['id']];
             }
         }
 
@@ -237,6 +238,7 @@ final readonly class InstructionVocabulary
             $entry->dictionary === 'selector' && $entry->id === 'indefinite' => 'indefinite',
             $kind === 'direction' && $entry->id === 'destination' => 'destination',
             $kind === 'direction' => 'direction',
+            $kind === 'zone' => 'zone',
             $entry->dictionary === 'modifiers' => 'modifier',
             $entry->dictionary === 'durations' => 'duration',
             $entry->dictionary === 'circumstances' => 'circumstance',

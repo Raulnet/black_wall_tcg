@@ -5,7 +5,8 @@
   "covers": [
     "automatic",
     "game_result_replacement",
-    "damage_event"
+    "damage_event",
+    "damage_event_attack"
   ],
   "english": {
     "name": "Nami",
@@ -133,7 +134,7 @@
           "start": 92,
           "end": 214
         },
-        "resolved": false,
+        "resolved": true,
         "category": "automatic",
         "windows": [
           {
@@ -145,14 +146,7 @@
                 "start": 108,
                 "end": 165
               },
-              "resolved": false,
-              "_unparsed": [
-                {
-                  "text": "deals damage to your opponent's Life",
-                  "start": 129,
-                  "end": 165
-                }
-              ],
+              "resolved": true,
               "subject": {
                 "id": "t1.w0.subject",
                 "source": {
@@ -170,14 +164,40 @@
                 "zone": null,
                 "refersTo": null
               },
-              "predicate": "attacks",
-              "verb": null,
+              "predicate": null,
+              "verb": "deal_damage",
               "negated": false,
               "object": null,
-              "cause": null,
+              "cause": {
+                "cause": "battle",
+                "owner": null,
+                "agent": null,
+                "source": {
+                  "text": "attack",
+                  "start": 122,
+                  "end": 128
+                }
+              },
               "from": null,
               "to": null,
-              "duration": null
+              "duration": null,
+              "recipient": {
+                "id": "t1.w0.recipient",
+                "source": {
+                  "text": "your opponent's Life",
+                  "start": 145,
+                  "end": 165
+                },
+                "resolved": true,
+                "quantity": null,
+                "owner": null,
+                "categories": [
+                  "opponent_player"
+                ],
+                "filters": [],
+                "zone": null,
+                "refersTo": null
+              }
             },
             "phase": null,
             "source": {
@@ -297,18 +317,6 @@
           "text": "instead of losing",
           "start": 49,
           "end": 66
-        },
-        "keyword": null,
-        "symbol": null
-      },
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t1.w0",
-        "source": {
-          "text": "deals damage to your opponent's Life",
-          "start": 129,
-          "end": 165
         },
         "keyword": null,
         "symbol": null

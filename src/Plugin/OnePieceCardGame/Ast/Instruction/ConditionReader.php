@@ -56,6 +56,14 @@ final readonly class ConditionReader
     private const EPITHETS = ['state', 'multicolored'];
     /** What an event carries around its verb (schema 1.5): none printed. */
     private const NO_COMPLEMENTS = ['cause' => null, 'from' => null, 'to' => null, 'duration' => null];
+    /** The noun of a card's attack (« this Character's attack deals damage », schema 1.9). */
+    private const ATTACKS = 'attacks';
+    /** The cause of what an attack does (7.1.4). */
+    private const BATTLE = 'battle';
+    /** The predicate of a perfect (« have activated », « has been K.O.'d », schema 1.9). */
+    private const HAS = 'has';
+    /** The turn « During the turn in which … » names (schema 1.9). */
+    private const THIS_TURN = 'this_turn';
 
     private CauseReader $causes;
 
@@ -69,6 +77,14 @@ final readonly class ConditionReader
 
     private BattleKnockOut $knockOut;
 
+    private EventRecipient $recipients;
+
+    private CountLeaf $counts;
+
+    private PhaseReference $phases;
+
+    private GivenEvent $given;
+
     public function __construct(
         private OnePieceSelectorParser $selectors,
         private InstructionVocabulary $vocabulary,
@@ -81,6 +97,10 @@ final readonly class ConditionReader
         $this->total = new GroupTotal($vocabulary);
         $this->zoneSubject = new ZoneSubject($selectors, $vocabulary, $language);
         $this->knockOut = new BattleKnockOut($selectors, $vocabulary, $imperatives, $language);
+        $this->recipients = new EventRecipient($selectors, $vocabulary, $language);
+        $this->counts = new CountLeaf($selectors, $vocabulary, $language);
+        $this->phases = new PhaseReference($selectors, $vocabulary, $language);
+        $this->given = new GivenEvent($selectors, $vocabulary, $language);
     }
 
     /**
@@ -100,6 +120,10 @@ final readonly class ConditionReader
         $either = $this->either($stream, $at, $id, $section);
         if ($either !== null) {
             return [$this->node($stream, $either[0], self::OR, $id, $from, $either[1], $end), $either[2]];
+        }
+        $given = $this->given->read($stream, $at, $id, $section);
+        if ($given !== null) {
+            return [$this->node($stream, $given[0], \count($given[0]) > 1 ? self::OR : null, $id, $from, $given[1], $end), []];
         }
         $leaves = [];
         $operator = null;
@@ -130,6 +154,7 @@ final readonly class ConditionReader
         }
         if ($operator === null && $leaves !== []) {
             [$leaves[0], $anaphora] = self::renamed($leaves[0], $anaphora, "{$id}.c0", $id);
+            $leaves[0] = $this->pastTurn($stream, $from, $leaves[0]);
         }
 
         return [$this->node($stream, $leaves, $operator, $id, $from, $at, $end), $anaphora];
@@ -187,13 +212,17 @@ final readonly class ConditionReader
      */
     private function leaf(TokenSpan $stream, int $at, string $id, string $section, bool $first): ?array
     {
-        $turn = $this->turn($stream, $at, $id);
+        $turn = $this->turn($stream, $at, $id) ?? $this->turnNumber($stream, $at, $id);
         if ($turn !== null) {
             return $turn;
         }
         $compared = $this->comparison->leaf($stream, $at, $id, $section);
         if ($compared !== null) {
             return [self::ordered([...$compared[0], ...self::NO_COMPLEMENTS]), $compared[1], []];
+        }
+        $counted = $this->counts->leaf($stream, $at, $id, $section);
+        if ($counted !== null) {
+            return [self::ordered($counted[0]), $counted[1], []];
         }
         $subject = $this->selector($stream, $at, $id, 'subject', $section);
         $zone = $this->zoneSubject->leaf($stream, $at, $subject, $id, $section);
@@ -266,7 +295,8 @@ final readonly class ConditionReader
         string $section,
     ): array {
         [$named, $resolved, $possessive] = $subject;
-        $activated = $this->activated($stream, $at, $last, $named, $id, $section);
+        $activated = $this->activated($stream, $at, $last, $named, $id, $section)
+            ?? ($possessive ? $this->attack($stream, $at, $last, [$named, $resolved], $id, $section) : null);
         if ($activated !== null) {
             return $activated;
         }
@@ -280,6 +310,11 @@ final readonly class ConditionReader
             $left[] = $stream->source($stream->skipSpace($last), $predicate[0]);
             $predicate = $second;
         }
+        $perfect = ($predicate[1] ?? null) === self::HAS && $left === []
+            ? $this->perfect($stream, [$at, $predicate[0]], [$named, $resolved], $anaphora, $id, $section) : null;
+        if ($perfect !== null) {
+            return $perfect;
+        }
         $object = null;
         if ($predicate === null && $possessive) {
             [$object, $end, $read] = $this->object($stream, $stream->skipSpace($last), $last, $id, $section);
@@ -289,6 +324,10 @@ final readonly class ConditionReader
                 $object = null;
             }
         } elseif ($predicate !== null) {
+            $total = $this->counts->total($stream, $stream->skipSpace($predicate[0]), $named, $predicate[1], $id, $section);
+            if ($total !== null) {
+                return [self::ordered($total[0]), $total[1], []];
+            }
             $last = $predicate[0];
             $same = $this->comparison->sameNumber($stream, $stream->skipSpace($last), $id, $section)
                 ?? $this->chosenObject($stream, $stream->skipSpace($last));
@@ -344,6 +383,33 @@ final readonly class ConditionReader
     }
 
     /**
+     * **The RANK of the effect's player's turn** (E4/5.1.25, schema 1.9, `ConditionLeaf.turnNumber`, 6.1.1): « if it is
+     * your second turn or later » — a form of `values:turn_number`, which carries the rank, then a comparator if one is
+     * printed (« or later », `or_more`), up to the end of the leaf. As for {@see self::turn()}, the `it` is the
+     * impersonal subject of the form: no subject, the predicate `is`.
+     *
+     * @return array{array<string, mixed>, int, array<string, AnaphoraKind>}|null
+     */
+    private function turnNumber(TokenSpan $stream, int $at, string $id): ?array
+    {
+        $rank = $this->vocabulary->match('turn_number', $stream, $at);
+        if ($rank === null || !isset($rank[2])) {
+            return null;
+        }
+        $comparator = $this->vocabulary->match('comparator', $stream, $stream->skipSpace($rank[0]));
+        $end = $comparator === null ? $rank[0] : $comparator[0];
+        if (!$this->closes($stream, $end)) {
+            return null;
+        }
+        $node = ['id' => $id, 'source' => $stream->source($at, $end), 'resolved' => true, 'subject' => null,
+            'predicate' => self::BE, 'verb' => null, 'negated' => false, 'object' => null, ...self::NO_COMPLEMENTS,
+            'turnNumber' => ['value' => $rank[2], 'comparator' => $comparator[1] ?? null,
+                'source' => $stream->source($at, $end)]];
+
+        return [self::ordered($node), $end, []];
+    }
+
+    /**
      * The EVENT a leaf names by a verb (E4/2.4.1, `ConditionLeaf.verb`), when its predicate read nothing: after `is`
      * (or an auxiliary and `be`), a past participle the subject UNDERGOES (`this Character is K.O.'d`); with no
      * predicate, a conjugated verb the subject ACCOMPLISHES on an object read after it (`you activate an Event`) —
@@ -357,8 +423,14 @@ final readonly class ConditionReader
      *               array{cause: mixed, from: mixed, to: mixed, duration: ?string},
      *               list<array{text: string, start: int, end: int}>}|null
      */
-    private function event(TokenSpan $stream, int $last, ?string $predicate, string $id, string $section): ?array
-    {
+    private function event(
+        TokenSpan $stream,
+        int $last,
+        ?string $predicate,
+        string $id,
+        string $section,
+        bool $perfect = false,
+    ): ?array {
         $at = $stream->skipSpace($last);
         if ($predicate !== null && $predicate !== self::BE) {
             $be = $this->vocabulary->match('predicate', $stream, $at);
@@ -368,17 +440,22 @@ final readonly class ConditionReader
             $at = $stream->skipSpace($be[0]);
         }
         $verb = $this->imperatives->verbAt($stream, $at, $id, $section);
-        if ($verb === null || \count($verb[0]) !== 1 || $verb[2] !== null || ($predicate !== null) !== $verb[4]) {
+        if ($verb === null || \count($verb[0]) !== 1 || $verb[2] !== null
+            || ($predicate !== null || $perfect) !== $verb[4]) {
             return null;
         }
-        [$object, $end, $read, $found] = [null, $verb[1], true, []];
+        [$object, $end, $read, $found, $recipient] = [null, $verb[1], true, [], null];
         if ($predicate === null) {
             $at = $stream->skipSpace($verb[1]);
             [$object, $end, $read, $found] = $this->object($stream, $at, $verb[1], $id, $section);
-            if ($object === null || !isset($object['id'])) {
+            // « When you deal damage to your opponent's Life » (schema 1.9): no object, a recipient.
+            $recipient = $object === null ? $this->recipients->read($stream, $at, $id, $section) : null;
+            if ($recipient !== null) {
+                [$object, $end, $read, $found] = [null, $recipient[1], true, []];
+            } elseif ($object === null || !isset($object['id'])) {
                 return null;
             }
-            $effect = KeywordEffect::of($object, $this->vocabulary);
+            $effect = $object === null ? null : KeywordEffect::of($object, $this->vocabulary);
             // « When your opponent activates [Blocker] » (schema 1.9): the object is the effect its keyword designates.
             [$object, $read] = $effect === null ? [$object, $read] : [$effect, true];
         }
@@ -391,6 +468,9 @@ final readonly class ConditionReader
             $around['from'] = $moved[1];
         } elseif ($moved !== null && $moved[0] === 'to' && $around['to'] === null) {
             $around['to'] = $moved[1];
+        }
+        if ($recipient !== null) {
+            $around['recipient'] = $recipient[0];
         }
 
         return $this->closes($stream, $end) ? [$verb[0][0], $object, $end, $read, $found, $around, $left] : null;
@@ -452,6 +532,97 @@ final readonly class ConditionReader
     }
 
     /**
+     * **A FACT that has happened, printed in the perfect** (E4/5.1.25, schema 1.9, `ConditionLeaf.past`): « If you
+     * **have activated** an Event with a base cost of 3 or more during this turn » — after `has`, a past participle the
+     * subject ACCOMPLISHES on an object; « If your opponent's Character **has been K.O.'d** during this turn » — after
+     * `has`, a form of `is` and a participle the subject UNDERGOES. Either is read as {@see self::event()} reads an
+     * event, with its complements; the perfect says it HAS happened, over the duration printed: the leaf is `past`.
+     * `null` when no participle follows, or no duration is printed — a perfect with no duration says nothing of when.
+     *
+     * @param array{int, int}                    $span    where the leaf starts, and the index after `has`
+     * @param array{array<string, mixed>, bool} $subject the subject node and whether it is resolved
+     * @param array<string, AnaphoraKind>        $anaphora
+     *
+     * @return array{array<string, mixed>, int, array<string, AnaphoraKind>}|null
+     */
+    private function perfect(
+        TokenSpan $stream,
+        array $span,
+        array $subject,
+        array $anaphora,
+        string $id,
+        string $section,
+    ): ?array {
+        $be = $this->vocabulary->match('predicate', $stream, $stream->skipSpace($span[1]));
+        $passive = $be !== null && $be[1] === self::BE;
+        $event = $passive ? $this->event($stream, $be[0], self::BE, $id, $section)
+            : $this->event($stream, $span[1], null, $id, $section, true);
+        if ($event === null || $event[5]['duration'] === null) {
+            return null;
+        }
+        [$verb, $object, $end, $read, $found, $around, $left] = $event;
+        $node = ['id' => $id, 'source' => $stream->source($span[0], $end), 'resolved' => $subject[1] && $read
+            && $left === [], 'subject' => $subject[0], 'predicate' => $passive ? self::BE : null, 'verb' => $verb,
+            'negated' => false, 'object' => $object, ...$around, 'past' => true];
+        if ($left !== []) {
+            $node['_unparsed'] = $left;
+        }
+
+        return [self::ordered($node), $end, $anaphora + $found];
+    }
+
+    /**
+     * **« During the turn in which … »** (E4/5.1.25, schema 1.9, `values:past_turn`): the form that opens the condition
+     * (a form of `if` too, the lexicon's ambiguity) says that its event is a FACT of this turn — « During the turn in
+     * which a card in your hand is trashed by an effect »: the leaf, an event, is `past` over `this_turn`. The leaf
+     * unchanged when the form does not open the condition, or the leaf names no event.
+     *
+     * @param array<string, mixed> $leaf
+     *
+     * @return array<string, mixed>
+     */
+    private function pastTurn(TokenSpan $stream, int $from, array $leaf): array
+    {
+        if ($this->vocabulary->match('past_turn', $stream, $from) === null || ($leaf['verb'] ?? null) === null
+            || ($leaf['duration'] ?? null) !== null) {
+            return $leaf;
+        }
+
+        return self::ordered([...$leaf, 'duration' => self::THIS_TURN, 'past' => true]);
+    }
+
+    /**
+     * **The event a card's ATTACK causes** (E4/5.1.25, schema 1.9, ADR 0266): « When **this Character's attack** deals
+     * damage to your opponent's Life » — a possessive subject, the noun of its attack (a form of the predicate
+     * `attacks`, the lexicon's ambiguity `attack`), then an event the subject ACCOMPLISHES, read as {@see self::event()}
+     * reads it. The text restricts the event to an attack: the leaf's subject is the attacking card, its cause `battle`
+     * (an attack's damage is dealt in battle, 7.1.4.1.1), whose source is the noun. `null` when no attack noun follows
+     * the possessive, no event follows it, the event prints a cause of its own or leaves text.
+     *
+     * @param array{array<string, mixed>, bool} $subject the subject node and whether it is resolved
+     *
+     * @return array{array<string, mixed>, int, array<string, AnaphoraKind>}|null
+     */
+    private function attack(TokenSpan $stream, int $at, int $last, array $subject, string $id, string $section): ?array
+    {
+        $noun = $stream->skipSpace($last);
+        $predicate = $this->vocabulary->match('predicate', $stream, $noun);
+        $event = $predicate === null || $predicate[1] !== self::ATTACKS ? null
+            : $this->event($stream, $predicate[0], null, $id, $section);
+        if ($event === null || $event[5]['cause'] !== null || $event[6] !== []) {
+            return null;
+        }
+        [$verb, $object, $end, $read, $found, $around] = $event;
+        $around['cause'] = ['cause' => self::BATTLE, 'owner' => null, 'agent' => null,
+            'source' => $stream->source($noun, $predicate[0])];
+        $node = ['id' => $id, 'source' => $stream->source($at, $end), 'resolved' => $subject[1] && $read,
+            'subject' => $subject[0], 'predicate' => null, 'verb' => $verb, 'negated' => false, 'object' => $object,
+            ...$around];
+
+        return [self::ordered($node), $end, $found];
+    }
+
+    /**
      * **The zone an event's OBJECT leaves or reaches** (E4/5.1.24): « When you play a Character with no base effect
      * **from your hand** » — the object group reads the zone with its direction; an event carries it as the zone it
      * makes the object leave (`from`) or reach (`to`, schema 1.5), never as where the object is. The field and the
@@ -509,7 +680,10 @@ final readonly class ConditionReader
             $field = match ($zone->reading === SelectorReading::Zone ? $zone->direction : null) {
                 'source' => 'from', 'destination' => 'to', default => null,
             };
-            if ($cause !== null) {
+            $outside = isset($around['outside']) ? null : $this->outside($stream, $at, $id, $section);
+            if ($outside !== null) {
+                [$around['outside'], $end] = $outside;
+            } elseif ($cause !== null) {
                 [$around['cause'], $end] = $cause;
                 array_push($left, ...$cause[2]);
             } elseif ($duration !== null) {
@@ -522,6 +696,20 @@ final readonly class ConditionReader
         }
 
         return [$around, $end, $left];
+    }
+
+    /**
+     * **The phase OUTSIDE of which an event happens** (E4/5.1.25, schema 1.9, `ConditionLeaf.outside`, 6.3.1): « When you
+     * draw a card **outside of your Draw Phase** » — a form of `values:outside_phase`, then a phase. The `PhaseRef` and
+     * the index after it; `null` when that is not printed at `$at`.
+     *
+     * @return array{array<string, mixed>, int}|null
+     */
+    private function outside(TokenSpan $stream, int $at, string $id, string $section): ?array
+    {
+        $marker = $this->vocabulary->match('outside_phase', $stream, $at);
+
+        return $marker === null ? null : $this->phases->read($stream, $at, $stream->skipSpace($marker[0]), $id, $section);
     }
 
     /**
@@ -1167,6 +1355,12 @@ final readonly class ConditionReader
                 $leaf['cause'][$field] = InstructionNode::rehomed($leaf['cause'][$field], $from, $to);
             }
         }
+        foreach (['recipient', 'count'] as $field) {
+            // Schema 1.9: a recipient, and a compared count whose selectors are its own.
+            if (\is_array($leaf[$field] ?? null)) {
+                $leaf[$field] = InstructionNode::rehomed($leaf[$field], $from, $to);
+            }
+        }
         $renamed = [];
         foreach ($anaphora as $id => $kind) {
             $renamed[$rename((string) $id)] = $kind;
@@ -1184,7 +1378,8 @@ final readonly class ConditionReader
     {
         $ordered = [];
         foreach (['id', 'source', 'resolved', '_unparsed', 'subject', 'predicate', 'verb', 'negated', 'object', 'cause',
-            'from', 'to', 'duration', 'turn', 'operator', 'operands'] as $key) {
+            'from', 'to', 'duration', 'turn', 'recipient', 'count', 'quantity', 'past', 'outside', 'turnNumber',
+            'operator', 'operands'] as $key) {
             if (\array_key_exists($key, $node)) {
                 $ordered[$key] = $node[$key];
             }

@@ -1,5 +1,5 @@
 {
-  "version": "1.6",
+  "version": "1.7",
   "source": {
     "document": "OnePiece_Regles_completes_fr_FR.md",
     "revision": "1.2.1"
@@ -178,6 +178,76 @@
           "occurrences": 5,
           "cards": 5,
           "example": "OP05-071"
+        }
+      ]
+    },
+    {
+      "id": "sum",
+      "definition": "La caractéristique ADDITIONNÉE sur un groupe de cartes (« If the total cost of your Characters is 5 or more ») : le nombre que la condition compare est la somme de la caractéristique nommée ensuite sur chaque carte du groupe — `Count.sum` d'un `ConditionLeaf.count` (1.9).",
+      "rule": "1.3.6",
+      "evidence": [
+        {
+          "family": "residue",
+          "censusForm": "the total cost of",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "OP10-022"
+        }
+      ]
+    },
+    {
+      "id": "turn_number",
+      "definition": "Le RANG du tour du joueur de l'effet parmi ses tours (« If it is your second turn or later ») : la forme porte le rang (2), la comparaison qui suit dit « ou plus tard » — `ConditionLeaf.turnNumber` (1.9).",
+      "rule": "6.1.1",
+      "evidence": [
+        {
+          "family": "residue",
+          "censusForm": "it is your second turn or later",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "OP15-058"
+        }
+      ]
+    },
+    {
+      "id": "outside_phase",
+      "definition": "La phase HORS de laquelle un événement arrive (« When you draw a card outside of your Draw Phase ») : l'événement compte quand il n'arrive pas pendant la phase nommée ensuite — `ConditionLeaf.outside` (1.9).",
+      "rule": "6.3.1",
+      "evidence": [
+        {
+          "family": "residue",
+          "censusForm": "outside of your Draw Phase",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "OP05-053"
+        }
+      ]
+    },
+    {
+      "id": "past_turn",
+      "definition": "Une condition dont l'événement est un FAIT ARRIVÉ pendant ce tour (« During the turn in which a card in your hand is trashed by an effect ») : la forme ouvre la condition, comme « if », et l'événement qu'elle nomme a eu lieu pendant le tour en cours — `ConditionLeaf.past`, `this_turn` (1.9).",
+      "rule": "6.1.1",
+      "evidence": [
+        {
+          "family": "residue",
+          "censusForm": "During the turn in which",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "ST33-004"
+        }
+      ]
+    },
+    {
+      "id": "during_phase",
+      "definition": "La phase PENDANT laquelle un fait passé est arrivé (« 1 DON!! card placed during your DON!! Phase ») : la carte a subi le verbe pendant la phase nommée ensuite — `EventValue.phase` (1.9).",
+      "rule": "6.4.1",
+      "evidence": [
+        {
+          "family": "residue",
+          "censusForm": "placed during your DON!! Phase",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "OP13-003"
         }
       ]
     },

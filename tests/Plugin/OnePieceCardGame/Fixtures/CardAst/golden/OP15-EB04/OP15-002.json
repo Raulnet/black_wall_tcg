@@ -4,7 +4,8 @@
   "producedBy": "5.1.18",
   "covers": [
     "past_event_object",
-    "leader"
+    "leader",
+    "past_event_perfect"
   ],
   "english": {
     "name": "Lucy",
@@ -209,7 +210,7 @@
           "start": 183,
           "end": 307
         },
-        "resolved": false,
+        "resolved": true,
         "category": "activated",
         "windows": [
           {
@@ -255,14 +256,7 @@
                 "start": 216,
                 "end": 293
               },
-              "resolved": false,
-              "_unparsed": [
-                {
-                  "text": "activated an Event with a base cost of 3 or more during this turn",
-                  "start": 228,
-                  "end": 293
-                }
-              ],
+              "resolved": true,
               "subject": {
                 "id": "t1.i0.c.subject",
                 "source": {
@@ -280,14 +274,45 @@
                 "zone": null,
                 "refersTo": null
               },
-              "predicate": "has",
-              "verb": null,
+              "predicate": null,
+              "verb": "activate",
               "negated": false,
-              "object": null,
+              "object": {
+                "id": "t1.i0.c.object",
+                "source": {
+                  "text": "an Event with a base cost of 3 or more",
+                  "start": 238,
+                  "end": 276
+                },
+                "resolved": true,
+                "quantity": null,
+                "owner": "indefinite",
+                "categories": [
+                  "event"
+                ],
+                "filters": [
+                  {
+                    "filter": "base_cost",
+                    "comparator": "or_more",
+                    "value": 3,
+                    "valueMax": null,
+                    "negated": false,
+                    "resolved": true,
+                    "source": {
+                      "text": "with a base cost of 3 or more",
+                      "start": 247,
+                      "end": 276
+                    }
+                  }
+                ],
+                "zone": null,
+                "refersTo": null
+              },
               "cause": null,
               "from": null,
               "to": null,
-              "duration": null
+              "duration": "this_turn",
+              "past": true
             },
             "actor": null,
             "verb": "draw",
@@ -340,19 +365,6 @@
       }
     ],
     "trigger": [],
-    "diagnostics": [
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t1.i0.c",
-        "source": {
-          "text": "activated an Event with a base cost of 3 or more during this turn",
-          "start": 228,
-          "end": 293
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

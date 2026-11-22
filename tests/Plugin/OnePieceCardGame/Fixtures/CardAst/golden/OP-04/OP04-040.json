@@ -4,7 +4,8 @@
   "producedBy": "5.1.7",
   "covers": [
     "combined_total",
-    "instead_of_instruction"
+    "instead_of_instruction",
+    "count_leaf_plus"
   ],
   "english": {
     "name": "Queen",
@@ -69,39 +70,92 @@
                 "start": 28,
                 "end": 93
               },
-              "resolved": false,
-              "_unparsed": [
-                {
-                  "text": "a total of 4 or less cards in your Life area and hand",
-                  "start": 40,
-                  "end": 93
-                }
-              ],
-              "subject": {
-                "id": "t0.i0.c.subject",
-                "source": {
-                  "text": "you",
-                  "start": 31,
-                  "end": 34
-                },
-                "resolved": true,
-                "quantity": null,
-                "owner": null,
-                "categories": [
-                  "self_player"
-                ],
-                "filters": [],
-                "zone": null,
-                "refersTo": null
-              },
-              "predicate": "has",
+              "resolved": true,
+              "subject": null,
+              "predicate": "is",
               "verb": null,
               "negated": false,
               "object": null,
               "cause": null,
               "from": null,
               "to": null,
-              "duration": null
+              "duration": null,
+              "count": {
+                "counted": {
+                  "id": "t0.i0.c.counted",
+                  "source": {
+                    "text": "4 or less cards in your Life area",
+                    "start": 51,
+                    "end": 84
+                  },
+                  "resolved": true,
+                  "quantity": null,
+                  "owner": null,
+                  "categories": [
+                    "card"
+                  ],
+                  "filters": [],
+                  "zone": {
+                    "zone": "life_zone",
+                    "owner": "your",
+                    "position": null,
+                    "order": null,
+                    "source": {
+                      "text": "in your Life area",
+                      "start": 67,
+                      "end": 84
+                    }
+                  },
+                  "refersTo": null
+                },
+                "divisor": 1,
+                "multiplier": 1,
+                "source": {
+                  "text": "4 or less cards in your Life area and hand",
+                  "start": 51,
+                  "end": 93
+                },
+                "plus": [
+                  {
+                    "id": "t0.i0.c.plus0",
+                    "source": {
+                      "text": "hand",
+                      "start": 89,
+                      "end": 93
+                    },
+                    "resolved": true,
+                    "quantity": null,
+                    "owner": null,
+                    "categories": [
+                      "card"
+                    ],
+                    "filters": [],
+                    "zone": {
+                      "zone": "hand_zone",
+                      "owner": "your",
+                      "position": null,
+                      "order": null,
+                      "source": {
+                        "text": "hand",
+                        "start": 89,
+                        "end": 93
+                      }
+                    },
+                    "refersTo": null
+                  }
+                ]
+              },
+              "quantity": {
+                "quantity": "exactly_n",
+                "value": 4,
+                "comparator": "or_less",
+                "implicit": false,
+                "source": {
+                  "text": "4 or less",
+                  "start": 51,
+                  "end": 60
+                }
+              }
             },
             "actor": null,
             "verb": "draw",
@@ -302,18 +356,6 @@
     ],
     "trigger": [],
     "diagnostics": [
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t0.i0.c",
-        "source": {
-          "text": "a total of 4 or less cards in your Life area and hand",
-          "start": 40,
-          "end": 93
-        },
-        "keyword": null,
-        "symbol": null
-      },
       {
         "code": "unparsed",
         "section": "text",

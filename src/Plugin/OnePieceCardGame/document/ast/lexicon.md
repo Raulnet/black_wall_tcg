@@ -159,6 +159,7 @@ listent la forme. Le lexique rend **tous** les candidats ; il ne choisit jamais.
 | `with a DON!! card given`, `with {n} or more DON!! cards given`, `{n} or more DON!! cards given` | `compound` | `selector:given_don`, `selector:or_more` | rien : la forme porte le filtre et son comparateur ; « a » vaut 1 (lexique 1.27) |
 | `any` | `choice` | `selector:any_number`, `selector:each` | le prédicat de l'instruction : sous une interdiction (`cannot`), personne ne choisit — `each` (« cannot attack any card other than … », OP01-051) ; ailleurs, un choix ou un existentiel — `any_number` (lexique 1.8) |
 | `attack` | `choice` | `instructions:attack`, `predicates:attacks` | la position : après `cannot` ou `can` (« cannot attack », « can also attack »), l'action qu'une instruction interdit ou permet ; nom d'un possesseur ou conjugué après son sujet (« this Leader's attack deals damage », « When this Leader attacks »), l'événement |
+| `during the turn in which` | `compound` | `connectors:if`, `values:past_turn` | rien : la forme ouvre la condition et dit que son événement est un fait de ce tour (ST33-004 — lexique 1.28, [ADR 0283](../../../../../docs/adr/0283-le-registre-et-les-dictionnaires-du-compilateur-one-piece-apres-la-seconde-part-de-la-montee-1-9.md)) |
 
 `rest` et `rested` ne se confondent pas : `rested` est une autre forme, celle de `card-states:rested`.
 
@@ -169,7 +170,9 @@ l'événement est ce qu'une fenêtre ou une condition attend (« When this Leade
 de l'événement cite les cartes où « attack » est le nom de l'attaque (OP03-040, OP03-041, OP03-047), plus des rappels
 de [Rush] et de [Blocker] qu'elle citait avant que le verbe existe. **« attacked » est le participe du verbe** (lexique
 1.13, [ADR 0232](../../../../../docs/adr/0232-le-lexique-du-compilateur-one-piece-1-13-less-than-et-attacked.md)) : « When this Leader attacks or **is attacked** » (OP03-001) — avec `is`, le sujet
-subit l'attaque (`ConditionLeaf.verb` `attack`), ce que l'événement `attacks` ne dit pas.
+subit l'attaque (`ConditionLeaf.verb` `attack`), ce que l'événement `attacks` ne dit pas. Le nom de l'attaque après un possessif, suivi d'un événement (« this Character's attack
+deals damage »), fait de la carte le sujet de l'événement et de `battle` sa cause (lexique 1.28,
+[`instruction.md#attaque-d-une-carte`](instruction.md#attaque-d-une-carte)).
 
 ## Les recouvrements
 

@@ -211,6 +211,7 @@ final class LexiconTest extends TestCase
         $relations = array_map(static fn ($a): string => $a->relation, self::table()->ambiguities);
 
         self::assertSame([
+            'during the turn in which' => 'compound',
             'than' => 'choice',
             'with a cost of {n} to {m}' => 'compound',
             'with {n} to {m} power' => 'compound',
@@ -363,9 +364,10 @@ final class LexiconTest extends TestCase
                     $words[$form->text] = $form->value;
                     continue;
                 }
-                $compound = \in_array($entry->key(), ['selector:given_don', 'selector:or_more'], true);
+                $compound = \in_array($entry->key(), ['selector:given_don', 'selector:or_more', 'values:turn_number'], true);
                 if ($form->value !== null && $compound) {
-                    // A word printed for the number of a compound filter (lexicon 1.27): « a » is 1.
+                    // A word printed for the number of a compound filter (lexicon 1.27): « a » is 1 ; the rank of a turn
+                    // (lexicon 1.28): « second » is 2.
                     $compounds[$entry->key()][$form->text] = $form->value;
                     continue;
                 }
@@ -382,7 +384,8 @@ final class LexiconTest extends TestCase
         self::assertSame(6, $digits);
         self::assertSame(['one' => 1, 'one of' => 1, 'no' => 0], $words);
         self::assertSame(['selector:given_don' => ['with a DON!! card given' => 1],
-            'selector:or_more' => ['with a DON!! card given' => 1]], $compounds);
+            'selector:or_more' => ['with a DON!! card given' => 1],
+            'values:turn_number' => ['it is your second turn' => 2]], $compounds);
     }
 
     /** The dash printed for a bullet is equivalent to it at the head of a line only, never in the global folding. */

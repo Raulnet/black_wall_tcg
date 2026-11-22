@@ -4,7 +4,8 @@
   "producedBy": "5.1.1",
   "covers": [
     "automatic",
-    "recipient_event"
+    "recipient_event",
+    "recipient_event_read"
   ],
   "english": {
     "name": "Monkey.D.Garp",
@@ -23,7 +24,7 @@
           "start": 0,
           "end": 171
         },
-        "resolved": false,
+        "resolved": true,
         "category": "automatic",
         "windows": [
           {
@@ -35,19 +36,44 @@
                 "start": 17,
                 "end": 76
               },
-              "resolved": false,
+              "resolved": true,
               "operator": "or",
               "operands": [
                 {
                   "id": "t0.w0.c0",
                   "source": {
-                    "text": "this Leader",
+                    "text": "this Leader or any of your Characters is given a DON!! card",
                     "start": 17,
-                    "end": 28
+                    "end": 76
                   },
-                  "resolved": false,
+                  "resolved": true,
                   "subject": {
                     "id": "t0.w0.c0.subject",
+                    "source": {
+                      "text": "a DON!! card",
+                      "start": 64,
+                      "end": 76
+                    },
+                    "resolved": true,
+                    "quantity": null,
+                    "owner": "indefinite",
+                    "categories": [
+                      "don_card"
+                    ],
+                    "filters": [],
+                    "zone": null,
+                    "refersTo": null
+                  },
+                  "predicate": "is",
+                  "verb": "give_don",
+                  "negated": false,
+                  "object": null,
+                  "cause": null,
+                  "from": null,
+                  "to": null,
+                  "duration": null,
+                  "recipient": {
+                    "id": "t0.w0.c0.recipient",
                     "source": {
                       "text": "this Leader",
                       "start": 17,
@@ -62,33 +88,43 @@
                     "filters": [],
                     "zone": null,
                     "refersTo": null
+                  }
+                },
+                {
+                  "id": "t0.w0.c1",
+                  "source": {
+                    "text": "this Leader or any of your Characters is given a DON!! card",
+                    "start": 17,
+                    "end": 76
                   },
-                  "predicate": null,
-                  "verb": null,
+                  "resolved": true,
+                  "subject": {
+                    "id": "t0.w0.c1.subject",
+                    "source": {
+                      "text": "a DON!! card",
+                      "start": 64,
+                      "end": 76
+                    },
+                    "resolved": true,
+                    "quantity": null,
+                    "owner": "indefinite",
+                    "categories": [
+                      "don_card"
+                    ],
+                    "filters": [],
+                    "zone": null,
+                    "refersTo": null
+                  },
+                  "predicate": "is",
+                  "verb": "give_don",
                   "negated": false,
                   "object": null,
                   "cause": null,
                   "from": null,
                   "to": null,
-                  "duration": null
-                },
-                {
-                  "id": "t0.w0.c1",
-                  "source": {
-                    "text": "any of your Characters is given",
-                    "start": 32,
-                    "end": 63
-                  },
-                  "resolved": false,
-                  "_unparsed": [
-                    {
-                      "text": "a DON!! card",
-                      "start": 64,
-                      "end": 76
-                    }
-                  ],
-                  "subject": {
-                    "id": "t0.w0.c1.subject",
+                  "duration": null,
+                  "recipient": {
+                    "id": "t0.w0.c1.recipient",
                     "source": {
                       "text": "any of your Characters",
                       "start": 32,
@@ -113,29 +149,7 @@
                     "filters": [],
                     "zone": null,
                     "refersTo": null
-                  },
-                  "predicate": "is",
-                  "verb": null,
-                  "negated": false,
-                  "object": {
-                    "filter": "state",
-                    "comparator": null,
-                    "value": {
-                      "state": "given"
-                    },
-                    "valueMax": null,
-                    "negated": false,
-                    "resolved": true,
-                    "source": {
-                      "text": "given",
-                      "start": 58,
-                      "end": 63
-                    }
-                  },
-                  "cause": null,
-                  "from": null,
-                  "to": null,
-                  "duration": null
+                  }
                 }
               ]
             },
@@ -249,31 +263,6 @@
       }
     ],
     "trigger": [],
-    "diagnostics": [
-      {
-        "code": "unresolved",
-        "section": "text",
-        "node": "t0.w0.c0",
-        "source": {
-          "text": "this Leader",
-          "start": 17,
-          "end": 28
-        },
-        "keyword": null,
-        "symbol": null
-      },
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t0.w0.c1",
-        "source": {
-          "text": "a DON!! card",
-          "start": 64,
-          "end": 76
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

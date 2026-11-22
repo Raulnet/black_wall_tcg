@@ -4,7 +4,8 @@
   "producedBy": "5.1.8",
   "covers": [
     "automatic",
-    "count_event"
+    "count_event",
+    "count_event_read"
   ],
   "english": {
     "name": "Enel",
@@ -23,7 +24,7 @@
           "start": 0,
           "end": 178
         },
-        "resolved": false,
+        "resolved": true,
         "category": "automatic",
         "windows": [
           {
@@ -35,38 +36,8 @@
                 "start": 39,
                 "end": 74
               },
-              "resolved": false,
-              "_unparsed": [
-                {
-                  "text": "0",
-                  "start": 73,
-                  "end": 74
-                }
-              ],
-              "subject": {
-                "id": "t0.w0.subject",
-                "source": {
-                  "text": "your number of Life cards",
-                  "start": 39,
-                  "end": 64
-                },
-                "resolved": false,
-                "_unparsed": [
-                  {
-                    "text": "number of",
-                    "start": 44,
-                    "end": 53
-                  }
-                ],
-                "quantity": null,
-                "owner": "your",
-                "categories": [
-                  "life_card"
-                ],
-                "filters": [],
-                "zone": null,
-                "refersTo": null
-              },
+              "resolved": true,
+              "subject": null,
               "predicate": "becomes",
               "verb": null,
               "negated": false,
@@ -74,7 +45,44 @@
               "cause": null,
               "from": null,
               "to": null,
-              "duration": null
+              "duration": null,
+              "count": {
+                "counted": {
+                  "id": "t0.w0.counted",
+                  "source": {
+                    "text": "Life cards",
+                    "start": 54,
+                    "end": 64
+                  },
+                  "resolved": true,
+                  "quantity": null,
+                  "owner": "your",
+                  "categories": [
+                    "life_card"
+                  ],
+                  "filters": [],
+                  "zone": null,
+                  "refersTo": null
+                },
+                "divisor": 1,
+                "multiplier": 1,
+                "source": {
+                  "text": "your number of Life cards",
+                  "start": 39,
+                  "end": 64
+                }
+              },
+              "quantity": {
+                "quantity": "exactly_n",
+                "value": 0,
+                "comparator": null,
+                "implicit": false,
+                "source": {
+                  "text": "0",
+                  "start": 73,
+                  "end": 74
+                }
+              }
             },
             "phase": null,
             "source": {
@@ -259,31 +267,6 @@
       }
     ],
     "trigger": [],
-    "diagnostics": [
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t0.w0.subject",
-        "source": {
-          "text": "number of",
-          "start": 44,
-          "end": 53
-        },
-        "keyword": null,
-        "symbol": null
-      },
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t0.w0",
-        "source": {
-          "text": "0",
-          "start": 73,
-          "end": 74
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

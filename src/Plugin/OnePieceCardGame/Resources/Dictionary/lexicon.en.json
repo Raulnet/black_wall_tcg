@@ -1,5 +1,5 @@
 {
-    "version": "1.27",
+    "version": "1.28",
     "language": "en",
     "source": {
         "corpus": "Cards/cards.normalized.json",
@@ -1412,6 +1412,20 @@
                         "EB03-055",
                         "OP06-116"
                     ]
+                },
+                {
+                    "form": "deal damage",
+                    "cards": [
+                        "OP03-043"
+                    ]
+                },
+                {
+                    "form": "deals damage",
+                    "cards": [
+                        "OP03-040",
+                        "OP03-041",
+                        "OP03-047"
+                    ]
                 }
             ]
         },
@@ -1567,6 +1581,12 @@
                         "EB01-008",
                         "EB02-011",
                         "EB02-030"
+                    ]
+                },
+                {
+                    "form": "been",
+                    "cards": [
+                        "OP16-100"
                     ]
                 },
                 {
@@ -3225,6 +3245,12 @@
                     ]
                 },
                 {
+                    "form": "or later",
+                    "cards": [
+                        "OP15-058"
+                    ]
+                },
+                {
                     "form": "{n} or more power",
                     "cards": [
                         "ST01-002"
@@ -3942,6 +3968,12 @@
                         "EB01-001",
                         "OP01-029"
                     ]
+                },
+                {
+                    "form": "during the turn in which",
+                    "cards": [
+                        "ST33-004"
+                    ]
                 }
             ]
         },
@@ -4216,6 +4248,67 @@
         },
         {
             "dictionary": "values",
+            "id": "sum",
+            "forms": [
+                {
+                    "form": "the total",
+                    "cards": [
+                        "OP10-022"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "values",
+            "id": "turn_number",
+            "forms": [
+                {
+                    "form": "it is your second turn",
+                    "cards": [
+                        "OP15-058"
+                    ],
+                    "value": 2
+                }
+            ]
+        },
+        {
+            "dictionary": "values",
+            "id": "outside_phase",
+            "forms": [
+                {
+                    "form": "outside of",
+                    "cards": [
+                        "OP05-053"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "values",
+            "id": "past_turn",
+            "forms": [
+                {
+                    "form": "during the turn in which",
+                    "cards": [
+                        "ST33-004"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "values",
+            "id": "during_phase",
+            "forms": [
+                {
+                    "form": "during",
+                    "cards": [
+                        "OP13-003"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "values",
             "id": "same_as",
             "forms": [
                 {
@@ -4309,6 +4402,21 @@
         }
     ],
     "ambiguities": [
+        {
+            "form": "during the turn in which",
+            "relation": "compound",
+            "candidates": [
+                {
+                    "dictionary": "connectors",
+                    "id": "if"
+                },
+                {
+                    "dictionary": "values",
+                    "id": "past_turn"
+                }
+            ],
+            "resolution": "La forme porte les deux à la fois : elle ouvre une condition, comme « if », et dit que l'événement de cette condition est un fait arrivé pendant ce tour (ST33-004)."
+        },
         {
             "form": "than",
             "relation": "choice",

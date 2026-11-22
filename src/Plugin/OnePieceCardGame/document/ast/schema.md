@@ -22,8 +22,8 @@ l'effet est la cause ([plus bas](#montee-1-7)) ; la **1.8**
 ([ADR 0227](../../../../../docs/adr/0227-le-schema-cardast-one-piece-monte-en-1-8.md)) la somme sur la sélection, le
 tour d'une condition, l'écart entre deux comptes, la fenêtre déclarée, l'instruction différée et sa condition d'arrêt
 ([plus bas](#montee-1-8)) ; la **1.9**
-([ADR 0281](../../../../../docs/adr/0281-le-schema-cardast-one-piece-monte-en-1-9.md)) la sélection, les valeurs et
-les comptes ([plus bas](#montee-1-9)). Un artefact d'une autre version est refusé.
+([ADR 0281](../../../../../docs/adr/0281-le-schema-cardast-one-piece-monte-en-1-9.md)) la sélection, les valeurs, les
+comptes, les événements et les conditions ([plus bas](#montee-1-9)). Un artefact d'une autre version est refusé.
 
 ## Trois principes
 
@@ -389,7 +389,7 @@ artefact 1.7 reste valide.
 - **Une somme sans quantité imprimée** est un choix (`chosen`, ADR 0229) ; que le joueur puisse n'y désigner aucune
   carte n'est pas dit — le texte n'imprime pas « up to » — et l'artefact ne le dit pas non plus.
 
-## La montée 1.9 — la sélection, les valeurs et les comptes
+## La montée 1.9 — la sélection, les valeurs, les comptes, les événements et les conditions
 
 <a id="montee-1-9"></a>
 
@@ -397,7 +397,9 @@ La 1.9 ([ADR 0281](../../../../../docs/adr/0281-le-schema-cardast-one-piece-mont
 des valeurs, et n'en change aucun : chaque champ est **absent** quand le texte ne l'imprime pas, si bien qu'un artefact
 1.8 reste valide. Deux élargissements seulement : `CardEffect.of` accepte `null` (un effet que son mot-clef désigne sans
 nommer de carte), et `ConditionLeaf.subject` et `object` acceptent un `CardEffect`. La E4/5.1.24 en écrit la sélection,
-les valeurs et les comptes ; la E4/5.1.25 et la E4/5.1.26 complètent le même numéro (ADR 0281).
+les valeurs et les comptes, la E4/5.1.25 les événements et les conditions
+([ADR 0283](../../../../../docs/adr/0283-le-registre-et-les-dictionnaires-du-compilateur-one-piece-apres-la-seconde-part-de-la-montee-1-9.md),
+[`instruction.md#evenements-1-9`](instruction.md#evenements-1-9)) ; la E4/5.1.26 complète le même numéro (ADR 0281).
 
 | nœud ou champ | ce qu'il porte | carte témoin | règle |
 |---|---|---|---|
@@ -412,7 +414,13 @@ les valeurs et les comptes ; la E4/5.1.25 et la E4/5.1.26 complètent le même n
 | `Count.plus` | les cartes d'autres groupes **ajoutées** au compte | `OP04-112` « … the total of your and your opponent's Life cards » | 1.3.6 |
 | `Count.sum` | la caractéristique **additionnée** sur les cartes comptées, au lieu de leur nombre | `OP15-119` « +1000 power … per 1 cost on the revealed card » | 1.3.6 |
 | `Instruction.swapped` | la caractéristique que `swap` **échange** entre les cartes de la cible | `OP14-001` « Swap the base power of the selected Characters with each other » | 4.9.2 |
-| `EventValue.phase` | la phase pendant laquelle un fait passé est arrivé — écrit, pas encore lu (la forme « during » devant une phase manque au lexique) | `OP13-003` « 1 DON!! card placed during your DON!! Phase » | 6.4.1 |
+| `EventValue.phase` | la phase pendant laquelle un fait passé est arrivé, le filtre `past_event` d'un sujet qu'un participe suit | `OP13-003` « 1 DON!! card placed during your DON!! Phase » | 6.4.1 |
+| `ConditionLeaf.recipient` | ce qui **reçoit** : la carte à qui une DON!! est donnée (le sujet est la DON!!, `is` `give_don`) ; le joueur à qui des dégâts sont infligés (`deal_damage`, la Vie imprimée est son joueur) | `OP02-002` « When this Leader or any of your Characters is given a DON!! card » ; `OP03-043` « When you deal damage to your opponent's Life » | 6.5.5.1, 4.6.2, ADR 0266 |
+| `ConditionLeaf.count`, `quantity` | un **compte** que la feuille compare au nombre imprimé (`exactly_n` et son comparateur) ; `subject` et `object` `null`, le prédicat `is` ou `becomes` | `OP10-022` « If the total cost of your Characters is 5 or more » ; `OP05-098` « When your number of Life cards becomes 0 » | 1.3.6 |
+| `ConditionLeaf.past` | `true` : l'événement de la feuille est un **fait arrivé** pendant `duration`, pas un événement attendu | `OP16-100` « If your opponent's Character has been K.O.'d during this turn » | 7.1, 10.2.1.1 |
+| `ConditionLeaf.outside` | la phase **hors** de laquelle l'événement arrive (un `PhaseRef`) | `OP05-053` « When you draw a card outside of your Draw Phase » | 6.3.1 |
+| `ConditionLeaf.turnNumber` | `{value, comparator, source}` : le **rang** du tour du joueur de l'effet ; `subject` et `object` `null`, le prédicat `is` | `OP15-058` « If it is your second turn or later » | 6.1.1 |
+| `PhaseRef.plus` | les **autres** joueurs dont la même phase est désignée | `OP05-040` « in your and your opponent's Refresh Phases » | 6.2 |
 
 **Ce qu'un lecteur du schéma doit savoir** :
 
@@ -430,6 +438,11 @@ les valeurs et les comptes ; la E4/5.1.25 et la E4/5.1.26 complètent le même n
   (`EB04-052`, `OP16-036`).
 - **Dans un compte, « with a different card name » reste `Count.distinct`** (1.7) ; sur une sélection, « with different
   card names » est `Selector.distinct`.
+- **Sans précision, un dégât est tout dégât** (ADR 0266) : « When you deal damage » n'a pas de cause ; « this Character's
+  attack deals damage » donne la carte qui attaque pour sujet et la cause `battle`.
+- **Un fait passé se lit quand le texte le dit** : le parfait, ou « During the turn in which » ; un présent sur une durée
+  (« if the selected Character attacks during this turn ») reste l'événement attendu sur `duration`.
+- **« do not become active »** est l'interdiction `will_not` de « will not become active » (6.2.4).
 
 ## Ce que la 1.2 laisse dehors
 

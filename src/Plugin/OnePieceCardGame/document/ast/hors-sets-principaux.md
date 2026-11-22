@@ -88,14 +88,12 @@ famille est celle de `Resources/Dictionary/card-ledger.json`, l'attribution dans
 | `player_cause` | `EB05-061` | « removed from the field by your opponent » (Q13) |
 | `deferred_window` | `PRB02-005` | « your opponent rests 1 of their active DON!! cards at the start of their next Main Phase » (⚖️ E4-19) |
 | `deck_construction_rule`, `game_result_replacement` | `P-117` | « Under the rules of this game, you can only include {East Blue} type cards in your deck and when your deck is reduced to 0, you win the game instead of losing » |
-| `damage_event` | `P-117` | « When this Leader's attack deals damage to your opponent's Life » (montée 1.9 ; la cause n'est plus une question, ADR 0266) |
 | `participle_anaphora` | `EB02-021` | « the **selected** Character » après une instruction qui ne sélectionne pas (« Up to 1 of your … gains ») |
 | `card_relation` | `EB02-039` | « with … the same card name as the trashed card » |
 | `cause` | `PRB02-009` | « when this Character is rested **by your opponent's effect** » : la cause après `is` n'est lue que derrière `becomes` |
 | `restated_replaced_event` | `ST13-003` | « Your face-up Life cards are placed at the bottom of your deck **instead of being added to your hand**, according to the rules » |
 | `split_selection` | `ST13-016` | « Look at all your Life cards; place **1** at the top of your deck and place the rest back » |
 | `for_every` | `ST31-004` | « For every {Straw Hat Crew} type card on your field, give … » imprimé avant son instruction |
-| `past_event_object` | `ST33-004` | « During the turn in which a card in your hand is trashed by an effect, give this card in your hand −3 cost » |
 | `none_of_prohibition` | `ST06-016` | « and none of your Characters can be K.O.'d during this turn » |
 | `battle_partner` | `ST08-013` | « At the end of a battle in which this Character battles your opponent's Character … the Character you battled with » |
 | `granted_replacement` | `EB02-030` | « [Counter] If any of your Characters would be K.O.'d in battle during this turn, you may trash 1 card from your hand instead. » : un remplacement que l'Événement installe pour le tour (montée 1.9) |
@@ -108,6 +106,9 @@ famille est celle de `Resources/Dictionary/card-ledger.json`, l'attribution dans
 `alternative_in_group` — `EB02-059`, `EB03-012` ; `combined_total` — `EB01-059`, `EB05-051`, `ST29-013` ;
 `each_recipient` — `EB03-026`, `ST30-014` ; `copied_value` — `EB01-061`.
 
+**Lus par la E4/5.1.25** (schéma 1.9, [ADR 0283](../../../../../docs/adr/0283-le-registre-et-les-dictionnaires-du-compilateur-one-piece-apres-la-seconde-part-de-la-montee-1-9.md)) :
+`damage_event` — `P-117` (ses autres restes demeurent) ; `past_event_object` — `ST33-004`.
+
 ## Les tests d'or
 
 <a id="tests-dor"></a>
@@ -116,7 +117,10 @@ Quatorze cartes, relues nœud par nœud contre le texte anglais imprimé, rangé
 (`tests/Plugin/OnePieceCardGame/Fixtures/CardAst/golden/{Set}/`, `OtherSetsGoldenTest`, `producedBy` 5.1.22) : la forme
 écrite, les quatre cartes des listes de deck qui n'avaient pas de carte d'or, une carte au moins par famille nouvelle
 ou rattachée. **L'artefact est comparé en entier** ; un reste qu'il garde est celui de la table ci-dessus. Les cartes
-d'or d'Isuka (`OP02-094`) et de Chinjao (`OP04-086`) changent d'artefact avec l'ADR 0265 : leur fenêtre est lue.
+d'or d'Isuka (`OP02-094`) et de Chinjao (`OP04-086`) changent d'artefact avec l'ADR 0265 : leur fenêtre est lue. La
+E4/5.1.25 ajoute `ST33-004` (`SchemaOneNineEventsTest`, `producedBy` 5.1.25) : la condition « During the turn in which a
+card in your hand is trashed by an effect » est le fait passé `indefinite` `card` de `hand_zone` `is` `trash`, cause
+`card_effect`, `this_turn`, `past` ; `give_modifier` `cost_decrease` −3 sur `this` `card` de la main.
 
 | carte | catégories | le texte dit → l'artefact porte |
 |---|---|---|

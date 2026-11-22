@@ -747,10 +747,81 @@ caractéristique imprimée en tête du trou (« the base power of ») : `Instruc
 « per »), un nombre, une forme qui nomme une caractéristique, une préposition de lieu et un groupe lu en entier — « +1000
 power … per 1 cost on the revealed card » : `Count.sum` `cost`, `divisor` le nombre, `multiplier` la valeur du
 modificateur. La somme comparée à un nombre dans une condition (« If the total cost of your Characters is 5 or more »)
-attend une feuille de compte (`ConditionLeaf.count`, E4/5.1.25).
+est une feuille de compte ([ci-dessous](#compte-compare)).
 
 **La zone que l'objet d'un événement quitte** (E4/5.1.24) : « When you play a Character with no base effect **from your
 hand** » — la zone lue avec sa direction par le groupe objet est le `from` (ou le `to`) de l'événement (schéma 1.5).
+
+## La montée 1.9 — les événements et les conditions
+
+<a id="evenements-1-9"></a>
+
+La E4/5.1.25 lit, dans `ConditionReader` et les classes qu'il compose, les champs de la seconde part de la montée
+([`schema.md#montee-1-9`](schema.md#montee-1-9), ADR 0283). Aucun ne s'écrit pour une carte : chacun est une forme du
+lexique et sa garde.
+
+<a id="destinataire"></a>
+
+**Un destinataire d'événement** (`EventRecipient`, `ConditionLeaf.recipient`) : après le verbe d'un événement qui
+n'imprime pas d'objet, une forme de destination et ce qu'elle ouvre — une sélection lue en entier, ou la zone de Vie d'un
+joueur, qui est ce joueur (4.6.2 : les dégâts sont infligés au Leader, le joueur déplace sa Vie). « When you deal damage
+to your opponent's Life » : `self_player` `deal_damage`, sans cause (ADR 0266), `recipient` `opponent_player`. Une zone
+où des cartes ARRIVENT (« to the top of your Life cards ») reste `ConditionLeaf.to`.
+
+<a id="attaque-d-une-carte"></a>
+
+**L'attaque d'une carte** (`ConditionReader::attack()`) : un sujet possessif, le nom de son attaque (la forme `attack` du
+prédicat `attacks`, l'ambiguïté du lexique), puis un événement que le sujet accomplit — « When this Character's attack
+deals damage to your opponent's Life » : le sujet est la carte qui attaque, la cause `battle` (7.1.4.1.1), sa source le
+nom. C'est la précision que l'ADR 0266 attend d'une carte qui restreint le dégât à une attaque.
+
+<a id="donne-a"></a>
+
+**Une carte à qui une DON!! est donnée** (`GivenEvent`) : « When this Leader or any of your Characters is given a DON!!
+card » — le passif de « give {carte} a DON!! card ». La feuille dit l'événement comme il arrive : la DON!! le subit
+(`is` `give_don`, son sujet le groupe imprimé après l'état `given`, 6.5.5.1), la carte imprimée en sujet est le
+`recipient`. Deux sujets joints par `or`, le prédicat imprimé une fois, font une composée `or` de deux feuilles.
+
+<a id="compte-compare"></a>
+
+**Un compte comparé à un nombre** (`CountLeaf`, `ConditionLeaf.count` et `quantity`, 1.3.6) : « When your number of Life
+cards becomes 0 » (le marqueur `values:count`, un joueur imprimé devant ou non, le groupe compté ; le prédicat `becomes`
+est l'événement du compte qui devient la valeur), « If the total cost of your Characters is 5 or more » (`values:sum`, une
+caractéristique, `of` : `Count.sum`), « If you have a total of 4 or less cards in your Life area and hand » (après `has`
+et le joueur seul, le marqueur `total`, un groupe dans une zone, puis `and` et une seconde zone du même joueur :
+`Count.plus`). La feuille n'a ni sujet ni objet ; le nombre est l'entier imprimé et le comparateur qui le suit.
+
+<a id="fait-passe"></a>
+
+**Un fait passé** (`ConditionLeaf.past`, 7.1, 10.2.1.1) : le parfait — « If you have activated an Event … during this
+turn » (`has`, un participe que le sujet accomplit sur un objet), « If your opponent's Character has been K.O.'d during
+this turn » (`has`, `been`, un participe que le sujet subit) —, lu comme un événement et marqué `past` quand une durée est
+imprimée ; et « During the turn in which a card in your hand is trashed by an effect », forme de `if` et de
+`values:past_turn` à la fois, qui donne `past` et `this_turn` à l'événement de sa feuille. **Un présent sur une durée
+n'est pas lu comme un fait passé** : « if the selected Character attacks during this turn » (`ST21-003`) est un événement
+attendu, et « If this Leader battles your opponent's Character during this turn » (`OP12-020`), de la même forme, reste
+nommé (`past_event_object`, question posée dans la fiche E4/5.1.25). « was played on this turn » reste le filtre
+`past_event` (1.2) : la carte est encore là, qualifiée ; un Personnage K.O. est dans la défausse, que son groupe ne nomme
+plus.
+
+<a id="phases-1-9"></a>
+
+**Les phases** (`PhaseReference`) : la phase hors de laquelle un événement arrive (`values:outside_phase`, « When you
+draw a card outside of your Draw Phase », `ConditionLeaf.outside`, 6.3.1) ; la phase de deux joueurs (« in your and your
+opponent's Refresh Phases », `PhaseRef.plus`, 6.2) ; la phase d'un fait passé imprimé en participe après le sujet
+(`values:during_phase`, « 1 DON!! card placed during your DON!! Phase », le filtre `past_event` du sujet et son
+`EventValue.phase`, 6.4.1). « do not become active » (le `becomes` nié du pli `predicate_negation`, puis un état) est
+l'interdiction `will_not` de « will not become active » (6.2.4).
+
+<a id="rang-du-tour"></a>
+
+**Le rang du tour** (`ConditionReader::turnNumber()`, `ConditionLeaf.turnNumber`, 6.1.1) : « If it is your second turn
+or later » — la forme de `values:turn_number` porte le rang (2), le comparateur imprimé ensuite (« or later », `or_more`) ;
+comme pour `turn`, le « it » est le sujet impersonnel de la forme.
+
+**Ce qui ne se lit pas** : « at the start of the game » (`OP13-079`) a sa fenêtre (`at_start_of_game`) mais est imprimé au
+milieu de la phrase d'une règle de construction (« Under the rules of this game, … and at the start of the game, … ») —
+une fenêtre dans une clause derrière une règle de construction, que le ⚖️ E4-19 attend (`game_start_effect`).
 
 ## La frontière avec l'assembleur
 

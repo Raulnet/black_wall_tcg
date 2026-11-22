@@ -77,7 +77,11 @@ final class SelectorFixturesTest extends SelectorTestCase
         self::assertSame($all, iterator_count(self::selectors()) + \count(self::NOT_AS_WRITTEN));
     }
 
-    public function testTheCallerHandsTheParticipleAsARemainder(): void
+    /**
+     * `placed during your DON!! Phase`: the instruction parser reads the participle and its phase (E4/5.1.25, schema
+     * 1.9, `EventValue.phase`) and hands the selector the filter with the tokens it covers.
+     */
+    public function testTheCallerHandsTheParticipleItRead(): void
     {
         $expected = self::find('OP13-003', 't0.i0.target');
         $text = self::face('OP13-003');
@@ -89,7 +93,7 @@ final class SelectorFixturesTest extends SelectorTestCase
             \array_slice($tokens, $parsed->consumed),
             static fn ($token): bool => $token->end <= $expected['source']['end'],
         ));
-        $node = $parsed->withRemainder($remainder)->node;
+        $node = $parsed->withRemainder($remainder, $expected['filters'][0])->node;
 
         self::assertEquals(self::comparable($expected), self::comparable((array) $node));
     }

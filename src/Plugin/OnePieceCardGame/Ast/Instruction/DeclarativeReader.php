@@ -52,6 +52,10 @@ final readonly class DeclarativeReader
     /** The lexicon's forms that NAME a comparable filter without comparing it (schema 1.7). */
     private const CHARACTERISTIC = 'characteristic';
     private const DID = 'did';
+    /** `values:during_phase` (schema 1.9): « placed during your DON!! Phase ». */
+    private const DURING_PHASE = 'during_phase';
+    /** The prohibition of an arrival state (« will not become active », 6.2.4). */
+    private const WILL_NOT = 'will_not';
     private const OBLIGATION = 'obligation';
     private const ALSO = 'also';
     private const GAINS = 'gains';
@@ -61,6 +65,8 @@ final readonly class DeclarativeReader
     /** The identifier two groups are compared under, their own ids set aside. */
     private const COMPARED = '#';
 
+    private PhaseReference $phases;
+
     public function __construct(
         private OnePieceSelectorParser $selectors,
         private InstructionVocabulary $vocabulary,
@@ -68,6 +74,7 @@ final readonly class DeclarativeReader
         private string $language,
         private LeaderOrCharacter $joined,
     ) {
+        $this->phases = new PhaseReference($selectors, $vocabulary, $language);
     }
 
     /** Reads the declarative whose subject opens at `$index`, or `null` when no subject and predicate do. */
@@ -101,7 +108,10 @@ final readonly class DeclarativeReader
         if ($predicate === null) {
             $participle = $this->participle($stream, $at, $id, $section);
             if ($participle !== null) {
-                $subject = $subject->withRemainder($stream->slice($after, $participle));
+                $subject = $subject->withRemainder(
+                    $stream->slice($after, $participle),
+                    $this->phaseFact($stream, $at, $participle, $id, $section),
+                );
                 $at = $participle;
                 $predicate = $this->vocabulary->match('predicate', $stream, $at);
             }
@@ -116,7 +126,7 @@ final readonly class DeclarativeReader
         }
         $draft->predicate = $predicate[1];
         $negation = $this->vocabulary->match('negation', $stream, $at);
-        if ($negation !== null) {
+        if ($negation !== null && !$this->deniedArrival($stream, $draft)) {
             $draft->left[] = $stream->source($at, $negation[0]);
         }
 
@@ -509,6 +519,25 @@ final readonly class DeclarativeReader
     }
 
     /**
+     * **A denied arrival state, printed in the present** (one-piece E4/5.1.25): « all Characters with a cost of 5 or
+     * less **do not become active** in your and your opponent's Refresh Phases » — the negated form of `becomes` (the
+     * `predicate_negation` fold) and a card state right after it: the prohibition `will not` on that arrival state
+     * (6.2.4), as « will not become active » reads ({@see self::arrival()}); the negation marker is what the prohibition
+     * says, never left unread. Whether it was one: the draft's predicate is `will_not` then, its state read by the
+     * complements.
+     */
+    private function deniedArrival(TokenSpan $stream, ImperativeDraft $draft): bool
+    {
+        if ($draft->predicate !== self::BECOMES
+            || $this->vocabulary->match('state', $stream, $stream->skipSpace($draft->last)) === null) {
+            return false;
+        }
+        $draft->predicate = self::WILL_NOT;
+
+        return true;
+    }
+
+    /**
      * Whether the second predicate after a prohibition (`will not`, `cannot`) is `becomes` followed right away by a
      * card state (`will not become active`, E4/5.1.7): the state is where the card would ARRIVE, and nothing else is
      * printed between them. `would become` is a replaced event, never this.
@@ -595,6 +624,30 @@ final readonly class DeclarativeReader
      * The index of the predicate that follows a past participle at `$at`, in the same sentence (no comma, no period
      * between), or `null`.
      */
+    /**
+     * **The phase a participle printed after the subject happened in** (one-piece E4/5.1.25, schema 1.9,
+     * `EventValue.phase`, 6.4.1): « 1 DON!! card **placed during your DON!! Phase** is given to your Leader » — the
+     * participle, a form of `values:during_phase`, a phase, and nothing else up to the predicate at `$predicate`: the
+     * filter `past_event` of the subject, its verb the participle's, its phase. `null` otherwise: the participle then
+     * stays in the subject's `_unparsed`.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function phaseFact(TokenSpan $stream, int $at, int $predicate, string $id, string $section): ?array
+    {
+        $verb = $this->imperatives->verbAt($stream, $at, $id, $section);
+        $during = $verb === null || \count($verb[0]) !== 1 || $verb[2] !== null ? null
+            : $this->vocabulary->match(self::DURING_PHASE, $stream, $stream->skipSpace($verb[1]));
+        $phase = $during === null ? null : $this->phases->read($stream, $at, $stream->skipSpace($during[0]), $id, $section);
+        if ($phase === null || $stream->skipSpace($phase[1]) !== $predicate) {
+            return null;
+        }
+        $value = ['verb' => $verb[0][0], 'object' => null, 'cause' => null, 'duration' => null, 'phase' => $phase[0]];
+
+        return ['filter' => 'past_event', 'comparator' => null, 'value' => $value, 'valueMax' => null,
+            'negated' => false, 'resolved' => true, 'source' => $stream->source($at, $phase[1])];
+    }
+
     private function participle(TokenSpan $stream, int $at, string $id, string $section): ?int
     {
         $verb = $this->imperatives->verbAt($stream, $at, $id, $section);

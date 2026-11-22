@@ -134,16 +134,15 @@ final class OnePieceInstructionParserTest extends InstructionTestCase
     }
 
     /**
-     * `… do not become active …`: an `Instruction` carries no `negated`, so the marker stays in `_unparsed` and the
-     * node is unresolved — never read as the positive (OP05-040).
+     * `… do not become active …`: an `Instruction` carries no `negated`; the negated `becomes` and a card state are the
+     * prohibition `will not become active` says (E4/5.1.25, 6.2.4) — never read as the positive (OP05-040).
      */
-    public function testANegatedDeclarativeKeepsItsMarker(): void
+    public function testANegatedArrivalIsAProhibition(): void
     {
         $node = self::firstWith('OP05-040', 'predicate');
 
-        self::assertSame('becomes', $node['predicate']);
-        self::assertFalse($node['resolved']);
-        self::assertSame('do not', $node['_unparsed'][0]['text']);
+        self::assertSame(['will_not', 'active', true], [$node['predicate'], $node['state'], $node['resolved']]);
+        self::assertArrayNotHasKey('_unparsed', $node);
     }
 
     /** `If there is a Character with a cost of 8 or more`: a predicate before its subject (OP10-058). */

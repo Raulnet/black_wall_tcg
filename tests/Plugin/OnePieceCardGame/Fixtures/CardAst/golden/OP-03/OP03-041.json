@@ -5,7 +5,8 @@
   "covers": [
     "permanent",
     "automatic",
-    "damage_event"
+    "damage_event",
+    "damage_event_attack"
   ],
   "english": {
     "name": "Usopp",
@@ -53,7 +54,7 @@
           "start": 65,
           "end": 191
         },
-        "resolved": false,
+        "resolved": true,
         "category": "automatic",
         "windows": [
           {
@@ -65,14 +66,7 @@
                 "start": 81,
                 "end": 141
               },
-              "resolved": false,
-              "_unparsed": [
-                {
-                  "text": "deals damage to your opponent's Life",
-                  "start": 105,
-                  "end": 141
-                }
-              ],
+              "resolved": true,
               "subject": {
                 "id": "t1.w0.subject",
                 "source": {
@@ -90,14 +84,40 @@
                 "zone": null,
                 "refersTo": null
               },
-              "predicate": "attacks",
-              "verb": null,
+              "predicate": null,
+              "verb": "deal_damage",
               "negated": false,
               "object": null,
-              "cause": null,
+              "cause": {
+                "cause": "battle",
+                "owner": null,
+                "agent": null,
+                "source": {
+                  "text": "attack",
+                  "start": 98,
+                  "end": 104
+                }
+              },
               "from": null,
               "to": null,
-              "duration": null
+              "duration": null,
+              "recipient": {
+                "id": "t1.w0.recipient",
+                "source": {
+                  "text": "your opponent's Life",
+                  "start": 121,
+                  "end": 141
+                },
+                "resolved": true,
+                "quantity": null,
+                "owner": null,
+                "categories": [
+                  "opponent_player"
+                ],
+                "filters": [],
+                "zone": null,
+                "refersTo": null
+              }
             },
             "phase": null,
             "source": {
@@ -207,18 +227,6 @@
           "end": 64
         },
         "keyword": "rush",
-        "symbol": null
-      },
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t1.w0",
-        "source": {
-          "text": "deals damage to your opponent's Life",
-          "start": 105,
-          "end": 141
-        },
-        "keyword": null,
         "symbol": null
       }
     ]

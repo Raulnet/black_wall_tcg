@@ -7,7 +7,7 @@
   },
   "covers": [
     "permanent_condition",
-    "unparsed",
+    "past_event_phase",
     "quantity_any",
     "recipient"
   ],
@@ -139,16 +139,38 @@
               "categories": [
                 "don_card"
               ],
-              "filters": [],
-              "zone": null,
-              "refersTo": null,
-              "_unparsed": [
+              "filters": [
                 {
-                  "text": "placed during your DON!! Phase",
-                  "start": 56,
-                  "end": 86
+                  "filter": "past_event",
+                  "comparator": null,
+                  "value": {
+                    "verb": "place",
+                    "object": null,
+                    "cause": null,
+                    "duration": null,
+                    "phase": {
+                      "phase": "don_phase",
+                      "owner": "your",
+                      "next": false,
+                      "source": {
+                        "text": "placed during your DON!! Phase",
+                        "start": 56,
+                        "end": 86
+                      }
+                    }
+                  },
+                  "valueMax": null,
+                  "negated": false,
+                  "resolved": true,
+                  "source": {
+                    "text": "placed during your DON!! Phase",
+                    "start": 56,
+                    "end": 86
+                  }
                 }
-              ]
+              ],
+              "zone": null,
+              "refersTo": null
             },
             "recipient": {
               "id": "t0.i0.recipient",
@@ -332,19 +354,6 @@
       }
     ],
     "trigger": [],
-    "diagnostics": [
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t0.i0.target",
-        "source": {
-          "text": "placed during your DON!! Phase",
-          "start": 56,
-          "end": 86
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

@@ -5,7 +5,8 @@
   "covers": [
     "activated",
     "cost",
-    "characteristic_total"
+    "characteristic_total",
+    "count_leaf_sum"
   ],
   "english": {
     "name": "Trafalgar Law",
@@ -24,7 +25,7 @@
           "start": 0,
           "end": 299
         },
-        "resolved": false,
+        "resolved": true,
         "category": "activated",
         "windows": [
           {
@@ -159,23 +160,54 @@
                 "start": 44,
                 "end": 93
               },
-              "resolved": false,
-              "_unparsed": [
-                {
-                  "text": "If the total cost of your Characters is 5 or more",
-                  "start": 44,
-                  "end": 93
-                }
-              ],
+              "resolved": true,
               "subject": null,
-              "predicate": null,
+              "predicate": "is",
               "verb": null,
               "negated": false,
               "object": null,
               "cause": null,
               "from": null,
               "to": null,
-              "duration": null
+              "duration": null,
+              "count": {
+                "counted": {
+                  "id": "t0.i0.c.counted",
+                  "source": {
+                    "text": "your Characters",
+                    "start": 65,
+                    "end": 80
+                  },
+                  "resolved": true,
+                  "quantity": null,
+                  "owner": "your",
+                  "categories": [
+                    "character"
+                  ],
+                  "filters": [],
+                  "zone": null,
+                  "refersTo": null
+                },
+                "divisor": 1,
+                "multiplier": 1,
+                "source": {
+                  "text": "the total cost of your Characters",
+                  "start": 47,
+                  "end": 80
+                },
+                "sum": "cost"
+              },
+              "quantity": {
+                "quantity": "exactly_n",
+                "value": 5,
+                "comparator": "or_more",
+                "implicit": false,
+                "source": {
+                  "text": "5 or more",
+                  "start": 84,
+                  "end": 93
+                }
+              }
             },
             "actor": null,
             "verb": "reveal",
@@ -368,19 +400,6 @@
       }
     ],
     "trigger": [],
-    "diagnostics": [
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t0.i0.c",
-        "source": {
-          "text": "If the total cost of your Characters is 5 or more",
-          "start": 44,
-          "end": 93
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

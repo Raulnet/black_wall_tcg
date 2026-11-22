@@ -3,7 +3,8 @@
   "set": "OP-16",
   "producedBy": "5.1.19",
   "covers": [
-    "past_event_object"
+    "past_event_object",
+    "past_event_passive"
   ],
   "english": {
     "name": "Hallowed Glacier Slash",
@@ -22,7 +23,7 @@
           "start": 0,
           "end": 141
         },
-        "resolved": false,
+        "resolved": true,
         "category": "activated",
         "windows": [
           {
@@ -128,14 +129,7 @@
                 "start": 43,
                 "end": 104
               },
-              "resolved": false,
-              "_unparsed": [
-                {
-                  "text": "been K.O.'d during this turn",
-                  "start": 76,
-                  "end": 104
-                }
-              ],
+              "resolved": true,
               "subject": {
                 "id": "t0.i0.c.subject",
                 "source": {
@@ -153,14 +147,15 @@
                 "zone": null,
                 "refersTo": null
               },
-              "predicate": "has",
-              "verb": null,
+              "predicate": "is",
+              "verb": "ko",
               "negated": false,
               "object": null,
               "cause": null,
               "from": null,
               "to": null,
-              "duration": null
+              "duration": "this_turn",
+              "past": true
             },
             "actor": null,
             "verb": "set_active",
@@ -309,19 +304,6 @@
       }
     ],
     "trigger": [],
-    "diagnostics": [
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t0.i0.c",
-        "source": {
-          "text": "been K.O.'d during this turn",
-          "start": 76,
-          "end": 104
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

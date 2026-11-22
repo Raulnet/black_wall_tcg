@@ -102,11 +102,14 @@ final readonly class ParsedSelector
      * The same reading, its node extended over tokens the CALLER knows belong to the group (a participle the
      * instruction parser places: `1 DON!! card placed during your DON!! Phase`), kept as `_unparsed`. The tokens are
      * the ones that follow the consumed span, in order; leading white space is kept in the source, not in the
-     * fragment. Resolution is unchanged: the caller says the text is the group's, not that it was read.
+     * fragment. Resolution is unchanged: the caller says the text is the group's, not that it was read. With a
+     * `$filter`, the caller READ those tokens (one-piece E4/5.1.25: `placed during your DON!! Phase`, the filter
+     * `past_event` and its phase): the filter is added to the node's instead of the fragment.
      *
-     * @param list<Token> $tokens
+     * @param list<Token>               $tokens
+     * @param array<string, mixed>|null $filter
      */
-    public function withRemainder(array $tokens): self
+    public function withRemainder(array $tokens, ?array $filter = null): self
     {
         if ($this->node === null || $tokens === []) {
             return $this;
@@ -127,7 +130,11 @@ final readonly class ParsedSelector
             'start' => $node['source']['start'],
             'end' => $remainder['end'],
         ];
-        $node['_unparsed'] = [...($node['_unparsed'] ?? []), $remainder];
+        if ($filter === null) {
+            $node['_unparsed'] = [...($node['_unparsed'] ?? []), $remainder];
+        } else {
+            $node['filters'] = [...(array) $node['filters'], $filter];
+        }
 
         return new self(
             $this->reading,

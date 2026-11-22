@@ -4,7 +4,8 @@
   "producedBy": "5.1.8",
   "covers": [
     "automatic",
-    "outside_phase_event"
+    "outside_phase_event",
+    "outside_phase_read"
   ],
   "english": {
     "name": "Mozambia",
@@ -23,7 +24,7 @@
           "start": 0,
           "end": 127
         },
-        "resolved": false,
+        "resolved": true,
         "category": "automatic",
         "windows": [
           {
@@ -35,14 +36,7 @@
                 "start": 33,
                 "end": 75
               },
-              "resolved": false,
-              "_unparsed": [
-                {
-                  "text": "draw a card outside of your Draw Phase",
-                  "start": 37,
-                  "end": 75
-                }
-              ],
+              "resolved": true,
               "subject": {
                 "id": "t0.w0.subject",
                 "source": {
@@ -61,13 +55,39 @@
                 "refersTo": null
               },
               "predicate": null,
-              "verb": null,
+              "verb": "draw",
               "negated": false,
-              "object": null,
+              "object": {
+                "id": "t0.w0.object",
+                "source": {
+                  "text": "a card",
+                  "start": 42,
+                  "end": 48
+                },
+                "resolved": true,
+                "quantity": null,
+                "owner": "indefinite",
+                "categories": [
+                  "card"
+                ],
+                "filters": [],
+                "zone": null,
+                "refersTo": null
+              },
               "cause": null,
               "from": null,
               "to": null,
-              "duration": null
+              "duration": null,
+              "outside": {
+                "phase": "draw_phase",
+                "owner": "your",
+                "next": false,
+                "source": {
+                  "text": "outside of your Draw Phase",
+                  "start": 49,
+                  "end": 75
+                }
+              }
             },
             "phase": null,
             "source": {
@@ -164,19 +184,6 @@
       }
     ],
     "trigger": [],
-    "diagnostics": [
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t0.w0",
-        "source": {
-          "text": "draw a card outside of your Draw Phase",
-          "start": 37,
-          "end": 75
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

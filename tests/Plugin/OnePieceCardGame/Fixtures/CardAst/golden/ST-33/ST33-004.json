@@ -1,0 +1,203 @@
+{
+  "card": "ST33-004",
+  "set": "ST-33",
+  "producedBy": "5.1.25",
+  "covers": [
+    "past_turn_read"
+  ],
+  "english": {
+    "name": "Borsalino",
+    "text": "During the turn in which a card in your hand is trashed by an effect, give this card in your hand −3 cost.\n[Blocker] (After your opponent declares an attack, you may rest this card to make it the new target of the attack.)",
+    "triggerText": null
+  },
+  "artifact": {
+    "schemaVersion": "1.9",
+    "card": "ST33-004",
+    "language": "en",
+    "text": [
+      {
+        "id": "t0",
+        "source": {
+          "text": "During the turn in which a card in your hand is trashed by an effect, give this card in your hand −3 cost.",
+          "start": 0,
+          "end": 106
+        },
+        "resolved": true,
+        "category": "permanent",
+        "windows": [],
+        "restrictions": [],
+        "effectKeywords": [],
+        "condition": {
+          "id": "t0.c",
+          "source": {
+            "text": "During the turn in which a card in your hand is trashed by an effect",
+            "start": 0,
+            "end": 68
+          },
+          "resolved": true,
+          "subject": {
+            "id": "t0.c.subject",
+            "source": {
+              "text": "a card in your hand",
+              "start": 25,
+              "end": 44
+            },
+            "resolved": true,
+            "quantity": null,
+            "owner": "indefinite",
+            "categories": [
+              "card"
+            ],
+            "filters": [],
+            "zone": {
+              "zone": "hand_zone",
+              "owner": "your",
+              "position": null,
+              "order": null,
+              "source": {
+                "text": "in your hand",
+                "start": 32,
+                "end": 44
+              }
+            },
+            "refersTo": null
+          },
+          "predicate": "is",
+          "verb": "trash",
+          "negated": false,
+          "object": null,
+          "cause": {
+            "cause": "card_effect",
+            "owner": null,
+            "agent": null,
+            "source": {
+              "text": "by an effect",
+              "start": 56,
+              "end": 68
+            }
+          },
+          "from": null,
+          "to": null,
+          "duration": "this_turn",
+          "past": true
+        },
+        "replaces": null,
+        "cost": null,
+        "instructions": [
+          {
+            "id": "t0.i0",
+            "source": {
+              "text": "give this card in your hand −3 cost",
+              "start": 70,
+              "end": 105
+            },
+            "resolved": true,
+            "link": null,
+            "optional": false,
+            "also": false,
+            "condition": null,
+            "actor": null,
+            "verb": "give_modifier",
+            "predicate": null,
+            "target": {
+              "id": "t0.i0.target",
+              "source": {
+                "text": "this card in your hand",
+                "start": 75,
+                "end": 97
+              },
+              "resolved": true,
+              "quantity": null,
+              "owner": "this",
+              "categories": [
+                "card"
+              ],
+              "filters": [],
+              "zone": {
+                "zone": "hand_zone",
+                "owner": "your",
+                "position": null,
+                "order": null,
+                "source": {
+                  "text": "in your hand",
+                  "start": 85,
+                  "end": 97
+                }
+              },
+              "refersTo": null
+            },
+            "recipient": null,
+            "from": null,
+            "to": null,
+            "zone": null,
+            "modifier": {
+              "modifier": "cost_decrease",
+              "value": -3,
+              "additional": false,
+              "source": {
+                "text": "−3 cost",
+                "start": 98,
+                "end": 105
+              }
+            },
+            "grants": [],
+            "state": null,
+            "duration": null,
+            "circumstance": null,
+            "unless": null,
+            "phase": null,
+            "cause": null,
+            "name": null,
+            "choices": []
+          }
+        ],
+        "duration": null,
+        "accordingToRules": false
+      },
+      {
+        "id": "t1",
+        "source": {
+          "text": "[Blocker]",
+          "start": 107,
+          "end": 116
+        },
+        "resolved": true,
+        "category": "permanent",
+        "windows": [],
+        "restrictions": [],
+        "effectKeywords": [
+          {
+            "keyword": "blocker",
+            "source": {
+              "text": "[Blocker]",
+              "start": 107,
+              "end": 116
+            },
+            "longForm": false
+          }
+        ],
+        "condition": null,
+        "replaces": null,
+        "cost": null,
+        "instructions": [],
+        "duration": null,
+        "accordingToRules": false
+      }
+    ],
+    "trigger": [],
+    "diagnostics": [
+      {
+        "code": "parenthesis_dropped",
+        "section": "text",
+        "node": null,
+        "source": {
+          "text": "(After your opponent declares an attack, you may rest this card to make it the new target of the attack.)",
+          "start": 117,
+          "end": 222
+        },
+        "keyword": "blocker",
+        "symbol": null
+      }
+    ]
+  }
+}

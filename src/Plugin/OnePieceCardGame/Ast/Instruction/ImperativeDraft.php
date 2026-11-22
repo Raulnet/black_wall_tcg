@@ -45,7 +45,7 @@ final class ImperativeDraft
     /** @var list<array{keyword: string, source: array{text: string, start: int, end: int}}> */
     public array $grants = [];
 
-    /** @var array{phase: string, owner: ?string, next: bool, source: array{text: string, start: int, end: int}}|null */
+    /** @var array<string, mixed>|null the `PhaseRef` (6.2 to 6.6), `plus` the other players (schema 1.9) */
     public ?array $phase = null;
 
     /** @var array{reference: string, text: string, target: mixed}|null the name `treat_name_as` gives (E4/2.4.2) */
