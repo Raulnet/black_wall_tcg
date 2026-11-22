@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**284 ADR.**
+**285 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -290,3 +290,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0281](0281-le-schema-cardast-one-piece-monte-en-1-9.md) | 2026-11-22 | acceptée | Le schéma `CardAst` de One Piece monte en 1.9 |
 | [0290](0290-un-evenement-one-piece-au-cout-d-effet-impayable-reste-offert.md) | 2026-11-22 | acceptée | Un Événement One Piece dont le coût « You may » de l'effet ne peut pas être réglé reste offert |
 | [0291](0291-une-somme-sans-up-to-one-piece-demande-au-moins-une-carte.md) | 2026-11-22 | acceptée | Une somme sans « up to » One Piece demande au moins une carte, tant qu'une carte est désignable |
+| [0292](0292-une-instruction-differee-one-piece-s-applique-meme-si-la-carte-a-quitte-le-terrain.md) | 2026-11-22 | acceptée | Une instruction différée One Piece s'applique même si la carte a quitté le terrain |
