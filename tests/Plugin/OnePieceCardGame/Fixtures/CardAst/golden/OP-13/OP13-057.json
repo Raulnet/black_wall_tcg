@@ -15,7 +15,7 @@
     "triggerText": null
   },
   "artifact": {
-    "schemaVersion": "1.8",
+    "schemaVersion": "1.9",
     "card": "OP13-057",
     "language": "en",
     "text": [
@@ -218,29 +218,10 @@
                 "start": 107,
                 "end": 116
               },
-              "resolved": false,
-              "quantity": null,
-              "owner": null,
-              "categories": [],
-              "filters": [
-                {
-                  "filter": "has_keyword",
-                  "comparator": null,
-                  "value": {
-                    "keyword": "blocker"
-                  },
-                  "valueMax": null,
-                  "negated": false,
-                  "resolved": true,
-                  "source": {
-                    "text": "[Blocker]",
-                    "start": 107,
-                    "end": 116
-                  }
-                }
-              ],
-              "zone": null,
-              "refersTo": null
+              "resolved": true,
+              "of": null,
+              "window": null,
+              "keyword": "blocker"
             },
             "recipient": null,
             "from": null,
@@ -349,18 +330,6 @@
     ],
     "trigger": [],
     "diagnostics": [
-      {
-        "code": "unresolved",
-        "section": "text",
-        "node": "t0.i0.target",
-        "source": {
-          "text": "[Blocker]",
-          "start": 107,
-          "end": 116
-        },
-        "keyword": null,
-        "symbol": null
-      },
       {
         "code": "unparsed",
         "section": "text",

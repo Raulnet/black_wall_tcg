@@ -78,9 +78,27 @@ final class TrackedCardCorpus implements ReferenceCorpus
     public function typedIncluding(string $text): ?ReferenceTarget
     {
         $this->faces();
+
+        return $this->including($this->types, $text);
+    }
+
+    public function namedIncluding(string $text): ?ReferenceTarget
+    {
+        $this->faces();
+
+        return $this->including($this->names, $text);
+    }
+
+    /**
+     * The holders of every key of `$index` (a folded name or type) that includes `$text`, folded the same way.
+     *
+     * @param array<string, list<string>> $index
+     */
+    private function including(array $index, string $text): ?ReferenceTarget
+    {
         $needle = $this->folded($text);
         $numbers = [];
-        foreach ($this->types as $type => $holders) {
+        foreach ($index as $type => $holders) {
             if ($needle !== '' && str_contains((string) $type, $needle)) {
                 array_push($numbers, ...$holders);
             }

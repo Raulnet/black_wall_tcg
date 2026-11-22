@@ -12,7 +12,7 @@
     "triggerText": "[Trigger] Return up to 1 Character with a cost of 4 or less to the owner's hand."
   },
   "artifact": {
-    "schemaVersion": "1.8",
+    "schemaVersion": "1.9",
     "card": "OP01-086",
     "language": "en",
     "text": [

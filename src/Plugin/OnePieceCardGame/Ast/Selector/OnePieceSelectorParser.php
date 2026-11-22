@@ -29,6 +29,11 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 final class OnePieceSelectorParser
 {
     private const SECTIONS = ['text' => 't', 'trigger' => 'g'];
+    /**
+     * The role whose two groups joined by `or` stay two (« to your Leader or 1 of your Characters »): the
+     * `alternative_recipient` family, a representation not chosen yet — never read as one group here.
+     */
+    private const RECIPIENT = 'recipient';
 
     /** @var array<string, SelectorGrammar> */
     private array $grammars = [];
@@ -83,8 +88,16 @@ final class OnePieceSelectorParser
             return $filter;
         }
         $reading = new SelectorReader($stream, $grammar, $this->filters, $this->zones);
+        $parsed = $reading->read($start, "{$prefix}.{$role}", $section);
+        if ($role === self::RECIPIENT) {
+            return $parsed;
+        }
+        // Two descriptions of one group (schema 1.9): where the plain reading fails, or stops right before `or` and
+        // a description that prints no quantity of its own follows.
+        $alternative = (new GroupAlternative($stream, $grammar, $this->filters, $this->zones))
+            ->read($start, "{$prefix}.{$role}", $section, $parsed->isFullyResolved() ? $parsed->consumed : null);
 
-        return $reading->read($start, "{$prefix}.{$role}", $section);
+        return $alternative ?? $parsed;
     }
 
     /**
@@ -162,7 +175,11 @@ final class OnePieceSelectorParser
         $vocabulary = SelectorVocabulary::fromDirectory($this->directory);
 
         return $this->grammars[$language] = new SelectorGrammar(
-            new SelectorForms($this->lexicon->table($language), $vocabulary->keys('filter')),
+            new SelectorForms(
+                $this->lexicon->table($language),
+                $vocabulary->keys('filter'),
+                $vocabulary->keys('distinct'),
+            ),
             $vocabulary,
         );
     }

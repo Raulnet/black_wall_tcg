@@ -13,7 +13,7 @@
     "triggerText": "[Trigger] Draw 1 card."
   },
   "artifact": {
-    "schemaVersion": "1.8",
+    "schemaVersion": "1.9",
     "card": "OP11-079",
     "language": "en",
     "text": [
@@ -24,7 +24,7 @@
           "start": 0,
           "end": 201
         },
-        "resolved": false,
+        "resolved": true,
         "category": "activated",
         "windows": [
           {
@@ -49,14 +49,7 @@
               "start": 10,
               "end": 23
             },
-            "resolved": false,
-            "_unparsed": [
-              {
-                "text": "a cost",
-                "start": 17,
-                "end": 23
-              }
-            ],
+            "resolved": true,
             "link": null,
             "optional": false,
             "also": false,
@@ -78,6 +71,7 @@
             "phase": null,
             "cause": null,
             "name": null,
+            "chosen": "cost",
             "choices": []
           },
           {
@@ -165,14 +159,7 @@
                 "start": 80,
                 "end": 120
               },
-              "resolved": false,
-              "_unparsed": [
-                {
-                  "text": "the chosen cost",
-                  "start": 105,
-                  "end": 120
-                }
-              ],
+              "resolved": true,
               "subject": {
                 "id": "t0.i2.c.subject",
                 "source": {
@@ -193,7 +180,21 @@
               "predicate": "has",
               "verb": null,
               "negated": false,
-              "object": null,
+              "object": {
+                "filter": "cost",
+                "comparator": "equal",
+                "value": {
+                  "chosen": "t0.i0"
+                },
+                "valueMax": null,
+                "negated": false,
+                "resolved": true,
+                "source": {
+                  "text": "the chosen cost",
+                  "start": 105,
+                  "end": 120
+                }
+              },
               "cause": null,
               "from": null,
               "to": null,
@@ -347,31 +348,6 @@
         "accordingToRules": false
       }
     ],
-    "diagnostics": [
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t0.i0",
-        "source": {
-          "text": "a cost",
-          "start": 17,
-          "end": 23
-        },
-        "keyword": null,
-        "symbol": null
-      },
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t0.i2.c",
-        "source": {
-          "text": "the chosen cost",
-          "start": 105,
-          "end": 120
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

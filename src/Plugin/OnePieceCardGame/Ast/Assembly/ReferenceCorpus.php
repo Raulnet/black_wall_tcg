@@ -23,4 +23,7 @@ interface ReferenceCorpus
 
     /** The card numbers one of whose types includes `$text` — « a type including "…" » (2.4.3.1). */
     public function typedIncluding(string $text): ?ReferenceTarget;
+
+    /** The card numbers whose name includes `$text` — « card name includes "…" » (2.1.2.1, schema 1.9). */
+    public function namedIncluding(string $text): ?ReferenceTarget;
 }

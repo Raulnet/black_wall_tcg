@@ -13,7 +13,7 @@
     "triggerText": null
   },
   "artifact": {
-    "schemaVersion": "1.8",
+    "schemaVersion": "1.9",
     "card": "OP09-118",
     "language": "en",
     "text": [
@@ -53,7 +53,7 @@
           "start": 65,
           "end": 171
         },
-        "resolved": false,
+        "resolved": true,
         "category": "automatic",
         "windows": [
           {
@@ -65,7 +65,7 @@
                 "start": 70,
                 "end": 103
               },
-              "resolved": false,
+              "resolved": true,
               "subject": {
                 "id": "t1.w0.subject",
                 "source": {
@@ -93,29 +93,10 @@
                   "start": 94,
                   "end": 103
                 },
-                "resolved": false,
-                "quantity": null,
-                "owner": null,
-                "categories": [],
-                "filters": [
-                  {
-                    "filter": "has_keyword",
-                    "comparator": null,
-                    "value": {
-                      "keyword": "blocker"
-                    },
-                    "valueMax": null,
-                    "negated": false,
-                    "resolved": true,
-                    "source": {
-                      "text": "[Blocker]",
-                      "start": 94,
-                      "end": 103
-                    }
-                  }
-                ],
-                "zone": null,
-                "refersTo": null
+                "resolved": true,
+                "of": null,
+                "window": null,
+                "keyword": "blocker"
               },
               "cause": null,
               "from": null,
@@ -331,18 +312,6 @@
           "end": 64
         },
         "keyword": "rush",
-        "symbol": null
-      },
-      {
-        "code": "unresolved",
-        "section": "text",
-        "node": "t1.w0.object",
-        "source": {
-          "text": "[Blocker]",
-          "start": 94,
-          "end": 103
-        },
-        "keyword": null,
         "symbol": null
       }
     ]

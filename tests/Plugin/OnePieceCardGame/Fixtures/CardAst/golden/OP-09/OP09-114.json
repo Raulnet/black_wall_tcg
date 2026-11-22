@@ -13,7 +13,7 @@
     "triggerText": "[Trigger] If you and your opponent have a total of 5 or less Life cards, play this card."
   },
   "artifact": {
-    "schemaVersion": "1.8",
+    "schemaVersion": "1.9",
     "card": "OP09-114",
     "language": "en",
     "text": [

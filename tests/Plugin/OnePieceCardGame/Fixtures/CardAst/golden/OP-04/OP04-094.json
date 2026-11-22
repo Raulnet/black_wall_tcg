@@ -13,7 +13,7 @@
     "triggerText": "[Trigger] You may rest your Leader: K.O. up to 1 of your opponent's Characters with a cost of 5 or less."
   },
   "artifact": {
-    "schemaVersion": "1.8",
+    "schemaVersion": "1.9",
     "card": "OP04-094",
     "language": "en",
     "text": [

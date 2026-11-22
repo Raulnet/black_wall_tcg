@@ -46,6 +46,12 @@ final readonly class SelectorVocabulary
             }
         }
         $parts['state'] = self::entryKeys('card-states', $states['states'] ?? []);
+        // What the cards chosen have different from one another (`values.json`, kind `distinct`, schema 1.9).
+        $values = array_filter(
+            self::read("{$directory}/values.json")['values'] ?? [],
+            static fn (array $entry): bool => ($entry['kind'] ?? null) === 'distinct',
+        );
+        $parts['distinct'] = self::entryKeys('values', array_values($values));
         $parts['verb'] = self::verbKeys($directory);
         $durations = self::read("{$directory}/durations.json")['durations'] ?? [];
         $parts['duration'] = self::entryKeys('durations', $durations);

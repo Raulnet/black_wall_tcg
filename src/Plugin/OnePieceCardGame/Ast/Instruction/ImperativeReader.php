@@ -36,6 +36,10 @@ final readonly class ImperativeReader
     private const EFFECT_KEYWORD = 'effect_keyword';
     private const TREAT_NAME_AS = 'treat_name_as';
     private const SET_VALUE = 'set_value';
+    /** The verb that EXCHANGES a characteristic between cards (`Instruction.swapped`, schema 1.9). */
+    private const SWAP = 'swap';
+    /** The verb of a choice: of cards, or (`Instruction.chosen`, schema 1.9) of a value. */
+    private const CHOOSE = 'choose';
     private const ADDITIONAL = 'additional';
     /** The lexicon's forms that NAME a comparable filter without comparing it (schema 1.7). */
     private const CHARACTERISTIC = 'characteristic';
@@ -106,6 +110,8 @@ final readonly class ImperativeReader
         $draft->state = $state;
         if ($target === null && \in_array(self::GIVE_DON, $ids, true) && $this->dative($stream, $draft, $id, $section)) {
             $this->complements($stream, $draft, $id, $section);
+        } elseif ($target === null && $ids === [self::CHOOSE] && $this->chosenValue($stream, $draft)) {
+            $this->complements($stream, $draft, $id, $section);
         } else {
             $this->complete($stream, $draft, $id, $section, $target);
         }
@@ -114,6 +120,12 @@ final readonly class ImperativeReader
         }
         if ($ids === [self::SET_VALUE] && $target !== null) {
             $this->fixed($stream, $draft, $stream->skipSpace($index + 1), $end);
+        }
+        if ($ids === [self::SWAP] && $target !== null) {
+            // « Swap the base power of the selected Characters with each other » (schema 1.9): what is exchanged.
+            $draft->swapped = $this->vocabulary->match(self::CHARACTERISTIC, $stream, $stream->skipSpace($index + 1))[1]
+                ?? null;
+            $draft->resolved = $draft->resolved && $draft->swapped !== null;
         }
         if ($this->decide($ids, $draft) === null && \in_array(self::GIVE_MODIFIER, $ids, true)) {
             $this->sharedModifier($stream, $draft, $id, $section);
@@ -141,16 +153,78 @@ final readonly class ImperativeReader
             return false;
         }
         $second = $stream->skipSpace($start + $recipient->consumed);
-        $target = $this->selector($stream, $second, $id, 'target', $section);
-        if ($target->node === null || $target->reading !== SelectorReading::Selection
-            || !\in_array(self::DON_CARD, (array) ($target->node['categories'] ?? []), true)) {
+        [$target, $after] = $this->donGiven($stream, $second, $id, $section)
+            ?? $this->sharedDon($stream, $second, $id, $section) ?? [null, 0];
+        if ($target === null) {
             return false;
         }
         $draft->place($recipient, 'recipient');
         $draft->place($target, 'target');
-        $draft->last = $second + $target->consumed;
+        $draft->last = $after === $second + $target->consumed ? $after : $start + $recipient->consumed;
+        $each = $this->vocabulary->match('each', $stream, $stream->skipSpace($after));
+        if ($each !== null) {
+            // « … up to 1 rested DON!! card each » (schema 1.9, 6.5.5.1): the quantity holds for each recipient.
+            $draft->each = true;
+            $draft->last = $draft->last === $after ? $each[0] : $draft->last;
+        }
 
         return true;
+    }
+
+    /**
+     * **A value the player CHOOSES** (one-piece E4/5.1.24, schema 1.9, 1.3.5): « **Choose a cost** and reveal … » — the
+     * verb `choose`, then an indefinite article and a form that names a comparable filter (`characteristic`): no card
+     * is chosen, a number is (an integer, 0 or more), which a filter takes up later (`ChosenValue`). Whether one was.
+     */
+    private function chosenValue(TokenSpan $stream, ImperativeDraft $draft): bool
+    {
+        $article = $this->vocabulary->match('indefinite', $stream, $stream->skipSpace($draft->last));
+        $named = $article === null ? null
+            : $this->vocabulary->match(self::CHARACTERISTIC, $stream, $stream->skipSpace($article[0]));
+        if ($named === null) {
+            return false;
+        }
+        [$draft->last, $draft->chosen] = $named;
+
+        return true;
+    }
+
+    /**
+     * The DON!! cards given, a selection at `$at` that names DON!! cards (what tells `give_don`), and the index after
+     * it; `null` otherwise.
+     *
+     * @return array{ParsedSelector, int}|null
+     */
+    private function donGiven(TokenSpan $stream, int $at, string $id, string $section): ?array
+    {
+        $target = $this->selector($stream, $at, $id, 'target', $section);
+
+        return $target->node === null || $target->reading !== SelectorReading::Selection
+            || !\in_array(self::DON_CARD, (array) ($target->node['categories'] ?? []), true)
+            ? null : [$target, $at + $target->consumed];
+    }
+
+    /**
+     * **Two recipients, the DON!! cards printed once after the second** (one-piece E4/5.1.24, ADR 0268): « Give your
+     * Leader **and 1 Character** up to 1 rested DON!! card each » — at `$at`, the connector `and`, a second
+     * recipient, then the DON!! cards given, which the first recipient receives too. The DON!! cards and the index
+     * after them; the instruction of the first recipient ends before `and`, and the second is the elided verb's
+     * ({@see self::readElided()}, the same double object). `null` when that is not what follows.
+     *
+     * @return array{ParsedSelector, int}|null
+     */
+    private function sharedDon(TokenSpan $stream, int $at, string $id, string $section): ?array
+    {
+        $and = $this->vocabulary->match('and', $stream, $at);
+        $start = $and === null ? null : $stream->skipSpace($and[0]);
+        $group = $start === null ? null : $this->selector($stream, $start, $id, 'recipient', $section);
+        if ($start === null || $group === null || $group->node === null
+            || $group->reading !== SelectorReading::Selection || $group->zone !== null
+            || isset($group->node['_unparsed'])) {
+            return null;
+        }
+
+        return $this->donGiven($stream, $stream->skipSpace($start + $group->consumed), $id, $section);
     }
 
     /**
@@ -172,8 +246,11 @@ final readonly class ImperativeReader
             || ($parsed->node['quantity']['value'] ?? null) === 0 || isset($parsed->node['_unparsed'])) {
             return null;
         }
-        $draft = new ImperativeDraft($index + $parsed->consumed);
-        $draft->place($parsed, 'target');
+        $draft = new ImperativeDraft($index);
+        if ($verb !== self::GIVE_DON || !$this->dative($stream, $draft, $id, $section)) {
+            $draft->last = $index + $parsed->consumed;
+            $draft->place($parsed, 'target');
+        }
         $closing = $this->closing->afterElided($stream, $verb, $stream->skipSpace($draft->last));
         if ($closing !== null) {
             // The closing part of the verb's gap form, printed once after this second object (E4/5.1.14).
@@ -314,6 +391,7 @@ final readonly class ImperativeReader
         string $section,
         ?ParsedSelector $target = null,
     ): void {
+        $before = $draft->resolved;
         if ($target !== null) {
             $resolved = $draft->resolved;
             $draft->place($target, 'target');
@@ -335,7 +413,46 @@ final readonly class ImperativeReader
                 $draft->last = $start + $parsed->consumed;
             }
         }
+        if ($this->keywordEffect($stream, $draft, $id, $section)) {
+            // The bare keyword read as a group was unresolved; the effect it designates is read.
+            $draft->resolved = $before && ($draft->target['resolved'] ?? false) === true;
+        }
         $this->complements($stream, $draft, $id, $section);
+    }
+
+    /**
+     * **The effect a bare keyword designates, as the object of the verb** (E4/5.1.24, schema 1.9, `KeywordEffect`):
+     * « your opponent cannot activate **[Blocker]** » — the target becomes the `CardEffect` of that keyword; and when
+     * the
+     * marker of the `effect_possessor` fold follows it with a group read whole (« the [Blocker] **of any Character with
+     * a cost of 5 or less** », « Activate the [Trigger] effect **of the revealed card** »), that group is its card
+     * (`of`, named `{target}.of`). A group not read whole leaves the text where it was, the effect without a card.
+     */
+    private function keywordEffect(TokenSpan $stream, ImperativeDraft $draft, string $id, string $section): bool
+    {
+        $target = $draft->target;
+        if (!\is_array($target) || KeywordEffect::keyword($target, $this->vocabulary) === null) {
+            return false;
+        }
+        $marker = $this->vocabulary->match('effect_possessor', $stream, $stream->skipSpace($draft->last));
+        $at = $marker === null ? null : $stream->skipSpace($marker[0]);
+        $card = $at === null ? null : $this->selector($stream, $at, "{$id}.target", 'of', $section);
+        if ($card !== null && $card->node !== null && $card->reading === SelectorReading::Selection
+            && $card->isFullyResolved() && ($card->zone === null || $card->direction === 'location')) {
+            $end = $at + $card->consumed;
+            $first = $stream->indexOf((int) $target['source']['start']) ?? $at;
+            $source = $stream->source($first, $stream->trimEnd($at, $end));
+            $draft->target = KeywordEffect::of($target, $this->vocabulary, $card->node, $source);
+            $draft->last = $end;
+            if ($card->anaphora !== null) {
+                $draft->anaphora[(string) $card->node['id']] = $card->anaphora;
+            }
+
+            return true;
+        }
+        $draft->target = KeywordEffect::of($target, $this->vocabulary);
+
+        return true;
     }
 
     /**
@@ -415,10 +532,13 @@ final readonly class ImperativeReader
             $node[$field] = $draft->{$field};
         }
         $node['verb'] = $verb;
-        foreach (['replacedPredicate', 'value'] as $field) {
+        foreach (['replacedPredicate', 'value', 'swapped', 'chosen'] as $field) {
             if ($draft->{$field} !== null) {
                 $node[$field] = $draft->{$field};
             }
+        }
+        if ($draft->each) {
+            $node['each'] = true;
         }
         if ($draft->additional !== null) {
             $node['_additional'] = $draft->additional;
@@ -448,6 +568,13 @@ final readonly class ImperativeReader
      */
     private function prohibited(mixed $target, ?string $predicate): mixed
     {
+        if (\is_array($target) && \is_array($target['of'] ?? null) && isset($target['keyword'])) {
+            // The card of an effect a keyword designates (schema 1.9): « cannot activate the [Blocker] of any
+            // Character … » prohibits the effect of each of those cards.
+            $target['of'] = $this->prohibited($target['of'], $predicate);
+
+            return $target;
+        }
         $quantity = \is_array($target) ? ($target['quantity'] ?? null) : null;
         if ($predicate !== self::CANNOT || !\is_array($quantity) || $quantity['quantity'] !== self::ANY_NUMBER
             || !$this->vocabulary->spells(self::EACH, (string) ($quantity['source']['text'] ?? ''))) {
@@ -635,7 +762,7 @@ final readonly class ImperativeReader
     private function gap(TokenSpan $stream, VerbForm $form, int $end, string $id, string $section): ?array
     {
         $start = $stream->skipSpace($end);
-        $characteristic = $form->entry->id === self::SET_VALUE
+        $characteristic = \in_array($form->entry->id, [self::SET_VALUE, self::SWAP], true)
             ? $this->vocabulary->match(self::CHARACTERISTIC, $stream, $start) : null;
         $start = $characteristic === null ? $start : $stream->skipSpace($characteristic[0]);
         $parsed = $this->selector($stream, $start, $id, 'target', $section);

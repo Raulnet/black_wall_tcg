@@ -13,7 +13,7 @@
     "triggerText": "[Trigger] Draw 1 card."
   },
   "artifact": {
-    "schemaVersion": "1.8",
+    "schemaVersion": "1.9",
     "card": "EB02-030",
     "language": "en",
     "text": [

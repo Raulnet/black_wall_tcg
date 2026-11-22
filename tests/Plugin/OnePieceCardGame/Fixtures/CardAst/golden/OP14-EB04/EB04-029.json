@@ -13,7 +13,7 @@
     "triggerText": null
   },
   "artifact": {
-    "schemaVersion": "1.8",
+    "schemaVersion": "1.9",
     "card": "EB04-029",
     "language": "en",
     "text": [
@@ -24,7 +24,7 @@
           "start": 0,
           "end": 160
         },
-        "resolved": false,
+        "resolved": true,
         "category": "activated",
         "windows": [
           {
@@ -184,14 +184,7 @@
               "start": 77,
               "end": 113
             },
-            "resolved": false,
-            "_unparsed": [
-              {
-                "text": "or Event card",
-                "start": 100,
-                "end": 113
-              }
-            ],
+            "resolved": true,
             "link": "and",
             "optional": false,
             "also": false,
@@ -202,9 +195,9 @@
             "target": {
               "id": "t0.i1.target",
               "source": {
-                "text": "up to 1 [Sanji]",
+                "text": "up to 1 [Sanji] or Event card",
                 "start": 84,
-                "end": 99
+                "end": 113
               },
               "resolved": true,
               "quantity": {
@@ -220,26 +213,60 @@
               },
               "owner": null,
               "categories": [],
-              "filters": [
+              "filters": [],
+              "any": [
                 {
-                  "filter": "name",
-                  "comparator": null,
-                  "value": {
-                    "reference": "name",
-                    "text": "Sanji",
-                    "target": {
-                      "cards": 33,
-                      "example": "EB01-014"
-                    }
-                  },
-                  "valueMax": null,
-                  "negated": false,
-                  "resolved": true,
+                  "id": "t0.i1.target.any0",
                   "source": {
                     "text": "[Sanji]",
                     "start": 92,
                     "end": 99
-                  }
+                  },
+                  "resolved": true,
+                  "quantity": null,
+                  "owner": null,
+                  "categories": [],
+                  "filters": [
+                    {
+                      "filter": "name",
+                      "comparator": null,
+                      "value": {
+                        "reference": "name",
+                        "text": "Sanji",
+                        "target": {
+                          "cards": 33,
+                          "example": "EB01-014"
+                        }
+                      },
+                      "valueMax": null,
+                      "negated": false,
+                      "resolved": true,
+                      "source": {
+                        "text": "[Sanji]",
+                        "start": 92,
+                        "end": 99
+                      }
+                    }
+                  ],
+                  "zone": null,
+                  "refersTo": null
+                },
+                {
+                  "id": "t0.i1.target.any1",
+                  "source": {
+                    "text": "Event card",
+                    "start": 103,
+                    "end": 113
+                  },
+                  "resolved": true,
+                  "quantity": null,
+                  "owner": null,
+                  "categories": [
+                    "event"
+                  ],
+                  "filters": [],
+                  "zone": null,
+                  "refersTo": null
                 }
               ],
               "zone": null,
@@ -566,19 +593,6 @@
       }
     ],
     "trigger": [],
-    "diagnostics": [
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t0.i1",
-        "source": {
-          "text": "or Event card",
-          "start": 100,
-          "end": 113
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

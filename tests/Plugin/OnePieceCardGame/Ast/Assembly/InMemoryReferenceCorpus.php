@@ -30,6 +30,11 @@ final class InMemoryReferenceCorpus implements ReferenceCorpus
         return $this->target(static fn (array $card): bool => \in_array($type, $card['types'], true));
     }
 
+    public function namedIncluding(string $text): ?ReferenceTarget
+    {
+        return $this->target(static fn (array $card): bool => str_contains($card['name'], $text));
+    }
+
     public function typedIncluding(string $text): ?ReferenceTarget
     {
         return $this->target(static function (array $card) use ($text): bool {

@@ -13,7 +13,7 @@
     "triggerText": null
   },
   "artifact": {
-    "schemaVersion": "1.8",
+    "schemaVersion": "1.9",
     "card": "OP06-009",
     "language": "en",
     "text": [
@@ -53,7 +53,7 @@
           "start": 116,
           "end": 265
         },
-        "resolved": false,
+        "resolved": true,
         "category": "automatic",
         "windows": [
           {
@@ -96,30 +96,62 @@
               "start": 160,
               "end": 264
             },
-            "resolved": false,
-            "_unparsed": [
-              {
-                "text": "This Character's base power becomes the same as your opponent's Leader until the start of your next turn",
-                "start": 160,
-                "end": 264
-              }
-            ],
+            "resolved": true,
             "link": null,
             "optional": false,
             "also": false,
             "condition": null,
             "actor": null,
             "verb": null,
-            "predicate": null,
-            "target": null,
+            "predicate": "becomes",
+            "target": {
+              "id": "t1.i0.target",
+              "source": {
+                "text": "This Character's",
+                "start": 160,
+                "end": 176
+              },
+              "resolved": true,
+              "quantity": null,
+              "owner": "this",
+              "categories": [
+                "character"
+              ],
+              "filters": [],
+              "zone": null,
+              "refersTo": null
+            },
             "recipient": null,
             "from": null,
             "to": null,
             "zone": null,
             "modifier": null,
+            "value": {
+              "characteristic": "base_power",
+              "value": {
+                "of": {
+                  "id": "t1.i0.value.of",
+                  "source": {
+                    "text": "your opponent's Leader",
+                    "start": 208,
+                    "end": 230
+                  },
+                  "resolved": true,
+                  "quantity": null,
+                  "owner": "opponents",
+                  "categories": [
+                    "leader"
+                  ],
+                  "filters": [],
+                  "zone": null,
+                  "refersTo": null
+                },
+                "characteristic": "power"
+              }
+            },
             "grants": [],
             "state": null,
-            "duration": null,
+            "duration": "until_start_of_your_next_turn",
             "circumstance": null,
             "unless": null,
             "phase": null,
@@ -144,18 +176,6 @@
           "end": 115
         },
         "keyword": "blocker",
-        "symbol": null
-      },
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t1.i0",
-        "source": {
-          "text": "This Character's base power becomes the same as your opponent's Leader until the start of your next turn",
-          "start": 160,
-          "end": 264
-        },
-        "keyword": null,
         "symbol": null
       }
     ]

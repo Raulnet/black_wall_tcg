@@ -13,7 +13,7 @@
     "triggerText": null
   },
   "artifact": {
-    "schemaVersion": "1.8",
+    "schemaVersion": "1.9",
     "card": "OP11-102",
     "language": "en",
     "text": [
@@ -36,71 +36,105 @@
                 "start": 62,
                 "end": 107
               },
-              "resolved": false,
-              "subject": {
-                "id": "t0.w0.subject",
-                "source": {
-                  "text": "your opponent",
-                  "start": 62,
-                  "end": 75
-                },
-                "resolved": true,
-                "quantity": null,
-                "owner": null,
-                "categories": [
-                  "opponent_player"
-                ],
-                "filters": [],
-                "zone": null,
-                "refersTo": null
-              },
-              "predicate": null,
-              "verb": "activate",
-              "negated": false,
-              "object": {
-                "id": "t0.w0.object",
-                "source": {
-                  "text": "an Event or [Trigger]",
-                  "start": 86,
-                  "end": 107
-                },
-                "resolved": false,
-                "_unparsed": [
-                  {
-                    "text": "or",
-                    "start": 95,
-                    "end": 97
-                  }
-                ],
-                "quantity": null,
-                "owner": "indefinite",
-                "categories": [
-                  "event"
-                ],
-                "filters": [
-                  {
-                    "filter": "has_keyword",
-                    "comparator": null,
-                    "value": {
-                      "keyword": "trigger"
-                    },
-                    "valueMax": null,
-                    "negated": false,
-                    "resolved": false,
+              "resolved": true,
+              "operator": "or",
+              "operands": [
+                {
+                  "id": "t0.w0.c0",
+                  "source": {
+                    "text": "your opponent activates an Event",
+                    "start": 62,
+                    "end": 94
+                  },
+                  "resolved": true,
+                  "subject": {
+                    "id": "t0.w0.c0.subject",
                     "source": {
-                      "text": "or [Trigger]",
-                      "start": 95,
+                      "text": "your opponent",
+                      "start": 62,
+                      "end": 75
+                    },
+                    "resolved": true,
+                    "quantity": null,
+                    "owner": null,
+                    "categories": [
+                      "opponent_player"
+                    ],
+                    "filters": [],
+                    "zone": null,
+                    "refersTo": null
+                  },
+                  "predicate": null,
+                  "verb": "activate",
+                  "negated": false,
+                  "object": {
+                    "id": "t0.w0.c0.object",
+                    "source": {
+                      "text": "an Event",
+                      "start": 86,
+                      "end": 94
+                    },
+                    "resolved": true,
+                    "quantity": null,
+                    "owner": "indefinite",
+                    "categories": [
+                      "event"
+                    ],
+                    "filters": [],
+                    "zone": null,
+                    "refersTo": null
+                  },
+                  "cause": null,
+                  "from": null,
+                  "to": null,
+                  "duration": null
+                },
+                {
+                  "id": "t0.w0.c1",
+                  "source": {
+                    "text": "[Trigger]",
+                    "start": 98,
+                    "end": 107
+                  },
+                  "resolved": true,
+                  "subject": {
+                    "id": "t0.w0.c1.subject",
+                    "source": {
+                      "text": "your opponent",
+                      "start": 62,
+                      "end": 75
+                    },
+                    "resolved": true,
+                    "quantity": null,
+                    "owner": null,
+                    "categories": [
+                      "opponent_player"
+                    ],
+                    "filters": [],
+                    "zone": null,
+                    "refersTo": null
+                  },
+                  "predicate": null,
+                  "verb": "activate",
+                  "negated": false,
+                  "object": {
+                    "id": "t0.w0.c1.object",
+                    "source": {
+                      "text": "[Trigger]",
+                      "start": 98,
                       "end": 107
-                    }
-                  }
-                ],
-                "zone": null,
-                "refersTo": null
-              },
-              "cause": null,
-              "from": null,
-              "to": null,
-              "duration": null
+                    },
+                    "resolved": true,
+                    "of": null,
+                    "window": null,
+                    "keyword": "trigger"
+                  },
+                  "cause": null,
+                  "from": null,
+                  "to": null,
+                  "duration": null
+                }
+              ]
             },
             "phase": null,
             "declared": true,
@@ -266,18 +300,6 @@
     ],
     "trigger": [],
     "diagnostics": [
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t0.w0.object",
-        "source": {
-          "text": "or",
-          "start": 95,
-          "end": 97
-        },
-        "keyword": null,
-        "symbol": null
-      },
       {
         "code": "unparsed",
         "section": "text",

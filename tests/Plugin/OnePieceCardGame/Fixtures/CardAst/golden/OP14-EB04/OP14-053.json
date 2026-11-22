@@ -12,7 +12,7 @@
     "triggerText": null
   },
   "artifact": {
-    "schemaVersion": "1.8",
+    "schemaVersion": "1.9",
     "card": "OP14-053",
     "language": "en",
     "text": [
@@ -52,7 +52,7 @@
           "start": 10,
           "end": 143
         },
-        "resolved": false,
+        "resolved": true,
         "category": "permanent",
         "windows": [],
         "restrictions": [
@@ -147,27 +147,58 @@
               "start": 70,
               "end": 142
             },
-            "resolved": false,
-            "_unparsed": [
-              {
-                "text": "this Character's base power becomes the same as your Leader's base power",
-                "start": 70,
-                "end": 142
-              }
-            ],
+            "resolved": true,
             "link": null,
             "optional": false,
             "also": false,
             "condition": null,
             "actor": null,
             "verb": null,
-            "predicate": null,
-            "target": null,
+            "predicate": "becomes",
+            "target": {
+              "id": "t1.i0.target",
+              "source": {
+                "text": "this Character's",
+                "start": 70,
+                "end": 86
+              },
+              "resolved": true,
+              "quantity": null,
+              "owner": "this",
+              "categories": [
+                "character"
+              ],
+              "filters": [],
+              "zone": null,
+              "refersTo": null
+            },
             "recipient": null,
             "from": null,
             "to": null,
             "zone": null,
             "modifier": null,
+            "value": {
+              "characteristic": "base_power",
+              "value": {
+                "of": {
+                  "id": "t1.i0.value.of",
+                  "source": {
+                    "text": "your Leader's",
+                    "start": 118,
+                    "end": 131
+                  },
+                  "resolved": true,
+                  "quantity": null,
+                  "owner": "your",
+                  "categories": [
+                    "leader"
+                  ],
+                  "filters": [],
+                  "zone": null,
+                  "refersTo": null
+                }
+              }
+            },
             "grants": [],
             "state": null,
             "duration": null,
@@ -184,19 +215,6 @@
       }
     ],
     "trigger": [],
-    "diagnostics": [
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t1.i0",
-        "source": {
-          "text": "this Character's base power becomes the same as your Leader's base power",
-          "start": 70,
-          "end": 142
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

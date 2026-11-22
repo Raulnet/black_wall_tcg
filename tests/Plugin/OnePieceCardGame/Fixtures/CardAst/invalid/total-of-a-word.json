@@ -3,7 +3,7 @@
   "from": "OP09-018",
   "error": "$.text[0].instructions[0].target: no branch of anyOf",
   "artifact": {
-    "schemaVersion": "1.8",
+    "schemaVersion": "1.9",
     "card": "OP09-018",
     "language": "en",
     "text": [

@@ -1,5 +1,5 @@
 {
-    "version": "1.26",
+    "version": "1.27",
     "language": "en",
     "source": {
         "corpus": "Cards/cards.normalized.json",
@@ -1378,6 +1378,14 @@
                         "OP14-009",
                         "OP14-017"
                     ]
+                },
+                {
+                    "form": "swap {selector} with each other",
+                    "cards": [
+                        "OP14-001",
+                        "OP14-009",
+                        "OP14-017"
+                    ]
                 }
             ]
         },
@@ -2156,6 +2164,13 @@
                         "OP15-010",
                         "OP15-012"
                     ]
+                },
+                {
+                    "form": "of the owner's choosing",
+                    "cards": [
+                        "OP17-041",
+                        "OP18-051"
+                    ]
                 }
             ]
         },
@@ -2407,6 +2422,12 @@
                     ],
                     "fold": "plural",
                     "of": "DON!! card"
+                },
+                {
+                    "form": "DON!! Card",
+                    "cards": [
+                        "OP18-078"
+                    ]
                 }
             ]
         },
@@ -2599,6 +2620,20 @@
                         "OP17-119"
                     ],
                     "total": true
+                },
+                {
+                    "form": "and a total cost of {n}",
+                    "cards": [
+                        "OP17-118"
+                    ],
+                    "total": true
+                },
+                {
+                    "form": "cost",
+                    "cards": [
+                        "OP15-119"
+                    ],
+                    "characteristic": true
                 }
             ]
         },
@@ -2693,6 +2728,15 @@
                         "OP09-018"
                     ],
                     "total": true
+                },
+                {
+                    "form": "power",
+                    "cards": [
+                        "EB01-061",
+                        "OP16-055",
+                        "OP16-104"
+                    ],
+                    "characteristic": true
                 }
             ]
         },
@@ -2983,6 +3027,20 @@
                         "OP03-022",
                         "OP03-037"
                     ]
+                },
+                {
+                    "form": "without a {name} effect",
+                    "cards": [
+                        "EB03-001"
+                    ],
+                    "negated": true
+                },
+                {
+                    "form": "without an {name} effect",
+                    "cards": [
+                        "PRB01-001"
+                    ],
+                    "negated": true
                 }
             ]
         },
@@ -3031,6 +3089,69 @@
                         "OP16-118"
                     ],
                     "characteristic": true
+                }
+            ]
+        },
+        {
+            "dictionary": "selector",
+            "id": "name_including",
+            "forms": [
+                {
+                    "form": "card name includes {quote}",
+                    "cards": [
+                        "OP16-015"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "selector",
+            "id": "no_base_effect",
+            "forms": [
+                {
+                    "form": "with no base effect",
+                    "cards": [
+                        "OP02-026",
+                        "OP03-091",
+                        "EB03-009"
+                    ]
+                },
+                {
+                    "form": "and no base effect",
+                    "cards": [
+                        "OP02-045",
+                        "OP02-046",
+                        "EB03-039"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "selector",
+            "id": "given_don",
+            "forms": [
+                {
+                    "form": "with a DON!! card given",
+                    "cards": [
+                        "OP15-015",
+                        "OP15-018",
+                        "OP15-027"
+                    ],
+                    "value": 1
+                },
+                {
+                    "form": "with {n} or more DON!! cards given",
+                    "cards": [
+                        "OP15-025",
+                        "OP18-027"
+                    ]
+                },
+                {
+                    "form": "{n} or more DON!! cards given",
+                    "cards": [
+                        "OP15-001",
+                        "OP15-038"
+                    ]
                 }
             ]
         },
@@ -3114,6 +3235,29 @@
                     "cards": [
                         "OP09-019",
                         "ST10-004"
+                    ]
+                },
+                {
+                    "form": "with a DON!! card given",
+                    "cards": [
+                        "OP15-015",
+                        "OP15-018",
+                        "OP15-027"
+                    ],
+                    "value": 1
+                },
+                {
+                    "form": "with {n} or more DON!! cards given",
+                    "cards": [
+                        "OP15-025",
+                        "OP18-027"
+                    ]
+                },
+                {
+                    "form": "{n} or more DON!! cards given",
+                    "cards": [
+                        "OP15-001",
+                        "OP15-038"
                     ]
                 }
             ]
@@ -3967,6 +4111,12 @@
                         "OP16-034",
                         "P-024"
                     ]
+                },
+                {
+                    "form": "per",
+                    "cards": [
+                        "OP15-119"
+                    ]
                 }
             ]
         },
@@ -4023,6 +4173,12 @@
                         "OP16-038",
                         "OP16-060"
                     ]
+                },
+                {
+                    "form": "and different card names",
+                    "cards": [
+                        "OP13-082"
+                    ]
                 }
             ]
         },
@@ -4054,6 +4210,34 @@
                     "form": "as",
                     "cards": [
                         "OP08-074"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "values",
+            "id": "same_as",
+            "forms": [
+                {
+                    "form": "the same as",
+                    "cards": [
+                        "EB01-061",
+                        "OP04-069",
+                        "OP14-053"
+                    ]
+                }
+            ]
+        },
+        {
+            "dictionary": "values",
+            "id": "chosen_value",
+            "forms": [
+                {
+                    "form": "the chosen",
+                    "cards": [
+                        "OP11-066",
+                        "OP11-071",
+                        "OP11-073"
                     ]
                 }
             ]
@@ -4304,6 +4488,51 @@
                 }
             ],
             "resolution": "Le prédicat de l'instruction tranche : sous une interdiction (`cannot`), personne ne choisit — « your opponent cannot attack any card other than … » interdit l'attaque contre chacune de ces cartes, `each` (OP01-051) ; ailleurs, un choix ou un existentiel, `any_number` (« If you have any DON!! cards given », OP13-061). « any number of » n'est qu'à `any_number`."
+        },
+        {
+            "form": "with a DON!! card given",
+            "relation": "compound",
+            "candidates": [
+                {
+                    "dictionary": "selector",
+                    "id": "given_don"
+                },
+                {
+                    "dictionary": "selector",
+                    "id": "or_more"
+                }
+            ],
+            "resolution": "La forme porte les deux à la fois : le filtre given_don et le comparateur or_more ; « a » y vaut 1 — une carte qui a au moins une DON!! donnée (6.5.5.1)."
+        },
+        {
+            "form": "with {n} or more DON!! cards given",
+            "relation": "compound",
+            "candidates": [
+                {
+                    "dictionary": "selector",
+                    "id": "given_don"
+                },
+                {
+                    "dictionary": "selector",
+                    "id": "or_more"
+                }
+            ],
+            "resolution": "La forme porte les deux à la fois : le filtre given_don et le comparateur or_more, de borne {n}."
+        },
+        {
+            "form": "{n} or more DON!! cards given",
+            "relation": "compound",
+            "candidates": [
+                {
+                    "dictionary": "selector",
+                    "id": "given_don"
+                },
+                {
+                    "dictionary": "selector",
+                    "id": "or_more"
+                }
+            ],
+            "resolution": "La forme porte les deux à la fois : le filtre given_don et le comparateur or_more, de borne {n}."
         }
     ],
     "unprinted": [

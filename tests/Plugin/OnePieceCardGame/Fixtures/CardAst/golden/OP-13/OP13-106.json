@@ -13,7 +13,7 @@
     "triggerText": "[Trigger] Play this card."
   },
   "artifact": {
-    "schemaVersion": "1.8",
+    "schemaVersion": "1.9",
     "card": "OP13-106",
     "language": "en",
     "text": [
@@ -24,7 +24,7 @@
           "start": 0,
           "end": 94
         },
-        "resolved": false,
+        "resolved": true,
         "category": "automatic",
         "windows": [
           {
@@ -36,14 +36,7 @@
                 "start": 23,
                 "end": 44
               },
-              "resolved": false,
-              "_unparsed": [
-                {
-                  "text": "activates",
-                  "start": 35,
-                  "end": 44
-                }
-              ],
+              "resolved": true,
               "subject": {
                 "id": "t0.w0.subject",
                 "source": {
@@ -51,32 +44,13 @@
                   "start": 23,
                   "end": 34
                 },
-                "resolved": false,
-                "quantity": null,
-                "owner": "indefinite",
-                "categories": [],
-                "filters": [
-                  {
-                    "filter": "has_keyword",
-                    "comparator": null,
-                    "value": {
-                      "keyword": "trigger"
-                    },
-                    "valueMax": null,
-                    "negated": false,
-                    "resolved": true,
-                    "source": {
-                      "text": "[Trigger]",
-                      "start": 25,
-                      "end": 34
-                    }
-                  }
-                ],
-                "zone": null,
-                "refersTo": null
+                "resolved": true,
+                "of": null,
+                "window": null,
+                "keyword": "trigger"
               },
-              "predicate": null,
-              "verb": null,
+              "predicate": "is",
+              "verb": "activate",
               "negated": false,
               "object": null,
               "cause": null,
@@ -249,31 +223,6 @@
         "accordingToRules": false
       }
     ],
-    "diagnostics": [
-      {
-        "code": "unresolved",
-        "section": "text",
-        "node": "t0.w0.subject",
-        "source": {
-          "text": "a [Trigger]",
-          "start": 23,
-          "end": 34
-        },
-        "keyword": null,
-        "symbol": null
-      },
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t0.w0",
-        "source": {
-          "text": "activates",
-          "start": 35,
-          "end": 44
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

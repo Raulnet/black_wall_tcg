@@ -15,7 +15,8 @@ namespace App\Plugin\OnePieceCardGame\Ast\Assembly;
 final class ReferenceResolver
 {
     private const NAME = 'name';
-    private const INCLUDING = 'type_including';
+    /** The filters whose quoted text is INCLUDED in a type or a name (2.4.3.1, 2.1.2.1 — schema 1.9). */
+    private const INCLUDING = ['type_including', 'name_including'];
 
     public function __construct(private readonly ReferenceCorpus $corpus)
     {
@@ -29,7 +30,7 @@ final class ReferenceResolver
     public function resolve(array $node): array
     {
         if (\array_key_exists('filter', $node) && \is_array($node['value'] ?? null)) {
-            $including = ($node['filter'] ?? null) === self::INCLUDING;
+            $including = \in_array($node['filter'] ?? null, self::INCLUDING, true);
             $node['value'] = $this->value($node['value'], $including);
             if (\is_array($node['value']['of'] ?? null)) {
                 $node['value']['of'] = $this->resolve($node['value']['of']);
@@ -80,7 +81,8 @@ final class ReferenceResolver
         if (isset($value['reference']) && \array_key_exists('target', $value)) {
             $text = (string) $value['text'];
             $target = match (true) {
-                $value['reference'] === self::NAME => $this->corpus->named($text),
+                $value['reference'] === self::NAME => $including ? $this->corpus->namedIncluding($text)
+                    : $this->corpus->named($text),
                 $including => $this->corpus->typedIncluding($text),
                 default => $this->corpus->typed($text),
             };

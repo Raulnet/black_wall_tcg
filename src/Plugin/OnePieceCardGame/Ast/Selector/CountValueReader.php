@@ -49,6 +49,8 @@ final readonly class CountValueReader
             || ($owner === null) !== ($grammar->forms->longest($stream, $from, [self::DEFINITE]) !== null)) {
             return null;
         }
+        $both = self::bothOwners($stream, $group, $grammar);
+        $group = $both === null ? $group : $both[1];
         $read = (new SelectorReader($stream, $grammar, new FilterReader(), new ZoneReader()))->read($group, $id, 'text');
         $node = $read->node;
         if ($read->reading !== SelectorReading::Selection || $node === null || $node['categories'] === []
@@ -66,8 +68,48 @@ final readonly class CountValueReader
             }
         }
         $count = ['counted' => $node, 'divisor' => 1, 'multiplier' => 1, 'source' => $stream->source($from, $last)];
+        if ($both !== null) {
+            $count = self::added($count, $both[0], $stream, $id);
+        }
 
         return ['comparator' => $comparator->entry->id, 'value' => $count, 'last' => $last];
+    }
+
+    /**
+     * **Two players' cards counted together** (one-piece E4/5.1.24, schema 1.9): « the total of **your and your
+     * opponent's** Life cards » — two owners joined by the conjunction before the counted group. The first owner and
+     * where the second opens (the group is read from there); `null` otherwise.
+     *
+     * @return array{FormMatch, int}|null
+     */
+    private static function bothOwners(TokenStream $stream, int $at, SelectorGrammar $grammar): ?array
+    {
+        $first = self::owner($stream, $at, $grammar);
+        $and = $first === null ? null : $stream->nextWord($first->last + 1);
+        $joined = $and !== null && $grammar->conjunction !== null
+            && $stream->tokens[$and]->folded === $grammar->conjunction;
+        $second = $joined ? $stream->nextWord($and + 1) : null;
+
+        return $first === null || $second === null || self::owner($stream, $second, $grammar) === null
+            ? null : [$first, $second];
+    }
+
+    /**
+     * The count of the first owner's cards with the second's ADDED (`Count.plus`, schema 1.9): `counted` the group
+     * under the first owner, its source the whole coordination; `plus` the group as printed, under the second.
+     *
+     * @param array<string, mixed> $count
+     *
+     * @return array<string, mixed>
+     */
+    private static function added(array $count, FormMatch $first, TokenStream $stream, string $id): array
+    {
+        $printed = $count['counted'];
+        $plus = ParsedSelector::ordered([...$printed, 'id' => "{$id}.plus0"]);
+        $counted = ParsedSelector::ordered([...$printed, 'owner' => $first->entry->id,
+            'source' => $stream->between($stream->tokens[$first->first]->start, (int) $printed['source']['end'])]);
+
+        return [...$count, 'counted' => $counted, 'plus' => [$plus]];
     }
 
     /**

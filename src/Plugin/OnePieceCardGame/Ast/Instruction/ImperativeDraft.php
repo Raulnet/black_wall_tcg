@@ -63,8 +63,17 @@ final class ImperativeDraft
     public ?string $predicate = null;
     /** The predicate of the event a replacement replaces when it is a predicate (`would take damage`, schema 1.7). */
     public ?string $replacedPredicate = null;
-    /** @var array{characteristic: string, value: int}|null the characteristic the instruction FIXES (schema 1.7) */
+    /**
+     * @var array{characteristic: string, value: mixed}|null the characteristic the instruction FIXES (schema 1.7), its
+     *     value a number or (schema 1.9) a `CardValue` copied from another card
+     */
     public ?array $value = null;
+    /** The quantity of the target holds for EACH recipient (« … up to 1 rested DON!! card each », schema 1.9). */
+    public bool $each = false;
+    /** The characteristic `swap` exchanges (« Swap the base power of … », schema 1.9). */
+    public ?string $swapped = null;
+    /** The characteristic whose value the player CHOOSES (« Choose a cost », schema 1.9, 1.3.5). */
+    public ?string $chosen = null;
     /**
      * @var array{text: string, start: int, end: int}|null « additional » taken off the target (E4/5.1.3): the
      *     assembler gives the instruction the source of the one it adds to, or puts the word back

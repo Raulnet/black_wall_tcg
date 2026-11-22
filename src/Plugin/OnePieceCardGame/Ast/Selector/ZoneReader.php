@@ -17,6 +17,9 @@ namespace App\Plugin\OnePieceCardGame\Ast\Selector;
  */
 final class ZoneReader
 {
+    /** The owner of the cards (`selector:owners`): the only one who may choose an order (`ZoneRef.orderBy`, 1.9). */
+    private const OWNERS = 'owners';
+
     /**
      * @return array{zone: array<string, mixed>, direction: ?string, last: int}|null
      */
@@ -50,20 +53,40 @@ final class ZoneReader
         $next = $stream->nextWord($last + 1);
         $order = $next === null ? null : $forms->longest($stream, $next, $grammar->keys('order'));
         $last = $order === null ? $last : $order->last;
+        $chooser = $order === null ? null : $this->chooser($stream, $last, $grammar);
+        $last = $chooser === null ? $last : $chooser->last;
         $owner = isset($parts['owner']) && !$either
             ? SelectorGrammar::id($parts['owner']) : null;
+        $ref = [
+            'zone' => SelectorGrammar::id($zone),
+            'owner' => $owner === 'definite' ? null : $owner,
+            'position' => isset($parts['position']) ? SelectorGrammar::id($parts['position']) : null,
+            'order' => $order === null ? null : SelectorGrammar::id($order),
+            'orderBy' => $chooser === null ? null : SelectorGrammar::id($chooser),
+            'source' => $stream->source($index, $last),
+        ];
+        if ($chooser === null) {
+            unset($ref['orderBy']);
+        }
 
         return [
-            'zone' => [
-                'zone' => SelectorGrammar::id($zone),
-                'owner' => $owner === 'definite' ? null : $owner,
-                'position' => isset($parts['position']) ? SelectorGrammar::id($parts['position']) : null,
-                'order' => $order === null ? null : SelectorGrammar::id($order),
-                'source' => $stream->source($index, $last),
-            ],
+            'zone' => $ref,
             'direction' => $direction === null ? null : SelectorGrammar::id($direction),
             'last' => $last,
         ];
+    }
+
+    /**
+     * **Who decides the order** (one-piece E4/5.1.24, schema 1.9): « in any order **of the owner's choosing** » — a
+     * form of the owner `owners` printed right after the order, the owner of the cards, as 3.1.7 has it unless stated
+     * otherwise, here printed (`ZoneRef.orderBy`). Any other owner after an order is not read here.
+     */
+    private function chooser(TokenStream $stream, int $last, SelectorGrammar $grammar): ?FormMatch
+    {
+        $next = $stream->nextWord($last + 1);
+        $match = $next === null ? null : $grammar->forms->longest($stream, $next, $grammar->keys('owner'));
+
+        return $match !== null && SelectorGrammar::id($match) === self::OWNERS ? $match : null;
     }
 
     /**

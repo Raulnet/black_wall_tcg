@@ -5,7 +5,8 @@
   "covers": [
     "automatic",
     "condition",
-    "keyword_effect"
+    "keyword_effect",
+    "card_effect_keyword"
   ],
   "english": {
     "name": "Morley",
@@ -13,7 +14,7 @@
     "triggerText": null
   },
   "artifact": {
-    "schemaVersion": "1.8",
+    "schemaVersion": "1.9",
     "card": "OP02-061",
     "language": "en",
     "text": [
@@ -24,7 +25,7 @@
           "start": 0,
           "end": 164
         },
-        "resolved": false,
+        "resolved": true,
         "category": "automatic",
         "windows": [
           {
@@ -49,14 +50,7 @@
               "start": 17,
               "end": 163
             },
-            "resolved": false,
-            "_unparsed": [
-              {
-                "text": "of any Character with a cost of 5 or less during this battle",
-                "start": 103,
-                "end": 163
-              }
-            ],
+            "resolved": true,
             "link": null,
             "optional": false,
             "also": false,
@@ -152,33 +146,54 @@
             "target": {
               "id": "t0.i0.target",
               "source": {
-                "text": "the [Blocker]",
+                "text": "the [Blocker] of any Character with a cost of 5 or less",
                 "start": 89,
-                "end": 102
+                "end": 144
               },
-              "resolved": false,
-              "quantity": null,
-              "owner": "definite",
-              "categories": [],
-              "filters": [
-                {
-                  "filter": "has_keyword",
+              "resolved": true,
+              "of": {
+                "id": "t0.i0.target.of",
+                "source": {
+                  "text": "any Character with a cost of 5 or less",
+                  "start": 106,
+                  "end": 144
+                },
+                "resolved": true,
+                "quantity": {
+                  "quantity": "each",
+                  "value": null,
                   "comparator": null,
-                  "value": {
-                    "keyword": "blocker"
-                  },
-                  "valueMax": null,
-                  "negated": false,
-                  "resolved": true,
+                  "implicit": false,
                   "source": {
-                    "text": "[Blocker]",
-                    "start": 93,
-                    "end": 102
+                    "text": "any",
+                    "start": 106,
+                    "end": 109
                   }
-                }
-              ],
-              "zone": null,
-              "refersTo": null
+                },
+                "owner": null,
+                "categories": [
+                  "character"
+                ],
+                "filters": [
+                  {
+                    "filter": "cost",
+                    "comparator": "or_less",
+                    "value": 5,
+                    "valueMax": null,
+                    "negated": false,
+                    "resolved": true,
+                    "source": {
+                      "text": "with a cost of 5 or less",
+                      "start": 120,
+                      "end": 144
+                    }
+                  }
+                ],
+                "zone": null,
+                "refersTo": null
+              },
+              "window": null,
+              "keyword": "blocker"
             },
             "recipient": null,
             "from": null,
@@ -187,7 +202,7 @@
             "modifier": null,
             "grants": [],
             "state": null,
-            "duration": null,
+            "duration": "this_battle",
             "circumstance": null,
             "unless": null,
             "phase": null,
@@ -201,31 +216,6 @@
       }
     ],
     "trigger": [],
-    "diagnostics": [
-      {
-        "code": "unresolved",
-        "section": "text",
-        "node": "t0.i0.target",
-        "source": {
-          "text": "the [Blocker]",
-          "start": 89,
-          "end": 102
-        },
-        "keyword": null,
-        "symbol": null
-      },
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t0.i0",
-        "source": {
-          "text": "of any Character with a cost of 5 or less during this battle",
-          "start": 103,
-          "end": 163
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

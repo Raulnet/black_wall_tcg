@@ -13,7 +13,7 @@
     "triggerText": null
   },
   "artifact": {
-    "schemaVersion": "1.8",
+    "schemaVersion": "1.9",
     "card": "OP13-082",
     "language": "en",
     "text": [
@@ -24,7 +24,7 @@
           "start": 0,
           "end": 248
         },
-        "resolved": false,
+        "resolved": true,
         "category": "activated",
         "windows": [
           {
@@ -313,14 +313,7 @@
               "start": 143,
               "end": 247
             },
-            "resolved": false,
-            "_unparsed": [
-              {
-                "text": "and different card names from your trash",
-                "start": 207,
-                "end": 247
-              }
-            ],
+            "resolved": true,
             "link": "and",
             "optional": false,
             "also": false,
@@ -331,9 +324,9 @@
             "target": {
               "id": "t0.i1.target",
               "source": {
-                "text": "up to 5 {Five Elders} type Character cards with 5000 power",
+                "text": "up to 5 {Five Elders} type Character cards with 5000 power and different card names",
                 "start": 148,
-                "end": 206
+                "end": 231
               },
               "resolved": true,
               "quantity": {
@@ -386,11 +379,22 @@
                   }
                 }
               ],
+              "distinct": "card_name",
               "zone": null,
               "refersTo": null
             },
             "recipient": null,
-            "from": null,
+            "from": {
+              "zone": "trash_zone",
+              "owner": "your",
+              "position": null,
+              "order": null,
+              "source": {
+                "text": "from your trash",
+                "start": 232,
+                "end": 247
+              }
+            },
             "to": null,
             "zone": null,
             "modifier": null,
@@ -410,19 +414,6 @@
       }
     ],
     "trigger": [],
-    "diagnostics": [
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t0.i1",
-        "source": {
-          "text": "and different card names from your trash",
-          "start": 207,
-          "end": 247
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

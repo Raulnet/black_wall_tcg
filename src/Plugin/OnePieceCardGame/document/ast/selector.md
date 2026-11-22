@@ -166,8 +166,9 @@ vient d'un **jeton**, jamais d'un mot : un nombre (`number`), un type (`type` �
   une forme d'un filtre comparable qui n'imprime aucun nombre (« with a cost ») n'est un filtre que si un comparateur
   et une forme de `values:count` la suivent (« with a cost **equal to or less than the number of** your opponent's Life
   cards ») ; la valeur est le `Count` du groupe qui suit, lu par un lecteur à lui (`t0.i0.target.count`), `divisor` et
-  `multiplier` 1. Seul compte un groupe qui nomme une catégorie, sans quantité, lu en entier : « the total of your and
-  your opponent's Life cards » (`combined_total`) n'en ouvre aucun, et la forme ne lit alors rien ; une zone d'origine
+  `multiplier` 1. Seul compte un groupe qui nomme une catégorie, sans quantité, lu en entier ; « the total of **your
+  and your opponent's** Life cards » est le compte du premier joueur, celui du second AJOUTÉ (`Count.plus`, schéma 1.9,
+  [plus bas](#deux-joueurs)) ; une zone d'origine
   que le groupe compté prendrait (« … on your field from your hand ») reste au groupe qui le tient. Un **joueur**
   imprimé avant le marqueur (« equal to or less than **your number of** Life cards », `OP08-102`, lexique 1.17 :
   « number of ») est le propriétaire du groupe compté ; sans joueur, le marqueur s'ouvre sur l'article défini ;
@@ -240,6 +241,54 @@ effect ») : le schéma 1.2 l'écrit `CardEffect` ([`schema.md`](schema.md#monte
 produit depuis la E4/2.4.2 ([`instruction.md`](instruction.md#effet)) — ce parseur dit seulement ce que le groupe possède
 (`ParsedSelector::$effect` : le mot-clef de fenêtre, s'il est seul, la source du possesseur sans son suffixe). Rien
 n'est forcé ici — les mots possédés vont dans `_unparsed`, le groupe est `resolved: false` et n'est plus possessif ; la mesure les compte à part. Ce qui n'est pas un effet (« your Leader's base power », « the opponent's Character ») reste à l'appelant.
+
+## La montée 1.9 — deux descriptions, des cartes distinctes, trois filtres, l'ordre choisi
+
+<a id="alternative-de-descriptions"></a>
+
+**Deux descriptions d'un même groupe** (`GroupAlternative`, schéma 1.9, ADR 0281) : « up to 1 **[Portgas.D.Ace] or red
+Event** », « up to 1 of your opponent's **Characters with a cost of 0 or your opponent's Stages with a cost of 3 or
+less** » — deux groupes que le coordinateur joint, chacun avec sa catégorie, sont UN sélecteur dont `any` porte une
+branche par description (`{id}.any0`, `{id}.any1`) ; `categories` et `filters` du groupe restent vides. Lu seulement là
+où la lecture simple du groupe échoue, ou s'arrête juste devant le coordinateur et qu'une description sans quantité à
+elle suit. **La quantité est celle du groupe** : imprimée une fois devant la première, ou la même sur les deux ; deux
+descriptions qui impriment chacune la sienne sont deux groupes (`alternative`, une représentation à décider). **Deux
+descriptions d'une même catégorie** restent deux filtres d'elle (`FilterAny`, E4/5.1.4). **Une précision imprimée une
+fois** va sur chaque branche qui peut la porter (ADR 0268) : le possessif imprimé devant la première est celui de la
+seconde quand elle n'en imprime pas ; un complément imprimé après le nom de la seconde (après son nom de carte quand
+elle n'a pas de catégorie) est celui de la première quand elle n'imprime pas cette caractéristique — jamais dans la
+carte elle-même (`this`), et jamais un coût, une puissance ou un Contre dans une branche de DON!! seules (ADR 0278).
+Le rôle `recipient` n'est jamais lu ainsi : « to your Leader or 1 of your Characters » reste la famille
+`alternative_recipient`.
+
+<a id="distinct"></a>
+
+**Des cartes choisies distinctes** (`SelectionDistinct`, schéma 1.9) : une forme d'une entrée de `values.json` de
+`kind` `distinct` (« with different card names », « and different card names ») lue parmi les compléments du groupe,
+que le groupe met à part en `Selector.distinct` — une contrainte sur l'ensemble choisi (8.4.4), comme `total`. Dans un
+compte, la même forme est ce que le compte rend distinct : le lecteur de valeurs la reprend en `Count.distinct`
+(schéma 1.7) et la source du groupe compté s'arrête devant elle.
+
+<a id="filtres-1-9"></a>
+
+**Trois filtres** (`selector.json` 1.6) : `no_base_effect` sans valeur (« with no base effect », 2.8.5) ;
+`name_including`, la référence de nom résolue contre les noms qui CONTIENNENT le texte entre guillemets (« card name
+includes "Ace" », 2.1.2.1 — le jumeau de `type_including`) ; `given_don`, comparable, le nombre de DON!! données à la
+carte (6.5.5.1) : « with a DON!! card given » (`or_more` 1, le mot « a » valant 1), « with N or more DON!! cards given »
+et la relative « that has N or more DON!! cards given ». « If you have any DON!! cards given » reste le compte de
+cartes DON!! à l'état `given`.
+
+<a id="deux-joueurs"></a>
+
+**Les cartes de deux joueurs comptées ensemble** (`CountValueReader`, schéma 1.9) : deux propriétaires joints par la
+conjonction devant le groupe compté (« the total of your and your opponent's Life cards ») — `counted` le groupe sous
+le premier, sa source la coordination entière ; `plus` le groupe tel qu'imprimé, sous le second.
+
+<a id="ordre-choisi"></a>
+
+**Qui choisit l'ordre** (`ZoneReader`, schéma 1.9) : une forme du propriétaire `owners` imprimée juste après l'ordre
+(« in any order of the owner's choosing ») est `ZoneRef.orderBy` — le propriétaire des cartes, comme 3.1.7 le dit sauf
+indication contraire, ici imprimé.
 
 ## La frontière avec le parseur d'instructions et l'assembleur
 

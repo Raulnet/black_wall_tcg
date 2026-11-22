@@ -95,7 +95,7 @@ final class CardAstSchemaTest extends TestCase
     public function test_the_schema_uses_only_the_keywords_the_subset_validates(): void
     {
         self::assertSame([], JsonSchemaSubset::unsupportedKeywords(self::schema()));
-        self::assertSame('1.8', self::schema()['properties']['schemaVersion']['const']);
+        self::assertSame('1.9', self::schema()['properties']['schemaVersion']['const']);
     }
 
     #[DataProvider('validFixtures')]

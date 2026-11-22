@@ -13,7 +13,7 @@
     "triggerText": null
   },
   "artifact": {
-    "schemaVersion": "1.8",
+    "schemaVersion": "1.9",
     "card": "OP11-110",
     "language": "en",
     "text": [
@@ -24,7 +24,7 @@
           "start": 0,
           "end": 112
         },
-        "resolved": false,
+        "resolved": true,
         "category": "replacement",
         "windows": [],
         "restrictions": [],
@@ -86,7 +86,7 @@
               "start": 35,
               "end": 103
             },
-            "resolved": false,
+            "resolved": true,
             "link": null,
             "optional": true,
             "also": false,
@@ -101,14 +101,7 @@
                 "start": 48,
                 "end": 103
               },
-              "resolved": false,
-              "_unparsed": [
-                {
-                  "text": "or your",
-                  "start": 76,
-                  "end": 83
-                }
-              ],
+              "resolved": true,
               "quantity": {
                 "quantity": "exactly_n",
                 "value": 1,
@@ -120,50 +113,83 @@
                   "end": 52
                 }
               },
-              "owner": "your",
-              "categories": [
-                "leader"
-              ],
-              "filters": [
+              "owner": null,
+              "categories": [],
+              "filters": [],
+              "any": [
                 {
-                  "filter": "name",
-                  "comparator": null,
-                  "value": {
-                    "reference": "name",
-                    "text": "Fish-Man Island",
-                    "target": {
-                      "cards": 1,
-                      "example": "OP11-117"
-                    }
-                  },
-                  "valueMax": null,
-                  "negated": false,
-                  "resolved": true,
+                  "id": "t0.i0.target.any0",
                   "source": {
-                    "text": "[Fish-Man Island]",
-                    "start": 58,
+                    "text": "your [Fish-Man Island]",
+                    "start": 53,
                     "end": 75
-                  }
+                  },
+                  "resolved": true,
+                  "quantity": null,
+                  "owner": "your",
+                  "categories": [],
+                  "filters": [
+                    {
+                      "filter": "name",
+                      "comparator": null,
+                      "value": {
+                        "reference": "name",
+                        "text": "Fish-Man Island",
+                        "target": {
+                          "cards": 1,
+                          "example": "OP11-117"
+                        }
+                      },
+                      "valueMax": null,
+                      "negated": false,
+                      "resolved": true,
+                      "source": {
+                        "text": "[Fish-Man Island]",
+                        "start": 58,
+                        "end": 75
+                      }
+                    }
+                  ],
+                  "zone": null,
+                  "refersTo": null
                 },
                 {
-                  "filter": "name",
-                  "comparator": null,
-                  "value": {
-                    "reference": "name",
-                    "text": "Shirahoshi",
-                    "target": {
-                      "cards": 11,
-                      "example": "EB01-057"
-                    }
-                  },
-                  "valueMax": null,
-                  "negated": false,
-                  "resolved": false,
+                  "id": "t0.i0.target.any1",
                   "source": {
-                    "text": "or your [Shirahoshi]",
-                    "start": 76,
-                    "end": 96
-                  }
+                    "text": "your [Shirahoshi] Leader",
+                    "start": 79,
+                    "end": 103
+                  },
+                  "resolved": true,
+                  "quantity": null,
+                  "owner": "your",
+                  "categories": [
+                    "leader"
+                  ],
+                  "filters": [
+                    {
+                      "filter": "name",
+                      "comparator": null,
+                      "value": {
+                        "reference": "name",
+                        "text": "Shirahoshi",
+                        "target": {
+                          "cards": 11,
+                          "example": "EB01-057"
+                        }
+                      },
+                      "valueMax": null,
+                      "negated": false,
+                      "resolved": true,
+                      "source": {
+                        "text": "[Shirahoshi]",
+                        "start": 84,
+                        "end": 96
+                      }
+                    }
+                  ],
+                  "zone": null,
+                  "refersTo": null
                 }
               ],
               "zone": null,
@@ -380,19 +406,6 @@
       }
     ],
     "trigger": [],
-    "diagnostics": [
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t0.i0.target",
-        "source": {
-          "text": "or your",
-          "start": 76,
-          "end": 83
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

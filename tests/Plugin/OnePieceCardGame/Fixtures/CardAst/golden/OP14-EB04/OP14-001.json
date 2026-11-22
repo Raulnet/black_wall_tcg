@@ -4,7 +4,8 @@
   "producedBy": "5.1.17",
   "covers": [
     "swapped_characteristic",
-    "leader"
+    "leader",
+    "swapped_read"
   ],
   "english": {
     "name": "Trafalgar Law",
@@ -12,7 +13,7 @@
     "triggerText": null
   },
   "artifact": {
-    "schemaVersion": "1.8",
+    "schemaVersion": "1.9",
     "card": "OP14-001",
     "language": "en",
     "text": [
@@ -23,7 +24,7 @@
           "start": 0,
           "end": 179
         },
-        "resolved": false,
+        "resolved": true,
         "category": "activated",
         "windows": [
           {
@@ -148,14 +149,7 @@
               "start": 99,
               "end": 178
             },
-            "resolved": false,
-            "_unparsed": [
-              {
-                "text": "the base power of the selected Characters with each other during this turn",
-                "start": 104,
-                "end": 178
-              }
-            ],
+            "resolved": true,
             "link": null,
             "optional": false,
             "also": false,
@@ -163,7 +157,23 @@
             "actor": null,
             "verb": "swap",
             "predicate": null,
-            "target": null,
+            "target": {
+              "id": "t0.i1.target",
+              "source": {
+                "text": "the selected Characters",
+                "start": 122,
+                "end": 145
+              },
+              "resolved": true,
+              "quantity": null,
+              "owner": "definite",
+              "categories": [
+                "character"
+              ],
+              "filters": [],
+              "zone": null,
+              "refersTo": "t0.i0.target"
+            },
             "recipient": null,
             "from": null,
             "to": null,
@@ -171,12 +181,13 @@
             "modifier": null,
             "grants": [],
             "state": null,
-            "duration": null,
+            "duration": "this_turn",
             "circumstance": null,
             "unless": null,
             "phase": null,
             "cause": null,
             "name": null,
+            "swapped": "base_power",
             "choices": []
           }
         ],
@@ -185,19 +196,6 @@
       }
     ],
     "trigger": [],
-    "diagnostics": [
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t0.i1",
-        "source": {
-          "text": "the base power of the selected Characters with each other during this turn",
-          "start": 104,
-          "end": 178
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

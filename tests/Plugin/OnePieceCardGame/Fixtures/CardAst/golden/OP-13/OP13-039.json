@@ -12,7 +12,7 @@
     "triggerText": "[Trigger] Activate this card's [Counter] effect."
   },
   "artifact": {
-    "schemaVersion": "1.8",
+    "schemaVersion": "1.9",
     "card": "OP13-039",
     "language": "en",
     "text": [

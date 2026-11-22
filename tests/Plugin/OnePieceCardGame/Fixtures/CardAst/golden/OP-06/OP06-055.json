@@ -13,7 +13,7 @@
     "triggerText": null
   },
   "artifact": {
-    "schemaVersion": "1.8",
+    "schemaVersion": "1.9",
     "card": "OP06-055",
     "language": "en",
     "text": [
@@ -24,7 +24,7 @@
           "start": 0,
           "end": 129
         },
-        "resolved": false,
+        "resolved": true,
         "category": "automatic",
         "windows": [
           {
@@ -59,7 +59,7 @@
               "start": 28,
               "end": 128
             },
-            "resolved": false,
+            "resolved": true,
             "link": null,
             "optional": false,
             "also": false,
@@ -159,29 +159,10 @@
                 "start": 100,
                 "end": 109
               },
-              "resolved": false,
-              "quantity": null,
-              "owner": null,
-              "categories": [],
-              "filters": [
-                {
-                  "filter": "has_keyword",
-                  "comparator": null,
-                  "value": {
-                    "keyword": "blocker"
-                  },
-                  "valueMax": null,
-                  "negated": false,
-                  "resolved": true,
-                  "source": {
-                    "text": "[Blocker]",
-                    "start": 100,
-                    "end": 109
-                  }
-                }
-              ],
-              "zone": null,
-              "refersTo": null
+              "resolved": true,
+              "of": null,
+              "window": null,
+              "keyword": "blocker"
             },
             "recipient": null,
             "from": null,
@@ -204,19 +185,6 @@
       }
     ],
     "trigger": [],
-    "diagnostics": [
-      {
-        "code": "unresolved",
-        "section": "text",
-        "node": "t0.i0.target",
-        "source": {
-          "text": "[Blocker]",
-          "start": 100,
-          "end": 109
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

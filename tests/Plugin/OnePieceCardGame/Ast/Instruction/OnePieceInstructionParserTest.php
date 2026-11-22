@@ -174,13 +174,17 @@ final class OnePieceInstructionParserTest extends InstructionTestCase
         self::assertSame(['add', 'rested', true], [$node['verb'], $node['state'], $node['resolved']]);
     }
 
-    /** `and no base effect from your hand` is never the object of an elided verb: a group of none (EB02-022). */
+    /**
+     * `and no base effect from your hand` is never the object of an elided verb: a group of none (EB02-022) — since
+     * E4/5.1.24 (schema 1.9), the filter `no_base_effect` of the group played.
+     */
     public function testNoneIsNeverTheObjectOfAnElidedVerb(): void
     {
         $nodes = self::nodes('EB02-022');
 
         self::assertArrayNotHasKey('t0.i1', $nodes);
-        self::assertSame('and no base effect from your hand', $nodes['t0.i0']['_unparsed'][0]['text']);
+        self::assertArrayNotHasKey('_unparsed', $nodes['t0.i0']);
+        self::assertContains('no_base_effect', array_column($nodes['t0.i0']['target']['filters'], 'filter'));
     }
 
     public function testAPossessiveSubjectAndItsFilterAreAnIncludes(): void

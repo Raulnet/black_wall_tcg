@@ -12,7 +12,7 @@
     "triggerText": null
   },
   "artifact": {
-    "schemaVersion": "1.8",
+    "schemaVersion": "1.9",
     "card": "OP12-028",
     "language": "en",
     "text": [
@@ -23,7 +23,7 @@
           "start": 0,
           "end": 288
         },
-        "resolved": false,
+        "resolved": true,
         "category": "activated",
         "windows": [
           {
@@ -302,14 +302,7 @@
               "start": 149,
               "end": 201
             },
-            "resolved": false,
-            "_unparsed": [
-              {
-                "text": "or green Event",
-                "start": 187,
-                "end": 201
-              }
-            ],
+            "resolved": true,
             "link": "and",
             "optional": false,
             "also": false,
@@ -320,9 +313,9 @@
             "target": {
               "id": "t0.i1.target",
               "source": {
-                "text": "up to 1 <Slash> attribute card",
+                "text": "up to 1 <Slash> attribute card or green Event",
                 "start": 156,
-                "end": 186
+                "end": 201
               },
               "resolved": true,
               "quantity": {
@@ -337,24 +330,74 @@
                 }
               },
               "owner": null,
-              "categories": [
-                "card"
-              ],
-              "filters": [
+              "categories": [],
+              "filters": [],
+              "any": [
                 {
-                  "filter": "attribute",
-                  "comparator": null,
-                  "value": {
-                    "attribute": "tranche"
-                  },
-                  "valueMax": null,
-                  "negated": false,
-                  "resolved": true,
+                  "id": "t0.i1.target.any0",
                   "source": {
-                    "text": "<Slash> attribute",
+                    "text": "<Slash> attribute card",
                     "start": 164,
-                    "end": 181
-                  }
+                    "end": 186
+                  },
+                  "resolved": true,
+                  "quantity": null,
+                  "owner": null,
+                  "categories": [
+                    "card"
+                  ],
+                  "filters": [
+                    {
+                      "filter": "attribute",
+                      "comparator": null,
+                      "value": {
+                        "attribute": "tranche"
+                      },
+                      "valueMax": null,
+                      "negated": false,
+                      "resolved": true,
+                      "source": {
+                        "text": "<Slash> attribute",
+                        "start": 164,
+                        "end": 181
+                      }
+                    }
+                  ],
+                  "zone": null,
+                  "refersTo": null
+                },
+                {
+                  "id": "t0.i1.target.any1",
+                  "source": {
+                    "text": "green Event",
+                    "start": 190,
+                    "end": 201
+                  },
+                  "resolved": true,
+                  "quantity": null,
+                  "owner": null,
+                  "categories": [
+                    "event"
+                  ],
+                  "filters": [
+                    {
+                      "filter": "color",
+                      "comparator": null,
+                      "value": {
+                        "color": "vert"
+                      },
+                      "valueMax": null,
+                      "negated": false,
+                      "resolved": true,
+                      "source": {
+                        "text": "green",
+                        "start": 190,
+                        "end": 195
+                      }
+                    }
+                  ],
+                  "zone": null,
+                  "refersTo": null
                 }
               ],
               "zone": null,
@@ -495,19 +538,6 @@
       }
     ],
     "trigger": [],
-    "diagnostics": [
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t0.i1",
-        "source": {
-          "text": "or green Event",
-          "start": 187,
-          "end": 201
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

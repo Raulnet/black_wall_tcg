@@ -11,7 +11,7 @@
     "triggerText": "[Trigger] If you have 2 or less Life cards, play this card."
   },
   "artifact": {
-    "schemaVersion": "1.8",
+    "schemaVersion": "1.9",
     "card": "OP16-111",
     "language": "en",
     "text": [

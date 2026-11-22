@@ -81,7 +81,8 @@ final class OnePieceAstAssemblerTest extends TestCase
     /**
      * The event of a window named by a verb (E4/2.4.1, `ConditionLeaf.verb`): accomplished by its subject on an object
      * (`When your opponent plays a Character`, `OP04-024`), undergone after `is` (`When this Character is K.O.'d`,
-     * `OP01-061`); `a [Trigger] activates` (`OP05-109`) has no object, its subject being what is activated: not read.
+     * `OP01-061`); `a [Trigger] activates` (`OP05-109`) has no object, its subject being what is activated: since
+     * E4/5.1.24 (schema 1.9), the effect its keyword designates, which `is` activated.
      */
     public function testAWindowsEventIsAVerb(): void
     {
@@ -92,7 +93,8 @@ final class OnePieceAstAssemblerTest extends TestCase
         self::assertSame([true, null, 'play', ['opponent_player'], ['character']], [$active['resolved'],
             $active['predicate'], $active['verb'], $active['subject']['categories'], $active['object']['categories']]);
         self::assertSame(['is', 'ko'], [$passive['predicate'] ?? null, $passive['verb'] ?? null]);
-        self::assertNull($intransitive['verb'] ?? null);
+        self::assertSame(['is', 'activate', 'trigger'], [$intransitive['predicate'] ?? null,
+            $intransitive['verb'] ?? null, $intransitive['subject']['keyword'] ?? null]);
     }
 
     /** @return iterable<string, array{string, string, string, ?string}> */
@@ -195,7 +197,7 @@ final class OnePieceAstAssemblerTest extends TestCase
     {
         $artifact = self::assemble('EB01-005', new CardFace('en', null, null));
 
-        self::assertSame(['schemaVersion' => '1.8', 'card' => 'EB01-005', 'language' => 'en', 'text' => [],
+        self::assertSame(['schemaVersion' => '1.9', 'card' => 'EB01-005', 'language' => 'en', 'text' => [],
             'trigger' => [], 'diagnostics' => []], $artifact);
     }
 

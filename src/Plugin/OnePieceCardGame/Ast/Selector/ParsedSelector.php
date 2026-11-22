@@ -156,7 +156,7 @@ final readonly class ParsedSelector
     public static function ordered(array $node): array
     {
         $order = ['id', 'source', 'resolved', '_unparsed', 'quantity', 'owner', 'categories', 'filters', 'total',
-            'zone', 'refersTo', self::PARTICIPLE, self::BARE_PLURAL];
+            'distinct', 'any', 'zone', 'refersTo', self::PARTICIPLE, self::BARE_PLURAL];
         $ordered = [];
         foreach ($order as $key) {
             if (\array_key_exists($key, $node)) {

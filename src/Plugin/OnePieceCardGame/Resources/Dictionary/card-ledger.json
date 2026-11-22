@@ -1,5 +1,5 @@
 {
-  "version": "1.21",
+  "version": "1.22",
   "states": [
     {"id": "no_text", "definition": "L'artefact ne porte aucun effet et aucun reste : rien à compiler."},
     {"id": "treated", "definition": "Tous ses effets sont résolus et aucun reste : traitée, pas vérifiée — la colonne `golden` dit si quelqu'un l'a relue."},
@@ -103,7 +103,7 @@
       "id": "alternative",
       "definition": "Une alternative entre deux groupes ou deux actions (« K.O. … or return … »).",
       "example": {"card": "OP05-096", "text": ", or return it to the owner's hand"},
-      "unblockedBy": {"kind": "decision", "ref": null, "note": "`choices` avec un lien `or`, schéma 1.2 (⚖️ E4-16) : la E4/2.4.2 lit deux actions ou deux groupes entiers, et une anaphore qui les suit reprend l'alternative (schéma 1.5, E4/3.1.1). Restent ici deux groupes d'une seule quantité et le texte laissé après la dernière option ; deux zones, deux destinataires et deux verbes pour un objet ont chacun leur famille. Chacun attend une décision de représentation."}
+      "unblockedBy": {"kind": "decision", "ref": null, "note": "`choices` avec un lien `or`, schéma 1.2 (⚖️ E4-16) : la E4/2.4.2 lit deux actions ou deux groupes entiers, et une anaphore qui les suit reprend l'alternative (schéma 1.5, E4/3.1.1). Restent ici deux groupes chacun de sa quantité (« your Leader or 1 of your DON!! cards », « this Character or up to 1 of your DON!! cards » ; la quantité imprimée une fois est lue `Selector.any` depuis la E4/5.1.24, ADR 0281) et le texte laissé après la dernière option ; deux zones, deux destinataires et deux verbes pour un objet ont chacun leur famille. Chacun attend une décision de représentation."}
     },
     {
       "id": "characteristic_or",
@@ -184,18 +184,6 @@
       "unblockedBy": {"kind": "decision", "ref": null, "note": "`ConditionReader` ne compose pas deux sujets, et `a total of {n}` reste hors du lexique tant qu'il les couperait en deux feuilles dont la seconde serait résolue et fausse (E4/2.3.2)."}
     },
     {
-      "id": "no_base_effect",
-      "definition": "« no base effect » : une carte sans texte de carte (2.8.5), que la règle 8.2.2 distingue d'une carte dont les effets sont invalidés (« a Character with no base effect », « … and no base effect from your hand »).",
-      "example": {"card": "OP02-026", "text": "a Character with no base effect"},
-      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "Aucun filtre de `selector.json` ne dit qu'une carte n'a pas de texte : le filtre `no_base_effect`, sans valeur, est proposé pour la montée 1.9 (E4/5.1.1)."}
-    },
-    {
-      "id": "keyword_effect",
-      "definition": "Le mot-clef d'effet d'une carte, objet d'un verbe ou sujet d'un événement (« cannot activate the [Blocker] of any Character with a cost of 5 or less », « your opponent cannot activate [Blocker] », « When a [Trigger] activates ») : l'effet que le mot-clef nomme, sur les cartes que le groupe désigne.",
-      "example": {"card": "OP02-061", "text": "the [Blocker] of any Character with a cost of 5 or less"},
-      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "`CardEffect` désigne un effet par sa FENÊTRE (`window`), jamais par un mot-clef d'effet : le champ `CardEffect.keyword` est proposé pour la montée 1.9 (E4/5.1.1) ; il porte aussi l'objet et le sujet d'un événement (« When your opponent activates [Blocker] », « When a [Trigger] activates », E4/5.1.8)."}
-    },
-    {
       "id": "recipient_event",
       "definition": "Un événement dont le sujet REÇOIT (« When this Leader or any of your Characters is given a DON!! card », 6.5.5.1) : ce qui est donné et qui le reçoit.",
       "example": {"card": "OP02-002", "text": "is given a DON!! card"},
@@ -220,16 +208,10 @@
       "unblockedBy": {"kind": "outside", "ref": null, "note": "Le texte que la liste anglaise sert ne porte pas l'icône, et la face française non plus (OP03-008 : « une carte ayant l'attribut . ») : rien que le `CardAst` puisse faire. Ce qui la débloquerait est le CORPUS — la récolte lisant l'icône (son texte alternatif ou son image), une task de `onepiece:cards:fetch`."}
     },
     {
-      "id": "alternative_in_group",
-      "definition": "Une alternative À L'INTÉRIEUR d'un groupe, chaque branche avec sa catégorie et son filtre, la quantité imprimée une fois (« K.O. up to 1 of your opponent's Characters with a cost of 0 or your opponent's Stages with a cost of 3 or less ») : une seule carte, de l'une ou l'autre description.",
-      "example": {"card": "OP03-096", "text": "or your opponent's Stages with a cost of 3 or less"},
-      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "Un `FilterAny` choisit entre deux FILTRES d'une même catégorie (`TwoDescriptions`, E4/5.1.4) ; une branche qui porte sa propre catégorie n'a pas de champ. L'autre voie, sans montée : deux options d'une alternative (`choices`, ⚖️ E4-16), la quantité recopiée dans la seconde — que `Alternative` refuse aujourd'hui, une alternative dans un groupe n'étant pas une alternative entre deux."}
-    },
-    {
       "id": "combined_total",
       "definition": "Un TOTAL sur deux groupes que le texte réunit : deux zones (« a total of 4 or less cards in your Life area and hand ») ou deux propriétaires (« the total of your and your opponent's Life cards ») — un seul nombre, compté sur les deux.",
       "example": {"card": "OP04-112", "text": "the total of your and your opponent's Life cards"},
-      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "`Count.counted` est UN sélecteur, d'une zone (`ZoneRef.zone`) et d'un propriétaire : un compte sur deux zones ou sur les cartes des deux joueurs demande une liste de sélecteurs additionnés (`Count.plus`), ce que la famille `coordinated_subject` attend aussi."}
+      "unblockedBy": {"kind": "task", "ref": "one-piece E4/5.1.24", "note": "Lue par la E4/5.1.24 (schéma 1.9) : `Count.plus`, « the total of your and your opponent's Life cards », deux propriétaires joints avant le groupe compté. Reste le total de deux ZONES dans une condition (« If you have a total of 4 or less cards in your Life area and hand », `OP04-040`) : une feuille qui compare un compte à un nombre, `ConditionLeaf.count` (E4/5.1.25), et une zone coordonnée."}
     },
     {
       "id": "instead_of_instruction",
@@ -242,12 +224,6 @@
       "definition": "Le combat d'une carte et la carte qu'elle a combattue (« At the end of a battle in which this Character battles your opponent's Character …, place the opponent's Character you battled with … ») : 7.1.5.2, la fin du combat, et l'adversaire de ce combat repris plus loin.",
       "example": {"card": "OP04-047", "text": "Character you battled with"},
       "unblockedBy": {"kind": "decision", "ref": null, "note": "La fenêtre `at_end_of_battle` porte un événement (`Window.event`) : « in which this Character battles … » s'y lirait ; mais « the opponent's Character you battled with » reprend l'OBJET de cet événement, et une anaphore ne reprend aujourd'hui qu'un sélecteur d'instruction — l'ouvrir à l'objet d'un événement de fenêtre est à décider."}
-    },
-    {
-      "id": "copied_value",
-      "definition": "Une valeur fixée COPIÉE sur une autre carte (« This Character's base power becomes the same as the power of your opponent's attacking Leader or Character ») : la puissance de base vaut celle qu'une autre carte a (4.9.2).",
-      "example": {"card": "OP04-069", "text": "base power becomes the same as the power of your opponent's attacking Leader or Character"},
-      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "`SetValue.value` est un entier (1.7) : la valeur lue sur une autre carte demande un `CardValue` (la caractéristique de la carte que `of` désigne), comme celle d'un filtre."}
     },
     {
       "id": "none_of_prohibition",
@@ -310,12 +286,6 @@
       "unblockedBy": {"kind": "task", "ref": null, "note": "Lisible dans le schéma 1.8 (le verbe `leave`, la zone quittée en `from`, comme « would be removed from the field ») : le lexique n'a pas la forme « leave », et la zone que le verbe régit sans préposition n'est lue nulle part."}
     },
     {
-      "id": "distinct_selection",
-      "definition": "Une SÉLECTION de cartes aux noms différents (« Play up to 4 {GERMA 66} type Character cards with different card names and 4000 power or less from your trash ») : une contrainte sur l'ensemble choisi, pas un filtre qu'une carte vérifie seule (2.1, le nom de carte).",
-      "example": {"card": "OP06-062", "text": "with different card names and 4000 power or less from your trash"},
-      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "`Count.distinct` (`card_name`, schéma 1.7) rend distinct un COMPTE, jamais une sélection : un champ `Selector.distinct` (le même `DistinctId`) est proposé pour la montée 1.9 (E4/5.1.9) ; le filtre qui suit (« and 4000 power or less ») et la zone restent avec lui tant qu'il n'est pas lu."}
-    },
-    {
       "id": "plural_anaphora",
       "definition": "Une anaphore au PLURIEL qui reprend les cibles de deux instructions (« select your opponent's rested Leader and up to 1 Character card. The selected cards will not become active … ») : les deux cartes choisies, jamais une seule.",
       "example": {"card": "OP07-059", "text": "The selected cards will not become active in your opponent's next Refresh Phase"},
@@ -326,12 +296,6 @@
       "definition": "Une quantité DISTRIBUÉE sur deux groupes ou plus (« Give up to 1 each of your opponent's Leader and Character cards −2000 power ») : jusqu'à 1 de chacun, pas 1 en tout.",
       "example": {"card": "OP07-075", "text": "each of your opponent's Leader and Character cards"},
       "unblockedBy": {"kind": "decision", "ref": null, "note": "Lisible dans le schéma 1.8 par une instruction par groupe, la quantité, le possessif et le modificateur recopiés (la lecture de deux groupes coordonnés, E4/5.1.6) ; `each of` n'est pas au lexique, et la recopie de la quantité est une représentation à décider (E4/5.1.10)."}
-    },
-    {
-      "id": "each_recipient",
-      "definition": "Une quantité de cartes DON!! données à CHACUN des destinataires (« Give up to 3 of your … Characters up to 1 rested DON!! card each ») : jusqu'à 1 par Personnage, pas 1 en tout (6.5.5.1).",
-      "example": {"card": "OP08-001", "text": "up to 1 rested DON!! card each"},
-      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "`Instruction.recipient` est un sélecteur et la quantité de la cible vaut pour l'instruction entière : une quantité PAR destinataire (un drapeau `Instruction.each`, ou la quantité `each` sur le destinataire) est proposée pour la montée 1.9 (E4/5.1.11) ; deux destinataires coordonnés (« your Leader and 1 Character ») se liraient aussi par une instruction par destinataire, la lecture de `coordinated_groups`."}
     },
     {
       "id": "alternative_event",
@@ -361,19 +325,13 @@
       "id": "characteristic_total",
       "definition": "La SOMME d'une caractéristique sur les cartes d'un groupe, comparée à un nombre (« If the total cost of your Characters is 5 or more ») : un seul nombre, additionné sur toutes les cartes, pas un compte de cartes.",
       "example": {"card": "OP10-022", "text": "If the total cost of your Characters is 5 or more"},
-      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "`Count` compte des cartes (`counted`, `divisor`, `multiplier`) ; la somme d'une caractéristique sur un groupe n'a pas de champ. `SelectionTotal` (1.8) additionne une caractéristique sur la SÉLECTION d'une instruction, pas sur un groupe qu'une condition compare : la montée 1.9 propose `Count.sum` (la caractéristique additionnée, un filtre comparable de `selector.json`)."}
+      "unblockedBy": {"kind": "task", "ref": "one-piece E4/5.1.25", "note": "`Count.sum` est écrit par la E4/5.1.24 (schéma 1.9) : « +1000 power … per 1 cost on the revealed card » (`OP15-119`). Reste la somme comparée à un nombre dans une condition (« If the total cost of your Characters is 5 or more », `OP10-022`) : aucune feuille ne compare un compte à un nombre — `ConditionLeaf.count`, la famille `count_event`, la E4/5.1.25."}
     },
     {
       "id": "once_per_turn_protection",
       "definition": "Une interdiction posée sur une carte qui ne vaut qu'UNE FOIS PAR TOUR, imprimée en toutes lettres dans un effet permanent (« Once per turn, this Character cannot be K.O.'d by your opponent's effects ») : la première fois du tour seulement.",
       "example": {"card": "OP10-118", "text": "Once per turn, this Character cannot be K.O.'d by your opponent's effects"},
       "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "La restriction `once_per_turn` (10.2.13) borne un effet « activé et résolu » (10.2.13.1), ce qu'un effet permanent n'est pas : la poser sur l'effet dirait une règle que le règlement n'écrit pas pour lui. La montée 1.9 propose `Instruction.limit` (`once_per_turn`) : l'interdiction ne vaut que pour le premier événement du tour qu'elle empêche — à confirmer par Raulnet (Q1 de la fiche E4/5.1.13)."}
-    },
-    {
-      "id": "chosen_value",
-      "definition": "Un NOMBRE que le joueur choisit, sans carte ni joueur désigné, puis repris par une condition (« Choose a cost and reveal 1 card from the top of your opponent's deck. If the revealed card has the chosen cost, … ») : le choix d'un nombre (1.3.5) et la valeur qu'un filtre lui compare.",
-      "example": {"card": "OP11-066", "text": "the chosen cost"},
-      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "`choose` désigne des cartes ou des joueurs (8.4.4) : choisir un nombre n'a ni cible ni champ, et un filtre n'a pas de valeur qui reprenne un nombre choisi. La montée 1.9 propose `Instruction.chosen` (la caractéristique dont le joueur choisit une valeur, 1.3.5) et la valeur `ChosenValue` d'un filtre (`refersTo` l'instruction qui l'a choisie), E4/5.1.14."}
     },
     {
       "id": "only_have",
@@ -405,9 +363,24 @@
       "example": {"card": "OP12-020", "text": "during this turn"},
       "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "`ConditionLeaf.duration` est la durée sur laquelle un événement est ATTENDU, et le filtre `past_event` (`EventValue`) n'a qu'un verbe et une durée : un fait passé avec un objet, comme « battles your opponent's Character », n'a pas de champ. Le même champ porterait le fait passé SUBI par une carte qui a depuis quitté la zone que son groupe nomme (« If your opponent's Character has been K.O.'d during this turn », OP16-100 : le Personnage K.O. est dans la défausse, 10.2.1.1)."}
     },
-    {"id": "placed_in_phase", "definition": "Une carte désignée par la PHASE où elle a été placée (« 1 DON!! card placed during your DON!! Phase is given to your Leader ») : la DON!! que la phase DON!! (6.4.1) place, donnée au Leader — un fait passé dont la borne est une phase, pas une durée.", "example": {"card": "OP13-003", "text": "placed during your DON!! Phase"}, "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "Le filtre `past_event` (`EventValue`) a un verbe et une durée ; « during your DON!! Phase » est une phase (`PhaseRef`), que ni lui ni `ConditionLeaf.duration` ne portent : `EventValue.phase` est proposé pour la montée 1.9 (E4/5.1.16)."}},
-    {"id": "shared_relative", "definition": "Une relative imprimée après le SECOND de deux groupes coordonnés par « and » (« Your Leader and all of your Characters that do not have a type including \"Roger Pirates\" have their effects negated ») : elle borne les deux groupes (ADR 0268).", "example": {"card": "OP13-064", "text": "Your Leader and all of your Characters that do not have a type including \"Roger Pirates\" have their effects negated"}, "unblockedBy": {"kind": "task", "ref": null, "note": "Le sens est tranché (ADR 0268, E4/5.1.23) : la relative vaut pour le Leader comme pour les Personnages. Lisible en 1.8 — deux `negate` dont la cible est l'effet de chaque groupe, le filtre `type_including` nié sur les deux — une fois lue la forme passive « have their effects negated », qu'aucune forme du lexique ne porte (un mot nouveau, avec son ADR)."}},
-    {"id": "game_start_effect", "definition": "Un effet exécuté AU DÉBUT DE LA PARTIE, pendant la préparation d'avant-partie (« at the start of the game, play up to 1 {Mary Geoise} type Stage card from your deck ») : ni une règle de construction du deck, ni l'effet d'un tour (5.2.1).", "example": {"card": "OP13-079", "text": "at the start of the game, play up to 1 {Mary Geoise} type Stage card from your deck"}, "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "Aucune fenêtre du dictionnaire ne dit la préparation d'avant-partie (5.2.1) : une fenêtre `start_of_game` est proposée pour la montée 1.9 (E4/5.1.16) ; la règle de construction qui la précède dans la même phrase reste `deck_construction_rule`."}},
+    {
+      "id": "placed_in_phase",
+      "definition": "Une carte désignée par la PHASE où elle a été placée (« 1 DON!! card placed during your DON!! Phase is given to your Leader ») : la DON!! que la phase DON!! (6.4.1) place, donnée au Leader — un fait passé dont la borne est une phase, pas une durée.",
+      "example": {"card": "OP13-003", "text": "placed during your DON!! Phase"},
+      "unblockedBy": {"kind": "task", "ref": null, "note": "`EventValue.phase` est écrit dans le schéma 1.9 (E4/5.1.24) ; la lecture attend une forme : « during » devant une phase (« placed during your DON!! Phase ») n'est la forme d'aucune entrée du lexique — ni d'une durée, qui nomme un tour ou un combat, ni d'une direction de zone. Une forme nouvelle, avec son ADR."}
+    },
+    {
+      "id": "shared_relative",
+      "definition": "Une relative imprimée après le SECOND de deux groupes coordonnés par « and » (« Your Leader and all of your Characters that do not have a type including \"Roger Pirates\" have their effects negated ») : elle borne les deux groupes (ADR 0268).",
+      "example": {"card": "OP13-064", "text": "Your Leader and all of your Characters that do not have a type including \"Roger Pirates\" have their effects negated"},
+      "unblockedBy": {"kind": "task", "ref": null, "note": "Le sens est tranché (ADR 0268, E4/5.1.23) : la relative vaut pour le Leader comme pour les Personnages. Lisible en 1.8 — deux `negate` dont la cible est l'effet de chaque groupe, le filtre `type_including` nié sur les deux — une fois lue la forme passive « have their effects negated », qu'aucune forme du lexique ne porte (un mot nouveau, avec son ADR)."}
+    },
+    {
+      "id": "game_start_effect",
+      "definition": "Un effet exécuté AU DÉBUT DE LA PARTIE, pendant la préparation d'avant-partie (« at the start of the game, play up to 1 {Mary Geoise} type Stage card from your deck ») : ni une règle de construction du deck, ni l'effet d'un tour (5.2.1).",
+      "example": {"card": "OP13-079", "text": "at the start of the game, play up to 1 {Mary Geoise} type Stage card from your deck"},
+      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "Aucune fenêtre du dictionnaire ne dit la préparation d'avant-partie (5.2.1) : une fenêtre `start_of_game` est proposée pour la montée 1.9 (E4/5.1.16) ; la règle de construction qui la précède dans la même phrase reste `deck_construction_rule`."}
+    },
     {
       "id": "declared_condition",
       "definition": "Une CONDITION imprimée après « This effect can be activated when », derrière une fenêtre entre crochets (« [On Your Opponent's Attack] [Once Per Turn] This effect can be activated when you only have Characters with a type including \"GERMA\". ») : un état, pas un événement — la fenêtre est déjà imprimée.",
@@ -415,16 +388,10 @@
       "unblockedBy": {"kind": "decision", "ref": null, "note": "La fenêtre déclarée (`Window.declared`, ADR 0257) n'est lue que sans fenêtre entre crochets et pour un événement ; ici la phrase pose une condition sur l'activation (8.1.3.1.1), qui se lirait comme la condition de l'effet — à décider, une seule carte au corpus."}
     },
     {
-      "id": "swapped_characteristic",
-      "definition": "Une caractéristique ÉCHANGÉE entre deux cartes choisies (« Swap the base power of the selected Characters with each other during this turn ») : chacune prend, pour la durée, la valeur que l'autre avait.",
-      "example": {"card": "OP14-001", "text": "the base power of the selected Characters with each other during this turn"},
-      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "Le verbe `swap` est au dictionnaire, mais `Instruction.value` (`SetValue`, 1.7) porte une caractéristique ET un nombre : la caractéristique échangée sans nombre, et les cartes qui l'échangent (l'anaphore « the selected Characters », les cartes de l'instruction `choose` d'avant), n'ont pas de champ — proposé à la montée 1.9 (E4/5.1.17)."}
-    },
-    {
       "id": "given_don_count",
       "definition": "Une carte désignée ou comptée par les cartes DON!! qui LUI sont données (« K.O. up to 1 of your opponent's Characters with 3000 power or less with a DON!! card given », « for every DON!! card given to that Character ») : 6.5.5.1, une DON!! placée sous un Leader ou un Personnage.",
       "example": {"card": "OP15-018", "text": "with a DON!! card given"},
-      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "L'état `given` qualifie la carte DON!! elle-même (« If your opponent has any DON!! cards given ») ; le nombre de DON!! données à un Leader ou à un Personnage n'est ni une caractéristique de `selector.json` ni un `Count` (qui ne dit pas « données à cette carte ») — proposé à la montée 1.9 (E4/5.1.18)."}
+      "unblockedBy": {"kind": "task", "ref": "one-piece E4/5.1.24", "note": "Lue par la E4/5.1.24 (schéma 1.9, ADR 0281) : le filtre `given_don` (`selector.json` 1.6, 6.5.5.1), « with a DON!! card given » (1 ou plus) et « with/that has N or more DON!! cards given ». Restent deux renvois : Krieg (`OP15-008`, « for every DON!! card given to that Character », le Personnage désigné par l'effet [Jouée], ADR 0274) relève de la E4/5.1.26 ; « a cost equal to the number of DON!! cards given to it » (`OP15-031`) demande un `CardValue` de `given_don` sur une anaphore lue dans la valeur d'un filtre de condition, qu'aucune lecture n'ouvre."}
     },
     {
       "id": "turn_number",
@@ -463,22 +430,10 @@
       "unblockedBy": {"kind": "decision", "ref": null, "note": "Une question de sens posée à Raulnet (E4/5.1.18) : « Characters » vit sur le terrain (« there is a Character with 12000 base power », EB04-051), « cards » non ; les lectures donnent des états de jeu différents, et chacune s'écrit en 1.8 (`exactly_n` 0, `other_than`, la zone choisie)."}
     },
     {
-      "id": "name_including",
-      "definition": "Une PARTIE de nom de carte comparée, imprimée en mots après un sujet possessif (« If your Leader's card name includes \"Ace\" ») : les cartes dont le nom contient le texte entre guillemets (2.1.2.1).",
-      "example": {"card": "OP16-015", "text": "card name includes \"Ace\" and you have 6 or more DON!! cards on your field"},
-      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "Le filtre `name` compare un nom entier ; le type a son filtre `type_including` (2.4.3.1), le nom n'a pas d'équivalent dans `FilterId` : un filtre `name_including` est proposé pour la montée 1.9 (E4/5.1.19)."}
-    },
-    {
       "id": "activation_clause",
       "definition": "Un coût d'activation imprimé SANS deux points, dans la phrase qui l'annonce (« you may trash 1 card from your hand to activate this effect. ») : le paiement nécessaire pour activer l'effet (1.3.9.2), que 8.3.1 écrit d'ordinaire avant « : ».",
       "example": {"card": "OP17-040", "text": "to activate this effect"},
       "unblockedBy": {"kind": "task", "ref": null, "note": "Le segmenteur ne lit un coût qu'avant un deux-points (8.3.1) ; la phrase « you may … to activate this effect. » s'écrirait en 1.8 comme le coût `optional` de l'effet (`Effect.cost`), ce qui demande au segmenteur un second marqueur de fin de coût (E4/5.1.20)."}
-    },
-    {
-      "id": "order_chooser",
-      "definition": "L'ordre de cartes placées dans un deck choisi par un AUTRE joueur que celui qui résout l'effet (« at the bottom of the owner's deck in any order of the owner's choosing ») : le propriétaire de chaque carte en décide.",
-      "example": {"card": "OP17-041", "text": "of the owner's choosing"},
-      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "`ZoneRef.order` dit `any_order` sans dire QUI choisit l'ordre ; un champ qui le nomme (le propriétaire, `owners`) est proposé à la montée 1.9 (E4/5.1.20)."}
     },
     {
       "id": "reorganized_order",
@@ -501,41 +456,26 @@
     {
       "id": "granted_replacement",
       "definition": "Un effet de REMPLACEMENT créé par un effet, pour une durée (« [Counter] If any of your Characters would be K.O.'d in battle during this turn, you may trash 1 card from your hand instead. ») : l'Événement ne remplace rien lui-même, il installe un remplacement (8.1.3.4) jusqu'à la fin du tour.",
-      "example": {
-        "card": "EB02-030",
-        "text": "If any of your Characters would be K.O.'d in battle during this turn, you may trash 1 card from your hand instead"
-      },
-      "unblockedBy": {
-        "kind": "schema",
-        "ref": "1.9",
-        "note": "`Effect.replaces` porte l'événement remplacé d'un effet de la carte, pas celui d'un effet qu'une instruction CRÉE : il faudrait une instruction dont la valeur est un effet (`Instruction.value` de type `Effect`, catégorie `replacement`, avec sa durée). Une seule carte au corpus."
-      }
+      "example": {"card": "EB02-030", "text": "If any of your Characters would be K.O.'d in battle during this turn, you may trash 1 card from your hand instead"},
+      "unblockedBy": {"kind": "schema", "ref": "1.9", "note": "`Effect.replaces` porte l'événement remplacé d'un effet de la carte, pas celui d'un effet qu'une instruction CRÉE : il faudrait une instruction dont la valeur est un effet (`Instruction.value` de type `Effect`, catégorie `replacement`, avec sa durée). Une seule carte au corpus."}
     },
     {
       "id": "alternative_value",
       "definition": "Deux VALEURS d'une même caractéristique en alternative dans un filtre (« all Characters with a cost of 3 or 4 cannot attack ») : le coût vaut 3 ou 4, pas un intervalle.",
-      "example": {
-        "card": "P-084",
-        "text": "all Characters with a cost of 3 or 4 cannot attack"
-      },
-      "unblockedBy": {
-        "kind": "task",
-        "ref": null,
-        "note": "Lisible dans le schéma 1.8 : un `FilterAny` de deux filtres `cost` `equal`, comme deux attributs en alternative (E4/2.3.2) ; le lecteur de filtres ne lit pas encore deux nombres joints par « or ». Une seule carte au corpus."
-      }
+      "example": {"card": "P-084", "text": "all Characters with a cost of 3 or 4 cannot attack"},
+      "unblockedBy": {"kind": "task", "ref": null, "note": "Lisible dans le schéma 1.8 : un `FilterAny` de deux filtres `cost` `equal`, comme deux attributs en alternative (E4/2.3.2) ; le lecteur de filtres ne lit pas encore deux nombres joints par « or ». Une seule carte au corpus."}
     },
     {
       "id": "coordinated_object",
       "definition": "Deux OBJETS d'un même « you have » joints par « and », chacun une feuille de la condition (« If you have 6 or less cards in your hand and a Character with a cost of 8 or more ») : le sujet et le prédicat imprimés une fois pour les deux.",
-      "example": {
-        "card": "ST14-006",
-        "text": "and a Character with a cost of 8 or more"
-      },
-      "unblockedBy": {
-        "kind": "task",
-        "ref": null,
-        "note": "Lisible dans le schéma 1.8 (une `ConditionCompound` `and` de deux feuilles au même sujet `self_player`) : le lecteur de conditions ne relit le sujet et le prédicat élidés qu'avant un nom de carte seul (`objectElided`) ; l'étendre à un groupe doit se garder d'un filtre coordonné (« a Character with 8000 power or more and a type including … », `OP16-005`). Deux cartes au corpus : « if you have [Portgas.D.Ace] and [Monkey.D.Luffy] Characters with 6000 base power » (`ST30-016`) en est, le complément imprimé une fois valant pour les deux feuilles (ADR 0268)."
-      }
+      "example": {"card": "ST14-006", "text": "and a Character with a cost of 8 or more"},
+      "unblockedBy": {"kind": "task", "ref": null, "note": "Lisible dans le schéma 1.8 (une `ConditionCompound` `and` de deux feuilles au même sujet `self_player`) : le lecteur de conditions ne relit le sujet et le prédicat élidés qu'avant un nom de carte seul (`objectElided`) ; l'étendre à un groupe doit se garder d'un filtre coordonné (« a Character with 8000 power or more and a type including … », `OP16-005`). Deux cartes au corpus : « if you have [Portgas.D.Ace] and [Monkey.D.Luffy] Characters with 6000 base power » (`ST30-016`) en est, le complément imprimé une fois valant pour les deux feuilles (ADR 0268)."}
+    },
+    {
+      "id": "total_quantity",
+      "definition": "« a total of N » comme QUANTITÉ d'une sélection (« You may reveal a total of 3 Event or {Punk Hazard} type cards from your hand ») : N cartes en tout, réparties entre les descriptions du groupe.",
+      "example": {"card": "EB05-007", "text": "a total of 3 Event or {Punk Hazard} type cards from your hand"},
+      "unblockedBy": {"kind": "task", "ref": null, "note": "Lisible dans le schéma 1.9 (`exactly_n` N et `Selector.any`) : « a total of {n} » n'est la forme d'aucune quantité — le repli `total` la lit devant un groupe compté d'une condition (`group_total`), jamais devant une sélection. Une forme nouvelle de quantité, avec son ADR."}
     }
   ]
 }

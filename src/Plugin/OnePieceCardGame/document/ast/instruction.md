@@ -575,7 +575,8 @@ feuille de « If you have 2 or more given DON!! cards », le marqueur du repli `
 quantité. Lu seulement après le sujet `you` SEUL et la forme de `has`, l'objet une sélection comptée lue en entier (une
 quantité imprimée, ni propriétaire, ni zone, ni anaphore), la feuille finissant sur une ponctuation. Le total de deux
 joueurs (« you and your opponent have a total of 4 or less Life cards », `coordinated_subject`) et de deux zones (« a
-total of 4 or less cards in your Life area and hand », `combined_total`) ne sont pas lus ici.
+total of 4 or less cards in your Life area and hand », `combined_total`, une feuille de compte à venir) ne sont pas
+lus ici.
 
 <a id="tour"></a>
 
@@ -693,6 +694,63 @@ green Character other than [Tashigi] would be removed … » — le groupe, obje
 « that would » (une forme de `would`, lexique 1.19), puis l'événement depuis l'auxiliaire, le propriétaire du groupe
 `your` (celui de « you »). Seulement quand l'en-tête se lit `has` au sujet `you` avec un reste, et que l'événement se
 lit entier ; une relative qui n'est pas un événement remplacé (« that has … ») laisse l'en-tête non lu.
+
+## La montée 1.9 — l'effet par son mot-clef, la valeur recopiée ou choisie, chaque destinataire, l'échange
+
+<a id="effet-par-mot-clef"></a>
+
+**L'effet désigné par son mot-clef d'effet** (`KeywordEffect`, schéma 1.9, 10.1) : le parseur de sélecteurs lit un
+mot-clef entre crochets sans catégorie comme un groupe d'un seul filtre `has_keyword` ; ce groupe NU (aucune catégorie
+— ou le seul mot « effect » —, aucune quantité, zone ni anaphore, un article au plus, le filtre résolu et non nié) est
+le `CardEffect` de ce mot-clef : `keyword` pour un mot-clef d'effet (`blocker`, `trigger`), `window` pour un mot-clef de
+fenêtre imprimé avec « effect » (« the [Main] effect of … »). Trois places : l'**objet d'un verbe** (« your opponent
+cannot activate **[Blocker]** » ; « the [Blocker] **of any Character with a cost of 5 or less** », la carte lue après le
+marqueur du repli `effect_possessor`, son « any » sous une interdiction lu `each` comme celui d'une cible) ; l'**objet
+d'un événement** (« When your opponent activates **[Blocker]** **or an Event** » — deux feuilles `or`, le sujet et le
+verbe recopiés, `eventObjectElided`) ; le **sujet** d'un événement sans objet (« When **a [Trigger]** activates » : `is`
+`activate`, l'effet subissant son activation, 8.1). « without a [When Attacking] effect » est le filtre `has_keyword` nié
+(lexique 1.27).
+
+<a id="valeur-recopiee"></a>
+
+**Une valeur recopiée** (`DeclarativeReader::copied()`, schéma 1.9, 4.9.2) : après `becomes`, la forme
+`values:same_as` (« the same as »), puis un groupe lu en entier et la caractéristique qu'il porte, nommée comme celle
+d'une valeur fixée — devant le groupe (« the power of … ») ou après un groupe possessif (« your Leader's base power »).
+La valeur est un `CardValue` (`of` nommé `{id}.value.of`, une anaphore résolue comme toute autre) et sa
+`characteristic` quand ce n'est pas celle qui est fixée. **Sans caractéristique imprimée** (« the same as your
+opponent's Leader »), la puissance : la face française de `EB04-052` et d'`OP16-036` dit « identique à la puissance du
+Leader adverse ».
+
+<a id="valeur-choisie"></a>
+
+**Une valeur choisie** (schéma 1.9, 1.3.5) : « **Choose a cost** » est `choose` suivi d'un article indéfini et d'une
+forme qui nomme une caractéristique — `Instruction.chosen`, sans cible ; « If the revealed card has **the chosen
+cost** » est le filtre de cette caractéristique, `equal`, sa valeur posée par l'assembleur
+([`assembler.md`](assembler.md#valeur-choisie)).
+
+<a id="chaque-destinataire"></a>
+
+**Chaque destinataire** (schéma 1.9, 6.5.5.1) : un « each » (une forme de `selector:each`) imprimé après le double objet
+de `give_don` est `Instruction.each`. **Deux destinataires**, les DON!! imprimées une fois après le second (« Give your
+Leader and 1 Character up to 1 rested DON!! card each », ADR 0268) : deux instructions, la seconde le verbe élidé au
+même double objet, les DON!! recopiées dans la première et le possessif imprimé devant le premier destinataire donné au
+second (`SharedPrecision`).
+
+<a id="echange"></a>
+
+**L'échange** (schéma 1.9) : la forme `swap {selector} with each other` lit, comme `set {selector} to {n}`, la
+caractéristique imprimée en tête du trou (« the base power of ») : `Instruction.swapped`.
+
+<a id="somme-de-caracteristique"></a>
+
+**Un compte de caractéristique** (`ValueReader::summed()`, schéma 1.9) : après le marqueur d'un compte (`values:for_every`,
+« per »), un nombre, une forme qui nomme une caractéristique, une préposition de lieu et un groupe lu en entier — « +1000
+power … per 1 cost on the revealed card » : `Count.sum` `cost`, `divisor` le nombre, `multiplier` la valeur du
+modificateur. La somme comparée à un nombre dans une condition (« If the total cost of your Characters is 5 or more »)
+attend une feuille de compte (`ConditionLeaf.count`, E4/5.1.25).
+
+**La zone que l'objet d'un événement quitte** (E4/5.1.24) : « When you play a Character with no base effect **from your
+hand** » — la zone lue avec sa direction par le groupe objet est le `from` (ou le `to`) de l'événement (schéma 1.5).
 
 ## La frontière avec l'assembleur
 

@@ -13,7 +13,7 @@
     "triggerText": "[Trigger] You may trash 1 card from your hand: If you have 2 or less Life cards, play this card."
   },
   "artifact": {
-    "schemaVersion": "1.8",
+    "schemaVersion": "1.9",
     "card": "OP08-111",
     "language": "en",
     "text": [
@@ -24,7 +24,7 @@
           "start": 0,
           "end": 87
         },
-        "resolved": false,
+        "resolved": true,
         "category": "automatic",
         "windows": [
           {
@@ -59,7 +59,7 @@
               "start": 28,
               "end": 86
             },
-            "resolved": false,
+            "resolved": true,
             "link": null,
             "optional": false,
             "also": false,
@@ -90,29 +90,10 @@
                 "start": 58,
                 "end": 67
               },
-              "resolved": false,
-              "quantity": null,
-              "owner": null,
-              "categories": [],
-              "filters": [
-                {
-                  "filter": "has_keyword",
-                  "comparator": null,
-                  "value": {
-                    "keyword": "blocker"
-                  },
-                  "valueMax": null,
-                  "negated": false,
-                  "resolved": true,
-                  "source": {
-                    "text": "[Blocker]",
-                    "start": 58,
-                    "end": 67
-                  }
-                }
-              ],
-              "zone": null,
-              "refersTo": null
+              "resolved": true,
+              "of": null,
+              "window": null,
+              "keyword": "blocker"
             },
             "recipient": null,
             "from": null,
@@ -352,19 +333,6 @@
         "accordingToRules": false
       }
     ],
-    "diagnostics": [
-      {
-        "code": "unresolved",
-        "section": "text",
-        "node": "t0.i0.target",
-        "source": {
-          "text": "[Blocker]",
-          "start": 58,
-          "end": 67
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

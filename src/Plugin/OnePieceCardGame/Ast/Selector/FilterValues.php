@@ -80,6 +80,11 @@ final readonly class FilterValues
             'past_event' => [[self::filter('past_event', null, resolved: false)], $match->last],
             'type_including' => [[self::filter('type_including', $this->references($match, TokenKind::Quote)[0]
                 ?? null)], $match->last],
+            // A card name that includes the quoted text (schema 1.9, 2.1.2.1): the twin of `type_including`.
+            'name_including' => [[self::filter(
+                'name_including',
+                $this->references($match, TokenKind::Quote, 'name')[0] ?? null,
+            )], $match->last],
             default => [[self::filter($id, null)], $match->last],
         };
     }
@@ -91,6 +96,10 @@ final readonly class FilterValues
             static fn (Token $token): ?int => $token->value,
             $this->stream->ofKind($match->first, $match->last, TokenKind::Number),
         );
+        if ($numbers === [] && $match->form->value !== null) {
+            // A word printed for a number (« with a DON!! card given »: « a » is 1, schema 1.9).
+            $numbers = [$match->form->value];
+        }
         $ambiguity = $this->grammar->forms->table->ambiguities[$match->form->text] ?? null;
         $compared = $ambiguity !== null && $ambiguity->relation === 'compound' ? $this->compared($ambiguity) : null;
         if ($compared !== null) {
@@ -115,6 +124,7 @@ final readonly class FilterValues
     private function countable(FormMatch $match): bool
     {
         return \in_array($match->entry->id, $this->grammar->vocabulary->comparable, true)
+            && $match->form->value === null
             && $this->stream->ofKind($match->first, $match->last, TokenKind::Number) === [];
     }
 
@@ -355,10 +365,10 @@ final readonly class FilterValues
     }
 
     /** @return list<array{reference: string, text: string, target: null}> */
-    private function references(FormMatch $match, TokenKind $kind): array
+    private function references(FormMatch $match, TokenKind $kind, string $reference = 'type'): array
     {
         return array_map(
-            static fn (Token $token): array => self::reference('type', $token),
+            static fn (Token $token): array => self::reference($reference, $token),
             $this->stream->ofKind($match->first, $match->last, $kind),
         );
     }

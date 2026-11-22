@@ -35,7 +35,17 @@ final readonly class ConditionReader
      * (`your Leader's type includes "X"`, 2.4.3.1): the filter form consumes the printed `includes`.
      */
     private const INCLUDES = 'includes';
+    /**
+     * The transient key of a filter whose value was chosen earlier in the effect (« the chosen cost », schema 1.9):
+     * the characteristic it names, which the assembler takes up (`ChosenValues`).
+     */
+    public const CHOSEN_MARK = '_chosen';
     private const BE = 'is';
+    /** `values:chosen_value` (schema 1.9): « the chosen cost », a value chosen earlier in the effect. */
+    private const CHOSEN_VALUE = 'chosen_value';
+    /** The forms that NAME a comparable filter (lexicon `characteristic`). */
+    private const CHARACTERISTIC = 'characteristic';
+    private const EQUAL = 'equal';
     /** The predicate of a CHANGE of state (« becomes rested »): an event, whose cause a leaf reads (E4/5.1.17). */
     private const BECOMES = 'becomes';
     private const AUXILIARIES = ['would', 'cannot', 'can', 'will_not'];
@@ -112,7 +122,8 @@ final readonly class ConditionReader
                 ?? $this->objectElided($stream, $next, $previous, $operand, $section)
                 ?? $this->filterElided($stream, $next, $previous, $operand, $section)
                 ?? $this->countElided($stream, $next, $previous, $operand, $section)
-                ?? $this->eventElided($stream, $next, $previous, $operand, $section));
+                ?? $this->eventElided($stream, $next, $previous, $operand, $section)
+                ?? $this->eventObjectElided($stream, $next, $previous, $operand, $section));
             $leaf = $leaf !== null && ($leaf[0]['predicate'] ?? $leaf[0]['verb']) !== null ? $leaf : null;
             $leaves = $leaf === null ? $leaves : self::sharedZone($leaves, $leaf[0]);
             $operator = $leaf === null ? $operator : $joined[1] ?? null;
@@ -255,6 +266,10 @@ final readonly class ConditionReader
         string $section,
     ): array {
         [$named, $resolved, $possessive] = $subject;
+        $activated = $this->activated($stream, $at, $last, $named, $id, $section);
+        if ($activated !== null) {
+            return $activated;
+        }
         $left = [];
         $predicate = $this->vocabulary->match('predicate', $stream, $stream->skipSpace($last));
         $negated = $predicate !== null
@@ -275,7 +290,8 @@ final readonly class ConditionReader
             }
         } elseif ($predicate !== null) {
             $last = $predicate[0];
-            $same = $this->comparison->sameNumber($stream, $stream->skipSpace($last), $id, $section);
+            $same = $this->comparison->sameNumber($stream, $stream->skipSpace($last), $id, $section)
+                ?? $this->chosenObject($stream, $stream->skipSpace($last));
             [$object, $last, $read, $found] = $same === null
                 ? $this->totalObject($stream, $last, $named, $predicate[1], $id, $section)
                     ?? $this->object($stream, $stream->skipSpace($last), $last, $id, $section)
@@ -362,10 +378,96 @@ final readonly class ConditionReader
             if ($object === null || !isset($object['id'])) {
                 return null;
             }
+            $effect = KeywordEffect::of($object, $this->vocabulary);
+            // « When your opponent activates [Blocker] » (schema 1.9): the object is the effect its keyword designates.
+            [$object, $read] = $effect === null ? [$object, $read] : [$effect, true];
+        }
+        $moved = $predicate === null && !$read ? $this->movedZone($stream, $at, $id, $section) : null;
+        if ($moved !== null) {
+            [$object['zone'], $read] = [null, true];
         }
         [$around, $end, $left] = $this->complements($stream, $end, $id, $section);
+        if ($moved !== null && $moved[0] === 'from' && $around['from'] === null) {
+            $around['from'] = $moved[1];
+        } elseif ($moved !== null && $moved[0] === 'to' && $around['to'] === null) {
+            $around['to'] = $moved[1];
+        }
 
         return $this->closes($stream, $end) ? [$verb[0][0], $object, $end, $read, $found, $around, $left] : null;
+    }
+
+    /**
+     * **A value chosen earlier, what the predicate reads** (E4/5.1.24, schema 1.9, 1.3.5): « If the revealed card
+     * has **the chosen cost** » — a form of `values:chosen_value`, then a form that names a comparable filter: the
+     * filter of that characteristic, `equal` the value chosen, which the assembler takes up (`ChosenValues`). The
+     * filter and the index after it; `null` when that is not what is printed.
+     *
+     * @return array{array<string, mixed>, int}|null
+     */
+    private function chosenObject(TokenSpan $stream, int $at): ?array
+    {
+        $chosen = $this->vocabulary->match(self::CHOSEN_VALUE, $stream, $at);
+        $named = $chosen === null ? null
+            : $this->vocabulary->match(self::CHARACTERISTIC, $stream, $stream->skipSpace($chosen[0]));
+        if ($named === null) {
+            return null;
+        }
+        $filter = ['filter' => $named[1], 'comparator' => self::EQUAL, 'value' => null, 'valueMax' => null,
+            'negated' => false, 'resolved' => true, 'source' => $stream->source($at, $named[0]),
+            self::CHOSEN_MARK => $named[1]];
+
+        return [$filter, $named[0]];
+    }
+
+    /**
+     * **An effect designated by its keyword, the subject of its own activation** (E4/5.1.24, schema 1.9): « When **a
+     * [Trigger]** activates » — the subject is the `CardEffect` of a bare effect keyword ({@see KeywordEffect}), the
+     * verb printed right after it, with no object, and the leaf ends there: an effect that "activates" is activated
+     * (8.1), so the leaf reads the predicate `is` and the verb, the effect SUFFERING it as a K.O.'d Character does.
+     * `null` when the subject is no bare effect keyword or anything but a verb follows it.
+     *
+     * @param array<string, mixed> $subject
+     *
+     * @return array{array<string, mixed>, int, array<string, AnaphoraKind>}|null
+     */
+    private function activated(
+        TokenSpan $stream,
+        int $at,
+        int $last,
+        array $subject,
+        string $id,
+        string $section,
+    ): ?array {
+        $effect = KeywordEffect::of($subject, $this->vocabulary);
+        $verb = $effect === null ? null : $this->imperatives->verbAt($stream, $stream->skipSpace($last), $id, $section);
+        if ($verb === null || \count($verb[0]) !== 1 || $verb[2] !== null || $verb[4]
+            || !$this->closes($stream, $verb[1])) {
+            return null;
+        }
+        $node = ['id' => $id, 'source' => $stream->source($at, $verb[1]), 'resolved' => true, 'subject' => $effect,
+            'predicate' => self::BE, 'verb' => $verb[0][0], 'negated' => false, 'object' => null,
+            ...self::NO_COMPLEMENTS];
+
+        return [self::ordered($node), $verb[1], []];
+    }
+
+    /**
+     * **The zone an event's OBJECT leaves or reaches** (E4/5.1.24): « When you play a Character with no base effect
+     * **from your hand** » — the object group reads the zone with its direction; an event carries it as the zone it
+     * makes the object leave (`from`) or reach (`to`, schema 1.5), never as where the object is. The field and the
+     * zone, when the group is read whole and its zone printed with a direction; `null` otherwise.
+     *
+     * @return array{string, array<string, mixed>}|null
+     */
+    private function movedZone(TokenSpan $stream, int $at, string $id, string $section): ?array
+    {
+        $parsed = $this->selector($stream, $at, $id, 'object', $section);
+        $field = match ($parsed->direction) {
+            'source' => 'from', 'destination' => 'to', default => null,
+        };
+
+        return $field === null || $parsed->zone === null || !$parsed->isFullyResolved() ? null
+            : [$field, $parsed->zone];
     }
 
     /**
@@ -561,6 +663,7 @@ final readonly class ConditionReader
         if ($parsed->node !== null && \in_array($parsed->reading, [SelectorReading::Selection,
             SelectorReading::Count], true)) {
             $parsed = $parsed->isFullyResolved() ? $parsed : $this->beforeAnd($stream, $at, $parsed, $id, $section);
+            $parsed = $parsed->isFullyResolved() ? $parsed : $this->beforeEffect($stream, $at, $parsed, $id, $section);
             \assert($parsed->node !== null);
             $anaphora = $parsed->anaphora === null ? [] : [(string) $parsed->node['id'] => $parsed->anaphora];
             $zoneKept = $parsed->zone === null || $parsed->direction === 'location';
@@ -718,6 +821,36 @@ final readonly class ConditionReader
     }
 
     /**
+     * **A second object of an event, its subject and verb elided** (E4/5.1.24): « When your opponent activates
+     * [Blocker] **or an Event** », « … activates an Event **or [Trigger]** » — after a leaf whose subject ACCOMPLISHES
+     * its verb (no predicate), a noun group read whole up to the end of the leaf is the object of the same verb, the
+     * subject recopied: two leaves the connector joins, which is what `or` says. A bare effect keyword is the effect it
+     * designates ({@see KeywordEffect}). `null` otherwise.
+     *
+     * @param array<string, mixed> $previous
+     *
+     * @return array{array<string, mixed>, int, array<string, AnaphoraKind>}|null
+     */
+    private function eventObjectElided(TokenSpan $stream, int $at, array $previous, string $id, string $section): ?array
+    {
+        $subject = $previous['subject'] ?? null;
+        $parsed = $this->selector($stream, $at, $id, 'object', $section);
+        $end = $at + $parsed->consumed;
+        if (!\is_array($subject) || ($previous['predicate'] ?? null) !== null || ($previous['verb'] ?? null) === null
+            || ($previous['object'] ?? null) === null || !self::isGroup($parsed) || $parsed->zone !== null
+            || !$this->closes($stream, $end)) {
+            return null;
+        }
+        $object = KeywordEffect::of($parsed->node, $this->vocabulary) ?? $parsed->node;
+        $subject['id'] = "{$id}.subject";
+        $node = ['id' => $id, 'source' => $stream->source($at, $end), 'resolved' => $subject['resolved'] === true
+            && $object['resolved'] === true, 'subject' => $subject, 'predicate' => null, 'verb' => $previous['verb'],
+            'negated' => false, 'object' => $object, ...self::NO_COMPLEMENTS];
+
+        return [self::ordered($node), $end, []];
+    }
+
+    /**
      * **Two subjects that `either` announces, joined by `or`** (E4/5.1.12, the `either` fold of the lexicon): « if
      * **either you or your opponent has 0 Life cards** » — one of the two has it: a compound `or` of two leaves, the
      * predicate and its object printed once after the second subject and read for both. The first subject is read
@@ -798,6 +931,38 @@ final readonly class ConditionReader
             $second = $this->selector($stream, $stream->skipSpace($and[0]), $id, 'object', $section);
 
             return $first->consumed === $end - $at && self::isBareName($first) && self::isBareName($second)
+                ? $first : $parsed;
+        }
+
+        return $parsed;
+    }
+
+    /**
+     * **A group, then `or` and an effect keyword** (E4/5.1.24): « … activates an Event **or [Trigger]** » — the
+     * selector parser reads the keyword as a filter of the group, the connector left unread. When the group before the
+     * `or` is read whole and what follows it is a bare effect keyword ({@see KeywordEffect}), the object stops before
+     * the `or`: the keyword is the object of a leaf whose subject and verb are elided
+     * ({@see self::eventObjectElided()}).
+     * Anything else returns the reading unchanged.
+     */
+    private function beforeEffect(
+        TokenSpan $stream,
+        int $at,
+        ParsedSelector $parsed,
+        string $id,
+        string $section,
+    ): ParsedSelector {
+        for ($k = $at + 1; $k < $at + $parsed->consumed; ++$k) {
+            $or = $this->vocabulary->match(self::OR, $stream, $k);
+            if ($or === null) {
+                continue;
+            }
+            $end = $stream->trimEnd($at, $k);
+            $first = $this->selectors->parse($stream->slice($at, $end), $id, 'object', $section, $this->language);
+            $second = $this->selector($stream, $stream->skipSpace($or[0]), $id, 'object', $section);
+
+            return $first->consumed === $end - $at && self::isGroup($first) && $first->isFullyResolved()
+                && self::isGroup($second) && KeywordEffect::keyword($second->node, $this->vocabulary) !== null
                 ? $first : $parsed;
         }
 

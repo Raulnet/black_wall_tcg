@@ -11,7 +11,7 @@
     "triggerText": null
   },
   "artifact": {
-    "schemaVersion": "1.8",
+    "schemaVersion": "1.9",
     "card": "OP18-061",
     "language": "en",
     "text": [
@@ -22,7 +22,7 @@
           "start": 0,
           "end": 207
         },
-        "resolved": false,
+        "resolved": true,
         "category": "automatic",
         "windows": [
           {
@@ -114,14 +114,7 @@
               "start": 53,
               "end": 118
             },
-            "resolved": false,
-            "_unparsed": [
-              {
-                "text": "or {Water Seven} type cards",
-                "start": 91,
-                "end": 118
-              }
-            ],
+            "resolved": true,
             "link": "and",
             "optional": false,
             "also": false,
@@ -132,9 +125,9 @@
             "target": {
               "id": "t0.i1.target",
               "source": {
-                "text": "up to a total of 2 Stage cards",
+                "text": "up to a total of 2 Stage cards or {Water Seven} type cards",
                 "start": 60,
-                "end": 90
+                "end": 118
               },
               "resolved": true,
               "quantity": {
@@ -149,10 +142,65 @@
                 }
               },
               "owner": null,
-              "categories": [
-                "stage_card"
-              ],
+              "categories": [],
               "filters": [],
+              "any": [
+                {
+                  "id": "t0.i1.target.any0",
+                  "source": {
+                    "text": "Stage cards",
+                    "start": 79,
+                    "end": 90
+                  },
+                  "resolved": true,
+                  "quantity": null,
+                  "owner": null,
+                  "categories": [
+                    "stage_card"
+                  ],
+                  "filters": [],
+                  "zone": null,
+                  "refersTo": null
+                },
+                {
+                  "id": "t0.i1.target.any1",
+                  "source": {
+                    "text": "{Water Seven} type cards",
+                    "start": 94,
+                    "end": 118
+                  },
+                  "resolved": true,
+                  "quantity": null,
+                  "owner": null,
+                  "categories": [
+                    "card"
+                  ],
+                  "filters": [
+                    {
+                      "filter": "type",
+                      "comparator": null,
+                      "value": {
+                        "reference": "type",
+                        "text": "Water Seven",
+                        "target": {
+                          "cards": 57,
+                          "example": "EB01-010"
+                        }
+                      },
+                      "valueMax": null,
+                      "negated": false,
+                      "resolved": true,
+                      "source": {
+                        "text": "{Water Seven} type",
+                        "start": 94,
+                        "end": 112
+                      }
+                    }
+                  ],
+                  "zone": null,
+                  "refersTo": null
+                }
+              ],
               "zone": null,
               "refersTo": "t0.i0.target"
             },
@@ -291,19 +339,6 @@
       }
     ],
     "trigger": [],
-    "diagnostics": [
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t0.i1",
-        "source": {
-          "text": "or {Water Seven} type cards",
-          "start": 91,
-          "end": 118
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

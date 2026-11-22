@@ -48,15 +48,16 @@ final class WitnessSetReadingsTest extends InstructionTestCase
         self::assertSame('t0.i1.target', $node['target']['id']);
     }
 
-    /** A distributive « each » is not read: the double object is, and « each » stays in `_unparsed`. */
+    /** A distributive « each » is read since E4/5.1.24 (schema 1.9): the quantity holds for each recipient. */
     public function testADistributiveEachIsLeft(): void
     {
         $node = self::nodes('ST30-014')['t0.i0'];
 
-        self::assertFalse($node['resolved']);
+        self::assertTrue($node['resolved']);
         self::assertSame('give_don', $node['verb']);
         self::assertSame(['don_card'], $node['target']['categories']);
-        self::assertSame(['each'], array_column($node['_unparsed'], 'text'));
+        self::assertTrue($node['each']);
+        self::assertArrayNotHasKey('_unparsed', $node);
     }
 
     /** A group followed by a modifier is the plain reading: one object, the modifier (`give_modifier`). */

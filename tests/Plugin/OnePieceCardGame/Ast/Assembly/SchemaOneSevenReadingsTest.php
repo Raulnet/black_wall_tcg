@@ -91,14 +91,18 @@ final class SchemaOneSevenReadingsTest extends TestCase
         self::assertArrayNotHasKey('replacedPredicate', $ko);
     }
 
-    /** 2.1, 1.3.6: « with different card names » that is no count (a group played, OP06-062) is not read as one. */
+    /**
+     * 2.1, 1.3.6: « with different card names » that is no count (a group played, OP06-062) is not read as one — since
+     * E4/5.1.24 (schema 1.9) it is what the cards chosen have distinct, `Selector.distinct`.
+     */
     public function testADistinctNameCountIsAModifiersCountOnly(): void
     {
         $count = self::artifact('OP16-034')['text'][0]['instructions'][0]['modifier']['value'];
         self::assertSame(['card_name', 1, 1000], [$count['distinct'], $count['divisor'], $count['multiplier']]);
 
-        $play = self::artifact('OP06-062');
-        self::assertStringNotContainsString('"distinct"', (string) json_encode($play));
+        $play = self::artifact('OP06-062')['text'][0]['instructions'][0];
+        self::assertSame('card_name', $play['target']['distinct']);
+        self::assertStringNotContainsString('"counted"', (string) json_encode($play));
     }
 
     /** 4.12.1: `base_power` is not `power`, the value is the number printed, a sign kept. */

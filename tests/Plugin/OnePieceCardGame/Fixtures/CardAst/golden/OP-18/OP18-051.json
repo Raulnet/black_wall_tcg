@@ -12,7 +12,7 @@
     "triggerText": null
   },
   "artifact": {
-    "schemaVersion": "1.8",
+    "schemaVersion": "1.9",
     "card": "OP18-051",
     "language": "en",
     "text": [
@@ -109,7 +109,7 @@
           "start": 45,
           "end": 258
         },
-        "resolved": false,
+        "resolved": true,
         "category": "automatic",
         "windows": [
           {
@@ -260,10 +260,11 @@
               "owner": "owners",
               "position": "bottom",
               "order": "any_order",
+              "orderBy": "owners",
               "source": {
-                "text": "at the bottom of the owner's deck in any order",
+                "text": "at the bottom of the owner's deck in any order of the owner's choosing",
                 "start": 187,
-                "end": 233
+                "end": 257
               }
             },
             "zone": null,
@@ -285,14 +286,7 @@
               "start": 144,
               "end": 257
             },
-            "resolved": false,
-            "_unparsed": [
-              {
-                "text": "of the owner's choosing",
-                "start": 234,
-                "end": 257
-              }
-            ],
+            "resolved": true,
             "link": "and",
             "optional": false,
             "also": false,
@@ -348,10 +342,11 @@
               "owner": "owners",
               "position": "bottom",
               "order": "any_order",
+              "orderBy": "owners",
               "source": {
-                "text": "at the bottom of the owner's deck in any order",
+                "text": "at the bottom of the owner's deck in any order of the owner's choosing",
                 "start": 187,
-                "end": 233
+                "end": 257
               }
             },
             "zone": null,
@@ -372,19 +367,6 @@
       }
     ],
     "trigger": [],
-    "diagnostics": [
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t1.i1",
-        "source": {
-          "text": "of the owner's choosing",
-          "start": 234,
-          "end": 257
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

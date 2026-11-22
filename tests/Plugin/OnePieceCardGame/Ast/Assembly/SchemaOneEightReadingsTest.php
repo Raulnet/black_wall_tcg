@@ -101,7 +101,10 @@ final class SchemaOneEightReadingsTest extends TestCase
         self::assertSame(['up_to_n', 2, 'power'], [$printed['quantity']['quantity'], $printed['quantity']['value'],
             $printed['total']['characteristic']]);
 
-        self::assertStringNotContainsString('"total"', (string) json_encode(self::artifact('OP17-118')));
+        // Since E4/5.1.24 (schema 1.9): « with different card names and a total cost of 9 or less » reads both.
+        $both = self::artifact('OP17-118')['text'][1]['instructions'][1]['target'];
+        self::assertSame(['card_name', 'cost', 9], [$both['distinct'], $both['total']['characteristic'],
+            $both['total']['value']]);
     }
 
     /** 1.3.6: « at least 3 less than the number in your opponent's hand » — the same cards, the other player's zone. */

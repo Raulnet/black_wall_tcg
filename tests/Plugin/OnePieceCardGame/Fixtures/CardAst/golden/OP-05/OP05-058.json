@@ -13,7 +13,7 @@
     "triggerText": "[Trigger] Place all Characters with a cost of 2 or less at the bottom of the owner's deck."
   },
   "artifact": {
-    "schemaVersion": "1.8",
+    "schemaVersion": "1.9",
     "card": "OP05-058",
     "language": "en",
     "text": [

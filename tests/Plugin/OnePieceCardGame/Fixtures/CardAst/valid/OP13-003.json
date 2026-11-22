@@ -12,7 +12,7 @@
     "recipient"
   ],
   "artifact": {
-    "schemaVersion": "1.8",
+    "schemaVersion": "1.9",
     "card": "OP13-003",
     "language": "en",
     "text": [

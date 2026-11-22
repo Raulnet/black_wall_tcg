@@ -13,7 +13,7 @@
     "triggerText": null
   },
   "artifact": {
-    "schemaVersion": "1.8",
+    "schemaVersion": "1.9",
     "card": "OP15-038",
     "language": "en",
     "text": [
@@ -24,7 +24,7 @@
           "start": 0,
           "end": 175
         },
-        "resolved": false,
+        "resolved": true,
         "category": "activated",
         "windows": [
           {
@@ -49,7 +49,7 @@
               "start": 7,
               "end": 174
             },
-            "resolved": false,
+            "resolved": true,
             "link": null,
             "optional": false,
             "also": false,
@@ -64,14 +64,7 @@
                 "start": 7,
                 "end": 113
               },
-              "resolved": false,
-              "_unparsed": [
-                {
-                  "text": "that has 2 or more DON!! cards given",
-                  "start": 77,
-                  "end": 113
-                }
-              ],
+              "resolved": true,
               "quantity": {
                 "quantity": "up_to_n",
                 "value": 1,
@@ -114,6 +107,19 @@
                     "text": "with a cost of 8 or less",
                     "start": 52,
                     "end": 76
+                  }
+                },
+                {
+                  "filter": "given_don",
+                  "comparator": "or_more",
+                  "value": 2,
+                  "valueMax": null,
+                  "negated": false,
+                  "resolved": true,
+                  "source": {
+                    "text": "that has 2 or more DON!! cards given",
+                    "start": 77,
+                    "end": 113
                   }
                 }
               ],
@@ -266,19 +272,6 @@
       }
     ],
     "trigger": [],
-    "diagnostics": [
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t0.i0.target",
-        "source": {
-          "text": "that has 2 or more DON!! cards given",
-          "start": 77,
-          "end": 113
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

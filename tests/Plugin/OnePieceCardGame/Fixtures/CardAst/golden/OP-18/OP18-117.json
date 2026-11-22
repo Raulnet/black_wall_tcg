@@ -12,7 +12,7 @@
     "triggerText": null
   },
   "artifact": {
-    "schemaVersion": "1.8",
+    "schemaVersion": "1.9",
     "card": "OP18-117",
     "language": "en",
     "text": [
@@ -246,8 +246,8 @@
             "resolved": false,
             "_unparsed": [
               {
-                "text": "with different card names from your deck or trash",
-                "start": 159,
+                "text": "or trash",
+                "start": 200,
                 "end": 208
               }
             ],
@@ -261,9 +261,9 @@
             "target": {
               "id": "t0.i1.target",
               "source": {
-                "text": "up to a total of 5 {Vice Admiral} type Character cards",
+                "text": "up to a total of 5 {Vice Admiral} type Character cards with different card names",
                 "start": 104,
-                "end": 158
+                "end": 184
               },
               "resolved": true,
               "quantity": {
@@ -303,11 +303,22 @@
                   }
                 }
               ],
+              "distinct": "card_name",
               "zone": null,
               "refersTo": null
             },
             "recipient": null,
-            "from": null,
+            "from": {
+              "zone": "deck_zone",
+              "owner": "your",
+              "position": null,
+              "order": null,
+              "source": {
+                "text": "from your deck",
+                "start": 185,
+                "end": 199
+              }
+            },
             "to": null,
             "zone": null,
             "modifier": null,
@@ -374,8 +385,8 @@
         "section": "text",
         "node": "t0.i1",
         "source": {
-          "text": "with different card names from your deck or trash",
-          "start": 159,
+          "text": "or trash",
+          "start": 200,
           "end": 208
         },
         "keyword": null,

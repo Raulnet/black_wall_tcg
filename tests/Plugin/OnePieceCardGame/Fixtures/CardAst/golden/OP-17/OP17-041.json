@@ -4,7 +4,8 @@
   "producedBy": "5.1.20",
   "covers": [
     "order_chooser",
-    "cost"
+    "cost",
+    "zone_order_by"
   ],
   "english": {
     "name": "Wang Zhi",
@@ -12,7 +13,7 @@
     "triggerText": null
   },
   "artifact": {
-    "schemaVersion": "1.8",
+    "schemaVersion": "1.9",
     "card": "OP17-041",
     "language": "en",
     "text": [
@@ -52,7 +53,7 @@
           "start": 10,
           "end": 190
         },
-        "resolved": false,
+        "resolved": true,
         "category": "automatic",
         "windows": [
           {
@@ -157,14 +158,7 @@
               "start": 57,
               "end": 189
             },
-            "resolved": false,
-            "_unparsed": [
-              {
-                "text": "of the owner's choosing",
-                "start": 166,
-                "end": 189
-              }
-            ],
+            "resolved": true,
             "link": null,
             "optional": false,
             "also": false,
@@ -220,10 +214,11 @@
               "owner": "owners",
               "position": "bottom",
               "order": "any_order",
+              "orderBy": "owners",
               "source": {
-                "text": "at the bottom of the owner's deck in any order",
+                "text": "at the bottom of the owner's deck in any order of the owner's choosing",
                 "start": 119,
-                "end": 165
+                "end": 189
               }
             },
             "zone": null,
@@ -244,19 +239,6 @@
       }
     ],
     "trigger": [],
-    "diagnostics": [
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t1.i0",
-        "source": {
-          "text": "of the owner's choosing",
-          "start": 166,
-          "end": 189
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

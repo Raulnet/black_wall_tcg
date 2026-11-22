@@ -3,7 +3,7 @@
   "from": "OP01-016",
   "error": "$.text[0].category: outside the enum",
   "artifact": {
-    "schemaVersion": "1.8",
+    "schemaVersion": "1.9",
     "card": "OP01-016",
     "language": "en",
     "text": [

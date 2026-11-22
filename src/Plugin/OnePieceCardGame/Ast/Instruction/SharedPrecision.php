@@ -111,7 +111,7 @@ final class SharedPrecision
     {
         $start = $second['source']['start'] ?? null;
         $opens = \in_array($start, [$second['target']['source']['start'] ?? null,
-            $second['modifier']['source']['start'] ?? null], true);
+            $second['modifier']['source']['start'] ?? null, $second['recipient']['source']['start'] ?? null], true);
 
         return ($second['link'] ?? null) === self::AND && $start !== null && $opens
             && ($first['verb'] ?? null) === ($second['verb'] ?? null)
@@ -148,10 +148,15 @@ final class SharedPrecision
      *
      * @return array<string, mixed>|null
      */
-    private static function owner(array $first, array $second): ?array
+    private static function owner(array $first, array $second, string $field = 'target'): ?array
     {
-        $one = $first['target'] ?? null;
-        $two = $second['target'] ?? null;
+        if ($field === 'target' && ($second['recipient'] ?? null) !== null && ($first['recipient'] ?? null) !== null) {
+            // Two recipients of `give_don`, the DON!! cards printed once after the second (E4/5.1.24): the
+            // possessive printed before the first recipient is the second's too.
+            return self::owner($first, $second, 'recipient');
+        }
+        $one = $first[$field] ?? null;
+        $two = $second[$field] ?? null;
         if (!self::group($one) || !self::group($two) || !self::whole($first) || !isset($one['filters'], $two['filters']) || ($two['owner'] ?? null) !== null
             || ($one['owner'] ?? null) === null || $one['owner'] === self::DEFINITE) {
             return null;
@@ -166,7 +171,7 @@ final class SharedPrecision
         $two['owner'] = $one['owner'];
         $two['filters'] = [...$epithets, ...$two['filters']];
 
-        return [...$second, 'target' => $two];
+        return [...$second, $field => $two];
     }
 
     /**

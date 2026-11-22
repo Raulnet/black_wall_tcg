@@ -11,7 +11,7 @@
     "triggerText": "[Trigger] If your Leader's type includes \"CP\", reveal up to 1 card with a type including \"CP\" other than [Spandam] from your hand. Activate the [Trigger] effect of the revealed card."
   },
   "artifact": {
-    "schemaVersion": "1.8",
+    "schemaVersion": "1.9",
     "card": "OP18-105",
     "language": "en",
     "text": [],
@@ -23,7 +23,7 @@
           "start": 0,
           "end": 182
         },
-        "resolved": false,
+        "resolved": true,
         "category": "automatic",
         "windows": [],
         "restrictions": [],
@@ -209,14 +209,7 @@
               "start": 131,
               "end": 181
             },
-            "resolved": false,
-            "_unparsed": [
-              {
-                "text": "of the revealed card",
-                "start": 161,
-                "end": 181
-              }
-            ],
+            "resolved": true,
             "link": null,
             "optional": false,
             "also": false,
@@ -227,35 +220,30 @@
             "target": {
               "id": "g0.i1.target",
               "source": {
-                "text": "the [Trigger] effect",
+                "text": "the [Trigger] effect of the revealed card",
                 "start": 140,
-                "end": 160
+                "end": 181
               },
               "resolved": true,
-              "quantity": null,
-              "owner": "definite",
-              "categories": [
-                "effect"
-              ],
-              "filters": [
-                {
-                  "filter": "has_keyword",
-                  "comparator": null,
-                  "value": {
-                    "keyword": "trigger"
-                  },
-                  "valueMax": null,
-                  "negated": false,
-                  "resolved": true,
-                  "source": {
-                    "text": "[Trigger]",
-                    "start": 144,
-                    "end": 153
-                  }
-                }
-              ],
-              "zone": null,
-              "refersTo": null
+              "of": {
+                "id": "g0.i1.target.of",
+                "source": {
+                  "text": "the revealed card",
+                  "start": 164,
+                  "end": 181
+                },
+                "resolved": true,
+                "quantity": null,
+                "owner": "definite",
+                "categories": [
+                  "card"
+                ],
+                "filters": [],
+                "zone": null,
+                "refersTo": "g0.i0.target"
+              },
+              "window": null,
+              "keyword": "trigger"
             },
             "recipient": null,
             "from": null,
@@ -277,19 +265,6 @@
         "accordingToRules": false
       }
     ],
-    "diagnostics": [
-      {
-        "code": "unparsed",
-        "section": "trigger",
-        "node": "g0.i1",
-        "source": {
-          "text": "of the revealed card",
-          "start": 161,
-          "end": 181
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

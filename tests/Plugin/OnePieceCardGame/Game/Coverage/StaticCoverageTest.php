@@ -46,8 +46,8 @@ final class StaticCoverageTest extends TestCase
 
     public function test_a_text_not_read_is_the_compilers_gap_with_its_text(): void
     {
-        // OP16-060 rather than EB05-033, which the compiler reads since E4/5.1.5 (schema 1.8: a `moteur` gap now).
-        $card = self::coverage()->card('OP16-060');
+        // OP15-031 rather than EB05-033 (read since E4/5.1.5) or OP16-060 (read since E4/5.1.24, schema 1.9).
+        $card = self::coverage()->card('OP15-031');
         $unread = array_values(array_filter(
             $card->remainders,
             static fn ($remainder): bool => EffectOutcome::CAUSE_AST === $remainder->cause,
@@ -98,6 +98,44 @@ final class StaticCoverageTest extends TestCase
         self::assertSame(CardState::Whole, CardState::of(2, 2));
         self::assertSame(CardState::Partial, CardState::of(2, 1));
         self::assertSame(CardState::NotExecuted, CardState::of(2, 0));
+    }
+
+    /**
+     * One-piece E4/5.1.24 — the engine accepts the schema 1.9 (`ArtefactFiles::KNOWN_VERSIONS`) and reads none of its
+     * fields: an effect that carries one is the engine's gap, named, never executed in part. None of these cards is
+     * in a deck list; each carries one field of the 1.9 on its read effect.
+     *
+     * @return iterable<string, array{string, string}>
+     */
+    public static function schemaOneNine(): iterable
+    {
+        yield 'CardEffect.keyword' => ['OP08-111', 't0'];
+        yield 'Selector.any' => ['EB03-012', 't0'];
+        yield 'Selector.distinct' => ['OP16-060', 't0'];
+        yield 'Instruction.chosen' => ['OP11-081', 't0'];
+        yield 'Instruction.each' => ['OP08-001', 't0'];
+        yield 'Instruction.swapped' => ['OP14-001', 't0'];
+        yield 'SetValue.value a CardValue' => ['EB04-052', 't0'];
+        yield 'Count.plus' => ['OP04-112', 't0'];
+        yield 'Count.sum' => ['OP15-119', 't1'];
+        yield 'ZoneRef.orderBy' => ['OP17-041', 't1'];
+        yield 'filter given_don' => ['OP15-027', 't0'];
+        yield 'filter no_base_effect' => ['EB03-009', 't0'];
+        // `name_including` (OP16-015 t0) sits in the condition of a permanent of the hand, which this ledger does not
+        // judge: the engine leaves it unapplied (`FieldPermanents`, the gap « condition `includes` ») — see the fiche.
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('schemaOneNine')]
+    public function test_a_field_of_the_schema_one_nine_is_an_engine_gap(string $number, string $effect): void
+    {
+        $remainders = array_values(array_filter(
+            self::coverage()->card($number)->remainders,
+            static fn ($remainder): bool => $effect === $remainder->effect,
+        ));
+
+        self::assertCount(1, $remainders, $number);
+        self::assertSame(EffectOutcome::CAUSE_ENGINE, $remainders[0]->cause, $number);
+        self::assertNotSame('', $remainders[0]->missing, $number);
     }
 
     private static function coverage(): StaticCoverage

@@ -13,7 +13,7 @@
     "triggerText": "[Trigger] If your Leader is multicolored, draw 2 cards."
   },
   "artifact": {
-    "schemaVersion": "1.8",
+    "schemaVersion": "1.9",
     "card": "OP09-104",
     "language": "en",
     "text": [

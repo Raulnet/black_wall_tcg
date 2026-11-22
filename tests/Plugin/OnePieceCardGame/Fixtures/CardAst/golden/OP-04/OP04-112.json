@@ -3,7 +3,8 @@
   "set": "OP-04",
   "producedBy": "5.1.7",
   "covers": [
-    "combined_total"
+    "combined_total",
+    "count_plus"
   ],
   "english": {
     "name": "Yamato",
@@ -11,7 +12,7 @@
     "triggerText": null
   },
   "artifact": {
-    "schemaVersion": "1.8",
+    "schemaVersion": "1.9",
     "card": "OP04-112",
     "language": "en",
     "text": [
@@ -22,7 +23,7 @@
           "start": 0,
           "end": 250
         },
-        "resolved": false,
+        "resolved": true,
         "category": "automatic",
         "windows": [
           {
@@ -47,14 +48,7 @@
               "start": 10,
               "end": 135
             },
-            "resolved": false,
-            "_unparsed": [
-              {
-                "text": "with a cost equal to or less than the total of your and your opponent's Life cards",
-                "start": 53,
-                "end": 135
-              }
-            ],
+            "resolved": true,
             "link": null,
             "optional": false,
             "also": false,
@@ -65,9 +59,9 @@
             "target": {
               "id": "t0.i0.target",
               "source": {
-                "text": "up to 1 of your opponent's Characters",
+                "text": "up to 1 of your opponent's Characters with a cost equal to or less than the total of your and your opponent's Life cards",
                 "start": 15,
-                "end": 52
+                "end": 135
               },
               "resolved": true,
               "quantity": {
@@ -85,7 +79,65 @@
               "categories": [
                 "character"
               ],
-              "filters": [],
+              "filters": [
+                {
+                  "filter": "cost",
+                  "comparator": "or_less",
+                  "value": {
+                    "counted": {
+                      "id": "t0.i0.target.count",
+                      "source": {
+                        "text": "your and your opponent's Life cards",
+                        "start": 100,
+                        "end": 135
+                      },
+                      "resolved": true,
+                      "quantity": null,
+                      "owner": "your",
+                      "categories": [
+                        "life_card"
+                      ],
+                      "filters": [],
+                      "zone": null,
+                      "refersTo": null
+                    },
+                    "divisor": 1,
+                    "multiplier": 1,
+                    "source": {
+                      "text": "the total of your and your opponent's Life cards",
+                      "start": 87,
+                      "end": 135
+                    },
+                    "plus": [
+                      {
+                        "id": "t0.i0.target.count.plus0",
+                        "source": {
+                          "text": "your opponent's Life cards",
+                          "start": 109,
+                          "end": 135
+                        },
+                        "resolved": true,
+                        "quantity": null,
+                        "owner": "opponents",
+                        "categories": [
+                          "life_card"
+                        ],
+                        "filters": [],
+                        "zone": null,
+                        "refersTo": null
+                      }
+                    ]
+                  },
+                  "valueMax": null,
+                  "negated": false,
+                  "resolved": true,
+                  "source": {
+                    "text": "with a cost equal to or less than the total of your and your opponent's Life cards",
+                    "start": 53,
+                    "end": 135
+                  }
+                }
+              ],
               "zone": null,
               "refersTo": null
             },
@@ -246,19 +298,6 @@
       }
     ],
     "trigger": [],
-    "diagnostics": [
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t0.i0",
-        "source": {
-          "text": "with a cost equal to or less than the total of your and your opponent's Life cards",
-          "start": 53,
-          "end": 135
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

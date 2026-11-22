@@ -12,7 +12,7 @@
     "triggerText": null
   },
   "artifact": {
-    "schemaVersion": "1.8",
+    "schemaVersion": "1.9",
     "card": "OP16-060",
     "language": "en",
     "text": [
@@ -23,7 +23,7 @@
           "start": 0,
           "end": 166
         },
-        "resolved": false,
+        "resolved": true,
         "category": "activated",
         "windows": [
           {
@@ -144,14 +144,7 @@
               "start": 81,
               "end": 165
             },
-            "resolved": false,
-            "_unparsed": [
-              {
-                "text": "with different card names from your hand",
-                "start": 125,
-                "end": 165
-              }
-            ],
+            "resolved": true,
             "link": null,
             "optional": false,
             "also": false,
@@ -162,9 +155,9 @@
             "target": {
               "id": "t0.i0.target",
               "source": {
-                "text": "up to 3 {Admiral} type Character cards",
+                "text": "up to 3 {Admiral} type Character cards with different card names",
                 "start": 86,
-                "end": 124
+                "end": 150
               },
               "resolved": true,
               "quantity": {
@@ -204,11 +197,22 @@
                   }
                 }
               ],
+              "distinct": "card_name",
               "zone": null,
               "refersTo": null
             },
             "recipient": null,
-            "from": null,
+            "from": {
+              "zone": "hand_zone",
+              "owner": "your",
+              "position": null,
+              "order": null,
+              "source": {
+                "text": "from your hand",
+                "start": 151,
+                "end": 165
+              }
+            },
             "to": null,
             "zone": null,
             "modifier": null,
@@ -228,19 +232,6 @@
       }
     ],
     "trigger": [],
-    "diagnostics": [
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t0.i0",
-        "source": {
-          "text": "with different card names from your hand",
-          "start": 125,
-          "end": 165
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

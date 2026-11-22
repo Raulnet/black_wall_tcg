@@ -98,15 +98,16 @@ final class FifthSetGoldenTest extends TestCase
     }
 
     /**
-     * The guard: « the total of your and your opponent's Life cards » (a sum over two players, `combined_total`) opens
-     * no group the count reads — the filter stays unread rather than counting one player's cards.
+     * « the total of your and your opponent's Life cards » (a sum over two players) is, since E4/5.1.24 (schema 1.9),
+     * the count of the first player's cards with the second's ADDED (`Count.plus`) — never one player's cards alone.
      */
     public function testTheTotalOfTwoPlayersIsNotACount(): void
     {
         $instruction = self::artifact('OP04-112')['text'][0]['instructions'][0];
+        $count = $instruction['target']['filters'][0]['value'];
 
-        self::assertFalse($instruction['resolved']);
-        self::assertSame([], $instruction['target']['filters']);
+        self::assertTrue($instruction['resolved']);
+        self::assertSame(['your', ['opponents']], [$count['counted']['owner'], array_column($count['plus'], 'owner')]);
     }
 
     /**

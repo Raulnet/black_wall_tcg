@@ -12,7 +12,7 @@
     "triggerText": null
   },
   "artifact": {
-    "schemaVersion": "1.8",
+    "schemaVersion": "1.9",
     "card": "OP17-118",
     "language": "en",
     "text": [
@@ -192,7 +192,7 @@
           "start": 91,
           "end": 228
         },
-        "resolved": false,
+        "resolved": true,
         "category": "automatic",
         "windows": [
           {
@@ -274,14 +274,7 @@
               "start": 117,
               "end": 227
             },
-            "resolved": false,
-            "_unparsed": [
-              {
-                "text": "with different card names and a total cost of 9 or less from your hand",
-                "start": 157,
-                "end": 227
-              }
-            ],
+            "resolved": true,
             "link": "and",
             "optional": false,
             "also": false,
@@ -292,9 +285,9 @@
             "target": {
               "id": "t1.i1.target",
               "source": {
-                "text": "up to 2 {Rocks Pirates} type cards",
+                "text": "up to 2 {Rocks Pirates} type cards with different card names and a total cost of 9 or less",
                 "start": 122,
-                "end": 156
+                "end": 212
               },
               "resolved": true,
               "quantity": {
@@ -334,11 +327,32 @@
                   }
                 }
               ],
+              "total": {
+                "characteristic": "cost",
+                "comparator": "or_less",
+                "value": 9,
+                "source": {
+                  "text": "and a total cost of 9 or less",
+                  "start": 183,
+                  "end": 212
+                }
+              },
+              "distinct": "card_name",
               "zone": null,
               "refersTo": null
             },
             "recipient": null,
-            "from": null,
+            "from": {
+              "zone": "hand_zone",
+              "owner": "your",
+              "position": null,
+              "order": null,
+              "source": {
+                "text": "from your hand",
+                "start": 213,
+                "end": 227
+              }
+            },
             "to": null,
             "zone": null,
             "modifier": null,
@@ -358,19 +372,6 @@
       }
     ],
     "trigger": [],
-    "diagnostics": [
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t1.i1",
-        "source": {
-          "text": "with different card names and a total cost of 9 or less from your hand",
-          "start": 157,
-          "end": 227
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

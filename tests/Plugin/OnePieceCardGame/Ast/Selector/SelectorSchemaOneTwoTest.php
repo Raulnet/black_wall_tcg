@@ -83,11 +83,14 @@ final class SelectorSchemaOneTwoTest extends SelectorTestCase
 
     public function testANameAlternativeBeforeACategoryThatIsNotAnyCardIsNotRead(): void
     {
-        // OP07-013: « [Portgas.D.Ace] or red Event » — Ace is no Event: the category describes one branch only.
-        $read = self::readIn('OP07-013', 'up to 1 [Portgas.D.Ace]');
+        // OP07-013: « [Portgas.D.Ace] or red Event » — Ace is no Event: the category describes one branch only. Never a
+        // `FilterAny` under `event`; since E4/5.1.24 (schema 1.9) two branches of one group, the name's headless.
+        $node = self::node(self::readIn('OP07-013', 'up to 1 [Portgas.D.Ace]'));
 
-        self::assertFalse(self::node($read)['resolved']);
-        self::assertFalse(self::node($read)['filters'][0]['resolved'] ?? true);
+        self::assertTrue($node['resolved']);
+        self::assertSame([[], ['event']], array_column($node['any'], 'categories'));
+        self::assertSame([['name'], ['color']], [array_column($node['any'][0]['filters'], 'filter'),
+            array_column($node['any'][1]['filters'], 'filter')]);
     }
 
     public function testAComplementAfterTheSecondBranchOfARepeatedCategoryBoundsBoth(): void
@@ -172,11 +175,17 @@ final class SelectorSchemaOneTwoTest extends SelectorTestCase
 
     public function testARelativeClauseNoFilterReadsStaysTheGroups(): void
     {
-        // OP15-038: « … that has 2 or more DON!! cards given will not become active … » — no filter counts DON!!.
+        // OP15-038: « … that has 2 or more DON!! cards given will not become active … » — the relative is the
+        // group's, and since E4/5.1.24 (schema 1.9) the filter `given_don` reads it.
         $node = self::node(self::readIn('OP15-038', 'Up to 1 of your'));
 
-        self::assertFalse($node['resolved']);
-        self::assertSame('that has 2 or more DON!! cards given', $node['_unparsed'][0]['text'] ?? null);
+        self::assertTrue($node['resolved']);
+        $given = array_values(array_filter(
+            $node['filters'],
+            static fn (array $f): bool => $f['filter'] === 'given_don',
+        ));
+        self::assertSame(['or_more', 2, 'that has 2 or more DON!! cards given'], [$given[0]['comparator'],
+            $given[0]['value'], $given[0]['source']['text']]);
     }
 
     /** @return array<string, mixed> */

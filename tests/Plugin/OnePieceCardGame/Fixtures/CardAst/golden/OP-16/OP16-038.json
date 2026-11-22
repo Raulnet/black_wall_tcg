@@ -11,7 +11,7 @@
     "triggerText": null
   },
   "artifact": {
-    "schemaVersion": "1.8",
+    "schemaVersion": "1.9",
     "card": "OP16-038",
     "language": "en",
     "text": [
@@ -22,7 +22,7 @@
           "start": 0,
           "end": 166
         },
-        "resolved": false,
+        "resolved": true,
         "category": "activated",
         "windows": [
           {
@@ -128,14 +128,7 @@
                 "start": 43,
                 "end": 111
               },
-              "resolved": false,
-              "_unparsed": [
-                {
-                  "text": "with different card names",
-                  "start": 86,
-                  "end": 111
-                }
-              ],
+              "resolved": true,
               "subject": {
                 "id": "t0.i0.c.subject",
                 "source": {
@@ -159,9 +152,9 @@
               "object": {
                 "id": "t0.i0.c.object",
                 "source": {
-                  "text": "5 {Impel Down} type Characters",
+                  "text": "5 {Impel Down} type Characters with different card names",
                   "start": 55,
-                  "end": 85
+                  "end": 111
                 },
                 "resolved": true,
                 "quantity": {
@@ -201,6 +194,7 @@
                     }
                   }
                 ],
+                "distinct": "card_name",
                 "zone": null,
                 "refersTo": null
               },
@@ -392,19 +386,6 @@
       }
     ],
     "trigger": [],
-    "diagnostics": [
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t0.i0.c",
-        "source": {
-          "text": "with different card names",
-          "start": 86,
-          "end": 111
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

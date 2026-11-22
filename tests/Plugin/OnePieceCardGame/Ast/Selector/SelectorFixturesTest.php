@@ -29,6 +29,9 @@ use PHPUnit\Framework\Attributes\DataProvider;
  *   leaf is written by `Instruction/CountComparison`, which reads the printed groups around the comparison, gives
  *   the player as subject (its source the count printed), the first group a computed quantity and the second the
  *   elided noun of the first — the parser, given the subject's source, reads « the number of … » as a group.
+ * - `OP16-034 t0.i0.count` (`your Characters`, E4/5.1.24): the group reads « with a different card name » as what the
+ *   cards chosen have distinct (`Selector.distinct`, schema 1.9); in a count, the value reader takes it back as
+ *   `Count.distinct` and the group's source ends before it.
  */
 final class SelectorFixturesTest extends SelectorTestCase
 {
@@ -38,7 +41,7 @@ final class SelectorFixturesTest extends SelectorTestCase
      */
     private const NOT_AS_WRITTEN = ['OP13-003 t0.i0.target', 'OP18-080 t0.w0.cause', 'EB05-033 t0.i0.c.c1.subject',
         'EB05-033 t0.i0.c.c1.object', 'EB05-033 t0.i0.c.c1.object.count', 'OP08-074 t0.i2.until.object',
-        'OP08-074 t0.i2.until.object.count'];
+        'OP08-074 t0.i2.until.object.count', 'OP16-034 t0.i0.count'];
 
     /** @return iterable<string, array{string, array<string, mixed>}> */
     public static function selectors(): iterable
@@ -107,6 +110,16 @@ final class SelectorFixturesTest extends SelectorTestCase
 
         self::assertSame(['self_player'], $expected['categories']);
         self::assertSame(['don_card'], $read['node']['categories'] ?? null, 'the parser reads the printed group');
+    }
+
+    public function testACountTakesTheDistinctFormBackFromItsGroup(): void
+    {
+        $expected = self::find('OP16-034', 't0.i0.count');
+        $read = $this->readFixture('OP16-034', $expected);
+
+        self::assertSame('your Characters', $expected['source']['text']);
+        self::assertSame(['your Characters with a different card name', 'card_name'], [
+            $read['node']['source']['text'] ?? null, $read['node']['distinct'] ?? null]);
     }
 
     /**

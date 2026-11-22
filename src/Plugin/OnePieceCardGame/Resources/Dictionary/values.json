@@ -1,5 +1,5 @@
 {
-  "version": "1.5",
+  "version": "1.6",
   "source": {
     "document": "OnePiece_Regles_completes_fr_FR.md",
     "revision": "1.2.1"
@@ -92,7 +92,7 @@
     {
       "id": "card_name",
       "kind": "distinct",
-      "definition": "Un compte de NOMS distincts (« for each of your Characters with a different card name ») : les cartes comptées qui portent le même nom de carte comptent une fois — `Count.distinct`.",
+      "definition": "Ce que des cartes ont de DISTINCT, leur nom de carte : dans un compte (« for each of your Characters with a different card name ») les cartes de même nom comptent une fois — `Count.distinct` ; sur une sélection (« Play up to 4 … Character cards with different card names », 1.9) deux cartes choisies ne portent jamais le même nom — `Selector.distinct`.",
       "rule": "2.1",
       "evidence": [
         {
@@ -178,6 +178,34 @@
           "occurrences": 5,
           "cards": 5,
           "example": "OP05-071"
+        }
+      ]
+    },
+    {
+      "id": "same_as",
+      "definition": "Une valeur RECOPIÉE d'une autre carte (« This Character's base power becomes the same as the selected Character's power ») : la caractéristique fixée vaut celle que la carte qui suit porte — `SetValue.value`, un `CardValue` (1.9).",
+      "rule": "4.9.2",
+      "evidence": [
+        {
+          "family": "residue",
+          "censusForm": "becomes the same as",
+          "occurrences": 9,
+          "cards": 9,
+          "example": "OP04-069"
+        }
+      ]
+    },
+    {
+      "id": "chosen_value",
+      "definition": "Une valeur qu'un joueur a CHOISIE plus tôt dans l'effet (« Choose a cost … If the revealed card has the chosen cost ») : le filtre compare la caractéristique à ce nombre — un `ChosenValue` (1.9), qui reprend l'instruction `choose` dont `Instruction.chosen` dit la caractéristique.",
+      "rule": "1.3.5",
+      "evidence": [
+        {
+          "family": "residue",
+          "censusForm": "the chosen cost",
+          "occurrences": 6,
+          "cards": 6,
+          "example": "OP11-066"
         }
       ]
     }

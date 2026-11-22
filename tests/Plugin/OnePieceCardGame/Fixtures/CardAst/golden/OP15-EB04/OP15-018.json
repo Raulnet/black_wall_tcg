@@ -3,7 +3,8 @@
   "set": "OP15-EB04",
   "producedBy": "5.1.18",
   "covers": [
-    "given_don_count"
+    "given_don_count",
+    "given_don_filter"
   ],
   "english": {
     "name": "Mohji",
@@ -11,7 +12,7 @@
     "triggerText": null
   },
   "artifact": {
-    "schemaVersion": "1.8",
+    "schemaVersion": "1.9",
     "card": "OP15-018",
     "language": "en",
     "text": [
@@ -22,7 +23,7 @@
           "start": 0,
           "end": 108
         },
-        "resolved": false,
+        "resolved": true,
         "category": "automatic",
         "windows": [
           {
@@ -47,14 +48,7 @@
               "start": 17,
               "end": 107
             },
-            "resolved": false,
-            "_unparsed": [
-              {
-                "text": "with a DON!! card given",
-                "start": 84,
-                "end": 107
-              }
-            ],
+            "resolved": true,
             "link": null,
             "optional": false,
             "also": false,
@@ -65,9 +59,9 @@
             "target": {
               "id": "t0.i0.target",
               "source": {
-                "text": "up to 1 of your opponent's Characters with 3000 power or less",
+                "text": "up to 1 of your opponent's Characters with 3000 power or less with a DON!! card given",
                 "start": 22,
-                "end": 83
+                "end": 107
               },
               "resolved": true,
               "quantity": {
@@ -98,6 +92,19 @@
                     "start": 60,
                     "end": 83
                   }
+                },
+                {
+                  "filter": "given_don",
+                  "comparator": "or_more",
+                  "value": 1,
+                  "valueMax": null,
+                  "negated": false,
+                  "resolved": true,
+                  "source": {
+                    "text": "with a DON!! card given",
+                    "start": 84,
+                    "end": 107
+                  }
                 }
               ],
               "zone": null,
@@ -124,19 +131,6 @@
       }
     ],
     "trigger": [],
-    "diagnostics": [
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t0.i0",
-        "source": {
-          "text": "with a DON!! card given",
-          "start": 84,
-          "end": 107
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

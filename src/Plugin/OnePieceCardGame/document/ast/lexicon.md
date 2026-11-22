@@ -156,6 +156,7 @@ listent la forme. Le lexique rend **tous** les candidats ; il ne choisit jamais.
 | `with a cost of {n} to {m}` | `compound` | `selector:cost`, `selector:between` | rien : la forme porte le filtre et son comparateur |
 | `with {n} to {m} power` | `compound` | `selector:power`, `selector:between` | rien : la forme porte le filtre et son comparateur (OP06-015 — lexique 1.15) |
 | `{n} or less power`, `{n} or more power`, `with {n} or more power` | `compound` | `selector:power`, `selector:or_less` / `selector:or_more` | rien : le comparateur est imprimé entre le nombre et « power » (OP01-120, ST01-002, OP09-019 — lexique 1.6, [ADR 0218](../../../../../docs/adr/0218-le-lexique-du-compilateur-one-piece-apres-le-parseur-de-selecteurs-1-2.md)) |
+| `with a DON!! card given`, `with {n} or more DON!! cards given`, `{n} or more DON!! cards given` | `compound` | `selector:given_don`, `selector:or_more` | rien : la forme porte le filtre et son comparateur ; « a » vaut 1 (lexique 1.27) |
 | `any` | `choice` | `selector:any_number`, `selector:each` | le prédicat de l'instruction : sous une interdiction (`cannot`), personne ne choisit — `each` (« cannot attack any card other than … », OP01-051) ; ailleurs, un choix ou un existentiel — `any_number` (lexique 1.8) |
 | `attack` | `choice` | `instructions:attack`, `predicates:attacks` | la position : après `cannot` ou `can` (« cannot attack », « can also attack »), l'action qu'une instruction interdit ou permet ; nom d'un possesseur ou conjugué après son sujet (« this Leader's attack deals damage », « When this Leader attacks »), l'événement |
 
@@ -218,11 +219,14 @@ Une forme d'une entrée de `selector` peut **nommer** la caractéristique d'un f
 Leader's **base power** becomes 7000 », « Set **the power of** … to 0 », « **The counter of** … becomes +2000 » — la
 caractéristique qu'une valeur fixée porte (`Instruction.value`, schéma 1.7, 4.12.1). Le parseur de sélecteurs ne la lit
 pas (elle ne filtre rien) ; le parseur d'instructions la cherche devant le sujet d'un `becomes`, après un sujet
-possessif, et en tête du trou de `set_value`. Les entrées qui en portent : `power`, `base_power`, `cost` et
-`counter_symbol`, dont c'est la seule forme.
+possessif, en tête du trou de `set_value` et de `swap`, après « Choose a » et « the chosen », après le nombre d'un
+compte (« per 1 **cost** on … »). Les entrées qui en portent : `power` (« the power of », « power » après un possessif),
+`base_power`, `cost` (« the cost of », « cost ») et `counter_symbol`, dont c'est la seule forme.
 
-**`values:card_name`** a les formes « with a different card name » et son pluriel : le compte de noms distincts
-(`Count.distinct`, 2.1) ; **`values:additional`** a aussi la forme « additional » seule, devant un groupe qu'une
+**`values:card_name`** a les formes « with a different card name », son pluriel et « and different card names » : le
+compte de noms distincts (`Count.distinct`, 2.1), ou ce que les cartes choisies ont de distinct (`Selector.distinct`,
+lexique 1.27) ; **`values:same_as`** (« the same as ») ouvre une valeur recopiée et **`values:chosen_value`** (« the
+chosen ») une valeur choisie plus tôt (lexique 1.27, schéma 1.9) ; **`values:additional`** a aussi la forme « additional » seule, devant un groupe qu'une
 instruction prolonge ([recouvrements](#recouvrements)).
 
 Une forme peut être la **coquille d'une face anglaise**, quand l'autre face de la même carte dit le sens sans
@@ -237,7 +241,15 @@ Personnages ») en est une autre : la forme `Charactes` de `selector:character` 
 Une forme peut dire la **négation de son entrée** sans en imprimer le marqueur (`negated`, lexique 1.26) :
 « Your **monocolored** Leader » (`OP17-005`) est la forme `monocolored` de `selector:multicolored`, lue comme le filtre
 nié — une carte d'une seule couleur n'est pas multicolore, toute carte ayant des couleurs (2.3.2, 2.3.6) — et, comme
-une épithète, devant la catégorie.
+une épithète, devant la catégorie. « Characters **without a [When Attacking] effect** » (`EB03-001`) est la forme
+niée `without a {name} effect` de `selector:has_keyword` (lexique 1.27).
+
+**Les formes de la montée 1.9** (lexique 1.27, [ADR 0282](../../../../../docs/adr/0282-le-registre-et-les-dictionnaires-du-compilateur-one-piece-apres-la-montee-1-9.md)) :
+`selector:name_including` (« card name includes {quote} »), `selector:no_base_effect` (« with no base effect », « and no
+base effect »), `selector:given_don` (« with a DON!! card given », « a » valant 1 comme « one » vaut 1, et deux formes
+« … N or more DON!! cards given »), `selector:owners` (« of the owner's choosing », après un ordre),
+`instructions:swap` (« swap {selector} with each other »), `values:for_every` (« per »), `selector:cost` (« and a total
+cost of {n} », une somme) et `selector:don_card` (« DON!! Card », la majuscule de la face anglaise d'`OP18-078`).
 
 **Un coût peut être imprimé AVANT la catégorie** : « Give up to 1 of your opponent's **0 cost** Characters −3000
 power » (`OP14-083`) est la forme `{n} cost` de `selector:cost` (lexique 1.23,

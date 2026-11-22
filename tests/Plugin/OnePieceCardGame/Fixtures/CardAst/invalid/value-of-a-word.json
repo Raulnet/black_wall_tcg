@@ -3,7 +3,7 @@
   "from": "OP17-008",
   "error": "$.text[0].instructions[0].value.characteristic: outside the enum",
   "artifact": {
-    "schemaVersion": "1.8",
+    "schemaVersion": "1.9",
     "card": "OP17-008",
     "language": "en",
     "text": [

@@ -13,7 +13,7 @@
     "triggerText": null
   },
   "artifact": {
-    "schemaVersion": "1.8",
+    "schemaVersion": "1.9",
     "card": "OP12-018",
     "language": "en",
     "text": [
@@ -24,7 +24,7 @@
           "start": 0,
           "end": 235
         },
-        "resolved": false,
+        "resolved": true,
         "category": "activated",
         "windows": [
           {
@@ -49,30 +49,111 @@
               "start": 10,
               "end": 95
             },
-            "resolved": false,
-            "_unparsed": [
-              {
-                "text": "Up to 1 of your Characters or [Silvers Rayleigh] gains +2000 power during this battle",
-                "start": 10,
-                "end": 95
-              }
-            ],
+            "resolved": true,
             "link": null,
             "optional": false,
             "also": false,
             "condition": null,
             "actor": null,
             "verb": null,
-            "predicate": null,
-            "target": null,
+            "predicate": "gains",
+            "target": {
+              "id": "t0.i0.target",
+              "source": {
+                "text": "Up to 1 of your Characters or [Silvers Rayleigh]",
+                "start": 10,
+                "end": 58
+              },
+              "resolved": true,
+              "quantity": {
+                "quantity": "up_to_n",
+                "value": 1,
+                "comparator": null,
+                "implicit": false,
+                "source": {
+                  "text": "Up to 1 of",
+                  "start": 10,
+                  "end": 20
+                }
+              },
+              "owner": null,
+              "categories": [],
+              "filters": [],
+              "any": [
+                {
+                  "id": "t0.i0.target.any0",
+                  "source": {
+                    "text": "your Characters",
+                    "start": 21,
+                    "end": 36
+                  },
+                  "resolved": true,
+                  "quantity": null,
+                  "owner": "your",
+                  "categories": [
+                    "character"
+                  ],
+                  "filters": [],
+                  "zone": null,
+                  "refersTo": null
+                },
+                {
+                  "id": "t0.i0.target.any1",
+                  "source": {
+                    "text": "[Silvers Rayleigh]",
+                    "start": 40,
+                    "end": 58
+                  },
+                  "resolved": true,
+                  "quantity": null,
+                  "owner": "your",
+                  "categories": [],
+                  "filters": [
+                    {
+                      "filter": "name",
+                      "comparator": null,
+                      "value": {
+                        "reference": "name",
+                        "text": "Silvers Rayleigh",
+                        "target": {
+                          "cards": 6,
+                          "example": "OP08-118"
+                        }
+                      },
+                      "valueMax": null,
+                      "negated": false,
+                      "resolved": true,
+                      "source": {
+                        "text": "[Silvers Rayleigh]",
+                        "start": 40,
+                        "end": 58
+                      }
+                    }
+                  ],
+                  "zone": null,
+                  "refersTo": null
+                }
+              ],
+              "zone": null,
+              "refersTo": null
+            },
             "recipient": null,
             "from": null,
             "to": null,
             "zone": null,
-            "modifier": null,
+            "modifier": {
+              "modifier": "power_increase",
+              "value": 2000,
+              "additional": false,
+              "source": {
+                "text": "+2000 power",
+                "start": 65,
+                "end": 76
+              }
+            },
             "grants": [],
             "state": null,
-            "duration": null,
+            "duration": "this_battle",
             "circumstance": null,
             "unless": null,
             "phase": null,
@@ -298,19 +379,6 @@
       }
     ],
     "trigger": [],
-    "diagnostics": [
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t0.i0",
-        "source": {
-          "text": "Up to 1 of your Characters or [Silvers Rayleigh] gains +2000 power during this battle",
-          "start": 10,
-          "end": 95
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

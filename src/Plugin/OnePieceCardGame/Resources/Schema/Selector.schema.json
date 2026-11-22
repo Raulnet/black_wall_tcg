@@ -3,7 +3,7 @@
   "$id": "onepiece/selector.schema.json",
   "title": "One Piece Card Game — les parties du sélecteur",
   "description": "Un sélecteur se COMPOSE (quantité, déterminant, filtres, catégorie) : chaque partie est une liste fermée, jamais le groupe nominal entier. Les noms entre crochets et les types se résolvent contre le corpus (⚖️ E4-6) : ils ne sont pas des entrées.",
-  "$comment": "Version 1.5 (one-piece E4/5.1.5, ADR 0229 : la quantité `chosen`, un choix du joueur sans nombre imprimé, borné par une somme sur la sélection ; 1.4 : one-piece E4/5.1.3, ADR 0226 : le filtre `multicolored`, une carte d'au moins deux couleurs (2.3.6), et le filtre comparable `counter_symbol`, la valeur du (Symbole) Contre (2.10.3) que `Instruction.value` peut fixer ; 1.3 : one-piece E4/1.2.1, ADR 0216 : le filtre `past_event`, un fait passé ; `stage_card` redéfinie contre les cartes, comme `character_card` en 1.1 ; 1.2 : one-piece E4/1.4.1, ADR 0211 : une composition que le recensement ne compte pas sur une ligne à elle cite les cartes qui l'impriment, `cards` ; 1.1 : one-piece E4/1.3.1, ADR 0210 ; 1.0 : one-piece E4/1.3, ADR 0209). Une entrée NOMME un élément du texte de carte et dit ce qu'il fait ; elle ne porte AUCUNE forme imprimée — c'est le lexique (E4/1.4) qui relie une forme anglaise à un identifiant. `evidence` pointe vers les lignes du recensement (E4/0.2, `onepiece:ast:census --format=json --limit=0`) que l'entrée couvre : `censusForm` est la clef NORMALISÉE de la ligne (N, {T}, [NAME]…), une adresse de mesure qu'aucun compilateur ne lit.",
+  "$comment": "Version 1.6 (one-piece E4/5.1.24, ADR 0281 : trois filtres — `name_including`, un nom qui contient un texte entre guillemets (2.1.2.1) ; `no_base_effect`, une carte sans effet de base (2.8.5) ; `given_don`, comparable, le nombre de DON!! données à la carte (6.5.5.1) ; 1.5 : one-piece E4/5.1.5, ADR 0229 : la quantité `chosen`, un choix du joueur sans nombre imprimé, borné par une somme sur la sélection ; 1.4 : one-piece E4/5.1.3, ADR 0226 : le filtre `multicolored`, une carte d'au moins deux couleurs (2.3.6), et le filtre comparable `counter_symbol`, la valeur du (Symbole) Contre (2.10.3) que `Instruction.value` peut fixer ; 1.3 : one-piece E4/1.2.1, ADR 0216 : le filtre `past_event`, un fait passé ; `stage_card` redéfinie contre les cartes, comme `character_card` en 1.1 ; 1.2 : one-piece E4/1.4.1, ADR 0211 : une composition que le recensement ne compte pas sur une ligne à elle cite les cartes qui l'impriment, `cards` ; 1.1 : one-piece E4/1.3.1, ADR 0210 ; 1.0 : one-piece E4/1.3, ADR 0209). Une entrée NOMME un élément du texte de carte et dit ce qu'il fait ; elle ne porte AUCUNE forme imprimée — c'est le lexique (E4/1.4) qui relie une forme anglaise à un identifiant. `evidence` pointe vers les lignes du recensement (E4/0.2, `onepiece:ast:census --format=json --limit=0`) que l'entrée couvre : `censusForm` est la clef NORMALISÉE de la ligne (N, {T}, [NAME]…), une adresse de mesure qu'aucun compilateur ne lit.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -19,7 +19,7 @@
   "properties": {
     "version": {
       "description": "La version de CE schéma que le fichier porte.",
-      "const": "1.5"
+      "const": "1.6"
     },
     "source": {
       "description": "Le document et la révision contre lesquels chaque `rule` se lit.",

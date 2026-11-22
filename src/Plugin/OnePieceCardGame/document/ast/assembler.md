@@ -249,6 +249,13 @@ hand −1 cost »). Ailleurs la quantité reste `null` : « draw cards », « yo
 ＜Strike＞ attribute Characters » et l'objet d'une condition ne désignent pas toutes les cartes, et `all` y serait une
 lecture résolue et fausse.
 
+<a id="valeur-choisie"></a>
+
+**Une valeur choisie plus tôt** (`ChosenValues`, schéma 1.9, 1.3.5) : le parseur d'instructions écrit le filtre de
+« the chosen cost » sans valeur et le marque ; seul l'effet connaît ses instructions, donc le référent se trouve ici —
+la DERNIÈRE instruction imprimée avant lui qui fait choisir une valeur de cette caractéristique (`Instruction.chosen`) :
+la valeur est `{chosen: <son identifiant>}`. Aucune : le filtre n'est pas résolu, ni ce qui le tient.
+
 ## Les diagnostics
 
 <a id="diagnostics"></a>

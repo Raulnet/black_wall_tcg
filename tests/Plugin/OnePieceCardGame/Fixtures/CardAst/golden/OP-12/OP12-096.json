@@ -12,7 +12,7 @@
     "triggerText": "[Trigger] Draw 1 card and trash 1 card from the top of your deck."
   },
   "artifact": {
-    "schemaVersion": "1.8",
+    "schemaVersion": "1.9",
     "card": "OP12-096",
     "language": "en",
     "text": [

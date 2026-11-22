@@ -251,11 +251,13 @@ final class OnePieceSelectorParserTest extends SelectorTestCase
 
     public function testAnUndeclaredCompositionIsReadUnresolved(): void
     {
-        // No card prints « Stages or Leader »: the pair is not declared, the node is read and left unresolved.
+        // No card prints « Stages or Leader »: the pair is not declared, never one composition. Since E4/5.1.24
+        // (schema 1.9) the two categories are two branches of one group (`any`), the owner printed once on both.
         $read = self::read('up to 1 of your Stages or Leader.');
 
-        self::assertSame(['stage', 'leader'], $read->node['categories'] ?? null);
-        self::assertFalse($read->node['resolved']);
+        self::assertSame([], $read->node['categories'] ?? null);
+        self::assertSame([['stage'], ['leader']], array_column($read->node['any'] ?? [], 'categories'));
+        self::assertSame(['your', 'your'], array_column($read->node['any'] ?? [], 'owner'));
     }
 
     public function testTheNegationOfAFilterIsTheSameFilterNegated(): void

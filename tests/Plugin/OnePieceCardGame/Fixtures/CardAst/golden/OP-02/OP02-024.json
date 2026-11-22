@@ -14,7 +14,7 @@
     "triggerText": "[Trigger] Play this card."
   },
   "artifact": {
-    "schemaVersion": "1.8",
+    "schemaVersion": "1.9",
     "card": "OP02-024",
     "language": "en",
     "text": [

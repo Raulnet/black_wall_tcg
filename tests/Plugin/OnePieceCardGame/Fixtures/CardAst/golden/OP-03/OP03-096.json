@@ -5,7 +5,8 @@
   "covers": [
     "activated",
     "trigger",
-    "alternative_in_group"
+    "alternative_in_group",
+    "selector_any"
   ],
   "english": {
     "name": "Tempest Kick Sky Slicer",
@@ -13,7 +14,7 @@
     "triggerText": "[Trigger] Draw 2 cards."
   },
   "artifact": {
-    "schemaVersion": "1.8",
+    "schemaVersion": "1.9",
     "card": "OP03-096",
     "language": "en",
     "text": [
@@ -24,7 +25,7 @@
           "start": 0,
           "end": 118
         },
-        "resolved": false,
+        "resolved": true,
         "category": "activated",
         "windows": [
           {
@@ -49,14 +50,7 @@
               "start": 7,
               "end": 117
             },
-            "resolved": false,
-            "_unparsed": [
-              {
-                "text": "or your opponent's Stages with a cost of 3 or less",
-                "start": 67,
-                "end": 117
-              }
-            ],
+            "resolved": true,
             "link": null,
             "optional": false,
             "also": false,
@@ -67,9 +61,9 @@
             "target": {
               "id": "t0.i0.target",
               "source": {
-                "text": "up to 1 of your opponent's Characters with a cost of 0",
+                "text": "up to 1 of your opponent's Characters with a cost of 0 or your opponent's Stages with a cost of 3 or less",
                 "start": 12,
-                "end": 66
+                "end": 117
               },
               "resolved": true,
               "quantity": {
@@ -83,23 +77,71 @@
                   "end": 22
                 }
               },
-              "owner": "opponents",
-              "categories": [
-                "character"
-              ],
-              "filters": [
+              "owner": null,
+              "categories": [],
+              "filters": [],
+              "any": [
                 {
-                  "filter": "cost",
-                  "comparator": "equal",
-                  "value": 0,
-                  "valueMax": null,
-                  "negated": false,
-                  "resolved": true,
+                  "id": "t0.i0.target.any0",
                   "source": {
-                    "text": "with a cost of 0",
-                    "start": 50,
+                    "text": "your opponent's Characters with a cost of 0",
+                    "start": 23,
                     "end": 66
-                  }
+                  },
+                  "resolved": true,
+                  "quantity": null,
+                  "owner": "opponents",
+                  "categories": [
+                    "character"
+                  ],
+                  "filters": [
+                    {
+                      "filter": "cost",
+                      "comparator": "equal",
+                      "value": 0,
+                      "valueMax": null,
+                      "negated": false,
+                      "resolved": true,
+                      "source": {
+                        "text": "with a cost of 0",
+                        "start": 50,
+                        "end": 66
+                      }
+                    }
+                  ],
+                  "zone": null,
+                  "refersTo": null
+                },
+                {
+                  "id": "t0.i0.target.any1",
+                  "source": {
+                    "text": "your opponent's Stages with a cost of 3 or less",
+                    "start": 70,
+                    "end": 117
+                  },
+                  "resolved": true,
+                  "quantity": null,
+                  "owner": "opponents",
+                  "categories": [
+                    "stage"
+                  ],
+                  "filters": [
+                    {
+                      "filter": "cost",
+                      "comparator": "or_less",
+                      "value": 3,
+                      "valueMax": null,
+                      "negated": false,
+                      "resolved": true,
+                      "source": {
+                        "text": "with a cost of 3 or less",
+                        "start": 93,
+                        "end": 117
+                      }
+                    }
+                  ],
+                  "zone": null,
+                  "refersTo": null
                 }
               ],
               "zone": null,
@@ -214,19 +256,6 @@
         "accordingToRules": false
       }
     ],
-    "diagnostics": [
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t0.i0",
-        "source": {
-          "text": "or your opponent's Stages with a cost of 3 or less",
-          "start": 67,
-          "end": 117
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

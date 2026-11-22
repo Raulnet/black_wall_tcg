@@ -42,9 +42,14 @@ final class SelectorForms
     /**
      * @param list<string> $negatable the entry keys a marker of the `negation` fold may precede (the filters): the
      *                                fold names a dictionary, the grammar narrows it to one part
+     * @param list<string> $grouped   the entry keys of `values.json` a group reads as one of its parts (`distinct`,
+     *                                schema 1.9: « with different card names »)
      */
-    public function __construct(public readonly LexiconTable $table, private readonly array $negatable = [])
-    {
+    public function __construct(
+        public readonly LexiconTable $table,
+        private readonly array $negatable = [],
+        array $grouped = [],
+    ) {
         foreach ($table->entries() as $entry) {
             foreach ($table->forms($entry) as $form) {
                 if ($form->characteristic) {
@@ -54,7 +59,9 @@ final class SelectorForms
                 $anchored = '/\G' . substr($compiled, 1, -2) . '/u';
                 if ($entry->dictionary === self::VALUES) {
                     $this->values[$entry->key()][] = $anchored;
-                    continue;
+                    if (!\in_array($entry->key(), $grouped, true)) {
+                        continue;
+                    }
                 }
                 $printed = \strlen((string) preg_replace('/\{[a-z]+\}/', '', $form->text));
                 $this->patterns[$entry->key()][] = [$entry, $form, $anchored, $printed];

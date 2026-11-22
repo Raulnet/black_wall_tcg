@@ -60,9 +60,9 @@ final class CompilerDictionariesTest extends TestCase
      */
     private const VERSIONS = [
         'effect-categories.json' => '1.0', 'windows.json' => '1.1', 'instructions.json' => '1.3',
-        'predicates.json' => '1.0', 'selector.json' => '1.5', 'zones.json' => '1.1', 'card-states.json' => '1.0',
+        'predicates.json' => '1.0', 'selector.json' => '1.6', 'zones.json' => '1.1', 'card-states.json' => '1.0',
         'durations.json' => '1.1', 'modifiers.json' => '1.0', 'don-symbols.json' => '1.0', 'phases.json' => '1.0',
-        'connectors.json' => '1.3', 'causes.json' => '1.0', 'values.json' => '1.5', 'circumstances.json' => '1.0',
+        'connectors.json' => '1.3', 'causes.json' => '1.0', 'values.json' => '1.6', 'circumstances.json' => '1.0',
     ];
 
     /** The links of `CardAst.schema.json` (`Link`), each a connector — the schema keeps its own vocabulary. */
@@ -142,8 +142,10 @@ final class CompilerDictionariesTest extends TestCase
         // `circumstances.json`'s `turn_played`), and the three of E4/5.1.3 (`selector.json`'s `multicolored` and
         // `counter_symbol`, `values.json`'s `card_name`), and the four of E4/5.1.5 (`selector.json`'s `chosen`,
         // `values.json`'s `fewer_by` and `same_number`, `connectors.json`'s `until`), and the one of E4/5.1.6
-        // (`values.json`'s `fewer_than`), and the one of E4/5.1.8 (`values.json`'s `more_than`).
-        self::assertCount(24 + 120 + 5 + 5 + 5 + 4 + 4 + 2 + 2 + 3 + 4 + 1 + 1, $ids);
+        // (`values.json`'s `fewer_than`), and the one of E4/5.1.8 (`values.json`'s `more_than`), and the five of
+        // E4/5.1.24 (`selector.json`'s `name_including`, `no_base_effect` and `given_don`, `values.json`'s `same_as`
+        // and `chosen_value`).
+        self::assertCount(24 + 120 + 5 + 5 + 5 + 4 + 4 + 2 + 2 + 3 + 4 + 1 + 1 + 5, $ids);
     }
 
     public function test_every_rule_cited_exists_in_the_rulebook(): void
@@ -170,8 +172,10 @@ final class CompilerDictionariesTest extends TestCase
         // `stage_card`, printed for a Stage on the field (OP10-057) — `past_event` names none. E4/1.4.3 added 7.1
         // (`attack`) and 1.3.6 (`for_every`); `count` and `additional` name none. E4/2.4.3 added 3.7.4
         // (`turn_played`); `unless` names none. E4/5.1.3 added 2.3.6 (`multicolored`), 2.10 (`counter_symbol`) and 2.1
-        // (`card_name`). E4/5.1.6 added 1.3.6 (`fewer_than`), E4/5.1.8 1.3.6 (`more_than`).
-        self::assertSame(91, $cited);
+        // (`card_name`). E4/5.1.6 added 1.3.6 (`fewer_than`), E4/5.1.8 1.3.6 (`more_than`). E4/5.1.24 added 2.1.2.1
+        // (`name_including`), 2.8.5 (`no_base_effect`), 6.5.5.1 (`given_don`), 4.9.2 (`same_as`) and 1.3.5
+        // (`chosen_value`).
+        self::assertSame(96, $cited);
     }
 
     public function test_a_reference_names_a_keyword_of_the_role_its_dictionary_holds(): void
@@ -239,7 +243,7 @@ final class CompilerDictionariesTest extends TestCase
         $comparable = array_filter($selector['filters'], static fn (array $f): bool => $f['comparable']);
 
         $ids = array_column($comparable, 'id');
-        self::assertSame(['cost', 'base_cost', 'power', 'base_power', 'counter_symbol'], $ids);
+        self::assertSame(['cost', 'base_cost', 'power', 'base_power', 'counter_symbol', 'given_don'], $ids);
         self::assertSame(['or_less', 'or_more', 'equal', 'between'], array_column($selector['comparators'], 'id'));
     }
 

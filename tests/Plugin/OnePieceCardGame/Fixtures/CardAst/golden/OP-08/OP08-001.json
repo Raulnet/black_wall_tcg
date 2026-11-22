@@ -5,7 +5,8 @@
   "covers": [
     "leader",
     "activated",
-    "each_recipient"
+    "each_recipient",
+    "each_recipient_read"
   ],
   "english": {
     "name": "Tony Tony.Chopper",
@@ -13,7 +14,7 @@
     "triggerText": null
   },
   "artifact": {
-    "schemaVersion": "1.8",
+    "schemaVersion": "1.9",
     "card": "OP08-001",
     "language": "en",
     "text": [
@@ -24,7 +25,7 @@
           "start": 0,
           "end": 128
         },
-        "resolved": false,
+        "resolved": true,
         "category": "activated",
         "windows": [
           {
@@ -59,14 +60,7 @@
               "start": 33,
               "end": 127
             },
-            "resolved": false,
-            "_unparsed": [
-              {
-                "text": "each",
-                "start": 123,
-                "end": 127
-              }
-            ],
+            "resolved": true,
             "link": null,
             "optional": false,
             "also": false,
@@ -189,6 +183,7 @@
             "phase": null,
             "cause": null,
             "name": null,
+            "each": true,
             "choices": []
           }
         ],
@@ -197,19 +192,6 @@
       }
     ],
     "trigger": [],
-    "diagnostics": [
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t0.i0",
-        "source": {
-          "text": "each",
-          "start": 123,
-          "end": 127
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

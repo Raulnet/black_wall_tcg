@@ -1,4 +1,4 @@
-# L'artefact compilé d'une carte One Piece — `CardAst.schema.json` 1.8
+# L'artefact compilé d'une carte One Piece — `CardAst.schema.json` 1.9
 
 Le compilateur du texte de carte écrit, pour chaque **numéro** de carte, un artefact JSON validé par
 [`Resources/Schema/CardAst.schema.json`](../../Resources/Schema/CardAst.schema.json). Ce document en dit la structure,
@@ -21,7 +21,9 @@ remplacé qui est un prédicat, le compte de noms distincts, la valeur fixée, l
 l'effet est la cause ([plus bas](#montee-1-7)) ; la **1.8**
 ([ADR 0227](../../../../../docs/adr/0227-le-schema-cardast-one-piece-monte-en-1-8.md)) la somme sur la sélection, le
 tour d'une condition, l'écart entre deux comptes, la fenêtre déclarée, l'instruction différée et sa condition d'arrêt
-([plus bas](#montee-1-8)). Un artefact d'une autre version est refusé.
+([plus bas](#montee-1-8)) ; la **1.9**
+([ADR 0281](../../../../../docs/adr/0281-le-schema-cardast-one-piece-monte-en-1-9.md)) la sélection, les valeurs et
+les comptes ([plus bas](#montee-1-9)). Un artefact d'une autre version est refusé.
 
 ## Trois principes
 
@@ -44,7 +46,7 @@ tour d'une condition, l'écart entre deux comptes, la fenêtre déclarée, l'ins
 
 | champ | ce qu'il porte | règle |
 |---|---|---|
-| `schemaVersion` | `1.8` | ADR 0216, ADR 0217, ADR 0219, ADR 0220, ADR 0222, ADR 0226, ADR 0227 |
+| `schemaVersion` | `1.9` | ADR 0216, ADR 0217, ADR 0219, ADR 0220, ADR 0222, ADR 0226, ADR 0227, ADR 0281 |
 | `card` | le numéro compilé ; une illustration alternative n'a pas d'artefact | 2.14, ADR 0206 |
 | `language` | `en`, la langue des `source` | ADR 0206 |
 | `text`, `trigger` | deux listes **ordonnées** d'effets : le texte, et le `[Trigger]` | 2.8.3, 2.11, 10.1.5 |
@@ -104,10 +106,12 @@ une instruction (« trash 1 card from your hand »).
 | `phase` | la phase nommée (« in your next Refresh Phase ») | 6.2 à 6.6 |
 | `cause` | ce par quoi le verbe arrive (« in battle », « by your opponent's effects ») | 10.2.1.3 |
 | `name` | pour `treat_name_as`, le nom que la carte porte en plus du sien (une référence) | 2.1.3 |
+| `each`, `swapped`, `chosen` | la quantité de la cible vaut pour chaque destinataire ; la caractéristique que `swap` échange ; celle dont `choose` fait choisir une valeur (1.9) | 6.5.5.1, 4.9.2, 1.3.5 |
 | `choices` | pour `choose` et `apply`, une liste d'instructions par option ; pour une **alternative** (ni verbe ni prédicat), au moins deux options, chacune après la première ouverte par `or` | 8.4.4 |
 
-Tous les champs d'une instruction sont présents, sauf les deux de la 1.7 (`replacedPredicate`, `value`), absents quand
-le texte ne les imprime pas : un artefact 1.6 reste un artefact 1.7 valide. Une instruction a un `verb`, un `predicate` ou les deux (« would be K.O.'d » : `ko` et `would`) ; une instruction
+Tous les champs d'une instruction sont présents, sauf ceux de la 1.7 (`replacedPredicate`, `value`), de la 1.8
+(`window`, `until`) et de la 1.9 (`each`, `swapped`, `chosen`), absents quand le texte ne les imprime pas : un artefact
+d'une version mineure reste valide dans la suivante. Une instruction a un `verb`, un `predicate` ou les deux (« would be K.O.'d » : `ko` et `would`) ; une instruction
 résolue sans verbe a un prédicat, ou elle est une alternative. **`target` subit toujours le verbe, `actor`
 l'accomplit** : « This Character cannot be K.O.'d » n'a pas d'acteur (le sujet est la cible), « Your opponent cannot
 activate a [Blocker] Character » a l'adversaire pour acteur et le Personnage pour cible.
@@ -123,6 +127,7 @@ quantités, 18 déterminants, 35 catégories et 42 filtres.
 | `owner` | le déterminant ou le propriétaire (`your`, `opponents`, `this`, `demonstrative`…) | — |
 | `categories` | une ou plusieurs catégories (`leader_or_character`, `don_card`…) | 2.2 |
 | `filters` | les filtres : caractéristique, comparateur, valeur (nombre, référence, état, mot-clef, couleur, attribut, `Count`, `CardValue`, `EventValue`), `valueMax` pour `between`, `negated` ; une alternative entre deux caractéristiques est un `FilterAny` ; `multicolored` n'a pas de valeur (1.7) | 2.1 à 2.7, 2.10 |
+| `any`, `distinct` | les branches d'une alternative de descriptions, chacune un sélecteur avec sa catégorie ; ce que les cartes choisies ont de différent (`card_name`) — 1.9 | 8.4.4, 2.1 |
 | `zone` | où se trouve ce qu'il désigne (« in your hand », « on your field ») | 3.1 |
 | `refersTo` | pour une **anaphore** (`it`, `the rest`, `that card`, « the revealed card ») : l'identifiant du sélecteur antérieur qu'elle reprend, ou (1.5) d'une **alternative** antérieure — ce que l'option appliquée a désigné ; exigé d'une anaphore **résolue** seulement. Sur un sélecteur qui n'est pas une anaphore, le **domaine** où il choisit : la cible d'un `reveal` imprimé juste après un `look_at` désigne **parmi** les cartes regardées, ses catégories et ses filtres disant lesquelles ([`assembler.md`](assembler.md#parmi-les-cartes-regardees)) | 11.3.3 |
 
@@ -384,6 +389,48 @@ artefact 1.7 reste valide.
 - **Une somme sans quantité imprimée** est un choix (`chosen`, ADR 0229) ; que le joueur puisse n'y désigner aucune
   carte n'est pas dit — le texte n'imprime pas « up to » — et l'artefact ne le dit pas non plus.
 
+## La montée 1.9 — la sélection, les valeurs et les comptes
+
+<a id="montee-1-9"></a>
+
+La 1.9 ([ADR 0281](../../../../../docs/adr/0281-le-schema-cardast-one-piece-monte-en-1-9.md)) **ajoute** des champs et
+des valeurs, et n'en change aucun : chaque champ est **absent** quand le texte ne l'imprime pas, si bien qu'un artefact
+1.8 reste valide. Deux élargissements seulement : `CardEffect.of` accepte `null` (un effet que son mot-clef désigne sans
+nommer de carte), et `ConditionLeaf.subject` et `object` acceptent un `CardEffect`. La E4/5.1.24 en écrit la sélection,
+les valeurs et les comptes ; la E4/5.1.25 et la E4/5.1.26 complètent le même numéro (ADR 0281).
+
+| nœud ou champ | ce qu'il porte | carte témoin | règle |
+|---|---|---|---|
+| `CardEffect.keyword` | l'effet désigné par son **mot-clef d'effet** (`blocker`, `trigger`) : objet d'un verbe, objet ou sujet d'un événement ; `of` la carte quand elle est imprimée, `null` sinon | `OP02-061` « your opponent cannot activate the [Blocker] of any Character with a cost of 5 or less » ; `OP05-109` « When a [Trigger] activates » | 10.1 |
+| `Selector.any` | une **alternative de descriptions** d'un même groupe, une branche (un sélecteur) par description, catégorie comprise ; la quantité reste sur le groupe | `OP03-096` « up to 1 of your opponent's Characters with a cost of 0 or your opponent's Stages with a cost of 3 or less » | 8.4.4, ADR 0268, ADR 0278 |
+| `Selector.distinct` | ce que les cartes **choisies** ont de différent deux à deux (`card_name`) | `OP06-062` « Play up to 4 {GERMA 66} type Character cards with different card names » | 2.1 |
+| les filtres `no_base_effect`, `name_including`, `given_don` | une carte sans effet de base ; un nom qui contient un texte entre guillemets ; le nombre de DON!! données à la carte, comparable | `OP02-026`, `OP16-015`, `OP15-018` | 2.8.5, 2.1.2.1, 6.5.5.1 |
+| `Instruction.chosen` et la valeur `ChosenValue` | la caractéristique dont le joueur **choisit** une valeur (`choose`, sans option) ; le filtre qui la reprend plus loin, par l'identifiant de l'instruction | `OP11-066` « Choose a cost … If the revealed card has the chosen cost » | 1.3.5 |
+| `ZoneRef.orderBy` | qui choisit l'ordre d'arrivée (`owners`) | `OP17-041` « … in any order of the owner's choosing » | 3.1.7 |
+| `CardValue.characteristic` et `SetValue.value` un `CardValue` | une valeur **recopiée** d'une autre carte, et la caractéristique lue sur elle quand ce n'est pas celle qui est fixée | `EB01-061` « This Character's base power becomes the same as the selected Character's power » | 4.9.2 |
+| `Instruction.each` | la quantité de la cible vaut **pour chaque** destinataire | `OP08-001` « Give up to 3 of your … Characters up to 1 rested DON!! card each » | 6.5.5.1 |
+| `Count.plus` | les cartes d'autres groupes **ajoutées** au compte | `OP04-112` « … the total of your and your opponent's Life cards » | 1.3.6 |
+| `Count.sum` | la caractéristique **additionnée** sur les cartes comptées, au lieu de leur nombre | `OP15-119` « +1000 power … per 1 cost on the revealed card » | 1.3.6 |
+| `Instruction.swapped` | la caractéristique que `swap` **échange** entre les cartes de la cible | `OP14-001` « Swap the base power of the selected Characters with each other » | 4.9.2 |
+| `EventValue.phase` | la phase pendant laquelle un fait passé est arrivé — écrit, pas encore lu (la forme « during » devant une phase manque au lexique) | `OP13-003` « 1 DON!! card placed during your DON!! Phase » | 6.4.1 |
+
+**Ce qu'un lecteur du schéma doit savoir** :
+
+- **Deux descriptions d'une même catégorie restent un `FilterAny`** (E4/5.1.4) ; `any` porte des branches de catégories
+  différentes. Deux descriptions qui impriment **chacune sa quantité** (« your Leader or 1 of your DON!! cards ») ne
+  sont pas une branche chacune : la famille `alternative`, une représentation à décider. Deux **destinataires**
+  (« to your Leader or 1 of your Characters ») non plus : la famille `alternative_recipient`.
+- **Une précision imprimée une fois** va sur chaque branche qui peut la porter (ADR 0268) : le possessif imprimé
+  devant la première, le complément imprimé après la seconde — jamais un coût, une puissance ou un Contre sur une
+  branche de DON!! seules (ADR 0278 : une carte DON!! n'en a pas).
+- **Un effet qui « s'active »** (« When a [Trigger] activates ») est écrit `is` `activate` : l'effet subit son
+  activation (8.1), comme un Personnage « is K.O.'d ».
+- **Une valeur recopiée sans caractéristique imprimée** (« the same as your opponent's Leader ») lit la **puissance**
+  de la carte : la face française des cartes qui l'impriment dit « identique à la puissance du Leader adverse »
+  (`EB04-052`, `OP16-036`).
+- **Dans un compte, « with a different card name » reste `Count.distinct`** (1.7) ; sur une sélection, « with different
+  card names » est `Selector.distinct`.
+
 ## Ce que la 1.2 laisse dehors
 
 <a id="dehors"></a>
@@ -410,7 +457,7 @@ l'assembleur, levés par la 1.5 (E4/3.1.1) ; `choices` sans `restrictions` est c
 
 ## Comment le schéma évolue
 
-- **Une montée qui AJOUTE un champ absent par défaut** (la 1.7, la 1.8) garde valides les artefacts de la version d'avant ; le
+- **Une montée qui AJOUTE un champ absent par défaut** (la 1.7, la 1.8, la 1.9) garde valides les artefacts de la version d'avant ; le
   moteur, qui refuse une version qu'il ne connaît pas, la lit seulement quand il l'a déclarée.
 - **E5 (l'exécution)** ajoute ce qu'elle calcule à côté des nœuds lus — l'ordre de résolution, l'état d'un effet
   continu —, jamais dans un nœud lu.

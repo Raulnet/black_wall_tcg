@@ -4,7 +4,8 @@
   "producedBy": "5.1.8",
   "covers": [
     "automatic",
-    "keyword_effect"
+    "keyword_effect",
+    "card_effect_subject"
   ],
   "english": {
     "name": "Pagaya",
@@ -12,7 +13,7 @@
     "triggerText": null
   },
   "artifact": {
-    "schemaVersion": "1.8",
+    "schemaVersion": "1.9",
     "card": "OP05-109",
     "language": "en",
     "text": [
@@ -23,7 +24,7 @@
           "start": 0,
           "end": 90
         },
-        "resolved": false,
+        "resolved": true,
         "category": "automatic",
         "windows": [
           {
@@ -35,14 +36,7 @@
                 "start": 21,
                 "end": 42
               },
-              "resolved": false,
-              "_unparsed": [
-                {
-                  "text": "activates",
-                  "start": 33,
-                  "end": 42
-                }
-              ],
+              "resolved": true,
               "subject": {
                 "id": "t0.w0.subject",
                 "source": {
@@ -50,32 +44,13 @@
                   "start": 21,
                   "end": 32
                 },
-                "resolved": false,
-                "quantity": null,
-                "owner": "indefinite",
-                "categories": [],
-                "filters": [
-                  {
-                    "filter": "has_keyword",
-                    "comparator": null,
-                    "value": {
-                      "keyword": "trigger"
-                    },
-                    "valueMax": null,
-                    "negated": false,
-                    "resolved": true,
-                    "source": {
-                      "text": "[Trigger]",
-                      "start": 23,
-                      "end": 32
-                    }
-                  }
-                ],
-                "zone": null,
-                "refersTo": null
+                "resolved": true,
+                "of": null,
+                "window": null,
+                "keyword": "trigger"
               },
-              "predicate": null,
-              "verb": null,
+              "predicate": "is",
+              "verb": "activate",
               "negated": false,
               "object": null,
               "cause": null,
@@ -237,31 +212,6 @@
       }
     ],
     "trigger": [],
-    "diagnostics": [
-      {
-        "code": "unresolved",
-        "section": "text",
-        "node": "t0.w0.subject",
-        "source": {
-          "text": "a [Trigger]",
-          "start": 21,
-          "end": 32
-        },
-        "keyword": null,
-        "symbol": null
-      },
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t0.w0",
-        "source": {
-          "text": "activates",
-          "start": 33,
-          "end": 42
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

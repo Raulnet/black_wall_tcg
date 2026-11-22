@@ -14,7 +14,7 @@
     "triggerText": "[Trigger] K.O. up to 1 of your opponent's Characters with 5000 power or less."
   },
   "artifact": {
-    "schemaVersion": "1.8",
+    "schemaVersion": "1.9",
     "card": "OP08-019",
     "language": "en",
     "text": [

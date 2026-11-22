@@ -22,7 +22,7 @@ final class ArtefactFiles implements CompiledTexts
     public const string DIRECTORY = __DIR__ . '/../../Resources/Knowledge/CardAst';
 
     /** The `CardAst.schema.json` versions this engine reads, as [major, minor]. */
-    public const array KNOWN_VERSIONS = [[1, 6], [1, 7], [1, 8]];
+    public const array KNOWN_VERSIONS = [[1, 6], [1, 7], [1, 8], [1, 9]];
 
     /** @var array<string, list<CompiledEffect>> */
     private array $effects = [];

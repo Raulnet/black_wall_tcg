@@ -119,8 +119,9 @@ final class EighthSetGoldenTest extends TestCase
 
     /**
      * « reveal up to 1 card with a type including "Whitebeard Pirates" or [Monkey.D.Luffy] » — a `FilterAny` of the
-     * type and the name, over any card. The guard: over another category, the name's branch would take that category
-     * too, which the text does not say — the alternative is not read.
+     * type and the name, over any card. Over another category, the name's branch would take that category too, which
+     * the text does not say: since E4/5.1.24 (schema 1.9) the two descriptions are two branches of one group (`any`),
+     * the name's with no category.
      */
     public function testACardNameAsTheSecondBranchOfAnAlternative(): void
     {
@@ -131,8 +132,10 @@ final class EighthSetGoldenTest extends TestCase
         self::assertSame(['card'], $target['categories']);
         self::assertSame(['type_including', 'name'], array_column($target['filters'][0]['any'], 'filter'));
         self::assertTrue($target['resolved']);
-        self::assertFalse($guard['resolved']);
-        self::assertSame('cost', $guard['target']['filters'][0]['filter']);
+        self::assertTrue($guard['resolved']);
+        self::assertSame([['character'], []], array_column($guard['target']['any'], 'categories'));
+        self::assertSame(['cost', 'name'], [$guard['target']['any'][0]['filters'][0]['filter'],
+            $guard['target']['any'][1]['filters'][0]['filter']]);
     }
 
     /** « with a cost equal to or less than your number of Life cards » — the player before the count owns it. */

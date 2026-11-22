@@ -172,6 +172,10 @@ final readonly class ValueReader
             return null;
         }
         $at = $stream->skipSpace($marker[0]);
+        $summed = $this->summed($stream, $draft, [$start, $at], $multiplier, $id, $section);
+        if ($summed !== null) {
+            return $summed;
+        }
         $parsed = $this->selectors->parse($stream->slice($at, $stream->count()), $id, 'count', $section, $this->language);
         $counted = $this->counted($stream, $parsed);
         if ($counted === null) {
@@ -180,6 +184,10 @@ final readonly class ValueReader
         [$node, $divisor] = $counted;
         $end = $at + $parsed->consumed;
         $distinct = $this->vocabulary->match(self::DISTINCT, $stream, $stream->skipSpace($end));
+        if ($distinct === null && isset($node['distinct'])) {
+            // The group read the form itself (schema 1.9): in a count, it says what the count makes distinct.
+            [$node, $distinct] = $this->distinctOut($stream, $node, $end);
+        }
         $end = $distinct === null ? $end : $distinct[0];
         if ($distinct === null && !$this->closes($stream, $stream->skipSpace($end))) {
             [$node, $end] = $this->taken($stream, $node, $end, $id, $section);
@@ -197,6 +205,79 @@ final readonly class ValueReader
         $draft->last = $end;
 
         return $distinct === null ? $count : [...$count, 'distinct' => $distinct[1]];
+    }
+
+    /**
+     * **A count of a CHARACTERISTIC, not of cards** (one-piece E4/5.1.24, schema 1.9, `Count.sum`): « +1000 power …
+     * **per 1 cost on the revealed card** » — after the marker, a number, a form that names a comparable filter
+     * (`characteristic`), a location and a group read whole up to a closing: the characteristic added up over the
+     * cards the group designates, divided by the number, times the modifier's value. `null` when that is not what
+     * follows the marker; the draft is advanced past it otherwise.
+     *
+     * @param array{int, int} $at where the marker starts, and where what it opens starts
+     *
+     * @return array<string, mixed>|null
+     */
+    private function summed(
+        TokenSpan $stream,
+        ImperativeDraft $draft,
+        array $at,
+        int $multiplier,
+        string $id,
+        string $section,
+    ): ?array {
+        [$start, $from] = $at;
+        $number = $stream->tokens[$from] ?? null;
+        $named = $number?->kind === TokenKind::Number && ($number->value ?? 0) >= 1
+            ? $this->vocabulary->match('characteristic', $stream, $stream->skipSpace($from + 1)) : null;
+        $on = $named === null ? null : $this->vocabulary->match('direction', $stream, $stream->skipSpace($named[0]));
+        $group = $on === null ? null : $stream->skipSpace($on[0]);
+        $parsed = $group === null ? null
+            : $this->selectors->parse(
+                $stream->slice($group, $stream->count()),
+                $id,
+                'count',
+                $section,
+                $this->language,
+            );
+        $end = $group === null || $parsed === null ? 0 : $group + $parsed->consumed;
+        if ($parsed === null || $parsed->node === null || $parsed->reading !== SelectorReading::Selection
+            || $parsed->zone !== null || !$this->closes($stream, $stream->skipSpace($end))) {
+            return null;
+        }
+        $draft->resolved = $draft->resolved && $parsed->isFullyResolved();
+        if ($parsed->anaphora !== null) {
+            $draft->anaphora[(string) $parsed->node['id']] = $parsed->anaphora;
+        }
+        $draft->last = $end;
+
+        return ['counted' => $parsed->node, 'divisor' => (int) $number->value, 'multiplier' => $multiplier,
+            'source' => $stream->source($start, $stream->trimEnd($start, $end)), 'sum' => $named[1]];
+    }
+
+    /**
+     * The form of a `distinct` value the counted group read as its own part (`Selector.distinct`, schema 1.9), taken
+     * back as what the COUNT makes distinct (`Count.distinct`, schema 1.7): the group's source ends where the form
+     * starts, as when the form was read after the group.
+     *
+     * @param array<string, mixed> $node
+     *
+     * @return array{array<string, mixed>, array{int, string}}
+     */
+    private function distinctOut(TokenSpan $stream, array $node, int $end): array
+    {
+        $id = (string) $node['distinct'];
+        unset($node['distinct']);
+        $first = $stream->indexOf((int) $node['source']['start']) ?? 0;
+        $last = $stream->trimEnd($first, $end);
+        for ($at = $first + 1; $at < $last; ++$at) {
+            if (($this->vocabulary->match(self::DISTINCT, $stream, $at)[0] ?? null) === $last) {
+                $node['source'] = $stream->source($first, $stream->trimEnd($first, $at));
+                break;
+            }
+        }
+
+        return [$node, [$end, $id]];
     }
 
     /**

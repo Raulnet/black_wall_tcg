@@ -427,6 +427,7 @@ final class SelectorReader
             $owner = null;
         }
         $total = SelectionTotal::take($draft);
+        $distinct = SelectionDistinct::take($draft);
         $resolved = $draft->resolved && ($draft->categories !== [] || $draft->headless)
             && array_reduce($draft->filters, static fn (bool $all, array $f): bool => $all && $f['resolved'], true);
         $node = [
@@ -439,11 +440,15 @@ final class SelectorReader
             'categories' => $draft->categories,
             'filters' => array_map(self::orderedFilter(...), $draft->filters),
             'total' => $total,
+            'distinct' => $distinct,
             'zone' => $draft->zone,
             'refersTo' => null,
         ];
         if ($total === null) {
             unset($node['total']);
+        }
+        if ($distinct === null) {
+            unset($node['distinct']);
         }
         if ($draft->skipped === []) {
             unset($node['_unparsed']);

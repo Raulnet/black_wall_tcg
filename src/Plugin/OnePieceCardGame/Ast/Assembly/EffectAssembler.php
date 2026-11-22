@@ -69,7 +69,7 @@ final class EffectAssembler
             unset($node['_unparsed']);
         }
         $node = SharedDuration::spread(AdditionalSource::resolve($node));
-        $node = BarePlural::resolve(ParticipleAnaphora::resolve($node));
+        $node = ChosenValues::resolve(BarePlural::resolve(ParticipleAnaphora::resolve($node)));
         $node = CarriedLongForm::carry($this->references->resolve(OpenAnaphora::close(LookedCards::source($node))));
         $ownFailure = $category === null || ($category === EffectCategory::REPLACEMENT && $replaces === null);
         $node['resolved'] = !$ownFailure && $left === [] && self::allResolved($node);

@@ -3,7 +3,7 @@
   "from": "OP01-016",
   "error": "$: missing trigger",
   "artifact": {
-    "schemaVersion": "1.8",
+    "schemaVersion": "1.9",
     "card": "OP01-016",
     "language": "en",
     "text": [

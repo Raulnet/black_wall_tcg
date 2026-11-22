@@ -14,7 +14,7 @@
     "triggerText": "[Trigger] If your Leader has the {Revolutionary Army} type and you and your opponent have a total of 5 or less Life cards, play this card."
   },
   "artifact": {
-    "schemaVersion": "1.8",
+    "schemaVersion": "1.9",
     "card": "OP10-100",
     "language": "en",
     "text": [
@@ -25,7 +25,7 @@
           "start": 0,
           "end": 154
         },
-        "resolved": false,
+        "resolved": true,
         "category": "automatic",
         "windows": [
           {
@@ -60,14 +60,7 @@
               "start": 28,
               "end": 153
             },
-            "resolved": false,
-            "_unparsed": [
-              {
-                "text": "with a cost equal to or less than the total of your and your opponent's Life cards",
-                "start": 71,
-                "end": 153
-              }
-            ],
+            "resolved": true,
             "link": null,
             "optional": false,
             "also": false,
@@ -78,9 +71,9 @@
             "target": {
               "id": "t0.i0.target",
               "source": {
-                "text": "up to 1 of your opponent's Characters",
+                "text": "up to 1 of your opponent's Characters with a cost equal to or less than the total of your and your opponent's Life cards",
                 "start": 33,
-                "end": 70
+                "end": 153
               },
               "resolved": true,
               "quantity": {
@@ -98,7 +91,65 @@
               "categories": [
                 "character"
               ],
-              "filters": [],
+              "filters": [
+                {
+                  "filter": "cost",
+                  "comparator": "or_less",
+                  "value": {
+                    "counted": {
+                      "id": "t0.i0.target.count",
+                      "source": {
+                        "text": "your and your opponent's Life cards",
+                        "start": 118,
+                        "end": 153
+                      },
+                      "resolved": true,
+                      "quantity": null,
+                      "owner": "your",
+                      "categories": [
+                        "life_card"
+                      ],
+                      "filters": [],
+                      "zone": null,
+                      "refersTo": null
+                    },
+                    "divisor": 1,
+                    "multiplier": 1,
+                    "source": {
+                      "text": "the total of your and your opponent's Life cards",
+                      "start": 105,
+                      "end": 153
+                    },
+                    "plus": [
+                      {
+                        "id": "t0.i0.target.count.plus0",
+                        "source": {
+                          "text": "your opponent's Life cards",
+                          "start": 127,
+                          "end": 153
+                        },
+                        "resolved": true,
+                        "quantity": null,
+                        "owner": "opponents",
+                        "categories": [
+                          "life_card"
+                        ],
+                        "filters": [],
+                        "zone": null,
+                        "refersTo": null
+                      }
+                    ]
+                  },
+                  "valueMax": null,
+                  "negated": false,
+                  "resolved": true,
+                  "source": {
+                    "text": "with a cost equal to or less than the total of your and your opponent's Life cards",
+                    "start": 71,
+                    "end": 153
+                  }
+                }
+              ],
               "zone": null,
               "refersTo": null
             },
@@ -261,18 +312,6 @@
       }
     ],
     "diagnostics": [
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t0.i0",
-        "source": {
-          "text": "with a cost equal to or less than the total of your and your opponent's Life cards",
-          "start": 71,
-          "end": 153
-        },
-        "keyword": null,
-        "symbol": null
-      },
       {
         "code": "unparsed",
         "section": "trigger",

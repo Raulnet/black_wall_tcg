@@ -1,5 +1,5 @@
 {
-  "version": "1.5",
+  "version": "1.6",
   "source": {
     "document": "OnePiece_Regles_completes_fr_FR.md",
     "revision": "1.2.1"
@@ -1166,6 +1166,61 @@
           "occurrences": 1,
           "cards": 1,
           "example": "OP16-118"
+        }
+      ]
+    },
+    {
+      "id": "name_including",
+      "definition": "Le nom de la carte contient le texte donné entre guillemets (« If your Leader's card name includes \"Ace\" ») — le jumeau de `type_including` pour le nom (2.1.2.1).",
+      "rule": "2.1.2.1",
+      "comparable": false,
+      "valuesFrom": null,
+      "evidence": [
+        {
+          "family": "residue",
+          "censusForm": "card name includes \"Q\"",
+          "occurrences": 1,
+          "cards": 1,
+          "example": "OP16-015"
+        }
+      ]
+    },
+    {
+      "id": "no_base_effect",
+      "definition": "La carte n'a pas d'effet de base : elle n'imprime aucun texte de carte (« a Character with no base effect », 2.8.5) ; une carte dont les effets sont invalidés n'en est pas une (8.2.2). Le filtre ne porte aucune valeur.",
+      "rule": "2.8.5",
+      "comparable": false,
+      "valuesFrom": null,
+      "evidence": [
+        {
+          "family": "residue",
+          "censusForm": "no base effect",
+          "occurrences": 10,
+          "cards": 10,
+          "example": "OP02-026"
+        }
+      ]
+    },
+    {
+      "id": "given_don",
+      "definition": "Le nombre de cartes DON!! données à la carte (6.5.5.1), comparé au nombre donné (« with a DON!! card given » : 1 ou plus ; « that has 2 or more DON!! cards given ») ; la caractéristique que `CardValue` lit sur une autre carte (« equal to the number of DON!! cards given to it »).",
+      "rule": "6.5.5.1",
+      "comparable": true,
+      "valuesFrom": null,
+      "evidence": [
+        {
+          "family": "residue",
+          "censusForm": "with a DON!! card given",
+          "occurrences": 3,
+          "cards": 3,
+          "example": "OP15-015"
+        },
+        {
+          "family": "residue",
+          "censusForm": "N or more DON!! cards given",
+          "occurrences": 4,
+          "cards": 4,
+          "example": "OP15-001"
         }
       ]
     }

@@ -6,7 +6,8 @@
     "automatic",
     "activated",
     "cost",
-    "distinct_selection"
+    "distinct_selection",
+    "selector_distinct"
   ],
   "english": {
     "name": "Vinsmoke Judge",
@@ -14,7 +15,7 @@
     "triggerText": null
   },
   "artifact": {
-    "schemaVersion": "1.8",
+    "schemaVersion": "1.9",
     "card": "OP06-062",
     "language": "en",
     "text": [
@@ -25,7 +26,7 @@
           "start": 0,
           "end": 256
         },
-        "resolved": false,
+        "resolved": true,
         "category": "automatic",
         "windows": [
           {
@@ -139,14 +140,7 @@
               "start": 146,
               "end": 255
             },
-            "resolved": false,
-            "_unparsed": [
-              {
-                "text": "with different card names and 4000 power or less from your trash",
-                "start": 191,
-                "end": 255
-              }
-            ],
+            "resolved": true,
             "link": null,
             "optional": false,
             "also": false,
@@ -157,9 +151,9 @@
             "target": {
               "id": "t0.i0.target",
               "source": {
-                "text": "up to 4 {GERMA 66} type Character cards",
+                "text": "up to 4 {GERMA 66} type Character cards with different card names and 4000 power or less",
                 "start": 151,
-                "end": 190
+                "end": 239
               },
               "resolved": true,
               "quantity": {
@@ -197,13 +191,37 @@
                     "start": 159,
                     "end": 174
                   }
+                },
+                {
+                  "filter": "power",
+                  "comparator": "or_less",
+                  "value": 4000,
+                  "valueMax": null,
+                  "negated": false,
+                  "resolved": true,
+                  "source": {
+                    "text": "and 4000 power or less",
+                    "start": 217,
+                    "end": 239
+                  }
                 }
               ],
+              "distinct": "card_name",
               "zone": null,
               "refersTo": null
             },
             "recipient": null,
-            "from": null,
+            "from": {
+              "zone": "trash_zone",
+              "owner": "your",
+              "position": null,
+              "order": null,
+              "source": {
+                "text": "from your trash",
+                "start": 240,
+                "end": 255
+              }
+            },
             "to": null,
             "zone": null,
             "modifier": null,
@@ -350,18 +368,6 @@
           "end": 107
         },
         "keyword": "don_minus_x",
-        "symbol": null
-      },
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t0.i0",
-        "source": {
-          "text": "with different card names and 4000 power or less from your trash",
-          "start": 191,
-          "end": 255
-        },
-        "keyword": null,
         "symbol": null
       }
     ]

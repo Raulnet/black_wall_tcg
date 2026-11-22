@@ -3,7 +3,7 @@
   "from": "EB05-033",
   "error": "$.text[0].instructions[0].condition: no branch of anyOf",
   "artifact": {
-    "schemaVersion": "1.8",
+    "schemaVersion": "1.9",
     "card": "EB05-033",
     "language": "en",
     "text": [

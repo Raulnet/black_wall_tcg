@@ -12,7 +12,7 @@
     "triggerText": "[Trigger] Activate this card's [On K.O.] effect."
   },
   "artifact": {
-    "schemaVersion": "1.8",
+    "schemaVersion": "1.9",
     "card": "OP16-102",
     "language": "en",
     "text": [

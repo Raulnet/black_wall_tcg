@@ -14,7 +14,7 @@
     "triggerText": "[Trigger] Draw 1 card."
   },
   "artifact": {
-    "schemaVersion": "1.8",
+    "schemaVersion": "1.9",
     "card": "OP07-057",
     "language": "en",
     "text": [
@@ -25,7 +25,7 @@
           "start": 0,
           "end": 236
         },
-        "resolved": false,
+        "resolved": true,
         "category": "activated",
         "windows": [
           {
@@ -184,7 +184,7 @@
               "start": 149,
               "end": 235
             },
-            "resolved": false,
+            "resolved": true,
             "link": "then",
             "optional": false,
             "also": false,
@@ -248,29 +248,10 @@
                 "start": 226,
                 "end": 235
               },
-              "resolved": false,
-              "quantity": null,
-              "owner": null,
-              "categories": [],
-              "filters": [
-                {
-                  "filter": "has_keyword",
-                  "comparator": null,
-                  "value": {
-                    "keyword": "blocker"
-                  },
-                  "valueMax": null,
-                  "negated": false,
-                  "resolved": true,
-                  "source": {
-                    "text": "[Blocker]",
-                    "start": 226,
-                    "end": 235
-                  }
-                }
-              ],
-              "zone": null,
-              "refersTo": null
+              "resolved": true,
+              "of": null,
+              "window": null,
+              "keyword": "blocker"
             },
             "recipient": null,
             "from": null,
@@ -381,19 +362,6 @@
         "accordingToRules": false
       }
     ],
-    "diagnostics": [
-      {
-        "code": "unresolved",
-        "section": "text",
-        "node": "t0.i2.target",
-        "source": {
-          "text": "[Blocker]",
-          "start": 226,
-          "end": 235
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

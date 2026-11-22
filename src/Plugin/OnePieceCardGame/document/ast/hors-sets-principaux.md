@@ -76,18 +76,13 @@ famille est celle de `Resources/Dictionary/card-ledger.json`, l'attribution dans
 
 | famille | cartes de ces Sets | la forme |
 |---|---|---|
-| `no_base_effect` | `EB02-022`, `EB03-003`, `EB03-007`, `EB03-009`, `EB03-039`, `P-011` | « with no base effect », « … and no base effect from your hand » |
-| `keyword_effect` | `EB03-001`, `PRB01-001` ; `EB03-031` ; `EB05-048`, `ST01-012`, `ST01-016`, `ST10-006`, `ST21-003`, `ST21-016`, `P-097` | « without a [When Attacking] effect » ; « activate the [Main] effect of up to 1 Event card … in your trash » ; un [Bloqueur] objet ou sujet |
 | `alternative_zone` | `EB01-033`, `EB01-060`, `EB03-049`, `PRB02-018`, `ST13-003`, `ST35-004`, `ST35-005` ; `EB03-042` | « from your hand or trash » |
-| `alternative_in_group` | `EB02-059`, `EB03-012`, `EB05-007` | « … Character cards or [Sanji] with … », « DON!! cards or {Animal} or {SMILE} type Characters », « Event or {Punk Hazard} type cards » |
+| `total_quantity` | `EB05-007` | « a total of 3 Event or {Punk Hazard} type cards from your hand » : « a total of N » comme quantité d'une sélection, hors du lexique |
 | `alternative` | `EB03-042`, `PRB02-017`, `ST32-001` | deux groupes, chacun avec sa quantité : « … other than [Koala] or up to 1 [Nico Robin] », « Your opponent's rested Leader or up to 1 of your opponent's Characters … cannot attack », « your … Leader or 1 of your DON!! cards » (coût) |
 | `alternative_verb` | `EB05-043` | « K.O. or rest up to 1 … » |
 | `alternative_recipient` | `ST01-001` | « Give this Leader or 1 of your Characters up to 1 rested DON!! card » |
 | `coordinated_object` | `ST30-016` | « if you have [Portgas.D.Ace] and [Monkey.D.Luffy] Characters with 6000 base power » : deux feuilles, le complément valant pour les deux (ADR 0268, E4/5.1.23) |
-| `combined_total` | `EB01-059`, `EB05-051`, `ST29-013` | « the total of your and your opponent's Life cards » |
-| `each_recipient` | `EB03-026`, `ST30-014` | « … up to 1 rested DON!! card each » |
 | `each_of_groups` | `ST13-006` | « up to 1 each of [Sabo], [Portgas.D.Ace], and [Monkey.D.Luffy] » |
-| `copied_value` | `EB01-061` | « base power becomes the same as the selected Character's power » |
 | `number_of` | `P-002`, `P-046` | « equal to the number you returned to your deck » |
 | `lost_attribute_icon` | `ST32-001`, `ST32-003`, `ST32-004`, `ST32-005` | l'attribut imprimé en icône, absent de la face anglaise suivie (« your  attribute Leader ») — une correction en amont |
 | `player_cause` | `EB05-061` | « removed from the field by your opponent » (Q13) |
@@ -107,6 +102,12 @@ famille est celle de `Resources/Dictionary/card-ledger.json`, l'attribution dans
 | `alternative_value` | `P-084` | « all Characters with a cost of **3 or 4** cannot attack » : lisible en 1.8 par un `FilterAny` |
 | `coordinated_object` | `ST14-006` | « If you have 6 or less cards in your hand **and a Character with a cost of 8 or more** » : lisible en 1.8 par une composée `and` |
 
+**Lus par la E4/5.1.24** (schéma 1.9, [ADR 0281](../../../../../docs/adr/0281-le-schema-cardast-one-piece-monte-en-1-9.md)) :
+`no_base_effect` — `EB02-022`, `EB03-003`, `EB03-007`, `EB03-009`, `EB03-039`, `P-011` ; `keyword_effect` — `EB03-001`,
+`EB03-031`, `EB05-048`, `P-097`, `PRB01-001`, `ST01-012`, `ST01-016`, `ST10-006`, `ST21-003`, `ST21-016` ;
+`alternative_in_group` — `EB02-059`, `EB03-012` ; `combined_total` — `EB01-059`, `EB05-051`, `ST29-013` ;
+`each_recipient` — `EB03-026`, `ST30-014` ; `copied_value` — `EB01-061`.
+
 ## Les tests d'or
 
 <a id="tests-dor"></a>
@@ -123,7 +124,7 @@ d'or d'Isuka (`OP02-094`) et de Chinjao (`OP04-086`) changent d'artefact avec l'
 | `PRB02-015`, `ST04-017`, `ST27-003`, `ST27-005` | cartes des listes | voir plus haut |
 | `EB05-043` Perona | reste | `on_ko` `ko`, « or rest up to 1 … » non lu (`alternative_verb`) |
 | `ST01-001` Monkey.D.Luffy | Leader, reste | `activate_main` `once_per_turn` : la cible `this` `leader`, « or 1 of your Characters up to 1 rested DON!! card » non lu (`alternative_recipient`) |
-| `EB03-009` Makino | coût, reste | `activate_main`, coût `optional` `rest` `this` : l'instruction entière non lue (`no_base_effect`) |
+| `EB03-009` Makino | coût | `activate_main`, coût `optional` `rest` `this` : l'instruction entière lue par la E4/5.1.24 (`no_base_effect`) |
 | `ST13-003` Monkey.D.Luffy | règle, `[DON!! x2]`, restes | « according to the rules » `accordingToRules`, `place` `all` `your` `life_card` `face_up` à `deck_zone` `bottom`, « instead of being added to your hand » non lu (`restated_replaced_event`) ; `don_x` 2 `activate_main` `once_per_turn`, coût `optional` `trash` 1 : sous 0 `life_card`, `add` `up_to_n` 2 `character_card` `cost` `equal` 5 de `hand_zone`, « or trash to the top of your Life cards face-up » non lu (`alternative_zone`) |
 | `P-084` Buggy | acteur, reste | `cannot` `attack` l'acteur `this` ; sous `your` `leader` `is` [Buggy], l'interdiction non lue (`alternative_value`) ; `on_play` `play` `up_to_n` 1 {Cross Guild} `cost` `or_less` 6 de `hand_zone` |
 | `ST14-006` Nami | [Bloqueur], reste | `blocker` ; `on_play`, sous `self_player` `has` 6 `or_less` `card` de `hand_zone`, « and a Character with a cost of 8 or more » non lu (`coordinated_object`), `draw` 1 |
@@ -139,7 +140,7 @@ Aucune lecture n'est corrigée ; aucune n'est retirée. Des représentations en 
 - « rest up to 1 of your opponent's **DON!! cards or Characters with a cost of 4 or less** » (`EB03-061`, `ST26-002`,
   et `OP06-020`, `OP09-036` des Sets principaux) : une cible aux catégories `don_card` et `character` et le filtre `cost`
   sur le groupe entier, alors qu'une carte DON!! n'a pas de coût ; le complément ne borne que les Personnages. Aucune
-  écriture 1.8 ne pose un filtre sur une seule des catégories d'un groupe (`alternative_in_group`, montée 1.9) ; la
+  écriture 1.8 ne pose un filtre sur une seule des catégories d'un groupe (`alternative_in_group`, lue par la E4/5.1.24) ; la
   question est dans la fiche (Q18). Aucune de ces cartes n'est dans les listes de deck.
 - « Look at up to 1 card from the top of **your or your opponent's** Life cards » (`EB02-053`, `ST07-003`, `ST07-008`,
   `ST07-016`, `ST20-003`, et des Sets principaux) : une zone de Vie sans propriétaire, comme déjà noté dans `op-07.md`.

@@ -12,7 +12,7 @@
     "triggerText": null
   },
   "artifact": {
-    "schemaVersion": "1.8",
+    "schemaVersion": "1.9",
     "card": "OP18-027",
     "language": "en",
     "text": [
@@ -23,7 +23,7 @@
           "start": 0,
           "end": 118
         },
-        "resolved": false,
+        "resolved": true,
         "category": "permanent",
         "windows": [],
         "restrictions": [
@@ -49,27 +49,89 @@
               "start": 18,
               "end": 117
             },
-            "resolved": false,
-            "_unparsed": [
-              {
-                "text": "The base power of your active [Monkey.D.Luffy] Leader with 3 or more DON!! cards given becomes 7000",
-                "start": 18,
-                "end": 117
-              }
-            ],
+            "resolved": true,
             "link": null,
             "optional": false,
             "also": false,
             "condition": null,
             "actor": null,
             "verb": null,
-            "predicate": null,
-            "target": null,
+            "predicate": "becomes",
+            "target": {
+              "id": "t0.i0.target",
+              "source": {
+                "text": "your active [Monkey.D.Luffy] Leader with 3 or more DON!! cards given",
+                "start": 36,
+                "end": 104
+              },
+              "resolved": true,
+              "quantity": null,
+              "owner": "your",
+              "categories": [
+                "leader"
+              ],
+              "filters": [
+                {
+                  "filter": "state",
+                  "comparator": null,
+                  "value": {
+                    "state": "active"
+                  },
+                  "valueMax": null,
+                  "negated": false,
+                  "resolved": true,
+                  "source": {
+                    "text": "active",
+                    "start": 41,
+                    "end": 47
+                  }
+                },
+                {
+                  "filter": "name",
+                  "comparator": null,
+                  "value": {
+                    "reference": "name",
+                    "text": "Monkey.D.Luffy",
+                    "target": {
+                      "cards": 85,
+                      "example": "EB02-010"
+                    }
+                  },
+                  "valueMax": null,
+                  "negated": false,
+                  "resolved": true,
+                  "source": {
+                    "text": "[Monkey.D.Luffy]",
+                    "start": 48,
+                    "end": 64
+                  }
+                },
+                {
+                  "filter": "given_don",
+                  "comparator": "or_more",
+                  "value": 3,
+                  "valueMax": null,
+                  "negated": false,
+                  "resolved": true,
+                  "source": {
+                    "text": "with 3 or more DON!! cards given",
+                    "start": 72,
+                    "end": 104
+                  }
+                }
+              ],
+              "zone": null,
+              "refersTo": null
+            },
             "recipient": null,
             "from": null,
             "to": null,
             "zone": null,
             "modifier": null,
+            "value": {
+              "characteristic": "base_power",
+              "value": 7000
+            },
             "grants": [],
             "state": null,
             "duration": null,
@@ -243,19 +305,6 @@
       }
     ],
     "trigger": [],
-    "diagnostics": [
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t0.i0",
-        "source": {
-          "text": "The base power of your active [Monkey.D.Luffy] Leader with 3 or more DON!! cards given becomes 7000",
-          "start": 18,
-          "end": 117
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

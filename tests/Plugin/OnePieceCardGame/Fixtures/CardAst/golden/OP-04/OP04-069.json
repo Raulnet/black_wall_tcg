@@ -11,7 +11,7 @@
     "triggerText": "[Trigger] DON!! −1: Play this card."
   },
   "artifact": {
-    "schemaVersion": "1.8",
+    "schemaVersion": "1.9",
     "card": "OP04-069",
     "language": "en",
     "text": [
@@ -68,29 +68,69 @@
               "end": 250
             },
             "resolved": false,
-            "_unparsed": [
-              {
-                "text": "This Character's base power becomes the same as the power of your opponent's attacking Leader or Character during this turn",
-                "start": 127,
-                "end": 250
-              }
-            ],
             "link": null,
             "optional": false,
             "also": false,
             "condition": null,
             "actor": null,
             "verb": null,
-            "predicate": null,
-            "target": null,
+            "predicate": "becomes",
+            "target": {
+              "id": "t0.i0.target",
+              "source": {
+                "text": "This Character's",
+                "start": 127,
+                "end": 143
+              },
+              "resolved": true,
+              "quantity": null,
+              "owner": "this",
+              "categories": [
+                "character"
+              ],
+              "filters": [],
+              "zone": null,
+              "refersTo": null
+            },
             "recipient": null,
             "from": null,
             "to": null,
             "zone": null,
             "modifier": null,
+            "value": {
+              "characteristic": "base_power",
+              "value": {
+                "of": {
+                  "id": "t0.i0.value.of",
+                  "source": {
+                    "text": "your opponent's attacking Leader or Character",
+                    "start": 188,
+                    "end": 233
+                  },
+                  "resolved": false,
+                  "_unparsed": [
+                    {
+                      "text": "attacking",
+                      "start": 204,
+                      "end": 213
+                    }
+                  ],
+                  "quantity": null,
+                  "owner": "opponents",
+                  "categories": [
+                    "leader",
+                    "character"
+                  ],
+                  "filters": [],
+                  "zone": null,
+                  "refersTo": null
+                },
+                "characteristic": "power"
+              }
+            },
             "grants": [],
             "state": null,
-            "duration": null,
+            "duration": "this_turn",
             "circumstance": null,
             "unless": null,
             "phase": null,
@@ -218,11 +258,11 @@
       {
         "code": "unparsed",
         "section": "text",
-        "node": "t0.i0",
+        "node": "t0.i0.value.of",
         "source": {
-          "text": "This Character's base power becomes the same as the power of your opponent's attacking Leader or Character during this turn",
-          "start": 127,
-          "end": 250
+          "text": "attacking",
+          "start": 204,
+          "end": 213
         },
         "keyword": null,
         "symbol": null

@@ -45,6 +45,10 @@ final readonly class DeclarativeReader
     private const BE = 'is';
     private const WOULD = 'would';
     private const BECOMES = 'becomes';
+    /** `values:same_as` (schema 1.9): « becomes the same as … », a value copied from another card. */
+    private const SAME_AS = 'same_as';
+    /** The characteristic a copy reads when it prints none (« the same as your opponent's Leader », E4/5.1.24). */
+    private const ELIDED_COPY = 'power';
     /** The lexicon's forms that NAME a comparable filter without comparing it (schema 1.7). */
     private const CHARACTERISTIC = 'characteristic';
     private const DID = 'did';
@@ -298,21 +302,26 @@ final readonly class DeclarativeReader
      *
      * @return array{ParsedSelector, int, array{string, int}|null}|null
      */
-    private function subject(TokenSpan $stream, int $index, string $id, string $section): ?array
-    {
+    private function subject(
+        TokenSpan $stream,
+        int $index,
+        string $id,
+        string $section,
+        string $role = 'target',
+    ): ?array {
         $before = $this->vocabulary->match(self::CHARACTERISTIC, $stream, $index);
         $start = $before === null ? $index : $stream->skipSpace($before[0]);
         $subject = $this->selectors->parse(
             $stream->slice($start, $stream->count()),
             $id,
-            'target',
+            $role,
             $section,
             $this->language,
         );
         if ($subject->node === null || $subject->reading !== SelectorReading::Selection) {
             return null;
         }
-        $subject = $before === null ? $this->joined->join($stream, $index, $subject, $id, 'target') : $subject;
+        $subject = $before === null ? $this->joined->join($stream, $index, $subject, $id, $role) : $subject;
         $after = $start + $subject->consumed;
         $possessed = $before === null && $subject->possessive
             ? $this->vocabulary->match(self::CHARACTERISTIC, $stream, $stream->skipSpace($after)) : null;
@@ -346,9 +355,11 @@ final readonly class DeclarativeReader
         [$characteristic, $index] = $named;
         $predicate = $this->vocabulary->match('predicate', $stream, $index);
         $number = $predicate === null ? null : $stream->tokens[$stream->skipSpace($predicate[0])] ?? null;
-        if ($predicate === null || $predicate[1] !== self::BECOMES || $number?->kind !== TokenKind::Number
-            || $number->value === null) {
+        if ($predicate === null || $predicate[1] !== self::BECOMES) {
             return null;
+        }
+        if ($number?->kind !== TokenKind::Number || $number->value === null) {
+            return $this->copied($stream, $subject, $characteristic, $stream->skipSpace($predicate[0]), $at);
         }
         $draft = new ImperativeDraft($stream->skipSpace($predicate[0]) + 1);
         $draft->place($subject, 'target');
@@ -356,6 +367,54 @@ final readonly class DeclarativeReader
             && ($subject->zone === null || $subject->direction === 'location');
         $draft->predicate = self::BECOMES;
         $draft->value = ['characteristic' => $characteristic, 'value' => $number->value];
+        $this->imperatives->complements($stream, $draft, $id, $section);
+
+        return $this->imperatives->node($stream, $draft, null, $id, $optional, $link, $from);
+    }
+
+    /**
+     * **A value COPIED from another card** (one-piece E4/5.1.24, schema 1.9, 4.9.2): « This Character's base power
+     * becomes **the same as the selected Character's power** », « … the same as **the power of** your opponent's
+     * attacking Leader or Character », « … the same as your Leader's base power » — after `becomes`, a form of
+     * `values:same_as`, then a group read whole, the characteristic it carries named as a fixed value's is (before the
+     * group, or after a possessive group). The value is a `CardValue`: the group (`of`, named `{id}.value.of`) and the
+     * characteristic read on it when it is not the one fixed. **Printed with no characteristic** (« … the same as your
+     * opponent's Leader »), it is the group's POWER: the French face of the cards that print it says « identique à la
+     * puissance du Leader adverse » (EB04-052, OP16-036). `null` when no copy is printed there.
+     *
+     * @param array{string, string, bool, ?string, int} $at the instruction's id, section, optional flag, link, start
+     */
+    private function copied(
+        TokenSpan $stream,
+        ParsedSelector $subject,
+        string $characteristic,
+        int $index,
+        array $at,
+    ): ?ReadImperative {
+        [$id, $section, $optional, $link, $from] = $at;
+        $same = $this->vocabulary->match(self::SAME_AS, $stream, $index);
+        $copied = $same === null ? null
+            : $this->subject($stream, $stream->skipSpace($same[0]), "{$id}.value", $section, 'of');
+        if ($copied === null) {
+            return null;
+        }
+        [$card, $after, $named] = $copied;
+        \assert($card->node !== null);
+        $read = $named[0] ?? self::ELIDED_COPY;
+        $value = ['of' => $card->node, 'characteristic' => $read];
+        if ($read === $characteristic) {
+            unset($value['characteristic']);
+        }
+        $draft = new ImperativeDraft($named === null ? $after : $named[1]);
+        $draft->place($subject, 'target');
+        $draft->resolved = $subject->isFullyResolved() && $card->isFullyResolved()
+            && ($subject->zone === null || $subject->direction === 'location')
+            && ($card->zone === null || $card->direction === 'location');
+        if ($card->anaphora !== null) {
+            $draft->anaphora[(string) $card->node['id']] = $card->anaphora;
+        }
+        $draft->predicate = self::BECOMES;
+        $draft->value = ['characteristic' => $characteristic, 'value' => $value];
         $this->imperatives->complements($stream, $draft, $id, $section);
 
         return $this->imperatives->node($stream, $draft, null, $id, $optional, $link, $from);

@@ -144,7 +144,7 @@ final class FilterReader
     /** @param \Closure(LexiconForm, LexiconEntry): bool $accept */
     private function filterAt(TokenStream $stream, int $at, SelectorGrammar $grammar, \Closure $accept): ?FormMatch
     {
-        $keys = [...$grammar->keys('filter'), ...$grammar->keys('state')];
+        $keys = [...$grammar->keys('filter'), ...$grammar->keys('state'), ...$grammar->keys('distinct')];
         $filter = static fn (LexiconForm $form, LexiconEntry $entry): bool => $accept($form, $entry)
             || $entry->id === 'name';
         $match = $grammar->forms->longest($stream, $at, $keys, $filter);
@@ -341,6 +341,10 @@ final class FilterReader
             $filter['source'] = $stream->source($from, $last);
             if ($skipFrom !== null) {
                 $filter['resolved'] = false;
+            }
+            if ($match->entry->dictionary === 'values') {
+                // What the cards chosen have different (schema 1.9): the group sets it apart (`Selector.distinct`).
+                $filter[SelectionDistinct::MARK] = $match->entry->id;
             }
             if ($match->form->total) {
                 // A SUM over the selection (schema 1.8): the group sets it apart (`SelectorReader`, `Selector.total`).

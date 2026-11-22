@@ -223,6 +223,9 @@ final class LexiconTest extends TestCase
             '{n} or more power' => 'compound',
             'with {n} or more power' => 'compound',
             'any' => 'choice',
+            'with a DON!! card given' => 'compound',
+            'with {n} or more DON!! cards given' => 'compound',
+            '{n} or more DON!! cards given' => 'compound',
         ], $relations);
         self::assertSame(
             ['instructions:give_don', 'instructions:give_modifier'],
@@ -352,11 +355,18 @@ final class LexiconTest extends TestCase
         $table = self::table();
         $digits = 0;
         $words = [];
+        $compounds = [];
         foreach ($table->entries() as $entry) {
             foreach ($table->forms($entry) as $form) {
                 if ($entry->key() === 'selector:exactly_n' && $form->value !== null) {
                     self::assertMatchesRegularExpression('/^\p{L}+(?: \p{L}+)*$/u', $form->text);
                     $words[$form->text] = $form->value;
+                    continue;
+                }
+                $compound = \in_array($entry->key(), ['selector:given_don', 'selector:or_more'], true);
+                if ($form->value !== null && $compound) {
+                    // A word printed for the number of a compound filter (lexicon 1.27): « a » is 1.
+                    $compounds[$entry->key()][$form->text] = $form->value;
                     continue;
                 }
                 if ($entry->dictionary !== 'don-symbols') {
@@ -371,6 +381,8 @@ final class LexiconTest extends TestCase
 
         self::assertSame(6, $digits);
         self::assertSame(['one' => 1, 'one of' => 1, 'no' => 0], $words);
+        self::assertSame(['selector:given_don' => ['with a DON!! card given' => 1],
+            'selector:or_more' => ['with a DON!! card given' => 1]], $compounds);
     }
 
     /** The dash printed for a bullet is equivalent to it at the head of a line only, never in the global folding. */

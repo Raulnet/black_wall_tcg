@@ -13,7 +13,7 @@
     "triggerText": null
   },
   "artifact": {
-    "schemaVersion": "1.8",
+    "schemaVersion": "1.9",
     "card": "OP07-013",
     "language": "en",
     "text": [
@@ -24,7 +24,7 @@
           "start": 0,
           "end": 218
         },
-        "resolved": false,
+        "resolved": true,
         "category": "automatic",
         "windows": [
           {
@@ -184,7 +184,7 @@
               "start": 88,
               "end": 131
             },
-            "resolved": false,
+            "resolved": true,
             "link": "and",
             "optional": false,
             "also": false,
@@ -199,7 +199,7 @@
                 "start": 95,
                 "end": 131
               },
-              "resolved": false,
+              "resolved": true,
               "quantity": {
                 "quantity": "up_to_n",
                 "value": 1,
@@ -212,12 +212,21 @@
                 }
               },
               "owner": null,
-              "categories": [
-                "event"
-              ],
-              "filters": [
+              "categories": [],
+              "filters": [],
+              "any": [
                 {
-                  "any": [
+                  "id": "t0.i1.target.any0",
+                  "source": {
+                    "text": "[Portgas.D.Ace]",
+                    "start": 103,
+                    "end": 118
+                  },
+                  "resolved": true,
+                  "quantity": null,
+                  "owner": null,
+                  "categories": [],
+                  "filters": [
                     {
                       "filter": "name",
                       "comparator": null,
@@ -237,7 +246,25 @@
                         "start": 103,
                         "end": 118
                       }
-                    },
+                    }
+                  ],
+                  "zone": null,
+                  "refersTo": null
+                },
+                {
+                  "id": "t0.i1.target.any1",
+                  "source": {
+                    "text": "red Event",
+                    "start": 122,
+                    "end": 131
+                  },
+                  "resolved": true,
+                  "quantity": null,
+                  "owner": null,
+                  "categories": [
+                    "event"
+                  ],
+                  "filters": [
                     {
                       "filter": "color",
                       "comparator": null,
@@ -254,12 +281,8 @@
                       }
                     }
                   ],
-                  "resolved": false,
-                  "source": {
-                    "text": "[Portgas.D.Ace] or red",
-                    "start": 103,
-                    "end": 125
-                  }
+                  "zone": null,
+                  "refersTo": null
                 }
               ],
               "zone": null,
@@ -400,19 +423,6 @@
       }
     ],
     "trigger": [],
-    "diagnostics": [
-      {
-        "code": "unresolved",
-        "section": "text",
-        "node": "t0.i1.target",
-        "source": {
-          "text": "up to 1 [Portgas.D.Ace] or red Event",
-          "start": 95,
-          "end": 131
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

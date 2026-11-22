@@ -12,7 +12,7 @@
     "triggerText": null
   },
   "artifact": {
-    "schemaVersion": "1.8",
+    "schemaVersion": "1.9",
     "card": "OP03-091",
     "language": "en",
     "text": [
@@ -23,7 +23,7 @@
           "start": 0,
           "end": 106
         },
-        "resolved": false,
+        "resolved": true,
         "category": "automatic",
         "windows": [
           {
@@ -48,14 +48,7 @@
               "start": 10,
               "end": 105
             },
-            "resolved": false,
-            "_unparsed": [
-              {
-                "text": "the cost of up to 1 of your opponent's Characters with no base effect to 0 during this turn",
-                "start": 14,
-                "end": 105
-              }
-            ],
+            "resolved": true,
             "link": null,
             "optional": false,
             "also": false,
@@ -63,15 +56,59 @@
             "actor": null,
             "verb": "set_value",
             "predicate": null,
-            "target": null,
+            "target": {
+              "id": "t0.i0.target",
+              "source": {
+                "text": "up to 1 of your opponent's Characters with no base effect",
+                "start": 26,
+                "end": 83
+              },
+              "resolved": true,
+              "quantity": {
+                "quantity": "up_to_n",
+                "value": 1,
+                "comparator": null,
+                "implicit": false,
+                "source": {
+                  "text": "up to 1 of",
+                  "start": 26,
+                  "end": 36
+                }
+              },
+              "owner": "opponents",
+              "categories": [
+                "character"
+              ],
+              "filters": [
+                {
+                  "filter": "no_base_effect",
+                  "comparator": null,
+                  "value": null,
+                  "valueMax": null,
+                  "negated": false,
+                  "resolved": true,
+                  "source": {
+                    "text": "with no base effect",
+                    "start": 64,
+                    "end": 83
+                  }
+                }
+              ],
+              "zone": null,
+              "refersTo": null
+            },
             "recipient": null,
             "from": null,
             "to": null,
             "zone": null,
             "modifier": null,
+            "value": {
+              "characteristic": "cost",
+              "value": 0
+            },
             "grants": [],
             "state": null,
-            "duration": null,
+            "duration": "this_turn",
             "circumstance": null,
             "unless": null,
             "phase": null,
@@ -85,19 +122,6 @@
       }
     ],
     "trigger": [],
-    "diagnostics": [
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t0.i0",
-        "source": {
-          "text": "the cost of up to 1 of your opponent's Characters with no base effect to 0 during this turn",
-          "start": 14,
-          "end": 105
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

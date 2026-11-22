@@ -53,8 +53,9 @@ final class AlternativeAndValuesTest extends InstructionTestCase
     }
 
     /**
-     * What is NOT an alternative between two instructions: two zones, two verbs sharing one object, a group without
-     * its own quantity, the recipient of a gift, text left after the last option.
+     * What is NOT an alternative between two instructions: two zones, two verbs sharing one object, the recipient of a
+     * gift, text left after the last option. A group without its own quantity is a branch of one group (`any`, schema
+     * 1.9, `SchemaOneNineReadingsTest`).
      *
      * @return iterable<string, array{string, string, string}>
      */
@@ -63,7 +64,6 @@ final class AlternativeAndValuesTest extends InstructionTestCase
         yield 'two zones' => ['EB01-060', 't0.i0', 'or trash'];
         yield 'two verbs, one object' => ['EB05-043', 't0.i0',
             "or rest up to 1 of your opponent's Characters with a cost of 6 or less"];
-        yield 'one quantity, two groups' => ['OP03-096', 't0.i0', "or your opponent's Stages with a cost of 3 or less"];
         yield 'text left after the options' => ['OP13-035', 't0.i0', 'or up to 1 of your DON!! cards as active'];
     }
 

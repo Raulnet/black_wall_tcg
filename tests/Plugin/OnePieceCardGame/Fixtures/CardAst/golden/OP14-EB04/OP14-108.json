@@ -11,7 +11,7 @@
     "triggerText": "[Trigger] Activate this card's [On Play] effect."
   },
   "artifact": {
-    "schemaVersion": "1.8",
+    "schemaVersion": "1.9",
     "card": "OP14-108",
     "language": "en",
     "text": [
