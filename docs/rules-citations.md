@@ -15,7 +15,7 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 | Règles distinctes citées | 1 982 |
 | Fichiers citants | 1 768 |
 | Citations vers un numéro **inexistant** | 2 943 |
-| Candidats que la grammaire ne classe pas | 16 805 |
+| Candidats que la grammaire ne classe pas | 16 806 |
 
 ## Par racine
 
@@ -34,15 +34,15 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 36 390 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
-| tableau-de-mesure | 12 241 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| millier | 10 328 | un séparateur de milliers (« 1 072 cartes ») |
-| pas-un-numero-du-reglement | 6 926 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 6 019 | une date `AAAA-MM-JJ` |
+| carte | 36 405 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| tableau-de-mesure | 12 275 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
+| millier | 10 340 | un séparateur de milliers (« 1 072 cartes ») |
+| pas-un-numero-du-reglement | 6 932 | un nombre hors de toute plage du règlement, sans preuve |
+| date | 6 024 | une date `AAAA-MM-JJ` |
 | unite | 137 | une unité collée (`px`, `ms`, `Mo`…) |
 | pourcentage | 84 | un pourcentage |
 | code-http | 79 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
-| url | 46 | une adresse |
+| url | 49 | une adresse |
 | flottant | 2 | un flottant PHP (`200.0`) — aucune règle ne porte un segment `0` |
 
 ## Les 25 règles les plus citées
@@ -5028,8 +5028,8 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 | 150 | 217 | `docs/adr/0069-schema-1-48-un-token-sans-carte-de-corpus.md` — `create_token:undescribed_types:{nom}` (150,… |
 | 100 | 200 | `docs/CLAUDE_CODE_HANDOFF.md` — 100+) ressort comme "différent", noyant les vrais changements sémantiques. Si… |
 | 101 | 196 | `CLAUDE.md` — make test-suites-check # chaque test dans exactement une suite (2 091 = 1274+217+499+101) |
-| 200 | 195 | `docs/CLAUDE_CODE_HANDOFF.md` — 200 fichiers / 250 diagnostics identique des deux côtés — zéro régression,… |
 | 117 | 194 | `.agent/routing.md` — `.agent/database.md`), donc le Core la relit sans rien interpréter — traduire `117` en… |
+| 200 | 194 | `docs/CLAUDE_CODE_HANDOFF.md` — 200 fichiers / 250 diagnostics identique des deux côtés — zéro régression,… |
 | 119 | 180 | `docs/adr/0030-schema-1-28-istoken-et-tokenscreated.md` — **Décideur** : tranché par les règles 180.1, 186.1… |
 | 422 | 175 | `.agent/database.md` — tout identifiant hors de la liste fermée est refusé en `422` |
 | 102 | 167 | `docs/CARDAST.md` — « here » **postnominal** (102 artefacts), et que le moteur lit depuis la task-40 tranche… |
@@ -5043,7 +5043,7 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 | 115 | 141 | `docs/getdesign.md` — \| 115 \| Ordre du tour \| **Aléatoire** \| Modale de révélation \| |
 | 120 | 139 | `.agent/ai.md` — (méthodes < 50 lignes, lignes < 120 caractères, < 10 méthodes par classe, ≤ 10 |
 | 144 | 136 | `.agent/mesures.md` — <a id="return-et-move-remesure"></a>**`#return-et-move-remesure`** (2026-08-31) →… |
-| 114 | 117 | `docs/adr/0125-cardast-2-174-la-population-dun-lieu-et-le-do-this.md` — **Décideur** : la task-199 (plan 30,… |
+| 114 | 118 | `docs/adr/0125-cardast-2-174-la-population-dun-lieu-et-le-do-this.md` — **Décideur** : la task-199 (plan 30,… |
 | 111 | 113 | `docs/books/mathematics-of-winning-positions/document/MathematicsOfWinningPositions_en_EN.md` — <!-- p. 111… |
 | 112 | 112 | `docs/books/mathematics-of-winning-positions/document/MathematicsOfWinningPositions_en_EN.md` — 112 |
 | 110 | 109 | `.agent/mesures.md` — <a id="empowered-ability-remesure"></a>**`#empowered-ability-remesure`** (2026-08-27) →… |
@@ -5056,10 +5056,10 @@ C'est une règle du dépôt, écrite dans ce fichier même : « *le moment où l
 
 | Ligne | Règle | Contexte |
 |---|---|---|
-| 391 | 340.1 | `EffectExecutor` (task-04, rule 340.1 — it resolves a Chain Item's instructions and, since |
-| 393 | 475 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
-| 393 | 482 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
-| 400 | 480 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
-| 400 | 481 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
-| 400 | 479.2 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
-| 402 | 479.4.b | cost. Snapshotting (479.4.b) is written since task-92 and moves no schema: what the rule remembers |
+| 394 | 340.1 | `EffectExecutor` (task-04, rule 340.1 — it resolves a Chain Item's instructions and, since |
+| 396 | 475 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
+| 396 | 482 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
+| 403 | 480 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
+| 403 | 481 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
+| 403 | 479.2 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
+| 405 | 479.4.b | cost. Snapshotting (479.4.b) is written since task-92 and moves no schema: what the rule remembers |
