@@ -414,16 +414,31 @@ joueur ; finir la phase Principale mène, par les pas imposés, à la demande `m
 | `6.4` | `DonPhase` (procédure) | deux DON!! du deck DON!! passent redressées en zone de Coût (`3.9.3`), une au premier tour du premier joueur, ce qui reste quand le deck DON!! s'épuise (`6.4.2`, `6.4.3`) ; les premières dans l'ordre des identités. L'entrée en phase Principale appelle `6.5.1` |
 | `6.5.2` | `MainRequest` (procédure) | toute phase Principale sans demande ni combat pose la demande `main` au joueur actif — à l'entrée de la phase, et après chaque action résolue |
 | `6.5.2.1` | `EndMainPhaseSource`, `TurnApplier` | « Fin de la phase Principale », toujours offerte, à côté des autres actions de phase Principale ([Jouer une carte](#jouer)) : le fait `end_main_phase` fait passer en phase de Fin |
-| `6.6` | `EndPhase` (procédure) | `6.6.1.1`, puis `6.6.1.2` pour le joueur actif et `6.6.1.3` pour l'autre (places nommées), puis `6.6.1.4` : le tour suivant, l'adversaire actif, phase de Recharge |
+| `6.6` | `EndPhase` (procédure) | `6.6.1.1` — les effets `[Fin de votre tour]` ([plus bas](#fin-de-votre-tour)) —, puis `6.6.1.2` pour le joueur actif et `6.6.1.3` pour l'autre (places nommées), puis `6.6.1.4` : le tour suivant, l'adversaire actif, phase de Recharge |
 
 <a id="places-du-tour"></a>
 
 **Les places nommées** sont les méthodes de `TurnEffects`, appelées dans l'ordre du règlement. Celles où des effets en
 cours prennent fin sont écrites (`6.2.1`, `6.6.1.2`, `6.6.1.3`, [Les durées](#durees)) ; celles où des effets
-automatiques s'activent (`6.2.2`, `6.5.1`) sont vides, et `6.6.1.1` ne reçoit que les instructions différées « à la fin
-de ce tour » ([L'instruction différée](#instruction-differee)) ; la phase de Fin attend qu'elles soient résolues. `6.5.1` est appelée par le pas qui
+automatiques s'activent sont vides (`6.2.2`, `6.5.1`) sauf `6.6.1.1`, où s'ouvrent les `[Fin de votre tour]` puis les
+instructions différées « à la fin de ce tour » ([plus bas](#fin-de-votre-tour)) ; la phase de Fin attend qu'ils soient
+résolus. `6.5.1` est appelée par le pas qui
 entre en phase Principale : l'état ne distingue pas « la phase vient de commencer » de « une action vient d'être
 résolue ».
+
+<a id="fin-de-votre-tour"></a>
+
+**`[Fin de votre tour]`** (`Turn/EndOfYourTurn`, `6.6.1.1`, `10.2.7.1`, [ADR 0319](../../../../../docs/adr/0319-fin-de-votre-tour-one-piece-une-fois-par-effet-les-instructions-differees-apres.md)) : à la place `6.6.1.1`, les effets de fenêtre
+`end_of_your_turn` des cartes du **joueur actif** dans ses zones du Leader, de Personnage et de Lieu entrent dans la file
+— plusieurs forment un groupe que ce joueur ordonne ([L'ordre](#l-ordre-de-resolution)) —, avant que les effets « pour
+tout le tour » tombent (`6.6.1.2`, ce que la FAQ officielle confirme : `qa_op10`, Sugar). **Une seule fois**
+(`6.6.1.1.1`) : chaque effet ouvert est retenu pour le tour (`EffectResolution::$activated`, clef
+`end_of_your_turn:{effet}`), et la phase de Fin, revenue à `6.6.1.1` une fois la file vide (`6.6.1.4`), n'ouvre que ce
+qui ne l'a pas été — une carte arrivée pendant la phase de Fin, ou revenue sur le terrain (une nouvelle carte, `3.1.6`).
+**Les instructions différées viennent après** : une fois qu'aucun `[Fin de votre tour]` ne reste à ouvrir, celles des
+deux joueurs entrent dans la file, le joueur actif d'abord ([L'instruction différée](#instruction-differee)) — la FAQ
+officielle le dit (`qa_st-23-28`, X.Drake : « after all of your [End of Your Turn] effects have activated and
+resolved »).
 
 <a id="premier-tour"></a>
 
@@ -635,8 +650,12 @@ façons, lues de la même manière :
 
 **Le blocage.** `BlockStep` pose `block` au joueur attaqué seulement s'il existe un bloqueur ; l'offre est « Bloquer avec
 cette carte » par bloqueur et « Ne pas bloquer ». Le fait `block` désigne le bloqueur ou rien ; `BlockApplier` épuise le
-bloqueur, en fait la cible, appelle la place `7.1.2.2` (`BattleEffects::whenBlocking()`, vide) et passe à l'étape de
-Contre par `BattleSteps::after()` (`7.1.2.3`) : la demande ne se pose jamais deux fois dans un combat. Une carte à la
+bloqueur, en fait la cible, appelle la place `7.1.2.2` (`BattleEffects::whenBlocking()`) et passe à l'étape de
+Contre par `BattleSteps::after()` (`7.1.2.3`) : la demande ne se pose jamais deux fois dans un combat. **`[En bloquant]`**
+(`10.2.15.1`) : les effets de fenêtre `on_block` de la carte qui bloque entrent dans la file à la place `7.1.2.2` ; quand
+il y en a, l'étape reste au Blocage, le combat marqué `blocked` (`State/Battle`, sérialisé seulement vrai), et `BlockStep`
+passe à l'étape de Contre une fois la file vide, la garde de `7.1.2.3` lue après eux. Une fenêtre `when` dont l'événement
+est un blocage n'est pas lue. Une carte à la
 puissance imprimée « - » bloque comme une autre, à 0 ([Le tiret](#le-tiret)).
 
 <a id="trigger"></a>
@@ -780,9 +799,10 @@ un manque nommé.
 pas, elle est **retenue** — un effet en cours `deferred` du joueur de l'effet (`ActiveEffect::$player`, aucune carte),
 sa fenêtre pour nom, l'instruction pour source, `this_turn`. Il ne tombe pas quand sa carte quitte le terrain : l'effet
 résolu a créé l'obligation ([ADR 0292](../../../../../docs/adr/0292-une-instruction-differee-one-piece-s-applique-meme-si-la-carte-a-quitte-le-terrain.md)). À la place `6.6.1.1`, chaque
-instruction retenue entre dans la file, fenêtre `at_end_of_turn`, une fois (`6.6.1.1.1`), et se résout depuis elle,
-sans relire les conditions de l'effet ni une invalidation (`8.2.3`) ; la phase de Fin attend sa résolution. Plusieurs
-d'un même joueur ensemble attendent en groupe ([L'ordre](#l-ordre-de-resolution)).
+instruction retenue entre dans la file, fenêtre `at_end_of_turn`, une fois (`6.6.1.1.1`) et **après** les effets
+`[Fin de votre tour]` ([plus haut](#fin-de-votre-tour)), et se résout depuis elle, sans relire les conditions de l'effet
+ni une invalidation (`8.2.3`) ; la phase de Fin attend sa résolution. Plusieurs d'un même joueur ensemble attendent en
+groupe ([L'ordre](#l-ordre-de-resolution)).
 
 <a id="durees"></a>
 
@@ -995,6 +1015,7 @@ Tout autre filtre, tout autre mot-clef, fait sauter l'effet, cause `moteur`, « 
 | `rest`, `set_active` | `4.4.1` | la carte ou la DON!! désignée est épuisée ou redressée ; déjà dans cet état, elle ne change pas (`1.3.2.1`) |
 | `give_modifier`, prédicat `gains` | `8.1.4.2`, `2.6.3`, `2.7.6`, `10.1` | un effet en cours par modification — la puissance ou le coût d'un montant signé, chaque mot-clef accordé —, sur les cartes désignées (identités fixées, `8.4.4`), pour sa durée ; une durée sans règle ou absente, une valeur calculée font sauter l'effet |
 | `set_value`, prédicat `becomes` | `4.9.2.1`, `4.9.2.2` | un effet en cours `base_power` ou `base_cost` du nombre de `Instruction.value`, sur les cartes désignées, pour sa durée ; une autre caractéristique fixée fait sauter l'effet |
+| `return` | `3.1.6`, `6.5.5.4` | un Personnage ou un Lieu désigné quitte le terrain pour la **main de son propriétaire**, ou le **dessous du deck** de son propriétaire (le dernier renvoyé en est la carte du dessous), par `Move/MoveCard::inGame()` : ses DON!! vont épuisées en zone de Coût, c'est une nouvelle carte — ses effets en cours tombent, ses `[Une fois par tour]` et ses combats sont oubliés. Ce n'est pas un K.O. : aucune fenêtre de K.O. ne s'ouvre. Un Leader ne se renvoie pas ; toute autre destination est un manque nommé. Une protection de `leave` en jeu n'est appliquée qu'au K.O. : un effet qui renvoie une carte du terrain est sauté tant qu'une telle protection peut le concerner (`Resolve/KoGuards::mayAlterLeaving()`, nommée, [ADR 0320](../../../../../docs/adr/0320-un-effet-one-piece-qui-renvoie-une-carte-du-terrain-est-saute-devant-une-protection-de-leave.md)) |
 | `return` de DON!! « until … » | `1.3.2`, ADR 0230 | « return DON!! cards from your field to your DON!! deck until you have the same number … as your opponent » (`Instruction.until`, `Resolve/DonReturns`) : le moins de DON!! après lequel la condition `until` tient — « les miennes − les siennes », rien quand elle tient déjà ou qu'aucun nombre ne la fait tenir ; le joueur choisit parmi **toutes** ses DON!! du terrain, données comprises, une réponse par répartition sur les origines (`Cost/ReturnChoices`, l'offre de `DON!! −X`) |
 
 <a id="ajouter-depuis-la-defausse"></a>
@@ -1036,7 +1057,7 @@ any order. » :
 | `add` de la carte révélée | `3.2.3`, `11.2.1` | l'anaphore vers le `reveal` : la carte passe du deck à la main |
 | `add` des cartes regardées | `11.2.1`, `8.4.4` | « … and add up to 1 card to your hand » : choisie comme un `reveal` parmi les cartes regardées encore dans le deck, puis à la main ; déplacée d'une zone secrète à une autre, elle est révélée — le fait la nomme |
 | `place` le reste | `3.1.7`, `3.1.8`, `3.2.3` | « le reste » = les cartes regardées **moins** celles déplacées ; placées au **dessous** du deck dans l'ordre que leur propriétaire choisit — une demande `target` dont la réponse est **vérifiée** (« Placer dans cet ordre », [plus haut](#reponse-verifiee)), aucune pour une seule carte ; la dernière désignée devient la carte du dessous |
-| `place` au-dessus ou au-dessous, carte par carte | ADR 0277, 0280, 0308 | « place them / the rest at the top or bottom of the deck in any order » (les cartes regardées encore dans le deck), ou « place N cards from your hand … » (N cartes de la main) : une réponse vérifiée avec `sides` donne les cartes dans un ordre et combien vont au-dessus — la première est la carte du dessus, les autres vont au-dessous, la dernière est la carte du dessous ; une seule carte demande encore où |
+| `place` au-dessus ou au-dessous, carte par carte | ADR 0277, 0280, 0308 | « place them / the rest at the top or bottom of the deck in any order » (les cartes regardées encore dans le deck) — ou « return them … », le même geste —, ou « place N cards from your hand … » (N cartes de la main) : une réponse vérifiée avec `sides` donne les cartes dans un ordre et combien vont au-dessus — la première est la carte du dessus, les autres vont au-dessous, la dernière est la carte du dessous ; une seule carte demande encore où |
 | `trash` le reste | `3.1.7`, `3.5.2` | le même reste, sur le dessus de la Défausse une à une dans l'ordre choisi, la dernière désignée au-dessus |
 
 **Un `reveal` par un seul nom** (« reveal up to 1 [Monkey.D.Luffy] ») désigne parmi les cartes regardées celles de ce
@@ -1308,8 +1329,14 @@ this turn » : une instruction `attack` n'est jamais une attaque, c'est une **co
 (`7.1`). Son `actor` se désigne comme une cible du terrain (`Resolve/FieldTargets`, par le joueur de l'effet) ;
 l'instruction produit un effet en cours `cannot` sur ces cartes, que `Battle/AttackRights::attackers()` lit à la
 déclaration (`7.1.1.1`) : une attaque déjà déclarée continue. Formes lues : prédicat `cannot`, verbe `attack`, un acteur,
-aucune cible, aucune `circumstance`, aucun `unless`, aucun `also`, une durée écrite. Une permission (`can`, `also`) n'est
-pas écrite.
+aucune `circumstance`, aucun `unless`, aucun `also`, une durée écrite. Une permission (`can`, `also`) n'est pas écrite.
+<a id="interdire-une-cible"></a>**Restreinte à une cible** — « this Leader cannot attack your opponent's Characters with a
+base cost of 7 or less during this turn » : la `target` de l'instruction dit ce qui ne peut pas être attaqué (un côté,
+`opponents` ou aucun ; une catégorie, `leader`, `character` ou les deux ; des filtres que lit `Resolve/CardFilters`, sans
+quantité). L'effet en cours se nomme alors `attack_target` : la carte peut encore déclarer une attaque, et au choix de la
+cible (`7.1.1.2`) `Battle/AttackBans` relit la `target` dans l'artefact de la carte qui l'a imprimée et retire ce qu'elle
+désigne des cibles de cet attaquant (`Battle/AttackRights::targets()`) ; sans cible restante, il ne déclare rien
+(`1.3.2`). Un acteur qui est un joueur (« you cannot attack a Leader ») reste un manque.
 **« … cannot be rested until … »** (prédicat `cannot`, `state: rested`, les cartes que sa **cible** désigne) immobilise la
 carte ([ADR 0261](../../../../../docs/adr/0261-une-carte-one-piece-qui-ne-peut-pas-etre-epuisee-ne-peut-ni-attaquer-ni-bloquer.md),
 `1.3.3`) : un effet en cours `cannot` de verbe `rest`, que lisent la déclaration d'attaque (`Battle/AttackRights`,
@@ -1685,6 +1712,7 @@ sauts et ce que chaque réponse changerait dans la [fiche 5.1](../../../../../do
 | l'ordre des cartes de Vie | `5.2.1.7` | dernier arrivé, premier sorti ([La mise en place](#mise-en-place)) | [0298](../../../../../docs/adr/0298-les-cartes-de-vie-one-piece-s-empilent-dernier-arrive-premier-sorti.md) |
 | refuser le coût d'un `[Déclenchement]` activé | `8.3.1.4`, `10.1.5.3` | la carte va à la Défausse | [0299](../../../../../docs/adr/0299-un-declenchement-one-piece-revele-dont-le-cout-est-refuse-va-a-la-defausse.md) |
 | les durées « jusqu'à la fin du prochain tour adverse / de sa prochaine phase de Fin » | — | la première phase de Fin adverse qui vient ([Les durées](#durees-litterales)) | [0300](../../../../../docs/adr/0300-une-duree-one-piece-jusqu-a-la-fin-du-prochain-tour-adverse-tombe-a-la-premiere-phase-de-fin-adverse-qui-vient.md) |
+| `[Fin de votre tour]` revenu à `6.6.1.1`, et l'instruction différée du même joueur | `6.6.1.1.1`, `6.6.1.4` | une fois par effet et par carte ; les instructions différées après tous les `[Fin de votre tour]` (FAQ `qa_st-23-28`), avant `6.6.1.2` ([Fin de votre tour](#fin-de-votre-tour)) | [0319](../../../../../docs/adr/0319-fin-de-votre-tour-one-piece-une-fois-par-effet-les-instructions-differees-apres.md) |
 | la forme de la demande d'ordre | `3.1.7` | une seule demande dont la réponse porte la sélection et l'ordre complet, vérifiée par le moteur ([La réponse vérifiée](#reponse-verifiee), [ADR 0310](../../../../../docs/adr/0310-une-reponse-one-piece-qui-range-des-cartes-est-decrite-par-l-offre-et-verifiee-par-le-moteur.md)) | [0301](../../../../../docs/adr/0301-l-ordre-de-plusieurs-cartes-one-piece-se-donne-dans-un-seul-panneau-valide-une-fois.md) |
 | l'ordre des cartes défaussées ensemble | `3.1.7` | l'ordre de leur sélection, sans seconde question, une réponse vérifiée (`Resolve/Pick::inSelectionOrder()`) | [0302](../../../../../docs/adr/0302-les-cartes-one-piece-defaussees-ensemble-s-empilent-dans-l-ordre-de-leur-selection.md) |
 | « passez la puissance à 0 » | `4.12.1` | une baisse fixée à l'activation | [0303](../../../../../docs/adr/0303-set-the-power-to-0-one-piece-est-une-baisse-fixe-calculee-a-la-resolution.md) |
@@ -1743,6 +1771,7 @@ questions dans la [fiche 5.1](../../../../../docs/tasks/one-piece/E5-moteur/5.1-
 - le ① facultatif, le « si » faux proposé et la politique qui ne paie pas pour rien, les durées du tour adverse, la
   défausse dans l'ordre de la sélection et la double défaite : la fiche [E5/3.6.16](../../../../../docs/tasks/one-piece/E5-moteur/3.6.16-les-reponses-du-22-novembre-couts-durees-fins.md#mesures) ;
 - la demande `order`, la réponse vérifiée et la plus grande offre par genre de demande avant et après elle : la fiche [E5/3.6.17](../../../../../docs/tasks/one-piece/E5-moteur/3.6.17-les-demandes-d-ordre-et-le-combat-de-zoro.md#mesures) ;
+- le corpus entier, avant et après `return`, `[Fin de votre tour]`, `[En bloquant]` et l'interdiction d'attaquer une cible, par capacité : la fiche [E5/3.6.18](../../../../../docs/tasks/one-piece/E5-moteur/3.6.18-le-corpus-entier-premier-lot-return-fin-de-tour-blocage.md#mesures) ;
 - le coût proposé avant le « si », les coûts payés pour une condition restée fausse et celles que le coût a rendues vraies : la fiche [E5/3.6.14](../../../../../docs/tasks/one-piece/E5-moteur/3.6.14-le-cout-avant-le-si.md#mesures) ;
 - le compte de noms, la clause en deux parties, le dégât de 2 remplacé en entier, la carte immobilisée et « les seuls Personnages » : la fiche [E5/3.6.12](../../../../../docs/tasks/one-piece/E5-moteur/3.6.12-le-compte-de-noms-et-la-clause-en-deux-parties.md#mesures) ;
 - la condition de tour d'un permanent, la somme désignée, deux comptes comparés, l'instruction différée et les coûts
