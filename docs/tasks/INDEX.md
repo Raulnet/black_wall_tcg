@@ -20,8 +20,8 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E1 | chaque carte de One Piece Card Game est une ligne `cards` + `cards_one_piece` (CTI), rattachée à son Set, importée de façon idempotente, navigable par `/cards`, et chaque mot-clef qu'elle imprime est déclaré dans un dictionnaire fermé du plugin. | 32/35 | [README](one-piece/E1-corpus-et-mots-clefs/README.md) |
 | E2 | un deck de One Piece Card Game se construit à l'écran ou s'importe d'une liste, et le plugin dit s'il est légal selon les règles de construction du jeu et la légalité du format. | 21/21 | [README](one-piece/E2-construction-de-deck/README.md) |
 | E3 | un deck se mesure par des KPI hypergéométriques propres au plugin, situés dans une ligne de base de corpus suivie (`resources/deck-baseline/one_piece.json`). | 13/13 | [README](one-piece/E3-analyse-de-deck/README.md) |
-| E4 | le texte de règle de chaque carte est compilé hors ligne, de façon déterministe, en connaissance structurée validée par un schéma versionné — le pendant du `CardAst` de Riftbound, écrit pour ce jeu. | 62/62 | [README](one-piece/E4-compilateur/README.md) |
-| E5 | une partie de One Piece Card Game à deux joueurs se joue CPU contre CPU du Setup à la victoire, par les trois contrats de siège du Core, avec un état sérialisé et versionné. | 36/36 | [README](one-piece/E5-moteur/README.md) |
+| E4 | le texte de règle de chaque carte est compilé hors ligne, de façon déterministe, en connaissance structurée validée par un schéma versionné — le pendant du `CardAst` de Riftbound, écrit pour ce jeu. | 62/63 | [README](one-piece/E4-compilateur/README.md) |
+| E5 | une partie de One Piece Card Game à deux joueurs se joue CPU contre CPU du Setup à la victoire, par les trois contrats de siège du Core, avec un état sérialisé et versionné. | 36/37 | [README](one-piece/E5-moteur/README.md) |
 
 ### One Piece — E0 : Règlement
 
@@ -182,6 +182,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [5.1.26](one-piece/E4-compilateur/5.1.26-la-montee-1-9-les-instructions-et-les-remplacements.md) — La montée 1.9 : les instructions et les remplacements · V5
 - [x] [5.1.26.1](one-piece/E4-compilateur/5.1.26.1-la-montee-1-9-les-sept-familles-restantes.md) — La montée 1.9 : les sept familles restantes · V5
 - [x] [5.1.27](one-piece/E4-compilateur/5.1.27-les-formes-lisibles-sans-montee.md) — Les formes lisibles sans montée · V5
+- [ ] [5.1.28](one-piece/E4-compilateur/5.1.28-les-reponses-du-22-novembre.md) — Les réponses du 22 novembre : Zoro, Brook, la main posée au deck · V5 *(en cours)*
 - [x] [5.2](one-piece/E4-compilateur/5.2-onepiece-index-build.md) — `onepiece:index:build` · V5
 - [x] [5.3](one-piece/E4-compilateur/5.3-la-documentation-du-pipeline.md) — La documentation du pipeline · V5
 - [x] [5.4](one-piece/E4-compilateur/5.4-la-faq-officielle.md) — La FAQ officielle · V5
@@ -221,6 +222,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [3.6.13](one-piece/E5-moteur/3.6.13-un-effet-dont-le-si-est-faux-n-est-pas-propose.md) — Un effet dont le « si » est faux n'est pas proposé · V3
 - [x] [3.6.14](one-piece/E5-moteur/3.6.14-le-cout-avant-le-si.md) — Le coût avant le « si » · V3
 - [x] [3.6.15](one-piece/E5-moteur/3.6.15-le-moteur-lit-le-schema-1-8.md) — Le moteur lit le schéma 1.8 · V3
+- [ ] [3.6.16](one-piece/E5-moteur/3.6.16-les-reponses-du-22-novembre-couts-durees-fins.md) — Les réponses du 22 novembre : coûts, « si » faux, durées, défausse, double défaite · V3 *(en cours)*
 - [x] [4.1](one-piece/E5-moteur/4.1-onepiece-game-draft.md) — `onepiece:game:draft` · V4
 - [x] [4.2](one-piece/E5-moteur/4.2-ce-qu-une-partie-n-a-pas-execute.md) — Ce qu'une partie n'a pas exécuté · V4
 - [x] [5.1](one-piece/E5-moteur/5.1-la-mesure-du-draft.md) — La mesure du Draft · V5
