@@ -145,7 +145,6 @@ final class StaticCoverageTest extends TestCase
         yield 'Instruction.actorOptional' => ['OP12-075', 't0'];
         yield 'Instruction.optionalScope' => ['OP11-024', 't0'];
         yield 'Cause player' => ['OP15-098', 't0'];
-        yield 'ZoneRef.perCard' => ['OP01-073', 't1'];
         // One-piece E4/5.1.26.1 — the last families of the 1.9, none in a deck list.
         yield 'Instruction.unlessCost' => ['OP08-043', 't0'];
         yield 'Selector.refersToAll, refersTo null' => ['OP07-059', 't0'];

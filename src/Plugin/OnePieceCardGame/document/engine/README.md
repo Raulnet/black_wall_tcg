@@ -72,9 +72,11 @@ une classe qui le porte.
   quitte le terrain laisse un porteur introuvable, que le vérificateur signale.
 - **Complet** (E5-7) : l'identité et l'ordre des cartes cachées sont gardés, pour qu'une projection par siège soit une
   fonction de plus. Aucune projection ici.
-- **Un seul événement est gardé pour une règle qui le lit plus tard** : un dégât infligé à un Leader sans Vie
+- **Deux événements sont gardés pour une règle qui les lit plus tard** : un dégât infligé à un Leader sans Vie
   (`SeatState::$leaderDamagedWithoutLife`, écrit seulement vrai), que le traitement des règles lit (`9.2.1.1`)
-  ([Le combat](#le-degat-sans-vie), [La fin de partie](#traitement-des-regles)).
+  ([Le combat](#le-degat-sans-vie), [La fin de partie](#traitement-des-regles)) ; les cartes qui ont combattu un
+  Personnage adverse pendant le tour (`SeatState::$battled`, écrit seulement non vide), que lit la condition « ce
+  Leader a combattu un Personnage adverse pendant ce tour » ([A combattu](#a-combattu)).
 - **Les effets en cours** ont leur forme ([Les effets en cours](#effets-en-cours)) ; ce sont les fiches qui résolvent
   un effet qui en écrivent. La demande en attente a sa forme ([Les demandes](#demandes)) ; ce sont les fiches de règle
   qui l'écrivent. **Les effets entre leur fenêtre et leur fin** — la file, la résolution en cours, les issues du dernier
@@ -185,7 +187,7 @@ par le parseur du règlement.
 | `discard_character` | `3.7.6.1` | un sixième Personnage est joué : lequel des cinq part, par les règles | `3.7.6.1.1` |
 | `pay` | `2.7.2` | les DON!! qui règlent un coût, pendant que le tampon les montre ([ADR 0224](../../../../../docs/adr/0224-le-moteur-one-piece-n-enregistre-pas-un-mouvement-de-don-le-fait-enregistre-est-le-jeu-avec-son-paiement.md)) | `2.7.3`, `2.7.4`, `8.3.1.5`, `8.3.1.6`, `10.2.10.1`, `8.4.1.3` |
 | `target` | `8.4.4` | ce qu'un effet qui se résout choisit : cartes, joueurs, autres éléments — l'ordre de cartes placées ensemble compris | `8.4.4.1`, `4.8.1`, `3.1.7` |
-| `order` | `8.6.1.1` | plusieurs effets d'un même joueur attendent : lequel se résout d'abord | `8.1.3.4.2` |
+| `order` | `8.6.1.1` | plusieurs effets d'un même joueur ouverts par un même événement attendent : lequel se résout d'abord ([L'ordre](#l-ordre-de-resolution)) | `8.6.1` |
 | `choice` | `8.1.2` | un effet ou un coût facultatif (« peut », « pouvez »), l'action facultative d'un effet automatique à coût `DON!! −X` ou d'une fenêtre déclarée « This effect can be activated when … » ([plus bas](#action-facultative)), l'une de plusieurs options, ou un remplacement à appliquer ou non ([plus bas](#remplacer-un-ko)) | `8.3.1.4`, `8.1.3.4.1`, `4.5.4.1` |
 
 **Ce que la demande porte** (`State/PendingRequest`) : son genre, le siège qui répond, `about` — les **identités**
@@ -225,6 +227,31 @@ peuvent scinder ou ajouter un genre, jamais le renommer d'un mot neutre.
 
 Une action légale **n'est pas dans l'état** : l'offre se recalcule à chaque lecture. **Choisie, elle devient un fait**
 (fiche 1.2), qui la nomme par son identifiant.
+
+<a id="reponse-verifiee"></a>
+
+**Une réponse dont l'ordre fait partie du choix est vérifiée, jamais énumérée** (`Game/Request/Arrangement`,
+[ADR 0301](../../../../../docs/adr/0301-l-ordre-de-plusieurs-cartes-one-piece-se-donne-dans-un-seul-panneau-valide-une-fois.md), [ADR 0310](../../../../../docs/adr/0310-une-reponse-one-piece-qui-range-des-cartes-est-decrite-par-l-offre-et-verifiee-par-le-moteur.md)) :
+placer des cartes dans un ordre choisi (`place_in_order`, `3.1.7`), défausser plusieurs cartes dans l'ordre de leur
+sélection ([plus bas](#defausse-ensemble)), placer chaque carte au-dessus ou au-dessous du deck
+([La recherche](#la-recherche)). L'offre la **décrit** une fois, sous `arrangements` à côté des actions énumérées :
+son genre, ses cartes candidates, ses tailles permises (au moins une carte ; « Ne rien choisir » reste une action
+énumérée) et `sides`, chaque carte au-dessus ou au-dessous. Le siège **compose** l'identifiant dans la grammaire de
+toute action — les cartes dans l'ordre choisi et, avec `sides`, `={k}` : les k premières au-dessus, la première étant la
+carte du dessus, les autres au-dessous, la dernière étant la carte du dessous. `judge()` **vérifie** : le genre, des
+cartes candidates chacune une fois, une taille permise, `k` de 0 à la taille exactement avec `sides` ; acceptée, c'est
+une action légale comme une autre, son fait `respond_to_effect` porte les cartes dans l'ordre final (et l'option
+`top{k}`), et le rejeu la rejuge contre l'état où elle a été donnée. `Resolve/Pick::allows()` vérifie la même
+désignation sans l'énumérer, si bien que l'offre et l'applicateur ne divergent pas. Un genre n'est jamais offert à la
+fois énuméré et vérifié. Une politique qui tire au hasard la compose depuis sa chance propre, sans énumérer
+([Jouer une partie](#jouer-une-partie)).
+
+```json
+{"awaiting": {"kind": "target", "seat": 0, "about": ["s0-c12"], "amount": null},
+ "legalActions": [],
+ "arrangements": [{"kind": "place_in_order", "label": "Placer dans cet ordre",
+   "candidates": ["s0-c31", "s0-c32"], "sizes": [2], "sides": true}]}
+```
 
 La forme servie au siège qui répond (`Offer::toArray()`) :
 
@@ -552,8 +579,8 @@ de l'attaquant (fenêtre `when_attacking` de son texte, `10.2.5.1`, et la fenêt
 attaque, [Le K.O.](#en-cas-de-ko)) puis les effets `[Attaque adverse]` des cartes en jeu
 du joueur attaqué (fenêtre `on_opponents_attack`, `10.2.16.1`, et la fenêtre `when` dont l'événement est « votre
 adversaire attaque », la « quand vous vous faites attaquer » de `7.1.1.3`) entrent dans la file de l'exécuteur, ceux du
-joueur actif d'abord (`8.6.1`) ; plusieurs effets d'un même joueur ouverts ensemble attendent la demande `order`, que le moteur
-n'écrit pas : ils sont sautés, comme ceux d'une carte jouée. Ils se résolvent avant l'étape de Blocage (`8.6.3`).
+joueur actif d'abord (`8.6.1`) ; plusieurs effets d'un même joueur ouverts ensemble attendent en groupe que ce joueur les
+ordonne ([L'ordre](#l-ordre-de-resolution)). Ils se résolvent avant l'étape de Blocage (`8.6.3`).
 
 <a id="la-puissance"></a>
 
@@ -755,7 +782,7 @@ sa fenêtre pour nom, l'instruction pour source, `this_turn`. Il ne tombe pas qu
 résolu a créé l'obligation ([ADR 0292](../../../../../docs/adr/0292-une-instruction-differee-one-piece-s-applique-meme-si-la-carte-a-quitte-le-terrain.md)). À la place `6.6.1.1`, chaque
 instruction retenue entre dans la file, fenêtre `at_end_of_turn`, une fois (`6.6.1.1.1`), et se résout depuis elle,
 sans relire les conditions de l'effet ni une invalidation (`8.2.3`) ; la phase de Fin attend sa résolution. Plusieurs
-d'un même joueur ensemble attendent la demande `order` : sautées.
+d'un même joueur ensemble attendent en groupe ([L'ordre](#l-ordre-de-resolution)).
 
 <a id="durees"></a>
 
@@ -878,8 +905,15 @@ pas lu d'abord, puis ce qu'il écrit sans que l'exécuteur puisse s'en servir, p
 **L'ordre de résolution, sans pile** (`8.6`). Une fenêtre qui s'ouvre met l'effet dans une file
 (`State/EffectResolution`, dans l'état : un retour arrière la retrouve) ; un seul effet se résout à la fois, et une
 fenêtre ouverte pendant une résolution attend sa fin (`8.6.3`) ; parmi les effets en attente, ceux du joueur au tour
-actif d'abord (`8.6.1`). Plusieurs effets d'un même joueur ouverts ensemble attendent la demande `order`, que le moteur
-n'écrit pas : ils sont sautés plutôt qu'ordonnés à sa place. `Resolve/ResolveEffects` est une `Procedure` qui applique
+actif d'abord (`8.6.1`). **Les effets d'un même joueur ouverts par un même événement** — un `[Jouée]` et un « quand
+vous jouez » d'une même carte jouée, un `[En cas de KO]` et un « quand un de vos Personnages est mis KO » d'un même K.O.
+— attendent **en groupe** (`QueuedEffect::$together`, `Resolve/EffectOrder`, [ADR 0296](../../../../../docs/adr/0296-le-joueur-one-piece-resout-ses-effets-ouverts-ensemble-dans-l-ordre-qu-il-veut.md),
+[ADR 0311](../../../../../docs/adr/0311-les-effets-one-piece-ouverts-ensemble-sont-ceux-d-un-meme-evenement-le-groupe-se-range-a-sa-place-dans-la-file.md)) :
+quand le premier du groupe démarrerait, la demande `order` est posée à ce joueur, sur les cartes du groupe ; « Résoudre
+cet effet d'abord » (`resolve_first:{carte}=n`, n le rang de l'effet dans l'artefact de sa carte) en offre une par effet,
+sans refus ; le fait `order_effects` met l'effet choisi en tête de la file, hors du groupe, et le reste du groupe attend
+la question suivante, le dernier seul. Un effet ouvert plus tard n'entre pas dans un groupe qui attend : il se résout
+après lui (`8.6.1.1`). `Resolve/ResolveEffects` est une `Procedure` qui applique
 **une instruction par pas** : le traitement des règles, que `Advance` lance avant chaque pas, passe entre deux
 instructions (`9.1.2`), et un deck vidé par une pioche finit la partie avant la clause suivante. La phase Principale ne
 repose sa demande qu'une fois la file vide.
@@ -903,8 +937,8 @@ anaphores. L'exécuteur ne choisit jamais à la place d'un joueur
 <a id="defausse-ensemble"></a>**Des cartes défaussées ensemble de la main** — par l'instruction `trash` (`10.2.14.1`) ou
 par un coût — s'empilent sur la Défausse **dans l'ordre de leur sélection**, la dernière sélectionnée au-dessus, sans
 seconde question (`3.1.7`, [ADR 0302](../../../../../docs/adr/0302-les-cartes-one-piece-defaussees-ensemble-s-empilent-dans-l-ordre-de-leur-selection.md),
-`Resolve/Pick::inSelectionOrder()`) : chaque ordre d'un même choix est une réponse `choose_target` à part, si bien que
-« défausser 2 » d'une main de deux cartes demande encore l'ordre.
+`Resolve/Pick::inSelectionOrder()`) : la sélection et son ordre sont une seule [réponse vérifiée](#reponse-verifiee)
+`choose_target`, si bien que « défausser 2 » d'une main de deux cartes demande encore l'ordre.
 
 <a id="terrain"></a>
 
@@ -1001,14 +1035,16 @@ any order. » :
 | `reveal` | `11.2.1`, `11.2.2`, `8.4.4.4` | parmi les cartes regardées encore dans le deck, celles que le sélecteur désigne ([la lecture des filtres](#filtres), sur le deck) : le joueur choisit, une demande `target` (« up to n » de 0 à n) ; l'état ne change pas, la carte repasse « non révélée » après la résolution — le fait `respond_to_effect` la nomme, c'est ce que les deux joueurs ont vu |
 | `add` de la carte révélée | `3.2.3`, `11.2.1` | l'anaphore vers le `reveal` : la carte passe du deck à la main |
 | `add` des cartes regardées | `11.2.1`, `8.4.4` | « … and add up to 1 card to your hand » : choisie comme un `reveal` parmi les cartes regardées encore dans le deck, puis à la main ; déplacée d'une zone secrète à une autre, elle est révélée — le fait la nomme |
-| `place` le reste | `3.1.7`, `3.1.8`, `3.2.3` | « le reste » = les cartes regardées **moins** celles déplacées ; placées au **dessous** du deck dans l'ordre que leur propriétaire choisit — une demande `target` dont chaque réponse est un ordre (« Placer dans cet ordre », une par permutation), aucune pour une seule carte ; la dernière désignée devient la carte du dessous |
+| `place` le reste | `3.1.7`, `3.1.8`, `3.2.3` | « le reste » = les cartes regardées **moins** celles déplacées ; placées au **dessous** du deck dans l'ordre que leur propriétaire choisit — une demande `target` dont la réponse est **vérifiée** (« Placer dans cet ordre », [plus haut](#reponse-verifiee)), aucune pour une seule carte ; la dernière désignée devient la carte du dessous |
+| `place` au-dessus ou au-dessous, carte par carte | ADR 0277, 0280, 0308 | « place them / the rest at the top or bottom of the deck in any order » (les cartes regardées encore dans le deck), ou « place N cards from your hand … » (N cartes de la main) : une réponse vérifiée avec `sides` donne les cartes dans un ordre et combien vont au-dessus — la première est la carte du dessus, les autres vont au-dessous, la dernière est la carte du dessous ; une seule carte demande encore où |
 | `trash` le reste | `3.1.7`, `3.5.2` | le même reste, sur le dessus de la Défausse une à une dans l'ordre choisi, la dernière désignée au-dessus |
 
 **Un `reveal` par un seul nom** (« reveal up to 1 [Monkey.D.Luffy] ») désigne parmi les cartes regardées celles de ce
 nom, de toute catégorie (`2.1.2`) : sa zone est celle de l'anaphore, pas le terrain d'un nom seul ailleurs. **La source d'un `reveal` se lit, elle ne se devine jamais** : seule l'anaphore (`refersTo` vers la cible d'un `look_at`
 du même effet) dit que la carte révélée est l'une des cartes regardées ; un `reveal` après un `look_at` qui n'a ni
 `refersTo` ni `from` est un manque `ast`, un `reveal` qui n'a qu'un `from` un manque `moteur`. `place` vers le dessus ou
-`top_or_bottom`, et un `look_at` d'une autre zone que le dessus du deck du joueur, sont des manques.
+`top_or_bottom` sans « carte par carte » (`perCard`), et un `look_at` d'une autre zone que le dessus du deck du joueur,
+sont des manques.
 
 <a id="recherche-et-projection"></a>
 
@@ -1026,6 +1062,20 @@ l'objet étant le filtre lui-même, jugé par [la seule lecture des filtres](#fi
 (`CardInstance::$arrivedOnTurn`, que lit `3.7.4`) ; le lecteur reçoit la carte de l'effet. « If the only Characters on your field are {X} type Characters » tient quand le joueur a **au moins un** Personnage et
 que **tous** tiennent le filtre (`2.2.4.1`, le type `2.4`) ; sans aucun Personnage, rien ne la remplit : elle est
 fausse ([ADR 0262](../../../../../docs/adr/0262-les-seuls-personnages-one-piece-sur-un-terrain-sans-personnage-la-condition-est-fausse.md)).
+
+<a id="a-combattu"></a>
+
+**Un combat déjà arrivé** (`Resolve/BattledCondition`, [ADR 0306](../../../../../docs/adr/0306-if-this-leader-battles-during-this-turn-one-piece-est-un-fait-deja-arrive.md)) — « If this Leader battles your
+opponent's Character during this turn » : la feuille `battles`, `past`, `this_turn` (lue pour elle seule dans le
+schéma 1.9), le sujet la carte de l'effet (`this`, Leader ou Personnage), l'objet les Personnages adverses sans filtre ;
+elle tient quand la carte de l'effet a combattu un Personnage adverse pendant ce tour, ce que l'état garde
+(`SeatState::$battled`, `Battle/Battled`). **Ce qui compte**, par la FAQ officielle (`qa_op12`) : un combat qui atteint
+l'étape des dégâts (`7.1.4`) avec un **Personnage** pour cible — celui que l'attaque visait ou celui devenu la cible par
+`[Bloqueur]` (`10.1.4.1`) ; un Leader devenu la cible par `[Bloqueur]` ne compte pas ; un Personnage retiré du terrain
+pendant l'étape d'attaque, de blocage ou de contre ne compte pas, le combat allant à sa fin sans étape des dégâts
+(`7.1.1.4`, `7.1.2.3`, `7.1.3.1.3`). Les deux cartes d'un tel combat sont gardées, chacune pour son siège, l'issue du
+combat n'y fait rien ; tout est oublié à la fin du tour, et pour une carte quand elle quitte le terrain (`3.1.6`). Toute
+autre forme de la feuille reste un manque qui la nomme.
 
 <a id="compte-filtre"></a>
 
@@ -1212,7 +1262,7 @@ l'imprime, ou aucun propriétaire ; aucun filtre) ; la **cause** (aucune — tou
 successives, le K.O. en attente pendant tout ce temps (`PendingKnockOut::$applying`, `$chosen`) : appliquer le
 remplacement est **une** réponse (`apply_replacement:{carte}=n`) ; puis chaque carte, une demande `target` par carte,
 « Choisir cette cible » pour chaque carte de sa Défausse pas encore choisie (`8.4.4`, `exactly_n` ; aucune demande
-quand la Défausse ne laisse pas de choix) ; puis leur ordre, une réponse par permutation (`3.1.7`, `Pick::inOrder()`) ;
+quand la Défausse ne laisse pas de choix) ; puis leur ordre, une [réponse vérifiée](#reponse-verifiee) (`3.1.7`, `Pick::inOrder()`) ;
 les cartes vont au dessous du deck, la dernière désignée la carte du dessous, et le remplacement est écrit exécuté
 (`Resolve/KoReplacements`, `Resolve/ReplacementAnswer`, `Resolve/ReplacementTargetSource`). Moins de N cartes dans la
 Défausse : il ne peut pas être réalisé en entier et n'est pas offert (`8.1.3.4.5`).
@@ -1498,6 +1548,10 @@ sous `Policy/`. Les noms forment un vocabulaire fermé (`Policy/PolicyName`), qu
   règle : le moteur offre ces actions, la politique les écarte, puis tire parmi le reste comme `random_legal:kind` ; une
   offre qui ne tiendrait que des actions `idle` se tire entière. La lecture se fait avant le coût : un coût qui rendrait
   le « si » vrai est écarté aussi, une imprécision de la politique. Son nom est écrit dans chaque trace (`policies`).
+- **Une réponse vérifiée** ([Les demandes](#reponse-verifiee)) se compose sans énumérer (`Policy/ArrangedAnswer`) :
+  une taille tirée parmi les tailles permises, puis les cartes une à une parmi celles qui restent — l'ordre des tirages
+  est l'ordre de la réponse —, puis, avec `sides`, combien vont au-dessus ; `random_legal:kind` la tire comme un genre,
+  `random_legal:action` comme une entrée de l'offre. Une demande `order` se répond comme toute autre.
 - Aucune de ces politiques ne joue bien, et aucune ne dit la force d'un deck.
 - **Son hasard est le sien** (`Policy/PolicyChance`) : une fonction pure de `(graine, siège, n)`, `n` étant le nombre
   de tirages déjà faits par cette politique ; chaque tirage construit son générateur depuis
@@ -1550,8 +1604,7 @@ le pendant du [registre du compilateur](../ast/README.md#registre). Pour chaque 
 activé, `Effect/PermanentReading` pour un permanent, `Effect/CurrentKeywords::carried()` pour un mot-clef porté seul, `Resolve/KoGuards` pour ce qui protège d'un K.O.,
 `Resolve/Negations` pour une invalidation ; tout autre remplacement n'est pas exécutable. S'y ajoute seulement ce qu'une partie décide par l'endroit où un effet s'ouvre :
 la **fenêtre** — celles que le moteur ouvre, pour les catégories de carte qu'il ouvre (`EffectReading::OPENED`), et une
-fenêtre `when` dont `Resolve/WindowEvents` lit l'événement ; toute autre est un manque `moteur` — et
-l'**ordre** — deux effets d'une même carte ouverts ensemble sont sautés (`8.6.1.1`). Un état par carte, vocabulaire
+fenêtre `when` dont `Resolve/WindowEvents` lit l'événement ; toute autre est un manque `moteur`. Un état par carte, vocabulaire
 fermé (`Coverage/CardState`) : `sans_effet`, `jouable_en_entier`, `partielle`, `non_executee`, et ses restes un par un
 (effet, fenêtres, cause, manque, nœud, et pour un reste `ast` le texte du nœud).
 
@@ -1603,7 +1656,8 @@ chaque partie par `Referee::replay()`, comparé à l'octet ; la suite des faits 
 hors de la suite des faits — les faits qui paient en DON!! et les DON!! qu'ils déplacent, les réponses sans fait, les
 faits `give_don` et les DON!! qu'ils donnent — ; la taille des **offres** (`Run/OfferSizes`, un champ de `Run/Tally`
 jamais écrit dans une trace : par genre de demande, la plus grande offre du moteur et celle d'un CPU ; par genre
-d'action, le plus grand nombre dans une offre et combien en furent offertes `idle`, [Le « si » de tête](#idle)) ; les
+d'action, le plus grand nombre dans une offre, combien en furent offertes `idle` ([Le « si » de tête](#idle)) et combien
+d'offres en ont décrit une réponse vérifiée, qui compte pour une entrée de son offre) ; les
 fenêtres. Son json n'a aucune durée ; aucun taux de victoire.
 Elle sort en erreur sur un défaut, un rejeu différent ou une violation d'invariant.
 
@@ -1626,13 +1680,13 @@ sauts et ce que chaque réponse changerait dans la [fiche 5.1](../../../../../do
 | ① sans « You may » devant un effet automatique | `2.8.4.1`, `8.3.1.5` | un coût facultatif, demandé puis payé ([Qui décide de payer](#action-facultative)) | [0294](../../../../../docs/adr/0294-le-symbole-de-don-one-piece-devant-un-effet-automatique-est-un-cout-facultatif.md) |
 | une carte du deck posée en Vie est-elle révélée ? | `11.2.1` | non révélée | [0293](../../../../../docs/adr/0293-une-carte-one-piece-posee-du-deck-en-vie-n-est-pas-revelee.md) |
 | deux joueurs qui perdent au même traitement | `9.2.1` | une double défaite, chaque siège avec sa cause ([Les deux défaites](#deux-defaites)) | [0295](../../../../../docs/adr/0295-deux-joueurs-one-piece-qui-perdent-ensemble-perdent-tous-les-deux-ce-n-est-pas-un-match-nul.md) |
-| l'ordre de ses effets ouverts ensemble | `8.6.1.1` | le joueur choisit ; la demande `order` n'est pas encore écrite ([fiche 3.6.17](../../../../../docs/tasks/one-piece/E5-moteur/README.md)) : sautés ([L'ordre](#l-ordre-de-resolution)) | [0296](../../../../../docs/adr/0296-le-joueur-one-piece-resout-ses-effets-ouverts-ensemble-dans-l-ordre-qu-il-veut.md) |
+| l'ordre de ses effets ouverts ensemble | `8.6.1.1` | le joueur actif ordonne les siens, puis l'autre les siens : la demande `order` sur le groupe d'un même événement ([L'ordre](#l-ordre-de-resolution), [ADR 0311](../../../../../docs/adr/0311-les-effets-one-piece-ouverts-ensemble-sont-ceux-d-un-meme-evenement-le-groupe-se-range-a-sa-place-dans-la-file.md)) | [0296](../../../../../docs/adr/0296-le-joueur-one-piece-resout-ses-effets-ouverts-ensemble-dans-l-ordre-qu-il-veut.md) |
 | « all your Characters gain » et un Personnage joué ensuite | `8.4.4` | les identités fixées à la résolution | [0297](../../../../../docs/adr/0297-all-of-your-characters-gain-one-piece-se-fixe-a-la-resolution.md) |
 | l'ordre des cartes de Vie | `5.2.1.7` | dernier arrivé, premier sorti ([La mise en place](#mise-en-place)) | [0298](../../../../../docs/adr/0298-les-cartes-de-vie-one-piece-s-empilent-dernier-arrive-premier-sorti.md) |
 | refuser le coût d'un `[Déclenchement]` activé | `8.3.1.4`, `10.1.5.3` | la carte va à la Défausse | [0299](../../../../../docs/adr/0299-un-declenchement-one-piece-revele-dont-le-cout-est-refuse-va-a-la-defausse.md) |
 | les durées « jusqu'à la fin du prochain tour adverse / de sa prochaine phase de Fin » | — | la première phase de Fin adverse qui vient ([Les durées](#durees-litterales)) | [0300](../../../../../docs/adr/0300-une-duree-one-piece-jusqu-a-la-fin-du-prochain-tour-adverse-tombe-a-la-premiere-phase-de-fin-adverse-qui-vient.md) |
-| la forme de la demande d'ordre | `3.1.7` | un seul panneau validé une fois, pas encore écrit (fiche 3.6.17) : une réponse par permutation ([La recherche](#la-recherche)) | [0301](../../../../../docs/adr/0301-l-ordre-de-plusieurs-cartes-one-piece-se-donne-dans-un-seul-panneau-valide-une-fois.md) |
-| l'ordre des cartes défaussées ensemble | `3.1.7` | l'ordre de leur sélection, sans seconde question (`Resolve/Pick::inSelectionOrder()`) | [0302](../../../../../docs/adr/0302-les-cartes-one-piece-defaussees-ensemble-s-empilent-dans-l-ordre-de-leur-selection.md) |
+| la forme de la demande d'ordre | `3.1.7` | une seule demande dont la réponse porte la sélection et l'ordre complet, vérifiée par le moteur ([La réponse vérifiée](#reponse-verifiee), [ADR 0310](../../../../../docs/adr/0310-une-reponse-one-piece-qui-range-des-cartes-est-decrite-par-l-offre-et-verifiee-par-le-moteur.md)) | [0301](../../../../../docs/adr/0301-l-ordre-de-plusieurs-cartes-one-piece-se-donne-dans-un-seul-panneau-valide-une-fois.md) |
+| l'ordre des cartes défaussées ensemble | `3.1.7` | l'ordre de leur sélection, sans seconde question, une réponse vérifiée (`Resolve/Pick::inSelectionOrder()`) | [0302](../../../../../docs/adr/0302-les-cartes-one-piece-defaussees-ensemble-s-empilent-dans-l-ordre-de-leur-selection.md) |
 | « passez la puissance à 0 » | `4.12.1` | une baisse fixée à l'activation | [0303](../../../../../docs/adr/0303-set-the-power-to-0-one-piece-est-une-baisse-fixe-calculee-a-la-resolution.md) |
 | un effet dont le « si » de tête est faux — activé ou non ? | `8.1.3.1`, `8.3.1`, `10.2.13.1` | activé (proposé, ou demandé), son coût payé, rien appliqué ([Le « si » de tête](#si-de-tete)) | [0309](../../../../../docs/adr/0309-un-effet-one-piece-dont-le-si-est-faux-peut-etre-active-son-cout-se-paie-pour-rien.md) |
 | un Événement dont le coût « You may » du `[Principale]` ne peut pas être réglé — offert ou non ? | `8.3.1.3`, `2.7.3` | offert pour son seul coût, son effet non activé (`8.3.1.3`) | [0290](../../../../../docs/adr/0290-un-evenement-one-piece-au-cout-d-effet-impayable-reste-offert.md) |
@@ -1642,8 +1696,7 @@ sauts et ce que chaque réponse changerait dans la [fiche 5.1](../../../../../do
 <a id="restrictions-provisoires"></a>
 
 **Les restrictions provisoires**, qui ne sont pas des règles du jeu, et ce qui lève chacune : une activation que le moteur sauterait n'est pas offerte (`Cost/UnofferedActivations`), par chaque manque levé ;
-`Resolve/Interference` saute un effet qu'un effet en jeu non lu pourrait altérer, par la lecture de cet effet ; deux
-effets d'un même joueur ouverts ensemble sont sautés, par la demande `order`.
+`Resolve/Interference` saute un effet qu'un effet en jeu non lu pourrait altérer, par la lecture de cet effet.
 
 <a id="pour-l-ecran"></a>
 
@@ -1651,7 +1704,8 @@ effets d'un même joueur ouverts ensemble sont sautés, par la demande `order`.
 main, le deck, la Vie et leurs ordres, les cartes regardées (`resolution.current.designated`) et l'ordre du dessous du
 deck, et renomme les identités cachées ([La recherche et la projection](#recherche-et-projection),
 [`trigger`](#trigger-cache)) ; le tampon de paiement à côté de l'état, servi aux deux sièges (`LiveGame::served()`) ;
-une demande et la liste complète de ses actions légales ([Les demandes](#demandes)) ; les faits qui nomment une carte
+une demande, la liste complète de ses actions légales et ses réponses vérifiées ([Les demandes](#demandes),
+[La réponse vérifiée](#reponse-verifiee)) ; les faits qui nomment une carte
 révélée — `respond_to_effect` pour une recherche, `payment.cards` pour un coût — et la carte de `[Déclenchement]`
 activée, publique par sa place (`outside`).
 
@@ -1688,6 +1742,7 @@ questions dans la [fiche 5.1](../../../../../docs/tasks/one-piece/E5-moteur/5.1-
 - ce que les parties activaient pour rien avant que le « si » de tête soit lu : la fiche [E5/3.6.13](../../../../../docs/tasks/one-piece/E5-moteur/3.6.13-un-effet-dont-le-si-est-faux-n-est-pas-propose.md#mesures) ;
 - le ① facultatif, le « si » faux proposé et la politique qui ne paie pas pour rien, les durées du tour adverse, la
   défausse dans l'ordre de la sélection et la double défaite : la fiche [E5/3.6.16](../../../../../docs/tasks/one-piece/E5-moteur/3.6.16-les-reponses-du-22-novembre-couts-durees-fins.md#mesures) ;
+- la demande `order`, la réponse vérifiée et la plus grande offre par genre de demande avant et après elle : la fiche [E5/3.6.17](../../../../../docs/tasks/one-piece/E5-moteur/3.6.17-les-demandes-d-ordre-et-le-combat-de-zoro.md#mesures) ;
 - le coût proposé avant le « si », les coûts payés pour une condition restée fausse et celles que le coût a rendues vraies : la fiche [E5/3.6.14](../../../../../docs/tasks/one-piece/E5-moteur/3.6.14-le-cout-avant-le-si.md#mesures) ;
 - le compte de noms, la clause en deux parties, le dégât de 2 remplacé en entier, la carte immobilisée et « les seuls Personnages » : la fiche [E5/3.6.12](../../../../../docs/tasks/one-piece/E5-moteur/3.6.12-le-compte-de-noms-et-la-clause-en-deux-parties.md#mesures) ;
 - la condition de tour d'un permanent, la somme désignée, deux comptes comparés, l'instruction différée et les coûts

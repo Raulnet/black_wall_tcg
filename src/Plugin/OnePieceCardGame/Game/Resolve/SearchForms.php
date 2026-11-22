@@ -172,13 +172,17 @@ final class SearchForms
             && null !== $quantity->int('value') ? null : 'quantité d\'un `add` des cartes regardées');
     }
 
-    /** ADR 0277, 0280, 0308 — a `place` to the top or the bottom of the player's deck, card by card, in any order. */
+    /**
+     * ADR 0277, 0280, 0308 — a `place` to the top or the bottom of the player's deck, card by card, in any order:
+     * « your deck », or « the deck » the cards were looked at in (ADR 0280), which is the player's.
+     */
     public static function topOrBottom(Node $instruction): bool
     {
         $to = $instruction->node('to');
 
-        return 'place' === $instruction->string('verb') && self::top($to, 'deck_zone', 'top_or_bottom')
-            && 'any_order' === $to?->string('order') && true === ($to->data['perCard'] ?? false);
+        return 'place' === $instruction->string('verb') && 'deck_zone' === $to?->string('zone')
+            && in_array($to->string('owner'), ['your', null], true) && 'top_or_bottom' === $to->string('position')
+            && 'any_order' === $to->string('order') && true === ($to->data['perCard'] ?? false);
     }
 
     /** ADR 0308 — a `place` of cards of the player's hand. */

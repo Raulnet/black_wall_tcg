@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\OnePieceCardGame\Game\Resolve;
 
+use App\Plugin\OnePieceCardGame\Game\Card\ArtefactFiles;
+use App\Plugin\OnePieceCardGame\Game\Card\TrackedCorpus;
+use App\Plugin\OnePieceCardGame\Game\Coverage\StaticCoverage;
 use App\Plugin\OnePieceCardGame\Game\Fact\FactKind;
 use App\Plugin\OnePieceCardGame\Game\LiveGame;
 use App\Plugin\OnePieceCardGame\Game\Request\ActionKind;
@@ -100,6 +103,19 @@ final class TopOrBottomTest extends TestCase
         self::assertSame([$x, $y], [$deck[0], $deck[count($deck) - 1]]);
         self::assertNotContains($x, $done->state->seat(0)->zone(ZoneKind::Hand)->ids());
         self::assertSame(SetupGames::bytes($done->state), SetupGames::bytes(SetupGames::referee()->replay($done->log)));
+    }
+
+    /**
+     * The three forms card by card are read in full: « reorganize them … » (OP17-050), « place them at the top or
+     * bottom of THE deck » (OP01-088, the deck looked at, ADR 0280), « place 2 cards from your hand … » (P-103).
+     */
+    public function test_the_three_forms_card_by_card_are_whole(): void
+    {
+        $coverage = StaticCoverage::create(new TrackedCorpus(), new ArtefactFiles());
+
+        foreach ([self::STREUSEN, 'OP01-088', self::ACE] as $number) {
+            self::assertSame([], $coverage->card($number)->remainders, $number);
+        }
     }
 
     /** @return array{0: LiveGame, 1: list<string>} OP17-050's request, and the deck before it */
