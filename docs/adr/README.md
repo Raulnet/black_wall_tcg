@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**295 ADR.**
+**296 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -301,3 +301,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0295](0295-deux-joueurs-one-piece-qui-perdent-ensemble-perdent-tous-les-deux-ce-n-est-pas-un-match-nul.md) | 2026-11-22 | acceptée | Deux joueurs One Piece qui perdent au même traitement perdent tous les deux, ce n'est pas un match nul |
 | [0296](0296-le-joueur-one-piece-resout-ses-effets-ouverts-ensemble-dans-l-ordre-qu-il-veut.md) | 2026-11-22 | acceptée | Un joueur One Piece résout ses effets ouverts ensemble dans l'ordre qu'il veut, le joueur actif d'abord |
 | [0297](0297-all-of-your-characters-gain-one-piece-se-fixe-a-la-resolution.md) | 2026-11-22 | acceptée | « All of your Characters gain … during this turn » One Piece se fixe à la résolution |
+| [0298](0298-les-cartes-de-vie-one-piece-s-empilent-dernier-arrive-premier-sorti.md) | 2026-11-22 | acceptée | Les cartes de Vie One Piece s'empilent dernier arrivé, premier sorti |
