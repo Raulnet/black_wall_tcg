@@ -258,7 +258,13 @@ fois** va sur chaque branche qui peut la porter (ADR 0268) : le possessif imprim
 seconde quand elle n'en imprime pas ; un complément imprimé après le nom de la seconde (après son nom de carte quand
 elle n'a pas de catégorie) est celui de la première quand elle n'imprime pas cette caractéristique — jamais dans la
 carte elle-même (`this`), et jamais un coût, une puissance ou un Contre dans une branche de DON!! seules (ADR 0278).
-Le rôle `recipient` n'est jamais lu ainsi : « to your Leader or 1 of your Characters » reste la famille
+**Deux catégories jointes en une composition dont l'une est `don_card`**, suivies d'un complément qu'une carte DON!!
+ne porte pas (un coût, une puissance, un Contre) : « rest up to 1 of your opponent's **DON!! cards or Characters with a
+cost of 4 or less** » — le groupe lu est écrit en `any` (`GroupAlternative::donBranches()`), une branche par catégorie
+dans l'ordre imprimé, la branche DON!! sans ce complément, l'autre avec ; le propriétaire sur chaque branche, la
+quantité sur le groupe, la source de chaque branche celle de la coordination (ADR 0278). Un état qu'une DON!! porte
+(« rested Character or DON!! cards ») reste celui du groupe, et deux catégories dont aucune n'est `don_card` gardent leur
+écriture, le complément valant pour les deux (ADR 0268). Le rôle `recipient` n'est jamais lu ainsi : « to your Leader or 1 of your Characters » reste la famille
 `alternative_recipient`.
 
 <a id="distinct"></a>

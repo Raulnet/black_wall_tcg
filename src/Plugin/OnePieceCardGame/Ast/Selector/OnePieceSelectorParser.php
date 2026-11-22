@@ -89,13 +89,15 @@ final class OnePieceSelectorParser
         }
         $reading = new SelectorReader($stream, $grammar, $this->filters, $this->zones);
         $parsed = $reading->read($start, "{$prefix}.{$role}", $section);
+        $alternatives = new GroupAlternative($stream, $grammar, $this->filters, $this->zones);
+        $parsed = $alternatives->donBranches($parsed);
         if ($role === self::RECIPIENT) {
             return $parsed;
         }
         // Two descriptions of one group (schema 1.9): where the plain reading fails, or stops right before `or` and
         // a description that prints no quantity of its own follows.
-        $alternative = (new GroupAlternative($stream, $grammar, $this->filters, $this->zones))
-            ->read($start, "{$prefix}.{$role}", $section, $parsed->isFullyResolved() ? $parsed->consumed : null);
+        $stopped = $parsed->isFullyResolved() ? $parsed->consumed : null;
+        $alternative = $alternatives->read($start, "{$prefix}.{$role}", $section, $stopped);
 
         return $alternative ?? $parsed;
     }

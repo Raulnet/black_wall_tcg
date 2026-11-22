@@ -234,7 +234,8 @@ final class OnePieceSelectorParserTest extends SelectorTestCase
     public static function compositions(): iterable
     {
         yield 'Leader or Characters' => ['EB05-001', 'up to 1 of your opponent', ['leader', 'character']];
-        yield 'DON!! cards or Characters' => ['EB03-061', 'up to 1 of your opponent', ['don_card', 'character']];
+        // « DON!! cards or Characters with a cost of 4 or less » (EB03-061) is two branches since E4/5.1.24 (ADR 0278):
+        // the composition is read, then split, the cost on the Characters alone (`SchemaOneNineReadingsTest`).
         yield 'Characters or DON!! cards' => ['OP06-035', 'up to a total of 2', ['character', 'don_card']];
         yield 'Characters or Stages' => ['OP14-021', "up to 1 of your opponent's rested", ['character', 'stage']];
     }

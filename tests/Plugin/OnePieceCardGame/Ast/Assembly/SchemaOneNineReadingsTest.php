@@ -69,7 +69,8 @@ final class SchemaOneNineReadingsTest extends TestCase
         $forms = ['card_effect_keyword', 'card_effect_event', 'card_effect_subject', 'selector_any',
             'selector_any_shared_complement', 'selector_any_don', 'no_base_effect_filter', 'selector_distinct',
             'chosen_value_read', 'zone_order_by', 'name_including_filter', 'copied_value_read', 'copied_value_elided',
-            'given_don_filter', 'each_recipient_read', 'each_recipient_two', 'count_plus', 'swapped_read', 'count_sum'];
+            'given_don_filter', 'each_recipient_read', 'each_recipient_two', 'count_plus', 'swapped_read', 'count_sum',
+            'selector_any_don_composition'];
 
         foreach ($forms as $form) {
             self::assertContains($form, $covers);
@@ -116,6 +117,19 @@ final class SchemaOneNineReadingsTest extends TestCase
         self::assertSame([[], ['type', 'cost']], [array_column($don[0]['filters'], 'filter'),
             array_column($don[1]['filters'], 'filter')]);
         self::assertSame(['opponents', 'opponents'], [$don[0]['owner'], $don[1]['owner']]);
+
+        // ADR 0278: « DON!! cards or Characters with a cost of 4 or less », a composition read, then split.
+        foreach (['EB03-061' => 0, 'OP06-020' => 0, 'OP09-036' => 0, 'ST26-002' => 1] as $number => $effect) {
+            $instruction = $number === 'EB03-061' ? 1 : 0;
+            $target = self::artifact($number)['text'][$effect]['instructions'][$instruction]['target'];
+            self::assertSame([[], [['don_card'], ['character']]], [$target['categories'],
+                array_column($target['any'], 'categories')], $number);
+            self::assertSame([[], ['cost']], [array_column($target['any'][0]['filters'], 'filter'),
+                array_column($target['any'][1]['filters'], 'filter')], $number);
+        }
+        // A state a DON!! card has (« rested Character or DON!! cards », OP07-026) stays the group's.
+        self::assertSame(['character', 'don_card'], self::artifact('OP07-026')['text'][0]['instructions'][0]['target']
+            ['categories']);
 
         $shared = self::artifact('OP11-022')['text'][1]['instructions'][0]['target']['any'];
         self::assertSame([['type', 'cost'], ['name', 'cost']], [array_column($shared[0]['filters'], 'filter'),

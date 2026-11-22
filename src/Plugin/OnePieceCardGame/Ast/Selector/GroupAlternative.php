@@ -44,6 +44,56 @@ final readonly class GroupAlternative
     }
 
     /**
+     * **DON!! cards or Characters, a complement a DON!! card cannot carry** (ADR 0278, one-piece E4/5.1.24): « rest up
+     * to 1 of your opponent's DON!! cards or Characters with a cost of 4 or less » — a group read as two categories
+     * joined by `or` (a declared composition), one of them `don_card`, and a filter a DON!! card has no value of (a
+     * cost, a power, a Counter, 2.6, 2.7, 2.10): the complement bounds the other category alone, so the group is
+     * written as `any`, a branch per category in printed order, the DON!! branch without those filters, every other
+     * branch with them; the owner on each branch, the quantity on the group. Any other reading is returned as it is —
+     * two categories none of which is `don_card` keep their writing, the complement holding for both (ADR 0268).
+     */
+    public function donBranches(ParsedSelector $parsed): ParsedSelector
+    {
+        $node = $parsed->node;
+        $categories = $node['categories'] ?? [];
+        $bounding = array_filter(
+            $node['filters'] ?? [],
+            static fn (array $filter): bool => \in_array($filter['filter'] ?? null, self::NOT_OF_DON, true),
+        );
+        if ($node === null || $parsed->reading !== SelectorReading::Selection || \count($categories) < 2
+            || !\in_array(self::DON, $categories, true) || $bounding === [] || isset($node['any'])) {
+            return $parsed;
+        }
+        $id = (string) $node['id'];
+        $branches = [];
+        foreach (array_values($categories) as $index => $category) {
+            $filters = $category === self::DON ? array_values(array_diff_key($node['filters'], $bounding))
+                : $node['filters'];
+            $branch = [...$node, 'categories' => [$category], 'filters' => $filters];
+            unset($branch['total'], $branch['distinct'], $branch[ParsedSelector::BARE_PLURAL]);
+            $branches[] = $this->branchNode($branch, $id, $index);
+        }
+        $group = ParsedSelector::ordered([...$node, 'owner' => null, 'categories' => [], 'filters' => [],
+            'any' => $branches]);
+
+        return new ParsedSelector(
+            $parsed->reading,
+            $parsed->consumed,
+            $parsed->section,
+            $group,
+            $parsed->zone,
+            $parsed->direction,
+            null,
+            $parsed->anaphora,
+            $parsed->possessive,
+            $parsed->candidates,
+            $parsed->filters,
+            $parsed->effect,
+            $parsed->possessor,
+        );
+    }
+
+    /**
      * The alternative at `$start`, or `null` when the span prints none. `$stopped`, where a plain reading read
      * WHOLE stopped: only the coordinator right there is tried, and only before a description with no quantity.
      */

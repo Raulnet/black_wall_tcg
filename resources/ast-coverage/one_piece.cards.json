@@ -14,7 +14,7 @@
         "remainders": 186,
         "named": 186,
         "unnamed": 0,
-        "golden": 412
+        "golden": 413
     },
     "bySet": {
         "OP-01": {
@@ -309,7 +309,7 @@
             "remainders": 2,
             "named": 2,
             "unnamed": 0,
-            "golden": 4
+            "golden": 5
         },
         "EB-05": {
             "numbers": 61,
@@ -3280,7 +3280,7 @@
         {"number":"EB03-058","set":"EB-03","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"EB03-059","set":"EB-03","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"EB03-060","set":"EB-03","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
-        {"number":"EB03-061","set":"EB-03","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
+        {"number":"EB03-061","set":"EB-03","state":"treated","effects":2,"unresolved":0,"golden":true,"remainders":[]},
         {"number":"EB03-062","set":"EB-03","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"EB05-001","set":"EB-05","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"EB05-002","set":"EB-05","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
