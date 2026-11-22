@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**304 ADR.**
+**305 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -310,3 +310,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0304](0304-un-effet-automatique-one-piece-dont-le-si-de-tete-est-faux-ne-se-declenche-pas.md) | 2026-11-22 | acceptée | Un effet automatique One Piece dont le « si » de tête est faux ne se déclenche pas |
 | [0305](0305-becomes-the-same-as-your-opponent-s-leader-one-piece-copie-la-puissance-actuelle.md) | 2026-11-22 | acceptée | « Base power becomes the same as your opponent's Leader » One Piece copie la puissance actuelle du Leader |
 | [0306](0306-if-this-leader-battles-during-this-turn-one-piece-est-un-fait-deja-arrive.md) | 2026-11-22 | acceptée | « If this Leader battles your opponent's Character during this turn » One Piece est un fait déjà arrivé |
+| [0307](0307-brook-one-piece-la-defaite-reportee-a-la-fin-du-tour-est-acquise-quoi-qu-il-arrive.md) | 2026-11-22 | acceptée | Brook `OP15-022` : la défaite reportée à la fin du tour est acquise quoi qu'il arrive |
