@@ -90,16 +90,21 @@ final class AlternativeAndValuesTest extends InstructionTestCase
         self::assertSame('+1000 power', $node['modifier']['source']['text']);
     }
 
-    /** `for each of` (the lexicon 1.7), a sign carried by the multiplier, a count qualified past its group: not read. */
-    public function testACountOfEachAndOneNotRead(): void
+    /**
+     * `for each of` (the lexicon 1.7), a sign carried by the multiplier; « for every DON!! card given to that
+     * Character » is the sum of `given_don` over that card (E4/5.1.27, ADR 0274) — its anaphora, open in the
+     * instruction alone, is the assembler's to resolve.
+     */
+    public function testACountOfEachAndTheGivenDonCards(): void
     {
         $each = self::nodes('P-024')['t0.i0']['modifier']['value'];
-        $given = self::nodes('OP15-008')['t1.i0'];
+        $given = self::nodes('OP15-008')['t1.i0']['modifier']['value'];
 
         self::assertSame([1, 1000, 'your Characters'], [$each['divisor'], $each['multiplier'],
             $each['counted']['source']['text']]);
-        self::assertSame(-1000, $given['modifier']['value']);
-        self::assertFalse($given['resolved']);
+        self::assertSame([1, -1000, 'given_don', 'that Character', 'demonstrative'], [$given['divisor'],
+            $given['multiplier'], $given['sum'], $given['counted']['source']['text'], $given['counted']['owner']]);
+        self::assertSame('for every DON!! card given to that Character', $given['source']['text']);
     }
 
     public function testTreatThisCardsNameAsIsTheVerbAndTheName(): void

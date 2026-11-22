@@ -35,6 +35,8 @@ final class EffectAssembler
     }
 
     /**
+     * @param list<array<string, mixed>> $previous the effects of the same section assembled before this one
+     *
      * @return array{array<string, mixed>, list<array<string, mixed>>} the `Effect` node and its diagnostics
      */
     public function assemble(
@@ -43,6 +45,7 @@ final class EffectAssembler
         string $text,
         string $language,
         AssemblyVocabulary $vocabulary,
+        array $previous = [],
     ): array {
         $context = new InstructionContext(self::LETTERS[$section] . $segment->index, $section, $text, $language);
         $left = self::unsegmented($segment);
@@ -74,12 +77,14 @@ final class EffectAssembler
         if ($left === []) {
             unset($node['_unparsed']);
         }
-        [$node, $category] = InsteadOfEvent::resolve($node, $category);
+        [$node, $category] = BattleWindow::resolve(...InsteadOfEvent::resolve($node, $category));
         $replaces = $node['replaces'];
         $node = Variant::resolve(PerCardPosition::resolve(OptionalScope::resolve($node)));
         $node = SharedDuration::spread(AdditionalSource::resolve($node));
         $node = ChosenValues::resolve(BarePlural::resolve(ParticipleAnaphora::resolve($node)));
-        $node = CarriedLongForm::carry($this->references->resolve(OpenAnaphora::close(LookedCards::source($node))));
+        $node = CarriedLongForm::carry($this->references->resolve(OpenAnaphora::close(
+            CrossEffectAnaphora::resolve(LookedCards::source($node), $previous),
+        )));
         $ownFailure = $category === null || ($category === EffectCategory::REPLACEMENT && $replaces === null);
         $node['resolved'] = !$ownFailure && $left === [] && self::allResolved($node);
 

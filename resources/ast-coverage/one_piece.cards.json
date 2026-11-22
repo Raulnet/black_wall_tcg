@@ -6,13 +6,13 @@
         "numbers": 2941,
         "states": {
             "no_text": 293,
-            "treated": 2537,
-            "partial": 59,
+            "treated": 2539,
+            "partial": 57,
             "unread": 52,
             "refused": 0
         },
-        "remainders": 138,
-        "named": 138,
+        "remainders": 136,
+        "named": 136,
         "unnamed": 0,
         "golden": 421
     },
@@ -217,13 +217,13 @@
             "numbers": 149,
             "states": {
                 "no_text": 6,
-                "treated": 133,
-                "partial": 7,
+                "treated": 135,
+                "partial": 5,
                 "unread": 3,
                 "refused": 0
             },
-            "remainders": 15,
-            "named": 15,
+            "remainders": 13,
+            "named": 13,
             "unnamed": 0,
             "golden": 25
         },
@@ -2629,7 +2629,7 @@
         {"number":"OP15-005","set":"OP15-EB04","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP15-006","set":"OP15-EB04","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP15-007","set":"OP15-EB04","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
-        {"number":"OP15-008","set":"OP15-EB04","state":"partial","effects":2,"unresolved":2,"golden":false,"remainders":[{"section":"text","node":"t1.i0","kind":"fragment","text":"for every DON!! card given to that Character","families":["given_don_count"]}]},
+        {"number":"OP15-008","set":"OP15-EB04","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP15-009","set":"OP15-EB04","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP15-010","set":"OP15-EB04","state":"treated","effects":1,"unresolved":0,"golden":true,"remainders":[]},
         {"number":"OP15-011","set":"OP15-EB04","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
@@ -2701,7 +2701,7 @@
         {"number":"OP15-077","set":"OP15-EB04","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP15-078","set":"OP15-EB04","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP15-079","set":"OP15-EB04","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
-        {"number":"OP15-080","set":"OP15-EB04","state":"partial","effects":2,"unresolved":2,"golden":true,"remainders":[{"section":"text","node":"t0.c","kind":"fragment","text":"and there are no other [Oars] cards","families":["unzoned_existence"]}]},
+        {"number":"OP15-080","set":"OP15-EB04","state":"treated","effects":2,"unresolved":0,"golden":true,"remainders":[]},
         {"number":"OP15-081","set":"OP15-EB04","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP15-082","set":"OP15-EB04","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"OP15-083","set":"OP15-EB04","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},

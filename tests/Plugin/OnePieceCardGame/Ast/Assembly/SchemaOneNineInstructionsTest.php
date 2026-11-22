@@ -181,7 +181,8 @@ final class SchemaOneNineInstructionsTest extends TestCase
      */
     public function testTheFamiliesLeftAreStillUnread(): void
     {
-        foreach (['OP05-058' => 0, 'OP15-008' => 1] as $number => $at) {
+        // OP15-008 (Krieg) is read by E4/5.1.27 (`SchemaOneNineReadableFormsTest`).
+        foreach (['OP05-058' => 0] as $number => $at) {
             self::assertFalse(self::artifact($number)['text'][$at]['resolved'], $number);
         }
     }

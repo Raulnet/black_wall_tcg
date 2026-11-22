@@ -3,7 +3,8 @@
   "set": "OP15-EB04",
   "producedBy": "5.1.18",
   "covers": [
-    "unzoned_existence"
+    "unzoned_existence",
+    "unzoned_existence_read"
   ],
   "english": {
     "name": "Oars",
@@ -22,7 +23,7 @@
           "start": 0,
           "end": 135
         },
-        "resolved": false,
+        "resolved": true,
         "category": "permanent",
         "windows": [],
         "restrictions": [],
@@ -34,97 +35,190 @@
             "start": 0,
             "end": 100
           },
-          "resolved": false,
-          "_unparsed": [
+          "resolved": true,
+          "operator": "and",
+          "operands": [
             {
-              "text": "and there are no other [Oars] cards",
-              "start": 65,
-              "end": 100
-            }
-          ],
-          "subject": {
-            "id": "t0.c.subject",
-            "source": {
-              "text": "you",
-              "start": 3,
-              "end": 6
-            },
-            "resolved": true,
-            "quantity": null,
-            "owner": null,
-            "categories": [
-              "self_player"
-            ],
-            "filters": [],
-            "zone": null,
-            "refersTo": null
-          },
-          "predicate": "has",
-          "verb": null,
-          "negated": false,
-          "object": {
-            "id": "t0.c.object",
-            "source": {
-              "text": "[Gecko Moria] with 10000 power or more on your field",
-              "start": 12,
-              "end": 64
-            },
-            "resolved": true,
-            "quantity": null,
-            "owner": null,
-            "categories": [],
-            "filters": [
-              {
-                "filter": "name",
-                "comparator": null,
-                "value": {
-                  "reference": "name",
-                  "text": "Gecko Moria",
-                  "target": {
-                    "cards": 12,
-                    "example": "OP01-068"
+              "id": "t0.c.c0",
+              "source": {
+                "text": "you have [Gecko Moria] with 10000 power or more on your field",
+                "start": 3,
+                "end": 64
+              },
+              "resolved": true,
+              "subject": {
+                "id": "t0.c.c0.subject",
+                "source": {
+                  "text": "you",
+                  "start": 3,
+                  "end": 6
+                },
+                "resolved": true,
+                "quantity": null,
+                "owner": null,
+                "categories": [
+                  "self_player"
+                ],
+                "filters": [],
+                "zone": null,
+                "refersTo": null
+              },
+              "predicate": "has",
+              "verb": null,
+              "negated": false,
+              "object": {
+                "id": "t0.c.c0.object",
+                "source": {
+                  "text": "[Gecko Moria] with 10000 power or more on your field",
+                  "start": 12,
+                  "end": 64
+                },
+                "resolved": true,
+                "quantity": null,
+                "owner": null,
+                "categories": [],
+                "filters": [
+                  {
+                    "filter": "name",
+                    "comparator": null,
+                    "value": {
+                      "reference": "name",
+                      "text": "Gecko Moria",
+                      "target": {
+                        "cards": 12,
+                        "example": "OP01-068"
+                      }
+                    },
+                    "valueMax": null,
+                    "negated": false,
+                    "resolved": true,
+                    "source": {
+                      "text": "[Gecko Moria]",
+                      "start": 12,
+                      "end": 25
+                    }
+                  },
+                  {
+                    "filter": "power",
+                    "comparator": "or_more",
+                    "value": 10000,
+                    "valueMax": null,
+                    "negated": false,
+                    "resolved": true,
+                    "source": {
+                      "text": "with 10000 power or more",
+                      "start": 26,
+                      "end": 50
+                    }
+                  }
+                ],
+                "zone": {
+                  "zone": "field",
+                  "owner": "your",
+                  "position": null,
+                  "order": null,
+                  "source": {
+                    "text": "on your field",
+                    "start": 51,
+                    "end": 64
                   }
                 },
-                "valueMax": null,
-                "negated": false,
-                "resolved": true,
-                "source": {
-                  "text": "[Gecko Moria]",
-                  "start": 12,
-                  "end": 25
-                }
+                "refersTo": null
               },
-              {
-                "filter": "power",
-                "comparator": "or_more",
-                "value": 10000,
-                "valueMax": null,
-                "negated": false,
-                "resolved": true,
-                "source": {
-                  "text": "with 10000 power or more",
-                  "start": 26,
-                  "end": 50
-                }
-              }
-            ],
-            "zone": {
-              "zone": "field",
-              "owner": "your",
-              "position": null,
-              "order": null,
-              "source": {
-                "text": "on your field",
-                "start": 51,
-                "end": 64
-              }
+              "cause": null,
+              "from": null,
+              "to": null,
+              "duration": null
             },
-            "refersTo": null
-          },
-          "cause": null,
-          "from": null,
-          "to": null,
-          "duration": null
+            {
+              "id": "t0.c.c1",
+              "source": {
+                "text": "there are no other [Oars] cards",
+                "start": 69,
+                "end": 100
+              },
+              "resolved": true,
+              "subject": {
+                "id": "t0.c.c1.subject",
+                "source": {
+                  "text": "no other [Oars] cards",
+                  "start": 79,
+                  "end": 100
+                },
+                "resolved": true,
+                "quantity": {
+                  "quantity": "exactly_n",
+                  "value": 0,
+                  "comparator": null,
+                  "implicit": false,
+                  "source": {
+                    "text": "no",
+                    "start": 79,
+                    "end": 81
+                  }
+                },
+                "owner": null,
+                "categories": [
+                  "card"
+                ],
+                "filters": [
+                  {
+                    "filter": "other_than",
+                    "comparator": null,
+                    "value": null,
+                    "valueMax": null,
+                    "negated": false,
+                    "resolved": true,
+                    "source": {
+                      "text": "other",
+                      "start": 82,
+                      "end": 87
+                    }
+                  },
+                  {
+                    "filter": "name",
+                    "comparator": null,
+                    "value": {
+                      "reference": "name",
+                      "text": "Oars",
+                      "target": {
+                        "cards": 4,
+                        "example": "OP06-083"
+                      }
+                    },
+                    "valueMax": null,
+                    "negated": false,
+                    "resolved": true,
+                    "source": {
+                      "text": "[Oars]",
+                      "start": 88,
+                      "end": 94
+                    }
+                  }
+                ],
+                "zone": {
+                  "zone": "field",
+                  "owner": "your",
+                  "position": null,
+                  "order": null,
+                  "source": {
+                    "text": "on your field",
+                    "start": 51,
+                    "end": 64
+                  }
+                },
+                "refersTo": null
+              },
+              "predicate": "is",
+              "verb": null,
+              "negated": false,
+              "object": null,
+              "cause": null,
+              "from": null,
+              "to": null,
+              "duration": null
+            }
+          ]
         },
         "replaces": null,
         "cost": null,
@@ -367,19 +461,6 @@
       }
     ],
     "trigger": [],
-    "diagnostics": [
-      {
-        "code": "unparsed",
-        "section": "text",
-        "node": "t0.c",
-        "source": {
-          "text": "and there are no other [Oars] cards",
-          "start": 65,
-          "end": 100
-        },
-        "keyword": null,
-        "symbol": null
-      }
-    ]
+    "diagnostics": []
   }
 }

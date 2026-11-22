@@ -26,11 +26,13 @@ final readonly class AnaphoraScope
 {
     private const PLAYERS = ['self_player', 'opponent_player'];
     private const REST_VERBS = ['look_at', 'reveal'];
+    /** The owner of the card itself (`this Character`): what a demonstrative never takes up (E4/5.1.27, ADR 0274). */
+    private const THIS = 'this';
 
     /**
-     * @param list<array{id: string, verb: ?string, referent: ?string, player?: bool}> $candidates a `null`
-     *     referent closes the ones before it (an alternative none of whose options it can name, E4/2.4.2); a
-     *     player is a candidate for a pronoun actor only
+     * @param list<array{id: string, verb: ?string, referent: ?string, player?: bool, self?: bool}> $candidates a
+     *     `null` referent closes the ones before it (an alternative none of whose options it can name, E4/2.4.2); a
+     *     player is a candidate for a pronoun actor only; the card itself (`self`) is not one for a demonstrative
      */
     public function __construct(private array $candidates = [])
     {
@@ -49,7 +51,8 @@ final readonly class AnaphoraScope
         }
         $referent = \is_string($selector['refersTo'] ?? null) ? $selector['refersTo'] : $id;
 
-        return new self([...$this->candidates, ['id' => $id, 'verb' => $verb, 'referent' => $referent]]);
+        return new self([...$this->candidates, ['id' => $id, 'verb' => $verb, 'referent' => $referent,
+            'self' => ($selector['owner'] ?? null) === self::THIS]]);
     }
 
     /**
@@ -137,7 +140,8 @@ final readonly class AnaphoraScope
         $players = $actor && $kind === AnaphoraKind::Pronoun;
         $candidates = array_values(array_filter(
             array_reverse($this->candidates),
-            static fn (array $candidate): bool => $players || !($candidate['player'] ?? false),
+            static fn (array $candidate): bool => ($players || !($candidate['player'] ?? false))
+                && !($kind === AnaphoraKind::Demonstrative && ($candidate['self'] ?? false)),
         ));
         if ($kind !== AnaphoraKind::Rest) {
             return $candidates[0]['referent'] ?? null;

@@ -99,7 +99,7 @@ final class OnePieceAstAssembler
         $effects = [];
         $diagnostics = [];
         foreach ($segmented->segments as $segment) {
-            [$effect, $found] = $this->effects->assemble($segment, $section, $text, $language, $vocabulary);
+            [$effect, $found] = $this->effects->assemble($segment, $section, $text, $language, $vocabulary, $effects);
             $effects[] = $effect;
             array_push($diagnostics, ...$found);
         }

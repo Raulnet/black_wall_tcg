@@ -30,6 +30,8 @@ final readonly class ConditionReader
     private const DID = 'did';
     /** The connector that joins the two subjects `either` announces (E4/5.1.12). */
     private const OR = 'or';
+    private const AND = 'and';
+    private const FIELD = 'field';
     /**
      * The predicate of a possessive subject followed by a filter form that prints the verb itself
      * (`your Leader's type includes "X"`, 2.4.3.1): the filter form consumes the printed `includes`.
@@ -143,6 +145,8 @@ final readonly class ConditionReader
             $leaf = $joined === null || ($operator !== null && $operator !== $joined[1]) ? null
                 : ($comma !== null ? $full : $full
                 ?? $this->elided($stream, $next, $previous, $operand, $section)
+                ?? ($joined[1] === self::AND ? $this->unzonedExistence($stream, $next, $previous, $operand, $section)
+                    : null)
                 ?? $this->objectElided($stream, $next, $previous, $operand, $section)
                 ?? $this->filterElided($stream, $next, $previous, $operand, $section)
                 ?? $this->countElided($stream, $next, $previous, $operand, $section)
@@ -274,6 +278,46 @@ final readonly class ConditionReader
 
         return $this->predicated($stream, $at, $at, [ParsedSelector::ordered($subject), $subject['resolved'] === true,
             false], [], $id, $section);
+    }
+
+    /**
+     * An EXISTENCE printed with no zone after `and` (one-piece E4/5.1.27, ADR 0275): « If you have [Gecko Moria] … on
+     * your field **and there are no other [Oars] cards** » — the inverted leaf {@see self::elided()} leaves undecided
+     * is read as the existence, and it looks at the zone the previous leaf prints: the FIELD of a player, carried by
+     * its subject or its object, recopied into this subject. Read only when the subject is a group read whole with no
+     * zone nor owner of its own, and the previous leaf prints a field; `null` otherwise, the leaf left unread.
+     *
+     * @param array<string, mixed> $previous
+     *
+     * @return array{array<string, mixed>, int, array<string, AnaphoraKind>}|null
+     */
+    private function unzonedExistence(TokenSpan $stream, int $at, array $previous, string $id, string $section): ?array
+    {
+        $inverted = $this->inverted($stream, $at, $id, $section);
+        $zone = self::printedField((array) ($previous['subject'] ?? []))
+            ?? self::printedField((array) ($previous['object'] ?? []));
+        $subject = $inverted === null ? [] : (array) $inverted[0]['subject'];
+        if ($inverted === null || $zone === null || $inverted[0]['resolved'] !== true || self::isBareState($subject)
+            || ($subject['zone'] ?? null) !== null || ($subject['owner'] ?? null) !== null) {
+            return null;
+        }
+        $inverted[0]['subject'] = ParsedSelector::ordered([...$subject, 'zone' => $zone]);
+
+        return $inverted;
+    }
+
+    /**
+     * The field zone a selector node prints (`on your field`), or `null`.
+     *
+     * @param array<string, mixed> $node
+     *
+     * @return array<string, mixed>|null
+     */
+    private static function printedField(array $node): ?array
+    {
+        $zone = $node['zone'] ?? null;
+
+        return \is_array($zone) && ($zone['zone'] ?? null) === self::FIELD ? $zone : null;
     }
 
     /**

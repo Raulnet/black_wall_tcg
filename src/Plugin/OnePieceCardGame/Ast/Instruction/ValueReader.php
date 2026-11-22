@@ -46,6 +46,11 @@ final readonly class ValueReader
     /** `values:card_name` (schema 1.7): the counted cards of the same card name count once (2.1). */
     private const DISTINCT = 'card_name';
     private const CLOSING = ['and', 'if', 'then', 'duration'];
+    /** The category of a DON!! card (2.2.4.3), and the state it is in once given (6.5.5.1). */
+    private const DON = 'don_card';
+    private const GIVEN = 'given';
+    /** The comparable characteristic that counts the DON!! cards given to a card (schema 1.9). */
+    private const GIVEN_DON = 'given_don';
 
     public function __construct(
         private OnePieceSelectorParser $selectors,
@@ -183,6 +188,11 @@ final readonly class ValueReader
         }
         [$node, $divisor] = $counted;
         $end = $at + $parsed->consumed;
+        $given = $divisor === 1
+            ? $this->givenTo($stream, $draft, [$start, $end], [$node, $multiplier], $id, $section) : null;
+        if ($given !== null) {
+            return $given;
+        }
         $distinct = $this->vocabulary->match(self::DISTINCT, $stream, $stream->skipSpace($end));
         if ($distinct === null && isset($node['distinct'])) {
             // The group read the form itself (schema 1.9): in a count, it says what the count makes distinct.
@@ -253,6 +263,59 @@ final readonly class ValueReader
 
         return ['counted' => $parsed->node, 'divisor' => (int) $number->value, 'multiplier' => $multiplier,
             'source' => $stream->source($start, $stream->trimEnd($start, $end)), 'sum' => $named[1]];
+    }
+
+    /**
+     * **The DON!! cards GIVEN to a card, counted** (one-piece E4/5.1.27, schema 1.9 `Count.sum` of `given_don`, ADR
+     * 0274; 6.5.5.1): « −1000 power … **for every DON!! card given to that Character** » — the counted group is DON!!
+     * cards and nothing else, the card state `given` follows it, then the destination and a group read whole up to a
+     * closing: the number of DON!! cards that card carries, all of them (not only those an earlier instruction gave),
+     * is the `given_don` added up over the cards the second group designates. Its anaphora is the caller's to resolve.
+     * `null` when that is not what follows the DON!! cards; the draft is advanced past it otherwise.
+     *
+     * @param array{int, int}                    $at      where the marker starts, and where the DON!! group ends
+     * @param array{array<string, mixed>, int}   $counted the counted group, and the modifier's value per card
+     *
+     * @return array<string, mixed>|null
+     */
+    private function givenTo(
+        TokenSpan $stream,
+        ImperativeDraft $draft,
+        array $at,
+        array $counted,
+        string $id,
+        string $section,
+    ): ?array {
+        [$start, $end] = $at;
+        [$don, $multiplier] = $counted;
+        if ($don['categories'] !== [self::DON] || $don['filters'] !== [] || $don['owner'] !== null
+            || $don['quantity'] !== null) {
+            return null;
+        }
+        $state = $this->vocabulary->match('state', $stream, $stream->skipSpace($end));
+        $to = $state === null || $state[1] !== self::GIVEN ? null
+            : $this->vocabulary->match('destination', $stream, $stream->skipSpace($state[0]));
+        $from = $to === null ? null : $stream->skipSpace($to[0]);
+        $parsed = $from === null ? null : $this->selectors->parse(
+            $stream->slice($from, $stream->count()),
+            $id,
+            'count',
+            $section,
+            $this->language,
+        );
+        $last = $from === null || $parsed === null ? 0 : $from + $parsed->consumed;
+        if ($parsed === null || $parsed->node === null || $parsed->reading !== SelectorReading::Selection
+            || $parsed->zone !== null || !$parsed->isFullyResolved()
+            || !$this->closes($stream, $stream->skipSpace($last))) {
+            return null;
+        }
+        if ($parsed->anaphora !== null) {
+            $draft->anaphora[(string) $parsed->node['id']] = $parsed->anaphora;
+        }
+        $draft->last = $last;
+
+        return ['counted' => $parsed->node, 'divisor' => 1, 'multiplier' => $multiplier,
+            'source' => $stream->source($start, $stream->trimEnd($start, $last)), 'sum' => self::GIVEN_DON];
     }
 
     /**

@@ -86,7 +86,7 @@ final class OtherSetsGoldenTest extends TestCase
     /**
      * « If your Leader has the {Land of Wano} type **or is [Portgas.D.Ace]** » — a bare `is` after the connector is the
      * elided predicate of the previous subject, never an existence (which prints `there is`): a compound `or` of two
-     * leaves on « your Leader ». The guards: « and there are no other [Oars] cards » (`OP15-080`) stays unread, and
+     * leaves on « your Leader ». The guards: « and there are no other [Oars] cards » (`OP15-080`) is an existence (ADR 0275), and
      * « and is active » (`OP06-088`) keeps its reading.
      */
     public function testOrIsNameIsTheElidedPredicate(): void
@@ -103,10 +103,12 @@ final class OtherSetsGoldenTest extends TestCase
             );
             self::assertSame('name', $condition['operands'][1]['object']['filters'][0]['filter'], $number);
         }
-        self::assertSame(
-            'and there are no other [Oars] cards',
-            self::artifact('OP15-080')['text'][0]['condition']['_unparsed'][0]['text'],
-        );
+        // « and there are no other [Oars] cards » is the existence, on the field the first leaf prints (E4/5.1.27,
+        // ADR 0275).
+        $oars = self::artifact('OP15-080')['text'][0]['condition'];
+        self::assertSame(['and', true, 'is', null, ['field', 'your']], [$oars['operator'], $oars['resolved'],
+            $oars['operands'][1]['predicate'], $oars['operands'][1]['object'],
+            [$oars['operands'][1]['subject']['zone']['zone'], $oars['operands'][1]['subject']['zone']['owner']]]);
         self::assertSame(['and', true], [self::artifact('OP06-088')['text'][0]['condition']['operator'],
             self::artifact('OP06-088')['text'][0]['condition']['resolved']]);
     }
