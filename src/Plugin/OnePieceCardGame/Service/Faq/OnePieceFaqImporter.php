@@ -19,7 +19,7 @@ final readonly class OnePieceFaqImporter
     }
 
     /**
-     * @return array{kind: string, entries: list<FaqEntry>}
+     * @return array{kind: string, entries: list<FaqEntry>, emptyRows: list<array<string, string|int>>}
      */
     public function import(FaqDocument $document): array
     {

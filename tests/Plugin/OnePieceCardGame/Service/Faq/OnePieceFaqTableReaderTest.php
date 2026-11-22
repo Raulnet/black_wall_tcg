@@ -13,7 +13,8 @@ use PHPUnit\Framework\TestCase;
  * one-piece E4/5.4 — the FAQ table read off `pdftotext -bbox-layout` EXCERPTS of the official PDFs (no PDF, no
  * network): a row with one card, a card with several questions, a hyphen the table wraps on, the rules table and its
  * literal `<br>`, a cell that fills its row, a card name running past its column, an entry cut by a page break (its
- * label after the break, or its text), and a PDF refused by name for a row it printed empty.
+ * label after the break, or its text), a row the PDF prints empty set aside by name, and a PDF refused by name for a
+ * question without its answer.
  */
 final class OnePieceFaqTableReaderTest extends TestCase
 {
@@ -159,17 +160,38 @@ final class OnePieceFaqTableReaderTest extends TestCase
         self::assertSame('OP06-009', $entries[2]->card);
     }
 
-    public function test_a_row_printed_without_question_nor_answer_refuses_the_whole_pdf_by_its_page(): void
+    public function test_a_row_the_pdf_prints_empty_is_set_aside_by_name_and_its_neighbours_keep_their_text(): void
     {
-        $this->expectException(FaqTableUnreadable::class);
-        $this->expectExceptionMessage(
-            'qa_op14_eb04.pdf, page 2 : la ligne « EB04-038 Rosinante & Law » n\'a ni question ni réponse',
+        $table = $this->read('qa_op14_eb04-empty-row.xhtml');
+
+        self::assertSame([['card' => 'EB04-038', 'name' => 'Rosinante & Law', 'page' => 2]], $table['emptyRows']);
+        $cards = array_map(static fn (FaqEntry $entry): ?string => $entry->card, $table['entries']);
+        self::assertNotContains('EB04-038', $cards);
+        $before = $table['entries'][(int) array_search('EB04-034', $cards, true)];
+        $after = $table['entries'][(int) array_search('EB04-040', $cards, true)];
+        self::assertSame(['EB04-034', 'EB04-040'], [$before->card, $after->card]);
+        self::assertStringEndsWith('Leader or Character cards +2000 power for this battle?', $before->question);
+        self::assertSame('Yes, you can.', $before->answer);
+        self::assertSame(
+            'If none of my Kaido cards are on the field, can I still use this card\'s [Main] effect to rest 6 of my '
+            . 'DON!! cards and 1 of my opponent\'s Characters?',
+            $after->question,
+        );
+        self::assertSame('Yes, you can.', $after->answer);
+    }
+
+    public function test_a_question_without_its_answer_still_refuses_the_whole_pdf_by_its_page(): void
+    {
+        $xhtml = (string) preg_replace(
+            '#<word xMin="(3[7-9]|4[0-9]|5[0-9])[0-9]\.[0-9]+" yMin="1(03\.5|15\.0)[0-9]*"[^>]*>[^<]*</word>#',
+            '',
+            (string) file_get_contents(self::FIXTURES . 'qa_op06-cards.xhtml'),
         );
 
-        (new OnePieceFaqTableReader())->read(
-            (string) file_get_contents(self::FIXTURES . 'qa_op14_eb04-empty-row.xhtml'),
-            'qa_op14_eb04.pdf',
-        );
+        $this->expectException(FaqTableUnreadable::class);
+        $this->expectExceptionMessage('qa_op06.pdf, page 1 : la ligne « OP06-002 Inazuma » n\'a pas de réponse');
+
+        (new OnePieceFaqTableReader())->read($xhtml, 'qa_op06.pdf');
     }
 
     public function test_a_table_without_its_header_is_refused(): void
@@ -185,7 +207,7 @@ final class OnePieceFaqTableReaderTest extends TestCase
     }
 
     /**
-     * @return array{kind: string, entries: list<FaqEntry>}
+     * @return array{kind: string, entries: list<FaqEntry>, emptyRows: list<array<string, string|int>>}
      */
     private function read(string $fixture): array
     {

@@ -102,14 +102,37 @@ final class OnePieceFaqCommandsTest extends TestCase
 
     public function test_a_refused_pdf_writes_nothing_and_fails_once_the_others_are_written(): void
     {
-        $this->texts['faq_op15-eb04'] = 'qa_op14_eb04-empty-row.xhtml';
+        $answerless = (string) preg_replace(
+            '#<word xMin="(3[7-9]|4[0-9]|5[0-9])[0-9]\.[0-9]+" yMin="1(03\.5|15\.0)[0-9]*"[^>]*>[^<]*</word>#',
+            '',
+            (string) file_get_contents(self::FIXTURES . 'qa_op06-cards.xhtml'),
+        );
+        file_put_contents($this->root . '/answerless.xhtml', $answerless);
+        $this->texts['faq_op15-eb04'] = $this->root . '/answerless.xhtml';
 
         $tester = $this->fetch([]);
 
         self::assertSame(Command::FAILURE, $tester->getStatusCode());
         self::assertStringContainsString('REFUSÉ', $tester->getDisplay());
-        self::assertStringContainsString('faq_op15-eb04.pdf, page 2', $tester->getDisplay());
+        self::assertStringContainsString('faq_op15-eb04.pdf, page 1', $tester->getDisplay());
         self::assertSame(['qa_op06.json', 'qa_rules.json'], array_map('basename', glob($this->root . '/faq/*') ?: []));
+    }
+
+    public function test_a_row_the_pdf_prints_empty_is_announced_kept_apart_and_counted_by_show(): void
+    {
+        $this->texts['faq_op15-eb04'] = 'qa_op14_eb04-empty-row.xhtml';
+
+        $tester = $this->fetch([]);
+
+        self::assertSame(Command::SUCCESS, $tester->getStatusCode(), $tester->getDisplay());
+        self::assertStringContainsString('1 ligne(s) vide(s) dans le PDF même', $tester->getDisplay());
+        $display = $tester->getDisplay();
+        self::assertStringContainsString('faq_op15-eb04, page 2 : « EB04-038 Rosinante & Law »', $display);
+        $file = json_decode((string) file_get_contents($this->root . '/faq/faq_op15-eb04.json'), true);
+        self::assertIsArray($file);
+        self::assertSame([['card' => 'EB04-038', 'name' => 'Rosinante & Law', 'page' => 2]], $file['emptyRows']);
+        $inventory = $this->show(['--format' => 'markdown'])->getDisplay();
+        self::assertStringContainsString('| faq_op15-eb04 | 2026-03-13 | cards | 5 | 1 |', $inventory);
     }
 
     public function test_show_says_what_to_run_when_nothing_is_imported(): void
@@ -160,7 +183,9 @@ final class OnePieceFaqCommandsTest extends TestCase
             {
                 $fixture = $this->texts[(string) file_get_contents($file)];
 
-                return (string) file_get_contents(__DIR__ . '/../Fixtures/faq/' . $fixture);
+                $path = str_starts_with($fixture, '/') ? $fixture : __DIR__ . '/../Fixtures/faq/' . $fixture;
+
+                return (string) file_get_contents($path);
             }
         };
         $client = new OnePieceFaqClient($http);

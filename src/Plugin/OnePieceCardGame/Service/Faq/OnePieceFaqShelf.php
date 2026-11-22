@@ -11,11 +11,12 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * **The imported FAQ, one JSON file per PDF** (one-piece E4/5.4): `Resources/Knowledge/Faq/{name}.json`, ignored by git
  * like the CardAst artifacts — the PDFs can be fetched again at any time, so a fresh clone has none and
  * `onepiece:faq:fetch` fills it. A file carries its PDF's name, title, source URL, revision, kind (`cards`/`rules`)
- * and its entries in the document's order, and is validated against `Resources/Schema/Faq.schema.json` before it is
+ * its entries in the document's order and the rows the PDF printed empty (`emptyRows`, set aside by name), and is
+ * validated against `Resources/Schema/Faq.schema.json` before it is
  * written. The revision a file carries is what decides whether its PDF is fetched again.
  *
  * @phpstan-type FaqFile array{pdf: string, title: string, source: string, revision: string, kind: string,
- *                              entries: list<array<string, string|int>>}
+ *                              entries: list<array<string, string|int>>, emptyRows: list<array<string, string|int>>}
  */
 final class OnePieceFaqShelf
 {
@@ -49,9 +50,10 @@ final class OnePieceFaqShelf
     /**
      * Writes the file of that PDF and says whether it is new, changed or unchanged.
      *
-     * @param list<FaqEntry> $entries
+     * @param list<FaqEntry>                    $entries
+     * @param list<array<string, string|int>> $emptyRows the rows the PDF printed empty, set aside by name
      */
-    public function write(FaqDocument $document, string $kind, array $entries): string
+    public function write(FaqDocument $document, string $kind, array $entries, array $emptyRows = []): string
     {
         $data = [
             'pdf' => $document->name,
@@ -60,6 +62,7 @@ final class OnePieceFaqShelf
             'revision' => $document->revision,
             'kind' => $kind,
             'entries' => array_map(static fn (FaqEntry $entry): array => $entry->toArray(), $entries),
+            'emptyRows' => $emptyRows,
         ];
         $schema = json_decode((string) file_get_contents($this->schemaFile), true, 512, \JSON_THROW_ON_ERROR);
         $errors = JsonSchemaSubset::validate($data, \is_array($schema) ? $schema : []);
@@ -120,6 +123,7 @@ final class OnePieceFaqShelf
             || !\is_array($data['entries'] ?? null)) {
             return null;
         }
+        $data['emptyRows'] = \is_array($data['emptyRows'] ?? null) ? $data['emptyRows'] : [];
         /** @var FaqFile $data */
 
         return $data;

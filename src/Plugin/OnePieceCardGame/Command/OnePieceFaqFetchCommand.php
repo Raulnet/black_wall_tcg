@@ -133,7 +133,7 @@ final class OnePieceFaqFetchCommand extends Command
             $asked = true;
             try {
                 $table = $this->importer->import($document);
-                $state = $this->shelf->write($document, $table['kind'], $table['entries']);
+                $state = $this->shelf->write($document, $table['kind'], $table['entries'], $table['emptyRows']);
                 $rows[] = [$document->name, $change, $state, (string) \count($table['entries'])];
             } catch (FaqTableUnreadable | FaqUnavailable | \UnexpectedValueException $exception) {
                 $rows[] = [$document->name, $change, 'REFUSÉ', '—'];
@@ -170,6 +170,27 @@ final class OnePieceFaqFetchCommand extends Command
         ));
         foreach ($unknown as $card => $pdfs) {
             $io->text(\sprintf('  %s (%s)', $card, implode(', ', array_keys($pdfs))));
+        }
+        $this->emptyRows($io, $files);
+    }
+
+    /**
+     * The rows the PDFs print empty — a label with neither question nor answer —, set aside and named.
+     *
+     * @param array<string, array{emptyRows: list<array<string, string|int>>}> $files
+     */
+    private function emptyRows(SymfonyStyle $io, array $files): void
+    {
+        $lines = [];
+        foreach ($files as $name => $file) {
+            foreach ($file['emptyRows'] as $row) {
+                $label = isset($row['card']) ? $row['card'] . ' ' . $row['name'] : (string) ($row['category'] ?? '');
+                $lines[] = \sprintf('  %s, page %d : « %s »', $name, (int) $row['page'], $label);
+            }
+        }
+        $io->text(\sprintf('%d ligne(s) vide(s) dans le PDF même, écartée(s) et nommée(s) :', \count($lines)));
+        foreach ($lines as $line) {
+            $io->text($line);
         }
     }
 }

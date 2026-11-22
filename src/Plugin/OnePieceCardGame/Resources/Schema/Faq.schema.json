@@ -5,7 +5,7 @@
   "description": "One file per PDF of https://en.onepiece-cardgame.com/rules/faq/, written by onepiece:faq:fetch into Resources/Knowledge/Faq/ (ignored by git). The entries keep the document's order; question and answer are word for word, only the table's line breaks and the literal <br> are gone (one-piece E4/5.4).",
   "type": "object",
   "additionalProperties": false,
-  "required": ["pdf", "title", "source", "revision", "kind", "entries"],
+  "required": ["pdf", "title", "source", "revision", "kind", "entries", "emptyRows"],
   "properties": {
     "pdf": {"type": "string", "pattern": "^[A-Za-z0-9._-]+$", "description": "The PDF's file name without .pdf."},
     "title": {"type": "string", "description": "The title of its tile on the FAQ page."},
@@ -21,6 +21,16 @@
           {"$ref": "#/$defs/ruleEntry"}
         ]
       }
+    },
+    "emptyRows": {
+      "description": "The rows the PDF itself prints with a label and neither question nor answer: set aside and named, never an entry (amended by Fable, 2026-11-22).",
+      "type": "array",
+      "items": {
+        "anyOf": [
+          {"$ref": "#/$defs/emptyCardRow"},
+          {"$ref": "#/$defs/emptyRuleRow"}
+        ]
+      }
     }
   },
   "allOf": [
@@ -34,6 +44,25 @@
     }
   ],
   "$defs": {
+    "emptyCardRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["card", "name", "page"],
+      "properties": {
+        "card": {"type": "string", "pattern": "^[A-Z]{1,4}[0-9]{0,2}-[0-9]{3}$"},
+        "name": {"type": "string", "minLength": 1},
+        "page": {"type": "integer", "minimum": 1}
+      }
+    },
+    "emptyRuleRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["category", "page"],
+      "properties": {
+        "category": {"type": "string", "minLength": 1},
+        "page": {"type": "integer", "minimum": 1}
+      }
+    },
     "cardEntry": {
       "type": "object",
       "additionalProperties": false,

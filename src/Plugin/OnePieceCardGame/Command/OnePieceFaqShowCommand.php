@@ -79,14 +79,16 @@ final class OnePieceFaqShowCommand extends Command
     }
 
     /**
-     * @param array<string, array{title: string, revision: string, kind: string, entries: list<mixed>}> $files
+     * @param array<string, array{title: string, revision: string, kind: string, entries: list<mixed>,
+     *                             emptyRows?: list<mixed>}> $files
      */
     private function inventory(SymfonyStyle $io, array $files, string $format): void
     {
         $rows = [];
         foreach ($files as $name => $file) {
             $rows[] = ['pdf' => $name, 'revision' => $file['revision'], 'kind' => $file['kind'],
-                'entries' => \count($file['entries']), 'title' => $file['title']];
+                'entries' => \count($file['entries']), 'empty' => \count($file['emptyRows'] ?? []),
+                'title' => $file['title']];
         }
         if ($format === 'json') {
             $io->writeln(json_encode($rows, self::FLAGS));
@@ -94,7 +96,7 @@ final class OnePieceFaqShowCommand extends Command
             return;
         }
         $lines = array_map(static fn (array $row): array => array_map('strval', array_values($row)), $rows);
-        $this->print($io, ['PDF', 'révision', 'genre', 'entrées', 'titre'], $lines, $format);
+        $this->print($io, ['PDF', 'révision', 'genre', 'entrées', 'vides', 'titre'], $lines, $format);
         $io->text(\sprintf('%d PDF, %d entrées.', \count($rows), array_sum(array_column($rows, 'entries'))));
     }
 
