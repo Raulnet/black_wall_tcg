@@ -165,7 +165,7 @@ final class OnePieceAstAssemblerTest extends TestCase
     {
         $filters = self::effect(self::assembleNumber('OP01-016'), 'text', 't0')['instructions'][1]['target']['filters'];
 
-        self::assertSame(['reference' => 'name', 'text' => 'Nami', 'target' => ['cards' => 34, 'example' => 'EB02-017']], $filters[1]['value']);
+        self::assertSame(['reference' => 'name', 'text' => 'Nami', 'target' => ['cards' => 35, 'example' => 'EB02-017']], $filters[1]['value']);
     }
 
     public function testAReferenceTheCorpusDoesNotCarryIsDangling(): void
@@ -215,7 +215,7 @@ final class OnePieceAstAssemblerTest extends TestCase
         self::assertGreaterThan(1, $printings);
         self::assertGreaterThan(34, $namiPrintings);
         self::assertCount(1, array_keys(self::corpus()->numbers(), 'OP01-016', true));
-        self::assertSame(34, self::corpus()->named('Nami')?->cards);
+        self::assertSame(35, self::corpus()->named('Nami')?->cards);
         self::assertSame(self::canonical(self::fixture('OP01-016')['artifact']), self::canonical(self::assembleNumber('OP01-016')));
     }
 

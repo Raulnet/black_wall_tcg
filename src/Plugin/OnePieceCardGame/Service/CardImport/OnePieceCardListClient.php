@@ -11,7 +11,8 @@ use Symfony\Contracts\HttpClient\ResponseInterface;
 /**
  * **The only piece of the plugin that asks the source for the text of the cards** (one-piece E1/4.1, ADR 0182), in
  * the language of the list it reads ({@see self::inLanguage()}, 4.1.1, ADR 0199): `fr` by default, `en` for the
- * English supplement.
+ * English supplement, `asia-en` for the Asian English one (4.1.2 — its `GET` is redirected once like the others, its
+ * `POST` answered directly in seconds, measured on 2026-11-22: one minute of timeout).
  *
  * - **The list of Sets**: a `GET` of the list's page ({@see OnePieceCardListPage::PAGE_URLS}) answers `302` to
  *   `./?series={latest}`, and the page it leads to carries the `<select name="series">` (measured by the 4.1, the 0.1
@@ -31,10 +32,10 @@ final readonly class OnePieceCardListClient implements CardListPages
     public const USER_AGENT = 'Mozilla/5.0 (compatible; card-list-fetch)';
 
     /** Seconds without a byte before a call is given up, per language: the English site is slow (ADR 0199). */
-    public const TIMEOUTS = ['fr' => 30, 'en' => 600];
+    public const TIMEOUTS = ['fr' => 30, 'en' => 600, 'asia-en' => 60];
 
     /** The redirects a Set's `POST` follows, per language: the English list answers it by one. */
-    public const POST_REDIRECTS = ['fr' => 0, 'en' => 1];
+    public const POST_REDIRECTS = ['fr' => 0, 'en' => 1, 'asia-en' => 0];
 
     private const SERIES_ID = '/^[0-9]+$/D';
     private const BLOCK = '/<dl\s[^>]*class="[^"]*\bmodalCol\b/i';

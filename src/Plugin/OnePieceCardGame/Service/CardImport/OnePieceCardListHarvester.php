@@ -66,7 +66,8 @@ final readonly class OnePieceCardListHarvester
                 continue;
             }
             $this->keep($keepIn, $set->seriesId . '.html', $html);
-            $reading = $this->page->printings($html)->forSeries($set->seriesId, $set->source);
+            $language = OnePieceCardListPage::languageOf($set->source);
+            $reading = $this->page->printings($html)->forSeries($set->seriesId, $language);
             $results[] = CardListSetHarvest::read($set, $reading);
         }
 

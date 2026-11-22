@@ -16,7 +16,9 @@ namespace App\Plugin\OnePieceCardGame\Service\CardImport;
  *   not in the new selector is kept, at the end, in its order — the normalizer will refuse its card by name, never
  *   drop it here.
  *
- * The `sets` written are always the new selector.
+ * The `sets` written are always the new selector, followed by those of the other lists: the English one, then the
+ * Asian English one (4.1.2), of which only the numbers neither of the two others serves are kept
+ * ({@see OnePieceAsiaSupplement::missingOnly()}).
  */
 final readonly class OnePieceFetchedCorpusBuilder
 {
@@ -29,8 +31,10 @@ final readonly class OnePieceFetchedCorpusBuilder
     /**
      * @param array{version?: string, source: string, retrievedOn: string, sets: list<array<string, string>>,
      *              printings: list<array<string, mixed>>}|null $existing
-     * @param array<string, mixed>|null $tracked the tracked raw document, whose supplements are carried when no
-     *                                           English harvest is given
+     * @param array<string, mixed>|null $tracked the tracked raw document, whose supplement of a language is carried
+     *                                           when no harvest of that language is given
+     * @param CardListHarvest|null      $asia     the Asian English list (4.1.2), of which the raw document keeps only
+     *                                            the numbers the French and the English do not serve
      */
     public function build(
         CardListHarvest $harvest,
@@ -39,8 +43,10 @@ final readonly class OnePieceFetchedCorpusBuilder
         ?CardListHarvest $english = null,
         ?string $englishRetrievedOn = null,
         ?array $tracked = null,
+        ?CardListHarvest $asia = null,
+        ?string $asiaRetrievedOn = null,
     ): OnePieceFetchedCorpus {
-        if (!$harvest->isFetched() || ($english !== null && !$english->isFetched())) {
+        if (!$harvest->isFetched() || $english?->isFetched() === false || $asia?->isFetched() === false) {
             throw new \LogicException('Un relevé où un Set manque ne fait pas de corpus.');
         }
         $raw = OnePieceCardsRaw::toArray(
@@ -57,16 +63,10 @@ final readonly class OnePieceFetchedCorpusBuilder
             ));
             $raw['printings'] = self::merged($harvest, $raw['sets'], $french);
         }
-        $raw = $english === null
-            ? OnePieceCardsRaw::carrySupplements($raw, $tracked ?? $existing)
-            : OnePieceCardsRaw::supplement(
-                $raw,
-                OnePieceEnglishSupplement::ENGLISH,
-                OnePieceCardListPage::PAGE_URLS[OnePieceEnglishSupplement::ENGLISH],
-                $englishRetrievedOn,
-                array_map(static fn (CardListSetHarvest $result): CardListSet => $result->set, $english->results),
-                ...$english->readings(),
-            );
+        $from = $tracked ?? $existing;
+        $raw = self::part($raw, OnePieceEnglishSupplement::ENGLISH, $english, $englishRetrievedOn, $from);
+        $raw = self::part($raw, OnePieceCardListPage::ASIA_ENGLISH, $asia, $asiaRetrievedOn, $from);
+        $raw = OnePieceAsiaSupplement::missingOnly($raw);
         /** @var array{version: string, source: string, retrievedOn: string, sets: list<array<string, string>>,
          *             printings: list<array<string, mixed>>, supplements?: list<array<string, string|null>>} $raw */
 
@@ -74,6 +74,35 @@ final readonly class OnePieceFetchedCorpusBuilder
             $raw,
             json_encode($raw, self::FLAGS) . "\n",
             $this->normalizer->normalize($raw),
+        );
+    }
+
+    /**
+     * The part of one other list: its harvest appended, else the tracked document's part of that list carried.
+     *
+     * @param array<string, mixed>      $raw
+     * @param array<string, mixed>|null $tracked
+     *
+     * @return array<string, mixed>
+     */
+    private static function part(
+        array $raw,
+        string $list,
+        ?CardListHarvest $harvest,
+        ?string $retrievedOn,
+        ?array $tracked,
+    ): array {
+        if ($harvest === null) {
+            return OnePieceCardsRaw::carrySupplements($raw, $tracked, $list);
+        }
+
+        return OnePieceCardsRaw::supplement(
+            $raw,
+            OnePieceCardListPage::languageOf($list),
+            OnePieceCardListPage::PAGE_URLS[$list],
+            $retrievedOn,
+            array_map(static fn (CardListSetHarvest $result): CardListSet => $result->set, $harvest->results),
+            ...$harvest->readings(),
         );
     }
 

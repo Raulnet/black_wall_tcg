@@ -136,9 +136,9 @@ final class OnePieceKeywordDiscoveryTest extends TestCase
     {
         $report = $this->discovery()->discover();
 
-        self::assertSame([2967, self::RETRIEVED_ON], [$report->cards, $report->retrievedOn]);
-        self::assertSame(['card_name' => 220, 'excluded' => 2, 'unknown' => 0], $report->countsByClass());
-        self::assertCount(222, $report->brackets);
+        self::assertSame([2999, self::RETRIEVED_ON], [$report->cards, $report->retrievedOn]);
+        self::assertSame(['card_name' => 221, 'excluded' => 2, 'unknown' => 0], $report->countsByClass());
+        self::assertCount(223, $report->brackets);
         self::assertSame(
             ['[Onigashima]', '[Zo]'],
             self::sortedForms($report->of(BracketClass::Excluded)),
@@ -147,14 +147,14 @@ final class OnePieceKeywordDiscoveryTest extends TestCase
             $report->keywords,
             static fn (int $n): bool => $n === 0,
         )));
-        self::assertSame([1010, 554, 392, 427], [
+        self::assertSame([1023, 556, 398, 433], [
             $report->keywords['on_play'],
             $report->keywords['trigger'],
             $report->keywords['blocker'],
             $report->keywords['ko'],
         ]);
-        self::assertCount(62, $report->sets);
-        self::assertSame(2967, array_sum(array_column($report->sets, 'cards')));
+        self::assertCount(64, $report->sets);
+        self::assertSame(2999, array_sum(array_column($report->sets, 'cards')));
     }
 
     public function test_the_verb_census_reads_case_and_position_by_its_rule(): void

@@ -8,9 +8,11 @@ use App\Plugin\OnePieceCardGame\Service\CardImport\CachedCardListPages;
 use App\Plugin\OnePieceCardGame\Service\CardImport\CardListHarvest;
 use App\Plugin\OnePieceCardGame\Service\CardImport\CardListPages;
 use App\Plugin\OnePieceCardGame\Service\CardImport\CardListUnavailable;
+use App\Plugin\OnePieceCardGame\Service\CardImport\OnePieceAsiaSupplement;
 use App\Plugin\OnePieceCardGame\Service\CardImport\OnePieceCardFetchReporter;
 use App\Plugin\OnePieceCardGame\Service\CardImport\OnePieceCardListClient;
 use App\Plugin\OnePieceCardGame\Service\CardImport\OnePieceCardListHarvester;
+use App\Plugin\OnePieceCardGame\Service\CardImport\OnePieceCardListPage;
 use App\Plugin\OnePieceCardGame\Service\CardImport\OnePieceEnglishSupplement;
 use App\Plugin\OnePieceCardGame\Service\CardImport\OnePieceFetchedCorpus;
 use App\Plugin\OnePieceCardGame\Service\CardImport\OnePieceFetchedCorpusBuilder;
@@ -44,7 +46,12 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * the supplement's pages date the cache. `--fetch-en` (E1/4.1.1) asks the supplement's pages and no other: its harvest
  * has no face for the cards the French serves, so it never replaces the tracked files. A block that a page outside the
  * supplement reports is not in the raw corpus — it would only have given an English face — and makes the command
- * fail once the corpus is written.
+ * fail once the corpus is written. `--fetch-asia-en` (E1/4.1.2, ADR 0314) asks the Asian English list for every Set of
+ * its selector, resuming on its own cache (`var/onepiece/onepiece-cardlist-cache-asia-en` by default) as
+ * `--fetch-en-all` does, and `--from-cache-asia-en` replays that cache: the raw corpus keeps of it only the printings
+ * of the numbers neither the French nor the English list serves ({@see OnePieceAsiaSupplement}); without either
+ * option, the Asian part of the tracked raw corpus is carried as it is. A block an Asian page reports makes the
+ * command fail once the corpus is written, like an English one outside the supplement.
  *
  * Thin: the pages are read by {@see OnePieceCardListHarvester}, the corpus built by
  * {@see OnePieceFetchedCorpusBuilder}, the report printed by {@see OnePieceCardFetchReporter}.
@@ -59,6 +66,7 @@ final class OnePieceFetchCardsCommand extends Command
     public const OUTPUT_DIR = '/var/onepiece-cards';
     public const CACHE_DIR = '/var/onepiece-cardlist-cache';
     public const ENGLISH_CACHE_DIR = '/var/onepiece/onepiece-cardlist-cache-en';
+    public const ASIA_CACHE_DIR = '/var/onepiece/onepiece-cardlist-cache-asia-en';
     public const RAW = 'cards.json';
     public const NORMALIZED = 'cards.normalized.json';
     public const BRACKETS = 'undeclared-brackets.json';
@@ -90,6 +98,8 @@ final class OnePieceFetchCardsCommand extends Command
             ->addOption('from-cache-en', null, InputOption::VALUE_REQUIRED, 'Read the English supplement from here')
             ->addOption('fetch-en', null, InputOption::VALUE_OPTIONAL, 'Fetch the English supplement', false)
             ->addOption('fetch-en-all', null, InputOption::VALUE_OPTIONAL, 'Fetch every English Set', false)
+            ->addOption('from-cache-asia-en', null, InputOption::VALUE_REQUIRED, 'Read the Asian English list here')
+            ->addOption('fetch-asia-en', null, InputOption::VALUE_OPTIONAL, 'Fetch every Asian English Set', false)
             ->addOption('cache', null, InputOption::VALUE_OPTIONAL, 'Keep the fetched pages here', false);
     }
 
@@ -103,21 +113,31 @@ final class OnePieceFetchCardsCommand extends Command
             $existing = $merge ? $this->trackedRaw() : null;
             $harvest = $this->harvester->harvest($pages, $selection, $delay, $keepIn);
             [$english, $englishOn, $supplement, $whole] = $this->english($input, $harvest, $delay);
-            $trackedRaw = $english === null ? $this->carried($tracked . '/' . self::RAW) : null;
+            [$asia, $asiaOn] = $this->asia($input, $delay);
+            $trackedRaw = $english === null || $asia === null ? $this->carried($tracked . '/' . self::RAW) : null;
         } catch (\InvalidArgumentException | CardListUnavailable | \JsonException $exception) {
             $io->error($exception->getMessage());
 
             return Command::FAILURE;
         }
-        foreach (array_filter([$harvest, $english]) as $read) {
+        foreach (array_filter([$harvest, $english, $asia]) as $read) {
             $this->reporter->harvest($io, $read);
         }
-        if (!$harvest->isFetched() || $english?->isFetched() === false) {
+        if (!$harvest->isFetched() || $english?->isFetched() === false || $asia?->isFetched() === false) {
             $io->error('Un Set n\'a pas pu être récupéré : rien n\'est écrit.');
 
             return Command::FAILURE;
         }
-        $corpus = $this->builder->build($harvest, $harvest->retrievedOn, $existing, $english, $englishOn, $trackedRaw);
+        $corpus = $this->builder->build(
+            $harvest,
+            $harvest->retrievedOn,
+            $existing,
+            $english,
+            $englishOn,
+            $trackedRaw,
+            $asia,
+            $asiaOn,
+        );
         $complete = $harvest->isComplete() && ($supplement === null || $supplement->isComplete());
         $before = OnePieceFetchedCorpus::countsBySet($this->decode($tracked . '/' . self::NORMALIZED) ?? []);
         $this->reporter->corpus($io, $harvest, $corpus, $before);
@@ -127,6 +147,17 @@ final class OnePieceFetchCardsCommand extends Command
             $io->note('--fetch-en ne lit que le supplément : la face anglaise des cartes que le français sert n\'est '
                 . 'pas lue, et les fichiers suivis ne sont pas remplacés (--fetch-en-all, --from-cache-en).');
         }
+
+        return $this->verdict($io, $complete, $english, $asia);
+    }
+
+    /** Success only when no block was reported — the French and the supplement's, then the others' (4.1.2). */
+    private function verdict(
+        SymfonyStyle $io,
+        bool $complete,
+        ?CardListHarvest $english,
+        ?CardListHarvest $asia,
+    ): int {
         if (!$complete) {
             $io->error('Des blocs ont été rapportés : le corpus écrit sous var/ les omet, les fichiers suivis restent.');
 
@@ -138,8 +169,41 @@ final class OnePieceFetchCardsCommand extends Command
 
             return Command::FAILURE;
         }
+        if ($asia?->isComplete() === false) {
+            $io->error('Une page asiatique rapporte des blocs : ils ne sont pas dans le brut, et un numéro qu\'elle '
+                . 'seule sert peut y manquer.');
+
+            return Command::FAILURE;
+        }
 
         return Command::SUCCESS;
+    }
+
+    /**
+     * The Asian English harvest (E1/4.1.2): `--from-cache-asia-en` replays a cache, `--fetch-asia-en` fetches every
+     * Set of its selector resuming on its cache — `null` and `null` without either. Second, the day the cache says.
+     *
+     * @return array{0: CardListHarvest|null, 1: string|null}
+     */
+    private function asia(InputInterface $input, float $delay): array
+    {
+        $replay = $input->getOption('from-cache-asia-en');
+        $fetch = $input->getOption('fetch-asia-en');
+        if (\is_string($replay) && $fetch !== false) {
+            throw new \InvalidArgumentException('--from-cache-asia-en relit un cache : --fetch-asia-en est en trop.');
+        }
+        if (!\is_string($replay) && $fetch === false) {
+            return [null, null];
+        }
+        $language = OnePieceCardListPage::ASIA_ENGLISH;
+        $pages = \is_string($replay) ? new CachedCardListPages($replay) : new ResumableCardListPages(
+            $this->client->inLanguage($language),
+            \is_string($fetch) ? $fetch : $this->projectDir . self::ASIA_CACHE_DIR,
+            $this->clock,
+        );
+        $harvest = $this->harvester->inLanguage($language)->harvest($pages, [], $delay, null);
+
+        return [$harvest, $pages->retrievedOn()];
     }
 
     /**

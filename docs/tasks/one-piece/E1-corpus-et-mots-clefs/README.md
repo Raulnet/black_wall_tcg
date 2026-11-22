@@ -63,7 +63,7 @@ règlement) et **par Raulnet** (0.1 : la source).
 | [3.2](3.2-onepiececardcatalog.md) | `OnePieceCardCatalog` | V3 |
 | [4.1](4.1-onepiece-cards-fetch.md) | `onepiece:cards:fetch` | V4 |
 | [4.1.1](4.1.1-onepiece-cards-fetch-recolte-les-sets-absents.md) | `onepiece:cards:fetch` récolte les Sets absents | V4 |
-| [4.1.2](4.1.2-le-corpus-recupere-les-numeros-manquants-bases-anglaises-et-liste-japonaise.md) | Le corpus récupère les numéros manquants : bases anglaises et liste japonaise | V4 |
+| [4.1.2](4.1.2-le-corpus-recupere-les-numeros-manquants-bases-anglaises-et-liste-asia-en.md) | Le corpus récupère les numéros manquants : bases anglaises et liste asia-en | V4 |
 | [4.2](4.2-onepiece-game-create.md) | `onepiece:game:create` | V4 |
 | [4.3](4.3-onepiece-keywords-discover.md) | `onepiece:keywords:discover` | V4 |
 | [4.4](4.4-onepiece-cards-import.md) | `onepiece:cards:import` | V4 |

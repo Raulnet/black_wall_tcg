@@ -41,7 +41,7 @@ namespace App\Plugin\OnePieceCardGame\Service\CardImport;
  */
 final class OnePieceCardsRaw
 {
-    public const VERSION = '1.4';
+    public const VERSION = '1.5';
 
     /**
      * @param list<CardListSet> $sets
@@ -118,25 +118,40 @@ final class OnePieceCardsRaw
     /**
      * The supplements of `$from` carried into `$raw` as they are — the Sets whose `source` and the printings whose
      * `language` is not French, and the `supplements` entries: what a French fetch keeps of the tracked English harvest
-     * when it reads no English page (the site is slow, ADR 0199).
+     * when it reads no English page (the site is slow, ADR 0199). With `$list` (4.1.2), only the part of that list —
+     * its Sets, the printings they served, its `supplements` entry, named by its address —: a fetch that reads the
+     * English pages and not the Asian English ones carries the tracked Asian part alone.
      *
      * @param array<string, mixed>      $raw
      * @param array<string, mixed>|null $from
      *
      * @return array<string, mixed>
      */
-    public static function carrySupplements(array $raw, ?array $from): array
+    public static function carrySupplements(array $raw, ?array $from, ?string $list = null): array
     {
-        $supplements = \is_array($from['supplements'] ?? null) ? $from['supplements'] : [];
+        $french = OnePieceEnglishSupplement::FRENCH;
+        $sets = array_values(array_filter((array) ($from['sets'] ?? []), static fn (mixed $set): bool => \is_array($set)
+            && ($set['source'] ?? $french) !== $french && ($list === null || $set['source'] === $list)));
+        $series = array_flip(array_column($sets, 'seriesId'));
+        $url = $list === null ? null : OnePieceCardListPage::PAGE_URLS[$list] ?? null;
+        $supplements = array_values(array_filter(
+            (array) ($from['supplements'] ?? []),
+            static fn (mixed $entry): bool => \is_array($entry)
+                && ($url === null || ($entry['source'] ?? null) === $url),
+        ));
         if ($supplements === []) {
             return $raw;
         }
-        $foreign = static fn (string $key): \Closure => static fn (mixed $entry): bool => \is_array($entry)
-            && ($entry[$key] ?? OnePieceEnglishSupplement::FRENCH) !== OnePieceEnglishSupplement::FRENCH;
-        $sets = array_values(array_filter((array) ($from['sets'] ?? []), $foreign('source')));
-        $printings = array_values(array_filter((array) ($from['printings'] ?? []), $foreign('language')));
+        $printings = array_values(array_filter(
+            (array) ($from['printings'] ?? []),
+            static fn (mixed $printing): bool => \is_array($printing)
+                && ($printing['language'] ?? $french) !== $french
+                && ($list === null || isset($series[(string) ($printing['seriesId'] ?? '')])),
+        ));
+        /** @var list<array<string, mixed>> $kept */
+        $kept = \is_array($raw['supplements'] ?? null) ? $raw['supplements'] : [];
 
-        return self::withPart($raw, $sets, $printings, $supplements);
+        return self::withPart($raw, $sets, $printings, [...$kept, ...$supplements]);
     }
 
     /**

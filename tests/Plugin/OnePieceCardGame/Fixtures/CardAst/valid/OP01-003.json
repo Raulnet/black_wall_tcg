@@ -122,7 +122,7 @@
                         "reference": "type",
                         "text": "Supernovas",
                         "target": {
-                          "cards": 170,
+                          "cards": 173,
                           "example": "EB01-003"
                         }
                       },
@@ -130,7 +130,7 @@
                         "reference": "type",
                         "text": "Straw Hat Crew",
                         "target": {
-                          "cards": 456,
+                          "cards": 472,
                           "example": "EB01-006"
                         }
                       }

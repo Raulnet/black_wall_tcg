@@ -228,7 +228,7 @@ final class OnePieceCardImageDownloaderTest extends TestCase
     public static function foreignUrls(): iterable
     {
         yield 'plain http' => ['http://fr.onepiece-cardgame.com/images/cardlist/card/OP16-001.webp?261016'];
-        yield 'another host' => ['https://asia-en.onepiece-cardgame.com/images/cardlist/card/OP16-001.webp'];
+        yield 'another host' => ['https://jp.onepiece-cardgame.com/images/cardlist/card/OP16-001.webp'];
         yield 'the English host over http' => ['http://en.onepiece-cardgame.com/images/cardlist/card/OP16-001.webp'];
         yield 'the bare domain' => ['https://onepiece-cardgame.com/images/cardlist/card/OP16-001.webp'];
         yield 'a host that only ends like the source' => ['https://evil-fr.onepiece-cardgame.com/OP16-001.webp'];

@@ -62,7 +62,7 @@ final readonly class CardListHarvest
                     $result->reading->printings,
                     [],
                     $result->set->seriesId,
-                    $result->set->source,
+                    OnePieceCardListPage::languageOf($result->set->source),
                 );
             }
         }

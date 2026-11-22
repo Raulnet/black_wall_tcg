@@ -88,7 +88,7 @@
                         "reference": "type",
                         "text": "Land of Wano",
                         "target": {
-                          "cards": 160,
+                          "cards": 161,
                           "example": "EB01-001"
                         }
                       },
@@ -108,7 +108,7 @@
                         "reference": "type",
                         "text": "Whitebeard Pirates",
                         "target": {
-                          "cards": 167,
+                          "cards": 168,
                           "example": "EB01-002"
                         }
                       },

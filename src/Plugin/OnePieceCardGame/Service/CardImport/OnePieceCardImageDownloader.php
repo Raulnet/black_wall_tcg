@@ -31,19 +31,22 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  *
  * **Refused, not sanitised.** The printing id becomes a file name, so an id that is not shaped like one (the
  * pattern of `Cards.schema.json`) is refused rather than cleaned ; so is any URL that is not `https` on one of the
- * two hosts of {@see self::SOURCE_HOSTS} — the French list and, since 4.1.1, the English one that serves the Sets the
- * French does not (ADR 0199) —, and redirects are not followed, so a 3xx cannot lead elsewhere. Both hosts mirror
- * into the same directory, under the printing id, and each image is sent the `referer` of its own list.
+ * three hosts of {@see self::SOURCE_HOSTS} — the French list, since 4.1.1 the English one that serves the Sets the
+ * French does not (ADR 0199), and since 4.1.2 the Asian English one that serves the numbers neither serves, whose
+ * images are those of the Japanese printings —, and redirects are not followed, so a 3xx cannot lead elsewhere. The
+ * hosts mirror into the same directory, under the printing id, and each image is sent the `referer` of its own list.
  */
 final class OnePieceCardImageDownloader
 {
     /**
-     * The closed list of hosts images are fetched from — the official French list (ADR 0182) and the English one
-     * (ADR 0199) — each with the page its images are linked from, sent as `referer`. Any other host is refused.
+     * The closed list of hosts images are fetched from — the official French list (ADR 0182), the English one
+     * (ADR 0199) and the Asian English one (4.1.2, ADR 0314) — each with the page its images are linked from, sent as
+     * `referer`. Any other host is refused.
      */
     public const SOURCE_HOSTS = [
         'fr.onepiece-cardgame.com' => 'https://fr.onepiece-cardgame.com/cardlist/',
         'en.onepiece-cardgame.com' => 'https://en.onepiece-cardgame.com/cardlist/',
+        'asia-en.onepiece-cardgame.com' => 'https://asia-en.onepiece-cardgame.com/cardlist/',
     ];
 
     /** A generic client name: nothing that identifies the person running the import. */
@@ -117,7 +120,7 @@ final class OnePieceCardImageDownloader
         return null;
     }
 
-    /** The `referer` of the list that URL's host serves, `null` when it is not an `https` URL of one of the two. */
+    /** The `referer` of the list that URL's host serves, `null` when it is not an `https` URL of one of the three. */
     private static function referer(string $imageUrl): ?string
     {
         $parts = parse_url($imageUrl);

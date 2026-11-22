@@ -100,7 +100,7 @@
                       "reference": "name",
                       "text": "Sanji",
                       "target": {
-                        "cards": 34,
+                        "cards": 36,
                         "example": "EB01-014"
                       }
                     },
@@ -234,7 +234,7 @@
                         "reference": "name",
                         "text": "Sanji",
                         "target": {
-                          "cards": 34,
+                          "cards": 36,
                           "example": "EB01-014"
                         }
                       },
@@ -546,7 +546,7 @@
                     "reference": "name",
                     "text": "Sanji",
                     "target": {
-                      "cards": 34,
+                      "cards": 36,
                       "example": "EB01-014"
                     }
                   },

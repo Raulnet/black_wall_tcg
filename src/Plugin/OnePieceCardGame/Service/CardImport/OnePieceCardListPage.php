@@ -9,10 +9,14 @@ namespace App\Plugin\OnePieceCardGame\Service\CardImport;
  * pure: HTML in, value objects out, no network, no database, no interpretation.
  *
  * **The page's language is its caller's** (E1/2.1.5, ADR 0199): `new self()` reads the French list, `new self('en')`
- * the English one, which the Sets the French list does not serve are taken from. Both lists render the same markup —
- * the same classes, the same `<h3>` per field — with their own labels and values; the language is never guessed from
- * the content. It names the list's page URL ({@see self::PAGE_URLS}), against which every relative URL is resolved,
- * and the `source` of the Sets its selector names. A language without a page URL is refused at construction.
+ * the English one, which the Sets the French list does not serve are taken from, `new self('asia-en')` the Asian
+ * English one, which only the numbers neither of the two others serves are taken from (4.1.2). The caller names a
+ * LIST — the `source` of the Sets its selector names —, and a list is printed in a language
+ * ({@see self::languageOf()}): the Asian English list prints English words, so its printings are `en`, its Sets
+ * `asia-en`. The lists render the same markup — the same classes, the same `<h3>` per field — with their own labels
+ * and values; the language is never guessed from the content. It names the list's page URL ({@see self::PAGE_URLS}),
+ * against which every relative URL is resolved, and the `source` of the Sets its selector names. A list without a
+ * page URL is refused at construction.
  *
  * The page is what `POST https://fr.onepiece-cardgame.com/cardlist/` (`freewords=&series={id}`) renders: a
  * `<select name="series">` listing the Sets, and one `<dl class="modalCol" id="…">` block per printing. Where each
@@ -45,11 +49,16 @@ final readonly class OnePieceCardListPage
     public const LANGUAGE = 'fr';
     /** The language of the English list (2.1.5, ADR 0199). */
     public const ENGLISH = 'en';
-    /** Each list's page, by its language: the base of its relative URLs. */
+    /** The Asian English list (4.1.2, ADR 0314): English text, the images of the Japanese printings. */
+    public const ASIA_ENGLISH = 'asia-en';
+    /** Each list's page, by the list: the base of its relative URLs. */
     public const PAGE_URLS = [
         self::LANGUAGE => self::PAGE_URL,
         self::ENGLISH => 'https://en.onepiece-cardgame.com/cardlist/',
+        self::ASIA_ENGLISH => 'https://asia-en.onepiece-cardgame.com/cardlist/',
     ];
+    /** The language a list prints in, when it is not its own name (`OnePieceCardLanguage`). */
+    private const LANGUAGES = [self::ASIA_ENGLISH => self::ENGLISH];
 
     /** The labelled fields of a block read exactly once each: printing property => class of its element. */
     private const FIELDS = [
@@ -80,10 +89,16 @@ final readonly class OnePieceCardListPage
         }
     }
 
-    /** The language of the list this page reads, as its caller named it. */
+    /** The language of the list this page reads: the list its caller named, or the language that list prints in. */
     public function language(): string
     {
-        return $this->language;
+        return self::languageOf($this->language);
+    }
+
+    /** The language a list of {@see self::PAGE_URLS} prints in — `asia-en` prints English (4.1.2). */
+    public static function languageOf(string $list): string
+    {
+        return self::LANGUAGES[$list] ?? $list;
     }
 
     /** The page of that list, every relative URL of a block is resolved against it. */

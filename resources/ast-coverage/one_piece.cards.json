@@ -3,17 +3,17 @@
     "version": "1.0",
     "source": "onepiece:ast:ledger — les artefacts de onepiece:ast:generate, les attributions de Resources/Coverage/attributions.json, les tests d'or",
     "total": {
-        "numbers": 2967,
+        "numbers": 2999,
         "states": {
-            "no_text": 295,
-            "treated": 2567,
+            "no_text": 298,
+            "treated": 2593,
             "partial": 53,
-            "unread": 52,
+            "unread": 55,
             "refused": 0
         },
-        "remainders": 129,
+        "remainders": 134,
         "named": 127,
-        "unnamed": 2,
+        "unnamed": 7,
         "golden": 425
     },
     "bySet": {
@@ -883,6 +883,34 @@
             "remainders": 0,
             "named": 0,
             "unnamed": 0,
+            "golden": 0
+        },
+        "556801": {
+            "numbers": 15,
+            "states": {
+                "no_text": 0,
+                "treated": 13,
+                "partial": 0,
+                "unread": 2,
+                "refused": 0
+            },
+            "remainders": 4,
+            "named": 0,
+            "unnamed": 4,
+            "golden": 0
+        },
+        "556901": {
+            "numbers": 17,
+            "states": {
+                "no_text": 3,
+                "treated": 13,
+                "partial": 0,
+                "unread": 1,
+                "refused": 0
+            },
+            "remainders": 1,
+            "named": 0,
+            "unnamed": 1,
             "golden": 0
         }
     },
@@ -3853,6 +3881,38 @@
         {"number":"P-093","set":"622801","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"P-152","set":"622801","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"P-153","set":"622801","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
-        {"number":"P-154","set":"622801","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]}
+        {"number":"P-154","set":"622801","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
+        {"number":"P-136","set":"556801","state":"unread","effects":1,"unresolved":2,"golden":false,"remainders":[{"section":"text","node":"t0.i0","kind":"fragment","text":"or 1 of your Characters","families":"unnamed"}]},
+        {"number":"P-137","set":"556801","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
+        {"number":"P-138","set":"556801","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
+        {"number":"P-139","set":"556801","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
+        {"number":"P-140","set":"556801","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
+        {"number":"P-141","set":"556801","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
+        {"number":"P-142","set":"556801","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
+        {"number":"P-143","set":"556801","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
+        {"number":"P-144","set":"556801","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
+        {"number":"P-145","set":"556801","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
+        {"number":"P-146","set":"556801","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
+        {"number":"P-147","set":"556801","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
+        {"number":"P-148","set":"556801","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
+        {"number":"P-149","set":"556801","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
+        {"number":"P-159","set":"556801","state":"unread","effects":1,"unresolved":2,"golden":false,"remainders":[{"section":"text","node":"t0","kind":"fragment","text":"【","families":"unnamed"},{"section":"text","node":"t0.i0","kind":"fragment","text":"On K.O.】If you have any DON!! cards given to your Leader, play up to 1 {Straw Hat Crew} type Character with 6000 power or less from your hand","families":"unnamed"},{"section":"text","node":"t0","kind":"fragment","text":"】","families":"unnamed"}]},
+        {"number":"P-038","set":"556901","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
+        {"number":"P-040","set":"556901","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
+        {"number":"P-064","set":"556901","state":"no_text","effects":0,"unresolved":0,"golden":false,"remainders":[]},
+        {"number":"P-066","set":"556901","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
+        {"number":"P-067","set":"556901","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
+        {"number":"P-080","set":"556901","state":"no_text","effects":0,"unresolved":0,"golden":false,"remainders":[]},
+        {"number":"P-086","set":"556901","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
+        {"number":"P-087","set":"556901","state":"no_text","effects":0,"unresolved":0,"golden":false,"remainders":[]},
+        {"number":"P-094","set":"556901","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
+        {"number":"P-095","set":"556901","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
+        {"number":"P-108","set":"556901","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
+        {"number":"P-109","set":"556901","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
+        {"number":"P-114","set":"556901","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
+        {"number":"P-116","set":"556901","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
+        {"number":"P-118","set":"556901","state":"unread","effects":1,"unresolved":2,"golden":false,"remainders":[{"section":"text","node":"t0.i0","kind":"fragment","text":", with a cost of 5 or less from your hand","families":"unnamed"}]},
+        {"number":"P-121","set":"556901","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
+        {"number":"P-160","set":"556901","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]}
     ]
 }

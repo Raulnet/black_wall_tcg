@@ -9,14 +9,16 @@ la guidance de Riftbound, jamais celle-ci.
 - **Le règlement est intégré** : les Règles complètes officielles (version 1.2.1, mise à jour du `28/08/2026`) sont en
   base par `onepiece:rules:import`, que `make db` lance juste après `onepiece:game:create`, indexées par numéro,
   découpées par chapitre, et servies par `/rules?game=<id>` et `GET /api/rules/one_piece/{numéro}`.
-- **Le corpus de cartes est intégré** : `make db` crée le jeu et importe les 4 661 impressions des 2 941 cartes par
+- **Le corpus de cartes est intégré** : `make db` crée le jeu et importe les 4 769 impressions des 2 999 cartes par
   `onepiece:game:create` (`Entity/CardOnePiece`, table `card_one_piece`, CTI sous `card`, une ligne par impression
   clefée par `Card::$originId` dans le Set du sélecteur —
   [ADR 0191](../../../docs/adr/0191-une-ligne-de-carte-one-piece-par-impression-les-sets-sont-ceux-du-selecteur.md)) et télécharge les images manquantes dans
-  `public/images/game/one_piece/cards/`, de l'hôte français ou anglais et d'aucun autre (ignoré par git — un navigateur n'affiche pas celles du site officiel,
+  `public/images/game/one_piece/cards/`, de l'hôte français, anglais ou anglais asiatique et d'aucun autre (ignoré par git — un navigateur n'affiche pas celles du site officiel,
   [ADR 0190](../../../docs/adr/0190-make-db-telecharge-les-images-one-piece-en-local.md)) ; le corpus suivi (`Cards/*.json`, schémas dans `Resources/Schema/`) vient de
   `onepiece:cards:fetch`, qui lit la liste française et prend à la liste anglaise les Sets que la française ne sert
-  pas ([ADR 0199](../../../docs/adr/0199-les-sets-absents-de-la-liste-francaise-viennent-de-la-liste-officielle-anglaise.md)) ;
+  pas ([ADR 0199](../../../docs/adr/0199-les-sets-absents-de-la-liste-francaise-viennent-de-la-liste-officielle-anglaise.md)),
+  et à la liste asia-en les numéros qu'aucune des deux ne sert ([ADR 0314](../../../docs/adr/0314-le-corpus-one-piece-prend-a-la-liste-asia-en-les-numeros-qu-aucune-autre-ne-sert.md),
+  [`document/corpus/`](document/corpus/README.md)) ;
   chaque carte y porte aussi sa face anglaise, lue sur la liste anglaise entière que `--from-cache-en` rejoue
   ([ADR 0208](../../../docs/adr/0208-le-corpus-one-piece-porte-la-face-anglaise-de-chaque-carte.md)) ; `/cards?game=<id>` le filtre par le catalogue du jeu (`Query/`) ; le dictionnaire fermé
   des mots-clefs (`Resources/Dictionary/keywords.json`) est gardé par `onepiece:keywords:discover`.

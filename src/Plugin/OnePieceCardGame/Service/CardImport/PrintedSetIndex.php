@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Plugin\OnePieceCardGame\Service\CardImport;
 
-use App\Plugin\OnePieceCardGame\Entity\OnePieceCardLanguage;
-
 /**
  * **The Sets of the raw list, and the Set a printing belongs to** (one-piece E1/2.1, 2.1.3). Pure.
  *
@@ -42,7 +40,7 @@ final readonly class PrintedSetIndex
 
     /**
      * The raw `sets` (`seriesId`, `label`, `source`); a seriesId met twice must carry the same label and source, and a
-     * source is a value of {@see OnePieceCardLanguage}.
+     * source is a list of {@see OnePieceCardListPage::PAGE_URLS} — `fr`, `en`, `asia-en` (4.1.2).
      *
      * @param list<array<string, string>> $sets
      */
@@ -59,8 +57,8 @@ final readonly class PrintedSetIndex
             if ($source !== null && $source !== $set['source']) {
                 throw new \InvalidArgumentException("Le Set {$set['seriesId']} porte deux sources.");
             }
-            if (OnePieceCardLanguage::tryFrom($set['source']) === null) {
-                throw new \InvalidArgumentException("Le Set {$set['seriesId']} a une source ni fr ni en.");
+            if (!isset(OnePieceCardListPage::PAGE_URLS[$set['source']])) {
+                throw new \InvalidArgumentException("Le Set {$set['seriesId']} a une source ni fr, ni en, ni asia-en.");
             }
             $labels[$set['seriesId']] = $set['label'];
             $sources[$set['seriesId']] = $set['source'];

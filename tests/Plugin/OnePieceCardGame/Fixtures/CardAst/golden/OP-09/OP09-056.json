@@ -177,7 +177,7 @@
                         "reference": "type",
                         "text": "Baroque Works",
                         "target": {
-                          "cards": 102,
+                          "cards": 110,
                           "example": "EB01-027"
                         }
                       },
@@ -205,7 +205,7 @@
                     "reference": "name",
                     "text": "Mr.3(Galdino)",
                     "target": {
-                      "cards": 9,
+                      "cards": 10,
                       "example": "OP01-085"
                     }
                   },

@@ -48,7 +48,7 @@ final class OnePieceCardsRawTest extends TestCase
 
         self::assertSame([], JsonSchemaSubset::validate($raw, self::json(self::SCHEMA)));
         self::assertSame(['version', 'source', 'retrievedOn', 'sets', 'printings'], array_keys($raw));
-        self::assertSame('1.4', $raw['version']);
+        self::assertSame('1.5', $raw['version']);
         self::assertSame(['seriesId', 'label', 'source'], array_keys($raw['sets'][0]));
         self::assertSame(
             ['seriesId', 'language', 'id', 'number', 'rarity', 'category', 'name', 'costLabel', 'cost', 'attribute',

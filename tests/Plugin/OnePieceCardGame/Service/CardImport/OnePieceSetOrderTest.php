@@ -34,7 +34,8 @@ final class OnePieceSetOrderTest extends TestCase
             'OP14-EB04', 'OP15-EB04', 'OP-16', 'OP-17', 'OP-18',
             'EB-01', 'EB-02', 'EB-03', 'EB-05', 'PRB-01', 'PRB-02',
             ...array_map(static fn (int $n): string => \sprintf('ST-%02d', $n), range(1, 36)),
-            'Carte promo', "Carte d'autres produits", 'Other Product Card', 'Promotion card',
+            'Carte promo', "Carte d'autres produits", 'Limited Product Card', 'Other Product Card', 'Promotion card',
+            'Promotion card',
         ], $codes);
     }
 

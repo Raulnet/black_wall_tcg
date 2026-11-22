@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**311 ADR.**
+**312 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -317,3 +317,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0310](0310-une-reponse-one-piece-qui-range-des-cartes-est-decrite-par-l-offre-et-verifiee-par-le-moteur.md) | 2026-11-22 | acceptée | Une réponse One Piece qui range des cartes est décrite par l'offre et vérifiée par le moteur, jamais énumérée |
 | [0311](0311-les-effets-one-piece-ouverts-ensemble-sont-ceux-d-un-meme-evenement-le-groupe-se-range-a-sa-place-dans-la-file.md) | 2026-11-22 | acceptée | Les effets One Piece ouverts ensemble sont ceux d'un même événement ; leur groupe se range à sa place dans la file |
 | [0313](0313-le-lexique-1-31-et-le-registre-1-27-du-compilateur-one-piece-les-reponses-du-22-novembre.md) | 2026-11-22 | acceptée | Le lexique 1.31 et le registre 1.27 du compilateur One Piece : les réponses du 22 novembre |
+| [0314](0314-le-corpus-one-piece-prend-a-la-liste-asia-en-les-numeros-qu-aucune-autre-ne-sert.md) | 2026-11-22 | acceptée | Le corpus One Piece prend à la liste asia-en les numéros qu'aucune autre ne sert |

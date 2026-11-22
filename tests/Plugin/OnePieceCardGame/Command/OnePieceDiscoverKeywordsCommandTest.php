@@ -43,7 +43,7 @@ final class OnePieceDiscoverKeywordsCommandTest extends KernelTestCase
         self::assertSame(Command::SUCCESS, $tester->getStatusCode(), $tester->getDisplay());
         $display = $tester->getDisplay();
         self::assertStringContainsString('Aucun crochet inconnu', $display);
-        self::assertMatchesRegularExpression('/card_name\s+220/', $display);
+        self::assertMatchesRegularExpression('/card_name\s+221/', $display);
         self::assertMatchesRegularExpression(
             '/\[Zo\]\s+2\s+EB02-013, EB03-013\s+card_name_absent_from_corpus\s+2\.1\.2/',
             $display,
@@ -58,8 +58,8 @@ final class OnePieceDiscoverKeywordsCommandTest extends KernelTestCase
         self::assertSame(Command::SUCCESS, $tester->getStatusCode());
         $json = json_decode($tester->getDisplay(), true, 512, \JSON_THROW_ON_ERROR);
         self::assertIsArray($json);
-        self::assertSame(['card_name' => 220, 'excluded' => 2, 'unknown' => 0, 'total' => 222], $json['counts']);
-        self::assertSame(2967, $json['cards']);
+        self::assertSame(['card_name' => 221, 'excluded' => 2, 'unknown' => 0, 'total' => 223], $json['counts']);
+        self::assertSame(2999, $json['cards']);
         $first = array_intersect_key($json['verbForms'][5], array_flip(['keyword', 'form', 'reading', 'cards']));
         self::assertSame(['keyword' => 'trash', 'form' => 'Défausse', 'reading' => 'noun', 'cards' => 299], $first);
         self::assertArrayNotHasKey('verbForms', json_decode(

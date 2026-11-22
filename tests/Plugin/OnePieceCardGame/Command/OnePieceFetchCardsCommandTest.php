@@ -215,7 +215,7 @@ final class OnePieceFetchCardsCommandTest extends TestCase
         self::assertStringContainsString('Sets lus : 62 sur 62 au sélecteur', $this->display($tester));
         $first = (string) file_get_contents($this->written('cards.json'));
         $raw = self::decode($this->written('cards.json'));
-        self::assertSame('1.4', $raw['version']);
+        self::assertSame('1.5', $raw['version']);
         self::assertSame([['language' => 'en', 'source' => 'https://en.onepiece-cardgame.com/cardlist/',
             'retrievedOn' => null]], $raw['supplements']);
         self::assertSame(62, \count(array_filter($raw['sets'], static fn (array $s): bool => $s['source'] === 'en')));

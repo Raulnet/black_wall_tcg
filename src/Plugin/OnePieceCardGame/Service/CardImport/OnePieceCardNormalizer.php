@@ -9,8 +9,8 @@ use App\Plugin\OnePieceCardGame\Service\Keyword\OnePieceKeywordExtractor;
 use App\Plugin\OnePieceCardGame\Service\Keyword\PrintedKeyword;
 
 /**
- * **The raw list (`CardsRaw.schema.json` 1.4) → the normalized corpus (`Cards.schema.json` 1.6)** (one-piece E1/2.1,
- * 2.1.3, 3.1.1, 1.2.1, 2.1.6, E4/1.1). Pure and deterministic: no network, no database, no clock;
+ * **The raw list (`CardsRaw.schema.json` 1.5) → the normalized corpus (`Cards.schema.json` 1.7)** (one-piece E1/2.1,
+ * 2.1.3, 3.1.1, 1.2.1, 2.1.6, E4/1.1, E1/4.1.2). Pure and deterministic: no network, no database, no clock;
  * the same raw document always gives the same bytes.
  *
  * - **Two lists, and the French wins** (2.1.6, ADR 0199, ADR 0203): the English printings the raw document carries
@@ -18,6 +18,10 @@ use App\Plugin\OnePieceCardGame\Service\Keyword\PrintedKeyword;
  *   serve enter —, then a card reads its name, text and characteristics from its French printings when it has any
  *   ({@see PrintingLanguages}). A French card whose base only the English list prints takes that base as its base
  *   printing and keeps its French text; the neutral characteristics the two lists read differently are reported.
+ * - **Then the Asian English list, for what neither serves** (4.1.2, ADR 0314, {@see OnePieceAsiaSupplement}): a
+ *   number no French nor English printing carries enters from its Asian printings — an `en` card, read and compiled
+ *   in English, in its Asian Set (`source: asia-en`), with the image of the Japanese printing. The order of
+ *   preference is French, English, Asian English.
  * - **Merged before grouped.** The raw document holds every Set read, and a printing may be served by another Set
  *   than its card's (`ST15-005_p3` in OP-16): printings are grouped by their printed `number` over the whole
  *   document, never Set by Set.
@@ -48,7 +52,7 @@ use App\Plugin\OnePieceCardGame\Service\Keyword\PrintedKeyword;
  */
 final readonly class OnePieceCardNormalizer
 {
-    public const VERSION = '1.6';
+    public const VERSION = '1.7';
     public const SOURCE_NAME = 'Liste officielle des cartes One Piece Card Game, site français';
 
     /** The raw fields a card takes from its base printing, compared on each other printing. */
@@ -69,7 +73,7 @@ final readonly class OnePieceCardNormalizer
     public function normalize(array $raw): OnePieceNormalization
     {
         $faces = OnePieceEnglishFaces::of(array_map(self::printed(...), $raw['printings']));
-        $folded = OnePieceEnglishSupplement::fold($raw);
+        $folded = OnePieceAsiaSupplement::fold($raw);
         $sets = PrintedSetIndex::fromRaw($folded['sets']);
         $cards = [];
         $refusals = [];

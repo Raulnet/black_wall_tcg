@@ -156,7 +156,7 @@
                     "reference": "type",
                     "text": "Straw Hat Crew",
                     "target": {
-                      "cards": 456,
+                      "cards": 472,
                       "example": "EB01-006"
                     }
                   },
@@ -176,7 +176,7 @@
                     "reference": "name",
                     "text": "Nami",
                     "target": {
-                      "cards": 34,
+                      "cards": 35,
                       "example": "EB02-017"
                     }
                   },

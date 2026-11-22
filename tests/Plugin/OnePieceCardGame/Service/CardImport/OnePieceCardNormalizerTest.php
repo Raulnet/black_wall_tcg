@@ -118,7 +118,7 @@ final class OnePieceCardNormalizerTest extends TestCase
         $raw['sets'][0]['source'] = 'ja';
 
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('une source ni fr ni en');
+        $this->expectExceptionMessage('une source ni fr, ni en, ni asia-en');
 
         self::normalize($raw);
     }
