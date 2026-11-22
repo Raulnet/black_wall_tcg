@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**298 ADR.**
+**299 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -304,3 +304,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0298](0298-les-cartes-de-vie-one-piece-s-empilent-dernier-arrive-premier-sorti.md) | 2026-11-22 | acceptée | Les cartes de Vie One Piece s'empilent dernier arrivé, premier sorti |
 | [0299](0299-un-declenchement-one-piece-revele-dont-le-cout-est-refuse-va-a-la-defausse.md) | 2026-11-22 | acceptée | Un [Déclenchement] One Piece révélé dont le coût est refusé va à la Défausse |
 | [0300](0300-une-duree-one-piece-jusqu-a-la-fin-du-prochain-tour-adverse-tombe-a-la-premiere-phase-de-fin-adverse-qui-vient.md) | 2026-11-22 | acceptée | Une durée One Piece « jusqu'à la fin du prochain tour adverse » tombe à la première phase de Fin adverse qui vient |
+| [0301](0301-l-ordre-de-plusieurs-cartes-one-piece-se-donne-dans-un-seul-panneau-valide-une-fois.md) | 2026-11-22 | acceptée | L'ordre de plusieurs cartes One Piece se donne dans un seul panneau, validé une fois |
