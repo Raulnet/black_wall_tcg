@@ -28,7 +28,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * - **`draw`** (4.5.1, 4.5.3) — the top cards of the deck to the hand, hidden, no choice. 1.3.2: from a deck shorter
  *   than X, the cards it holds; the empty deck is the defeat the rule processing reads at the next step (9.2.1.2).
  * - **`trash`** from the hand (10.2.14.1) — the player chooses the cards of their hand; each goes on top of the trash
- *   (3.5.2), in the order chosen.
+ *   (3.5.2), in the order of their selection (3.1.7, ADR 0302): every order of each choice is an option
+ *   (`Pick::inSelectionOrder()`), the last one selected on top.
  * - **`add`** from the top of the deck — the top cards, by number only (the deck is secret): to the TOP of the Life,
  *   face down (3.10.2), or to the hand. Moving a card from a secret zone to another reveals it (11.2.1): the state does
  *   not model a reveal, the projection of E6 will.
@@ -154,7 +155,9 @@ final readonly class Verbs
             default => [$side->zone(ZoneKind::Deck)->ids(), true],
         };
 
-        return $upTo ? Pick::upTo($value, $candidates, $byCount) : Pick::exactly($value, $candidates, $byCount);
+        $pick = $upTo ? Pick::upTo($value, $candidates, $byCount) : Pick::exactly($value, $candidates, $byCount);
+
+        return 'trash' === $instruction->string('verb') ? $pick->inSelectionOrder() : $pick; // 3.1.7, ADR 0302
     }
 
     /** @param list<string> $ids what the instruction designates, chosen or the one possible */

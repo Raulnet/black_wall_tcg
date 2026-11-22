@@ -15,8 +15,9 @@ use App\Plugin\OnePieceCardGame\Game\Request\Offer;
  * By request kind: how many requests of that kind were asked, the largest offer the ENGINE served (what a human seat
  * would see, the gestures of the payment buffer included) and the largest a CPU seat was given (`Policy/CpuAnswers`,
  * without those gestures, ADR 0224). By action kind: the most actions of that kind one offer held — `give_don` per
- * recipient and per number, `place_in_order` per permutation. Never written into a trace: a trace's bytes stay what
- * they were.
+ * recipient and per number, `place_in_order` per permutation — and how many times an action of that kind was offered
+ * IDLE (`LegalAction::$idle`, ADR 0309: an effect whose head « si » is false, which the default policy declines).
+ * Never written into a trace: a trace's bytes stay what they were.
  */
 #[Draft]
 final readonly class OfferSizes
@@ -24,10 +25,12 @@ final readonly class OfferSizes
     /**
      * @param array<string, array{asked: int, offer: int, cpu: int}> $requests by request kind
      * @param array<string, int>                                       $actions  by action kind, the most in one offer
+     * @param array<string, int>                                       $idle     by action kind, the idle ones offered
      */
     public function __construct(
         public array $requests = [],
         public array $actions = [],
+        public array $idle = [],
     ) {
     }
 
@@ -44,16 +47,21 @@ final readonly class OfferSizes
         ];
         ksort($requests, SORT_STRING);
         $counted = [];
+        $idle = $this->idle;
         foreach ($offer->actions as $action) {
             $counted[$action->kind->value] = ($counted[$action->kind->value] ?? 0) + 1;
+            if ($action->idle) {
+                $idle[$action->kind->value] = ($idle[$action->kind->value] ?? 0) + 1;
+            }
         }
+        ksort($idle, SORT_STRING);
         $actions = $this->actions;
         foreach ($counted as $action => $count) {
             $actions[$action] = max($actions[$action] ?? 0, $count);
         }
         ksort($actions, SORT_STRING);
 
-        return new self($requests, $actions);
+        return new self($requests, $actions, $idle);
     }
 
     /** The two games' sizes together: the requests added, the largest offers kept. */
@@ -74,7 +82,12 @@ final readonly class OfferSizes
             $actions[$kind] = max($actions[$kind] ?? 0, $count);
         }
         ksort($actions, SORT_STRING);
+        $idle = $this->idle;
+        foreach ($other->idle as $kind => $count) {
+            $idle[$kind] = ($idle[$kind] ?? 0) + $count;
+        }
+        ksort($idle, SORT_STRING);
 
-        return new self($requests, $actions);
+        return new self($requests, $actions, $idle);
     }
 }

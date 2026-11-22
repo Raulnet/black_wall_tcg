@@ -33,9 +33,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *
  * <a id="les-deux-perdent"></a>
  * The winner is the opponent of the seat that loses (1.2.1). **Both seats losing at the same processing** (9.2.1:
- * « ces joueurs perdent la partie ») is an end with NO winner — the reading of this fiche, named as a doubt: the
- * rulebook names « match nul » only for a loop (11.1.1.1). Both losing by different causes has no form in
- * `GameOutcome` (one cause) and cannot happen without a card effect: it throws, naming itself.
+ * « ces joueurs perdent la partie ») is a DOUBLE DEFEAT (ADR 0295): both lose, nobody wins, and it is not a draw —
+ * the rulebook names « match nul » only for a loop (11.1.1.1). Each seat carries its own cause, the same or not.
  *
  * The outcome replaces the pending request: a game over asks nothing (1.2.1).
  */
@@ -82,16 +81,12 @@ final readonly class RuleProcessing implements Procedure
         if (1 === count($defeats)) {
             $loser = array_key_first($defeats);
 
-            return new GameOutcome(1 - $loser, $defeats[$loser]);
-        }
-        $causes = array_values(array_unique(array_map(static fn (EndCause $cause): string => $cause->value, $defeats)));
-        if (1 !== count($causes)) {
-            throw new \LogicException(sprintf(
-                'Both seats lose at the same rule processing by different causes (%s): no outcome says it yet (9.2.1).',
-                implode(', ', $causes),
-            ));
+            return GameOutcome::victory(1 - $loser, $defeats[$loser]);
         }
 
-        return new GameOutcome(null, EndCause::from($causes[0]));
+        return GameOutcome::doubleDefeat( // 9.2.1, ADR 0295
+            $defeats[0] ?? throw new \LogicException('Two defeats are one per seat.'),
+            $defeats[1] ?? throw new \LogicException('Two defeats are one per seat.'),
+        );
     }
 }

@@ -10,7 +10,6 @@ use App\Plugin\OnePieceCardGame\Game\Cost\ActivatedEffects;
 use App\Plugin\OnePieceCardGame\Game\Cost\CostPlan;
 use App\Plugin\OnePieceCardGame\Game\Cost\CostReading;
 use App\Plugin\OnePieceCardGame\Game\Cost\UnofferedActivations;
-use App\Plugin\OnePieceCardGame\Game\Coverage\RuleQuestions;
 use App\Plugin\OnePieceCardGame\Game\LiveGame;
 use App\Plugin\OnePieceCardGame\Game\Policy\CpuAnswers;
 use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
@@ -206,21 +205,26 @@ final class CostTest extends TestCase
     }
 
     /**
-     * ADR 0251 settles `DON!! −X` on an AUTOMATIC effect only (`OptionalActionTest`, `LeaderActionTest`), ADR 0255 on
-     * an Event's `[Main]`: OP01-060 « [DON!! x2] [When Attacking] ➀: … » (the symbol ①) stays a gap named as a
-     * question; the Event OP15-078 « [Main] DON!! −2: … » is no gap any more — its cost is paid with the card.
+     * ADR 0294 — the symbol ① before an AUTOMATIC effect is an optional cost, as ADR 0251's `DON!! −X`: OP01-093
+     * « [On Play] ① …: Add up to 1 DON!! card … » and OP05-032 « [End of Your Turn] ①: Set this Character as active. »
+     * are no gap, and no question is left (OP01-060's ① too: its gap is now its `reveal`); the Event OP15-078 « [Main]
+     * DON!! −2: … » is no gap either — its cost is paid with the card (ADR 0255).
      */
-    public function test_the_symbol_one_stays_a_question_and_an_event_s_main_don_minus_is_no_gap(): void
+    public function test_the_symbol_one_is_an_optional_cost_and_an_event_s_main_don_minus_is_no_gap(): void
     {
         $texts = new ArtefactFiles();
         $check = new EffectCheck(new Conditions(SetupGames::corpus()), new EffectActivation($texts));
         $gaps = [];
-        foreach (['OP01-060', 'OP15-078'] as $number) {
-            $gaps[] = $check->gap($texts->effects($number)[0])?->missing;
+        foreach (['OP01-093', 'OP05-032', 'OP15-078'] as $number) {
+            $effect = $texts->effects($number)[0];
+            $gaps[] = $check->gap($effect)?->missing;
+            if ('automatic' === $effect->node->string('category')) {
+                self::assertTrue(CostReading::optionalAction($effect->node), $number);
+            }
         }
 
-        self::assertSame([CostReading::REST_SYMBOL, null], $gaps);
-        self::assertTrue(RuleQuestions::isQuestion(CostReading::REST_SYMBOL));
+        self::assertSame([null, null, null], $gaps);
+        self::assertTrue(CostReading::optionalAction($texts->effects('OP01-060')[0]->node));
     }
 
     /**

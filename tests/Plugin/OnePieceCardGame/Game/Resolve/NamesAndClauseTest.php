@@ -127,16 +127,20 @@ final class NamesAndClauseTest extends TestCase
     }
 
     /**
-     * A second King on the field: the head « si » fails — the effect is not proposed (ADR 0263), so no DON!! can be
-     * added at all, and nothing of the clause in two parts happens.
+     * A second King on the field: the head « si » fails — the effect is offered, said idle (ADR 0309); activated, no
+     * DON!! is added, and nothing of the clause in two parts happens.
      */
     public function test_king_with_another_king_adds_nothing(): void
     {
         [$game, $king] = self::king();
         [$game] = FieldGames::place($game, 0, self::KING);
+        $dons = $game->state->seat(0)->dons;
 
-        self::assertNotContains('activate_effect:' . $king . '=1', ResolveGames::ids($game), 'not proposed');
-        self::assertSame([], $game->state->resolution->activated, 'no [Once Per Turn] spent');
+        self::assertContains('activate_effect:' . $king . '=1', ResolveGames::idle($game), 'offered, idle');
+        $done = ResolveGames::answer($game, 'activate_effect:' . $king . '=1');
+
+        self::assertSame(RequestKind::Main, $done->state->pending?->kind);
+        self::assertSame($dons, $done->state->seat(0)->dons, 'no DON!! added');
     }
 
     /** « Up to 1 » refused twice: nothing added; refused then taken: one DON!! added, rested. */

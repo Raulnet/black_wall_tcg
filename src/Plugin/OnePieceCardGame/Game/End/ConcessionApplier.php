@@ -47,6 +47,6 @@ final readonly class ConcessionApplier implements FactApplier
             throw new \DomainException('A concession answers no request and designates nothing (1.2.3).');
         }
 
-        return $state->withPending(null)->withOutcome(new GameOutcome(1 - $fact->seat, EndCause::Concession));
+        return $state->withPending(null)->withOutcome(GameOutcome::victory(1 - $fact->seat, EndCause::Concession));
     }
 }

@@ -21,6 +21,12 @@ use App\Plugin\OnePieceCardGame\Game\Draft;
  * **An action CHOSEN becomes a fact** (fiche 1.2): the fact names the action by this identifier, so that a replay can
  * check the answer recorded was in the offer of the state it was recorded on.
  *
+ * <a id="idle"></a>
+ * **`idle`** — the head « si » of the effect this action activates or pays for is false now (`Resolve/HeadCondition`,
+ * ADR 0309): chosen, its cost is paid and nothing happens for the clause the « si » governs. A VIEW served to a policy,
+ * which may decline it (ADR 0065), never a rule: the action is legal and offered. It is not part of the identifier nor
+ * of the shape served (`toArray()`), so it moves no fact and no trace.
+ *
  * Not part of the state: an offer is recomputed from the state on every read, never stored (E5-5).
  */
 #[Draft]
@@ -36,6 +42,7 @@ final readonly class LegalAction
         public ActionKind $kind,
         array $designates = [],
         public ?int $value = null,
+        public bool $idle = false,
     ) {
         $this->designates = Identities::check($designates, sprintf('The action "%s"', $kind->value));
         $this->id = $kind->value

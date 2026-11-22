@@ -6,10 +6,13 @@ namespace App\Plugin\OnePieceCardGame\Game\Run;
 
 use App\Plugin\OnePieceCardGame\Game\Draft;
 use App\Plugin\OnePieceCardGame\Game\State\GameOutcome;
+use App\Plugin\OnePieceCardGame\Game\State\GameResult;
 
 /**
  * How a game stopped, with what says it: the outcome (winner, cause, its rule), the limit reached, or the defect (the
- * rule and the reason of a refusal, the message of an exception, the action that caused it).
+ * rule and the reason of a refusal, the message of an exception, the action that caused it). The cause of an outcome
+ * is `GameOutcome::label()`: the loser's cause for a victory, `double_defeat:…` or `draw:…` with each seat's cause
+ * otherwise (ADR 0295).
  */
 #[Draft]
 final readonly class GameEnd
@@ -27,7 +30,7 @@ final readonly class GameEnd
 
     public static function outcome(GameOutcome $outcome, int $turn): self
     {
-        return new self(EndKind::Outcome, $turn, $outcome->winner, $outcome->cause->value, $outcome->cause->rule());
+        return new self(EndKind::Outcome, $turn, $outcome->winner, $outcome->label(), $outcome->rule());
     }
 
     public static function limit(EndKind $kind, int $limit, int $turn): self
@@ -47,7 +50,11 @@ final readonly class GameEnd
             EndKind::Outcome => sprintf(
                 'finie au tour %d : %s (%s, règle %s)',
                 $this->turn,
-                null === $this->winner ? 'aucun vainqueur' : sprintf('le siège %d gagne', $this->winner),
+                match (true) {
+                    null !== $this->winner => sprintf('le siège %d gagne', $this->winner),
+                    str_starts_with((string) $this->cause, GameResult::Draw->value) => 'match nul',
+                    default => 'les deux sièges perdent',
+                },
                 $this->cause,
                 $this->rule,
             ),

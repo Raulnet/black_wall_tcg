@@ -40,11 +40,11 @@ final class ExecutorTest extends TestCase
         self::assertSame(array_slice($deck, 0, 2), array_slice($inHand, -2), 'the two top cards, drawn');
         self::assertSame($this->outcome($sanji, 'OP17-082', 't1'), $this->outcomes($asked));
         $offered = ResolveGames::ids($asked);
-        self::assertCount(count($inHand) * (count($inHand) - 1) / 2, $offered, 'every pair of the hand');
+        self::assertCount(count($inHand) * (count($inHand) - 1), $offered, 'every pair of the hand, in both orders');
         self::assertNotContains('choose_nothing', $offered, 'an exact number: nothing is not an answer');
 
-        $chosen = explode(',', substr($offered[0], strlen('choose_target:')));
-        $done = ResolveGames::answer($asked, $offered[0]);
+        $chosen = [$inHand[3], $inHand[0]]; // ADR 0302: selected out of the hand's order, they stack as selected
+        $done = ResolveGames::answer($asked, 'choose_target:' . implode(',', $chosen));
 
         self::assertSame(RequestKind::Main, $done->state->pending?->kind);
         self::assertTrue($done->state->resolution->isEmpty(), 'nothing outlives the resolution');
@@ -70,19 +70,30 @@ final class ExecutorTest extends TestCase
         )));
     }
 
-    /** OP11-083 « [On Play] Trash 2 cards from your hand. » — with two cards left, the one result poses no request. */
-    public function test_trash_from_a_hand_of_two_asks_nothing(): void
+    /**
+     * OP11-083 « [On Play] Trash 2 cards from your hand. » — with two cards left, which cards is no choice, their order
+     * is (3.1.7, ADR 0302): the two orders are offered, and the cards stack in the order of their selection.
+     */
+    public function test_trash_from_a_hand_of_two_asks_only_the_order(): void
     {
         $game = ResolveGames::keep(ResolveGames::atTurnFive(ResolveGames::ROBIN, ResolveGames::KAIDO), 0, 'hand', 3);
         [$game, $caribou] = ResolveGames::inHand($game, 0, 'OP11-083');
-        $hand = $game->state->seat(0)->zone(ZoneKind::Hand)->ids();
+        $left = array_values(array_diff($game->state->seat(0)->zone(ZoneKind::Hand)->ids(), [$caribou]));
 
-        $done = ResolveGames::play($game, $caribou);
+        $asked = ResolveGames::play($game, $caribou);
+        $selected = [$left[1], $left[0]];
+        self::assertEqualsCanonicalizing(['choose_target:' . implode(',', $left),
+            'choose_target:' . implode(',', $selected)], ResolveGames::ids($asked));
+        $done = ResolveGames::answer($asked, 'choose_target:' . implode(',', $selected));
 
         self::assertSame(RequestKind::Main, $done->state->pending?->kind);
         self::assertSame([], $done->state->seat(0)->zone(ZoneKind::Hand)->ids());
-        self::assertSame([$hand[2], $hand[1]], array_slice($done->state->seat(0)->zone(ZoneKind::Trash)->ids(), 0, 2));
-        self::assertSame($this->outcome($caribou, 'OP11-083', 't1'), $this->outcomes($done));
+        self::assertSame(
+            [$left[0], $left[1]],
+            array_slice($done->state->seat(0)->zone(ZoneKind::Trash)->ids(), 0, 2),
+            'the last selected on top',
+        );
+        self::assertTrue($done->state->resolution->isEmpty(), 'nothing outlives the resolution');
     }
 
     /** 1.3.2: trashing two cards from an empty hand is an impossible action — the effect is executed, nothing moves. */
@@ -238,13 +249,13 @@ final class ExecutorTest extends TestCase
      * An Event's `[Main]` joins the queue (fiche 3.4) and resolves from the trash — OP16-058 « [Main] If you have 10
      * DON!! cards on your field, all of your [Prisoner of Impel Down] cards' base power becomes 7000 during this
      * turn. », a value FIXED that the engine reads since fiche 3.6.11 (`FixedValueTest`): ten DON!! on the field, it is
-     * played, its effect resolves from the trash; five, its head « si » is false and the Event is not offered (ADR
-     * 0263, fiche 3.6.13).
+     * played, its effect resolves from the trash; five, its head « si » is false: the Event is offered, said idle (ADR
+     * 0309, fiche 3.6.16).
      */
     public function test_an_event_s_main_effect_resolves_from_the_trash(): void
     {
         [$game, $event] = ResolveGames::inHand(ResolveGames::atTurnFive(ResolveGames::TEACH, ResolveGames::ROBIN), 0, 'OP16-058');
-        self::assertNotContains('play_card:' . $event, ResolveGames::ids($game), 'five DON!!: not proposed');
+        self::assertContains('play_card:' . $event, ResolveGames::idle($game), 'five DON!!: offered, idle');
         $game = FieldGames::allDon($game, 0);
 
         $done = ResolveGames::play($game, $event);

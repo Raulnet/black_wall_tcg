@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Plugin\OnePieceCardGame\Game\Policy;
 
 use App\Plugin\OnePieceCardGame\Game\Policy\CpuAnswers;
+use App\Plugin\OnePieceCardGame\Game\Policy\NotForNothing;
 use App\Plugin\OnePieceCardGame\Game\Policy\PolicyChance;
 use App\Plugin\OnePieceCardGame\Game\Policy\PolicyName;
 use App\Plugin\OnePieceCardGame\Game\Policy\RandomLegalAction;
@@ -59,14 +60,64 @@ final class SeatPolicyTest extends TestCase
 
     public function test_the_policy_names_are_a_closed_vocabulary_with_a_named_default(): void
     {
-        self::assertSame(PolicyName::default(), PolicyName::fromOption('random_legal'));
+        self::assertSame(PolicyName::RandomLegalKind, PolicyName::fromOption('random_legal'));
         self::assertSame(PolicyName::RandomLegalAction, PolicyName::fromOption('random_legal:action'));
         self::assertSame(PolicyName::RandomLegalKind, PolicyName::fromOption('random_legal:kind'));
+        self::assertSame(PolicyName::NotForNothing, PolicyName::fromOption('not_for_nothing:kind'));
+        self::assertSame(PolicyName::NotForNothing, PolicyName::default(), 'ADR 0309: the Draft plays it by default');
         foreach (PolicyName::cases() as $name) {
             self::assertSame($name, $name->policy()->name());
         }
         $this->expectException(\InvalidArgumentException::class);
         PolicyName::fromOption('best_score');
+    }
+
+    /**
+     * ADR 0309, ADR 0065 — `not_for_nothing:kind` never chooses an action the offer says idle, although the rule offers
+     * it: an `[Activate: Main]` whose head « si » is false beside the end of the phase; then « Appliquer cet effet »
+     * of a cost asked for nothing, beside its refusal. An offer of idle actions only is drawn whole.
+     */
+    public function test_not_for_nothing_never_activates_nor_pays_for_nothing(): void
+    {
+        $main = new Offer(new PendingRequest(0, RequestKind::Main), [
+            new LegalAction(ActionKind::ActivateEffect, ['s0-c00'], 0, true),
+            new LegalAction(ActionKind::ActivateEffect, ['s0-c05'], 1),
+            new LegalAction(ActionKind::EndMainPhase),
+        ]);
+        $choice = new Offer(new PendingRequest(0, RequestKind::Choice, ['s0-c05']), [
+            new LegalAction(ActionKind::ApplyEffect, [], null, true),
+            new LegalAction(ActionKind::DeclineEffect),
+        ]);
+        $policy = new NotForNothing();
+        self::assertSame(PolicyName::NotForNothing, $policy->name());
+        foreach ([$main, $choice] as $offer) {
+            $drawn = array_unique(self::answers($policy, $offer, 300));
+            sort($drawn);
+            $purposeful = array_map(static fn (LegalAction $action): string => $action->id, array_filter(
+                $offer->actions,
+                static fn (LegalAction $action): bool => !$action->idle,
+            ));
+            sort($purposeful);
+            self::assertSame($purposeful, $drawn, 'every other action drawn, never the idle one');
+        }
+        $idleOnly = new Offer(new PendingRequest(0, RequestKind::Choice, ['s0-c05']), [
+            new LegalAction(ActionKind::ApplyEffect, [], null, true),
+        ]);
+        self::assertSame(['apply_effect'], array_unique(self::answers($policy, $idleOnly, 5)));
+    }
+
+    /** @return list<string> */
+    private static function answers(SeatPolicy $policy, Offer $offer, int $count): array
+    {
+        $chance = new PolicyChance(3, 0);
+        $answers = [];
+        for ($i = 0; $i < $count; ++$i) {
+            $answer = $policy->choose($offer, $chance);
+            $answers[] = $answer->actionId;
+            $chance = $answer->chance;
+        }
+
+        return $answers;
     }
 
     /** ADR 0224: a CPU answers `pay_cost` or declines, never a gesture of the buffer. */

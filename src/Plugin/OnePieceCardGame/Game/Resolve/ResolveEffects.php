@@ -23,7 +23,6 @@ use App\Plugin\OnePieceCardGame\Game\State\QueuedEffect;
 use App\Plugin\OnePieceCardGame\Game\State\ResolvingEffect;
 use App\Plugin\OnePieceCardGame\Game\State\StateResolution;
 use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
-use App\Plugin\OnePieceCardGame\Game\Turn\TurnDurations;
 
 /**
  * 8.6 — THE EXECUTOR, as an imposed step: one effect at a time, ONE instruction per step, so that the rule processing
@@ -138,7 +137,6 @@ final readonly class ResolveEffects implements Procedure
         $verbs = EffectCheck::verbs($effect);
         $gap = $this->check->gap($effect)
             ?? self::unpaid($queued, $effect)
-            ?? TurnDurations::gap($state, $queued->seat, $effect)
             ?? (WindowEvents::WHEN === $queued->window ? WindowEvents::effectGap($effect) : null)
             ?? $this->interference->gap($state, $verbs, $queued->seat, self::windows($effect));
         if (null !== $gap) {

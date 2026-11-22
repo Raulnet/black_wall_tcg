@@ -68,7 +68,7 @@ final readonly class LegalActionSources
                     . 'finished advancing.');
             }
 
-            return ActionVerdict::refuse($outcome->cause->rule(), 'The game is over: no request is pending.');
+            return ActionVerdict::refuse($outcome->rule(), 'The game is over: no request is pending.');
         }
 
         return $offer->judge($seat, $actionId);

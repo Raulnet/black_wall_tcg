@@ -22,15 +22,13 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * full with the card's, 2.7.3 then 8.3.1 — `Play/EventMainCost`). Any other cost is settled when the effect
  * resolves, in two forms, and the player answers both by the same `choice` (`CostStage`):
  * - a cost the artefact marks `optional` (« You may », 8.3.1.4): the player pays or declines;
- * - <a id="action-facultative"></a>the cost `DON!! −X` alone of an AUTOMATIC effect (8.1.3.1, 8.3.1.6, 10.2.10.1):
- *   the ACTION is optional, its cost is not (ADR 0251) — the player of the card does the action or not, and doing it
- *   settles the cost in full (8.3.1.3).
+ * - <a id="action-facultative"></a>a cost of an AUTOMATIC effect (8.1.3.1) made of DON!! symbols alone, with no « You
+ *   may »: `DON!! −X` (8.3.1.6, 10.2.10.1, ADR 0251) and the symbol ① (8.3.1.5, ADR 0294) — the ACTION is optional,
+ *   its cost is not: the player of the card does the action or not, and doing it settles the cost in full (8.3.1.3).
+ *   The symbol reads for any number it prints (①, ②…), as `DON!! −X` for any X.
  *
- * A cost with no « You may » there in any other form is a gap, of two kinds:
- * - the symbol ① (8.3.1.5): its printed reminder says « You may », but a reminder « n'influence pas la manière de
- *   jouer » (2.8.4.1) and its definition says « doit choisir », with no « peut »; ADR 0251 settles `DON!! −X` only,
- *   so the effect is skipped and the question is named;
- * - any other mandatory cost: no card of the decks prints one outside an activation.
+ * Any other cost with no « You may » there — « rest N of your DON!! cards » written out, a card to trash… — is a gap,
+ * « coût obligatoire hors d'une activation »: no card of the decks prints one outside an activation.
  */
 #[Draft]
 final class CostReading
@@ -39,9 +37,8 @@ final class CostReading
     public const string COUNTER = 'counter';
     public const string MAIN = 'main';
 
-    /** The symbol ① with no « You may » outside an activation: an open question, left open by ADR 0251. */
-    public const string REST_SYMBOL
-        = 'coût : ① sans « You may » hors d\'une activation, facultatif ou non (2.8.4.1, 8.3.1.5)';
+    /** The two DON!! symbols that make an automatic effect's cost an optional action (ADR 0251, ADR 0294). */
+    private const array DON_SYMBOLS = ['don_minus_x', 'don_rest_symbol'];
 
     private const array INSTRUCTION = ['id', 'resolved', 'source', 'link', 'verb', 'target', 'from', 'to'];
     private const array SELECTOR = ['id', 'resolved', 'source', 'quantity', 'owner', 'categories', 'filters'];
@@ -58,29 +55,29 @@ final class CostReading
             return $parts;
         }
         if (self::paidByActivation($effect) || true === ($cost->data['optional'] ?? false)
-            || self::optionalAction($effect, $parts)) {
+            || self::optionalAction($effect)) {
             return null;
         }
-        $kinds = array_map(static fn (CostPart $part): string => $part->kind, $parts);
-        $missing = in_array(CostPart::REST_DON, $kinds, true)
-            ? self::REST_SYMBOL
-            : 'coût : coût obligatoire hors d\'une activation';
 
-        return Gap::engine($missing, $cost->id());
+        return Gap::engine('coût : coût obligatoire hors d\'une activation', $cost->id());
     }
 
     /**
-     * ADR 0251 — an AUTOMATIC effect (8.1.3.1) whose cost is `DON!! −X` and nothing else, with no « You may »: the
-     * action is optional, its cost is not. The player of the card is asked as for a « You may » (`CostStage`); doing
-     * the action settles the cost in full, by origin (`ReturnChoices`).
-     *
-     * @param list<CostPart> $parts
+     * ADR 0251, ADR 0294 — an AUTOMATIC effect (8.1.3.1) whose cost is made of DON!! symbols alone — `DON!! −X`, the
+     * symbol ① — with no « You may »: the action is optional, its cost is not. The player of the card is asked as for
+     * a « You may » (`CostStage`); doing the action settles the cost in full — the DON!! rested, or returned by origin
+     * (`ReturnChoices`). With too few DON!! to pay, nothing is asked (8.3.1.3).
      */
-    public static function optionalAction(Node $effect, array $parts): bool
+    public static function optionalAction(Node $effect): bool
     {
-        $returns = array_filter($parts, static fn (CostPart $part): bool => CostPart::RETURN_DON === $part->kind);
+        $actions = $effect->node('cost')?->nodes('actions') ?? [];
+        $symbols = array_filter($actions, static fn (Node $action): bool => in_array(
+            $action->string('symbol') ?? $action->string('keyword'),
+            self::DON_SYMBOLS,
+            true,
+        ));
 
-        return 'automatic' === $effect->string('category') && [] !== $parts && count($returns) === count($parts);
+        return 'automatic' === $effect->string('category') && [] !== $actions && count($symbols) === count($actions);
     }
 
     /**

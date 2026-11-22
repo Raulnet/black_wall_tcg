@@ -48,7 +48,7 @@ final class OnePieceGameDraftCommand extends Command
 
     protected function configure(): void
     {
-        $default = PolicyName::RANDOM_LEGAL;
+        $default = PolicyName::default()->value;
         $turns = (string) GameLimits::TURNS;
         $answers = (string) GameLimits::ANSWERS;
         $this

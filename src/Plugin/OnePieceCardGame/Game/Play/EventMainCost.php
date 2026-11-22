@@ -15,7 +15,6 @@ use App\Plugin\OnePieceCardGame\Game\Cost\CostPlan;
 use App\Plugin\OnePieceCardGame\Game\Cost\CostReading;
 use App\Plugin\OnePieceCardGame\Game\Cost\Restrictions;
 use App\Plugin\OnePieceCardGame\Game\Draft;
-use App\Plugin\OnePieceCardGame\Game\Resolve\HeadCondition;
 use App\Plugin\OnePieceCardGame\Game\State\CardInstance;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 
@@ -37,12 +36,10 @@ use App\Plugin\OnePieceCardGame\Game\State\GameState;
  * cost is not owed: each way engages the cost of the effect played, and that one only (`Battle/CounterEvents`).
  *
  * <a id="si-de-tete"></a>
- * **Not offered when the head « si » of its `[Principale]` is false** (ADR 0263, `refused()`): playing the Event is
- * activating that effect (ADR 0255), and an effect whose « si » is false is not proposed — so neither is the Event,
- * which would be played for nothing; read on the state where it is in the trash, like its conditions. A « si » the
- * engine does not read, or an effect it would skip, is not « false »: the Event stays offered as below. A
- * `[Principale]` that prints a cost of its own before its two points (« You may rest 6 of your DON!! cards: If … ») is
- * offered whatever the condition (ADR 0264): its « si » is read after that cost; the card's cost is not its effect's.
+ * **Offered when the head « si » of its `[Principale]` is false** (ADR 0309): playing the Event is activating that
+ * effect (ADR 0255), and an effect whose « si » is false may be activated — its cost paid, nothing applied for the
+ * clause the « si » governs. `idle()` says so to the offer, read on the state where the Event is in the trash, like
+ * its conditions; a « si » the engine does not read, or an effect it would skip, is not « false ».
  *
  * <a id="saute"></a>
  * **An effect the engine would skip owes nothing** (`Cost/ActivatedEffects::gap()`, the reading of every activation):
@@ -58,7 +55,6 @@ final readonly class EventMainCost
         private CurrentCost $cost,
         private ActivatedEffects $activated,
         private CostPlan $plan,
-        private HeadCondition $head,
     ) {
     }
 
@@ -69,10 +65,11 @@ final readonly class EventMainCost
     }
 
     /**
-     * ADR 0263 — whether playing `$card` of `$seat`'s hand for its `[Principale]` is refused by the rule: an Event
-     * whose `[Principale]` the engine executes (no gap) and whose head « si » is false (`Resolve/HeadCondition`).
+     * ADR 0309 — whether playing `$card` of `$seat`'s hand for its `[Principale]` would apply nothing: an Event whose
+     * `[Principale]` the engine executes (no gap) and whose head « si » is false (`Resolve/HeadCondition`). A view for
+     * the offer (`LegalAction::$idle`), never a refusal: the Event is offered.
      */
-    public function refused(GameState $state, int $seat, CardInstance $card): bool
+    public function idle(GameState $state, int $seat, CardInstance $card): bool
     {
         $effect = $this->effect($card->cardNumber);
         if (null === $effect) {
@@ -81,7 +78,7 @@ final readonly class EventMainCost
         $discarded = CounterEvents::discarded($state, $seat, $card->id);
 
         return null === $this->activated->gap($discarded, $seat, $effect)
-            && $this->head->fails($discarded, $seat, $card->id, $effect);
+            && $this->activated->idle($discarded, $seat, $card->id, $effect);
     }
 
     /**
@@ -92,9 +89,6 @@ final readonly class EventMainCost
      */
     public function parts(GameState $state, int $seat, CardInstance $card): ?array
     {
-        if ($this->refused($state, $seat, $card)) {
-            return null;
-        }
         $owed = $this->owed($state, $seat, $card);
         $effect = $this->effect($card->cardNumber);
         $discarded = CounterEvents::discarded($state, $seat, $card->id);

@@ -95,13 +95,16 @@ final class DeferredReturnTest extends TestCase
         self::assertSame($before, self::field($next->state, 0));
     }
 
-    public function test_not_offered_with_another_black_maria(): void
+    /** ADR 0309: with another Black Maria the head « si » is false — still offered, said idle. */
+    public function test_idle_with_another_black_maria(): void
     {
         $game = self::onField();
         [$game, $maria] = FieldGames::place($game, 0, self::MARIA);
         self::assertContains('activate_effect:' . $maria . '=0', ResolveGames::ids($game));
+        self::assertNotContains('activate_effect:' . $maria . '=0', ResolveGames::idle($game));
         [$game] = FieldGames::place($game, 0, self::MARIA);
-        self::assertNotContains('activate_effect:' . $maria . '=0', ResolveGames::ids($game), 'ADR 0263');
+        self::assertContains('activate_effect:' . $maria . '=0', ResolveGames::ids($game), 'ADR 0309');
+        self::assertContains('activate_effect:' . $maria . '=0', ResolveGames::idle($game));
     }
 
     /** @return array{0: LiveGame, 1: string, 2: string} activated, 5 DON!! added and rested; Maria, the DON!! given */

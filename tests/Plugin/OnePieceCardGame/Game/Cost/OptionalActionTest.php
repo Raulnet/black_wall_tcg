@@ -51,7 +51,7 @@ final class OptionalActionTest extends TestCase
      * OP17-065 « [On Play] DON!! −1: Draw 1 card, and up to 2 of your opponent's Characters with a cost of 5 or less
      * cannot attack until the end of your opponent's next End Phase. » — done: one card drawn, the two Characters
      * chosen kept from attacking, for the duration printed (the effect is produced during its player's turn: the
-     * opponent's next End Phase is the next one, `Turn/TurnDurations`).
+     * opponent's next End Phase is the next one, ADR 0300).
      */
     public function test_queen_done_draws_and_keeps_two_characters_from_attacking(): void
     {

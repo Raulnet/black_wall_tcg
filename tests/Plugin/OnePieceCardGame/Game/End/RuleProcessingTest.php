@@ -16,6 +16,7 @@ use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
 use App\Plugin\OnePieceCardGame\Game\State\CardZone;
 use App\Plugin\OnePieceCardGame\Game\State\EndCause;
 use App\Plugin\OnePieceCardGame\Game\State\GameOutcome;
+use App\Plugin\OnePieceCardGame\Game\State\GameResult;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\GameStateInvariants;
 use App\Plugin\OnePieceCardGame\Game\State\PendingRequest;
@@ -37,7 +38,7 @@ final class RuleProcessingTest extends TestCase
         $hit = $state->withSeat($state->seat(1)->withLeaderDamagedWithoutLife());
 
         $over = SetupGames::referee()->start($hit)->state;
-        self::assertEquals(new GameOutcome(0, EndCause::LeaderDamagedWithoutLife), $over->outcome);
+        self::assertEquals(GameOutcome::victory(0, EndCause::LeaderDamagedWithoutLife), $over->outcome);
         self::assertSame('9.2.1.1', $over->outcome?->cause->rule());
         self::assertNull($over->pending, 'the `main` request pending is gone: a game over asks nothing');
         self::assertSame([], GameStateInvariants::violations($over));
@@ -69,7 +70,7 @@ final class RuleProcessingTest extends TestCase
         $active = (int) $state->activeSeat;
 
         $over = $rules->apply($state, new Fact($active, FactKind::EndMainPhase));
-        self::assertEquals(new GameOutcome(1 - $active, EndCause::EmptyDeck), $over->outcome);
+        self::assertEquals(GameOutcome::victory(1 - $active, EndCause::EmptyDeck), $over->outcome);
         self::assertSame('9.2.1.2', $over->outcome?->cause->rule());
         self::assertNull($over->pending, 'the `block` request the fact posed is never served');
     }
@@ -85,33 +86,65 @@ final class RuleProcessingTest extends TestCase
         self::assertSame(RequestKind::Main, $emptied->pending?->kind);
 
         $over = SetupGames::referee()->start($emptied)->state;
-        self::assertEquals(new GameOutcome(1, EndCause::EmptyDeck), $over->outcome);
+        self::assertEquals(GameOutcome::victory(1, EndCause::EmptyDeck), $over->outcome);
         self::assertNull($over->pending);
         self::assertSame([], GameStateInvariants::violations($over));
     }
 
-    /** 9.2.1 « ces joueurs perdent la partie » — both seats lose at the same processing: an end with NO winner. */
-    public function test_both_seats_losing_at_the_same_processing_is_an_end_without_a_winner(): void
+    /**
+     * 9.2.1 « ces joueurs perdent la partie », ADR 0295 — both seats lose at the same processing: a DOUBLE DEFEAT, no
+     * winner, not a draw; each seat carries its cause, the same or different (no throw any more).
+     */
+    public function test_both_seats_losing_at_the_same_processing_is_a_double_defeat(): void
     {
         $state = self::atMain();
         $both = $state->withSeat($state->seat(0)->withLeaderDamagedWithoutLife())
             ->withSeat($state->seat(1)->withLeaderDamagedWithoutLife());
         $over = (new RuleProcessing())->next($both);
         self::assertNotNull($over);
-        self::assertEquals(new GameOutcome(null, EndCause::LeaderDamagedWithoutLife), $over->outcome);
+        $lifeless = EndCause::LeaderDamagedWithoutLife;
+        self::assertEquals(GameOutcome::doubleDefeat($lifeless, $lifeless), $over->outcome);
+        self::assertSame([GameResult::DoubleDefeat, null, '9.2.1'], [$over->outcome?->result, $over->outcome?->winner,
+            $over->outcome?->rule()]);
         self::assertSame([], GameStateInvariants::violations($over));
 
         $decks = $state;
         foreach ([0, 1] as $seat) {
             $decks = $decks->withSeat($decks->seat($seat)->withZone(new CardZone(ZoneKind::Deck)));
         }
-        self::assertEquals(new GameOutcome(null, EndCause::EmptyDeck), (new RuleProcessing())->next($decks)?->outcome);
+        self::assertEquals(
+            GameOutcome::doubleDefeat(EndCause::EmptyDeck, EndCause::EmptyDeck),
+            (new RuleProcessing())->next($decks)?->outcome,
+        );
 
         $mixed = $state->withSeat($state->seat(0)->withLeaderDamagedWithoutLife())
             ->withSeat($state->seat(1)->withZone(new CardZone(ZoneKind::Deck)));
-        $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage('different causes');
-        (new RuleProcessing())->next($mixed);
+        $outcome = (new RuleProcessing())->next($mixed)?->outcome;
+        self::assertNotNull($outcome);
+        self::assertEquals(GameOutcome::doubleDefeat($lifeless, EndCause::EmptyDeck), $outcome);
+        self::assertSame(
+            ['result' => 'double_defeat', 'winner' => null, 'causes' => ['no_life', 'deck_out']],
+            $outcome->toArray(),
+        );
+        self::assertSame('double_defeat:no_life,deck_out', $outcome->label());
+        self::assertEquals($outcome, GameOutcome::fromArray($outcome->toArray()), 're-read to the same outcome');
+    }
+
+    /** 11.1.1.1 — the draw has its own form, never a double defeat; a re-read refuses an outcome that disagrees. */
+    public function test_a_draw_is_not_a_double_defeat_and_a_re_read_refuses_what_disagrees(): void
+    {
+        $draw = GameOutcome::draw();
+        self::assertSame([GameResult::Draw, null, '11.1.1.1', 'draw:loop,loop'], [$draw->result, $draw->winner,
+            $draw->rule(), $draw->label()]);
+        self::assertEquals($draw, GameOutcome::fromArray($draw->toArray()));
+        self::assertNotEquals($draw, GameOutcome::doubleDefeat(EndCause::UnstoppableLoop, EndCause::UnstoppableLoop));
+        self::assertSame(
+            ['result' => 'victory', 'winner' => 1, 'causes' => ['concession', null]],
+            GameOutcome::victory(1, EndCause::Concession)->toArray(),
+        );
+
+        $this->expectException(\UnexpectedValueException::class);
+        GameOutcome::fromArray(['result' => 'victory', 'winner' => 1, 'causes' => [null, 'no_life']]);
     }
 
     /** 1.2.1 — a game over: no request, no offer, every answer and every fact refused by the rule of its end. */
@@ -146,7 +179,7 @@ final class RuleProcessingTest extends TestCase
         $asked = (int) $game->state->pending?->seat;
 
         $over = $referee->concede($game, $asked);
-        self::assertEquals(new GameOutcome(1 - $asked, EndCause::Concession), $over->state->outcome);
+        self::assertEquals(GameOutcome::victory(1 - $asked, EndCause::Concession), $over->state->outcome);
         self::assertSame('1.2.3', $over->state->outcome?->cause->rule());
         self::assertNull($over->state->pending);
         self::assertNull($referee->offer($over));
@@ -170,7 +203,7 @@ final class RuleProcessingTest extends TestCase
         $payer = (int) $game->buffer->request()?->seat;
 
         $over = $referee->concede($game, 1 - $payer);
-        self::assertEquals(new GameOutcome($payer, EndCause::Concession), $over->state->outcome);
+        self::assertEquals(GameOutcome::victory($payer, EndCause::Concession), $over->state->outcome);
         self::assertNull($over->buffer->request(), 'the payment in progress is lost');
         self::assertSame($game->log->count() + 1, $over->log->count(), 'one fact: the concession, no payment');
         self::assertSame(SetupGames::bytes($over->state), SetupGames::bytes($referee->replay($over->log)));
@@ -200,7 +233,7 @@ final class RuleProcessingTest extends TestCase
 
     public function test_the_invariants_refuse_a_game_over_that_still_asks(): void
     {
-        $state = self::atMain()->withOutcome(new GameOutcome(0, EndCause::Concession));
+        $state = self::atMain()->withOutcome(GameOutcome::victory(0, EndCause::Concession));
         self::assertSame(
             ['A game over asks nothing and is won by a seat or by nobody (1.2.1).'],
             GameStateInvariants::violations($state),

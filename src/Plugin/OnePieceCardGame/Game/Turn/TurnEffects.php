@@ -24,7 +24,7 @@ use App\Plugin\OnePieceCardGame\Game\State\StateEffects;
  * - 6.6.1.1 — `endOfYourTurn()`: « Fin de votre tour » activates (once only, 6.6.1.1.1);
  * - 6.6.1.2, 6.6.1.3 — `thisTurnEffectsEnd()`: « pour tout le tour » and « jusqu'à la fin du tour » of a seat end,
  *   the active seat's first, then the other's — and, for the other, « until the end of your opponent's next turn /
- *   End Phase » (`EffectDuration`, a literal reading named in fiche 3.6.5).
+ *   End Phase », at the first End phase of an opponent's turn that comes (`EffectDuration`, ADR 0300).
  */
 #[Draft]
 final readonly class TurnEffects
@@ -75,7 +75,7 @@ final readonly class TurnEffects
     public function thisTurnEffectsEnd(GameState $state, int $seat): GameState
     {
         $effects = $state->effects->ending(EffectDuration::ThisTurn, $seat);
-        if ($seat !== $state->activeSeat) { // 6.6.1.3: the opponent's next turn of `$seat`'s effects (EffectDuration)
+        if ($seat !== $state->activeSeat) { // 6.6.1.3, ADR 0300: the first End phase of `$seat`'s opponent that comes
             $effects = $effects->ending(EffectDuration::UntilEndOfOpponentsNextTurn, $seat)
                 ->ending(EffectDuration::UntilEndOfOpponentsNextEndPhase, $seat);
         }

@@ -86,7 +86,7 @@ final readonly class Referee
         if (null !== $outcome) {
             throw new \DomainException(sprintf(
                 'The game is over (%s): seat %d cannot concede it.',
-                $outcome->cause->rule(),
+                $outcome->rule(),
                 $seat,
             ));
         }

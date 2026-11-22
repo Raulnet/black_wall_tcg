@@ -29,8 +29,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * two), whatever its cost (a « - » is 0, ADR 0253: no DON!! is rested), when the engine can
  * execute that effect in full — the SAME reading as an `[Activation : Principale]` (`Cost/ActivatedEffects::gap()`):
  * an effect the engine would skip is not offered, and `Cost/UnofferedActivations::inHand()` names it —, when its
- * conditions hold and its head « si » is not false (`Cost/ActivatedEffects::refused()`, ADR 0263) and when the whole
- * cost can be paid (8.3.1.3, `Cost/CostPlan`).
+ * conditions hold (`Cost/ActivatedEffects::refused()`) and when the whole cost can be paid (8.3.1.3, `Cost/CostPlan`).
+ * A false head « si » keeps nothing from being offered (ADR 0309): `idle()` says so to the offer.
  *
  * <a id="le-cout"></a>
  * **The cost is one payment** (ADR 0224: the activation with its cost, one fact): the Event's current cost in active
@@ -93,7 +93,7 @@ final readonly class CounterEvents
         }
         $cost = $this->cost->of($state, $card);
         $discarded = self::discarded($state, $seat, $card->id);
-        if (null !== $this->activated->refused($discarded, $seat, $card->id, $effect)) { // 8.3.2, ADR 0263
+        if (null !== $this->activated->refused($discarded, $seat, $card->id, $effect)) { // 8.3.2
             return null;
         }
         $node = $effect->node->node('cost');
@@ -104,6 +104,18 @@ final readonly class CounterEvents
         $parts = [...(0 < $cost ? [new CostPart(CostPart::REST_DON, $cost)] : []), ...$own];
 
         return $this->plan->payable($discarded, $seat, $card->id, $parts) ? $parts : null;
+    }
+
+    /**
+     * ADR 0309 — whether activating the Event `$card` at the Counter step would apply nothing: its `[Contre]`'s head
+     * « si » is false on the state where it is in the trash. A view for the offer, never a refusal.
+     */
+    public function idle(GameState $state, int $seat, CardInstance $card): bool
+    {
+        $effect = $this->effect($card->cardNumber);
+
+        return null !== $effect
+            && $this->activated->idle(self::discarded($state, $seat, $card->id), $seat, $card->id, $effect);
     }
 
     /** 2.7.3 — the state where the Event `$cardId`, revealed, is placed on top of `$seat`'s trash. */

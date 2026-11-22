@@ -121,7 +121,7 @@ final class DraftRules
         $interference = new Interference($texts, new KoGuards($texts));
         $activated = new ActivatedEffects($texts, $check, $interference, $plan, $head);
         [$values, $events, $choices] = self::defence($cards, $texts, $readers, $activated, $plan);
-        $mains = new EventMainCost($texts, $cards, $readers->cost, $activated, $plan, $head);
+        $mains = new EventMainCost($texts, $cards, $readers->cost, $activated, $plan);
         $stage = new CostStage($resolving, $events, $mains);
         $played = new PlayEffects($texts, new PlayedEvents($texts, $cards, $readers->filters));
 
@@ -158,8 +158,9 @@ final class DraftRules
             new LegalActionSources([
                 new FirstOrSecondSource(), new MulliganSource(), new EndMainPhaseSource(), new GiveDonSource(),
                 new PlayCardSource($playable, $readers->cost, $mains), new PaySource(), new DiscardCharacterSource(),
-                ...self::effectSources($resolving, $readers, $stage), ...self::costSources($activated, $stage, $plan),
-                ...self::battleSources($rights, $choices, $values, $events),
+                ...self::effectSources($resolving, $readers, $stage, $head),
+                ...self::costSources($activated, $stage, $plan),
+                ...self::battleSources($rights, $choices, $values, $events, new TriggerSource($texts, $head)),
             ]),
             new PaymentGestures($readers->cost, new CostGestures($stage, $plan), $mains),
         );
@@ -205,9 +206,10 @@ final class DraftRules
         DefenderChoices $choices,
         CounterValues $values,
         CounterEvents $events,
+        TriggerSource $trigger,
     ): array {
         return [new DeclareAttackSource($rights), new AttackTargetSource($rights), new BlockSource($choices),
-            new TriggerSource(), new CounterSource($values, $events)];
+            $trigger, new CounterSource($values, $events)];
     }
 
     /**
@@ -216,9 +218,13 @@ final class DraftRules
      *
      * @return list<LegalActionSource>
      */
-    private static function effectSources(ResolvingEffects $resolving, Readers $readers, CostStage $stage): array
-    {
-        return [new TargetSource($resolving, $readers->verbs), new ChoiceSource($resolving, $stage),
+    private static function effectSources(
+        ResolvingEffects $resolving,
+        Readers $readers,
+        CostStage $stage,
+        HeadCondition $head,
+    ): array {
+        return [new TargetSource($resolving, $readers->verbs), new ChoiceSource($resolving, $stage, $head),
             new ReplacementSource($readers->replacements), new ReplacementTargetSource($readers->replacements),
             new DamageReplacementSource($readers->damages)];
     }

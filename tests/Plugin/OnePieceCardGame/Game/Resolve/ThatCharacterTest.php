@@ -47,16 +47,24 @@ final class ThatCharacterTest extends TestCase
         self::assertSame(SetupGames::bytes($done->state), SetupGames::bytes(SetupGames::referee()->replay($done->log)));
     }
 
-    /** Not played this turn: the head « si » is false, the effect is not proposed (ADR 0263), nothing is spent. */
+    /**
+     * Not played this turn: the head « si » is false — the effect is offered, said idle (ADR 0309); activated, nothing
+     * is negated and Usopp stays.
+     */
     public function test_not_played_this_turn_nothing_is_applied(): void
     {
         [$game, , $usopp] = self::board();
         [$game, $teach] = CostGames::onField($game, 0, self::TEACH);
 
-        self::assertNotContains('activate_effect:' . $teach . '=1', ResolveGames::ids($game));
-        self::assertSame([], self::effects($game));
-        self::assertContains($usopp, $game->state->seat(1)->zone(ZoneKind::Character)->ids());
-        self::assertSame([], $game->state->resolution->activated, 'no [Once Per Turn] spent');
+        self::assertContains('activate_effect:' . $teach . '=1', ResolveGames::idle($game));
+        $done = ResolveGames::answer($game, 'activate_effect:' . $teach . '=1');
+        if (RequestKind::Pay === ResolveGames::offerKind($done)) {
+            $done = ResolveGames::answer($done, 'pay_cost');
+        }
+
+        self::assertSame([], self::effects($done));
+        self::assertContains($usopp, $done->state->seat(1)->zone(ZoneKind::Character)->ids());
+        self::assertSame(RequestKind::Main, $done->state->pending?->kind);
     }
 
     /** @return array{0: LiveGame, 1: string, 2: string} Teach's list against Robin's, Teach in hand, Usopp on seat 1 */

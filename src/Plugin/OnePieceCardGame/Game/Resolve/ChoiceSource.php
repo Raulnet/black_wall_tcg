@@ -19,12 +19,20 @@ use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
  * 8.4.4 — at an ALTERNATIVE (`Alternative`), the answers are its branches instead: « Choisir cette option »
  * (`choose_option=n`, the n-th branch in printed order), one per branch — « effectuez l'un des choix » has no refusal
  * of its own, each branch saying what « up to » leaves out. The `choice` of a cost awaiting (8.3.1.4) comes first.
+ *
+ * <a id="idle"></a>
+ * **A cost asked for an effect whose head « si » is false is asked all the same** (ADR 0309: the player may pay it
+ * for nothing); « Appliquer cet effet » is then said idle (`LegalAction::$idle`, `HeadCondition`), a view for a
+ * policy that declines to pay for nothing — never a refusal.
  */
 #[Draft]
 final readonly class ChoiceSource implements LegalActionSource
 {
-    public function __construct(private ResolvingEffects $effects, private CostStage $costs)
-    {
+    public function __construct(
+        private ResolvingEffects $effects,
+        private CostStage $costs,
+        private HeadCondition $head,
+    ) {
     }
 
     public function answers(): RequestKind
@@ -38,14 +46,17 @@ final readonly class ChoiceSource implements LegalActionSource
         if (null === $current || null !== $game->state->resolution->knockOut) {
             return [];
         }
-        $instruction = null === $this->costs->awaiting($game->state) ? $this->effects->instruction($current) : null;
+        $awaiting = $this->costs->awaiting($game->state);
+        $instruction = null === $awaiting ? $this->effects->instruction($current) : null;
         if (null !== $instruction && Alternative::awaiting($current, $instruction)) {
             return array_map(
                 static fn (int $branch): LegalAction => new LegalAction(ActionKind::ChooseOption, [], $branch),
                 array_keys(Alternative::branches($instruction)),
             );
         }
+        $idle = null !== $awaiting // ADR 0309: the cost asked for an effect whose head « si » is false, said idle
+            && $this->head->fails($game->state, $current->effect->seat, $awaiting['card'], $awaiting['effect']);
 
-        return [new LegalAction(ActionKind::ApplyEffect), new LegalAction(ActionKind::DeclineEffect)];
+        return [new LegalAction(ActionKind::ApplyEffect, [], null, $idle), new LegalAction(ActionKind::DeclineEffect)];
     }
 }

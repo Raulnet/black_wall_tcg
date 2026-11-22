@@ -38,13 +38,16 @@ final readonly class ActivateEffectSource implements LegalActionSource
             return [];
         }
 
+        $seat = $pending->seat;
+
         return array_map(
-            static fn (array $offer): LegalAction => new LegalAction(
+            fn (array $offer): LegalAction => new LegalAction(
                 ActionKind::ActivateEffect,
                 [$offer['card']],
                 (int) substr($offer['effect']->id(), 1),
+                $this->effects->idle($state, $seat, $offer['card'], $offer['effect']), // ADR 0309: a view
             ),
-            $this->effects->offered($state, $pending->seat),
+            $this->effects->offered($state, $seat),
         );
     }
 }

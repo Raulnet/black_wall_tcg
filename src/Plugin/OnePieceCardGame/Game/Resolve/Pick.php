@@ -16,10 +16,13 @@ use App\Plugin\OnePieceCardGame\Game\Draft;
  * - `byCount` — the candidates are not told apart, only their number is chosen: the top cards of a deck (taken in
  *   order from the top, hidden) or DON!! cards (interchangeable, 3.9.2, the first ones in identity order);
  * - `ordered` — the ORDER of the designation is the choice (3.1.7: several cards placed at once, their owner decides
- *   the order, « in any order »): every permutation of each size is an option, never the state's order alone.
+ *   the order, « in any order »): every permutation of each size is an option, never the state's order alone;
+ * - `bySelection` — the cards chosen are placed in the order they were SELECTED (3.1.7, ADR 0302: cards trashed
+ *   together): every permutation of each choice is an option too, but it answers « which cards », with no second
+ *   question — a `choose_target`, not a « Placer dans cet ordre ».
  *
- * **A choice with one possible result poses no request** (`only()`): « piocher 2 », « défausser 2 » from a hand of
- * two, « jusqu'à 1 » with nothing to choose from.
+ * **A choice with one possible result poses no request** (`only()`): « piocher 1 », « défausser 1 » from a hand of
+ * one, « jusqu'à 1 » with nothing to choose from — « défausser 2 » from a hand of two asks the order of selection.
  */
 #[Draft]
 final readonly class Pick
@@ -35,6 +38,7 @@ final readonly class Pick
         public bool $byCount,
         public bool $ordered = false,
         public ?array $choices = null,
+        public bool $bySelection = false,
     ) {
     }
 
@@ -75,6 +79,15 @@ final readonly class Pick
         return new self($candidates, range(0, min($count, count($candidates))), $byCount);
     }
 
+    /**
+     * 3.1.7, ADR 0302 — the same choice, where the ORDER the cards are selected in is the order they are placed in:
+     * cards trashed together stack in the order of their selection, with no second question.
+     */
+    public function inSelectionOrder(): self
+    {
+        return new self($this->candidates, $this->sizes, $this->byCount, $this->ordered, $this->choices, !$this->byCount);
+    }
+
     /** @return list<list<string>> every designation the player may answer, smallest first */
     public function options(): array
     {
@@ -87,7 +100,7 @@ final readonly class Pick
                 $options[] = array_slice($this->candidates, 0, $size);
                 continue;
             }
-            array_push($options, ...($this->ordered
+            array_push($options, ...($this->ordered || $this->bySelection
                 ? self::permutations($this->candidates, $size)
                 : self::combinations($this->candidates, $size)));
         }

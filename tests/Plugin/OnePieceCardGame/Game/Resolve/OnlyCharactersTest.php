@@ -27,8 +27,8 @@ final class OnlyCharactersTest extends TestCase
     private const string RAKUYO = 'OP17-016';  // {Whitebeard Pirates}
 
     /**
-     * A head « if » that fails: the effect is NOT PROPOSED (ADR 0263, fiche 3.6.13) — not offered, no `[Once Per
-     * Turn]` spent. No Character at all: the condition fails (ADR 0262).
+     * A head « if » that fails: the effect is offered, said idle (ADR 0309, fiche 3.6.16); activated, its `[Once Per
+     * Turn]` is retained and no DON!! is set active. No Character at all: the condition fails (ADR 0262).
      */
     public function test_no_character_the_condition_fails_and_nothing_is_set_active(): void
     {
@@ -42,19 +42,20 @@ final class OnlyCharactersTest extends TestCase
     }
 
     /**
-     * Not offered with no Character; Bunkov is played in the same turn — the condition comes to hold, and the effect
-     * is offered (ADR 0263: nothing was consumed).
+     * Idle with no Character; Bunkov is played in the same turn — the condition comes to hold, and the effect is no
+     * longer idle (nothing was activated, nothing consumed).
      */
-    public function test_offered_again_in_the_same_turn_once_the_condition_holds(): void
+    public function test_no_longer_idle_in_the_same_turn_once_the_condition_holds(): void
     {
         $game = FieldGames::allDon(self::game([]), 0);
         [$game, $bunkov] = ResolveGames::inHand($game, 0, self::BUNKOV);
-        self::assertNotContains('activate_effect:' . self::LEADER . '=0', ResolveGames::ids($game));
+        self::assertContains('activate_effect:' . self::LEADER . '=0', ResolveGames::idle($game));
 
         $played = ResolveGames::play($game, $bunkov);
 
         self::assertSame($game->state->turn, $played->state->turn);
         self::assertContains('activate_effect:' . self::LEADER . '=0', ResolveGames::ids($played));
+        self::assertNotContains('activate_effect:' . self::LEADER . '=0', ResolveGames::idle($played));
     }
 
     /**
@@ -85,8 +86,16 @@ final class OnlyCharactersTest extends TestCase
     private static function nothingSetActive(LiveGame $game): void
     {
         self::assertSame(RequestKind::Main, $game->state->pending?->kind);
-        self::assertNotContains('activate_effect:' . self::LEADER . '=0', ResolveGames::ids($game), 'not proposed');
-        self::assertSame([], $game->state->resolution->activated, 'no [Once Per Turn] spent');
+        $action = 'activate_effect:' . self::LEADER . '=0';
+        self::assertContains($action, ResolveGames::idle($game), 'offered, idle (ADR 0309)');
+        $rested = count($game->state->seat(0)->donsIn(DonState::Rested));
+
+        $done = ResolveGames::answer($game, $action);
+
+        self::assertSame(RequestKind::Main, $done->state->pending?->kind, 'nothing to choose: the clause is blocked');
+        self::assertCount($rested, $done->state->seat(0)->donsIn(DonState::Rested), 'no DON!! set active');
+        self::assertNotContains($action, ResolveGames::ids($done), '[Once Per Turn] retained (10.2.13.1)');
+        self::assertSame(SetupGames::bytes($done->state), SetupGames::bytes(SetupGames::referee()->replay($done->log)));
     }
 
     /**

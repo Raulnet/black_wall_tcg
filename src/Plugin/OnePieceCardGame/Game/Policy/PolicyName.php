@@ -13,27 +13,33 @@ use App\Plugin\OnePieceCardGame\Game\Draft;
  * `random_legal` (E5-9) is a NAMED ADMISSION: an action of the offer drawn at the seed, without any preference. It
  * comes in two draws, because « uniform » needs a « over what »: over the ACTIONS (`random_legal:action`), or over
  * the KINDS of action and then within the kind (`random_legal:kind`). The bare name `random_legal` is the default of
- * the two, and a trace always records the full name that played.
+ * the two draws, and a trace always records the full name that played.
+ *
+ * <a id="not-for-nothing"></a>
+ * `not_for_nothing:kind` (ADR 0309) is `random_legal:kind` that never activates, nor pays for, an effect that would
+ * apply nothing — its head « si » false ({@see NotForNothing}). It is the DEFAULT of the Draft (`default()`): the
+ * policy `onepiece:game:draft`, `onepiece:game:skipped` and `onepiece:draft:measure` play when none is named.
  */
 #[Draft]
 enum PolicyName: string
 {
     case RandomLegalAction = 'random_legal:action';
     case RandomLegalKind = 'random_legal:kind';
+    case NotForNothing = 'not_for_nothing:kind';
 
     public const string RANDOM_LEGAL = 'random_legal';
 
-    /** The draw `random_legal` names — measured in fiche 4.1, see its « Mesures ». */
+    /** The policy the Draft plays when none is named — measured in fiche 5.1, see its « Mesures ». */
     public static function default(): self
     {
-        return self::RandomLegalKind;
+        return self::NotForNothing;
     }
 
     /** A name as an option gives it: a full name, or the bare `random_legal`; anything else is refused. */
     public static function fromOption(string $name): self
     {
         if (self::RANDOM_LEGAL === $name) {
-            return self::default();
+            return self::RandomLegalKind;
         }
 
         $names = array_map(static fn (self $case): string => $case->value, self::cases());
@@ -50,6 +56,7 @@ enum PolicyName: string
         return match ($this) {
             self::RandomLegalAction => new RandomLegalAction(),
             self::RandomLegalKind => new RandomLegalKind(),
+            self::NotForNothing => new NotForNothing(),
         };
     }
 }

@@ -84,7 +84,7 @@ final class LegalActionSourcesTest extends TestCase
     {
         $sources = new LegalActionSources([]);
         $over = new LiveGame(NewGameState::from(42, 'OP01-001', [], 'OP01-002', [])
-            ->withOutcome(new GameOutcome(0, EndCause::Concession)));
+            ->withOutcome(GameOutcome::victory(0, EndCause::Concession)));
         self::assertNull($sources->offer($over));
         $verdict = $sources->judge($over, 1, 'no_block');
         self::assertFalse($verdict->isAccepted());

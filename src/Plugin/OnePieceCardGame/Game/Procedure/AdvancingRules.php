@@ -47,7 +47,7 @@ final readonly class AdvancingRules implements FactApplier
         if (null !== $state->outcome) {
             throw new \DomainException(sprintf(
                 'The game is over (%s): no %s fact is applied to it.',
-                $state->outcome->cause->rule(),
+                $state->outcome->rule(),
                 $fact->kind->value,
             ));
         }

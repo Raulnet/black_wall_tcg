@@ -10,45 +10,37 @@ use App\Plugin\OnePieceCardGame\Game\Draft;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 
 /**
- * 8.4.1.1, ADR 0263 — the « si » at the HEAD of an effect a player activates, read when the effect would be OFFERED:
- * « Quand le « si » d'un effet est faux, l'effet n'est pas proposé au joueur. » — for an effect with NO cost before its
- * two points (ADR 0264).
+ * ADR 0309 — the « si » at the HEAD of an effect, read as a VIEW and never as a refusal: « un effet dont le « si » est
+ * faux peut être activé, son coût se paie, et rien ne se passe pour la clause que le « si » gouverne ».
  *
- * <a id="le-cout-avant-le-si"></a>
- * **An effect that prints a cost before its two points** (`effect.cost`: « You may trash 1 card from your hand: If … »,
- * « DON!! −1: If … ») is never refused here (ADR 0264): its cost is always proposed, whatever the condition — paying it
- * is the player's choice, and it may be what makes the « si » true. The « si » is read AFTER the cost, on the state the
- * cost produced, when its clause arrives (`ResolveEffects`, 4.10.1); paid and false, the cost stays paid and nothing
- * applies. Declined, the effect after the two points is not activated, even when the « si » already holds (8.3.1.4,
- * ADR 0264). The cost of an Event's CARD (its DON!! rested, 2.7.3) is not a cost of its effect: an Event's
- * `[Principale]` with no cost of its own and a false head « si » stays refused.
+ * <a id="une-lecture"></a>
+ * **The rule refuses nothing here.** An effect the player activates (`[Activate: Main]`, an Event's `[Main]` or
+ * `[Counter]`, a `[Trigger]`) whose head « si » is false is offered; activated, its cost is paid and its `[Once Per
+ * Turn]` retained (10.2.13.1). An automatic effect is activated (8.1.3.1), its optional cost asked. The executor reads
+ * the « si » as the condition of its clause when that clause arrives (4.10.1), on the state the cost produced (ADR
+ * 0264). What this class gives is what an offer tells a policy: that the effect would apply NOTHING now
+ * (`LegalAction::$idle`) — a reading, which a CPU policy may decline to pay for (ADR 0065), never a rule.
  *
  * <a id="en-tete"></a>
- * **At the head** is the condition the artefact writes on the FIRST instruction (`instructions[0].condition`), before
- * any instruction, after the cost when there is one (« You may rest this Character: If your Leader has … ») — the
- * clause it opens comes first. A « si » that opens a later clause (« Draw 1 card. Then, if … », « …, and if … ») sits
- * on a later instruction, `link` `then` or `and`: it stays the condition of that clause (4.10.1, ADR 0259), and the
- * effect is offered. A head « si » that fails blocks its clause and the next (4.10.1, 4.10.2), and no effect
- * `EffectCheck` lets through has more: such an effect would apply nothing.
+ * **At the head** is the condition the artefact writes on the FIRST instruction (`instructions[0].condition`), after
+ * the cost when there is one (« You may rest this Character: If your Leader has … »). A « si » that opens a later
+ * clause (« Draw 1 card. Then, if … », « …, and if … ») sits on a later instruction, `link` `then` or `and`: it stays
+ * the condition of that clause (4.10.1, ADR 0259), and the effect is not idle. A head « si » that fails blocks its
+ * clause and the next (4.10.1, 4.10.2), and no effect `EffectCheck` lets through has more: such an effect applies
+ * nothing.
+ *
+ * <a id="avant-le-cout"></a>
+ * **Read on the state of the offer, before any cost**: a cost that would make the « si » true (« trash 1 card: If you
+ * have 10 or more cards in your trash », the tenth card trashed) is not seen — the view says « idle » where the executor, reading after the cost, would apply the clause.
+ * That is the imprecision of a view, named; the rule is the executor's.
  *
  * <a id="faux-ou-illisible"></a>
  * **False is not unreadable**: a condition `Conditions` does not read (`Conditions::gap()`) is never false here — the
- * effect stays what `EffectCheck` makes of it (skipped with its gap, so not offered as an activation). The reading is
- * `Conditions`, the one reading of a « si »; this class reads it at the offer, it never resolves anything: the
- * instruction's « si » is read again when its clause arrives (4.10.1).
- *
- * <a id="effets-automatiques"></a>
- * **An automatic effect is not read here**: an effect « s'active toujours » when its event happens (8.1.3.1), and its
- * « si » stands after the colon of its cost (8.3.1) — with a cost, the order ADR 0264 writes (the cost asked, the
- * « si » read after it); with none, whether it is « not activated » is a question left to Raulnet, written in the fiche
- * `3.6.13`; the executor keeps reading it as the condition of its clause.
+ * effect stays what `EffectCheck` makes of it.
  */
 #[Draft]
 final readonly class HeadCondition
 {
-    /** The rule an activation refused by its head « si » names (ADR 0263 reads the « si » as one of its conditions). */
-    public const string RULE = '8.4.1.1';
-
     public function __construct(private Conditions $conditions)
     {
     }
@@ -59,15 +51,11 @@ final readonly class HeadCondition
         return ($effect->instructions()[0] ?? null)?->node('condition');
     }
 
-    /**
-     * Whether `$effect` of `$cardId` is refused by its head « si »: it prints no cost before its two points (ADR 0264),
-     * and its head « si » is readable and FALSE now, for the seat `$seat`.
-     */
+    /** Whether the head « si » of `$effect` of `$cardId` is readable and FALSE now, for the seat `$seat`. */
     public function fails(GameState $state, int $seat, string $cardId, CompiledEffect $effect): bool
     {
         $condition = self::of($effect);
-        $costed = null !== $effect->node->node('cost'); // ADR 0264: the cost proposed, the « si » read after it
-        if (null === $condition || $costed || null !== $this->conditions->gap($condition)) {
+        if (null === $condition || null !== $this->conditions->gap($condition)) {
             return false;
         }
 

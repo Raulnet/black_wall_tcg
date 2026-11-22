@@ -6,6 +6,8 @@ namespace App\Tests\Plugin\OnePieceCardGame\Game\Resolve;
 
 use App\Plugin\OnePieceCardGame\Game\Card\ArtefactFiles;
 use App\Plugin\OnePieceCardGame\Game\Card\CompiledEffect;
+use App\Plugin\OnePieceCardGame\Game\LiveGame;
+use App\Plugin\OnePieceCardGame\Game\Request\LegalAction;
 use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
 use App\Plugin\OnePieceCardGame\Game\Resolve\Conditions;
 use App\Plugin\OnePieceCardGame\Game\Resolve\HeadCondition;
@@ -17,12 +19,12 @@ use App\Tests\Plugin\OnePieceCardGame\Game\Setup\SetupGames;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Fiche 3.6.13, ADR 0263 — « Quand le « si » d'un effet est faux, l'effet n'est pas proposé au joueur. », on REAL cards
- * of the decks. The `[Activate: Main]` bounds are in `OnlyCharactersTest` (OP16-022), `ThatCharacterTest` (OP09-093)
- * and `NamesAndClauseTest` (EB04-031); an Event's `[Main]` in `ExecutorTest` and `FixedValueTest` (OP16-058). An effect
- * with a cost before its « si » is proposed whatever the condition (ADR 0264): `CostBeforeIfTest`, `SecondSliceTest`
- * (OP17-063). Here: an Event's `[Counter]`, a « Then, if … » that stays proposed, an automatic effect whose head « si »
- * is false, and « false » kept apart from « unreadable ».
+ * Fiches 3.6.13 and 3.6.16, ADR 0309 (which replaces ADR 0263) — an effect whose head « si » is false may be activated:
+ * it is offered, its cost paid, nothing applied for the clause the « si » governs; the offer says it idle
+ * (`LegalAction::$idle`), for a policy to decline (`Policy/NotForNothing`). The `[Activate: Main]` bounds are in
+ * `OnlyCharactersTest` (OP16-022), `ThatCharacterTest` (OP09-093) and `NamesAndClauseTest` (EB04-031); an Event's
+ * `[Main]` in `ExecutorTest` and `FixedValueTest` (OP16-058). Here: an Event's `[Counter]`, a « Then, if … » that is
+ * not idle, an automatic effect whose head « si » is false, and « false » kept apart from « unreadable ».
  */
 final class HeadConditionTest extends TestCase
 {
@@ -30,15 +32,26 @@ final class HeadConditionTest extends TestCase
     private const string DRAW_THEN_IF = 'OP07-096'; // « [Main] Draw 1 card. Then, if you have 10 or more cards in … »
     private const string KAIDO_ON_PLAY = 'OP17-073'; // « [On Play] You may trash 1 card …: If your Leader …
 
-    /** OP14-118 at the Counter step: two Life cards, offered; three, its head « si » is false — not offered. */
-    public function test_a_counter_whose_head_if_is_false_is_not_offered(): void
+    /**
+     * OP14-118 at the Counter step: offered with two Life cards and with three (ADR 0309); with three its head « si »
+     * is false, the action idle — activated, the card and its cost are spent and no Character is kept from attacking.
+     */
+    public function test_a_counter_whose_head_if_is_false_is_offered_and_idle(): void
     {
-        foreach ([2 => true, 3 => false] as $life => $offered) {
+        foreach ([2 => false, 3 => true] as $life => $idle) {
             [$asked, $card] = self::counterStep($life);
-            $ids = PlayGames::ids($asked);
             self::assertSame(RequestKind::Counter, PlayGames::kind($asked), 'a Character counter in hand');
-            self::assertSame($offered, in_array('counter_event:' . $card, $ids, true), $life . ' Life cards');
+            $action = self::action($asked, 'counter_event:' . $card);
+            self::assertNotNull($action, $life . ' Life cards: offered');
+            self::assertSame($idle, $action->idle, $life . ' Life cards');
         }
+
+        $done = PlayGames::answer($asked, 'counter_event:' . $card);
+        if (RequestKind::Pay === PlayGames::kind($done)) {
+            $done = PlayGames::answer($done, 'pay_cost');
+        }
+        self::assertContains($card, $done->state->seat(1 - BattleGames::active($done))->zone(ZoneKind::Trash)->ids());
+        self::assertSame([], $done->state->effects->effects, 'activated for nothing (ADR 0309)');
     }
 
     /**
@@ -98,6 +111,17 @@ final class HeadConditionTest extends TestCase
 
         self::assertFalse($blind->fails($game->state, 0, 's0-c00', $effect));
         self::assertTrue($read->fails($game->state, 0, 's0-c00', $effect));
+    }
+
+    private static function action(LiveGame $game, string $id): ?LegalAction
+    {
+        foreach (SetupGames::referee()->offer($game)->actions ?? [] as $action) {
+            if ($id === $action->id) {
+                return $action;
+            }
+        }
+
+        return null;
     }
 
     private static function effect(string $number): CompiledEffect

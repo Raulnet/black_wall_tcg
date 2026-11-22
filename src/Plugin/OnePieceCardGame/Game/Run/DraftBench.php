@@ -64,7 +64,7 @@ final readonly class DraftBench
             'bytes' => self::bytes($rows),
             'buffer' => self::summed($rows, ['facts', 'bufferAnswers', 'paidFacts', 'paidRested', 'paidReturned',
                 'giveDonFacts', 'donsGiven']),
-            'offers' => ['requests' => $offers->requests, 'actions' => $offers->actions],
+            'offers' => ['requests' => $offers->requests, 'actions' => $offers->actions, 'idle' => $offers->idle],
             'windows' => self::windows(array_column($rows, 'windows')),
             'events' => self::summedEvents(array_column($rows, 'events')),
         ];
@@ -85,8 +85,7 @@ final readonly class DraftBench
 
         return [
             'pair' => $game['decks'][0] . ' — ' . $game['decks'][1],
-            'end' => $end->kind->value . (null === $end->cause ? '' : ':' . $end->cause)
-                . (EndKind::Outcome === $end->kind && null === $end->winner ? ':sans vainqueur' : ''),
+            'end' => $end->kind->value . (null === $end->cause ? '' : ':' . $end->cause),
             'turns' => $result->turnsPlayed(),
             'facts' => $log->count(),
             'answers' => $result->tally->answers,

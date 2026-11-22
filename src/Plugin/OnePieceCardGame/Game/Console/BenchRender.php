@@ -97,7 +97,16 @@ final readonly class BenchRender
         ]);
     }
 
-    /** @param array{requests: array<string, array<string, int>>, actions: array<string, int>} $offers */
+    /**
+     * The idle column counts the actions offered whose head « si » is false (ADR 0309), which the default policy
+     * declines (`Policy/NotForNothing`).
+     *
+     * @param array{
+     *     requests: array<string, array<string, int>>,
+     *     actions: array<string, int>,
+     *     idle: array<string, int>
+     * } $offers
+     */
     private static function offers(ReportTables $tables, array $offers): void
     {
         $tables->title('La taille des offres');
@@ -109,9 +118,9 @@ final readonly class BenchRender
         $tables->title('Par genre d\'action');
         $rows = [];
         foreach ($offers['actions'] as $kind => $count) {
-            $rows[] = [$kind, $count];
+            $rows[] = [$kind, $count, $offers['idle'][$kind] ?? 0];
         }
-        $tables->table(['action', 'le plus dans une offre'], $rows);
+        $tables->table(['action', 'le plus dans une offre', 'offertes pour rien (« si » de tête faux)'], $rows);
     }
 
     /**

@@ -118,7 +118,7 @@ final class DraftGameTest extends TestCase
             self::assertContains($skipped['cause'], ['ast', 'moteur']);
             self::assertNotSame('', $skipped['missing']);
         }
-        self::assertSame(['random_legal:kind', 'random_legal:action'], $data['policies']);
+        self::assertSame(['not_for_nothing:kind', 'random_legal:action'], $data['policies']);
     }
 
     public function test_the_answer_limit_stops_a_game_saying_so(): void
@@ -134,7 +134,7 @@ final class DraftGameTest extends TestCase
     public function test_an_outcome_ends_the_game_with_its_cause_and_rule(): void
     {
         $origin = SetupGames::origin(1, PlayGames::BLACK_TEACH, self::KOALA)
-            ->withOutcome(new GameOutcome(1, EndCause::Concession));
+            ->withOutcome(GameOutcome::victory(1, EndCause::Concession));
         $result = self::draft()->play($origin, [self::policy(), self::policy()], new GameLimits());
 
         self::assertSame(EndKind::Outcome, $result->end->kind);

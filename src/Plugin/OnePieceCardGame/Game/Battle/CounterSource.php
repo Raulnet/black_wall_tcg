@@ -48,8 +48,10 @@ final readonly class CounterSource implements LegalActionSource
                 $actions[] = new LegalAction(ActionKind::CounterCharacter, [$card, $receiver]);
             }
         }
-        foreach ($this->events->offered($state, $seat) as $card) {
-            $actions[] = new LegalAction(ActionKind::CounterEvent, [$card]);
+        $hand = $state->seat($seat)->cardsById();
+        foreach ($this->events->offered($state, $seat) as $card) { // ADR 0309: a false head « si » said idle
+            $idle = $this->events->idle($state, $seat, $hand[$card]);
+            $actions[] = new LegalAction(ActionKind::CounterEvent, [$card], null, $idle);
         }
 
         return [...$actions, new LegalAction(ActionKind::NoCounter)];

@@ -16,21 +16,21 @@ use App\Plugin\OnePieceCardGame\Game\Draft;
  *   the other's (7.1.5.4): `Battle/BattleEffects::thisBattleEffectsEnd()`;
  * - `until_start_of_your_next_turn` — « jusqu'au début de votre prochain tour » ends at the Refresh phase of the seat
  *   whose effect it is (6.2.1): `Turn/TurnEffects::untilYourNextTurnEnds()`;
- * - `until_end_of_opponents_next_turn`, `until_end_of_opponents_next_end_phase` — at 6.6.1.3 of the next turn, read
- *   below: `Turn/TurnEffects::thisTurnEffectsEnd()` for the non-active seat.
+ * - `until_end_of_opponents_next_turn`, `until_end_of_opponents_next_end_phase` — at 6.6.1.3 of the first End phase
+ *   of an opponent's turn that comes, read below: `Turn/TurnEffects::thisTurnEffectsEnd()` for the non-active seat.
  *
  * <a id="durees-nommees"></a>
- * **Two durations no rule makes expire, written by the LITERAL reading of their words** (fiche 3.6.5, a doubt named for
- * Raulnet): « until the end of your opponent's next turn » and « … of your opponent's next End Phase » (the
- * compiler's dictionary, `Resources/Dictionary/durations.json`, gives them `rule: null`). Produced during the turn
- * of the seat whose effect it is — the only case the decks print, an `[On Play]` or an `[Activate: Main]` —, the
- * opponent's next turn is the next turn, where that seat is the NON-active player: they end at 6.6.1.3, the place
- * where the non-active player's « jusqu'à la fin du tour » end — the end of that turn and the end of its End Phase are
- * the same moment, nothing happening between 6.6.1.3 and 6.6.1.4. `rule()` names that place, not a rule that says
- * so. Produced during the OPPONENT's turn, « next » reads two ways (this turn, or the one after): the effect is
- * skipped, « durée sans règle hors du tour de son joueur » (`Turn/TurnDurations`). « Until the end of your next
- * turn » (`until_end_of_your_next_turn`) is not written: no card of the decks prints it. The values are the
- * dictionary's identifiers, by equality — this enum imports nothing from `Ast/` (a test reads the dictionary file).
+ * **Two durations no rule makes expire** — « until the end of your opponent's next turn » and « … of your opponent's
+ * next End Phase » (the compiler's dictionary, `Resources/Dictionary/durations.json`, gives them `rule: null`) — end
+ * at **the first End phase of an opponent's turn that comes** (ADR 0300, for both formulas). Produced during the turn
+ * of the seat whose effect it is, the effect lasts through the opponent's next turn; produced during the opponent's
+ * turn, it ends in the End phase of that turn (reading A of ADR 0300). Either way it ends at 6.6.1.3, the place where
+ * the non-active player's « jusqu'à la fin du tour » end, after the `[End of Your Turn]` effects (6.6.1.1) — the end of
+ * that turn and the end of its End Phase are the same moment, nothing happening between 6.6.1.3 and 6.6.1.4. No turn
+ * number is stored: the first 6.6.1.3 where its seat is not active is that place, whichever turn produced it. `rule()`
+ * names that place, not a rule that says so. « Until the end of your next turn » (`until_end_of_your_next_turn`) is
+ * not written: no card of the decks prints it. The values are the dictionary's identifiers, by equality — this enum
+ * imports nothing from `Ast/` (a test reads the dictionary file).
  */
 #[Draft]
 enum EffectDuration: string implements CitesRule

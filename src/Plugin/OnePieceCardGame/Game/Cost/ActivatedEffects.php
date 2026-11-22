@@ -14,7 +14,6 @@ use App\Plugin\OnePieceCardGame\Game\Resolve\Interference;
 use App\Plugin\OnePieceCardGame\Game\State\CardInstance;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
-use App\Plugin\OnePieceCardGame\Game\Turn\TurnDurations;
 
 /**
  * 6.5.4.1, 8.1.3.2 — the `[Activation : Principale]` effects a seat may activate now, from its cards on the field:
@@ -23,18 +22,15 @@ use App\Plugin\OnePieceCardGame\Game\Turn\TurnDurations;
  * <a id="activable"></a>
  * **An effect is activable** when the engine can execute it IN FULL — `Resolve/EffectCheck` and `Resolve/Interference`
  * find no gap, its cost a form `CostReading` pays — when its conditions hold (`Restrictions`: `[DON!! xX]`,
- * `[Une fois par tour]`…), when its head « si » is not false (ADR 0263, `Resolve/HeadCondition`) and when its cost
- * can be paid in full (8.3.1.3, `CostPlan`). An effect the engine would skip is not offered: an activation is the
- * player's decision, and offering one that does nothing would record a fact that changes nothing, offered again at
- * once. Such an effect is never opened, so never written as skipped.
+ * `[Une fois par tour]`…) and when its cost can be paid in full (8.3.1.3, `CostPlan`). An effect the engine would skip
+ * is not offered: an activation is the player's decision, and offering one the engine cannot apply would record a
+ * fact that changes nothing, offered again at once. Such an effect is never opened, so never written as skipped.
  *
  * <a id="si-de-tete"></a>
- * **A head « si » that is false** (« [Activate: Main] [Once Per Turn] If the only Characters on your field are … »):
- * the effect is not offered (ADR 0263) — nothing is paid, its `[Une fois par tour]` is not spent, and it is offered
- * again in the same turn once the condition holds. It is read on the state of the offer. **Unless the effect prints a
- * cost before its two points** (« You may rest this Character: If … », « DON!! −1: If … »): then it is offered whatever
- * the condition (ADR 0264) — its cost paid, its `[Une fois par tour]` retained (10.2.13.1), its « si » read after the
- * cost, when its clause arrives (`Resolve/ResolveEffects`).
+ * **A head « si » that is false** (« [Activate: Main] [Once Per Turn] If the only Characters on your field are … »)
+ * keeps nothing from being offered (ADR 0309): activated, its cost is paid, its `[Une fois par tour]` retained
+ * (10.2.13.1), and its « si », read when its clause arrives (`Resolve/ResolveEffects`, 4.10.1), applies nothing.
+ * `idle()` says so to the offer (`LegalAction::$idle`), for a policy to read (ADR 0065).
  */
 #[Draft]
 final readonly class ActivatedEffects
@@ -97,19 +93,26 @@ final readonly class ActivatedEffects
         }
 
         return $this->check->gap($effect)
-            ?? TurnDurations::gap($state, $seat, $effect)
             ?? $this->interference->gap($state, EffectCheck::verbs($effect), $seat, $effect->windows());
     }
 
     /**
-     * 8.4.1.1 — the rule that keeps `$effect` of `$cardId` from being activated now, or null: a condition of the effect
-     * (8.3.2, `Restrictions`), then its head « si » when it is false (ADR 0263, `HeadCondition::RULE`). The one reading
-     * the activation and the Events (`Battle/CounterEvents`, `Play/EventMainCost`) share.
+     * 8.3.2 — the rule that keeps `$effect` of `$cardId` from being activated now, or null: a condition of the effect
+     * (`Restrictions`). The one reading the activation and the Events (`Battle/CounterEvents`, `Play/EventMainCost`)
+     * share. A false head « si » is not one (ADR 0309): see `idle()`.
      */
     public function refused(GameState $state, int $seat, string $cardId, CompiledEffect $effect): ?string
     {
-        return Restrictions::failed($state, $seat, $cardId, $effect->node)
-            ?? ($this->head->fails($state, $seat, $cardId, $effect) ? HeadCondition::RULE : null);
+        return Restrictions::failed($state, $seat, $cardId, $effect->node);
+    }
+
+    /**
+     * ADR 0309 — whether activating `$effect` of `$cardId` now would apply nothing: its head « si » is false
+     * (`Resolve/HeadCondition`). A view for the offer, never a refusal.
+     */
+    public function idle(GameState $state, int $seat, string $cardId, CompiledEffect $effect): bool
+    {
+        return $this->head->fails($state, $seat, $cardId, $effect);
     }
 
     private function activable(GameState $state, int $seat, CardInstance $card, CompiledEffect $effect): bool

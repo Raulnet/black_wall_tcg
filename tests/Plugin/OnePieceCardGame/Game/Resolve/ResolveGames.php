@@ -106,6 +106,16 @@ final class ResolveGames
         return array_map(static fn (LegalAction $action): string => $action->id, $offer->actions);
     }
 
+    /** @return list<string> the actions of the offer said idle (ADR 0309: a false head « si », a view, never a refusal) */
+    public static function idle(LiveGame $game, ?Referee $referee = null): array
+    {
+        $offer = ($referee ?? SetupGames::referee())->offer($game);
+        Assert::assertNotNull($offer);
+        $idle = array_filter($offer->actions, static fn (LegalAction $action): bool => $action->idle);
+
+        return array_values(array_map(static fn (LegalAction $action): string => $action->id, $idle));
+    }
+
     public static function offerKind(LiveGame $game, ?Referee $referee = null): ?RequestKind
     {
         return ($referee ?? SetupGames::referee())->offer($game)?->request->kind;

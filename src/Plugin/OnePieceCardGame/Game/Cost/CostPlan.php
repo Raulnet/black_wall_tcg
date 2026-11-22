@@ -75,7 +75,8 @@ final readonly class CostPlan
 
     /**
      * The choices of cards the player may make for the cost's choosing action, smallest identities first — null when
-     * the cost chooses no card.
+     * the cost chooses no card. Cards trashed from the hand are chosen in the order they stack in (3.1.7, ADR 0302):
+     * every order of each choice is a choice.
      *
      * @param list<CostPart> $parts
      *
@@ -85,7 +86,9 @@ final readonly class CostPlan
     {
         foreach ($parts as $part) {
             if ($part->chooses()) {
-                return Pick::exactly($part->count, $this->candidates($state, $seat, $part), false)->options();
+                $pick = Pick::exactly($part->count, $this->candidates($state, $seat, $part), false);
+
+                return (CostPart::TRASH_HAND === $part->kind ? $pick->inSelectionOrder() : $pick)->options();
             }
         }
 
