@@ -6,15 +6,15 @@
         "numbers": 3001,
         "states": {
             "no_text": 298,
-            "treated": 2595,
+            "treated": 2596,
             "partial": 53,
-            "unread": 55,
+            "unread": 54,
             "refused": 0
         },
-        "remainders": 132,
-        "named": 127,
-        "unnamed": 5,
-        "golden": 425
+        "remainders": 131,
+        "named": 131,
+        "unnamed": 0,
+        "golden": 426
     },
     "bySet": {
         "OP-01": {
@@ -867,8 +867,8 @@
                 "refused": 0
             },
             "remainders": 6,
-            "named": 4,
-            "unnamed": 2,
+            "named": 6,
+            "unnamed": 0,
             "golden": 2
         },
         "622801": {
@@ -895,23 +895,23 @@
                 "refused": 0
             },
             "remainders": 2,
-            "named": 0,
-            "unnamed": 2,
+            "named": 2,
+            "unnamed": 0,
             "golden": 0
         },
         "556901": {
             "numbers": 17,
             "states": {
                 "no_text": 3,
-                "treated": 13,
+                "treated": 14,
                 "partial": 0,
-                "unread": 1,
+                "unread": 0,
                 "refused": 0
             },
-            "remainders": 1,
+            "remainders": 0,
             "named": 0,
-            "unnamed": 1,
-            "golden": 0
+            "unnamed": 0,
+            "golden": 1
         }
     },
     "cards": [
@@ -3835,7 +3835,7 @@
         {"number":"P-056","set":"622901","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"P-057","set":"622901","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"P-058","set":"622901","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
-        {"number":"P-059","set":"622901","state":"unread","effects":1,"unresolved":2,"golden":false,"remainders":[{"section":"text","node":"t0.i1","kind":"fragment","text":"for every returned Character","families":"unnamed"}]},
+        {"number":"P-059","set":"622901","state":"unread","effects":1,"unresolved":2,"golden":false,"remainders":[{"section":"text","node":"t0.i1","kind":"fragment","text":"for every returned Character","families":["for_every","participle_anaphora"]}]},
         {"number":"P-060","set":"622901","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"P-061","set":"622901","state":"no_text","effects":0,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"P-062","set":"622901","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
@@ -3852,7 +3852,7 @@
         {"number":"P-082","set":"622901","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"P-083","set":"622901","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"P-085","set":"622901","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
-        {"number":"P-088","set":"622901","state":"unread","effects":1,"unresolved":2,"golden":false,"remainders":[{"section":"trigger","node":"g0.i0.c","kind":"fragment","text":"and you and your opponent have a total of 5 or less Life cards","families":"unnamed"}]},
+        {"number":"P-088","set":"622901","state":"unread","effects":1,"unresolved":2,"golden":false,"remainders":[{"section":"trigger","node":"g0.i0.c","kind":"fragment","text":"and you and your opponent have a total of 5 or less Life cards","families":["coordinated_subject"]}]},
         {"number":"P-089","set":"622901","state":"no_text","effects":0,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"P-090","set":"622901","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"P-091","set":"622901","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
@@ -3884,7 +3884,7 @@
         {"number":"P-152","set":"622801","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"P-153","set":"622801","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"P-154","set":"622801","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
-        {"number":"P-136","set":"556801","state":"unread","effects":1,"unresolved":2,"golden":false,"remainders":[{"section":"text","node":"t0.i0","kind":"fragment","text":"or 1 of your Characters","families":"unnamed"}]},
+        {"number":"P-136","set":"556801","state":"unread","effects":1,"unresolved":2,"golden":false,"remainders":[{"section":"text","node":"t0.i0","kind":"fragment","text":"or 1 of your Characters","families":["alternative_recipient"]}]},
         {"number":"P-137","set":"556801","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"P-138","set":"556801","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"P-139","set":"556801","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
@@ -3898,7 +3898,7 @@
         {"number":"P-147","set":"556801","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"P-148","set":"556801","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"P-149","set":"556801","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
-        {"number":"P-159","set":"556801","state":"unread","effects":1,"unresolved":2,"golden":false,"remainders":[{"section":"text","node":"t0.i0.c","kind":"fragment","text":"to your Leader","families":"unnamed"}]},
+        {"number":"P-159","set":"556801","state":"unread","effects":1,"unresolved":2,"golden":false,"remainders":[{"section":"text","node":"t0.i0.c","kind":"fragment","text":"to your Leader","families":["given_don_count"]}]},
         {"number":"P-038","set":"556901","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"P-040","set":"556901","state":"treated","effects":1,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"P-064","set":"556901","state":"no_text","effects":0,"unresolved":0,"golden":false,"remainders":[]},
@@ -3913,7 +3913,7 @@
         {"number":"P-109","set":"556901","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"P-114","set":"556901","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"P-116","set":"556901","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
-        {"number":"P-118","set":"556901","state":"unread","effects":1,"unresolved":2,"golden":false,"remainders":[{"section":"text","node":"t0.i0","kind":"fragment","text":", with a cost of 5 or less from your hand","families":"unnamed"}]},
+        {"number":"P-118","set":"556901","state":"treated","effects":1,"unresolved":0,"golden":true,"remainders":[]},
         {"number":"P-121","set":"556901","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]},
         {"number":"P-160","set":"556901","state":"treated","effects":2,"unresolved":0,"golden":false,"remainders":[]}
     ]

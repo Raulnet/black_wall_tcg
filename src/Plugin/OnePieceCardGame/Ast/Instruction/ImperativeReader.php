@@ -411,6 +411,7 @@ final readonly class ImperativeReader
                 $draft->place($parsed, 'target');
                 $draft->resolved = $this->additional($draft) ? $resolved : $draft->resolved;
                 $draft->last = $start + $parsed->consumed;
+                $this->alternativeComplement($stream, $draft, $id, $section);
             } elseif ($parsed->reading === SelectorReading::Zone && $parsed->zone !== null
                 && $parsed->direction === null) {
                 // A zone printed as the verb's object, no preposition (`shuffle your deck`, 3.2.4): `zone`.
@@ -876,6 +877,23 @@ final readonly class ImperativeReader
         }
         $draft->target['filters'] = [...$draft->target['filters'], ...$filters];
         $draft->last = $end;
+    }
+
+    /**
+     * **A complement printed after a comma behind ONE object whose descriptions are joined by `or`** (one-piece
+     * E4/5.1.29): « play up to 1 {Egghead} type Character card or Character card with a [Trigger]**, with a cost of 5
+     * or less** from your hand » (`P-118`) — the comma closes the alternative, and what follows it bounds the whole
+     * group, both descriptions, as the comma behind the last object of a series bounds every object of it (ADR 0268,
+     * {@see self::commaComplement()}). Read only when the group carries a `FilterAny` and the complement is plain
+     * filters, all resolved; the filters are written on the group, outside its source.
+     */
+    private function alternativeComplement(TokenSpan $stream, ImperativeDraft $draft, string $id, string $sec): void
+    {
+        $filters = \is_array($draft->target) ? (array) ($draft->target['filters'] ?? []) : [];
+        $any = static fn (mixed $filter): bool => \is_array($filter) && isset($filter['any']);
+        if (array_filter($filters, $any) !== []) {
+            $this->commaComplement($stream, $draft, $id, $sec);
+        }
     }
 
     /** The noun group at `$start`, read as the selector parser reads a target (« instead of a Character … », 1.9). */

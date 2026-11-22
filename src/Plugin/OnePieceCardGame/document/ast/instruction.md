@@ -93,7 +93,11 @@ Le corps (`Clause::body()`) se lit de gauche à droite. À chaque pas, dans cet 
    hand **or trash** », `EB03-049`). Une **série** (« play up to 1 [Absalom], up to 1 [Dr. Hogback], and up to 1
    [Perona]**, with a cost of 4 or less** from your trash », `OP16-105`) lit après une virgule seule l'objet suivant du
    même verbe, la série ne tenant que si `and` la clôt, et le complément imprimé après une virgule derrière le dernier
-   objet (`ImperativeReader::commaComplement()`) est donné, avec la source, à chaque objet de la série.
+   objet (`ImperativeReader::commaComplement()`) est donné, avec la source, à chaque objet de la série. **Derrière UN
+   objet dont les descriptions sont jointes par `or`** (un `FilterAny`), le complément imprimé après la virgule borne le
+   groupe entier, les deux descriptions (« play up to 1 {Egghead} type Character card or Character card with a
+   [Trigger]**, with a cost of 5 or less** from your hand », `P-118`, E4/5.1.29 —
+   `ImperativeReader::alternativeComplement()`) : la virgule ferme l'alternative comme elle ferme la série.
    <a id="fermeture-partagee"></a>**La fermeture d'une forme à trou imprimée une fois après le second objet est celle des
    deux** (`SharedClosing`, E4/5.1.14) : « set up to 1 of your {Fish-Man} or {Merfolk} type Characters **and** up to 1
    of your DON!! cards **as active** » (`OP11-021`) — la forme `set {selector} as active` lit le premier objet dans son

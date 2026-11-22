@@ -98,6 +98,10 @@ famille est celle de `Resources/Dictionary/card-ledger.json`, l'attribution dans
 | `battle_partner` | `ST08-013` | « At the end of a battle in which this Character battles your opponent's Character … the Character you battled with » |
 | `granted_replacement`, lue par la E4/5.1.26.1 (`Instruction.granted`) | `EB02-030` | « [Counter] If any of your Characters would be K.O.'d in battle during this turn, you may trash 1 card from your hand instead. » : un remplacement que l'Événement installe pour le tour (montée 1.9) |
 | `alternative_value`, lue par la E4/5.1.27 | `P-084` | « all Characters with a cost of **3 or 4** cannot attack » : lisible en 1.8 par un `FilterAny` |
+| `for_every`, `participle_anaphora` | `P-059` | « +2000 power during this battle **for every returned Character** » : un compte dont le groupe est une anaphore par participe sans article, que le lecteur de comptes ne lit pas (E4/5.1.29) |
+| `coordinated_subject` | `P-088` | « and you and your opponent have a total of 5 or less Life cards » (la forme d'`EB04-055`, E4/5.1.29) |
+| `alternative_recipient` | `P-136` | « to your {Straw Hat Crew} type Leader **or 1 of your Characters** » : le type ne borne que le Leader, `leader_or_character` le donnerait aux deux (la forme d'`OP13-044`, E4/5.1.29) |
+| `given_don_count` | `P-159` | « If you have any DON!! cards given **to your Leader** » : la carte à laquelle les DON!! sont données, qu'aucun champ d'un sélecteur ne porte (E4/5.1.29) |
 | `coordinated_object`, lue par la E4/5.1.27 | `ST14-006` | « If you have 6 or less cards in your hand **and a Character with a cost of 8 or more** » : lisible en 1.8 par une composée `and` |
 
 **Lus par la E4/5.1.24** (schéma 1.9, [ADR 0281](../../../../../docs/adr/0281-le-schema-cardast-one-piece-monte-en-1-9.md)) :
@@ -108,6 +112,11 @@ famille est celle de `Resources/Dictionary/card-ledger.json`, l'attribution dans
 
 **Lus par la E4/5.1.25** (schéma 1.9, [ADR 0283](../../../../../docs/adr/0283-le-registre-et-les-dictionnaires-du-compilateur-one-piece-apres-la-seconde-part-de-la-montee-1-9.md)) :
 `damage_event` — `P-117` (ses autres restes demeurent) ; `past_event_object` — `ST33-004`.
+
+**Lu par la E4/5.1.29** : `P-118` — « play up to 1 {Egghead} type Character card or Character card with a [Trigger]**,
+with a cost of 5 or less** from your hand » : le complément imprimé après la virgule borne les deux descriptions de
+l'alternative ([`instruction.md#precision-partagee`](instruction.md#precision-partagee)). Les cartes des deux Sets
+asia-en (`556901`, `556801`) entrent dans ce document avec les promotions.
 
 ## Les tests d'or
 

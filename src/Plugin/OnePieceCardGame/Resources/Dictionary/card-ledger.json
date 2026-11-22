@@ -1,5 +1,5 @@
 {
-  "version": "1.27",
+  "version": "1.28",
   "states": [
     {"id": "no_text", "definition": "L'artefact ne porte aucun effet et aucun reste : rien à compiler."},
     {"id": "treated", "definition": "Tous ses effets sont résolus et aucun reste : traitée, pas vérifiée — la colonne `golden` dit si quelqu'un l'a relue."},
@@ -319,7 +319,7 @@
       "id": "given_don_count",
       "definition": "Une carte désignée ou comptée par les cartes DON!! qui LUI sont données (« K.O. up to 1 of your opponent's Characters with 3000 power or less with a DON!! card given », « for every DON!! card given to that Character ») : 6.5.5.1, une DON!! placée sous un Leader ou un Personnage.",
       "example": {"card": "OP15-018", "text": "with a DON!! card given"},
-      "unblockedBy": {"kind": "task", "ref": "one-piece E4/5.1.24", "note": "Lue par la E4/5.1.24 (schéma 1.9, ADR 0281) : le filtre `given_don` (`selector.json` 1.6, 6.5.5.1), « with a DON!! card given » (1 ou plus) et « with/that has N or more DON!! cards given ». Krieg (`OP15-008`) est lu par la E4/5.1.27 (ADR 0274) : `Count.sum` `given_don` sur « that Character », l'anaphore suivie dans l'effet précédent de la carte. « a cost equal to the number of DON!! cards given to it » (`OP15-031`) est lu par la E4/5.1.28 (ADR 0274) : le filtre `cost` comparé au `given_don` de « it », un `CardValue` dont l'anaphore reprend le Personnage choisi."}
+      "unblockedBy": {"kind": "task", "ref": "one-piece E4/5.1.24", "note": "Lue par la E4/5.1.24 (schéma 1.9, ADR 0281) : le filtre `given_don` (`selector.json` 1.6, 6.5.5.1), « with a DON!! card given » (1 ou plus) et « with/that has N or more DON!! cards given ». Krieg (`OP15-008`) est lu par la E4/5.1.27 (ADR 0274) : `Count.sum` `given_don` sur « that Character », l'anaphore suivie dans l'effet précédent de la carte. « a cost equal to the number of DON!! cards given to it » (`OP15-031`) est lu par la E4/5.1.28 (ADR 0274) : le filtre `cost` comparé au `given_don` de « it », un `CardValue` dont l'anaphore reprend le Personnage choisi. Reste « If you have any DON!! cards given to your Leader » (`P-159`, E4/5.1.29) : les DON!! données à une carte que la condition NOMME — l'objet de la feuille est un groupe de DON!! à l'état `given`, et aucun champ d'un sélecteur ne porte la carte à laquelle elles sont données ; le lire comme « your Leader has a DON!! card given » réécrirait le sujet imprimé."}
     },
     {
       "id": "zone_subject",
