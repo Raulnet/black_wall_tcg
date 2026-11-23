@@ -87,8 +87,27 @@ final class Prohibitions
             return null === $instruction->string('verb') && 'active' === $instruction->string('state');
         }
 
+        if (self::permits($instruction)) { // #peut-aussi-attaquer
+            return true;
+        }
+
         return 'cannot' === $instruction->string('predicate') && (self::VERB === $instruction->string('verb')
             || (null === $instruction->string('verb') && self::RESTED === $instruction->string('state')));
+    }
+
+    /**
+     * <a id="peut-aussi-attaquer"></a>
+     * **« … can also attack active Characters during this turn »** (7.1.1.2 « sauf indication contraire ») — predicate
+     * `can`, « also », the verb `attack`, the actor the cards it designates (8.4.4: « Up to 1 of your {Dressrosa} type
+     * Characters », « This Character »), the target the opponent's Characters filtered `active` and nothing else, a
+     * duration: an effect in progress `can` of name `attack` on those cards — each may target an active Character of
+     * the opponent besides the targets 7.1.1.2 gives it, while it lasts (`Battle/AttackRights::targets()`,
+     * `Effect/CurrentKeywords::allows()`) — the permanent of the same words being `Effect/PermanentReading`'s.
+     */
+    private static function permits(Node $instruction): bool
+    {
+        return 'can' === $instruction->string('predicate') && self::VERB === $instruction->string('verb')
+            && true === ($instruction->data['also'] ?? false);
     }
 
     /** The field of the selector the prohibition designates: the `actor` of an attack, the `target` of a state. */
@@ -107,8 +126,10 @@ final class Prohibitions
             return self::willNotGap($instruction);
         }
         $attack = self::VERB === $instruction->string('verb');
-        $name = $attack ? '`cannot attack`' : '`cannot be rested`';
-        $extra = array_values(array_diff($instruction->filled(), $attack ? self::READ : self::READ_STATE));
+        $permits = self::permits($instruction);
+        $name = $permits ? '`can also attack`' : ($attack ? '`cannot attack`' : '`cannot be rested`');
+        $read = $attack ? [...self::READ, ...($permits ? ['also'] : [])] : self::READ_STATE;
+        $extra = array_values(array_diff($instruction->filled(), $read));
         if ([] !== $extra) {
             return sprintf('champ `%s` sur %s', implode('`, `', $extra), $name);
         }
@@ -117,7 +138,8 @@ final class Prohibitions
             return $attack ? '`cannot attack` sans acteur' : '`cannot be rested` sans cible';
         }
         $form = FieldTargets::gap($designated, $attack ? self::VERB : self::REST)
-            ?? ($attack ? self::targetGap($instruction->node('target')) : null);
+            ?? ($permits ? self::activeGap($instruction->node('target'))
+                : ($attack ? self::targetGap($instruction->node('target')) : null));
         if (null !== $form) {
             return $form;
         }
@@ -144,8 +166,9 @@ final class Prohibitions
         $forbidden = null === $instruction->node('target') || self::REST === $forbidden ? $forbidden : self::TARGETED;
         $willNot = self::WILL_NOT === $instruction->string('predicate');
         $ko = KoProhibitions::handles($instruction) ? KoProhibitions::name($instruction) : null;
+        $forbidden = self::permits($instruction) ? self::VERB : $forbidden;
         $modification = new Modification(
-            ModifiedValue::Cannot,
+            self::permits($instruction) ? ModifiedValue::Can : ModifiedValue::Cannot,
             $effect->card,
             $source,
             keyword: $ko ?? ($willNot ? self::SET_ACTIVE : $forbidden),
@@ -203,6 +226,20 @@ final class Prohibitions
                 || null !== $target->string('refersTo')));
 
         return $read ? null : 'phase d\'un `will_not` dont la forme n\'est pas lue';
+    }
+
+    /** [Peut aussi attaquer](#peut-aussi-attaquer) — the opponent's active Characters, nothing else; or the gap. */
+    private static function activeGap(?Node $target): ?string
+    {
+        $filters = $target?->nodes('filters') ?? [];
+        $active = 1 === count($filters) && 'state' === $filters[0]->string('filter')
+            && 'active' === $filters[0]->node('value')?->string('state')
+            && true !== ($filters[0]->data['negated'] ?? false);
+        $read = $active && ['character'] === $target?->strings('categories')
+            && in_array($target->string('owner'), [null, 'opponents'], true)
+            && [] === array_diff($target->filled(), ['id', 'resolved', 'source', 'owner', 'categories', 'filters']);
+
+        return $read ? null : 'cible de `can also attack` dont la forme n\'est pas lue';
     }
 
     /** [Une cible](#une-cible) — what keeps the target of a `cannot attack` from being read, or null. */

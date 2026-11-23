@@ -102,7 +102,7 @@ final readonly class CostApplier
     private function check(GameState $state, int $seat, string $cardId, array $parts, Payment $payment): void
     {
         [$rest, $return] = CostPlan::dues($parts);
-        $pick = $this->plan->pick($state, $seat, $parts);
+        $pick = $this->plan->pick($state, $seat, $parts, $cardId);
         $chosen = CostPlan::chosen($parts, $payment->cards);
         $cards = CostPlan::cards($parts, $cardId, $chosen);
         $fits = $payment->rested === $rest && count($payment->returned) === $return && $cards === $payment->cards

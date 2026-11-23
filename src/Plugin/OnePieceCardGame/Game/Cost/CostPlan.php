@@ -63,7 +63,8 @@ final readonly class CostPlan
                     && !Prohibitions::restForbidden($state, $cardId),
                 CostPart::TRASH_THIS, FieldCosts::LEAVE_THIS => null !== self::zoneOf($state, $seat, $cardId, false),
                 CostPart::TRASH_DECK => $side->zone(ZoneKind::Deck)->count() >= $part->count,
-                default => !$part->chooses() || count($this->candidates($state, $seat, $part)) >= $part->count,
+                default => !$part->chooses()
+                    || count($this->candidates($state, $seat, $part, $cardId)) >= $part->count,
             };
             if (!$payable) {
                 return false;
@@ -80,11 +81,11 @@ final readonly class CostPlan
      *
      * @param list<CostPart> $parts
      */
-    public function pick(GameState $state, int $seat, array $parts): ?Pick
+    public function pick(GameState $state, int $seat, array $parts, ?string $cardId = null): ?Pick
     {
         foreach ($parts as $part) {
             if ($part->chooses()) {
-                $pick = Pick::exactly($part->count, $this->candidates($state, $seat, $part), false);
+                $pick = Pick::exactly($part->count, $this->candidates($state, $seat, $part, $cardId), false);
                 $ordered = in_array($part->kind, [CostPart::TRASH_HAND, ...FieldCosts::ORDERED], true);
 
                 return $ordered ? $pick->inSelectionOrder() : $pick;
@@ -157,11 +158,12 @@ final readonly class CostPlan
 
     /**
      * The cards a choosing action may take, in zone order: the seat's hand for `trash_hand` and `reveal_hand`, the
-     * seat's Character area for `return_field` — each judged by the selector (`Resolve/CardFilters`).
+     * seat's Character area for `return_field` — each judged by the selector (`Resolve/CardFilters`), `$cardId` the
+     * card of the effect that the cost activates: « other than this Character » is judged against it (8.4.4.3).
      *
      * @return list<string>
      */
-    public function candidates(GameState $state, int $seat, CostPart $part): array
+    public function candidates(GameState $state, int $seat, CostPart $part, ?string $cardId = null): array
     {
         $target = $part->target ?? throw new \LogicException('A choosing cost action has a selector.');
         if (CostPart::LIFE_TO_HAND === $part->kind) {
@@ -176,7 +178,7 @@ final readonly class CostPlan
             return self::turnable($state, $seat, $part);
         }
         if (in_array($part->kind, FieldCosts::CHOOSING, true)) {
-            return (new FieldCosts($this->filters))->candidates($state, $seat, $part);
+            return (new FieldCosts($this->filters))->candidates($state, $seat, $part, $cardId);
         }
         $field = CostPart::RETURN_FIELD === $part->kind;
         $zone = $field ? ZoneKind::Character : ZoneKind::Hand;
@@ -195,7 +197,13 @@ final readonly class CostPlan
             static fn (CardInstance $card): string => $card->id,
             array_filter(
                 $cards->cards,
-                static fn (CardInstance $card): bool => $filters->hold($state, $seat, $card, $target->nodes('filters')),
+                static fn (CardInstance $card): bool => $filters->hold(
+                    $state,
+                    $seat,
+                    $card,
+                    $target->nodes('filters'),
+                    $cardId,
+                ),
             ),
         ));
     }

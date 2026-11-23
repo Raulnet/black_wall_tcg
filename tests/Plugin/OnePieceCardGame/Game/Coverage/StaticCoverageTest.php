@@ -108,12 +108,12 @@ final class StaticCoverageTest extends TestCase
     public static function schemaOneNine(): iterable
     {
         // `CardEffect.keyword` (OP08-111 t0) is read since fiche 3.6.21 (`BlockProhibitions`).
-        yield 'Selector.any' => ['EB03-012', 't0'];
+        // `Selector.any` (EB03-012 t0) is read since fiche 3.6.24 (`FieldTargets#plusieurs-descriptions`).
         yield 'Selector.distinct' => ['OP16-060', 't0'];
         // `Instruction.chosen` (OP11-081 t0) is read since fiche 3.6.21: « Choose a cost » (`ChosenValues`, ADR 0327).
         yield 'Instruction.each' => ['OP08-001', 't0'];
         yield 'Instruction.swapped' => ['OP14-001', 't0'];
-        yield 'SetValue.value a CardValue' => ['EB04-052', 't0'];
+        // `SetValue.value` a CardValue (EB04-052 t0) is read since fiche 3.6.24 (`CopiedPower`, ADR 0305).
         // `Count.plus` (OP04-112 t0) is read since fiche 3.6.22: a counted filter (`CardFilters#la-valeur-comptee`).
         yield 'Count.sum' => ['OP15-119', 't1'];
         yield 'ZoneRef.orderBy' => ['OP17-041', 't1'];

@@ -70,7 +70,7 @@ final readonly class CostGestures
     {
         $subject = $this->stage->subject($game->state, $fact);
         [$card, $parts] = [$subject['card'], $subject['parts']];
-        $pick = $this->plan->pick($subject['state'], $fact->seat, $parts);
+        $pick = $this->plan->pick($subject['state'], $fact->seat, $parts, $card);
         $chosen = null === $pick ? [] : $pick->only();
         [$rest, $return] = CostPlan::dues($parts);
         $fact = $fact->withPayment(new Payment(0, [], null === $chosen ? [] : CostPlan::cards($parts, $card, $chosen)));

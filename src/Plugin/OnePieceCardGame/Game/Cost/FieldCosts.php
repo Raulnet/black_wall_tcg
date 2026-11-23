@@ -115,7 +115,7 @@ final readonly class FieldCosts
         }
         $zone = self::PLACE_TRASH === $kind ? ZoneKind::Trash : null;
         foreach ($target->nodes('filters') as $filter) {
-            $gap = CardFilters::gap($filter, $zone);
+            $gap = CardFilters::gap($filter, $zone, null === $zone); // #autre-que-cette-carte: the effect's card known
             if (null !== $gap) {
                 return Gap::engine('coût : ' . $gap, $target->id());
             }
@@ -125,7 +125,7 @@ final readonly class FieldCosts
     }
 
     /** @return list<string> the cards the action may take, in zone order */
-    public function candidates(GameState $state, int $seat, CostPart $part): array
+    public function candidates(GameState $state, int $seat, CostPart $part, ?string $cardId = null): array
     {
         $target = self::selector($part);
         $filters = $this->filters ?? throw new \LogicException('This cost plan reads no filters (`CardFilters`).');
@@ -142,7 +142,7 @@ final readonly class FieldCosts
             foreach ($side->zone($zone)->cards as $card) {
                 $active = !$rest || (Orientation::Active === $card->orientation
                     && !Prohibitions::restForbidden($state, $card->id));
-                if ($active && $filters->hold($state, $seat, $card, $target->nodes('filters'))) {
+                if ($active && $filters->hold($state, $seat, $card, $target->nodes('filters'), $cardId)) {
                     $ids[] = $card->id;
                 }
             }

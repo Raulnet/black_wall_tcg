@@ -273,7 +273,7 @@ final class CostReading
             return null;
         }
         foreach ($target->nodes('filters') as $filter) {
-            $gap = CardFilters::gap($filter);
+            $gap = CardFilters::gap($filter, null, true); // « other than this Character »: the effect's card known
             if (null !== $gap) {
                 return Gap::engine('coût : ' . $gap, $target->id());
             }

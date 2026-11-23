@@ -42,7 +42,7 @@ final readonly class CostTargetSource implements LegalActionSource
         }
         $subject = $this->stage->subject($game->state, $for);
         $parts = $subject['parts'];
-        $pick = $this->plan->pick($subject['state'], $for->seat, $parts);
+        $pick = $this->plan->pick($subject['state'], $for->seat, $parts, $subject['card']);
 
         return [new LegalAction(ActionKind::ChooseNothing), ...(null === $pick ? [] : $pick->legal())];
     }
