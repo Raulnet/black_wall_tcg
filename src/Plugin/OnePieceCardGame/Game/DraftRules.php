@@ -346,14 +346,21 @@ final class DraftRules
 
     /**
      * 5.2.1.1 — the origin of a game: the two lists presented, each checked against 5.1.2 (`DeckRefused` otherwise),
-     * their identities assigned, and the seed. No step of the setup is applied: `Referee::start()` does that.
+     * their identities assigned, the seed, and the version of the CardAst artefacts of their cards (ADR 0366). No step
+     * of the setup is applied: `Referee::start()` does that.
      */
-    public static function origin(PrintedCards $cards, int $seed, string $list0, string $list1): GameState
-    {
+    public static function origin(
+        PrintedCards $cards,
+        int $seed,
+        string $list0,
+        string $list1,
+        ArtefactFiles $artefacts = new ArtefactFiles(),
+    ): GameState {
         $check = new DeckCheck($cards);
         $deck0 = $check->read($list0);
         $deck1 = $check->read($list1);
+        $version = $artefacts->version([$deck0->leader, ...$deck0->deck, $deck1->leader, ...$deck1->deck]);
 
-        return NewGameState::from($seed, $deck0->leader, $deck0->deck, $deck1->leader, $deck1->deck);
+        return NewGameState::from($seed, $version, $deck0->leader, $deck0->deck, $deck1->leader, $deck1->deck);
     }
 }

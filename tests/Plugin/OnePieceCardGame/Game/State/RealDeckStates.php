@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\OnePieceCardGame\Game\State;
 
+use App\Plugin\OnePieceCardGame\Game\Card\ArtefactFiles;
 use App\Plugin\OnePieceCardGame\Game\State\CardZone;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\NewGameState;
@@ -27,7 +28,8 @@ final class RealDeckStates
     {
         [$leader0, $deck0] = self::read($list0);
         [$leader1, $deck1] = self::read($list1);
-        $state = NewGameState::from($seed, $leader0, $deck0, $leader1, $deck1);
+        $artefacts = (new ArtefactFiles())->version([$leader0, ...$deck0, $leader1, ...$deck1]);
+        $state = NewGameState::from($seed, $artefacts, $leader0, $deck0, $leader1, $deck1);
         $randomizer = new \Random\Randomizer(new \Random\Engine\Xoshiro256StarStar($seed));
         foreach ($state->seats as $seat) {
             $shuffled = array_values($randomizer->shuffleArray($seat->zone(ZoneKind::Deck)->cards));

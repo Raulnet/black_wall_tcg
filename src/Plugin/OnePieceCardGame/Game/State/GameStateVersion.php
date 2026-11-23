@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\OnePieceCardGame\Game\State;
 
+use App\Plugin\OnePieceCardGame\Game\Card\ArtefactFiles;
 use App\Plugin\OnePieceCardGame\Game\Draft;
 
 /**
@@ -21,6 +22,13 @@ use App\Plugin\OnePieceCardGame\Game\Draft;
  * the state writes nothing (`blocked: false`). Rewriting the state read and comparing it to the payload refuses both,
  * without one rule per class. Maps are compared key-sorted: a database may store an object's keys in any order, a
  * list keeps its own.
+ *
+ * <a id="artefacts"></a>
+ * **`resume()` is `read()` that also asks whether the artefacts served are those that played** (ADR 0366). A state
+ * names the version of the CardAst artefacts of its cards (`GameState::$artefacts`); its effects are named by the
+ * identifiers those artefacts give them. `read()` re-reads any 1.0 payload whatever its artefacts — a snapshot is
+ * always readable —, `resume()` THROWS `OtherArtefacts` when the artefacts on disk are not those the state names: the
+ * game re-reads, it does not resume, and it says so instead of mis-reading an effect.
  */
 #[Draft]
 final class GameStateVersion
@@ -52,6 +60,40 @@ final class GameStateVersion
         }
 
         return $state;
+    }
+
+    /**
+     * The state re-read (`read()`), then checked against the artefacts served: the same version for the same cards,
+     * or `OtherArtefacts`.
+     *
+     * @param array<mixed> $payload
+     */
+    public static function resume(
+        string $version,
+        array $payload,
+        ArtefactFiles $served = new ArtefactFiles(),
+    ): GameState {
+        $state = self::read($version, $payload);
+        $current = $served->version(self::numbers($state));
+        if ($current !== $state->artefacts) {
+            throw new OtherArtefacts($state->artefacts, $current);
+        }
+
+        return $state;
+    }
+
+    /** @return list<string> the card number of every card of the game: its zones, and the cards held in no zone */
+    private static function numbers(GameState $state): array
+    {
+        $numbers = [];
+        foreach ([...$state->seats[0]->cardsById(), ...$state->seats[1]->cardsById()] as $card) {
+            $numbers[] = $card->cardNumber;
+        }
+        foreach ($state->resolution->outside as $card) {
+            $numbers[] = $card->cardNumber;
+        }
+
+        return $numbers;
     }
 
     private static function canonical(mixed $value): mixed

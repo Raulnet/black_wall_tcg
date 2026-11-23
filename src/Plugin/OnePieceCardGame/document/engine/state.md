@@ -20,6 +20,10 @@ Ce fichier dit chaque clef telle que le code l'écrit, et la règle qu'elle cite
   pas à l'identique : une clef manquante, un type faux, une valeur hors d'un vocabulaire fermé (ce que
   `GameState::fromArray()` refusait déjà), **et** une clef que l'état ne lit pas ou une clef écrite là où l'état
   n'écrit rien (`blocked: false`). Les objets se comparent clefs triées, l'ordre d'une liste compte.
+- **La relecture qui reprend une partie** (`GameStateVersion::resume()`) est `read()` plus une question : les artefacts
+  `CardAst` servis sont-ils ceux que l'état nomme (`artefacts`, [plus bas](#artefacts)) ? Sinon elle lève
+  `OtherArtefacts` en nommant les deux versions : la partie se relit, elle ne se reprend pas
+  ([ADR 0366](../../../../../docs/adr/0366-le-contrat-d-etat-one-piece-1-0-garde-outcomes-revealed-et-number-et-nomme-la-version-des-artefacts.md)).
 - **Une clef n'est présente que quand elle dit quelque chose** pour les drapeaux et les champs facultatifs ci-dessous
   (« écrit seulement vrai », « seulement non vide ») : l'absence est la valeur par défaut, jamais `false` ni `[]`.
 
@@ -28,6 +32,7 @@ Ce fichier dit chaque clef telle que le code l'écrit, et la règle qu'elle cite
 | Clef | Ce qu'elle porte | Règle |
 |---|---|---|
 | `seed` | la graine de la partie, la seule source de hasard (`Chance`) | — |
+| `artefacts` | la version des artefacts `CardAst` qui jouent la partie ([plus bas](#artefacts)) | — |
 | `draws` | le nombre de tirages déjà faits sur la graine : un rejeu retombe sur les mêmes | — |
 | `turn` | le tour, `0` avant le premier | `5.2.1.8`, `6.1.1` |
 | `firstPlayer` | le siège qui joue en premier, `null` avant qu'il soit annoncé | `5.2.1.5` |
@@ -41,6 +46,17 @@ Ce fichier dit chaque clef telle que le code l'écrit, et la règle qu'elle cite
 | `seats` | les deux sièges, `0` puis `1` ([plus bas](#seats)) | `3.1.1` |
 
 Toutes ces clefs sont **toujours** écrites, `null` compris.
+
+## La version des artefacts — `artefacts`
+
+<a id="artefacts"></a>
+
+Le `sha256` des artefacts `CardAst` des cartes des deux listes, numéro par numéro, les numéros triés et comptés une
+fois (`Game/Card/ArtefactFiles::version()`) : écrit à l'origine par `DraftRules::origin()`, recopié tel quel dans chaque
+état. Les effets de l'état (`effects[].source.effect`, la file, `designated`) sont nommés par les identifiants que ces
+artefacts leur donnent ; un octet que le compilateur écrit autrement pour une de ces cartes change la version. Elle
+entre dans la 1.0 sans en changer le numéro, aucun snapshot n'ayant été écrit avant elle
+([ADR 0366](../../../../../docs/adr/0366-le-contrat-d-etat-one-piece-1-0-garde-outcomes-revealed-et-number-et-nomme-la-version-des-artefacts.md)).
 
 ## Un siège — `seats[]`
 

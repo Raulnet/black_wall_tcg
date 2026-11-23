@@ -69,7 +69,7 @@ final class LegalActionTest extends TestCase
         $pay = new PendingRequest(0, RequestKind::Pay, ['s0-c12'], 4);
         self::assertEquals($pay, PendingRequest::fromArray($pay->toArray()));
 
-        $state = NewGameState::from(42, 'OP01-001', [], 'OP01-002', [])->withPending($request);
+        $state = NewGameState::from(42, 'no-artefacts', 'OP01-001', [], 'OP01-002', [])->withPending($request);
         $encoded = json_encode($state->toArray(), JSON_THROW_ON_ERROR);
         $reread = GameState::fromArray(json_decode($encoded, true, 512, JSON_THROW_ON_ERROR));
         self::assertSame($encoded, json_encode($reread->toArray(), JSON_THROW_ON_ERROR));

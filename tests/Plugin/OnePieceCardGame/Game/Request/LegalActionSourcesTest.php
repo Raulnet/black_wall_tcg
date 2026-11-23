@@ -84,7 +84,7 @@ final class LegalActionSourcesTest extends TestCase
     public function test_nothing_pending_is_no_offer_and_an_action_then_is_refused_by_the_end(): void
     {
         $sources = new LegalActionSources([]);
-        $over = new LiveGame(NewGameState::from(42, 'OP01-001', [], 'OP01-002', [])
+        $over = new LiveGame(NewGameState::from(42, 'no-artefacts', 'OP01-001', [], 'OP01-002', [])
             ->withOutcome(GameOutcome::victory(0, EndCause::Concession)));
         self::assertNull($sources->offer($over));
         $verdict = $sources->judge($over, 1, 'no_block');
@@ -119,6 +119,8 @@ final class LegalActionSourcesTest extends TestCase
 
     private function game(PendingRequest $request): LiveGame
     {
-        return new LiveGame(NewGameState::from(42, 'OP01-001', [], 'OP01-002', [])->withPending($request));
+        $state = NewGameState::from(42, 'no-artefacts', 'OP01-001', [], 'OP01-002', []);
+
+        return new LiveGame($state->withPending($request));
     }
 }

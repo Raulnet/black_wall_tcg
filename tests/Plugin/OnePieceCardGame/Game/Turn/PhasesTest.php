@@ -132,7 +132,7 @@ final class PhasesTest extends TestCase
         $seat1 = (new SeatState(1, [], $this->dons(1)))
             ->withZone(new CardZone(ZoneKind::Leader, [new CardInstance('s1-c00', 'L', Orientation::Rested)]));
 
-        return new GameState(1, [$seat0, $seat1], 3, 1, 0, Phase::Refresh);
+        return new GameState(1, 'no-artefacts', [$seat0, $seat1], 3, 1, 0, Phase::Refresh);
     }
 
     /** @return list<DonCard> */

@@ -48,18 +48,33 @@ final class ArtefactFiles implements CompiledTexts
         return $this->effects[$number] ??= $this->read($number);
     }
 
+    /**
+     * <a id="version"></a>
+     * **The version of the artefacts of these cards** (ADR 0366): the `sha256` digest of their bytes, number by number,
+     * the numbers sorted and each counted once — so that the order of a list and a card's copies change nothing, and any
+     * byte the compiler writes differently for one of them (an effect identifier, a node, a `schemaVersion`) changes
+     * it. It is what a state names (`GameState::$artefacts`) and what a re-read compares
+     * (`GameStateVersion::resume()`). A missing artefact THROWS, as for `effects()`.
+     *
+     * @param list<string> $numbers
+     */
+    public function version(array $numbers): string
+    {
+        $numbers = array_values(array_unique($numbers));
+        sort($numbers, SORT_STRING);
+        $context = hash_init('sha256');
+        foreach ($numbers as $number) {
+            hash_update($context, $number . "\n" . $this->bytes($number) . "\n");
+        }
+
+        return hash_final($context);
+    }
+
     /** @return list<CompiledEffect> */
     private function read(string $number): array
     {
         $path = $this->directory . '/' . $number . '.json';
-        if (!is_file($path)) {
-            throw new \OutOfBoundsException(sprintf(
-                'No CardAst artefact for "%s" at %s: `make onepiece-ast-generate` writes them.',
-                $number,
-                $path,
-            ));
-        }
-        $artefact = json_decode((string) file_get_contents($path), true, flags: JSON_THROW_ON_ERROR);
+        $artefact = json_decode($this->bytes($number), true, flags: JSON_THROW_ON_ERROR);
         if (!is_array($artefact) || !is_array($artefact['text'] ?? null) || !is_array($artefact['trigger'] ?? null)) {
             throw new \UnexpectedValueException($path . ': no `text` and `trigger` lists.');
         }
@@ -84,5 +99,19 @@ final class ArtefactFiles implements CompiledTexts
         }
 
         return $effects;
+    }
+
+    private function bytes(string $number): string
+    {
+        $path = $this->directory . '/' . $number . '.json';
+        if (!is_file($path)) {
+            throw new \OutOfBoundsException(sprintf(
+                'No CardAst artefact for "%s" at %s: `make onepiece-ast-generate` writes them.',
+                $number,
+                $path,
+            ));
+        }
+
+        return (string) file_get_contents($path);
     }
 }

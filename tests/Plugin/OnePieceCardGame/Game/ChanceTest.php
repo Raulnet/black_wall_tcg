@@ -50,6 +50,6 @@ final class ChanceTest extends TestCase
     {
         $deck = array_fill(0, NewGameState::DECK_SIZE, 'X');
 
-        return NewGameState::from($seed, 'L', $deck, 'L', $deck);
+        return NewGameState::from($seed, 'no-artefacts', 'L', $deck, 'L', $deck);
     }
 }

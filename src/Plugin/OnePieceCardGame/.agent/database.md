@@ -12,10 +12,11 @@
 est `GameState::toArray()` tel quel, décrit clef par clef dans
 [`document/engine/state.md`](../document/engine/state.md) et tenu par `Resources/Schema/GameState.schema.json`. Les
 trois règles de la racine s'appliquent : une version dit ce qu'un payload peut PORTER ; on ne stocke que ce que rien ne
-redérive ; la relecture (`GameStateVersion::read()`) LÈVE sur une version, une clef ou une valeur inconnue.
+redérive ; la relecture (`GameStateVersion::read()`) LÈVE sur une version, une clef ou une valeur inconnue, et la
+reprise (`GameStateVersion::resume()`) lève aussi sur un état d'autres artefacts `CardAst` que ceux servis.
 
 **La dernière est la 1.0.** Chaque ligne dit ce qu'un payload de la version PRÉCÉDENTE signifie.
 
 | Version | Date | Task | Ce qu'un payload de la version précédente signifie | ADR |
 |---|---|---|---|---|
-| **1.0** | 2026-11-23 | [E5/1.4](../../../../docs/tasks/one-piece/E5-moteur/1.4-le-contrat-d-etat-1-0-ce-qu-un-snapshot-porte.md) | aucune version ne la précède : l'état du moteur en Draft, figé tel quel | [0365](../../../../docs/adr/0365-un-snapshot-one-piece-porte-l-etat-tel-quel-les-mouvements-sont-servis-a-cote.md) |
+| **1.0** | 2026-11-23 | [E5/1.4](../../../../docs/tasks/one-piece/E5-moteur/1.4-le-contrat-d-etat-1-0-ce-qu-un-snapshot-porte.md), [E5/4.3](../../../../docs/tasks/one-piece/E5-moteur/4.3-creer-une-partie-le-contrat-de-mise-en-place.md) | aucune version ne la précède : l'état du moteur en Draft, figé tel quel, et la clef `artefacts` qui nomme la version des artefacts `CardAst` de la partie, entrée avant le premier snapshot écrit | [0365](../../../../docs/adr/0365-un-snapshot-one-piece-porte-l-etat-tel-quel-les-mouvements-sont-servis-a-cote.md), [0366](../../../../docs/adr/0366-le-contrat-d-etat-one-piece-1-0-garde-outcomes-revealed-et-number-et-nomme-la-version-des-artefacts.md) |

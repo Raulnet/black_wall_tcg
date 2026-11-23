@@ -14,6 +14,7 @@ use App\Plugin\OnePieceCardGame\Game\Run\GameLimits;
 use App\Plugin\OnePieceCardGame\Game\Run\ProtocolPairs;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\GameStateVersion;
+use App\Plugin\OnePieceCardGame\Game\State\OtherArtefacts;
 use App\Plugin\OnePieceCardGame\Schema\JsonSchemaSubset;
 use App\Tests\Plugin\OnePieceCardGame\Game\Setup\SetupGames;
 use PHPUnit\Framework\TestCase;
@@ -73,7 +74,11 @@ final class GameStateContractTest extends TestCase
                     $state = $next;
                     ++$checked;
                     array_push($faults, ...self::faults($state, $schema));
+                    if ($state->artefacts !== $log->origin->artefacts) {
+                        $faults[] = sprintf('%s, graine %d, fait %d : artefacts changés', $pair[0], $seed, $position);
+                    }
                 }
+                GameStateVersion::resume(GameStateVersion::CURRENT, self::stored($state));
             }
         }
 
@@ -108,6 +113,42 @@ final class GameStateContractTest extends TestCase
         $shuffledKeys['seats'][0] = array_reverse($shuffledKeys['seats'][0], true);
         $read = GameStateVersion::read(GameStateVersion::CURRENT, $shuffledKeys);
         self::assertSame(json_encode($payload), SetupGames::bytes($read));
+    }
+
+    /**
+     * ADR 0366 — the origin names the version of the artefacts of the cards of its two lists; every state carries it,
+     * and a state re-read against other artefacts says so instead of mis-reading: one byte changed in one artefact of
+     * the game, and `resume()` refuses where `read()` still reads.
+     */
+    public function test_a_state_names_its_artefacts_and_resumes_only_on_them(): void
+    {
+        $state = SetupGames::started(3, 'koala_hand_cream_11_10_2026', 'robin_dalen_11_12_2026')->state;
+        $payload = self::stored($state);
+        self::assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $state->artefacts);
+        self::assertSame($state->artefacts, GameStateVersion::resume(GameStateVersion::CURRENT, $payload)->artefacts);
+
+        $directory = sys_get_temp_dir() . '/onepiece-artefacts-' . getmypid();
+        @mkdir($directory);
+        $numbers = array_values(array_map(
+            static fn ($card): string => $card->cardNumber,
+            [...$state->seats[0]->cardsById(), ...$state->seats[1]->cardsById()],
+        ));
+        foreach (array_unique($numbers) as $number) {
+            copy(ArtefactFiles::DIRECTORY . '/' . $number . '.json', $directory . '/' . $number . '.json');
+        }
+        self::assertSame($state->artefacts, (new ArtefactFiles($directory))->version($numbers));
+        file_put_contents($directory . '/' . $numbers[0] . '.json', ' ', FILE_APPEND);
+        try {
+            GameStateVersion::resume(GameStateVersion::CURRENT, $payload, new ArtefactFiles($directory));
+            self::fail('A state was resumed on other artefacts.');
+        } catch (OtherArtefacts $other) {
+            self::assertSame($state->artefacts, $other->played);
+            self::assertNotSame($state->artefacts, $other->served);
+        } finally {
+            array_map('unlink', glob($directory . '/*.json') ?: []);
+            rmdir($directory);
+        }
+        self::assertSame($payload, self::stored(GameStateVersion::read(GameStateVersion::CURRENT, $payload)));
     }
 
     /**

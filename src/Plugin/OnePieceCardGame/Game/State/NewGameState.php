@@ -31,12 +31,20 @@ final class NewGameState
     public const int DON_DECK_SIZE = 10;
 
     /**
-     * @param list<string> $deck0 the 50 card numbers of seat 0, in list order
-     * @param list<string> $deck1 the 50 card numbers of seat 1, in list order
+     * @param string       $artefacts the version of the CardAst artefacts that play the game (ADR 0366,
+     *                                 `ArtefactFiles::version()`), carried unchanged by every later state
+     * @param list<string> $deck0     the 50 card numbers of seat 0, in list order
+     * @param list<string> $deck1     the 50 card numbers of seat 1, in list order
      */
-    public static function from(int $seed, string $leader0, array $deck0, string $leader1, array $deck1): GameState
-    {
-        return new GameState($seed, [self::seat(0, $leader0, $deck0), self::seat(1, $leader1, $deck1)]);
+    public static function from(
+        int $seed,
+        string $artefacts,
+        string $leader0,
+        array $deck0,
+        string $leader1,
+        array $deck1,
+    ): GameState {
+        return new GameState($seed, $artefacts, [self::seat(0, $leader0, $deck0), self::seat(1, $leader1, $deck1)]);
     }
 
     public static function cardId(int $seat, int $position): string

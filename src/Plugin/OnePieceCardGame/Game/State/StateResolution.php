@@ -17,6 +17,7 @@ final class StateResolution
     {
         return new GameState(
             $state->seed,
+            $state->artefacts,
             $state->seats,
             $state->turn,
             $state->firstPlayer,

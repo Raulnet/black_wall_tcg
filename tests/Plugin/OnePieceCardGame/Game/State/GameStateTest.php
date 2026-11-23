@@ -52,8 +52,8 @@ final class GameStateTest extends TestCase
     public function test_the_same_lists_give_the_same_identities_whatever_the_seed(): void
     {
         [$leader, $deck] = RealDeckStates::read(RealDeckStates::REAL_LISTS[0]);
-        $one = NewGameState::from(1, $leader, $deck, $leader, $deck);
-        $other = NewGameState::from(2, $leader, $deck, $leader, $deck);
+        $one = NewGameState::from(1, 'no-artefacts', $leader, $deck, $leader, $deck);
+        $other = NewGameState::from(2, 'no-artefacts', $leader, $deck, $leader, $deck);
 
         self::assertSame($one->seat(0)->toArray(), $other->seat(0)->toArray());
         self::assertSame('s0-c00', $one->seat(0)->zone(ZoneKind::Leader)->ids()[0]);
@@ -130,6 +130,7 @@ final class GameStateTest extends TestCase
         $broken = [
             'unknown phase' => ['phase' => 'combat'] + $data,
             'missing seed' => array_diff_key($data, ['seed' => true]),
+            'missing artefacts' => array_diff_key($data, ['artefacts' => true]),
             'an effect without its shape' => ['effects' => [['kind' => 'power']]] + $data,
             'a damage without Life written false' => ['seats' => [
                 ['leaderDamagedWithoutLife' => false] + $data['seats'][0],
