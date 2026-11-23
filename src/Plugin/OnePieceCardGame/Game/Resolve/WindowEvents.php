@@ -136,6 +136,9 @@ final readonly class WindowEvents
         if (null !== ZoneEventForms::kind($event)) {
             return ZoneEventForms::gap($event);
         }
+        if (PlayedEvents::PLAY === self::kind($event)) {
+            return PlayedEvents::gap($event); // PlayedEvents#depuis: its `from` read there
+        }
         $extra = array_values(array_diff($event->filled(), self::EVENT));
         if ([] !== $extra) {
             return sprintf('champ `%s` d\'un événement de fenêtre', implode('`, `', $extra));
@@ -241,7 +244,8 @@ final readonly class WindowEvents
             null !== ZoneEventForms::kind($event) => ZoneEventForms::kind($event),
             'is' === $event->string('predicate') && self::KO === $event->string('verb') => self::KO,
             self::ATTACKS === $event->string('predicate') && null === $event->string('verb') => self::ATTACKS,
-            null === $event->string('predicate') && PlayedEvents::PLAY === $event->string('verb') => PlayedEvents::PLAY,
+            in_array($event->string('predicate'), [null, 'is'], true) && PlayedEvents::PLAY === $event->string('verb')
+                => PlayedEvents::PLAY,
             default => null,
         };
     }

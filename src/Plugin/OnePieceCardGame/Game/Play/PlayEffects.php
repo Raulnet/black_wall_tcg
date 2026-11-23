@@ -12,6 +12,7 @@ use App\Plugin\OnePieceCardGame\Game\State\BattleStep;
 use App\Plugin\OnePieceCardGame\Game\State\EffectOutcome;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\QueuedEffect;
+use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
 use App\Plugin\OnePieceCardGame\Game\State\StateResolution;
 
 /**
@@ -65,10 +66,15 @@ final readonly class PlayEffects
      * 10.2.6.1, 8.1.3.1.1 — `$cardId` was played by `$seat`, by the effect of the card numbered `$cause` or by the
      * action (null); its `[Jouée]` effects activate, and the `when` windows its playing satisfies.
      */
-    public function played(GameState $state, int $seat, string $cardId, ?string $cause = null): GameState
-    {
+    public function played(
+        GameState $state,
+        int $seat,
+        string $cardId,
+        ?string $cause = null,
+        ?ZoneKind $from = null,
+    ): GameState {
         $opened = [...$this->opened($state, $seat, $cardId, self::ON_PLAY),
-            ...$this->events->opened($state, $seat, $cardId, $cause)];
+            ...$this->events->opened($state, $seat, $cardId, $cause, $from)];
 
         return $this->opening($state, $opened);
     }

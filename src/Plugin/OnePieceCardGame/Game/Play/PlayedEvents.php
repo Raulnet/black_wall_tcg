@@ -33,8 +33,15 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * the text of a card). The cause is the card whose effect is resolving when the card is placed — on the field
  * (8.4.3), in no zone for a [Déclenchement] (10.1.5.3), in the trash for an `[En cas de KO]` (10.2.17.2) —, judged
  * by what it IS (2.2), never by where it is; a card played from the hand by the action has no cause. The subject
- * `self_player` (« when you play a Character ») is a gap: whether the card played opens its own window is not
- * written.
+ * `self_player` (« when you play a Character ») is the side of the waiting effect's seat; the card played never opens
+ * its own window (it is aside), and the three cards of the corpus that print it are Leaders, which a play never places.
+ *
+ * <a id="depuis"></a>
+ * **Where it is played from** (`from`, schema 1.7): « When you play a Character with no base effect from your hand »,
+ * « When a {Land of Wano} type Character card is played from your trash » — the zone the card left to be placed
+ * (`Placement`: the hand for the action of 6.5.3, the zone a `play` instruction names), the hand or the trash, of the
+ * waiting effect's seat (`your`). The passive form (predicate `is`, the card as the subject, no object) is read only
+ * with a `from`, which says whose card it is.
  *
  * <a id="ou"></a>
  * **Two events linked by `or`** (`WindowEvents::operands()`): the window opens when one of them happens; when both
@@ -46,6 +53,11 @@ final readonly class PlayedEvents
     public const string PLAY = 'play';
 
     private const array SUBJECT = ['id', 'resolved', 'source', 'categories'];
+    private const array PLAYED = ['id', 'resolved', 'source', 'owner', 'categories', 'filters'];
+    private const array EVENT = ['id', 'resolved', 'source', 'subject', 'predicate', 'verb', 'object', 'cause', 'from'];
+
+    /** The zones a `from` may name, `your` (the waiting effect's seat's). */
+    private const array FROM = ['hand_zone' => ZoneKind::Hand, 'trash_zone' => ZoneKind::Trash];
     private const array OBJECT = ['id', 'resolved', 'source', 'owner', 'categories', 'filters'];
     private const array OF = ['id', 'resolved', 'source', 'owner', 'categories'];
     private const array CAUSE = ['cause', 'source', 'of'];
@@ -65,9 +77,15 @@ final readonly class PlayedEvents
     /** What keeps this class from reading one `play` event justly, or null. */
     public static function gap(Node $event): ?string
     {
+        if ([] !== array_diff($event->filled(), self::EVENT) || false === self::from($event)) {
+            return 'champ `from` d\'un événement `play`';
+        }
+        if (self::passive($event)) {
+            return self::playedGap($event);
+        }
         $subject = $event->node('subject');
         $plain = null !== $subject && [] === array_diff($subject->filled(), self::SUBJECT);
-        if (!$plain || ['opponent_player'] !== $subject->strings('categories')) {
+        if (!$plain || !in_array($subject->strings('categories'), [['opponent_player'], ['self_player']], true)) {
             $categories = implode('`, `', $subject?->strings('categories') ?? []);
 
             return sprintf('sujet `%s` d\'un événement `play`', $categories);
@@ -95,7 +113,7 @@ final readonly class PlayedEvents
      *
      * @return list<QueuedEffect>
      */
-    public function opened(GameState $state, int $seat, string $cardId, ?string $cause): array
+    public function opened(GameState $state, int $seat, string $cardId, ?string $cause, ?ZoneKind $from = null): array
     {
         $card = $state->seat($seat)->cardsById()[$cardId] ?? null;
         if (null === $card || !in_array($cardId, $state->seat($seat)->zone(ZoneKind::Character)->ids(), true)) {
@@ -108,7 +126,7 @@ final readonly class PlayedEvents
                     foreach ($other->id === $cardId ? [] : $this->texts->effects($other->cardNumber) as $effect) {
                         $event = WindowEvents::event($effect, self::PLAY);
                         if (null !== $event && (null !== WindowEvents::effectGap($effect)
-                            || $this->happens($state, $side->seat, $event, [$seat, $card, $cause]))) {
+                            || $this->happens($state, $side->seat, $event, [$seat, $card, $cause, $from]))) {
                             $opened[] = new QueuedEffect(
                                 $side->seat,
                                 $other->id,
@@ -128,7 +146,8 @@ final readonly class PlayedEvents
     /**
      * Whether one of the events `$event` links (`or`) is this placing — a single opening when several are.
      *
-     * @param array{0: int, 1: CardInstance, 2: string|null} $placed the seat that played, the card, its cause
+     * @param array{0: int, 1: CardInstance, 2: string|null, 3: ZoneKind|null} $placed the seat that played, the card,
+     *                                                                                its cause, the zone it left
      */
     private function happens(GameState $state, int $waiting, Node $event, array $placed): bool
     {
@@ -141,14 +160,17 @@ final readonly class PlayedEvents
         return false;
     }
 
-    /** @param array{0: int, 1: CardInstance, 2: string|null} $placed */
+    /** @param array{0: int, 1: CardInstance, 2: string|null, 3: ZoneKind|null} $placed */
     private function holds(GameState $state, int $waiting, Node $event, array $placed): bool
     {
-        [$seat, $card, $cause] = $placed;
-        if ($seat === $waiting) { // « your opponent plays », the one subject read
+        [$seat, $card, $cause, $left] = $placed;
+        $from = self::from($event);
+        $mine = self::passive($event) || ['self_player'] === $event->node('subject')?->strings('categories');
+        if (($seat === $waiting) !== $mine || (null !== $from && $from !== $left)) { // #depuis
             return false;
         }
-        if (!$this->filters->hold($state, $seat, $card, $event->node('object')?->nodes('filters') ?? [])) {
+        $played = self::passive($event) ? $event->node('subject') : $event->node('object');
+        if (!$this->filters->hold($state, $seat, $card, $played?->nodes('filters') ?? [])) {
             return false;
         }
         $of = $event->node('cause')?->node('of');
@@ -158,6 +180,47 @@ final readonly class PlayedEvents
         $category = self::CATEGORIES[implode(',', $of->strings('categories'))] ?? null;
 
         return null !== $cause && $this->cards->card($cause)->category === $category;
+    }
+
+    /**
+     * [Depuis](#depuis) — the zone of the waiting seat a `from` names; null without one, false for any other form.
+     */
+    private static function from(Node $event): ZoneKind|false|null
+    {
+        $from = $event->node('from');
+        if (null === $from) {
+            return null;
+        }
+        $plain = [] === array_diff($from->filled(), ['zone', 'owner', 'source']) && 'your' === $from->string('owner');
+
+        return $plain ? self::FROM[(string) $from->string('zone')] ?? false : false;
+    }
+
+    /** « a Character card is played from your trash »: the card as the subject, predicate `is`, a `from`. */
+    private static function passive(Node $event): bool
+    {
+        return 'is' === $event->string('predicate');
+    }
+
+    /** [Depuis](#depuis) — the passive form: a Character, filters `CardFilters` judges, a `from`, no object. */
+    private static function playedGap(Node $event): ?string
+    {
+        $subject = $event->node('subject');
+        $plain = null !== $subject && null !== self::from($event) && null === $event->node('object')
+            && [] === array_diff($subject->filled(), self::PLAYED)
+            && in_array($subject->strings('categories'), [['character'], ['character_card']], true)
+            && in_array($subject->string('owner'), [null, 'indefinite'], true);
+        if (!$plain) {
+            return 'sujet d\'un événement `play` au passif';
+        }
+        foreach ($subject->nodes('filters') as $filter) {
+            $gap = CardFilters::gap($filter);
+            if (null !== $gap) {
+                return sprintf('%s sur un événement `play`', $gap);
+            }
+        }
+
+        return self::causeGap($event->node('cause'));
     }
 
     /** No cause, or an effect of a card of one printed category, whoever's: `card_effect`, its `of`, nothing else. */

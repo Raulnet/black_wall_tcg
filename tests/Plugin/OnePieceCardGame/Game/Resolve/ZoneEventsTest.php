@@ -28,6 +28,9 @@ final class ZoneEventsTest extends TestCase
     private const string DRAWER = 'EB04-027';  // [On Play] Draw 2 cards and trash 1 card from your hand.
     private const string LUFFY = 'OP11-041';   // Leader: [Your Turn] … can be activated when a card is removed from … Life
     private const string LIFE_TRASHER = 'OP09-107'; // [On Play] If … 3 or more Life cards, trash up to 1 … their Life
+    private const string WAITER = 'OP18-060';  // [Once Per Turn] When a Character is played from your trash, draw 2 …
+    private const string RAISER = 'OP08-090';  // [On Play] Play up to 1 {SMILE} type Character card … from your trash.
+    private const string SMILE = 'OP01-104';   // {SMILE} type, cost 2
 
     /** OP07-038 — a Character K.O.'d by the effect of the Leader's player: its declared window asks its player. */
     public function test_a_character_removed_by_your_effect_opens_the_window(): void
@@ -73,12 +76,34 @@ final class ZoneEventsTest extends TestCase
             $asked->state->pending?->seat, $asked->state->pending?->about]);
     }
 
+    /** OP18-060 — a Character played from the trash by an effect opens it; one played from the hand does not. */
+    public function test_a_character_played_from_your_trash_opens_the_window(): void
+    {
+        $game = FieldGames::allDon(ResolveGames::atTurnFive(ResolveGames::ROBIN, ResolveGames::KAIDO), 0);
+        [$game] = FieldGames::place($game, 0, self::WAITER);
+        [$game, $smile] = self::trashed($game, 0, self::SMILE);
+        [$game, $card] = ResolveGames::inHand($game, 0, self::RAISER);
+
+        $asked = ResolveGames::play($game, $card);
+        self::assertContains('choose_target:' . $smile, ResolveGames::ids($asked));
+        $done = PlayGames::effectAnswers(ResolveGames::answer($asked, 'choose_target:' . $smile));
+
+        self::assertContains($smile, $done->state->seat(0)->zone(ZoneKind::Character)->ids());
+        $hand = $game->state->seat(0)->zone(ZoneKind::Hand)->count();
+        self::assertSame($hand - 1 + 2 - 1, $done->state->seat(0)->zone(ZoneKind::Hand)->count(), 'draw 2, trash 1');
+        self::assertSame(SetupGames::bytes($done->state), SetupGames::bytes(SetupGames::referee()->replay($done->log)));
+
+        [$fromHand, $other] = ResolveGames::inHand($game, 0, self::SMILE);
+        $played = PlayGames::effectAnswers(ResolveGames::play($fromHand, $other));
+        self::assertSame($hand - 1, $played->state->seat(0)->zone(ZoneKind::Hand)->count(), 'from the hand: nothing');
+    }
+
     /** The cards of the corpus read in full, without a game. */
     public function test_cards_printing_the_events_are_read_in_full(): void
     {
         $coverage = StaticCoverage::create(new TrackedCorpus(), new ArtefactFiles());
         $numbers = [self::HANCOCK, 'OP08-046', 'OP09-080', 'OP13-078', 'OP16-041', self::JINBE, 'OP14-049',
-            'OP08-105', self::LUFFY];
+            'OP08-105', self::LUFFY, self::WAITER, 'OP14-041'];
         foreach ($numbers as $number) {
             self::assertSame([], $coverage->card($number)->remainders, $number);
         }
@@ -99,6 +124,24 @@ final class ZoneEventsTest extends TestCase
         ));
 
         return ResolveGames::answer($asked, $chosen[0]);
+    }
+
+    /**
+     * The first card of `$seat`'s hand becomes `$number`, on top of its trash.
+     *
+     * @return array{0: LiveGame, 1: string}
+     */
+    private static function trashed(LiveGame $game, int $seat, string $number): array
+    {
+        $id = $game->state->seat($seat)->zone(ZoneKind::Hand)->cards[0]->id;
+        $game = PlayGames::arranged($game, $seat, static function (array $data) use ($number): array {
+            $card = array_shift($data['zones']['hand']);
+            array_unshift($data['zones']['trash'], ['id' => $card['id'], 'card' => $number, 'arrived' => 1]);
+
+            return $data;
+        });
+
+        return [$game, $id];
     }
 
     /** @return list<array{0: string, 1: string}> each outcome's card and status */

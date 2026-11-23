@@ -96,7 +96,7 @@ final readonly class Placement
         if (null !== $from) {
             $side = MoveCard::to($state->seat($seat), $cardId, $from, $zone, $state->turn, $arrives);
 
-            return $this->effects->played($state->withSeat($side), $seat, $cardId, $cause);
+            return $this->effects->played($state->withSeat($side), $seat, $cardId, $cause, $from);
         }
         $card = self::outside($state, $cardId);
         $state = NoZone::released($state, $cardId);
