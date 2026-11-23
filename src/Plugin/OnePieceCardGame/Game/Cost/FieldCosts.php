@@ -229,7 +229,7 @@ final readonly class FieldCosts
         $read = self::GIVE_MODIFIER === $verb && ['leader'] === $target?->strings('categories')
             && 'your' === $target->string('owner') && null === self::filterGap($target)
             && in_array($modifier?->string('modifier'), ['power_increase', 'power_decrease'], true)
-            && null !== $modifier?->int('value')
+            && null !== $modifier->int('value')
             && null !== EffectDuration::tryFrom((string) $instruction->string('duration'));
 
         return $read ? self::GIVE_MODIFIER : null;
@@ -298,10 +298,11 @@ final readonly class FieldCosts
     private static function destination(?Node $to, ZoneKind $expected): ?ZoneKind
     {
         $owner = in_array($to?->string('owner'), ['owners', 'your'], true)
-            && in_array($to?->string('order'), [null, 'any_order'], true);
+            && in_array($to->string('order'), [null, 'any_order'], true);
         $zone = match (true) {
-            $owner && 'hand_zone' === $to?->string('zone') && null === $to->string('position') => ZoneKind::Hand,
-            $owner && 'deck_zone' === $to?->string('zone') && 'bottom' === $to->string('position') => ZoneKind::Deck,
+            null === $to || !$owner => null,
+            'hand_zone' === $to->string('zone') && null === $to->string('position') => ZoneKind::Hand,
+            'deck_zone' === $to->string('zone') && 'bottom' === $to->string('position') => ZoneKind::Deck,
             default => null,
         };
 

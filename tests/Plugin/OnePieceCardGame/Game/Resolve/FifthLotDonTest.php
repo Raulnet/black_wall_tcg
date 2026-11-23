@@ -76,7 +76,7 @@ final class FifthLotDonTest extends TestCase
     public function test_cards_printing_the_forms_are_read_in_full(): void
     {
         $coverage = StaticCoverage::create(new TrackedCorpus(), new ArtefactFiles());
-        $numbers = [self::ANY_GIVEN, 'OP15-005', 'OP04-028', self::TO_NAMED, 'P-096', 'OP01-013', 
+        $numbers = [self::ANY_GIVEN, 'OP15-005', 'OP04-028', self::TO_NAMED, 'P-096', 'OP01-013',
             'OP15-026', 'OP13-042', 'OP06-112', 'OP04-021'];
         foreach ($numbers as $number) {
             self::assertSame([], $coverage->card($number)->remainders, $number);

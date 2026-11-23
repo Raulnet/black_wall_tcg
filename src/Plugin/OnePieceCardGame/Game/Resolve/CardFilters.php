@@ -266,7 +266,7 @@ final readonly class CardFilters
             && null === $effect->node->node('condition') && [] === $effect->node->nodes('restrictions')
             && 'name' === $name?->string('reference');
 
-        return $read ? $name?->string('text') : null;
+        return $read ? $name->string('text') : null;
     }
 
     /** The printed category of `$card` (2.2). */
@@ -435,7 +435,7 @@ final readonly class CardFilters
     /** @return list<string> the names of the card numbered `$number`: printed, then given by its text (2.1.3) */
     private function cardNames(string $number): array
     {
-        $names = [$this->cards->card($number)->name];
+        $names = [(string) $this->cards->card($number)->name];
         foreach ($this->texts->effects($number) as $effect) {
             $alias = self::alias($effect);
             if (null !== $alias) {

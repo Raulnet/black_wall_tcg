@@ -480,7 +480,11 @@ Characters » est une instruction `give_don`, qui s'applique pendant que son eff
 Deux désignations, dans l'ordre imprimé, chacune une demande `target` au joueur de l'effet quand il y a un choix :
 combien de DON!! (« jusqu'à »), puis, une au moins prise, le destinataire ; un destinataire qui n'est plus sur le terrain
 ne reçoit rien (`1.3.2`). Données, elles comptent pour la puissance pendant le tour de leur propriétaire (`6.5.5.2`),
-suivent la carte qui quitte le terrain (`6.5.5.4`) et reviennent à la Recharge (`6.2.3`) comme les autres.
+suivent la carte qui quitte le terrain (`6.5.5.4`) et reviennent à la Recharge (`6.2.3`) comme les autres. Le
+destinataire peut être cette carte, ou nommé seul (« to 1 of your [Nami] cards ») ; « each » imprimé sur un seul
+destinataire ne change rien, sur plusieurs reste un manque ; les DON!! épuisées de l'adversaire se donnent à l'un de ses
+Personnages, au choix du joueur de l'effet (`8.4.4.3`), comme une DON!! adverse s'épuise (« Rest up to 1 of your
+opponent's DON!! cards »).
 
 <a id="les-don-suivent-la-carte"></a>
 
@@ -874,6 +878,13 @@ et un tel groupe ne modifie jamais un coût ; un filtre `power` n'est pas lu.
 <a id="ne-peut-pas-attaquer"></a>**Un permanent qui interdit d'attaquer** — « This Character cannot attack unless there is
 a Character with 12000 base power or more » — tient tant que son `unless` ne tient pas ; `Battle/AttackRights` le lit à
 la déclaration (`7.1.1.1`) par `Effect/CurrentKeywords::forbids()`, là où les permanents sont lus.
+<a id="peut-aussi-attaquer"></a>**Un permanent qui permet d'attaquer** — « [DON!! x1] This Character can also attack
+active Characters » — ajoute les Personnages adverses actifs aux cibles de cet attaquant (`7.1.1.2`, « sauf indication
+contraire ») tant qu'il est valide : une modification `can`, relue à chaque instant par `CurrentKeywords::allows()`,
+jamais stockée ([ADR 0341](../../../../../docs/adr/0341-un-permis-one-piece-de-permanent-est-une-modification-can-jamais-stockee.md)).
+<a id="permanent-qui-protege"></a>**Un permanent qui protège et accorde** — « This Character cannot be K.O.'d by your
+opponent's effects and gains [Blocker] » — se lit en deux parts : la protection par `Resolve/KoGuards`, là où un K.O. ou
+un départ se tente, le reste par `Effect/PermanentReading`, comme s'il était seul.
 <a id="clause-d-un-permanent"></a>**Une clause d'un permanent porte sa condition** — « This Character gains +12 cost, and
 if it is your opponent's turn, this Character gains +3000 power » : l'instruction qui porte le « si » et celles qui lui
 sont liées par `and` forment une clause ([ADR 0259](../../../../../docs/adr/0259-deux-actions-liees-par-and-sous-un-si-one-piece-forment-une-seule-clause.md)),
@@ -1026,12 +1037,17 @@ donnée, aucun effet en cours ne suit une carte qui quitte le terrain, `3.1.6`) 
 nombre imprimé ou la base qu'un effet en cours ou un permanent fixe (`4.9.2`, `CurrentPower::base()`,
 `CurrentCost::base()`) ; `state` (redressée, épuisée, `4.4.1`), sur le terrain
 seulement ; `name` — un nom, ou l'un d'une liste (« [King], [Queen], or [Jack] ») —, `other_than` d'un nom, `other_than` sans valeur — « other than this Character », la carte de
-l'effet, que seule la désignation sur le terrain connaît (`8.4.4.3`, la convention de `selector.md`) —, `type`, `type_including` (un type qui **contient** le texte, `2.4.3.1`) sur
-la face anglaise (`2.1.2`, `2.4`) ; `attribute` (`2.5`), `color` (`2.3`), `multicolored` —
+l'effet, que seule la désignation sur le terrain connaît (`8.4.4.3`, la convention de `selector.md`) —, `type`, `type_including` (un type qui **contient** le texte, `2.4.3.1`) — un type, ou l'un d'une liste
+(« {Fish-Man} or {Merfolk} type ») — sur la face anglaise (`2.1.2`, `2.4`), le nom qu'un texte donne à sa carte compris
+(« Also treat this card's name as [X] according to the rules », `2.1.3`, hors de la construction d'un deck) ; `attribute` (`2.5`), `color` (`2.3`), `multicolored` —
 sans valeur, deux couleurs imprimées ou plus (`2.3.6`, `2.3.5`) ; une alternative (`FilterAny`, « with the <Special>
 or <Wisdom> attribute »), tenue quand l'un de ses filtres l'est ; `has_keyword` `[Déclenchement]` hors du
 terrain seulement, lu sur le texte **imprimé** (la carte a une section `trigger`, `10.1.5.1`) et non sur un mot-clef
-porté maintenant ; un nombre comparé `or_less`, `or_more` ou exactement ; chacun peut être nié. La **catégorie
+porté maintenant ; un nombre comparé `or_less`, `or_more`, entre deux bornes (« a cost of 3 to 5 ») ou exactement, et
+**un nombre compté** (« a cost equal to or less than the total of your and your opponent's Life cards ») au moment où
+le filtre se juge, pour le joueur de la carte de l'effet, que seule la désignation sur le terrain connaît ; chacun peut
+être nié. **Une condition sur les DON!!** compte celles du terrain, ou celles d'un état (« If you have 2 or more active
+DON!! cards », « any DON!! cards given ») ; « any » est un ou plus. La **catégorie
 imprimée** d'une carte hors du terrain : `card`, `character_card`, `event`, `stage_card` (`2.2`). **Une puissance
 imprimée « - »** se lit 0 ([Le tiret](#le-tiret)) ; l'absence de puissance (un Événement) ou de coût (un Leader) ne
 satisfait aucun filtre sur cette caractéristique.
@@ -1264,6 +1280,11 @@ un événement, deux coûts `DON!! −1` en sont deux (FAQ `qa_eb02`, `qa_op09`,
 FAQ `qa_op02`), le nombre (« 2 or more »), la cause (aucune, ou l'effet de `your` / `opponents` : un coût est celui de
 l'effet qu'il active, FAQ `qa_op04`). Les effets ouverts attendent la fin de la résolution en cours (`8.6.3`).
 
+<a id="evenements-depuis"></a>**Le champ `from` d'un événement de fenêtre** (« removed from the field by your effect », « trashed from your
+hand by an effect », « a card is removed from … Life cards », « played from your trash », « you play a Character with no
+base effect from your hand ») n'ouvre aucune fenêtre : chacun demande d'ouvrir un événement à chaque endroit où sa chose
+se produit, et l'effet qui l'attend est sauté, nommé.
+
 <a id="quand-un-personnage-est-joue"></a>
 
 **« … when your opponent plays a Character … »** (`3.7.3`, `8.1.3.1.1`, `Play/PlayedEvents`) : une carte Personnage est
@@ -1346,6 +1367,24 @@ sans zone (cause `ast`).
 **Où vivent les issues.** L'état ne porte que celles du dernier fait (`resolution.outcomes`, vidées avant chaque fait
 par `AdvancingRules`) ; la partie jouée les recueille fait après fait (`Run/Tally`) dans sa trace, `skippedEffects` et
 `counts.effects`. Un rejeu des mêmes faits réécrit les mêmes issues.
+
+<a id="la-vie-par-un-effet"></a>
+
+**La Vie par un effet** (`Resolve/VerbForms`, `Resolve/LifeLooks`) : « trash up to 1 card from the top of your
+opponent's Life cards » prend les cartes du dessus de cette Vie (`3.10.2`), par nombre, sur le dessus de la Défausse de
+leur propriétaire, sans dégât ni `[Déclenchement]` (`10.1.5.1` ; une Vie vide ne donne rien, FAQ `qa_st-01-st-04`) ;
+« add up to 1 card from your hand [or your trash] to the top [or bottom] of your Life cards [face-up] » pose la carte
+choisie et filtrée au-dessus de sa Vie (ADR 0298), ou au-dessous si le joueur le dit, face cachée ou face visible
+(`3.10.2.1`) — plus d'une carte reste un manque, leur ordre n'est pas imprimé ; « look at up to 1 card from the top of
+your or your opponent's Life cards and place it at the top or bottom of the Life cards » laisse choisir la carte du
+dessus de l'une des deux Vies, puis la remet au-dessus ou au-dessous de la même Vie, sa face inchangée (`3.10.3`).
+
+<a id="defausser"></a>
+
+**Défausser** : « trash up to 1 of your opponent's Characters … » sans zone fait quitter le terrain à un Personnage ou
+un Lieu pour la Défausse de son propriétaire — le mouvement d'un renvoi (ADR 0331), une protection de `leave` lue, et
+**pas** un K.O. (`10.2.1.3`) ; « trash 1 card from your opponent's hand » laisse le joueur de l'effet choisir face cachée
+(FAQ `qa_op03`, `qa_op17`) ; une défausse de sa main se filtre (`CardFilters`).
 
 ## Remplacer, interdire, invalider
 
@@ -1522,7 +1561,20 @@ dessus ou du dessous, au choix, pour « from the top or bottom of your Life card
 Vie (ou celle du dessus ou du dessous, ou l'une de ses cartes de Vie face visible) : une carte déjà sur la face que le
 coût lui donne ne se retourne pas, le coût n'est pas payable (`8.3.1.3`, FAQ `qa_eb01`, `qa_op08`, `qa_eb05`,
 `qa_st-36`), et une carte face visible reste à sa place, dans une zone ouverte par exception (`3.10.2.1`,
-`Cost/CostPart#la-vie-retournee`). Les cartes de la main et les Personnages se choisissent
+`Cost/CostPart#la-vie-retournee`), défausser les N cartes du dessus de sa Vie (ou celle du dessus ou du dessous), sans
+dégât (`3.10.2`, `Cost/CostPart#la-vie-defaussee`).
+
+<a id="ses-cartes-comme-cout"></a>
+
+**Ses propres cartes du terrain ou de la Défausse comme coût** (`Cost/FieldCosts`) : épuiser N de ses cartes —
+« 1 of your cards » nomme son Leader, ses Personnages, son Lieu et ses DON!! **actifs** (FAQ `qa_op14_eb04`), « your
+Leader », « 1 of your {Dressrosa} type Leader or Stage cards » ses cartes de ces catégories et de ces filtres (`4.4.1`) ;
+défausser N de ses Personnages ; placer N de ses Personnages ou son Lieu au-dessous de son deck, ou N cartes de sa
+Défausse filtrées (« place 3 cards from your trash at the bottom of your deck in any order », dans l'ordre de la
+sélection, `3.1.7`, ADR 0302) ; renvoyer cette carte dans la main de son propriétaire ou la placer au-dessous du deck
+(`3.1.6`) ; donner l'une de ses DON!! actives à son Leader ou à l'un de ses Personnages que le destinataire désigne
+(`6.5.5.1`) ; donner à son Leader actif le modificateur imprimé pour la durée imprimée. Un Personnage choisi sans
+propriétaire imprimé est le sien quand il part pour **son** deck. Les cartes de la main et les Personnages se choisissent
 par la catégorie imprimée et les filtres du sélecteur, par [la lecture des filtres](#filtres) ; un coût en choisit au
 plus une fois. Toute autre forme, tout filtre que cette lecture ne juge pas, est un manque `moteur` « coût : … » au
 grain de la forme (« renvoyer au deck » sans position est un manque de l'AST), et l'effet est sauté **avant** qu'un coût
@@ -1926,6 +1978,9 @@ questions dans la [fiche 5.1](../../../../../docs/tasks/one-piece/E5-moteur/5.1-
 - le corpus entier, avant et après la Vie retournée, révéler du deck, « cannot activate [Blocker] », la DON!! renvoyée,
   le « You may » d'une action du coût, l'ajout depuis sa Vie, « If you do », « Choose a cost » et le remplacement une
   fois pour tous, par point : la fiche [E5/3.6.21](../../../../../docs/tasks/one-piece/E5-moteur/3.6.21-le-corpus-entier-quatrieme-lot.md#mesures) ;
+- le corpus entier, avant et après la Vie par un effet, `trash`, les coûts de ses propres cartes, les DON!! comptées et
+  données, les filtres de types et de valeurs comptées, les permanents qui protègent, le nom du texte et « can also
+  attack active Characters », par point : la fiche [E5/3.6.22](../../../../../docs/tasks/one-piece/E5-moteur/3.6.22-le-corpus-entier-cinquieme-lot.md#mesures) ;
 - le coût proposé avant le « si », les coûts payés pour une condition restée fausse et celles que le coût a rendues vraies : la fiche [E5/3.6.14](../../../../../docs/tasks/one-piece/E5-moteur/3.6.14-le-cout-avant-le-si.md#mesures) ;
 - le compte de noms, la clause en deux parties, le dégât de 2 remplacé en entier, la carte immobilisée et « les seuls Personnages » : la fiche [E5/3.6.12](../../../../../docs/tasks/one-piece/E5-moteur/3.6.12-le-compte-de-noms-et-la-clause-en-deux-parties.md#mesures) ;
 - la condition de tour d'un permanent, la somme désignée, deux comptes comparés, l'instruction différée et les coûts
