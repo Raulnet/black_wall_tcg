@@ -9,6 +9,7 @@ use App\Plugin\OnePieceCardGame\Game\Fact\DonOrigin;
 use App\Plugin\OnePieceCardGame\Game\Fact\Payment;
 use App\Plugin\OnePieceCardGame\Game\Move\MoveCard;
 use App\Plugin\OnePieceCardGame\Game\Resolve\DonReturnedEvents;
+use App\Plugin\OnePieceCardGame\Game\Resolve\KnockOut;
 use App\Plugin\OnePieceCardGame\Game\Resolve\ZoneEvents;
 use App\Plugin\OnePieceCardGame\Game\State\CardInstance;
 use App\Plugin\OnePieceCardGame\Game\State\CardZone;
@@ -40,7 +41,15 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * - `turn_life` — each Life card chosen turned to the face the cost names, in its place (3.10.2.1);
  * - `trash_life` — each Life card taken on top of the trash (3.10.2, 3.5.2), no damage;
  * - `rest_field`, `trash_field`, `place_field`, `place_trash`, `give_don`, `give_modifier`, `leave_this` —
- *   `FieldCosts::paid()`.
+ *   `FieldCosts::paid()`;
+ * - `ko_field` — each Character chosen K.O.'d by the player's own effect, through `Resolve/KnockOut` (10.2.1.2): its
+ *   `[On K.O.]` and « When … is K.O.'d » open there (`FieldCosts#mettre-ko`).
+ *
+ * <a id="apres"></a>
+ * **The effect a cost that K.O.s activates waits BEFORE the windows that K.O. opens** (the FAQ, `qa_op14_eb04`: « the
+ * effect would activate first, and then that Character's [On K.O.] effect would activate »): an activation queues its
+ * effect before paying such a cost (`knocksOut()`, `ActivationApplier`, `Battle/CounterApplier`); a cost settled when
+ * the effect resolves is paid while the effect is already resolving, so what the K.O. opens waits after it.
  *
  * A payment that does not pay the cost in full, or names a card the cost cannot take, is refused (`\DomainException`,
  * 8.3.1.3): no part of it is applied.
@@ -53,7 +62,24 @@ final readonly class CostApplier
         private CostPlan $plan,
         private ?DonReturnedEvents $returned = null,
         private ?ZoneEvents $zones = null,
+        private ?KnockOut $knockOut = null,
     ) {
+    }
+
+    /**
+     * [Après](#apres) — whether the cost K.O.s a Character (`FieldCosts#mettre-ko`): its effect is queued first.
+     *
+     * @param list<CostPart> $parts
+     */
+    public static function knocksOut(array $parts): bool
+    {
+        foreach ($parts as $part) {
+            if (FieldCosts::KO_FIELD === $part->kind) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** @param list<CostPart> $parts */
@@ -86,6 +112,7 @@ final readonly class CostApplier
                 FieldCosts::REST_FIELD, FieldCosts::TRASH_FIELD, FieldCosts::PLACE_FIELD, FieldCosts::PLACE_TRASH,
                 FieldCosts::GIVE_DON, FieldCosts::GIVE_MODIFIER
                     => FieldCosts::paid($state, $seat, $part, $chosen, $cardId),
+                FieldCosts::KO_FIELD => $this->knockedOut($state, $seat, $chosen),
                 default => self::milled($state, $seat, $part->count),
             };
         }
@@ -100,6 +127,18 @@ final readonly class CostApplier
     }
 
     /** @param list<CostPart> $parts */
+    /**
+     * `FieldCosts#mettre-ko` — the Characters chosen, K.O.'d by the seat's own effect (10.2.1.2).
+     *
+     * @param list<string> $ids
+     */
+    private function knockedOut(GameState $state, int $seat, array $ids): GameState
+    {
+        $knockOut = $this->knockOut ?? throw new \LogicException('A cost that K.O.s is paid with `KnockOut`.');
+
+        return [] === $ids ? $state : $knockOut->of($state, $seat, $ids[0], $seat, array_slice($ids, 1));
+    }
+
     private function check(GameState $state, int $seat, string $cardId, array $parts, Payment $payment): void
     {
         [$rest, $return] = CostPlan::dues($parts);

@@ -10,6 +10,7 @@ use App\Plugin\OnePieceCardGame\Game\Move\GiveDons;
 use App\Plugin\OnePieceCardGame\Game\Move\MoveCard;
 use App\Plugin\OnePieceCardGame\Game\Resolve\CardFilters;
 use App\Plugin\OnePieceCardGame\Game\Resolve\Gap;
+use App\Plugin\OnePieceCardGame\Game\Resolve\KoProhibitions;
 use App\Plugin\OnePieceCardGame\Game\Resolve\Prohibitions;
 use App\Plugin\OnePieceCardGame\Game\State\ActiveEffect;
 use App\Plugin\OnePieceCardGame\Game\State\CardInstance;
@@ -32,8 +33,10 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * | kind | printed | rule |
  * |---|---|---|
  * | `rest_field` | « rest 1 of your cards », « rest your Leader », « rest 1 of your {Dressrosa} type Leader or Stage cards » | 4.4.1 |
- * | `trash_field` | « trash 1 of your Characters [filtered] » | 3.5.2 |
+ * | `trash_field` | « trash 1 of your Characters [filtered] », « K.O. 1 of your Stages » ([K.O.](#ko-d-un-lieu)) | 3.5.2 |
+ * | `ko_field` | « K.O. 1 of your {Thriller Bark Pirates} type Characters » ([mettre KO](#mettre-ko)) | 10.2.1.2 |
  * | `place_field` | « place 1 of your Characters (or your Stage) at the bottom of the owner's deck » | 3.1.6, 3.1.7 |
+ * | `place_field` | « place 1 Stage with a cost of 1 … » ([l'un ou l'autre](#l-un-ou-l-autre)) | 3.1.7 |
  * | `place_trash` | « place 3 cards [filtered] from your trash at the bottom of your deck in any order » | 3.1.7 |
  * | `give_don` | « give 1 active DON!! card to 1 of your [Silvers Rayleigh] » ([plus bas](#donner)) | 6.5.5.1 |
  * | `give_modifier` | « give your 1 active Leader −5000 power during this turn » ([plus bas](#donner)) | 2.6.3 |
@@ -53,6 +56,23 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * the whole instruction, its selector read from it (`selector()`). A DON!! or a recipient of the opponent's
  * (« give 1 of your opponent's rested DON!! cards to 1 of their Characters ») is not this form.
  *
+ * <a id="ko-d-un-lieu"></a>
+ * **« K.O. 1 of your Stages »** as a cost is the placement of that Stage in the player's trash (ADR 0346): a
+ * `trash_field` — nothing that a K.O. reads.
+ *
+ * <a id="mettre-ko"></a>
+ * **« K.O. 1 of your Characters »** as a cost is a K.O. (10.2.1.2): paid through `Resolve/KnockOut` by
+ * `CostApplier`, its `[On K.O.]` and « When … is K.O.'d » opened — AFTER the effect the cost activates (the FAQ,
+ * `qa_op14_eb04`: « the effect would activate first, and then that Character's [On K.O.] effect »,
+ * `CostApplier#apres`).
+ * A Character an effect in progress forbids to K.O. is no candidate (1.3.3, 8.3.1.3); a protection of the K.O. printed
+ * in play makes the effect a skip, named (`Resolve/Interference`, `EffectCheck::KO_COST`).
+ *
+ * <a id="l-un-ou-l-autre"></a>
+ * **« Place 1 Stage with a cost of 1 at the bottom of the owner's deck »** — no owner printed, the owner's deck: a
+ * Stage of EITHER player (the FAQ, `qa_op06`: « Can I use this effect to place my opponent's Stage …? Yes »), to the
+ * bottom of its owner's deck.
+ *
  * <a id="l-ordre"></a>
  * **Several cards placed at the bottom of the deck** are the player's own, so the order of the selection is the order
  * they are placed in, the last selected the bottom card (3.1.7, ADR 0302, ADR 0310). A card that leaves the field
@@ -67,11 +87,12 @@ final readonly class FieldCosts
     public const string PLACE_FIELD = 'place_field';
     public const string PLACE_TRASH = 'place_trash';
     public const string LEAVE_THIS = 'leave_this';
+    public const string KO_FIELD = 'ko_field';
     public const string GIVE_DON = 'give_don';
     public const string GIVE_MODIFIER = 'give_modifier';
     /** The kinds that choose cards (`CostPart::CHOOSING`). */
     public const array CHOOSING = [self::REST_FIELD, self::TRASH_FIELD, self::PLACE_FIELD, self::PLACE_TRASH,
-        self::GIVE_DON, self::GIVE_MODIFIER];
+        self::GIVE_DON, self::GIVE_MODIFIER, self::KO_FIELD];
     /** The kinds whose cards are placed in the order of their selection ([l'ordre](#l-ordre)). */
     public const array ORDERED = [self::PLACE_FIELD, self::PLACE_TRASH];
     private const array AREAS = [
@@ -107,6 +128,8 @@ final readonly class FieldCosts
                 && null === $instruction->node('from') ? self::PLACE_FIELD : null,
             'rest' === $verb && null === $instruction->node('to') => self::REST_FIELD,
             'trash' === $verb && null === $instruction->node('to') => self::TRASH_FIELD,
+            'ko' === $verb && null === $instruction->node('to') && null === $instruction->node('from')
+                => ['stage'] === $target->strings('categories') ? self::TRASH_FIELD : self::KO_FIELD, // #ko-d-un-lieu
             default => null,
         };
         $count ??= ['leader'] === $target->strings('categories') && null === $target->node('quantity') ? 1 : null;
@@ -138,12 +161,16 @@ final readonly class FieldCosts
         $side = $state->seat($seat);
         $rest = self::REST_FIELD === $part->kind;
         $ids = [];
-        foreach (self::areas($target) as $zone) {
-            foreach ($side->zone($zone)->cards as $card) {
-                $active = !$rest || (Orientation::Active === $card->orientation
-                    && !Prohibitions::restForbidden($state, $card->id));
-                if ($active && $filters->hold($state, $seat, $card, $target->nodes('filters'), $cardId)) {
-                    $ids[] = $card->id;
+        foreach (self::either($part) ? [$seat, 1 - $seat] : [$seat] as $holder) { // #l-un-ou-l-autre
+            foreach (self::areas($target) as $zone) {
+                foreach ($state->seat($holder)->zone($zone)->cards as $card) {
+                    $active = !$rest || (Orientation::Active === $card->orientation
+                        && !Prohibitions::restForbidden($state, $card->id));
+                    $knocked = self::KO_FIELD !== $part->kind || !KoProhibitions::forbids($state, $card->id, $seat);
+                    $held = $filters->hold($state, $seat, $card, $target->nodes('filters'), $cardId);
+                    if ($active && $knocked && $held) {
+                        $ids[] = $card->id;
+                    }
                 }
             }
         }
@@ -173,18 +200,32 @@ final readonly class FieldCosts
             return self::modified($state, $seat, $part, $ids, $cardId);
         }
         foreach ($ids as $id) {
+            $owner = self::owner($state, $seat, $id); // #l-un-ou-l-autre: the owner's deck
             $from = self::PLACE_TRASH === $part->kind
                 ? ZoneKind::Trash
-                : CostPlan::zoneOf($state, $seat, $id, false) ?? throw new \LogicException('Checked on the field.');
+                : CostPlan::zoneOf($state, $owner, $id, false) ?? throw new \LogicException('Checked on the field.');
             $to = match ($part->kind) {
                 self::TRASH_FIELD => ZoneKind::Trash,
                 self::LEAVE_THIS => $part->to ?? ZoneKind::Hand,
                 default => ZoneKind::Deck,
             };
-            $state = MoveCard::inGame($state, $seat, $id, $from, $to); // the bottom of the deck: the last card
+            $state = MoveCard::inGame($state, $owner, $id, $from, $to); // the bottom of the deck: the last card
         }
 
         return $state;
+    }
+
+    /** [L'un ou l'autre](#l-un-ou-l-autre) — a `place_field` of no owner printed, to the owner's deck. */
+    private static function either(CostPart $part): bool
+    {
+        return self::PLACE_FIELD === $part->kind && null === $part->target?->string('owner');
+    }
+
+    /** The seat whose field holds `$id`, `$seat` first; `$seat` when neither does (a card of the trash). */
+    private static function owner(GameState $state, int $seat, string $id): int
+    {
+        return null === CostPlan::zoneOf($state, $seat, $id, false)
+            && null !== CostPlan::zoneOf($state, 1 - $seat, $id, false) ? 1 - $seat : $seat;
     }
 
     /**
@@ -325,11 +366,13 @@ final readonly class FieldCosts
         }
         $allowed = match ($kind) {
             self::REST_FIELD => array_keys(self::AREAS),
-            self::PLACE_FIELD => ['character', 'stage'],
+            self::PLACE_FIELD, self::TRASH_FIELD => ['character', 'stage'],
             default => ['character'],
         };
         $owner = $target->string('owner');
-        $yours = 'your' === $owner || (null === $owner && 'your' === $instruction->node('to')?->string('owner'));
+        $to = $instruction->node('to')?->string('owner');
+        $yours = 'your' === $owner || (null === $owner && 'your' === $to)
+            || (null === $owner && 'owners' === $to && self::PLACE_FIELD === $kind); // #l-un-ou-l-autre
 
         return $yours && [] !== $categories && [] === array_diff($categories, $allowed);
     }

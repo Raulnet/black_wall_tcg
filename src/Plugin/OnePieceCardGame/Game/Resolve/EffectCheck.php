@@ -7,6 +7,7 @@ namespace App\Plugin\OnePieceCardGame\Game\Resolve;
 use App\Plugin\OnePieceCardGame\Game\Card\CompiledEffect;
 use App\Plugin\OnePieceCardGame\Game\Card\Node;
 use App\Plugin\OnePieceCardGame\Game\Cost\CostReading;
+use App\Plugin\OnePieceCardGame\Game\Cost\FieldCosts;
 use App\Plugin\OnePieceCardGame\Game\Cost\Restrictions;
 use App\Plugin\OnePieceCardGame\Game\Draft;
 
@@ -65,6 +66,8 @@ final readonly class EffectCheck
     private const array ACTIVATED = ['activate_main', 'main', 'counter'];
     /** What a card returned from the field does (`verbs()`). */
     public const string LEAVE = 'leave';
+    /** `Cost/FieldCosts#mettre-ko` — the effect's COST K.O.s one of its player's Characters. */
+    public const string KO_COST = 'ko_cost';
 
     public function __construct(private Conditions $conditions, private EffectActivation $activation)
     {
@@ -107,6 +110,13 @@ final readonly class EffectCheck
                 FieldVerbForms::ADD], true);
             if ($leaves && VerbForms::onField($instruction)) {
                 $verbs[] = self::LEAVE;
+            }
+        }
+        $cost = $effect->node->node('cost');
+        $parts = null === $cost ? [] : CostReading::parts($cost);
+        foreach (is_array($parts) ? $parts : [] as $part) {
+            if (FieldCosts::KO_FIELD === $part->kind) { // Cost/FieldCosts#mettre-ko
+                $verbs[] = self::KO_COST;
             }
         }
 

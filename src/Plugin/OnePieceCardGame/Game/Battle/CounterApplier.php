@@ -131,9 +131,14 @@ final readonly class CounterApplier implements FactApplier
             ));
         }
         $discarded = CounterEvents::discarded($state, $seat, $card->id);
-        $state = $this->costs->pay($discarded, $seat, $card->id, $parts, $fact->payment);
         $queued = new QueuedEffect($seat, $card->id, $card->cardNumber, $effect->id(), CostReading::COUNTER);
-        $state = StateResolution::replaced($state, $state->resolution->queued($queued));
+        if (CostApplier::knocksOut($parts)) { // Cost/CostApplier#apres: the [Contre] before what the K.O. opens
+            $state = StateResolution::replaced($discarded, $discarded->resolution->queued($queued));
+            $state = $this->costs->pay($state, $seat, $card->id, $parts, $fact->payment);
+        } else {
+            $state = $this->costs->pay($discarded, $seat, $card->id, $parts, $fact->payment);
+            $state = StateResolution::replaced($state, $state->resolution->queued($queued));
+        }
 
         return $this->activations?->opened($state, $seat) ?? $state; // Resolve/EventActivations: after the [Contre]
     }

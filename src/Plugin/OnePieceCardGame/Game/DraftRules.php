@@ -135,7 +135,7 @@ final class DraftRules
         $plan = new CostPlan($cards, $readers->filters);
         $returned = new DonReturnedEvents($texts);
         $zones = new ZoneEvents($texts, $readers->filters, $rested);
-        $costs = new CostApplier($plan, $returned, $zones);
+        $costs = new CostApplier($plan, $returned, $zones, $readers->knockOut);
         $check = new EffectCheck($conditions = $readers->conditions, new EffectActivation($texts));
         $head = new HeadCondition($conditions);
         $interference = new Interference($texts, new KoGuards($texts, $conditions, $readers->filters));

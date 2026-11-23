@@ -112,8 +112,11 @@ final readonly class Interference
      */
     public function gap(GameState $state, array $verbs, int $seat, ?array $windows = null): ?Gap
     {
-        if (in_array('ko', $verbs, true)) {
-            $protected = $this->guards->mayAlter($state, $seat);
+        $ko = in_array('ko', $verbs, true);
+        $koCost = in_array(EffectCheck::KO_COST, $verbs, true); // Cost/FieldCosts#mettre-ko: any protection
+        if ($ko || $koCost) {
+            $protected = ($ko ? $this->guards->mayAlter($state, $seat) : null)
+                ?? ($koCost ? $this->guards->mayAlter($state, $seat, true) : null);
             if (null !== $protected) {
                 return $protected;
             }

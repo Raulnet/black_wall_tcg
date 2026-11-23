@@ -125,12 +125,19 @@ final readonly class KoGuards
      * For an EFFECT about to resolve that K.O.s (`Interference`, before its targets are chosen): a protection in play
      * this engine cannot read or apply and which may concern a K.O. by `$bySeat`'s effect — the effect is then skipped,
      * as before. A protection that is read is applied at the K.O. itself (`KnockOut`), and alters nothing here.
+     *
+     * `$cost` — for a COST that K.O.s one of `$bySeat`'s own Characters (`Cost/FieldCosts#mettre-ko`): ANY protection
+     * that may concern it, read or not — a payment does not stop for a replacement, nor pays by a K.O. forbidden —,
+     * the effect skipped, named.
      */
-    public function mayAlter(GameState $state, int $bySeat): ?Gap
+    public function mayAlter(GameState $state, int $bySeat, bool $cost = false): ?Gap
     {
         foreach ($this->protections($state) as [$queued, $effect, $node]) {
-            $gap = $this->unreadableHere($effect, $node);
-            if (null !== $gap && self::mayConcern($queued, $node, null, $bySeat)) {
+            $gap = $this->unreadableHere($effect, $node) ?? ($cost ? Gap::engine(
+                'K.O. payé comme coût sous une protection du K.O. en jeu',
+                sprintf('%s %s', $effect->number, $effect->id()),
+            ) : null);
+            if (null !== $gap && self::mayConcern($queued, $node, $cost ? $bySeat : null, $bySeat)) {
                 return $gap;
             }
         }
