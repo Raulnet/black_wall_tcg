@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**338 ADR.**
+**343 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -344,3 +344,8 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0343](0343-un-play-one-piece-de-plusieurs-cartes-pose-la-limite-de-cinq-au-milieu-de-l-instruction.md) | 2026-11-23 | acceptée | Un `play` One Piece de plusieurs cartes pose la limite de cinq au milieu de l'instruction |
 | [0344](0344-la-fenetre-one-piece-devient-epuise-s-ouvre-ou-la-carte-passe-de-redressee-a-epuisee.md) | 2026-11-23 | acceptée | La fenêtre One Piece « devient épuisé » s'ouvre où la carte passe de redressée à épuisée |
 | [0345](0345-un-remplacement-one-piece-refuse-pour-un-personnage-est-encore-demande-pour-le-suivant.md) | 2026-11-23 | acceptée | Un remplacement One Piece refusé pour un Personnage est encore demandé pour le suivant |
+| [0346](0346-le-ko-one-piece-d-un-lieu-est-un-placement-a-la-defausse.md) | 2026-11-23 | acceptée | Le « K.O. » One Piece d'un Lieu est un placement à la Défausse |
+| [0347](0347-un-remplacement-one-piece-dont-l-action-est-up-to-1-peut-n-en-designer-aucun.md) | 2026-11-23 | acceptée | Un remplacement One Piece dont l'action est « up to 1 » peut n'en désigner aucun |
+| [0348](0348-in-any-order-dans-un-cout-one-piece-laisse-le-joueur-ordonner-toutes-les-cartes-placees.md) | 2026-11-23 | acceptée | « in any order » dans un coût One Piece laisse le joueur ordonner toutes les cartes placées |
+| [0349](0349-un-evenement-one-piece-joue-par-un-effet-est-active.md) | 2026-11-23 | acceptée | Un Événement One Piece joué par un effet est activé |
+| [0350](0350-une-carte-one-piece-qui-arrive-epuisee-ne-devient-pas-epuisee.md) | 2026-11-23 | acceptée | Une carte One Piece qui arrive épuisée ne « devient » pas épuisée |
