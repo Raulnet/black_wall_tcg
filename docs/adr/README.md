@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**357 ADR.**
+**358 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -363,3 +363,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0366](0366-le-contrat-d-etat-one-piece-1-0-garde-outcomes-revealed-et-number-et-nomme-la-version-des-artefacts.md) | 2026-11-23 | acceptée | Le contrat d'état One Piece 1.0 garde `outcomes`, `revealed` et `number`, et chaque snapshot nomme la version des artefacts `CardAst` |
 | [0367](0367-la-fenetre-one-piece-deals-damage-s-ouvre-au-dernier-degat-d-une-double-attaque.md) | 2026-11-23 | acceptée | La fenêtre One Piece « deals damage to your opponent's Life » s'ouvre au dernier dégât d'une `[Double attaque]` |
 | [0368](0368-un-ko-one-piece-paye-comme-cout-est-un-ko.md) | 2026-11-23 | acceptée | Un K.O. One Piece payé comme coût est un K.O. |
+| [0371](0371-le-journal-leger-one-piece-s-ecrit-en-phrases-a-gabarit-facon-cucumber.md) | 2026-11-23 | acceptée | Le journal léger One Piece s'écrit en phrases à gabarit, façon Cucumber |
