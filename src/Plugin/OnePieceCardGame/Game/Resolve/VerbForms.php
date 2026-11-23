@@ -72,8 +72,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * one card of their hand (or, « from your trash », of their trash), the selector's category and filters judged off the
  * field (`CardFilters`), and puts it on TOP of their Life (3.10.2, ADR 0298: the Life is a pile, the last card added
  * on top), face down — or face up when the artefact says so (`state: face_up`, 3.10.2.1: an open card by exception).
- * « To the top or bottom of your Life cards » (`eitherEnd()`) is the player's choice for that card (`Pick::withSides()`,
- * ADR 0277). More than one card is a gap named here (their order is not printed).
+ * « To the top or bottom of your Life cards » (`eitherEnd()`) is the player's choice for that card
+ * (`Pick::withSides()`, ADR 0277). More than one card is a gap named here (their order is not printed).
  *
  * <a id="choisir-dans-une-main"></a>
  * **« Your opponent chooses 1 card from your hand »**, « Choose 2 cards from your opponent's hand » — `choose` of

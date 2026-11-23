@@ -50,8 +50,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * Leader or Character the recipient designates (6.5.5.1, the first active one in identity order — DON!! are
  * interchangeable, 3.9.2); the modifier printed on the player's Leader, ACTIVE as the selector says, for the duration
  * printed (an effect in progress, 8.1.4.2, coming from the card whose effect it pays). The `target` of the action is
- * the whole instruction, its selector read from it (`selector()`). A DON!! or a recipient of the opponent's (« give 1 of
- * your opponent's rested DON!! cards to 1 of their Characters ») is not this form.
+ * the whole instruction, its selector read from it (`selector()`). A DON!! or a recipient of the opponent's
+ * (« give 1 of your opponent's rested DON!! cards to 1 of their Characters ») is not this form.
  *
  * <a id="l-ordre"></a>
  * **Several cards placed at the bottom of the deck** are the player's own, so the order of the selection is the order
@@ -279,7 +279,9 @@ final readonly class FieldCosts
         }
 
         return $state->withSeat($side->withDons(array_map(
-            static fn (DonCard $don): DonCard => in_array($don->id, $ids, true) ? $don->withState(DonState::Rested) : $don,
+            static fn (DonCard $don): DonCard => in_array($don->id, $ids, true)
+                ? $don->withState(DonState::Rested)
+                : $don,
             $side->dons,
         )));
     }
@@ -291,7 +293,9 @@ final readonly class FieldCosts
 
         return 'trash_zone' === $from?->string('zone') && 'your' === $from->string('owner')
             && null === $from->string('position')
-            && ZoneKind::Deck === self::destination($instruction->node('to'), ZoneKind::Deck) ? self::PLACE_TRASH : null;
+            && ZoneKind::Deck === self::destination($instruction->node('to'), ZoneKind::Deck)
+            ? self::PLACE_TRASH
+            : null;
     }
 
     /** The zone `$to` names among the player's hand and the bottom of their deck, if it is `$expected`. */

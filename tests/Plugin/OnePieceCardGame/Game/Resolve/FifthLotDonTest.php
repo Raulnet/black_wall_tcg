@@ -43,13 +43,15 @@ final class FifthLotDonTest extends TestCase
         [$given] = FieldGames::give($game, 0, $leader);
         $added = self::largest(ResolveGames::play($given, $card));
         self::assertSame($deck - 1, count($added->state->seat(0)->donsIn(DonState::Deck)));
-        self::assertSame(SetupGames::bytes($added->state), SetupGames::bytes(SetupGames::referee()->replay($added->log)));
+        $replayed = SetupGames::referee()->replay($added->log);
+        self::assertSame(SetupGames::bytes($added->state), SetupGames::bytes($replayed));
     }
 
     /** « to 1 of your [Monkey.D.Luffy] cards »: a name alone, the player's Leader and Characters of that name. */
     public function test_don_are_given_to_a_card_named_alone(): void
     {
-        $game = self::rested(FieldGames::allDon(ResolveGames::atTurnFive(ResolveGames::ROBIN, ResolveGames::KAIDO), 0), 0);
+        $game = FieldGames::allDon(ResolveGames::atTurnFive(ResolveGames::ROBIN, ResolveGames::KAIDO), 0);
+        $game = self::rested($game, 0);
         [$game, $luffy] = FieldGames::place($game, 0, self::LUFFY);
         [$game, $card] = ResolveGames::inHand($game, 0, self::TO_NAMED);
 

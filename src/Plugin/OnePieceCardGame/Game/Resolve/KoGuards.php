@@ -254,7 +254,8 @@ final readonly class KoGuards
 
     /**
      * Whether an instruction of a permanent is a prohibition of `ko` / `leave` this class reads where it applies — the
-     * other instructions of the same permanent being `Effect/PermanentReading`'s (`PermanentReading#avec-une-protection`).
+     * other instructions of the same permanent being `Effect/PermanentReading`'s
+     * (`PermanentReading#avec-une-protection`).
      */
     public static function protects(Node $instruction): bool
     {

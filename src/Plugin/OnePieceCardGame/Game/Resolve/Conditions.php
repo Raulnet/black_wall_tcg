@@ -176,7 +176,7 @@ final readonly class Conditions
         return 'indefinite' === $object->string('owner') && null === $object->node('quantity');
     }
 
-    /** « If you have ANY DON!! cards given »: the quantity `any_number`, no number — one or more of the counted cards. */
+    /** « If you have ANY DON!! cards given »: the quantity `any_number`, no number — one or more counted cards. */
     private static function any(?Node $quantity): bool
     {
         return 'any_number' === $quantity?->string('quantity') && null === $quantity->int('value')

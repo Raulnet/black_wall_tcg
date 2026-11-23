@@ -375,12 +375,13 @@ final class PermanentReading
             && 'active' === $filters[0]->node('value')?->string('state')
             && true !== ($filters[0]->data['negated'] ?? false);
         $read = [] === array_diff($instruction->filled(), $fields) && true === ($instruction->data['also'] ?? false)
-            && self::THIS === self::target($instruction->node('actor')) && ['character'] === $target?->strings('categories')
+            && self::THIS === self::target($instruction->node('actor'))
+            && ['character'] === $target?->strings('categories')
             && in_array($target->string('owner'), [null, 'opponents'], true) && $active
             && [] === array_diff($target->filled(), ['id', 'resolved', 'source', 'owner', 'categories', 'filters']);
 
-        return $read ? [['target' => self::THIS, 'modifies' => ModifiedValue::Can, 'source' => (string) $instruction->id(),
-            'amount' => null, 'count' => null, 'keyword' => Prohibitions::VERB, 'filters' => [], 'condition' => $clause,
+        return $read ? [['target' => self::THIS, 'modifies' => ModifiedValue::Can,
+            'source' => (string) $instruction->id(), 'amount' => null, 'count' => null, 'keyword' => Prohibitions::VERB, 'filters' => [], 'condition' => $clause,
             'group' => null]] : null;
     }
 

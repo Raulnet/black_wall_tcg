@@ -87,7 +87,10 @@ final class LifeLooks
             return Pick::upTo(1, $tops, false);
         }
         $looked = $current->designated[(string) $instruction->node('target')?->string('refersTo')] ?? [];
-        $inLife = array_values(array_filter($looked, static fn (string $id): bool => null !== self::owner($state, $id)));
+        $inLife = array_values(array_filter(
+            $looked,
+            static fn (string $id): bool => null !== self::owner($state, $id),
+        ));
 
         return Pick::exactly(count($inLife), $inLife, false)->withSides();
     }

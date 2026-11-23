@@ -197,7 +197,8 @@ final readonly class Verbs
             null !== $target && [] !== $target->nodes('filters') && VerbForms::fromOwnHand($instruction)
                 => [$this->filters->candidates($state, $seat, ZoneKind::Hand, $target), false],
             'trash' === $instruction->string('verb') => [$side->zone(ZoneKind::Hand)->ids(), false],
-            null !== $target && null !== $toLife => [$this->filters->candidates($state, $seat, $toLife, $target), false],
+            null !== $target && null !== $toLife
+                => [$this->filters->candidates($state, $seat, $toLife, $target), false],
             null !== $target && VerbForms::fromTrash($instruction)
                 => [$this->filters->candidates($state, $seat, ZoneKind::Trash, $target), false],
             VerbForms::fromOpponentsLife($instruction) => [$state->seat(1 - $seat)->zone(ZoneKind::Life)->ids(), true],
@@ -259,9 +260,14 @@ final readonly class Verbs
             VerbForms::fromDeck($instruction) => self::trashed($state, $seat, $ids, ZoneKind::Deck),
             null !== $life => self::trashed($state, 'your' === $life ? $seat : 1 - $seat, $ids, ZoneKind::Life),
             VerbForms::fromOpponentsHand($instruction) => self::trashed($state, 1 - $seat, $ids, ZoneKind::Hand),
-            null !== $toLife => self::toLife($state, $seat, $ids, $toLife, $instruction, VerbForms::eitherEnd($instruction)
-                ? $current->designated[Verbs::selector($instruction) . Search::TOP] ?? []
-                : $ids),
+            null !== $toLife => self::toLife(
+                $state,
+                $seat,
+                $ids,
+                $toLife,
+                $instruction,
+                VerbForms::eitherEnd($instruction) ? self::tops($current, $instruction) : $ids,
+            ),
             'trash' === $instruction->string('verb') => self::trashed($state, $seat, $ids, ZoneKind::Hand),
             'don_card' === VerbForms::category($instruction) => self::dons($state, $seat, $ids, $instruction),
             VerbForms::fromTrash($instruction) => self::fromTrash($state, $seat, $ids),
@@ -316,6 +322,12 @@ final readonly class Verbs
         }
 
         return $state;
+    }
+
+    /** @return list<string> the cards a « top or bottom » answer sends to the top (`Search::TOP`, ADR 0277) */
+    private static function tops(ResolvingEffect $current, Node $instruction): array
+    {
+        return $current->designated[self::selector($instruction) . Search::TOP] ?? [];
     }
 
     /** @param list<string> $ids the cards chosen in the trash, each to the hand in the order chosen */

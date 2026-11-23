@@ -68,7 +68,8 @@ final class FifthLotLifeTest extends TestCase
         [$game, $weak] = FieldGames::place($game, 1, self::WEAK);
         [$game, $card] = ResolveGames::inHand($game, 0, self::FIELD_TRASH);
 
-        $done = PlayGames::effectAnswers(ResolveGames::answer(ResolveGames::play($game, $card), 'choose_target:' . $weak));
+        $asked = ResolveGames::play($game, $card);
+        $done = PlayGames::effectAnswers(ResolveGames::answer($asked, 'choose_target:' . $weak));
 
         $side = $done->state->seat(1);
         self::assertNotContains($weak, $side->zone(ZoneKind::Character)->ids());

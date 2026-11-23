@@ -52,7 +52,7 @@ final class FifthLotCostTest extends TestCase
         self::assertSame(count($side->donsIn(DonState::Active)) + 2, count($candidates));
     }
 
-    /** « Rest 1 of your {Dressrosa} type Leader or Stage cards »: none of the type, the cost cannot be paid (8.3.1.3). */
+    /** « Rest 1 of your {Dressrosa} type Leader or Stage cards »: none of the type, no payment (8.3.1.3). */
     public function test_a_typed_leader_or_stage_is_rested_only_when_it_has_the_type(): void
     {
         $game = ResolveGames::atTurnFive(ResolveGames::ROBIN, ResolveGames::KAIDO);
@@ -62,7 +62,7 @@ final class FifthLotCostTest extends TestCase
         self::assertFalse(self::plan()->payable($game->state, 0, 's0-c00', [$part]));
     }
 
-    /** « Place 2 cards from your trash at the bottom of your deck in any order »: the order of the selection (3.1.7). */
+    /** « Place 2 cards from your trash at the bottom of your deck in any order »: the selection's order (3.1.7). */
     public function test_cards_of_the_trash_are_placed_in_the_order_of_their_selection(): void
     {
         $game = ResolveGames::keep(ResolveGames::atTurnFive(ResolveGames::ROBIN, ResolveGames::KAIDO), 0, 'hand', 1);
