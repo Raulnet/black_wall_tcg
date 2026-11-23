@@ -21,9 +21,16 @@ se lit pour la méthode, jamais pour le code. **En sortir est un ADR.**
 
 **Il en sort par les trois contrats de siège du Core**
 ([ADR 0364](../../../../../docs/adr/0364-le-moteur-one-piece-sort-du-draft-par-les-contrats-du-core-un-snapshot-par-fait-e6-s-ouvre.md)),
-un par fiche ; le premier est écrit : `Service/GameSetup/OnePieceSessionSetup` (`GameSessionSetupInterface`) crée une
-partie par `POST /api/sessions` et écrit son snapshot 0, l'état d'avant la mise en place
+un par fiche. `Service/GameSetup/OnePieceSessionSetup` (`GameSessionSetupInterface`) crée une partie par
+`POST /api/sessions` et écrit son snapshot 0, l'état d'avant la mise en place
 ([fiche E5/4.3](../../../../../docs/tasks/one-piece/E5-moteur/4.3-creer-une-partie-le-contrat-de-mise-en-place.md)).
+`Service/GameSetup/OnePieceSessionPlay` (`GameSessionPlayInterface`) la joue par `/advance`, `/action` et `/state`, et
+`OnePieceSessionLifecycle` (`GameSessionLifecycleInterface`) dit quand elle commence et quand elle est finie
+([fiche E5/4.4](../../../../../docs/tasks/one-piece/E5-moteur/4.4-jouer-une-action-et-avancer.md)) : un snapshot par
+fait et par pas imposé — trois pour la mise en place, un par procédure, puis un par suite de pas jusqu'à la demande
+suivante —, une ligne `session_decisions` par fait, l'état relu du dernier snapshot à chaque requête, le moteur joué
+**pas à pas** (`Referee::stepwise()`, `Advance::step()`). La projection n'est pas encore masquée et le dit
+(`masked: false`) ; un paiement de DON!! d'un siège humain est refusé par son nom tant que le tampon n'est pas servi.
 
 ## Où vit le code
 
@@ -33,8 +40,9 @@ Tout le moteur est sous [`Game/`](../../Game/), et **chaque classe y porte l'att
 ([`Game/Draft.php`](../../Game/Draft.php)), qui vit lui-même dans `Game/` et se porte : il disparaîtra avec le Draft.
 Le garde `tests/Plugin/OnePieceCardGame/Game/DraftGuardTest.php` tient les deux moitiés de la règle — toute classe de
 `Game/` porte l'attribut ; rien hors de `Game/` (ni `Ast/`, ni `Command/`, ni le Core, ni un autre plugin) ne nomme
-une classe qui le porte, **sauf les portes que le garde liste fichier par fichier** — aujourd'hui la seule
-`Service/GameSetup/OnePieceSessionSetup`, qui ne porte pas l'attribut ([La porte](#la-porte)).
+une classe qui le porte, **sauf les portes que le garde liste fichier par fichier** — les classes de
+`Service/GameSetup/` qui implémentent un contrat de siège ou qu'un contrat de siège atteint, aucune ne portant
+l'attribut ([La porte](#la-porte)).
 
 | où | quoi |
 |---|---|
@@ -353,8 +361,10 @@ l'écrit. Un geste du tampon n'y a jamais de ligne ([ADR 0224](../../../../../do
 un tour : aucun siège ne le décide, ce ne sont donc pas des faits. Une `Procedure` est le second contrat d'une fiche de
 règle, à côté de `FactApplier` : une fonction pure de l'état, qui dit si l'état est celui d'où sa règle part (sinon
 elle rend `null`), le fait avancer, peut écrire la demande qu'elle atteint, et cite sa règle. `Advance` applique les
-procédures jusqu'à une demande, une fin, ou un état d'où aucune ne part ; au repos, il ne change rien.
-`AdvancingRules` fait des règles un seul `FactApplier` qui avance avant et après chaque fait — c'est ce qui fait que
+procédures jusqu'à une demande, une fin, ou un état d'où aucune ne part ; au repos, il ne change rien. Il n'est que
+son pas répété (`Advance::step()`, le traitement des règles puis la première procédure qui part), que les contrats de
+siège prennent un par un. `AdvancingRules` fait des règles un seul `FactApplier` qui avance avant et après chaque fait
+(`Referee::stepwise()` lui retire l'« après », les pas suivants restant à l'appelant) — c'est ce qui fait que
 la suite des faits, qui ne porte que des décisions, rejoue aussi tous les pas imposés. Une transition écrit la demande
 suivante elle-même quand elle y mène sans pas imposé entre les deux (la repioche du premier joueur ouvre celle du
 second).
