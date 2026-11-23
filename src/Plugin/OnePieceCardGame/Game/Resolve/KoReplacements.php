@@ -178,6 +178,21 @@ final readonly class KoReplacements
     }
 
     /**
+     * The identities an answer names for `$designates` (`choices()`): each once — the card that prints the replacement
+     * may also be one its action designates (« rest 2 of your cards », the protected card itself included: FAQ
+     * `faq_op15-eb04`), and an action names an identity once. The ways of one replacement all designate as many cards,
+     * so no two of them name the same list.
+     *
+     * @param list<string> $designates
+     *
+     * @return list<string>
+     */
+    public static function named(array $designates): array
+    {
+        return array_values(array_unique($designates));
+    }
+
+    /**
      * The replacement applied: its action done — the K.O. it replaces does NOT happen (8.1.3.4). `$designates` is one
      * of `choices()`' designations.
      *

@@ -41,7 +41,11 @@ final readonly class ReplacementSource implements LegalActionSource
         $actions = [];
         $optional = true;
         foreach ($this->replacements->choices($state, $knockOut, $seat) as [$queued, $effect, $designates]) {
-            $actions[] = new LegalAction(ActionKind::ApplyReplacement, $designates, (int) substr($queued->effect, 1));
+            $actions[] = new LegalAction(
+                ActionKind::ApplyReplacement,
+                KoReplacements::named($designates),
+                (int) substr($queued->effect, 1),
+            );
             $optional = $optional && KoReplacements::optional($effect);
         }
 

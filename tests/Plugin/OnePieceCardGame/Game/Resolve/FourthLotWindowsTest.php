@@ -28,6 +28,8 @@ final class FourthLotWindowsTest extends TestCase
     private const string STRONG = 'ST20-001';  // [Blocker], 6000 power
     private const string REIJU = 'OP06-042';   // Leader: [Your Turn] [Once Per Turn] When a DON!! card … returned …
     private const string MARINEFORD = 'OP16-078'; // Stage: [Activate: Main] DON!! −1, You may rest this Stage: Draw 1 …
+    private const string RAKUYO = 'OP17-016';  // [On Play] K.O. up to 2 of your opponent's Characters with 2000 base …
+    private const string LABOON = 'OP15-035';  // If your Character with 7000 base power or less would be removed … rest 2
 
     /** P-097 — on the PLAYER: none of their cards may block during this turn, a Character played afterwards included. */
     public function test_the_opponent_cannot_block_this_turn(): void
@@ -92,12 +94,46 @@ final class FourthLotWindowsTest extends TestCase
         self::assertSame(SetupGames::bytes($done->state), SetupGames::bytes(SetupGames::referee()->replay($done->log)));
     }
 
+    /**
+     * OP15-035 — two Characters it protects K.O.'d by ONE instruction leave at the same time: one application of the
+     * replacement keeps both, no second request (FAQ `faq_op15-eb04`: « rest two of your cards to keep both Characters
+     * on the field »; `qa_op17`, `OP17-021`: « rest 1 of your cards, and neither Character leaves the field »).
+     */
+    public function test_one_replacement_keeps_every_character_threatened_together(): void
+    {
+        $game = FieldGames::allDon(ResolveGames::atTurnFive(ResolveGames::ROBIN, ResolveGames::KAIDO), 0);
+        [$game, $laboon] = FieldGames::place($game, 1, self::LABOON);
+        [$game, $other] = FieldGames::place($game, 1, self::WEAK);
+        [$game, $card] = ResolveGames::inHand($game, 0, self::RAKUYO);
+
+        $asked = ResolveGames::play($game, $card);
+        $both = array_values(array_filter(
+            ResolveGames::ids($asked),
+            static fn (string $id): bool => str_contains($id, $laboon) && str_contains($id, $other),
+        ));
+        self::assertCount(1, $both);
+        $threatened = ResolveGames::answer($asked, $both[0]);
+        self::assertSame([RequestKind::Choice, 1], [ResolveGames::offerKind($threatened),
+            $threatened->state->pending?->seat]);
+        $replace = array_values(array_filter(
+            ResolveGames::ids($threatened),
+            static fn (string $id): bool => str_starts_with($id, 'apply_replacement'),
+        ));
+        $done = ResolveGames::answer($threatened, $replace[0]);
+
+        self::assertSame(RequestKind::Main, ResolveGames::offerKind($done), 'no second request');
+        $field = $done->state->seat(1)->zone(ZoneKind::Character)->ids();
+        self::assertContains($laboon, $field);
+        self::assertContains($other, $field);
+        self::assertSame(SetupGames::bytes($done->state), SetupGames::bytes(SetupGames::referee()->replay($done->log)));
+    }
+
     /** The cards of the corpus read in full, without a game. */
     public function test_cards_printing_the_forms_are_read_in_full(): void
     {
         $coverage = StaticCoverage::create(new TrackedCorpus(), new ArtefactFiles());
         $numbers = [self::SHANKS, self::LIMEJUICE, 'OP08-111', 'OP01-120', 'OP02-061', 'OP11-013', 'ST21-016',
-            self::REIJU, 'EB02-035', 'EB03-033', 'OP02-071', 'OP09-061', 'ST10-011'];
+            self::REIJU, 'EB02-035', 'EB03-033', 'OP02-071', 'OP09-061', 'ST10-011', self::LABOON, 'OP17-021', 'OP15-098'];
         foreach ($numbers as $number) {
             self::assertSame([], $coverage->card($number)->remainders, $number);
         }
