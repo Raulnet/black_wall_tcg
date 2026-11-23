@@ -131,6 +131,9 @@ final readonly class KnockOut
     {
         $card = $state->seat($ko->seat)->cardsById()[$ko->card]
             ?? throw new \LogicException(sprintf('Card %s is not seat %d\'s (10.2.1.2).', $ko->card, $ko->seat));
+        if (null === $ko->to && KoProhibitions::forbids($state, $ko->card, $ko->byEffectOf)) { // 1.3.3, resolved
+            return $this->after($state, $ko);
+        }
         $forbidding = $this->guards->prohibition($state, $ko->seat, $card, $ko->byEffectOf, null !== $ko->to);
         if (null !== $forbidding) { // 1.3.3
             $noted = $state->resolution->noting(EffectOutcome::executed($forbidding));

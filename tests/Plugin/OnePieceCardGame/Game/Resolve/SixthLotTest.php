@@ -24,6 +24,8 @@ use PHPUnit\Framework\TestCase;
 final class SixthLotTest extends TestCase
 {
     private const string GAINS_MORE = 'OP11-059'; // [Counter] … +2000 … if 4 or less cards in hand, … additional +2000
+    private const string SABO = 'OP04-083';  // [On Play] None of your Characters can be K.O.'d by effects until …
+    private const string WEAK = 'EB01-017';  // [Blocker], 2000 power
 
     /** OP11-059 — « that card gains an additional +2000 power »: one more modification of the card chosen. */
     public function test_an_additional_power_is_one_more_modification(): void
@@ -54,11 +56,34 @@ final class SixthLotTest extends TestCase
         self::assertSame(SetupGames::bytes($done->state), SetupGames::bytes(SetupGames::referee()->replay($done->log)));
     }
 
+    /**
+     * OP04-083 — « None of your Characters can be K.O.'d by effects until the start of your next turn »: the Characters
+     * on the field when it resolves (FAQ `qa_op04`), against an effect's K.O. only; a battle K.O.s them, and a
+     * Character placed afterwards is K.O.'d by an effect.
+     */
+    public function test_a_resolved_prohibition_of_ko_by_effects(): void
+    {
+        $game = FieldGames::allDon(ResolveGames::atTurnFive(ResolveGames::ROBIN, ResolveGames::KAIDO), 0);
+        [$game, $weak] = FieldGames::place($game, 0, self::WEAK);
+        [$game, $card] = ResolveGames::inHand($game, 0, self::SABO);
+        $done = PlayGames::effectAnswers(ResolveGames::play($game, $card));
+        [$later, $after] = FieldGames::place($done, 0, self::WEAK);
+        $knockOut = FieldGames::readers()->knockOut;
+        $field = static fn (GameState $state): array => $state->seat(0)->zone(ZoneKind::Character)->ids();
+
+        self::assertContains($weak, $field($knockOut->of($done->state, 0, $weak, 1)), 'by an effect: stays');
+        self::assertContains($card, $field($knockOut->of($done->state, 0, $card, 1)), 'itself, on the field then');
+        self::assertNotContains($weak, $field($knockOut->of($done->state, 0, $weak, null)), 'in battle: K.O.\'d');
+        self::assertNotContains($after, $field($knockOut->of($later->state, 0, $after, 1)), 'placed afterwards');
+        self::assertSame(SetupGames::bytes($done->state), SetupGames::bytes(SetupGames::referee()->replay($done->log)));
+    }
+
     /** The cards of the corpus read in full, without a game. */
     public function test_cards_printing_the_forms_are_read_in_full(): void
     {
         $coverage = StaticCoverage::create(new TrackedCorpus(), new ArtefactFiles());
-        $numbers = [self::GAINS_MORE, 'EB03-020', 'OP04-095', 'OP07-035'];
+        $numbers = [self::GAINS_MORE, 'EB03-020', 'OP04-095', 'OP07-035', self::SABO, 'EB05-059',
+            'OP06-030', 'OP08-038', 'OP10-070'];
         foreach ($numbers as $number) {
             self::assertSame([], $coverage->card($number)->remainders, $number);
         }

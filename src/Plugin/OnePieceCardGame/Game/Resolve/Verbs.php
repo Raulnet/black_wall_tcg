@@ -220,6 +220,9 @@ final readonly class Verbs
         if (BlockProhibitions::handles($instruction)) {
             return BlockProhibitions::produced($state, $current->effect, $instruction, $ids);
         }
+        if (KoProhibitions::handles($instruction)) { // before the verb `ko` of the field: a prohibition, no K.O.
+            return Prohibitions::produced($state, $current->effect, $instruction, $ids);
+        }
         if (Actor::opponent($instruction)) { // Actor#l-acteur: applied for the performer
             return $this->apply($state, Actor::acting($current, $instruction), Actor::transposed($instruction), $ids);
         }

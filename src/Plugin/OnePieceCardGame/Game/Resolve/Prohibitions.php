@@ -52,6 +52,8 @@ use App\Plugin\OnePieceCardGame\Game\State\StateEffects;
  * `next_refresh_phase`: the Refresh Phase of their owner that comes first does not set them active (6.2.4,
  * `Turn/RefreshPhase`) and ends it there — whoever's turn produced it. It falls when its card leaves the field (3.1.6).
  * A DON!! card designated, a phase of both sides (`plus`, a permanent) or a side the target does not fix stays a gap.
+ *
+ * **« … cannot be K.O.'d … »** — the effect in progress `KoProhibitions` names and reads.
  */
 #[Draft]
 final class Prohibitions
@@ -78,6 +80,9 @@ final class Prohibitions
 
     public static function handles(Node $instruction): bool
     {
+        if (KoProhibitions::handles($instruction)) { // « cannot be K.O.'d », `KoProhibitions`
+            return true;
+        }
         if (self::WILL_NOT === $instruction->string('predicate')) {
             return null === $instruction->string('verb') && 'active' === $instruction->string('state');
         }
@@ -95,6 +100,9 @@ final class Prohibitions
     /** What keeps this class from producing it, or null. */
     public static function gap(Node $instruction): ?string
     {
+        if (KoProhibitions::handles($instruction)) {
+            return KoProhibitions::gap($instruction);
+        }
         if (self::WILL_NOT === $instruction->string('predicate')) {
             return self::willNotGap($instruction);
         }
@@ -135,11 +143,12 @@ final class Prohibitions
         $forbidden = self::VERB === $instruction->string('verb') ? self::VERB : self::REST;
         $forbidden = null === $instruction->node('target') || self::REST === $forbidden ? $forbidden : self::TARGETED;
         $willNot = self::WILL_NOT === $instruction->string('predicate');
+        $ko = KoProhibitions::handles($instruction) ? KoProhibitions::name($instruction) : null;
         $modification = new Modification(
             ModifiedValue::Cannot,
             $effect->card,
             $source,
-            keyword: $willNot ? self::SET_ACTIVE : $forbidden,
+            keyword: $ko ?? ($willNot ? self::SET_ACTIVE : $forbidden),
         );
         $duration = $willNot
             ? EffectDuration::NextRefreshPhase
