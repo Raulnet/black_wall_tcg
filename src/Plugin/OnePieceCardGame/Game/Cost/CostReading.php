@@ -375,8 +375,8 @@ final class CostReading
     private static function activeDons(Node $instruction, Node $target, ?int $count): CostPart|Gap|null
     {
         $quantity = $target->node('quantity');
-        $toDeck = 'don_deck_zone' === $instruction->node('to')?->string('zone')
-            && 'your' === $instruction->node('to')?->string('owner');
+        $to = $instruction->node('to');
+        $toDeck = 'don_deck_zone' === $to?->string('zone') && 'your' === $to->string('owner');
         if ($toDeck && 'or_more' === $quantity?->string('comparator')) {
             return Gap::engine('coût : `return` de « N or more » DON!! (un nombre choisi)', $target->id());
         }

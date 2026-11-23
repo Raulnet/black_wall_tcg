@@ -55,6 +55,7 @@ use App\Plugin\OnePieceCardGame\Game\Play\PlayCardSource;
 use App\Plugin\OnePieceCardGame\Game\Play\PlayedEvents;
 use App\Plugin\OnePieceCardGame\Game\Play\PlayEffects;
 use App\Plugin\OnePieceCardGame\Game\Procedure\Advance;
+use App\Plugin\OnePieceCardGame\Game\Procedure\Procedure;
 use App\Plugin\OnePieceCardGame\Game\Request\LegalActionSource;
 use App\Plugin\OnePieceCardGame\Game\Request\LegalActionSources;
 use App\Plugin\OnePieceCardGame\Game\Resolve\ChoiceSource;
@@ -119,19 +120,10 @@ final class DraftRules
 {
     public static function referee(PrintedCards $cards, CompiledTexts $texts = new ArtefactFiles()): Referee
     {
-        $effects = new TurnEffects($texts);
         $readers = Readers::of($cards, $texts);
         $playable = new PlayableCards($cards, $texts);
-        $rested = new RestedEvents($texts, $cards);
-        $activations = new EventActivations($texts);
-        $battle = new BattleEffects(
-            $texts,
-            $rested,
-            $activations,
-            new LeaderAttackEvents($texts, $readers->filters),
-            new EndOfBattleEvents($texts, $readers->filters),
-        );
-        $rights = new AttackRights($readers->keywords, new AttackBans($texts, $readers->filters));
+        [$rested, $activations] = [new RestedEvents($texts, $cards), new EventActivations($texts)];
+        [$battle, $rights] = self::battle($texts, $readers, $rested, $activations);
         $resolving = new ResolvingEffects($texts);
         $plan = new CostPlan($cards, $readers->filters);
         $returned = new DonReturnedEvents($texts);
@@ -145,6 +137,8 @@ final class DraftRules
         $mains = new EventMainCost($texts, $cards, $readers->cost, $activated, $plan);
         $stage = new CostStage($resolving, $events, $mains);
         $played = new PlayEffects($texts, new PlayedEvents($texts, $cards, $readers->filters), $activations);
+        $resolve = self::executor($resolving, $check, $interference, $stage, $plan, $readers, $returned, $zones);
+        $steps = self::procedures($cards, $texts, $readers, $resolve, $battle, $choices, $zones);
 
         return new Referee(
             new ComposedFactApplier(
@@ -161,34 +155,7 @@ final class DraftRules
                 new CounterApplier($values, $events, $costs, $activations),
                 new OrderApplier($order = new EffectOrder($texts)),
             ),
-            new Advance(new RuleProcessing(), [
-                new ShuffleAndDesignate(), new OpeningHands(), new LifeAndFirstTurn($cards),
-                new ResolveEffects(
-                    $resolving,
-                    $check,
-                    $interference,
-                    $conditions,
-                    $stage,
-                    $plan,
-                    $readers->verbs,
-                    $returned,
-                    $zones,
-                ),
-                new TriggerAftermath(),
-                new RefreshPhase($effects), new DrawPhase(), new DonPhase($effects), new MainRequest(),
-                new AttackStep($battle), new BlockStep($choices), new CounterStep($choices),
-                new DamageStep(
-                    $readers->power,
-                    new LeaderDamage($choices),
-                    $readers->keywords,
-                    $readers->knockOut,
-                    $readers->damages,
-                    $zones,
-                    new DamageEvents($texts),
-                ),
-                new EndOfBattle($battle),
-                new EndPhase($effects),
-            ]),
+            new Advance(new RuleProcessing(), $steps),
             new LegalActionSources([
                 new FirstOrSecondSource(), new MulliganSource(), new EndMainPhaseSource(), new GiveDonSource(),
                 new PlayCardSource($playable, $readers->cost, $mains), new PaySource(), new DiscardCharacterSource(),
@@ -199,6 +166,88 @@ final class DraftRules
             ]),
             new PaymentGestures($readers->cost, new CostGestures($stage, $plan), $mains),
         );
+    }
+
+    /** 8.6 — the executor, one instruction per step (`Resolve/ResolveEffects`). */
+    private static function executor(
+        ResolvingEffects $resolving,
+        EffectCheck $check,
+        Interference $interference,
+        CostStage $stage,
+        CostPlan $plan,
+        Readers $readers,
+        DonReturnedEvents $returned,
+        ZoneEvents $zones,
+    ): ResolveEffects {
+        return new ResolveEffects(
+            $resolving,
+            $check,
+            $interference,
+            $readers->conditions,
+            $stage,
+            $plan,
+            $readers->verbs,
+            $returned,
+            $zones,
+        );
+    }
+
+    /**
+     * The effects of a battle (7.1.1.3, 7.1.2, 7.1.5) and who may attack what (7.1.1).
+     *
+     * @return array{0: BattleEffects, 1: AttackRights}
+     */
+    private static function battle(
+        CompiledTexts $texts,
+        Readers $readers,
+        RestedEvents $rested,
+        EventActivations $activations,
+    ): array {
+        $battle = new BattleEffects(
+            $texts,
+            $rested,
+            $activations,
+            new LeaderAttackEvents($texts, $readers->filters),
+            new EndOfBattleEvents($texts, $readers->filters),
+        );
+
+        return [$battle, new AttackRights($readers->keywords, new AttackBans($texts, $readers->filters))];
+    }
+
+    /**
+     * The imposed steps, in the order `Advance` tries them: the setup, the executor, the turn, the battle.
+     *
+     * @return list<Procedure>
+     */
+    private static function procedures(
+        PrintedCards $cards,
+        CompiledTexts $texts,
+        Readers $readers,
+        ResolveEffects $resolve,
+        BattleEffects $battle,
+        DefenderChoices $choices,
+        ZoneEvents $zones,
+    ): array {
+        $effects = new TurnEffects($texts);
+
+        return [
+            new ShuffleAndDesignate(), new OpeningHands(), new LifeAndFirstTurn($cards),
+            $resolve,
+            new TriggerAftermath(),
+            new RefreshPhase($effects), new DrawPhase(), new DonPhase($effects), new MainRequest(),
+            new AttackStep($battle), new BlockStep($choices), new CounterStep($choices),
+            new DamageStep(
+                $readers->power,
+                new LeaderDamage($choices),
+                $readers->keywords,
+                $readers->knockOut,
+                $readers->damages,
+                $zones,
+                new DamageEvents($texts),
+            ),
+            new EndOfBattle($battle),
+            new EndPhase($effects),
+        ];
     }
 
     /** 6.5.3, 2.7 — playing a card from the hand, an Event's `[Principale]` owing its cost with it (ADR 0255). */

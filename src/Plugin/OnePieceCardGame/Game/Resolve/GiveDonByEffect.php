@@ -157,7 +157,7 @@ final readonly class GiveDonByEffect
     {
         $target = $instruction->node('target');
         $recipient = null === $target ? null : self::recipient($target, $instruction->node('recipient'));
-        if (null !== $recipient && (string) $target?->id() !== self::asked($current, $instruction)) {
+        if (null !== $recipient && (string) $target->id() !== self::asked($current, $instruction)) {
             $recipient = OneOf::is($recipient) ? OneOf::merged($recipient) : $recipient; // OneOf#une-des-branches
 
             return $this->field->pick($state, $current, $recipient, self::VERB);

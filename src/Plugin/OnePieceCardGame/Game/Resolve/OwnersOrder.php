@@ -58,7 +58,7 @@ final class OwnersOrder
         if (null === $ids || !self::handles($instruction)) {
             return null;
         }
-        foreach ([$state->activeSeat, 1 - $state->activeSeat] as $owner) {
+        foreach ([(int) $state->activeSeat, 1 - (int) $state->activeSeat] as $owner) {
             $key = $target . self::KEY . $owner;
             if (!isset($current->designated[$key]) && count(self::owned($state, $owner, $ids)) >= 2) {
                 return $key;
@@ -101,7 +101,7 @@ final class OwnersOrder
         $target = (string) $instruction->node('target')?->id();
         $designated = $current->designated[$target] ?? [];
         $placed = [];
-        foreach ([$state->activeSeat, 1 - $state->activeSeat] as $owner) {
+        foreach ([(int) $state->activeSeat, 1 - (int) $state->activeSeat] as $owner) {
             $own = self::owned($state, $owner, $designated);
             $order = $current->designated[$target . self::KEY . $owner] ?? [];
             array_push($placed, ...$order, ...array_values(array_diff($own, $order)));

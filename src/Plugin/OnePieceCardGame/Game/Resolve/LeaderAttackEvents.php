@@ -51,7 +51,7 @@ final readonly class LeaderAttackEvents
         $owners = $linked ? ['your', 'this'] : ['your'];
 
         return ($attacks || $attacked) && in_array($subject?->string('owner'), $owners, true)
-            && ['leader'] === $subject?->strings('categories');
+            && ['leader'] === $subject->strings('categories');
     }
 
     /** What keeps this engine from opening it justly, or null. */
