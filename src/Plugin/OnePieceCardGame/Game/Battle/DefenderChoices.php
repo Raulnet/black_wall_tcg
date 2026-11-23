@@ -9,6 +9,7 @@ use App\Plugin\OnePieceCardGame\Game\Card\CompiledTexts;
 use App\Plugin\OnePieceCardGame\Game\Draft;
 use App\Plugin\OnePieceCardGame\Game\Effect\CurrentKeywords;
 use App\Plugin\OnePieceCardGame\Game\Effect\EffectKeyword;
+use App\Plugin\OnePieceCardGame\Game\Resolve\BlockProhibitions;
 use App\Plugin\OnePieceCardGame\Game\Resolve\Prohibitions;
 use App\Plugin\OnePieceCardGame\Game\State\CardInstance;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
@@ -29,7 +30,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * - 7.1.2.1, 10.1.4.1 — `blockers()`: the attacked seat's cards whose [Bloqueur] may be activated. « Lorsque l'une de
  *   vos AUTRES cartes est attaquée », « en épuisant cette carte »: a card of its Leader or Character area that has
  *   [Bloqueur] now (`Effect/CurrentKeywords`), is ACTIVE (it is activated by resting it) and is not the card attacked.
- *   The Leader is not excluded: no rule keeps a Leader from carrying [Bloqueur]. None when the attacker has
+ *   The Leader is not excluded: no rule keeps a Leader from carrying [Bloqueur]. None that an effect in progress
+ *   forbids to activate it, on the card or on its player (`Resolve/BlockProhibitions`, 1.3.3). None when the attacker has
  *   [Imblocable] (10.1.7.1). A card whose printed power is « - » blocks like any other, at 0 (ADR 0253).
  * - 7.1.3.1 — `counters()`: the cards of its hand it may counter with — a Character with a Counter it may trash
  *   (7.1.3.1.1, `CounterValues`: there is always a Leader to receive it), an Event with `[Contre]` it may activate
@@ -68,6 +70,7 @@ final readonly class DefenderChoices
             [...$side->zone(ZoneKind::Leader)->cards, ...$side->zone(ZoneKind::Character)->cards],
             fn (CardInstance $card): bool => $card->id !== $battle->target
                 && Orientation::Active === $card->orientation && !Prohibitions::restForbidden($state, $card->id)
+                && !BlockProhibitions::forbids($state, $card->id, 1 - $active)
                 && $this->keywords->has($state, 1 - $active, $card, EffectKeyword::Blocker),
         );
 

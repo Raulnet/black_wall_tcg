@@ -65,6 +65,7 @@ final readonly class ResolveEffects implements Procedure
         private CostStage $costs,
         private CostPlan $plan,
         private Verbs $verbs,
+        private ?DonReturnedEvents $returned = null,
     ) {
     }
 
@@ -258,7 +259,9 @@ final readonly class ResolveEffects implements Procedure
         if ($designated instanceof GameState) {
             return $designated;
         }
+        $decks = DonReturnedEvents::decks($state);
         $state = $this->verbs->apply($state, $designated, $instruction, $designated->designated[$target] ?? []);
+        $state = $this->returned($state, $decks, $seat);
         $alternative = $this->effects->alternative($designated); // what the branch designated, the alternative's too
         if (null !== $alternative) {
             $designated = $designated->designating((string) $alternative->id(), $designated->designated[$target] ?? []);
@@ -266,6 +269,23 @@ final readonly class ResolveEffects implements Procedure
         $next = PlayByEffect::waiting($state) ? $designated : $designated->advanced(); // 3.7.6.1: discard first
 
         return StateResolution::replaced($state, $state->resolution->resolving($next));
+    }
+
+    /**
+     * `DonReturnedEvents#ou-c-est-ouvert` — the DON!! the instruction returned to a DON!! deck, each seat's at once,
+     * open their windows; the cause is the effect's seat, whoever performed it.
+     *
+     * @param array{0: int, 1: int} $before the DON!! of each DON!! deck before the instruction
+     */
+    private function returned(GameState $state, array $before, int $seat): GameState
+    {
+        foreach (DonReturnedEvents::decks($state) as $side => $now) {
+            if (null !== $this->returned && $now > $before[$side]) {
+                $state = $this->returned->opened($state, $side, $now - $before[$side], $seat);
+            }
+        }
+
+        return $state;
     }
 
     /**

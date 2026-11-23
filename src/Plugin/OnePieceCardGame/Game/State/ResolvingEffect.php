@@ -49,8 +49,14 @@ final readonly class ResolvingEffect
 
     public function advanced(): self
     {
-        return new self($this->effect, $this->next + 1, $this->designated, $this->decisions, $this->blocked,
-            $this->chosen);
+        return new self(
+            $this->effect,
+            $this->next + 1,
+            $this->designated,
+            $this->decisions,
+            $this->blocked,
+            $this->chosen,
+        );
     }
 
     /** @param list<string> $ids */

@@ -89,16 +89,30 @@ final readonly class EffectResolution
     {
         $revealed = array_values(array_unique([...$this->revealed, ...$ids]));
 
-        return new self($this->queue, $this->current, $this->outcomes, $this->outside, $this->activated,
-            $this->knockOut, $revealed);
+        return new self(
+            $this->queue,
+            $this->current,
+            $this->outcomes,
+            $this->outside,
+            $this->activated,
+            $this->knockOut,
+            $revealed,
+        );
     }
 
     public function queued(QueuedEffect $effect): self
     {
         $queue = [...$this->queue, $effect];
 
-        return new self($queue, $this->current, $this->outcomes, $this->outside, $this->activated, $this->knockOut,
-            $this->revealed);
+        return new self(
+            $queue,
+            $this->current,
+            $this->outcomes,
+            $this->outside,
+            $this->activated,
+            $this->knockOut,
+            $this->revealed,
+        );
     }
 
     /**
@@ -111,22 +125,43 @@ final readonly class EffectResolution
         array_splice($queue, $index, 1);
         $outcomes = null === $outcome ? $this->outcomes : [...$this->outcomes, $outcome];
 
-        return new self($queue, $current, $outcomes, $this->outside, $this->activated, $this->knockOut,
-            $this->revealed);
+        return new self(
+            $queue,
+            $current,
+            $outcomes,
+            $this->outside,
+            $this->activated,
+            $this->knockOut,
+            $this->revealed,
+        );
     }
 
     public function resolving(?ResolvingEffect $current): self
     {
-        return new self($this->queue, $current, $this->outcomes, $this->outside, $this->activated, $this->knockOut,
-            $this->revealed);
+        return new self(
+            $this->queue,
+            $current,
+            $this->outcomes,
+            $this->outside,
+            $this->activated,
+            $this->knockOut,
+            $this->revealed,
+        );
     }
 
     public function noting(EffectOutcome $outcome): self
     {
         $outcomes = [...$this->outcomes, $outcome];
 
-        return new self($this->queue, $this->current, $outcomes, $this->outside, $this->activated, $this->knockOut,
-            $this->revealed);
+        return new self(
+            $this->queue,
+            $this->current,
+            $outcomes,
+            $this->outside,
+            $this->activated,
+            $this->knockOut,
+            $this->revealed,
+        );
     }
 
     public function withoutOutcomes(): self

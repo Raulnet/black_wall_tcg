@@ -8,6 +8,7 @@ use App\Plugin\OnePieceCardGame\Game\Draft;
 use App\Plugin\OnePieceCardGame\Game\Fact\DonOrigin;
 use App\Plugin\OnePieceCardGame\Game\Fact\Payment;
 use App\Plugin\OnePieceCardGame\Game\Move\MoveCard;
+use App\Plugin\OnePieceCardGame\Game\Resolve\DonReturnedEvents;
 use App\Plugin\OnePieceCardGame\Game\State\CardInstance;
 use App\Plugin\OnePieceCardGame\Game\State\CardZone;
 use App\Plugin\OnePieceCardGame\Game\State\DonCard;
@@ -24,7 +25,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * - `rest_don` (8.3.1.5) — the first active DON!! of the cost area, as many as the action asks, rested;
  * - `return_don` (8.3.1.6, 10.2.10.1) — for each origin the payment carries (`DonOrigin`), the first DON!! of that
  *   origin, returned to the DON!! deck. A DON!! given to a card leaves it: the card loses its power at the next read
- *   (6.5.5.2, `Battle/CurrentPower`);
+ *   (6.5.5.2, `Battle/CurrentPower`). Returned together, they open the windows « When a DON!! card on your field is
+ *   returned to your DON!! deck » once (`Resolve/DonReturnedEvents`);
  * - `rest_this` — the card, rested;
  * - `trash_this`, `trash_hand` — the card(s) on top of the trash (3.5.2), through `MoveCard::inGame()` (its DON!!
  *   rested in the cost area, 6.5.5.4; a new card, 3.1.6, 10.2.13.4);
@@ -42,7 +44,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
 #[Draft]
 final readonly class CostApplier
 {
-    public function __construct(private CostPlan $plan)
+    /** `$returned`: what opens the windows of DON!! returned to the DON!! deck (`Resolve/DonReturnedEvents`), if any. */
+    public function __construct(private CostPlan $plan, private ?DonReturnedEvents $returned = null)
     {
     }
 
@@ -72,8 +75,9 @@ final readonly class CostApplier
                 default => self::milled($state, $seat, $part->count),
             };
         }
+        $count = count($payment->returned); // DonReturnedEvents: returned at once, by the effect this cost activates
 
-        return $state;
+        return null === $this->returned || 0 === $count ? $state : $this->returned->opened($state, $seat, $count, $seat);
     }
 
     /** @param list<CostPart> $parts */

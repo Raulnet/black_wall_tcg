@@ -22,8 +22,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * on a card of the field (`FieldVerbForms::VERBS`, the predicate `gains`) designate through `FieldTargets` and apply
  * through `FieldVerbs`; a search in the deck (`SearchForms`) through `Search`; `activate` through `EffectActivation`;
  * `play` through `PlayByEffect`;
- * an invalidation (`negate`, `Negations`) and a prohibition (`cannot attack`, `Prohibitions`) an effect PRODUCES
- * become effects in progress; the three below are this class'.
+ * an invalidation (`negate`, `Negations`) and a prohibition (`cannot attack`, `Prohibitions`; `cannot activate
+ * [Blocker]`, `BlockProhibitions`) an effect PRODUCES become effects in progress; the three below are this class'.
  *
  * <a id="les-verbes"></a>
  * - **`draw`** (4.5.1, 4.5.3) — the top cards of the deck to the hand, hidden, no choice. 1.3.2: from a deck shorter
@@ -76,6 +76,9 @@ final readonly class Verbs
         if (Negations::VERB === $instruction->string('verb') && !Negations::ofCard($instruction)) {
             return null; // the effects of a window of a player: nothing to choose (8.2.1.1)
         }
+        if (BlockProhibitions::handles($instruction) && null === BlockProhibitions::designating($instruction)) {
+            return null; // BlockProhibitions#les-formes: the player, no card to designate
+        }
         $target = self::selector($instruction);
 
         return isset($current->designated[$target]) ? null : $target;
@@ -87,6 +90,9 @@ final readonly class Verbs
      */
     public static function selector(Node $instruction): string
     {
+        if (BlockProhibitions::handles($instruction)) {
+            return (string) BlockProhibitions::designating($instruction)?->id();
+        }
         $field = Prohibitions::handles($instruction) ? Prohibitions::designating($instruction) : 'target';
         $target = $instruction->node($field);
 
@@ -114,6 +120,10 @@ final readonly class Verbs
 
     public function pick(GameState $state, ResolvingEffect $current, Node $instruction): Pick
     {
+        $blocking = BlockProhibitions::handles($instruction) ? BlockProhibitions::designating($instruction) : null;
+        if (null !== $blocking) { // BlockProhibitions: the opponent's Characters, chosen by the effect's player
+            return $this->field->pick($state, $current, BlockProhibitions::selector($blocking), BlockProhibitions::BLOCK);
+        }
         if (Actor::opponent($instruction)) { // Actor#l-acteur: the performer chooses
             return $this->pick($state, Actor::acting($current, $instruction), Actor::transposed($instruction));
         }
@@ -185,6 +195,9 @@ final readonly class Verbs
     /** @param list<string> $ids what the instruction designates, chosen or the one possible */
     public function apply(GameState $state, ResolvingEffect $current, Node $instruction, array $ids): GameState
     {
+        if (BlockProhibitions::handles($instruction)) {
+            return BlockProhibitions::produced($state, $current->effect, $instruction, $ids);
+        }
         if (Actor::opponent($instruction)) { // Actor#l-acteur: applied for the performer
             return $this->apply($state, Actor::acting($current, $instruction), Actor::transposed($instruction), $ids);
         }

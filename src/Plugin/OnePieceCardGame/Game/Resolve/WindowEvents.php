@@ -37,6 +37,9 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *   moment of [Attaque adverse] (10.2.16.1: an attack declared by the opponent, once the attacker's effects are
  *   activated); opened on the attacked seat's field with its `on_opponents_attack` windows, by
  *   `Battle/BattleEffects::whenAttacking()`, any attack of the opponent's — the attacker and the target are not read;
+ * - **a DON!! returned to the DON!! deck** (predicate `is`, verb `return`, `to` the DON!! deck): « When a DON!! card on
+ *   your field is returned to your DON!! deck », `DonReturnedEvents`' — opened by a cost `DON!! −X` and by an effect
+ *   that returns DON!!;
  * - **your opponent plays a Character** (verb `play`, 3.7.3): « when your opponent plays a Character with a base cost
  *   of 8 or more », opened by `Play/Placement` — the one place a card is placed — and read by `Play/PlayedEvents`,
  *   the cause of the play included (« using a Character's effect », `Cause.of`).
@@ -124,6 +127,9 @@ final readonly class WindowEvents
         }
         if (null !== $event->string('operator')) {
             return self::linkedGap($event);
+        }
+        if (DonReturnedEvents::is($event)) {
+            return DonReturnedEvents::gap($event);
         }
         $extra = array_values(array_diff($event->filled(), self::EVENT));
         if ([] !== $extra) {
@@ -226,6 +232,7 @@ final readonly class WindowEvents
         }
 
         return match (true) {
+            DonReturnedEvents::is($event) => DonReturnedEvents::KIND,
             'is' === $event->string('predicate') && self::KO === $event->string('verb') => self::KO,
             self::ATTACKS === $event->string('predicate') && null === $event->string('verb') => self::ATTACKS,
             null === $event->string('predicate') && PlayedEvents::PLAY === $event->string('verb') => PlayedEvents::PLAY,

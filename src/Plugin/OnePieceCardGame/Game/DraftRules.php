@@ -58,6 +58,7 @@ use App\Plugin\OnePieceCardGame\Game\Procedure\Advance;
 use App\Plugin\OnePieceCardGame\Game\Request\LegalActionSource;
 use App\Plugin\OnePieceCardGame\Game\Request\LegalActionSources;
 use App\Plugin\OnePieceCardGame\Game\Resolve\ChoiceSource;
+use App\Plugin\OnePieceCardGame\Game\Resolve\DonReturnedEvents;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EffectActivation;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EffectAnswerApplier;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EffectCheck;
@@ -119,7 +120,8 @@ final class DraftRules
         $rights = new AttackRights($readers->keywords, new AttackBans($texts, $readers->filters));
         $resolving = new ResolvingEffects($texts);
         $plan = new CostPlan($cards, $readers->filters);
-        $costs = new CostApplier($plan);
+        $returned = new DonReturnedEvents($texts);
+        $costs = new CostApplier($plan, $returned);
         $check = new EffectCheck($conditions = $readers->conditions, new EffectActivation($texts));
         $head = new HeadCondition($conditions);
         $interference = new Interference($texts, new KoGuards($texts, $conditions, $readers->filters));
@@ -146,7 +148,16 @@ final class DraftRules
             ),
             new Advance(new RuleProcessing(), [
                 new ShuffleAndDesignate(), new OpeningHands(), new LifeAndFirstTurn($cards),
-                new ResolveEffects($resolving, $check, $interference, $conditions, $stage, $plan, $readers->verbs),
+                new ResolveEffects(
+                    $resolving,
+                    $check,
+                    $interference,
+                    $conditions,
+                    $stage,
+                    $plan,
+                    $readers->verbs,
+                    $returned,
+                ),
                 new TriggerAftermath(),
                 new RefreshPhase($effects), new DrawPhase(), new DonPhase($effects), new MainRequest(),
                 new AttackStep($battle), new BlockStep($choices), new CounterStep($choices),

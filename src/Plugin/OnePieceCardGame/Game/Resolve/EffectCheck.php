@@ -223,7 +223,9 @@ final readonly class EffectCheck
             $last = $index === count($instructions) - 1;
             $alternative = Alternative::is($instruction);
             $gap = $alternative ? $this->alternativeGap($instruction, $earlier) : match ($instruction->string('verb')) {
-                EffectActivation::VERB => $this->activationGap($effect, $instruction, $last),
+                EffectActivation::VERB => BlockProhibitions::handles($instruction)
+                    ? $this->instructionGap($instruction, $earlier)
+                    : $this->activationGap($effect, $instruction, $last),
                 PlayForms::VERB => $this->playGap($instruction, CompiledEffect::TRIGGER === $effect->section, $earlier),
                 default => $this->instructionGap($instruction, $earlier) ?? self::referentGap($instruction, $targets),
             };
@@ -398,11 +400,14 @@ final readonly class EffectCheck
         if (null !== $did) {
             return $did;
         }
-        if (Prohibitions::handles($instruction) || Negations::VERB === $instruction->string('verb')) {
+        $prohibition = Prohibitions::handles($instruction) || BlockProhibitions::handles($instruction);
+        if ($prohibition || Negations::VERB === $instruction->string('verb')) {
             $condition = $instruction->node('condition');
-            $form = Prohibitions::handles($instruction)
-                ? Prohibitions::gap($instruction)
-                : Negations::gap($instruction);
+            $form = match (true) {
+                BlockProhibitions::handles($instruction) => BlockProhibitions::gap($instruction),
+                Prohibitions::handles($instruction) => Prohibitions::gap($instruction),
+                default => Negations::gap($instruction),
+            };
 
             return (null === $condition ? null : $this->conditions->gap($condition))
                 ?? (null === $form ? null : Gap::engine($form, $id));
