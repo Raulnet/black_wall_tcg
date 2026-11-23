@@ -44,7 +44,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *   owner's deck is the same move (`FieldVerbForms#placer`), several of the player's own in the order of their
  *   selection (3.1.7, ADR 0302).
  * - **`trash`** of a Character or a Stage (`FieldVerbForms#defausser-du-terrain`) — the move of a `return`, to the top
- *   of its owner's trash: not a K.O. (10.2.1.3), no window of a K.O. opens.
+ *   of its owner's trash: not a K.O. (10.2.1.3), no window of a K.O. opens. A **`ko` of a Stage** is that move too
+ *   (`FieldVerbForms#ko-d-un-lieu`, ADR 0346).
  * - **`choose`** (8.4.4) — nothing: what was designated stays in the resolution for the anaphora after it
  *   (`FieldVerbForms#choisir`).
  */
@@ -62,7 +63,9 @@ final class FieldVerbs
         $verb = FieldVerbForms::verb($instruction);
 
         return match ($verb) {
-            'ko' => self::knockedOut($state, $effect->seat, $ids, $knockOut),
+            'ko' => FieldVerbForms::stageKnockedOut($instruction) // ADR 0346: a Stage is placed in the trash
+                ? self::returned($state, $effect->seat, $ids, ZoneKind::Trash, $knockOut)
+                : self::knockedOut($state, $effect->seat, $ids, $knockOut),
             'rest' => self::oriented($state, array_values(array_filter( // 1.3.3, ADR 0261: cannot be rested
                 $ids,
                 static fn (string $id): bool => !Prohibitions::restForbidden($state, $id),

@@ -79,7 +79,8 @@ final readonly class EffectCheck
 
     /**
      * The verbs the effect performs, in order — what another effect in play could prohibit or replace; a `return` of
-     * a card of the field is followed by `leave`, what it makes that card do (`FieldVerbs#renvoyer`).
+     * a card of the field is followed by `leave`, what it makes that card do (`FieldVerbs#renvoyer`); a `ko` of a
+     * Stage is that `leave` alone (`FieldVerbForms#ko-d-un-lieu`).
      *
      * @return list<string>
      */
@@ -88,6 +89,10 @@ final readonly class EffectCheck
         $verbs = [];
         foreach (self::flattened($effect->instructions()) as $instruction) {
             $verb = $instruction->string('verb');
+            if (FieldVerbForms::stageKnockedOut($instruction)) { // ADR 0346: placed in the trash, nothing of a K.O.
+                $verbs[] = self::LEAVE;
+                continue;
+            }
             if (null !== $verb) {
                 $verbs[] = $verb;
             }

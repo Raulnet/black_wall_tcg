@@ -17,7 +17,7 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * <a id="les-formes"></a>
  * | instruction | form read | rule |
  * |---|---|---|
- * | `ko` | a Character of the field, no zone, no state | 10.2.1.2 |
+ * | `ko` | a Character of the field, no zone, no state; or a Stage ([le K.O. d'un Lieu](#ko-d-un-lieu)) | 10.2.1.2 |
  * | `rest`, `set_active` | a Leader, Character or Stage of the field, or the seat's DON!! of the cost area | 4.4.1 |
  * | `give_modifier` | a modifier `power_*` / `cost_*` of a fixed signed value, and its duration | 2.6.3, 2.7.6 |
  * | predicate `gains` | the same modifier, and / or effect keywords granted (`grants`), and its duration | 10.1 |
@@ -49,6 +49,13 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * its DON!! rested in the cost area (6.5.5.4), a protection of `leave` read. It is NOT a K.O. (10.2.1.3: « Si une
  * carte Personnage est défaussée grâce à une autre méthode, elle n'est pas considérée comme étant mise KO »): no
  * `[On K.O.]`, no « cannot be K.O.'d » applies.
+ *
+ * <a id="ko-d-un-lieu"></a>
+ * **« K.O. up to 1 of your opponent's Stages with a cost of 1 or less »** — `ko` of a selector of Stages only
+ * (`stageKnockedOut()`): the Règles complètes define the K.O. for a Character card only (10.2.1.1, 10.2.1.2), and a
+ * « K.O. » of a Stage is the placement of that Stage in its OWNER's trash (ADR 0346) — the move of a
+ * [défausser du terrain](#defausser-du-terrain), nothing that a K.O. reads: no `[On K.O.]`, no « cannot be
+ * K.O.'d », no « When … is K.O.'d », no replacement of a K.O. A selector of Characters AND Stages is not read.
  *
  * <a id="choisir"></a>
  * **« Select up to 1 of your opponent's Characters … »** — the verb `choose` of cards of the field (no `from`, no value
@@ -176,14 +183,26 @@ final class FieldVerbForms
         return null === EffectDuration::tryFrom($duration) ? sprintf('durée sans règle `%s`', $duration) : null;
     }
 
-    /** 10.2.1.2 — « mettre KO » takes a Character card from the Character area: only that category. */
+    /**
+     * 10.2.1.2 — « mettre KO » takes a Character card from the Character area; a Stage alone is placed in the trash
+     * ([le K.O. d'un Lieu](#ko-d-un-lieu), ADR 0346).
+     */
     private static function characters(Node $target): ?string
     {
         $categories = $target->strings('categories');
 
-        return null !== $target->string('refersTo') || ['character'] === $categories
+        return null !== $target->string('refersTo') || in_array($categories, [['character'], ['stage']], true)
             ? null
             : sprintf('cible `%s` de `ko`', implode('`, `', $categories));
+    }
+
+    /** [Le K.O. d'un Lieu](#ko-d-un-lieu) — `ko` of a selector of Stages only, no anaphora (ADR 0346). */
+    public static function stageKnockedOut(Node $instruction): bool
+    {
+        $target = $instruction->node('target');
+
+        return 'ko' === $instruction->string('verb') && null === $instruction->string('predicate')
+            && null === $target?->string('refersTo') && ['stage'] === $target?->strings('categories');
     }
 
     /** [Placer](#placer) — `place` of a card of the field: no `from`, a selector that is no anaphora of a search. */
