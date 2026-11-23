@@ -43,6 +43,14 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * top (3.5.2). 1.3.2: from a deck shorter than N, the cards it holds; an empty deck is the defeat the rule processing
  * reads at the next step (9.2.1.2), as after a draw.
  *
+ * <a id="choisir-dans-une-main"></a>
+ * **« Your opponent chooses 1 card from your hand »**, « Choose 2 cards from your opponent's hand » — `choose` of
+ * cards of a HAND (the chooser's or the other player's, `chosenHand()`), 8.4.4: designated, nothing more, and kept
+ * for the anaphora after it (« trash that card », « your opponent reveals those cards », `SearchForms#le-choisi`).
+ * Cards of a secret zone are chosen face down when the hand is the other player's (8.4.4.2; the FAQ `qa_op01`,
+ * « Your opponent is to choose a card without seeing the faces of the cards in your hand »): the
+ * identities offered are not secret here, the projection by seat (E6) hides the faces.
+ *
  * <a id="l-acteur-adverse"></a>
  * **The one `actor` an instruction of these verbs carries** (`opponentActs()`): « Your opponent adds 1 card from the
  * top of their Life cards to their hand » — the opponent of the effect's player does the move, « their » being that
@@ -67,12 +75,14 @@ final class VerbForms
 
             return null === $field ? null : Gap::engine($field, $instruction->node('target')?->id() ?? $node);
         }
-        if (FieldVerbForms::CHOOSE === $verb) { // FieldVerbForms#choisir: the field only
+        if (FieldVerbForms::CHOOSE === $verb) { // FieldVerbForms#choisir: the field, or a hand
             $chosen = $instruction->string('chosen');
-
-            return Gap::engine(null === $chosen
+            $hand = null === $chosen && null !== self::chosenHand($instruction);
+            $form = $hand ? self::handChosen($instruction) : (null === $chosen
                 ? sprintf('`choose` depuis `%s`', $instruction->node('from')?->string('zone') ?? '?')
-                : sprintf('`choose` d\'une valeur (`%s`)', $chosen), $node);
+                : sprintf('`choose` d\'une valeur (`%s`)', $chosen));
+
+            return null === $form ? null : Gap::engine($form, $node);
         }
         if (GiveDonByEffect::VERB === $verb) {
             $give = GiveDonByEffect::gap($instruction);
@@ -129,6 +139,39 @@ final class VerbForms
             && 'top' === $from->string('position')
             && 'hand_zone' === $to?->string('zone') && ($theirs ? 'their' : 'owners') === $to->string('owner')
             && null === $to->string('position');
+    }
+
+    /**
+     * [Choisir dans une main](#choisir-dans-une-main) — whose hand a `choose` takes its cards from: `your` (the
+     * player who chooses), `opponents`, or null when it is no `choose` of a hand.
+     */
+    public static function chosenHand(Node $instruction): ?string
+    {
+        $from = $instruction->node('from');
+        $owner = $from?->string('owner');
+
+        return FieldVerbForms::CHOOSE === $instruction->string('verb') && 'hand_zone' === $from?->string('zone')
+            && null === $from->string('position') && in_array($owner, ['your', 'opponents'], true) ? $owner : null;
+    }
+
+    /** What keeps a `choose` of a hand from being read, or null: its selector, read as off the field. */
+    private static function handChosen(Node $instruction): ?string
+    {
+        $target = $instruction->node('target');
+        $extra = self::extra($instruction, [...self::INSTRUCTION, 'from']);
+        if (null !== $extra || null === $target) {
+            return $extra ?? '`choose` sans cible';
+        }
+        $gap = CardFilters::categoryGap($target->strings('categories'));
+        foreach ($target->nodes('filters') as $filter) {
+            $gap ??= CardFilters::gap($filter, ZoneKind::Hand);
+        }
+        $unread = array_values(array_diff($target->filled(), [...self::SELECTOR, 'filters']));
+
+        return $gap ?? ([] === $unread ? self::quantity($target, 'choose') : sprintf(
+            '`%s` d\'un sélecteur de `choose`',
+            implode('`, `', $unread),
+        ));
     }
 
     /** « Your opponent … »: the `actor` of the instruction is the opponent of the effect's player, and nothing more. */

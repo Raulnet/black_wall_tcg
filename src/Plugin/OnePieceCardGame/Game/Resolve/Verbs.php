@@ -17,7 +17,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
 
 /**
  * The verbs, APPLIED — what each instruction of a form `VerbForms` accepts chooses from (`pick()`) and does
- * (`apply()`), on the seat of the effect (8.4.4.3: with no actor, the player of the effect). The instructions that act
+ * (`apply()`), on the seat of the effect (8.4.4.3: with no actor, the player of the effect) — or, `Actor`, on the seat
+ * of the opponent who performs it. The instructions that act
  * on a card of the field (`FieldVerbForms::VERBS`, the predicate `gains`) designate through `FieldTargets` and apply
  * through `FieldVerbs`; a search in the deck (`SearchForms`) through `Search`; `activate` through `EffectActivation`;
  * `play` through `PlayByEffect`;
@@ -111,6 +112,9 @@ final readonly class Verbs
 
     public function pick(GameState $state, ResolvingEffect $current, Node $instruction): Pick
     {
+        if (Actor::opponent($instruction)) { // Actor#l-acteur: the performer chooses
+            return $this->pick($state, Actor::acting($current, $instruction), Actor::transposed($instruction));
+        }
         if (GiveDonByEffect::VERB === $instruction->string('verb')) {
             return $this->giveDon->pick($state, $current, $instruction);
         }
@@ -145,6 +149,16 @@ final readonly class Verbs
             return FieldVerbForms::ordered($instruction) ? $pick->inSelectionOrder() : $pick; // 3.1.7, ADR 0302
         }
         $seat = $current->effect->seat;
+        $hand = VerbForms::chosenHand($instruction);
+        if (null !== $hand && null !== $target) { // VerbForms#choisir-dans-une-main
+            $owner = 'your' === $hand ? $seat : 1 - $seat;
+            $cards = $this->filters->candidates($state, $owner, ZoneKind::Hand, $target);
+            $count = (int) $target->node('quantity')?->int('value');
+
+            return 'up_to_n' === $target->node('quantity')?->string('quantity')
+                ? Pick::upTo($count, $cards, false)
+                : Pick::exactly($count, $cards, false);
+        }
         $quantity = $target?->node('quantity');
         $value = (int) $quantity?->int('value');
         $upTo = 'up_to_n' === $quantity?->string('quantity');
@@ -168,6 +182,9 @@ final readonly class Verbs
     /** @param list<string> $ids what the instruction designates, chosen or the one possible */
     public function apply(GameState $state, ResolvingEffect $current, Node $instruction, array $ids): GameState
     {
+        if (Actor::opponent($instruction)) { // Actor#l-acteur: applied for the performer
+            return $this->apply($state, Actor::acting($current, $instruction), Actor::transposed($instruction), $ids);
+        }
         if (VerbForms::onField($instruction)) {
             return FieldVerbs::apply($state, $current->effect, $instruction, $ids, $this->knockOut);
         }
@@ -195,6 +212,7 @@ final readonly class Verbs
         $seat = $current->effect->seat;
 
         return match (true) {
+            null !== VerbForms::chosenHand($instruction) => $state, // 8.4.4: designated, kept for the anaphora
             'draw' === $instruction->string('verb') => $state->withSeat(Draw::cards($state->seat($seat), count($ids))),
             VerbForms::fromDeck($instruction) => self::trashed($state, $seat, $ids, ZoneKind::Deck),
             'trash' === $instruction->string('verb') => self::trashed($state, $seat, $ids, ZoneKind::Hand),

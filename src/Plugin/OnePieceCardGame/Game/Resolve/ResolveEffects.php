@@ -51,7 +51,7 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * **One instruction** (2.8.3, in printed order): its « si » read on the state (4.10.1 — failed, the rest is blocked);
  * « vous pouvez » asked as a `choice` (8.1.2); what it designates asked as a `target` when there is a choice to make
  * (8.4.4, 4.8.1), taken when there is one possible result; then the verb applied (`Verbs`), and what it designated kept
- * for the rest of the resolution. A request interrupts the resolution where it stands; the answer
+ * for the rest of the resolution — an instruction the opponent performs asks THEM (`Actor`). A request interrupts the resolution where it stands; the answer
  * (`EffectAnswerApplier`) writes the choice into it, and the next step goes on.
  */
 #[Draft]
@@ -235,10 +235,12 @@ final readonly class ResolveEffects implements Procedure
             return StateResolution::replaced($state, $state->resolution->resolving($current->blocking()));
         }
         $id = (string) $instruction->id();
-        if (true === ($instruction->data['optional'] ?? false)) {
+        if (true === (Actor::transposed($instruction)->data['optional'] ?? false)) { // its performer's « may »
             $decided = $current->decisions[$id] ?? null;
             if (null === $decided) {
-                return $state->withPending(new PendingRequest($seat, RequestKind::Choice, [$current->effect->card]));
+                $asked = Actor::seat($current, $instruction);
+
+                return $state->withPending(new PendingRequest($asked, RequestKind::Choice, [$current->effect->card]));
             }
             if (false === $decided) {
                 return StateResolution::replaced($state, $state->resolution->resolving($current->advanced()));
@@ -281,7 +283,7 @@ final readonly class ResolveEffects implements Procedure
             $ids = $pick->only();
             if (null === $ids) {
                 $most = [] === $pick->sizes ? 0 : max($pick->sizes);
-                $seat = $current->effect->seat;
+                $seat = Actor::seat($current, $instruction); // Actor#l-acteur: the performer is asked
                 $pending = new PendingRequest($seat, RequestKind::Target, [$current->effect->card], $most);
 
                 $kept = StateResolution::replaced($state, $state->resolution->resolving($current));

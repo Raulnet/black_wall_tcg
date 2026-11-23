@@ -380,8 +380,13 @@ final readonly class EffectCheck
             return (null === $condition ? null : $this->conditions->gap($condition))
                 ?? (null === $form ? null : Gap::engine($form, $id));
         }
+        if (Actor::opponent($instruction)) { // Actor#l-acteur: read as its performer reads it
+            return $this->instructionGap(Actor::transposed($instruction), $earlier);
+        }
         if (null !== $instruction->node('actor') && !VerbForms::fromOpponentsLife($instruction)) {
-            return Gap::engine('acteur d\'une instruction', $id); // VerbForms#l-acteur-adverse: the one actor read
+            $actor = implode('`, `', $instruction->node('actor')->strings('categories'));
+
+            return Gap::engine(sprintf('acteur `%s` d\'une instruction', $actor), $id); // not `Actor`'s
         }
         $predicate = $instruction->string('predicate');
         $verb = $instruction->string('verb');

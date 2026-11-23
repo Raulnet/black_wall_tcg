@@ -61,6 +61,18 @@ final readonly class Search
         $value = (int) $quantity?->int('value');
         $chosen = 'reveal' === $instruction->string('verb') || null !== $quantity; // an `add` of the looked cards
 
+        $held = SearchForms::anaphoraOfTheChosen($instruction) ? self::inHands($state, $referred) : [];
+        if ([] !== $held) {
+            return Pick::exactly(count($held), array_keys($held), false); // SearchForms#le-choisi: no choice
+        }
+        $zone = SearchForms::bottomZone($instruction);
+        if (null !== $zone && null !== $target) { // SearchForms#au-dessous: the order of the selection (3.1.7)
+            $cards = ZoneKind::Hand === $zone
+                ? $state->seat($seat)->zone($zone)->ids()
+                : $this->filters->candidates($state, $seat, $zone, $target);
+
+            return Pick::exactly($value, $cards, false)->inSelectionOrder();
+        }
         if ('place' === $instruction->string('verb') && SearchForms::fromHand($instruction)) {
             return Pick::exactly($value, $state->seat($seat)->zone(ZoneKind::Hand)->ids(), false)->withSides();
         }
@@ -86,6 +98,22 @@ final readonly class Search
     public function apply(GameState $state, ResolvingEffect $current, Node $instruction, array $ids): GameState
     {
         $seat = $current->effect->seat;
+        $held = SearchForms::anaphoraOfTheChosen($instruction) ? self::inHands($state, $ids) : [];
+        if ([] !== $held) {
+            foreach ('trash' === $instruction->string('verb') ? $held : [] as $id => $owner) { // SearchForms#le-choisi
+                $state = MoveCard::inGame($state, $owner, $id, ZoneKind::Hand, ZoneKind::Trash);
+            }
+
+            return $state;
+        }
+        $zone = SearchForms::bottomZone($instruction);
+        if (null !== $zone) { // SearchForms#au-dessous: each to the bottom, the last selected the bottom card
+            foreach ($ids as $id) {
+                $state = MoveCard::inGame($state, $seat, $id, $zone, ZoneKind::Deck);
+            }
+
+            return $state;
+        }
 
         return match ($instruction->string('verb')) {
             'look_at', 'reveal' => $state,
@@ -130,6 +158,25 @@ final readonly class Search
         $placed = [...array_map($card, $top), ...$kept, ...array_map($card, $bottom)];
 
         return $state->withSeat($side->withZone(new CardZone(ZoneKind::Deck, $placed)));
+    }
+
+    /**
+     * @param list<string> $ids
+     *
+     * @return array<string, int> the cards of `$ids` that are in a hand, each with the seat whose hand holds it
+     */
+    private static function inHands(GameState $state, array $ids): array
+    {
+        $held = [];
+        foreach ($ids as $id) {
+            foreach ($state->seats as $side) {
+                if (in_array($id, $side->zone(ZoneKind::Hand)->ids(), true)) {
+                    $held[$id] = $side->seat;
+                }
+            }
+        }
+
+        return $held;
     }
 
     /** @param list<string> $candidates */

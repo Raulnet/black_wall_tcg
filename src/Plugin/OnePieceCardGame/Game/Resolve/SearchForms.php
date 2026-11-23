@@ -23,6 +23,7 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * | `place` | `rest_of_cards` of an earlier `look_at`, `to` the BOTTOM of the player's deck, `any_order` | 3.1.7, 3.1.8 |
  * | `place` | « the rest » or « them » of a `look_at`, TOP OR BOTTOM of the deck, `perCard`, `any_order` | ADR 0277 |
  * | `place` | `exactly_n` cards `from` the hand, TOP OR BOTTOM of the deck, `perCard`, `any_order` | ADR 0308 |
+ * | `place` | `exactly_n` cards `from` the hand or the trash (filtered), to the BOTTOM of the deck ([plus bas](#au-dessous)) | 3.1.7 |
  * | `return` | « them » of a `look_at`, TOP OR BOTTOM of the deck, `perCard`, `any_order`, as `place` | ADR 0277 |
  * | `trash` | `rest_of_cards` of an earlier `look_at`, no zone: to the player's trash | 3.1.7, 3.5.2 |
  *
@@ -35,6 +36,18 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * **The source of a `reveal` is read, never guessed**: a `reveal` after a `look_at` that has neither `refersTo` nor
  * `from` is the compiler's gap (`EffectCheck`, cause `ast`); one with a `from` is a gap here, the engine reading the
  * looked cards only through the anaphora. A `place` to the top only, or `top_or_bottom` not card by card, is a gap.
+ *
+ * <a id="le-choisi"></a>
+ * **« … ; trash that card »**, « your opponent reveals those cards », « … and trashes it » — `trash` or `reveal` of an
+ * anaphora to a `choose` of a HAND (`VerbForms#choisir-dans-une-main`): the cards chosen, still in that hand, no
+ * choice; trashed, each goes to its OWNER's trash (3.5.2); revealed, nothing moves (11.2.2), the fact that chose them
+ * already names them.
+ *
+ * <a id="au-dessous"></a>
+ * **« Place 2 cards from your hand at the bottom of your deck in any order »**, « place 3 Events from your trash at
+ * the bottom of your deck in any order » — the player chooses the cards of their hand (or, filtered, of their trash,
+ * `CardFilters`) and, the cards being theirs, their order (3.1.7, printed or not): the order of the selection is the
+ * order they are placed in, the last one selected the bottom card (ADR 0302, ADR 0310: one verified answer).
  */
 #[Draft]
 final class SearchForms
@@ -68,7 +81,11 @@ final class SearchForms
         }
 
         if ('place' === $instruction->string('verb') && null !== $instruction->node('from')) {
-            return self::fromHand($instruction) ? self::handPlaced($instruction, $target) : '`place` d\'une autre zone';
+            return match (true) {
+                null !== self::bottomZone($instruction) => self::bottomPlaced($instruction, $target),
+                self::fromHand($instruction) => self::handPlaced($instruction, $target),
+                default => '`place` d\'une autre zone',
+            };
         }
 
         return match ($instruction->string('verb')) {
@@ -129,6 +146,9 @@ final class SearchForms
         $from = $instruction->node('from');
         if (null !== $from) {
             return sprintf('source `from` d\'un `reveal` (`%s`)', $from->string('zone') ?? '?');
+        }
+        if (self::ofTheChosen($instruction, $earlier)) {
+            return self::chosenAnaphora($instruction, $target);
         }
         if ('look_at' !== self::referent($target->string('refersTo'), $earlier)) {
             return '`reveal` hors d\'une recherche';
@@ -196,6 +216,40 @@ final class SearchForms
         return self::top($instruction->node('from'), 'hand_zone', null);
     }
 
+    /**
+     * [Au-dessous](#au-dessous) — the zone (the player's hand or trash) a `place` to the BOTTOM of the player's deck
+     * takes its cards from, or null.
+     */
+    public static function bottomZone(Node $instruction): ?ZoneKind
+    {
+        $to = $instruction->node('to');
+        $bottom = 'place' === $instruction->string('verb') && self::top($to, 'deck_zone', 'bottom')
+            && in_array($to?->string('order'), [null, 'any_order'], true) && true !== ($to?->data['perCard'] ?? false);
+        $from = $instruction->node('from');
+
+        return match (true) {
+            !$bottom => null,
+            self::top($from, 'hand_zone', null) => ZoneKind::Hand,
+            self::top($from, 'trash_zone', null) => ZoneKind::Trash,
+            default => null,
+        };
+    }
+
+    /** [Au-dessous](#au-dessous) — what keeps the cards of the hand or the trash from being placed, or null. */
+    private static function bottomPlaced(Node $instruction, Node $target): ?string
+    {
+        $quantity = $target->node('quantity');
+        $gap = self::extra($instruction, [...self::INSTRUCTION, 'from', 'to'])
+            ?? self::extraSelector($target, [...self::SELECTOR, 'filters'], 'place')
+            ?? CardFilters::categoryGap($target->strings('categories'));
+        foreach ($target->nodes('filters') as $filter) {
+            $gap ??= CardFilters::gap($filter, self::bottomZone($instruction));
+        }
+
+        return $gap ?? ('exactly_n' === $quantity?->string('quantity') && null !== $quantity->int('value')
+            ? null : 'quantité d\'un `place` au-dessous du deck');
+    }
+
     /** ADR 0308 — « place 2 cards from your hand at the top or bottom of your deck in any order ». */
     private static function handPlaced(Node $instruction, Node $target): ?string
     {
@@ -208,10 +262,59 @@ final class SearchForms
             ?? (self::topOrBottom($instruction) ? null : '`place` de la main hors du dessus ou du dessous du deck');
     }
 
+    /**
+     * [Le choisi](#le-choisi) — whether `$instruction` is a `trash` or a `reveal` of what a `choose` of a hand
+     * designated earlier in the effect.
+     *
+     * @param list<Node> $earlier
+     */
+    public static function ofTheChosen(Node $instruction, array $earlier): bool
+    {
+        $referent = $instruction->node('target')?->string('refersTo');
+        foreach ($earlier as $before) {
+            if (null !== $referent && $before->node('target')?->id() === $referent) {
+                return in_array($instruction->string('verb'), ['trash', 'reveal'], true)
+                    && null !== VerbForms::chosenHand(Actor::transposed($before));
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * [Le choisi](#le-choisi) — whether `$instruction` has the shape of a `trash` or a `reveal` of the cards chosen —
+     * a pronoun, « that card », « those cards » — and not of « the rest » of a search: what `Search` applies to the
+     * cards of a hand, the earlier `choose` read by `ofTheChosen()` when the effect is checked.
+     */
+    public static function anaphoraOfTheChosen(Node $instruction): bool
+    {
+        $target = $instruction->node('target');
+
+        return in_array($instruction->string('verb'), ['trash', 'reveal'], true) && null !== $target
+            && null !== $target->string('refersTo') && [self::REST] !== $target->strings('categories')
+            && (['pronoun'] === $target->strings('categories')
+                || in_array($target->string('owner'), ['demonstrative', 'definite'], true));
+    }
+
+    /** [Le choisi](#le-choisi) — the anaphora read: a pronoun, or « that card » / « those cards », nothing else. */
+    private static function chosenAnaphora(Node $instruction, Node $target): ?string
+    {
+        $read = ['id', 'resolved', 'source', 'categories', 'refersTo'];
+        $demonstrative = in_array($target->string('owner'), ['demonstrative', 'definite'], true);
+        $plain = $demonstrative ? [] === array_diff($target->filled(), [...$read, 'owner'])
+            : ['pronoun'] === $target->strings('categories') && [] === array_diff($target->filled(), $read);
+
+        return self::extra($instruction, self::INSTRUCTION)
+            ?? ($plain ? null : sprintf('anaphore sur `%s` d\'une carte choisie', (string) $instruction->string('verb')));
+    }
+
     /** @param list<Node> $earlier */
     private static function rest(Node $instruction, Node $target, array $earlier): ?string
     {
         $verb = (string) $instruction->string('verb');
+        if (self::ofTheChosen($instruction, $earlier)) {
+            return self::chosenAnaphora($instruction, $target);
+        }
         $pronoun = ['pronoun'] === $target->strings('categories') && self::topOrBottom($instruction);
         if (([self::REST] !== $target->strings('categories') && !$pronoun)
             || 'look_at' !== self::referent($target->string('refersTo'), $earlier)) {

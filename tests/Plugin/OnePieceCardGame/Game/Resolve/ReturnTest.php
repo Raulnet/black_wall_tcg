@@ -135,8 +135,8 @@ final class ReturnTest extends TestCase
         foreach ([self::BROOK, self::SELF, self::LOOK, 'ST26-001', 'OP04-044'] as $number) {
             self::assertSame([], $coverage->card($number)->remainders, $number);
         }
-        $bottom = $coverage->card(self::BOTTOM)->remainders;
-        self::assertSame(['t0'], array_map(static fn ($remainder): string => $remainder->effect, $bottom));
+        // EB01-028's [Counter] (« your opponent returns … ») is whole since fiche 3.6.19 (`Resolve/Actor`).
+        self::assertSame([], $coverage->card(self::BOTTOM)->remainders);
     }
 
     private static function effect(string $number, string $id): CompiledEffect

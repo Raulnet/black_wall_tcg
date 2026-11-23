@@ -28,6 +28,12 @@ use App\Plugin\OnePieceCardGame\Game\State\ResolvingEffect;
  * per DISTRIBUTION by origin (`Cost/ReturnChoices::distributions()`, the offer of `DON!! −X`), a `target` request when
  * there are several. Each goes to its DON!! deck (3.9); a given one takes its power from its holder at the next read.
  *
+ * <a id="un-nombre"></a>
+ * **« Return 1 DON!! card from your field to your DON!! deck »** — no `until`, a NUMBER (`exactly_n`, the « may » of
+ * the instruction or of its actor read as any « may », `Actor`): that many DON!! of the field, chosen the same way, as
+ * many as there are (1.3.2); « 1 of your active DON!! cards » (the filter `state` `active`) chooses among the active
+ * ones of the cost area only (4.4.1: a DON!! given is neither active nor rested).
+ *
  * Any other form — another category, zone, quantity, an `until` of another shape — is a gap (`gap()`).
  */
 #[Draft]
@@ -36,6 +42,8 @@ final readonly class DonReturns
     public const string VERB = 'return';
 
     private const array INSTRUCTION = ['id', 'resolved', 'source', 'link', 'verb', 'target', 'from', 'to', 'until'];
+    private const array COUNTED = ['id', 'resolved', 'source', 'link', 'optional', 'condition', 'verb', 'target', 'from',
+        'to'];
 
     public function __construct(private Conditions $conditions)
     {
@@ -54,7 +62,7 @@ final readonly class DonReturns
         $target = $instruction->node('target');
         $until = $instruction->node('until');
         if (null === $until) {
-            return Gap::engine('`return` de DON!! sans « until … »', $id);
+            return $this->countedGap($instruction);
         }
         $form = [] === array_diff($instruction->filled(), self::INSTRUCTION)
             && [] === array_diff($target?->filled() ?? [], ['id', 'resolved', 'source', 'categories'])
@@ -67,11 +75,52 @@ final readonly class DonReturns
         return $this->conditions->gap($until);
     }
 
+    /** [Un nombre](#un-nombre) — what keeps the counted form from being applied, its condition read, or null. */
+    private function countedGap(Node $instruction): ?Gap
+    {
+        $id = $instruction->id();
+        $target = $instruction->node('target');
+        $quantity = $target?->node('quantity');
+        $filters = $target?->nodes('filters') ?? [];
+        $owner = $target?->string('owner');
+        $from = $instruction->node('from');
+        $form = [] === array_diff($instruction->filled(), self::COUNTED)
+            && [] === array_diff($target?->filled() ?? [], ['id', 'resolved', 'source', 'categories', 'quantity',
+                'owner', 'filters'])
+            && 'exactly_n' === $quantity?->string('quantity') && (int) $quantity->int('value') > 0
+            && ([] === $filters || self::activeOnly($target))
+            && (null === $from ? 'your' === $owner : self::zone($from, 'field') && null === $owner)
+            && self::zone($instruction->node('to'), 'don_deck_zone');
+        if (!$form) {
+            return Gap::engine('`return` de DON!! hors de « N DON!! cards from your field to your DON!! deck »', $id);
+        }
+        $condition = $instruction->node('condition');
+
+        return null === $condition ? null : $this->conditions->gap($condition);
+    }
+
+    /** « 1 of your active DON!! cards »: the one filter `state` `active`. */
+    private static function activeOnly(?Node $target): bool
+    {
+        $filters = $target?->nodes('filters') ?? [];
+
+        return 1 === count($filters) && 'state' === $filters[0]->string('filter')
+            && 'active' === $filters[0]->node('value')?->string('state')
+            && true !== ($filters[0]->data['negated'] ?? false);
+    }
+
     /** [Les DON!!](#lesquelles) — the distributions by origin of the DON!! to return now. */
     public function pick(GameState $state, ResolvingEffect $current, Node $instruction): Pick
     {
         $seat = $current->effect->seat;
         $field = self::field($state, $seat);
+        if (null === $instruction->node('until')) { // [un nombre](#un-nombre)
+            $active = self::activeOnly($instruction->node('target'));
+            $field = $active ? $state->seat($seat)->donsIn(DonState::Active) : $field;
+            $value = (int) $instruction->node('target')?->node('quantity')?->int('value');
+
+            return Pick::among(ReturnChoices::distributions($field, min($value, count($field))));
+        }
         $owed = $this->owed($state, $seat, $instruction, count($field), $current->effect->card);
 
         return Pick::among(ReturnChoices::distributions($field, $owed));

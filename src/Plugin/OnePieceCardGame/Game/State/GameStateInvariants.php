@@ -19,8 +19,9 @@ use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
  * turn number, a battle happens in the Main phase (7.1), the active seat attacks and the opponent is targeted. A game
  * over asks nothing (1.2.1) and its winner is a seat or nobody. An effect in progress applies to cards of the game,
  * and one lasting « for this battle » lives only during a battle (7.1.5.3). An effect waiting or resolving comes from
- * a card of the game, and a `target` or `choice` request is asked only while an effect resolves, of its player (8.4.4,
- * 8.1.2).
+ * a card of the game, and a `target` or `choice` request is asked only while an effect resolves (8.4.4, 8.1.2) — of
+ * its player, or of the opponent an instruction names as its performer (`Resolve/Actor`), which the state alone does
+ * not say: which of the two is not checked here.
  *
  * It reports, it does not repair: `violations()` names each broken invariant with its rule.
  */
@@ -119,8 +120,8 @@ final class GameStateInvariants
         if ($damage && (RequestKind::Choice !== $pending?->kind || null !== $current || null !== $knockOut)) {
             $violations[] = 'A damage awaits its replacement only while its player is asked (8.1.3.4.1).';
         }
-        if ($asks && !$replacing && !$damage && (null === $current || $current->effect->seat !== $pending->seat)) {
-            $violations[] = 'An effect\'s question is asked only while it resolves, of its player (8.4.4, 8.1.2).';
+        if ($asks && !$replacing && !$damage && null === $current) { // its player, or the opponent who performs
+            $violations[] = 'An effect\'s question is asked only while it resolves (8.4.4, 8.1.2).'; // (Resolve/Actor)
         }
 
         return $violations;
