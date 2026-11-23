@@ -35,8 +35,13 @@ use App\Plugin\OnePieceCardGame\Game\Request\Identities;
  * - `knockOut` — the K.O. that waits while the player of a replacement effect in play is asked whether to apply it
  *   (8.1.3.4.1, `PendingKnockOut`, `Resolve/KnockOut`): written only when there is one.
  *
- * `outside`, `activated` and `knockOut` are written only when not empty. Serialised as `null` when all six are empty: a
- * state with no effect in flight says nothing more than before.
+ * - <a id="revelees"></a>`revealed` — the cards an effect REVEALED from a secret zone since the last fact without a
+ *   request naming them (« Reveal 1 card from the top of your deck », 11.2.1, `Resolve/Search#reveler-du-dessus`):
+ *   both players have seen them, so the state that follows the fact names them; emptied with `outcomes` before the
+ *   next fact — the card is « unrevealed » again once the effect is resolved (11.2.2) and nothing of it is history.
+ *
+ * `outside`, `activated`, `knockOut` and `revealed` are written only when not empty. Serialised as `null` when all
+ * seven are empty: a state with no effect in flight says nothing more than before.
  */
 #[Draft]
 final readonly class EffectResolution
@@ -46,6 +51,7 @@ final readonly class EffectResolution
      * @param list<EffectOutcome>                        $outcomes
      * @param list<CardInstance>                         $outside
      * @param list<array{card: string, effect: string}> $activated
+     * @param list<string>                               $revealed
      */
     public function __construct(
         public array $queue = [],
@@ -54,10 +60,12 @@ final readonly class EffectResolution
         public array $outside = [],
         public array $activated = [],
         public ?PendingKnockOut $knockOut = null,
+        public array $revealed = [],
     ) {
         foreach ($activated as $entry) {
             Identities::check([$entry['card']], 'A card whose effect was activated this turn');
         }
+        Identities::check($revealed, 'A card revealed since the last fact');
     }
 
     /** No effect waits and none resolves: the game may ask its next ordinary request. */
@@ -69,14 +77,28 @@ final readonly class EffectResolution
     public function isEmpty(): bool
     {
         return $this->isIdle() && [] === $this->outcomes && [] === $this->outside && [] === $this->activated
-            && null === $this->knockOut;
+            && null === $this->knockOut && [] === $this->revealed;
+    }
+
+    /**
+     * [Révélées](#revelees) — `$ids` revealed by an effect, after the ones already revealed since the last fact.
+     *
+     * @param list<string> $ids
+     */
+    public function revealing(array $ids): self
+    {
+        $revealed = array_values(array_unique([...$this->revealed, ...$ids]));
+
+        return new self($this->queue, $this->current, $this->outcomes, $this->outside, $this->activated,
+            $this->knockOut, $revealed);
     }
 
     public function queued(QueuedEffect $effect): self
     {
         $queue = [...$this->queue, $effect];
 
-        return new self($queue, $this->current, $this->outcomes, $this->outside, $this->activated, $this->knockOut);
+        return new self($queue, $this->current, $this->outcomes, $this->outside, $this->activated, $this->knockOut,
+            $this->revealed);
     }
 
     /**
@@ -89,19 +111,22 @@ final readonly class EffectResolution
         array_splice($queue, $index, 1);
         $outcomes = null === $outcome ? $this->outcomes : [...$this->outcomes, $outcome];
 
-        return new self($queue, $current, $outcomes, $this->outside, $this->activated, $this->knockOut);
+        return new self($queue, $current, $outcomes, $this->outside, $this->activated, $this->knockOut,
+            $this->revealed);
     }
 
     public function resolving(?ResolvingEffect $current): self
     {
-        return new self($this->queue, $current, $this->outcomes, $this->outside, $this->activated, $this->knockOut);
+        return new self($this->queue, $current, $this->outcomes, $this->outside, $this->activated, $this->knockOut,
+            $this->revealed);
     }
 
     public function noting(EffectOutcome $outcome): self
     {
         $outcomes = [...$this->outcomes, $outcome];
 
-        return new self($this->queue, $this->current, $outcomes, $this->outside, $this->activated, $this->knockOut);
+        return new self($this->queue, $this->current, $outcomes, $this->outside, $this->activated, $this->knockOut,
+            $this->revealed);
     }
 
     public function withoutOutcomes(): self
@@ -129,7 +154,11 @@ final readonly class EffectResolution
             $data['activated'] = $this->activated;
         }
 
-        return null === $this->knockOut ? $data : $data + ['knockOut' => $this->knockOut->toArray()];
+        if (null !== $this->knockOut) {
+            $data['knockOut'] = $this->knockOut->toArray();
+        }
+
+        return [] === $this->revealed ? $data : $data + ['revealed' => $this->revealed];
     }
 
     /** @param array<mixed>|null $data */
@@ -154,11 +183,27 @@ final readonly class EffectResolution
             array_key_exists('knockOut', $data)
                 ? PendingKnockOut::fromArray(ArrayReader::array($data, 'knockOut'))
                 : null,
+            array_key_exists('revealed', $data) ? self::revealedOf($data) : [],
         );
         if ($resolution->isEmpty()) {
             throw new \InvalidArgumentException('An empty resolution is written null.');
         }
 
         return $resolution;
+    }
+
+    /**
+     * @param array<mixed> $data
+     *
+     * @return list<string>
+     */
+    private static function revealedOf(array $data): array
+    {
+        $revealed = ArrayReader::array($data, 'revealed');
+        if ([] === $revealed || !array_is_list($revealed)) {
+            throw new \InvalidArgumentException('The cards revealed are written as a list, only when there is one.');
+        }
+
+        return Identities::check($revealed, 'A card revealed since the last fact');
     }
 }

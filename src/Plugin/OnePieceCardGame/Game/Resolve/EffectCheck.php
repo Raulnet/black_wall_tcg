@@ -224,7 +224,7 @@ final readonly class EffectCheck
             $alternative = Alternative::is($instruction);
             $gap = $alternative ? $this->alternativeGap($instruction, $earlier) : match ($instruction->string('verb')) {
                 EffectActivation::VERB => $this->activationGap($effect, $instruction, $last),
-                PlayForms::VERB => $this->playGap($instruction, CompiledEffect::TRIGGER === $effect->section),
+                PlayForms::VERB => $this->playGap($instruction, CompiledEffect::TRIGGER === $effect->section, $earlier),
                 default => $this->instructionGap($instruction, $earlier) ?? self::referentGap($instruction, $targets),
             };
             $targets[] = $alternative ? (string) $instruction->id() : Verbs::selector($instruction);
@@ -303,7 +303,7 @@ final readonly class EffectCheck
         $link = $instruction->string('link');
         $extra = array_diff($instruction->filled(), ['id', 'resolved', 'source', 'link', 'optional', 'condition',
             'choices', 'verb']);
-        if (!in_array($link, [null, 'and', 'then'], true) || [] !== $extra) {
+        if (!in_array($link, [null, 'and', 'then', 'if'], true) || [] !== $extra) {
             return Gap::engine(sprintf('lien `%s` ou champ d\'une alternative', $link ?? implode('`, `', $extra)), $id);
         }
         $condition = $instruction->node('condition');
@@ -346,11 +346,34 @@ final readonly class EffectCheck
         return $this->gap($designated)?->within($designated->id());
     }
 
-    /** `play` (`PlayForms`): its condition, then its form — the card played without paying its cost (ADR 0252). */
-    private function playGap(Node $instruction, bool $trigger): ?Gap
+    /**
+     * « If you do » (`DesignatedConditions#si-vous-le-faites`) reads the instruction just before: it must be a « you
+     * may » — of the player, or of the opponent who performs it (`actorOptional`) —, or « up to N ».
+     *
+     * @param list<Node> $earlier
+     */
+    private static function didGap(Node $instruction, array $earlier): ?Gap
     {
         $condition = $instruction->node('condition');
-        $form = PlayForms::gap($instruction, $trigger);
+        if (null === $condition || !DesignatedConditions::did($condition)) {
+            return null;
+        }
+        $previous = $earlier[count($earlier) - 1] ?? null;
+        $optional = true === ($previous?->data['optional'] ?? false)
+            || true === ($previous?->data['actorOptional'] ?? false)
+            || 'up_to_n' === $previous?->node('target')?->node('quantity')?->string('quantity');
+
+        return $optional
+            ? null
+            : Gap::engine('« if you do » après une instruction qui n\'est pas facultative', $condition->id());
+    }
+
+    /** `play` (`PlayForms`): its condition, then its form — the card played without paying its cost (ADR 0252). */
+    /** @param list<Node> $earlier */
+    private function playGap(Node $instruction, bool $trigger, array $earlier): ?Gap
+    {
+        $condition = $instruction->node('condition');
+        $form = PlayForms::gap($instruction, $trigger, $earlier);
 
         return (null === $condition ? null : $this->conditions->gap($condition))
             ?? (null === $form ? null : Gap::engine($form, $instruction->id()));
@@ -368,8 +391,12 @@ final readonly class EffectCheck
                 : Gap::engine($window, $id);
         }
         $link = $instruction->string('link');
-        if (!in_array($link, [null, 'and', 'then'], true)) {
+        if (!in_array($link, [null, 'and', 'then', 'if'], true)) { // `if`: a new clause opened by its « si »
             return Gap::engine(sprintf('lien `%s`', $link), $id);
+        }
+        $did = self::didGap($instruction, $earlier);
+        if (null !== $did) {
+            return $did;
         }
         if (Prohibitions::handles($instruction) || Negations::VERB === $instruction->string('verb')) {
             $condition = $instruction->node('condition');

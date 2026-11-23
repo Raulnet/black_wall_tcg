@@ -46,6 +46,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *   this turn », `IsConditions'` — the last needs the card of the effect (`holds()`'s `$card`).
  * - **a battle already happened** (ADR 0306, « If this Leader battles your opponent's Character during this turn »):
  *   `BattledCondition`, the card of the effect needed too.
+ * - **what the effect has done** — the card an earlier instruction designated (« If the revealed card has a cost of 4
+ *   or more »), and « If you do » (`did`): `DesignatedConditions`.
  * A leaf may be `negated`.
  */
 #[Draft]
@@ -61,6 +63,7 @@ final readonly class Conditions
     private const array FIELD = [ZoneKind::Leader, ZoneKind::Character, ZoneKind::Stage];
 
     private IsConditions $is;
+    private DesignatedConditions $designated;
 
     /**
      * `$field`: what reads an existence condition (`IsConditions`) and the filters of a counted selector; with none,
@@ -69,6 +72,7 @@ final readonly class Conditions
     public function __construct(private PrintedCards $cards, private ?CardFilters $field = null)
     {
         $this->is = new IsConditions($cards, $field);
+        $this->designated = new DesignatedConditions($field);
     }
 
     public function gap(Node $condition): ?Gap
@@ -83,6 +87,9 @@ final readonly class Conditions
         }
         if (BattledCondition::PREDICATE === $condition->string('predicate')) {
             return BattledCondition::gap($condition);
+        }
+        if (DesignatedConditions::handles($condition) || DesignatedConditions::did($condition)) {
+            return $this->designated->gap($condition);
         }
         $read = ['id', 'resolved', 'source', 'subject', 'predicate', 'object', 'negated'];
         $extra = array_diff($condition->filled(), $read);
@@ -121,6 +128,8 @@ final readonly class Conditions
             null !== $turn => null === Restrictions::turn($state, $seat, $turn),
             BattledCondition::PREDICATE === $condition->string('predicate')
                 => BattledCondition::holds($state, $seat, $card),
+            DesignatedConditions::handles($condition) => $this->designated->holds($state, $condition),
+            DesignatedConditions::did($condition) => throw new \LogicException('« If you do » is read by the executor.'),
             in_array($condition->string('predicate'), ['is', IsConditions::INCLUDES], true)
                 => $this->is->holds($state, $seat, $condition, $card),
             null === $player => $this->leaderHas($state, $seat, $condition),
@@ -147,7 +156,9 @@ final readonly class Conditions
             return Gap::engine(sprintf('opérateur `%s` d\'une condition', $operator), $condition->id());
         }
         foreach ($condition->nodes('operands') as $operand) {
-            $gap = $this->gap($operand);
+            $gap = DesignatedConditions::did($operand)
+                ? Gap::engine('« if you do » dans une condition composée', $operand->id())
+                : $this->gap($operand);
             if (null !== $gap) {
                 return $gap;
             }

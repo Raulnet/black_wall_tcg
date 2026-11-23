@@ -156,6 +156,7 @@ final readonly class EffectOrder
             $resolution->outside,
             $resolution->activated,
             $resolution->knockOut,
+            $resolution->revealed,
         );
 
         return StateResolution::replaced($state->withPending(null), $ordered);

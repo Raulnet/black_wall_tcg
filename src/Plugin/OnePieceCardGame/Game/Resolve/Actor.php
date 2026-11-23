@@ -89,6 +89,7 @@ final class Actor
             $current->designated,
             $current->decisions,
             $current->blocked,
+            $current->chosen,
         );
     }
 

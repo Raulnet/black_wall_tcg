@@ -25,6 +25,12 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * - « Play up to 1 [King], [Queen], or [Jack] from your hand » — no category, a NAME (or a list of names, `value.any`):
  *   2.1.2 designates the cards of that name, of any category, and the `from` names the zone; read as `card`.
  *
+ * - <a id="la-carte-revelee"></a>« Reveal 1 card from the top of your deck and play up to 1 Character card with a cost of
+ *   2 », « … you may play that card rested » — no `from`, an anaphora (`refersTo`) to cards revealed from the top of
+ *   the player's deck or looked at (`SearchForms::looked()`): played FROM THE DECK, among those still there, by the
+ *   selector's category (« Character », a card of the field elsewhere, read as « Character card » here: the card is in
+ *   the deck) and filters; « that card » (no quantity) is the one card designated.
+ *
  * `state: rested` (« … from your trash rested ») places it rested (3.7.5 « sauf indication contraire »). A `from` of
  * the hand or the trash of the player only; one card at most (the decks print no more, and the order of several placed
  * with the limit of five between them is not written).
@@ -40,9 +46,16 @@ final class PlayForms
     private const array SELECTOR = ['id', 'resolved', 'source', 'quantity', 'categories', 'filters'];
     private const array PLACED = ['character_card', 'stage_card'];
     private const array PLAYED = ['card', 'character_card', 'stage_card', 'event'];
+    /** [La carte révélée](#la-carte-revelee) — a category of the field, read as the printed one of a card of the deck. */
+    private const array OF_THE_DECK = ['character' => 'character_card', 'stage' => 'stage_card'];
 
-    /** `$trigger`: the instruction belongs to a [Déclenchement], whose card is held in no zone (10.1.5.3). */
-    public static function gap(Node $instruction, bool $trigger): ?string
+    /**
+     * `$trigger`: the instruction belongs to a [Déclenchement], whose card is held in no zone (10.1.5.3); `$earlier`:
+     * the instructions of the same effect before it ([la carte révélée](#la-carte-revelee)).
+     *
+     * @param list<Node> $earlier
+     */
+    public static function gap(Node $instruction, bool $trigger, array $earlier = []): ?string
     {
         $extra = array_values(array_diff($instruction->filled(), self::INSTRUCTION));
         if ([] !== $extra) {
@@ -63,6 +76,9 @@ final class PlayForms
         if ('this' === $target->string('owner')) {
             return self::thisGap($target, $from, $trigger);
         }
+        if (ZoneKind::Deck === $from && !SearchForms::looked($target->string('refersTo'), $earlier)) {
+            return 'anaphore sur `play`';
+        }
 
         return null === $from ? '`play` d\'une carte filtrée sans zone' : self::selectorGap($target, $from);
     }
@@ -74,8 +90,8 @@ final class PlayForms
     public static function from(Node $instruction): ZoneKind|false|null
     {
         $from = $instruction->node('from');
-        if (null === $from) {
-            return null;
+        if (null === $from) { // La carte révélée: an anaphora to cards of the deck
+            return null === $instruction->node('target')?->string('refersTo') ? null : ZoneKind::Deck;
         }
         if ('your' !== $from->string('owner') || null !== $from->string('position')) {
             return false;
@@ -102,9 +118,33 @@ final class PlayForms
         return null === $from && !$trigger ? '« play this card » sans zone hors d\'un `[Déclenchement]`' : null;
     }
 
+    /**
+     * [La carte révélée](#la-carte-revelee) — the selector read off the field: « Character » (`character`) and
+     * « Stage » (`stage`) of a card of the deck are its printed category.
+     */
+    public static function selector(Node $target): Node
+    {
+        $categories = array_map(
+            static fn (string $category): string => self::OF_THE_DECK[$category] ?? $category,
+            $target->strings('categories'),
+        );
+
+        return new Node(['categories' => $categories] + $target->data);
+    }
+
     private static function selectorGap(Node $target, ZoneKind $from): ?string
     {
-        $extra = array_values(array_diff($target->filled(), self::SELECTOR));
+        $deck = ZoneKind::Deck === $from;
+        $target = $deck ? self::selector($target) : $target;
+        $read = $deck ? [...self::SELECTOR, 'refersTo', 'owner'] : self::SELECTOR;
+        if ($deck && !in_array($target->string('owner'), [null, 'demonstrative', 'definite'], true)) {
+            return 'anaphore sur `play`';
+        }
+        if ($deck && null === $target->node('quantity')) { // « that card »: the card designated
+            $read = [...$read, 'quantity'];
+            $target = new Node(['quantity' => ['quantity' => 'exactly_n', 'value' => 1]] + $target->data);
+        }
+        $extra = array_values(array_diff($target->filled(), $read));
         if ([] !== $extra) {
             return in_array('refersTo', $extra, true)
                 ? 'anaphore sur `play`'

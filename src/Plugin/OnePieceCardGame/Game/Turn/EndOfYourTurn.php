@@ -108,6 +108,7 @@ final readonly class EndOfYourTurn
             $resolution->outside,
             $activated,
             $resolution->knockOut,
+            $resolution->revealed,
         ));
     }
 }

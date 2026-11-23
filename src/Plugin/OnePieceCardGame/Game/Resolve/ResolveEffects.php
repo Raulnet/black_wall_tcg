@@ -231,7 +231,7 @@ final readonly class ResolveEffects implements Procedure
         $arrived = isset($current->designated[$target]) // 4.10.1: its « si » was read when the clause arrived
             || isset($current->designated[$target . FieldTargets::CHOSEN]);
         $card = $current->effect->card;
-        if (null !== $condition && !$arrived && !$this->conditions->holds($state, $seat, $condition, $card)) {
+        if (null !== $condition && !$arrived && !$this->holds($state, $current, $condition)) {
             return StateResolution::replaced($state, $state->resolution->resolving($current->blocking()));
         }
         $id = (string) $instruction->id();
@@ -266,6 +266,20 @@ final readonly class ResolveEffects implements Procedure
         $next = PlayByEffect::waiting($state) ? $designated : $designated->advanced(); // 3.7.6.1: discard first
 
         return StateResolution::replaced($state, $state->resolution->resolving($next));
+    }
+
+    /**
+     * 4.10.1 — the « si » of the instruction the resolution stands at; « If you do » reads the instruction before it
+     * (`DesignatedConditions#si-vous-le-faites`).
+     */
+    private function holds(GameState $state, ResolvingEffect $current, Node $condition): bool
+    {
+        if (!DesignatedConditions::did($condition)) {
+            return $this->conditions->holds($state, $current->effect->seat, $condition, $current->effect->card);
+        }
+        $done = DesignatedConditions::done($current, $this->effects->previous($current));
+
+        return $done !== (true === ($condition->data['negated'] ?? false));
     }
 
     /**

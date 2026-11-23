@@ -45,6 +45,12 @@ final readonly class ResolvingEffects
         return null === $instruction ? null : Alternative::applying($current, $instruction);
     }
 
+    /** The instruction just before the one the resolution in progress stands at, or null (`DesignatedConditions`). */
+    public function previous(ResolvingEffect $current): ?Node
+    {
+        return $this->effect($current->effect)->instructions()[$current->next - 1] ?? null;
+    }
+
     /** The alternative the resolution in progress stands at (`Alternative`), or null. */
     public function alternative(ResolvingEffect $current): ?Node
     {

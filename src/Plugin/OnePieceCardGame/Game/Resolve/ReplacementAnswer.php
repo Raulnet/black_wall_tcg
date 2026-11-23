@@ -147,6 +147,7 @@ final readonly class ReplacementAnswer
             $resolution->outside,
             $resolution->activated,
             $ko,
+            $resolution->revealed,
         );
     }
 }

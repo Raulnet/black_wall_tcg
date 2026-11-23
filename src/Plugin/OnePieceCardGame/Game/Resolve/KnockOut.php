@@ -148,6 +148,7 @@ final readonly class KnockOut
                 $resolution->outside,
                 $resolution->activated,
                 $ko,
+                $resolution->revealed,
             );
 
             return StateResolution::replaced($state, $waiting)
@@ -217,6 +218,7 @@ final readonly class KnockOut
             $resolution->outside,
             $moved->resolution->activated,
             $resolution->knockOut,
+            $resolution->revealed,
         );
 
         return StateResolution::replaced($moved, self::queued($resolution, $kept));

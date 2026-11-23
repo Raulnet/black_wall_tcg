@@ -223,6 +223,12 @@ final readonly class CardFilters
         return $ids;
     }
 
+    /** The printed category of `$card` (2.2). */
+    public function category(CardInstance $card): OnePieceCardCategory
+    {
+        return $this->cards->card($card->cardNumber)->category;
+    }
+
     /**
      * The CURRENT `cost` or `power` of `$card`, which belongs to `$seat` — the one reading of a filter on a number
      * (`Play/CurrentCost`, `Battle/CurrentPower`), that a sum on the cards chosen reads too (`FieldTargets#somme`);

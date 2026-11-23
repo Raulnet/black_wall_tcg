@@ -82,11 +82,13 @@ final readonly class PlayByEffect
         if (null === $from) {
             return Pick::exactly(0, [], false);
         }
+        $referred = $current->designated[(string) $target->string('refersTo')] ?? null; // PlayForms#la-carte-revelee
         $candidates = array_values(array_filter(
-            $this->filters->candidates($state, $seat, $from, $target),
-            fn (string $id): bool => null !== $this->category(self::located($state, $seat, $id, $from)),
+            $this->filters->candidates($state, $seat, $from, PlayForms::selector($target)),
+            fn (string $id): bool => null !== $this->category(self::located($state, $seat, $id, $from))
+                && (null === $referred || in_array($id, $referred, true)),
         ));
-        $value = (int) $target->node('quantity')?->int('value');
+        $value = (int) ($target->node('quantity')?->int('value') ?? 1);
 
         return 'up_to_n' === $target->node('quantity')?->string('quantity')
             ? Pick::upTo($value, $candidates, false)

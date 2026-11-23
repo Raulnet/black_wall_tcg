@@ -27,6 +27,7 @@ final class NoZone
             [...$resolution->outside, $card],
             $resolution->activated,
             $resolution->knockOut,
+            $resolution->revealed,
         ));
     }
 
@@ -46,6 +47,7 @@ final class NoZone
             $outside,
             $resolution->activated,
             $resolution->knockOut,
+            $resolution->revealed,
         ));
     }
 

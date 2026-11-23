@@ -11,6 +11,7 @@ use App\Plugin\OnePieceCardGame\Game\State\CardInstance;
 use App\Plugin\OnePieceCardGame\Game\State\CardZone;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\ResolvingEffect;
+use App\Plugin\OnePieceCardGame\Game\State\StateResolution;
 use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
 
 /**
@@ -24,6 +25,10 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *   printed category and filters, `CardFilters`, read on the deck): the player chooses (a `target` request, « up to n »
  *   from 0 to n); the state does not change, the card is « unrevealed » again once the effect is resolved (11.2.2) — the
  *   fact `respond_to_effect` names it, what both seats saw.
+ * - <a id="reveler-du-dessus"></a>**`reveal` of the top of a deck** (`SearchForms#reveler-du-dessus`, 11.2.1, 11.2.2) —
+ *   the N top cards of the player's deck, or of the opponent's, by number: they stay, the resolution keeps them like
+ *   cards looked at, and they are noted revealed since the last fact (`EffectResolution#revelees`): the state after the
+ *   fact names them, both players having seen them; the next fact empties it (« non révélée » again).
  * - **`add` of the card revealed** — it leaves the deck for the hand (3.2.3, one by one).
  * - **`add` of cards looked at** (« … and add up to 1 card to your hand », a `quantity`) — chosen like a `reveal`
  *   among the looked cards still in the deck, then to the hand; moved from a secret zone to another, it is revealed
@@ -59,6 +64,12 @@ final readonly class Search
         $referred = $current->designated[(string) $target?->string('refersTo')] ?? [];
         $quantity = $target?->node('quantity');
         $value = (int) $quantity?->int('value');
+        $top = SearchForms::revealedFromTop($instruction);
+        if (null !== $top) { // SearchForms#reveler-du-dessus: the top cards of that deck, by number
+            $owner = 'your' === $top ? $seat : 1 - $seat;
+
+            return Pick::exactly($value, $state->seat($owner)->zone(ZoneKind::Deck)->ids(), true);
+        }
         $chosen = 'reveal' === $instruction->string('verb') || null !== $quantity; // an `add` of the looked cards
 
         $held = SearchForms::anaphoraOfTheChosen($instruction) ? self::inHands($state, $referred) : [];
@@ -90,7 +101,7 @@ final readonly class Search
             )),
             'add' === $instruction->string('verb')
                 => Pick::exactly(count($referred), array_values(array_intersect($referred, $deck)), false),
-            default => SearchForms::topOrBottom($instruction) ? $rest->withSides() : $rest,
+            default => SearchForms::sided($instruction) ? $rest->withSides() : $rest,
         };
     }
 
@@ -115,11 +126,15 @@ final readonly class Search
             return $state;
         }
 
+        if (null !== SearchForms::revealedFromTop($instruction)) { // #reveler-du-dessus: seen by both, nothing moves
+            return StateResolution::replaced($state, $state->resolution->revealing($ids));
+        }
+
         return match ($instruction->string('verb')) {
             'look_at', 'reveal' => $state,
             'add' => self::moved($state, $seat, $ids, ZoneKind::Hand),
             'trash' => self::moved($state, $seat, $ids, ZoneKind::Trash),
-            default => SearchForms::topOrBottom($instruction)
+            default => SearchForms::sided($instruction)
                 ? self::placed($state, $current, $instruction, $ids)
                 : self::underneath($state, $seat, $ids),
         };
