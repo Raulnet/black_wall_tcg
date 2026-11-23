@@ -34,6 +34,10 @@ Les contrats de siège sont du code de moteur et s'insèrent en E5, dont ils son
 - [E5/4.3](../E5-moteur/4.3-creer-une-partie-le-contrat-de-mise-en-place.md) — créer une partie : `GameSessionSetupInterface` ;
 - puis, à cadrer : jouer une action et écrire un snapshot par fait (`GameSessionPlayInterface`), la projection par siège, le tampon de paiement servi, le cycle de vie (`GameSessionLifecycleInterface`) et `onepiece:game:init`.
 
+### La référence du plateau
+
+Dit par Raulnet le 2026-11-24 : le plateau One Piece suit l'épreuve `.local/design/onepiece/op-anim-kit.html`. C'est une épreuve **générée** (`build-anim-kit.py`, depuis `op-board-kit.html`, la feuille et la liste des actions) : chaque task d'action reprend la séquence du kit qui lui correspond et l'écran livré se compare à elle. Ce qui entre dans le dépôt, ce sont ses sources — `theme-ink-panel.css`, `op-anim.css`, `op-anim.js`, `op-dnd.js`, `op-look.js`, les polices, et le balisage des composants de `op-board-kit.html` repris dans les gabarits Twig. Les pilotes animent la liste des mouvements que le serveur sert ; ils ne décident rien.
+
 ### Le journal, dès les premiers pas
 
 Demande de Raulnet du 2026-11-23 : le design fournit une vue de journal légère (`.op-side__sec--log`, `.op-log` — les derniers coups, « tour · qui · quoi », le plus récent en bas et en gras), donc les premières lignes doivent s'y lire dès la mise en place : « Joueur X commence », « Joueur Y fait un mulligan », etc.
