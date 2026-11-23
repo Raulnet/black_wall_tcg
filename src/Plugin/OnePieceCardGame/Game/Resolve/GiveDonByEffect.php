@@ -109,7 +109,7 @@ final readonly class GiveDonByEffect
         $categories = implode(',', $recipient->strings('categories'));
         $theirs = 'opponents' === $target->string('owner');
         $owners = $theirs ? ['opponents'] : ['your', 'this'];
-        if ('owners' === $recipient->string('owner')) { // « its owner's Leader »: whose DON!!, the selector does not say
+        if ('owners' === $recipient->string('owner')) { // « its owner's Leader »: whose DON!!, the target does not say
             return 'destinataire « its owner\'s » d\'un `give_don` dont les DON!! n\'ont pas de propriétaire';
         }
 
@@ -205,8 +205,7 @@ final readonly class GiveDonByEffect
      * <a id="sans-proprietaire"></a>
      * [Sans propriétaire](#sans-proprietaire) — a recipient, or a branch of one, that prints no owner (« … to your
      * Leader … or 1 Character with a type including … ») is a card of the seat whose DON!! are given (6.5.5.1,
-     * [ADR 0359](../../../../../docs/adr/0359-le-personnage-sans-proprietaire-d-op13-044-one-piece-est-un-des-votres.md)):
-     * the owner is filled as the DON!!'s own side. The artifact is unchanged; only this reading fills it.
+     * ADR 0359): the owner is filled as the DON!!'s own side. The artifact is unchanged; only this reading fills it.
      */
     private static function recipient(Node $target, ?Node $recipient): ?Node
     {

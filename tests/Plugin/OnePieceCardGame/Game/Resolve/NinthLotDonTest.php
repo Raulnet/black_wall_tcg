@@ -55,7 +55,10 @@ final class NinthLotDonTest extends TestCase
             $done->state->seat($attacker)->dons,
         ));
         self::assertSame([$second], array_values($holders));
-        self::assertSame(SetupGames::bytes($done->state), SetupGames::bytes(SetupGames::referee()->replay($done->log)));
+        self::assertSame(
+            SetupGames::bytes($done->state),
+            SetupGames::bytes(SetupGames::referee()->replay($done->log)),
+        );
     }
 
     public function test_the_card_is_read_in_full(): void

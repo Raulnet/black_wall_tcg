@@ -50,7 +50,10 @@ final class NinthLotOwnersOrderTest extends TestCase
         self::assertSame([5, 5], [$done->state->seat(0)->zone(ZoneKind::Hand)->count(),
             $done->state->seat(1)->zone(ZoneKind::Hand)->count()], 'then each trashes down to 5');
         self::assertNull($done->state->resolution->current);
-        self::assertSame(SetupGames::bytes($done->state), SetupGames::bytes(SetupGames::referee()->replay($done->log)));
+        self::assertSame(
+            SetupGames::bytes($done->state),
+            SetupGames::bytes(SetupGames::referee()->replay($done->log)),
+        );
     }
 
     /** One card of an owner asks no order; the other owner alone orders theirs. */

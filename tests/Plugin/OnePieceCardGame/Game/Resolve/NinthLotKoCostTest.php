@@ -50,7 +50,10 @@ final class NinthLotKoCostTest extends TestCase
 
         $done = PlayGames::effectAnswers($paid);
         self::assertNull($done->state->resolution->current);
-        self::assertSame(SetupGames::bytes($done->state), SetupGames::bytes(SetupGames::referee()->replay($done->log)));
+        self::assertSame(
+            SetupGames::bytes($done->state),
+            SetupGames::bytes(SetupGames::referee()->replay($done->log)),
+        );
     }
 
     /** « K.O. 1 of your Stages with a cost of 5 or less » as a cost: the Stage placed in its trash (ADR 0346). */
@@ -64,10 +67,13 @@ final class NinthLotKoCostTest extends TestCase
 
         self::assertContains($stage, $done->state->seat(0)->zone(ZoneKind::Trash)->ids());
         self::assertSame([], $done->state->seat(0)->zone(ZoneKind::Stage)->ids());
-        self::assertSame(SetupGames::bytes($done->state), SetupGames::bytes(SetupGames::referee()->replay($done->log)));
+        self::assertSame(
+            SetupGames::bytes($done->state),
+            SetupGames::bytes(SetupGames::referee()->replay($done->log)),
+        );
     }
 
-    /** « place 1 Stage with a cost of 1 at the bottom of the owner's deck »: the OPPONENT's too (the FAQ, `qa_op06`). */
+    /** « place 1 Stage with a cost of 1 at the bottom of the owner's deck »: the OPPONENT's too (FAQ `qa_op06`). */
     public function test_a_stage_of_either_player_is_placed_in_its_owners_deck(): void
     {
         $game = FieldGames::allDon(ResolveGames::atTurnFive(ResolveGames::ROBIN, ResolveGames::KAIDO), 0);
@@ -78,7 +84,10 @@ final class NinthLotKoCostTest extends TestCase
 
         $deck = $done->state->seat(1)->zone(ZoneKind::Deck)->ids();
         self::assertSame($stage, $deck[count($deck) - 1]);
-        self::assertSame(SetupGames::bytes($done->state), SetupGames::bytes(SetupGames::referee()->replay($done->log)));
+        self::assertSame(
+            SetupGames::bytes($done->state),
+            SetupGames::bytes(SetupGames::referee()->replay($done->log)),
+        );
     }
 
     public function test_the_cards_are_read_in_full(): void

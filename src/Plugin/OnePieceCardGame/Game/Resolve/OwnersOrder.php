@@ -19,13 +19,13 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * their opponent (the FAQ, `qa_op05`; `qa_op06`: the owner decides the order).
  *
  * The order of one owner is a second designation of the same instruction (`asked()`), under the key
- * `{target}#owner{seat}`, posed to that owner (`seat()`) as one verified answer (`Pick::inOrder()`, ADR 0301, ADR 0310),
+ * `{target}#owner{seat}`, posed to that owner (`seat()`) as one verified answer (`Pick::inOrder()`, ADR 0301, 0310),
  * only when that owner has at least two of the cards. Once answered, the designation of the target is rewritten in the
  * order placed (`designating()`): the turn player's cards first, each owner's in the order given — each lands at the
  * bottom of its owner's deck in that order (`FieldVerbs#renvoyer`).
  *
- * Of the player's OWN cards only (`your`, `this`), the order of the selection is the order (`FieldVerbForms::ordered()`,
- * ADR 0302): no second question. An anaphora (`refersTo`) is not this form.
+ * Of the player's OWN cards only (`your`, `this`), the order of the selection is the order
+ * (`FieldVerbForms::ordered()`, ADR 0302): no second question. An anaphora (`refersTo`) is not this form.
  */
 #[Draft]
 final class OwnersOrder

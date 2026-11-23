@@ -33,7 +33,7 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * | kind | printed | rule |
  * |---|---|---|
  * | `rest_field` | « rest 1 of your cards », « rest your Leader », « rest 1 of your {Dressrosa} type Leader or Stage cards » | 4.4.1 |
- * | `trash_field` | « trash 1 of your Characters [filtered] », « K.O. 1 of your Stages » ([K.O.](#ko-d-un-lieu)) | 3.5.2 |
+ * | `trash_field` | « trash 1 of your Characters », « K.O. 1 of your Stages » ([K.O.](#ko-d-un-lieu)) | 3.5.2 |
  * | `ko_field` | « K.O. 1 of your {Thriller Bark Pirates} type Characters » ([mettre KO](#mettre-ko)) | 10.2.1.2 |
  * | `place_field` | « place 1 of your Characters (or your Stage) at the bottom of the owner's deck » | 3.1.6, 3.1.7 |
  * | `place_field` | « place 1 Stage with a cost of 1 … » ([l'un ou l'autre](#l-un-ou-l-autre)) | 3.1.7 |
