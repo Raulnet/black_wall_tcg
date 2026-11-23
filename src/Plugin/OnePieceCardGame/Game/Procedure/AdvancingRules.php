@@ -30,9 +30,14 @@ use App\Plugin\OnePieceCardGame\Game\State\StateResolution;
 #[Draft]
 final readonly class AdvancingRules implements FactApplier
 {
+    /**
+     * @param bool $settles whether a fact applied is advanced to the next request (the Draft's loop); `false` leaves
+     *                      the imposed steps to the caller, one at a time (`Referee::stepwise()`, one-piece E5/4.4)
+     */
     public function __construct(
         private FactApplier $rules,
         private Advance $advance,
+        private bool $settles = true,
     ) {
     }
 
@@ -54,11 +59,19 @@ final readonly class AdvancingRules implements FactApplier
 
         $state = StateResolution::replaced($state, $state->resolution->withoutOutcomes());
 
-        return $this->advance->advance($this->rules->apply($state, $fact));
+        $applied = $this->rules->apply($state, $fact);
+
+        return $this->settles ? $this->advance->advance($applied) : $applied;
     }
 
     public function advance(GameState $state): GameState
     {
         return $this->advance->advance($state);
+    }
+
+    /** One imposed step ({@see Advance::step()}). */
+    public function step(GameState $state): ?ImposedStep
+    {
+        return $this->advance->step($state);
     }
 }

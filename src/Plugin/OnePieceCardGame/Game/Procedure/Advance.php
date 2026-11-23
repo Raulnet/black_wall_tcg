@@ -40,33 +40,38 @@ final readonly class Advance
     public function advance(GameState $state): GameState
     {
         for ($steps = 0; $steps < self::LIMIT; ++$steps) {
-            if (null !== $state->outcome) {
+            $step = $this->step($state);
+            if (null === $step) {
                 return $state;
             }
-            $processed = $this->ruleProcessing->next($state);
-            if (null !== $processed) {
-                $state = $processed;
-                continue;
-            }
-            if (null !== $state->pending) {
-                return $state;
-            }
-            $next = $this->step($state);
-            if (null === $next) {
-                return $state;
-            }
-            $state = $next;
+            $state = $step->state;
         }
 
         throw new \LogicException(sprintf('The engine took %d imposed steps without stopping.', self::LIMIT));
     }
 
-    private function step(GameState $state): ?GameState
+    /**
+     * <a id="un-pas"></a>
+     * **ONE imposed step, or null when the state is at rest** (one-piece E5/4.4): the rule processing first, then the
+     * pending request, then the first procedure that applies — the body of `advance()`, which is nothing but this step
+     * repeated. A caller that writes one snapshot per step goes through here and lands on the same bytes.
+     */
+    public function step(GameState $state): ?ImposedStep
     {
+        if (null !== $state->outcome) {
+            return null;
+        }
+        $processed = $this->ruleProcessing->next($state);
+        if (null !== $processed) {
+            return new ImposedStep($this->ruleProcessing, $processed);
+        }
+        if (null !== $state->pending) {
+            return null;
+        }
         foreach ($this->procedures as $procedure) {
             $next = $procedure->next($state);
             if (null !== $next) {
-                return $next;
+                return new ImposedStep($procedure, $next);
             }
         }
 

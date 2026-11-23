@@ -11,6 +11,7 @@ use App\Plugin\OnePieceCardGame\Game\Fact\FactLog;
 use App\Plugin\OnePieceCardGame\Game\Play\PaymentGestures;
 use App\Plugin\OnePieceCardGame\Game\Procedure\Advance;
 use App\Plugin\OnePieceCardGame\Game\Procedure\AdvancingRules;
+use App\Plugin\OnePieceCardGame\Game\Procedure\ImposedStep;
 use App\Plugin\OnePieceCardGame\Game\Request\ActionFact;
 use App\Plugin\OnePieceCardGame\Game\Request\LegalActionSources;
 use App\Plugin\OnePieceCardGame\Game\Request\Offer;
@@ -44,13 +45,33 @@ final readonly class Referee
 {
     private AdvancingRules $rules;
 
+    /** @param bool $settles see {@see self::stepwise()} */
     public function __construct(
-        FactApplier $rules,
-        Advance $advance,
+        private FactApplier $raw,
+        private Advance $advance,
         private LegalActionSources $sources,
         private PaymentGestures $gestures,
+        bool $settles = true,
     ) {
-        $this->rules = new AdvancingRules($rules, $advance);
+        $this->rules = new AdvancingRules($raw, $advance, $settles);
+    }
+
+    /**
+     * <a id="pas-a-pas"></a>
+     * **The same referee, whose facts are NOT advanced** (one-piece E5/4.4): `answer()` returns the state the fact
+     * made, and the imposed steps that follow are taken one at a time by `step()` — what a game played through the
+     * Core's routes does, one snapshot per fact and per imposed step. Advancing those steps to rest gives the bytes
+     * this referee's own `answer()` gives at once.
+     */
+    public function stepwise(): self
+    {
+        return new self($this->raw, $this->advance, $this->sources, $this->gestures, false);
+    }
+
+    /** One imposed step from `$state`, or null when it is at rest (`Advance::step()`). */
+    public function step(GameState $state): ?ImposedStep
+    {
+        return $this->advance->step($state);
     }
 
     public function start(GameState $origin): LiveGame
