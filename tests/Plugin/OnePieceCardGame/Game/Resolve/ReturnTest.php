@@ -113,10 +113,11 @@ final class ReturnTest extends TestCase
     }
 
     /**
-     * A protection of `leave` in play is applied at a K.O. only: an effect that returns a card of the field is skipped
-     * while one may concern it, named — a `return` of DON!! (no `leave`) is not concerned.
+     * A protection of `leave` in play this engine cannot read — its condition, without a reader of conditions — skips
+     * an effect that returns a card of the field, named (ADR 0331: a protection read applies at the return itself,
+     * `ProtectionsTest`); a `return` of DON!! (no `leave`) is not concerned.
      */
-    public function test_a_protection_of_leaving_in_play_skips_the_return(): void
+    public function test_an_unread_protection_of_leaving_skips_the_return(): void
     {
         $game = ResolveGames::atTurnFive(ResolveGames::ROBIN, ResolveGames::KAIDO);
         [$game] = FieldGames::place($game, 1, self::GUARD);

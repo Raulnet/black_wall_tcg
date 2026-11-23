@@ -99,6 +99,31 @@ final readonly class KnockOut
     }
 
     /**
+     * <a id="un-renvoi"></a>
+     * ADR 0331, 4.11.2 — `$seat`'s card `$cardId` RETURNED from the field to `$to` by `$bySeat`'s effect, then the
+     * cards `$then` the same instruction returns: what protects a card from leaving the field applies as at a K.O. —
+     * a prohibition makes the return impossible (1.3.3, 1.3.2), a replacement asks its player (8.1.3.4) — and nothing
+     * a K.O. opens opens (10.2.1.3). A Stage is returned with no protection read: none names a Stage.
+     *
+     * @param list<string> $then
+     */
+    public function leaving(
+        GameState $state,
+        int $seat,
+        string $cardId,
+        int $bySeat,
+        ZoneKind $to,
+        array $then = [],
+    ): GameState {
+        $ko = new PendingKnockOut($seat, $cardId, $bySeat, [], $then, null, [], $to);
+        if (in_array($cardId, $state->seat($seat)->zone(ZoneKind::Stage)->ids(), true)) {
+            return $this->after(MoveCard::inGame($state, $seat, $cardId, ZoneKind::Stage, $to), $ko);
+        }
+
+        return $this->attempt($state, $ko);
+    }
+
+    /**
      * The K.O. tried — again, after a seat declined its replacement (8.1.3.4.1): forbidden, it does not happen;
      * replaceable, the seat asked (8.1.3.4.2) is asked and the K.O. waits; else it happens. Then the next one.
      */
@@ -106,7 +131,7 @@ final readonly class KnockOut
     {
         $card = $state->seat($ko->seat)->cardsById()[$ko->card]
             ?? throw new \LogicException(sprintf('Card %s is not seat %d\'s (10.2.1.2).', $ko->card, $ko->seat));
-        $forbidding = $this->guards->prohibition($state, $ko->seat, $card, $ko->byEffectOf);
+        $forbidding = $this->guards->prohibition($state, $ko->seat, $card, $ko->byEffectOf, null !== $ko->to);
         if (null !== $forbidding) { // 1.3.3
             $noted = $state->resolution->noting(EffectOutcome::executed($forbidding));
             $state = $this->guards->consumed(StateResolution::replaced($state, $noted), $forbidding); // ADR 0272
@@ -129,6 +154,10 @@ final readonly class KnockOut
                 ->withPending(new PendingRequest($asked, RequestKind::Choice, [$ko->card]));
         }
 
+        if (null !== $ko->to) { // un renvoi: the move, no window (10.2.1.3)
+            return $this->after(MoveCard::inGame($state, $ko->seat, $ko->card, ZoneKind::Character, $ko->to), $ko);
+        }
+
         return $this->after($this->happens($state, $ko->seat, $card, $ko->byEffectOf), $ko);
     }
 
@@ -137,10 +166,13 @@ final readonly class KnockOut
     {
         foreach ($ko->then as $index => $id) {
             foreach ($state->seats as $side) {
-                if (in_array($id, $side->zone(ZoneKind::Character)->ids(), true)) {
+                $stage = null !== $ko->to && in_array($id, $side->zone(ZoneKind::Stage)->ids(), true);
+                if ($stage || in_array($id, $side->zone(ZoneKind::Character)->ids(), true)) {
                     $rest = array_slice($ko->then, $index + 1);
 
-                    return $this->of($state, $side->seat, $id, $ko->byEffectOf, $rest);
+                    return null === $ko->to || null === $ko->byEffectOf
+                        ? $this->of($state, $side->seat, $id, $ko->byEffectOf, $rest)
+                        : $this->leaving($state, $side->seat, $id, $ko->byEffectOf, $ko->to, $rest);
                 }
             }
         }

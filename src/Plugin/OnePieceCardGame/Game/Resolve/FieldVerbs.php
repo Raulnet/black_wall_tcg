@@ -67,7 +67,7 @@ final class FieldVerbs
             )), Orientation::Rested),
             'set_active' => self::oriented($state, $ids, Orientation::Active),
             FieldVerbForms::RETURN, FieldVerbForms::PLACE
-                => self::returned($state, $ids, FieldVerbForms::destination($instruction)),
+                => self::returned($state, $effect->seat, $ids, FieldVerbForms::destination($instruction), $knockOut),
             FieldVerbForms::CHOOSE => $state, // 8.4.4: designated, kept for the anaphora, nothing done
             default => self::modified($state, $effect, $instruction, $ids),
         };
@@ -95,16 +95,21 @@ final class FieldVerbs
      *
      * @param list<string> $ids
      */
-    private static function returned(GameState $state, array $ids, ?ZoneKind $to): GameState
-    {
+    private static function returned(
+        GameState $state,
+        int $seat,
+        array $ids,
+        ?ZoneKind $to,
+        KnockOut $knockOut,
+    ): GameState {
         if (null === $to) {
             throw new \LogicException('A `return` is applied once its destination is read (`FieldVerbForms`).');
         }
-        foreach ($ids as $id) {
+        foreach ($ids as $index => $id) { // ADR 0331: through `KnockOut::leaving()`, its protections of `leave` read
             foreach ($state->seats as $side) {
                 foreach ([ZoneKind::Character, ZoneKind::Stage] as $zone) {
                     if (in_array($id, $side->zone($zone)->ids(), true)) {
-                        $state = MoveCard::inGame($state, $side->seat, $id, $zone, $to);
+                        return $knockOut->leaving($state, $side->seat, $id, $seat, $to, array_slice($ids, $index + 1));
                     }
                 }
             }

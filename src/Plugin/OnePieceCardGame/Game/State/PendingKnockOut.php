@@ -22,7 +22,10 @@ use App\Plugin\OnePieceCardGame\Game\Request\Identities;
  * - `applying` — the replacement its player chose to apply, while its action asks more of him (« place 3 cards from
  *   your trash at the bottom of your deck in any order »: which cards, then their order —
  *   `Resolve/KoReplacements#en-plusieurs-demandes`), null otherwise; `chosen` — the cards it designated so far, in the
- *   order chosen.
+ *   order chosen;
+ * - <a id="un-renvoi"></a>`to` — null for a K.O.; else the card is not K.O.'d but RETURNED from the field by an
+ *   effect, to this zone (the hand, the bottom of the deck — `Resolve/FieldVerbs#renvoyer`), and only what protects
+ *   it from LEAVING the field may forbid or replace it (4.11.2, ADR 0331). Written only when not null.
  */
 #[Draft]
 final readonly class PendingKnockOut
@@ -40,6 +43,7 @@ final readonly class PendingKnockOut
         public array $then = [],
         public ?QueuedEffect $applying = null,
         public array $chosen = [],
+        public ?ZoneKind $to = null,
     ) {
         foreach ([$seat, $byEffectOf ?? 0, ...$declined] as $side) {
             if (0 !== $side && 1 !== $side) {
@@ -54,13 +58,28 @@ final readonly class PendingKnockOut
 
     public function declinedBy(int $seat): self
     {
-        return new self($this->seat, $this->card, $this->byEffectOf, [...$this->declined, $seat], $this->then);
+        return new self(
+            $this->seat,
+            $this->card,
+            $this->byEffectOf,
+            [...$this->declined, $seat],
+            $this->then,
+            to: $this->to,
+        );
     }
 
     /** The replacement `$applying` chosen, its action asking which cards (none designated yet). */
     public function applying(QueuedEffect $applying): self
     {
-        return new self($this->seat, $this->card, $this->byEffectOf, $this->declined, $this->then, $applying);
+        return new self(
+            $this->seat,
+            $this->card,
+            $this->byEffectOf,
+            $this->declined,
+            $this->then,
+            $applying,
+            to: $this->to,
+        );
     }
 
     /** @param list<string> $ids designated by the replacement being applied, after those already chosen */
@@ -76,6 +95,7 @@ final readonly class PendingKnockOut
             $this->then,
             $applying,
             [...$this->chosen, ...$ids],
+            $this->to,
         );
     }
 
@@ -84,7 +104,7 @@ final readonly class PendingKnockOut
     {
         return ['seat' => $this->seat, 'card' => $this->card, 'byEffectOf' => $this->byEffectOf,
             'declined' => $this->declined, 'then' => $this->then, 'applying' => $this->applying?->toArray(),
-            'chosen' => $this->chosen];
+            'chosen' => $this->chosen] + (null === $this->to ? [] : ['to' => $this->to->value]);
     }
 
     /** @param array<mixed> $data */
@@ -106,6 +126,7 @@ final readonly class PendingKnockOut
             $cards('then'),
             null === $applying ? null : QueuedEffect::fromArray($applying),
             $cards('chosen'),
+            array_key_exists('to', $data) ? ZoneKind::from(ArrayReader::string($data, 'to')) : null,
         );
     }
 }

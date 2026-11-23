@@ -8,9 +8,12 @@ use App\Plugin\OnePieceCardGame\Game\Card\ArtefactFiles;
 use App\Plugin\OnePieceCardGame\Game\Card\TrackedCorpus;
 use App\Plugin\OnePieceCardGame\Game\Coverage\StaticCoverage;
 use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
+use App\Plugin\OnePieceCardGame\Game\State\GameState;
+use App\Plugin\OnePieceCardGame\Game\State\GameStateInvariants;
 use App\Plugin\OnePieceCardGame\Game\State\Orientation;
 use App\Plugin\OnePieceCardGame\Game\State\PendingKnockOut;
 use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
+use App\Tests\Plugin\OnePieceCardGame\Game\Setup\SetupGames;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -25,6 +28,8 @@ final class ProtectionsTest extends TestCase
     private const string MORLEY = 'OP16-033';  // If this Character would be K.O.'d, you may rest 2 of your cards …
     private const string IVANKOV = 'OP13-008'; // If your {Revolutionary Army} type Character would be K.O.'d by …
     private const string ARMY = 'OP05-012';    // a {Revolutionary Army} type Character, no text
+    private const string KUZAN = 'OP10-082';   // This Character cannot be removed from the field by your opponent's …
+    private const string BORSALINO = 'OP12-053'; // [Once Per Turn] If this Character would be removed from the field …
     private const string OTHER = 'OP01-066';   // a {Krieg Pirates} type Character, no text
 
     /** OP06-109 — protected while its condition holds (3 Life cards for the opponent), K.O.'d otherwise. */
@@ -100,6 +105,41 @@ final class ProtectionsTest extends TestCase
             $card = $replaced->seat(0)->cardsById()[$id] ?? null;
             self::assertSame(Orientation::Rested, $card?->orientation, $id);
         }
+    }
+
+    /** OP10-082 — ADR 0331: an effect of the opponent cannot return it (1.3.3); one of its own player's can. */
+    public function test_a_prohibition_of_leaving_makes_the_return_impossible(): void
+    {
+        $readers = FieldGames::readers();
+        $game = ResolveGames::atTurnFive(ResolveGames::ROBIN, ResolveGames::KAIDO);
+        [$game, $kuzan] = FieldGames::place($game, 0, self::KUZAN);
+
+        $kept = $readers->knockOut->leaving($game->state, 0, $kuzan, 1, ZoneKind::Hand);
+        self::assertContains($kuzan, $kept->seat(0)->zone(ZoneKind::Character)->ids());
+
+        $own = $readers->knockOut->leaving($game->state, 0, $kuzan, 0, ZoneKind::Hand);
+        self::assertContains($kuzan, $own->seat(0)->zone(ZoneKind::Hand)->ids());
+    }
+
+    /** OP12-053 — ADR 0331: the return waits for the replacement's answer; applied, a card of the hand is trashed. */
+    public function test_a_replacement_of_leaving_asks_at_the_return(): void
+    {
+        $readers = FieldGames::readers();
+        $game = ResolveGames::atTurnFive(ResolveGames::ROBIN, ResolveGames::KAIDO);
+        [$game, $borsalino] = FieldGames::place($game, 0, self::BORSALINO);
+
+        $asked = $readers->knockOut->leaving($game->state, 0, $borsalino, 1, ZoneKind::Hand);
+        self::assertSame(RequestKind::Choice, $asked->pending?->kind);
+        self::assertSame(ZoneKind::Hand, $asked->resolution->knockOut?->to);
+        self::assertSame([], GameStateInvariants::violations($asked));
+        self::assertSame(SetupGames::bytes($asked), SetupGames::bytes(GameState::fromArray($asked->toArray())));
+        $choices = $readers->replacements->choices($asked, $asked->resolution->knockOut, 0);
+        self::assertNotEmpty($choices);
+        [$queued, $effect, $designates] = $choices[0];
+        $replaced = $readers->replacements->applied($asked, $queued, $effect, $designates, $readers->knockOut);
+
+        self::assertContains($borsalino, $replaced->seat(0)->zone(ZoneKind::Character)->ids());
+        self::assertContains($designates[1], $replaced->seat(0)->zone(ZoneKind::Trash)->ids());
     }
 
     /** The cards of the corpus read in full by these forms. */

@@ -61,9 +61,14 @@ final readonly class KoGuards
     }
 
     /** 1.3.3 — the prohibition in play that forbids this K.O., as its effect, or null. */
-    public function prohibition(GameState $state, int $seat, CardInstance $card, ?int $byEffectOf): ?QueuedEffect
-    {
-        foreach ($this->protections($state) as [$queued, $effect, $node]) {
+    public function prohibition(
+        GameState $state,
+        int $seat,
+        CardInstance $card,
+        ?int $byEffectOf,
+        bool $leaving = false,
+    ): ?QueuedEffect {
+        foreach ($this->protections($state, $leaving) as [$queued, $effect, $node]) {
             if (self::PERMANENT === $queued->window && null === $this->unreadableHere($effect, $node)
                 && $this->concerns($state, $queued, $effect, $node, $seat, $card, $byEffectOf)) {
                 return $queued;
@@ -79,10 +84,15 @@ final readonly class KoGuards
      *
      * @return list<array{0: QueuedEffect, 1: CompiledEffect}>
      */
-    public function replacements(GameState $state, int $seat, CardInstance $card, ?int $byEffectOf): array
-    {
+    public function replacements(
+        GameState $state,
+        int $seat,
+        CardInstance $card,
+        ?int $byEffectOf,
+        bool $leaving = false,
+    ): array {
         $found = [];
-        foreach ($this->protections($state) as [$queued, $effect, $node]) {
+        foreach ($this->protections($state, $leaving) as [$queued, $effect, $node]) {
             if (self::REPLACEMENT === $queued->window && null === $this->unreadableHere($effect, $node)
                 && $this->concerns($state, $queued, $effect, $node, $seat, $card, $byEffectOf)) {
                 $found[] = [$queued, $effect];
@@ -129,19 +139,16 @@ final readonly class KoGuards
 
     /**
      * For an EFFECT about to resolve that returns a card from the field (`return`, `Interference`): a protection of
-     * `leave` in play — read or not — that may concern a card leaving the field by `$bySeat`'s effect. This class
-     * applies a protection at a K.O. only: the effect is skipped, the protection named, never ignored.
+     * `leave` in play this engine cannot read or apply and which may concern a card leaving the field by `$bySeat`'s
+     * effect — the effect is then skipped. A protection that is read is applied at the return itself (ADR 0331,
+     * `KnockOut::leaving()`): the prohibition makes it impossible, the replacement asks its player.
      */
     public function mayAlterLeaving(GameState $state, int $bySeat): ?Gap
     {
-        foreach ($this->protections($state) as [$queued, $effect, $node]) {
-            if ('leave' === $node->string('verb') && self::mayConcern($queued, $node, null, $bySeat)) {
-                $what = sprintf('`%s leave`', $node->string('predicate'));
-
-                return $this->unreadableHere($effect, $node) ?? Gap::engine(
-                    sprintf('protection %s en jeu, et un effet qui renvoie une carte du terrain', $what),
-                    sprintf('%s %s', $effect->number, $effect->id()),
-                );
+        foreach ($this->protections($state, true) as [$queued, $effect, $node]) {
+            $gap = $this->unreadableHere($effect, $node);
+            if (null !== $gap && self::mayConcern($queued, $node, null, $bySeat)) {
+                return $gap;
             }
         }
 
@@ -193,11 +200,12 @@ final readonly class KoGuards
     }
 
     /**
-     * Every protection printed by a card of the field — Leader, Character and Stage areas of both seats.
+     * Every protection printed by a card of the field — Leader, Character and Stage areas of both seats; `$leaving`:
+     * of a RETURN, those of `leave` only (a return is no K.O.: « cannot be K.O.'d » does not concern it, 10.2.1.3).
      *
      * @return list<array{0: QueuedEffect, 1: CompiledEffect, 2: Node}>
      */
-    private function protections(GameState $state): array
+    private function protections(GameState $state, bool $leaving = false): array
     {
         $found = [];
         foreach ($state->seats as $side) {
@@ -205,6 +213,9 @@ final readonly class KoGuards
                 foreach ($side->zone($zone)->cards as $holder) {
                     foreach ($this->texts->effects($holder->cardNumber) as $effect) {
                         foreach (self::nodes($effect) as [$window, $node]) {
+                            if ($leaving && 'leave' !== $node->string('verb')) {
+                                continue;
+                            }
                             $number = $holder->cardNumber;
                             $queued = new QueuedEffect($side->seat, $holder->id, $number, $effect->id(), $window);
                             $found[] = [$queued, $effect, $node];

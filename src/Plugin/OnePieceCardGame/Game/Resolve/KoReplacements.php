@@ -163,7 +163,9 @@ final readonly class KoReplacements
     {
         $card = self::card($state, $ko);
         $choices = [];
-        foreach ($this->guards->replacements($state, $ko->seat, $card, $ko->byEffectOf) as [$queued, $effect]) {
+        $leaving = null !== $ko->to;
+        $found = $this->guards->replacements($state, $ko->seat, $card, $ko->byEffectOf, $leaving);
+        foreach ($found as [$queued, $effect]) {
             if ($queued->seat !== $seat) {
                 continue;
             }

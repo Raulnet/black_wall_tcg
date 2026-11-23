@@ -111,7 +111,9 @@ final class GameStateInvariants
         $replacing = null !== $knockOut && (RequestKind::Choice === $pending?->kind
             || (RequestKind::Target === $pending?->kind && null !== $knockOut->applying));
         $standing = null === $knockOut
-            || in_array($knockOut->card, $state->seat($knockOut->seat)->zone(ZoneKind::Character)->ids(), true);
+            || in_array($knockOut->card, $state->seat($knockOut->seat)->zone(ZoneKind::Character)->ids(), true)
+            || (null !== $knockOut->to
+                && in_array($knockOut->card, $state->seat($knockOut->seat)->zone(ZoneKind::Stage)->ids(), true));
         if (null !== $knockOut && (!$replacing || !$standing)) {
             $violations[] = 'A K.O. awaits its replacement only while a player is asked, its card on the field '
                 . '(8.1.3.4.1).';
