@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**325 ADR.**
+**328 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -330,4 +330,7 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0325](0325-la-couverture-d-un-deck-one-piece-par-le-moteur-se-lit-dans-son-registre-suivi.md) | 2026-11-23 | acceptée | La couverture d'un deck One Piece par le moteur se lit dans son registre suivi |
 | [0326](0326-une-instruction-one-piece-que-l-adversaire-fait-est-la-sienne-il-choisit-et-decide-de-son-may.md) | 2026-11-23 | acceptée | Une instruction One Piece que l'adversaire fait est la sienne : il choisit ce qu'elle désigne et décide de son « may » |
 | [0327](0327-choose-a-cost-one-piece-le-joueur-annonce-un-cout-de-0-a-10.md) | 2026-11-23 | acceptée | « Choose a cost » One Piece : le joueur annonce un coût de 0 à 10 |
+| [0328](0328-le-kpi-vie-one-piece-lit-le-declenchement-sur-la-face-anglaise.md) | 2026-11-23 | acceptée | Le KPI Vie One Piece lit le [Déclenchement] sur la face anglaise de la carte |
 | [0329](0329-une-description-de-carte-one-piece-se-decide-sur-les-caracteristiques-imprimees.md) | 2026-11-23 | acceptée | Une description de carte One Piece se décide sur les caractéristiques imprimées de sa face anglaise |
+| [0333](0333-une-description-de-carte-one-piece-lit-le-cout-modifie-par-le-permanent-de-la-carte.md) | 2026-11-23 | acceptée | Une description de carte One Piece lit le coût modifié par l'effet permanent de la carte elle-même |
+| [0334](0334-les-effets-permanents-one-piece-sortent-du-total-de-la-defense-par-effet.md) | 2026-11-23 | acceptée | Les effets permanents One Piece sortent du total de la défense par effet |
