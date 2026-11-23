@@ -12,6 +12,7 @@ use App\Plugin\OnePieceCardGame\Game\Card\Node;
 use App\Plugin\OnePieceCardGame\Game\Cost\CostReading;
 use App\Plugin\OnePieceCardGame\Game\Cost\Restrictions;
 use App\Plugin\OnePieceCardGame\Game\Draft;
+use App\Plugin\OnePieceCardGame\Game\Resolve\CardFilters;
 use App\Plugin\OnePieceCardGame\Game\Effect\CurrentKeywords;
 use App\Plugin\OnePieceCardGame\Game\Effect\EffectKeyword;
 use App\Plugin\OnePieceCardGame\Game\Effect\PermanentReading;
@@ -163,7 +164,8 @@ final readonly class EffectReading
             return null; // 8.2.1.1, read by `Resolve/Interference::negated()`
         }
 
-        if (null !== PermanentReading::of($effect) || null !== PermanentReading::counters($effect)) {
+        if (null !== PermanentReading::of($effect) || null !== PermanentReading::counters($effect)
+            || null !== CardFilters::alias($effect)) { // CardFilters#le-nom-du-texte
             return null;
         }
         return Gap::engine(sprintf('effet permanent non lu (%s)', self::form($effect)), $effect->id());

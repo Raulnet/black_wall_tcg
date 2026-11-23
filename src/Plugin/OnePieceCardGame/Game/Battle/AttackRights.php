@@ -38,7 +38,8 @@ use App\Plugin\OnePieceCardGame\Game\Turn\FirstTurn;
  *
  * <a id="qui-est-attaque"></a>
  * **The targets** (7.1.1.2): the opponent's Leader, or one of the opponent's RESTED Characters. An active Character is
- * never a legal target. **They depend on the attacker**: a Character attacking on the turn it was played by
+ * never a legal target — unless a permanent of the attacker says it « can also attack active Characters »
+ * (`Effect/CurrentKeywords::allows()`, ADR 0341). **They depend on the attacker**: a Character attacking on the turn it was played by
  * [Initiative : Personnage] alone attacks « une carte Personnage adverse » (10.1.6.1), never the Leader — and a card
  * an effect in progress forbids this attacker to attack (« … cannot attack your opponent's Characters with a base cost
  * of 7 or less », 1.3.3, `AttackBans`) is no target of it; with no target left, it declares no attack (1.3.2).
@@ -90,9 +91,11 @@ final readonly class AttackRights
             return [];
         }
         $opponent = $state->seat(1 - $active);
+        $card = $state->seat($active)->cardsById()[$attacker] ?? null;
+        $actives = null !== $card && $this->keywords->allows($state, $card, Prohibitions::VERB); // ADR 0341
         $rested = array_filter(
             $opponent->zone(ZoneKind::Character)->cards,
-            static fn (CardInstance $card): bool => Orientation::Rested === $card->orientation,
+            static fn (CardInstance $card): bool => Orientation::Rested === $card->orientation || $actives,
         );
         $leaders = $this->charactersOnly($state, $active, $attacker) ? [] : $opponent->zone(ZoneKind::Leader)->cards;
         $allowed = array_filter( // 1.3.3: a target an effect in progress forbids this attacker to attack (`AttackBans`)

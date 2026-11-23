@@ -10,6 +10,7 @@ use App\Plugin\OnePieceCardGame\Game\Card\Node;
 use App\Plugin\OnePieceCardGame\Game\Cost\OncePerTurn;
 use App\Plugin\OnePieceCardGame\Game\Cost\Restrictions;
 use App\Plugin\OnePieceCardGame\Game\Draft;
+use App\Plugin\OnePieceCardGame\Game\Effect\PermanentReading;
 use App\Plugin\OnePieceCardGame\Game\State\CardInstance;
 use App\Plugin\OnePieceCardGame\Game\State\GameState;
 use App\Plugin\OnePieceCardGame\Game\State\QueuedEffect;
@@ -186,7 +187,7 @@ final readonly class KoGuards
     {
         $nodes = self::nodes($effect);
         $permanent = 'permanent' === $effect->node->string('category');
-        if ($permanent && count($nodes) !== count($effect->instructions())) {
+        if ($permanent && count($nodes) !== count($effect->instructions()) && null === PermanentReading::of($effect)) {
             return Gap::engine('effet permanent qui interdit et fait autre chose', $effect->id());
         }
         foreach ($nodes as [, $node]) {
@@ -243,13 +244,22 @@ final readonly class KoGuards
         }
         $nodes = [];
         foreach (self::PERMANENT === $category ? $effect->instructions() : [] as $instruction) {
-            if ('cannot' === $instruction->string('predicate')
-                && in_array($instruction->string('verb'), self::VERBS, true)) {
+            if (self::protects($instruction)) {
                 $nodes[] = [self::PERMANENT, $instruction];
             }
         }
 
         return $nodes;
+    }
+
+    /**
+     * Whether an instruction of a permanent is a prohibition of `ko` / `leave` this class reads where it applies — the
+     * other instructions of the same permanent being `Effect/PermanentReading`'s (`PermanentReading#avec-une-protection`).
+     */
+    public static function protects(Node $instruction): bool
+    {
+        return 'cannot' === $instruction->string('predicate')
+            && in_array($instruction->string('verb'), self::VERBS, true);
     }
 
     private function unreadableHere(CompiledEffect $effect, Node $node): ?Gap

@@ -9,6 +9,7 @@ use App\Plugin\OnePieceCardGame\Game\Card\Node;
 use App\Plugin\OnePieceCardGame\Game\Cost\Restrictions;
 use App\Plugin\OnePieceCardGame\Game\Draft;
 use App\Plugin\OnePieceCardGame\Game\Resolve\FieldVerbForms;
+use App\Plugin\OnePieceCardGame\Game\Resolve\KoGuards;
 use App\Plugin\OnePieceCardGame\Game\Resolve\Prohibitions;
 use App\Plugin\OnePieceCardGame\Game\State\ModifiedValue;
 use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
@@ -34,6 +35,12 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *   linked to it by `and` form one clause (ADR 0259), which that condition governs alone — the instructions before
  *   it do not depend on it (4.10.1). Each modification read carries the condition of its clause, evaluated with the
  *   permanent's (`FieldPermanents`). Any other link (`then`) leaves the permanent off.
+ *
+ * <a id="avec-une-protection"></a>
+ * **A permanent that also protects** (« This Character cannot be K.O.'d by your opponent's effects and gains
+ * [Blocker] »): its prohibitions of `ko` / `leave` are `Resolve/KoGuards`' (`KoGuards::protects()`), applied where a
+ * K.O. or a departure is tried; the other instructions are read here as if they stood alone — the two readers share
+ * the effect's restrictions and condition, each applying its own part (8.1.3.3).
  *
  * <a id="hors-du-terrain"></a>
  * **Valid out of the field, where its text says** — 8.1.3.3 reads a permanent while its card is in play, and a card
@@ -125,6 +132,9 @@ final class PermanentReading
                 return null; // `if`: a new clause, governed by its own « si » (4.10.1)
             }
             $clause = $instruction->node('condition') ?? ('and' === $link ? $clause : null);
+            if (KoGuards::protects($instruction)) {
+                continue; // #avec-une-protection: `Resolve/KoGuards`' to read and apply
+            }
             $read = self::instruction($instruction, $node->node('condition'), $clause);
             if (null === $read) {
                 return null;
@@ -132,7 +142,7 @@ final class PermanentReading
             array_push($reads, ...$read);
         }
 
-        return $reads;
+        return [] === $reads ? null : $reads;
     }
 
     /**
@@ -262,6 +272,9 @@ final class PermanentReading
         if ('cannot' === $instruction->string('predicate') && Prohibitions::VERB === $instruction->string('verb')) {
             return self::cannotAttack($instruction, $clause);
         }
+        if ('can' === $instruction->string('predicate') && Prohibitions::VERB === $instruction->string('verb')) {
+            return self::canAttackActive($instruction, $clause);
+        }
         $target = self::target($instruction->node('target'));
         if (self::THIS_IN_HAND === $target) {
             return $plain ? self::inHand($instruction, $condition) : null;
@@ -341,6 +354,34 @@ final class PermanentReading
         return [['target' => self::THIS, 'modifies' => ModifiedValue::Cannot, 'source' => (string) $instruction->id(),
             'amount' => null, 'count' => null, 'keyword' => Prohibitions::VERB, 'filters' => [], 'condition' => $clause,
             'unless' => $instruction->node('unless'), 'group' => null]];
+    }
+
+    /**
+     * <a id="peut-aussi-attaquer"></a>
+     * 7.1.1.2 « sauf indication contraire » — « [DON!! x1] This Character can also attack [your opponent's] active
+     * Characters »: the predicate `can`, « also », the verb `attack`, the actor `this`, the target the opponent's
+     * Characters filtered `active` and nothing else — the card may target an active Character of the opponent besides
+     * the targets 7.1.1.2 gives it (`Battle/AttackRights::targets()`), while the permanent is valid (ADR 0341).
+     *
+     * @return list<array{target: string, modifies: ModifiedValue, source: string, amount: null, count: null,
+     *     keyword: string, filters: list<array{0: string, 1: string, 2: int}>, condition: ?Node, group: null}>|null
+     */
+    private static function canAttackActive(Node $instruction, ?Node $clause): ?array
+    {
+        $fields = ['id', 'resolved', 'source', 'link', 'condition', 'actor', 'verb', 'predicate', 'target', 'also'];
+        $target = $instruction->node('target');
+        $filters = $target?->nodes('filters') ?? [];
+        $active = 1 === count($filters) && 'state' === $filters[0]->string('filter')
+            && 'active' === $filters[0]->node('value')?->string('state')
+            && true !== ($filters[0]->data['negated'] ?? false);
+        $read = [] === array_diff($instruction->filled(), $fields) && true === ($instruction->data['also'] ?? false)
+            && self::THIS === self::target($instruction->node('actor')) && ['character'] === $target?->strings('categories')
+            && in_array($target->string('owner'), [null, 'opponents'], true) && $active
+            && [] === array_diff($target->filled(), ['id', 'resolved', 'source', 'owner', 'categories', 'filters']);
+
+        return $read ? [['target' => self::THIS, 'modifies' => ModifiedValue::Can, 'source' => (string) $instruction->id(),
+            'amount' => null, 'count' => null, 'keyword' => Prohibitions::VERB, 'filters' => [], 'condition' => $clause,
+            'group' => null]] : null;
     }
 
     private static function target(?Node $target): ?string

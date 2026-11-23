@@ -33,7 +33,7 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * | `power` | the CURRENT power (`Battle/CurrentPower`) — a power printed « - » is 0 | 2.6.3 |
  * | `base_cost`, `base_power` | as printed, or the base an effect or a permanent fixes (the highest) | 4.9.2 |
  * | `state` | `rested` / `active`: the card's orientation — on the field only | 4.4.1 |
- * | `name` | the English name the corpus prints, equal (the artefact's references are English, ADR 0208) | 2.1.2 |
+ * | `name` | the English name the corpus prints, equal (the artefact's references are English, ADR 0208) — or the name its text gives it ([plus bas](#le-nom-du-texte)) | 2.1.2, 2.1.3 |
  * | `name` of a list | `value.any`, « [King], [Queen], or [Jack] »: the English name printed is ONE of them | 2.1.2 |
  * | `other_than` | a name (or a list): the English name printed is another one | 2.1.2 |
  * | `other_than`, no value | « other than this Character »: not the card the effect comes from | 8.4.4.3 |
@@ -64,6 +64,12 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * now (`Effect/CurrentKeywords` reads that, on the field); any other keyword, and `has_keyword` on the field, is a gap.
  * The printed CATEGORY of a card outside the field (`categoryGap()`) is the selector's `card`, `character_card`,
  * `event` or `stage_card` (2.2).
+ *
+ * <a id="le-nom-du-texte"></a>
+ * **A name given by the text** (2.1.3, `alias()`): « Also treat this card's name as [Tony Tony.Chopper] according to
+ * the rules » — the card has that name too, by default, in every zone (« y compris lors de la création du deck et quand
+ * elles se trouvent dans une zone secrète »): a `name` filter holds for either name, an `other_than` for neither. It
+ * is read from the card's own artefact, never from what is in play. The construction of a deck (E2) does not read it.
  *
  * <a id="la-valeur-comptee"></a>
  * **A number COUNTED** (`Count`, « with a cost equal to or less than the total of your and your opponent's Life
@@ -244,6 +250,25 @@ final readonly class CardFilters
         return $ids;
     }
 
+    /**
+     * [Le nom du texte](#le-nom-du-texte) — the name `$effect` gives its card, or null: a permanent of the text whose
+     * one instruction is `treat_name_as` « also », on the card itself (`this` `card`), a name.
+     */
+    public static function alias(CompiledEffect $effect): ?string
+    {
+        $instructions = $effect->instructions();
+        $instruction = $instructions[0] ?? null;
+        $target = $instruction?->node('target');
+        $name = $instruction?->node('name');
+        $read = CompiledEffect::TEXT === $effect->section && 1 === count($instructions)
+            && 'treat_name_as' === $instruction?->string('verb') && true === ($instruction->data['also'] ?? false)
+            && 'this' === $target?->string('owner') && ['card'] === $target->strings('categories')
+            && null === $effect->node->node('condition') && [] === $effect->node->nodes('restrictions')
+            && 'name' === $name?->string('reference');
+
+        return $read ? $name?->string('text') : null;
+    }
+
     /** The printed category of `$card` (2.2). */
     public function category(CardInstance $card): OnePieceCardCategory
     {
@@ -289,8 +314,8 @@ final readonly class CardFilters
 
         return match ($name) {
             'state' => $card->orientation === Orientation::from((string) $wanted),
-            'name' => in_array($printed->name, self::names($filter) ?? [], true),
-            'other_than' => !in_array($printed->name, self::names($filter) ?? [], true),
+            'name' => [] !== array_intersect($this->cardNames($card->cardNumber), self::names($filter) ?? []),
+            'other_than' => [] === array_intersect($this->cardNames($card->cardNumber), self::names($filter) ?? []),
             'type' => [] !== array_intersect(self::types($filter) ?? [], $printed->types),
             'type_including' => [] !== array_filter(
                 $printed->types,
@@ -405,6 +430,20 @@ final readonly class CardFilters
         }
 
         return $types;
+    }
+
+    /** @return list<string> the names of the card numbered `$number`: printed, then given by its text (2.1.3) */
+    private function cardNames(string $number): array
+    {
+        $names = [$this->cards->card($number)->name];
+        foreach ($this->texts->effects($number) as $effect) {
+            $alias = self::alias($effect);
+            if (null !== $alias) {
+                $names[] = $alias;
+            }
+        }
+
+        return $names;
     }
 
     /** 10.1.5.1 — whether the card prints a `[Trigger]`: its artefact has an effect in the `trigger` section. */

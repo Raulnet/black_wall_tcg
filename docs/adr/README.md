@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**333 ADR.**
+**334 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -339,3 +339,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0336](0336-la-valeur-modifiee-d-une-carte-one-piece-ne-se-lit-que-sur-le-terrain.md) | 2026-11-23 | acceptée | La valeur modifiée d'une carte One Piece par son propre permanent ne se lit que sur le terrain |
 | [0337](0337-une-carte-one-piece-revelee-sans-demande-est-nommee-par-l-etat-qui-suit-le-fait.md) | 2026-11-23 | acceptée | Une carte One Piece révélée sans demande est nommée par l'état qui suit le fait |
 | [0338](0338-un-remplacement-one-piece-applique-une-fois-garde-tous-les-personnages-qui-quittent-ensemble.md) | 2026-11-23 | acceptée | Un remplacement One Piece appliqué une fois garde tous les Personnages qui quittent le terrain ensemble |
+| [0341](0341-un-permis-one-piece-de-permanent-est-une-modification-can-jamais-stockee.md) | 2026-11-23 | acceptée | Un permis One Piece de permanent est une modification `can`, jamais stockée |

@@ -37,7 +37,7 @@ final readonly class Modification
 {
     /** What carries a NAME and no amount (`key()`: its state key). */
     private const array NAMED = [ModifiedValue::Keyword, ModifiedValue::Negate, ModifiedValue::Cannot,
-        ModifiedValue::Deferred];
+        ModifiedValue::Deferred, ModifiedValue::Can];
 
     public function __construct(
         public ModifiedValue $modifies,

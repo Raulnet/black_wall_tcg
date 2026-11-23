@@ -27,6 +27,11 @@ use App\Plugin\OnePieceCardGame\Game\Draft;
  *   instruction its source, the player the effect's (`ActiveEffect::$player`) — no value of a card is modified, the
  *   one form an effect in progress lends to an obligation that outlives its card (fiche 3.6.15).
  *
+ * - `can` — the card it applies to MAY also perform a verb the rules would refuse it (« This Character can also
+ *   attack active Characters »): the verb is the modification's name, read by `Battle/AttackRights` for `attack`. Only
+ *   a permanent of the text produces it (`Effect/PermanentReading#peut-aussi-attaquer`), recomputed at each read and
+ *   never stored (ADR 0341).
+ *
  * <a id="ce-qui-n-est-pas-ici"></a>
  * **Not here**: a Counter value given (`counter_value`, 2.10.3) is fiche 3.5 — the power a Counter adds for a battle
  * IS a `power` effect lasting `this_battle`. « Passez la puissance à 0 » (`set_value`, 4.12.1) reduces the power « au
@@ -45,6 +50,7 @@ enum ModifiedValue: string implements CitesRule
     case Negate = 'negate';
     case Cannot = 'cannot';
     case Deferred = 'deferred';
+    case Can = 'can';
 
     public function rule(): string
     {
@@ -57,6 +63,7 @@ enum ModifiedValue: string implements CitesRule
             self::Negate => '8.2.1.1',
             self::Cannot => '1.3.3',
             self::Deferred => '6.6.1.1',
+            self::Can => '7.1.1.2',
         };
     }
 }

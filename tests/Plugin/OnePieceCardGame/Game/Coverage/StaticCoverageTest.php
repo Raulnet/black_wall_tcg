@@ -114,7 +114,7 @@ final class StaticCoverageTest extends TestCase
         yield 'Instruction.each' => ['OP08-001', 't0'];
         yield 'Instruction.swapped' => ['OP14-001', 't0'];
         yield 'SetValue.value a CardValue' => ['EB04-052', 't0'];
-        yield 'Count.plus' => ['OP04-112', 't0'];
+        // `Count.plus` (OP04-112 t0) is read since fiche 3.6.22: a counted filter (`CardFilters#la-valeur-comptee`).
         yield 'Count.sum' => ['OP15-119', 't1'];
         yield 'ZoneRef.orderBy' => ['OP17-041', 't1'];
         yield 'filter given_don' => ['OP15-027', 't0'];

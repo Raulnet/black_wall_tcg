@@ -84,10 +84,10 @@ final class CardFiltersTest extends TestCase
         self::assertSame('filtre `has_keyword` sur le terrain', CardFilters::gap(new Node($trigger)));
         self::assertSame('filtre `has_keyword`', CardFilters::gap(new Node(['filter' => 'has_keyword',
             'value' => ['keyword' => 'blocker']]), ZoneKind::Hand));
-        self::assertSame('filtre `cost`', CardFilters::gap(new Node(['filter' => 'cost', 'comparator' => 'between',
-            'value' => 2, 'valueMax' => 4]), ZoneKind::Hand), 'a range is not read');
-        self::assertSame('comparateur `between` du filtre `cost`', CardFilters::gap(new Node(['filter' => 'cost',
-            'comparator' => 'between', 'value' => 2]), ZoneKind::Hand));
+        self::assertNull(CardFilters::gap(new Node(['filter' => 'cost', 'comparator' => 'between',
+            'value' => 2, 'valueMax' => 4]), ZoneKind::Hand), 'a range is read since fiche 3.6.22');
+        self::assertSame('filtre `cost`', CardFilters::gap(new Node(['filter' => 'cost',
+            'comparator' => 'between', 'value' => 2]), ZoneKind::Hand), 'a range with no upper bound');
         $counter = new Node(['filter' => 'has_counter']);
         self::assertSame('filtre `has_counter`', CardFilters::gap($counter, ZoneKind::Hand));
     }
