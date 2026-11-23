@@ -132,6 +132,22 @@ final readonly class Verbs
 
     public function pick(GameState $state, ResolvingEffect $current, Node $instruction): Pick
     {
+        $ruled = $this->ruledPick($state, $current, $instruction);
+        if (null !== $ruled) {
+            return $ruled;
+        }
+        if (Actor::opponent($instruction)) { // Actor#l-acteur: the performer chooses
+            return $this->pick($state, Actor::acting($current, $instruction), Actor::transposed($instruction));
+        }
+
+        return $this->formPick($state, $current, $instruction)
+            ?? $this->fieldPick($state, $current, $instruction)
+            ?? $this->zonePick($state, $current, $instruction);
+    }
+
+    /** What a prohibition designates, or the nothing a prohibition of the seat leaves to choose — before the actor. */
+    private function ruledPick(GameState $state, ResolvingEffect $current, Node $instruction): ?Pick
+    {
         $blocking = BlockProhibitions::handles($instruction) ? BlockProhibitions::designating($instruction) : null;
         if (null !== $blocking) { // BlockProhibitions: the opponent's Characters, chosen by the effect's player
             $selector = BlockProhibitions::selector($blocking);
@@ -145,9 +161,13 @@ final readonly class Verbs
         if ($ownLife && PlayerProhibitions::forbids($state, $current->effect->seat, PlayerProhibitions::ADD_LIFE)) {
             return Pick::exactly(0, [], true);
         }
-        if (Actor::opponent($instruction)) { // Actor#l-acteur: the performer chooses
-            return $this->pick($state, Actor::acting($current, $instruction), Actor::transposed($instruction));
-        }
+
+        return null;
+    }
+
+    /** The forms another class designates for: `give_don`, `activate`, `shuffle`, this card, `play`, the searches. */
+    private function formPick(GameState $state, ResolvingEffect $current, Node $instruction): ?Pick
+    {
         if (GiveDonByEffect::VERB === $instruction->string('verb')) {
             return $this->giveDon->pick($state, $current, $instruction);
         }
@@ -169,6 +189,13 @@ final readonly class Verbs
         if (DonReturns::handles($instruction)) {
             return $this->returns->pick($state, $current, $instruction);
         }
+
+        return null;
+    }
+
+    /** 8.4.4 — a card of the field: the actor of a prohibition, the card a `negate` invalidates, a verb's target. */
+    private function fieldPick(GameState $state, ResolvingEffect $current, Node $instruction): ?Pick
+    {
         $actor = Prohibitions::handles($instruction)
             ? $instruction->node(Prohibitions::designating($instruction))
             : null;
@@ -190,6 +217,14 @@ final readonly class Verbs
 
             return FieldVerbForms::ordered($instruction) ? $pick->inSelectionOrder() : $pick; // 3.1.7, ADR 0302
         }
+
+        return null;
+    }
+
+    /** The cards of a zone off the field: a hand, the deck, a Life, the trash, the DON!! deck. */
+    private function zonePick(GameState $state, ResolvingEffect $current, Node $instruction): Pick
+    {
+        $target = $instruction->node('target');
         $seat = $current->effect->seat;
         $hand = VerbForms::chosenHand($instruction);
         if (null !== $hand && null !== $target) { // VerbForms#choisir-dans-une-main
@@ -248,6 +283,19 @@ final readonly class Verbs
         if (Actor::opponent($instruction)) { // Actor#l-acteur: applied for the performer
             return $this->apply($state, Actor::acting($current, $instruction), Actor::transposed($instruction), $ids);
         }
+
+        return $this->fieldApplied($state, $current, $instruction, $ids)
+            ?? $this->formApplied($state, $current, $instruction, $ids)
+            ?? $this->zoneApplied($state, $current, $instruction, $ids);
+    }
+
+    /**
+     * A copied power, a verb of the field.
+     *
+     * @param list<string> $ids
+     */
+    private function fieldApplied(GameState $state, ResolvingEffect $current, Node $instruction, array $ids): ?GameState
+    {
         if (CopiedPower::handles($instruction)) { // ADR 0305: the power copied now, a number for the duration
             $fixed = CopiedPower::fixed($state, $current, $instruction, $this->filters);
 
@@ -260,6 +308,17 @@ final readonly class Verbs
 
             return FieldVerbs::apply($state, $current->effect, $instruction, $ids, $this->knockOut, $tops);
         }
+
+        return null;
+    }
+
+    /**
+     * The forms another class applies.
+     *
+     * @param list<string> $ids
+     */
+    private function formApplied(GameState $state, ResolvingEffect $current, Node $instruction, array $ids): ?GameState
+    {
         if (GiveDonByEffect::VERB === $instruction->string('verb')) {
             return GiveDonByEffect::apply($state, $current, $instruction);
         }
@@ -290,6 +349,17 @@ final readonly class Verbs
         if (Prohibitions::handles($instruction)) {
             return Prohibitions::produced($state, $current->effect, $instruction, $ids);
         }
+
+        return null;
+    }
+
+    /**
+     * The cards of a zone off the field ([Les verbes](#les-verbes)).
+     *
+     * @param list<string> $ids
+     */
+    private function zoneApplied(GameState $state, ResolvingEffect $current, Node $instruction, array $ids): GameState
+    {
         $seat = $current->effect->seat;
         $life = LifeVerbForms::lifeTrashed($instruction);
         $toLife = LifeVerbForms::toLife($instruction);
