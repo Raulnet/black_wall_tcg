@@ -570,7 +570,7 @@ disparaît à sa fin ; pendant qu'il existe, `Turn/MainRequest` ne pose pas `mai
 | `7.1.2` | `BlockStep` (procédure), `BlockSource`, `BlockApplier` | la demande `block` au joueur attaqué **seulement si une carte peut bloquer** (`DefenderChoices::blockers()`, [Le blocage](#blocage)) ; le fait `block` épuise le bloqueur, qui devient la cible, ou ne désigne rien ; puis l'étape de Contre |
 | `7.1.3` | `CounterStep` (procédure), `CounterSource`, `CounterApplier` | la demande `counter` au joueur attaqué **seulement s'il a de quoi contrer** (`DefenderChoices::counters()`), reposée après chaque Contre ; sinon l'étape de Dégâts ([L'étape de Contre](#contre)) |
 | `7.1.4` | `DamageStep` (procédure), `CurrentPower` | les puissances comparées une fois ; attaquant ≥ attaquée : sur un Leader, un dégât — deux avec `[Double attaque]` —, un par passage (`LeaderDamage`, `Battle::$damages`), après la demande d'un remplacement de ce dégât s'il en existe un ([Remplacer un dégât](#remplacer-un-degat)) ; sur un Personnage, le K.O. (`10.2.1.2`) par `Resolve/KnockOut` vers le dessus de la Défausse, ses DON!! revenant épuisées (`6.5.5.4`), ses fenêtres résolues avant la Fin du combat ([Le K.O.](#en-cas-de-ko)) ; attaquant < attaquée : rien (`7.1.4.2`) |
-| `7.1.5` | `EndOfBattle` (procédure) | la place des effets « à la fin de ce combat » (`7.1.5.2`), puis la fin des effets « pour tout le combat » du joueur actif (`7.1.5.3`) et du non actif (`7.1.5.4`) ; le combat est retiré de l'état et `main` revient (`7.1.5.5`) |
+| `7.1.5` | `EndOfBattle` (procédure) | les effets « à la fin d'un combat où … » s'activent (`7.1.5.2`, [plus bas](#schema-1-10)) — s'il en est, le combat reste dans l'état (`battle.ending`) jusqu'à leur résolution —, puis la fin des effets « pour tout le combat » du joueur actif (`7.1.5.3`) et du non actif (`7.1.5.4`) ; le combat est retiré de l'état et `main` revient (`7.1.5.5`) |
 
 <a id="deux-faits"></a>
 
@@ -1261,6 +1261,21 @@ branche, dans l'ordre imprimé ; la branche choisie s'applique à la place de l'
 regardées comme tout `reveal` sourcé), et ce qu'elle désigne est aussi celui de l'alternative, pour l'anaphore qui la
 suit (« … and add **it** to your hand »). « **Your opponent** chooses one: » pose la demande à l'adversaire du joueur
 de l'effet (`Alternative#qui-choisit`) ; la branche choisie reste exécutée par le joueur de l'effet.
+
+<a id="schema-1-10"></a>
+
+**Les champs du schéma 1.10** ([ADR 0358](../../../../../docs/adr/0358-le-moteur-one-piece-lit-les-champs-1-10-par-les-formes-existantes.md)) :
+
+| champ | ce que le moteur fait | où |
+|---|---|---|
+| `ZoneRef.any` d'une origine | « from your hand or trash » : **une** sélection sur les cartes de toutes les branches, la quantité imprimée une fois (FAQ `qa_st-13`) ; chaque carte part de la zone où elle est ; chaque branche est lue comme la même instruction d'une seule zone | `Resolve/ZoneAlternatives#zone-alternative` |
+| `ZoneRef.any` d'une destination | « to the owner's hand or the bottom of their deck » : la carte désignée, une demande `choice` au joueur de l'effet, `choose_option=n` par branche (FAQ `qa_op04`) ; `their` après une branche du propriétaire est ce propriétaire | `Resolve/Destinations#destination-alternative` |
+| `Selector.oneOf` | « to your {X} type Leader or 1 of your Characters » : une carte parmi les branches quand chacune en désigne une, la lecture de [plusieurs descriptions](#filtres) ; une branche de plusieurs cartes est un manque | `Resolve/OneOf#une-des-branches` |
+| `Selector.battle` | `attacking_card` l'attaquant du combat en cours, `battled_card` l'autre carte du combat de la carte de l'effet ; le reste du sélecteur tient sur elle | `Resolve/BattleCards#carte-du-combat` |
+| fenêtre `at_end_of_battle` | « At the end of a battle in which this Character battles your opponent's Character … » : ouverte en `7.1.5.2` pour les deux cartes du combat, la carte de l'effet encore sur le terrain (FAQ `qa_st-08`), l'autre un Personnage adverse qui tient les filtres là où il est ; le joueur actif d'abord | `Resolve/EndOfBattleEvents#a-la-fin-du-combat` |
+| `Instruction.eachActor` | « you and your opponent trash … until you each have 5 cards » : deux passages, le joueur du tour d'abord (FAQ `qa_op05`), chacun sur ses cartes ; le second par la forme de [l'acteur adverse](#acteur), sans transposer « your » | `Resolve/EachActor#chacun` |
+| `until` d'un `trash` de la main | « … until you have 5 cards in your hand » : les cartes au-delà du nombre, choisies, aucune en dessous | `Resolve/HandUntil#jusqu-a` |
+| `Selector.givenTo` | « any DON!! cards given to your Leader » : les DON!! données dont le porteur est désigné sur le terrain du côté compté | `Resolve/GivenDons#donnees-a-une-carte` |
 
 <a id="ce-qui-altere-un-ko"></a>
 
@@ -2095,6 +2110,8 @@ questions dans la [fiche 5.1](../../../../../docs/tasks/one-piece/E5-moteur/5.1-
 - le corpus entier, avant et après l'origine que l'artefact dit déjà (`add` du terrain à la Vie, « this card »,
   l'interdiction faite au joueur) et les trois cartes démasquées, carte par carte : la fiche
   [E5/3.6.27](../../../../../docs/tasks/one-piece/E5-moteur/3.6.27-l-origine-que-l-artefact-dit-deja.md#mesures) ;
+- le corpus entier, avant et après les champs du schéma 1.10, carte par carte : la fiche
+  [E5/3.6.28](../../../../../docs/tasks/one-piece/E5-moteur/3.6.28-le-moteur-lit-le-schema-1-10.md#mesures) ;
 - le coût proposé avant le « si », les coûts payés pour une condition restée fausse et celles que le coût a rendues vraies : la fiche [E5/3.6.14](../../../../../docs/tasks/one-piece/E5-moteur/3.6.14-le-cout-avant-le-si.md#mesures) ;
 - le compte de noms, la clause en deux parties, le dégât de 2 remplacé en entier, la carte immobilisée et « les seuls Personnages » : la fiche [E5/3.6.12](../../../../../docs/tasks/one-piece/E5-moteur/3.6.12-le-compte-de-noms-et-la-clause-en-deux-parties.md#mesures) ;
 - la condition de tour d'un permanent, la somme désignée, deux comptes comparés, l'instruction différée et les coûts

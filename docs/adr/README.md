@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**350 ADR.**
+**351 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -356,3 +356,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0355](0355-une-reponse-verifiee-one-piece-peut-exiger-des-cartes.md) | 2026-11-23 | acceptée | Une réponse vérifiée One Piece peut exiger des cartes |
 | [0356](0356-un-renvoi-one-piece-a-la-vie-garde-le-dessus-et-la-face-dans-le-ko-en-attente.md) | 2026-11-23 | acceptée | Un renvoi One Piece à la Vie garde le dessus et la face dans le K.O. en attente |
 | [0357](0357-une-interdiction-one-piece-faite-au-joueur-est-un-effet-en-cours-sur-ce-joueur.md) | 2026-11-23 | acceptée | Une interdiction One Piece faite au joueur est un effet en cours sur ce joueur |
+| [0358](0358-le-moteur-one-piece-lit-les-champs-1-10-par-les-formes-existantes.md) | 2026-11-23 | acceptée | Le moteur One Piece lit les champs 1.10 par les formes qu'il a déjà |
