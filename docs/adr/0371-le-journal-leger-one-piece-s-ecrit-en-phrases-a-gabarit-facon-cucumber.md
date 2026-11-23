@@ -32,8 +32,8 @@ fichiers `journal.en.yaml` », « un pool de journal par jeu ») :
   à clefs égales.
 - Le serveur traduit et sert la phrase ; la base ne stocke que le fait, jamais la phrase : une partie se relit dans
   l'une ou l'autre langue.
-- Lecture de Fable, non tranchée par Raulnet : tant que l'application n'a pas de choix de langue, l'écran sert
-  l'anglais (la locale par défaut) ; le choix de langue est une task à part.
+- Décidé par Raulnet le même jour : **on commence en anglais** ; les deux fichiers existent dès le départ, et un
+  sélecteur de langue s'ajoutera plus tard, par une task à part.
 
 - Chaque genre d'action a **un** gabarit, déclaré dans une liste fermée du plugin ; l'écran remplit les trous, il ne
   compose aucune phrase.
