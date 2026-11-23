@@ -26,7 +26,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * `leader`, `character` (both), `stage` (the Stage area), `card` — « your [Monkey.D.Luffy] cards » — the three areas
  * (a card of the field, fiche 3.6.5: what an effect in progress applies to never follows a card off the field, 3.1.6,
  * so « cards » of the hand are not read), `don_card` (the seat's own DON!! of the cost area — a DON!! given is
- * neither active nor rested, 4.4.2, and is not designated). A NAME alone — « Up to 1 of your [Buggy] gains … », no
+ * neither active nor rested, 4.4.2, and is not designated) — or the opponent's, « Rest up to 1 of your opponent's DON!!
+ * cards », chosen like theirs by the player of the effect (8.4.4.3). A NAME alone — « Up to 1 of your [Buggy] gains … », no
  * category — is read as `card`: the three areas, the cards of that name (2.1.2, ADR 0256, `CardFilters::nameOnly()`).
  * An anaphora (`pronoun` with `refersTo`, or a demonstrative « that Character ») designates
  * what the selector it names designated earlier in the same resolution, still on the field.
@@ -85,7 +86,8 @@ final readonly class FieldTargets
         }
         $category = self::category($target);
         $owner = $target->string('owner');
-        $don = 'don_card' === $category && 'your' === $owner && in_array($verb, ['rest', 'set_active'], true);
+        $don = 'don_card' === $category && in_array($owner, ['your', 'opponents'], true)
+            && in_array($verb, ['rest', 'set_active'], true);
         if (!$don && !isset(self::CATEGORIES[$category])) {
             return sprintf('cible `%s` de `%s`', $category, $verb);
         }
@@ -208,7 +210,7 @@ final readonly class FieldTargets
         $seat = $current->effect->seat;
         $categories = self::category($target);
         $candidates = 'don_card' === $categories
-            ? self::dons($state, $seat, $verb)
+            ? self::dons($state, 'opponents' === $target->string('owner') ? 1 - $seat : $seat, $verb)
             : $this->cards($state, $current, $target, self::CATEGORIES[$categories] ?? []);
         if (null !== $target->node('total')) {
             return $this->totalPick($state, $current, $target, $candidates);

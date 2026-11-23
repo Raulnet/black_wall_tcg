@@ -176,6 +176,32 @@ final readonly class Conditions
         return 'indefinite' === $object->string('owner') && null === $object->node('quantity');
     }
 
+    /** « If you have ANY DON!! cards given »: the quantity `any_number`, no number — one or more of the counted cards. */
+    private static function any(?Node $quantity): bool
+    {
+        return 'any_number' === $quantity?->string('quantity') && null === $quantity->int('value')
+            && null === $quantity->string('comparator');
+    }
+
+    /**
+     * <a id="les-don-comptees"></a>
+     * **The DON!! counted** — « If you have 2 or more active DON!! cards », « If your opponent has any DON!! cards
+     * given »: the DON!! of the player's field, printed with or without « on your field », and with one `state` filter
+     * the ones in that state — `active` or `rested` in the cost area (4.4.1), `given` to a card (6.5.5). The state of
+     * the one filter, or null when the filters are not that.
+     *
+     * @param list<Node> $filters
+     */
+    private static function donState(array $filters): ?DonState
+    {
+        $filter = $filters[0] ?? null;
+        $state = DonState::tryFrom((string) $filter?->node('value')?->string('state'));
+        $plain = 1 === count($filters) && 'state' === $filter?->string('filter')
+            && true !== ($filter->data['negated'] ?? false);
+
+        return $plain && in_array($state, [DonState::Active, DonState::Rested, DonState::Given], true) ? $state : null;
+    }
+
     /** `self_player` or `opponent_player` when the subject is a player, null otherwise. */
     private function player(Node $condition): ?string
     {
@@ -223,7 +249,7 @@ final readonly class Conditions
         }
         $quantity = $object->node('quantity');
         $comparator = $quantity?->string('comparator');
-        if ($indefinite) {
+        if ($indefinite || self::any($quantity)) {
             return null;
         }
         $computed = $quantity?->node('value');
@@ -308,6 +334,9 @@ final readonly class Conditions
         if ([] === $filters) {
             return null;
         }
+        if ('field' === $counted) { // #les-don-comptees: one state of a DON!!, nothing else
+            return null === self::donState($filters) ? '`filters` d\'un compte de DON!!' : null;
+        }
         if (null === $this->field || !array_key_exists($counted, self::FILTERED)) {
             return '`filters` d\'un sélecteur compté';
         }
@@ -329,7 +358,7 @@ final readonly class Conditions
         return match ($category) {
             'life_card' => null === $zone ? ZoneKind::Life->value : null,
             'character' => null === $zone ? ZoneKind::Character->value : null,
-            'don_card' => 'field' === $named ? 'field' : null,
+            'don_card' => 'field' === $named || null === $zone ? 'field' : null, // #les-don-comptees
             default => match ($named) {
                 'hand_zone' => ZoneKind::Hand->value,
                 'trash_zone' => ZoneKind::Trash->value,
@@ -350,7 +379,7 @@ final readonly class Conditions
         }
         $category = $object->strings('categories')[0];
         $count = $this->counted($state, $side, $category, $object->node('zone'), $object->nodes('filters'), $card);
-        if (self::indefinite($object)) {
+        if (self::indefinite($object) || self::any($object->node('quantity'))) {
             return $count >= 1;
         }
         $quantity = $object->node('quantity') ?? throw new \LogicException('A count condition has its quantity.');
@@ -381,7 +410,10 @@ final readonly class Conditions
         $zone = $this->zoneCounted($category, $zoneNode);
         $field = $this->field;
 
+        $don = 'field' === $zone ? self::donState($filters) : null;
+
         return match (true) {
+            null !== $don => count($side->donsIn($don)),
             'field' === $zone => count($side->dons) - count($side->donsIn(DonState::Deck)),
             [] === $filters || null === $field => $side->zone(ZoneKind::from((string) $zone))->count(),
             default => count(array_filter(

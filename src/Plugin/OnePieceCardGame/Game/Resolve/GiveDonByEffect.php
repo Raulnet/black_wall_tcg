@@ -24,6 +24,16 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * `state` (`rested` / `active`) and a quantity `exactly_n` or `up_to_n`; a `recipient` of the seat's own Leader or
  * Characters, read by `FieldTargets` (its filters by `CardFilters`), one card. Anything else is a gap.
  *
+ * <a id="les-autres-formes"></a>
+ * **Three more forms of the same instruction**: the recipient `this` (« give this Character up to 2 rested DON!!
+ * cards »), or a name alone (« to 1 of your [Nami] cards », the category `card`: the seat's Leader and Characters of
+ * that name receive, 6.5.5.1); « each » printed on an instruction whose recipient is ONE card (« give your Leader and 1
+ * Character up to 2 rested DON!! cards each », compiled as two instructions of one recipient each) — « each » changes
+ * nothing for one recipient; several recipients each receiving their own DON!! (« up to 3 of your Characters … each »)
+ * stay a gap; and the OPPONENT's DON!! given to the opponent's Character (« give up to 1 of your opponent's rested
+ * DON!! cards to 1 of their Characters »): the same move on the other seat, still chosen by the player of the effect
+ * (8.4.4.3) — `side()`.
+ *
  * <a id="deux-demandes"></a>
  * **Two designations, in printed order** (`asked()`): how many DON!! — interchangeable (3.9.2), the first in identity
  * order, a `target` request for « up to n » —, then, when at least one was taken, the card that receives them, a
@@ -39,7 +49,8 @@ final readonly class GiveDonByEffect
     public const string VERB = 'give_don';
 
     private const array INSTRUCTION = ['id', 'resolved', 'source', 'link', 'optional', 'condition', 'verb', 'target',
-        'recipient'];
+        'recipient', 'each'];
+    private const array RECIPIENTS = ['leader', 'character', 'leader_or_character', 'leader,character', 'card'];
 
     public function __construct(private FieldTargets $field)
     {
@@ -65,9 +76,15 @@ final readonly class GiveDonByEffect
             return 'quantité de DON!! d\'un `give_don`';
         }
         $categories = implode(',', $recipient->strings('categories'));
-        if ('your' !== $recipient->string('owner')
-            || !in_array($categories, ['leader', 'character', 'leader_or_character', 'leader,character'], true)) {
+        $theirs = 'opponents' === $target->string('owner');
+        $owners = $theirs ? ['opponents'] : ['your', 'this'];
+        if (!in_array($recipient->string('owner'), $owners, true) || !in_array($categories, self::RECIPIENTS, true)) {
             return 'destinataire d\'un `give_don` hors de son Leader et de ses Personnages';
+        }
+        $one = $recipient->node('quantity');
+        if (true === ($instruction->data['each'] ?? false)
+            && (null !== $one && ('exactly_n' !== $one->string('quantity') || 1 !== $one->int('value')))) {
+            return 'champ `each` sur `give_don` de plusieurs destinataires';
         }
 
         return FieldTargets::gap($recipient, self::VERB);
@@ -96,7 +113,7 @@ final readonly class GiveDonByEffect
         $quantity = $target?->node('quantity');
         $value = (int) $quantity?->int('value');
         $from = null === $target ? null : self::state($target);
-        $dons = null === $from ? [] : GiveDons::first($state->seat($current->effect->seat), $from, $value);
+        $dons = null === $from ? [] : GiveDons::first($state->seat(self::side($current, $target)), $from, $value);
 
         return 'up_to_n' === $quantity?->string('quantity')
             ? Pick::upTo($value, $dons, true)
@@ -113,7 +130,7 @@ final readonly class GiveDonByEffect
         $from = null === $target ? null : self::state($target);
         $dons = $current->designated[(string) $target?->id()] ?? [];
         $receiver = $current->designated[(string) $instruction->node('recipient')?->id()][0] ?? null;
-        $seat = $state->seat($current->effect->seat);
+        $seat = $state->seat(self::side($current, $target));
         $own = [...$seat->zone(ZoneKind::Leader)->ids(), ...$seat->zone(ZoneKind::Character)->ids()];
         if (null === $from || null === $receiver || [] === $dons || !in_array($receiver, $own, true)) {
             return $state;
@@ -123,14 +140,22 @@ final readonly class GiveDonByEffect
         return 0 === $count ? $state : $state->withSeat(GiveDons::to($seat, $receiver, $from, $count));
     }
 
-    /** The state of the DON!! the selector names — its one `state` filter, on the seat's own DON!! — or null. */
+    /** [Les autres formes](#les-autres-formes) — the seat whose DON!! are given, to its own cards. */
+    private static function side(ResolvingEffect $current, ?Node $target): int
+    {
+        $seat = $current->effect->seat;
+
+        return 'opponents' === $target?->string('owner') ? 1 - $seat : $seat;
+    }
+
+    /** The state of the DON!! the selector names — its one `state` filter, on a seat's DON!! — or null. */
     private static function state(Node $target): ?DonState
     {
         $filters = $target->nodes('filters');
         $plain = [] === array_diff($target->filled(), ['id', 'resolved', 'source', 'quantity', 'owner', 'categories',
             'filters']);
         if (!$plain || ['don_card'] !== $target->strings('categories') || 1 !== count($filters)
-            || !in_array($target->string('owner'), [null, 'your'], true)
+            || !in_array($target->string('owner'), [null, 'your', 'opponents'], true)
             || 'state' !== $filters[0]->string('filter') || true === ($filters[0]->data['negated'] ?? false)) {
             return null;
         }
