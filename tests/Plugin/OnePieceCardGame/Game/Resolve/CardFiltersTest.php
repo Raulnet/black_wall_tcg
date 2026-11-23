@@ -81,7 +81,7 @@ final class CardFiltersTest extends TestCase
         $trigger = ['filter' => 'has_keyword', 'value' => ['keyword' => 'trigger']];
         self::assertSame('filtre `state` hors du terrain', CardFilters::gap(new Node($state), ZoneKind::Hand));
         self::assertNull(CardFilters::gap(new Node($state)));
-        self::assertSame('filtre `has_keyword` sur le terrain', CardFilters::gap(new Node($trigger)));
+        self::assertNull(CardFilters::gap(new Node($trigger)), 'on the field since fiche 3.6.27 (FAQ `qa_op17`)');
         self::assertSame('filtre `has_keyword`', CardFilters::gap(new Node(['filter' => 'has_keyword',
             'value' => ['keyword' => 'blocker']]), ZoneKind::Hand));
         self::assertNull(CardFilters::gap(new Node(['filter' => 'cost', 'comparator' => 'between',

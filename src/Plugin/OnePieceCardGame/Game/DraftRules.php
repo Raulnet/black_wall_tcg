@@ -67,6 +67,7 @@ use App\Plugin\OnePieceCardGame\Game\Resolve\EventActivations;
 use App\Plugin\OnePieceCardGame\Game\Resolve\HeadCondition;
 use App\Plugin\OnePieceCardGame\Game\Resolve\Interference;
 use App\Plugin\OnePieceCardGame\Game\Resolve\KoGuards;
+use App\Plugin\OnePieceCardGame\Game\Resolve\LeaderAttackEvents;
 use App\Plugin\OnePieceCardGame\Game\Resolve\OrderApplier;
 use App\Plugin\OnePieceCardGame\Game\Resolve\OrderSource;
 use App\Plugin\OnePieceCardGame\Game\Resolve\ReplacementAnswer;
@@ -121,7 +122,7 @@ final class DraftRules
         $playable = new PlayableCards($cards, $texts);
         $rested = new RestedEvents($texts, $cards);
         $activations = new EventActivations($texts);
-        $battle = new BattleEffects($texts, $rested, $activations);
+        $battle = new BattleEffects($texts, $rested, $activations, new LeaderAttackEvents($texts, $readers->filters));
         $rights = new AttackRights($readers->keywords, new AttackBans($texts, $readers->filters));
         $resolving = new ResolvingEffects($texts);
         $plan = new CostPlan($cards, $readers->filters);

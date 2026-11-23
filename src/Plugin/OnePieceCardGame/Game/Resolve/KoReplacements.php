@@ -67,7 +67,7 @@ final readonly class KoReplacements
     /** The form of the replacement's action this engine applies, or null. */
     public static function form(CompiledEffect $effect): ?string
     {
-        $instructions = $effect->instructions();
+        $instructions = SelfNegations::without($effect->instructions()); // SelfNegations#cet-effet-est-invalide
         if (1 !== count($instructions) || null !== $effect->node->node('cost')) {
             return null;
         }

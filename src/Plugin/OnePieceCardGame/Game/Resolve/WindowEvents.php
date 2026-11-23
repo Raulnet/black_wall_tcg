@@ -51,10 +51,14 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *   of 8 or more », opened by `Play/Placement` — the one place a card is placed — and read by `Play/PlayedEvents`,
  *   the cause of the play included (« using a Character's effect », `Cause.of`).
  *
+ * - **your Leader attacks, or is attacked** (`LeaderAttackEvents`): « When your Leader with a type including "…"
+ *   attacks or is attacked », opened by `Battle/BattleEffects::whenAttacking()` on either side.
+ *
  * <a id="deux-evenements"></a>
  * **Two events linked by `or`** (`operator`, `operands`, schema 1.7): « … when your opponent plays X, or when your
- * opponent plays Y » is ONE window that either event opens (`operands()`); both of the `play` kind are read, any other
- * mix is a gap. Both holding for one card placed is one event, one activation (8.1.3.1).
+ * opponent plays Y » is ONE window that either event opens (`operands()`); both of the `play` kind are read, or both
+ * of the `LeaderAttackEvents` kind, any other mix is a gap. Both holding for one card placed is one event, one
+ * activation (8.1.3.1).
  *
  * <a id="peut-etre-active"></a>
  * **« This effect can be activated when … »** (« Peut être activé quand … », a window declared in a sentence of its
@@ -135,6 +139,9 @@ final readonly class WindowEvents
         }
         if (null !== $event->string('operator')) {
             return self::linkedGap($event);
+        }
+        if (LeaderAttackEvents::is($event)) {
+            return LeaderAttackEvents::gap($event);
         }
         if (DonReturnedEvents::is($event)) {
             return DonReturnedEvents::gap($event);
@@ -251,10 +258,15 @@ final readonly class WindowEvents
         if ('or' === $event->string('operator')) {
             $kinds = array_values(array_unique(array_map(self::kind(...), $event->nodes('operands'))));
 
-            return [PlayedEvents::PLAY] === $kinds ? PlayedEvents::PLAY : null;
+            return match ($kinds) {
+                [PlayedEvents::PLAY] => PlayedEvents::PLAY,
+                [LeaderAttackEvents::KIND] => LeaderAttackEvents::KIND,
+                default => null,
+            };
         }
 
         return match (true) {
+            LeaderAttackEvents::is($event) => LeaderAttackEvents::KIND,
             DonReturnedEvents::is($event) => DonReturnedEvents::KIND,
             RestedEvents::is($event) => self::BECOMES_RESTED,
             EventActivations::is($event) => EventActivations::KIND,
@@ -276,12 +288,13 @@ final readonly class WindowEvents
         if (!$plain || 'or' !== $event->string('operator') || count($operands) < 2) {
             return sprintf('opérateur `%s` d\'un événement de fenêtre', (string) $event->string('operator'));
         }
+        $kind = self::kind($event); // LeaderAttackEvents#attaque-ou-est-attaque: the same Leader, both ways
         foreach ($operands as $operand) {
             $extra = array_values(array_diff($operand->filled(), self::EVENT));
-            if ([] !== $extra || PlayedEvents::PLAY !== self::kind($operand)) {
+            if ([] !== $extra || null === $kind) {
                 return 'événements liés par `or` d\'une autre forme que deux `play`';
             }
-            $gap = PlayedEvents::gap($operand);
+            $gap = LeaderAttackEvents::KIND === $kind ? LeaderAttackEvents::gap($operand) : PlayedEvents::gap($operand);
             if (null !== $gap) {
                 return $gap;
             }

@@ -9,6 +9,7 @@ use App\Plugin\OnePieceCardGame\Game\Card\CompiledTexts;
 use App\Plugin\OnePieceCardGame\Game\Draft;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EffectOrder;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EventActivations;
+use App\Plugin\OnePieceCardGame\Game\Resolve\LeaderAttackEvents;
 use App\Plugin\OnePieceCardGame\Game\Resolve\RestedEvents;
 use App\Plugin\OnePieceCardGame\Game\Resolve\WindowEvents;
 use App\Plugin\OnePieceCardGame\Game\State\CardInstance;
@@ -32,7 +33,9 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *   (`BlockStep`, 8.6.3). The attacker's `when` window whose event is this attack (« When this Leader attacks … »,
  *   8.1.3.1.1) opens with its [En attaquant], and so does its « When this Character becomes rested », the declaration
  *   having rested it (`Resolve/RestedEvents`); the attacked seat's `when` windows whose event is « your opponent
- *   attacks » (« quand vous vous faites attaquer », 7.1.1.3) open with its [Attaque adverse];
+ *   attacks » (« quand vous vous faites attaquer », 7.1.1.3) open with its [Attaque adverse]; « When your Leader …
+ *   attacks or is attacked » (`Resolve/LeaderAttackEvents`) opens with the [En attaquant] of its side when that Leader
+ *   attacks, with the [Attaque adverse] of its side when it is attacked (FAQ `qa_op17`);
  * - 7.1.2.2 — `whenBlocking()`: [En bloquant] activates once a [Bloqueur] is activated (10.2.15.1) — the `on_block`
  *   windows of the card that blocked, with its « When this Character becomes rested », and the attacking seat's
  *   « When your opponent activates [Blocker] » (`Resolve/EventActivations#le-bloqueur-adverse`); the Block step
@@ -54,6 +57,7 @@ final readonly class BattleEffects
         private CompiledTexts $texts,
         private ?RestedEvents $rested = null,
         private ?EventActivations $activations = null,
+        private ?LeaderAttackEvents $leaders = null,
     ) {
     }
 
@@ -71,14 +75,15 @@ final readonly class BattleEffects
             static fn (CardInstance $card): bool => $card->id === $battle->attacker,
         ));
         $opened = [...$this->opened($active, $attacker, self::WHEN_ATTACKING),
-            ...$this->attacks($state, $active, $attacker), ...$this->rested($active, $attacker)];
+            ...$this->attacks($state, $active, $attacker), ...$this->rested($active, $attacker),
+            ...$this->leaders?->opened($state, $active) ?? []];
         $state = $this->opening($state, $opened);
         $other = $state->seat(1 - $active);
         $field = [...$other->zone(ZoneKind::Leader)->cards, ...$other->zone(ZoneKind::Character)->cards,
             ...$other->zone(ZoneKind::Stage)->cards];
 
         return $this->opening($state, [...$this->opened(1 - $active, $field, self::ON_OPPONENTS_ATTACK),
-            ...$this->attacks($state, 1 - $active, $field)]);
+            ...$this->attacks($state, 1 - $active, $field), ...$this->leaders?->opened($state, 1 - $active) ?? []]);
     }
 
     /**

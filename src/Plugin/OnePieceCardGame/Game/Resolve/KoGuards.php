@@ -295,6 +295,10 @@ final readonly class KoGuards
         if ('would' === $node->string('predicate') && null === KoReplacements::form($effect)) {
             return Gap::engine(sprintf('remplacement %s dont l\'action n\'est pas exécutée', $what), $where);
         }
+        $negation = SelfNegations::condition($effect->instructions()); // SelfNegations#cet-effet-est-invalide
+        if (null !== $negation && (null === $conditions || null !== $conditions->gap($negation))) {
+            return Gap::engine('condition d\'un remplacement qui s\'invalide lui-même', $where);
+        }
 
         return null;
     }
@@ -375,6 +379,9 @@ final readonly class KoGuards
         $agent = $node->node('cause')?->node('agent');
         $holds = null === $condition
             || true === $this->conditions?->holds($state, $holder->seat, $condition, $holder->card);
+        $negation = SelfNegations::condition($effect->instructions()); // 8.2.1.1: invalid, it is not applied
+        $holds = $holds && (null === $negation
+            || false === $this->conditions?->holds($state, $holder->seat, $negation, $holder->card));
 
         $kept = [] === $filters || true === $this->filters?->hold($state, $seat, $card, $filters, $holder->card);
 

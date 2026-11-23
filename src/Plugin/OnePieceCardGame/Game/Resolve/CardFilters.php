@@ -61,7 +61,10 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * none designates a card off it, and the permanents this engine reads modify the card on the field (`this`) or the
  * Leader. A card in the hand or the trash has no orientation that a rule reads (4.4.1): `state` is not judged there.
  * « Has [Trigger] » is the PRINTED text (10.1.5.1: the keyword heads a section of the card), never a keyword carried
- * now (`Effect/CurrentKeywords` reads that, on the field); any other keyword, and `has_keyword` on the field, is a gap.
+ * now (`Effect/CurrentKeywords` reads that, on the field); any other keyword is a gap. ON THE FIELD, a Character
+ * « with a [Trigger] » is one that prints it and whose effects are not invalidated: the FAQ (`qa_op05`, `qa_op09`,
+ * `qa_op17`) — « If a Character with a [Trigger] is affected by an effect that states "negate the effect", it is no
+ * longer treated as having a [Trigger] » (8.2.1.1, `Negations::cardNegated()`).
  * The printed CATEGORY of a card outside the field (`categoryGap()`) is the selector's `card`, `character_card`,
  * `event` or `stage_card` (2.2).
  *
@@ -148,9 +151,8 @@ final readonly class CardFilters
         if ([] !== $extra || !$known) {
             return sprintf('filtre `%s`', '' === $name ? '?' : $name);
         }
-        $onField = null === $zone;
-        if (('state' === $name && !$onField) || ('has_keyword' === $name && $onField)) {
-            return sprintf('filtre `%s` %s', $name, $onField ? 'sur le terrain' : 'hors du terrain');
+        if ('state' === $name && null !== $zone) {
+            return 'filtre `state` hors du terrain';
         }
         $numeric = in_array($name, self::NUMBERS, true);
         if (!$numeric && null !== $filter->string('comparator')) {
@@ -375,7 +377,7 @@ final readonly class CardFilters
             ),
             'color' => in_array($wanted, $colours, true),
             self::MULTICOLORED => count(array_unique($colours)) >= 2, // 2.3.6, 2.3.4: several printed colours
-            'has_keyword' => $this->printsTrigger($card->cardNumber),
+            'has_keyword' => $this->printsTrigger($card->cardNumber) && !Negations::cardNegated($state, $card->id),
             self::NO_BASE_EFFECT => [] === $this->texts->effects($card->cardNumber), // #sans-effet-de-base
             default => in_array($wanted, $printed->attributes, true),
         };

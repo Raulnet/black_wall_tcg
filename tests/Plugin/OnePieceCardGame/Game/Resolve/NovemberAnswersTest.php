@@ -165,16 +165,14 @@ final class NovemberAnswersTest extends TestCase
         self::assertNull($queue[1]->together);
     }
 
-    /** The cards of the corpus read in full, without a game; OP17-116 shows its next gap. */
+    /** The cards of the corpus read in full, without a game; OP17-116 too since fiche 3.6.27 (its [Trigger] counted). */
     public function test_cards_of_the_answers_are_read_in_full(): void
     {
         $coverage = StaticCoverage::create(new TrackedCorpus(), new ArtefactFiles());
         foreach ([self::DRAGON_BREATH, 'OP02-118', 'OP13-098', 'OP14-088', 'OP17-018', self::PICA, self::LOGUETOWN,
-            self::PAGE_ONE, 'OP10-003'] as $number) {
+            self::PAGE_ONE, 'OP10-003', 'OP17-116'] as $number) {
             self::assertSame([], $coverage->card($number)->remainders, $number);
         }
-        $remainders = $coverage->card('OP17-116')->remainders;
-        self::assertStringContainsString('has_keyword', $remainders[0]->missing);
     }
 
     private static function replacement(string $number): CompiledEffect
