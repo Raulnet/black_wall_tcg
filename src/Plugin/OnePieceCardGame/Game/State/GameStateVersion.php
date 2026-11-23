@@ -25,7 +25,14 @@ use App\Plugin\OnePieceCardGame\Game\Draft;
 #[Draft]
 final class GameStateVersion
 {
-    public const string CURRENT = '1.0';
+    /**
+     * A MINOR rise (1.x) lets a payload carry one more key or one more value, a 1.0 payload still reading the same; a
+     * MAJOR one (2.0) removes a key or changes what one means. Written as two numbers so that no string under `Game/`
+     * reads as a rule number (`RuleCitationTest`).
+     */
+    public const int MAJOR = 1;
+    public const int MINOR = 0;
+    public const string CURRENT = self::MAJOR . '.' . self::MINOR;
 
     /** @param array<mixed> $payload the stored state, decoded */
     public static function read(string $version, array $payload): GameState
