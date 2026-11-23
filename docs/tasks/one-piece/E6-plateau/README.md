@@ -24,7 +24,7 @@ Ouverte le 2026-11-23 ([ADR 0364](../../../adr/0364-le-moteur-one-piece-sort-du-
 |---|---|---|
 | [4.1](4.1-creer-une-partie-one-piece-a-l-ecran.md) | Créer une partie One Piece à l'écran : le joueur, les deux decks, le siège CPU | V4 |
 
-**Chaque fiche d'action porte trois sections que Raulnet valide avant le lancement** : *Ce que le snapshot porte* (les clefs de l'état écrites par cette action), *Ce que la projection sert* (ce que chaque siège voit, ce qui est caché), *L'animation* (la ligne de `op-board-actions-animations.md` et la séquence du kit).
+**Chaque fiche d'action porte quatre sections que Raulnet valide avant le lancement** : *Ce que le snapshot porte* (les clefs de l'état écrites par cette action), *Ce que la projection sert* (ce que chaque siège voit, ce qui est caché), *La ligne de journal*, *L'animation* (la ligne de `op-board-actions-animations.md` et la séquence du kit).
 
 ### Ce qui précède l'écran, en E5
 
@@ -33,6 +33,14 @@ Les contrats de siège sont du code de moteur et s'insèrent en E5, dont ils son
 - [E5/1.4](../E5-moteur/1.4-le-contrat-d-etat-1-0-ce-qu-un-snapshot-porte.md) — le contrat d'état 1.0 : ce qu'un snapshot porte ;
 - [E5/4.3](../E5-moteur/4.3-creer-une-partie-le-contrat-de-mise-en-place.md) — créer une partie : `GameSessionSetupInterface` ;
 - puis, à cadrer : jouer une action et écrire un snapshot par fait (`GameSessionPlayInterface`), la projection par siège, le tampon de paiement servi, le cycle de vie (`GameSessionLifecycleInterface`) et `onepiece:game:init`.
+
+### Le journal, dès les premiers pas
+
+Demande de Raulnet du 2026-11-23 : le design fournit une vue de journal légère (`.op-side__sec--log`, `.op-log` — les derniers coups, « tour · qui · quoi », le plus récent en bas et en gras), donc les premières lignes doivent s'y lire dès la mise en place : « Joueur X commence », « Joueur Y fait un mulligan », etc.
+
+- Chaque fait accepté écrit une ligne `session_decisions`, et la route existante `GET /api/sessions/{id}/journal` la sert : c'est la source du journal, à écrire avec la task de `GameSessionPlayInterface`.
+- Le panneau `.op-log` entre avec le démarrage du plateau, et chaque task d'action dit, à côté de ce que le snapshot porte, **la ligne de journal** que son action écrit.
+- Un pas imposé par les règles (le mélange, le tirage de qui choisit, la pioche de la main de départ) n'est pas une décision d'un siège : à sa task de dire d'où le journal tire sa ligne. Le « journal complet » du design reste « à venir ».
 
 ### L'ordre prévu des tasks suivantes
 
