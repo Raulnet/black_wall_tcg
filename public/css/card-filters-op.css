@@ -1,0 +1,91 @@
+/* ============================================================================
+ * Barre de filtres du catalogue One Piece (`card/one_piece/_filters.html.twig`) — ajouts à Neon Rift.
+ *
+ * Écran en NEON RIFT (ADR 0184). Ce fichier n'apporte que ce que le thème n'a pas :
+ *   - la mise en page de la barre en deux étages (barre toujours visible, « Plus de filtres » replié) ;
+ *   - le BOUTON-BASCULE d'une case à cocher (`.btn-check` de Bootstrap + `label.rb-op-toggle`) : même dessin
+ *     que `button.rb-op-color` du constructeur de deck (deck-build-op.css), mais porté par une vraie case, pour
+ *     que le formulaire reste un GET sans script. Contour, coin coupé ; coché = bord et texte à l'accent,
+ *     jamais un aplat jaune (le jaune est l'accent d'action du thème).
+ * L'hexagone de couleur et les teintes `--rb-op-*` viennent de deck-build-op.css, chargé avant celui-ci.
+ *
+ * Aucune couleur littérale : uniquement des tokens --rb-*. Préfixe .rb-op-* (propre à One Piece).
+ * ========================================================================== */
+
+/* La surface est celle de `.rb-filterbar` (thème) ; seule sa disposition change : deux étages empilés
+   au lieu d'une rangée de boutons — d'où `display: grid` à la place du `flex` du thème. */
+.rb-op-filters { display: grid; gap: var(--rb-sp-3); align-items: start; }
+
+/* Le nom d'un groupe : le petit libellé capitale des listes du thème (même échelle que .rb-filter-chip__key). */
+.rb-op-filters__legend {
+  float: none; width: auto; display: block; margin: 0 0 var(--rb-sp-1); padding: 0;
+  font-family: var(--rb-font-chrome); font-weight: 600; font-size: var(--rb-fs-label);
+  letter-spacing: var(--rb-track-label); text-transform: uppercase; color: var(--rb-text-muted);
+}
+
+/* --- 1. la barre ------------------------------------------------------------------------------------- */
+.rb-op-filters__main { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--rb-sp-3); }
+.rb-op-filters__search { flex: 1 1 340px; min-width: 0; }
+.rb-op-filters__set { flex: 0 1 340px; min-width: 220px; }
+.rb-op-filters__actions { display: flex; gap: var(--rb-sp-2); margin-left: auto; }
+.rb-op-filters__actions .rb-num { margin-left: var(--rb-sp-1); }
+
+/* Couleur · Catégorie · Coût : côte à côte tant qu'il y a la place, l'un sous l'autre sinon. */
+.rb-op-filters__quick { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--rb-sp-3) var(--rb-sp-8); }
+
+.rb-op-filters__group { margin: 0; padding: 0; border: 0; min-width: 0; }
+.rb-op-filters__opts { display: flex; flex-wrap: wrap; gap: var(--rb-sp-2); }
+.rb-op-filters__range { display: flex; align-items: center; gap: var(--rb-sp-2); }
+.rb-op-filters__range .form-select, .rb-op-filters__narrow { width: auto; min-width: 6.5rem; }
+.rb-op-filters__dash { font-size: var(--rb-fs-sm); color: var(--rb-text-muted); }
+
+/* --- le bouton-bascule -------------------------------------------------------------------------------- */
+.rb-op-toggle {
+  display: inline-flex; align-items: center; gap: var(--rb-sp-2);
+  min-height: var(--rb-control-h-sm); padding: 2px 10px;
+  background: transparent; color: var(--rb-text);
+  border: 1px solid var(--rb-line-strong); clip-path: var(--rb-cut-path-sm);
+  font-family: var(--rb-font-chrome); font-weight: 600; font-size: var(--rb-fs-sm);
+  letter-spacing: var(--rb-track-btn, .06em); text-transform: uppercase; white-space: nowrap;
+  cursor: pointer; user-select: none;
+  transition: background var(--rb-dur-fast) var(--rb-ease), border-color var(--rb-dur-fast) var(--rb-ease);
+}
+.rb-op-toggle .rb-num { font-size: var(--rb-fs-label); color: var(--rb-text-muted); }
+.rb-op-toggle:hover { background: var(--rb-surface-2); }
+.btn-check:checked + .rb-op-toggle { background: var(--rb-surface-3); border-color: var(--rb-primary); color: var(--rb-primary); }
+.btn-check:checked + .rb-op-toggle .rb-num { color: inherit; }
+/* Le coin coupé (clip-path) couperait un `outline` : le focus clavier est un trait intérieur. */
+.btn-check:focus-visible + .rb-op-toggle { box-shadow: inset 0 0 0 2px var(--rb-info); }
+/* Une valeur qu'aucune carte ne porte reste montrée (le vocabulaire est fermé) mais pâlit. */
+.rb-op-toggle.is-zero:not(:hover) { opacity: .45; }
+.btn-check:checked + .rb-op-toggle.is-zero { opacity: 1; }
+
+/* --- 2. « Plus de filtres » --------------------------------------------------------------------------- */
+/* Pas de padding sur l'élément replié lui-même (le `collapse` de Bootstrap anime sa hauteur) : sur ses enfants. */
+.rb-op-filters__cols {
+  display: grid; grid-template-columns: minmax(240px, 1fr) minmax(240px, 1fr) minmax(320px, 2fr);
+  gap: var(--rb-sp-4) var(--rb-sp-8);
+  padding-top: var(--rb-sp-4); border-top: 1px solid var(--rb-line);
+}
+@media (max-width: 991.98px) { .rb-op-filters__cols { grid-template-columns: 1fr 1fr; } .rb-op-filters__col--wide { grid-column: 1 / -1; } }
+@media (max-width: 575.98px) { .rb-op-filters__cols { grid-template-columns: 1fr; } }
+.rb-op-filters__col { display: grid; gap: var(--rb-sp-3); align-content: start; min-width: 0; }
+/* Sélecteur à deux classes : le thème donne aux `h2` une taille de titre de page ([data-bs-theme] h2). */
+.rb-op-filters .rb-op-filters__coltitle {
+  margin: 0; padding-bottom: var(--rb-sp-1); border-bottom: 1px solid var(--rb-line);
+  font-family: var(--rb-font-chrome); font-weight: 700; font-size: var(--rb-fs-sm); line-height: 1.3;
+  letter-spacing: var(--rb-track-label); text-transform: uppercase; color: var(--rb-text);
+}
+.rb-op-filters__foot { display: flex; gap: var(--rb-sp-2); padding-top: var(--rb-sp-3); }
+
+/* Les mots-clefs : en colonnes de journal, le terme de référence en clair, la forme anglaise en retrait. */
+.rb-op-kw { columns: 2 220px; column-gap: var(--rb-sp-6); }
+.rb-op-kw .form-check { break-inside: avoid; margin-bottom: var(--rb-sp-1); }
+.rb-op-kw .form-check-label { font-size: var(--rb-fs-sm); }
+.rb-op-kw .rb-num { font-size: var(--rb-fs-label); color: var(--rb-text-muted); }
+.rb-op-kw__en { font-size: var(--rb-fs-label); color: var(--rb-text-muted); }
+.rb-op-kw__more { margin-top: var(--rb-sp-2); }
+.rb-op-kw__more > summary {
+  width: fit-content; margin-bottom: var(--rb-sp-2); cursor: pointer;
+  font-family: var(--rb-font-chrome); font-weight: 600; font-size: var(--rb-fs-sm); color: var(--rb-primary);
+}

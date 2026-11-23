@@ -2,6 +2,19 @@
 
 {% block title %}Cards{% endblock %}
 
+{#
+    Un jeu qui apporte sa propre barre de filtres peut apporter sa feuille avec elle. One Piece : l'hexagone de
+    couleur et les teintes `--rb-op-*` (deck-build-op.css, partagés avec le constructeur de deck) et la mise en page
+    de sa barre (card-filters-op.css). Le chemin par défaut ne charge rien de plus.
+#}
+{% block stylesheets %}
+    {{ parent() }}
+    {% if filtersTemplate and game and game.slug == 'one_piece' %}
+        <link href="/css/deck-build-op.css" rel="stylesheet">
+        <link href="/css/card-filters-op.css" rel="stylesheet">
+    {% endif %}
+{% endblock %}
+
 {% block body %}
     {#
         `gameRoute` : changer de jeu dans le sélecteur rejoue **cette** liste pour l'autre
@@ -66,8 +79,16 @@
             Bootstrap's collapse handles it on its own (the bundle is loaded in
             `base.html.twig`), so this stays a plain form with no javascript of ours.
         #}
+        {#
+            Un catalogue de jeu (ADR 0189) apporte une barre TOUJOURS visible — son repli à lui ne couvre que les
+            critères secondaires (One Piece : « Plus de filtres ») : elle passe donc avant les puces, et le bouton
+            « Filters » du chemin par défaut n'a plus rien à ouvrir. Les puces ne s'affichent que s'il y en a.
+        #}
+        {% if filtersTemplate %}{{ include(filtersTemplate, filtersContext|merge({ filter: filter, game: game })) }}{% endif %}
+        {% if not filtersTemplate or chips is not empty %}
         <div class="rb-filterbar">
             <div class="rb-filterbar__row">
+                {% if not filtersTemplate %}
                 <button class="btn btn-secondary btn-sm" type="button"
                         data-bs-toggle="collapse" data-bs-target="#card-filters"
                         aria-expanded="false" aria-controls="card-filters">
@@ -76,6 +97,7 @@
                         <span class="rb-num">{{ chips|length }}</span>
                     {% endif %}
                 </button>
+                {% endif %}
 
                 {#
                     Chaque critère actif est une puce supprimable (§15.7) : la croix pointe
@@ -103,6 +125,7 @@
                 {% endif %}
             </div>
         </div>
+        {% endif %}
 
         {#
             Plain GET form: the criteria live in the query string, so a filtered list stays
@@ -121,7 +144,7 @@
             have is set aside and said here, above the folded form (one-piece E1/4.5.1) — the way a plugin catalogue
             says what its filter discarded. Nothing set aside, nothing rendered.
         #}
-        {% if filtersTemplate %}{{ include(filtersTemplate, filtersContext|merge({ filter: filter, game: game })) }}{% else %}{% if discarded is not empty %}<p class="small text-body-secondary mb-3" role="status" id="card-filters-discarded">
+        {% if filtersTemplate %}{# rendue plus haut, avant les puces #}{% else %}{% if discarded is not empty %}<p class="small text-body-secondary mb-3" role="status" id="card-filters-discarded">
             <span class="rb-label">Ignored</span>
             — not in {{ game.name }}:
             {% for parameter, labels in discarded %}

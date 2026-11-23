@@ -3,18 +3,28 @@
     `OnePieceCardCatalog` answers for the game (E1/4.5). Its variables are `filtersContext()` (3.2) plus `filter` and
     `game`; the field names are EXACTLY the filter's parameters (2.4), so a submitted form is the url the filter reads.
 
-    Neon Rift, the platform's design (ADR 0184): Bootstrap's form components as the default bar uses them, no class of
-    its own, no script. A plain GET form — the same `#card-filters` collapse as the default bar, opened by the page's
-    « Filters » button — where every multi-valued criterion is a group of checkboxes (an union, 2.4), every single one
-    a `<select>`; all of it native, so it works from the keyboard and without javascript. `page` is not a field:
-    submitting lands on page 1.
+    Neon Rift, the platform's design (ADR 0184). Refonte du 2026-11-23 — le panneau précédent mettait les treize
+    critères au même poids, dans une grille qui ne s'alignait pas, et cachait la recherche derrière « Filters ». Il
+    est maintenant en DEUX ÉTAGES :
+
+      1. la barre, TOUJOURS visible : le texte, le Set, puis les trois critères de tous les jours — la Couleur
+         (hexagone + nom, le signe du constructeur de deck), la Catégorie et le Coût ;
+      2. « Plus de filtres », replié : trois colonnes nommées — Caractéristiques (Puissance, Contre, Attribut,
+         [Déclenchement]), Édition (Bloc, Rareté, Langue) et Mots-clefs (les douze plus portés, le reste derrière
+         « Voir les N autres »). Le bouton dit combien de ces critères sont posés : replié, rien n'est caché.
+
+    Toujours un formulaire GET sans script de notre part : un critère multiple est un groupe de cases à cocher (une
+    union, 2.4) — dessinées en boutons-bascules (`.btn-check` de Bootstrap + `.rb-op-toggle`, card-filters-op.css),
+    mais des cases quand même, donc au clavier et sans JS ; un critère simple est un `<select>`. Le repli est le
+    `collapse` du bundle Bootstrap, `<details>` pour la suite des mots-clefs. `page` n'est pas un champ : soumettre
+    ramène à la page 1.
 
     Every option shows its number of cards — of the GAME, not under the current filter (3.2). The ranges show the
-    game's bounds; the catalogue gives no count per value of a range. A keyword no card carries is hidden (unless the
-    url checks it); every case of a closed vocabulary is shown, zeros included, as the rulebook lists it.
+    game's bounds. A keyword no card carries is hidden (unless the url checks it); every case of a closed vocabulary
+    is shown, zeros included (pâlis), as the rulebook lists it.
 
-    What the filter DISCARDED from the url is said above the form, which may be folded: an ignored value must not
-    look like an applied one (2.4).
+    What the filter DISCARDED from the url is said above the form: an ignored value must not look like an applied
+    one (2.4).
 #}
 {% set discardedLabels = {
     q: 'Texte', category: 'Catégorie', color: 'Couleur', attribute: 'Attribut', cost_min: 'Coût min.',
@@ -30,35 +40,39 @@
     </p>
 {% endif %}
 
-{% macro checkboxes(name, legend, options, hideEmpty, cols = 'col-12 col-md-6 col-xl-4') %}
-    <fieldset class="{{ cols }}">
-        <legend class="form-label fs-6 mb-1">{{ legend }}</legend>
-        {% for option in options|filter(o => not hideEmpty or o.count > 0 or o.selected) %}
-            <div class="form-check form-check-inline">
-                <input class="form-check-input" type="checkbox" name="{{ name }}[]" value="{{ option.value }}"
-                       id="filter-{{ name }}-{{ loop.index }}" {{ option.selected ? 'checked' : '' }}>
-                <label class="form-check-label" for="filter-{{ name }}-{{ loop.index }}">
-                    {{ option.label }} <span class="rb-num text-body-secondary">{{ option.count }}</span>
+{# Un groupe de boutons-bascules : chacun EST une case à cocher (`.btn-check`), son libellé porte le nombre de cartes. #}
+{% macro toggles(name, legend, options, hex = false) %}
+    <fieldset class="rb-op-filters__group">
+        <legend class="rb-op-filters__legend">{{ legend }}</legend>
+        <div class="rb-op-filters__opts">
+            {% for option in options %}
+                <input class="btn-check" type="checkbox" name="{{ name }}[]" value="{{ option.value }}"
+                       id="filter-{{ name }}-{{ loop.index }}" autocomplete="off" {{ option.selected ? 'checked' : '' }}>
+                <label class="rb-op-toggle{{ option.count == 0 ? ' is-zero' }}" for="filter-{{ name }}-{{ loop.index }}">
+                    {% if hex %}<span class="rb-op-hex has-{{ option.value }}" aria-hidden="true"></span>{% endif %}
+                    {{ option.label }} <span class="rb-num">{{ option.count }}</span>
                 </label>
-            </div>
-        {% endfor %}
+            {% endfor %}
+        </div>
     </fieldset>
 {% endmacro %}
 
+{# Une plage : deux `<select>` aux bornes du jeu, sur une ligne — « de 2 à 5 ». #}
 {% macro range(name, legend, bounds, step) %}
-    <fieldset class="col-12 col-sm-6 col-md-3">
-        <legend class="form-label fs-6 mb-1">{{ legend }}</legend>
+    <fieldset class="rb-op-filters__group">
+        <legend class="rb-op-filters__legend">{{ legend }}</legend>
         {% if bounds.min is null %}
             <p class="text-body-secondary small mb-0">Aucune carte ne porte de valeur.</p>
         {% else %}
-            <div class="d-flex gap-2">
+            <div class="rb-op-filters__range">
                 {% for bound in ['min', 'max'] %}
                     {% set selected = bound == 'min' ? bounds.selectedMin : bounds.selectedMax %}
                     <label class="visually-hidden" for="filter-{{ name }}-{{ bound }}">
                         {{ legend }} {{ bound == 'min' ? 'minimum' : 'maximum' }}
                     </label>
-                    <select class="form-select" id="filter-{{ name }}-{{ bound }}" name="{{ name }}_{{ bound }}">
-                        <option value="">{{ bound == 'min' ? 'de —' : 'à —' }}</option>
+                    {% if not loop.first %}<span class="rb-op-filters__dash" aria-hidden="true">à</span>{% endif %}
+                    <select class="form-select form-select-sm" id="filter-{{ name }}-{{ bound }}" name="{{ name }}_{{ bound }}">
+                        <option value="">{{ bound == 'min' ? 'min.' : 'max.' }}</option>
                         {% for value in range(bounds.min, bounds.max, step) %}
                             <option value="{{ value }}" {{ selected is same as(value) ? 'selected' : '' }}>
                                 {{ value }}
@@ -71,62 +85,128 @@
     </fieldset>
 {% endmacro %}
 
-<form method="get" action="{{ path('app_card_index') }}" id="card-filters" class="card mb-4 collapse">
-    <div class="card-body">
-        <input type="hidden" name="game" value="{{ game.id }}">
-        <div class="row g-3 align-items-end">
-            <div class="col-12 col-md-6 col-xl-4">
-                <label class="form-label" for="filter-q">Texte</label>
-                {# Name, card number and both printed texts (3.2): `op16-0` narrows to a Set, `KO` reads the text. #}
-                <input type="search" class="form-control" id="filter-q" name="q"
-                       value="{{ filter.search }}" placeholder="Nom, numéro ou texte">
-            </div>
-            <div class="col-12 col-sm-6 col-xl-4">
-                <label class="form-label" for="filter-set">Set</label>
-                <select class="form-select" id="filter-set" name="set">
-                    <option value="">Tous les Sets</option>
-                    {% for option in sets %}
-                        <option value="{{ option.value }}" {{ option.selected ? 'selected' : '' }}>
-                            {{ option.label }} ({{ option.count }})
+{# Un mot-clef : le terme de référence d'abord, sa forme anglaise en retrait (une recherche trouve les deux). #}
+{% macro keyword(option, index) %}
+    {% set parts = option.label|split(' · ') %}
+    <div class="form-check">
+        <input class="form-check-input" type="checkbox" name="keyword[]" value="{{ option.value }}"
+               id="filter-keyword-{{ index }}" {{ option.selected ? 'checked' : '' }}>
+        <label class="form-check-label" for="filter-keyword-{{ index }}">{{ parts[0] }}{% if parts|length > 1 %} <span class="rb-op-kw__en">· {{ parts|slice(1)|join(' · ') }}</span>{% endif %} <span class="rb-num">{{ option.count }}</span></label>
+    </div>
+{% endmacro %}
+
+{# Ce que « Plus de filtres » contient de posé : le bouton le dit, replié. #}
+{% set advanced = (counterValues|filter(o => o.selected)|length)
+    + (attributes|filter(o => o.selected)|length)
+    + (blocks|filter(o => o.selected)|length)
+    + (rarities|filter(o => o.selected)|length)
+    + (languages|filter(o => o.selected)|length)
+    + (keywords|filter(o => o.selected)|length)
+    + (power.selectedMin is not null ? 1 : 0) + (power.selectedMax is not null ? 1 : 0)
+    + (hasTrigger.selected is not null ? 1 : 0) %}
+{% set shownKeywords = keywords|filter(o => o.count > 0 or o.selected) %}
+{% set firstKeywords = 12 %}
+
+<form method="get" action="{{ path('app_card_index') }}" id="card-filters" class="rb-filterbar rb-op-filters">
+    <input type="hidden" name="game" value="{{ game.id }}">
+
+    {# --- 1. la barre : chercher, choisir un Set, filtrer ------------------------------------------------- #}
+    <div class="rb-op-filters__main">
+        <div class="rb-op-filters__search">
+            <label class="rb-op-filters__legend" for="filter-q">Texte</label>
+            {# Name, card number and both printed texts (3.2): `op16-0` narrows to a Set, `KO` reads the text. #}
+            <input type="search" class="form-control" id="filter-q" name="q"
+                   value="{{ filter.search }}" placeholder="Nom, numéro (OP16-034) ou texte de la carte">
+        </div>
+        <div class="rb-op-filters__set">
+            <label class="rb-op-filters__legend" for="filter-set">Set</label>
+            <select class="form-select" id="filter-set" name="set">
+                <option value="">Tous les Sets</option>
+                {% for option in sets %}
+                    <option value="{{ option.value }}" {{ option.selected ? 'selected' : '' }}>
+                        {{ option.label }} ({{ option.count }})
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="rb-op-filters__actions">
+            <button type="submit" class="btn btn-primary">Filtrer</button>
+            <button class="btn btn-outline-secondary" type="button"
+                    data-bs-toggle="collapse" data-bs-target="#card-filters-more"
+                    aria-expanded="false" aria-controls="card-filters-more">
+                Plus de filtres
+                {% if advanced > 0 %}<span class="rb-num">{{ advanced }}</span>{% endif %}
+            </button>
+        </div>
+    </div>
+
+    {# --- les trois critères de tous les jours ---------------------------------------------------------- #}
+    <div class="rb-op-filters__quick">
+        {{ _self.toggles('color', 'Couleur', colors, true) }}
+        {{ _self.toggles('category', 'Catégorie', categories) }}
+        {{ _self.range('cost', 'Coût', cost, 1) }}
+    </div>
+
+    {# --- 2. « Plus de filtres » : trois colonnes nommées ----------------------------------------------- #}
+    <div class="collapse rb-op-filters__more" id="card-filters-more">
+        <div class="rb-op-filters__cols">
+            <section class="rb-op-filters__col" aria-labelledby="filter-col-traits">
+                <h2 class="rb-op-filters__coltitle" id="filter-col-traits">Caractéristiques</h2>
+                {{ _self.range('power', 'Puissance', power, 1000) }}
+                {{ _self.toggles('counter_value', 'Contre', counterValues) }}
+                {{ _self.toggles('attribute', 'Attribut', attributes) }}
+                <div class="rb-op-filters__group">
+                    <label class="rb-op-filters__legend" for="filter-has-trigger">[Déclenchement]</label>
+                    <select class="form-select form-select-sm rb-op-filters__narrow" id="filter-has-trigger" name="has_trigger">
+                        <option value="">Avec ou sans</option>
+                        <option value="1" {{ hasTrigger.selected is same as(true) ? 'selected' : '' }}>
+                            Avec ({{ hasTrigger.with }})
                         </option>
-                    {% endfor %}
-                </select>
-            </div>
-            <div class="col-12 col-sm-6 col-xl-4">
-                <label class="form-label" for="filter-has-trigger">[Déclenchement]</label>
-                <select class="form-select" id="filter-has-trigger" name="has_trigger">
-                    <option value="">Avec ou sans</option>
-                    <option value="1" {{ hasTrigger.selected is same as(true) ? 'selected' : '' }}>
-                        Avec ({{ hasTrigger.with }})
-                    </option>
-                    <option value="0" {{ hasTrigger.selected is same as(false) ? 'selected' : '' }}>
-                        Sans ({{ hasTrigger.without }})
-                    </option>
-                </select>
-            </div>
+                        <option value="0" {{ hasTrigger.selected is same as(false) ? 'selected' : '' }}>
+                            Sans ({{ hasTrigger.without }})
+                        </option>
+                    </select>
+                </div>
+            </section>
 
-            {{ _self.range('cost', 'Coût', cost, 1) }}
-            {{ _self.range('power', 'Puissance', power, 1000) }}
+            <section class="rb-op-filters__col" aria-labelledby="filter-col-print">
+                <h2 class="rb-op-filters__coltitle" id="filter-col-print">Édition</h2>
+                {{ _self.toggles('block', 'Bloc', blocks) }}
+                {{ _self.toggles('rarity', 'Rareté', rarities) }}
+                {# The language the corpus prints a card in (5.1.3): French and English do not share their types. #}
+                {{ _self.toggles('language', 'Langue', languages) }}
+            </section>
 
-            {{ _self.checkboxes('category', 'Catégorie', categories, false) }}
-            {{ _self.checkboxes('color', 'Couleur', colors, false) }}
-            {{ _self.checkboxes('attribute', 'Attribut', attributes, false) }}
-            {{ _self.checkboxes('counter_value', 'Contre', counterValues, false) }}
-            {{ _self.checkboxes('block', 'Bloc', blocks, false) }}
-            {{ _self.checkboxes('rarity', 'Rareté', rarities, false) }}
-            {# The language the corpus prints a card in (5.1.3): French and English do not share their types. #}
-            {{ _self.checkboxes('language', 'Langue', languages, false) }}
             {# By number of cards, the dictionary's printed form (3.2); the ones no card carries are hidden. #}
-            {{ _self.checkboxes('keyword', 'Mot-clef', keywords, true, 'col-12') }}
-
-            <div class="col-12 d-flex gap-2">
-                <button type="submit" class="btn btn-primary">Apply filters</button>
-                <button class="btn btn-outline-secondary" type="button"
-                        data-bs-toggle="collapse" data-bs-target="#card-filters"
-                        aria-controls="card-filters">
-                    Hide
-                </button>
-            </div>
+            <section class="rb-op-filters__col rb-op-filters__col--wide" aria-labelledby="filter-col-kw">
+                <h2 class="rb-op-filters__coltitle" id="filter-col-kw">Mots-clefs</h2>
+                <fieldset class="rb-op-filters__group">
+                    <legend class="visually-hidden">Mot-clef</legend>
+                    <div class="rb-op-kw">
+                        {% for option in shownKeywords|slice(0, firstKeywords) %}
+                            {{ _self.keyword(option, loop.index) }}
+                        {% endfor %}
+                    </div>
+                    {% set rest = shownKeywords|slice(firstKeywords) %}
+                    {% if rest is not empty %}
+                        {# Ouvert d'office si l'un des mots-clefs rangés là est coché : un critère posé ne se cache pas. #}
+                        <details class="rb-op-kw__more" {{ rest|filter(o => o.selected) is not empty ? 'open' : '' }}>
+                            <summary>Voir les {{ rest|length }} autres</summary>
+                            <div class="rb-op-kw">
+                                {% for option in rest %}
+                                    {{ _self.keyword(option, firstKeywords + loop.index) }}
+                                {% endfor %}
+                            </div>
+                        </details>
+                    {% endif %}
+                </fieldset>
+            </section>
+        </div>
+        <div class="rb-op-filters__foot">
+            <button type="submit" class="btn btn-primary btn-sm">Filtrer</button>
+            <button class="btn btn-link btn-sm" type="button"
+                    data-bs-toggle="collapse" data-bs-target="#card-filters-more"
+                    aria-controls="card-filters-more">Replier</button>
         </div>
     </div>
 </form>
