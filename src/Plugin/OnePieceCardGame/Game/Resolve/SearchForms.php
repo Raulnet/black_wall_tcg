@@ -90,6 +90,9 @@ final class SearchForms
         if (null === $target) {
             return sprintf('`%s` sans cible', (string) $instruction->string('verb'));
         }
+        if (LifeLooks::handles($instruction)) { // LifeLooks#regarder-la-vie
+            return LifeLooks::gap($instruction, $earlier);
+        }
 
         if ('place' === $instruction->string('verb') && null !== $instruction->node('from')) {
             return match (true) {

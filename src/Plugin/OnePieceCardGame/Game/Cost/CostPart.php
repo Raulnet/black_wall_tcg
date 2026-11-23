@@ -24,6 +24,7 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * | `trash_deck` | « trash N cards from the top of your deck » | 3.5.2 | — |
  * | `life_to_hand` | « add 1 card from the top [or bottom] of your Life cards to your hand » | 3.10.2 | a choice |
  * | `turn_life` | « turn N cards from the top [or bottom] of your Life cards face-up / face-down » | 3.10.2.1 | a choice |
+ * | `trash_life` | « trash N cards from the top [or bottom] of your Life cards » | 3.10.2, 3.5.2 | a choice |
  *
  * `count` is N (1 for the two « this » forms); `target` is the selector a CHOOSING action takes its cards by — its
  * printed category and its filters, judged by `Resolve/CardFilters` —; `to` and `toTop` say where `return_field` puts
@@ -34,6 +35,11 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * joueur doit choisir la carte du dessus de sa Vie, sauf indication contraire » —, or, when the cost prints « from the
  * top or bottom of your Life cards » (`either`), the top or the bottom one, the player's choice. It is no damage: no
  * `[Déclenchement]` is revealed (10.1.5.1 speaks of damage), the card goes to the hand face down.
+ *
+ * <a id="la-vie-defaussee"></a>
+ * **A Life card trashed as a cost** (`trash_life`, 3.10.2): the TOP N cards of the player's Life, or the top or the
+ * bottom one (`either`), on top of the trash (3.5.2). No damage: no `[Déclenchement]` is revealed (10.1.5.1). A Life
+ * holding fewer than N cards cannot pay it (8.3.1.3).
  *
  * <a id="la-vie-retournee"></a>
  * **A Life card turned as a cost** (`turn_life`, 3.10.2.1, `faceUp` the face it is turned to): the TOP N cards of the
@@ -55,10 +61,11 @@ final readonly class CostPart
     public const string TRASH_DECK = 'trash_deck';
     public const string LIFE_TO_HAND = 'life_to_hand';
     public const string TURN_LIFE = 'turn_life';
+    public const string TRASH_LIFE = 'trash_life';
 
     /** The actions whose cards the player chooses (8.4.4) — a cost holds one at most (`CostReading::parts()`). */
     public const array CHOOSING = [self::TRASH_HAND, self::REVEAL_HAND, self::RETURN_FIELD, self::LIFE_TO_HAND,
-        self::TURN_LIFE];
+        self::TURN_LIFE, self::TRASH_LIFE];
 
     public function __construct(
         public string $kind,

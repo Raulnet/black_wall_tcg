@@ -91,7 +91,7 @@ final readonly class EffectCheck
             if (null !== $verb) {
                 $verbs[] = $verb;
             }
-            $leaves = in_array($verb, [FieldVerbForms::RETURN, FieldVerbForms::PLACE], true);
+            $leaves = in_array($verb, [FieldVerbForms::RETURN, FieldVerbForms::PLACE, FieldVerbForms::TRASH], true);
             if ($leaves && VerbForms::onField($instruction)) {
                 $verbs[] = self::LEAVE;
             }

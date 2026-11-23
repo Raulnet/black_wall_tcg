@@ -24,6 +24,7 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * | `return` | a Character or a Stage of the field, `to` its owner's hand or the bottom of its owner's deck | 3.1.6 |
  * | `place` | the same, « Place up to 1 Character … at the bottom of the owner's deck » ([placer](#placer)) | 3.1.6 |
  * | `choose` | cards of the field, designated and nothing more ([choisir](#choisir)) | 8.4.4 |
+ * | `trash` | a Character or a Stage of the field, no zone ([défausser du terrain](#defausser-du-terrain)) | 10.2.1.3, 3.1.6 |
  *
  * <a id="la-duree"></a>
  * **The duration** of a modifier or a keyword granted is one of the three the Règles complètes make expire
@@ -41,6 +42,14 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * named (« plusieurs cartes rangées au deck de leur propriétaire adverse (3.1.7) »). A `place` with a `from`, or of
  * cards looked at, is a search (`SearchForms`).
  *
+ * <a id="defausser-du-terrain"></a>
+ * **« Trash up to 1 of your opponent's Characters with a cost of 2 or less »**, « trash this Character at the end of
+ * this turn » — `trash` with no `from` of a Character or a Stage (`trashedFromField()`): the card leaves the field for
+ * the top of its OWNER's trash (3.5.2), the move of a `return` (`FieldVerbs#renvoyer`, ADR 0331) — a new card (3.1.6),
+ * its DON!! rested in the cost area (6.5.5.4), a protection of `leave` read. It is NOT a K.O. (10.2.1.3: « Si une
+ * carte Personnage est défaussée grâce à une autre méthode, elle n'est pas considérée comme étant mise KO »): no
+ * `[On K.O.]`, no « cannot be K.O.'d » applies.
+ *
  * <a id="choisir"></a>
  * **« Select up to 1 of your opponent's Characters … »** — the verb `choose` of cards of the field (no `from`, no value
  * `chosen`), 8.4.4 « choisissez »: the player of the effect designates them like any target, and nothing happens to
@@ -55,6 +64,7 @@ final class FieldVerbForms
     public const string RETURN = 'return';
     public const string PLACE = 'place';
     public const string CHOOSE = 'choose';
+    public const string TRASH = 'trash';
     public const string GAINS = 'gains';
     public const string BECOMES = 'becomes';
     public const string SET_VALUE = 'set_value';
@@ -181,6 +191,20 @@ final class FieldVerbForms
         return self::PLACE === $instruction->string('verb') && null === $instruction->node('from')
             && null === $target?->string('refersTo') && [] !== $categories
             && [] === array_diff($categories, ['character', 'stage', 'leader', 'leader_or_character', 'card']);
+    }
+
+    /**
+     * [Défausser du terrain](#defausser-du-terrain) — `trash` of a card of the field: no `from`, a selector of
+     * Characters or Stages that is no anaphora (an anaphora of a `trash` is a search's, `SearchForms#le-choisi`).
+     */
+    public static function trashedFromField(Node $instruction): bool
+    {
+        $target = $instruction->node('target');
+        $categories = $target?->strings('categories') ?? [];
+
+        return self::TRASH === $instruction->string('verb') && null === $instruction->node('from')
+            && null === $target?->string('refersTo') && [] !== $categories
+            && [] === array_diff($categories, ['character', 'stage']);
     }
 
     /** [Choisir](#choisir) — `choose` of cards of the field: no `from`, no value chosen, a selector. */

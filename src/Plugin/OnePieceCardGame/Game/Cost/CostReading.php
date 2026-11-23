@@ -228,9 +228,13 @@ final class CostReading
         $position = $from->string('position');
         $plain = ['card'] === $target->strings('categories') && [] === $target->nodes('filters');
 
+        $life = 'life_zone' === $zone && null === $from->string('order') && $plain
+            && ('top' === $position || ('top_or_bottom' === $position && 1 === $count));
+
         return match (true) {
             'hand_zone' === $zone && null === $position => self::fromHand(CostPart::TRASH_HAND, $target, $count),
             'deck_zone' === $zone && 'top' === $position && $plain => new CostPart(CostPart::TRASH_DECK, $count),
+            $life => new CostPart(CostPart::TRASH_LIFE, $count, $target, either: 'top_or_bottom' === $position),
             default => null,
         };
     }

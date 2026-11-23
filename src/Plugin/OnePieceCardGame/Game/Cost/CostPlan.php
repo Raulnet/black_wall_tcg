@@ -166,6 +166,11 @@ final readonly class CostPlan
         if (CostPart::LIFE_TO_HAND === $part->kind) {
             return self::lifeCards($state, $seat, $part->either);
         }
+        if (CostPart::TRASH_LIFE === $part->kind) { // CostPart#la-vie-defaussee: the top N, or the top or the bottom
+            $life = $state->seat($seat)->zone(ZoneKind::Life)->ids();
+
+            return $part->either ? self::lifeCards($state, $seat, true) : array_slice($life, 0, $part->count);
+        }
         if (CostPart::TURN_LIFE === $part->kind) {
             return self::turnable($state, $seat, $part);
         }

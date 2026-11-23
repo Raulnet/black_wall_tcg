@@ -16,8 +16,11 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * | verb | form read | rule |
  * |---|---|---|
  * | `draw` | `exactly_n` cards, no zone: the top of the player's deck to their hand, hidden | 4.5.1, 4.5.3 |
- * | `trash` | `exactly_n` or `up_to_n` cards `from` the player's hand: « défausser » | 10.2.14.1 |
+ * | `trash` | `exactly_n` or `up_to_n` cards `from` the player's hand, filtered (`CardFilters`): « défausser » | 10.2.14.1 |
  * | `trash` | `exactly_n` cards `from` the TOP of the player's deck, no choice ([plus bas](#defausser-du-deck)) | 3.2.3, 1.3.2 |
+ * | `trash` | `exactly_n` or `up_to_n` cards `from` the TOP of a Life, the player's or the opponent's ([plus bas](#defausser-de-la-vie)) | 3.10.2 |
+ * | `trash` | `exactly_n` cards `from` the OPPONENT's hand, chosen by the player of the effect ([plus bas](#de-la-main-adverse)) | 3.5.2 |
+ * | `add` | `up_to_n` or `exactly_n` 1 card from the player's hand or trash, filtered, `to` the TOP (or top or bottom) of their Life, face down or up ([plus bas](#poser-en-vie)) | 3.10.2, 3.10.2.1 |
  * | `add` | `exactly_n` or `up_to_n` cards from the TOP of the deck `to` the top of the Life, or the hand | 3.10.2 |
  * | `add` | `exactly_n` or `up_to_n` cards from the TOP of the OPPONENT's Life `to` its owner's hand | 3.10.2 |
  * | `add` | the same, « Your opponent adds 1 card from the top of their Life cards to their hand » (`actor`) | 3.10.2 |
@@ -49,6 +52,28 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * one at a time (3.2.3) to the top of the player's trash, so that the last one moved — the N-th from the top — ends on
  * top (3.5.2). 1.3.2: from a deck shorter than N, the cards it holds; an empty deck is the defeat the rule processing
  * reads at the next step (9.2.1.2), as after a draw.
+ *
+ * <a id="defausser-de-la-vie"></a>
+ * **« Trash up to 1 card from the top of your opponent's Life cards »** (`lifeTrashed()`) — the top cards of that Life
+ * (3.10.2: « le joueur doit choisir la carte du dessus de sa Vie, sauf indication contraire »), by number only, each
+ * on top of its owner's trash (3.5.2). « Trash up to 1 of your opponent's Life cards » (`life_card`, no zone) is the
+ * same top card. It is no damage: no `[Déclenchement]` is revealed (10.1.5.1). An empty Life gives nothing — the FAQ
+ * (`qa_st-01-st-04`): « if your opponent has no Life cards, nothing will happen ».
+ *
+ * <a id="de-la-main-adverse"></a>
+ * **« Trash 2 cards from your opponent's hand »** — the player of the effect chooses the cards of the opponent's hand
+ * face down (the FAQ: `qa_op03`, `qa_op17`, « The player who activated this [On Play] effect
+ * chooses 1 card from the opponent's hand while it is face-down »); each goes on top of its owner's trash. The
+ * identities offered are not secret here, the projection by seat (E6) hides the faces, as for `choose`
+ * ([choisir dans une main](#choisir-dans-une-main)).
+ *
+ * <a id="poser-en-vie"></a>
+ * **« Add up to 1 card from your hand to the top of your Life cards [face-up] »** (`toLife()`) — the player chooses
+ * one card of their hand (or, « from your trash », of their trash), the selector's category and filters judged off the
+ * field (`CardFilters`), and puts it on TOP of their Life (3.10.2, ADR 0298: the Life is a pile, the last card added
+ * on top), face down — or face up when the artefact says so (`state: face_up`, 3.10.2.1: an open card by exception).
+ * « To the top or bottom of your Life cards » (`eitherEnd()`) is the player's choice for that card (`Pick::withSides()`,
+ * ADR 0277). More than one card is a gap named here (their order is not printed).
  *
  * <a id="choisir-dans-une-main"></a>
  * **« Your opponent chooses 1 card from your hand »**, « Choose 2 cards from your opponent's hand » — `choose` of
@@ -108,7 +133,12 @@ final class VerbForms
         if (null !== $form) {
             return Gap::engine($form, $node);
         }
-        $selector = self::fromTrash($instruction) ? self::trashSelector($target) : self::selector($verb, $target);
+        $selector = match (true) {
+            self::fromTrash($instruction), null !== self::toLife($instruction) => self::trashSelector($target, $verb),
+            null !== self::lifeTrashed($instruction) => self::quantity($target, $verb),
+            self::fromOwnHand($instruction) && [] !== $target->nodes('filters') => self::trashSelector($target, $verb),
+            default => self::selector($verb, $target),
+        };
 
         return null === $selector ? null : Gap::engine($selector, $target->id() ?? $node);
     }
@@ -146,6 +176,78 @@ final class VerbForms
             && 'top' === $from->string('position')
             && 'hand_zone' === $to?->string('zone') && ($theirs ? 'their' : 'owners') === $to->string('owner')
             && null === $to->string('position');
+    }
+
+    /**
+     * [Défausser de la Vie](#defausser-de-la-vie) — whose Life a `trash` takes its top cards from: `your`,
+     * `opponents`, or null when it is no such `trash`.
+     */
+    public static function lifeTrashed(Node $instruction): ?string
+    {
+        $from = $instruction->node('from');
+        $target = $instruction->node('target');
+        if ('trash' !== $instruction->string('verb') || null === $target) {
+            return null;
+        }
+        if (null === $from) {
+            $owner = $target->string('owner');
+
+            return ['life_card'] === $target->strings('categories') && [] === $target->nodes('filters')
+                && in_array($owner, ['your', 'opponents'], true) ? $owner : null;
+        }
+        $owner = $from->string('owner');
+
+        return 'life_zone' === $from->string('zone') && 'top' === $from->string('position')
+            && null === $from->string('order') && in_array($owner, ['your', 'opponents'], true)
+            && ['card'] === $target->strings('categories') && null === $target->string('owner') ? $owner : null;
+    }
+
+    /**
+     * `trash` of cards of the player's own hand (10.2.14.1); its filters, when printed (« trash 1 {Whitebeard Pirates}
+     * type card from your hand »), judged off the field (`CardFilters`).
+     */
+    public static function fromOwnHand(Node $instruction): bool
+    {
+        $from = $instruction->node('from');
+
+        return 'trash' === $instruction->string('verb') && 'hand_zone' === $from?->string('zone')
+            && 'your' === $from->string('owner') && null === $from->string('position');
+    }
+
+    /** [De la main adverse](#de-la-main-adverse) — `trash` of cards of the opponent's hand. */
+    public static function fromOpponentsHand(Node $instruction): bool
+    {
+        $from = $instruction->node('from');
+
+        return 'trash' === $instruction->string('verb') && 'hand_zone' === $from?->string('zone')
+            && 'opponents' === $from->string('owner') && null === $from->string('position');
+    }
+
+    /**
+     * [Poser en Vie](#poser-en-vie) — `add` of one card of the player's hand or trash to the top of their Life: the
+     * zone it comes from, or null.
+     */
+    public static function toLife(Node $instruction): ?ZoneKind
+    {
+        $from = $instruction->node('from');
+        $to = $instruction->node('to');
+        $zone = match ($from?->string('zone')) {
+            'hand_zone' => ZoneKind::Hand,
+            'trash_zone' => ZoneKind::Trash,
+            default => null,
+        };
+
+        return 'add' === $instruction->string('verb') && null === $instruction->node('actor')
+            && 'your' === $from?->string('owner') && null === $from->string('position')
+            && 'life_zone' === $to?->string('zone') && 'your' === $to->string('owner')
+            && in_array($to->string('position'), ['top', 'top_or_bottom'], true) && null === $to->string('order')
+            && in_array($instruction->string('state'), [null, 'face_up'], true) ? $zone : null;
+    }
+
+    /** [Poser en Vie](#poser-en-vie) — « to the top or bottom of your Life cards »: the player says where. */
+    public static function eitherEnd(Node $instruction): bool
+    {
+        return 'top_or_bottom' === $instruction->node('to')?->string('position');
     }
 
     /** [Sa Vie](#sa-vie) — `add` from the player's own Life to their hand. */
@@ -209,7 +311,8 @@ final class VerbForms
     /**
      * Whether the instruction acts on a card of the field: `FieldVerbForms`' verbs, or the predicate `gains` alone — a
      * `return` of DON!! (`DonReturns`) or of cards looked at (`SearchForms`) being theirs, a `place` or a `choose` only
-     * of the field (`FieldVerbForms#placer`, `#choisir`).
+     * of the field (`FieldVerbForms#placer`, `#choisir`), a `trash` only of a Character or a Stage of the field
+     * (`FieldVerbForms#defausser-du-terrain`).
      */
     public static function onField(Node $instruction): bool
     {
@@ -220,6 +323,9 @@ final class VerbForms
         }
         if (FieldVerbForms::PLACE === $verb || FieldVerbForms::CHOOSE === $verb) {
             return FieldVerbForms::placedFromField($instruction) || FieldVerbForms::chosenOnField($instruction);
+        }
+        if (FieldVerbForms::TRASH === $verb) {
+            return FieldVerbForms::trashedFromField($instruction);
         }
 
         return in_array($verb, FieldVerbForms::VERBS, true)
@@ -260,8 +366,13 @@ final class VerbForms
                 : '`trash` « jusqu\'à » ou d\'autre chose que des cartes du dessus du deck';
         }
 
-        return 'hand_zone' === $from?->string('zone') && 'your' === $from->string('owner')
-            && null === $from->string('position') && 'card' === self::category($instruction)
+        if (null !== self::lifeTrashed($instruction)) {
+            return null;
+        }
+        $hand = 'hand_zone' === $from?->string('zone') && null === $from->string('position')
+            && ('your' === $from->string('owner') || self::fromOpponentsHand($instruction));
+
+        return $hand && 'card' === self::category($instruction)
             ? null
             : sprintf('`trash` depuis `%s`', $from?->string('zone') ?? 'sans zone');
     }
@@ -294,12 +405,18 @@ final class VerbForms
                 : 'ajout de DON!! hors du deck DON!! du joueur');
         }
         $actor = self::opponentActs($instruction) ? ['actor'] : [];
-        $extra = self::extra($instruction, [...self::INSTRUCTION, 'from', 'to', ...$actor]);
+        $state = null !== self::toLife($instruction) ? ['state'] : [];
+        $extra = self::extra($instruction, [...self::INSTRUCTION, 'from', 'to', ...$actor, ...$state]);
         if (null !== $extra) {
             return $extra;
         }
         if (self::fromTrash($instruction) || self::fromOpponentsLife($instruction) || self::fromOwnLife($instruction)) {
             return null;
+        }
+        if (null !== self::toLife($instruction)) {
+            return 1 === $instruction->node('target')?->node('quantity')?->int('value')
+                ? null
+                : 'ordre de plusieurs cartes posées au-dessus de la Vie';
         }
         $from = $instruction->node('from');
         $to = $instruction->node('to');
@@ -350,19 +467,22 @@ final class VerbForms
         return self::quantity($target, $verb);
     }
 
-    /** The selector of an `add` from the trash: a printed category and filters read off the field, and a quantity. */
-    private static function trashSelector(Node $target): ?string
+    /**
+     * The selector of an `add` from the trash or to the Life: a printed category and filters read off the field (the
+     * hand or the trash, `CardFilters`), and a quantity.
+     */
+    private static function trashSelector(Node $target, string $verb): ?string
     {
         $extra = array_values(array_diff($target->filled(), [...self::SELECTOR, 'filters']));
         if ([] !== $extra) {
-            return sprintf('`%s` d\'un sélecteur de `add`', implode('`, `', $extra));
+            return sprintf('`%s` d\'un sélecteur de `%s`', implode('`, `', $extra), $verb);
         }
         $gap = CardFilters::categoryGap($target->strings('categories'));
         foreach ($target->nodes('filters') as $filter) {
             $gap ??= CardFilters::gap($filter, ZoneKind::Trash);
         }
 
-        return null === $gap ? self::quantity($target, 'add') : sprintf('%s sur `add`', $gap);
+        return null === $gap ? self::quantity($target, $verb) : sprintf('%s sur `%s`', $gap, $verb);
     }
 
     private static function quantity(Node $target, string $verb): ?string

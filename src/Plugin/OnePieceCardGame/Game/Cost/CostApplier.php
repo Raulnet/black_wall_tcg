@@ -36,7 +36,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  * - `return_field` — each Character chosen, through `MoveCard::inGame()` (its DON!! rested in the cost area, 6.5.5.4;
  *   a new card, 3.1.6), to its owner's hand, or to the top or the bottom of the deck as the cost prints it;
  * - `trash_deck` — the top cards of the deck, one after the other, on top of the trash;
- * - `turn_life` — each Life card chosen turned to the face the cost names, in its place (3.10.2.1).
+ * - `turn_life` — each Life card chosen turned to the face the cost names, in its place (3.10.2.1);
+ * - `trash_life` — each Life card taken on top of the trash (3.10.2, 3.5.2), no damage.
  *
  * A payment that does not pay the cost in full, or names a card the cost cannot take, is refused (`\DomainException`,
  * 8.3.1.3): no part of it is applied.
@@ -72,6 +73,7 @@ final readonly class CostApplier
                 CostPart::RETURN_FIELD => self::returnedCards($state, $seat, $chosen, $part),
                 CostPart::LIFE_TO_HAND => self::lifeToHand($state, $seat, $chosen),
                 CostPart::TURN_LIFE => self::turned($state, $seat, $chosen, $part->faceUp),
+                CostPart::TRASH_LIFE => self::lifeTrashed($state, $seat, $chosen),
                 default => self::milled($state, $seat, $part->count),
             };
         }
@@ -222,6 +224,16 @@ final readonly class CostApplier
         );
 
         return $state->withSeat($side->withZone(new CardZone(ZoneKind::Life, $cards)));
+    }
+
+    /** @param list<string> $ids the Life cards taken, each on top of the seat's trash (`CostPart#la-vie-defaussee`) */
+    private static function lifeTrashed(GameState $state, int $seat, array $ids): GameState
+    {
+        foreach ($ids as $id) {
+            $state = MoveCard::inGame($state, $seat, $id, ZoneKind::Life, ZoneKind::Trash);
+        }
+
+        return $state;
     }
 
     private static function milled(GameState $state, int $seat, int $count): GameState

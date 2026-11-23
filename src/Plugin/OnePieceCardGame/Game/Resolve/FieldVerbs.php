@@ -43,6 +43,8 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *   (`KoGuards::mayAlterLeaving()`, `Interference`). **`place`** of a card of the field to the bottom of its
  *   owner's deck is the same move (`FieldVerbForms#placer`), several of the player's own in the order of their
  *   selection (3.1.7, ADR 0302).
+ * - **`trash`** of a Character or a Stage (`FieldVerbForms#defausser-du-terrain`) — the move of a `return`, to the top
+ *   of its owner's trash: not a K.O. (10.2.1.3), no window of a K.O. opens.
  * - **`choose`** (8.4.4) — nothing: what was designated stays in the resolution for the anaphora after it
  *   (`FieldVerbForms#choisir`).
  */
@@ -68,6 +70,7 @@ final class FieldVerbs
             'set_active' => self::oriented($state, $ids, Orientation::Active),
             FieldVerbForms::RETURN, FieldVerbForms::PLACE
                 => self::returned($state, $effect->seat, $ids, FieldVerbForms::destination($instruction), $knockOut),
+            FieldVerbForms::TRASH => self::returned($state, $effect->seat, $ids, ZoneKind::Trash, $knockOut),
             FieldVerbForms::CHOOSE => $state, // 8.4.4: designated, kept for the anaphora, nothing done
             default => self::modified($state, $effect, $instruction, $ids),
         };
