@@ -122,7 +122,7 @@ final class DraftRules
         $costs = new CostApplier($plan);
         $check = new EffectCheck($conditions = $readers->conditions, new EffectActivation($texts));
         $head = new HeadCondition($conditions);
-        $interference = new Interference($texts, new KoGuards($texts));
+        $interference = new Interference($texts, new KoGuards($texts, $conditions, $readers->filters));
         $activated = new ActivatedEffects($texts, $check, $interference, $plan, $head);
         [$values, $events, $choices] = self::defence($cards, $texts, $readers, $activated, $plan);
         $mains = new EventMainCost($texts, $cards, $readers->cost, $activated, $plan);

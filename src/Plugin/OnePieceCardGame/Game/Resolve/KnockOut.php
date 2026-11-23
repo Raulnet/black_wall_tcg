@@ -109,8 +109,9 @@ final readonly class KnockOut
         $forbidding = $this->guards->prohibition($state, $ko->seat, $card, $ko->byEffectOf);
         if (null !== $forbidding) { // 1.3.3
             $noted = $state->resolution->noting(EffectOutcome::executed($forbidding));
+            $state = $this->guards->consumed(StateResolution::replaced($state, $noted), $forbidding); // ADR 0272
 
-            return $this->after(StateResolution::replaced($state, $noted), $ko);
+            return $this->after($state, $ko);
         }
         $asked = $this->replacements->asked($state, $ko);
         if (null !== $asked) {

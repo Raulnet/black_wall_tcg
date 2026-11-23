@@ -7,6 +7,7 @@ namespace App\Plugin\OnePieceCardGame\Game\Resolve;
 use App\Plugin\OnePieceCardGame\Game\Card\CompiledEffect;
 use App\Plugin\OnePieceCardGame\Game\Card\CompiledTexts;
 use App\Plugin\OnePieceCardGame\Game\Card\Node;
+use App\Plugin\OnePieceCardGame\Game\Cost\OncePerTurn;
 use App\Plugin\OnePieceCardGame\Game\Cost\Restrictions;
 use App\Plugin\OnePieceCardGame\Game\Draft;
 use App\Plugin\OnePieceCardGame\Game\State\CardInstance;
@@ -29,7 +30,15 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *   `opponents` seat — « by your opponent's effects » never concerns a battle;
  * - the **conditions** of the effect that prints it (8.3.2, `Cost/Restrictions`, the one reading).
  *
- * Anything else — a filter, a condition, an exception (`unless`), an actor, an author of the cause, a text not read —
+ * - <a id="lu-en-plus"></a>with the readers this class is given (fiche 3.6.20): the **condition** of the effect
+ *   (`Conditions`, « If you have 3 or more Characters, … »), the **filters** of the target judged on the K.O.'d card
+ *   (`CardFilters`, the one reading: « your {Navy} type Character with 7000 base power or less », `other_than` with no
+ *   value against the card that prints it), the **author** of a battle (`cause.agent`, « K.O.'d in battle by <Slash>
+ *   attribute cards / by Leaders »: the attacker, 7.1.4.1.2), a cause that is a **player** (« by your opponent »: his
+ *   effects AND the battle, ADR 0273), and the **limit** « Once per turn, this Character cannot be K.O.'d … » (ADR
+ *   0272: applied d'office, consumed by the first K.O. it forbids, `Cost/OncePerTurn`).
+ *
+ * Anything else — an exception (`unless`), an actor, a text not read, or one of the above without its reader —
  * makes the protection UNREADABLE: never applied, never ignored, it is the gap that `mayAlter()` and `unread()` name.
  * A replacement whose own action this engine does not apply (`KoReplacements::form()`) is unreadable the same way.
  */
@@ -42,17 +51,21 @@ final readonly class KoGuards
     private const array VERBS = ['ko', 'leave'];
     private const array CHARACTER = ['character', 'leader_or_character'];
     private const array READ = ['id', 'resolved', 'source', 'link', 'optional', 'verb', 'predicate', 'target', 'cause'];
+    public const string ONCE_PER_TURN = 'once_per_turn';
 
-    public function __construct(private CompiledTexts $texts)
-    {
+    public function __construct(
+        private CompiledTexts $texts,
+        private ?Conditions $conditions = null,
+        private ?CardFilters $filters = null,
+    ) {
     }
 
     /** 1.3.3 — the prohibition in play that forbids this K.O., as its effect, or null. */
     public function prohibition(GameState $state, int $seat, CardInstance $card, ?int $byEffectOf): ?QueuedEffect
     {
         foreach ($this->protections($state) as [$queued, $effect, $node]) {
-            if (self::PERMANENT === $queued->window && null === self::unreadable($effect, $node)
-                && self::concerns($state, $queued, $effect, $node, $seat, $card, $byEffectOf)) {
+            if (self::PERMANENT === $queued->window && null === $this->unreadableHere($effect, $node)
+                && $this->concerns($state, $queued, $effect, $node, $seat, $card, $byEffectOf)) {
                 return $queued;
             }
         }
@@ -70,8 +83,8 @@ final readonly class KoGuards
     {
         $found = [];
         foreach ($this->protections($state) as [$queued, $effect, $node]) {
-            if (self::REPLACEMENT === $queued->window && null === self::unreadable($effect, $node)
-                && self::concerns($state, $queued, $effect, $node, $seat, $card, $byEffectOf)) {
+            if (self::REPLACEMENT === $queued->window && null === $this->unreadableHere($effect, $node)
+                && $this->concerns($state, $queued, $effect, $node, $seat, $card, $byEffectOf)) {
                 $found[] = [$queued, $effect];
             }
         }
@@ -88,7 +101,7 @@ final readonly class KoGuards
     public function unread(GameState $state, int $seat, CardInstance $card, ?int $byEffectOf): ?array
     {
         foreach ($this->protections($state) as [$queued, $effect, $node]) {
-            $gap = self::unreadable($effect, $node);
+            $gap = $this->unreadableHere($effect, $node);
             if (null !== $gap && self::mayConcern($queued, $node, $seat, $byEffectOf)) {
                 return [$queued, $gap];
             }
@@ -105,7 +118,7 @@ final readonly class KoGuards
     public function mayAlter(GameState $state, int $bySeat): ?Gap
     {
         foreach ($this->protections($state) as [$queued, $effect, $node]) {
-            $gap = self::unreadable($effect, $node);
+            $gap = $this->unreadableHere($effect, $node);
             if (null !== $gap && self::mayConcern($queued, $node, null, $bySeat)) {
                 return $gap;
             }
@@ -125,7 +138,7 @@ final readonly class KoGuards
             if ('leave' === $node->string('verb') && self::mayConcern($queued, $node, null, $bySeat)) {
                 $what = sprintf('`%s leave`', $node->string('predicate'));
 
-                return self::unreadable($effect, $node) ?? Gap::engine(
+                return $this->unreadableHere($effect, $node) ?? Gap::engine(
                     sprintf('protection %s en jeu, et un effet qui renvoie une carte du terrain', $what),
                     sprintf('%s %s', $effect->number, $effect->id()),
                 );
@@ -133,6 +146,23 @@ final readonly class KoGuards
         }
 
         return null;
+    }
+
+    /**
+     * ADR 0272 — the prohibition `$forbidding` forbade a K.O.: when it is limited « once per turn », it is consumed
+     * for this turn (`Cost/OncePerTurn`); else the state is unchanged.
+     */
+    public function consumed(GameState $state, QueuedEffect $forbidding): GameState
+    {
+        foreach ($this->texts->effects($forbidding->number) as $effect) {
+            foreach ($effect->id() === $forbidding->effect ? self::nodes($effect) : [] as [, $node]) {
+                if (self::ONCE_PER_TURN === $node->string('limit')) {
+                    return OncePerTurn::consumed($state, $forbidding->card, $forbidding->effect);
+                }
+            }
+        }
+
+        return $state;
     }
 
     /** Whether `$effect` prints a prohibition or a replacement of `ko` / `leave` (4.11.2). */
@@ -145,7 +175,7 @@ final readonly class KoGuards
      * Without a game (`Coverage/EffectReading`), for a protection (`isProtection()`): null when this class reads it in
      * full — a replacement it applies, a permanent whose every instruction is a prohibition it reads —, else the gap.
      */
-    public static function read(CompiledEffect $effect): ?Gap
+    public static function read(CompiledEffect $effect, ?Conditions $conditions = null, bool $filters = false): ?Gap
     {
         $nodes = self::nodes($effect);
         $permanent = 'permanent' === $effect->node->string('category');
@@ -153,7 +183,7 @@ final readonly class KoGuards
             return Gap::engine('effet permanent qui interdit et fait autre chose', $effect->id());
         }
         foreach ($nodes as [, $node]) {
-            $gap = self::unreadable($effect, $node);
+            $gap = self::unreadable($effect, $node, $conditions, $filters);
             if (null !== $gap) {
                 return $gap;
             }
@@ -211,8 +241,13 @@ final readonly class KoGuards
         return $nodes;
     }
 
-    /** Why this protection cannot be read or applied, or null when it is read. */
-    private static function unreadable(CompiledEffect $effect, Node $node): ?Gap
+    private function unreadableHere(CompiledEffect $effect, Node $node): ?Gap
+    {
+        return self::unreadable($effect, $node, $this->conditions, null !== $this->filters);
+    }
+
+    /** Why this protection cannot be read or applied with these readers, or null when it is read. */
+    private static function unreadable(CompiledEffect $effect, Node $node, ?Conditions $conditions, bool $filters): ?Gap
     {
         $where = sprintf('%s %s', $effect->number, $effect->id());
         $what = sprintf('`%s %s`', $node->string('predicate'), $node->string('verb'));
@@ -223,12 +258,15 @@ final readonly class KoGuards
         $cause = $node->node('cause');
         $from = $node->node('from'); // « removed from the field »: the field, the zone a K.O. leaves (4.11.2)
         $fromField = null === $from || ('field' === $from->string('zone') && null === $from->string('owner'));
-        $read = [] === array_diff($node->filled(), [...self::READ, 'from']) && $fromField
-            && null === $effect->node->node('condition')
-            && [] === ($target?->nodes('filters') ?? [])
+        $condition = $effect->node->node('condition');
+        $limit = $node->string('limit');
+        $read = [] === array_diff($node->filled(), [...self::READ, 'from', 'limit']) && $fromField
+            && (null === $limit || (self::ONCE_PER_TURN === $limit && 'cannot' === $node->string('predicate')))
+            && (null === $condition || (null !== $conditions && null === $conditions->gap($condition)))
+            && self::filtersRead($target?->nodes('filters') ?? [], $filters)
             && in_array($target?->string('owner'), ['this', 'your', 'opponents', null], true)
-            && [] !== array_intersect($target?->strings('categories') ?? ['character'], self::CHARACTER)
-            && (null === $cause || self::causeRead($cause));
+            && [] !== array_intersect(self::categories($target), self::CHARACTER)
+            && (null === $cause || self::causeRead($cause, $filters));
         if (!$read) {
             return Gap::engine(sprintf('protection %s en jeu dont la forme n\'est pas lue', $what), $where);
         }
@@ -239,16 +277,44 @@ final readonly class KoGuards
         return null;
     }
 
-    private static function causeRead(Node $cause): bool
+    private static function causeRead(Node $cause, bool $filters = false): bool
     {
         $kind = $cause->string('cause');
+        $agent = $cause->node('agent');
+        $owner = in_array($cause->string('owner'), ['your', 'opponents', null], true);
+        if (null !== $agent) {
+            return 'battle' === $kind && $filters && null === $agent->string('owner')
+                && [] === array_diff($agent->filled(), ['id', 'resolved', 'source', 'categories', 'filters'])
+                && [] === array_diff($agent->strings('categories'), ['card', 'leader', 'character'])
+                && self::filtersRead($agent->nodes('filters'), true);
+        }
 
-        return null === $cause->node('agent') && ('battle' === $kind
-            || ('card_effect' === $kind && in_array($cause->string('owner'), ['your', 'opponents', null], true)));
+        return 'battle' === $kind || (in_array($kind, ['card_effect', 'player'], true) && $owner
+            && ('player' !== $kind || null !== $cause->string('owner')));
+    }
+
+    /** @param list<Node> $filters judged on the field by `CardFilters`, with the card that prints the protection */
+    private static function filtersRead(array $filters, bool $reader): bool
+    {
+        foreach ($filters as $filter) {
+            if (!$reader || null !== CardFilters::gap($filter, null, true)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /** @return list<string> the target's categories; « your [Trafalgar Law] », a name alone, names a Character too */
+    private static function categories(?Node $target): array
+    {
+        $categories = $target?->strings('categories') ?? [];
+
+        return [] === $categories ? ['character'] : $categories;
     }
 
     /** Whether this read protection, valid now (8.3.2), concerns the K.O. of `$seat`'s `$card` by this cause. */
-    private static function concerns(
+    private function concerns(
         GameState $state,
         QueuedEffect $holder,
         CompiledEffect $effect,
@@ -265,7 +331,52 @@ final readonly class KoGuards
         };
 
         return $side && self::mayConcern($holder, $node, $seat, $byEffectOf)
-            && null === Restrictions::failed($state, $holder->seat, $holder->card, $effect->node);
+            && null === Restrictions::failed($state, $holder->seat, $holder->card, $effect->node)
+            && $this->judged($state, $holder, $effect, $node, $seat, $card, $byEffectOf);
+    }
+
+    /**
+     * [Lu en plus](#lu-en-plus) — the condition, the target's filters on the K.O.'d card, the author of a battle, and
+     * a limit not consumed this turn: each holds now.
+     */
+    private function judged(
+        GameState $state,
+        QueuedEffect $holder,
+        CompiledEffect $effect,
+        Node $node,
+        int $seat,
+        CardInstance $card,
+        ?int $byEffectOf,
+    ): bool {
+        $condition = $effect->node->node('condition');
+        $filters = $node->node('target')?->nodes('filters') ?? [];
+        $agent = $node->node('cause')?->node('agent');
+        $holds = null === $condition
+            || true === $this->conditions?->holds($state, $holder->seat, $condition, $holder->card);
+
+        $kept = [] === $filters || true === $this->filters?->hold($state, $seat, $card, $filters, $holder->card);
+
+        return $holds && $kept
+            && (null === $agent || $this->byAgent($state, $agent, $byEffectOf))
+            && !(self::ONCE_PER_TURN === $node->string('limit')
+                && OncePerTurn::used($state, $holder->card, $holder->effect));
+    }
+
+    /** 7.1.4.1.2 — the K.O. is a battle's, and its attacker is what `$agent` designates (its categories, filters). */
+    private function byAgent(GameState $state, Node $agent, ?int $byEffectOf): bool
+    {
+        $attacker = $state->battle?->attacker;
+        if (null !== $byEffectOf || null === $attacker || null === $this->filters) {
+            return false;
+        }
+        $seat = (int) substr($attacker, 1, 1);
+        $card = $state->seat($seat)->cardsById()[$attacker] ?? null;
+        $leader = in_array($attacker, $state->seat($seat)->zone(ZoneKind::Leader)->ids(), true);
+        $categories = $agent->strings('categories');
+        $kind = [] === $categories || in_array('card', $categories, true)
+            || in_array($leader ? 'leader' : 'character', $categories, true);
+
+        return null !== $card && $kind && $this->filters->hold($state, $seat, $card, $agent->nodes('filters'));
     }
 
     /**
@@ -285,6 +396,9 @@ final readonly class KoGuards
         }
         if ('battle' === $cause->string('cause')) {
             return null === $byEffectOf;
+        }
+        if ('player' === $cause->string('cause') && null === $byEffectOf) { // ADR 0273: the battle too
+            return 'opponents' === $cause->string('owner');
         }
 
         return null !== $byEffectOf && match ($cause->string('owner')) {

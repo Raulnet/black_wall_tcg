@@ -16,6 +16,7 @@ use App\Plugin\OnePieceCardGame\Game\Effect\CurrentKeywords;
 use App\Plugin\OnePieceCardGame\Game\Effect\EffectKeyword;
 use App\Plugin\OnePieceCardGame\Game\Effect\PermanentReading;
 use App\Plugin\OnePieceCardGame\Game\Play\PlayEffects;
+use App\Plugin\OnePieceCardGame\Game\Resolve\Conditions;
 use App\Plugin\OnePieceCardGame\Game\Resolve\EffectCheck;
 use App\Plugin\OnePieceCardGame\Game\Resolve\Gap;
 use App\Plugin\OnePieceCardGame\Game\Resolve\KnockOut;
@@ -68,15 +69,16 @@ final readonly class EffectReading
 
     private const string UNREAD = 'texte non lu par l\'AST';
 
-    public function __construct(private EffectCheck $check)
+    /** `$conditions`: the protections a condition gates are read with it (`KoGuards#lu-en-plus`); none without it. */
+    public function __construct(private EffectCheck $check, private ?Conditions $conditions = null)
     {
     }
 
     public function gap(CompiledEffect $effect, Category $category): ?Gap
     {
         return match ($effect->node->string('category')) {
-            'permanent' => self::permanentGap($effect),
-            'replacement' => self::replacementGap($effect),
+            'permanent' => $this->permanentGap($effect),
+            'replacement' => $this->replacementGap($effect),
             default => $this->openedGap($effect, $category),
         };
     }
@@ -134,7 +136,12 @@ final readonly class EffectReading
         return null;
     }
 
-    private static function permanentGap(CompiledEffect $effect): ?Gap
+    private function protectionGap(CompiledEffect $effect): ?Gap
+    {
+        return KoGuards::read($effect, $this->conditions, null !== $this->conditions);
+    }
+
+    private function permanentGap(CompiledEffect $effect): ?Gap
     {
         $unread = $effect->node->firstUnread();
         if (null !== $unread) {
@@ -145,7 +152,7 @@ final readonly class EffectReading
             return self::carriedGap($effect, $carried);
         }
 
-        $protection = KoGuards::isProtection($effect) ? KoGuards::read($effect) : false;
+        $protection = KoGuards::isProtection($effect) ? $this->protectionGap($effect) : false;
         if (false !== $protection) {
             return $protection;
         }
@@ -197,7 +204,7 @@ final readonly class EffectReading
         return [] === $effect->instructions() ? 'sans instruction' : '`gains` sous une forme non lue';
     }
 
-    private static function replacementGap(CompiledEffect $effect): ?Gap
+    private function replacementGap(CompiledEffect $effect): ?Gap
     {
         $unread = $effect->node->firstUnread();
         if (null !== $unread) {
@@ -208,7 +215,7 @@ final readonly class EffectReading
             return DamageReplacements::read($effect);
         }
         if (KoGuards::isProtection($effect)) {
-            return KoGuards::read($effect);
+            return $this->protectionGap($effect);
         }
 
         return Gap::engine(

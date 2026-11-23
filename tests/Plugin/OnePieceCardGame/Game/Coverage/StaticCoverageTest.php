@@ -138,13 +138,12 @@ final class StaticCoverageTest extends TestCase
         yield 'Instruction.insteadOf, an instruction' => ['OP04-040', 't0'];
         yield 'Instruction.insteadOf, the target before' => ['OP12-096', 't0'];
         yield 'Modifier play_cost_decrease' => ['OP05-097', 't0'];
-        yield 'Instruction.limit' => ['OP10-118', 't0'];
+        // `Instruction.limit` (OP10-118 t0) and `Cause player` (OP15-098 t0) are read since fiche 3.6.20 (`KoGuards`).
         yield 'Effect.replaces, an alternative of events' => ['OP08-045', 't0'];
         yield 'Instruction.attribute' => ['OP15-093', 't0'];
         yield 'Instruction.amount' => ['OP14-115', 't0'];
         // `Instruction.actorOptional` (OP12-075 t0) is read since fiche 3.6.19: the opponent's « may » (`ActorTest`).
         yield 'Instruction.optionalScope' => ['OP11-024', 't0'];
-        yield 'Cause player' => ['OP15-098', 't0'];
         // One-piece E4/5.1.26.1 — the last families of the 1.9, none in a deck list.
         yield 'Instruction.unlessCost' => ['OP08-043', 't0'];
         yield 'Selector.refersToAll, refersTo null' => ['OP07-059', 't0'];

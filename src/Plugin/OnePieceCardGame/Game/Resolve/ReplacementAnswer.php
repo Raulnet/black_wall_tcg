@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\OnePieceCardGame\Game\Resolve;
 
+use App\Plugin\OnePieceCardGame\Game\Cost\OncePerTurn;
 use App\Plugin\OnePieceCardGame\Game\Draft;
 use App\Plugin\OnePieceCardGame\Game\Fact\Fact;
 use App\Plugin\OnePieceCardGame\Game\Request\RequestKind;
@@ -62,6 +63,7 @@ final readonly class ReplacementAnswer
         }
         foreach ($choices as [$queued, $effect, $designates]) {
             if ($fact->option === $queued->effect && $fact->cards === $designates) {
+                $cleared = OncePerTurn::activated($cleared, $queued->card, $effect->node); // 10.2.13.3, applied
                 if (KoReplacements::PLACE_TRASH === KoReplacements::form($effect)) {
                     return $this->asked($cleared, $ko->applying($queued));
                 }

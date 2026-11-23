@@ -58,7 +58,7 @@ final readonly class DraftGame
             new UnofferedActivations($texts, new ActivatedEffects(
                 $texts,
                 new EffectCheck($readers->conditions, new EffectActivation($texts)),
-                new Interference($texts, new KoGuards($texts)),
+                new Interference($texts, new KoGuards($texts, $readers->conditions, $readers->filters)),
                 new CostPlan($cards, $readers->filters),
                 new HeadCondition($readers->conditions),
             )),

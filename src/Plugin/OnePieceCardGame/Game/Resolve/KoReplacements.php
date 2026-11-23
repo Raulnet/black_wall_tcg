@@ -34,6 +34,9 @@ use App\Plugin\OnePieceCardGame\Game\State\ZoneKind;
  *   answer, then the action asks its player in successive requests — which cards, then their order
  *   ([below](#en-plusieurs-demandes)) —, the K.O. waiting in `PendingKnockOut` all along.
  *
+ * Six more actions — trash or rest this card, trash cards of the hand, a Life card to the hand or the trash, a
+ * power given for the turn, rest N of one's cards — are `ReplacementActions`' ([les actions](ReplacementActions.php)).
+ *
  * <a id="realisable"></a>
  * **Impossible, it cannot be applied** (8.1.3.4.5): no DON!! enough on the field, fewer than N cards in the trash, or
  * the card to K.O. no longer in its Character area or itself protected from that K.O. — the replacement is then not
@@ -54,8 +57,11 @@ final readonly class KoReplacements
 
     private const array PLAIN = ['id', 'resolved', 'source', 'optional', 'verb', 'target'];
 
-    public function __construct(private KoGuards $guards, private CompiledTexts $texts)
-    {
+    public function __construct(
+        private KoGuards $guards,
+        private CompiledTexts $texts,
+        private ?ReplacementActions $actions = null,
+    ) {
     }
 
     /** The form of the replacement's action this engine applies, or null. */
@@ -69,6 +75,10 @@ final readonly class KoReplacements
         $target = $instruction->node('target');
         $plain = [] === array_diff($instruction->filled(), [...self::PLAIN, 'from', 'to'])
             && [] === ($target?->nodes('filters') ?? []);
+        $action = ReplacementActions::form($instruction);
+        if (null !== $action) {
+            return $action;
+        }
         if (!$plain || null === $target) {
             return null;
         }
@@ -181,6 +191,9 @@ final readonly class KoReplacements
         if (self::KO_THIS === self::form($effect)) {
             return $knockOut->of($state, $queued->seat, $queued->card, $queued->seat); // 8.1.3.4.7: its player's
         }
+        if (null !== ReplacementActions::form($effect->instructions()[0])) {
+            return $this->actions()->applied($state, $queued, $effect, array_slice($designates, 1));
+        }
         $returned = array_slice($designates, 1);
         $side = $state->seat($queued->seat);
 
@@ -196,6 +209,9 @@ final readonly class KoReplacements
     private function ways(GameState $state, QueuedEffect $queued, CompiledEffect $effect): array
     {
         $side = $state->seat($queued->seat);
+        if (null !== ReplacementActions::form($effect->instructions()[0])) {
+            return $this->actions()->ways($state, $queued, $effect);
+        }
         if (self::KO_THIS === self::form($effect)) {
             $holder = $side->cardsById()[$queued->card] ?? null;
             $there = in_array($queued->card, $side->zone(ZoneKind::Character)->ids(), true);
@@ -236,6 +252,11 @@ final readonly class KoReplacements
     private static function owed(CompiledEffect $effect): int
     {
         return (int) $effect->instructions()[0]->node('target')?->node('quantity')?->int('value');
+    }
+
+    private function actions(): ReplacementActions
+    {
+        return $this->actions ?? throw new \LogicException('The replacement actions need a reader of filters.');
     }
 
     private function effect(QueuedEffect $queued): CompiledEffect

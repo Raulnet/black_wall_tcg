@@ -121,7 +121,7 @@ final class EffectsInProgressTest extends TestCase
         $literal = ['until_end_of_opponents_next_end_phase' => '6.6.1.3',
             'until_end_of_opponents_next_turn' => '6.6.1.3'];
         $ruled += $literal; // fiche 3.6.5: written by the literal reading of their words, at the place that ends them
-        $ruled['next_refresh_phase'] = '6.2.4'; // ADR 0330: the `phase` of a `will_not`, not a duration of the dictionary
+        $ruled['next_refresh_phase'] = '6.2.4'; // ADR 0330: a `will_not`'s phase, not a dictionary duration
         ksort($ruled);
         ksort($engine);
         self::assertSame($ruled, $engine);

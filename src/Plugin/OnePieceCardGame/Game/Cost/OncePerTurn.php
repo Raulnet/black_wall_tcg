@@ -54,6 +54,17 @@ final class OncePerTurn
         return self::replaced($state, [...$state->resolution->activated, ['card' => $cardId, 'effect' => $id]]);
     }
 
+    /**
+     * ADR 0272 — a protection limited « once per turn » (`Resolve/KoGuards`) consumed: remembered like an effect
+     * restricted `[Once Per Turn]`, forgotten the same way (10.2.13.1, 10.2.13.4).
+     */
+    public static function consumed(GameState $state, string $cardId, string $effect): GameState
+    {
+        return self::used($state, $cardId, $effect)
+            ? $state
+            : self::replaced($state, [...$state->resolution->activated, ['card' => $cardId, 'effect' => $effect]]);
+    }
+
     /** 10.2.13.4 — the card left the field: what it activated is forgotten. */
     public static function leaving(GameState $state, string $cardId): GameState
     {
