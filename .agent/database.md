@@ -125,7 +125,6 @@ tout identifiant hors de la liste fermée est refusé en `422`
 se lit dans la PARTIE (`session_decisions.decided_by`) et non dans la colonne. Celui de Riftbound —
 `deck_plan`, ce qu'il suit, quand il se replie et ce que le journal en garde — est dans
 [`src/Plugin/Riftbound/.agent/database.md`](../src/Plugin/Riftbound/.agent/database.md).
-Celle de One Piece est dans [`src/Plugin/OnePieceCardGame/.agent/database.md`](../src/Plugin/OnePieceCardGame/.agent/database.md#versions).
 
 **`user_id` dit *lequel* d'humain**, là où `controller` ne dit que « un humain décide ». Les deux
 sont nécessaires, et la preuve est ailleurs dans le modèle : `game_sessions.winner_index` est un
@@ -337,3 +336,4 @@ stocke que ce que rien ne redérive** ; **la relecture LÈVE sur une valeur inco
 ancienne reste une lecture exacte plutôt qu'un défaut. La table des versions de Riftbound — ce
 qu'un payload de chaque version précédente signifie, avec son ADR — est dans
 [`src/Plugin/Riftbound/.agent/database.md`](../src/Plugin/Riftbound/.agent/database.md).
+Celle de One Piece est dans [`src/Plugin/OnePieceCardGame/.agent/database.md`](../src/Plugin/OnePieceCardGame/.agent/database.md#versions).
